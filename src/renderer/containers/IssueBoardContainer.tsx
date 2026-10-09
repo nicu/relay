@@ -1,0 +1,120 @@
+import { useRef, type KeyboardEvent } from 'react';
+import type { ListNavigation } from '../hooks/useListNavigation';
+import { usePlatform } from '../hooks/usePlatform';
+import { useTokenPx } from '../hooks/useTokenPx';
+import { BoardLayout } from '../layouts/BoardLayout';
+import { BoardColumnHeaderPresenter } from '../presenters/BoardColumnHeaderPresenter';
+import { IssueCardPresenter } from '../presenters/IssueCardPresenter';
+import type { IssueViewGroup, IssueViewItem } from './IssuesPageContainer';
+import {
+  VirtualListContainer,
+  type VirtualListHandle,
+} from './VirtualListContainer';
+
+interface IssueBoardContainerProps {
+  groups: IssueViewGroup[];
+  selection: ReadonlySet<string>;
+  onSelectionChange: (next: ReadonlySet<string>) => void;
+  onActivate: (keys: string[]) => void;
+}
+
+/**
+ * Issues as a board: one virtual column per group, sharing one selection.
+ * ← → move between columns, landing on the card at the same height.
+ */
+export function IssueBoardContainer({
+  groups,
+  selection,
+  onSelectionChange,
+  onActivate,
+}: IssueBoardContainerProps) {
+  const { platform } = usePlatform();
+  const handles = useRef<(VirtualListHandle | null)[]>([]);
+  const cardGuess = useTokenPx('--list-row-h') * 2.5;
+  const gap = useTokenPx('--sp-6');
+  const paddingStart = useTokenPx('--sp-4');
+  const paddingEnd = useTokenPx('--sp-12');
+
+  const onKeyDown =
+    (column: number) => (event: KeyboardEvent, navigation: ListNavigation) => {
+      const mod = platform === 'macos' ? event.metaKey : event.ctrlKey;
+      if (mod && !event.shiftKey && !event.altKey && event.key === 'a') {
+        event.preventDefault();
+        onSelectionChange(
+          new Set(groups.flatMap((group) => group.issues.map((i) => i.key))),
+        );
+        return true;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return false;
+      event.preventDefault();
+      const step = event.key === 'ArrowLeft' ? -1 : 1;
+      let target = column + step;
+      while (
+        target >= 0 &&
+        target < groups.length &&
+        groups[target].issues.length === 0
+      )
+        target += step;
+      const from = handles.current[column];
+      const to = handles.current[target];
+      if (!to || !from) return true;
+      const offset =
+        navigation.focusedIndex >= 0
+          ? from.viewportOffsetOf(navigation.focusedIndex)
+          : 0;
+      const index = Math.min(
+        to.indexAtViewportOffset(Math.max(0, offset)),
+        groups[target].issues.length - 1,
+      );
+      to.focus();
+      to.moveTo(
+        Math.max(0, index),
+        mod && platform !== 'macos' ? 'move' : 'select',
+      );
+      return true;
+    };
+
+  return (
+    <BoardLayout
+      columns={groups.map((group, column) => ({
+        id: group.id,
+        header: (
+          <BoardColumnHeaderPresenter
+            title={group.title}
+            count={group.issues.length}
+            marker={group.marker}
+          />
+        ),
+        body: (
+          <VirtualListContainer<IssueViewItem>
+            handleRef={(handle) => {
+              handles.current[column] = handle;
+            }}
+            items={group.issues}
+            getKey={(issue) => issue.key}
+            estimateSize={() => cardGuess}
+            measure
+            gap={gap}
+            paddingStart={paddingStart}
+            paddingEnd={paddingEnd}
+            inset="cards"
+            getLabel={(issue) => issue.title}
+            selection={selection}
+            onSelectionChange={onSelectionChange}
+            onActivate={onActivate}
+            label={group.title}
+            onKeyDown={onKeyDown(column)}
+            renderItem={(issue, state) => (
+              <IssueCardPresenter
+                {...issue}
+                issueKey={issue.key}
+                selected={state.selected}
+                focused={state.focused}
+              />
+            )}
+          />
+        ),
+      }))}
+    />
+  );
+}

@@ -1,0 +1,21 @@
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: var(--chip-h);
+  padding: 0 var(--sp-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--inset);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.chip:hover:not(.on) {
+  color: var(--text);
+}
+
+.on {
+  background: var(--sel);
+  color: var(--on-sel);
+}

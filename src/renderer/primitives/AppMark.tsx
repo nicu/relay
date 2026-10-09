@@ -1,10 +1,15 @@
 import styles from './AppMark.module.css';
 
-/** The app icon at title-bar size (18px). */
-export function AppMark({ src }: { src: string }) {
+interface AppMarkProps {
+  src: string;
+  /** `sm`: 18px title-bar mark. `lg`: 64px hero icon. */
+  size?: 'sm' | 'lg';
+}
+
+export function AppMark({ src, size = 'sm' }: AppMarkProps) {
   return (
     <img
-      className={styles.mark}
+      className={`${styles.mark} ${styles[size]}`}
       src={src}
       alt=""
       aria-hidden="true"

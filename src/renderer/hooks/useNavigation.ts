@@ -1,14 +1,13 @@
 import { useCallback, useState } from 'react';
 import type { NavListItem } from '../presenters/NavListPresenter';
 
-// Placeholder counts until the Jira sync feeds real numbers in.
+// The fixed destinations. Other pages (an epic: `epic:ONE-12`) are reached by
+// id; containers add counts.
 const NAV_ITEMS: NavListItem[] = [
-  { id: 'needs-me', label: 'Needs me', icon: 'inbox', badge: 8 },
-  { id: 'board', label: 'Board', icon: 'board' },
-  { id: 'outline', label: 'Outline', icon: 'outline' },
+  { id: 'needs-me', label: 'Needs me', icon: 'inbox' },
   { id: 'week', label: 'Week', icon: 'calendar' },
   { id: 'releases', label: 'Releases', icon: 'release' },
-  { id: 'capture', label: 'Capture', icon: 'capture' },
+  { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
 ];
 
 interface History {
@@ -49,7 +48,8 @@ export function useNavigation() {
   return {
     items: NAV_ITEMS,
     activeId,
-    active: NAV_ITEMS.find((item) => item.id === activeId) ?? NAV_ITEMS[0],
+    /** The fixed destination being shown, if it is one. */
+    active: NAV_ITEMS.find((item) => item.id === activeId),
     go,
     back,
     forward,

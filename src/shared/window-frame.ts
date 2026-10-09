@@ -13,9 +13,13 @@ export type Platform = 'macos' | 'windows' | 'linux';
  */
 export type CaptionMode = 'overlay' | 'drawn' | 'frame';
 
+/** Which window this renderer is: the main app or the setup dialog. */
+export type WindowKind = 'main' | 'setup';
+
 export interface WindowFrameInfo {
   platform: Platform;
   captions: CaptionMode;
+  kind: WindowKind;
 }
 
 export interface WindowState {
@@ -36,16 +40,6 @@ export interface ChromeColors {
   background: string;
 }
 
-export type AppCommand =
-  | 'toggle-sidebar'
-  | 'toggle-inspector'
-  | 'focus-search'
-  | 'go-back'
-  | 'go-forward'
-  | 'theme:system'
-  | 'theme:graphite'
-  | 'theme:paper';
-
 export const IPC = {
   frameInfo: 'window:frame-info',
   getState: 'window:get-state',
@@ -55,19 +49,4 @@ export const IPC = {
   close: 'window:close',
   showMenu: 'window:show-menu',
   setChrome: 'window:set-chrome',
-  command: 'app:command',
 } as const;
-
-export interface AppBridge {
-  frame: WindowFrameInfo;
-  window: {
-    getState(): Promise<WindowState>;
-    onState(listener: (state: WindowState) => void): () => void;
-    minimize(): void;
-    toggleMaximize(): void;
-    close(): void;
-    showMenu(x: number, y: number): void;
-    setChrome(colors: ChromeColors): void;
-  };
-  onCommand(listener: (command: AppCommand) => void): () => void;
-}

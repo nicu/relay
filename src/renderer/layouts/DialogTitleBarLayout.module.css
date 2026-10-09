@@ -1,0 +1,36 @@
+.bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--titlebar-h-dialog);
+  -webkit-app-region: drag;
+}
+
+.bar :is(button, input, label) {
+  -webkit-app-region: no-drag;
+}
+
+.lead {
+  display: flex;
+  align-items: center;
+  padding-left: var(--sp-14);
+}
+
+.title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.captions {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+}
+
+.linux .captions {
+  padding-right: var(--sp-8);
+}

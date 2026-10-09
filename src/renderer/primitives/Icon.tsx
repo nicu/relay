@@ -61,10 +61,37 @@ const GLYPHS = {
     stroke: 1.8,
     body: (
       <>
-        <rect x="3" y="4" width="5" height="16" rx="1" />
-        <rect x="10" y="4" width="5" height="11" rx="1" />
-        <rect x="17" y="4" width="4" height="7" rx="1" />
+        <rect x="4" y="4" width="7" height="16" rx="1.5" />
+        <rect x="14" y="4" width="6" height="9" rx="1.5" />
       </>
+    ),
+  },
+  list: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M5 7h14M5 12h14M5 17h14" />,
+  },
+  sliders: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <path d="M4 8h9M17 8h3M4 16h3M11 16h9" />
+        <circle cx="15" cy="8" r="2" />
+        <circle cx="9" cy="16" r="2" />
+      </>
+    ),
+  },
+  chevron: {
+    viewBox: '0 0 24 24',
+    stroke: 2.4,
+    body: <path d="m9 5 7 7-7 7" />,
+  },
+  sparkle: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5z" />
     ),
   },
   outline: {
@@ -131,6 +158,11 @@ const GLYPHS = {
     stroke: 1,
     caps: 'butt',
     body: <path d="M0.5 0.5l9 9M9.5 0.5l-9 9" />,
+  },
+  check: {
+    viewBox: '0 0 24 24',
+    stroke: 2.6,
+    body: <path d="m5 12 5 5 9-10" />,
   },
   'round-minimize': {
     viewBox: '0 0 24 24',

@@ -1,11 +1,12 @@
 /*
- * JiraAssistant design tokens — "Graphite & Paper".
- * Every visual value used by primitives comes from here. Colour means one thing:
- *   blue (sel)    selected, primary action, unread, AI citation
- *   orange (turn) your turn: back from review, blocking, quiet
- *   green (ok)    ready, done, on this Mac
+ * JiraAssistant design tokens — "Graphite & Paper" (indigo).
+ * Every visual value used by primitives comes from here. One accent, and
+ * colour means one thing:
+ *   indigo (sel)  selected, primary action, unread, your turn, changes requested
+ *   yellow (info) in progress, in QA
+ *   violet (rev)  in review, waiting on others, drafts
+ *   green (ok)    ready, done
  *   red (bad)     failed QA, release at risk
- *   violet (rev)  waiting on review, drafts
  */
 
 :root {
@@ -15,7 +16,9 @@
   --text-display: 28px;
   --text-page: 22px;
   --text-title: 20px;
+  --text-subtitle: 15px;
   --text-heading: 13.5px;
+  --text-lead: 13.5px;
   --text-base: 13px;
   --text-control: 12.5px;
   --text-meta: 12px;
@@ -24,6 +27,8 @@
   --text-kbd: 10.5px;
   --text-nano: 9px;
   --leading: 1.45;
+  --leading-lead: 1.55;
+  --leading-card: 1.4;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-strong: 600;
@@ -37,23 +42,31 @@
   --radius-lg: 6px;
   --radius-field: 7px;
   --radius-xl: 8px;
+  --radius-card: 10px;
+  --radius-pill: 10px;
   --radius-round: 999px;
 
   /* Spacing (named by pixels) */
   --sp-1: 1px;
   --sp-2: 2px;
   --sp-4: 4px;
+  --sp-5: 5px;
   --sp-6: 6px;
+  --sp-7: 7px;
   --sp-8: 8px;
   --sp-9: 9px;
   --sp-10: 10px;
   --sp-12: 12px;
   --sp-14: 14px;
+  --sp-16: 16px;
   --sp-18: 18px;
+  --sp-20: 20px;
   --sp-24: 24px;
+  --sp-32: 32px;
 
   /* Sizes: controls 26 · rows 28–36 */
   --control-h: 26px;
+  --control-h-md: 28px;
   --row-h: 28px;
   --tool-w: 30px;
   --tool-h: 28px;
@@ -64,11 +77,21 @@
   --dot: 6px;
   --skeleton-h: 10px;
   --app-mark: 18px;
+  --app-icon: 64px;
+  --avatar: 44px;
+  --pill-h: 26px;
+  --spinner: 32px;
+  --spinner-ring: 3px;
   --icon-xs: 10px;
   --icon-sm: 12px;
   --icon-search: 13px;
   --icon-md: 15px;
   --icon-lg: 16px;
+
+  /* Setup dialog */
+  --setup-column: 400px;
+  --setup-column-wide: 460px;
+  --facts-label-w: 112px;
 
   /* Regions */
   --sidebar-w: 220px;
@@ -80,6 +103,7 @@
   --titlebar-h-macos: 44px;
   --titlebar-h-windows: 40px;
   --titlebar-h-linux: 46px;
+  --titlebar-h-dialog: 40px;
   --traffic-light: 12px;
   --traffic-gap: 8px;
   --caption-w: 46px;
@@ -90,81 +114,125 @@
   --caption-close-hover: #c42b1c;
   --on-caption-close: #ffffff;
 
+  /* Avatar fallback (initials) */
+  --avatar-from: #5a7fbf;
+  --avatar-to: #3b5a8f;
+  --on-avatar: #ffffff;
+
   /* Epic identity (only ever marks identity) */
-  --epic-rose: #c27ba0;
-  --epic-teal: #4fb0a3;
-  --epic-violet: #8e8cd8;
-  --epic-gold: #d9b44a;
+  --epic-1: #c27ba0;
+  --epic-2: #4fb0a3;
+  --epic-3: #8e8cd8;
+  --epic-4: #d9b44a;
+  --epic-5: #7fa6d9;
+  --epic-6: #c98e5c;
+
+  /* Issue views: list rows, group headers, board */
+  --view-header-h: 40px;
+  --list-row-h: 38px;
+  --group-header-h: 34px;
+  --column-header-h: 38px;
+  --column-min-w: 200px;
+  --key-w: 70px;
+  /* Advance of one Geist Mono character at --text-small, to size key columns. */
+  --key-char-w: 7px;
+  --age-w: 34px;
+  --label-h: 20px;
+  --segment-w: 26px;
+  --segment-h: 22px;
+  --status-icon: 14px;
+  --epic-swatch: 8px;
+  --radius-tile: 7px;
+  --radius-popover: 9px;
+  --ghost-h: 24px;
+  --chip-h: 22px;
+  --switch-w: 26px;
+  --switch-h: 16px;
+  --switch-knob: 12px;
+  --segment-label-h: 26px;
+  --popover-w: 300px;
+  --popover-gap: 6px;
+  --radius-swatch: 2px;
 }
 
 :root[data-theme='graphite'] {
   color-scheme: dark;
-  --desk: #121212;
-  --win: #1d1d1d;
-  --side: #242424;
-  --area: #2a2a2a;
-  --region: #313131;
-  --card: #363636;
-  --widget: #404040;
-  --widget-hi: #4b4b4b;
-  --wline: transparent;
-  --inset: #1f1f1f;
-  --sep: #161616;
-  --line: #383838;
-  --skel: #383838;
-  --text: #e6e6e6;
-  --muted: #a6a6a6;
-  --faint: #8f8f8f;
-  --sel: #4772b3;
-  --sel-ink: #9dbbee;
-  --sel-soft: rgba(71, 114, 179, 0.26);
+  --desk: #121213;
+  --win: #1e1e20;
+  --side: #232325;
+  --area: #29292b;
+  --region: #2f2f32;
+  --card: #313134;
+  --hover: #303033;
+  --widget: #3c3c40;
+  --widget-hi: #46464b;
+  --wline: rgba(255, 255, 255, 0.07);
+  --pop: #323235;
+  --inset: #1e1e20;
+  --sep: #161617;
+  --line: #343437;
+  --skel: #3c3c40;
+  --text: #e8e8ea;
+  --muted: #a4a4aa;
+  --faint: #8d8d94;
+  --sel: #5e6ad2;
+  --sel-ink: #a4abf5;
+  --sel-soft: rgba(94, 106, 210, 0.2);
   --on-sel: #ffffff;
-  --turn: #f0a04b;
-  --on-turn: #1d1d1d;
-  --turn-soft: rgba(240, 160, 75, 0.15);
-  --ok: #7cc47c;
-  --ok-soft: rgba(124, 196, 124, 0.14);
-  --bad: #ee7b72;
-  --bad-soft: rgba(238, 123, 114, 0.14);
-  --rev: #b399ec;
-  --rev-soft: rgba(179, 153, 236, 0.15);
-  --info: #7fb0ee;
-  --info-soft: rgba(127, 176, 238, 0.14);
+  --turn: #8f98f0;
+  --ok: #4cb782;
+  --ok-soft: rgba(76, 183, 130, 0.14);
+  --bad: #eb5757;
+  --bad-soft: rgba(235, 87, 87, 0.14);
+  --rev: #9b87e0;
+  --rev-soft: rgba(155, 135, 224, 0.15);
+  --info: #e2b93b;
+  --info-soft: rgba(226, 185, 59, 0.14);
+  --on-status: #ffffff;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.15);
+  --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --pop-foot: #2b2b2e;
+  --knob: #ffffff;
 }
 
 :root[data-theme='paper'] {
   color-scheme: light;
-  --desk: #d5d5d5;
-  --win: #e6e6e6;
-  --side: #eeeeee;
-  --area: #f7f7f7;
+  --desk: #dcdce0;
+  --win: #ececef;
+  --side: #f1f1f3;
+  --area: #fbfbfc;
   --region: #ffffff;
   --card: #ffffff;
+  --hover: #f2f2f4;
   --widget: #ffffff;
-  --widget-hi: #f2f2f2;
-  --wline: #d4d4d4;
-  --inset: #e6e6e6;
-  --sep: #d4d4d4;
-  --line: #e6e6e6;
-  --skel: #e4e4e4;
-  --text: #1c1c1c;
-  --muted: #555555;
-  --faint: #666666;
-  --sel: #3d68ae;
-  --sel-ink: #2f5797;
-  --sel-soft: rgba(61, 104, 174, 0.13);
+  --widget-hi: #f2f2f4;
+  --wline: #d8d8dd;
+  --pop: #ffffff;
+  --inset: #ececef;
+  --sep: #dcdce0;
+  --line: #e9e9ec;
+  --skel: #e9e9ec;
+  --text: #1b1b1f;
+  --muted: #56565e;
+  --faint: #686870;
+  --sel: #5e6ad2;
+  --sel-ink: #4650b5;
+  --sel-soft: rgba(94, 106, 210, 0.1);
   --on-sel: #ffffff;
-  --turn: #a35600;
-  --on-turn: #ffffff;
-  --turn-soft: rgba(214, 130, 30, 0.14);
-  --ok: #2e7d3a;
-  --ok-soft: rgba(46, 125, 58, 0.11);
-  --bad: #b23a32;
-  --bad-soft: rgba(178, 58, 50, 0.09);
-  --rev: #6a49a8;
-  --rev-soft: rgba(106, 73, 168, 0.1);
-  --info: #2d5fa6;
-  --info-soft: rgba(45, 95, 166, 0.09);
+  --turn: #4650b5;
+  --ok: #2f8a5b;
+  --ok-soft: rgba(47, 138, 91, 0.11);
+  --bad: #c93c3c;
+  --bad-soft: rgba(201, 60, 60, 0.09);
+  --rev: #6a54b8;
+  --rev-soft: rgba(106, 84, 184, 0.1);
+  --info: #a47a06;
+  --info-soft: rgba(164, 122, 6, 0.1);
+  --on-status: #ffffff;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.05);
+  --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.12);
+  --pop-foot: #f6f6f8;
+  --knob: #ffffff;
 }

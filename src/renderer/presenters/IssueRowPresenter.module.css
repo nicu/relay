@@ -1,0 +1,29 @@
+.key {
+  flex: 0 0 var(--key-w);
+  display: flex;
+}
+
+.title {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.fill {
+  flex: 1 1 0;
+  min-width: var(--sp-12);
+}
+
+.epic {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.age {
+  display: flex;
+  flex: 0 0 var(--age-w);
+  justify-content: flex-end;
+}

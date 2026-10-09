@@ -22,10 +22,11 @@
 }
 
 .main {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-width: 0;
-  padding: var(--sp-18) var(--gutter);
-  overflow-y: auto;
+  overflow: hidden;
 }
 
 .inspector {

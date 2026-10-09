@@ -6,7 +6,7 @@ interface BadgeProps {
   compact?: boolean;
 }
 
-/** Orange "your turn" count. */
+/** Accent count ("your turn", unread). */
 export function Badge({ count, compact }: BadgeProps) {
   return (
     <span

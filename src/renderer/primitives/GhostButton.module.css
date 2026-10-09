@@ -1,0 +1,19 @@
+.ghost {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-6);
+  height: var(--ghost-h);
+  padding: 0 var(--sp-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.ghost:hover,
+.on {
+  background: var(--widget);
+  color: var(--text);
+}

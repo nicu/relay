@@ -1,0 +1,17 @@
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar);
+  height: var(--avatar);
+  border-radius: var(--radius-round);
+  object-fit: cover;
+}
+
+.initials {
+  background: linear-gradient(135deg, var(--avatar-from), var(--avatar-to));
+  color: var(--on-avatar);
+  font-size: var(--text-subtitle);
+  font-weight: var(--weight-strong);
+}

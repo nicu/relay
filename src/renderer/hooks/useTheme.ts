@@ -1,6 +1,5 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
-import type { ThemePreference } from '../../shared/window-frame';
-import { usePersistentState } from './usePersistentState';
+import { useStore } from './useStore';
 
 export type Theme = 'graphite' | 'paper';
 
@@ -19,10 +18,8 @@ const THEME_SOURCE = {
 
 /** Resolves the theme, applies it to <html> and tints the native chrome to match. */
 export function useTheme() {
-  const [preference, setPreference] = usePersistentState<ThemePreference>(
-    'jiraAssistant.theme',
-    'system',
-  );
+  // App-wide: every window follows the same preference (command app.setTheme).
+  const preference = useStore('app.theme');
   const systemDark = useSyncExternalStore(subscribe, () => darkQuery.matches);
   const theme: Theme =
     preference === 'system' ? (systemDark ? 'graphite' : 'paper') : preference;
@@ -39,5 +36,5 @@ export function useTheme() {
     });
   }, [theme, preference]);
 
-  return { theme, preference, setPreference };
+  return { theme, preference };
 }

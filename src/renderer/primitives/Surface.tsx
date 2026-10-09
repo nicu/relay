@@ -15,6 +15,8 @@ interface SurfaceProps {
   tone: SurfaceTone;
   /** Draws a 1px separator on this side. */
   edge?: SurfaceEdge;
+  /** `sep` between window regions (default), `line` between columns. */
+  edgeTone?: 'sep' | 'line';
   as?: 'div' | 'header' | 'nav' | 'main' | 'aside' | 'section' | 'footer';
   /** Arrangement class supplied by a Layout. */
   className?: string;
@@ -26,6 +28,7 @@ interface SurfaceProps {
 export function Surface({
   tone,
   edge,
+  edgeTone = 'sep',
   as: Tag = 'div',
   className,
   label,
@@ -35,6 +38,7 @@ export function Surface({
     styles.surface,
     styles[tone],
     edge && styles[edge],
+    edge && edgeTone === 'line' && styles.lineEdge,
     className,
   ]
     .filter(Boolean)

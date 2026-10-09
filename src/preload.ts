@@ -1,14 +1,21 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
+import { contextBridge, ipcRenderer } from 'electron';
+import { BUS_IPC, type AppBridge } from './shared/bridge';
+import type { CommandId } from './shared/commands';
+import { DATA_IPC, type TopicSyncStatus } from './shared/data/sync';
+import type { Topic } from './shared/data/topics';
+import type { StoreId } from './shared/stores';
 import {
   IPC,
-  type AppCommand,
-  type AppBridge,
   type WindowFrameInfo,
   type WindowState,
 } from './shared/window-frame';
 
-function subscribe<T>(channel: string, listener: (value: T) => void) {
-  const handler = (_event: IpcRendererEvent, value: T) => listener(value);
+function subscribe<A extends unknown[]>(
+  channel: string,
+  listener: (...args: A) => void,
+) {
+  const handler = (_event: Electron.IpcRendererEvent, ...args: unknown[]) =>
+    listener(...(args as A));
   ipcRenderer.on(channel, handler);
   return () => {
     ipcRenderer.removeListener(channel, handler);
@@ -22,14 +29,31 @@ const bridge: AppBridge = {
   frame,
   window: {
     getState: () => ipcRenderer.invoke(IPC.getState),
-    onState: (listener) => subscribe<WindowState>(IPC.state, listener),
+    onState: (listener) => subscribe<[WindowState]>(IPC.state, listener),
     minimize: () => ipcRenderer.send(IPC.minimize),
     toggleMaximize: () => ipcRenderer.send(IPC.toggleMaximize),
     close: () => ipcRenderer.send(IPC.close),
     showMenu: (x, y) => ipcRenderer.send(IPC.showMenu, x, y),
     setChrome: (colors) => ipcRenderer.send(IPC.setChrome, colors),
   },
-  onCommand: (listener) => subscribe<AppCommand>(IPC.command, listener),
+  commands: {
+    run: (id, params) => ipcRenderer.invoke(BUS_IPC.run, id, params),
+    onDispatch: (listener) =>
+      subscribe<[CommandId, unknown]>(BUS_IPC.dispatch, listener),
+  },
+  stores: {
+    get: (id) => ipcRenderer.sendSync(BUS_IPC.storeGet, id),
+    onChange: (listener) =>
+      subscribe<[StoreId, unknown]>(BUS_IPC.storeChanged, listener),
+  },
+  data: {
+    read: (query, params) => ipcRenderer.invoke(DATA_IPC.read, query, params),
+    refresh: (topic) => ipcRenderer.invoke(DATA_IPC.refresh, topic),
+    onChanged: (listener) => subscribe<[Topic[]]>(DATA_IPC.changed, listener),
+    syncStatus: () => ipcRenderer.invoke(DATA_IPC.syncStatusGet),
+    onSyncStatus: (listener) =>
+      subscribe<[TopicSyncStatus]>(DATA_IPC.syncStatus, listener),
+  },
 };
 
 contextBridge.exposeInMainWorld('jiraAssistant', bridge);

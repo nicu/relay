@@ -1,0 +1,121 @@
+import { useMemo } from 'react';
+import { useTokenPx } from '../hooks/useTokenPx';
+import { IssueGroupHeaderPresenter } from '../presenters/IssueGroupHeaderPresenter';
+import { IssueRowPresenter } from '../presenters/IssueRowPresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import type { IssueViewGroup, IssueViewItem } from './IssuesPageContainer';
+import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
+
+type Row =
+  | { kind: 'group'; group: IssueViewGroup }
+  | { kind: 'issue'; issue: IssueViewItem };
+
+const groupKey = (id: string) => `group:${id}`;
+
+interface IssueListContainerProps {
+  groups: IssueViewGroup[];
+  selection: ReadonlySet<string>;
+  onSelectionChange: (next: ReadonlySet<string>) => void;
+  collapsed: readonly string[];
+  onCollapsedChange: (next: string[]) => void;
+  onActivate: (keys: string[]) => void;
+  /** No group headers: the issues as one flat list. */
+  flat?: boolean;
+}
+
+/** Issues as a grouped outline: collapsible groups with sticky headers. */
+export function IssueListContainer({
+  groups,
+  selection,
+  onSelectionChange,
+  collapsed,
+  onCollapsedChange,
+  onActivate,
+  flat,
+}: IssueListContainerProps) {
+  const rowHeight = useTokenPx('--list-row-h');
+  const headerHeight = useTokenPx('--group-header-h');
+
+  const keyChars = useMemo(
+    () =>
+      Math.max(
+        0,
+        ...groups.flatMap((group) => group.issues.map((i) => i.key.length)),
+      ),
+    [groups],
+  );
+
+  const roots = useMemo<TreeNode<Row>[]>(
+    () =>
+      flat
+        ? groups.flatMap((group) =>
+            group.issues.map((issue) => ({
+              key: issue.key,
+              item: { kind: 'issue' as const, issue },
+            })),
+          )
+        : groups.map((group) => ({
+            key: groupKey(group.id),
+            item: { kind: 'group', group },
+            children: group.issues.map((issue) => ({
+              key: issue.key,
+              item: { kind: 'issue', issue },
+            })),
+          })),
+    [groups, flat],
+  );
+
+  const expanded = useMemo(
+    () =>
+      new Set(
+        groups
+          .filter((group) => !collapsed.includes(group.id))
+          .map((group) => groupKey(group.id)),
+      ),
+    [groups, collapsed],
+  );
+
+  return (
+    <VirtualTreeContainer<Row>
+      roots={roots}
+      expanded={expanded}
+      onExpandedChange={(next) =>
+        onCollapsedChange(
+          groups
+            .filter((group) => !next.has(groupKey(group.id)))
+            .map((group) => group.id),
+        )
+      }
+      rowSize={(row) => (row.kind === 'group' ? headerHeight : rowHeight)}
+      isSelectable={(row) => row.kind === 'issue'}
+      getLabel={(row) =>
+        row.kind === 'group' ? row.group.title : row.issue.title
+      }
+      selection={selection}
+      onSelectionChange={onSelectionChange}
+      onActivate={onActivate}
+      label="Issues"
+      stickyRoots={!flat}
+      empty={<MessagePresenter title="Nothing here" />}
+      renderItem={(row, state) =>
+        row.kind === 'group' ? (
+          <IssueGroupHeaderPresenter
+            title={row.group.title}
+            count={row.group.issues.length}
+            marker={row.group.marker}
+            expanded={state.expanded}
+            focused={state.focused}
+          />
+        ) : (
+          <IssueRowPresenter
+            {...row.issue}
+            issueKey={row.issue.key}
+            keyChars={keyChars}
+            selected={state.selected}
+            focused={state.focused}
+          />
+        )
+      }
+    />
+  );
+}

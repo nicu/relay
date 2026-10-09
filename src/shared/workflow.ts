@@ -1,0 +1,178 @@
+// How Jira statuses map onto the app's status icons and issue groups (list
+// groups, board columns). DEFAULT_COLUMNS stands in until the settings page
+// lets users define their own columns and flows with the same shape.
+
+import type { Issue, IssueStatus } from './data/models';
+import type { IssueGrouping } from './issue-display';
+
+export type StatusKind =
+  | 'todo'
+  | 'inProgress'
+  | 'inReview'
+  | 'inQA'
+  | 'ready'
+  | 'changesRequested'
+  | 'failedQA';
+
+/** Best guess from the status category and name until flows are configurable. */
+export function statusKind(status: IssueStatus): StatusKind {
+  if (status.category === 'done') return 'ready';
+  if (status.category === 'new') return 'todo';
+  const name = status.name.toLowerCase();
+  if (/fail/.test(name)) return 'failedQA';
+  if (/changes|rework|reopen/.test(name)) return 'changesRequested';
+  if (/\bqa\b|test|verif/.test(name)) return 'inQA';
+  if (/review/.test(name)) return 'inReview';
+  return 'inProgress';
+}
+
+/** Group colours follow the token rule: one meaning per colour. */
+export type GroupTone = 'muted' | 'sel' | 'info' | 'rev' | 'ok' | 'bad';
+
+export interface IssueColumn {
+  id: string;
+  title: string;
+  tone: GroupTone;
+  /** Issues whose status maps to one of these kinds land in this column. */
+  kinds: StatusKind[];
+}
+
+export const DEFAULT_COLUMNS: IssueColumn[] = [
+  { id: 'todo', title: 'To do', tone: 'muted', kinds: ['todo'] },
+  {
+    id: 'in-progress',
+    title: 'In progress',
+    tone: 'info',
+    kinds: ['inProgress', 'changesRequested'],
+  },
+  {
+    id: 'in-review',
+    title: 'In review',
+    tone: 'rev',
+    kinds: ['inReview', 'inQA', 'failedQA'],
+  },
+  { id: 'done', title: 'Done', tone: 'ok', kinds: ['ready'] },
+];
+
+/** Epic colours only mark identity: a stable pick of the six epic swatches. */
+export type EpicTone = 1 | 2 | 3 | 4 | 5 | 6;
+
+export function epicTone(key: string): EpicTone {
+  let hash = 0;
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  return ((Math.abs(hash) % 6) + 1) as EpicTone;
+}
+
+/** What marks a group: a status-colour dot, or an epic's identity swatch. */
+export type GroupMarker =
+  | { kind: 'dot'; tone: GroupTone }
+  | { kind: 'swatch'; tone: EpicTone };
+
+export interface IssueGroup {
+  /** Unique across groupings (`status:todo`, `epic:ONE-12`), for collapse state. */
+  id: string;
+  title: string;
+  marker: GroupMarker;
+  issues: Issue[];
+}
+
+const NONE: GroupMarker = { kind: 'dot', tone: 'muted' };
+
+/** Groups keyed by a reference (epic, parent), busiest first, "No …" last. */
+function groupByRef(
+  issues: readonly Issue[],
+  prefix: string,
+  refOf: (
+    issue: Issue,
+  ) => { key: string; summary: string; marker: GroupMarker } | undefined,
+  noneTitle: string,
+): IssueGroup[] {
+  const groups = new Map<string, IssueGroup>();
+  const rest: Issue[] = [];
+  for (const issue of issues) {
+    const ref = refOf(issue);
+    if (!ref) {
+      rest.push(issue);
+      continue;
+    }
+    let group = groups.get(ref.key);
+    if (!group) {
+      group = {
+        id: `${prefix}:${ref.key}`,
+        title: ref.summary || ref.key,
+        marker: ref.marker,
+        issues: [],
+      };
+      groups.set(ref.key, group);
+    }
+    group.issues.push(issue);
+  }
+  const sorted = [...groups.values()].sort(
+    (a, b) =>
+      b.issues.length - a.issues.length || a.title.localeCompare(b.title),
+  );
+  if (rest.length > 0) {
+    sorted.push({
+      id: `${prefix}:none`,
+      title: noneTitle,
+      marker: NONE,
+      issues: rest,
+    });
+  }
+  return sorted;
+}
+
+/** Splits issues into groups per the view's grouping, keeping their order. */
+export function groupIssues(
+  issues: readonly Issue[],
+  grouping: IssueGrouping,
+  columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
+): IssueGroup[] {
+  switch (grouping) {
+    case 'status': {
+      const groups: IssueGroup[] = columns.map((column) => ({
+        id: `status:${column.id}`,
+        title: column.title,
+        marker: { kind: 'dot', tone: column.tone },
+        issues: [],
+      }));
+      for (const issue of issues) {
+        const kind = statusKind(issue.status);
+        const index = columns.findIndex((column) =>
+          column.kinds.includes(kind),
+        );
+        groups[Math.max(0, index)]?.issues.push(issue);
+      }
+      return groups;
+    }
+    case 'epic':
+      return groupByRef(
+        issues,
+        'epic',
+        (issue) =>
+          issue.epic && {
+            ...issue.epic,
+            marker: { kind: 'swatch', tone: epicTone(issue.epic.key) },
+          },
+        'No epic',
+      );
+    case 'parent':
+      // The direct parent: a subtask's issue, or a story's epic.
+      return groupByRef(
+        issues,
+        'parent',
+        (issue) =>
+          issue.parent
+            ? { ...issue.parent, marker: NONE }
+            : issue.epic && {
+                ...issue.epic,
+                marker: { kind: 'swatch', tone: epicTone(issue.epic.key) },
+              },
+        'No parent',
+      );
+    case 'none':
+      return [
+        { id: 'all', title: 'All issues', marker: NONE, issues: [...issues] },
+      ];
+  }
+}

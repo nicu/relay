@@ -1,0 +1,26 @@
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: var(--epic-swatch);
+  height: var(--epic-swatch);
+  border-radius: var(--radius-swatch);
+}
+
+.epic1 {
+  background: var(--epic-1);
+}
+.epic2 {
+  background: var(--epic-2);
+}
+.epic3 {
+  background: var(--epic-3);
+}
+.epic4 {
+  background: var(--epic-4);
+}
+.epic5 {
+  background: var(--epic-5);
+}
+.epic6 {
+  background: var(--epic-6);
+}

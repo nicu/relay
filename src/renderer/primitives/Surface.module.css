@@ -36,3 +36,7 @@
 .left {
   border-left: 1px solid var(--sep);
 }
+
+.lineEdge {
+  border-color: var(--line);
+}

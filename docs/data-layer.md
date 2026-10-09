@@ -33,13 +33,13 @@ One main process, one database connection, many renderers. Every renderer is a c
 
 ### Jira (`src/main/jira/`)
 
-- Jira Cloud REST v3 through a single client module; everything else calls this module, never `fetch` directly.
+- Jira Cloud REST v3 through `jira.js` (`createCloudClient`), wrapped by `src/main/jira/`. That module is Electron-free and stateless: functions take credentials and return results (`startSignIn`, `createJiraClient`, `fetchConnectionSummary`, ...), so any main module can call them. Everything else goes through it, never `fetch` directly.
+- The live connection (current client, sign-in state) is owned by the `jira-connection` feature (`src/main/features/jira-connection.ts`). It exposes the `jira.*` commands and the `jira.connection` store to the UI, and returns a `JiraService` (`client()`) for sync and MCP.
 - Mappers convert Jira DTOs to rows and outbox payloads to Jira requests. Jira-specific shapes (ADF documents, field ids) stop at the mapper.
-- Auth is Atlassian OAuth 2.0 (3LO), authorization-code grant, signed in through the system browser. Atlassian Cloud has no public-client/PKCE-only flow, so the token exchange needs a `client_secret`. Nothing secret ships with the app: each user registers their own OAuth app at developer.atlassian.com and enters its client ID and secret during setup. The redirect URI must exactly match the callback URL registered in that app (we use a fixed loopback address, `http://127.0.0.1:47823/callback`, served by main for the duration of sign-in).
-- Request `offline_access` to get a refresh token. Refresh tokens rotate: every refresh returns a new one and disables the old, so persist the new token before using the new access token. A `403 invalid_grant` on refresh means re-run setup.
-- After sign-in, `GET https://api.atlassian.com/oauth/token/accessible-resources` gives the site's `cloudid`; all Jira calls go to `https://api.atlassian.com/ex/jira/{cloudid}/rest/api/3/...`. `GET https://api.atlassian.com/me` (scope `read:me`) gives the account name and avatar.
-- Secrets (client secret, refresh token, access token) live in the OS credential store via `@napi-rs/keyring`: macOS Keychain, Windows Credential Manager, Linux Secret Service. Never in SQLite, files, logs, or env vars. Non-secret settings (client ID, cloudid, site URL, account id) go in SQLite.
-- Only main reads or writes secrets. Setup screens send the client ID and secret once over a dedicated IPC call and afterwards receive only progress and results (account, site, sync summary).
+- **Auth today: personal API token.** Setup opens Atlassian's API-token page; the user pastes their site, email and token, and main verifies them (`verifyApiToken`: `GET /rest/api/3/myself`) before saving anything. Calls go to `https://<site>.atlassian.net/rest/api/3/...` with basic auth. Users never register an OAuth app or see a client ID or secret.
+- **Auth later: one-click OAuth through a token broker.** Atlassian Cloud's OAuth 2.0 (3LO) has no public-client/PKCE flow, so the code exchange and every refresh need the app's `client_secret`, which must never ship in the app. A small hosted broker will hold it and only exchange and refresh tokens; the app keeps the browser sign-in (`startSignIn`, loopback callback `http://127.0.0.1:47823/callback`, already in `src/main/jira/`). Refresh tokens rotate on every refresh: persist the new one before using the new access token. With OAuth, calls go to `https://api.atlassian.com/ex/jira/{cloudid}/rest/api/3/...`; the site's `cloudId` is already recorded at setup from its public `/_edge/tenant_info`.
+- Secrets (the API token; later OAuth tokens) live in the OS credential store via `@napi-rs/keyring`: macOS Keychain, Windows Credential Manager, Linux Secret Service. Never in SQLite, files, logs, or env vars. Non-secret settings (site, email, account) go in SQLite.
+- Only main reads or writes secrets. The setup screen sends the token once, as a command param (`jira.connectWithToken`), and afterwards sees only progress and results (account, site, sync summary).
 
 ### Sync (`src/main/sync/`)
 
@@ -100,6 +100,10 @@ Rules:
 - Data hooks are the only renderer code that calls the data bridge. Containers call data hooks; layouts, presenters, and primitives receive plain props.
 - Hooks shape data for the UI (sorting, grouping, deriving "needs me") only when the shaping is shared; view-specific shaping stays in the container.
 - UI-only state (theme, panel toggles, navigation) stays in `src/renderer/hooks/`.
+
+## What exists today
+
+The first slice: `0002_issues.sql` (`issues`, `issue_lists`, `sync_state`), repositories in `db/issues.ts` and `db/sync-state.ts`, the `assigned` list fetched by `jira/issues.ts`, `SyncEngine` in `sync/engine.ts`, the `issueList` query, `ipc/data.ts` (`data:read`, `data:refresh`, `data:changed`, `sync:status`), all composed by `features/issues.ts`. Renderer: `data/client.ts`, `useDataQuery`, `useIssueList`, `useSyncStatus`. No mutations or outbox yet; `net:status` is folded into the `offline` sync state.
 
 ## Flows
 

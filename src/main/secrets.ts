@@ -1,0 +1,37 @@
+import { Entry } from '@napi-rs/keyring';
+
+// Secrets live in the OS credential store: macOS Keychain, Windows Credential
+// Manager, Linux Secret Service. Only main reads or writes them.
+const SERVICE = 'JiraAssistant';
+
+export type SecretName = 'jira.apiToken';
+
+export interface Secrets {
+  get(name: SecretName): string | null;
+  set(name: SecretName, value: string): void;
+  delete(name: SecretName): void;
+}
+
+export function createSecrets(): Secrets {
+  const entry = (name: SecretName) => new Entry(SERVICE, name);
+  return {
+    get(name) {
+      try {
+        return entry(name).getPassword();
+      } catch {
+        // Locked or unavailable keychain reads as "not stored".
+        return null;
+      }
+    },
+    set(name, value) {
+      entry(name).setPassword(value);
+    },
+    delete(name) {
+      try {
+        entry(name).deleteCredential();
+      } catch {
+        // Already gone.
+      }
+    },
+  };
+}

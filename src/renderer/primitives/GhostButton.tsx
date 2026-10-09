@@ -1,0 +1,38 @@
+import type { Ref } from 'react';
+import { Icon, type IconName } from './Icon';
+import styles from './GhostButton.module.css';
+
+interface GhostButtonProps {
+  icon?: IconName;
+  label: string;
+  /** Shown as on while the thing it opens is open. */
+  pressed?: boolean;
+  /** Set when the button opens a popup. */
+  popup?: 'dialog' | 'menu';
+  buttonRef?: Ref<HTMLButtonElement>;
+  onClick?: () => void;
+}
+
+/** Quiet 24px toolbar button with an optional icon: `⚙ Display`. */
+export function GhostButton({
+  icon,
+  label,
+  pressed,
+  popup,
+  buttonRef,
+  onClick,
+}: GhostButtonProps) {
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      className={pressed ? `${styles.ghost} ${styles.on}` : styles.ghost}
+      aria-haspopup={popup}
+      aria-expanded={popup ? !!pressed : undefined}
+      onClick={onClick}
+    >
+      {icon && <Icon name={icon} size="sm" />}
+      {label}
+    </button>
+  );
+}

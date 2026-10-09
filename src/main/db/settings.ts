@@ -1,0 +1,42 @@
+import type { IssueDisplayState } from '../../shared/issue-display';
+import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
+import type { ThemePreference } from '../../shared/window-frame';
+import type { Database } from './database';
+
+/** Every non-secret setting the app persists, with its type. */
+export interface SettingsMap {
+  'app.theme': ThemePreference;
+  'jira.email': string;
+  'jira.site': JiraSite;
+  'jira.account': JiraAccount;
+  'issues.display': IssueDisplayState;
+}
+
+export type SettingKey = keyof SettingsMap;
+
+export interface Settings {
+  get<K extends SettingKey>(key: K): SettingsMap[K] | undefined;
+  set<K extends SettingKey>(key: K, value: SettingsMap[K]): void;
+  delete(key: SettingKey): void;
+}
+
+export function createSettings(db: Database): Settings {
+  const select = db.prepare('SELECT value FROM settings WHERE key = ?');
+  const upsert = db.prepare(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+  );
+  const remove = db.prepare('DELETE FROM settings WHERE key = ?');
+
+  return {
+    get(key) {
+      const row = select.get(key) as { value: string } | undefined;
+      return row ? JSON.parse(row.value) : undefined;
+    },
+    set(key, value) {
+      upsert.run(key, JSON.stringify(value));
+    },
+    delete(key) {
+      remove.run(key);
+    },
+  };
+}

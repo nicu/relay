@@ -1,6 +1,14 @@
 .mark {
   display: block;
   flex: none;
+}
+
+.sm {
   width: var(--app-mark);
   height: var(--app-mark);
+}
+
+.lg {
+  width: var(--app-icon);
+  height: var(--app-icon);
 }

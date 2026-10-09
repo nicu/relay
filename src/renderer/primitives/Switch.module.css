@@ -1,0 +1,29 @@
+.track {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: var(--switch-w);
+  height: var(--switch-h);
+  padding: var(--sp-2);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--widget-hi);
+}
+
+.knob {
+  width: var(--switch-knob);
+  height: var(--switch-knob);
+  border-radius: var(--radius-round);
+  background: var(--knob);
+  transition: transform 0.15s;
+}
+
+.on {
+  background: var(--sel);
+}
+
+.on .knob {
+  transform: translateX(
+    calc(var(--switch-w) - var(--switch-knob) - 2 * var(--sp-2))
+  );
+}

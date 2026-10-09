@@ -1,0 +1,22 @@
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-9) var(--sp-10);
+  border-radius: var(--radius-tile);
+  background: var(--card);
+  box-shadow: var(--tile-shadow);
+}
+
+.tile:hover {
+  box-shadow: 0 0 0 1px var(--sel);
+}
+
+.selected {
+  background: linear-gradient(var(--sel-soft), var(--sel-soft)), var(--card);
+  box-shadow: 0 0 0 1px var(--sel);
+}
+
+.focused {
+  box-shadow: 0 0 0 2px var(--sel);
+}

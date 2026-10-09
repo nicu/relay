@@ -1,0 +1,33 @@
+// The read registry: each query's params, result, and the topic it reads.
+// Main implements every entry (src/main/data); renderers call them by name
+// through data hooks, MCP tools through the same implementations.
+
+import type { Issue } from './models';
+import { topics, type Topic } from './topics';
+
+/** The app's issue lists. */
+export type IssueListView = 'assigned';
+
+interface Spec<P, R> {
+  params: P;
+  result: R;
+}
+
+export interface QueryMap {
+  /** Issues in one of the app's lists, most recently updated first. */
+  issueList: Spec<{ view: IssueListView }, Issue[]>;
+}
+
+export type QueryName = keyof QueryMap;
+export type QueryParams<Q extends QueryName> = QueryMap[Q]['params'];
+export type QueryResult<Q extends QueryName> = QueryMap[Q]['result'];
+
+export const QUERY_TOPICS: {
+  [Q in QueryName]: (params: QueryParams<Q>) => Topic;
+} = {
+  issueList: ({ view }) => topics.list(view),
+};
+
+export function isQueryName(value: unknown): value is QueryName {
+  return typeof value === 'string' && Object.hasOwn(QUERY_TOPICS, value);
+}

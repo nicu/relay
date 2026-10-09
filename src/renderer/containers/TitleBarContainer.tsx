@@ -1,7 +1,8 @@
 import { useState, type Ref } from 'react';
 import appIcon from '../../../assets/icons/icon-small.svg';
+import { useSyncStatus, type SyncSummary } from '../data/useSyncStatus';
+import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
-import { useSyncStatus } from '../hooks/useSyncStatus';
 import { useWindowControls } from '../hooks/useWindowControls';
 import type { SidebarMode } from '../layouts/WindowFrameLayout';
 import { TitleBarLayout } from '../layouts/TitleBarLayout';
@@ -13,33 +14,36 @@ import { PanelTogglePresenter } from '../presenters/PanelTogglePresenter';
 import { SyncStatusPresenter } from '../presenters/SyncStatusPresenter';
 import { TrafficLightsPresenter } from '../presenters/TrafficLightsPresenter';
 import { WindowsCaptionsPresenter } from '../presenters/WindowsCaptionsPresenter';
+import type { DotTone } from '../primitives';
+
+const SYNC_LABELS: Record<
+  SyncSummary['state'],
+  { tone: DotTone; label: string }
+> = {
+  idle: { tone: 'ok', label: 'Synced' },
+  syncing: { tone: 'info', label: 'Syncing…' },
+  offline: { tone: 'muted', label: 'Offline' },
+  error: { tone: 'bad', label: 'Sync failed' },
+};
 
 interface TitleBarContainerProps {
   sidebarMode: SidebarMode;
-  onToggleSidebar: () => void;
   inspectorOpen: boolean;
-  onToggleInspector: () => void;
   canGoBack: boolean;
   canGoForward: boolean;
-  onBack: () => void;
-  onForward: () => void;
   searchRef: Ref<HTMLInputElement>;
 }
 
 export function TitleBarContainer({
   sidebarMode,
-  onToggleSidebar,
   inspectorOpen,
-  onToggleInspector,
   canGoBack,
   canGoForward,
-  onBack,
-  onForward,
   searchRef,
 }: TitleBarContainerProps) {
-  const { platform, captions, modifierLabel } = usePlatform();
+  const { platform, captions, shortcutFor } = usePlatform();
   const controls = useWindowControls();
-  const sync = useSyncStatus();
+  const sync = SYNC_LABELS[useSyncStatus().state];
   const [query, setQuery] = useState('');
 
   const ownsControls = captions !== 'frame';
@@ -89,22 +93,22 @@ export function TitleBarContainer({
           side="left"
           label={sidebarMode === 'rail' ? 'Show sidebar' : 'Hide sidebar'}
           open={sidebarMode === 'full'}
-          onToggle={onToggleSidebar}
+          onToggle={() => runCommand('view.toggleSidebar', undefined)}
         />
       }
       history={
         <HistoryNavPresenter
           canGoBack={canGoBack}
           canGoForward={canGoForward}
-          onBack={onBack}
-          onForward={onForward}
+          onBack={() => runCommand('nav.back', undefined)}
+          onForward={() => runCommand('nav.forward', undefined)}
         />
       }
       search={
         <CommandSearchPresenter
           inputRef={searchRef}
           query={query}
-          shortcut={`${modifierLabel}K`}
+          shortcut={shortcutFor('view.focusSearch') ?? ''}
           onQueryChange={setQuery}
         />
       }
@@ -115,7 +119,7 @@ export function TitleBarContainer({
             side="right"
             label="Toggle right panel"
             open={inspectorOpen}
-            onToggle={onToggleInspector}
+            onToggle={() => runCommand('view.toggleInspector', undefined)}
           />
         </>
       }

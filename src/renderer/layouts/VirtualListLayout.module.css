@@ -1,0 +1,45 @@
+.viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  outline: none;
+}
+
+.spacer {
+  position: relative;
+}
+
+.cards {
+  margin: 0 var(--sp-8);
+}
+
+.row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.stickyTrack {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 0;
+}
+
+.sticky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: var(--gutter);
+}

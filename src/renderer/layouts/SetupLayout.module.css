@@ -1,0 +1,22 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: var(--sp-18) var(--sp-32);
+  overflow-y: auto;
+  text-align: center;
+}
+
+/* Centre short steps; let tall ones scroll from the top. */
+.body > * {
+  margin-block: auto;
+}

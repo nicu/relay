@@ -1,0 +1,118 @@
+import type { Issue, StatusCategory } from '../../shared/data/models';
+import type { IssueListView } from '../../shared/data/queries';
+import { transaction, type Database } from './database';
+
+/** One `issues` row as sync writes it; `seen_at` is local and left alone. */
+export interface IssueRow {
+  key: string;
+  id: string;
+  project_key: string;
+  summary: string;
+  status_id: string;
+  status_name: string;
+  status_category: StatusCategory;
+  issue_type: string;
+  parent_key: string | null;
+  parent_summary: string | null;
+  epic_key: string | null;
+  epic_summary: string | null;
+  assignee_id: string | null;
+  created_at: number;
+  updated_at: number;
+  raw: string;
+}
+
+const COLUMNS = [
+  'key',
+  'id',
+  'project_key',
+  'summary',
+  'status_id',
+  'status_name',
+  'status_category',
+  'issue_type',
+  'parent_key',
+  'parent_summary',
+  'epic_key',
+  'epic_summary',
+  'assignee_id',
+  'created_at',
+  'updated_at',
+  'raw',
+] as const satisfies readonly (keyof IssueRow)[];
+
+function toIssue(row: IssueRow): Issue {
+  return {
+    key: row.key,
+    id: row.id,
+    projectKey: row.project_key,
+    summary: row.summary,
+    status: {
+      id: row.status_id,
+      name: row.status_name,
+      category: row.status_category,
+    },
+    type: row.issue_type,
+    parent: row.parent_key
+      ? { key: row.parent_key, summary: row.parent_summary ?? '' }
+      : undefined,
+    epic: row.epic_key
+      ? { key: row.epic_key, summary: row.epic_summary ?? '' }
+      : undefined,
+    assigneeId: row.assignee_id ?? undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export interface IssueRepository {
+  /** Issues in a list, in list order. */
+  list(view: IssueListView): Issue[];
+  /** Upserts the issues and makes them the list's whole content, in order. */
+  replaceList(view: IssueListView, rows: IssueRow[]): void;
+  /** Forgets every issue (on disconnect). */
+  clear(): void;
+}
+
+export function createIssueRepository(db: Database): IssueRepository {
+  const selectList = db.prepare(
+    `SELECT ${COLUMNS.map((column) => `i.${column}`).join(', ')}
+       FROM issue_lists l JOIN issues i ON i.key = l.issue_key
+      WHERE l.list = ? ORDER BY l.position`,
+  );
+  const upsert = db.prepare(
+    `INSERT INTO issues (${COLUMNS.join(', ')})
+     VALUES (${COLUMNS.map((column) => `:${column}`).join(', ')})
+     ON CONFLICT (key) DO UPDATE SET ${COLUMNS.filter((c) => c !== 'key')
+       .map((column) => `${column} = excluded.${column}`)
+       .join(', ')}`,
+  );
+  const clearList = db.prepare('DELETE FROM issue_lists WHERE list = ?');
+  const addToList = db.prepare(
+    'INSERT INTO issue_lists (list, issue_key, position) VALUES (?, ?, ?)',
+  );
+  // Issues no list references any more are dropped with their rows.
+  const pruneOrphans = db.prepare(
+    'DELETE FROM issues WHERE key NOT IN (SELECT issue_key FROM issue_lists)',
+  );
+
+  return {
+    list(view) {
+      return (selectList.all(view) as unknown as IssueRow[]).map(toIssue);
+    },
+    replaceList(view, rows) {
+      transaction(db, () => {
+        for (const row of rows) upsert.run({ ...row });
+        clearList.run(view);
+        rows.forEach((row, position) => addToList.run(view, row.key, position));
+        pruneOrphans.run();
+      });
+    },
+    clear() {
+      transaction(db, () => {
+        db.exec('DELETE FROM issue_lists');
+        db.exec('DELETE FROM issues');
+      });
+    },
+  };
+}

@@ -1,0 +1,31 @@
+// Jira Cloud access for the main process. Electron-free and stateless: callers
+// pass credentials in and persist what comes out (tokens, site, account).
+// Live connection state lives in features/jira-connection.ts.
+
+export {
+  createTokenClient,
+  normalizeSiteUrl,
+  verifyApiToken,
+  type ApiTokenCredentials,
+} from './api-token';
+export {
+  createJiraClient,
+  type JiraClient,
+  type JiraCredentials,
+} from './client';
+export { fetchConnectionSummary } from './summary';
+export { fetchAssignedIssues, isOfflineError } from './issues';
+export { fetchAccount } from './profile';
+export {
+  JiraAuthError,
+  toJiraAuthError,
+  type JiraAuthErrorCode,
+} from './errors';
+// OAuth browser sign-in, for the upcoming token broker.
+export {
+  startSignIn,
+  JIRA_CALLBACK_URL,
+  JIRA_SCOPES,
+  type SignIn,
+  type SignInResult,
+} from './sign-in';

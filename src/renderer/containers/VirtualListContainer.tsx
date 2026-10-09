@@ -1,0 +1,253 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import {
+  useListNavigation,
+  type ListNavigation,
+  type SelectMode,
+} from '../hooks/useListNavigation';
+import { usePlatform } from '../hooks/usePlatform';
+import {
+  useVirtualWindow,
+  type VirtualWindow,
+} from '../hooks/useVirtualWindow';
+import {
+  VirtualListLayout,
+  type VirtualRowSlot,
+} from '../layouts/VirtualListLayout';
+
+export interface VirtualListItemState {
+  index: number;
+  selected: boolean;
+  /** The keyboard cursor is on this row and the list has focus. */
+  focused: boolean;
+  /** The list has keyboard focus (selection shows at full strength). */
+  active: boolean;
+}
+
+/** Imperative access for parents that coordinate several lists (a board). */
+export interface VirtualListHandle {
+  /** Gives the list keyboard focus. */
+  focus(): void;
+  /** Moves the cursor to a row, changing the selection per `mode`. */
+  moveTo(index: number, mode?: SelectMode): void;
+  focusedIndex(): number;
+  /** Index of the first row whose bottom is below the viewport top + `offset`. */
+  indexAtViewportOffset(offset: number): number;
+  /** Viewport-relative top of a row, to line rows up across lists. */
+  viewportOffsetOf(index: number): number;
+}
+
+export interface VirtualListAria {
+  role: 'option' | 'treeitem';
+  level?: number;
+  expanded?: boolean;
+}
+
+export interface VirtualListProps<T> {
+  items: readonly T[];
+  getKey: (item: T) => string;
+  /** Exact height of fixed rows, or a first guess when `measure` is on. */
+  estimateSize: (item: T) => number;
+  measure?: boolean;
+  gap?: number;
+  paddingStart?: number;
+  paddingEnd?: number;
+  isSelectable?: (item: T) => boolean;
+  /** Text for type-to-find. */
+  getLabel?: (item: T) => string;
+  selection: ReadonlySet<string>;
+  onSelectionChange: (next: ReadonlySet<string>) => void;
+  onActivate?: (keys: string[]) => void;
+  multiple?: boolean;
+  /** Accessible name of the list. */
+  label: string;
+  role?: 'listbox' | 'tree';
+  getAria?: (item: T) => VirtualListAria;
+  inset?: 'none' | 'cards';
+  renderItem: (item: T, state: VirtualListItemState) => ReactNode;
+  empty?: ReactNode;
+  /** Runs before the built-in keys; return true when handled. */
+  onKeyDown?: (event: KeyboardEvent, navigation: ListNavigation) => boolean;
+  /** Runs before the built-in click handling; return true when handled. */
+  onItemMouseDown?: (
+    item: T,
+    index: number,
+    event: MouseEvent,
+    navigation: ListNavigation,
+  ) => boolean;
+  /** A row to pin at the top (a group header), and how far to push it up. */
+  getSticky?: (
+    virtual: VirtualWindow,
+  ) => { index: number; offset: number } | null;
+  /** Height kept clear at the top when scrolling the cursor into view. */
+  stickyInset?: number;
+  handleRef?: Ref<VirtualListHandle>;
+}
+
+const toId = (key: string) => key.replace(/[^\w-]/g, '_');
+
+/**
+ * A virtualised, keyboard-driven list with desktop selection. Generic over
+ * the item type: callers say how to key, size and draw an item, and own the
+ * selection. Trees and boards build on it.
+ */
+export function VirtualListContainer<T>({
+  items,
+  getKey,
+  estimateSize,
+  measure,
+  gap,
+  paddingStart,
+  paddingEnd,
+  isSelectable,
+  getLabel,
+  selection,
+  onSelectionChange,
+  onActivate,
+  multiple,
+  label,
+  role = 'listbox',
+  getAria,
+  inset,
+  renderItem,
+  empty,
+  onKeyDown,
+  onItemMouseDown,
+  getSticky,
+  stickyInset = 0,
+  handleRef,
+}: VirtualListProps<T>) {
+  const { platform } = usePlatform();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(false);
+  const listId = useId();
+
+  const keys = items.map(getKey);
+  const virtual = useVirtualWindow({
+    scrollRef,
+    keys,
+    estimateSize: (index) => estimateSize(items[index]),
+    measure,
+    gap,
+    paddingStart,
+    paddingEnd,
+  });
+
+  const navigation = useListNavigation({
+    keys,
+    isSelectable: (index) => (isSelectable ? isSelectable(items[index]) : true),
+    getLabel: getLabel ? (index) => getLabel(items[index]) : undefined,
+    selection,
+    onSelectionChange,
+    onActivate,
+    multiple,
+    platform,
+    pageSize: () => {
+      const rowSize = virtual.sizeOf(Math.max(0, navigation.focusedIndex)) || 1;
+      return Math.floor(virtual.viewportSize / rowSize);
+    },
+  });
+
+  // Keep the cursor visible whenever it moves.
+  const { focusedKey, focusedIndex } = navigation;
+  useEffect(() => {
+    if (focusedIndex >= 0) virtual.scrollIntoView(focusedIndex, stickyInset);
+    // Only on cursor moves, not when data refreshes shift the rows.
+  }, [focusedKey]);
+
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      focus: () => scrollRef.current?.focus({ preventScroll: true }),
+      moveTo: (index, mode = 'select') => navigation.moveTo(index, mode),
+      focusedIndex: () => navigation.focusedIndex,
+      indexAtViewportOffset: (offset) =>
+        virtual.indexAt((scrollRef.current?.scrollTop ?? 0) + offset),
+      viewportOffsetOf: (index) =>
+        virtual.offsetOf(index) - (scrollRef.current?.scrollTop ?? 0),
+    }),
+    [navigation, virtual],
+  );
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (onKeyDown?.(event, navigation)) return;
+    if (navigation.onKeyDown(event)) event.stopPropagation();
+  };
+
+  // Tabbing in puts the cursor on the selection (or the first row).
+  const handleFocus = useCallback(() => {
+    setActive(true);
+    if (navigation.focusedIndex >= 0 || keys.length === 0) return;
+    const selected = keys.findIndex((key) => selection.has(key));
+    navigation.moveTo(Math.max(0, selected), 'move');
+  }, [navigation, keys, selection]);
+
+  const mouseDown = (index: number) => (event: MouseEvent) => {
+    if (onItemMouseDown?.(items[index], index, event, navigation)) return;
+    navigation.onPointerDown(index, event);
+  };
+
+  const stateOf = (index: number): VirtualListItemState => ({
+    index,
+    selected: selection.has(keys[index]),
+    focused: active && index === focusedIndex,
+    active,
+  });
+
+  const rows: VirtualRowSlot[] = virtual.items.map(
+    ({ index, key, start, size }) => {
+      const item = items[index];
+      const aria = getAria?.(item) ?? { role: 'option' as const };
+      return {
+        key,
+        id: `${listId}-${toId(key)}`,
+        start,
+        height: measure ? undefined : size,
+        measureRef: measure ? virtual.measureRef : undefined,
+        aria: { ...aria, selected: selection.has(key) },
+        onMouseDown: mouseDown(index),
+        onDoubleClick: () => navigation.onDoubleClick(index),
+        content: renderItem(item, stateOf(index)),
+      };
+    },
+  );
+
+  const pinned = getSticky?.(virtual);
+  const sticky = pinned
+    ? {
+        content: renderItem(items[pinned.index], stateOf(pinned.index)),
+        offset: pinned.offset,
+        onMouseDown: mouseDown(pinned.index),
+      }
+    : null;
+
+  return (
+    <VirtualListLayout
+      scrollRef={scrollRef}
+      role={role}
+      label={label}
+      multiselectable={multiple !== false}
+      activeDescendant={
+        focusedKey === null ? undefined : `${listId}-${toId(focusedKey)}`
+      }
+      totalSize={virtual.totalSize}
+      rows={rows}
+      sticky={sticky}
+      inset={inset}
+      empty={empty}
+      onKeyDown={handleKeyDown}
+      onFocus={handleFocus}
+      onBlur={() => setActive(false)}
+    />
+  );
+}

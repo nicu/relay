@@ -1,0 +1,5 @@
+.divider {
+  flex: none;
+  height: 1px;
+  background: var(--line);
+}

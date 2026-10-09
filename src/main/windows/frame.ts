@@ -1,17 +1,24 @@
 import { nativeTheme, type BrowserWindowConstructorOptions } from 'electron';
-import type { Platform, WindowFrameInfo } from '../shared/window-frame';
+import type {
+  Platform,
+  WindowFrameInfo,
+  WindowKind,
+} from '../../shared/window-frame';
 
-const TITLE_BAR_HEIGHT: Record<Platform, number> = {
-  macos: 44,
-  windows: 40,
-  linux: 46,
+/** How a window is framed; the same for every window of the app. */
+export type FrameStyle = Omit<WindowFrameInfo, 'kind'>;
+
+const TITLE_BAR_HEIGHT: Record<WindowKind, Record<Platform, number>> = {
+  main: { macos: 44, windows: 40, linux: 46 },
+  // The setup dialog uses one compact bar everywhere.
+  setup: { macos: 40, windows: 40, linux: 40 },
 };
 
 // Mirrors --side / --text / --area from tokens.css so the very first frame
 // (before the renderer reports its real colours) already matches the theme.
 const FIRST_PAINT = {
-  dark: { surface: '#242424', symbol: '#E6E6E6', background: '#2A2A2A' },
-  light: { surface: '#EEEEEE', symbol: '#1C1C1C', background: '#F7F7F7' },
+  dark: { surface: '#232325', symbol: '#E8E8EA', background: '#29292B' },
+  light: { surface: '#F1F1F3', symbol: '#1B1B1F', background: '#FBFBFC' },
 };
 
 function hostPlatform(): Platform {
@@ -44,7 +51,7 @@ function previewFromEnv(): FramePreview | undefined {
  */
 export function resolveWindowFrame(
   preview: FramePreview | undefined = previewFromEnv(),
-): WindowFrameInfo {
+): FrameStyle {
   const host = hostPlatform();
   if (preview === 'linux-native') {
     return { platform: 'linux', captions: 'frame' };
@@ -61,9 +68,10 @@ export function firstPaintColors() {
 }
 
 export function windowFrameOptions(
-  frame: WindowFrameInfo,
+  frame: FrameStyle,
+  kind: WindowKind,
 ): BrowserWindowConstructorOptions {
-  const height = TITLE_BAR_HEIGHT[frame.platform];
+  const height = TITLE_BAR_HEIGHT[kind][frame.platform];
   const colors = firstPaintColors();
   const base: BrowserWindowConstructorOptions = {
     backgroundColor: colors.background,

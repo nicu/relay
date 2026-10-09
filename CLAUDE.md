@@ -15,6 +15,14 @@ Every renderer component is exactly one of these. Name the file after its role.
 
 Read [docs/ui-structure.md](docs/ui-structure.md) before adding a component, a token, a theme value, or platform-specific window chrome.
 
+## Commands and stores: everything is piped by name
+
+- Every action is a named **command** in `src/shared/commands.ts`; clicks, shortcuts, menus, the tray, MCP tools and other commands all run it by id (`runCommand` in the renderer, `context.commands.run` in main). No trigger calls a feature directly.
+- App-wide live state is a named **store** in `src/shared/stores.ts`, owned by main and read in any window with `useStore`. Renderers change it only by running commands.
+- Main-side features live in `src/main/features/`, one `registerXxx(context)` each, composed in `src/main.ts`.
+
+Read [docs/commands.md](docs/commands.md) before adding a command, store, shortcut, menu item, or feature module.
+
 ## Data: main process owns it
 
 - SQLite lives in the main process only. It is the single source of truth for every window, view, and the menu bar.

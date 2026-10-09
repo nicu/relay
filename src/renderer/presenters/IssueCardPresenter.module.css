@@ -1,0 +1,16 @@
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+}
+
+.bottom {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.age {
+  margin-left: auto;
+}

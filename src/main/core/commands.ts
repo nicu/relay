@@ -1,0 +1,51 @@
+import { BrowserWindow } from 'electron';
+import { BUS_IPC } from '../../shared/bridge';
+import {
+  COMMANDS,
+  type CommandId,
+  type CommandParams,
+  type CommandResult,
+} from '../../shared/commands';
+
+export interface CommandContext {
+  /** The window the trigger came from (or the focused one), if any. */
+  window: BrowserWindow | null;
+}
+
+type Handler<K extends CommandId> = (
+  params: CommandParams<K>,
+  context: CommandContext,
+) => CommandResult<K> | Promise<CommandResult<K>>;
+
+/**
+ * Runs commands by id. Feature modules register handlers for the main-hosted
+ * commands they own; anything in main (menus, tray, MCP, other features) runs
+ * them through here. Window-hosted commands are forwarded to a renderer.
+ */
+export class CommandBus {
+  // Keyed by id; the handle()/run() signatures keep each entry's types paired.
+  private handlers = new Map<CommandId, unknown>();
+
+  handle<K extends CommandId>(id: K, handler: Handler<K>) {
+    if (COMMANDS[id].host !== 'main') {
+      throw new Error(`${id} is window-hosted; register it in the renderer.`);
+    }
+    if (this.handlers.has(id)) throw new Error(`${id} already has a handler.`);
+    this.handlers.set(id, handler);
+  }
+
+  async run<K extends CommandId>(
+    id: K,
+    params: CommandParams<K>,
+    from: BrowserWindow | null = BrowserWindow.getFocusedWindow(),
+  ): Promise<CommandResult<K> | undefined> {
+    if (COMMANDS[id].host === 'window') {
+      const target = from ?? BrowserWindow.getFocusedWindow();
+      target?.webContents.send(BUS_IPC.dispatch, id, params);
+      return undefined;
+    }
+    const handler = this.handlers.get(id) as Handler<K> | undefined;
+    if (!handler) throw new Error(`No handler registered for ${id}.`);
+    return handler(params, { window: from });
+  }
+}

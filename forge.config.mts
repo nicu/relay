@@ -5,7 +5,24 @@ import { MakerDeb } from '@electron-forge/maker-deb';
 import { MakerRpm } from '@electron-forge/maker-rpm';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
+import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-natives';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
+
+// The Vite plugin bundles everything into .vite/, except modules Vite must
+// leave external (native addons). Those, and only those, ship from node_modules.
+const RUNTIME_MODULES = ['@napi-rs/keyring'];
+
+function keepInPackage(file: string) {
+  if (!file) return true;
+  if (file.startsWith('/.vite') || file === '/package.json') return true;
+  if (file === '/node_modules' || file === '/node_modules/@napi-rs')
+    return true;
+  // The keyring loads its prebuilt binary from a sibling platform package
+  // (@napi-rs/keyring-darwin-arm64, ...).
+  return RUNTIME_MODULES.some((name) =>
+    file.startsWith(`/node_modules/${name}`),
+  );
+}
 
 const config: ForgeConfig = {
   packagerConfig: {
@@ -15,6 +32,7 @@ const config: ForgeConfig = {
     appBundleId: 'com.nicuciocan.jiraassistant',
     // Electron Packager appends .icns (macOS) or .ico (Windows).
     icon: 'assets/icons/icon',
+    ignore: (file) => !keepInPackage(file),
   },
   rebuildConfig: {},
   makers: [
@@ -27,6 +45,8 @@ const config: ForgeConfig = {
     new MakerDeb({ options: { icon: 'assets/icons/icon.png' } }),
   ],
   plugins: [
+    // Native .node binaries can't load from inside the asar archive.
+    new AutoUnpackNativesPlugin({}),
     new VitePlugin({
       // `build` can specify multiple entry builds, which can be Main process, Preload scripts, Worker process, etc.
       // If you are familiar with Vite configuration, it will look really familiar.

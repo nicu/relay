@@ -1,0 +1,54 @@
+.icon {
+  display: block;
+  flex: none;
+  width: var(--status-icon);
+  height: var(--status-icon);
+}
+
+.todo {
+  color: var(--faint);
+}
+.inProgress,
+.inQA {
+  color: var(--info);
+}
+.inReview {
+  color: var(--rev);
+}
+.ready {
+  color: var(--ok);
+}
+.changesRequested {
+  color: var(--sel);
+}
+.failedQA {
+  color: var(--bad);
+}
+
+.ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.fill {
+  fill: currentColor;
+}
+
+.check {
+  fill: none;
+  stroke: var(--on-status);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bang {
+  stroke: var(--on-status);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.dot {
+  fill: var(--on-status);
+}

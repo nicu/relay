@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
+import type { EpicTone } from '../../shared/workflow';
 import { Icon, type IconName } from './Icon';
 import { Badge } from './Badge';
+import { Swatch } from './Swatch';
 import styles from './NavRow.module.css';
 
 interface NavRowProps {
-  icon: IconName;
+  /** Leading glyph: an icon, or an epic's colour swatch. */
+  icon?: IconName;
+  swatch?: EpicTone;
   label: string;
   active?: boolean;
   /** Icon-only row for the collapsed rail; the label becomes a tooltip. */
@@ -17,6 +21,7 @@ interface NavRowProps {
 
 export function NavRow({
   icon,
+  swatch,
   label,
   active,
   compact,
@@ -40,8 +45,14 @@ export function NavRow({
       title={compact ? label : undefined}
       onClick={onSelect}
     >
-      <span className={styles.icon}>
-        <Icon name={icon} size="md" />
+      <span
+        className={swatch ? `${styles.icon} ${styles.swatch}` : styles.icon}
+      >
+        {swatch ? (
+          <Swatch tone={swatch} />
+        ) : (
+          icon && <Icon name={icon} size="md" />
+        )}
       </span>
       {!compact && <span className={styles.label}>{label}</span>}
       {badge !== undefined && badge > 0 && (

@@ -1,0 +1,130 @@
+import type {
+  FocusEventHandler,
+  KeyboardEventHandler,
+  MouseEvent,
+  ReactNode,
+  Ref,
+} from 'react';
+import styles from './VirtualListLayout.module.css';
+
+export interface VirtualRowSlot {
+  key: string;
+  id: string;
+  start: number;
+  /** Fixed height; omitted for measured rows, which size to their content. */
+  height?: number;
+  measureRef?: (element: HTMLElement | null) => void;
+  aria: {
+    role: 'option' | 'treeitem';
+    selected: boolean;
+    level?: number;
+    expanded?: boolean;
+  };
+  onMouseDown: (event: MouseEvent) => void;
+  onDoubleClick: () => void;
+  content: ReactNode;
+}
+
+interface VirtualListLayoutProps {
+  scrollRef: Ref<HTMLDivElement>;
+  role: 'listbox' | 'tree';
+  label: string;
+  multiselectable: boolean;
+  activeDescendant?: string;
+  totalSize: number;
+  rows: VirtualRowSlot[];
+  /** A row pinned to the top (the current group's header), pushed by `offset`. */
+  sticky?: {
+    content: ReactNode;
+    offset: number;
+    onMouseDown: (event: MouseEvent) => void;
+  } | null;
+  /** `cards`: rows sit inside a side margin, as in board columns. */
+  inset?: 'none' | 'cards';
+  /** Shown instead of the rows when there are none. */
+  empty?: ReactNode;
+  onKeyDown: KeyboardEventHandler;
+  onFocus: FocusEventHandler;
+  onBlur: FocusEventHandler;
+}
+
+/**
+ * A focusable scroll viewport with absolutely placed rows: only the rows near
+ * the viewport exist in the DOM, the spacer keeps the full scroll height.
+ */
+export function VirtualListLayout({
+  scrollRef,
+  role,
+  label,
+  multiselectable,
+  activeDescendant,
+  totalSize,
+  rows,
+  sticky,
+  inset = 'none',
+  empty,
+  onKeyDown,
+  onFocus,
+  onBlur,
+}: VirtualListLayoutProps) {
+  return (
+    <div
+      ref={scrollRef}
+      className={styles.viewport}
+      role={role}
+      aria-label={label}
+      aria-multiselectable={multiselectable}
+      aria-activedescendant={activeDescendant}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onFocus={onFocus}
+      onBlur={onBlur}
+    >
+      {sticky && (
+        <div className={styles.stickyTrack} aria-hidden="true">
+          <div
+            className={styles.sticky}
+            style={{ transform: `translateY(${sticky.offset}px)` }}
+            onMouseDown={sticky.onMouseDown}
+          >
+            {sticky.content}
+          </div>
+        </div>
+      )}
+      {rows.length === 0 && empty ? (
+        <div className={styles.empty}>{empty}</div>
+      ) : (
+        <div
+          className={
+            inset === 'cards'
+              ? `${styles.spacer} ${styles.cards}`
+              : styles.spacer
+          }
+          style={{ height: totalSize }}
+        >
+          {rows.map((row) => (
+            <div
+              key={row.key}
+              id={row.id}
+              ref={row.measureRef}
+              data-virtual-key={row.key}
+              className={styles.row}
+              style={{
+                transform: `translateY(${row.start}px)`,
+                height: row.height,
+              }}
+              role={row.aria.role}
+              aria-selected={row.aria.selected}
+              aria-level={row.aria.level}
+              aria-expanded={row.aria.expanded}
+              onMouseDown={row.onMouseDown}
+              onDoubleClick={row.onDoubleClick}
+            >
+              {row.content}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

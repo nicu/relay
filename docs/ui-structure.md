@@ -49,6 +49,19 @@ Title bar behaviour differs per platform; `src/shared/window-frame.ts` defines t
 - Drag regions are set in `TitleBarLayout.module.css`; interactive elements inside it are `no-drag`.
 - Dev builds have **Develop › Window Frame** to preview every platform's frame on any host.
 
+## Lists, trees and boards
+
+Every scrolling collection of rows uses the shared virtual components, never a plain `.map` in a scroll box:
+
+- `VirtualListContainer<T>`: windowed rows (fixed heights, or measured with `measure` for wrapping content like cards), one focusable viewport with `aria-activedescendant`, and desktop selection from `hooks/useListNavigation`: a focus cursor separate from the selection, an anchor for ranges, ↑↓ Home End PgUp PgDn (⌘↑↓ on macOS), Shift to extend, Mod+click / Ctrl+Space to toggle, Ctrl+arrows to move the cursor only (Windows, Linux), Mod+A, Esc, Enter / double-click to activate, type-to-find.
+- `VirtualTreeContainer<T>`: the same plus outline keys (→ expand / step in, ← collapse / step out, ⌥ for all levels), group rows that take focus but not selection, and sticky root headers. A grouped list is a two-level tree.
+- Selection is always controlled by the owning container (`selection` + `onSelectionChange`), so several lists can share one (the board's columns) and it survives switching views.
+- Row heights in JS come from tokens through `useTokenPx`, never literals. Rows draw with `ListRow` / `Tile`, which show `selected` and `focused`.
+
+## Windows
+
+Each window has a kind (`main`, `setup`) set by `WindowManager` in main and read by the renderer from `usePlatform().kind`; `AppContainer` renders the matching screen. One renderer bundle serves every kind. The setup window is a fixed 720×500 dialog with a 40px centred-title bar (`DialogTitleBarLayout`).
+
 ## Shortcuts and menus
 
-Shortcuts are handled in the renderer (`useShortcuts`, Mod = ⌘ on macOS, Ctrl elsewhere). Menu items show the accelerator with `registerAccelerator: false` and forward clicks as `AppCommand`s, so the same action works from the macOS menu bar, the ≡ menu on Windows/Linux, and the keyboard.
+Shortcuts, menu items and buttons all run commands by id; see [commands.md](commands.md). Bindings live in `src/shared/keymap.ts` (Mod = ⌘ on macOS, Ctrl elsewhere). Menus show them with `registerAccelerator: false`, so the renderer's `useKeymap` is the one place keys are handled, and the same action works from the macOS menu bar, the ≡ menu on Windows/Linux, and the keyboard.

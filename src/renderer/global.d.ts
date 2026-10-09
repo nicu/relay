@@ -1,4 +1,4 @@
-import type { AppBridge } from '../shared/window-frame';
+import type { AppBridge } from '../shared/bridge';
 
 declare global {
   interface Window {

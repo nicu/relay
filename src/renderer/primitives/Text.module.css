@@ -55,3 +55,90 @@
   letter-spacing: var(--tracking-label);
   color: var(--faint);
 }
+
+.subtitle {
+  font-size: var(--text-subtitle);
+  font-weight: var(--weight-strong);
+}
+
+.lead {
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
+  color: var(--muted);
+}
+
+.detail {
+  font-size: var(--text-control);
+}
+
+.detailMuted {
+  font-size: var(--text-control);
+  color: var(--muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-control);
+}
+
+.error {
+  font-size: var(--text-control);
+  color: var(--bad);
+}
+
+.windowTitle {
+  font-size: var(--text-meta);
+  font-weight: var(--weight-medium);
+  color: var(--muted);
+}
+
+.viewTitle {
+  font-size: var(--text-base);
+  font-weight: var(--weight-strong);
+}
+
+.count {
+  font-size: var(--text-meta);
+  color: var(--faint);
+}
+
+.groupTitle {
+  font-size: var(--text-control);
+  font-weight: var(--weight-medium);
+}
+
+.rowTitle {
+  font-size: var(--text-base);
+}
+
+.cardTitle {
+  font-size: var(--text-base);
+  line-height: var(--leading-card);
+}
+
+.issueKey {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.age {
+  font-size: var(--text-small);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sideHeading {
+  font-size: var(--text-micro);
+  font-weight: var(--weight-strong);
+  color: var(--faint);
+}
+
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,10 +1,16 @@
-import { BrowserWindow, ipcMain, Menu, nativeTheme } from 'electron';
+import {
+  BrowserWindow,
+  ipcMain,
+  Menu,
+  nativeTheme,
+  type WebContents,
+} from 'electron';
 import {
   IPC,
   type ChromeColors,
   type WindowFrameInfo,
   type WindowState,
-} from '../shared/window-frame';
+} from '../../shared/window-frame';
 
 function windowState(win: BrowserWindow): WindowState {
   return {
@@ -22,11 +28,13 @@ function senderWindow(
 
 /**
  * Registers the window-chrome IPC handlers once for the whole app.
- * `currentFrame` is read on every call because dev builds can switch frames.
+ * `frameOf` is read on every call because dev builds can switch frames.
  */
-export function registerWindowIpc(currentFrame: () => WindowFrameInfo) {
+export function registerWindowIpc(
+  frameOf: (contents: WebContents) => WindowFrameInfo,
+) {
   ipcMain.on(IPC.frameInfo, (event) => {
-    event.returnValue = currentFrame();
+    event.returnValue = frameOf(event.sender);
   });
 
   ipcMain.handle(IPC.getState, (event) => {
@@ -58,7 +66,7 @@ export function registerWindowIpc(currentFrame: () => WindowFrameInfo) {
     nativeTheme.themeSource = colors.themeSource;
     if (!win) return;
     win.setBackgroundColor(colors.background);
-    const frame = currentFrame();
+    const frame = frameOf(event.sender);
     if (frame.platform === 'windows' && frame.captions === 'overlay') {
       win.setTitleBarOverlay({
         color: colors.surface,

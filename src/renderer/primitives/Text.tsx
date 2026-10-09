@@ -10,18 +10,39 @@ export type TextVariant =
   | 'meta'
   | 'status'
   | 'code'
-  | 'label';
+  | 'label'
+  | 'subtitle'
+  | 'lead'
+  | 'detail'
+  | 'detailMuted'
+  | 'mono'
+  | 'error'
+  | 'windowTitle'
+  | 'viewTitle'
+  | 'count'
+  | 'groupTitle'
+  | 'rowTitle'
+  | 'cardTitle'
+  | 'issueKey'
+  | 'age'
+  | 'sideHeading';
 
 interface TextProps {
   variant?: TextVariant;
   as?: 'span' | 'h1' | 'h2' | 'h3' | 'p';
+  /** One line, cut with an ellipsis. */
+  truncate?: boolean;
   children: ReactNode;
 }
 
 export function Text({
   variant = 'body',
   as: Tag = 'span',
+  truncate,
   children,
 }: TextProps) {
-  return <Tag className={`${styles.text} ${styles[variant]}`}>{children}</Tag>;
+  const className = [styles.text, styles[variant], truncate && styles.truncate]
+    .filter(Boolean)
+    .join(' ');
+  return <Tag className={className}>{children}</Tag>;
 }

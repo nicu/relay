@@ -1,0 +1,9 @@
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-6);
+  max-width: var(--setup-column);
+  margin: auto;
+  text-align: center;
+}

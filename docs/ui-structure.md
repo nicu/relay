@@ -1,0 +1,54 @@
+# UI structure
+
+How renderer code is organised. The four roles are summarised in `CLAUDE.md`; this file holds the detail.
+
+## Folders
+
+```
+src/renderer/
+  styles/        tokens.css (design system), base.css (reset, fonts)
+  primitives/    styled atoms + index.ts barrel
+  presenters/    one visual thing each
+  layouts/       region arrangement with named slots
+  containers/    logic, hooks, composition
+  hooks/         UI hooks: platform, window controls, theme, shortcuts, navigation
+  data/          data hooks and the per-window cache (see docs/data-layer.md)
+```
+
+Each component is `Name.tsx` plus an optional `Name.module.css` beside it.
+
+## Roles in detail
+
+**Container**: owns state and effects. It is the only role that may import from `hooks/` or `data/`, call the preload bridge indirectly through those hooks, or branch on platform, theme, or loading state. It renders a Layout and fills its slots with Presenters (and child Containers). A container may render primitives directly only when a presenter would add nothing.
+
+**Layout**: takes `ReactNode` slot props (`titleBar`, `sidebar`, `main`, ...) plus arrangement flags (`sidebarMode`, `inspectorOpen`). It may use `Surface` for regions that carry a background or separator. Region widths and paddings come from tokens.
+
+**Presenter**: takes plain props (strings, numbers, callbacks, already-shaped items). It never fetches, never reads storage, never knows which platform it is on unless told by a prop. Its CSS module holds arrangement only, never colour values.
+
+**Primitive**: the design system in component form. Sets colour, size, radius, typography, and states (hover, active, disabled). Variants are props (`tone`, `variant`, `compact`), never caller-supplied colours. Export new primitives from `primitives/index.ts`.
+
+The test for placement: if it decides something, it is a container; if it positions things, a layout; if it draws one thing, a presenter; if it defines how something looks everywhere, a primitive.
+
+## Design tokens
+
+`src/renderer/styles/tokens.css` is the single source of truth for every visual value.
+
+- Themes: `graphite` (dark) and `paper` (light), set as `data-theme` on `<html>` by `useTheme`. Every colour token has a value in both themes.
+- Colour means one thing: blue `--sel` selected/primary/unread/AI citation; orange `--turn` your turn; green `--ok` ready/done; red `--bad` failed/at risk; violet `--rev` waiting on review/drafts. Epic colours mark identity only.
+- Surfaces, from deepest to highest: `--desk`, `--sep`, `--inset`, `--win`, `--side`, `--area`, `--region`, `--card`, `--widget`.
+- Spacing tokens are named by pixel value (`--sp-8` is 8px). Radii: 4, 5, 6, 8. Controls 26px, rows 28px, base text 13px, page gutter 24px.
+- A new visual value goes into tokens first, then a primitive uses it.
+
+## Window chrome
+
+Title bar behaviour differs per platform; `src/shared/window-frame.ts` defines the contract.
+
+- `captions: 'overlay'`: the OS paints window controls over our title bar (macOS traffic lights, Windows `titleBarOverlay`). Presenters render a ghost spacer; on macOS it is sized from `env(titlebar-area-x)` so it follows the real lights.
+- `captions: 'drawn'`: we paint them (GNOME header bar, or any frame previewed on another host).
+- `captions: 'frame'`: the OS draws a full frame (Linux native/KDE option); we render no controls.
+- Drag regions are set in `TitleBarLayout.module.css`; interactive elements inside it are `no-drag`.
+- Dev builds have **Develop › Window Frame** to preview every platform's frame on any host.
+
+## Shortcuts and menus
+
+Shortcuts are handled in the renderer (`useShortcuts`, Mod = ⌘ on macOS, Ctrl elsewhere). Menu items show the accelerator with `registerAccelerator: false` and forward clicks as `AppCommand`s, so the same action works from the macOS menu bar, the ≡ menu on Windows/Linux, and the keyboard.

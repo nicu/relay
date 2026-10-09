@@ -75,7 +75,12 @@ function buildMenu() {
 }
 
 app.whenReady().then(() => {
-  if (devIcon) app.dock?.setIcon(devIcon);
+  // The macOS variant carries the Dock's standard padding; the plain icon would look oversized.
+  if (devIcon) {
+    app.dock?.setIcon(
+      path.join(app.getAppPath(), 'assets/icons/icon-macos.png'),
+    );
+  }
   buildMenu();
   registerWindowIpc(() => frame);
   createWindow();

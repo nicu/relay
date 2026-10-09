@@ -1,0 +1,37 @@
+# JiraAssistant
+
+Electron + Vite + React + TypeScript desktop app for managing Jira issues: offline-first, local SQLite, Jira Cloud REST v3.
+
+Design mockups live in `reference/` (gitignored, local only). Treat them as the visual spec: replicate their values through tokens, never copy their markup.
+
+## UI: four roles
+
+Every renderer component is exactly one of these. Name the file after its role.
+
+- **`XxxContainer`**: the only place with logic. Calls hooks (UI hooks and data hooks), handles events, picks what to render, wires props.
+- **`XxxLayout`**: arranges regions and leaves named slots (`ReactNode` props) to fill. No data, no colours.
+- **`XxxPresenter`**: draws one thing from its props. Composes primitives; its CSS only arranges (flex, gap, padding from tokens).
+- **Primitives** (`Button`, `Text`, `Surface`, ...): the only components that set colours and sizes, always from CSS variables in `src/renderer/styles/tokens.css`.
+
+Read [docs/ui-structure.md](docs/ui-structure.md) before adding a component, a token, a theme value, or platform-specific window chrome.
+
+## Data: main process owns it
+
+- SQLite lives in the main process only. It is the single source of truth for every window, view, and the menu bar.
+- The renderer never talks to Jira and never holds credentials. It reads and mutates through the preload bridge.
+- Reads return local data immediately; Jira refreshes happen in the background and arrive as change broadcasts.
+- Writes apply locally first, queue in the outbox, and push to Jira when online.
+- React reads data only through dedicated data hooks in `src/renderer/data/` (`useIssue`, `useIssueComments`, ...), called from containers.
+
+Read [docs/data-layer.md](docs/data-layer.md) before touching SQLite, Jira calls, sync, IPC data channels, or data hooks.
+
+## MCP server: another data client
+
+- Main hosts an MCP server (`src/main/mcp/`) so LLM apps can read and change Jira data. Off by default; modes `off` / `read` / `read-write`.
+- Tools call the same query and mutation registry as the renderer, so they work offline and their writes go through the outbox.
+
+Read [docs/mcp-server.md](docs/mcp-server.md) before touching MCP tools, its transport or auth, its settings UI, or the stdio bridge.
+
+## Checks
+
+Run `npm run typecheck` and `npm run lint` after every change.

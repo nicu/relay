@@ -1,0 +1,57 @@
+import type { ReactNode } from 'react';
+import { Icon, type IconName } from './Icon';
+import { Badge } from './Badge';
+import styles from './NavRow.module.css';
+
+interface NavRowProps {
+  icon: IconName;
+  label: string;
+  active?: boolean;
+  /** Icon-only row for the collapsed rail; the label becomes a tooltip. */
+  compact?: boolean;
+  badge?: number;
+  /** Quiet trailing value such as a count or total ("25h"). */
+  trailing?: ReactNode;
+  onSelect?: () => void;
+}
+
+export function NavRow({
+  icon,
+  label,
+  active,
+  compact,
+  badge,
+  trailing,
+  onSelect,
+}: NavRowProps) {
+  const className = [
+    styles.row,
+    active && styles.active,
+    compact && styles.compact,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-current={active ? 'page' : undefined}
+      aria-label={compact ? label : undefined}
+      title={compact ? label : undefined}
+      onClick={onSelect}
+    >
+      <span className={styles.icon}>
+        <Icon name={icon} size="md" />
+      </span>
+      {!compact && <span className={styles.label}>{label}</span>}
+      {badge !== undefined && badge > 0 && (
+        <span className={styles.badge}>
+          <Badge count={badge} compact={compact} />
+        </span>
+      )}
+      {!compact && trailing !== undefined && (
+        <span className={styles.trailing}>{trailing}</span>
+      )}
+    </button>
+  );
+}

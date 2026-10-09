@@ -1,0 +1,35 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar {
+  flex: 0 0 var(--sidebar-w);
+  padding: var(--sp-10) var(--sp-8);
+  overflow-y: auto;
+}
+
+.rail {
+  flex-basis: var(--rail-w);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--sp-18) var(--gutter);
+  overflow-y: auto;
+}
+
+.inspector {
+  flex: 0 0 var(--inspector-w);
+  padding: var(--sp-14);
+  overflow-y: auto;
+}

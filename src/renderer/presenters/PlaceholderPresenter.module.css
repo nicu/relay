@@ -1,0 +1,12 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.regular {
+  gap: var(--sp-12);
+}
+
+.compact {
+  gap: var(--sp-10);
+}

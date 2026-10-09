@@ -1,0 +1,9 @@
+.captions {
+  display: flex;
+  align-self: stretch;
+}
+
+.ghost {
+  flex: none;
+  width: calc(var(--caption-w) * 3);
+}

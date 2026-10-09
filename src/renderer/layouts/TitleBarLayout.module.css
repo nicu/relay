@@ -1,0 +1,62 @@
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-8);
+  -webkit-app-region: drag;
+}
+
+.bar :is(button, input, label) {
+  -webkit-app-region: no-drag;
+}
+
+.macos {
+  height: var(--titlebar-h-macos);
+  padding-right: var(--sp-10);
+}
+
+.windows {
+  height: var(--titlebar-h-windows);
+  padding-right: 0;
+}
+
+.linux {
+  height: var(--titlebar-h-linux);
+  padding-right: var(--sp-8);
+}
+
+.lead {
+  display: flex;
+  flex: 0 0 var(--sidebar-w);
+  align-self: stretch;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: 0 var(--sp-6) 0 var(--sp-14);
+}
+
+.windows .lead,
+.linux .lead {
+  padding-left: var(--sp-10);
+}
+
+.leadRail {
+  flex: 0 0 auto;
+}
+
+.leadAction {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.search {
+  display: flex;
+  flex: 1 1 220px;
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}

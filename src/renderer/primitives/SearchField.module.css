@@ -1,0 +1,26 @@
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  width: 100%;
+  height: var(--field-h);
+  padding: 0 var(--sp-10);
+  border-radius: var(--radius-field);
+  background: var(--inset);
+  color: var(--muted);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  outline: none;
+  user-select: text;
+}
+
+.input::placeholder {
+  color: var(--muted);
+}

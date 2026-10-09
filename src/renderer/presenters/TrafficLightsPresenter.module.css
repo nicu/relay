@@ -1,0 +1,17 @@
+.lights {
+  display: inline-flex;
+  gap: var(--traffic-gap);
+}
+
+/* env(titlebar-area-x) is where the free title bar starts, after the native
+   lights; subtract the lead column's own left padding. */
+.reserve {
+  flex: none;
+  width: calc(
+    env(
+        titlebar-area-x,
+        calc(var(--traffic-light) * 3 + var(--traffic-gap) * 2 + var(--sp-14))
+      ) -
+      var(--sp-14)
+  );
+}

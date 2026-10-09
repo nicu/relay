@@ -1,0 +1,5 @@
+.line {
+  height: var(--skeleton-h);
+  border-radius: var(--radius-md);
+  background: var(--skel);
+}

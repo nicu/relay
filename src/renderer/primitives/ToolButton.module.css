@@ -1,0 +1,22 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--tool-w);
+  height: var(--tool-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--muted);
+}
+
+.button:hover:not(:disabled) {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.button:disabled {
+  opacity: 0.4;
+}

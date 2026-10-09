@@ -1,0 +1,23 @@
+.light {
+  display: inline-block;
+  flex: none;
+  width: var(--traffic-light);
+  height: var(--traffic-light);
+  border-radius: var(--radius-round);
+}
+
+.close {
+  background: var(--light-close);
+}
+
+.minimize {
+  background: var(--light-minimize);
+}
+
+.zoom {
+  background: var(--light-zoom);
+}
+
+.ghost {
+  background: transparent;
+}

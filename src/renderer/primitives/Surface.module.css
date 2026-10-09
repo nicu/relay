@@ -1,0 +1,38 @@
+.surface {
+  color: var(--text);
+}
+
+.desk {
+  background: var(--desk);
+}
+.win {
+  background: var(--win);
+}
+.side {
+  background: var(--side);
+}
+.area {
+  background: var(--area);
+}
+.region {
+  background: var(--region);
+}
+.card {
+  background: var(--card);
+}
+.inset {
+  background: var(--inset);
+}
+
+.top {
+  border-top: 1px solid var(--sep);
+}
+.right {
+  border-right: 1px solid var(--sep);
+}
+.bottom {
+  border-bottom: 1px solid var(--sep);
+}
+.left {
+  border-left: 1px solid var(--sep);
+}

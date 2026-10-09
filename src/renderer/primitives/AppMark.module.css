@@ -1,0 +1,6 @@
+.mark {
+  display: block;
+  flex: none;
+  width: var(--app-mark);
+  height: var(--app-mark);
+}

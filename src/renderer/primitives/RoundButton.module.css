@@ -1,0 +1,17 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--round-caption);
+  height: var(--round-caption);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--widget);
+  color: var(--text);
+}
+
+.button:hover {
+  background: var(--widget-hi);
+}

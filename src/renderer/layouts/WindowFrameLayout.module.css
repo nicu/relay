@@ -31,15 +31,23 @@
 }
 
 .inspector {
-  flex: 0 0 var(--inspector-w);
+  flex: 0 0 var(--inspector-size, var(--inspector-w));
+  max-width: calc(100% - var(--sidebar-w) - var(--main-min-w));
   padding: var(--sp-14);
   overflow-y: auto;
 }
 
 .detail {
-  flex-basis: var(--inspector-w-wide);
+  flex-basis: var(--inspector-size, var(--inspector-w-wide));
   padding: 0;
   overflow: hidden;
+}
+
+.resizer {
+  position: relative;
+  z-index: 8;
+  flex: none;
+  width: 0;
 }
 
 .toast {

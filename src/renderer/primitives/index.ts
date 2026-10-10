@@ -42,6 +42,7 @@ export {
 export { Popover } from './Popover';
 export { ProportionBar, type ProportionSegment } from './ProportionBar';
 export { Quote } from './Quote';
+export { ResizeHandle } from './ResizeHandle';
 export { RoundButton } from './RoundButton';
 export { SearchField } from './SearchField';
 export { Segmented, type SegmentedOption } from './Segmented';

@@ -1,0 +1,28 @@
+.handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--resize-hit) / -2);
+  width: var(--resize-hit);
+  cursor: col-resize;
+  outline: none;
+  touch-action: none;
+}
+
+.handle::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((var(--resize-hit) - var(--resize-line)) / 2);
+  width: var(--resize-line);
+  background: var(--sel);
+  opacity: 0;
+  transition: opacity 120ms ease 80ms;
+  content: '';
+}
+
+.handle:hover::after,
+.handle:focus-visible::after,
+.active::after {
+  opacity: 1;
+}

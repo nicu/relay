@@ -6,6 +6,8 @@ import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
+import { useResizableWidth } from '../hooks/useResizableWidth';
+import { useTokenPx } from '../hooks/useTokenPx';
 import { PageLayout } from '../layouts/PageLayout';
 import { SidebarLayout } from '../layouts/SidebarLayout';
 import {
@@ -19,6 +21,7 @@ import {
 import { NavListPresenter } from '../presenters/NavListPresenter';
 import { PageHeaderPresenter } from '../presenters/PageHeaderPresenter';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
+import { ResizeHandle } from '../primitives';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
@@ -46,6 +49,19 @@ export function WindowFrameContainer() {
     'jiraAssistant.inspector',
     true,
   );
+
+  // The right panel: dragged from its left edge, one width per variant.
+  const inspectorVariant =
+    navigation.activeId === 'needs-me' ? 'detail' : 'panel';
+  const inspectorDefault = useTokenPx('--inspector-w');
+  const detailDefault = useTokenPx('--inspector-w-wide');
+  const inspectorWidth = useResizableWidth({
+    key: `jiraAssistant.inspectorWidth.${inspectorVariant}`,
+    fallback: inspectorVariant === 'detail' ? detailDefault : inspectorDefault,
+    min: useTokenPx('--inspector-min-w'),
+    max: useTokenPx('--inspector-max-w'),
+    edge: 'left',
+  });
 
   // This window's handlers for the view/nav commands. Buttons, shortcuts and
   // menu items all run these by id.
@@ -174,7 +190,11 @@ export function WindowFrameContainer() {
       toastRaised={
         navigation.activeId === 'needs-me' && inboxCursor.picked.size > 0
       }
-      inspectorVariant={navigation.activeId === 'needs-me' ? 'detail' : 'panel'}
+      inspectorVariant={inspectorVariant}
+      inspectorWidth={inspectorWidth.width}
+      inspectorResizer={
+        <ResizeHandle label="Resize side panel" {...inspectorWidth.handle} />
+      }
       inspector={
         navigation.activeId === 'needs-me' ? (
           <InboxDetailContainer />

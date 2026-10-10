@@ -100,6 +100,12 @@
   --sidebar-w: 220px;
   --rail-w: 56px;
   --inspector-w: 300px;
+  /* Right panel drag bounds; main keeps at least --main-min-w. */
+  --inspector-min-w: 260px;
+  --inspector-max-w: 640px;
+  --main-min-w: 360px;
+  --resize-hit: 6px;
+  --resize-line: 2px;
   --gutter: 24px;
 
   /* Window chrome */

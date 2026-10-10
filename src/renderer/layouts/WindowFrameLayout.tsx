@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Surface } from '../primitives';
 import styles from './WindowFrameLayout.module.css';
 
@@ -16,6 +16,10 @@ interface WindowFrameLayoutProps {
   sidebar: ReactNode;
   main: ReactNode;
   inspector: ReactNode;
+  /** Dragged width in px; the variant's token width when absent. */
+  inspectorWidth?: number;
+  /** The drag edge on the inspector's left side. */
+  inspectorResizer?: ReactNode;
   /** A transient message floating at the bottom centre of the main area. */
   toast?: ReactNode;
   /** Lift the toast above the bulk bar, which shows in the same spot. */
@@ -35,13 +39,22 @@ export function WindowFrameLayout({
   sidebar,
   main,
   inspector,
+  inspectorWidth,
+  inspectorResizer,
   toast,
   toastRaised = false,
 }: WindowFrameLayoutProps) {
   return (
     <div className={styles.frame}>
       {titleBar}
-      <div className={styles.body}>
+      <div
+        className={styles.body}
+        style={
+          inspectorWidth === undefined
+            ? undefined
+            : ({ '--inspector-size': `${inspectorWidth}px` } as CSSProperties)
+        }
+      >
         <Surface
           as="nav"
           tone="side"
@@ -67,6 +80,9 @@ export function WindowFrameLayout({
             </div>
           )}
         </Surface>
+        {inspectorOpen && inspectorResizer && (
+          <div className={styles.resizer}>{inspectorResizer}</div>
+        )}
         {inspectorOpen && (
           <Surface
             as="aside"

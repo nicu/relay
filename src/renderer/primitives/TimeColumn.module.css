@@ -1,0 +1,14 @@
+.column {
+  position: relative;
+  height: 100%;
+  border-left: 1px solid var(--line);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--line) 0 1px,
+    transparent 1px var(--hour-h)
+  );
+}
+
+.today {
+  background-color: var(--sel-soft);
+}

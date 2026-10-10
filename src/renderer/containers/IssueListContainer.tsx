@@ -40,7 +40,9 @@ export function IssueListContainer({
     () =>
       Math.max(
         0,
-        ...groups.flatMap((group) => group.issues.map((i) => i.key.length)),
+        ...groups.flatMap((group) =>
+          group.issues.map((i) => i.issueKey.length),
+        ),
       ),
     [groups],
   );
@@ -50,7 +52,7 @@ export function IssueListContainer({
       flat
         ? groups.flatMap((group) =>
             group.issues.map((issue) => ({
-              key: issue.key,
+              key: issue.issueKey,
               item: { kind: 'issue' as const, issue },
             })),
           )
@@ -58,7 +60,7 @@ export function IssueListContainer({
             key: groupKey(group.id),
             item: { kind: 'group', group },
             children: group.issues.map((issue) => ({
-              key: issue.key,
+              key: issue.issueKey,
               item: { kind: 'issue', issue },
             })),
           })),
@@ -109,7 +111,6 @@ export function IssueListContainer({
         ) : (
           <IssueRowPresenter
             {...row.issue}
-            issueKey={row.issue.key}
             keyChars={keyChars}
             selected={state.selected}
             focused={state.focused}

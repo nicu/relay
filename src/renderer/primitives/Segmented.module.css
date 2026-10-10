@@ -29,8 +29,6 @@
 }
 
 .labels {
-  display: flex;
-  width: 100%;
   padding: var(--sp-2);
   border-radius: var(--radius-lg);
   background: var(--inset);
@@ -38,8 +36,8 @@
 }
 
 .labels .segment {
-  flex: 1;
   width: auto;
+  padding: 0 var(--sp-10);
   height: var(--segment-label-h);
   color: var(--muted);
   font-size: var(--text-control);
@@ -49,4 +47,13 @@
   background: var(--widget);
   box-shadow: 0 0 0 0.5px var(--wline);
   color: var(--text);
+}
+
+.fill {
+  display: flex;
+  width: 100%;
+}
+
+.fill .segment {
+  flex: 1;
 }

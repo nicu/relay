@@ -33,6 +33,20 @@ export interface Issue {
   updatedAt: number;
 }
 
+/** Time the user logged on an issue. */
+export interface Worklog {
+  id: string;
+  issueKey: string;
+  issueSummary: string;
+  /** The issue's epic, for colour and the by-epic breakdown. */
+  epic?: IssueRef;
+  /** Epoch milliseconds. */
+  startedAt: number;
+  seconds: number;
+  /** Plain text; Jira's rich text stops at the mapper. */
+  comment?: string;
+}
+
 /** What every read returns: the local data and when its topic last synced. */
 export interface Snapshot<T> {
   data: T;

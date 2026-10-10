@@ -56,3 +56,11 @@ export function useSyncStatus(topic?: Topic): SyncSummary {
     : [...snapshot.values()];
   return summarise(list);
 }
+
+/** Sync status of each of several topics, in order. */
+export function useSyncStatuses(topics: Topic[]): SyncSummary[] {
+  const snapshot = useSyncExternalStore(subscribe, () => statuses);
+  return topics.map((topic) =>
+    summarise([snapshot.get(topic)].filter((s): s is TopicSyncStatus => !!s)),
+  );
+}

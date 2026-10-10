@@ -41,7 +41,9 @@ export function IssueBoardContainer({
       if (mod && !event.shiftKey && !event.altKey && event.key === 'a') {
         event.preventDefault();
         onSelectionChange(
-          new Set(groups.flatMap((group) => group.issues.map((i) => i.key))),
+          new Set(
+            groups.flatMap((group) => group.issues.map((i) => i.issueKey)),
+          ),
         );
         return true;
       }
@@ -91,7 +93,7 @@ export function IssueBoardContainer({
               handles.current[column] = handle;
             }}
             items={group.issues}
-            getKey={(issue) => issue.key}
+            getKey={(issue) => issue.issueKey}
             estimateSize={() => cardGuess}
             measure
             gap={gap}
@@ -107,7 +109,6 @@ export function IssueBoardContainer({
             renderItem={(issue, state) => (
               <IssueCardPresenter
                 {...issue}
-                issueKey={issue.key}
                 selected={state.selected}
                 focused={state.focused}
               />

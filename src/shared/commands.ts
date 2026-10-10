@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import type { WeekDisplay } from './calendar';
 import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { ThemePreference } from './window-frame';
 
@@ -53,6 +54,8 @@ export interface CommandMap {
   'issues.resetDisplay': Spec<{ view: string }>;
   /** Makes a view's current options the default for every view. */
   'issues.setDefaultDisplay': Spec<{ view: string }>;
+  /** Changes some of the Week page's display options. */
+  'week.setDisplay': Spec<{ change: Partial<WeekDisplay> }>;
 
   // Window UI
   'view.toggleSidebar': Spec;
@@ -63,6 +66,14 @@ export interface CommandMap {
   'issues.showList': Spec;
   'issues.showBoard': Spec;
   'issues.toggleDisplayOptions': Spec;
+  'week.previous': Spec;
+  'week.next': Spec;
+  'week.today': Spec;
+  /** Shows one day (the given ISO date, or the current one). */
+  'week.showDay': Spec<{ date?: string } | undefined>;
+  'week.showWeek': Spec;
+  'week.showMonth': Spec;
+  'week.toggleDisplayOptions': Spec;
 }
 
 export type CommandId = keyof CommandMap;
@@ -96,6 +107,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec } = {
     host: 'main',
     title: 'Set Display Options as Default',
   },
+  'week.setDisplay': { host: 'main', title: 'Calendar Display Options' },
 
   'view.toggleSidebar': { host: 'window', title: 'Toggle Sidebar' },
   'view.toggleInspector': { host: 'window', title: 'Toggle Right Panel' },
@@ -105,6 +117,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec } = {
   'issues.showList': { host: 'window', title: 'As List' },
   'issues.showBoard': { host: 'window', title: 'As Board' },
   'issues.toggleDisplayOptions': { host: 'window', title: 'Display Options…' },
+  'week.previous': { host: 'window', title: 'Previous' },
+  'week.next': { host: 'window', title: 'Next' },
+  'week.today': { host: 'window', title: 'Today' },
+  'week.showDay': { host: 'window', title: 'Day' },
+  'week.showWeek': { host: 'window', title: 'Week' },
+  'week.showMonth': { host: 'window', title: 'Month' },
+  'week.toggleDisplayOptions': {
+    host: 'window',
+    title: 'Calendar Display Options…',
+  },
 };
 
 export function isCommandId(value: unknown): value is CommandId {

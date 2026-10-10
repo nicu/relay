@@ -1,0 +1,119 @@
+import type {
+  FocusEventHandler,
+  KeyboardEventHandler,
+  MouseEvent,
+  ReactNode,
+  Ref,
+} from 'react';
+import { GridHeaderCell, MonthCell, Text } from '../primitives';
+import styles from './MonthCalendarLayout.module.css';
+
+export interface MonthChipSlot {
+  key: string;
+  id: string;
+  label: string;
+  selected: boolean;
+  onMouseDown: (event: MouseEvent) => void;
+  onDoubleClick: () => void;
+  content: ReactNode;
+}
+
+export interface MonthDaySlot {
+  id: string;
+  header: ReactNode;
+  today: boolean;
+  outside: boolean;
+  chips: MonthChipSlot[];
+  /** `+N more` when not every worklog fits. */
+  more?: ReactNode;
+}
+
+interface MonthCalendarLayoutProps {
+  scrollRef: Ref<HTMLDivElement>;
+  /** The rows area, measured to decide how many chips fit in a day. */
+  rowsRef: Ref<HTMLDivElement>;
+  label: string;
+  weekdays: string[];
+  /** Days in rows of seven, Monday first. */
+  weeks: MonthDaySlot[][];
+  activeDescendant?: string;
+  onKeyDown: KeyboardEventHandler;
+  onFocus: FocusEventHandler;
+  onBlur: FocusEventHandler;
+  onBackgroundMouseDown: () => void;
+}
+
+/** A month as weeks of seven days; rows share the height, chips stack in a day. */
+export function MonthCalendarLayout({
+  scrollRef,
+  rowsRef,
+  label,
+  weekdays,
+  weeks,
+  activeDescendant,
+  onKeyDown,
+  onFocus,
+  onBlur,
+  onBackgroundMouseDown,
+}: MonthCalendarLayoutProps) {
+  return (
+    <div
+      ref={scrollRef}
+      className={styles.viewport}
+      role="listbox"
+      aria-label={label}
+      aria-multiselectable
+      aria-activedescendant={activeDescendant}
+      tabIndex={0}
+      onKeyDown={onKeyDown}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      onMouseDown={onBackgroundMouseDown}
+    >
+      <div className={styles.weekdays}>
+        {weekdays.map((weekday, index) => (
+          <div key={weekday} className={styles.weekday}>
+            <GridHeaderCell divider={index > 0}>
+              <span className={styles.weekdayLabel}>
+                <Text variant="hourLabel">{weekday}</Text>
+              </span>
+            </GridHeaderCell>
+          </div>
+        ))}
+      </div>
+      <div
+        ref={rowsRef}
+        className={styles.rows}
+        style={{
+          gridTemplateRows: `repeat(${weeks.length}, minmax(var(--month-row-min-h), 1fr))`,
+        }}
+      >
+        {weeks.flat().map((day) => (
+          <MonthCell key={day.id} today={day.today} outside={day.outside}>
+            <div className={styles.header}>{day.header}</div>
+            <div className={styles.chips}>
+              {day.chips.map((chip) => (
+                <div
+                  key={chip.key}
+                  id={chip.id}
+                  role="option"
+                  aria-selected={chip.selected}
+                  aria-label={chip.label}
+                  className={styles.chip}
+                  onMouseDown={(event) => {
+                    event.stopPropagation();
+                    chip.onMouseDown(event);
+                  }}
+                  onDoubleClick={chip.onDoubleClick}
+                >
+                  {chip.content}
+                </div>
+              ))}
+              {day.more}
+            </div>
+          </MonthCell>
+        ))}
+      </div>
+    </div>
+  );
+}

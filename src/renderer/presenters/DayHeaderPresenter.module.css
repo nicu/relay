@@ -1,0 +1,16 @@
+.header {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--sp-10);
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.total {
+  margin-left: auto;
+}

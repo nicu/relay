@@ -8,6 +8,8 @@ export type TopicFetcher = () => Promise<void>;
 
 /** How long a synced topic counts as fresh before a read refreshes it. */
 const FRESH_FOR = 2 * 60_000;
+/** Family topics (a week's worklogs) stay in the background sweep this long after a read. */
+const KEEP_WARM_FOR = 30 * 60_000;
 
 function broadcast(channel: string, payload: unknown) {
   for (const contents of webContents.getAllWebContents()) {
@@ -26,6 +28,8 @@ export function broadcastChanged(topics: Topic[]) {
  */
 export class SyncEngine {
   private fetchers = new Map<Topic, TopicFetcher>();
+  private families = new Map<string, (topic: Topic) => TopicFetcher>();
+  private lastRead = new Map<Topic, number>();
   private inFlight = new Map<Topic, Promise<void>>();
   private statuses = new Map<Topic, TopicSyncStatus>();
 
@@ -48,6 +52,23 @@ export class SyncEngine {
     this.fetchers.set(topic, fetcher);
   }
 
+  /**
+   * Registers a family of topics sharing a prefix (`worklogs:` + week). They
+   * refresh when read, never in the background sweep.
+   */
+  registerFamily(prefix: string, fetcherFor: (topic: Topic) => TopicFetcher) {
+    this.families.set(prefix, fetcherFor);
+  }
+
+  private fetcherOf(topic: Topic) {
+    const fixed = this.fetchers.get(topic);
+    if (fixed) return fixed;
+    for (const [prefix, fetcherFor] of this.families) {
+      if (topic.startsWith(prefix)) return fetcherFor(topic);
+    }
+    return undefined;
+  }
+
   topics() {
     return [...this.fetchers.keys()];
   }
@@ -56,10 +77,16 @@ export class SyncEngine {
     return [...this.statuses.values()];
   }
 
+  /** Notes that a window read this topic, then refreshes it if stale. */
+  read(topic: Topic) {
+    if (!this.fetchers.has(topic)) this.lastRead.set(topic, Date.now());
+    return this.refresh(topic);
+  }
+
   refresh(topic: Topic, options: { force?: boolean } = {}): Promise<void> {
     const running = this.inFlight.get(topic);
     if (running) return running;
-    const fetcher = this.fetchers.get(topic);
+    const fetcher = this.fetcherOf(topic);
     if (!fetcher) return Promise.resolve();
 
     const { lastSyncedAt } = this.syncState.get(topic);
@@ -93,10 +120,13 @@ export class SyncEngine {
     return run;
   }
 
-  /** Refreshes every registered topic that is stale. */
+  /** Refreshes the fixed topics and recently read family topics, if stale. */
   refreshAll(options: { force?: boolean } = {}) {
+    const warm = [...this.lastRead]
+      .filter(([, at]) => Date.now() - at < KEEP_WARM_FOR)
+      .map(([topic]) => topic);
     return Promise.all(
-      this.topics().map((topic) => this.refresh(topic, options)),
+      [...this.topics(), ...warm].map((topic) => this.refresh(topic, options)),
     );
   }
 
@@ -106,6 +136,7 @@ export class SyncEngine {
       this.setStatus({ topic, state: 'idle', lastSyncedAt: null });
     }
     this.statuses.clear();
+    this.lastRead.clear();
   }
 
   private setStatus(status: TopicSyncStatus) {

@@ -1,11 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import {
   QUERY_TOPICS,
   type QueryName,
   type QueryParams,
   type QueryResult,
 } from '../../shared/data/queries';
-import { useSyncStatus } from './useSyncStatus';
+import { useSyncStatus, useSyncStatuses } from './useSyncStatus';
 
 export interface ReadResult<T> {
   data: T | undefined;
@@ -48,5 +48,43 @@ export function useDataQuery<Q extends QueryName>(
         : sync.state === 'error'
           ? sync.error
           : undefined,
+  };
+}
+
+/**
+ * Reads one query for several params at once (a month's weeks), sharing the
+ * cache with single reads. Ready once every part has local data.
+ */
+export function useDataQueries<Q extends QueryName>(
+  query: Q,
+  paramsList: QueryParams<Q>[],
+): ReadResult<QueryResult<Q>[]> {
+  const topics = paramsList.map((params) => QUERY_TOPICS[query](params));
+  const syncs = useSyncStatuses(topics);
+  const results = useQueries({
+    queries: paramsList.map((params, index) => ({
+      queryKey: [topics[index], query, params],
+      queryFn: () => window.jiraAssistant.data.read(query, params),
+    })),
+  });
+
+  const failed = results.find((result) => result.isError);
+  const loading = results.some(
+    (result, index) =>
+      !result.data ||
+      (result.data.syncedAt === null && syncs[index].state === 'syncing'),
+  );
+  const synced = results.map((result) => result.data?.syncedAt ?? null);
+  return {
+    data: results.every((result) => result.data)
+      ? results.map((result) => result.data!.data)
+      : undefined,
+    status: failed ? 'error' : loading ? 'loading' : 'ready',
+    refreshing: syncs.some((sync) => sync.state === 'syncing'),
+    syncedAt: synced.includes(null) ? null : Math.min(...(synced as number[])),
+    error:
+      failed?.error instanceof Error
+        ? failed.error.message
+        : syncs.find((sync) => sync.state === 'error')?.error,
   };
 }

@@ -2,6 +2,7 @@
 // window. Read it with `useStore(id)`; change it only through commands.
 // See docs/commands.md.
 
+import type { WeekDisplay } from './calendar';
 import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
 import type { ThemePreference } from './window-frame';
@@ -10,6 +11,7 @@ export interface StoreMap {
   'app.theme': ThemePreference;
   'jira.connection': JiraConnection;
   'issues.display': IssueDisplayState;
+  'week.display': WeekDisplay;
 }
 
 export type StoreId = keyof StoreMap;

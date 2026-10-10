@@ -1,0 +1,52 @@
+.viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.grid {
+  display: grid;
+  min-width: min-content;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  height: var(--day-header-h);
+}
+
+.gutter {
+  position: relative;
+}
+
+.hour {
+  position: absolute;
+  right: var(--sp-8);
+  transform: translateY(-50%);
+}
+
+.day {
+  min-width: 0;
+}
+
+.blocks {
+  position: absolute;
+  inset: 0 var(--block-inset);
+}
+
+.block {
+  position: absolute;
+  /* Scrolled into view below the sticky day headers. */
+  scroll-margin-top: calc(var(--day-header-h) + var(--sp-8));
+  scroll-margin-bottom: var(--sp-8);
+}
+
+.now {
+  position: absolute;
+  left: calc(-1 * var(--block-inset));
+  right: calc(-1 * var(--block-inset));
+  z-index: 2;
+}

@@ -12,7 +12,7 @@ export function registerDataIpc(queries: Queries, sync: SyncEngine) {
     const params = raw as never;
     // Answer from SQLite now; a stale topic refreshes in the background and
     // arrives as data:changed.
-    void sync.refresh(QUERY_TOPICS[query](params));
+    void sync.read(QUERY_TOPICS[query](params));
     return runQuery(queries, query, params);
   });
 

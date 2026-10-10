@@ -86,6 +86,12 @@ export function installAppMenu(
           item('issues.showList', undefined),
           item('issues.showBoard', undefined),
           item('issues.toggleDisplayOptions', undefined),
+          { type: 'separator' },
+          item('week.showDay', undefined, { label: 'Calendar: Day' }),
+          item('week.showWeek', undefined, { label: 'Calendar: Week' }),
+          item('week.showMonth', undefined, { label: 'Calendar: Month' }),
+          item('week.today', undefined, { label: 'Calendar: Today' }),
+          item('week.toggleDisplayOptions', undefined),
           item('issues.refresh', undefined, { enabled: connected }),
           { type: 'separator' },
           {

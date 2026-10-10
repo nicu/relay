@@ -1,0 +1,192 @@
+// Calendar arithmetic for the Week view, in local time. Dates travel as
+// `YYYY-MM-DD` strings (topic keys, params); times as epoch milliseconds.
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
+export const HOUR_MS = 60 * 60 * 1000;
+
+/** What the Week page shows: one day, the week around it, or its month. */
+export type CalendarRange = 'day' | 'week' | 'month';
+
+/** How the Week page draws worklogs. Store `week.display`. */
+export interface WeekDisplay {
+  /**
+   * Ignore start times: each day's worklogs, in start order, follow one
+   * another from the start of the work day, one per row, never side by side.
+   */
+  stacked: boolean;
+}
+
+export const BUILT_IN_WEEK_DISPLAY: WeekDisplay = { stacked: false };
+
+/** Coerces untrusted input (IPC params, stored JSON) into valid options. */
+export function normalizeWeekDisplay(value: unknown): WeekDisplay {
+  const input = (value ?? {}) as Partial<WeekDisplay>;
+  return {
+    stacked:
+      typeof input.stacked === 'boolean'
+        ? input.stacked
+        : BUILT_IN_WEEK_DISPLAY.stacked,
+  };
+}
+
+/** `2026-10-05` for a local date. */
+export function isoDate(date: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Local midnight of an ISO date. */
+export function parseIsoDate(value: string) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function addDays(value: string, days: number) {
+  const date = parseIsoDate(value);
+  date.setDate(date.getDate() + days);
+  return isoDate(date);
+}
+
+/** The Monday on or before a date. */
+export function startOfWeek(value: string) {
+  const weekday = (parseIsoDate(value).getDay() + 6) % 7; // Monday = 0
+  return addDays(value, -weekday);
+}
+
+/** The first of the month containing a date. */
+export function startOfMonth(value: string) {
+  const date = parseIsoDate(value);
+  return isoDate(new Date(date.getFullYear(), date.getMonth(), 1));
+}
+
+/** The same day `months` later, clamped to the month's last day. */
+export function addMonths(value: string, months: number) {
+  const date = parseIsoDate(value);
+  const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const last = new Date(
+    target.getFullYear(),
+    target.getMonth() + 1,
+    0,
+  ).getDate();
+  target.setDate(Math.min(date.getDate(), last));
+  return isoDate(target);
+}
+
+/** Every day of a date's month. */
+export function monthDays(value: string) {
+  const first = startOfMonth(value);
+  const month = parseIsoDate(first).getMonth();
+  const days: string[] = [];
+  for (
+    let day = first;
+    parseIsoDate(day).getMonth() === month;
+    day = addDays(day, 1)
+  ) {
+    days.push(day);
+  }
+  return days;
+}
+
+/** The Mondays of the weeks a month grid shows (4 to 6 rows). */
+export function monthWeeks(value: string) {
+  const days = monthDays(value);
+  const weeks: string[] = [];
+  for (
+    let week = startOfWeek(days[0]);
+    week <= days[days.length - 1];
+    week = addDays(week, 7)
+  ) {
+    weeks.push(week);
+  }
+  return weeks;
+}
+
+/** Monday to Friday days in a date's month. */
+export function workingDaysInMonth(value: string) {
+  return monthDays(value).filter((day) => {
+    const weekday = parseIsoDate(day).getDay();
+    return weekday !== 0 && weekday !== 6;
+  }).length;
+}
+
+/** The weeks (Mondays) whose worklogs a range needs. */
+export function weeksInRange(range: CalendarRange, date: string) {
+  return range === 'month' ? monthWeeks(date) : [startOfWeek(date)];
+}
+
+/** Local midnight of a date, as epoch ms. */
+export function dayStart(value: string) {
+  return parseIsoDate(value).getTime();
+}
+
+/** `1h 05m`, `45m`, `6h`. */
+export function formatDuration(seconds: number) {
+  const minutes = Math.round(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${rest}m`;
+  return rest ? `${hours}h ${String(rest).padStart(2, '0')}m` : `${hours}h`;
+}
+
+export interface Placed<T> {
+  item: T;
+  /** Hours from the day's midnight. */
+  start: number;
+  end: number;
+  /** Side-by-side column within its overlap cluster, and how many there are. */
+  lane: number;
+  lanes: number;
+}
+
+/**
+ * Lays out one day's timed items like a calendar: overlapping items share the
+ * width in lanes; each cluster of overlaps uses as many lanes as it needs.
+ */
+export function placeInLanes<T>(
+  items: { item: T; start: number; end: number }[],
+): Placed<T>[] {
+  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
+  const placed: Placed<T>[] = [];
+  let cluster: Placed<T>[] = [];
+  let clusterEnd = -Infinity;
+  const laneEnds: number[] = [];
+
+  const closeCluster = () => {
+    const lanes = Math.max(1, ...cluster.map((p) => p.lane + 1));
+    for (const p of cluster) p.lanes = lanes;
+    placed.push(...cluster);
+    cluster = [];
+    laneEnds.length = 0;
+  };
+
+  for (const entry of sorted) {
+    if (entry.start >= clusterEnd && cluster.length > 0) closeCluster();
+    let lane = laneEnds.findIndex((end) => end <= entry.start);
+    if (lane < 0) lane = laneEnds.length;
+    laneEnds[lane] = entry.end;
+    cluster.push({ ...entry, lane, lanes: 1 });
+    clusterEnd = Math.max(
+      cluster.length === 1 ? -Infinity : clusterEnd,
+      entry.end,
+    );
+  }
+  if (cluster.length > 0) closeCluster();
+  return placed;
+}
+
+/**
+ * The days a range covers: the day itself; Monday to Friday plus any weekend
+ * day that has something on it; or every day of the month.
+ */
+export function visibleDays(
+  range: CalendarRange,
+  date: string,
+  startTimes: readonly number[],
+): string[] {
+  if (range === 'day') return [date];
+  if (range === 'month') return monthDays(date);
+  const week = startOfWeek(date);
+  const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
+  const used = new Set(startTimes.map((time) => isoDate(new Date(time))));
+  return days.filter((day, index) => index < 5 || used.has(day));
+}

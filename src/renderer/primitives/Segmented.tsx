@@ -14,6 +14,8 @@ interface SegmentedProps<V extends string> {
   label: string;
   /** `icons`: compact outlined switch. `labels`: full-width text track. */
   variant?: 'icons' | 'labels';
+  /** Stretch the labels track to the full width (popover fields). */
+  fill?: boolean;
   onChange: (value: V) => void;
 }
 
@@ -23,13 +25,18 @@ export function Segmented<V extends string>({
   value,
   label,
   variant = 'icons',
+  fill,
   onChange,
 }: SegmentedProps<V>) {
   return (
     <div
-      className={
-        variant === 'labels' ? `${styles.group} ${styles.labels}` : styles.group
-      }
+      className={[
+        styles.group,
+        variant === 'labels' && styles.labels,
+        fill && styles.fill,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       role="radiogroup"
       aria-label={label}
     >

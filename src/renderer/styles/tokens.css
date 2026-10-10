@@ -152,6 +152,29 @@
   --segment-label-h: 26px;
   --popover-w: 300px;
   --popover-gap: 6px;
+
+  /* Week calendar */
+  --hour-h: 84px;
+  --time-gutter-w: 56px;
+  --day-header-h: 36px;
+  --day-min-w: 132px;
+  --block-inset: 4px;
+  --block-gap: 2px;
+  --block-min-h: 18px;
+  /* Shorter blocks show one line: key, title and duration side by side. */
+  --block-compact-h: 40px;
+  --radius-block: 6px;
+  --now-h: 2px;
+  --now-dot: 8px;
+  --bar-h: 6px;
+  --summary-target-gap: 6px;
+
+  /* Month calendar */
+  --month-weekday-h: 28px;
+  --month-cell-header-h: 28px;
+  --month-row-min-h: 104px;
+  --month-chip-h: 22px;
+  --month-chip-gap: 2px;
   --radius-swatch: 2px;
 }
 

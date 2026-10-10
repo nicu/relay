@@ -142,3 +142,45 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.dayLabel {
+  font-size: var(--text-control);
+  font-weight: var(--weight-medium);
+}
+
+.dayLabelToday {
+  font-size: var(--text-control);
+  font-weight: var(--weight-medium);
+  color: var(--sel-ink);
+}
+
+.hourLabel {
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+  color: var(--faint);
+}
+
+.total {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.blockKey {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.blockTitle {
+  font-size: var(--text-small);
+}
+
+.blockMeta {
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+  color: var(--muted);
+  white-space: nowrap;
+}

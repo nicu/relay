@@ -1,3 +1,4 @@
+import type { WeekDisplay } from '../../shared/calendar';
 import type { IssueDisplayState } from '../../shared/issue-display';
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
 import type { ThemePreference } from '../../shared/window-frame';
@@ -10,6 +11,7 @@ export interface SettingsMap {
   'jira.site': JiraSite;
   'jira.account': JiraAccount;
   'issues.display': IssueDisplayState;
+  'week.display': WeekDisplay;
 }
 
 export type SettingKey = keyof SettingsMap;

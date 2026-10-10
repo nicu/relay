@@ -19,6 +19,8 @@ import { PageHeaderPresenter } from '../presenters/PageHeaderPresenter';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { TitleBarContainer } from './TitleBarContainer';
+import { WeekPageContainer } from './WeekPageContainer';
+import { WeekSummaryContainer } from './WeekSummaryContainer';
 
 // Named gaps: filled by real screens and the Inspector/Assistant later.
 const MAIN_PLACEHOLDER = [0.62, 0.78, 0.54, 0.7];
@@ -86,6 +88,8 @@ export function WindowFrameContainer() {
     main = (
       <IssuesPageContainer key="needs-me" viewId="needs-me" title="Needs me" />
     );
+  } else if (navigation.activeId === 'week') {
+    main = <WeekPageContainer />;
   } else if (navigation.activeId.startsWith(EPIC_PREFIX)) {
     main = (
       <IssuesPageContainer
@@ -142,7 +146,14 @@ export function WindowFrameContainer() {
       }
       main={main}
       inspector={
-        <PlaceholderPresenter lines={INSPECTOR_PLACEHOLDER} density="compact" />
+        navigation.activeId === 'week' ? (
+          <WeekSummaryContainer />
+        ) : (
+          <PlaceholderPresenter
+            lines={INSPECTOR_PLACEHOLDER}
+            density="compact"
+          />
+        )
       }
     />
   );

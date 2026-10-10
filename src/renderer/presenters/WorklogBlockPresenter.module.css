@@ -1,0 +1,25 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.key {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* Grows into the free space and gives it up first, before the key. */
+.title {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* The duration always shows in full; key and title give way first. */
+.end {
+  flex: none;
+  margin-left: auto;
+}

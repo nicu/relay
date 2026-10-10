@@ -1,10 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import init from './migrations/0001_init.sql?raw';
 import issues from './migrations/0002_issues.sql?raw';
+import worklogs from './migrations/0003_worklogs.sql?raw';
 
 // Applied in order; PRAGMA user_version records how many have run.
 // A shipped migration is never edited: append a new one.
-const MIGRATIONS = [init, issues];
+const MIGRATIONS = [init, issues, worklogs];
 
 export type Database = DatabaseSync;
 

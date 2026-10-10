@@ -10,6 +10,7 @@ import { createSettings } from './main/db/settings';
 import { registerAppFeature } from './main/features/app';
 import { registerIssues } from './main/features/issues';
 import { registerJiraConnection } from './main/features/jira-connection';
+import { registerWeek } from './main/features/week';
 import { installAppMenu } from './main/menu';
 import { createSecrets } from './main/secrets';
 import { registerWindowIpc } from './main/windows/ipc';
@@ -56,6 +57,7 @@ app.whenReady().then(() => {
   registerAppFeature(context);
   const jira = registerJiraConnection(context);
   registerIssues(context, jira);
+  registerWeek(context);
 
   registerBusIpc(context.commands, context.stores);
   registerWindowIpc((contents) => context.windows.frameInfo(contents));

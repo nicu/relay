@@ -10,8 +10,13 @@ import type { AppContext } from '../core/context';
 import { createQueries } from '../data/queries';
 import { createIssueRepository } from '../db/issues';
 import { createSyncStateRepository } from '../db/sync-state';
+import { createWorklogRepository } from '../db/worklogs';
 import { registerDataIpc } from '../ipc/data';
-import { fetchAssignedIssues, isOfflineError } from '../jira';
+import {
+  fetchAssignedIssues,
+  fetchWeekWorklogs,
+  isOfflineError,
+} from '../jira';
 import { broadcastChanged, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
@@ -19,12 +24,13 @@ import type { JiraService } from './jira-connection';
 const REFRESH_EVERY = 5 * 60_000;
 
 /**
- * Issues: the local issue tables, their sync with Jira, the data IPC that
- * renderers read through, and the `issue.*` / `issues.*` commands.
+ * Issues and worklogs: the local tables, their sync with Jira, the data IPC
+ * that renderers read through, and the `issue.*` / `issues.*` commands.
  */
 export function registerIssues(context: AppContext, jira: JiraService) {
   const { commands, stores, settings, db } = context;
   const issues = createIssueRepository(db);
+  const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError);
 
@@ -35,7 +41,20 @@ export function registerIssues(context: AppContext, jira: JiraService) {
     issues.replaceList('assigned', await fetchAssignedIssues(client));
   });
 
-  registerDataIpc(createQueries({ issues, syncState }), sync);
+  // One topic per week of the user's worklogs, fetched when a window reads it.
+  const WEEK_PREFIX = 'worklogs:';
+  sync.registerFamily(WEEK_PREFIX, (topic) => async () => {
+    const client = jira.client();
+    const account = settings.get('jira.account');
+    const week = topic.slice(WEEK_PREFIX.length);
+    if (!client || !account || !/^\d{4}-\d{2}-\d{2}$/.test(week)) return;
+    worklogs.replaceWeek(
+      week,
+      await fetchWeekWorklogs(client, account.id, week),
+    );
+  });
+
+  registerDataIpc(createQueries({ issues, worklogs, syncState }), sync);
 
   commands.handle('issues.refresh', async () => {
     await sync.refreshAll({ force: true });
@@ -99,9 +118,14 @@ export function registerIssues(context: AppContext, jira: JiraService) {
     if (now && !connected) void sync.refreshAll({ force: true });
     if (!now && connected) {
       issues.clear();
+      worklogs.clear();
       syncState.clear();
+      const touched = new Set([
+        ...sync.topics(),
+        ...sync.status().map((status) => status.topic),
+      ]);
       sync.reset();
-      broadcastChanged(sync.topics());
+      broadcastChanged([...touched]);
     }
     connected = now;
   });

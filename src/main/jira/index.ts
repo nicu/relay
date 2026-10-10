@@ -15,6 +15,7 @@ export {
 } from './client';
 export { fetchConnectionSummary } from './summary';
 export { fetchAssignedIssues, isOfflineError } from './issues';
+export { fetchWeekWorklogs } from './worklogs';
 export { fetchAccount } from './profile';
 export {
   JiraAuthError,

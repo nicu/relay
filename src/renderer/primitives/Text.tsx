@@ -25,7 +25,14 @@ export type TextVariant =
   | 'cardTitle'
   | 'issueKey'
   | 'age'
-  | 'sideHeading';
+  | 'sideHeading'
+  | 'dayLabel'
+  | 'dayLabelToday'
+  | 'hourLabel'
+  | 'total'
+  | 'blockKey'
+  | 'blockTitle'
+  | 'blockMeta';
 
 interface TextProps {
   variant?: TextVariant;

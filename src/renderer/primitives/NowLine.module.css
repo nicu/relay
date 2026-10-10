@@ -1,0 +1,16 @@
+.line {
+  position: relative;
+  height: var(--now-h);
+  background: var(--sel);
+}
+
+.line::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--now-dot) / -2);
+  top: calc((var(--now-dot) - var(--now-h)) / -2);
+  width: var(--now-dot);
+  height: var(--now-dot);
+  border-radius: var(--radius-round);
+  background: var(--sel);
+}

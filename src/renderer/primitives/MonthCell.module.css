@@ -1,0 +1,16 @@
+.cell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.today {
+  background: var(--sel-soft);
+}
+
+.outside {
+  opacity: 0.45;
+}

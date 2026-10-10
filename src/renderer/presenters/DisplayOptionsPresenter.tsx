@@ -62,6 +62,7 @@ export function DisplayOptionsPresenter({
         <Text variant="detail">Grouping</Text>
         <Segmented
           variant="labels"
+          fill
           label="Grouping"
           options={groupings}
           value={grouping}

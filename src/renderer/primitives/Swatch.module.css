@@ -24,3 +24,7 @@
 .epic6 {
   background: var(--epic-6);
 }
+
+.none {
+  background: var(--faint);
+}

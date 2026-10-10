@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
 import {
@@ -18,9 +18,9 @@ import {
 } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
-import { useDismiss } from '../hooks/useDismiss';
 import { useNow } from '../hooks/useNow';
 import { usePersistentState } from '../hooks/usePersistentState';
+import { usePopover } from '../hooks/usePopover';
 import { useStore } from '../hooks/useStore';
 import { DisplayOptionsPresenter } from '../presenters/DisplayOptionsPresenter';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
@@ -34,7 +34,7 @@ import { IssueListContainer } from './IssueListContainer';
 
 /** An issue shaped for rows and cards. */
 export interface IssueViewItem {
-  key: string;
+  issueKey: string;
   title: string;
   status: StatusKind;
   parentKey?: string;
@@ -58,7 +58,7 @@ function toViewItem(
   shown: ReadonlySet<IssueProperty>,
 ): IssueViewItem {
   return {
-    key: issue.key,
+    issueKey: issue.key,
     title: issue.summary,
     status: statusKind(issue.status),
     parentKey: shown.has('parent') ? issue.parent?.key : undefined,
@@ -101,27 +101,11 @@ export function IssuesPageContainer({
 
   const displayState = useStore('issues.display');
   const display = displayFor(displayState, viewId);
-  const [displayOpen, setDisplayOpen] = useState(false);
-  const displayButtonRef = useRef<HTMLButtonElement>(null);
-  const displayPopoverRef = useRef<HTMLDivElement>(null);
+  const displayPopover = usePopover();
 
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
-  useCommandHandler('issues.toggleDisplayOptions', () =>
-    setDisplayOpen((open) => !open),
-  );
-  useDismiss(displayOpen, [displayPopoverRef, displayButtonRef], (reason) => {
-    setDisplayOpen(false);
-    if (reason === 'escape') displayButtonRef.current?.focus();
-  });
-  // Opening moves keyboard focus into the popover.
-  useEffect(() => {
-    if (displayOpen) {
-      displayPopoverRef.current
-        ?.querySelector<HTMLElement>('[aria-checked=true], button')
-        ?.focus();
-    }
-  }, [displayOpen]);
+  useCommandHandler('issues.toggleDisplayOptions', displayPopover.toggle);
 
   const setDisplay = (change: Partial<IssueDisplay>) =>
     void runCommand('issues.setDisplay', { view: viewId, change });
@@ -210,17 +194,17 @@ export function IssuesPageContainer({
               undefined,
             )
           }
-          displayOpen={displayOpen}
-          displayButtonRef={displayButtonRef}
+          displayOpen={displayPopover.open}
+          displayButtonRef={displayPopover.buttonRef}
           onToggleDisplay={() =>
             void runCommand('issues.toggleDisplayOptions', undefined)
           }
         />
       }
       headerPopover={
-        displayOpen && (
+        displayPopover.open && (
           <DisplayOptionsPresenter
-            popoverRef={displayPopoverRef}
+            popoverRef={displayPopover.popoverRef}
             groupings={ISSUE_GROUPINGS}
             grouping={display.grouping}
             showSubIssues={display.showSubIssues}

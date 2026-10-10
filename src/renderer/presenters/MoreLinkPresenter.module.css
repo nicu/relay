@@ -1,0 +1,9 @@
+.more {
+  display: flex;
+  align-items: center;
+  height: var(--month-chip-h);
+  padding: 0 var(--sp-8);
+  border: 0;
+  background: transparent;
+  text-align: left;
+}

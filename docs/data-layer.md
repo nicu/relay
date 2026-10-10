@@ -103,7 +103,7 @@ Rules:
 
 ## What exists today
 
-The first slice: `0002_issues.sql` (`issues`, `issue_lists`, `sync_state`), repositories in `db/issues.ts` and `db/sync-state.ts`, the `assigned` list fetched by `jira/issues.ts`, `SyncEngine` in `sync/engine.ts`, the `issueList` query, `ipc/data.ts` (`data:read`, `data:refresh`, `data:changed`, `sync:status`), all composed by `features/issues.ts`. Renderer: `data/client.ts`, `useDataQuery`, `useIssueList`, `useSyncStatus`. No mutations or outbox yet; `net:status` is folded into the `offline` sync state.
+The first slice: `0002_issues.sql` (`issues`, `issue_lists`, `sync_state`), repositories in `db/issues.ts` and `db/sync-state.ts`, the `assigned` list fetched by `jira/issues.ts`, `SyncEngine` in `sync/engine.ts`, the `issueList` query, `ipc/data.ts` (`data:read`, `data:refresh`, `data:changed`, `sync:status`), all composed by `features/issues.ts`. Renderer: `data/client.ts`, `useDataQuery`, `useIssueList`, `useSyncStatus`. Worklogs: `0003_worklogs.sql`, `db/worklogs.ts`, `jira/worklogs.ts` (JQL `worklogAuthor = currentUser()` for the week, then each issue's worklogs filtered to the user), the `worklogs` query and `useWorklogs(week)`. Week topics (`worklogs:2026-10-05`) are a topic family: fetched when read, kept in the background sweep for 30 minutes after the last read. No mutations or outbox yet; `net:status` is folded into the `offline` sync state.
 
 ## Flows
 

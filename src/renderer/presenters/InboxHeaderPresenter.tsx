@@ -1,0 +1,92 @@
+import type { Ref } from 'react';
+import {
+  GhostButton,
+  HeaderBar,
+  Segmented,
+  Text,
+  type SegmentedOption,
+} from '../primitives';
+import styles from './IssuesViewHeaderPresenter.module.css';
+
+export type InboxFilter = 'all' | 'unread';
+
+const FILTERS: SegmentedOption<InboxFilter>[] = [
+  { value: 'all', label: 'All' },
+  { value: 'unread', label: 'Unread' },
+];
+
+interface InboxHeaderPresenterProps {
+  count: number;
+  filter: InboxFilter;
+  onFilterChange: (filter: InboxFilter) => void;
+  snoozedCount: number;
+  showSnoozed: boolean;
+  onToggleSnoozed: () => void;
+  displayOpen: boolean;
+  displayButtonRef?: Ref<HTMLButtonElement>;
+  onToggleDisplay: () => void;
+  /** The ⋯ menu of inbox-wide actions. */
+  moreOpen?: boolean;
+  moreButtonRef?: Ref<HTMLButtonElement>;
+  onOpenMore: () => void;
+}
+
+/**
+ * `Needs me 9` … `Snoozed 2` `Display` `⋯` `All | Unread`. The filter sits
+ * right-most so it stays put while the buttons before it change width.
+ */
+export function InboxHeaderPresenter({
+  count,
+  filter,
+  onFilterChange,
+  snoozedCount,
+  showSnoozed,
+  onToggleSnoozed,
+  displayOpen,
+  displayButtonRef,
+  onToggleDisplay,
+  moreOpen,
+  moreButtonRef,
+  onOpenMore,
+}: InboxHeaderPresenterProps) {
+  return (
+    <HeaderBar>
+      <Text variant="viewTitle" as="h1">
+        Needs me
+      </Text>
+      <Text variant="count">{count}</Text>
+      <span className={styles.actions}>
+        <GhostButton
+          icon="clock"
+          label={`Snoozed ${snoozedCount}`}
+          pressed={showSnoozed}
+          onClick={onToggleSnoozed}
+        />
+        <GhostButton
+          icon="sliders"
+          label="Display"
+          popup="dialog"
+          pressed={displayOpen}
+          buttonRef={displayButtonRef}
+          onClick={onToggleDisplay}
+        />
+        <GhostButton
+          icon="more"
+          label="More inbox actions"
+          iconOnly
+          popup="menu"
+          pressed={moreOpen}
+          buttonRef={moreButtonRef}
+          onClick={onOpenMore}
+        />
+        <Segmented
+          variant="labels"
+          label="Filter"
+          options={FILTERS}
+          value={filter}
+          onChange={onFilterChange}
+        />
+      </span>
+    </HeaderBar>
+  );
+}

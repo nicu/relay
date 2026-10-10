@@ -22,6 +22,7 @@ export interface VirtualRowSlot {
   };
   onMouseDown: (event: MouseEvent) => void;
   onDoubleClick: () => void;
+  onContextMenu?: (event: MouseEvent) => void;
   content: ReactNode;
 }
 
@@ -119,6 +120,7 @@ export function VirtualListLayout({
               aria-expanded={row.aria.expanded}
               onMouseDown={row.onMouseDown}
               onDoubleClick={row.onDoubleClick}
+              onContextMenu={row.onContextMenu}
             >
               {row.content}
             </div>

@@ -1,0 +1,776 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
+import { INBOX_GROUPS, type InboxItem } from '../../shared/data/inbox';
+import { GROUP_TITLES, snoozeText } from '../../shared/inbox-text';
+import { epicTone, type EpicTone } from '../../shared/workflow';
+import { useInbox } from '../data/useInbox';
+import { useMutation } from '../data/useMutation';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useContextMenu } from '../hooks/useContextMenu';
+import { useDismiss } from '../hooks/useDismiss';
+import { useInboxCommands } from '../hooks/useInboxCommands';
+import { useInboxCursor } from '../hooks/useInboxCursor';
+import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useNow } from '../hooks/useNow';
+import { usePersistentState } from '../hooks/usePersistentState';
+import { usePlatform } from '../hooks/usePlatform';
+import { usePopover } from '../hooks/usePopover';
+import { useStore } from '../hooks/useStore';
+import { useTokenPx } from '../hooks/useTokenPx';
+import { InboxListLayout } from '../layouts/InboxListLayout';
+import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { BulkBarPresenter } from '../presenters/BulkBarPresenter';
+import { InboxDisplayOptionsPresenter } from '../presenters/InboxDisplayOptionsPresenter';
+import { InboxEmptyPresenter } from '../presenters/InboxEmptyPresenter';
+import { InboxGroupHeaderPresenter } from '../presenters/InboxGroupHeaderPresenter';
+import {
+  InboxHeaderPresenter,
+  type InboxFilter,
+} from '../presenters/InboxHeaderPresenter';
+import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
+import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import { SnoozeMenuPresenter } from '../presenters/SnoozeMenuPresenter';
+import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
+import type { IconName } from '../primitives';
+import { GROUP_ICONS, itemKind, itemRow } from './inboxShape';
+import { snoozeTimes } from './snoozeTimes';
+import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
+
+type Row =
+  | {
+      kind: 'group';
+      id: string;
+      title: string;
+      count: number;
+      icon?: IconName;
+      swatch?: EpicTone | 'none';
+    }
+  | { kind: 'item'; item: InboxItem }
+  | { kind: 'snoozed'; item: InboxItem };
+
+/** Commands that act on "the targets": the ticked rows, else the open item. */
+type TargetCommand =
+  | 'inbox.done'
+  | 'inbox.dismiss'
+  | 'inbox.snooze'
+  | 'inbox.toggleRead';
+
+const KEY_HINTS = [
+  { keys: ['J', 'K'], label: 'Move' },
+  { keys: ['X'], label: 'Select' },
+  { keys: ['↵'], label: 'Open' },
+  { keys: ['⌘↵'], label: 'In browser' },
+  { keys: ['U'], label: 'Unread' },
+  { keys: ['E'], label: 'Done' },
+  { keys: ['H'], label: 'Snooze' },
+  { keys: ['⌥U'], label: 'All read' },
+  { keys: ['⌘K'], label: 'Commands' },
+  { keys: ['⇧F10'], label: 'Menu' },
+];
+
+/** Opening many browser tabs at once is never what a stray Enter meant. */
+const MAX_OPEN = 5;
+
+const timeLabel = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function untilText(item: InboxItem) {
+  const snooze = item.snooze;
+  if (!snooze) return '';
+  if (snooze.condition) return snoozeText(snooze.condition);
+  return snooze.until
+    ? `Until ${timeLabel.format(new Date(snooze.until))}`
+    : '';
+}
+
+/** Groups the visible items per the display grouping, in a stable order. */
+function groupItems(items: InboxItem[], grouping: string) {
+  if (grouping === 'none') return [{ id: 'all', title: 'Newest first', items }];
+  if (grouping === 'epic') {
+    const byEpic = new Map<
+      string,
+      {
+        id: string;
+        title: string;
+        swatch: EpicTone | 'none';
+        items: InboxItem[];
+      }
+    >();
+    for (const item of items) {
+      const epic = item.issue?.epic;
+      const id = epic ? `epic:${epic.key}` : 'epic:none';
+      const group = byEpic.get(id) ?? {
+        id,
+        title: epic ? epic.summary || epic.key : 'No epic',
+        swatch: epic ? epicTone(epic.key) : ('none' as const),
+        items: [],
+      };
+      group.items.push(item);
+      byEpic.set(id, group);
+    }
+    return [...byEpic.values()].sort(
+      (a, b) =>
+        Number(a.id === 'epic:none') - Number(b.id === 'epic:none') ||
+        b.items.length - a.items.length,
+    );
+  }
+  return INBOX_GROUPS.map((group) => ({
+    id: `type:${group}`,
+    title: GROUP_TITLES[group],
+    icon: GROUP_ICONS[group],
+    items: items.filter((item) => item.group === group),
+  })).filter((group) => group.items.length > 0);
+}
+
+/**
+ * Needs me: what other people did on your issues, and your checks, until you
+ * deal with it. Deterministic: every row is a fixed sentence about an event.
+ *
+ * Selection works like Linear: the keyboard cursor, the open item (`current`,
+ * which follows the cursor) and the ticked set (`picked`) are separate. A
+ * click opens and never ticks; X, the row checkbox, Shift-click, Shift+arrows
+ * and ⌘A tick; Esc clears the ticks and keeps the open item.
+ */
+export function InboxPageContainer() {
+  const inbox = useInbox();
+  const now = useNow();
+  const { platform } = usePlatform();
+  const display = useStore('inbox.display');
+  const [cursor, setCursor] = useInboxCursor();
+  const [filter, setFilter] = usePersistentState<InboxFilter>(
+    'jiraAssistant.inbox.filter',
+    'all',
+  );
+  const [showSnoozed, setShowSnoozed] = useState(false);
+  const more = useInboxCommands({
+    onToggleSnoozed: () => setShowSnoozed((value) => !value),
+  });
+  const displayPopover = usePopover();
+  const rowHeight = useTokenPx('--inbox-row-h');
+  const headerHeight = useTokenPx('--group-header-h');
+  const markRead = useMutation('inboxMarkRead');
+  const markUnread = useMutation('inboxMarkUnread');
+  const openMenu = useContextMenu();
+  const clear = useMutation('inboxClear');
+  const snooze = useMutation('inboxSnooze');
+  const wake = useMutation('inboxWake');
+
+  const all = useMemo(() => inbox.data?.items ?? [], [inbox.data]);
+  const snoozed = inbox.data?.snoozed ?? [];
+  // Unread keeps what you read on this visit, so rows don't vanish under the
+  // cursor; switching filter or leaving the page drops them.
+  const [readHere, setReadHere] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => setReadHere(new Set()), [filter]);
+  const items =
+    filter === 'unread'
+      ? all.filter((item) => item.unread || readHere.has(item.id))
+      : all;
+  const groups = groupItems(items, display.grouping);
+  // Visible order: for ranges, ⌘A, and moving on after an item leaves.
+  const order = groups.flatMap((group) => group.items.map((item) => item.id));
+
+  // Peek (Space, or Peek in a key's menu): show it here without moving on.
+  const allRef = useRef(all);
+  allRef.current = all;
+  const peek = useCallback(
+    (key: string) => {
+      const item = allRef.current.find((i) => i.issue?.key === key);
+      if (!item) {
+        void runCommand('issue.open', { key });
+        return;
+      }
+      setCursor({ current: item.id, snoozeMenu: false });
+      void runCommand('view.showInspector', undefined);
+    },
+    [setCursor],
+  );
+  const linkFor = useIssueLinks({ peek });
+
+  const roots = useMemo<TreeNode<Row>[]>(() => {
+    const itemNode = (item: InboxItem): TreeNode<Row> => ({
+      key: item.id,
+      item: { kind: 'item', item },
+    });
+    const nodes: TreeNode<Row>[] =
+      display.grouping === 'none'
+        ? items.map(itemNode)
+        : groups.map((group) => ({
+            key: group.id,
+            item: {
+              kind: 'group',
+              id: group.id,
+              title: group.title,
+              count: group.items.length,
+              icon: 'icon' in group ? group.icon : undefined,
+              swatch: 'swatch' in group ? group.swatch : undefined,
+            },
+            children: group.items.map(itemNode),
+          }));
+    if (showSnoozed && snoozed.length > 0) {
+      nodes.push({
+        key: 'snoozed',
+        item: {
+          kind: 'group',
+          id: 'snoozed',
+          title: 'Snoozed',
+          count: snoozed.length,
+          icon: 'clock',
+        },
+        children: snoozed.map((item) => ({
+          key: `snoozed:${item.id}`,
+          item: { kind: 'snoozed', item },
+        })),
+      });
+    }
+    return nodes;
+    // `groups` is derived from these.
+  }, [items, display.grouping, showSnoozed, snoozed]);
+  const expanded = useMemo(
+    () => new Set(roots.map((node) => node.key)),
+    [roots],
+  );
+
+  // Start on the first item.
+  useEffect(() => {
+    if (cursor.current === null && order.length > 0) {
+      setCursor({ current: order[0] });
+    }
+  }, [cursor.current, order.join()]);
+  const currentItem = all.find((item) => item.id === cursor.current);
+  // Arriving at an item marks it read; marking it unread while on it sticks.
+  useEffect(() => {
+    if (!currentItem?.unread) return;
+    setReadHere((ids) => new Set(ids).add(currentItem.id));
+    void markRead.run({ ids: [currentItem.id] });
+  }, [currentItem?.id]);
+
+  // Ticked rows still in the list, in list order.
+  const picked = order.filter((id) => cursor.picked.has(id));
+  const picking = picked.length > 0;
+  const anchor =
+    cursor.anchor && order.includes(cursor.anchor) ? cursor.anchor : null;
+
+  /** Visible items from `a` to `b`, inclusive, in list order. */
+  const rangeOf = (a: string, b: string) => {
+    const from = order.indexOf(a);
+    const to = order.indexOf(b);
+    if (from < 0 || to < 0) return [b];
+    return order.slice(Math.min(from, to), Math.max(from, to) + 1);
+  };
+
+  // What the current Shift+arrow run ticked, so reversing unticks it.
+  const extension = useRef<string[]>([]);
+  // Set by a Shift+arrow key press; the list's move then extends from here.
+  const extendFrom = useRef<string | null>(null);
+
+  const setPicked = (next: Iterable<string>, nextAnchor: string | null) =>
+    setCursor({ picked: new Set(next), anchor: nextAnchor });
+  const toggleCheck = (id: string) => {
+    extension.current = [];
+    const next = new Set(cursor.picked);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setPicked(next, id);
+  };
+  // Shift-click: tick from the last ticked row (or the open one) to here.
+  const pickRange = (id: string) => {
+    extension.current = [];
+    const from = anchor ?? cursor.current ?? id;
+    setPicked([...cursor.picked, ...rangeOf(from, id)], from);
+  };
+  const stopPicking = () => {
+    extension.current = [];
+    setCursor({ picked: new Set(), anchor: null });
+    setBulkSnooze(null);
+  };
+
+  // A row menu acts on its own row(s): commands read these while they run.
+  const forced = useRef<string[] | null>(null);
+  const targets = () =>
+    forced.current ??
+    (picked.length > 0 ? picked : cursor.current ? [cursor.current] : []);
+  const runOn = (ids: string[], id: TargetCommand) => {
+    forced.current = ids;
+    try {
+      void runCommand(id, undefined);
+    } finally {
+      forced.current = null;
+    }
+  };
+
+  // The bulk bar's snooze menu, with the items it will snooze.
+  const [bulkSnooze, setBulkSnooze] = useState<string[] | null>(null);
+  const bulkSnoozeRef = useRef<HTMLSpanElement>(null);
+  useDismiss(bulkSnooze !== null, [bulkSnoozeRef], () => setBulkSnooze(null));
+
+  // After items leave, open the one that took their place (or keep the open
+  // one if it stayed), and drop them from the ticked set.
+  const moveOn = (gone: string[]) => {
+    let next = cursor.current;
+    if (!next || gone.includes(next)) {
+      const firstGone = Math.min(
+        ...gone.map((id) => order.indexOf(id)).filter((i) => i >= 0),
+      );
+      const rest = order.filter((id) => !gone.includes(id));
+      next =
+        rest[
+          Math.min(Number.isFinite(firstGone) ? firstGone : 0, rest.length - 1)
+        ] ?? null;
+    }
+    extension.current = [];
+    setBulkSnooze(null);
+    setCursor({
+      current: next,
+      picked: new Set([...cursor.picked].filter((id) => !gone.includes(id))),
+      anchor: anchor && !gone.includes(anchor) ? anchor : null,
+      snoozeMenu: false,
+    });
+  };
+
+  const finish = (how: 'done' | 'dismissed') => {
+    const ids = targets();
+    if (ids.length === 0) return;
+    moveOn(ids);
+    void clear.run({ ids, how });
+  };
+
+  useCommandHandler('inbox.done', () => finish('done'));
+  useCommandHandler('inbox.dismiss', () => finish('dismissed'));
+  // While rows are ticked the menu opens from the bulk bar; otherwise from
+  // the detail panel. Never both.
+  useCommandHandler('inbox.snooze', () => {
+    const ids = targets();
+    if (ids.length === 0) return;
+    if (picking) {
+      setBulkSnooze(bulkSnooze ? null : ids);
+      if (cursor.snoozeMenu) setCursor({ snoozeMenu: false });
+      return;
+    }
+    setBulkSnooze(null);
+    setCursor({
+      current: ids[0],
+      snoozeMenu: ids[0] !== cursor.current || !cursor.snoozeMenu,
+    });
+    void runCommand('view.showInspector', undefined);
+  });
+  useCommandHandler('inbox.snoozeWith', ({ until, condition }) => {
+    const ids = bulkSnooze ?? targets();
+    if (ids.length === 0) return;
+    moveOn(ids);
+    void snooze.run({ ids, until, condition });
+  });
+  useCommandHandler('inbox.wake', ({ ids }) => {
+    void wake.run({ ids });
+  });
+  useCommandHandler('inbox.comment', () => {
+    const key = currentItem?.issue?.key;
+    if (key) void runCommand('issue.openInBrowser', { key });
+  });
+  useCommandHandler('inbox.toggleDisplayOptions', displayPopover.toggle);
+  // Read if any is unread; otherwise all unread again.
+  useCommandHandler('inbox.toggleRead', () => {
+    const ids = targets();
+    if (ids.length === 0) return;
+    if (all.some((item) => ids.includes(item.id) && item.unread)) {
+      void markRead.run({ ids });
+    } else {
+      void markUnread.run({ ids });
+    }
+  });
+
+  const keyOf = (item: InboxItem) => item.issue?.key;
+  const keysOf = (ids: string[]) =>
+    ids
+      .map((id) => all.find((item) => item.id === id))
+      .map((item) => item && keyOf(item))
+      .filter((key): key is string => !!key);
+  const openInApp = (id: string) => {
+    setCursor({ current: id });
+    void runCommand('view.showInspector', undefined);
+  };
+  const openInBrowser = (ids: string[]) => {
+    for (const key of [...new Set(keysOf(ids))].slice(0, MAX_OPEN)) {
+      void runCommand('issue.openInBrowser', { key });
+    }
+  };
+  const copy = (ids: string[], what: 'key' | 'link') => {
+    const keys = keysOf(ids);
+    if (keys.length === 0) return;
+    const text = keys
+      .map((key) => (what === 'key' ? key : linkFor(key).href))
+      .join('\n');
+    void runCommand('app.copyText', { text });
+  };
+
+  // Right-click on a ticked row (several ticked) acts on all of them;
+  // otherwise on just that row.
+  const rowMenu = (item: InboxItem, at?: { x: number; y: number }) => {
+    const many = cursor.picked.has(item.id) && picked.length > 1;
+    const ids = many ? picked : [item.id];
+    const anyUnread = all.some((i) => ids.includes(i.id) && i.unread);
+    const key = keyOf(item);
+    const readEntry = {
+      label: anyUnread ? 'Mark as read' : 'Mark as unread',
+      accelerator: 'U',
+      run: () => runOn(ids, 'inbox.toggleRead'),
+    };
+    const actions = [
+      {
+        label: 'Snooze…',
+        accelerator: 'H',
+        run: () => runOn(ids, 'inbox.snooze'),
+      },
+      {
+        label: 'Done',
+        accelerator: 'E',
+        run: () => runOn(ids, 'inbox.done'),
+      },
+      { label: 'Not mine', run: () => runOn(ids, 'inbox.dismiss') },
+    ];
+    if (many) {
+      void openMenu(
+        [
+          { header: `${ids.length} selected` },
+          readEntry,
+          ...actions,
+          { separator: true },
+          {
+            label: `Copy ${keysOf(ids).length} keys`,
+            accelerator: 'CmdOrCtrl+C',
+            enabled: keysOf(ids).length > 0,
+            run: () => copy(ids, 'key'),
+          },
+        ],
+        at,
+      );
+      return;
+    }
+    void openMenu(
+      [
+        { header: key ?? 'Worklog' },
+        {
+          label: 'Open',
+          accelerator: 'Enter',
+          run: () => openInApp(item.id),
+        },
+        {
+          label: 'Open in browser',
+          accelerator: 'CmdOrCtrl+Enter',
+          enabled: !!key,
+          run: () => openInBrowser(ids),
+        },
+        { separator: true },
+        readEntry,
+        ...actions,
+        { separator: true },
+        {
+          label: key ? `Copy ${key}` : 'Copy key',
+          accelerator: 'CmdOrCtrl+C',
+          enabled: !!key,
+          run: () => copy(ids, 'key'),
+        },
+        {
+          label: 'Copy link',
+          accelerator: 'Shift+CmdOrCtrl+C',
+          enabled: !!key,
+          run: () => copy(ids, 'link'),
+        },
+      ],
+      at,
+    );
+  };
+
+  const onKeyDown = (event: KeyboardEvent, focused: Row | undefined) => {
+    extendFrom.current = null;
+    const item = focused?.kind === 'item' ? focused.item : undefined;
+    const mod = event.metaKey || event.ctrlKey;
+    if (mod && event.key === 'Enter') {
+      event.preventDefault();
+      openInBrowser(targets());
+      return true;
+    }
+    if (mod && !event.altKey && event.key.toLowerCase() === 'c') {
+      event.preventDefault();
+      const ids = picking ? picked : item ? [item.id] : targets();
+      copy(ids, event.shiftKey ? 'link' : 'key');
+      return true;
+    }
+    if (mod && !event.altKey && !event.shiftKey && event.key === 'a') {
+      event.preventDefault();
+      extension.current = [];
+      setPicked(order, anchor);
+      return true;
+    }
+    if (mod || event.altKey) return false;
+    if (event.key === 'Escape') {
+      if (!picking) return true; // Keeps the open item; lets Esc bubble.
+      event.preventDefault();
+      stopPicking();
+      return true;
+    }
+    // Shift+↑↓ / Shift+J K: the list moves (and opens); the move then ticks.
+    const extendKey = ['ArrowDown', 'ArrowUp', 'j', 'J', 'k', 'K'].includes(
+      event.key,
+    );
+    if (event.shiftKey && extendKey && item) {
+      extendFrom.current = item.id;
+      return false;
+    }
+    if (event.key === 'Enter' && item) {
+      event.preventDefault();
+      openInApp(item.id);
+      return true;
+    }
+    if (event.key.toLowerCase() === 'x' && item) {
+      event.preventDefault();
+      toggleCheck(item.id);
+      return true;
+    }
+    const command = (
+      {
+        e: 'inbox.done',
+        h: 'inbox.snooze',
+        c: 'inbox.comment',
+        u: 'inbox.toggleRead',
+      } as const
+    )[event.key.toLowerCase() as 'e' | 'h' | 'c' | 'u'];
+    if (command) {
+      event.preventDefault();
+      void runCommand(command, undefined);
+      return true;
+    }
+    if (event.key === ' ') {
+      event.preventDefault();
+      if (item) setCursor({ current: item.id });
+      void runCommand('view.showInspector', undefined);
+      return true;
+    }
+    return false;
+  };
+
+  // Shift-click ticks a range, ⌘/Ctrl-click opens in the browser, and a
+  // right-click leaves the open item alone (its menu names the row).
+  const onItemMouseDown = (row: Row, event: MouseEvent) => {
+    if (row.kind !== 'item') return false;
+    const isMac = platform === 'macos';
+    if (event.button === 2 || (isMac && event.ctrlKey)) return true;
+    if (event.button !== 0) return false;
+    if (event.shiftKey) {
+      event.preventDefault();
+      pickRange(row.item.id);
+      return true;
+    }
+    if (isMac ? event.metaKey : event.ctrlKey) {
+      event.preventDefault();
+      openInBrowser([row.item.id]);
+      return true;
+    }
+    return false;
+  };
+
+  // The list's selection is the open item only; ticks live in `picked`.
+  const onSelectionChange = (next: ReadonlySet<string>) => {
+    const id = [...next][0];
+    if (!id) return; // The list's own Esc: keep the open item.
+    const from = extendFrom.current;
+    extendFrom.current = null;
+    if (from) {
+      const start = anchor ?? from;
+      const base = new Set(cursor.picked);
+      for (const gone of extension.current) base.delete(gone);
+      const range = rangeOf(start, id);
+      extension.current = range;
+      setCursor({
+        current: id,
+        picked: new Set([...base, ...range]),
+        anchor: start,
+        snoozeMenu: false,
+      });
+      return;
+    }
+    setCursor({ current: id, snoozeMenu: false });
+  };
+
+  const header = (
+    <InboxHeaderPresenter
+      count={all.length}
+      filter={filter}
+      onFilterChange={setFilter}
+      snoozedCount={snoozed.length}
+      showSnoozed={showSnoozed}
+      onToggleSnoozed={() => setShowSnoozed((value) => !value)}
+      displayOpen={displayPopover.open}
+      displayButtonRef={displayPopover.buttonRef}
+      onToggleDisplay={() =>
+        void runCommand('inbox.toggleDisplayOptions', undefined)
+      }
+      {...more}
+    />
+  );
+  const popover = displayPopover.open && (
+    <InboxDisplayOptionsPresenter
+      popoverRef={displayPopover.popoverRef}
+      grouping={display.grouping}
+      onGroupingChange={(grouping) =>
+        void runCommand('inbox.setDisplay', { change: { grouping } })
+      }
+    />
+  );
+
+  const snoozeTitle = (ids: string[]) => {
+    const keys = keysOf(ids);
+    return ids.length === 1 && keys.length === 1
+      ? `Snooze ${keys[0]} until`
+      : `Snooze ${ids.length} items until`;
+  };
+
+  let body;
+  if (inbox.status === 'loading') {
+    body = (
+      <MessagePresenter
+        title="Loading…"
+        detail="Reading recent activity from Jira."
+      />
+    );
+  } else if (inbox.status === 'error' && !inbox.data) {
+    body = (
+      <MessagePresenter
+        title="Couldn’t load Needs me"
+        detail={inbox.error}
+        tone="error"
+      />
+    );
+  } else if (all.length === 0 && !showSnoozed) {
+    body = (
+      <InboxEmptyPresenter
+        snoozedCount={snoozed.length}
+        cleared={inbox.data?.clearedToday ?? []}
+        linkFor={linkFor}
+        onOpenMyWork={() => void runCommand('nav.open', { page: 'my-work' })}
+      />
+    );
+  } else {
+    const list = (
+      <VirtualTreeContainer<Row>
+        roots={roots}
+        expanded={expanded}
+        onExpandedChange={() => {}}
+        rowSize={(row) => (row.kind === 'group' ? headerHeight : rowHeight)}
+        isSelectable={(row) => row.kind === 'item'}
+        skipUnselectable
+        vimKeys
+        multiple={false}
+        onKeyDown={onKeyDown}
+        onItemMouseDown={onItemMouseDown}
+        onItemContextMenu={(row, at) => {
+          if (row.kind === 'item') rowMenu(row.item, at);
+        }}
+        selection={
+          cursor.current ? new Set([cursor.current]) : new Set<string>()
+        }
+        onSelectionChange={onSelectionChange}
+        onActivate={(ids) => ids[0] && openInApp(ids[0])}
+        label="Needs me"
+        stickyRoots={display.grouping !== 'none'}
+        empty={<MessagePresenter title="No unread items" />}
+        renderItem={(row, state) => {
+          if (row.kind === 'group') {
+            return (
+              <InboxGroupHeaderPresenter
+                title={row.title}
+                count={row.count}
+                icon={row.icon}
+                swatch={row.swatch}
+                focused={state.focused}
+              />
+            );
+          }
+          if (row.kind === 'snoozed') {
+            return (
+              <SnoozedRowPresenter
+                issueKey={row.item.issue?.key ?? 'Worklog'}
+                title={itemRow(row.item, now).title}
+                until={untilText(row.item)}
+                onWake={() =>
+                  void runCommand('inbox.wake', { ids: [row.item.id] })
+                }
+                keyLink={
+                  row.item.issue ? linkFor(row.item.issue.key) : undefined
+                }
+              />
+            );
+          }
+          const kind = itemKind(row.item);
+          const id = row.item.id;
+          return (
+            <InboxRowPresenter
+              {...itemRow(row.item, now)}
+              icon={kind.icon}
+              tone={kind.tone}
+              unread={row.item.unread}
+              open={id === cursor.current}
+              focused={state.focused}
+              checked={cursor.picked.has(id)}
+              picking={picking}
+              onToggleCheck={(range) =>
+                range ? pickRange(id) : toggleCheck(id)
+              }
+              keyLink={row.item.issue ? linkFor(row.item.issue.key) : undefined}
+              linkFor={linkFor}
+            />
+          );
+        }}
+      />
+    );
+    const anyUnread = all.some(
+      (item) => cursor.picked.has(item.id) && item.unread,
+    );
+    body = (
+      <InboxListLayout
+        list={list}
+        keys={<KeyHintsPresenter hints={KEY_HINTS} />}
+        bulkBar={
+          picking && (
+            <BulkBarPresenter
+              count={picked.length}
+              anyUnread={anyUnread}
+              onToggleRead={() => runOn(picked, 'inbox.toggleRead')}
+              onSnooze={() => runOn(picked, 'inbox.snooze')}
+              snoozeRef={bulkSnoozeRef}
+              snoozeMenu={
+                bulkSnooze && (
+                  <SnoozeMenuPresenter
+                    title={snoozeTitle(bulkSnooze)}
+                    times={snoozeTimes(
+                      now,
+                      (until) => void runCommand('inbox.snoozeWith', { until }),
+                    )}
+                    conditions={[]}
+                  />
+                )
+              }
+              onDone={() => runOn(picked, 'inbox.done')}
+              onDismiss={() => runOn(picked, 'inbox.dismiss')}
+              onClear={stopPicking}
+            />
+          )
+        }
+      />
+    );
+  }
+
+  return (
+    <IssuesViewLayout header={header} headerPopover={popover} body={body} />
+  );
+}

@@ -7,19 +7,33 @@ export { Card } from './Card';
 export { Chip } from './Chip';
 export { Disclosure } from './Disclosure';
 export { Divider } from './Divider';
+export { EventBlock } from './EventBlock';
 export { Dot, type DotTone } from './Dot';
+export {
+  FloatingBar,
+  FloatingBarButton,
+  FloatingBarDivider,
+  FloatingBarLabel,
+} from './FloatingBar';
+export { FooterBar } from './FooterBar';
 export { GhostButton } from './GhostButton';
 export { GridHeaderCell } from './GridHeaderCell';
 export { HeaderBar } from './HeaderBar';
 export { Icon, type IconName } from './Icon';
+export { IssueLink, PullRequestLink, type IssueLinkActions } from './IssueLink';
 export { Kbd } from './Kbd';
+export { KeyStrip } from './KeyStrip';
 export { Label } from './Label';
-export { ListRow } from './ListRow';
+export { ListRow, type RowLead } from './ListRow';
+export { Menu, MenuHeading, MenuItem } from './Menu';
 export { MonthCell } from './MonthCell';
 export { NavRow } from './NavRow';
+export { NewDivider } from './NewDivider';
+export { Note } from './Note';
 export { NowLine } from './NowLine';
 export { Popover } from './Popover';
 export { ProportionBar, type ProportionSegment } from './ProportionBar';
+export { Quote } from './Quote';
 export { RoundButton } from './RoundButton';
 export { SearchField } from './SearchField';
 export { Segmented, type SegmentedOption } from './Segmented';
@@ -34,6 +48,7 @@ export { Text, type TextVariant } from './Text';
 export { TextField } from './TextField';
 export { Tile } from './Tile';
 export { TimeColumn } from './TimeColumn';
+export { ToneIcon, type IconTone } from './ToneIcon';
 export { ToolButton } from './ToolButton';
 export { TrafficLight } from './TrafficLight';
 export { WorklogBlock } from './WorklogBlock';

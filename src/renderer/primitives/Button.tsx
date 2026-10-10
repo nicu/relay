@@ -9,6 +9,10 @@ interface ButtonProps {
   type?: 'button' | 'submit';
   disabled?: boolean;
   onClick?: () => void;
+  /** Keyboard hint shown after the label (`E`, `⌘↵`). */
+  shortcut?: string;
+  /** For buttons that open a menu or popover. */
+  expanded?: boolean;
   children: ReactNode;
 }
 
@@ -18,6 +22,8 @@ export function Button({
   type = 'button',
   disabled,
   onClick,
+  shortcut,
+  expanded,
   children,
 }: ButtonProps) {
   return (
@@ -25,9 +31,11 @@ export function Button({
       type={type}
       className={`${styles.button} ${styles[variant]} ${styles[size]}`}
       disabled={disabled}
+      aria-expanded={expanded}
       onClick={onClick}
     >
       {children}
+      {shortcut && <kbd className={styles.shortcut}>{shortcut}</kbd>}
     </button>
   );
 }

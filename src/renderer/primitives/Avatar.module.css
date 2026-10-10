@@ -15,3 +15,9 @@
   font-size: var(--text-subtitle);
   font-weight: var(--weight-strong);
 }
+
+.sm {
+  width: var(--avatar-sm);
+  height: var(--avatar-sm);
+  font-size: var(--text-avatar-sm);
+}

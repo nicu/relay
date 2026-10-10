@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { IssueGroupHeaderPresenter } from '../presenters/IssueGroupHeaderPresenter';
 import { IssueRowPresenter } from '../presenters/IssueRowPresenter';
@@ -34,6 +35,7 @@ export function IssueListContainer({
   flat,
 }: IssueListContainerProps) {
   const rowHeight = useTokenPx('--list-row-h');
+  const linkFor = useIssueLinks();
   const headerHeight = useTokenPx('--group-header-h');
 
   const keyChars = useMemo(
@@ -112,6 +114,7 @@ export function IssueListContainer({
           <IssueRowPresenter
             {...row.issue}
             keyChars={keyChars}
+            keyLink={linkFor(row.issue.issueKey)}
             selected={state.selected}
             focused={state.focused}
           />

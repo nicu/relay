@@ -5,6 +5,8 @@ import styles from './GhostButton.module.css';
 interface GhostButtonProps {
   icon?: IconName;
   label: string;
+  /** Shows only the icon; `label` becomes the accessible name and tooltip. */
+  iconOnly?: boolean;
   /** Shown as on while the thing it opens is open. */
   pressed?: boolean;
   /** Set when the button opens a popup. */
@@ -17,6 +19,7 @@ interface GhostButtonProps {
 export function GhostButton({
   icon,
   label,
+  iconOnly,
   pressed,
   popup,
   buttonRef,
@@ -26,13 +29,21 @@ export function GhostButton({
     <button
       ref={buttonRef}
       type="button"
-      className={pressed ? `${styles.ghost} ${styles.on}` : styles.ghost}
+      className={[
+        styles.ghost,
+        iconOnly && styles.iconOnly,
+        pressed && styles.on,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-label={iconOnly ? label : undefined}
+      title={iconOnly ? label : undefined}
       aria-haspopup={popup}
       aria-expanded={popup ? !!pressed : undefined}
       onClick={onClick}
     >
       {icon && <Icon name={icon} size="sm" />}
-      {label}
+      {!iconOnly && label}
     </button>
   );
 }

@@ -6,11 +6,14 @@ import type { IssueListView } from './queries';
 export type Topic =
   | `issue:${string}`
   | `list:${IssueListView}`
-  | `worklogs:${string}`;
+  | `worklogs:${string}`
+  | 'inbox';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
   list: (view: IssueListView): Topic => `list:${view}`,
   /** The user's worklogs in the week starting on `week` (a Monday, YYYY-MM-DD). */
   worklogs: (week: string): Topic => `worklogs:${week}`,
+  /** The Needs me inbox: events on involved issues and checks. */
+  inbox: (): Topic => 'inbox',
 };

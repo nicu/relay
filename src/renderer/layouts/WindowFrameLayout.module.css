@@ -34,3 +34,9 @@
   padding: var(--sp-14);
   overflow-y: auto;
 }
+
+.detail {
+  flex-basis: var(--inspector-w-wide);
+  padding: 0;
+  overflow: hidden;
+}

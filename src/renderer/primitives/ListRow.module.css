@@ -30,3 +30,89 @@
 .focused {
   box-shadow: inset 2px 0 0 var(--sel);
 }
+
+.entry {
+  align-items: flex-start;
+  gap: var(--sp-10);
+  padding: var(--sp-8) var(--sp-16) var(--sp-8) var(--sp-12);
+}
+
+.entry:hover {
+  background: var(--hover);
+}
+
+.entry.selected,
+.entry.selected:hover {
+  background: var(--sel-soft);
+  box-shadow: inset 2px 0 0 var(--sel);
+}
+
+/* The cursor on a row that isn't open: a hover tint, no bar. */
+.entry.focused:not(.selected) {
+  box-shadow: none;
+}
+
+.entry.focused:not(.selected):not(.checked) {
+  background: var(--hover);
+}
+
+.dim {
+  opacity: 0.8;
+}
+
+/* Entry lead: an unread dot, swapped for a checkbox on hover or when picking. */
+.lead {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: var(--inbox-lead);
+}
+
+.dot {
+  width: var(--dot);
+  height: var(--dot);
+  margin-top: var(--sp-7);
+  border-radius: var(--radius-round);
+}
+
+.unread {
+  background: var(--sel);
+}
+
+.check {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--inbox-lead);
+  height: var(--inbox-lead);
+  margin-top: var(--sp-3);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: default;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+  color: var(--on-sel);
+}
+
+.entry:hover .check,
+.picking .check,
+.checked .check {
+  display: inline-flex;
+}
+
+.entry:hover .dot,
+.picking .dot,
+.checked .dot {
+  display: none;
+}
+
+.checked .check {
+  background: var(--sel);
+  box-shadow: none;
+}
+
+.entry.checked,
+.entry.checked:hover {
+  background: var(--sel-soft);
+}

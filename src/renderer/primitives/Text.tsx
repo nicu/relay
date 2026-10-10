@@ -32,7 +32,11 @@ export type TextVariant =
   | 'total'
   | 'blockKey'
   | 'blockTitle'
-  | 'blockMeta';
+  | 'blockMeta'
+  | 'entryTitle'
+  | 'entryTitleUnread'
+  | 'entryActor'
+  | 'entryText';
 
 interface TextProps {
   variant?: TextVariant;

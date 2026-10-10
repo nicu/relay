@@ -1,0 +1,193 @@
+import type {
+  InboxActor,
+  InboxEvent,
+  InboxEventType,
+  SnoozeCondition,
+} from '../../shared/data/inbox';
+import { transaction, type Database } from './database';
+
+/** A stored event; `self` marks the user's own activity on the issue. */
+export interface StoredEvent {
+  id: string;
+  issueKey: string;
+  type: InboxEventType | 'self';
+  actor?: InboxActor;
+  at: number;
+  from?: string;
+  to?: string;
+  body?: string;
+  linkedKey?: string;
+}
+
+export interface ItemState {
+  itemId: string;
+  readThrough: number | null;
+  clearedThrough: number | null;
+  clearedAt: number | null;
+  clearedHow: 'done' | 'dismissed' | null;
+  clearedLabel: string | null;
+  clearedText: string | null;
+  snoozedAt: number | null;
+  snoozeUntil: number | null;
+  snoozeCondition: SnoozeCondition | null;
+}
+
+interface EventRow {
+  id: string;
+  issue_key: string;
+  type: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  actor_avatar: string | null;
+  at: number;
+  payload: string;
+}
+
+interface StateRow {
+  item_id: string;
+  read_through: number | null;
+  cleared_through: number | null;
+  cleared_at: number | null;
+  cleared_how: string | null;
+  cleared_label: string | null;
+  cleared_text: string | null;
+  snoozed_at: number | null;
+  snooze_until: number | null;
+  snooze_condition: string | null;
+}
+
+const toEvent = (row: EventRow): StoredEvent => {
+  const payload = JSON.parse(row.payload) as Pick<
+    InboxEvent,
+    'from' | 'to' | 'body' | 'linkedKey'
+  >;
+  return {
+    id: row.id,
+    issueKey: row.issue_key,
+    type: row.type as StoredEvent['type'],
+    actor: row.actor_id
+      ? {
+          id: row.actor_id,
+          name: row.actor_name ?? '',
+          avatarUrl: row.actor_avatar ?? undefined,
+        }
+      : undefined,
+    at: row.at,
+    ...payload,
+  };
+};
+
+const toState = (row: StateRow): ItemState => ({
+  itemId: row.item_id,
+  readThrough: row.read_through,
+  clearedThrough: row.cleared_through,
+  clearedAt: row.cleared_at,
+  clearedHow: row.cleared_how as ItemState['clearedHow'],
+  clearedLabel: row.cleared_label,
+  clearedText: row.cleared_text,
+  snoozedAt: row.snoozed_at,
+  snoozeUntil: row.snooze_until,
+  snoozeCondition: row.snooze_condition
+    ? (JSON.parse(row.snooze_condition) as SnoozeCondition)
+    : null,
+});
+
+export const emptyState = (itemId: string): ItemState => ({
+  itemId,
+  readThrough: null,
+  clearedThrough: null,
+  clearedAt: null,
+  clearedHow: null,
+  clearedLabel: null,
+  clearedText: null,
+  snoozedAt: null,
+  snoozeUntil: null,
+  snoozeCondition: null,
+});
+
+export interface InboxRepository {
+  events(): StoredEvent[];
+  upsertEvents(events: StoredEvent[]): void;
+  /** Drops events older than `before` (epoch ms). */
+  pruneEvents(before: number): void;
+  states(): Map<string, ItemState>;
+  saveState(state: ItemState): void;
+  clear(): void;
+}
+
+export function createInboxRepository(db: Database): InboxRepository {
+  const selectEvents = db.prepare('SELECT * FROM inbox_events ORDER BY at');
+  const upsertEvent = db.prepare(
+    `INSERT INTO inbox_events (id, issue_key, type, actor_id, actor_name, actor_avatar, at, payload)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET issue_key = excluded.issue_key, type = excluded.type,
+       actor_id = excluded.actor_id, actor_name = excluded.actor_name,
+       actor_avatar = excluded.actor_avatar, at = excluded.at, payload = excluded.payload`,
+  );
+  const prune = db.prepare('DELETE FROM inbox_events WHERE at < ?');
+  const selectStates = db.prepare('SELECT * FROM inbox_state');
+  const upsertState = db.prepare(
+    `INSERT INTO inbox_state (item_id, read_through, cleared_through, cleared_at, cleared_how,
+       cleared_label, cleared_text, snoozed_at, snooze_until, snooze_condition)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (item_id) DO UPDATE SET read_through = excluded.read_through,
+       cleared_through = excluded.cleared_through, cleared_at = excluded.cleared_at,
+       cleared_how = excluded.cleared_how, cleared_label = excluded.cleared_label,
+       cleared_text = excluded.cleared_text, snoozed_at = excluded.snoozed_at,
+       snooze_until = excluded.snooze_until, snooze_condition = excluded.snooze_condition`,
+  );
+
+  return {
+    events() {
+      return (selectEvents.all() as unknown as EventRow[]).map(toEvent);
+    },
+    upsertEvents(events) {
+      transaction(db, () => {
+        for (const event of events) {
+          const { from, to, body, linkedKey } = event;
+          upsertEvent.run(
+            event.id,
+            event.issueKey,
+            event.type,
+            event.actor?.id ?? null,
+            event.actor?.name ?? null,
+            event.actor?.avatarUrl ?? null,
+            event.at,
+            JSON.stringify({ from, to, body, linkedKey }),
+          );
+        }
+      });
+    },
+    pruneEvents(before) {
+      prune.run(before);
+    },
+    states() {
+      return new Map(
+        (selectStates.all() as unknown as StateRow[]).map((row) => [
+          row.item_id,
+          toState(row),
+        ]),
+      );
+    },
+    saveState(state) {
+      upsertState.run(
+        state.itemId,
+        state.readThrough,
+        state.clearedThrough,
+        state.clearedAt,
+        state.clearedHow,
+        state.clearedLabel,
+        state.clearedText,
+        state.snoozedAt,
+        state.snoozeUntil,
+        state.snoozeCondition ? JSON.stringify(state.snoozeCondition) : null,
+      );
+    },
+    clear() {
+      transaction(db, () => {
+        db.exec('DELETE FROM inbox_events');
+        db.exec('DELETE FROM inbox_state');
+      });
+    },
+  };
+}

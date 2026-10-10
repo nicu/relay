@@ -32,6 +32,15 @@ export interface ListNavigationOptions {
   /** Rows that fit in the viewport, for Page Up / Page Down. */
   pageSize: () => number;
   platform: Platform;
+  /** Arrow keys step over rows that can't be selected (group headers). */
+  skipUnselectable?: boolean;
+  /** J / K move down / up, like arrows (lists without type-to-find). */
+  vimKeys?: boolean;
+  /**
+   * Plain arrows move the cursor only, keeping a picked set (items ticked
+   * for a bulk action) instead of replacing it.
+   */
+  stickySelection?: boolean;
 }
 
 export interface ListNavigation {
@@ -68,6 +77,9 @@ export function useListNavigation({
   multiple = true,
   pageSize,
   platform,
+  skipUnselectable = false,
+  vimKeys = false,
+  stickySelection = false,
 }: ListNavigationOptions): ListNavigation {
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const anchor = useRef<string | null>(null);
@@ -174,7 +186,7 @@ export function useListNavigation({
       const mod = isMac ? event.metaKey : event.ctrlKey;
       const mode: SelectMode = event.shiftKey
         ? 'extend'
-        : mod && !isMac
+        : (mod && !isMac) || stickySelection
           ? 'move'
           : 'select';
       const current = focusedIndex;
@@ -184,17 +196,39 @@ export function useListNavigation({
         return true;
       };
 
-      switch (event.key) {
+      // The next row in a direction, over unselectable rows when asked to.
+      const step = (from: number, direction: 1 | -1) => {
+        let index = from + direction;
+        while (
+          skipUnselectable &&
+          index >= 0 &&
+          index <= last &&
+          !isSelectable(index)
+        )
+          index += direction;
+        return index < 0 || index > last ? from : index;
+      };
+      const first = step(-1, 1);
+      const final = step(last + 1, -1);
+      const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
+      const key =
+        vimKeys && plain && (event.key === 'j' || event.key === 'J')
+          ? 'ArrowDown'
+          : vimKeys && plain && (event.key === 'k' || event.key === 'K')
+            ? 'ArrowUp'
+            : event.key;
+
+      switch (key) {
         case 'ArrowDown':
-          if (isMac && event.metaKey) return go(last);
-          return go(current < 0 ? 0 : current + 1);
+          if (isMac && event.metaKey) return go(final);
+          return go(current < 0 ? first : step(current, 1));
         case 'ArrowUp':
-          if (isMac && event.metaKey) return go(0);
-          return go(current < 0 ? 0 : current - 1);
+          if (isMac && event.metaKey) return go(first);
+          return go(current < 0 ? first : step(current, -1));
         case 'Home':
-          return go(0);
+          return go(first);
         case 'End':
-          return go(last);
+          return go(final);
         case 'PageDown':
           return go(current < 0 ? 0 : current + Math.max(1, pageSize() - 1));
         case 'PageUp':
@@ -245,6 +279,10 @@ export function useListNavigation({
       selectableBetween,
       getLabel,
       find,
+      skipUnselectable,
+      vimKeys,
+      stickySelection,
+      isSelectable,
     ],
   );
 

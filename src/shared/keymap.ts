@@ -13,6 +13,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'view.focusSearch': 'Mod+K',
   'nav.back': 'Mod+[',
   'nav.forward': 'Mod+]',
+  // Window commands: they act only while the inbox is shown.
+  'inbox.markAllRead': 'Alt+U',
+  'inbox.clearRead': 'Shift+Backspace',
 };
 
 interface Binding {
@@ -81,11 +84,18 @@ export function matchesBinding(
   );
 }
 
-/** Finds the command bound to a key press, if any. */
-export function commandForKeyPress(press: KeyPress, platform: Platform) {
+/**
+ * Finds the command bound to a key press, if any. While typing (`inText`),
+ * only bindings with Mod apply, so ⇧⌫ or ⌥U still edit the text.
+ */
+export function commandForKeyPress(
+  press: KeyPress,
+  platform: Platform,
+  inText = false,
+) {
   for (const [id, binding] of Object.entries(KEYMAP)) {
-    if (binding && matchesBinding(binding, press, platform))
-      return id as CommandId;
+    if (!binding || (inText && !parse(binding).mod)) continue;
+    if (matchesBinding(binding, press, platform)) return id as CommandId;
   }
   return undefined;
 }
@@ -95,10 +105,20 @@ export function toAccelerator(binding: string) {
   return binding.replace('Mod', 'CmdOrCtrl');
 }
 
+/** Named keys: macOS glyph, then the label elsewhere. */
+const KEY_GLYPHS: Record<string, [string, string]> = {
+  backspace: ['⌫', 'Backspace'],
+  enter: ['↵', 'Enter'],
+  escape: ['⎋', 'Esc'],
+};
+
 /** Human label: `⌘K` on macOS, `Ctrl K` elsewhere. */
 export function bindingLabel(binding: string, platform: Platform) {
   const { mod, alt, shift, key } = parse(binding);
-  const glyph = key.length === 1 ? key.toUpperCase() : key;
+  const glyph =
+    key.length === 1
+      ? key.toUpperCase()
+      : (KEY_GLYPHS[key]?.[platform === 'macos' ? 0 : 1] ?? key);
   if (platform === 'macos') {
     return `${alt ? '⌥' : ''}${shift ? '⇧' : ''}${mod ? '⌘' : ''}${glyph}`;
   }

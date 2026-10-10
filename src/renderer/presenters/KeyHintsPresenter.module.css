@@ -1,0 +1,5 @@
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-5);
+}

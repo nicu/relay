@@ -1,0 +1,52 @@
+// The write registry: each mutation's params and the topics it changes. Main
+// implements every entry (src/main/data/mutations.ts); renderers call them by
+// name through write hooks. Inbox mutations are local-only state: they never
+// reach Jira, so they need no outbox.
+
+import type { SnoozeCondition } from './inbox';
+import { topics, type Topic } from './topics';
+
+interface Spec<P> {
+  params: P;
+}
+
+export interface MutationMap {
+  /** Marks items read up to their newest event. */
+  inboxMarkRead: Spec<{ ids: string[] }>;
+  /**
+   * Marks items unread: all of each item, or from one event on (`from`, the
+   * event's time, for a single item).
+   */
+  inboxMarkUnread: Spec<{ ids: string[]; from?: number }>;
+  /** Marks every listed (not snoozed) item read, or unread. */
+  inboxMarkAll: Spec<{ read: boolean }>;
+  /** Clears items until something new happens on them. */
+  inboxClear: Spec<{ ids: string[]; how: 'done' | 'dismissed' }>;
+  /** Marks every listed (not snoozed) item done, or only the read ones. */
+  inboxClearAll: Spec<{ onlyRead?: boolean }>;
+  /** Hides items until a time or a condition, whichever is given. */
+  inboxSnooze: Spec<{
+    ids: string[];
+    until?: number;
+    condition?: SnoozeCondition;
+  }>;
+  /** Brings snoozed items back now. */
+  inboxWake: Spec<{ ids: string[] }>;
+}
+
+export type MutationName = keyof MutationMap;
+export type MutationParams<M extends MutationName> = MutationMap[M]['params'];
+
+export const MUTATION_TOPICS: { [M in MutationName]: Topic[] } = {
+  inboxMarkRead: [topics.inbox()],
+  inboxMarkUnread: [topics.inbox()],
+  inboxMarkAll: [topics.inbox()],
+  inboxClear: [topics.inbox()],
+  inboxClearAll: [topics.inbox()],
+  inboxSnooze: [topics.inbox()],
+  inboxWake: [topics.inbox()],
+};
+
+export function isMutationName(value: unknown): value is MutationName {
+  return typeof value === 'string' && Object.hasOwn(MUTATION_TOPICS, value);
+}

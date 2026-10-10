@@ -4,6 +4,8 @@ import styles from './Avatar.module.css';
 interface AvatarProps {
   name: string;
   src?: string;
+  /** `md`: 44px profile avatar. `sm`: 20px, beside a line of text. */
+  size?: 'sm' | 'md';
 }
 
 function initials(name: string) {
@@ -15,13 +17,14 @@ function initials(name: string) {
   return letters.toUpperCase();
 }
 
-/** 44px round avatar; falls back to initials when the image is missing or offline. */
-export function Avatar({ name, src }: AvatarProps) {
+/** Round avatar; falls back to initials when the image is missing or offline. */
+export function Avatar({ name, src, size = 'md' }: AvatarProps) {
   const [failed, setFailed] = useState(false);
+  const sized = size === 'sm' ? `${styles.avatar} ${styles.sm}` : styles.avatar;
   if (src && !failed) {
     return (
       <img
-        className={styles.avatar}
+        className={sized}
         src={src}
         alt={name}
         draggable={false}
@@ -31,7 +34,7 @@ export function Avatar({ name, src }: AvatarProps) {
   }
   return (
     <span
-      className={`${styles.avatar} ${styles.initials}`}
+      className={`${sized} ${styles.initials}`}
       role="img"
       aria-label={name}
     >

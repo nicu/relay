@@ -1,0 +1,26 @@
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.sel {
+  color: var(--sel-ink);
+}
+.turn {
+  color: var(--turn);
+}
+.ok {
+  color: var(--ok);
+}
+.bad {
+  color: var(--bad);
+}
+.rev {
+  color: var(--rev);
+}
+.info {
+  color: var(--info);
+}
+.faint {
+  color: var(--faint);
+}

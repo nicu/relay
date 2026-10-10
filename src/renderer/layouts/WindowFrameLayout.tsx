@@ -7,6 +7,11 @@ export type SidebarMode = 'full' | 'rail';
 interface WindowFrameLayoutProps {
   sidebarMode: SidebarMode;
   inspectorOpen: boolean;
+  /**
+   * `panel`: padded side panel. `detail`: a wider, edge-to-edge item view
+   * that brings its own header and footer.
+   */
+  inspectorVariant?: 'panel' | 'detail';
   titleBar: ReactNode;
   sidebar: ReactNode;
   main: ReactNode;
@@ -21,6 +26,7 @@ interface WindowFrameLayoutProps {
 export function WindowFrameLayout({
   sidebarMode,
   inspectorOpen,
+  inspectorVariant = 'panel',
   titleBar,
   sidebar,
   main,
@@ -52,7 +58,11 @@ export function WindowFrameLayout({
             tone="side"
             edge="left"
             label="Inspector"
-            className={styles.inspector}
+            className={
+              inspectorVariant === 'detail'
+                ? `${styles.inspector} ${styles.detail}`
+                : styles.inspector
+            }
           >
             {inspector}
           </Surface>

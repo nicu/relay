@@ -1,7 +1,9 @@
 import { useMemo, useRef } from 'react';
 import { epicTone } from '../../shared/workflow';
+import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
-import { useCommandHandler } from '../hooks/useCommands';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { PageLayout } from '../layouts/PageLayout';
@@ -17,6 +19,8 @@ import {
 import { NavListPresenter } from '../presenters/NavListPresenter';
 import { PageHeaderPresenter } from '../presenters/PageHeaderPresenter';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
+import { InboxDetailContainer } from './InboxDetailContainer';
+import { InboxPageContainer } from './InboxPageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { WeekPageContainer } from './WeekPageContainer';
@@ -31,6 +35,8 @@ const EPIC_PREFIX = 'epic:';
 export function WindowFrameContainer() {
   const navigation = useNavigation();
   const assigned = useIssueList('assigned');
+  const inbox = useInbox();
+  const [, setInboxCursor] = useInboxCursor();
   const searchRef = useRef<HTMLInputElement>(null);
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
     'jiraAssistant.sidebar',
@@ -50,6 +56,19 @@ export function WindowFrameContainer() {
     setInspectorOpen((open) => !open),
   );
   useCommandHandler('view.focusSearch', () => searchRef.current?.focus());
+  useCommandHandler('view.showInspector', () => setInspectorOpen(true));
+  useCommandHandler('nav.open', ({ page }) => navigation.go(page));
+  // In the app means its Needs me item for now; anything else opens in Jira.
+  useCommandHandler('issue.open', ({ key }) => {
+    const item = inbox.data?.items.find((i) => i.issue?.key === key);
+    if (!item) {
+      void runCommand('issue.openInBrowser', { key });
+      return;
+    }
+    navigation.go('needs-me');
+    setInboxCursor({ current: item.id });
+    setInspectorOpen(true);
+  });
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
 
@@ -58,8 +77,13 @@ export function WindowFrameContainer() {
     [assigned.data],
   );
 
+  // Needs me counts what needs you; My work, everything open on your plate.
   const navItems = navigation.items.map((item) =>
-    item.id === 'needs-me' ? { ...item, badge: open.length } : item,
+    item.id === 'needs-me'
+      ? { ...item, badge: inbox.data?.items.length ?? 0 }
+      : item.id === 'my-work'
+        ? { ...item, trailing: String(open.length) }
+        : item,
   );
 
   // Epics of the open assigned issues, busiest first.
@@ -85,8 +109,10 @@ export function WindowFrameContainer() {
   const activeEpic = epics.find((epic) => epic.id === navigation.activeId);
   let main;
   if (navigation.activeId === 'needs-me') {
+    main = <InboxPageContainer />;
+  } else if (navigation.activeId === 'my-work') {
     main = (
-      <IssuesPageContainer key="needs-me" viewId="needs-me" title="Needs me" />
+      <IssuesPageContainer key="my-work" viewId="my-work" title="My work" />
     );
   } else if (navigation.activeId === 'week') {
     main = <WeekPageContainer />;
@@ -145,8 +171,11 @@ export function WindowFrameContainer() {
         />
       }
       main={main}
+      inspectorVariant={navigation.activeId === 'needs-me' ? 'detail' : 'panel'}
       inspector={
-        navigation.activeId === 'week' ? (
+        navigation.activeId === 'needs-me' ? (
+          <InboxDetailContainer />
+        ) : navigation.activeId === 'week' ? (
           <WeekSummaryContainer />
         ) : (
           <PlaceholderPresenter

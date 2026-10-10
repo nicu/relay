@@ -7,7 +7,7 @@ import type { JiraClient } from './client';
 const ASSIGNED_JQL =
   'assignee = currentUser() AND (statusCategory != Done OR updated >= -14d) ORDER BY updated DESC';
 
-const FIELDS = [
+export const ISSUE_FIELDS = [
   'summary',
   'status',
   'issuetype',
@@ -25,13 +25,15 @@ const MAX_ISSUES = 1000;
 /** The issues for the `assigned` list, mapped to rows, most recent first. */
 export async function fetchAssignedIssues(
   client: JiraClient,
+  /** Extra fields to keep in `raw` (the test steps field). */
+  extraFields: string[] = [],
 ): Promise<IssueRow[]> {
   const rows: IssueRow[] = [];
   let nextPageToken: string | undefined;
   do {
     const page = await client.issueSearch.searchIssues({
       jql: ASSIGNED_JQL,
-      fields: FIELDS,
+      fields: [...ISSUE_FIELDS, ...extraFields],
       maxResults: PAGE_SIZE,
       nextPageToken,
     });

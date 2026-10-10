@@ -58,6 +58,12 @@ Every scrolling collection of rows uses the shared virtual components, never a p
 - Selection is always controlled by the owning container (`selection` + `onSelectionChange`), so several lists can share one (the board's columns) and it survives switching views.
 - Row heights in JS come from tokens through `useTokenPx`, never literals. Rows draw with `ListRow` / `Tile`, which show `selected` and `focused`.
 
+## Issue links and context menus
+
+- Every Jira key on screen is an `IssueLink` primitive, wired by `useIssueLinks()`: click runs `issue.open` (in the app), ⌘/Ctrl-click opens the browser, and its menu offers Open, Open in browser, Copy key, Copy link. Keys in rows are quiet and out of the tab order; keys in sentences and comments are inline (accent) and focusable. `LinkedTextPresenter` turns keys inside plain text into links.
+- Context menus are native: `useContextMenu()` runs the `app.showContextMenu` command (Electron `Menu.popup`) and calls the chosen entry. Right-click, the Menu key and ⇧F10 open the same menu (`menuTriggers`, or `onItemContextMenu` on virtual lists, which opens under the cursor's row for the keyboard).
+- Selection follows Linear: the open item, the keyboard cursor and the ticked set are three separate states. A click or J/K opens a row and never ticks it. X, the row checkbox (on hover in the lead slot, on every row once anything is ticked), Shift-click / Shift+arrows (range from the last tick) and ⌘A tick; Esc clears the ticks and keeps the open item. A floating bar offers bulk actions only while something is ticked, and actions apply to the ticked rows, else the open item. No always-on toolbar.
+
 ## Windows
 
 Each window has a kind (`main`, `setup`) set by `WindowManager` in main and read by the renderer from `usePlatform().kind`; `AppContainer` renders the matching screen. One renderer bundle serves every kind. The setup window is a fixed 720×500 dialog with a 40px centred-title bar (`DialogTitleBarLayout`).

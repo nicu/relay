@@ -71,6 +71,114 @@ const GLYPHS = {
     stroke: 2,
     body: <path d="M5 7h14M5 12h14M5 17h14" />,
   },
+  'status-change': {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+        <path d="M20 4v5h-5" />
+      </>
+    ),
+  },
+  comment: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <path d="M4 5h16v11H9l-5 4z" />
+        <path d="M8 10h8" />
+      </>
+    ),
+  },
+  person: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+        <path d="M4 20a8 8 0 0 1 16 0" />
+      </>
+    ),
+  },
+  link: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+        <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+      </>
+    ),
+  },
+  checklist: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <path d="M9 11l2 2 4-4" />
+        <path d="M5 4h14v16H5z" />
+      </>
+    ),
+  },
+  clock: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <circle cx="12" cy="13" r="8" />
+        <path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3" />
+      </>
+    ),
+  },
+  external: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+    ),
+  },
+  rule: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M4 6h16M4 12h10M4 18h6" />,
+  },
+  system: {
+    viewBox: '0 0 24 24',
+    stroke: 2.2,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+      </>
+    ),
+  },
+  'my-work': {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5a4.5 4.5 0 0 1 0 9z" fill="currentColor" />
+      </>
+    ),
+  },
+  'inbox-clear': {
+    viewBox: '0 0 24 24',
+    stroke: 1.4,
+    body: (
+      <>
+        <path d="M3 13h5l1.5 2.5h5L16 13h5" />
+        <path d="M5.5 5h13L21 13v6H3v-6z" />
+        <path d="m9.5 9 2 2 3.5-3.5" />
+      </>
+    ),
+  },
+  more: {
+    viewBox: '0 0 24 24',
+    stroke: 2.6,
+    body: <path d="M6 12h.01M12 12h.01M18 12h.01" />,
+  },
   sliders: {
     viewBox: '0 0 24 24',
     stroke: 1.8,
@@ -184,10 +292,52 @@ const GLYPHS = {
     stroke: 2.4,
     body: <path d="m7 7 10 10M17 7 7 17" />,
   },
+  /** Unread: a hollow dot (the item is unread; marks it read). */
+  'dot-hollow': {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <circle cx="12" cy="12" r="4.5" />,
+  },
+  /** Read: a filled dot (marks it unread). */
+  'dot-filled': {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <circle cx="12" cy="12" r="4.5" fill="currentColor" />,
+  },
+  snooze: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <circle cx="12" cy="13" r="8" />
+        <path d="M12 9v4l2.5 2" />
+      </>
+    ),
+  },
+  'check-circle': {
+    viewBox: '0 0 24 24',
+    stroke: 2.2,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="m8 12 3 3 5-6" />
+      </>
+    ),
+  },
+  'circle-slash': {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M6 18 18 6" />
+      </>
+    ),
+  },
 } satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof GLYPHS;
-export type IconSize = 'xs' | 'sm' | 'search' | 'md' | 'lg';
+export type IconSize = 'xs' | 'sm' | 'search' | 'header' | 'md' | 'lg' | 'hero';
 
 interface IconProps {
   name: IconName;

@@ -33,7 +33,10 @@ interface WeekHeaderPresenterProps {
   onToggleDisplay: () => void;
 }
 
-/** `Week of 5 Oct  25h 20m logged  ‹ Today ›` … `Day | Week` `Display`. */
+/**
+ * `Week of 5 Oct  25h 20m logged  ‹ Today ›` … `Display` `Day | Week`. The
+ * range sits right-most so it stays put when Display comes and goes.
+ */
 export function WeekHeaderPresenter({
   title,
   logged,
@@ -61,13 +64,6 @@ export function WeekHeaderPresenter({
         <ToolButton icon="forward" label={nextLabel} onClick={onNext} />
       </span>
       <span className={styles.actions}>
-        <Segmented
-          variant="labels"
-          label="Range"
-          options={RANGES}
-          value={range}
-          onChange={onRangeChange}
-        />
         {showDisplay && (
           <GhostButton
             icon="sliders"
@@ -78,6 +74,13 @@ export function WeekHeaderPresenter({
             onClick={onToggleDisplay}
           />
         )}
+        <Segmented
+          variant="labels"
+          label="Range"
+          options={RANGES}
+          value={range}
+          onChange={onRangeChange}
+        />
       </span>
     </HeaderBar>
   );

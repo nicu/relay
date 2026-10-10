@@ -1,0 +1,15 @@
+.inbox {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bulk {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--keys-h) + var(--sp-12));
+  z-index: 6;
+  transform: translateX(-50%);
+}

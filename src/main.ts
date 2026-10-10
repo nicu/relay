@@ -8,7 +8,10 @@ import { StoreHub } from './main/core/stores';
 import { openDatabase } from './main/db/database';
 import { createSettings } from './main/db/settings';
 import { registerAppFeature } from './main/features/app';
+import { registerInbox } from './main/features/inbox';
 import { registerIssues } from './main/features/issues';
+import { createQueries } from './main/data/queries';
+import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
 import { registerWeek } from './main/features/week';
 import { installAppMenu } from './main/menu';
@@ -56,8 +59,14 @@ app.whenReady().then(() => {
   // Feature modules register their commands and stores. Add new ones here.
   registerAppFeature(context);
   const jira = registerJiraConnection(context);
-  registerIssues(context, jira);
+  const data = registerIssues(context, jira);
+  const inbox = registerInbox(context, jira, data);
   registerWeek(context);
+  registerDataIpc(
+    createQueries({ ...data, inbox: inbox.current }),
+    inbox.mutations,
+    data.sync,
+  );
 
   registerBusIpc(context.commands, context.stores);
   registerWindowIpc((contents) => context.windows.frameInfo(contents));

@@ -1,0 +1,44 @@
+.link {
+  padding: 0 var(--sp-1);
+  border-radius: var(--radius-kbd);
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  text-decoration: none;
+  outline: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.link:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.inline {
+  color: var(--sel-ink);
+}
+
+.inline:hover {
+  color: var(--sel-ink);
+}
+
+/* Keyboard focus, and while the link's own menu is open. */
+.link:focus-visible,
+.focus {
+  box-shadow: 0 0 0 2px var(--sel);
+  text-decoration: none;
+}
+
+/* PR references keep the surrounding text's face. */
+.ref {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* A reference with nowhere to go: looks like a link, doesn't act like one. */
+.static {
+  padding: 0 var(--sp-1);
+  white-space: nowrap;
+}

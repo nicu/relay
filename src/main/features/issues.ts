@@ -7,14 +7,19 @@ import {
   type IssueDisplayState,
 } from '../../shared/issue-display';
 import type { AppContext } from '../core/context';
-import { createQueries } from '../data/queries';
-import { createIssueRepository } from '../db/issues';
-import { createSyncStateRepository } from '../db/sync-state';
-import { createWorklogRepository } from '../db/worklogs';
-import { registerDataIpc } from '../ipc/data';
+import { createIssueRepository, type IssueRepository } from '../db/issues';
+import {
+  createSyncStateRepository,
+  type SyncStateRepository,
+} from '../db/sync-state';
+import {
+  createWorklogRepository,
+  type WorklogRepository,
+} from '../db/worklogs';
 import {
   fetchAssignedIssues,
   fetchWeekWorklogs,
+  findTestStepsField,
   isOfflineError,
 } from '../jira';
 import { broadcastChanged, SyncEngine } from '../sync/engine';
@@ -23,22 +28,43 @@ import type { JiraService } from './jira-connection';
 /** Background refresh of the working set while the app runs. */
 const REFRESH_EVERY = 5 * 60_000;
 
+/** The local data and its sync, for features built on top (the inbox). */
+export interface IssueData {
+  issues: IssueRepository;
+  worklogs: WorklogRepository;
+  syncState: SyncStateRepository;
+  sync: SyncEngine;
+  /** The site's "Test steps" custom field, once looked up. */
+  testStepsField(): string | null;
+}
+
 /**
- * Issues and worklogs: the local tables, their sync with Jira, the data IPC
- * that renderers read through, and the `issue.*` / `issues.*` commands.
+ * Issues and worklogs: the local tables, their sync with Jira, and the
+ * `issue.*` / `issues.*` commands. main.ts routes the data IPC to them.
  */
-export function registerIssues(context: AppContext, jira: JiraService) {
+export function registerIssues(
+  context: AppContext,
+  jira: JiraService,
+): IssueData {
   const { commands, stores, settings, db } = context;
   const issues = createIssueRepository(db);
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError);
 
+  // Looked up once per connection; null when the site has no such field.
+  let testStepsField: string | null | undefined;
   const assigned = topics.list('assigned');
   sync.register(assigned, async () => {
     const client = jira.client();
     if (!client) return;
-    issues.replaceList('assigned', await fetchAssignedIssues(client));
+    if (testStepsField === undefined) {
+      testStepsField = await findTestStepsField(client).catch(() => null);
+    }
+    issues.replaceList(
+      'assigned',
+      await fetchAssignedIssues(client, testStepsField ? [testStepsField] : []),
+    );
   });
 
   // One topic per week of the user's worklogs, fetched when a window reads it.
@@ -53,8 +79,6 @@ export function registerIssues(context: AppContext, jira: JiraService) {
       await fetchWeekWorklogs(client, account.id, week),
     );
   });
-
-  registerDataIpc(createQueries({ issues, worklogs, syncState }), sync);
 
   commands.handle('issues.refresh', async () => {
     await sync.refreshAll({ force: true });
@@ -117,6 +141,7 @@ export function registerIssues(context: AppContext, jira: JiraService) {
     const now = (value as { status: string }).status === 'connected';
     if (now && !connected) void sync.refreshAll({ force: true });
     if (!now && connected) {
+      testStepsField = undefined;
       issues.clear();
       worklogs.clear();
       syncState.clear();
@@ -135,4 +160,12 @@ export function registerIssues(context: AppContext, jira: JiraService) {
   };
   setInterval(refreshIfConnected, REFRESH_EVERY);
   app.on('browser-window-focus', refreshIfConnected);
+
+  return {
+    issues,
+    worklogs,
+    syncState,
+    sync,
+    testStepsField: () => testStepsField ?? null,
+  };
 }

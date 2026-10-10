@@ -1,34 +1,71 @@
-import type { MouseEvent } from 'react';
+import type { MouseEvent, Ref } from 'react';
 import { Icon, type IconName } from './Icon';
 import styles from './ToolButton.module.css';
 
 interface ToolButtonProps {
   icon: IconName;
   label: string;
+  /** Shown after the name in the tooltip ("Snooze  H"). */
+  shortcut?: string;
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   pressed?: boolean;
+  /**
+   * `md`: 30×28 (title bar, toolbars). `header`: 28×26 (a panel header's
+   * actions). `sm`: a 20×18 inline button (an event's ⋯ menu).
+   */
+  size?: 'md' | 'header' | 'sm';
+  /** For buttons that open a menu. */
+  popup?: boolean;
+  /** Its menu is open: keep it highlighted. */
+  expanded?: boolean;
+  buttonRef?: Ref<HTMLButtonElement>;
 }
 
-/** Borderless 30×28 icon button used in the title bar and toolbars. */
+const SIZE_CLASS = {
+  md: styles.button,
+  header: `${styles.button} ${styles.header}`,
+  sm: `${styles.button} ${styles.sm}`,
+};
+
+/** Borderless icon button used in the title bar, toolbars and panel headers. */
 export function ToolButton({
   icon,
   label,
+  shortcut,
   onClick,
   disabled,
   pressed,
+  size = 'md',
+  popup,
+  expanded,
+  buttonRef,
 }: ToolButtonProps) {
   return (
     <button
+      ref={buttonRef}
       type="button"
-      className={styles.button}
+      className={SIZE_CLASS[size]}
+      aria-haspopup={popup ? 'menu' : undefined}
+      aria-expanded={popup ? !!expanded : undefined}
       aria-label={label}
       aria-pressed={pressed}
-      title={label}
+      title={shortcut ? `${label}  ${shortcut}` : label}
       onClick={onClick}
       disabled={disabled}
     >
-      <Icon name={icon} size={icon === 'menu' ? 'md' : 'lg'} />
+      <Icon
+        name={icon}
+        size={
+          size === 'sm'
+            ? 'sm'
+            : size === 'header'
+              ? 'header'
+              : icon === 'menu'
+                ? 'md'
+                : 'lg'
+        }
+      />
     </button>
   );
 }

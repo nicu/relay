@@ -3,6 +3,7 @@ import {
   useMemo,
   useRef,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -48,6 +49,20 @@ export interface VirtualTreeProps<T> {
   /** Nodes that only group others (headers) take focus but not selection. */
   isSelectable?: (item: T) => boolean;
   getLabel?: (item: T) => string;
+  skipUnselectable?: boolean;
+  vimKeys?: boolean;
+  stickySelection?: boolean;
+  onItemContextMenu?: (
+    item: T,
+    at: { x: number; y: number } | undefined,
+  ) => void;
+  /** Runs before the tree's own keys, with the item under the cursor. */
+  onKeyDown?: (event: KeyboardEvent, focused: T | undefined) => boolean;
+  /**
+   * Runs before the tree's own click handling (Shift-click picking, ⌘-click);
+   * return true when handled.
+   */
+  onItemMouseDown?: (item: T, event: MouseEvent) => boolean;
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
   onActivate?: (keys: string[]) => void;
@@ -111,6 +126,12 @@ export function VirtualTreeContainer<T>({
   rowSize,
   isSelectable,
   getLabel,
+  skipUnselectable,
+  vimKeys,
+  stickySelection,
+  onItemContextMenu,
+  onKeyDown: onKeyDownBefore,
+  onItemMouseDown: onItemMouseDownBefore,
   selection,
   onSelectionChange,
   onActivate,
@@ -163,6 +184,7 @@ export function VirtualTreeContainer<T>({
     navigationRef.current = navigation;
     const index = navigation.focusedIndex;
     const node = flat[index];
+    if (onKeyDownBefore?.(event, node?.item)) return true;
     if (!node || event.metaKey || event.ctrlKey) return false;
     const deep = event.altKey;
 
@@ -226,6 +248,14 @@ export function VirtualTreeContainer<T>({
       estimateSize={(node) => rowSize(node.item, node.level)}
       isSelectable={selectable}
       getLabel={getLabel ? (node) => getLabel(node.item) : undefined}
+      skipUnselectable={skipUnselectable}
+      vimKeys={vimKeys}
+      stickySelection={stickySelection}
+      onItemContextMenu={
+        onItemContextMenu
+          ? (node, at) => onItemContextMenu(node.item, at)
+          : undefined
+      }
       selection={selection}
       onSelectionChange={onSelectionChange}
       onActivate={onActivate}
@@ -250,6 +280,7 @@ export function VirtualTreeContainer<T>({
       onKeyDown={onKeyDown}
       onItemMouseDown={(node, index, event, navigation) => {
         navigationRef.current = navigation;
+        if (onItemMouseDownBefore?.(node.item, event)) return true;
         if (event.button !== 0 || !node.hasChildren || selectable(node))
           return false;
         navigation.moveTo(index, 'move');

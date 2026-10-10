@@ -70,6 +70,12 @@ export interface IssueRepository {
   list(view: IssueListView): Issue[];
   /** Upserts the issues and makes them the list's whole content, in order. */
   replaceList(view: IssueListView, rows: IssueRow[]): void;
+  /** Upserts the issues and adds them to a list, keeping what it had. */
+  addToList(view: IssueListView, rows: IssueRow[]): void;
+  /** Issues by key, from any list. */
+  byKeys(keys: string[]): Map<string, Issue>;
+  /** A list's issues with their raw Jira payload (for fields not modelled). */
+  listWithRaw(view: IssueListView): { issue: Issue; raw: unknown }[];
   /** Forgets every issue (on disconnect). */
   clear(): void;
 }
@@ -88,6 +94,12 @@ export function createIssueRepository(db: Database): IssueRepository {
        .join(', ')}`,
   );
   const clearList = db.prepare('DELETE FROM issue_lists WHERE list = ?');
+  const joinList = db.prepare(
+    'INSERT OR IGNORE INTO issue_lists (list, issue_key, position) VALUES (?, ?, 0)',
+  );
+  const selectByKey = db.prepare(
+    `SELECT ${COLUMNS.join(', ')} FROM issues WHERE key = ?`,
+  );
   const addToList = db.prepare(
     'INSERT INTO issue_lists (list, issue_key, position) VALUES (?, ?, ?)',
   );
@@ -107,6 +119,28 @@ export function createIssueRepository(db: Database): IssueRepository {
         rows.forEach((row, position) => addToList.run(view, row.key, position));
         pruneOrphans.run();
       });
+    },
+    addToList(view, rows) {
+      transaction(db, () => {
+        for (const row of rows) {
+          upsert.run({ ...row });
+          joinList.run(view, row.key);
+        }
+      });
+    },
+    byKeys(keys) {
+      const found = new Map<string, Issue>();
+      for (const key of new Set(keys)) {
+        const row = selectByKey.get(key) as IssueRow | undefined;
+        if (row) found.set(key, toIssue(row));
+      }
+      return found;
+    },
+    listWithRaw(view) {
+      return (selectList.all(view) as unknown as IssueRow[]).map((row) => ({
+        issue: toIssue(row),
+        raw: JSON.parse(row.raw) as unknown,
+      }));
     },
     clear() {
       transaction(db, () => {

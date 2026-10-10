@@ -1,0 +1,61 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4) var(--sp-12);
+  border-radius: var(--radius-card);
+  background: var(--pop);
+  box-shadow: var(--bulk-shadow);
+  color: var(--text);
+  font-size: var(--text-control);
+  white-space: nowrap;
+}
+
+.label {
+  padding-right: var(--sp-6);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  height: var(--control-h);
+  padding: 0 var(--sp-8);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-control);
+}
+
+.button:hover,
+.on {
+  background: var(--widget);
+}
+
+.icon {
+  display: inline-flex;
+  width: var(--inbox-lead);
+  height: var(--inbox-lead);
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.shortcut {
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-kbd);
+  box-shadow: inset 0 0 0 1px var(--wline);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+}
+
+.divider {
+  width: 1px;
+  height: var(--icon-lg);
+  margin: 0 var(--sp-6);
+  background: var(--line);
+}

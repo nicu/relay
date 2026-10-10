@@ -30,6 +30,8 @@ export class SyncEngine {
   private fetchers = new Map<Topic, TopicFetcher>();
   private families = new Map<string, (topic: Topic) => TopicFetcher>();
   private lastRead = new Map<Topic, number>();
+  private relations: ((topic: Topic) => Topic[])[] = [];
+  private listeners = new Set<(topics: Topic[]) => void>();
   private inFlight = new Map<Topic, Promise<void>>();
   private statuses = new Map<Topic, TopicSyncStatus>();
 
@@ -77,6 +79,32 @@ export class SyncEngine {
     return [...this.statuses.values()];
   }
 
+  /** Topics computed from others: when `topic` changes, so do these. */
+  relate(related: (topic: Topic) => Topic[]) {
+    this.relations.push(related);
+  }
+
+  /** Called after every committed change, with the related topics included. */
+  onChanged(listener: (topics: Topic[]) => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** Announces committed changes to every window and main-side listener. */
+  changed(topics: Topic[]) {
+    const all = new Set(topics);
+    for (const topic of topics) {
+      for (const related of this.relations) {
+        for (const extra of related(topic)) all.add(extra);
+      }
+    }
+    const list = [...all];
+    broadcastChanged(list);
+    for (const listener of this.listeners) listener(list);
+  }
+
   /** Notes that a window read this topic, then refreshes it if stale. */
   read(topic: Topic) {
     if (!this.fetchers.has(topic)) this.lastRead.set(topic, Date.now());
@@ -103,7 +131,7 @@ export class SyncEngine {
         const at = Date.now();
         this.syncState.markSynced(topic, at);
         this.setStatus({ topic, state: 'idle', lastSyncedAt: at });
-        broadcastChanged([topic]);
+        this.changed([topic]);
       })
       .catch((error: unknown) => {
         if (this.isOfflineError(error)) {

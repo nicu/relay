@@ -5,6 +5,7 @@ import type { NavListItem } from '../presenters/NavListPresenter';
 // id; containers add counts.
 const NAV_ITEMS: NavListItem[] = [
   { id: 'needs-me', label: 'Needs me', icon: 'inbox' },
+  { id: 'my-work', label: 'My work', icon: 'my-work' },
   { id: 'week', label: 'Week', icon: 'calendar' },
   { id: 'releases', label: 'Releases', icon: 'release' },
   { id: 'assistant', label: 'Assistant', icon: 'sparkle' },

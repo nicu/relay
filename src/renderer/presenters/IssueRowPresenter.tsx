@@ -1,5 +1,12 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
-import { Label, ListRow, StatusIcon, Text } from '../primitives';
+import {
+  IssueLink,
+  type IssueLinkActions,
+  Label,
+  ListRow,
+  StatusIcon,
+  Text,
+} from '../primitives';
 import styles from './IssueRowPresenter.module.css';
 
 export interface IssueSummaryProps {
@@ -15,6 +22,8 @@ export interface IssueSummaryProps {
   keyChars?: number;
   selected: boolean;
   focused: boolean;
+  /** Makes the key a link (click opens, menu on right-click). */
+  keyLink?: IssueLinkActions & { href: string };
 }
 
 /** One issue as a list row: status, key, title, parent, epic, age. */
@@ -28,6 +37,7 @@ export function IssueRowPresenter({
   keyChars = 0,
   selected,
   focused,
+  keyLink,
 }: IssueSummaryProps) {
   return (
     <ListRow selected={selected} focused={focused}>
@@ -38,7 +48,13 @@ export function IssueRowPresenter({
           flexBasis: `max(var(--key-w), calc(${keyChars} * var(--key-char-w)))`,
         }}
       >
-        <Text variant="issueKey">{issueKey}</Text>
+        <Text variant="issueKey">
+          {keyLink ? (
+            <IssueLink issueKey={issueKey} focusable={false} {...keyLink} />
+          ) : (
+            issueKey
+          )}
+        </Text>
       </span>
       <span className={styles.title}>
         <Text variant="rowTitle" truncate>

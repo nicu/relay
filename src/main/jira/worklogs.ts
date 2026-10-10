@@ -1,5 +1,6 @@
 import { addDays, dayStart } from '../../shared/calendar';
 import type { WorklogRow } from '../db/worklogs';
+import { adfText } from './adf';
 import type { JiraClient } from './client';
 
 const PAGE_SIZE = 100;
@@ -25,15 +26,7 @@ interface WorklogDto {
   comment?: unknown;
 }
 
-/** Plain text from an Atlassian Document Format value. */
-function adfText(node: unknown): string {
-  if (!node || typeof node !== 'object') return '';
-  const { text, content } = node as { text?: string; content?: unknown[] };
-  if (typeof text === 'string') return text;
-  return (content ?? []).map(adfText).join(' ').replace(/\s+/g, ' ').trim();
-}
-
-async function mapLimit<T, R>(
+export async function mapLimit<T, R>(
   items: T[],
   limit: number,
   work: (item: T) => Promise<R>,

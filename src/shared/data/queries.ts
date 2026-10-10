@@ -2,11 +2,12 @@
 // Main implements every entry (src/main/data); renderers call them by name
 // through data hooks, MCP tools through the same implementations.
 
+import type { Inbox } from './inbox';
 import type { Issue, Worklog } from './models';
 import { topics, type Topic } from './topics';
 
-/** The app's issue lists. */
-export type IssueListView = 'assigned';
+/** The app's issue lists: assigned to you, and everything you're involved in. */
+export type IssueListView = 'assigned' | 'involved';
 
 interface Spec<P, R> {
   params: P;
@@ -18,6 +19,8 @@ export interface QueryMap {
   issueList: Spec<{ view: IssueListView }, Issue[]>;
   /** The user's worklogs in one week (Monday, YYYY-MM-DD), by start time. */
   worklogs: Spec<{ week: string }, Worklog[]>;
+  /** The Needs me inbox, as of now. */
+  inbox: Spec<Record<string, never>, Inbox>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -29,6 +32,7 @@ export const QUERY_TOPICS: {
 } = {
   issueList: ({ view }) => topics.list(view),
   worklogs: ({ week }) => topics.worklogs(week),
+  inbox: () => topics.inbox(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

@@ -1,0 +1,40 @@
+.event {
+  position: relative;
+  display: flex;
+  gap: var(--sp-4);
+  margin: 0 calc(-1 * var(--sp-16));
+  padding: 0 var(--sp-16);
+  outline: none;
+}
+
+.event + .event {
+  border-top: 1px solid var(--line);
+}
+
+.unread {
+  box-shadow: inset 2px 0 0 var(--sel);
+}
+
+.active,
+.event:focus-visible {
+  background: var(--hover);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+.action {
+  display: flex;
+  flex: none;
+  padding-top: var(--sp-6);
+  opacity: 0;
+}
+
+.event:hover .action,
+.event:focus-visible .action,
+.active .action,
+.action:focus-within {
+  opacity: 1;
+}

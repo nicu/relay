@@ -1,0 +1,12 @@
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Opens upwards from the Snooze button. */
+.menu {
+  position: absolute;
+  bottom: calc(100% + var(--popover-gap) + var(--sp-4));
+  left: 0;
+  z-index: 1;
+}

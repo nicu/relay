@@ -12,6 +12,10 @@
   font-size: var(--text-meta);
 }
 
+.iconOnly {
+  padding: 0 var(--sp-6);
+}
+
 .ghost:hover,
 .on {
   background: var(--widget);

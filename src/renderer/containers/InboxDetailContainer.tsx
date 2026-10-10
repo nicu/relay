@@ -1,0 +1,339 @@
+import { Fragment, useEffect, useRef, useState } from 'react';
+import type {
+  InboxActor,
+  InboxItem,
+  SnoozeCondition,
+} from '../../shared/data/inbox';
+import { formatAge } from '../../shared/format';
+import { bindingLabel } from '../../shared/keymap';
+import { CHECK_RULES, eventText, snoozeText } from '../../shared/inbox-text';
+import { epicTone, statusKind } from '../../shared/workflow';
+import { useInbox } from '../data/useInbox';
+import { useMutation } from '../data/useMutation';
+import { runCommand } from '../hooks/useCommands';
+import { menuTriggers, useContextMenu } from '../hooks/useContextMenu';
+import { useDismiss } from '../hooks/useDismiss';
+import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useInboxCursor } from '../hooks/useInboxCursor';
+import { useNow } from '../hooks/useNow';
+import { usePlatform } from '../hooks/usePlatform';
+import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
+import {
+  InboxDetailBodyPresenter,
+  type DetailAction,
+} from '../presenters/InboxDetailBodyPresenter';
+import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
+import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import { NewDivider } from '../primitives';
+import {
+  SnoozeMenuPresenter,
+  type SnoozeOption,
+} from '../presenters/SnoozeMenuPresenter';
+import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
+import { itemKind, itemRow } from './inboxShape';
+import { snoozeTimes } from './snoozeTimes';
+
+/** Fixed actions per kind of item. Jira writes open the issue in Jira for now. */
+function actionsFor(item: InboxItem): DetailAction[] {
+  const key = item.issue?.key;
+  const openInJira = () =>
+    key && void runCommand('issue.openInBrowser', { key });
+  if (item.check?.rule === 'underLogged') {
+    const day = item.check.day;
+    return [
+      {
+        label: 'Log time…',
+        onClick: () => {
+          void runCommand('nav.open', { page: 'week' });
+          if (day) void runCommand('week.showDay', { date: day });
+        },
+      },
+      {
+        label: 'Open Week',
+        onClick: () => void runCommand('nav.open', { page: 'week' }),
+      },
+    ];
+  }
+  if (item.check?.rule === 'noTestSteps') {
+    return [
+      { label: 'Add test steps', onClick: openInJira },
+      { label: 'Move to Done', onClick: openInJira },
+    ];
+  }
+  return [
+    {
+      label: 'Comment',
+      shortcut: 'C',
+      onClick: () => void runCommand('inbox.comment', undefined),
+    },
+    { label: 'Change status…', onClick: openInJira },
+  ];
+}
+
+/** Snooze times, and (for one target) the conditions it can wait for. */
+function snoozeOptions(item: InboxItem | undefined, now: number) {
+  const pick = (until?: number, condition?: SnoozeCondition) => () =>
+    void runCommand('inbox.snoozeWith', { until, condition });
+  const times = snoozeTimes(now, (until) => pick(until)());
+
+  // Conditions only make sense for one item driven by events.
+  const conditions: SnoozeOption[] = [];
+  if (item && item.events.length > 0) {
+    const actors = new Map<string, InboxActor>();
+    for (const event of item.events) {
+      if (event.actor) actors.set(event.actor.id, event.actor);
+    }
+    const options: SnoozeCondition[] = [
+      ...[...actors.values()].map((actor) => ({
+        kind: 'commentBy' as const,
+        actor,
+      })),
+      { kind: 'statusChange' },
+      { kind: 'anyChange' },
+    ];
+    for (const condition of options) {
+      conditions.push({
+        id:
+          condition.kind === 'commentBy'
+            ? `by:${condition.actor.id}`
+            : condition.kind,
+        label: snoozeText(condition),
+        onSelect: pick(undefined, condition),
+      });
+    }
+  }
+  return { times, conditions };
+}
+
+const timeLabel = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** The right panel on Needs me: the selected item, what happened, what to do. */
+export function InboxDetailContainer() {
+  const inbox = useInbox();
+  const now = useNow();
+  const { platform, shortcutFor } = usePlatform();
+  const [cursor, setCursor] = useInboxCursor();
+  const snoozeRef = useRef<HTMLSpanElement>(null);
+  useDismiss(cursor.snoozeMenu, [snoozeRef], () =>
+    setCursor({ snoozeMenu: false }),
+  );
+
+  const linkFor = useIssueLinks();
+  const openMenu = useContextMenu();
+  const markUnread = useMutation('inboxMarkUnread');
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+
+  const items = inbox.data?.items ?? [];
+  const snoozed = inbox.data?.snoozed ?? [];
+  const item =
+    items.find((i) => i.id === cursor.current) ??
+    snoozed.find((i) => i.id === cursor.current);
+
+  // What was unread on arrival stays marked "New" until you leave the item,
+  // even though arriving marks it read. Marking unread here moves it up.
+  const [seen, setSeen] = useState<{ id: string; from: number } | null>(null);
+  useEffect(() => {
+    if (!item) return;
+    if (seen?.id !== item.id || item.unreadFrom < seen.from) {
+      setSeen({ id: item.id, from: item.unreadFrom });
+    }
+  }, [item?.id, item?.unreadFrom]);
+
+  if (!item) {
+    if (items.length === 0 && snoozed.length > 0) {
+      return (
+        <SnoozedListPresenter
+          items={snoozed.map((s) => ({
+            id: s.id,
+            issueKey: s.issue?.key ?? 'Worklog',
+            title: s.issue?.summary ?? s.check?.day ?? '',
+            until: s.snooze?.condition
+              ? snoozeText(s.snooze.condition)
+              : s.snooze?.until
+                ? `Until ${timeLabel.format(new Date(s.snooze.until))}`
+                : '',
+          }))}
+          linkFor={linkFor}
+          onWake={(id) => void runCommand('inbox.wake', { ids: [id] })}
+        />
+      );
+    }
+    return (
+      <MessagePresenter
+        title={items.length ? 'Select an item' : 'Nothing selected'}
+      />
+    );
+  }
+
+  const issue = item.issue;
+  const issueKey = issue?.key ?? 'Worklog';
+  const kind = itemKind(item);
+  const events = item.events;
+  const unreadFrom = seen?.id === item.id ? seen.from : item.unreadFrom;
+  const newCount = Math.max(0, events.length - unreadFrom);
+
+  // Ticked rows are what H snoozes: conditions only for this one item.
+  const picked = cursor.picked;
+  const many = picked.size > 1 || (picked.size === 1 && !picked.has(item.id));
+  const menu = cursor.snoozeMenu
+    ? snoozeOptions(many ? undefined : item, now)
+    : null;
+  const shortcut = (id: Parameters<typeof shortcutFor>[0], fallback: string) =>
+    shortcutFor(id) ?? bindingLabel(fallback, platform);
+
+  const eventMenu = (index: number, at?: { x: number; y: number }) => {
+    const event = events[index];
+    const isComment = event.type === 'comment' || event.type === 'mention';
+    const commentId = event.id.startsWith('c:') ? event.id.slice(2) : null;
+    const issueUrl = issue ? linkFor(issue.key).href : '';
+    const url =
+      commentId && issueUrl
+        ? `${issueUrl}?focusedCommentId=${commentId}`
+        : issueUrl;
+    const openUrl = () => void runCommand('app.openExternal', { url });
+    setMenuFor(event.id);
+    void openMenu(
+      [
+        {
+          label: 'Mark unread from here',
+          run: () => {
+            setSeen({ id: item.id, from: index });
+            void markUnread.run({ ids: [item.id], from: event.at });
+          },
+        },
+        {
+          label: 'Mark issue unread',
+          accelerator: 'U',
+          run: () => {
+            setSeen({ id: item.id, from: 0 });
+            void markUnread.run({ ids: [item.id] });
+          },
+        },
+        { separator: true },
+        // No composer in the app yet: replying happens in Jira.
+        ...(isComment && commentId
+          ? [
+              {
+                label: 'Quote in reply',
+                accelerator: 'R',
+                enabled: !!url,
+                run: openUrl,
+              },
+            ]
+          : []),
+        {
+          label: commentId ? 'Open comment in browser' : 'Open in browser',
+          accelerator: 'CmdOrCtrl+Enter',
+          enabled: !!url,
+          run: openUrl,
+        },
+        {
+          label: commentId ? 'Copy link to comment' : 'Copy link',
+          accelerator: 'Shift+CmdOrCtrl+C',
+          enabled: !!url,
+          run: () => void runCommand('app.copyText', { text: url }),
+        },
+      ],
+      at,
+    ).finally(() => setMenuFor(null));
+  };
+
+  return (
+    <DetailPanelLayout
+      header={
+        <InboxDetailHeaderPresenter
+          issueKey={issueKey}
+          status={
+            issue
+              ? { kind: statusKind(issue.status), name: issue.status.name }
+              : undefined
+          }
+          keyLink={issue ? linkFor(issue.key) : undefined}
+          actions={{
+            unread: item.unread,
+            onToggleRead: () => void runCommand('inbox.toggleRead', undefined),
+            onSnooze: () => void runCommand('inbox.snooze', undefined),
+            onDone: () => void runCommand('inbox.done', undefined),
+            onDismiss: () => void runCommand('inbox.dismiss', undefined),
+            onOpenInJira: issue
+              ? () => void runCommand('issue.openInBrowser', { key: issue.key })
+              : undefined,
+            shortcuts: {
+              toggleRead: shortcut('inbox.toggleRead', 'U'),
+              snooze: shortcut('inbox.snooze', 'H'),
+              done: shortcut('inbox.done', 'E'),
+              dismiss: shortcutFor('inbox.dismiss'),
+              openInJira: shortcut('issue.openInBrowser', 'Mod+Enter'),
+            },
+          }}
+          snoozeRef={snoozeRef}
+          snoozeMenu={
+            menu && (
+              <SnoozeMenuPresenter
+                title={
+                  many
+                    ? `Snooze ${picked.size} ${picked.size === 1 ? 'item' : 'items'} until`
+                    : `Snooze ${issueKey} until`
+                }
+                times={menu.times}
+                conditions={menu.conditions}
+              />
+            )
+          }
+        />
+      }
+      body={
+        <InboxDetailBodyPresenter
+          title={itemRow(item, now).title}
+          epic={
+            issue?.epic
+              ? {
+                  name: issue.epic.summary || issue.epic.key,
+                  tone: epicTone(issue.epic.key),
+                }
+              : undefined
+          }
+          kind={kind}
+          rule={
+            item.check
+              ? {
+                  text: CHECK_RULES[item.check.rule],
+                  // Rules aren't editable yet; Edit is a placeholder.
+                  onEdit: () => undefined,
+                }
+              : undefined
+          }
+          events={
+            events.length > 0
+              ? events.map((event, index) => (
+                  <Fragment key={event.id}>
+                    {index === unreadFrom && newCount > 0 && (
+                      <NewDivider count={newCount} />
+                    )}
+                    <InboxEventPresenter
+                      actor={event.actor?.name ?? 'Someone'}
+                      avatarUrl={event.actor?.avatarUrl}
+                      text={eventText(event, issue?.type)}
+                      time={formatAge(event.at, now)}
+                      quote={event.body}
+                      unread={index >= unreadFrom}
+                      menuOpen={menuFor === event.id}
+                      menuTriggers={menuTriggers((at) => eventMenu(index, at))}
+                      onMenu={(at) => eventMenu(index, at)}
+                      linkFor={linkFor}
+                    />
+                  </Fragment>
+                ))
+              : null
+          }
+          actions={actionsFor(item)}
+        />
+      }
+    />
+  );
+}

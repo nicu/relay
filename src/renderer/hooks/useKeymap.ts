@@ -7,7 +7,14 @@ import { runCommand } from './useCommands';
 export function useKeymap(platform: Platform) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const id = commandForKeyPress(event, platform);
+      const target = event.target as HTMLElement | null;
+      const inText =
+        !!target &&
+        (target.isContentEditable ||
+          target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT');
+      const id = commandForKeyPress(event, platform, inText);
       if (!id) return;
       event.preventDefault();
       void runCommand(id, undefined as never);

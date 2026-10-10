@@ -1,0 +1,30 @@
+.note {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--quote-pad);
+  border-radius: var(--radius-tile);
+  background: var(--inset);
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.action {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--sel-ink);
+  font: inherit;
+}
+
+.action:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.action:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sel);
+}

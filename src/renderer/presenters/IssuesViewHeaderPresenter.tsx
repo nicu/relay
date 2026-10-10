@@ -25,7 +25,7 @@ interface IssuesViewHeaderPresenterProps {
   onToggleDisplay: () => void;
 }
 
-/** `Title  count` on the left; list/board switch and Display on the right. */
+/** `Title  count` on the left; Display and the list/board switch on the right. */
 export function IssuesViewHeaderPresenter({
   title,
   count,
@@ -42,12 +42,6 @@ export function IssuesViewHeaderPresenter({
       </Text>
       {count !== undefined && <Text variant="count">{count}</Text>}
       <span className={styles.actions}>
-        <Segmented
-          options={MODES}
-          value={mode}
-          label="Layout"
-          onChange={onModeChange}
-        />
         <GhostButton
           icon="sliders"
           label="Display"
@@ -55,6 +49,12 @@ export function IssuesViewHeaderPresenter({
           pressed={displayOpen}
           buttonRef={displayButtonRef}
           onClick={onToggleDisplay}
+        />
+        <Segmented
+          options={MODES}
+          value={mode}
+          label="Layout"
+          onChange={onModeChange}
         />
       </span>
     </HeaderBar>

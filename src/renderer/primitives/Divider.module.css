@@ -3,3 +3,11 @@
   height: 1px;
   background: var(--line);
 }
+
+.vertical {
+  flex: none;
+  width: 1px;
+  height: var(--separator-h);
+  margin: 0 var(--sp-4);
+  background: var(--line);
+}

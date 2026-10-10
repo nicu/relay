@@ -5,6 +5,8 @@ import type { Topic } from './topics';
 export const DATA_IPC = {
   /** invoke `{ query, params }` → Snapshot; asks sync to refresh a stale topic. */
   read: 'data:read',
+  /** invoke `{ mutation, params }`: applies a write locally, broadcasts data:changed. */
+  mutate: 'data:mutate',
   /** invoke: force-refresh a topic (pull to refresh, retry). */
   refresh: 'data:refresh',
   /** broadcast `Topic[]` after any committed write, local or from Jira. */

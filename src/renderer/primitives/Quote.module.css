@@ -1,0 +1,13 @@
+.quote {
+  display: block;
+  padding: var(--quote-pad);
+  border-radius: var(--radius-tile);
+  background: var(--region);
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--text);
+  font-size: var(--text-control);
+  line-height: var(--leading);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

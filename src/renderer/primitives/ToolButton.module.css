@@ -20,3 +20,20 @@
 .button:disabled {
   opacity: 0.4;
 }
+
+.sm {
+  width: var(--mini-button-w);
+  height: var(--mini-button-h);
+  border-radius: var(--radius-sm);
+  color: var(--faint);
+}
+
+.header {
+  width: var(--header-button-w);
+  height: var(--header-button-h);
+}
+
+.button[aria-expanded='true'] {
+  background: var(--widget);
+  color: var(--text);
+}

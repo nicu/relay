@@ -54,3 +54,19 @@
 .button:disabled {
   opacity: 0.45;
 }
+
+.shortcut {
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-kbd);
+  box-shadow: inset 0 0 0 1px var(--wline);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+  line-height: 1.5;
+}
+
+.primary .shortcut {
+  box-shadow: inset 0 0 0 1px var(--on-sel-line);
+  color: var(--on-sel);
+  opacity: 0.85;
+}

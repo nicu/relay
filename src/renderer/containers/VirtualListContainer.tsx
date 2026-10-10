@@ -65,6 +65,20 @@ export interface VirtualListProps<T> {
   isSelectable?: (item: T) => boolean;
   /** Text for type-to-find. */
   getLabel?: (item: T) => string;
+  /** Arrow keys skip unselectable rows (group headers). */
+  skipUnselectable?: boolean;
+  /** J / K act as ↓ / ↑. */
+  vimKeys?: boolean;
+  /** Plain arrows move the cursor without replacing the selection. */
+  stickySelection?: boolean;
+  /**
+   * Right-click on a row, or ⇧F10 / the Menu key on the cursor's row. `at` is
+   * the pointer, or under the row for the keyboard.
+   */
+  onItemContextMenu?: (
+    item: T,
+    at: { x: number; y: number } | undefined,
+  ) => void;
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
   onActivate?: (keys: string[]) => void;
@@ -111,6 +125,10 @@ export function VirtualListContainer<T>({
   paddingEnd,
   isSelectable,
   getLabel,
+  skipUnselectable,
+  vimKeys,
+  stickySelection,
+  onItemContextMenu,
   selection,
   onSelectionChange,
   onActivate,
@@ -152,6 +170,9 @@ export function VirtualListContainer<T>({
     onActivate,
     multiple,
     platform,
+    skipUnselectable,
+    vimKeys,
+    stickySelection,
     pageSize: () => {
       const rowSize = virtual.sizeOf(Math.max(0, navigation.focusedIndex)) || 1;
       return Math.floor(virtual.viewportSize / rowSize);
@@ -181,6 +202,21 @@ export function VirtualListContainer<T>({
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (onKeyDown?.(event, navigation)) return;
+    const index = navigation.focusedIndex;
+    if (
+      onItemContextMenu &&
+      index >= 0 &&
+      (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))
+    ) {
+      event.preventDefault();
+      const row = document.getElementById(`${listId}-${toId(keys[index])}`);
+      const rect = row?.getBoundingClientRect();
+      onItemContextMenu(
+        items[index],
+        rect ? { x: rect.left + 24, y: rect.bottom - 4 } : undefined,
+      );
+      return;
+    }
     if (navigation.onKeyDown(event)) event.stopPropagation();
   };
 
@@ -217,6 +253,12 @@ export function VirtualListContainer<T>({
         aria: { ...aria, selected: selection.has(key) },
         onMouseDown: mouseDown(index),
         onDoubleClick: () => navigation.onDoubleClick(index),
+        onContextMenu: onItemContextMenu
+          ? (event: MouseEvent) => {
+              event.preventDefault();
+              onItemContextMenu(item, undefined);
+            }
+          : undefined,
         content: renderItem(item, stateOf(index)),
       };
     },

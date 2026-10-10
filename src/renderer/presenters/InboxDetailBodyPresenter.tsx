@@ -1,0 +1,87 @@
+import type { ReactNode } from 'react';
+import type { EpicTone } from '../../shared/workflow';
+import {
+  Button,
+  Label,
+  Note,
+  Text,
+  ToneIcon,
+  type IconName,
+  type IconTone,
+} from '../primitives';
+import styles from './InboxDetailBodyPresenter.module.css';
+
+export interface DetailAction {
+  label: string;
+  shortcut?: string;
+  onClick: () => void;
+}
+
+interface InboxDetailBodyPresenterProps {
+  title: string;
+  epic?: { name: string; tone: EpicTone };
+  kind: { label: string; icon: IconName; tone: IconTone };
+  /** The check rule that put it here, and a way to edit that rule. */
+  rule?: { text: string; onEdit?: () => void };
+  /** "What happened" entries, oldest first, already drawn. */
+  events: ReactNode;
+  actions: DetailAction[];
+}
+
+/** Title and labels, the rule, what happened (oldest first), then the issue's actions. */
+export function InboxDetailBodyPresenter({
+  title,
+  epic,
+  kind,
+  rule,
+  events,
+  actions,
+}: InboxDetailBodyPresenterProps) {
+  return (
+    <>
+      <div className={styles.head}>
+        <Text variant="subtitle" as="h2">
+          {title}
+        </Text>
+        <span className={styles.labels}>
+          {epic && <Label tone={epic.tone}>{epic.name}</Label>}
+          <Label
+            icon={<ToneIcon name={kind.icon} tone={kind.tone} size="sm" />}
+          >
+            {kind.label}
+          </Label>
+        </span>
+      </div>
+      {rule && (
+        <Note
+          icon="rule"
+          action={rule.onEdit && { label: 'Edit', onClick: rule.onEdit }}
+        >
+          Check: {rule.text}
+        </Note>
+      )}
+      {events && (
+        <div className={styles.events}>
+          <span className={styles.heading}>
+            <Text variant="sideHeading">What happened</Text>
+          </span>
+          {events}
+        </div>
+      )}
+      {actions.length > 0 && (
+        <div className={styles.actions}>
+          {actions.map((action, index) => (
+            <Button
+              key={action.label}
+              variant={index === 0 ? 'primary' : 'default'}
+              shortcut={action.shortcut}
+              onClick={action.onClick}
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

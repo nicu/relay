@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent } from 'react';
 import type { ListNavigation } from '../hooks/useListNavigation';
 import { usePlatform } from '../hooks/usePlatform';
+import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { BoardLayout } from '../layouts/BoardLayout';
 import { BoardColumnHeaderPresenter } from '../presenters/BoardColumnHeaderPresenter';
@@ -30,6 +31,7 @@ export function IssueBoardContainer({
 }: IssueBoardContainerProps) {
   const { platform } = usePlatform();
   const handles = useRef<(VirtualListHandle | null)[]>([]);
+  const linkFor = useIssueLinks();
   const cardGuess = useTokenPx('--list-row-h') * 2.5;
   const gap = useTokenPx('--sp-6');
   const paddingStart = useTokenPx('--sp-4');
@@ -111,6 +113,7 @@ export function IssueBoardContainer({
                 {...issue}
                 selected={state.selected}
                 focused={state.focused}
+                keyLink={linkFor(issue.issueKey)}
               />
             )}
           />

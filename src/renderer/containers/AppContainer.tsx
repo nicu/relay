@@ -1,6 +1,7 @@
 import { useKeymap } from '../hooks/useKeymap';
 import { usePlatform } from '../hooks/usePlatform';
 import { useTheme } from '../hooks/useTheme';
+import { CommandPaletteContainer } from './CommandPaletteContainer';
 import { SetupContainer } from './SetupContainer';
 import { WindowFrameContainer } from './WindowFrameContainer';
 
@@ -10,5 +11,11 @@ export function AppContainer() {
   useTheme();
   useKeymap(platform);
 
-  return kind === 'setup' ? <SetupContainer /> : <WindowFrameContainer />;
+  if (kind === 'setup') return <SetupContainer />;
+  return (
+    <>
+      <WindowFrameContainer />
+      <CommandPaletteContainer />
+    </>
+  );
 }

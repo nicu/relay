@@ -7,7 +7,8 @@ export type Topic =
   | `issue:${string}`
   | `list:${IssueListView}`
   | `worklogs:${string}`
-  | 'inbox';
+  | 'inbox'
+  | 'search';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -16,4 +17,6 @@ export const topics = {
   worklogs: (week: string): Topic => `worklogs:${week}`,
   /** The Needs me inbox: events on involved issues and checks. */
   inbox: (): Topic => 'inbox',
+  /** Searches over every local issue; changes with any issue list. */
+  search: (): Topic => 'search',
 };

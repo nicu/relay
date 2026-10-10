@@ -1,17 +1,30 @@
 import { ipcMain } from 'electron';
-import { isMutationName, MUTATION_TOPICS } from '../../shared/data/mutations';
+import {
+  isMutationName,
+  MUTATION_TOPICS,
+  type MutateOptions,
+} from '../../shared/data/mutations';
 import { isQueryName, QUERY_TOPICS } from '../../shared/data/queries';
 import { DATA_IPC } from '../../shared/data/sync';
 import type { Topic } from '../../shared/data/topics';
-import { runMutation, type Mutations } from '../data/mutations';
+import {
+  runMutation,
+  type Mutations,
+  type RecordUndo,
+} from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import type { SyncEngine } from '../sync/engine';
 
-/** Routes the renderer's data channels to the query and mutation registries and sync. */
+/**
+ * Routes the renderer's data channels to the query and mutation registries and
+ * sync. Writes from here come from the app's UI, so undoable ones are recorded
+ * on the undo stack (unless the renderer passes `undoable: false`).
+ */
 export function registerDataIpc(
   queries: Queries,
   mutations: Mutations,
   sync: SyncEngine,
+  recordUndo: RecordUndo,
 ) {
   ipcMain.handle(DATA_IPC.read, (_event, query: unknown, raw: unknown) => {
     if (!isQueryName(query)) throw new Error(`Unknown query: ${String(query)}`);
@@ -22,13 +35,18 @@ export function registerDataIpc(
     return runQuery(queries, query, params);
   });
 
-  ipcMain.handle(DATA_IPC.mutate, (_event, mutation: unknown, raw: unknown) => {
-    if (!isMutationName(mutation)) {
-      throw new Error(`Unknown mutation: ${String(mutation)}`);
-    }
-    runMutation(mutations, mutation, raw as never);
-    sync.changed(MUTATION_TOPICS[mutation]);
-  });
+  ipcMain.handle(
+    DATA_IPC.mutate,
+    (_event, mutation: unknown, raw: unknown, options?: MutateOptions) => {
+      if (!isMutationName(mutation)) {
+        throw new Error(`Unknown mutation: ${String(mutation)}`);
+      }
+      const touched = MUTATION_TOPICS[mutation];
+      const record = options?.undoable === false ? undefined : recordUndo;
+      runMutation(mutations, mutation, raw as never, touched, record);
+      sync.changed(touched);
+    },
+  );
 
   ipcMain.handle(DATA_IPC.refresh, (_event, topic: Topic) =>
     sync.refresh(topic, { force: true }),

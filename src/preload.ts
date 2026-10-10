@@ -48,8 +48,8 @@ const bridge: AppBridge = {
   },
   data: {
     read: (query, params) => ipcRenderer.invoke(DATA_IPC.read, query, params),
-    mutate: (mutation, params) =>
-      ipcRenderer.invoke(DATA_IPC.mutate, mutation, params),
+    mutate: (mutation, params, options) =>
+      ipcRenderer.invoke(DATA_IPC.mutate, mutation, params, options),
     refresh: (topic) => ipcRenderer.invoke(DATA_IPC.refresh, topic),
     onChanged: (listener) => subscribe<[Topic[]]>(DATA_IPC.changed, listener),
     syncStatus: () => ipcRenderer.invoke(DATA_IPC.syncStatusGet),

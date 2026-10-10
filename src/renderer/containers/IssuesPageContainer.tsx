@@ -19,6 +19,7 @@ import {
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
+import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePopover } from '../hooks/usePopover';
 import { useStore } from '../hooks/useStore';
@@ -118,6 +119,20 @@ export function IssuesPageContainer({
           (display.showSubIssues || !issue.parent),
       ),
     [list.data, epicKey, display.showSubIssues],
+  );
+
+  // The command palette offers issue commands for the selected issues.
+  const selected = issues.filter((issue) => selection.has(issue.key));
+  usePaletteContext(
+    selected.length === 0
+      ? null
+      : {
+          kinds: ['issue'],
+          count: selected.length,
+          key: selected[0].key,
+          title: selected[0].summary,
+          issueKeys: selected.map((issue) => issue.key),
+        },
   );
 
   const groups = useMemo<IssueViewGroup[]>(() => {

@@ -31,6 +31,14 @@ export { NavRow } from './NavRow';
 export { NewDivider } from './NewDivider';
 export { Note } from './Note';
 export { NowLine } from './NowLine';
+export {
+  PaletteChip,
+  PaletteDialog,
+  PaletteFooter,
+  PaletteHeading,
+  PaletteInput,
+  PaletteItem,
+} from './Palette';
 export { Popover } from './Popover';
 export { ProportionBar, type ProportionSegment } from './ProportionBar';
 export { Quote } from './Quote';
@@ -48,6 +56,7 @@ export { Text, type TextVariant } from './Text';
 export { TextField } from './TextField';
 export { Tile } from './Tile';
 export { TimeColumn } from './TimeColumn';
+export { Toast } from './Toast';
 export { ToneIcon, type IconTone } from './ToneIcon';
 export { ToolButton } from './ToolButton';
 export { TrafficLight } from './TrafficLight';

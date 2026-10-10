@@ -7,8 +7,10 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import type { CommandId } from '../../shared/commands';
 import { INBOX_GROUPS, type InboxItem } from '../../shared/data/inbox';
 import { GROUP_TITLES, snoozeText } from '../../shared/inbox-text';
+import { viewCommandForKeyPress } from '../../shared/keymap';
 import { epicTone, type EpicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
@@ -19,6 +21,7 @@ import { useInboxCommands } from '../hooks/useInboxCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
+import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { usePopover } from '../hooks/usePopover';
@@ -62,6 +65,16 @@ type TargetCommand =
   | 'inbox.dismiss'
   | 'inbox.snooze'
   | 'inbox.toggleRead';
+
+/** Keymap view keys this list runs while it has focus. */
+const LIST_COMMANDS: readonly CommandId[] = [
+  'inbox.done',
+  'inbox.snooze',
+  'inbox.comment',
+  'inbox.toggleRead',
+  'inbox.markAllRead',
+  'inbox.clearRead',
+];
 
 const KEY_HINTS = [
   { keys: ['J', 'K'], label: 'Move' },
@@ -160,6 +173,8 @@ export function InboxPageContainer() {
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
   const markRead = useMutation('inboxMarkRead');
+  // Opening an item reads it; that is not an action to undo.
+  const markSeen = useMutation('inboxMarkRead', { undoable: false });
   const markUnread = useMutation('inboxMarkUnread');
   const openMenu = useContextMenu();
   const clear = useMutation('inboxClear');
@@ -252,12 +267,34 @@ export function InboxPageContainer() {
   useEffect(() => {
     if (!currentItem?.unread) return;
     setReadHere((ids) => new Set(ids).add(currentItem.id));
-    void markRead.run({ ids: [currentItem.id] });
+    void markSeen.run({ ids: [currentItem.id] });
   }, [currentItem?.id]);
 
   // Ticked rows still in the list, in list order.
   const picked = order.filter((id) => cursor.picked.has(id));
   const picking = picked.length > 0;
+
+  // The command palette acts on what inbox commands act on: the ticked
+  // rows, else the open item.
+  const paletteItems = (picking ? picked : [cursor.current])
+    .map((id) => all.find((item) => item.id === id))
+    .filter((item): item is InboxItem => !!item);
+  const paletteKeys = [
+    ...new Set(paletteItems.flatMap((item) => item.issue?.key ?? [])),
+  ];
+  usePaletteContext(
+    paletteItems.length === 0
+      ? null
+      : {
+          kinds: paletteItems.every((item) => item.issue)
+            ? ['inboxItem', 'issue']
+            : ['inboxItem'],
+          count: paletteItems.length,
+          key: paletteItems[0].issue?.key,
+          title: itemRow(paletteItems[0], now).title,
+          issueKeys: paletteKeys,
+        },
+  );
   const anchor =
     cursor.anchor && order.includes(cursor.anchor) ? cursor.anchor : null;
 
@@ -372,6 +409,10 @@ export function InboxPageContainer() {
   });
   useCommandHandler('inbox.wake', ({ ids }) => {
     void wake.run({ ids });
+  });
+  // An undo brought items back: open the first of them again.
+  useCommandHandler('inbox.reveal', ({ ids }) => {
+    if (ids[0]) setCursor({ current: ids[0], snoozeMenu: false });
   });
   useCommandHandler('inbox.comment', () => {
     const key = currentItem?.issue?.key;
@@ -512,6 +553,13 @@ export function InboxPageContainer() {
       setPicked(order, anchor);
       return true;
     }
+    // E, H, C, U, ⌥U, ⇧⌫: only while the list has focus, never window-wide.
+    const command = viewCommandForKeyPress(event, platform, LIST_COMMANDS);
+    if (command) {
+      event.preventDefault();
+      void runCommand(command, undefined);
+      return true;
+    }
     if (mod || event.altKey) return false;
     if (event.key === 'Escape') {
       if (!picking) return true; // Keeps the open item; lets Esc bubble.
@@ -535,19 +583,6 @@ export function InboxPageContainer() {
     if (event.key.toLowerCase() === 'x' && item) {
       event.preventDefault();
       toggleCheck(item.id);
-      return true;
-    }
-    const command = (
-      {
-        e: 'inbox.done',
-        h: 'inbox.snooze',
-        c: 'inbox.comment',
-        u: 'inbox.toggleRead',
-      } as const
-    )[event.key.toLowerCase() as 'e' | 'h' | 'c' | 'u'];
-    if (command) {
-      event.preventDefault();
-      void runCommand(command, undefined);
       return true;
     }
     if (event.key === ' ') {

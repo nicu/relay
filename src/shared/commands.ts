@@ -29,6 +29,13 @@ export interface CommandMap {
   'app.openExternal': Spec<{ url: string }>;
   'app.copyText': Spec<{ text: string }>;
   'app.setTheme': Spec<{ theme: ThemePreference }>;
+  /**
+   * Reverts the last app action, or the text edit while a text field has
+   * focus. `app: true` always means the app action (the toast, ⌘K).
+   */
+  'app.undo': Spec<{ app?: boolean } | undefined>;
+  /** Re-applies the last undone app action; `app` as for `app.undo`. */
+  'app.redo': Spec<{ app?: boolean } | undefined>;
   /** Shows a native context menu; resolves with the chosen item's id, or null. */
   'app.showContextMenu': Spec<
     { items: ContextMenuItem[]; x?: number; y?: number },
@@ -50,6 +57,8 @@ export interface CommandMap {
   'issue.openInBrowser': Spec<{ key: string }>;
   /** Shows an issue inside the app (its inbox item if it has one), else in the browser. */
   'issue.open': Spec<{ key: string }>;
+  'issue.copyKey': Spec<{ key: string }>;
+  'issue.copyLink': Spec<{ key: string }>;
   'issues.refresh': Spec;
   /** Changes some of one view's display options; main merges the change. */
   'issues.setDisplay': Spec<{
@@ -83,6 +92,8 @@ export interface CommandMap {
   /** Snoozes the selected items until a time or a condition. */
   'inbox.snoozeWith': Spec<{ until?: number; condition?: SnoozeCondition }>;
   'inbox.wake': Spec<{ ids: string[] }>;
+  /** Opens an item again after an undo brought it back. */
+  'inbox.reveal': Spec<{ ids: string[] }>;
   'inbox.comment': Spec;
   /** Marks the selected items read, or unread if they all are read. */
   'inbox.toggleRead': Spec;
@@ -120,18 +131,83 @@ export type CommandId = keyof CommandMap;
 export type CommandParams<K extends CommandId> = CommandMap[K]['params'];
 export type CommandResult<K extends CommandId> = CommandMap[K]['result'];
 
-export interface CommandSpec {
+export interface CommandSpec<K extends CommandId = CommandId> {
   host: CommandHost;
   /** Menu label and command palette title. */
   title: string;
+  /** How the command palette offers it; without it, the palette never does. */
+  palette?: PaletteSpec<K>;
 }
 
-export const COMMANDS: { [K in CommandId]: CommandSpec } = {
+/** What a selection command acts on (see `PaletteSpec.appliesTo`). */
+export type SelectionKind = 'inboxItem' | 'issue';
+
+/** The palette's sections for global commands, in display order. */
+export const PALETTE_SECTIONS = {
+  go: 'Go to',
+  view: 'View',
+  inbox: 'Needs me',
+  calendar: 'Calendar',
+  app: 'App',
+} as const;
+export type PaletteSection = keyof typeof PALETTE_SECTIONS;
+
+/**
+ * A command's place in the command palette: either a global command in a
+ * section, or a selection command listed under the page's current selection.
+ */
+export interface PaletteSpec<K extends CommandId> {
+  /** Global command: the section it lists under. */
+  section?: PaletteSection;
+  /**
+   * Selection command: what it acts on. `inboxItem` commands take no params
+   * (the inbox acts on its ticked rows, else the open item); `issue`
+   * commands take `{ key }` and run once per selected issue.
+   */
+  appliesTo?: SelectionKind;
+  /** Selection command for one item only. */
+  single?: boolean;
+  /** Palette label when the menu title reads wrong out of its menu. */
+  title?: string;
+  /** One palette row per entry, each with fixed params (Go to › a page). */
+  entries?: { title: string; params: CommandParams<K> }[];
+}
+
+export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'app.openMainWindow': { host: 'main', title: 'Open JiraAssistant' },
   'app.openSetupWindow': { host: 'main', title: 'Connect to Jira…' },
   'app.openExternal': { host: 'main', title: 'Open in Browser' },
   'app.copyText': { host: 'main', title: 'Copy' },
-  'app.setTheme': { host: 'main', title: 'Theme' },
+  'app.setTheme': {
+    host: 'main',
+    title: 'Theme',
+    palette: {
+      section: 'app',
+      entries: [
+        { title: 'Theme: Match System', params: { theme: 'system' } },
+        { title: 'Theme: Graphite (Dark)', params: { theme: 'graphite' } },
+        { title: 'Theme: Paper (Light)', params: { theme: 'paper' } },
+      ],
+    },
+  },
+  // The palette's own field has focus: `app: true` skips the text undo. Show
+  // the `app.undo` store's labels and disable the rows when it says so.
+  'app.undo': {
+    host: 'main',
+    title: 'Undo',
+    palette: {
+      section: 'app',
+      entries: [{ title: 'Undo', params: { app: true } }],
+    },
+  },
+  'app.redo': {
+    host: 'main',
+    title: 'Redo',
+    palette: {
+      section: 'app',
+      entries: [{ title: 'Redo', params: { app: true } }],
+    },
+  },
   'app.showContextMenu': { host: 'main', title: 'Context Menu' },
 
   'jira.createToken': { host: 'main', title: 'Create API Token…' },
@@ -140,9 +216,31 @@ export const COMMANDS: { [K in CommandId]: CommandSpec } = {
   'jira.backToStart': { host: 'main', title: 'Back' },
   'jira.disconnect': { host: 'main', title: 'Disconnect from Jira' },
 
-  'issue.openInBrowser': { host: 'main', title: 'Open in Jira' },
-  'issue.open': { host: 'window', title: 'Open' },
-  'issues.refresh': { host: 'main', title: 'Refresh' },
+  'issue.openInBrowser': {
+    host: 'main',
+    title: 'Open in Jira',
+    palette: { appliesTo: 'issue', title: 'Open in Browser' },
+  },
+  'issue.open': {
+    host: 'window',
+    title: 'Open',
+    palette: { appliesTo: 'issue', single: true },
+  },
+  'issue.copyKey': {
+    host: 'main',
+    title: 'Copy Key',
+    palette: { appliesTo: 'issue', single: true },
+  },
+  'issue.copyLink': {
+    host: 'main',
+    title: 'Copy Link',
+    palette: { appliesTo: 'issue', single: true },
+  },
+  'issues.refresh': {
+    host: 'main',
+    title: 'Refresh',
+    palette: { section: 'app', title: 'Refresh from Jira' },
+  },
   'issues.setDisplay': { host: 'main', title: 'Display Options' },
   'issues.resetDisplay': { host: 'main', title: 'Reset Display Options' },
   'issues.setDefaultDisplay': {
@@ -152,42 +250,148 @@ export const COMMANDS: { [K in CommandId]: CommandSpec } = {
   'week.setDisplay': { host: 'main', title: 'Calendar Display Options' },
   'inbox.setDisplay': { host: 'main', title: 'Needs Me Display Options' },
 
-  'view.toggleSidebar': { host: 'window', title: 'Toggle Sidebar' },
-  'view.toggleInspector': { host: 'window', title: 'Toggle Right Panel' },
+  'view.toggleSidebar': {
+    host: 'window',
+    title: 'Toggle Sidebar',
+    palette: { section: 'view' },
+  },
+  'view.toggleInspector': {
+    host: 'window',
+    title: 'Toggle Right Panel',
+    palette: { section: 'view' },
+  },
   'view.focusSearch': { host: 'window', title: 'Search or Run Command' },
-  'nav.back': { host: 'window', title: 'Back' },
-  'nav.forward': { host: 'window', title: 'Forward' },
-  'nav.open': { host: 'window', title: 'Go To' },
+  'nav.back': {
+    host: 'window',
+    title: 'Back',
+    palette: { section: 'go' },
+  },
+  'nav.forward': {
+    host: 'window',
+    title: 'Forward',
+    palette: { section: 'go' },
+  },
+  'nav.open': {
+    host: 'window',
+    title: 'Go To',
+    palette: {
+      section: 'go',
+      entries: [
+        { title: 'Needs me', params: { page: 'needs-me' } },
+        { title: 'My work', params: { page: 'my-work' } },
+        { title: 'Week', params: { page: 'week' } },
+      ],
+    },
+  },
   'view.showInspector': { host: 'window', title: 'Show Right Panel' },
-  'inbox.done': { host: 'window', title: 'Done' },
-  'inbox.dismiss': { host: 'window', title: 'Not Mine' },
-  'inbox.snooze': { host: 'window', title: 'Snooze…' },
+  'inbox.done': {
+    host: 'window',
+    title: 'Done',
+    palette: { appliesTo: 'inboxItem' },
+  },
+  'inbox.dismiss': {
+    host: 'window',
+    title: 'Not Mine',
+    palette: { appliesTo: 'inboxItem' },
+  },
+  'inbox.snooze': {
+    host: 'window',
+    title: 'Snooze…',
+    palette: { appliesTo: 'inboxItem' },
+  },
   'inbox.snoozeWith': { host: 'window', title: 'Snooze' },
   'inbox.wake': { host: 'window', title: 'Bring Back' },
-  'inbox.comment': { host: 'window', title: 'Comment in Jira' },
-  'inbox.toggleRead': { host: 'window', title: 'Mark as Read / Unread' },
+  'inbox.reveal': { host: 'window', title: 'Show in Needs Me' },
+  'inbox.comment': {
+    host: 'window',
+    title: 'Comment in Jira',
+    palette: { appliesTo: 'inboxItem', single: true, title: 'Comment' },
+  },
+  'inbox.toggleRead': {
+    host: 'window',
+    title: 'Mark as Read / Unread',
+    palette: { appliesTo: 'inboxItem' },
+  },
   'inbox.toggleDisplayOptions': {
     host: 'window',
     title: 'Needs Me Display Options…',
+    palette: { section: 'inbox', title: 'Display Options…' },
   },
   'inbox.openMoreMenu': { host: 'window', title: 'More Needs Me Actions…' },
-  'inbox.markAllRead': { host: 'window', title: 'Mark All as Read' },
-  'inbox.markAllUnread': { host: 'window', title: 'Mark All as Unread' },
-  'inbox.clearRead': { host: 'window', title: 'Clear All Read' },
-  'inbox.clearAll': { host: 'window', title: 'Clear All' },
-  'inbox.toggleSnoozed': { host: 'window', title: 'Show Snoozed' },
-  'issues.showList': { host: 'window', title: 'As List' },
-  'issues.showBoard': { host: 'window', title: 'As Board' },
-  'issues.toggleDisplayOptions': { host: 'window', title: 'Display Options…' },
-  'week.previous': { host: 'window', title: 'Previous' },
-  'week.next': { host: 'window', title: 'Next' },
-  'week.today': { host: 'window', title: 'Today' },
-  'week.showDay': { host: 'window', title: 'Day' },
-  'week.showWeek': { host: 'window', title: 'Week' },
-  'week.showMonth': { host: 'window', title: 'Month' },
+  'inbox.markAllRead': {
+    host: 'window',
+    title: 'Mark All as Read',
+    palette: { section: 'inbox' },
+  },
+  'inbox.markAllUnread': {
+    host: 'window',
+    title: 'Mark All as Unread',
+    palette: { section: 'inbox' },
+  },
+  'inbox.clearRead': {
+    host: 'window',
+    title: 'Clear All Read',
+    palette: { section: 'inbox' },
+  },
+  'inbox.clearAll': {
+    host: 'window',
+    title: 'Clear All',
+    palette: { section: 'inbox' },
+  },
+  'inbox.toggleSnoozed': {
+    host: 'window',
+    title: 'Show Snoozed',
+    palette: { section: 'inbox', title: 'Show / Hide Snoozed' },
+  },
+  'issues.showList': {
+    host: 'window',
+    title: 'As List',
+    palette: { section: 'view', title: 'Show as List' },
+  },
+  'issues.showBoard': {
+    host: 'window',
+    title: 'As Board',
+    palette: { section: 'view', title: 'Show as Board' },
+  },
+  'issues.toggleDisplayOptions': {
+    host: 'window',
+    title: 'Display Options…',
+    palette: { section: 'view' },
+  },
+  'week.previous': {
+    host: 'window',
+    title: 'Previous',
+    palette: { section: 'calendar' },
+  },
+  'week.next': {
+    host: 'window',
+    title: 'Next',
+    palette: { section: 'calendar' },
+  },
+  'week.today': {
+    host: 'window',
+    title: 'Today',
+    palette: { section: 'calendar' },
+  },
+  'week.showDay': {
+    host: 'window',
+    title: 'Day',
+    palette: { section: 'calendar', title: 'Show Day' },
+  },
+  'week.showWeek': {
+    host: 'window',
+    title: 'Week',
+    palette: { section: 'calendar', title: 'Show Week' },
+  },
+  'week.showMonth': {
+    host: 'window',
+    title: 'Month',
+    palette: { section: 'calendar', title: 'Show Month' },
+  },
   'week.toggleDisplayOptions': {
     host: 'window',
     title: 'Calendar Display Options…',
+    palette: { section: 'calendar' },
   },
 };
 

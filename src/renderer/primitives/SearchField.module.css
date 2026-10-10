@@ -24,3 +24,18 @@
 .input::placeholder {
   color: var(--muted);
 }
+
+.trigger {
+  border: 0;
+  font: inherit;
+  text-align: left;
+}
+
+.placeholder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

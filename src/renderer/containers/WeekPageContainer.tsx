@@ -14,6 +14,7 @@ import type { Worklog } from '../../shared/data/models';
 import { useWorklogsForWeeks } from '../data/useWorklogs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
+import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePopover } from '../hooks/usePopover';
 import { useStore } from '../hooks/useStore';
 import { useWeekCursor } from '../hooks/useWeekCursor';
@@ -108,6 +109,20 @@ export function WeekPageContainer() {
     dates.includes(isoDate(new Date(w.startedAt))),
   );
   const logged = shown.reduce((sum, w) => sum + w.seconds, 0);
+
+  // The command palette offers issue commands for the selected worklogs' issues.
+  const picked = all.filter((w) => selection.has(w.id));
+  usePaletteContext(
+    picked.length === 0
+      ? null
+      : {
+          kinds: ['issue'],
+          count: picked.length,
+          key: picked[0].issueKey,
+          title: picked[0].issueSummary,
+          issueKeys: [...new Set(picked.map((w) => w.issueKey))],
+        },
+  );
 
   const onActivate = (chosen: Worklog[]) => {
     const keys = [...new Set(chosen.map((w) => w.issueKey))];

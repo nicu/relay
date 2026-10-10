@@ -64,6 +64,13 @@ Every scrolling collection of rows uses the shared virtual components, never a p
 - Context menus are native: `useContextMenu()` runs the `app.showContextMenu` command (Electron `Menu.popup`) and calls the chosen entry. Right-click, the Menu key and ⇧F10 open the same menu (`menuTriggers`, or `onItemContextMenu` on virtual lists, which opens under the cursor's row for the keyboard).
 - Selection follows Linear: the open item, the keyboard cursor and the ticked set are three separate states. A click or J/K opens a row and never ticks it. X, the row checkbox (on hover in the lead slot, on every row once anything is ticked), Shift-click / Shift+arrows (range from the last tick) and ⌘A tick; Esc clears the ticks and keeps the open item. A floating bar offers bulk actions only while something is ticked, and actions apply to the ticked rows, else the open item. No always-on toolbar.
 
+## Command palette
+
+- ⌘K (`view.focusSearch`) or a click on the title-bar search field opens `CommandPaletteContainer` (mounted once per main window by `AppContainer`) over the window; Esc or a click on the scrim closes it and gives focus back.
+- Pages publish what they have selected with `usePaletteContext(selection | null)` (`hooks/usePaletteContext.ts`): Needs me its ticked rows, else the open item; issue lists and boards their selection; the Week page its selected worklogs. The palette shows it as a chip and lists the commands whose `palette.appliesTo` matches; ⌫ in the empty field drops it. A page that publishes nothing gets only global commands.
+- Rows come from the catalog's `palette` fields (see [commands.md](commands.md)), never a list in the palette; window commands with no handler mounted are hidden (`canRunCommand`). A typed query also searches local issues (`useIssueSearch`). Recently run global commands lead when the query is empty.
+- Drawn with the `Palette*` primitives and `Kbd variant="cap"`; its list is short and driven from the input (`aria-activedescendant`), so it is the one scrolling list that is not virtual.
+
 ## Windows
 
 Each window has a kind (`main`, `setup`) set by `WindowManager` in main and read by the renderer from `usePlatform().kind`; `AppContainer` renders the matching screen. One renderer bundle serves every kind. The setup window is a fixed 720×500 dialog with a 40px centred-title bar (`DialogTitleBarLayout`).

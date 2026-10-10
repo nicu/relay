@@ -53,16 +53,27 @@ One main process, one database connection, many renderers. Every renderer is a c
 
 All data channels are typed in `src/shared/data/` and nowhere else:
 
-| channel | direction | purpose |
-| --- | --- | --- |
-| `data:read` | invoke | `{ query, params }` → `Snapshot` from SQLite; also asks sync to refresh the topic if stale |
-| `data:mutate` | invoke | `{ mutation, params }` → applies locally, queues outbox, returns the new `Snapshot` |
-| `data:refresh` | invoke | force-refresh a topic (pull to refresh, retry) |
-| `data:changed` | broadcast | `{ topics: Topic[] }` after any committed write, local or from Jira |
-| `sync:status` | broadcast | `{ topic, state: 'idle' \| 'syncing' \| 'error', lastSyncedAt, error? }` |
-| `net:status` | broadcast | `{ online: boolean }` |
+| channel        | direction | purpose                                                                                    |
+| -------------- | --------- | ------------------------------------------------------------------------------------------ |
+| `data:read`    | invoke    | `{ query, params }` → `Snapshot` from SQLite; also asks sync to refresh the topic if stale |
+| `data:mutate`  | invoke    | `{ mutation, params }` → applies locally, queues outbox, returns the new `Snapshot`        |
+| `data:refresh` | invoke    | force-refresh a topic (pull to refresh, retry)                                             |
+| `data:changed` | broadcast | `{ topics: Topic[] }` after any committed write, local or from Jira                        |
+| `sync:status`  | broadcast | `{ topic, state: 'idle' \| 'syncing' \| 'error', lastSyncedAt, error? }`                   |
+| `net:status`   | broadcast | `{ online: boolean }`                                                                      |
 
 Broadcasts go to every `webContents` (all windows and the menu bar popover), so all views stay in step without coordinating with each other.
+
+### Undo (`src/main/data/undo.ts`)
+
+The undo stack and its commands are described in [commands.md](commands.md#undo-and-redo); this is how a mutation takes part.
+
+- A mutation opts in by giving its implementation `undoable(params)`, which returns an `UndoPlan` (or `null` when nothing would change) instead of writing: `label` ("Mark ONE-12 as done"), `done` ("Marked ONE-12 as done"), `capture()`, `apply()`, and optionally `afterUndo`, a command run in the triggering window (the inbox reopens an item that came back).
+- The plan resolves its params first (`every read item` → the ids it meant), so redo re-applies the same write to the same rows.
+- `capture()` runs just before `apply()`, in one transaction, on the first run and on every redo; it returns the revert. **Local-only state** (`inbox_state`): snapshot the affected rows (or their absence) and restore them. **Jira writes**: return `revertOutboxWrite(restoreLocal, { cancelPending, queueInverse })`, which drops the write's outbox entry while it is still unpushed, else queues the compensating write. No Jira-writing mutation exists yet.
+- `runMutation(mutations, name, params, topics, record?)`: `data:mutate` passes the undo feature's `record` (unless the renderer sent `undoable: false`); MCP and background work call it without one, so their writes are never recorded.
+- Reads and refreshes are never recorded.
+- Undoable today: every inbox mutation (`inboxMarkRead`, `inboxMarkUnread`, `inboxMarkAll`, `inboxClear`, `inboxClearAll`, `inboxSnooze`, `inboxWake`).
 
 ## Shared contract (`src/shared/data/`)
 

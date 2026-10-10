@@ -36,6 +36,11 @@ export function createQueries(deps: {
         syncedAt: syncState.get(QUERY_TOPICS.inbox(params)).lastSyncedAt,
       };
     },
+    searchIssues: ({ text, limit }) => ({
+      data: issues.search(text, Math.min(limit ?? 8, 50)),
+      syncedAt: syncState.get(QUERY_TOPICS.issueList({ view: 'assigned' }))
+        .lastSyncedAt,
+    }),
     worklogs: (params) => ({
       data: worklogs.week(params.week),
       syncedAt: syncState.get(QUERY_TOPICS.worklogs(params)).lastSyncedAt,

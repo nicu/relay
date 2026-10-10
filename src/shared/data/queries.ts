@@ -21,6 +21,11 @@ export interface QueryMap {
   worklogs: Spec<{ week: string }, Worklog[]>;
   /** The Needs me inbox, as of now. */
   inbox: Spec<Record<string, never>, Inbox>;
+  /**
+   * Local issues whose key or summary contains `text` (case-insensitive):
+   * key matches first, then summary prefixes, then the rest by recency.
+   */
+  searchIssues: Spec<{ text: string; limit?: number }, Issue[]>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -33,6 +38,7 @@ export const QUERY_TOPICS: {
   issueList: ({ view }) => topics.list(view),
   worklogs: ({ week }) => topics.worklogs(week),
   inbox: () => topics.inbox(),
+  searchIssues: () => topics.search(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

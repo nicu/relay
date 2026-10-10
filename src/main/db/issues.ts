@@ -72,6 +72,8 @@ export interface IssueRepository {
   replaceList(view: IssueListView, rows: IssueRow[]): void;
   /** Upserts the issues and adds them to a list, keeping what it had. */
   addToList(view: IssueListView, rows: IssueRow[]): void;
+  /** Issues whose key or summary contains `text`, best matches first. */
+  search(text: string, limit: number): Issue[];
   /** Issues by key, from any list. */
   byKeys(keys: string[]): Map<string, Issue>;
   /** A list's issues with their raw Jira payload (for fields not modelled). */
@@ -96,6 +98,18 @@ export function createIssueRepository(db: Database): IssueRepository {
   const clearList = db.prepare('DELETE FROM issue_lists WHERE list = ?');
   const joinList = db.prepare(
     'INSERT OR IGNORE INTO issue_lists (list, issue_key, position) VALUES (?, ?, 0)',
+  );
+  // LIKE is case-insensitive for ASCII; `\` escapes the wildcards.
+  const selectSearch = db.prepare(
+    `SELECT ${COLUMNS.join(', ')} FROM issues
+      WHERE key LIKE :contains ESCAPE '\\' OR summary LIKE :contains ESCAPE '\\'
+      ORDER BY CASE
+          WHEN key LIKE :prefix ESCAPE '\\' THEN 0
+          WHEN summary LIKE :prefix ESCAPE '\\' THEN 1
+          WHEN key LIKE :contains ESCAPE '\\' THEN 2
+          ELSE 3
+        END, updated_at DESC
+      LIMIT :limit`,
   );
   const selectByKey = db.prepare(
     `SELECT ${COLUMNS.join(', ')} FROM issues WHERE key = ?`,
@@ -127,6 +141,17 @@ export function createIssueRepository(db: Database): IssueRepository {
           joinList.run(view, row.key);
         }
       });
+    },
+    search(text, limit) {
+      const like = text.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
+      if (!like) return [];
+      return (
+        selectSearch.all({
+          contains: `%${like}%`,
+          prefix: `${like}%`,
+          limit,
+        }) as unknown as IssueRow[]
+      ).map(toIssue);
     },
     byKeys(keys) {
       const found = new Map<string, Issue>();

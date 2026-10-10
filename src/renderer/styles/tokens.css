@@ -185,6 +185,12 @@
   --avatar-sm: 20px;
   --text-avatar-sm: 9.5px;
   --keys-h: 30px;
+  /* Toast: bottom-centre of the main area, at the bulk bar's spot; raised
+     above the bar (its height plus a gap) while the bar shows. */
+  --toast-bottom: calc(var(--keys-h) + var(--sp-12));
+  --toast-raise: calc(var(--control-h) + 2 * var(--sp-4) + var(--sp-8));
+  --toast-max-w: 480px;
+  --toast-in: 140ms;
   --menu-w: 264px;
   --empty-log-w: 420px;
   --quote-pad: 7px 9px;
@@ -200,6 +206,20 @@
   --month-chip-h: 22px;
   --month-chip-gap: 2px;
   --radius-swatch: 2px;
+
+  /* Command palette (⌘K): a translucent sheet over the window. */
+  --palette-w: 640px;
+  --palette-top: 96px;
+  --palette-input-h: 52px;
+  --palette-item-h: 36px;
+  --palette-list-max-h: 404px;
+  --palette-footer-h: 34px;
+  --palette-chip-max-w: 340px;
+  --palette-blur: blur(28px) saturate(170%);
+  --radius-palette: 12px;
+  --radius-palette-item: 7px;
+  --text-palette-input: 16px;
+  --key-cap: 18px;
 }
 
 :root[data-theme='graphite'] {
@@ -243,6 +263,16 @@
   --pop-foot: #2b2b2e;
   --knob: #ffffff;
   --on-sel-line: rgba(255, 255, 255, 0.3);
+  --scrim: rgba(10, 10, 12, 0.32);
+  --palette-bg: rgba(44, 44, 48, 0.68);
+  --palette-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 64px rgba(0, 0, 0, 0.5);
+  --palette-line: rgba(255, 255, 255, 0.07);
+  --palette-hover: rgba(255, 255, 255, 0.05);
+  --palette-active: rgba(255, 255, 255, 0.08);
+  --palette-chip: rgba(255, 255, 255, 0.08);
+  --key-cap-bg: rgba(255, 255, 255, 0.07);
 }
 
 :root[data-theme='paper'] {
@@ -286,4 +316,14 @@
   --pop-foot: #f6f6f8;
   --knob: #ffffff;
   --on-sel-line: rgba(255, 255, 255, 0.3);
+  --scrim: rgba(20, 20, 32, 0.12);
+  --palette-bg: rgba(255, 255, 255, 0.7);
+  --palette-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 24px 64px rgba(0, 0, 0, 0.18);
+  --palette-line: rgba(0, 0, 0, 0.07);
+  --palette-hover: rgba(0, 0, 0, 0.04);
+  --palette-active: rgba(0, 0, 0, 0.06);
+  --palette-chip: rgba(0, 0, 0, 0.06);
+  --key-cap-bg: rgba(0, 0, 0, 0.06);
 }

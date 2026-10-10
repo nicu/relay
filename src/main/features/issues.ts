@@ -51,6 +51,8 @@ export function registerIssues(
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError);
+  // Issue search reads every local issue, which the lists bring in.
+  sync.relate((topic) => (topic.startsWith('list:') ? [topics.search()] : []));
 
   // Looked up once per connection; null when the site has no such field.
   let testStepsField: string | null | undefined;
@@ -131,6 +133,16 @@ export function registerIssues(
     if (!site) return;
     await commands.run('app.openExternal', {
       url: `${site.url}/browse/${encodeURIComponent(key)}`,
+    });
+  });
+  commands.handle('issue.copyKey', async ({ key }) => {
+    await commands.run('app.copyText', { text: key });
+  });
+  commands.handle('issue.copyLink', async ({ key }) => {
+    const site = settings.get('jira.site');
+    if (!site) return;
+    await commands.run('app.copyText', {
+      text: `${site.url}/browse/${encodeURIComponent(key)}`,
     });
   });
 

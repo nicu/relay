@@ -1,11 +1,20 @@
 import { useCallback, useState } from 'react';
-import type { MutationName, MutationParams } from '../../shared/data/mutations';
+import type {
+  MutateOptions,
+  MutationName,
+  MutationParams,
+} from '../../shared/data/mutations';
 
 /**
  * A write by registry name. `run` resolves once the change is committed
- * locally; every window then refreshes through data:changed.
+ * locally; every window then refreshes through data:changed. Undoable writes
+ * land on the undo stack unless `options.undoable` is false.
  */
-export function useMutation<M extends MutationName>(mutation: M) {
+export function useMutation<M extends MutationName>(
+  mutation: M,
+  options?: MutateOptions,
+) {
+  const undoable = options?.undoable;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const run = useCallback(
@@ -13,14 +22,14 @@ export function useMutation<M extends MutationName>(mutation: M) {
       setPending(true);
       setError(undefined);
       try {
-        await window.jiraAssistant.data.mutate(mutation, params);
+        await window.jiraAssistant.data.mutate(mutation, params, { undoable });
       } catch (thrown) {
         setError(thrown instanceof Error ? thrown.message : String(thrown));
       } finally {
         setPending(false);
       }
     },
-    [mutation],
+    [mutation, undoable],
   );
   return { run, pending, error };
 }

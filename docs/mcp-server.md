@@ -38,11 +38,11 @@ The endpoint can read and change the user's Jira, so every request passes all of
 
 Stored in SQLite settings (non-secret), shown and changed in the Settings view:
 
-| mode | effect |
-| --- | --- |
-| `off` (default) | no listener; port closed |
-| `read` | read tools only; write tools are not listed |
-| `read-write` | all tools |
+| mode            | effect                                      |
+| --------------- | ------------------------------------------- |
+| `off` (default) | no listener; port closed                    |
+| `read`          | read tools only; write tools are not listed |
+| `read-write`    | all tools                                   |
 
 Changing the mode or port restarts the listener. Main broadcasts the server state as `mcp:status` (`{ mode, port, listening, error? }`).
 
@@ -52,21 +52,21 @@ Names are snake_case verbs. Each tool maps onto one registry entry; the inputs a
 
 Every read result carries `syncedAt` and keeps the `pending` / `syncError` markers, so the model can tell the user how fresh the data is and which changes have not reached Jira yet. Reads answer from SQLite immediately and ask sync to refresh stale topics, the same as `data:read`. Descriptions and comment bodies are Markdown; ADF never reaches a tool.
 
-| tool | mode | registry entry | notes |
-| --- | --- | --- | --- |
-| `search_issues` | read | query `searchIssues` | full-text over cached issues (SQLite FTS5); optional project, status, assignee filters |
-| `list_issues` | read | query `issueList` | the app's views: `needs-me`, `sprint`, `recent`, ... |
-| `get_issue` | read | query `issue` | fields, status, assignee, links, subtasks |
-| `get_issue_comments` | read | query `issueComments` | |
-| `get_issue_worklogs` | read | query `issueWorklogs` | |
-| `list_projects` | read | query `projects` | |
-| `jql_search` | read | query `jqlSearch` | online only: runs JQL on Jira, upserts the results, returns them from SQLite; offline returns an error the model can act on ("offline, use search_issues") |
-| `get_sync_status` | read | sync state | online flag, per-topic `lastSyncedAt`, failed outbox entries |
-| `refresh` | read | `data:refresh` | forces a topic fresh and waits for it, up to 15 s |
-| `transition_issue` | read-write | mutation `transitionIssue` | takes a target status name; unknown names list the valid transitions in the error |
-| `add_comment` | read-write | mutation `addComment` | Markdown body |
-| `edit_description` | read-write | mutation `editDescription` | Markdown body |
-| `log_work` | read-write | mutation `logWork` | duration as Jira text (`1h 30m`), optional start and comment |
+| tool                 | mode       | registry entry             | notes                                                                                                                                                      |
+| -------------------- | ---------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `search_issues`      | read       | query `searchIssues`       | full-text over cached issues (SQLite FTS5); optional project, status, assignee filters                                                                     |
+| `list_issues`        | read       | query `issueList`          | the app's views: `needs-me`, `sprint`, `recent`, ...                                                                                                       |
+| `get_issue`          | read       | query `issue`              | fields, status, assignee, links, subtasks                                                                                                                  |
+| `get_issue_comments` | read       | query `issueComments`      |                                                                                                                                                            |
+| `get_issue_worklogs` | read       | query `issueWorklogs`      |                                                                                                                                                            |
+| `list_projects`      | read       | query `projects`           |                                                                                                                                                            |
+| `jql_search`         | read       | query `jqlSearch`          | online only: runs JQL on Jira, upserts the results, returns them from SQLite; offline returns an error the model can act on ("offline, use search_issues") |
+| `get_sync_status`    | read       | sync state                 | online flag, per-topic `lastSyncedAt`, failed outbox entries                                                                                               |
+| `refresh`            | read       | `data:refresh`             | forces a topic fresh and waits for it, up to 15 s                                                                                                          |
+| `transition_issue`   | read-write | mutation `transitionIssue` | takes a target status name; unknown names list the valid transitions in the error                                                                          |
+| `add_comment`        | read-write | mutation `addComment`      | Markdown body                                                                                                                                              |
+| `edit_description`   | read-write | mutation `editDescription` | Markdown body                                                                                                                                              |
+| `log_work`           | read-write | mutation `logWork`         | duration as Jira text (`1h 30m`), optional start and comment                                                                                               |
 
 The app's local-only mutations (`markSeen`, pinning, drafts) are left out of MCP: they describe what the user did, not the model. Attachments wait until there is a file-transfer design.
 
@@ -86,14 +86,14 @@ The renderer controls the server over the typed IPC channels in `src/shared/mcp.
 
 Workstreams, so agents can build in parallel. **Contract first**: workstream 0 lands before the others start, and every later workstream codes against it.
 
-| # | workstream | needs | delivers |
-| --- | --- | --- | --- |
-| 0 | Contract | (none) | `src/shared/mcp.ts` (modes, settings, status, IPC channel types); `searchIssues` and `jqlSearch` entries in the data registry; tool table above agreed |
-| 1 | Server shell | 0 | `mcp/server.ts`: listener lifecycle, auth, Host/Origin checks, mode gating, `mcp:status`; tested with one stub tool |
-| 2 | Read tools | 0, data-layer queries | `mcp/tools/read.ts`: every read tool, schemas, descriptions, error text |
-| 3 | Write tools | 0, data-layer mutations | `mcp/tools/write.ts`: every write tool |
-| 4 | Local search | 0, `db/` | FTS5 migration on issues (summary, description, comments), `searchIssues` and `jqlSearch` implementations |
-| 5 | Settings UI | 0 | renderer container, presenters, and IPC handlers for the settings section |
-| 6 | stdio bridge | 1 | bridge script, Forge packaging so it ships unpacked, Claude Desktop config snippet |
+| #   | workstream   | needs                   | delivers                                                                                                                                               |
+| --- | ------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0   | Contract     | (none)                  | `src/shared/mcp.ts` (modes, settings, status, IPC channel types); `searchIssues` and `jqlSearch` entries in the data registry; tool table above agreed |
+| 1   | Server shell | 0                       | `mcp/server.ts`: listener lifecycle, auth, Host/Origin checks, mode gating, `mcp:status`; tested with one stub tool                                    |
+| 2   | Read tools   | 0, data-layer queries   | `mcp/tools/read.ts`: every read tool, schemas, descriptions, error text                                                                                |
+| 3   | Write tools  | 0, data-layer mutations | `mcp/tools/write.ts`: every write tool                                                                                                                 |
+| 4   | Local search | 0, `db/`                | FTS5 migration on issues (summary, description, comments), `searchIssues` and `jqlSearch` implementations                                              |
+| 5   | Settings UI  | 0                       | renderer container, presenters, and IPC handlers for the settings section                                                                              |
+| 6   | stdio bridge | 1                       | bridge script, Forge packaging so it ships unpacked, Claude Desktop config snippet                                                                     |
 
 Workstreams 2 and 3 can start against the registry types before the data layer is implemented, with fake implementations. Each one is done when `npm run typecheck` and `npm run lint` pass and its tools answer correctly through the [MCP Inspector](https://github.com/modelcontextprotocol/inspector) (`npx @modelcontextprotocol/inspector`) against a running dev app.

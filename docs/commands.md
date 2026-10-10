@@ -18,7 +18,8 @@ Nothing in the app is wired point to point. Every action is a **command** with a
   - `main`: one handler in the main process, registered by a feature module with `commands.handle(id, handler)`. Use it for app-wide effects: Jira, windows, settings, clipboard, the OS.
   - `window`: handled in a renderer with `useCommandHandler(id, handler)`, for UI state of one window (panels, focus, navigation). Run from main (a menu item), it goes to the focused window.
 - **Running** from the renderer: `runCommand(id, params)` from `hooks/useCommands`, the same call for both hosts. From main: `context.commands.run(id, params)`. Commands may run other commands, which is how flows compose (`jira.connect` runs `app.openExternal`).
-- **Keymap**: `src/shared/keymap.ts` binds shortcuts to command ids. `useKeymap` (mounted once per window by `AppContainer`) turns key presses into `runCommand`; menus show the same bindings as accelerators; `usePlatform().shortcutFor(id)` gives the label for hints in the UI.
+- **Palette**: a command's optional `palette` field offers it in the ⌘K palette. `section` lists a global command under a heading (`PALETTE_SECTIONS`); `appliesTo` (`inboxItem`, `issue`) lists it under the page's selection instead, `single` only for one item. `inboxItem` commands take no params and act on the inbox's ticked rows, else the open item; `issue` commands take `{ key }` and run once per selected issue. `entries` gives one row per fixed params (Go to › a page), `title` a palette-only label. No `palette` field, no palette row.
+- **Keymap**: `src/shared/keymap.ts` binds shortcuts to command ids. `useKeymap` (mounted once per window by `AppContainer`) turns key presses into `runCommand`; menus show the same bindings as accelerators; `usePlatform().shortcutFor(id)` gives the label for hints in the UI. Only bindings with Mod are window-wide. Bindings without it (E, H, ⌥U, ⇧⌫, …) are view keys: the keymap lists them so menus, tooltips and ⌘K show them, but only the focused view that owns them runs them (`viewCommandForKeyPress` in its key handler), so a letter typed while no field has focus never changes data.
 - **Menus** are built from the catalog (`src/main/menu.ts`): an item is a command id plus params, with its label and accelerator looked up, never a hand-written click handler.
 
 ## Stores
@@ -27,6 +28,15 @@ Nothing in the app is wired point to point. Every action is a **command** with a
 - Main owns every value (`StoreHub` in `src/main/core/stores.ts`). A feature defines its stores at startup and changes them with `stores.set(id, value)`; each change is broadcast to every window and to main-side listeners (the menu rebuilds this way).
 - Renderers read with `useStore(id)`: the first read is synchronous, so the first render is already correct, and later changes re-render. Renderers never write a store; they run a command whose handler does.
 - Stores hold small live state (connection status, theme, mode switches). Entity data (issues, comments, worklogs) belongs to the data layer in [data-layer.md](data-layer.md), not to stores.
+
+## Undo and redo
+
+- One app-wide stack, owned by the `undo` feature (`src/main/features/undo.ts`): in memory, 50 steps, not persisted, emptied on disconnect. Any new step clears the redo side.
+- `app.undo` (Mod+Z) and `app.redo` (Mod+Shift+Z; also Ctrl+Y on Windows and Linux, an extra binding in `keymap.ts` that menus never show) are main commands. The Edit menu runs them; the `app.undo` store (`canUndo`, `canRedo`, `undoLabel`, `redoLabel`) gives their labels ("Undo Mark ONE-12 as done") and enabled state to the menu and ⌘K.
+- **Text-field rule**: when focus is in an editable field, both commands do the field's native undo / redo (`webContents.undo()` / `redo()`), never the app's. So the Edit menu builds Undo / Redo from commands, not `role: 'undo'`. Triggers that own a text field of their own (⌘K) or sit outside it (the toast) pass `{ app: true }` to skip the check.
+- **Origin rule**: only actions the user starts in the app (a click, a shortcut, a menu, ⌘K, the tray) land on the stack. MCP writes are never recorded, so an undo can't silently revert an LLM's change. Writes the user didn't ask for directly (opening an item marks it read) opt out with `useMutation(name, { undoable: false })`.
+- Each recorded step, undo and redo shows a toast (`app.toast` store, drawn by `ToastContainer` at the bottom of the main area, above the inbox's bulk bar while it shows): "Marked 3 items as done · Undo ⌘Z", "Undone: Mark 3 items as done · Redo".
+- How a write becomes undoable is a data-layer concern: see [data-layer.md](data-layer.md#undo).
 
 ## Feature modules (main)
 

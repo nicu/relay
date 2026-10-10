@@ -3,20 +3,41 @@
 //
 // Binding syntax: modifiers joined with `+`, then the key, e.g. `Mod+Alt+\`.
 // `Mod` is ⌘ on macOS and Ctrl elsewhere.
+//
+// Only bindings with Mod are window-wide. Bindings without it (E, H, ⌥U,
+// ⇧⌫, ...) are view keys: listed here so menus, tooltips and ⌘K show them,
+// but only the focused view that owns them acts on them
+// (`viewCommandForKeyPress`). A stray letter typed while no field has focus
+// must never change data.
 
 import type { CommandId } from './commands';
 import type { Platform } from './window-frame';
 
 export const KEYMAP: Partial<Record<CommandId, string>> = {
+  // Also undo / redo the text edit while typing (handled in main).
+  'app.undo': 'Mod+Z',
+  'app.redo': 'Mod+Shift+Z',
   'view.toggleSidebar': 'Mod+\\',
   'view.toggleInspector': 'Mod+Alt+\\',
   'view.focusSearch': 'Mod+K',
   'nav.back': 'Mod+[',
   'nav.forward': 'Mod+]',
-  // Window commands: they act only while the inbox is shown.
+  // View keys: the inbox list handles them while it has focus. They act on
+  // its ticked rows, else the open item.
   'inbox.markAllRead': 'Alt+U',
   'inbox.clearRead': 'Shift+Backspace',
+  'inbox.done': 'E',
+  'inbox.snooze': 'H',
+  'inbox.comment': 'C',
+  'inbox.toggleRead': 'U',
 };
+
+/** Second bindings, only where the platform expects them. Never shown in menus. */
+const EXTRA_KEYS: {
+  id: CommandId;
+  binding: string;
+  platforms: Platform[];
+}[] = [{ id: 'app.redo', binding: 'Mod+Y', platforms: ['windows', 'linux'] }];
 
 interface Binding {
   mod: boolean;
@@ -85,19 +106,31 @@ export function matchesBinding(
 }
 
 /**
- * Finds the command bound to a key press, if any. While typing (`inText`),
- * only bindings with Mod apply, so ⇧⌫ or ⌥U still edit the text.
+ * Finds the window-wide command bound to a key press, if any: only bindings
+ * with Mod, so they also apply while typing. View keys are left to the view.
  */
-export function commandForKeyPress(
-  press: KeyPress,
-  platform: Platform,
-  inText = false,
-) {
+export function commandForKeyPress(press: KeyPress, platform: Platform) {
   for (const [id, binding] of Object.entries(KEYMAP)) {
-    if (!binding || (inText && !parse(binding).mod)) continue;
+    if (!binding || !parse(binding).mod) continue;
     if (matchesBinding(binding, press, platform)) return id as CommandId;
   }
+  for (const { id, binding, platforms } of EXTRA_KEYS) {
+    if (!platforms.includes(platform)) continue;
+    if (matchesBinding(binding, press, platform)) return id;
+  }
   return undefined;
+}
+
+/** For a focused view: which of its own commands a key press runs, if any. */
+export function viewCommandForKeyPress(
+  press: KeyPress,
+  platform: Platform,
+  ids: readonly CommandId[],
+) {
+  return ids.find((id) => {
+    const binding = KEYMAP[id];
+    return !!binding && matchesBinding(binding, press, platform);
+  });
 }
 
 /** Electron menu accelerator syntax. */
@@ -112,17 +145,21 @@ const KEY_GLYPHS: Record<string, [string, string]> = {
   escape: ['⎋', 'Esc'],
 };
 
-/** Human label: `⌘K` on macOS, `Ctrl K` elsewhere. */
-export function bindingLabel(binding: string, platform: Platform) {
+/** The keys to press, one cap each: `['⇧', '⌘', 'C']`, `['Ctrl', 'Shift', 'C']`. */
+export function bindingKeys(binding: string, platform: Platform) {
   const { mod, alt, shift, key } = parse(binding);
   const glyph =
     key.length === 1
       ? key.toUpperCase()
       : (KEY_GLYPHS[key]?.[platform === 'macos' ? 0 : 1] ?? key);
-  if (platform === 'macos') {
-    return `${alt ? '⌥' : ''}${shift ? '⇧' : ''}${mod ? '⌘' : ''}${glyph}`;
-  }
-  return [mod && 'Ctrl', alt && 'Alt', shift && 'Shift', glyph]
-    .filter(Boolean)
-    .join(' ');
+  const keys =
+    platform === 'macos'
+      ? [alt && '⌥', shift && '⇧', mod && '⌘', glyph]
+      : [mod && 'Ctrl', alt && 'Alt', shift && 'Shift', glyph];
+  return keys.filter((part): part is string => !!part);
+}
+
+/** Human label: `⌘K` on macOS, `Ctrl K` elsewhere. */
+export function bindingLabel(binding: string, platform: Platform) {
+  return bindingKeys(binding, platform).join(platform === 'macos' ? '' : ' ');
 }

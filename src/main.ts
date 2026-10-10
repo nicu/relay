@@ -13,6 +13,7 @@ import { registerIssues } from './main/features/issues';
 import { createQueries } from './main/data/queries';
 import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
+import { registerUndo } from './main/features/undo';
 import { registerWeek } from './main/features/week';
 import { installAppMenu } from './main/menu';
 import { createSecrets } from './main/secrets';
@@ -62,10 +63,12 @@ app.whenReady().then(() => {
   const data = registerIssues(context, jira);
   const inbox = registerInbox(context, jira, data);
   registerWeek(context);
+  const undo = registerUndo(context, data.sync);
   registerDataIpc(
     createQueries({ ...data, inbox: inbox.current }),
     inbox.mutations,
     data.sync,
+    undo.record,
   );
 
   registerBusIpc(context.commands, context.stores);

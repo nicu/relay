@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import { epicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
@@ -23,6 +23,7 @@ import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { TitleBarContainer } from './TitleBarContainer';
+import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
 import { WeekSummaryContainer } from './WeekSummaryContainer';
 
@@ -36,8 +37,7 @@ export function WindowFrameContainer() {
   const navigation = useNavigation();
   const assigned = useIssueList('assigned');
   const inbox = useInbox();
-  const [, setInboxCursor] = useInboxCursor();
-  const searchRef = useRef<HTMLInputElement>(null);
+  const [inboxCursor, setInboxCursor] = useInboxCursor();
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
     'jiraAssistant.sidebar',
     'full',
@@ -55,7 +55,6 @@ export function WindowFrameContainer() {
   useCommandHandler('view.toggleInspector', () =>
     setInspectorOpen((open) => !open),
   );
-  useCommandHandler('view.focusSearch', () => searchRef.current?.focus());
   useCommandHandler('view.showInspector', () => setInspectorOpen(true));
   useCommandHandler('nav.open', ({ page }) => navigation.go(page));
   // In the app means its Needs me item for now; anything else opens in Jira.
@@ -146,7 +145,6 @@ export function WindowFrameContainer() {
           inspectorOpen={inspectorOpen}
           canGoBack={navigation.canGoBack}
           canGoForward={navigation.canGoForward}
-          searchRef={searchRef}
         />
       }
       sidebar={
@@ -171,6 +169,11 @@ export function WindowFrameContainer() {
         />
       }
       main={main}
+      toast={<ToastContainer />}
+      // The inbox's bulk bar shows while rows are ticked; stay above it.
+      toastRaised={
+        navigation.activeId === 'needs-me' && inboxCursor.picked.size > 0
+      }
       inspectorVariant={navigation.activeId === 'needs-me' ? 'detail' : 'panel'}
       inspector={
         navigation.activeId === 'needs-me' ? (

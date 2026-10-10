@@ -112,6 +112,8 @@ export interface InboxRepository {
   pruneEvents(before: number): void;
   states(): Map<string, ItemState>;
   saveState(state: ItemState): void;
+  /** Forgets what the user did with an item (undo of its first action). */
+  deleteState(itemId: string): void;
   clear(): void;
 }
 
@@ -136,6 +138,8 @@ export function createInboxRepository(db: Database): InboxRepository {
        cleared_text = excluded.cleared_text, snoozed_at = excluded.snoozed_at,
        snooze_until = excluded.snooze_until, snooze_condition = excluded.snooze_condition`,
   );
+
+  const removeState = db.prepare('DELETE FROM inbox_state WHERE item_id = ?');
 
   return {
     events() {
@@ -182,6 +186,9 @@ export function createInboxRepository(db: Database): InboxRepository {
         state.snoozeUntil,
         state.snoozeCondition ? JSON.stringify(state.snoozeCondition) : null,
       );
+    },
+    deleteState(itemId) {
+      removeState.run(itemId);
     },
     clear() {
       transaction(db, () => {

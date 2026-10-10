@@ -8,3 +8,19 @@
   font-family: var(--font-mono);
   font-size: var(--text-kbd);
 }
+
+.cap {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--key-cap);
+  height: var(--key-cap);
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-sm);
+  background: var(--key-cap-bg);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+}

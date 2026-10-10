@@ -22,6 +22,7 @@
 }
 
 .main {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -39,4 +40,19 @@
   flex-basis: var(--inspector-w-wide);
   padding: 0;
   overflow: hidden;
+}
+
+.toast {
+  position: absolute;
+  right: var(--sp-12);
+  bottom: var(--toast-bottom);
+  left: var(--sp-12);
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.raised {
+  bottom: calc(var(--toast-bottom) + var(--toast-raise));
 }

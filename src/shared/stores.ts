@@ -7,6 +7,7 @@ import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
 import type { ThemePreference } from './window-frame';
+import type { Toast, UndoState } from './undo';
 
 export interface StoreMap {
   'app.theme': ThemePreference;
@@ -14,6 +15,10 @@ export interface StoreMap {
   'issues.display': IssueDisplayState;
   'week.display': WeekDisplay;
   'inbox.display': InboxDisplay;
+  /** What Undo / Redo would do now (menus, ⌘K). */
+  'app.undo': UndoState;
+  /** The transient message at the bottom of the window, if any. */
+  'app.toast': Toast | null;
 }
 
 export type StoreId = keyof StoreMap;

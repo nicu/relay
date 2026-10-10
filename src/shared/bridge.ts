@@ -2,7 +2,11 @@
 
 import type { CommandId, CommandParams, CommandResult } from './commands';
 import type { Snapshot } from './data/models';
-import type { MutationName, MutationParams } from './data/mutations';
+import type {
+  MutateOptions,
+  MutationName,
+  MutationParams,
+} from './data/mutations';
 import type { QueryName, QueryParams, QueryResult } from './data/queries';
 import type { TopicSyncStatus } from './data/sync';
 import type { Topic } from './data/topics';
@@ -56,6 +60,7 @@ export interface AppBridge {
     mutate<M extends MutationName>(
       mutation: M,
       params: MutationParams<M>,
+      options?: MutateOptions,
     ): Promise<void>;
     refresh(topic: Topic): Promise<void>;
     onChanged(listener: (topics: Topic[]) => void): () => void;

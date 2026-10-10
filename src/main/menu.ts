@@ -59,6 +59,7 @@ export function installAppMenu(
     const isMac = process.platform === 'darwin';
     const connected = stores.get('jira.connection').status === 'connected';
     const theme = stores.get('app.theme');
+    const undo = stores.get('app.undo');
 
     const template: MenuItemConstructorOptions[] = [
       ...(isMac ? [{ role: 'appMenu' } as MenuItemConstructorOptions] : []),
@@ -72,7 +73,31 @@ export function installAppMenu(
           isMac ? { role: 'close' } : { role: 'quit' },
         ],
       },
-      { role: 'editMenu' },
+      {
+        label: 'Edit',
+        // Undo / Redo are app commands; in a text field they edit the text.
+        submenu: [
+          item('app.undo', undefined, {
+            label: undo.undoLabel ? `Undo ${undo.undoLabel}` : 'Undo',
+            enabled: undo.canUndo,
+          }),
+          item('app.redo', undefined, {
+            label: undo.redoLabel ? `Redo ${undo.redoLabel}` : 'Redo',
+            enabled: undo.canRedo,
+          }),
+          { type: 'separator' },
+          { role: 'cut' },
+          { role: 'copy' },
+          { role: 'paste' },
+          ...(isMac
+            ? ([
+                { role: 'pasteAndMatchStyle' },
+                { role: 'delete' },
+              ] as MenuItemConstructorOptions[])
+            : [{ role: 'delete' } as MenuItemConstructorOptions]),
+          { role: 'selectAll' },
+        ],
+      },
       {
         label: 'View',
         submenu: [
@@ -148,6 +173,8 @@ export function installAppMenu(
 
   build();
   stores.subscribe((id) => {
-    if (id === 'jira.connection' || id === 'app.theme') build();
+    if (id === 'jira.connection' || id === 'app.theme' || id === 'app.undo') {
+      build();
+    }
   });
 }

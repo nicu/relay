@@ -33,6 +33,14 @@ export function runCommand<K extends CommandId>(
   return window.jiraAssistant.commands.run(id, params);
 }
 
+/**
+ * Whether running the command would do anything here: main-hosted commands
+ * always can; window-hosted ones only while some view handles them.
+ */
+export function canRunCommand(id: CommandId) {
+  return COMMANDS[id].host === 'main' || (handlers.get(id)?.size ?? 0) > 0;
+}
+
 /** Handles a window-hosted command in this window while mounted. */
 export function useCommandHandler<K extends CommandId>(
   id: K,

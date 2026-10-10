@@ -1,4 +1,3 @@
-import { useState, type Ref } from 'react';
 import appIcon from '../../../assets/icons/icon-small.svg';
 import { useSyncStatus, type SyncSummary } from '../data/useSyncStatus';
 import { runCommand } from '../hooks/useCommands';
@@ -31,7 +30,6 @@ interface TitleBarContainerProps {
   inspectorOpen: boolean;
   canGoBack: boolean;
   canGoForward: boolean;
-  searchRef: Ref<HTMLInputElement>;
 }
 
 export function TitleBarContainer({
@@ -39,12 +37,10 @@ export function TitleBarContainer({
   inspectorOpen,
   canGoBack,
   canGoForward,
-  searchRef,
 }: TitleBarContainerProps) {
   const { platform, captions, shortcutFor } = usePlatform();
   const controls = useWindowControls();
   const sync = SYNC_LABELS[useSyncStatus().state];
-  const [query, setQuery] = useState('');
 
   const ownsControls = captions !== 'frame';
   const windowActions = {
@@ -106,10 +102,8 @@ export function TitleBarContainer({
       }
       search={
         <CommandSearchPresenter
-          inputRef={searchRef}
-          query={query}
           shortcut={shortcutFor('view.focusSearch') ?? ''}
-          onQueryChange={setQuery}
+          onOpen={() => void runCommand('view.focusSearch', undefined)}
         />
       }
       status={

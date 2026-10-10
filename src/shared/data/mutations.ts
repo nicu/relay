@@ -1,7 +1,8 @@
 // The write registry: each mutation's params and the topics it changes. Main
 // implements every entry (src/main/data/mutations.ts); renderers call them by
 // name through write hooks. Inbox mutations are local-only state: they never
-// reach Jira, so they need no outbox.
+// reach Jira, so they need no outbox. Which writes are undoable, and how, is
+// decided in main (docs/data-layer.md › Undo).
 
 import type { SnoozeCondition } from './inbox';
 import { topics, type Topic } from './topics';
@@ -46,6 +47,15 @@ export const MUTATION_TOPICS: { [M in MutationName]: Topic[] } = {
   inboxSnooze: [topics.inbox()],
   inboxWake: [topics.inbox()],
 };
+
+/** How a renderer asks for a write. */
+export interface MutateOptions {
+  /**
+   * `false` for writes the user did not ask for directly (marking an item
+   * read because it was opened): they never reach the undo stack. Default true.
+   */
+  undoable?: boolean;
+}
 
 export function isMutationName(value: unknown): value is MutationName {
   return typeof value === 'string' && Object.hasOwn(MUTATION_TOPICS, value);

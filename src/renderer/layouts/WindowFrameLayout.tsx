@@ -16,6 +16,10 @@ interface WindowFrameLayoutProps {
   sidebar: ReactNode;
   main: ReactNode;
   inspector: ReactNode;
+  /** A transient message floating at the bottom centre of the main area. */
+  toast?: ReactNode;
+  /** Lift the toast above the bulk bar, which shows in the same spot. */
+  toastRaised?: boolean;
 }
 
 /**
@@ -31,6 +35,8 @@ export function WindowFrameLayout({
   sidebar,
   main,
   inspector,
+  toast,
+  toastRaised = false,
 }: WindowFrameLayoutProps) {
   return (
     <div className={styles.frame}>
@@ -51,6 +57,15 @@ export function WindowFrameLayout({
         </Surface>
         <Surface as="main" tone="area" className={styles.main}>
           {main}
+          {toast && (
+            <div
+              className={
+                toastRaised ? `${styles.toast} ${styles.raised}` : styles.toast
+              }
+            >
+              {toast}
+            </div>
+          )}
         </Surface>
         {inspectorOpen && (
           <Surface

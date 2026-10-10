@@ -1,12 +1,27 @@
 // Mutation implementations, by registry name. Inbox mutations change local
 // state only; they read the current inbox to know each item's signature.
+//
+// A mutation opts in to undo with `undoable`, which returns an `UndoPlan`
+// (src/main/data/undo.ts) instead of writing. Inbox plans snapshot the
+// `inbox_state` rows they touch and restore them on undo.
 
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
-import { emptyState, type InboxRepository } from '../db/inbox';
+import type { Topic } from '../../shared/data/topics';
+import { emptyState, type InboxRepository, type ItemState } from '../db/inbox';
 import type { BuiltInbox } from './inbox';
+import type { Revert, UndoPlan } from './undo';
+
+export interface MutationImpl<P> {
+  run(params: P): void;
+  /**
+   * Present on undoable mutations: the same write as a plan the undo stack
+   * runs, or null when it would change nothing (nothing is recorded).
+   */
+  undoable?(params: P): UndoPlan | null;
+}
 
 export type Mutations = {
-  [M in MutationName]: (params: MutationParams<M>) => void;
+  [M in MutationName]: MutationImpl<MutationParams<M>>;
 };
 
 export function createMutations(deps: {
@@ -17,7 +32,7 @@ export function createMutations(deps: {
   const now = deps.now ?? Date.now;
   const update = (
     ids: string[],
-    change: (state: ReturnType<typeof emptyState>, built: BuiltInbox) => void,
+    change: (state: ItemState, built: BuiltInbox) => void,
   ) => {
     const built = deps.current();
     const states = deps.inbox.states();
@@ -51,42 +66,150 @@ export function createMutations(deps: {
       state.snoozeUntil = null;
       state.snoozeCondition = null;
     });
-  const listedIds = () => deps.current().items.map((item) => item.id);
+  const snooze = (
+    ids: string[],
+    until: number | undefined,
+    condition: MutationParams<'inboxSnooze'>['condition'],
+  ) =>
+    update(ids, (state) => {
+      state.snoozedAt = now();
+      state.snoozeUntil = until ?? null;
+      state.snoozeCondition = condition ?? null;
+    });
+  const wake = (ids: string[]) =>
+    update(ids, (state) => {
+      state.snoozedAt = null;
+      state.snoozeUntil = null;
+      state.snoozeCondition = null;
+    });
+  const listed = () => deps.current().items;
+  // Marking read only changes the unread ones; marking unread resets every
+  // item to unread from its first event.
+  const allTargets = (read: boolean) =>
+    listed()
+      .filter((item) => !read || item.unread)
+      .map((item) => item.id);
+  const clearTargets = (onlyRead?: boolean) =>
+    listed()
+      .filter((item) => !onlyRead || !item.unread)
+      .map((item) => item.id);
+
+  // Undo: the rows as they were (or their absence), put back on revert.
+  const snapshot = (ids: string[]): Revert => {
+    const states = deps.inbox.states();
+    const before = ids.map((id) => [id, states.get(id)] as const);
+    return () => {
+      for (const [id, state] of before) {
+        if (state) deps.inbox.saveState(state);
+        else deps.inbox.deleteState(id);
+      }
+    };
+  };
+  /** `ONE-12` for one item, `3 items` for several. */
+  const subject = (ids: string[]) => {
+    if (ids.length !== 1) return `${ids.length} items`;
+    const built = deps.current();
+    const item = [...built.items, ...built.snoozed].find(
+      (i) => i.id === ids[0],
+    );
+    return item?.issue?.key ?? '1 item';
+  };
+  const plan = (
+    rawIds: string[],
+    phrase: (what: string) => [label: string, done: string],
+    apply: (ids: string[]) => void,
+    options: { reveal?: boolean } = {},
+  ): UndoPlan | null => {
+    const known = deps.current().signatures;
+    const ids = [...new Set(rawIds)].filter((id) => known.has(id));
+    if (ids.length === 0) return null;
+    const [label, done] = phrase(subject(ids));
+    return {
+      label,
+      done,
+      capture: () => snapshot(ids),
+      apply: () => apply(ids),
+      afterUndo: options.reveal
+        ? { id: 'inbox.reveal', params: { ids } }
+        : undefined,
+    };
+  };
+  const as = (state: string) => (what: string) =>
+    [`Mark ${what} as ${state}`, `Marked ${what} as ${state}`] as [
+      string,
+      string,
+    ];
+  const howText = { done: 'done', dismissed: 'not mine' } as const;
 
   return {
-    inboxMarkRead: ({ ids }) => markRead(ids),
-    inboxMarkUnread: ({ ids, from }) => markUnread(ids, from),
-    inboxMarkAll: ({ read }) =>
-      read ? markRead(listedIds()) : markUnread(listedIds()),
-    inboxClear: ({ ids, how }) => clear(ids, how),
-    inboxClearAll: ({ onlyRead }) =>
-      clear(
-        deps
-          .current()
-          .items.filter((item) => !onlyRead || !item.unread)
-          .map((item) => item.id),
-        'done',
-      ),
-    inboxSnooze: ({ ids, until, condition }) =>
-      update(ids, (state) => {
-        state.snoozedAt = now();
-        state.snoozeUntil = until ?? null;
-        state.snoozeCondition = condition ?? null;
-      }),
-    inboxWake: ({ ids }) =>
-      update(ids, (state) => {
-        state.snoozedAt = null;
-        state.snoozeUntil = null;
-        state.snoozeCondition = null;
-      }),
+    inboxMarkRead: {
+      run: ({ ids }) => markRead(ids),
+      undoable: ({ ids }) => plan(ids, as('read'), markRead),
+    },
+    inboxMarkUnread: {
+      run: ({ ids, from }) => markUnread(ids, from),
+      undoable: ({ ids, from }) =>
+        plan(ids, as('unread'), (resolved) => markUnread(resolved, from)),
+    },
+    inboxMarkAll: {
+      run: ({ read }) =>
+        read ? markRead(allTargets(true)) : markUnread(allTargets(false)),
+      undoable: ({ read }) =>
+        read
+          ? plan(allTargets(true), as('read'), markRead)
+          : plan(allTargets(false), as('unread'), (ids) => markUnread(ids)),
+    },
+    inboxClear: {
+      run: ({ ids, how }) => clear(ids, how),
+      undoable: ({ ids, how }) =>
+        plan(ids, as(howText[how]), (resolved) => clear(resolved, how), {
+          reveal: true,
+        }),
+    },
+    inboxClearAll: {
+      run: ({ onlyRead }) => clear(clearTargets(onlyRead), 'done'),
+      undoable: ({ onlyRead }) =>
+        plan(clearTargets(onlyRead), as('done'), (ids) => clear(ids, 'done')),
+    },
+    inboxSnooze: {
+      run: ({ ids, until, condition }) => snooze(ids, until, condition),
+      undoable: ({ ids, until, condition }) =>
+        plan(
+          ids,
+          (what) => [`Snooze ${what}`, `Snoozed ${what}`],
+          (resolved) => snooze(resolved, until, condition),
+          { reveal: true },
+        ),
+    },
+    inboxWake: {
+      run: ({ ids }) => wake(ids),
+      undoable: ({ ids }) =>
+        plan(
+          ids,
+          (what) => [`Bring back ${what}`, `Brought back ${what}`],
+          wake,
+        ),
+    },
   };
 }
 
-/** Runs a mutation by name with its params. */
+/** Records an undoable write instead of running it (see `features/undo.ts`). */
+export type RecordUndo = (plan: UndoPlan, topics: Topic[]) => void;
+
+/**
+ * Runs a mutation by name with its params. With `record` (writes the user
+ * started in the app), an undoable mutation goes through the undo stack;
+ * without it (MCP, background work) it simply runs and is never recorded.
+ */
 export function runMutation<M extends MutationName>(
   mutations: Mutations,
   mutation: M,
   params: MutationParams<M>,
+  topics: Topic[],
+  record?: RecordUndo,
 ) {
-  (mutations[mutation] as (p: MutationParams<M>) => void)(params);
+  const impl = mutations[mutation] as MutationImpl<MutationParams<M>>;
+  const plan = record && impl.undoable?.(params);
+  if (plan) record(plan, topics);
+  else impl.run(params);
 }

@@ -27,7 +27,7 @@
 
 .lead {
   display: flex;
-  flex: 0 0 var(--sidebar-w);
+  flex: 0 0 var(--sidebar-size, var(--sidebar-w));
   align-self: stretch;
   align-items: center;
   gap: var(--sp-8);

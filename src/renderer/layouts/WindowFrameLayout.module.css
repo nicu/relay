@@ -12,7 +12,7 @@
 }
 
 .sidebar {
-  flex: 0 0 var(--sidebar-w);
+  flex: 0 0 var(--sidebar-size, var(--sidebar-w));
   padding: var(--sp-10) var(--sp-8);
   overflow-y: auto;
 }
@@ -32,7 +32,9 @@
 
 .inspector {
   flex: 0 0 var(--inspector-size, var(--inspector-w));
-  max-width: calc(100% - var(--sidebar-w) - var(--main-min-w));
+  max-width: calc(
+    100% - var(--sidebar-size, var(--sidebar-w)) - var(--main-min-w)
+  );
   padding: var(--sp-14);
   overflow-y: auto;
 }

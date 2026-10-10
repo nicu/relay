@@ -98,6 +98,9 @@
 
   /* Regions */
   --sidebar-w: 220px;
+  /* Sidebar drag bounds (full mode only; the rail is fixed). */
+  --sidebar-min-w: 180px;
+  --sidebar-max-w: 360px;
   --rail-w: 56px;
   --inspector-w: 300px;
   /* Right panel drag bounds; main keeps at least --main-min-w. */

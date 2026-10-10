@@ -50,6 +50,15 @@ export function WindowFrameContainer() {
     true,
   );
 
+  // The sidebar: dragged from its right edge, full mode only.
+  const sidebarWidth = useResizableWidth({
+    key: 'jiraAssistant.sidebarWidth',
+    fallback: useTokenPx('--sidebar-w'),
+    min: useTokenPx('--sidebar-min-w'),
+    max: useTokenPx('--sidebar-max-w'),
+    edge: 'right',
+  });
+
   // The right panel: dragged from its left edge, one width per variant.
   const inspectorVariant =
     navigation.activeId === 'needs-me' ? 'detail' : 'panel';
@@ -185,6 +194,10 @@ export function WindowFrameContainer() {
         />
       }
       main={main}
+      sidebarWidth={sidebarMode === 'full' ? sidebarWidth.width : undefined}
+      sidebarResizer={
+        <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
+      }
       toast={<ToastContainer />}
       // The inbox's bulk bar shows while rows are ticked; stay above it.
       toastRaised={

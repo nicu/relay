@@ -16,6 +16,10 @@ interface WindowFrameLayoutProps {
   sidebar: ReactNode;
   main: ReactNode;
   inspector: ReactNode;
+  /** Dragged sidebar width in px (full mode); `--sidebar-w` when absent. */
+  sidebarWidth?: number;
+  /** The drag edge on the sidebar's right side, shown in full mode only. */
+  sidebarResizer?: ReactNode;
   /** Dragged width in px; the variant's token width when absent. */
   inspectorWidth?: number;
   /** The drag edge on the inspector's left side. */
@@ -39,22 +43,23 @@ export function WindowFrameLayout({
   sidebar,
   main,
   inspector,
+  sidebarWidth,
+  sidebarResizer,
   inspectorWidth,
   inspectorResizer,
   toast,
   toastRaised = false,
 }: WindowFrameLayoutProps) {
+  // On the frame, so the title bar's lead column follows the sidebar.
+  const sizes: Record<string, string> = {};
+  if (sidebarWidth !== undefined) sizes['--sidebar-size'] = `${sidebarWidth}px`;
+  if (inspectorWidth !== undefined) {
+    sizes['--inspector-size'] = `${inspectorWidth}px`;
+  }
   return (
-    <div className={styles.frame}>
+    <div className={styles.frame} style={sizes as CSSProperties}>
       {titleBar}
-      <div
-        className={styles.body}
-        style={
-          inspectorWidth === undefined
-            ? undefined
-            : ({ '--inspector-size': `${inspectorWidth}px` } as CSSProperties)
-        }
-      >
+      <div className={styles.body}>
         <Surface
           as="nav"
           tone="side"
@@ -68,6 +73,9 @@ export function WindowFrameLayout({
         >
           {sidebar}
         </Surface>
+        {sidebarMode === 'full' && sidebarResizer && (
+          <div className={styles.resizer}>{sidebarResizer}</div>
+        )}
         <Surface as="main" tone="area" className={styles.main}>
           {main}
           {toast && (

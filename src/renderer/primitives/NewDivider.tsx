@@ -1,9 +1,9 @@
 import styles from './NewDivider.module.css';
 
 /** `New · 4 ────` above the first unread event. */
-export function NewDivider({ count }: { count: number }) {
+export function NewDivider({ count, id }: { count: number; id?: string }) {
   return (
-    <div className={styles.divider} role="separator">
+    <div id={id} className={styles.divider} role="separator">
       New · {count}
     </div>
   );

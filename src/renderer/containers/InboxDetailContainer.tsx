@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import type {
   InboxActor,
   InboxItem,
@@ -144,6 +144,12 @@ export function InboxDetailContainer() {
     }
   }, [item?.id, item?.unreadFrom]);
 
+  // Arriving on an item scrolls its first unread event into view.
+  const dividerId = useId();
+  useEffect(() => {
+    document.getElementById(dividerId)?.scrollIntoView({ block: 'start' });
+  }, [item?.id]);
+
   if (!item) {
     if (items.length === 0 && snoozed.length > 0) {
       return (
@@ -243,8 +249,10 @@ export function InboxDetailContainer() {
     ).finally(() => setMenuFor(null));
   };
 
+  // Keyed by item so each one opens scrolled to the top (or to its divider).
   return (
     <DetailPanelLayout
+      key={item.id}
       header={
         <InboxDetailHeaderPresenter
           issueKey={issueKey}
@@ -313,7 +321,7 @@ export function InboxDetailContainer() {
               ? events.map((event, index) => (
                   <Fragment key={event.id}>
                     {index === unreadFrom && newCount > 0 && (
-                      <NewDivider count={newCount} />
+                      <NewDivider id={dividerId} count={newCount} />
                     )}
                     <InboxEventPresenter
                       actor={event.actor?.name ?? 'Someone'}

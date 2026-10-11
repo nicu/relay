@@ -7,14 +7,21 @@ import type {
   InboxItem,
 } from '../../shared/data/inbox';
 import { formatAge } from '../../shared/format';
-import { checkText, eventText, GROUP_TITLES } from '../../shared/inbox-text';
+import {
+  checkText,
+  eventActor,
+  eventText,
+  GROUP_TITLES,
+} from '../../shared/inbox-text';
 import type { IconName, IconTone } from '../primitives';
 
 export const GROUP_ICONS: Record<InboxGroup, IconName> = {
+  ask: 'check-circle',
   status: 'status-change',
   comment: 'comment',
   assign: 'person',
   link: 'link',
+  field: 'sliders',
   check: 'checklist',
 };
 
@@ -45,11 +52,13 @@ export function itemKind(item: InboxItem): {
   icon: IconName;
   tone: IconTone;
 } {
-  const tone = item.headline
-    ? eventTone(item.headline)
-    : item.check?.rule === 'stale'
-      ? 'faint'
-      : 'info';
+  const tone = item.ask
+    ? 'rev'
+    : item.headline
+      ? eventTone(item.headline)
+      : item.check?.rule === 'stale'
+        ? 'faint'
+        : 'info';
   return {
     label: GROUP_TITLES[item.group],
     icon: GROUP_ICONS[item.group],
@@ -57,22 +66,33 @@ export function itemKind(item: InboxItem): {
   };
 }
 
+/** What the row says: the ask, the headline event, the check, or the rule. */
+function rowText(item: InboxItem) {
+  if (item.ask) return item.ask.text;
+  if (item.headline) return eventText(item.headline, item.issue?.type);
+  if (item.check) return checkText(item.check);
+  return item.rule ? item.rule.reason || item.rule.name : '';
+}
+
+/** A day rule's day: the check's, else the subject at the end of the id. */
+export function itemDay(item: InboxItem) {
+  if (item.check?.day) return item.check.day;
+  const subject = item.id.slice(item.id.lastIndexOf(':') + 1);
+  return /^\d{4}-\d{2}-\d{2}$/.test(subject) ? subject : undefined;
+}
+
 /** The row's two lines and age. */
 export function itemRow(item: InboxItem, now: number) {
-  const extra = item.events.length - 1;
+  const shown = item.events.filter((event) => event.level !== 'hidden');
+  const extra = shown.length - 1;
+  const day = itemDay(item);
   return {
     issueKey: item.issue?.key ?? 'Worklog',
-    title:
-      item.issue?.summary ??
-      (item.check?.day ? weekdayTitle(item.check.day) : ''),
-    actor: item.headline?.actor?.name,
-    text: item.headline
-      ? eventText(item.headline, item.issue?.type)
-      : item.check
-        ? checkText(item.check)
-        : '',
+    title: item.issue?.summary ?? (day ? weekdayTitle(day) : ''),
+    actor: item.headline && !item.ask ? eventActor(item.headline) : undefined,
+    text: rowText(item),
     age: formatAge(item.at, now),
-    more: extra > 0 ? `+${extra}` : undefined,
+    more: !item.ask && extra > 0 ? `+${extra}` : undefined,
   };
 }
 

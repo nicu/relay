@@ -8,7 +8,10 @@ export type Topic =
   | `list:${IssueListView}`
   | `worklogs:${string}`
   | 'inbox'
-  | 'search';
+  | 'search'
+  | 'rules'
+  | 'statuses'
+  | 'notifications';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -19,4 +22,10 @@ export const topics = {
   inbox: (): Topic => 'inbox',
   /** Searches over every local issue; changes with any issue list. */
   search: (): Topic => 'search',
+  /** Rules, their match counts and run log. */
+  rules: (): Topic => 'rules',
+  /** Statuses per project, for the rule editor's picker. */
+  statuses: (): Topic => 'statuses',
+  /** Notification history. */
+  notifications: (): Topic => 'notifications',
 };

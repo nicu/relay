@@ -15,6 +15,7 @@ export {
   FloatingBarDivider,
   FloatingBarLabel,
 } from './FloatingBar';
+export { FoldButton } from './FoldButton';
 export { FooterBar } from './FooterBar';
 export { GhostButton } from './GhostButton';
 export { GridHeaderCell } from './GridHeaderCell';
@@ -62,3 +63,20 @@ export { ToneIcon, type IconTone } from './ToneIcon';
 export { ToolButton } from './ToolButton';
 export { TrafficLight } from './TrafficLight';
 export { WorklogBlock } from './WorklogBlock';
+export { Checkbox } from './Checkbox';
+export { Dialog } from './Dialog';
+export {
+  FragInput,
+  FragPart,
+  FragRemove,
+  FragRow,
+  RuleActionIcon,
+  type RuleActionTone,
+} from './FragRow';
+export { InlineInput } from './InlineInput';
+export { Notice } from './Notice';
+export { PickerHeading, PickerItem, PickerList } from './PickerItem';
+export { PillButton } from './PillButton';
+export { RuleRow } from './RuleRow';
+export { RuleTag } from './RuleTag';
+export { RuleSentence, RuleToken, type RuleTokenKind } from './RuleToken';

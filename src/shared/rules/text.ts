@@ -1,0 +1,284 @@
+// Rules as words: the list row's sentence, trigger labels, action summaries.
+// Deterministic, built only from the model, so a rule reads the same in the
+// list, the editor, ⌘K and exported files.
+
+import {
+  CATEGORY_LABELS,
+  CHANGE_LABELS,
+  FIELDS,
+  OP_LABELS,
+  isGroup,
+  needsValue,
+  type Action,
+  type ChangeKind,
+  type ConditionRow,
+  type Rule,
+  type StatusRef,
+  type Trigger,
+  type UserRef,
+} from './model';
+
+/** A piece of a rule sentence; the presenter styles it by `kind`. */
+export interface RuleToken {
+  text: string;
+  kind:
+    | 'word'
+    | 'value'
+    | 'status'
+    | 'needs'
+    | 'hide'
+    | 'notify'
+    | 'agent'
+    | 'jira'
+    | 'flow';
+}
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export function scheduleDays(days: number[]) {
+  const set = [...days].sort().join();
+  if (set === '1,2,3,4,5') return 'weekdays';
+  if (set === '0,1,2,3,4,5,6') return 'every day';
+  if (set === '0,6') return 'weekends';
+  return days.map((d) => DAY_NAMES[d]).join(', ');
+}
+
+/** "on change", "after sync", "on demand", "weekdays 9:00". */
+export function triggerLabel(trigger: Trigger) {
+  switch (trigger.type) {
+    case 'change':
+      return 'on change';
+    case 'sync':
+      return 'after sync';
+    case 'demand':
+      return 'on demand';
+    case 'schedule':
+      return `${scheduleDays(trigger.days)} ${trigger.at.replace(/^0/, '')}`;
+  }
+}
+
+/** All triggers, first letter capitalised: "On change, after sync". */
+export function triggersText(rule: Pick<Rule, 'on'>) {
+  const text = rule.on.map(triggerLabel).join(', ') || 'Never';
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export const userName = (user: UserRef) =>
+  user.id === 'me' ? 'me' : (user as { name: string }).name;
+
+const hours = (value: number) =>
+  value >= 24 && value % 24 === 0
+    ? `${value / 24} ${value === 24 ? 'day' : 'days'}`
+    : `${value}h`;
+
+/** One condition's value, as words. */
+export function valueText(row: ConditionRow): string {
+  const { kind } = FIELDS[row.field];
+  const { value } = row;
+  if (!needsValue(row.op)) return '';
+  switch (kind) {
+    case 'status':
+      return (value as StatusRef[]).map((s) => s.name).join(', ');
+    case 'user':
+      return (value as UserRef[]).map(userName).join(', ');
+    case 'change':
+      return (value as ChangeKind[]).map((k) => CHANGE_LABELS[k]).join(', ');
+    case 'category':
+      return (value as (keyof typeof CATEGORY_LABELS)[])
+        .map((k) => CATEGORY_LABELS[k] ?? k)
+        .join(', ');
+    case 'text':
+      return (value as string[]).join(', ');
+    case 'duration':
+      return typeof value === 'number' ? hours(value) : '';
+    case 'number':
+      return typeof value === 'number' ? String(value) : '';
+    case 'boolean':
+      return value ? 'yes' : 'no';
+    case 'filled':
+      return '';
+  }
+}
+
+/** "Status moved to is Building" reads badly; these read as phrases. */
+function rowTokens(row: ConditionRow): RuleToken[] {
+  const spec = FIELDS[row.field];
+  const value = valueText(row);
+  const valueKind = spec.kind === 'status' ? 'status' : 'value';
+  const words = (text: string): RuleToken => ({ text, kind: 'word' });
+  const tok = (text: string): RuleToken => ({ text, kind: valueKind });
+  const negated = row.op === 'isNot';
+  switch (row.field) {
+    case 'change':
+      return [
+        words(negated ? 'the change is not' : 'the change is'),
+        tok(value),
+      ];
+    case 'statusFrom':
+      return [words(negated ? 'moves, not from' : 'moves from'), tok(value)];
+    case 'statusTo':
+      return [words(negated ? 'moves, not to' : 'moves to'), tok(value)];
+    case 'watching':
+      return [
+        words(row.value === !negated ? "I'm watching" : "I'm not watching"),
+      ];
+    case 'workingDay':
+      return [
+        words(row.value === !negated ? 'a working day' : 'not a working day'),
+      ];
+  }
+  if (spec.kind === 'filled') {
+    return [
+      words(
+        `${spec.label.toLowerCase()} ${row.op === 'isEmpty' ? 'not filled' : 'filled'}`,
+      ),
+    ];
+  }
+  const label = words(`${spec.label.toLowerCase()} ${OP_LABELS[row.op]}`);
+  return value ? [label, tok(value)] : [label];
+}
+
+export function actionTokens(action: Action): RuleToken[] {
+  switch (action.do) {
+    case 'needs_me':
+      return [
+        { text: 'Needs me', kind: 'needs' },
+        ...(action.reason
+          ? [{ text: `“${action.reason}”`, kind: 'word' } as RuleToken]
+          : []),
+      ];
+    case 'hide':
+      return [{ text: 'Hide', kind: 'hide' }];
+    case 'notify':
+      return [{ text: 'Notify', kind: 'notify' }];
+    case 'snooze':
+      return [{ text: `Snooze ${hours(action.hours)}`, kind: 'flow' }];
+    case 'mark_read':
+      return [{ text: 'Mark read', kind: 'flow' }];
+    case 'run_rule':
+      return [{ text: 'Run another rule', kind: 'flow' }];
+    case 'stop':
+      return [{ text: 'Stop', kind: 'flow' }];
+    case 'agent':
+      return [{ text: action.prompt || 'Ask the agent', kind: 'agent' }];
+    case 'transition':
+      return [{ text: `Move to ${action.to?.name ?? '…'}`, kind: 'jira' }];
+    case 'comment':
+      return [{ text: 'Comment', kind: 'jira' }];
+    case 'set_field':
+      return [{ text: `Set ${action.field || 'field'}`, kind: 'jira' }];
+    case 'add_to_release':
+      return [{ text: 'Add to release', kind: 'jira' }];
+  }
+}
+
+/** The list row's sentence: "When it is a Status change and changed by is not me → Needs me". */
+export function ruleSentence(rule: Rule): RuleToken[] {
+  const tokens: RuleToken[] = [];
+  const word = (text: string) => tokens.push({ text, kind: 'word' });
+  const schedule = rule.on.find((t) => t.type === 'schedule');
+  if (rule.subject === 'day') word('On a day that is');
+  else if (rule.on.some((t) => t.type === 'change')) word('When');
+  else if (schedule)
+    word(`${triggerLabel(schedule).replace(/^./, (c) => c.toUpperCase())}, if`);
+  else word('If');
+
+  const joiner = rule.if.match === 'all' ? 'and' : 'or';
+  rule.if.conditions.forEach((condition, index) => {
+    if (index > 0) word(joiner);
+    if (isGroup(condition)) {
+      word(condition.match === 'all' ? 'all of (' : 'any of (');
+      condition.conditions.forEach((row, i) => {
+        if (i > 0) word(condition.match === 'all' ? 'and' : 'or');
+        tokens.push(...rowTokens(row));
+      });
+      word(')');
+    } else {
+      tokens.push(...rowTokens(condition));
+    }
+  });
+  if (rule.if.conditions.length === 0) word('anything happens');
+  word('→');
+  for (const action of rule.then) tokens.push(...actionTokens(action));
+  if (rule.then.length === 0) word('nothing');
+  return tokens;
+}
+
+/** The editor's summary of one action's settings. */
+export function actionSummary(action: Action): string {
+  switch (action.do) {
+    case 'needs_me':
+      return action.reason ? `“${action.reason}”` : 'No reason';
+    case 'hide':
+      return 'Kept in the activity log';
+    case 'notify':
+      return action.title || 'Notification';
+    case 'snooze':
+      return `For ${hours(action.hours)}`;
+    case 'mark_read':
+      return 'The issue’s item';
+    case 'run_rule':
+      return action.rule ? 'Another rule' : 'Pick a rule';
+    case 'stop':
+      return 'Skip the rules below';
+    case 'agent':
+      return action.prompt || 'No prompt';
+    case 'transition':
+      return `${action.to?.name ?? 'Pick a status'} · asks first`;
+    case 'comment':
+      return `${action.text || 'No text'} · asks first`;
+    case 'set_field':
+      return `${action.field || 'Field'} = ${action.value} · asks first`;
+    case 'add_to_release':
+      return `${action.version === 'next_unreleased' ? 'Next unreleased' : action.version} · asks first`;
+  }
+}
+
+export const ACTION_LABELS: Record<Action['do'], string> = {
+  needs_me: 'Needs me',
+  hide: 'Hide',
+  notify: 'Notify',
+  snooze: 'Snooze',
+  mark_read: 'Mark read',
+  run_rule: 'Run rule',
+  stop: 'Stop',
+  agent: 'Ask the agent',
+  transition: 'Move to',
+  comment: 'Comment',
+  set_field: 'Set field',
+  add_to_release: 'Add to release',
+};
+
+/** Placeholders in action text: {key}, {title}, {actor}, {status.from}, {status.to}, {lastComment}. */
+export function fillPlaceholders(
+  text: string,
+  values: Partial<
+    Record<
+      'key' | 'title' | 'actor' | 'status.from' | 'status.to' | 'lastComment',
+      string
+    >
+  >,
+) {
+  return text.replace(
+    /\{(key|title|actor|status\.from|status\.to|lastComment)\}/g,
+    (_, name: keyof typeof values) => values[name] ?? '',
+  );
+}
+
+/** What a Jira action asks the user to do, for its Needs me item. */
+export function askText(action: Action): string {
+  switch (action.do) {
+    case 'transition':
+      return `Move to ${action.to?.name ?? '…'}`;
+    case 'comment':
+      return `Comment “${action.text}”`;
+    case 'set_field':
+      return `Set ${action.field} to ${action.value}`;
+    case 'add_to_release':
+      return action.version === 'next_unreleased'
+        ? 'Add to the next release'
+        : `Add to ${action.version}`;
+    default:
+      return ACTION_LABELS[action.do];
+  }
+}

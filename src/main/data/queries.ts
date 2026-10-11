@@ -8,7 +8,12 @@ import {
   type QueryParams,
   type QueryResult,
 } from '../../shared/data/queries';
+import type { InboxRepository } from '../db/inbox';
 import type { IssueRepository } from '../db/issues';
+import type { NotificationRepository } from '../db/notifications';
+import type { RulesRepository } from '../db/rules';
+import type { StatusRepository } from '../db/statuses';
+import type { RulesService } from '../rules/service';
 import type { SyncStateRepository } from '../db/sync-state';
 import type { WorklogRepository } from '../db/worklogs';
 import type { BuiltInbox } from './inbox';
@@ -22,17 +27,25 @@ export function createQueries(deps: {
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
   inbox: () => BuiltInbox;
+  inboxEvents: InboxRepository;
+  rules: RulesRepository;
+  rulesService: RulesService;
+  statuses: StatusRepository;
+  notifications: NotificationRepository;
 }): Queries {
   const { issues, worklogs, syncState } = deps;
+  const synced = (topic: Parameters<typeof syncState.get>[0]) =>
+    syncState.get(topic).lastSyncedAt;
+  const MONTH = 30 * 24 * 60 * 60 * 1000;
   return {
     issueList: (params) => ({
       data: issues.list(params.view),
       syncedAt: syncState.get(QUERY_TOPICS.issueList(params)).lastSyncedAt,
     }),
     inbox: (params) => {
-      const { items, snoozed, clearedToday } = deps.inbox();
+      const { ruleNames, items, snoozed, clearedToday } = deps.inbox();
       return {
-        data: { items, snoozed, clearedToday },
+        data: { ruleNames, items, snoozed, clearedToday },
         syncedAt: syncState.get(QUERY_TOPICS.inbox(params)).lastSyncedAt,
       };
     },
@@ -45,6 +58,48 @@ export function createQueries(deps: {
       data: worklogs.week(params.week),
       syncedAt: syncState.get(QUERY_TOPICS.worklogs(params)).lastSyncedAt,
     }),
+    rules: (params) => {
+      const counts = deps.rules.hitCounts(Date.now() - MONTH);
+      return {
+        data: {
+          rules: deps.rules
+            .list()
+            .map((rule) => ({ rule, hits: counts.get(rule.id) ?? 0 })),
+          runs: deps.rules.runs(20),
+        },
+        syncedAt: synced(QUERY_TOPICS.rules(params)),
+      };
+    },
+    ruleHits: (params) => ({
+      data: deps.rulesService.hits(params.ruleId),
+      syncedAt: synced(QUERY_TOPICS.ruleHits(params)),
+    }),
+    resortPreview: (params) => ({
+      data: deps.rulesService.resortPreview(),
+      syncedAt: synced(QUERY_TOPICS.resortPreview(params)),
+    }),
+    projectStatuses: (params) => ({
+      data: deps.statuses.all(),
+      syncedAt: synced(QUERY_TOPICS.projectStatuses(params)),
+    }),
+    notifications: (params) => ({
+      data: deps.notifications.list(Math.min(params.limit ?? 200, 1000)),
+      syncedAt: synced(QUERY_TOPICS.notifications(params)),
+    }),
+    issueActivity: (params) => {
+      const levels = deps.rules.levels();
+      return {
+        data: deps.inboxEvents
+          .events()
+          .filter((event) => event.issueKey === params.key)
+          .map((event) => ({
+            ...event,
+            level: levels.get(event.id)?.level ?? 'hidden',
+            ruleIds: levels.get(event.id)?.ruleIds ?? [],
+          })),
+        syncedAt: synced(QUERY_TOPICS.issueActivity(params)),
+      };
+    },
   };
 }
 

@@ -5,6 +5,7 @@
 // decided in main (docs/data-layer.md › Undo).
 
 import type { SnoozeCondition } from './inbox';
+import type { Rule, StatusRef } from '../rules/model';
 import { topics, type Topic } from './topics';
 
 interface Spec<P> {
@@ -33,6 +34,30 @@ export interface MutationMap {
   }>;
   /** Brings snoozed items back now. */
   inboxWake: Spec<{ ids: string[] }>;
+
+  /**
+   * Creates or updates a rule (ids are made by the caller). New rules go to
+   * the end, or right after `after`. Editor autosaves pass `undoable: false`.
+   */
+  ruleSave: Spec<{ rule: Rule; after?: string }>;
+  ruleDelete: Spec<{ ids: string[] }>;
+  /** Turns rules on or off (`enabled` absent: flips each). */
+  ruleToggle: Spec<{ ids: string[]; enabled?: boolean }>;
+  /** The whole list's new order, by id. */
+  ruleReorder: Spec<{ ids: string[] }>;
+  /** Copies a rule right below it, under `newId`. */
+  ruleDuplicate: Spec<{ id: string; newId: string }>;
+  /** Puts a built-in rule back as shipped. */
+  ruleReset: Spec<{ id: string }>;
+  /**
+   * Adds or replaces rules from an imported file, by id; only `ids` of them
+   * when given. Statuses are resolved against this Jira site.
+   */
+  rulesImport: Spec<{ rules: Rule[]; ids?: string[] }>;
+  /** Replaces a status in every rule but `except` (the editor's "also change it"). */
+  ruleReplaceStatus: Spec<{ from: StatusRef; to: StatusRef; except?: string }>;
+  /** Re-decides stored events' levels with the current rules (no side effects). */
+  rulesResort: Spec<Record<string, never>>;
 }
 
 export type MutationName = keyof MutationMap;
@@ -46,6 +71,15 @@ export const MUTATION_TOPICS: { [M in MutationName]: Topic[] } = {
   inboxClearAll: [topics.inbox()],
   inboxSnooze: [topics.inbox()],
   inboxWake: [topics.inbox()],
+  ruleSave: [topics.rules(), topics.inbox()],
+  ruleDelete: [topics.rules(), topics.inbox()],
+  ruleToggle: [topics.rules(), topics.inbox()],
+  ruleReorder: [topics.rules()],
+  ruleDuplicate: [topics.rules()],
+  ruleReset: [topics.rules(), topics.inbox()],
+  rulesImport: [topics.rules(), topics.inbox()],
+  ruleReplaceStatus: [topics.rules(), topics.inbox()],
+  rulesResort: [topics.rules(), topics.inbox()],
 };
 
 /** How a renderer asks for a write. */

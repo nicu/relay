@@ -1,0 +1,12 @@
+.row {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: var(--sp-12) var(--sp-20);
+}
+
+.lead {
+  margin-right: var(--sp-4);
+}

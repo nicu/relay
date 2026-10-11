@@ -18,6 +18,10 @@ interface InboxEventPresenterProps {
   /** A comment's full text. */
   quote?: string;
   unread: boolean;
+  /** A hidden change: drawn quieter, with why it was hidden in `note`. */
+  dim?: boolean;
+  /** "Hidden by Status changed by someone else". */
+  note?: string;
   /** Its menu is open. */
   menuOpen?: boolean;
   /** Right-click, ⇧F10 and the Menu key on the focused event. */
@@ -38,6 +42,8 @@ export function InboxEventPresenter({
   time,
   quote,
   unread,
+  dim,
+  note,
   menuOpen,
   menuTriggers,
   onMenu,
@@ -47,7 +53,8 @@ export function InboxEventPresenter({
     <EventBlock
       unread={unread}
       active={menuOpen}
-      label={`${actor} ${text}, ${time}`}
+      dim={dim}
+      label={`${actor} ${text}, ${time}${note ? `, ${note}` : ''}`}
       {...menuTriggers}
       action={
         <ToolButton
@@ -78,6 +85,7 @@ export function InboxEventPresenter({
               <Text variant="age">{time}</Text>
             </span>
           </span>
+          {note && <Text variant="age">{note}</Text>}
           {quote && (
             <Quote>
               <LinkedTextPresenter text={quote} linkFor={linkFor} />

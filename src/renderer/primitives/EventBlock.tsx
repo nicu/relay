@@ -6,6 +6,8 @@ interface EventBlockProps {
   unread: boolean;
   /** Its menu is open: keep it highlighted. */
   active?: boolean;
+  /** Drawn quieter (a hidden change). */
+  dim?: boolean;
   /** Shown on hover or keyboard focus (the ⋯ menu button). */
   action?: ReactNode;
   /** Accessible name when focused. */
@@ -20,6 +22,7 @@ interface EventBlockProps {
 export function EventBlock({
   unread,
   active,
+  dim,
   action,
   label,
   onContextMenu,
@@ -30,6 +33,7 @@ export function EventBlock({
     styles.event,
     unread && styles.unread,
     active && styles.active,
+    dim && styles.dim,
   ]
     .filter(Boolean)
     .join(' ');

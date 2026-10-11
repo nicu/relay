@@ -1,12 +1,9 @@
-// Builds the Needs me inbox from stored events, local item state, issues and
-// worklogs. Pure and deterministic: the same inputs always give the same list.
+// Builds the Needs me inbox from stored events and their levels, rule
+// matches, Jira asks and local item state. Pure and deterministic: the same
+// inputs always give the same list. Rules decide what is in it
+// (docs/rules.md); this only arranges what they decided.
 
-import {
-  addDays,
-  dayStart,
-  isoDate,
-  parseIsoDate,
-} from '../../shared/calendar';
+import { dayStart, isoDate } from '../../shared/calendar';
 import type {
   ClearedItem,
   Inbox,
@@ -16,22 +13,17 @@ import type {
   InboxGroup,
   InboxIssue,
   InboxItem,
+  InboxRule,
   Snooze,
 } from '../../shared/data/inbox';
-import type { Issue, Worklog } from '../../shared/data/models';
+import type { Issue } from '../../shared/data/models';
 import { checkText, eventText } from '../../shared/inbox-text';
-import { statusKind } from '../../shared/workflow';
+import type { Rule } from '../../shared/rules/model';
+import { askText } from '../../shared/rules/text';
 import type { ItemState, StoredEvent } from '../db/inbox';
-import { isEmptyField } from '../jira/adf';
+import type { EventLevel, RuleAsk, RuleMatch } from '../db/rules';
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Rules, until they are editable in settings. */
-export const RULES = {
-  staleDays: 3,
-  minDailySeconds: 6 * 3600,
-  /** Past working days checked for missing time. */
-  loggedDaysBack: 5,
-};
 
 /** Which event a row shows when an issue has several: lower is stronger. */
 const STRENGTH: Record<InboxEventType, number> = {
@@ -41,6 +33,7 @@ const STRENGTH: Record<InboxEventType, number> = {
   assigned: 3,
   created: 3,
   link: 4,
+  field: 5,
 };
 
 const GROUP_OF: Record<InboxEventType, InboxGroup> = {
@@ -50,18 +43,22 @@ const GROUP_OF: Record<InboxEventType, InboxGroup> = {
   assigned: 'assign',
   created: 'assign',
   link: 'link',
+  field: 'field',
 };
 
 export interface InboxInputs {
   events: StoredEvent[];
+  levels: Map<string, EventLevel>;
   states: Map<string, ItemState>;
+  /** Issues referenced by events, state-rule matches and asks. */
   issues: Map<string, Issue>;
-  /** Assigned issues with raw payloads, for the checks. */
-  assigned: { issue: Issue; raw: unknown }[];
-  /** Worklogs of the weeks covering the checked days, and which days are synced. */
-  worklogs: Worklog[];
-  syncedDays: Set<string>;
-  testStepsField: string | null;
+  rules: Rule[];
+  /** State and day rule matches (active ones become items). */
+  matches: RuleMatch[];
+  /** Jira asks not yet resolved. */
+  asks: RuleAsk[];
+  /** Seconds logged per ISO day, for the under-logged item's text. */
+  logged: Map<string, number>;
   now: number;
 }
 
@@ -109,26 +106,27 @@ function snoozeActive(
   };
 }
 
-/** The user's working days before today, newest first. */
-function pastWorkingDays(now: number, count: number) {
-  const days: string[] = [];
-  for (
-    let day = addDays(isoDate(new Date(now)), -1);
-    days.length < count;
-    day = addDays(day, -1)
-  ) {
-    const weekday = parseIsoDate(day).getDay();
-    if (weekday !== 0 && weekday !== 6) days.push(day);
-  }
-  return days;
+/** The rule as an item shows it: its Needs me reason, else its name. */
+function inboxRule(rule: Rule | undefined): InboxRule | undefined {
+  if (!rule) return undefined;
+  const needs = rule.then.find((a) => a.do === 'needs_me');
+  return {
+    id: rule.id,
+    name: rule.name,
+    reason: needs?.do === 'needs_me' && needs.reason ? needs.reason : rule.name,
+  };
 }
 
 export function buildInbox(input: InboxInputs): BuiltInbox {
-  const { events, states, issues, now } = input;
+  const { events, levels, states, issues, now } = input;
   const items: InboxItem[] = [];
   const snoozed: InboxItem[] = [];
   const signatures = new Map<string, number>();
   const labels = new Map<string, { label: string; text: string }>();
+  const rulesById = new Map(input.rules.map((rule) => [rule.id, rule]));
+  const ruleNames = Object.fromEntries(
+    input.rules.map((rule) => [rule.id, rule.name]),
+  );
 
   const place = (item: InboxItem, signature: number, all: InboxEvent[]) => {
     const state = states.get(item.id);
@@ -139,7 +137,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         ? `${item.headline.actor?.name ?? ''} ${eventText(item.headline, item.issue?.type)}`.trim()
         : item.check
           ? checkText(item.check)
-          : '',
+          : (item.ask?.text ?? item.rule?.reason ?? ''),
     });
     if (
       state?.clearedThrough !== null &&
@@ -151,42 +149,54 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     const snooze = snoozeActive(state, all, now);
     const readThrough = state?.readThrough ?? 0;
     const unread = signature > readThrough;
-    const firstUnread = item.events.findIndex((e) => e.at > readThrough);
-    const unreadFrom = item.check
-      ? Number(!unread)
-      : firstUnread === -1
-        ? item.events.length
-        : firstUnread;
+    // Hidden events never count as unread.
+    const firstUnread = item.events.findIndex(
+      (e) => e.level === 'needs_me' && e.at > readThrough,
+    );
+    const unreadFrom =
+      item.events.length === 0
+        ? Number(!unread)
+        : firstUnread === -1
+          ? item.events.length
+          : firstUnread;
     const placed = { ...item, unread, unreadFrom, readThrough };
     if (snooze) snoozed.push({ ...placed, snooze });
     else items.push(placed);
   };
 
-  // Event items: one per issue.
-  const byIssue = new Map<string, StoredEvent[]>();
-  for (const event of events) {
-    byIssue.set(event.issueKey, [
-      ...(byIssue.get(event.issueKey) ?? []),
-      event,
-    ]);
+  // Event items: one per issue with a Needs me event since the user last
+  // acted on it. Hidden events ride along for the activity view.
+  const byIssue = new Map<string, InboxEvent[]>();
+  for (const stored of events) {
+    const level = levels.get(stored.id);
+    const event: InboxEvent = {
+      ...stored,
+      level: level?.level ?? 'hidden',
+      ruleIds: level?.ruleIds ?? [],
+    };
+    const list = byIssue.get(event.issueKey);
+    if (list) list.push(event);
+    else byIssue.set(event.issueKey, [event]);
   }
   for (const [key, list] of byIssue) {
     const issue = issues.get(key);
     if (!issue) continue;
-    // Only what happened since the user last acted on it, or cleared it.
-    const ownLast = Math.max(
-      0,
-      ...list.filter((e) => e.type === 'self').map((e) => e.at),
-    );
+    // The user's own changes reset it, unless a rule wants them seen.
+    // A move the user made on a linked issue is not acting on this one.
+    const own = (e: InboxEvent) =>
+      !!e.self && e.type !== 'link' && e.level !== 'needs_me';
+    let ownLast = 0;
+    for (const e of list) if (own(e)) ownLast = Math.max(ownLast, e.at);
     const floor = Math.max(
       ownLast,
       states.get(`issue:${key}`)?.clearedThrough ?? 0,
     );
-    const others = list
-      .filter((e): e is InboxEvent => e.type !== 'self' && e.at > floor)
+    const shown = list
+      .filter((e) => e.at > floor && !own(e))
       .sort((a, b) => a.at - b.at);
-    if (others.length === 0) continue;
-    const headline = [...others].sort(
+    const needs = shown.filter((e) => e.level === 'needs_me');
+    if (needs.length === 0) continue;
+    const headline = [...needs].sort(
       (a, b) => STRENGTH[a.type] - STRENGTH[b.type] || b.at - a.at,
     )[0];
     place(
@@ -195,79 +205,83 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         group: GROUP_OF[headline.type],
         issue: toIssue(issue),
         headline,
-        events: others,
+        events: shown,
+        rule: inboxRule(rulesById.get(headline.ruleIds?.[0] ?? '')),
         at: headline.at,
         unread: false,
         unreadFrom: 0,
         readThrough: 0,
       },
-      others[others.length - 1].at,
-      others,
+      needs[needs.length - 1].at,
+      list,
     );
   }
 
-  // Checks on assigned issues.
-  for (const { issue, raw } of input.assigned) {
-    const kind = statusKind(issue.status);
-    const check = (
-      rule: InboxCheck['rule'],
-      details: Omit<InboxCheck, 'rule'>,
-    ) =>
-      place(
-        {
-          id: `check:${rule}:${issue.key}`,
-          group: 'check',
-          issue: toIssue(issue),
-          events: [],
-          check: { rule, ...details },
-          // Quiet since, or last changed: a new time means the check arose
-          // again, so it comes back unread even after being cleared.
-          at: issue.updatedAt,
-          unread: false,
-          unreadFrom: 0,
-          readThrough: 0,
-        },
-        issue.updatedAt,
-        [],
-      );
-    const quietDays = Math.floor((now - issue.updatedAt) / DAY);
-    if (
-      issue.status.category === 'indeterminate' &&
-      quietDays >= RULES.staleDays
-    ) {
-      check('stale', { days: quietDays });
+  // State and day rules: one item per rule and subject while it holds.
+  for (const match of input.matches) {
+    if (!match.active) continue;
+    const rule = rulesById.get(match.ruleId);
+    if (!rule?.enabled || !rule.then.some((a) => a.do === 'needs_me')) {
+      continue;
     }
-    if (input.testStepsField && kind === 'inReview') {
-      const fields = (raw as { fields?: Record<string, unknown> }).fields ?? {};
-      if (isEmptyField(fields[input.testStepsField])) {
-        check('noTestSteps', { status: issue.status.name });
-      }
+    const issue =
+      rule.subject === 'issue' ? issues.get(match.subject) : undefined;
+    if (rule.subject === 'issue' && !issue) continue;
+    let check: InboxCheck | undefined;
+    if (rule.builtIn === 'stale' && issue) {
+      check = {
+        rule: 'stale',
+        days: Math.floor((now - issue.updatedAt) / DAY),
+      };
+    } else if (rule.builtIn === 'underLogged') {
+      check = {
+        rule: 'underLogged',
+        day: match.subject,
+        seconds: input.logged.get(match.subject) ?? 0,
+      };
     }
-  }
-
-  // Working days with too little time logged (only days whose week is synced).
-  for (const day of pastWorkingDays(now, RULES.loggedDaysBack)) {
-    if (!input.syncedDays.has(day)) continue;
-    const from = dayStart(day);
-    const seconds = input.worklogs
-      .filter((w) => w.startedAt >= from && w.startedAt < from + DAY)
-      .reduce((sum, w) => sum + w.seconds, 0);
-    if (seconds >= RULES.minDailySeconds) continue;
-    // End of that working day: a real time, so read and unread compare as
-    // for event items, and stable, so the day stays read or cleared.
-    const at = from + 18 * 3600 * 1000;
     place(
       {
-        id: `check:underLogged:${day}`,
+        id: `rule:${rule.id}:${match.subject}`,
         group: 'check',
+        issue: issue ? toIssue(issue) : undefined,
         events: [],
-        check: { rule: 'underLogged', day, seconds },
-        at,
+        check,
+        rule: inboxRule(rule),
+        at: match.since,
         unread: false,
         unreadFrom: 0,
         readThrough: 0,
       },
-      at,
+      match.since,
+      [],
+    );
+  }
+
+  // Jira changes a rule wants, waiting for the user.
+  for (const ask of input.asks) {
+    if (ask.resolvedAt !== null) continue;
+    const issue = issues.get(ask.issueKey);
+    if (!issue) continue;
+    place(
+      {
+        id: ask.id,
+        group: 'ask',
+        issue: toIssue(issue),
+        events: [],
+        rule: inboxRule(rulesById.get(ask.ruleId)),
+        ask: {
+          id: ask.id,
+          text: askText(ask.action),
+          target:
+            ask.action.do === 'transition' ? ask.action.to?.name : undefined,
+        },
+        at: ask.createdAt,
+        unread: false,
+        unreadFrom: 0,
+        readThrough: 0,
+      },
+      ask.createdAt,
       [],
     );
   }
@@ -291,5 +305,5 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     }))
     .sort((a, b) => b.at - a.at);
 
-  return { items, snoozed, clearedToday, signatures, labels };
+  return { ruleNames, items, snoozed, clearedToday, signatures, labels };
 }

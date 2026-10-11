@@ -21,8 +21,10 @@ interface InboxDetailBodyPresenterProps {
   title: string;
   epic?: { name: string; tone: EpicTone };
   kind: { label: string; icon: IconName; tone: IconTone };
-  /** The check rule that put it here, and a way to edit that rule. */
+  /** The rule that put it here ("name — reason"), and a way to edit it. */
   rule?: { text: string; onEdit?: () => void };
+  /** An ask: the Jira change a rule wants, and why the app can't make it. */
+  ask?: { text: string; note: string };
   /** "What happened" entries, oldest first, already drawn. */
   events: ReactNode;
   actions: DetailAction[];
@@ -34,6 +36,7 @@ export function InboxDetailBodyPresenter({
   epic,
   kind,
   rule,
+  ask,
   events,
   actions,
 }: InboxDetailBodyPresenterProps) {
@@ -57,8 +60,14 @@ export function InboxDetailBodyPresenter({
           icon="rule"
           action={rule.onEdit && { label: 'Edit', onClick: rule.onEdit }}
         >
-          Check: {rule.text}
+          Rule: {rule.text}
         </Note>
+      )}
+      {ask && (
+        <div className={styles.ask}>
+          <Text variant="body">{ask.text}</Text>
+          <Note icon="external">{ask.note}</Note>
+        </div>
       )}
       {events && (
         <div className={styles.events}>

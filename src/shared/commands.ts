@@ -7,6 +7,8 @@
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
+import type { Rule } from './rules/model';
+import type { RunResult } from './rules/run';
 import type { ThemePreference } from './window-frame';
 
 /**
@@ -119,6 +121,47 @@ export interface CommandMap {
   'week.showWeek': Spec;
   'week.showMonth': Spec;
   'week.toggleDisplayOptions': Spec;
+
+  // Rules (main): the engine and files.
+  /**
+   * Runs rules on demand: the given ones (default: every enabled rule) over
+   * the given issues (default: every involved issue). Dry run by default.
+   */
+  'rules.run': Spec<
+    { ruleIds?: string[]; issueKeys?: string[]; dryRun?: boolean } | undefined,
+    RunResult
+  >;
+  /** Saves rules to a JSON file the user picks (all rules when `ids` is absent). */
+  'rules.export': Spec<{ ids?: string[] } | undefined>;
+  /** Asks for a rules file and returns its rules, each marked against the current list. */
+  'rules.readImport': Spec<void, RulesImportPreview | null>;
+  // Rules (window): Flow → Rules.
+  'rules.new': Spec;
+  /** Opens Flow → Rules with this rule selected. */
+  'rules.edit': Spec<{ id: string }>;
+  /** Starts the import flow (file picker, then a preview). */
+  'rules.import': Spec;
+  /** Dry runs every enabled rule (⌘R) and shows the result. */
+  'rules.dryRunAll': Spec;
+  // Rules (window): act on the selected rule.
+  'rules.toggle': Spec;
+  'rules.duplicate': Spec;
+  'rules.delete': Spec;
+  'rules.dryRun': Spec;
+  'rules.exportSelected': Spec;
+}
+
+/** One rule of an import file, against the current list. */
+export interface RulesImportEntry {
+  rule: Rule;
+  state: 'new' | 'replaces' | 'unchanged';
+  /** Statuses this Jira site doesn't have (the rule would arrive turned off). */
+  unknownStatuses: string[];
+}
+
+export interface RulesImportPreview {
+  fileName: string;
+  entries: RulesImportEntry[];
 }
 
 /** An entry in a native context menu. Headers show as a disabled first line. */
@@ -140,7 +183,7 @@ export interface CommandSpec<K extends CommandId = CommandId> {
 }
 
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind = 'inboxItem' | 'issue';
+export type SelectionKind = 'inboxItem' | 'issue' | 'rule';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {
@@ -148,6 +191,7 @@ export const PALETTE_SECTIONS = {
   view: 'View',
   inbox: 'Needs me',
   calendar: 'Calendar',
+  rules: 'Rules',
   app: 'App',
 } as const;
 export type PaletteSection = keyof typeof PALETTE_SECTIONS;
@@ -160,9 +204,9 @@ export interface PaletteSpec<K extends CommandId> {
   /** Global command: the section it lists under. */
   section?: PaletteSection;
   /**
-   * Selection command: what it acts on. `inboxItem` commands take no params
-   * (the inbox acts on its ticked rows, else the open item); `issue`
-   * commands take `{ key }` and run once per selected issue.
+   * Selection command: what it acts on. `inboxItem` and `rule` commands take
+   * no params (they act on the page's selection); `issue` commands take
+   * `{ key }` and run once per selected issue.
    */
   appliesTo?: SelectionKind;
   /** Selection command for one item only. */
@@ -280,6 +324,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
         { title: 'Needs me', params: { page: 'needs-me' } },
         { title: 'My work', params: { page: 'my-work' } },
         { title: 'Week', params: { page: 'week' } },
+        { title: 'Flow › Rules', params: { page: 'flow' } },
+        { title: 'Notification history', params: { page: 'notifications' } },
       ],
     },
   },
@@ -392,6 +438,55 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Calendar Display Options…',
     palette: { section: 'calendar' },
+  },
+
+  'rules.run': { host: 'main', title: 'Run Rules' },
+  'rules.export': {
+    host: 'main',
+    title: 'Export All Rules…',
+    palette: { section: 'rules' },
+  },
+  'rules.readImport': { host: 'main', title: 'Read Rules File' },
+  'rules.new': {
+    host: 'window',
+    title: 'New Rule',
+    palette: { section: 'rules' },
+  },
+  'rules.edit': { host: 'window', title: 'Edit Rule' },
+  'rules.import': {
+    host: 'window',
+    title: 'Import Rules…',
+    palette: { section: 'rules' },
+  },
+  'rules.dryRunAll': {
+    host: 'window',
+    title: 'Dry Run All Rules',
+    palette: { section: 'rules' },
+  },
+  'rules.toggle': {
+    host: 'window',
+    title: 'Turn Rule On / Off',
+    palette: { appliesTo: 'rule' },
+  },
+  'rules.duplicate': {
+    host: 'window',
+    title: 'Duplicate Rule',
+    palette: { appliesTo: 'rule', single: true },
+  },
+  'rules.delete': {
+    host: 'window',
+    title: 'Delete Rule',
+    palette: { appliesTo: 'rule' },
+  },
+  'rules.dryRun': {
+    host: 'window',
+    title: 'Dry Run Rule',
+    palette: { appliesTo: 'rule', single: true },
+  },
+  'rules.exportSelected': {
+    host: 'window',
+    title: 'Export This Rule…',
+    palette: { appliesTo: 'rule' },
   },
 };
 

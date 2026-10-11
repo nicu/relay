@@ -1,0 +1,139 @@
+import type { MouseEvent, ReactNode } from 'react';
+import { Icon, type IconName } from './Icon';
+import styles from './FragRow.module.css';
+
+/**
+ * A segmented editor row (30px): `Field ⌄ | operator ⌄ | value`, parts split
+ * by hairlines, an × on hover at the end.
+ */
+export function FragRow({
+  label,
+  dropBefore,
+  children,
+}: {
+  label: string;
+  /** A drag would drop a row above this one: an accent line. */
+  dropBefore?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={dropBefore ? `${styles.frag} ${styles.drop}` : styles.frag}
+      role="group"
+      aria-label={label}
+    >
+      {children}
+    </div>
+  );
+}
+
+interface FragPartProps {
+  /** `grow` fills the rest; `muted` an operator; `placeholder` an unset value. */
+  variant?: 'plain' | 'muted' | 'grow' | 'placeholder';
+  /** Shows a ⌄ after the text: the part opens a picker. */
+  chevron?: boolean;
+  /** Accessible name when the text alone is unclear. */
+  label?: string;
+  expanded?: boolean;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  children: ReactNode;
+}
+
+/** One part of a `FragRow`; each opens its own picker. */
+export function FragPart({
+  variant = 'plain',
+  chevron,
+  label,
+  expanded,
+  onClick,
+  children,
+}: FragPartProps) {
+  return (
+    <button
+      type="button"
+      className={`${styles.part} ${styles[variant]}`}
+      aria-label={label}
+      aria-haspopup="true"
+      aria-expanded={expanded}
+      onClick={onClick}
+    >
+      <span className={styles.text}>{children}</span>
+      {chevron && (
+        <span className={styles.chevron}>
+          <Icon name="chevron-down" size="xs" />
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** A number typed straight into the row (durations, counts). */
+export function FragInput({
+  label,
+  value,
+  suffix,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  suffix?: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className={`${styles.part} ${styles.grow} ${styles.inputPart}`}>
+      <input
+        className={styles.input}
+        aria-label={label}
+        inputMode="decimal"
+        value={value}
+        placeholder="0"
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {suffix && <span className={styles.suffix}>{suffix}</span>}
+    </label>
+  );
+}
+
+/** The × that removes the row; shows on hover. */
+export function FragRemove({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.remove}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+    >
+      <Icon name="close" size="xs" />
+    </button>
+  );
+}
+
+export type RuleActionTone =
+  | 'needs'
+  | 'hide'
+  | 'notify'
+  | 'agent'
+  | 'jira'
+  | 'flow';
+
+/** An action's 18px coloured square with its glyph. */
+export function RuleActionIcon({
+  tone,
+  icon,
+}: {
+  tone: RuleActionTone;
+  icon: IconName;
+}) {
+  return (
+    <span className={`${styles.actionIcon} ${styles[`tone_${tone}`]}`}>
+      <Icon name={icon} size="xs" />
+    </span>
+  );
+}

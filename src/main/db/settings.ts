@@ -14,6 +14,8 @@ export interface SettingsMap {
   'issues.display': IssueDisplayState;
   'week.display': WeekDisplay;
   'inbox.display': InboxDisplay;
+  /** When each schedule rule last ran (epoch ms), by rule id. */
+  'rules.lastScheduled': Record<string, number>;
 }
 
 export type SettingKey = keyof SettingsMap;

@@ -22,9 +22,13 @@ import { NavListPresenter } from '../presenters/NavListPresenter';
 import { PageHeaderPresenter } from '../presenters/PageHeaderPresenter';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ResizeHandle } from '../primitives';
+import { FlowPageContainer } from './FlowPageContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
+import { NotificationsPageContainer } from './NotificationsPageContainer';
+import { RuleEditorContainer } from './RuleEditorContainer';
+import { selectRule } from './RulesCursor';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
@@ -93,6 +97,12 @@ export function WindowFrameContainer() {
     setInboxCursor({ current: item.id });
     setInspectorOpen(true);
   });
+  // Opens Flow → Rules on a rule, from anywhere (Needs me's "Edit rule").
+  useCommandHandler('rules.edit', ({ id }) => {
+    navigation.go('flow');
+    selectRule(id);
+    setInspectorOpen(true);
+  });
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
 
@@ -140,6 +150,10 @@ export function WindowFrameContainer() {
     );
   } else if (navigation.activeId === 'week') {
     main = <WeekPageContainer />;
+  } else if (navigation.activeId === 'flow') {
+    main = <FlowPageContainer />;
+  } else if (navigation.activeId === 'notifications') {
+    main = <NotificationsPageContainer />;
   } else if (navigation.activeId.startsWith(EPIC_PREFIX)) {
     main = (
       <IssuesPageContainer
@@ -213,6 +227,8 @@ export function WindowFrameContainer() {
           <InboxDetailContainer />
         ) : navigation.activeId === 'week' ? (
           <WeekSummaryContainer />
+        ) : navigation.activeId === 'flow' ? (
+          <RuleEditorContainer />
         ) : (
           <PlaceholderPresenter
             lines={INSPECTOR_PLACEHOLDER}

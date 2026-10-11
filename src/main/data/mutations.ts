@@ -24,11 +24,18 @@ export type Mutations = {
   [M in MutationName]: MutationImpl<MutationParams<M>>;
 };
 
+/** The inbox's own mutations; rule mutations live in rule-mutations.ts. */
+export type InboxMutations = {
+  [M in Extract<MutationName, `inbox${string}`>]: MutationImpl<
+    MutationParams<M>
+  >;
+};
+
 export function createMutations(deps: {
   inbox: InboxRepository;
   current: () => BuiltInbox;
   now?: () => number;
-}): Mutations {
+}): InboxMutations {
   const now = deps.now ?? Date.now;
   const update = (
     ids: string[],

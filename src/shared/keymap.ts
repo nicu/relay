@@ -30,6 +30,10 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'inbox.snooze': 'H',
   'inbox.comment': 'C',
   'inbox.toggleRead': 'U',
+  // Flow → Rules: handled by the rules page while it is open.
+  'rules.dryRunAll': 'Mod+R',
+  'rules.duplicate': 'Mod+D',
+  'rules.delete': 'Mod+Backspace',
 };
 
 /** Second bindings, only where the platform expects them. Never shown in menus. */

@@ -1,0 +1,22 @@
+.outline {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: var(--rule-tag-h);
+  padding: 0 var(--sp-5);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--faint);
+  font-size: var(--text-micro);
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  min-width: var(--rule-count-w);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  text-align: right;
+  white-space: nowrap;
+}

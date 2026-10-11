@@ -1,12 +1,25 @@
-import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type {
   InboxActor,
+  InboxEvent,
   InboxItem,
   SnoozeCondition,
 } from '../../shared/data/inbox';
 import { formatAge } from '../../shared/format';
 import { bindingLabel } from '../../shared/keymap';
-import { CHECK_RULES, eventText, snoozeText } from '../../shared/inbox-text';
+import {
+  CHECK_RULES,
+  eventActor,
+  eventText,
+  snoozeText,
+} from '../../shared/inbox-text';
 import { epicTone, statusKind } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
@@ -25,7 +38,7 @@ import {
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { NewDivider } from '../primitives';
+import { FoldButton, NewDivider } from '../primitives';
 import {
   SnoozeMenuPresenter,
   type SnoozeOption,
@@ -39,6 +52,16 @@ function actionsFor(item: InboxItem): DetailAction[] {
   const key = item.issue?.key;
   const openInJira = () =>
     key && void runCommand('issue.openInBrowser', { key });
+  if (item.ask) {
+    return [
+      { label: 'Approve in Jira', onClick: openInJira },
+      {
+        label: 'Done',
+        shortcut: 'E',
+        onClick: () => void runCommand('inbox.done', undefined),
+      },
+    ];
+  }
   if (item.check?.rule === 'underLogged') {
     const day = item.check.day;
     return [
@@ -53,12 +76,6 @@ function actionsFor(item: InboxItem): DetailAction[] {
         label: 'Open Week',
         onClick: () => void runCommand('nav.open', { page: 'week' }),
       },
-    ];
-  }
-  if (item.check?.rule === 'noTestSteps') {
-    return [
-      { label: 'Add test steps', onClick: openInJira },
-      { label: 'Move to Done', onClick: openInJira },
     ];
   }
   return [
@@ -82,7 +99,7 @@ function snoozeOptions(item: InboxItem | undefined, now: number) {
   if (item && item.events.length > 0) {
     const actors = new Map<string, InboxActor>();
     for (const event of item.events) {
-      if (event.actor) actors.set(event.actor.id, event.actor);
+      if (event.actor && !event.self) actors.set(event.actor.id, event.actor);
     }
     const options: SnoozeCondition[] = [
       ...[...actors.values()].map((actor) => ({
@@ -106,6 +123,52 @@ function snoozeOptions(item: InboxItem | undefined, now: number) {
   return { times, conditions };
 }
 
+/** The rule note: "name — reason", editable when the rule is known. */
+function ruleNote(item: InboxItem) {
+  const rule = item.rule;
+  if (rule) {
+    return {
+      text: rule.reason ? `${rule.name} — ${rule.reason}` : rule.name,
+      onEdit: () => void runCommand('rules.edit', { id: rule.id }),
+    };
+  }
+  return item.check ? { text: CHECK_RULES[item.check.rule] } : undefined;
+}
+
+function askNote(target: string | undefined) {
+  const base =
+    'JiraAssistant can’t change Jira yet: approve opens the issue so you can do it.';
+  return target
+    ? `${base} This clears itself once the issue reaches ${target}.`
+    : base;
+}
+
+/**
+ * "What happened" in runs: each Needs me event on its own, consecutive hidden
+ * ones folded together. A run never spans the first unread event, so the New
+ * divider always sits between runs.
+ */
+type EventRun =
+  | { kind: 'event'; index: number }
+  | { kind: 'hidden'; id: string; indexes: number[] };
+
+function eventRuns(events: InboxEvent[], unreadFrom: number): EventRun[] {
+  const runs: EventRun[] = [];
+  events.forEach((event, index) => {
+    if (event.level !== 'hidden') {
+      runs.push({ kind: 'event', index });
+      return;
+    }
+    const last = runs[runs.length - 1];
+    if (last?.kind === 'hidden' && index !== unreadFrom) {
+      last.indexes.push(index);
+    } else {
+      runs.push({ kind: 'hidden', id: event.id, indexes: [index] });
+    }
+  });
+  return runs;
+}
+
 const timeLabel = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
   hour: '2-digit',
@@ -127,6 +190,11 @@ export function InboxDetailContainer() {
   const openMenu = useContextMenu();
   const markUnread = useMutation('inboxMarkUnread');
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // Hidden runs opened in place, by their first event; reset per item.
+  const [unfolded, setUnfolded] = useState<{
+    id: string;
+    runs: ReadonlySet<string>;
+  } | null>(null);
 
   const items = inbox.data?.items ?? [];
   const snoozed = inbox.data?.snoozed ?? [];
@@ -181,7 +249,62 @@ export function InboxDetailContainer() {
   const kind = itemKind(item);
   const events = item.events;
   const unreadFrom = seen?.id === item.id ? seen.from : item.unreadFrom;
-  const newCount = Math.max(0, events.length - unreadFrom);
+  // "New · N" counts what shows; hidden changes count only when nothing else is new.
+  const newEvents = events.slice(unreadFrom);
+  const newCount =
+    newEvents.filter((event) => event.level !== 'hidden').length ||
+    newEvents.length;
+  const openRuns = unfolded?.id === item.id ? unfolded.runs : new Set<string>();
+  const toggleRun = (id: string) => {
+    const next = new Set(openRuns);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setUnfolded({ id: item.id, runs: next });
+  };
+  const ruleNames = inbox.data?.ruleNames ?? {};
+  const drawEvent = (index: number) => {
+    const event = events[index];
+    const hidden = event.level === 'hidden';
+    const ruleId = event.ruleIds?.[0];
+    return (
+      <InboxEventPresenter
+        actor={eventActor(event)}
+        avatarUrl={event.actor?.avatarUrl}
+        text={eventText(event, issue?.type)}
+        time={formatAge(event.at, now)}
+        quote={event.body}
+        unread={index >= unreadFrom}
+        dim={hidden}
+        note={
+          hidden
+            ? ruleId
+              ? `Hidden by ${ruleNames[ruleId] ?? 'a rule'}`
+              : 'No rule matched'
+            : undefined
+        }
+        menuOpen={menuFor === event.id}
+        menuTriggers={menuTriggers((at) => eventMenu(index, at))}
+        onMenu={(at) => eventMenu(index, at)}
+        linkFor={linkFor}
+      />
+    );
+  };
+  const drawRun = (run: EventRun): ReactNode => {
+    if (run.kind === 'event') return drawEvent(run.index);
+    const open = openRuns.has(run.id);
+    const count = run.indexes.length;
+    return (
+      <Fragment key={run.id}>
+        <FoldButton expanded={open} onToggle={() => toggleRun(run.id)}>
+          {count} hidden {count === 1 ? 'change' : 'changes'}
+        </FoldButton>
+        {open &&
+          run.indexes.map((index) => (
+            <Fragment key={events[index].id}>{drawEvent(index)}</Fragment>
+          ))}
+      </Fragment>
+    );
+  };
 
   // Ticked rows are what H snoozes: conditions only for this one item.
   const picked = cursor.picked;
@@ -307,36 +430,26 @@ export function InboxDetailContainer() {
               : undefined
           }
           kind={kind}
-          rule={
-            item.check
-              ? {
-                  text: CHECK_RULES[item.check.rule],
-                  // Rules aren't editable yet; Edit is a placeholder.
-                  onEdit: () => undefined,
-                }
+          rule={ruleNote(item)}
+          ask={
+            item.ask
+              ? { text: item.ask.text, note: askNote(item.ask.target) }
               : undefined
           }
           events={
             events.length > 0
-              ? events.map((event, index) => (
-                  <Fragment key={event.id}>
-                    {index === unreadFrom && newCount > 0 && (
-                      <NewDivider id={dividerId} count={newCount} />
-                    )}
-                    <InboxEventPresenter
-                      actor={event.actor?.name ?? 'Someone'}
-                      avatarUrl={event.actor?.avatarUrl}
-                      text={eventText(event, issue?.type)}
-                      time={formatAge(event.at, now)}
-                      quote={event.body}
-                      unread={index >= unreadFrom}
-                      menuOpen={menuFor === event.id}
-                      menuTriggers={menuTriggers((at) => eventMenu(index, at))}
-                      onMenu={(at) => eventMenu(index, at)}
-                      linkFor={linkFor}
-                    />
-                  </Fragment>
-                ))
+              ? eventRuns(events, unreadFrom).map((run) => {
+                  const first =
+                    run.kind === 'event' ? run.index : run.indexes[0];
+                  return (
+                    <Fragment key={events[first].id}>
+                      {first === unreadFrom && newEvents.length > 0 && (
+                        <NewDivider id={dividerId} count={newCount} />
+                      )}
+                      {drawRun(run)}
+                    </Fragment>
+                  );
+                })
               : null
           }
           actions={actionsFor(item)}

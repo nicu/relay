@@ -1,0 +1,242 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { BrowserWindow, dialog, Notification } from 'electron';
+import type { RulesImportPreview } from '../../shared/commands';
+import { topics } from '../../shared/data/topics';
+import { ruleStatuses, type Rule } from '../../shared/rules/model';
+import { parseRulesFile, toRulesFile } from '../../shared/rules/normalize';
+import type { AppContext } from '../core/context';
+import { fetchProjectStatuses } from '../jira/statuses';
+import type { PendingNotification } from '../rules/service';
+import type { InboxFeature } from './inbox';
+import type { IssueData } from './issues';
+import type { JiraService } from './jira-connection';
+
+/** How often the scheduler looks for due schedule rules. */
+const TICK = 30_000;
+/** A slot older than this when first noticed was missed while the app was closed. */
+const LATE = 2 * 60_000;
+
+/** The latest time at or before `now` that a schedule trigger fires. */
+export function lastSlot(days: number[], at: string, now: number) {
+  const [hours, minutes] = at.split(':').map(Number);
+  for (let back = 0; back <= 7; back++) {
+    const date = new Date(now);
+    date.setDate(date.getDate() - back);
+    date.setHours(hours, minutes, 0, 0);
+    if (days.includes(date.getDay()) && date.getTime() <= now) {
+      return date.getTime();
+    }
+  }
+  return null;
+}
+
+/**
+ * Rules from the outside: on-demand runs, import and export, the scheduler,
+ * desktop notifications, and the statuses the editor offers.
+ */
+export function registerRules(
+  context: AppContext,
+  jira: JiraService,
+  data: IssueData,
+  inbox: InboxFeature,
+) {
+  const { commands, settings, windows } = context;
+  const { sync, issues } = data;
+  const { rules, rulesService, statuses, notifications } = inbox;
+
+  // Notifications: at most one per run. One shows itself; several show a
+  // summary that opens Notification history.
+  inbox.setNotifier((batch: PendingNotification[]) => {
+    const at = Date.now();
+    notifications.add(batch.map((entry) => ({ ...entry, at, batch: at })));
+    sync.changed([topics.notifications()]);
+    if (!Notification.isSupported()) return;
+    const single = batch.length === 1 ? batch[0] : null;
+    const keys = [...new Set(batch.map((n) => n.issueKey).filter(Boolean))];
+    const notification = new Notification(
+      single
+        ? { title: single.title, body: single.body ?? '' }
+        : {
+            title: `${batch.length} updates`,
+            body: keys.slice(0, 4).join(', ') + (keys.length > 4 ? ' …' : ''),
+          },
+    );
+    notification.on('click', () => {
+      windows.open('main');
+      if (single?.issueKey) {
+        void commands.run('issue.open', { key: single.issueKey });
+      } else {
+        void commands.run('nav.open', { page: 'notifications' });
+      }
+    });
+    notification.show();
+  });
+
+  // Statuses per project, for the editor's picker.
+  sync.register(topics.statuses(), async () => {
+    const client = jira.client();
+    if (!client) return;
+    const projects = new Set(
+      [...issues.list('involved'), ...issues.list('assigned')].map(
+        (issue) => issue.projectKey,
+      ),
+    );
+    for (const project of projects) {
+      statuses.replaceProject(
+        project,
+        await fetchProjectStatuses(client, project),
+      );
+    }
+  });
+
+  commands.handle('rules.run', (params) => {
+    const result = rulesService.run({
+      trigger: 'demand',
+      source: 'palette',
+      dryRun: params?.dryRun ?? true,
+      only: params?.ruleIds,
+      issueKeys: params?.issueKeys,
+      // On demand, event rules look at the events stored for the selection.
+      events: inbox.inbox
+        .events()
+        .filter(
+          (e) => !params?.issueKeys || params.issueKeys.includes(e.issueKey),
+        ),
+    });
+    if (!result) throw new Error('Connect to Jira to run rules.');
+    if (!result.dryRun) sync.changed([topics.rules(), topics.inbox()]);
+    return result;
+  });
+
+  const focused = () => BrowserWindow.getFocusedWindow() ?? undefined;
+
+  commands.handle('rules.export', async (params) => {
+    const all = rules.list();
+    const chosen = params?.ids
+      ? all.filter((r) => params.ids?.includes(r.id))
+      : all;
+    if (chosen.length === 0) return;
+    const name =
+      chosen.length === 1
+        ? `${chosen[0].name.replace(/[^\w -]+/g, '').trim() || 'rule'}.json`
+        : 'jira-assistant-rules.json';
+    const options = {
+      defaultPath: name,
+      filters: [{ name: 'Rules', extensions: ['json'] }],
+    };
+    const window = focused();
+    const { canceled, filePath } = window
+      ? await dialog.showSaveDialog(window, options)
+      : await dialog.showSaveDialog(options);
+    if (canceled || !filePath) return;
+    await writeFile(
+      filePath,
+      `${JSON.stringify(toRulesFile(chosen), null, 2)}\n`,
+    );
+  });
+
+  commands.handle(
+    'rules.readImport',
+    async (): Promise<RulesImportPreview | null> => {
+      const options = {
+        properties: ['openFile' as const],
+        filters: [{ name: 'Rules', extensions: ['json'] }],
+      };
+      const window = focused();
+      const { canceled, filePaths } = window
+        ? await dialog.showOpenDialog(window, options)
+        : await dialog.showOpenDialog(options);
+      if (canceled || !filePaths[0]) return null;
+      const incoming = parseRulesFile(await readFile(filePaths[0], 'utf8'));
+      const current = new Map(rules.list().map((rule) => [rule.id, rule]));
+      const known = statuses.all().flatMap((p) => p.statuses);
+      const strip = (rule: Rule) =>
+        JSON.stringify({ ...rule, builtIn: undefined });
+      return {
+        fileName: path.basename(filePaths[0]),
+        entries: incoming.map((rule) => {
+          const existing = current.get(rule.id);
+          return {
+            rule,
+            state: !existing
+              ? 'new'
+              : strip(existing) === strip(rule)
+                ? 'unchanged'
+                : 'replaces',
+            unknownStatuses:
+              known.length === 0
+                ? []
+                : [
+                    ...new Set(
+                      ruleStatuses(rule)
+                        .filter(
+                          (s) =>
+                            !known.some(
+                              (k) =>
+                                k.id === s.id ||
+                                k.name.toLowerCase() === s.name.toLowerCase(),
+                            ),
+                        )
+                        .map((s) => s.name),
+                    ),
+                  ],
+          };
+        }),
+      };
+    },
+  );
+
+  // The scheduler: due schedule rules run together; slots missed while the
+  // app was closed merge into one catch-up run.
+  const tick = () => {
+    if (!settings.get('jira.account')) return;
+    const now = Date.now();
+    const last = { ...settings.get('rules.lastScheduled') };
+    const due: string[] = [];
+    let late = false;
+    const list = rules.list();
+    // Forget deleted rules.
+    for (const id of Object.keys(last)) {
+      if (!list.some((rule) => rule.id === id)) delete last[id];
+    }
+    for (const rule of list) {
+      // A rule turned off starts again from its next slot, not a catch-up.
+      if (!rule.enabled) {
+        if (last[rule.id] !== undefined) last[rule.id] = now;
+        continue;
+      }
+      for (const trigger of rule.on) {
+        if (trigger.type !== 'schedule') continue;
+        const slot = lastSlot(trigger.days, trigger.at, now);
+        if (slot === null) continue;
+        if (last[rule.id] === undefined) {
+          // A rule seen for the first time starts from its next slot.
+          last[rule.id] = now;
+        } else if (slot > last[rule.id]) {
+          due.push(rule.id);
+          if (now - slot > LATE) late = true;
+          last[rule.id] = now;
+        }
+      }
+    }
+    settings.set('rules.lastScheduled', last);
+    if (due.length === 0) return;
+    rulesService.run({
+      trigger: 'schedule',
+      source: late ? 'catch-up' : 'schedule',
+      dryRun: false,
+      only: [...new Set(due)],
+    });
+    sync.changed([topics.rules(), topics.inbox()]);
+  };
+  tick();
+  setInterval(tick, TICK);
+
+  context.stores.subscribe((id, value) => {
+    if (id !== 'jira.connection') return;
+    if ((value as { status: string }).status !== 'connected') {
+      settings.delete('rules.lastScheduled');
+    }
+  });
+}

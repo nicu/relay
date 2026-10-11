@@ -9,6 +9,8 @@ import { mapLimit } from './worklogs';
 /** Issues the user is involved in: assigned, reported or watched. */
 const INVOLVED =
   '(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser())';
+/** Field changes too frequent to mean anything (board order). */
+const IGNORED_FIELDS = new Set(['Rank']);
 const PAGE_SIZE = 100;
 const MAX_ISSUES = 500;
 const CONCURRENCY = 4;
@@ -27,8 +29,10 @@ interface HistoryDto {
   created?: string;
   items?: {
     field?: string;
+    fieldId?: string;
     fromString?: string | null;
     toString?: string | null;
+    from?: string | null;
     to?: string | null;
   }[];
 }
@@ -95,14 +99,15 @@ async function search(client: JiraClient, jql: string, fields: string[]) {
 export interface InboxActivity {
   /** Involved issues updated since `since`, to keep their details current. */
   issues: IssueRow[];
-  /** Events since `since`, including the user's own (`self`). */
+  /** Events since `since`, including the user's own (`self: true`). */
   events: StoredEvent[];
 }
 
 /**
  * What happened since `since` on issues the user is involved in: status
- * changes, assignments, comments and mentions, and status changes on the
- * issues they link to. The user's own changes come back as `self` events.
+ * changes, assignments, other field changes, comments and mentions, and
+ * status changes on the issues they link to. The user's own changes come back
+ * marked `self`; rules decide what any of it means.
  */
 export async function fetchInboxActivity(
   client: JiraClient,
@@ -114,7 +119,7 @@ export async function fetchInboxActivity(
   const dtos = await search(
     client,
     `${INVOLVED} AND ${updated} ORDER BY updated DESC`,
-    [...ISSUE_FIELDS, 'reporter', 'issuelinks', ...extraFields],
+    [...ISSUE_FIELDS, 'issuelinks', ...extraFields],
   );
 
   const events: StoredEvent[] = [];
@@ -130,23 +135,34 @@ export async function fetchInboxActivity(
     for (const history of dto.changelog?.histories ?? []) {
       const actor = toActor(history.author);
       const at = time(history.created);
+      const self = actor?.id === me ? { self: true } : {};
       for (const item of history.items ?? []) {
+        if (!item.field || IGNORED_FIELDS.has(item.field)) continue;
         const id = `h:${history.id}:${item.field}`;
-        if (actor?.id === me) {
-          add({ id, issueKey: key, type: 'self', actor, at });
-        } else if (item.field === 'status') {
+        const base = { id, issueKey: key, actor, at, ...self };
+        const values = {
+          from: item.fromString ?? undefined,
+          to: item.toString ?? undefined,
+        };
+        if (item.field === 'status') {
           add({
-            id,
-            issueKey: key,
+            ...base,
             type: 'status',
-            actor,
-            at,
-            from: item.fromString ?? undefined,
-            to: item.toString ?? undefined,
+            ...values,
+            fromId: item.from ?? undefined,
+            toId: item.to ?? undefined,
           });
         } else if (item.field === 'assignee' && item.to === me) {
           assignedInHistory = true;
-          add({ id, issueKey: key, type: 'assigned', actor, at });
+          add({ ...base, type: 'assigned' });
+        } else {
+          add({
+            ...base,
+            type: 'field',
+            field: item.field,
+            fieldId: item.fieldId,
+            ...values,
+          });
         }
       }
     }
@@ -184,18 +200,18 @@ export async function fetchInboxActivity(
       const actor = toActor(comment.author);
       const at = time(comment.created);
       if (!comment.id || at < since) continue;
-      const id = `c:${comment.id}`;
-      if (actor?.id === me) {
-        add({ id, issueKey: dto.key, type: 'self', actor, at });
-        continue;
-      }
+      const self = actor?.id === me;
       add({
-        id,
+        id: `c:${comment.id}`,
         issueKey: dto.key,
-        type: adfMentions(comment.body).includes(me) ? 'mention' : 'comment',
+        type:
+          !self && adfMentions(comment.body).includes(me)
+            ? 'mention'
+            : 'comment',
         actor,
         at,
         body: adfText(comment.body),
+        ...(self ? { self: true } : {}),
       });
     }
   });
@@ -213,11 +229,12 @@ export async function fetchInboxActivity(
       if (!other.key) continue;
       for (const history of other.changelog?.histories ?? []) {
         const actor = toActor(history.author);
-        if (actor?.id === me) continue;
+        const self = actor?.id === me ? { self: true } : {};
         for (const item of history.items ?? []) {
           if (item.field !== 'status') continue;
           for (const involved of linksTo.get(other.key) ?? []) {
             add({
+              ...self,
               id: `l:${history.id}:${involved}`,
               issueKey: involved,
               type: 'link',
@@ -225,6 +242,8 @@ export async function fetchInboxActivity(
               at: time(history.created),
               from: item.fromString ?? undefined,
               to: item.toString ?? undefined,
+              fromId: item.from ?? undefined,
+              toId: item.to ?? undefined,
               linkedKey: other.key,
             });
           }

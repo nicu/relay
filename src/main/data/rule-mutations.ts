@@ -1,0 +1,295 @@
+// Rule mutations, by registry name. Rules are local data: no outbox. List
+// changes (toggle, delete, reorder, duplicate, import, reset, replace status)
+// are undoable by restoring the whole list; editor autosaves are not.
+
+import type { MutationName, MutationParams } from '../../shared/data/mutations';
+import {
+  FIELDS,
+  isGroup,
+  type Condition,
+  type Rule,
+  type StatusRef,
+} from '../../shared/rules/model';
+import type { RulesRepository } from '../db/rules';
+import type { StatusRepository } from '../db/statuses';
+import type { RulesService } from '../rules/service';
+import type { MutationImpl } from './mutations';
+import type { UndoPlan } from './undo';
+
+type RuleMutationName = Extract<
+  MutationName,
+  | 'ruleSave'
+  | 'ruleDelete'
+  | 'ruleToggle'
+  | 'ruleReorder'
+  | 'ruleDuplicate'
+  | 'ruleReset'
+  | 'rulesImport'
+  | 'ruleReplaceStatus'
+  | 'rulesResort'
+>;
+
+export type RuleMutations = {
+  [M in RuleMutationName]: MutationImpl<MutationParams<M>>;
+};
+
+/** Every status ref in a rule, rewritten by `map` (null keeps it). */
+function mapStatuses(
+  rule: Rule,
+  map: (status: StatusRef) => StatusRef | null,
+): Rule {
+  const row = (condition: Condition): Condition => {
+    if (isGroup(condition)) {
+      return {
+        ...condition,
+        conditions: condition.conditions.map((r) => row(r) as typeof r),
+      };
+    }
+    if (
+      FIELDS[condition.field].kind !== 'status' ||
+      !Array.isArray(condition.value)
+    ) {
+      return condition;
+    }
+    return {
+      ...condition,
+      value: (condition.value as StatusRef[]).map((s) => map(s) ?? s),
+    };
+  };
+  return {
+    ...rule,
+    if: { ...rule.if, conditions: rule.if.conditions.map(row) },
+    then: rule.then.map((action) =>
+      action.do === 'transition' && action.to
+        ? { ...action, to: map(action.to) ?? action.to }
+        : action,
+    ),
+  };
+}
+
+const sameStatus = (a: StatusRef, b: StatusRef) =>
+  a.id && b.id ? a.id === b.id : a.name.toLowerCase() === b.name.toLowerCase();
+
+export function createRuleMutations(deps: {
+  rules: RulesRepository;
+  statuses: StatusRepository;
+  service: RulesService;
+}): RuleMutations {
+  const { rules: repo, service } = deps;
+
+  /** Rewrites the whole list, then re-checks state rules against it. */
+  const write = (list: Rule[]) => {
+    repo.replaceAll(list);
+    service.recheckState();
+  };
+
+  const plan = (
+    label: string,
+    done: string,
+    next: () => Rule[] | null,
+  ): UndoPlan | null => {
+    const target = next();
+    if (!target) return null;
+    return {
+      label,
+      done,
+      capture: () => {
+        const before = repo.list();
+        return () => write(before);
+      },
+      apply: () => write(target),
+    };
+  };
+
+  const named = (ids: string[]) => {
+    if (ids.length !== 1) return `${ids.length} rules`;
+    const rule = repo.list().find((r) => r.id === ids[0]);
+    return rule ? `“${rule.name}”` : '1 rule';
+  };
+
+  const save = ({ rule, after }: MutationParams<'ruleSave'>) => {
+    const list = repo.list();
+    const index = list.findIndex((r) => r.id === rule.id);
+    if (index >= 0) {
+      list[index] = rule;
+    } else {
+      const at = after ? list.findIndex((r) => r.id === after) : -1;
+      list.splice(at >= 0 ? at + 1 : list.length, 0, rule);
+    }
+    write(list);
+  };
+
+  const deleted = (ids: string[]) => {
+    const list = repo.list();
+    // Built-ins can be turned off, never deleted.
+    const gone = new Set(
+      list.filter((r) => ids.includes(r.id) && !r.builtIn).map((r) => r.id),
+    );
+    return gone.size ? list.filter((r) => !gone.has(r.id)) : null;
+  };
+
+  const toggled = (ids: string[], enabled?: boolean) => {
+    const list = repo.list();
+    let changed = false;
+    const next = list.map((rule) => {
+      if (!ids.includes(rule.id)) return rule;
+      const value = enabled ?? !rule.enabled;
+      if (value === rule.enabled) return rule;
+      changed = true;
+      return { ...rule, enabled: value };
+    });
+    return changed ? next : null;
+  };
+
+  const reordered = (ids: string[]) => {
+    const list = repo.list();
+    const byId = new Map(list.map((r) => [r.id, r]));
+    const ordered = ids.map((id) => byId.get(id)).filter((r): r is Rule => !!r);
+    // Anything the caller didn't mention keeps its place at the end.
+    const rest = list.filter((r) => !ids.includes(r.id));
+    const next = [...ordered, ...rest];
+    return next.some((r, i) => r.id !== list[i]?.id) ? next : null;
+  };
+
+  const duplicated = (id: string, newId: string) => {
+    const list = repo.list();
+    const index = list.findIndex((r) => r.id === id);
+    if (index < 0) return null;
+    const { builtIn: _builtIn, ...rest } = list[index];
+    const copy: Rule = { ...rest, id: newId, name: `${rest.name} (copy)` };
+    list.splice(index + 1, 0, copy);
+    return list;
+  };
+
+  const reset = (id: string) => {
+    const list = repo.list();
+    const index = list.findIndex((r) => r.id === id);
+    const original = index >= 0 ? service.resetBuiltIn(list[index]) : null;
+    if (!original) return null;
+    list[index] = original;
+    return list;
+  };
+
+  /** Statuses resolved against this site: id, else name, else unknown. */
+  const resolve = (rule: Rule): Rule => {
+    const known = deps.statuses
+      .all()
+      .flatMap((p) =>
+        p.statuses.map((s) => ({ ...s, projectKey: p.projectKey })),
+      );
+    // Nothing fetched yet: keep the file's statuses as they are.
+    if (known.length === 0) return rule;
+    const unknown: string[] = [];
+    const resolved = mapStatuses(rule, (status) => {
+      const byId = status.id && known.find((k) => k.id === status.id);
+      if (byId) return status;
+      const byName = known.find(
+        (k) => k.name.toLowerCase() === status.name.toLowerCase(),
+      );
+      if (byName) return { ...status, id: byName.id };
+      unknown.push(status.name);
+      return null;
+    });
+    return unknown.length
+      ? {
+          ...resolved,
+          enabled: false,
+          problem: `Unknown status: ${[...new Set(unknown)].join(', ')}`,
+        }
+      : resolved;
+  };
+
+  const imported = ({
+    rules: incoming,
+    ids,
+  }: MutationParams<'rulesImport'>) => {
+    const chosen = incoming.filter((r) => !ids || ids.includes(r.id));
+    if (chosen.length === 0) return null;
+    const list = repo.list();
+    for (const raw of chosen) {
+      const rule = resolve(raw);
+      const index = list.findIndex((r) => r.id === rule.id);
+      if (index >= 0) list[index] = { ...rule, builtIn: list[index].builtIn };
+      else list.push(rule);
+    }
+    return list;
+  };
+
+  const replacedStatus = ({
+    from,
+    to,
+    except,
+  }: MutationParams<'ruleReplaceStatus'>) => {
+    let changed = false;
+    const next = repo.list().map((rule) => {
+      if (rule.id === except) return rule;
+      const updated = mapStatuses(rule, (status) =>
+        sameStatus(status, from) ? to : null,
+      );
+      if (JSON.stringify(updated) !== JSON.stringify(rule)) changed = true;
+      return updated;
+    });
+    return changed ? next : null;
+  };
+
+  const run = (target: Rule[] | null) => {
+    if (target) write(target);
+  };
+
+  return {
+    ruleSave: { run: save },
+    ruleDelete: {
+      run: ({ ids }) => run(deleted(ids)),
+      undoable: ({ ids }) =>
+        plan(`Delete ${named(ids)}`, `Deleted ${named(ids)}`, () =>
+          deleted(ids),
+        ),
+    },
+    ruleToggle: {
+      run: ({ ids, enabled }) => run(toggled(ids, enabled)),
+      undoable: ({ ids, enabled }) =>
+        plan(
+          `Turn ${named(ids)} ${enabled === false ? 'off' : enabled ? 'on' : 'on / off'}`,
+          `Turned ${named(ids)} ${enabled === false ? 'off' : enabled ? 'on' : 'on / off'}`,
+          () => toggled(ids, enabled),
+        ),
+    },
+    ruleReorder: {
+      run: ({ ids }) => run(reordered(ids)),
+      undoable: ({ ids }) =>
+        plan('Reorder rules', 'Reordered rules', () => reordered(ids)),
+    },
+    ruleDuplicate: {
+      run: ({ id, newId }) => run(duplicated(id, newId)),
+      undoable: ({ id, newId }) =>
+        plan(`Duplicate ${named([id])}`, `Duplicated ${named([id])}`, () =>
+          duplicated(id, newId),
+        ),
+    },
+    ruleReset: {
+      run: ({ id }) => run(reset(id)),
+      undoable: ({ id }) =>
+        plan(`Reset ${named([id])}`, `Reset ${named([id])}`, () => reset(id)),
+    },
+    rulesImport: {
+      run: (params) => run(imported(params)),
+      undoable: (params) => {
+        const count = params.ids?.length ?? params.rules.length;
+        const what = `${count} ${count === 1 ? 'rule' : 'rules'}`;
+        return plan(`Import ${what}`, `Imported ${what}`, () =>
+          imported(params),
+        );
+      },
+    },
+    ruleReplaceStatus: {
+      run: (params) => run(replacedStatus(params)),
+      undoable: (params) =>
+        plan(
+          `Change ${params.from.name} to ${params.to.name}`,
+          `Changed ${params.from.name} to ${params.to.name}`,
+          () => replacedStatus(params),
+        ),
+    },
+    rulesResort: { run: () => service.resort() },
+  };
+}

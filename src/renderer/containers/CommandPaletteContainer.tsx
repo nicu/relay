@@ -67,11 +67,22 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'app.setTheme': 'system',
   'app.undo': 'back',
   'app.redo': 'forward',
+  'rules.new': 'plus',
+  'rules.import': 'flow',
+  'rules.export': 'flow',
+  'rules.dryRunAll': 'rule',
+  'rules.dryRun': 'rule',
+  'rules.toggle': 'check-circle',
+  'rules.duplicate': 'rule',
+  'rules.delete': 'close',
+  'rules.exportSelected': 'flow',
 };
 const PAGE_ICONS: Record<string, IconName> = {
   'needs-me': 'inbox',
   'my-work': 'my-work',
   week: 'calendar',
+  flow: 'flow',
+  notifications: 'bell',
 };
 
 interface Row extends PaletteRowView {

@@ -24,7 +24,8 @@ Rule = When (triggers) → If (all | any of conditions) → Then (actions) + opt
   - **Side effects**: `notify`, `snooze`, `mark_read`, `run_rule`, `stop`.
   - **Jira**: `transition`, `comment`, `set_field`, `add_to_release`. Until Jira writes exist, each creates an **asks first** item in Needs me; Approve opens the issue in Jira, and the item clears itself once the issue reaches the target.
   - **Agent**: `agent`, skipped and logged while no model is configured.
-- **Options**: ask before changing Jira, once per issue per event, stop other rules on match.
+- **Options**: ask before changing Jira, once per issue per event (side effects at most once per issue in one run; the level still applies to every event), stop other rules on match.
+- A rule with _On change_ among its triggers is an event rule: it only ever looks at events. Rules without it look at state. A rule with no conditions never matches.
 - **Placeholders** in text: `{key}`, `{title}`, `{actor}`, `{status.from}`, `{status.to}`, `{lastComment}`.
 
 ## Built-in rules
@@ -47,7 +48,7 @@ The user's own changes match none of these, so they are hidden; they still reset
 
 1. Every enabled rule whose trigger fits is evaluated, in list order.
 2. An event's **level** is Needs me if any matching rule says so, otherwise Hidden (no match means Hidden).
-3. **Side effects** of every matching rule run in list order, whatever the level: "notify me, but keep it out of the list" is valid. *Stop other rules* skips the rules below it.
+3. **Side effects** of every matching rule run in list order, whatever the level: "notify me, but keep it out of the list" is valid. _Stop other rules_ skips the rules below it.
 4. Each event's level, and the rules that set it, are **stored when it arrives**. Editing a rule changes nothing already shown. When an edit would change stored levels, the editor shows "Would move N into Needs me and hide M · Re-sort · Leave". Re-sorting never re-runs side effects and never undoes Done or Dismiss.
 5. Every run is logged with what started it: `change`, `sync`, `schedule`, `catch-up`, `⌘K`.
 
@@ -61,7 +62,7 @@ The user's own changes match none of these, so they are hidden; they still reset
 
 - The list shows only issues with Needs me events, and state/day rule items.
 - The detail panel's "What happened" covers events since the user last acted on the issue. Runs of hidden events fold into "N hidden changes", which expands in place and names the rule that hid each one (or "no rule matched").
-- The detail panel shows "Rule: *name* — *reason*"; its Edit link opens that rule in Flow → Rules.
+- The detail panel shows "Rule: _name_ — _reason_"; its Edit link opens that rule in Flow → Rules.
 
 ## Notifications
 
@@ -69,7 +70,7 @@ At most one desktop notification per sync. One event: its notification opens tha
 
 ## UI: Flow → Rules
 
-- A flat, ordered list (order matters only for side effects and *Stop*), with a filter: All / Needs me / Hide / Act for me. Each row: on/off switch, the rule as a sentence, when it runs, matches in the last 30 days. Drag to reorder.
+- A flat, ordered list (order matters only for side effects and _Stop_), with a filter: All / Needs me / Hide / Act for me. Each row: on/off switch, the rule as a sentence, when it runs, matches in the last 30 days. Drag to reorder.
 - The right panel is the editor: name, When, If (All / Any on the heading, one segmented row per condition, groups as one row with a popover), Then (one segmented row per action), Options, the last 30 days of matches (the audit path for over-eager Hide rules), Dry run and Delete. Changes save automatically.
 - "Start from" templates, and ⋯ → Import (preview: new / replaces / unchanged, per-rule checkbox) and Export.
 - Keyboard: J/K, Space toggles, ↵ edits, ⌘R dry run, ⌘D duplicate, ⌘⌫ delete. ⌘K: run, dry run, edit, toggle, import, export.

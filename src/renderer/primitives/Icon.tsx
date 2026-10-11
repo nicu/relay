@@ -334,6 +334,63 @@ const GLYPHS = {
       </>
     ),
   },
+  /** Flow: two nodes joined by a path. */
+  flow: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <circle cx="6" cy="6" r="2.5" />
+        <circle cx="18" cy="18" r="2.5" />
+        <path d="M8.5 6H14a3 3 0 0 1 3 3v6.5" />
+      </>
+    ),
+  },
+  bell: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+        <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+      </>
+    ),
+  },
+  plus: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M12 5v14M5 12h14" />,
+  },
+  close: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M6 6l12 12M18 6 6 18" />,
+  },
+  'chevron-down': {
+    viewBox: '0 0 24 24',
+    stroke: 2.2,
+    body: <path d="m6 9 6 6 6-6" />,
+  },
+  grip: {
+    viewBox: '0 0 24 24',
+    stroke: 2.6,
+    body: <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" />,
+  },
+  warning: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <path d="M12 4 2.5 20h19z" />
+        <path d="M12 10v4M12 17h.01" />
+      </>
+    ),
+  },
+  stop: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <rect x="6" y="6" width="12" height="12" rx="2" />,
+  },
 } satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof GLYPHS;

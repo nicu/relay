@@ -1,0 +1,27 @@
+.time {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  width: var(--notification-time-w);
+  margin-top: var(--sp-2);
+}
+
+.icon {
+  display: flex;
+  margin-top: var(--sp-2);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}

@@ -15,11 +15,18 @@ const longDay = new Intl.DateTimeFormat(undefined, {
   month: 'short',
 });
 
+/** Who did it: "You" for your own changes. */
+export function eventActor(event: InboxEvent) {
+  if (event.self) return 'You';
+  return event.actor?.name ?? 'Someone';
+}
+
 /**
  * The part after the actor's name: "changed status: In QA → Failed QA".
  * `issueType` names the issue in "created this bug…" (else "issue").
  */
 export function eventText(event: InboxEvent, issueType?: string) {
+  const type = issueType?.trim().toLowerCase() || 'issue';
   switch (event.type) {
     case 'status':
       return `changed status: ${event.from ?? '?'} → ${event.to ?? '?'}`;
@@ -28,11 +35,15 @@ export function eventText(event: InboxEvent, issueType?: string) {
     case 'mention':
       return 'mentioned you in a comment';
     case 'assigned':
-      return 'assigned this to you';
+      return event.self ? 'assigned this to yourself' : 'assigned this to you';
     case 'created':
-      return `created this ${issueType?.trim().toLowerCase() || 'issue'} and assigned it to you`;
+      return event.self
+        ? `created this ${type}`
+        : `created this ${type} and assigned it to you`;
     case 'link':
       return `moved linked issue ${event.linkedKey ?? ''}: ${event.from ?? '?'} → ${event.to ?? '?'}`;
+    case 'field':
+      return `changed ${event.field ?? 'a field'}: ${event.from || '—'} → ${event.to || '—'}`;
   }
 }
 
@@ -44,23 +55,22 @@ export function checkText(check: InboxCheck) {
       return `${formatDuration(check.seconds ?? 0)} logged on ${
         check.day ? longDay.format(parseIsoDate(check.day)) : ''
       }`;
-    case 'noTestSteps':
-      return `Test steps field is empty, status is ${check.status ?? ''}`;
   }
 }
 
-/** The rule's name, as shown on the detail panel ("Check: …"). */
+/** A check's rule name, for items that arrive without `rule`. */
 export const CHECK_RULES: Record<InboxCheck['rule'], string> = {
   stale: 'In progress with no update for 3 days',
   underLogged: 'Working day with under 6h logged',
-  noTestSteps: 'In review with no test steps',
 };
 
 export const GROUP_TITLES: Record<InboxGroup, string> = {
+  ask: 'Asks first',
   status: 'Status changes',
   comment: 'Comments and mentions',
   assign: 'Assigned to you',
   link: 'Linked issues',
+  field: 'Field changes',
   check: 'Checks',
 };
 

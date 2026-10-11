@@ -1,0 +1,22 @@
+.fold {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  width: 100%;
+  padding: var(--sp-6) 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--faint);
+  font-size: var(--text-meta);
+  text-align: left;
+}
+
+.fold:hover {
+  color: var(--muted);
+}
+
+.fold:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sel);
+}

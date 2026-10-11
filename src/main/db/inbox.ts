@@ -10,13 +10,19 @@ import { transaction, type Database } from './database';
 export interface StoredEvent {
   id: string;
   issueKey: string;
-  type: InboxEventType | 'self';
+  type: InboxEventType;
   actor?: InboxActor;
   at: number;
   from?: string;
   to?: string;
   body?: string;
   linkedKey?: string;
+  field?: string;
+  fieldId?: string;
+  /** Status ids, for `status` and `link`. */
+  fromId?: string;
+  toId?: string;
+  self?: boolean;
 }
 
 export interface ItemState {
@@ -59,12 +65,23 @@ interface StateRow {
 const toEvent = (row: EventRow): StoredEvent => {
   const payload = JSON.parse(row.payload) as Pick<
     InboxEvent,
-    'from' | 'to' | 'body' | 'linkedKey'
+    | 'from'
+    | 'to'
+    | 'fromId'
+    | 'toId'
+    | 'body'
+    | 'linkedKey'
+    | 'field'
+    | 'fieldId'
+    | 'self'
   >;
+  // Before rules, the user's own activity was stored as type `self`.
+  const legacySelf = row.type === 'self';
   return {
     id: row.id,
     issueKey: row.issue_key,
-    type: row.type as StoredEvent['type'],
+    type: legacySelf ? 'field' : (row.type as StoredEvent['type']),
+    ...(legacySelf ? { self: true } : {}),
     actor: row.actor_id
       ? {
           id: row.actor_id,
@@ -107,6 +124,8 @@ export const emptyState = (itemId: string): ItemState => ({
 
 export interface InboxRepository {
   events(): StoredEvent[];
+  /** Which of these ids are not stored yet. */
+  unknownIds(ids: string[]): Set<string>;
   upsertEvents(events: StoredEvent[]): void;
   /** Drops events older than `before` (epoch ms). */
   pruneEvents(before: number): void;
@@ -127,6 +146,7 @@ export function createInboxRepository(db: Database): InboxRepository {
        actor_avatar = excluded.actor_avatar, at = excluded.at, payload = excluded.payload`,
   );
   const prune = db.prepare('DELETE FROM inbox_events WHERE at < ?');
+  const exists = db.prepare('SELECT 1 FROM inbox_events WHERE id = ?');
   const selectStates = db.prepare('SELECT * FROM inbox_state');
   const upsertState = db.prepare(
     `INSERT INTO inbox_state (item_id, read_through, cleared_through, cleared_at, cleared_how,
@@ -145,10 +165,14 @@ export function createInboxRepository(db: Database): InboxRepository {
     events() {
       return (selectEvents.all() as unknown as EventRow[]).map(toEvent);
     },
+    unknownIds(ids) {
+      return new Set(ids.filter((id) => !exists.get(id)));
+    },
     upsertEvents(events) {
       transaction(db, () => {
         for (const event of events) {
-          const { from, to, body, linkedKey } = event;
+          const { from, to, fromId, toId, body, linkedKey, field, fieldId } =
+            event;
           upsertEvent.run(
             event.id,
             event.issueKey,
@@ -157,7 +181,17 @@ export function createInboxRepository(db: Database): InboxRepository {
             event.actor?.name ?? null,
             event.actor?.avatarUrl ?? null,
             event.at,
-            JSON.stringify({ from, to, body, linkedKey }),
+            JSON.stringify({
+              from,
+              to,
+              fromId,
+              toId,
+              body,
+              linkedKey,
+              field,
+              fieldId,
+              self: event.self,
+            }),
           );
         }
       });

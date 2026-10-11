@@ -20,6 +20,10 @@
   background: var(--hover);
 }
 
+.dim .content {
+  opacity: 0.6;
+}
+
 .content {
   flex: 1;
   min-width: 0;

@@ -12,7 +12,9 @@ export type InboxEventType =
   | 'mention'
   | 'assigned'
   | 'created'
-  | 'link';
+  | 'link'
+  /** Any other field: `field` names it. */
+  | 'field';
 
 export interface InboxActor {
   id: string;
@@ -27,17 +29,28 @@ export interface InboxEvent {
   actor?: InboxActor;
   /** Epoch ms. */
   at: number;
-  /** Status names for `status` and `link`. */
+  /** Status names for `status` and `link`, and their ids. */
   from?: string;
   to?: string;
+  fromId?: string;
+  toId?: string;
   /** Plain-text comment body for `comment` and `mention`. */
   body?: string;
   /** The other issue, for `link`. */
   linkedKey?: string;
+  /** The field's name, and its id for custom fields, for `field`. */
+  field?: string;
+  fieldId?: string;
+  /** The user's own change. */
+  self?: boolean;
+  /** Where rules put it; absent until the rules have seen it. */
+  level?: 'needs_me' | 'hidden';
+  /** The rules that decided the level (empty: no rule matched). */
+  ruleIds?: string[];
 }
 
 /** Rules that put an item in the inbox without anyone acting. */
-export type CheckRule = 'stale' | 'underLogged' | 'noTestSteps';
+export type CheckRule = 'stale' | 'underLogged';
 
 export interface InboxCheck {
   rule: CheckRule;
@@ -46,19 +59,42 @@ export interface InboxCheck {
   /** `underLogged`: the day (ISO) and what was logged on it. */
   day?: string;
   seconds?: number;
-  /** `noTestSteps`: the status it is in. */
-  status?: string;
 }
 
 /** List groups, in display order. */
-export type InboxGroup = 'status' | 'comment' | 'assign' | 'link' | 'check';
+export type InboxGroup =
+  | 'ask'
+  | 'status'
+  | 'comment'
+  | 'assign'
+  | 'link'
+  | 'field'
+  | 'check';
 export const INBOX_GROUPS: InboxGroup[] = [
+  'ask',
   'status',
   'comment',
   'assign',
   'link',
+  'field',
   'check',
 ];
+
+/** The rule that put an item in Needs me. */
+export interface InboxRule {
+  id: string;
+  name: string;
+  reason: string;
+}
+
+/** A Jira change a rule wants to make, waiting for the user. */
+export interface InboxAsk {
+  id: string;
+  /** "Move to Ready to test - UAT", "Comment “Passed dev testing…”". */
+  text: string;
+  /** Status the issue must reach for the ask to clear itself, for moves. */
+  target?: string;
+}
 
 export interface InboxIssue {
   key: string;
@@ -82,15 +118,25 @@ export interface Snooze {
 }
 
 export interface InboxItem {
-  /** `issue:ONE-12`, or a check: `check:stale:ONE-12`, `check:underLogged:2026-10-07`. */
+  /**
+   * `issue:ONE-12`; a state or day rule's `rule:<ruleId>:ONE-12` /
+   * `rule:<ruleId>:2026-10-07`; or a Jira ask `ask:<ruleId>:<event>`.
+   */
   id: string;
   group: InboxGroup;
   issue?: InboxIssue;
   /** The event the row shows: the most significant, newest of its kind. */
   headline?: InboxEvent;
-  /** Every event since you last acted on the issue, oldest first. */
+  /**
+   * Every event since you last acted on the issue, oldest first, Needs me
+   * and hidden ones alike (`level`).
+   */
   events: InboxEvent[];
   check?: InboxCheck;
+  /** The rule behind the item: the headline event's, or the state rule's. */
+  rule?: InboxRule;
+  /** Set on `ask:` items. */
+  ask?: InboxAsk;
   /** Time of the row's headline (or the check). */
   at: number;
   unread: boolean;
@@ -114,6 +160,8 @@ export interface ClearedItem {
 }
 
 export interface Inbox {
+  /** Rule names by id, for "Hidden by …" in an item's activity. */
+  ruleNames: Record<string, string>;
   items: InboxItem[];
   snoozed: InboxItem[];
   /** Cleared since local midnight, newest first. */

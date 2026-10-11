@@ -1,0 +1,151 @@
+.frag {
+  display: flex;
+  align-items: stretch;
+  height: var(--rule-frag-h);
+  overflow: hidden;
+  border-radius: var(--radius-field);
+  background: var(--region);
+  box-shadow: var(--frag-line);
+  font-size: var(--text-control);
+}
+
+.drop {
+  box-shadow:
+    var(--frag-line),
+    0 calc(-1 * var(--sp-4)) 0 calc(-1 * var(--sp-2)) var(--sel);
+}
+
+.part {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+  padding: 0 var(--sp-10);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.part + .part {
+  box-shadow: -1px 0 0 var(--line);
+}
+
+.part:hover {
+  background: var(--hover);
+}
+
+.part:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--sel);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.grow {
+  flex: 1;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.placeholder {
+  flex: 1;
+  justify-content: flex-start;
+  overflow: hidden;
+  color: var(--faint);
+  font-style: italic;
+}
+
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  display: inline-flex;
+  color: var(--faint);
+}
+
+.inputPart:hover {
+  background: transparent;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.suffix {
+  color: var(--muted);
+}
+
+.remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--rule-frag-remove-w);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: -1px 0 0 var(--line);
+  color: var(--faint);
+  opacity: 0;
+}
+
+.frag:hover .remove,
+.remove:focus-visible {
+  opacity: 1;
+}
+
+.remove:hover {
+  color: var(--text);
+}
+
+.actionIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--rule-action-icon);
+  height: var(--rule-action-icon);
+  border-radius: var(--radius-md);
+  color: var(--on-rule-icon);
+}
+
+.tone_needs {
+  background: var(--sel);
+}
+
+.tone_hide {
+  background: var(--widget-hi);
+  color: var(--muted);
+}
+
+.tone_notify {
+  background: var(--rule-notify);
+}
+
+.tone_agent {
+  background: var(--rule-agent);
+}
+
+.tone_jira {
+  background: var(--rule-jira);
+}
+
+.tone_flow {
+  background: var(--widget-hi);
+  color: var(--text);
+}

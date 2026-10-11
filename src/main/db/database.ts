@@ -3,16 +3,33 @@ import init from './migrations/0001_init.sql?raw';
 import issues from './migrations/0002_issues.sql?raw';
 import worklogs from './migrations/0003_worklogs.sql?raw';
 import inbox from './migrations/0004_inbox.sql?raw';
+import rules from './migrations/0005_rules.sql?raw';
 
 // Applied in order; PRAGMA user_version records how many have run.
 // A shipped migration is never edited: append a new one.
-const MIGRATIONS = [init, issues, worklogs, inbox];
+const MIGRATIONS = [init, issues, worklogs, inbox, rules];
 
 export type Database = DatabaseSync;
 
-/** Runs `work` in one transaction; rolls back if it throws. */
+/** Open transactions per connection, so nested calls join the outer one. */
+const depth = new WeakMap<Database, number>();
+
+/**
+ * Runs `work` in one transaction; rolls back if it throws. Called inside
+ * another transaction, it joins it (the outer one commits or rolls back).
+ */
 export function transaction<T>(db: Database, work: () => T): T {
+  const open = depth.get(db) ?? 0;
+  if (open > 0) {
+    depth.set(db, open + 1);
+    try {
+      return work();
+    } finally {
+      depth.set(db, open);
+    }
+  }
   db.exec('BEGIN');
+  depth.set(db, 1);
   try {
     const result = work();
     db.exec('COMMIT');
@@ -20,6 +37,8 @@ export function transaction<T>(db: Database, work: () => T): T {
   } catch (error) {
     db.exec('ROLLBACK');
     throw error;
+  } finally {
+    depth.set(db, 0);
   }
 }
 

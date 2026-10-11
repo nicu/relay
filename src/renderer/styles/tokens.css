@@ -187,6 +187,8 @@
   --inbox-lead: 14px;
   /* Age and +N in a row's right column. */
   --inbox-meta-lh: 18px;
+  /* Notification history: the batch time column. */
+  --notification-time-w: 40px;
   /* The bulk bar floats this far above the list's bottom edge. */
   --mini-button-w: 20px;
   --mini-button-h: 18px;
@@ -229,6 +231,33 @@
   --radius-palette-item: 7px;
   --text-palette-input: 16px;
   --key-cap: 18px;
+
+  /* Flow → Rules: list rows, sentence tokens, the editor's segmented rows. */
+  --rule-row-min-h: 44px;
+  --rule-tok-h: 20px;
+  --rule-tag-h: 18px;
+  --rule-count-w: 64px;
+  --rule-frag-h: 30px;
+  --rule-frag-remove-w: 28px;
+  --rule-action-icon: 18px;
+  --rule-check: 14px;
+  --rule-check-ring: 1.5px;
+  --rule-off-opacity: 0.45;
+  --rule-drop-line: 2px;
+  --rule-template-h: 26px;
+  --rule-editor-w: 340px;
+  --rule-name-h: 26px;
+  --rule-input-h: 26px;
+  --rule-day-w: 30px;
+  --rule-picker-max-h: 280px;
+  --dialog-w: 560px;
+  --dialog-max-h: 72vh;
+  --dialog-top: 72px;
+  /* Action identity (same in both themes, like epic colours). */
+  --rule-notify: #6c9bd2;
+  --rule-agent: #9b87e0;
+  --rule-jira: #4fb0a3;
+  --on-rule-icon: #ffffff;
 }
 
 :root[data-theme='graphite'] {
@@ -282,6 +311,8 @@
   --palette-active: rgba(255, 255, 255, 0.08);
   --palette-chip: rgba(255, 255, 255, 0.08);
   --key-cap-bg: rgba(255, 255, 255, 0.07);
+  --rule-tok: var(--widget);
+  --frag-line: inset 0 0 0 0.5px var(--wline);
 }
 
 :root[data-theme='paper'] {
@@ -335,4 +366,6 @@
   --palette-active: rgba(0, 0, 0, 0.06);
   --palette-chip: rgba(0, 0, 0, 0.06);
   --key-cap-bg: rgba(0, 0, 0, 0.06);
+  --rule-tok: var(--inset);
+  --frag-line: inset 0 0 0 1px var(--wline);
 }

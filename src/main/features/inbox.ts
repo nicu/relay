@@ -1,12 +1,23 @@
 import { app } from 'electron';
-import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
 import { normalizeInboxDisplay } from '../../shared/data/inbox';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import { buildInbox, type BuiltInbox } from '../data/inbox';
 import { createMutations, type Mutations } from '../data/mutations';
-import { createInboxRepository } from '../db/inbox';
+import { createRuleMutations } from '../data/rule-mutations';
+import { createInboxRepository, type InboxRepository } from '../db/inbox';
+import {
+  createNotificationRepository,
+  type NotificationRepository,
+} from '../db/notifications';
+import { createRulesRepository, type RulesRepository } from '../db/rules';
+import { createStatusRepository, type StatusRepository } from '../db/statuses';
 import { fetchInboxActivity } from '../jira';
+import {
+  createRulesService,
+  type PendingNotification,
+  type RulesService,
+} from '../rules/service';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 
@@ -18,43 +29,70 @@ const KEEP = 30 * DAY;
 /** Overlap between incremental syncs, so nothing slips through. */
 const OVERLAP = 10 * 60 * 1000;
 
+export interface InboxFeature {
+  current: () => BuiltInbox;
+  mutations: Mutations;
+  inbox: InboxRepository;
+  rules: RulesRepository;
+  rulesService: RulesService;
+  statuses: StatusRepository;
+  notifications: NotificationRepository;
+  /** Set by the rules feature: shows a run's notifications. */
+  setNotifier(notify: (batch: PendingNotification[]) => void): void;
+}
+
 /**
- * The Needs me inbox: syncs activity on involved issues, builds the inbox
- * from events, checks and local state, keeps the dock badge to its count.
+ * The Needs me inbox: syncs activity on involved issues, runs the rules over
+ * it (docs/rules.md), builds the inbox from what they decided and local
+ * state, and keeps the dock badge to its count.
  */
 export function registerInbox(
   context: AppContext,
   jira: JiraService,
   data: IssueData,
-): { current: () => BuiltInbox; mutations: Mutations } {
+): InboxFeature {
   const { db, settings, stores, commands } = context;
   const { issues, worklogs, syncState, sync } = data;
   const inbox = createInboxRepository(db);
+  const rules = createRulesRepository(db);
+  const statuses = createStatusRepository(db);
+  const notifications = createNotificationRepository(db);
   const inboxTopic = topics.inbox();
+  let notifier: (batch: PendingNotification[]) => void = () => undefined;
 
-  // Weeks covering the days the "under 6h" check looks at.
-  const checkedWeeks = () => {
-    const today = isoDate(new Date());
-    return [...new Set([startOfWeek(today), startOfWeek(addDays(today, -7))])];
-  };
+  const rulesService = createRulesService({
+    db,
+    rules,
+    inbox,
+    issues,
+    worklogs,
+    syncState,
+    notifications,
+    me: () => settings.get('jira.account')?.id ?? null,
+    testField: () => data.testStepsField(),
+    notify: (batch) => notifier(batch),
+  });
+  rulesService.ensureBuiltIns();
+  rulesService.backfill();
 
   const current = (): BuiltInbox => {
     const events = inbox.events();
-    const syncedDays = new Set<string>();
-    const logs = checkedWeeks().flatMap((week) => {
-      if (syncState.get(topics.worklogs(week)).lastSyncedAt !== null) {
-        for (let i = 0; i < 7; i++) syncedDays.add(addDays(week, i));
-      }
-      return worklogs.week(week);
-    });
+    const matches = rules.matches().filter((m) => m.active);
+    const asks = rules.asks().filter((a) => a.resolvedAt === null);
+    const keys = [
+      ...events.map((e) => e.issueKey),
+      ...matches.map((m) => m.subject),
+      ...asks.map((a) => a.issueKey),
+    ];
     return buildInbox({
       events,
+      levels: rules.levels(),
       states: inbox.states(),
-      issues: issues.byKeys(events.map((e) => e.issueKey)),
-      assigned: issues.listWithRaw('assigned'),
-      worklogs: logs,
-      syncedDays,
-      testStepsField: data.testStepsField(),
+      issues: issues.byKeys(keys),
+      rules: rules.list(),
+      matches,
+      asks,
+      logged: rulesService.dayInputs().logged,
       now: Date.now(),
     });
   };
@@ -65,22 +103,35 @@ export function registerInbox(
     if (!client || !account) return;
     const last = syncState.get(inboxTopic).lastSyncedAt;
     const since = last ? last - OVERLAP : Date.now() - FIRST_SYNC;
-    const activity = await fetchInboxActivity(client, account.id, since);
+    const testField = data.testStepsField();
+    const activity = await fetchInboxActivity(
+      client,
+      account.id,
+      since,
+      testField ? [testField] : [],
+    );
+    const fresh = inbox.unknownIds(activity.events.map((e) => e.id));
     issues.addToList('involved', activity.issues);
     inbox.upsertEvents(activity.events);
     inbox.pruneEvents(Date.now() - KEEP);
-    // The checks read these; keep them current alongside.
+    // State and day rules read these; keep them current alongside.
     await Promise.all([
       sync.refresh(topics.list('assigned')),
-      ...checkedWeeks().map((week) => sync.refresh(topics.worklogs(week))),
+      ...rulesService
+        .checkedWeeks()
+        .map((week) => sync.refresh(topics.worklogs(week))),
     ]);
+    rulesService.afterSync(activity.events.filter((e) => fresh.has(e.id)));
+    sync.changed([topics.rules(), topics.notifications()]);
   });
 
   // The inbox is computed from these topics too.
   sync.relate((topic: Topic) =>
     topic === topics.list('assigned') || topic.startsWith('worklogs:')
       ? [inboxTopic]
-      : [],
+      : topic === topics.rules()
+        ? [inboxTopic]
+        : [],
   );
 
   // Dock / taskbar badge: Needs me items only, never all open issues.
@@ -118,9 +169,26 @@ export function registerInbox(
     if (id !== 'jira.connection') return;
     if ((value as { status: string }).status !== 'connected') {
       inbox.clear();
+      rules.clear();
+      statuses.clear();
+      notifications.clear();
       refreshBadge();
     }
   });
 
-  return { current, mutations: createMutations({ inbox, current }) };
+  return {
+    current,
+    mutations: {
+      ...createMutations({ inbox, current }),
+      ...createRuleMutations({ rules, statuses, service: rulesService }),
+    },
+    inbox,
+    rules,
+    rulesService,
+    statuses,
+    notifications,
+    setNotifier(notify) {
+      notifier = notify;
+    },
+  };
 }

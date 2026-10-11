@@ -16,6 +16,13 @@ export const ISSUE_FIELDS = [
   'project',
   'created',
   'updated',
+  // Kept in `raw` for rule conditions.
+  'reporter',
+  'labels',
+  'priority',
+  'fixVersions',
+  'components',
+  'watches',
 ];
 
 const PAGE_SIZE = 100;

@@ -1,0 +1,71 @@
+import type { DragEvent, MouseEvent, ReactNode } from 'react';
+import {
+  FragPart,
+  FragRemove,
+  FragRow,
+  RuleActionIcon,
+  type IconName,
+  type RuleActionTone,
+} from '../primitives';
+import styles from './RuleEditor.module.css';
+
+interface RuleActionRowPresenterProps {
+  icon: IconName;
+  tone: RuleActionTone;
+  label: string;
+  summary: string;
+  open: boolean;
+  onKind: (event: MouseEvent<HTMLElement>) => void;
+  onOpen: (event: MouseEvent<HTMLElement>) => void;
+  onRemove: () => void;
+  /** A drag would drop another action above this one. */
+  dropBefore: boolean;
+  onDragStart: (event: DragEvent<HTMLDivElement>) => void;
+  onDragOver: (event: DragEvent<HTMLDivElement>) => void;
+  onDrop: (event: DragEvent<HTMLDivElement>) => void;
+  onDragEnd: () => void;
+  popover?: ReactNode;
+}
+
+/** `[icon] Action ⌄ | summary ×`, dragged to reorder. */
+export function RuleActionRowPresenter({
+  icon,
+  tone,
+  label,
+  summary,
+  open,
+  onKind,
+  onOpen,
+  onRemove,
+  dropBefore,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
+  popover,
+}: RuleActionRowPresenterProps) {
+  return (
+    <div
+      className={styles.anchor}
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
+    >
+      <FragRow label={label} dropBefore={dropBefore}>
+        <FragPart chevron onClick={onKind}>
+          <span className={styles.row}>
+            <RuleActionIcon tone={tone} icon={icon} />
+            {label}
+          </span>
+        </FragPart>
+        <FragPart variant="grow" expanded={open} onClick={onOpen}>
+          {summary}
+        </FragPart>
+        <FragRemove label={`Remove ${label}`} onClick={onRemove} />
+      </FragRow>
+      {popover && <div className={styles.pop}>{popover}</div>}
+    </div>
+  );
+}

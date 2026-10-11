@@ -74,7 +74,7 @@ export function FlowPageContainer() {
   const filterMenu = useMenuButton();
   const openMenu = useContextMenu();
   const linkFor = useIssueLinks();
-  const save = useMutation('ruleSave');
+  const add = useMutation('ruleCreate');
   const toggle = useMutation('ruleToggle');
   const reorder = useMutation('ruleReorder');
   const duplicate = useMutation('ruleDuplicate');
@@ -122,7 +122,7 @@ export function FlowPageContainer() {
 
   // ── Commands ─────────────────────────────────────────────────────────
   const create = (rule: Rule) => {
-    void save.run({ rule, after: cursor.current ?? undefined });
+    void add.run({ rule, after: cursor.current ?? undefined });
     if (!matchesFilter(rule, filter)) setFilter('all');
     pendingNew.current = rule.id;
     selectRule(rule.id, true);

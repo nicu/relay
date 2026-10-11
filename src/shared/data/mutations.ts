@@ -36,10 +36,16 @@ export interface MutationMap {
   inboxWake: Spec<{ ids: string[] }>;
 
   /**
-   * Creates or updates a rule (ids are made by the caller). New rules go to
-   * the end, or right after `after`. Editor autosaves pass `undoable: false`.
+   * Adds a rule (its id is made by the caller) at the end, or right after
+   * `after`. Undoable.
    */
-  ruleSave: Spec<{ rule: Rule; after?: string }>;
+  ruleCreate: Spec<{ rule: Rule; after?: string }>;
+  /**
+   * Updates an existing rule; an unknown id is skipped, so a late autosave
+   * can't bring back a rule that was deleted or undone. Editor autosaves pass
+   * `undoable: false`.
+   */
+  ruleSave: Spec<{ rule: Rule }>;
   ruleDelete: Spec<{ ids: string[] }>;
   /** Turns rules on or off (`enabled` absent: flips each). */
   ruleToggle: Spec<{ ids: string[]; enabled?: boolean }>;
@@ -71,6 +77,7 @@ export const MUTATION_TOPICS: { [M in MutationName]: Topic[] } = {
   inboxClearAll: [topics.inbox()],
   inboxSnooze: [topics.inbox()],
   inboxWake: [topics.inbox()],
+  ruleCreate: [topics.rules(), topics.inbox()],
   ruleSave: [topics.rules(), topics.inbox()],
   ruleDelete: [topics.rules(), topics.inbox()],
   ruleToggle: [topics.rules(), topics.inbox()],

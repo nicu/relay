@@ -33,6 +33,13 @@ Read [docs/commands.md](docs/commands.md) before adding a command, store, shortc
 
 Read [docs/data-layer.md](docs/data-layer.md) before touching SQLite, Jira calls, sync, IPC data channels, or data hooks.
 
+## Rules: what reaches Needs me
+
+- Every Jira event, issue state and workday is checked against user rules (`src/shared/rules/`, engine in `src/main/rules/`). Only what a rule sends to Needs me shows in the list; everything else is hidden, not deleted.
+- One deterministic engine with dry run and apply, used on change, after sync, on schedule and on demand.
+
+Read [docs/rules.md](docs/rules.md) before touching rules, the inbox's levels, notifications, or Flow → Rules.
+
 ## MCP server: another data client
 
 - Main hosts an MCP server (`src/main/mcp/`) so LLM apps can read and change Jira data. Off by default; modes `off` / `read` / `read-write`.

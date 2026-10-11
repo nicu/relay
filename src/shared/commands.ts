@@ -166,7 +166,14 @@ export interface RulesImportPreview {
 
 /** An entry in a native context menu. Headers show as a disabled first line. */
 export type ContextMenuItem =
-  | { id: string; label: string; accelerator?: string; enabled?: boolean }
+  | {
+      id: string;
+      label: string;
+      accelerator?: string;
+      enabled?: boolean;
+      /** Set to draw a checkmark slot: on (true) or empty (false). */
+      checked?: boolean;
+    }
   | { type: 'separator' }
   | { type: 'header'; label: string };
 

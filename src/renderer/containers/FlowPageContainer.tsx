@@ -8,7 +8,8 @@ import { ruleSentence, triggerLabel } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
-import { menuAnchor, useContextMenu } from '../hooks/useContextMenu';
+import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
+import { useElementWidth } from '../hooks/useElementWidth';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -21,6 +22,7 @@ import { RuleRowPresenter } from '../presenters/RuleRowPresenter';
 import { RuleRunResultPresenter } from '../presenters/RuleRunResultPresenter';
 import { RulesFooterPresenter } from '../presenters/RulesFooterPresenter';
 import {
+  RULES_FILTERS,
   RulesHeaderPresenter,
   type RulesFilter,
 } from '../presenters/RulesHeaderPresenter';
@@ -67,6 +69,10 @@ export function FlowPageContainer() {
     'all',
   );
   const rowHeight = useTokenPx('--rule-row-min-h');
+  const compactWidth = useTokenPx('--rules-compact-w');
+  const pageRef = useRef<HTMLDivElement>(null);
+  const pageWidth = useElementWidth(pageRef);
+  const filterMenu = useMenuButton();
   const openMenu = useContextMenu();
   const linkFor = useIssueLinks();
   const save = useMutation('ruleSave');
@@ -81,8 +87,7 @@ export function FlowPageContainer() {
   const [dryRun, setDryRun] = useState<DryRun | null>(null);
   const [importing, setImporting] = useState<ImportState | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Rule | null>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  const moreMenu = useMenuButton();
 
   const all = useMemo(() => rules.data?.rules ?? [], [rules.data]);
   const shown = useMemo(
@@ -213,29 +218,30 @@ export function FlowPageContainer() {
     return binding ? toAccelerator(binding) : undefined;
   };
 
-  const openMore = () => {
-    const at = moreButtonRef.current
-      ? menuAnchor(moreButtonRef.current)
-      : undefined;
-    setMoreOpen(true);
-    void openMenu(
-      [
-        { label: 'Import rules…', run: () => void startImport() },
-        {
-          label: 'Export all rules…',
-          run: () => void runCommand('rules.export', undefined),
-        },
-        {
-          label: 'Export this rule…',
-          enabled: !!current,
-          run: () =>
-            current &&
-            void runCommand('rules.export', { ids: [current.rule.id] }),
-        },
-      ],
-      at,
-    ).finally(() => setMoreOpen(false));
-  };
+  const openMore = () =>
+    void moreMenu.show([
+      { label: 'Import rules…', run: () => void startImport() },
+      {
+        label: 'Export all rules…',
+        run: () => void runCommand('rules.export', undefined),
+      },
+      {
+        label: 'Export this rule…',
+        enabled: !!current,
+        run: () =>
+          current &&
+          void runCommand('rules.export', { ids: [current.rule.id] }),
+      },
+    ]);
+
+  const openFilter = () =>
+    void filterMenu.show(
+      RULES_FILTERS.map(({ value, label }) => ({
+        label,
+        checked: filter === value,
+        run: () => setFilter(value),
+      })),
+    );
 
   const rowMenu = (entry: RuleEntry, at?: { x: number; y: number }) => {
     selectRule(entry.rule.id);
@@ -307,9 +313,13 @@ export function FlowPageContainer() {
       count={all.length}
       filter={filter}
       onFilterChange={setFilter}
+      compact={pageWidth > 0 && pageWidth < compactWidth}
+      filterOpen={filterMenu.open}
+      filterButtonRef={filterMenu.buttonRef}
+      onOpenFilter={openFilter}
       onNewRule={() => void runCommand('rules.new', undefined)}
-      moreOpen={moreOpen}
-      moreButtonRef={moreButtonRef}
+      moreOpen={moreMenu.open}
+      moreButtonRef={moreMenu.buttonRef}
       onOpenMore={openMore}
     />
   );
@@ -443,6 +453,7 @@ export function FlowPageContainer() {
 
   return (
     <RulesPageLayout
+      pageRef={pageRef}
       header={header}
       templates={
         <RulesTemplatesPresenter

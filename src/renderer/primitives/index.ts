@@ -26,7 +26,6 @@ export { Kbd } from './Kbd';
 export { KeyStrip } from './KeyStrip';
 export { Label } from './Label';
 export { ListRow, type RowLead } from './ListRow';
-export { Menu, MenuHeading, MenuItem } from './Menu';
 export { MonthCell } from './MonthCell';
 export { NavRow } from './NavRow';
 export { NewDivider } from './NewDivider';

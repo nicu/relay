@@ -21,9 +21,8 @@ import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
-import { usePopover } from '../hooks/usePopover';
+import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
-import { DisplayOptionsPresenter } from '../presenters/DisplayOptionsPresenter';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import {
   IssuesViewHeaderPresenter,
@@ -102,14 +101,53 @@ export function IssuesPageContainer({
 
   const displayState = useStore('issues.display');
   const display = displayFor(displayState, viewId);
-  const displayPopover = usePopover();
+  const displayMenu = useMenuButton();
 
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
-  useCommandHandler('issues.toggleDisplayOptions', displayPopover.toggle);
-
   const setDisplay = (change: Partial<IssueDisplay>) =>
     void runCommand('issues.setDisplay', { view: viewId, change });
+
+  useCommandHandler('issues.toggleDisplayOptions', () => {
+    void displayMenu.show([
+      { header: 'Grouping' },
+      ...ISSUE_GROUPINGS.map(({ value, label }) => ({
+        label,
+        checked: display.grouping === value,
+        run: () => setDisplay({ grouping: value }),
+      })),
+      { separator: true },
+      {
+        label: 'Show Sub-issues',
+        checked: display.showSubIssues,
+        run: () => setDisplay({ showSubIssues: !display.showSubIssues }),
+      },
+      { separator: true },
+      { header: 'Display properties' },
+      ...ISSUE_PROPERTIES.map(({ value, label }) => ({
+        label,
+        checked: display.properties.includes(value),
+        run: () =>
+          void runCommand('issues.setDisplay', {
+            view: viewId,
+            toggleProperty: value,
+          }),
+      })),
+      { separator: true },
+      {
+        label: 'Reset',
+        enabled: viewId in displayState.views,
+        run: () => void runCommand('issues.resetDisplay', { view: viewId }),
+      },
+      {
+        label: 'Set as Default',
+        enabled:
+          JSON.stringify(display) !== JSON.stringify(displayState.defaults),
+        run: () =>
+          void runCommand('issues.setDefaultDisplay', { view: viewId }),
+      },
+    ]);
+  });
 
   const issues = useMemo(
     () =>
@@ -209,46 +247,12 @@ export function IssuesPageContainer({
               undefined,
             )
           }
-          displayOpen={displayPopover.open}
-          displayButtonRef={displayPopover.buttonRef}
+          displayOpen={displayMenu.open}
+          displayButtonRef={displayMenu.buttonRef}
           onToggleDisplay={() =>
             void runCommand('issues.toggleDisplayOptions', undefined)
           }
         />
-      }
-      headerPopover={
-        displayPopover.open && (
-          <DisplayOptionsPresenter
-            popoverRef={displayPopover.popoverRef}
-            groupings={ISSUE_GROUPINGS}
-            grouping={display.grouping}
-            showSubIssues={display.showSubIssues}
-            properties={ISSUE_PROPERTIES.map((property) => ({
-              ...property,
-              shown: display.properties.includes(property.value),
-            }))}
-            canReset={viewId in displayState.views}
-            isDefault={
-              JSON.stringify(display) === JSON.stringify(displayState.defaults)
-            }
-            onGroupingChange={(grouping) => setDisplay({ grouping })}
-            onShowSubIssuesChange={(showSubIssues) =>
-              setDisplay({ showSubIssues })
-            }
-            onToggleProperty={(property) =>
-              void runCommand('issues.setDisplay', {
-                view: viewId,
-                toggleProperty: property,
-              })
-            }
-            onReset={() =>
-              void runCommand('issues.resetDisplay', { view: viewId })
-            }
-            onSetDefault={() =>
-              void runCommand('issues.setDefaultDisplay', { view: viewId })
-            }
-          />
-        )
       }
       body={body}
     />

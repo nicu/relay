@@ -1,5 +1,12 @@
 import { addDays, isoDate, parseIsoDate } from '../../shared/calendar';
-import type { SnoozeOption } from '../presenters/SnoozeMenuPresenter';
+import type { MenuEntry } from '../hooks/useContextMenu';
+
+export interface SnoozeOption {
+  id: string;
+  label: string;
+  meta?: string;
+  onSelect: () => void;
+}
 
 const timeOnly = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
@@ -69,4 +76,31 @@ export function snoozeTimes(
     onSelect: () => pick(nextSprint),
   });
   return times;
+}
+
+/**
+ * The snooze menu shared by the detail header, the bulk bar and the H key:
+ * `title`, the times, then "Or until something changes" (pass conditions only
+ * when there is exactly one target).
+ */
+export function snoozeMenu(
+  title: string,
+  times: SnoozeOption[],
+  conditions: SnoozeOption[] = [],
+): MenuEntry[] {
+  const entry = (option: SnoozeOption): MenuEntry => ({
+    label: option.meta ? `${option.label} · ${option.meta}` : option.label,
+    run: option.onSelect,
+  });
+  return [
+    { header: title },
+    ...times.map(entry),
+    ...(conditions.length > 0
+      ? [
+          { separator: true } as const,
+          { header: 'Or until something changes' },
+          ...conditions.map(entry),
+        ]
+      : []),
+  ];
 }

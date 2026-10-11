@@ -13,13 +13,5 @@
 }
 
 .header {
-  position: relative;
   flex: none;
-}
-
-.popover {
-  position: absolute;
-  top: calc(100% - var(--popover-gap));
-  right: var(--sp-12);
-  z-index: 10;
 }

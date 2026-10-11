@@ -7,6 +7,7 @@ import {
   RuleToken,
   Switch,
 } from '../primitives';
+import styles from './RuleRowPresenter.module.css';
 
 interface RuleRowPresenterProps {
   name: string;
@@ -28,7 +29,10 @@ interface RuleRowPresenterProps {
   onDragEnd: () => void;
 }
 
-/** Switch · the rule as a sentence · when it runs · `12× · 30d`. */
+/**
+ * Switch · the rule as a sentence · when it runs · `12× · 30d`. On a narrow
+ * list the tags wrap under the sentence instead of squeezing it.
+ */
 export function RuleRowPresenter({
   name,
   tokens,
@@ -48,16 +52,22 @@ export function RuleRowPresenter({
           onChange={onToggle}
         />
       </span>
-      <RuleSentence dim={!enabled}>
-        {tokens.map((token, index) => (
-          <RuleToken key={index} kind={token.kind}>
-            {token.text}
-          </RuleToken>
-        ))}
-      </RuleSentence>
-      {builtIn && <RuleTag>default</RuleTag>}
-      <RuleTag>{when}</RuleTag>
-      <RuleTag variant="count">{`${hits}× · 30d`}</RuleTag>
+      <span className={styles.body}>
+        <span className={styles.sentence}>
+          <RuleSentence dim={!enabled}>
+            {tokens.map((token, index) => (
+              <RuleToken key={index} kind={token.kind}>
+                {token.text}
+              </RuleToken>
+            ))}
+          </RuleSentence>
+        </span>
+        <span className={styles.tags}>
+          {builtIn && <RuleTag>default</RuleTag>}
+          <RuleTag>{when}</RuleTag>
+          <RuleTag variant="count">{`${hits}× · 30d`}</RuleTag>
+        </span>
+      </span>
     </RuleRow>
   );
 }

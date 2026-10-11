@@ -1,10 +1,19 @@
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { ContextMenuItem } from '../../shared/commands';
 import { runCommand } from './useCommands';
 
-/** A menu entry with what it does; `header` and `separator` entries do nothing. */
+/**
+ * A menu entry with what it does; `header` and `separator` entries do nothing.
+ * `checked` draws a checkmark slot (options and toggles).
+ */
 export type MenuEntry =
-  | { label: string; accelerator?: string; enabled?: boolean; run: () => void }
+  | {
+      label: string;
+      accelerator?: string;
+      enabled?: boolean;
+      checked?: boolean;
+      run: () => void;
+    }
   | { separator: true }
   | { header: string };
 
@@ -26,6 +35,7 @@ export function useContextMenu() {
           label: entry.label,
           accelerator: entry.accelerator,
           enabled: entry.enabled,
+          checked: entry.checked,
         };
       });
       const chosen = await runCommand('app.showContextMenu', {
@@ -37,6 +47,29 @@ export function useContextMenu() {
     },
     [],
   );
+}
+
+/**
+ * A button that drops a native menu under itself: put `buttonRef` on the
+ * button, call `show(entries)` from its click, and draw it pressed while
+ * `open`.
+ */
+export function useMenuButton<T extends HTMLElement = HTMLButtonElement>() {
+  const openMenu = useContextMenu();
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<T>(null);
+  const show = useCallback(
+    (entries: MenuEntry[]) => {
+      const element = buttonRef.current;
+      setOpen(true);
+      return openMenu(
+        entries,
+        element ? menuAnchor(element) : undefined,
+      ).finally(() => setOpen(false));
+    },
+    [openMenu],
+  );
+  return { open, buttonRef, show };
 }
 
 /** Right-click, the Menu key and ⇧F10 open the same menu; the keyboard opens it under the element. */

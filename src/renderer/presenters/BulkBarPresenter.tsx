@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { Ref } from 'react';
 import {
   FloatingBar,
   FloatingBarButton,
@@ -13,9 +13,9 @@ interface BulkBarPresenterProps {
   anyUnread: boolean;
   onToggleRead: () => void;
   onSnooze: () => void;
-  /** The snooze menu, opened upwards from the Snooze button. */
-  snoozeMenu?: ReactNode;
-  /** Wraps the Snooze button and its menu (clicks inside don't dismiss it). */
+  /** The snooze menu is showing: the button reads as pressed. */
+  snoozeOpen?: boolean;
+  /** Wraps the Snooze button; the menu opens from it. */
   snoozeRef?: Ref<HTMLSpanElement>;
   onDone: () => void;
   onDismiss: () => void;
@@ -28,7 +28,7 @@ export function BulkBarPresenter({
   anyUnread,
   onToggleRead,
   onSnooze,
-  snoozeMenu,
+  snoozeOpen,
   snoozeRef,
   onDone,
   onDismiss,
@@ -49,10 +49,9 @@ export function BulkBarPresenter({
           label="Snooze"
           icon="snooze"
           shortcut="H"
-          pressed={!!snoozeMenu}
+          pressed={!!snoozeOpen}
           onClick={onSnooze}
         />
-        {snoozeMenu && <span className={styles.menu}>{snoozeMenu}</span>}
       </span>
       <FloatingBarButton
         label="Done"

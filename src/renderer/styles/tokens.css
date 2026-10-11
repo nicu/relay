@@ -163,7 +163,6 @@
   --switch-knob: 12px;
   --segment-label-h: 26px;
   --popover-w: 300px;
-  --popover-gap: 6px;
 
   /* Week calendar */
   --hour-h: 84px;
@@ -234,6 +233,10 @@
 
   /* Flow → Rules: list rows, sentence tokens, the editor's segmented rows. */
   --rule-row-min-h: 44px;
+  /* Narrower than this, the header's filter folds into a menu. */
+  --rules-compact-w: 480px;
+  /* A sentence keeps this much room; the tags wrap under it first. */
+  --rule-sentence-min-w: 200px;
   --rule-tok-h: 20px;
   --rule-tag-h: 18px;
   --rule-count-w: 64px;

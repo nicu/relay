@@ -13,13 +13,5 @@
 }
 
 .anchor {
-  position: relative;
   display: inline-flex;
-}
-
-.menu {
-  position: absolute;
-  top: calc(100% + var(--sp-4));
-  right: 0;
-  z-index: 5;
 }

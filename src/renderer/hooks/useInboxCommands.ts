@@ -44,7 +44,7 @@ export function useInboxCommands({
         run: () => void runCommand(id, undefined as never),
       };
     };
-    // Under the button, like the Display popover.
+    // Under the button, like the Display menu.
     const rect = moreButtonRef.current?.getBoundingClientRect();
     setMoreOpen(true);
     void openMenu(

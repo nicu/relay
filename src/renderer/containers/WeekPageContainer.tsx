@@ -15,12 +15,11 @@ import { useWorklogsForWeeks } from '../data/useWorklogs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
-import { usePopover } from '../hooks/usePopover';
+import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
 import { useWeekCursor } from '../hooks/useWeekCursor';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { WeekDisplayOptionsPresenter } from '../presenters/WeekDisplayOptionsPresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { MonthCalendarContainer } from './MonthCalendarContainer';
 import {
@@ -73,8 +72,22 @@ export function WeekPageContainer() {
   const today = isoDate(new Date(now));
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
   const display = useStore('week.display');
-  const displayPopover = usePopover();
-  useCommandHandler('week.toggleDisplayOptions', displayPopover.toggle);
+  const displayMenu = useMenuButton();
+  useCommandHandler('week.toggleDisplayOptions', () => {
+    // Stacking only applies to the time grid (day and week).
+    if (cursor.range === 'month') return;
+    const from = `${String(STACK_FROM_HOUR).padStart(2, '0')}:00`;
+    void displayMenu.show([
+      {
+        label: `Stack Worklogs from ${from}`,
+        checked: display.stacked,
+        run: () =>
+          void runCommand('week.setDisplay', {
+            change: { stacked: !display.stacked },
+          }),
+      },
+    ]);
+  });
 
   const move = (direction: 1 | -1) =>
     setCursor({
@@ -185,25 +198,12 @@ export function WeekPageContainer() {
           onNext={() => void runCommand('week.next', undefined)}
           // Stacking only applies to the time grid (day and week).
           showDisplay={cursor.range !== 'month'}
-          displayOpen={displayPopover.open}
-          displayButtonRef={displayPopover.buttonRef}
+          displayOpen={displayMenu.open}
+          displayButtonRef={displayMenu.buttonRef}
           onToggleDisplay={() =>
             void runCommand('week.toggleDisplayOptions', undefined)
           }
         />
-      }
-      headerPopover={
-        displayPopover.open &&
-        cursor.range !== 'month' && (
-          <WeekDisplayOptionsPresenter
-            popoverRef={displayPopover.popoverRef}
-            stacked={display.stacked}
-            stackFrom={`${String(STACK_FROM_HOUR).padStart(2, '0')}:00`}
-            onStackedChange={(stacked) =>
-              void runCommand('week.setDisplay', { change: { stacked } })
-            }
-          />
-        )
       }
       body={body}
     />

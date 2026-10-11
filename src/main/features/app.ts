@@ -48,6 +48,9 @@ export function registerAppFeature({
           accelerator: item.accelerator,
           registerAccelerator: false,
           enabled: item.enabled ?? true,
+          ...(item.checked === undefined
+            ? {}
+            : { type: 'checkbox' as const, checked: item.checked }),
           click: () => settle(item.id),
         };
       });

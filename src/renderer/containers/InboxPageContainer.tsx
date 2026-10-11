@@ -8,15 +8,22 @@ import {
   type MouseEvent,
 } from 'react';
 import type { CommandId } from '../../shared/commands';
-import { INBOX_GROUPS, type InboxItem } from '../../shared/data/inbox';
+import {
+  INBOX_GROUPS,
+  type InboxGrouping,
+  type InboxItem,
+} from '../../shared/data/inbox';
 import { GROUP_TITLES, snoozeText } from '../../shared/inbox-text';
 import { viewCommandForKeyPress } from '../../shared/keymap';
 import { epicTone, type EpicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
-import { useContextMenu } from '../hooks/useContextMenu';
-import { useDismiss } from '../hooks/useDismiss';
+import {
+  menuAnchor,
+  useContextMenu,
+  useMenuButton,
+} from '../hooks/useContextMenu';
 import { useInboxCommands } from '../hooks/useInboxCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -24,13 +31,11 @@ import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
-import { usePopover } from '../hooks/usePopover';
 import { useStore } from '../hooks/useStore';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { InboxListLayout } from '../layouts/InboxListLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { BulkBarPresenter } from '../presenters/BulkBarPresenter';
-import { InboxDisplayOptionsPresenter } from '../presenters/InboxDisplayOptionsPresenter';
 import { InboxEmptyPresenter } from '../presenters/InboxEmptyPresenter';
 import { InboxGroupHeaderPresenter } from '../presenters/InboxGroupHeaderPresenter';
 import {
@@ -40,11 +45,10 @@ import {
 import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
 import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { SnoozeMenuPresenter } from '../presenters/SnoozeMenuPresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
 import type { IconName } from '../primitives';
 import { GROUP_ICONS, itemKind, itemRow } from './inboxShape';
-import { snoozeTimes } from './snoozeTimes';
+import { snoozeMenu, snoozeTimes } from './snoozeTimes';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 
 type Row =
@@ -169,7 +173,7 @@ export function InboxPageContainer() {
   const more = useInboxCommands({
     onToggleSnoozed: () => setShowSnoozed((value) => !value),
   });
-  const displayPopover = usePopover();
+  const displayMenu = useMenuButton();
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
   const markRead = useMutation('inboxMarkRead');
@@ -349,7 +353,25 @@ export function InboxPageContainer() {
   // The bulk bar's snooze menu, with the items it will snooze.
   const [bulkSnooze, setBulkSnooze] = useState<string[] | null>(null);
   const bulkSnoozeRef = useRef<HTMLSpanElement>(null);
-  useDismiss(bulkSnooze !== null, [bulkSnoozeRef], () => setBulkSnooze(null));
+  const bulkSnoozeShown = useRef(false);
+  useEffect(() => {
+    if (!bulkSnooze || bulkSnoozeShown.current) return;
+    const anchor = bulkSnoozeRef.current;
+    bulkSnoozeShown.current = true;
+    void openMenu(
+      snoozeMenu(
+        snoozeTitle(bulkSnooze),
+        snoozeTimes(
+          Date.now(),
+          (until) => void runCommand('inbox.snoozeWith', { until }),
+        ),
+      ),
+      anchor ? menuAnchor(anchor) : undefined,
+    ).finally(() => {
+      bulkSnoozeShown.current = false;
+      setBulkSnooze(null);
+    });
+  }, [bulkSnooze]);
 
   // After items leave, open the one that took their place (or keep the open
   // one if it stayed), and drop them from the ticked set.
@@ -418,7 +440,24 @@ export function InboxPageContainer() {
     const key = currentItem?.issue?.key;
     if (key) void runCommand('issue.openInBrowser', { key });
   });
-  useCommandHandler('inbox.toggleDisplayOptions', displayPopover.toggle);
+  useCommandHandler('inbox.toggleDisplayOptions', () => {
+    const group = (grouping: InboxGrouping, label: string) => ({
+      label,
+      checked: display.grouping === grouping,
+      run: () => void runCommand('inbox.setDisplay', { change: { grouping } }),
+    });
+    void displayMenu.show([
+      { header: 'Grouping' },
+      group('type', 'Type'),
+      group('epic', 'Epic'),
+      group('none', 'None'),
+      { separator: true },
+      {
+        label: 'Edit Rules…',
+        run: () => void runCommand('nav.open', { page: 'flow' }),
+      },
+    ]);
+  });
   // Read if any is unread; otherwise all unread again.
   useCommandHandler('inbox.toggleRead', () => {
     const ids = targets();
@@ -645,21 +684,12 @@ export function InboxPageContainer() {
       snoozedCount={snoozed.length}
       showSnoozed={showSnoozed}
       onToggleSnoozed={() => setShowSnoozed((value) => !value)}
-      displayOpen={displayPopover.open}
-      displayButtonRef={displayPopover.buttonRef}
+      displayOpen={displayMenu.open}
+      displayButtonRef={displayMenu.buttonRef}
       onToggleDisplay={() =>
         void runCommand('inbox.toggleDisplayOptions', undefined)
       }
       {...more}
-    />
-  );
-  const popover = displayPopover.open && (
-    <InboxDisplayOptionsPresenter
-      popoverRef={displayPopover.popoverRef}
-      grouping={display.grouping}
-      onGroupingChange={(grouping) =>
-        void runCommand('inbox.setDisplay', { change: { grouping } })
-      }
     />
   );
 
@@ -783,18 +813,7 @@ export function InboxPageContainer() {
               onToggleRead={() => runOn(picked, 'inbox.toggleRead')}
               onSnooze={() => runOn(picked, 'inbox.snooze')}
               snoozeRef={bulkSnoozeRef}
-              snoozeMenu={
-                bulkSnooze && (
-                  <SnoozeMenuPresenter
-                    title={snoozeTitle(bulkSnooze)}
-                    times={snoozeTimes(
-                      now,
-                      (until) => void runCommand('inbox.snoozeWith', { until }),
-                    )}
-                    conditions={[]}
-                  />
-                )
-              }
+              snoozeOpen={bulkSnooze !== null}
               onDone={() => runOn(picked, 'inbox.done')}
               onDismiss={() => runOn(picked, 'inbox.dismiss')}
               onClear={stopPicking}
@@ -805,7 +824,5 @@ export function InboxPageContainer() {
     );
   }
 
-  return (
-    <IssuesViewLayout header={header} headerPopover={popover} body={body} />
-  );
+  return <IssuesViewLayout header={header} body={body} />;
 }

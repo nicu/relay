@@ -24,8 +24,11 @@ import { epicTone, statusKind } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
-import { menuTriggers, useContextMenu } from '../hooks/useContextMenu';
-import { useDismiss } from '../hooks/useDismiss';
+import {
+  menuAnchor,
+  menuTriggers,
+  useContextMenu,
+} from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useNow } from '../hooks/useNow';
@@ -39,13 +42,9 @@ import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPrese
 import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { FoldButton, NewDivider } from '../primitives';
-import {
-  SnoozeMenuPresenter,
-  type SnoozeOption,
-} from '../presenters/SnoozeMenuPresenter';
 import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
 import { itemKind, itemRow } from './inboxShape';
-import { snoozeTimes } from './snoozeTimes';
+import { snoozeMenu, snoozeTimes, type SnoozeOption } from './snoozeTimes';
 
 /** Fixed actions per kind of item. Jira writes open the issue in Jira for now. */
 function actionsFor(item: InboxItem): DetailAction[] {
@@ -182,9 +181,7 @@ export function InboxDetailContainer() {
   const { platform, shortcutFor } = usePlatform();
   const [cursor, setCursor] = useInboxCursor();
   const snoozeRef = useRef<HTMLSpanElement>(null);
-  useDismiss(cursor.snoozeMenu, [snoozeRef], () =>
-    setCursor({ snoozeMenu: false }),
-  );
+  const snoozeShown = useRef(false);
 
   const linkFor = useIssueLinks();
   const openMenu = useContextMenu();
@@ -211,6 +208,34 @@ export function InboxDetailContainer() {
       setSeen({ id: item.id, from: item.unreadFrom });
     }
   }, [item?.id, item?.unreadFrom]);
+
+  // H or the Snooze button: the native snooze menu, under the button. Ticked
+  // rows are what H snoozes; conditions only when that is this one item.
+  useEffect(() => {
+    if (!cursor.snoozeMenu || snoozeShown.current) return;
+    if (!item) {
+      setCursor({ snoozeMenu: false });
+      return;
+    }
+    const picked = cursor.picked;
+    const many = picked.size > 1 || (picked.size === 1 && !picked.has(item.id));
+    const { times, conditions } = snoozeOptions(
+      many ? undefined : item,
+      Date.now(),
+    );
+    const title = many
+      ? `Snooze ${picked.size} ${picked.size === 1 ? 'item' : 'items'} until`
+      : `Snooze ${item.issue?.key ?? 'Worklog'} until`;
+    const anchor = snoozeRef.current;
+    snoozeShown.current = true;
+    void openMenu(
+      snoozeMenu(title, times, conditions),
+      anchor ? menuAnchor(anchor) : undefined,
+    ).finally(() => {
+      snoozeShown.current = false;
+      setCursor({ snoozeMenu: false });
+    });
+  }, [cursor.snoozeMenu]);
 
   // Arriving on an item scrolls its first unread event into view.
   const dividerId = useId();
@@ -306,12 +331,6 @@ export function InboxDetailContainer() {
     );
   };
 
-  // Ticked rows are what H snoozes: conditions only for this one item.
-  const picked = cursor.picked;
-  const many = picked.size > 1 || (picked.size === 1 && !picked.has(item.id));
-  const menu = cursor.snoozeMenu
-    ? snoozeOptions(many ? undefined : item, now)
-    : null;
   const shortcut = (id: Parameters<typeof shortcutFor>[0], fallback: string) =>
     shortcutFor(id) ?? bindingLabel(fallback, platform);
 
@@ -403,19 +422,7 @@ export function InboxDetailContainer() {
             },
           }}
           snoozeRef={snoozeRef}
-          snoozeMenu={
-            menu && (
-              <SnoozeMenuPresenter
-                title={
-                  many
-                    ? `Snooze ${picked.size} ${picked.size === 1 ? 'item' : 'items'} until`
-                    : `Snooze ${issueKey} until`
-                }
-                times={menu.times}
-                conditions={menu.conditions}
-              />
-            )
-          }
+          snoozeOpen={cursor.snoozeMenu}
         />
       }
       body={

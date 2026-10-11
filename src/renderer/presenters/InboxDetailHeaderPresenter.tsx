@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { Ref } from 'react';
 import type { StatusKind } from '../../shared/workflow';
 import {
   Divider,
@@ -34,9 +34,9 @@ interface InboxDetailHeaderPresenterProps {
   status?: { kind: StatusKind; name: string };
   keyLink?: IssueLinkActions & { href: string };
   actions: InboxDetailHeaderActions;
-  /** The open snooze menu, dropped under the Snooze button, right-aligned. */
-  snoozeMenu?: ReactNode;
-  /** Wraps the Snooze button and its menu (clicks inside don't dismiss it). */
+  /** The snooze menu is showing: the button reads as pressed. */
+  snoozeOpen?: boolean;
+  /** Wraps the Snooze button; the menu opens under it. */
   snoozeRef?: Ref<HTMLSpanElement>;
 }
 
@@ -46,7 +46,7 @@ export function InboxDetailHeaderPresenter({
   status,
   keyLink,
   actions,
-  snoozeMenu,
+  snoozeOpen,
   snoozeRef,
 }: InboxDetailHeaderPresenterProps) {
   const { shortcuts } = actions;
@@ -76,10 +76,9 @@ export function InboxDetailHeaderPresenter({
             label="Snooze"
             shortcut={shortcuts.snooze}
             popup
-            expanded={!!snoozeMenu}
+            expanded={!!snoozeOpen}
             onClick={actions.onSnooze}
           />
-          {snoozeMenu && <span className={styles.menu}>{snoozeMenu}</span>}
         </span>
         <ToolButton
           size="header"

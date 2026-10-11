@@ -1,0 +1,22 @@
+.body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-12);
+  min-width: 0;
+}
+
+.sentence {
+  display: flex;
+  flex: 1 1 var(--rule-sentence-min-w);
+  min-width: 0;
+}
+
+.tags {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-12);
+  margin-left: auto;
+}

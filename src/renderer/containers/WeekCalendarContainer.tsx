@@ -14,7 +14,9 @@ import {
   type Placed,
 } from '../../shared/calendar';
 import type { Worklog } from '../../shared/data/models';
+import { formatClock } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
+import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useListNavigation } from '../hooks/useListNavigation';
 import { usePlatform } from '../hooks/usePlatform';
 import { useTokenPx } from '../hooks/useTokenPx';
@@ -24,12 +26,6 @@ import {
 } from '../layouts/WeekCalendarLayout';
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
-
-/** Working hours always shown; the grid grows to fit worklogs outside them. */
-const DAY_FROM = 9;
-/** Where stacked worklogs start each day. */
-export const STACK_FROM_HOUR = DAY_FROM;
-const DAY_TO = 18;
 
 export interface CalendarDay {
   date: string;
@@ -51,16 +47,17 @@ interface WeekCalendarContainerProps {
   rangeKey: string;
   /**
    * Ignore start times: each day's worklogs, in start order, follow one
-   * another from STACK_FROM_HOUR, one per row.
+   * another from the start of the work day, one per row.
    */
   stacked?: boolean;
 }
 
-/** Back to back from STACK_FROM_HOUR, in start order, each its own row. */
+/** Back to back from `from` (hours), in start order, each its own row. */
 function stack(
   entries: { item: Worklog; start: number; end: number }[],
+  from: number,
 ): Placed<Worklog>[] {
-  let cursor = STACK_FROM_HOUR;
+  let cursor = from;
   return [...entries]
     .sort((a, b) => a.start - b.start)
     .map(({ item }) => {
@@ -99,6 +96,9 @@ export function WeekCalendarContainer({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(false);
   const gridId = useId();
+  // Working hours are always shown; the grid grows to fit worklogs outside
+  // them. Stacked worklogs start at the start of the work day.
+  const { timeFormat, workFrom, workTo } = useCalendarPrefs();
 
   // Place each day's worklogs in hours from its midnight.
   const plans = useMemo<DayPlan[]>(
@@ -120,21 +120,21 @@ export function WeekCalendarContainer({
           });
         return {
           day,
-          placed: stacked ? stack(entries) : placeInLanes(entries),
+          placed: stacked ? stack(entries, workFrom) : placeInLanes(entries),
           total: entries.reduce((sum, e) => sum + e.item.seconds, 0),
         };
       }),
-    [days, worklogs, stacked],
+    [days, worklogs, stacked, workFrom],
   );
 
   const all = plans.flatMap((plan) => plan.placed);
   const fromHour = Math.max(
     0,
-    Math.min(DAY_FROM, ...all.map((p) => Math.floor(p.start))),
+    Math.floor(Math.min(workFrom, ...all.map((p) => p.start))),
   );
   const toHour = Math.min(
     24,
-    Math.max(DAY_TO, ...all.map((p) => Math.ceil(p.end))),
+    Math.ceil(Math.max(workTo, ...all.map((p) => p.end))),
   );
   const height = (toHour - fromHour) * hourPx;
 
@@ -187,13 +187,13 @@ export function WeekCalendarContainer({
 
   // A new range opens at the first worklog, or at the start of the work day.
   const firstStart =
-    all.length > 0 ? Math.min(...all.map((p) => p.start)) : DAY_FROM;
+    all.length > 0 ? Math.min(...all.map((p) => p.start)) : workFrom;
   useEffect(() => {
     const element = scrollRef.current;
     if (element)
       element.scrollTop = Math.max(
         0,
-        (Math.min(firstStart, DAY_FROM) - fromHour - 0.25) * hourPx,
+        (Math.min(firstStart, workFrom) - fromHour - 0.25) * hourPx,
       );
     // Only when the range changes, not on every data refresh.
   }, [rangeKey]);
@@ -209,7 +209,7 @@ export function WeekCalendarContainer({
       event.preventDefault();
       const current = ordered[navigation.focusedIndex];
       const step = event.key === 'ArrowLeft' ? -1 : 1;
-      const time = current?.placed.start ?? DAY_FROM;
+      const time = current?.placed.start ?? workFrom;
       let dayIndex =
         (current?.dayIndex ?? (step > 0 ? -1 : plans.length)) + step;
       while (
@@ -270,7 +270,7 @@ export function WeekCalendarContainer({
         height: blockHeight,
         lane: placed.lane,
         lanes: placed.lanes,
-        label: `${worklog.issueKey} ${worklog.issueSummary}, ${duration}`,
+        label: `${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration}`,
         selected: selection.has(worklog.id),
         onMouseDown: (event) => navigation.onPointerDown(index, event),
         onDoubleClick: () => navigation.onDoubleClick(index),
@@ -292,7 +292,9 @@ export function WeekCalendarContainer({
   const hours = [];
   for (let hour = fromHour + 1; hour < toHour; hour++) {
     hours.push({
-      label: `${String(hour).padStart(2, '0')}:00`,
+      label: formatClock(new Date(2000, 0, 1, hour), timeFormat, {
+        minutes: false,
+      }),
       top: (hour - fromHour) * hourPx,
     });
   }

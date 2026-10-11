@@ -5,13 +5,15 @@ import {
   formatDuration,
   isoDate,
   parseIsoDate,
-  startOfWeek,
-  visibleDays,
-  weeksInRange,
+  startOfWeekOn,
+  visibleDaysOn,
+  weeksInRangeOn,
   type CalendarRange,
 } from '../../shared/calendar';
 import type { Worklog } from '../../shared/data/models';
+import { formatClockTime } from '../../shared/format';
 import { useWorklogsForWeeks } from '../data/useWorklogs';
+import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
@@ -23,7 +25,6 @@ import { MessagePresenter } from '../presenters/MessagePresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { MonthCalendarContainer } from './MonthCalendarContainer';
 import {
-  STACK_FROM_HOUR,
   WeekCalendarContainer,
   type CalendarDay,
 } from './WeekCalendarContainer';
@@ -66,8 +67,13 @@ const STEP_LABELS: Record<CalendarRange, [string, string]> = {
 /** The user's worklogs on a calendar, by day, week or month. */
 export function WeekPageContainer() {
   const [cursor, setCursor] = useWeekCursor();
-  const week = startOfWeek(cursor.date);
-  const worklogs = useWorklogsForWeeks(weeksInRange(cursor.range, cursor.date));
+  const { weekStartsOn, timeFormat, workStart } = useCalendarPrefs();
+  const week = startOfWeekOn(cursor.date, weekStartsOn);
+  // Worklogs are kept by ISO Monday week; a week starting on another day
+  // spans two of them.
+  const worklogs = useWorklogsForWeeks(
+    weeksInRangeOn(cursor.range, cursor.date, weekStartsOn),
+  );
   const now = useNow();
   const today = isoDate(new Date(now));
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
@@ -76,7 +82,7 @@ export function WeekPageContainer() {
   useCommandHandler('week.toggleDisplayOptions', () => {
     // Stacking only applies to the time grid (day and week).
     if (cursor.range === 'month') return;
-    const from = `${String(STACK_FROM_HOUR).padStart(2, '0')}:00`;
+    const from = formatClockTime(workStart, timeFormat);
     void displayMenu.show([
       {
         label: `Stack Worklogs from ${from}`,
@@ -108,10 +114,11 @@ export function WeekPageContainer() {
   useCommandHandler('week.showMonth', () => setCursor({ range: 'month' }));
 
   const all = worklogs.data ?? [];
-  const dates = visibleDays(
+  const dates = visibleDaysOn(
     cursor.range,
     cursor.date,
     all.map((w) => w.startedAt),
+    weekStartsOn,
   );
   const days: CalendarDay[] = dates.map((date) => ({
     date,

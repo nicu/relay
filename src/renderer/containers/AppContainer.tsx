@@ -1,15 +1,28 @@
+import { useLayoutEffect } from 'react';
 import { useKeymap } from '../hooks/useKeymap';
 import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { CommandPaletteContainer } from './CommandPaletteContainer';
 import { SetupContainer } from './SetupContainer';
 import { WindowFrameContainer } from './WindowFrameContainer';
 
-/** Root of every window: theme, keyboard shortcuts, then the window's screen. */
+/**
+ * Root of every window: theme, density and font size, keyboard shortcuts,
+ * then the window's screen.
+ */
 export function AppContainer() {
   const { platform, kind } = usePlatform();
   useTheme();
   useKeymap(platform);
+
+  // tokens.css scales text and rows from these attributes (docs/settings.md).
+  const { density, fontSize } = useStore('app.preferences');
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.density = density;
+    root.dataset.fontSize = String(fontSize);
+  }, [density, fontSize]);
 
   if (kind === 'setup') return <SetupContainer />;
   return (

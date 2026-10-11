@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-6);
-  padding: var(--sp-9) var(--sp-10);
+  padding: var(--tile-pad-y) var(--sp-10);
   border-radius: var(--radius-tile);
   background: var(--card);
   box-shadow: var(--tile-shadow);

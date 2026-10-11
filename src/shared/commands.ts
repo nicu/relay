@@ -9,6 +9,8 @@ import type { InboxDisplay, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { Rule } from './rules/model';
 import type { RunResult } from './rules/run';
+import type { PreferenceKey, Preferences, SettingsSectionId } from './settings';
+import { SETTINGS } from './settings';
 import type { ThemePreference } from './window-frame';
 
 /**
@@ -149,6 +151,27 @@ export interface CommandMap {
   'rules.delete': Spec;
   'rules.dryRun': Spec;
   'rules.exportSelected': Spec;
+
+  // Settings (docs/settings.md)
+  /** Opens the Settings modal, on a section and optionally a row. */
+  'settings.open': Spec<
+    { section?: SettingsSectionId; row?: string } | undefined
+  >;
+  'settings.close': Spec;
+  /** Changes one preference; main normalises and applies it. */
+  'settings.set': Spec<{
+    key: PreferenceKey;
+    value: Preferences[PreferenceKey];
+  }>;
+  /** Every preference back to its default (the theme too). */
+  'settings.reset': Spec;
+  /** Forgets the local copy of Jira data; rules and settings stay. */
+  'settings.clearCache': Spec;
+  /** Signs out and deletes all local data, rules and settings. */
+  'settings.removeAllData': Spec;
+  'settings.showDatabase': Spec;
+  'settings.showLogs': Spec;
+  'settings.checkForUpdates': Spec;
 }
 
 /** One rule of an import file, against the current list. */
@@ -223,6 +246,21 @@ export interface PaletteSpec<K extends CommandId> {
   /** One palette row per entry, each with fixed params (Go to › a page). */
   entries?: { title: string; params: CommandParams<K> }[];
 }
+
+/** ⌘K: "Settings", then "Settings › <row>" for every available row. */
+const SETTINGS_ENTRIES: PaletteSpec<'settings.open'>['entries'] = [
+  { title: 'Settings', params: undefined },
+  ...SETTINGS.flatMap((section) =>
+    section.groups.flatMap((group) =>
+      group.rows
+        .filter((row) => row.available !== false)
+        .map((row) => ({
+          title: `Settings › ${row.paletteLabel ?? row.label}`,
+          params: { section: section.id, row: row.id },
+        })),
+    ),
+  ),
+];
 
 export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'app.openMainWindow': { host: 'main', title: 'Open JiraAssistant' },
@@ -446,6 +484,23 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Calendar Display Options…',
     palette: { section: 'calendar' },
   },
+
+  'settings.open': {
+    host: 'window',
+    title: 'Settings…',
+    palette: { section: 'app', title: 'Settings', entries: SETTINGS_ENTRIES },
+  },
+  'settings.close': { host: 'window', title: 'Close Settings' },
+  'settings.set': { host: 'main', title: 'Change Setting' },
+  'settings.reset': { host: 'main', title: 'Reset All Settings' },
+  'settings.clearCache': { host: 'main', title: 'Clear Cache' },
+  'settings.removeAllData': {
+    host: 'main',
+    title: 'Sign Out and Remove All Data',
+  },
+  'settings.showDatabase': { host: 'main', title: 'Show Database in Finder' },
+  'settings.showLogs': { host: 'main', title: 'Show Logs in Finder' },
+  'settings.checkForUpdates': { host: 'main', title: 'Check for Updates' },
 
   'rules.run': { host: 'main', title: 'Run Rules' },
   'rules.export': {

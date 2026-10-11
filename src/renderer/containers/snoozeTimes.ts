@@ -1,4 +1,11 @@
-import { addDays, isoDate, parseIsoDate } from '../../shared/calendar';
+import {
+  addDays,
+  clockHours,
+  isoDate,
+  parseIsoDate,
+} from '../../shared/calendar';
+import { formatClock, type TimeFormat } from '../../shared/format';
+import { DEFAULT_PREFERENCES, type ClockTime } from '../../shared/settings';
 import type { MenuEntry } from '../hooks/useContextMenu';
 
 export interface SnoozeOption {
@@ -8,32 +15,36 @@ export interface SnoozeOption {
   onSelect: () => void;
 }
 
-const timeOnly = new Intl.DateTimeFormat(undefined, {
-  hour: '2-digit',
-  minute: '2-digit',
-});
-const dayAndTime = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
+/** What the snooze times follow; pass `useStore('app.preferences')`. */
+export interface SnoozePrefs {
+  timeFormat: TimeFormat;
+  workingHours: { start: ClockTime };
+}
+
 const shortDay = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
   month: 'short',
 });
 
-/** 09:00 on a local ISO date. */
-const nineOn = (day: string) => parseIsoDate(day).getTime() + 9 * 3600 * 1000;
-
 /**
- * Later today, Tomorrow 9:00, Monday 9:00 and Next sprint. "Next sprint" has
- * no sprint data to go on yet, so it is the Monday after next at 09:00
- * (two-week sprints starting on Mondays).
+ * Later today, Tomorrow and Monday at the start of the work day, and Next
+ * sprint. "Next sprint" has no sprint data to go on yet, so it is the Monday
+ * after next at the start of the work day (two-week sprints starting on
+ * Mondays).
  */
 export function snoozeTimes(
   now: number,
   pick: (until: number) => void,
+  prefs: SnoozePrefs = DEFAULT_PREFERENCES,
 ): SnoozeOption[] {
+  const { timeFormat } = prefs;
+  const workStart = clockHours(prefs.workingHours.start);
+  /** The start of the work day on a local ISO date. */
+  const workStartOn = (day: string) => {
+    const date = parseIsoDate(day);
+    date.setHours(0, Math.round(workStart * 60), 0, 0);
+    return date.getTime();
+  };
   const today = isoDate(new Date(now));
   const times: SnoozeOption[] = [];
   // 16:00 today; later in the afternoon, three hours from now if still today.
@@ -48,27 +59,27 @@ export function snoozeTimes(
     times.push({
       id: 'later',
       label: 'Later today',
-      meta: timeOnly.format(laterToday),
+      meta: formatClock(laterToday, timeFormat),
       onSelect: () => pick(laterToday.getTime()),
     });
   }
-  const tomorrow = nineOn(addDays(today, 1));
+  const tomorrow = workStartOn(addDays(today, 1));
   times.push({
     id: 'tomorrow',
     label: 'Tomorrow',
-    meta: dayAndTime.format(tomorrow),
+    meta: formatClock(tomorrow, timeFormat, { weekday: true }),
     onSelect: () => pick(tomorrow),
   });
   const weekday = parseIsoDate(today).getDay();
   const mondayDay = addDays(today, (8 - weekday) % 7 || 7);
-  const monday = nineOn(mondayDay);
+  const monday = workStartOn(mondayDay);
   times.push({
     id: 'monday',
     label: 'Monday',
-    meta: timeOnly.format(monday),
+    meta: formatClock(monday, timeFormat),
     onSelect: () => pick(monday),
   });
-  const nextSprint = nineOn(addDays(mondayDay, 7));
+  const nextSprint = workStartOn(addDays(mondayDay, 7));
   times.push({
     id: 'sprint',
     label: 'Next sprint',

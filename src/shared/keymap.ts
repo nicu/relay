@@ -20,6 +20,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'view.toggleSidebar': 'Mod+\\',
   'view.toggleInspector': 'Mod+Alt+\\',
   'view.focusSearch': 'Mod+K',
+  'settings.open': 'Mod+,',
   'nav.back': 'Mod+[',
   'nav.forward': 'Mod+]',
   // View keys: the inbox list handles them while it has focus. They act on
@@ -35,6 +36,73 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'rules.duplicate': 'Mod+D',
   'rules.delete': 'Mod+Backspace',
 };
+
+/**
+ * The Needs me list's view keys: it runs these from its own key handler while
+ * it has focus, so their bindings may be bare letters. Every other command's
+ * binding needs Mod to do anything.
+ */
+export const INBOX_LIST_KEYS: readonly CommandId[] = [
+  'inbox.done',
+  'inbox.dismiss',
+  'inbox.snooze',
+  'inbox.comment',
+  'inbox.toggleRead',
+  'inbox.markAllRead',
+  'inbox.markAllUnread',
+  'inbox.clearRead',
+  'inbox.clearAll',
+  'inbox.toggleSnoozed',
+];
+
+/** Overrides on top of KEYMAP: a binding, or null to unbind. */
+export type ShortcutOverrides = Partial<Record<CommandId, string | null>>;
+
+/** Command id → binding, after the user's overrides. */
+export type Keymap = Partial<Record<CommandId, string>>;
+
+const effective = new WeakMap<ShortcutOverrides, Keymap>();
+
+/**
+ * KEYMAP with the user's overrides applied (null unbinds). Cached per
+ * overrides object, so the same preferences give the same keymap.
+ */
+export function effectiveKeymap(overrides?: ShortcutOverrides): Keymap {
+  if (!overrides) return KEYMAP;
+  let keymap = effective.get(overrides);
+  if (!keymap) {
+    keymap = { ...KEYMAP };
+    for (const [id, binding] of Object.entries(overrides) as [
+      CommandId,
+      string | null | undefined,
+    ][]) {
+      if (binding === null) delete keymap[id];
+      else if (typeof binding === 'string' && binding) keymap[id] = binding;
+    }
+    effective.set(overrides, keymap);
+  }
+  return keymap;
+}
+
+/**
+ * The overrides with one command set to `binding` (null unbinds). A binding
+ * equal to the default drops the override instead.
+ */
+export function withShortcut(
+  overrides: ShortcutOverrides,
+  id: CommandId,
+  binding: string | null,
+): ShortcutOverrides {
+  const next = { ...overrides };
+  const fallback = KEYMAP[id] ?? null;
+  const same =
+    binding === null || fallback === null
+      ? binding === fallback
+      : sameBinding(binding, fallback);
+  if (same) delete next[id];
+  else next[id] = binding;
+  return next;
+}
 
 /** Second bindings, only where the platform expects them. Never shown in menus. */
 const EXTRA_KEYS: {
@@ -73,6 +141,7 @@ export interface KeyPress {
 }
 
 const CODE_KEYS: Record<string, string> = {
+  Space: 'space',
   Backslash: '\\',
   BracketLeft: '[',
   BracketRight: ']',
@@ -109,13 +178,39 @@ export function matchesBinding(
   );
 }
 
+const EDITING_KEYS = new Set([
+  'arrowup',
+  'arrowdown',
+  'arrowleft',
+  'arrowright',
+  'backspace',
+  'delete',
+]);
+
+/**
+ * Whether a binding is a text-editing combo: ⌘/Ctrl or ⌥/Alt with an arrow,
+ * Backspace or Delete (caret by word or line, delete word or line). A text
+ * field needs these, so they never run a command while one has focus.
+ */
+export function isEditingBinding(binding: string) {
+  const { mod, alt, key } = parse(binding);
+  return (mod || alt) && EDITING_KEYS.has(key);
+}
+
 /**
  * Finds the window-wide command bound to a key press, if any: only bindings
  * with Mod, so they also apply while typing. View keys are left to the view.
+ * While typing (`editing`), text-editing combos are left to the field.
  */
-export function commandForKeyPress(press: KeyPress, platform: Platform) {
-  for (const [id, binding] of Object.entries(KEYMAP)) {
+export function commandForKeyPress(
+  press: KeyPress,
+  platform: Platform,
+  keymap: Keymap,
+  editing = false,
+) {
+  for (const [id, binding] of Object.entries(keymap)) {
     if (!binding || !parse(binding).mod) continue;
+    if (editing && isEditingBinding(binding)) continue;
     if (matchesBinding(binding, press, platform)) return id as CommandId;
   }
   for (const { id, binding, platforms } of EXTRA_KEYS) {
@@ -130,32 +225,109 @@ export function viewCommandForKeyPress(
   press: KeyPress,
   platform: Platform,
   ids: readonly CommandId[],
+  keymap: Keymap,
 ) {
   return ids.find((id) => {
-    const binding = KEYMAP[id];
+    const binding = keymap[id];
     return !!binding && matchesBinding(binding, press, platform);
   });
 }
 
+/** Window-wide (has Mod), as opposed to a view key. */
+export function isWindowWide(binding: string) {
+  return parse(binding).mod;
+}
+
+/** Whether two bindings press the same keys (`Mod+k` and `Mod+K` do). */
+export function sameBinding(a: string, b: string) {
+  const x = parse(a);
+  const y = parse(b);
+  return (
+    x.mod === y.mod && x.alt === y.alt && x.shift === y.shift && x.key === y.key
+  );
+}
+
+const MODIFIER_KEYS = new Set([
+  'Meta',
+  'Control',
+  'Alt',
+  'AltGraph',
+  'Shift',
+  'CapsLock',
+  'Fn',
+  'OS',
+]);
+
+const capitalize = (key: string) =>
+  key.length === 1 ? key.toUpperCase() : key[0].toUpperCase() + key.slice(1);
+
+/**
+ * The binding a key press makes (`Mod+Shift+K`), for recording a shortcut.
+ * Undefined for a lone modifier, or a modifier the syntax can't express
+ * (Ctrl on macOS, the Windows key elsewhere).
+ */
+export function bindingFromKeyPress(press: KeyPress, platform: Platform) {
+  if (MODIFIER_KEYS.has(press.key)) return undefined;
+  if (platform === 'macos' ? press.ctrlKey : press.metaKey) return undefined;
+  // Letters and digits as typed (follows the layout); else the physical key,
+  // which ignores what ⌥ and ⇧ do to `key` (⇧1 is `1`, not `!`).
+  const key = /^[a-z0-9]$/i.test(press.key)
+    ? press.key
+    : (keyFromCode(press.code) ?? (press.key === ' ' ? 'space' : press.key));
+  if (!key || key === 'Dead' || key === 'Unidentified') return undefined;
+  const mod = platform === 'macos' ? press.metaKey : press.ctrlKey;
+  return [
+    mod && 'Mod',
+    press.altKey && 'Alt',
+    press.shiftKey && 'Shift',
+    capitalize(key),
+  ]
+    .filter((part): part is string => !!part)
+    .join('+');
+}
+
+/** Electron accelerator names where they differ from `KeyboardEvent.key`. */
+const ACCELERATOR_KEYS: Record<string, string> = {
+  arrowup: 'Up',
+  arrowdown: 'Down',
+  arrowleft: 'Left',
+  arrowright: 'Right',
+  escape: 'Esc',
+  '+': 'Plus',
+};
+
 /** Electron menu accelerator syntax. */
 export function toAccelerator(binding: string) {
-  return binding.replace('Mod', 'CmdOrCtrl');
+  const { mod, alt, shift, key } = parse(binding);
+  return [
+    mod && 'CmdOrCtrl',
+    alt && 'Alt',
+    shift && 'Shift',
+    ACCELERATOR_KEYS[key] ?? capitalize(key),
+  ]
+    .filter((part): part is string => !!part)
+    .join('+');
 }
 
 /** Named keys: macOS glyph, then the label elsewhere. */
 const KEY_GLYPHS: Record<string, [string, string]> = {
   backspace: ['⌫', 'Backspace'],
+  delete: ['⌦', 'Delete'],
   enter: ['↵', 'Enter'],
   escape: ['⎋', 'Esc'],
+  tab: ['⇥', 'Tab'],
+  space: ['Space', 'Space'],
+  arrowup: ['↑', '↑'],
+  arrowdown: ['↓', '↓'],
+  arrowleft: ['←', '←'],
+  arrowright: ['→', '→'],
 };
 
 /** The keys to press, one cap each: `['⇧', '⌘', 'C']`, `['Ctrl', 'Shift', 'C']`. */
 export function bindingKeys(binding: string, platform: Platform) {
   const { mod, alt, shift, key } = parse(binding);
   const glyph =
-    key.length === 1
-      ? key.toUpperCase()
-      : (KEY_GLYPHS[key]?.[platform === 'macos' ? 0 : 1] ?? key);
+    KEY_GLYPHS[key]?.[platform === 'macos' ? 0 : 1] ?? capitalize(key);
   const keys =
     platform === 'macos'
       ? [alt && '⌥', shift && '⇧', mod && '⌘', glyph]

@@ -1,4 +1,5 @@
 import { app, BrowserWindow } from 'electron';
+import { statSync } from 'node:fs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerBusIpc } from './main/core/bus-ipc';
@@ -14,6 +15,7 @@ import { createQueries } from './main/data/queries';
 import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
 import { registerRules } from './main/features/rules';
+import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerUndo } from './main/features/undo';
 import { registerWeek } from './main/features/week';
 import { installAppMenu } from './main/menu';
@@ -43,9 +45,8 @@ app.whenReady().then(() => {
     );
   }
 
-  const db = openDatabase(
-    path.join(app.getPath('userData'), 'jira-assistant.db'),
-  );
+  const dbFile = path.join(app.getPath('userData'), 'jira-assistant.db');
+  const db = openDatabase(dbFile);
   const context: AppContext = {
     commands: new CommandBus(),
     stores: new StoreHub(),
@@ -60,11 +61,14 @@ app.whenReady().then(() => {
 
   // Feature modules register their commands and stores. Add new ones here.
   registerAppFeature(context);
+  // Before the features that read the preferences at startup.
+  const preferences = registerSettings(context, { dbFile });
   const jira = registerJiraConnection(context);
   const data = registerIssues(context, jira);
   const inbox = registerInbox(context, jira, data);
   registerRules(context, jira, data, inbox);
   registerWeek(context);
+  preferences.attachData({ data, inbox });
   const undo = registerUndo(context, data.sync);
   registerDataIpc(
     createQueries({
@@ -75,6 +79,13 @@ app.whenReady().then(() => {
       rulesService: inbox.rulesService,
       statuses: inbox.statuses,
       notifications: inbox.notifications,
+      customFields: data.customFields,
+      about: {
+        version: app.getVersion(),
+        // No build stamp yet: the main bundle's own file time stands in.
+        buildDate: statSync(__filename).mtime.toISOString(),
+        dbFile,
+      },
     }),
     inbox.mutations,
     data.sync,
@@ -90,7 +101,11 @@ app.whenReady().then(() => {
       context.stores.get('jira.connection').status === 'connected';
     context.windows.open(connected ? 'main' : 'setup');
   };
-  openStartWindow();
+  // Opened at login while connected: stay in the background (the Dock icon
+  // opens a window).
+  const connected =
+    context.stores.get('jira.connection').status === 'connected';
+  if (!connected || !openedAtLogin()) openStartWindow();
 
   // On macOS, re-open a window when the Dock icon is clicked and none are open.
   app.on('activate', () => {

@@ -17,7 +17,11 @@ export { fetchConnectionSummary } from './summary';
 export { fetchAssignedIssues, isOfflineError } from './issues';
 export { fetchWeekWorklogs } from './worklogs';
 export { fetchInboxActivity } from './inbox';
-export { findTestStepsField } from './fields';
+export {
+  fetchCustomFields,
+  findTestStepsField,
+  type SiteField,
+} from './fields';
 export { fetchAccount } from './profile';
 export {
   JiraAuthError,

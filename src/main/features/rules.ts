@@ -7,13 +7,16 @@ import { ruleStatuses, type Rule } from '../../shared/rules/model';
 import { parseRulesFile, toRulesFile } from '../../shared/rules/normalize';
 import type { AppContext } from '../core/context';
 import { fetchProjectStatuses } from '../jira/statuses';
+import { holdReason, type HeldNotification } from '../rules/hold';
 import type { PendingNotification } from '../rules/service';
 import type { InboxFeature } from './inbox';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 
-/** How often the scheduler looks for due schedule rules. */
+/** How often the scheduler looks for due schedule rules (and held notifications). */
 const TICK = 30_000;
+/** macOS system sound for Settings → Sound "Subtle". */
+const SUBTLE_SOUND = 'Tink';
 /** A slot older than this when first noticed was missed while the app was closed. */
 const LATE = 2 * 60_000;
 
@@ -46,22 +49,27 @@ export function registerRules(
   const { rules, rulesService, statuses, notifications } = inbox;
 
   // Notifications: at most one per run. One shows itself; several show a
-  // summary that opens Notification history.
-  inbox.setNotifier((batch: PendingNotification[]) => {
-    const at = Date.now();
-    notifications.add(batch.map((entry) => ({ ...entry, at, batch: at })));
-    sync.changed([topics.notifications()]);
+  // summary that opens Notification history. Every one goes into the history
+  // at once; Settings decide whether and when it shows (off, sound, quiet
+  // hours, digest).
+  type Shown = { title: string; body?: string; issueKey?: string };
+  const show = (batch: Shown[], summaryTitle?: string) => {
+    const prefs = context.stores.get('app.preferences');
+    if (!prefs.notifications || batch.length === 0) return;
     if (!Notification.isSupported()) return;
-    const single = batch.length === 1 ? batch[0] : null;
+    const single = batch.length === 1 && !summaryTitle ? batch[0] : null;
     const keys = [...new Set(batch.map((n) => n.issueKey).filter(Boolean))];
-    const notification = new Notification(
-      single
+    const notification = new Notification({
+      ...(single
         ? { title: single.title, body: single.body ?? '' }
         : {
-            title: `${batch.length} updates`,
+            title: summaryTitle ?? `${batch.length} updates`,
             body: keys.slice(0, 4).join(', ') + (keys.length > 4 ? ' …' : ''),
-          },
-    );
+          }),
+      silent: prefs.sound === 'off',
+      // Default: the system sound; "Subtle": a soft one (macOS).
+      ...(prefs.sound === 'subtle' ? { sound: SUBTLE_SOUND } : {}),
+    });
     notification.on('click', () => {
       windows.open('main');
       if (single?.issueKey) {
@@ -71,10 +79,49 @@ export function registerRules(
       }
     });
     notification.show();
+  };
+
+  // Held ones wait in settings, so a restart doesn't lose them.
+  const held = () => settings.get('notifications.held') ?? [];
+  const releaseHeld = () => {
+    const waiting = held();
+    if (waiting.length === 0) return;
+    if (holdReason(context.stores.get('app.preferences'), Date.now())) return;
+    settings.delete('notifications.held');
+    const digest = waiting.some((n) => n.reason === 'digest');
+    show(
+      waiting,
+      waiting.length === 1
+        ? undefined
+        : digest
+          ? `Digest: ${waiting.length} updates`
+          : `${waiting.length} updates during quiet hours`,
+    );
+  };
+
+  inbox.setNotifier((batch: PendingNotification[]) => {
+    const at = Date.now();
+    notifications.add(batch.map((entry) => ({ ...entry, at, batch: at })));
+    sync.changed([topics.notifications()]);
+    const prefs = context.stores.get('app.preferences');
+    if (!prefs.notifications) return;
+    const reason = holdReason(prefs, at);
+    if (reason) {
+      const waiting: HeldNotification[] = batch.map((n) => ({
+        at,
+        title: n.title,
+        body: n.body,
+        issueKey: n.issueKey,
+        reason,
+      }));
+      settings.set('notifications.held', [...held(), ...waiting]);
+      return;
+    }
+    show(batch);
   });
 
   // Statuses per project, for the editor's picker.
-  sync.register(topics.statuses(), async () => {
+  sync.register(topics.statuses(), async (stale) => {
     const client = jira.client();
     if (!client) return;
     const projects = new Set(
@@ -83,10 +130,9 @@ export function registerRules(
       ),
     );
     for (const project of projects) {
-      statuses.replaceProject(
-        project,
-        await fetchProjectStatuses(client, project),
-      );
+      const rows = await fetchProjectStatuses(client, project);
+      if (stale()) return;
+      statuses.replaceProject(project, rows);
     }
   });
 
@@ -231,12 +277,27 @@ export function registerRules(
     sync.changed([topics.rules(), topics.inbox()]);
   };
   tick();
-  setInterval(tick, TICK);
+  releaseHeld();
+  setInterval(() => {
+    tick();
+    releaseHeld();
+  }, TICK);
 
   context.stores.subscribe((id, value) => {
+    if (id === 'app.preferences') {
+      // Notifications turned off: what was waiting is only kept in history.
+      if (!(value as { notifications: boolean }).notifications) {
+        settings.delete('notifications.held');
+      } else {
+        // Quiet hours or the digest may have just been turned off.
+        releaseHeld();
+      }
+      return;
+    }
     if (id !== 'jira.connection') return;
     if ((value as { status: string }).status !== 'connected') {
       settings.delete('rules.lastScheduled');
+      settings.delete('notifications.held');
     }
   });
 }

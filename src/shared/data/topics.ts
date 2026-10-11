@@ -11,7 +11,8 @@ export type Topic =
   | 'search'
   | 'rules'
   | 'statuses'
-  | 'notifications';
+  | 'notifications'
+  | 'settings';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -28,4 +29,6 @@ export const topics = {
   statuses: (): Topic => 'statuses',
   /** Notification history. */
   notifications: (): Topic => 'notifications',
+  /** Live values the Settings modal shows (sizes, last sync, fields). */
+  settings: (): Topic => 'settings',
 };

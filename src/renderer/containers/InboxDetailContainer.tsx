@@ -12,7 +12,7 @@ import type {
   InboxItem,
   SnoozeCondition,
 } from '../../shared/data/inbox';
-import { formatAge } from '../../shared/format';
+import { formatAge, formatClock } from '../../shared/format';
 import { bindingLabel } from '../../shared/keymap';
 import {
   CHECK_RULES,
@@ -44,7 +44,13 @@ import { MessagePresenter } from '../presenters/MessagePresenter';
 import { FoldButton, NewDivider } from '../primitives';
 import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
 import { itemKind, itemRow } from './inboxShape';
-import { snoozeMenu, snoozeTimes, type SnoozeOption } from './snoozeTimes';
+import { useStore } from '../hooks/useStore';
+import {
+  snoozeMenu,
+  snoozeTimes,
+  type SnoozeOption,
+  type SnoozePrefs,
+} from './snoozeTimes';
 
 /** Fixed actions per kind of item. Jira writes open the issue in Jira for now. */
 function actionsFor(item: InboxItem): DetailAction[] {
@@ -88,10 +94,14 @@ function actionsFor(item: InboxItem): DetailAction[] {
 }
 
 /** Snooze times, and (for one target) the conditions it can wait for. */
-function snoozeOptions(item: InboxItem | undefined, now: number) {
+function snoozeOptions(
+  item: InboxItem | undefined,
+  now: number,
+  prefs: SnoozePrefs,
+) {
   const pick = (until?: number, condition?: SnoozeCondition) => () =>
     void runCommand('inbox.snoozeWith', { until, condition });
-  const times = snoozeTimes(now, (until) => pick(until)());
+  const times = snoozeTimes(now, (until) => pick(until)(), prefs);
 
   // Conditions only make sense for one item driven by events.
   const conditions: SnoozeOption[] = [];
@@ -168,16 +178,11 @@ function eventRuns(events: InboxEvent[], unreadFrom: number): EventRun[] {
   return runs;
 }
 
-const timeLabel = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
 /** The right panel on Needs me: the selected item, what happened, what to do. */
 export function InboxDetailContainer() {
   const inbox = useInbox();
   const now = useNow();
+  const prefs = useStore('app.preferences');
   const { platform, shortcutFor } = usePlatform();
   const [cursor, setCursor] = useInboxCursor();
   const snoozeRef = useRef<HTMLSpanElement>(null);
@@ -222,6 +227,7 @@ export function InboxDetailContainer() {
     const { times, conditions } = snoozeOptions(
       many ? undefined : item,
       Date.now(),
+      prefs,
     );
     const title = many
       ? `Snooze ${picked.size} ${picked.size === 1 ? 'item' : 'items'} until`
@@ -254,7 +260,7 @@ export function InboxDetailContainer() {
             until: s.snooze?.condition
               ? snoozeText(s.snooze.condition)
               : s.snooze?.until
-                ? `Until ${timeLabel.format(new Date(s.snooze.until))}`
+                ? `Until ${formatClock(s.snooze.until, prefs.timeFormat, { weekday: true })}`
                 : '',
           }))}
           linkFor={linkFor}
@@ -414,9 +420,9 @@ export function InboxDetailContainer() {
               ? () => void runCommand('issue.openInBrowser', { key: issue.key })
               : undefined,
             shortcuts: {
-              toggleRead: shortcut('inbox.toggleRead', 'U'),
-              snooze: shortcut('inbox.snooze', 'H'),
-              done: shortcut('inbox.done', 'E'),
+              toggleRead: shortcutFor('inbox.toggleRead'),
+              snooze: shortcutFor('inbox.snooze'),
+              done: shortcutFor('inbox.done'),
               dismiss: shortcutFor('inbox.dismiss'),
               openInJira: shortcut('issue.openInBrowser', 'Mod+Enter'),
             },

@@ -14,6 +14,8 @@ interface EpicNavPresenterProps {
   items: EpicNavItem[];
   activeId: string;
   compact: boolean;
+  /** False hides the issue counts (Settings → Appearance). */
+  showCounts?: boolean;
   onSelect: (id: string) => void;
 }
 
@@ -23,6 +25,7 @@ export function EpicNavPresenter({
   items,
   activeId,
   compact,
+  showCounts = true,
   onSelect,
 }: EpicNavPresenterProps) {
   if (items.length === 0) return null;
@@ -38,7 +41,7 @@ export function EpicNavPresenter({
           key={item.id}
           swatch={item.tone}
           label={item.name}
-          trailing={String(item.count)}
+          trailing={showCounts ? String(item.count) : undefined}
           active={item.id === activeId}
           compact={compact}
           onSelect={() => onSelect(item.id)}

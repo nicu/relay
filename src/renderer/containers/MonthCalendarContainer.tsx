@@ -10,11 +10,12 @@ import {
   addDays,
   formatDuration,
   isoDate,
-  monthWeeks,
+  monthWeeksOn,
   parseIsoDate,
 } from '../../shared/calendar';
 import type { Worklog } from '../../shared/data/models';
 import { epicTone } from '../../shared/workflow';
+import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useElementHeight } from '../hooks/useElementHeight';
 import { useListNavigation } from '../hooks/useListNavigation';
 import { usePlatform } from '../hooks/usePlatform';
@@ -78,7 +79,9 @@ export function MonthCalendarContainer({
   const [active, setActive] = useState(false);
   const gridId = useId();
 
-  const weeks = monthWeeks(date);
+  const { weekStartsOn } = useCalendarPrefs();
+  // Each row starts on the user's first day of the week.
+  const weeks = monthWeeksOn(date, weekStartsOn);
   const month = parseIsoDate(date).getMonth();
   const rowHeight = rowsHeight / Math.max(1, weeks.length);
   // Chips that fit under a day's header; never fewer than one.

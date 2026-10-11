@@ -1,4 +1,4 @@
-import { app } from 'electron';
+import { app, powerMonitor } from 'electron';
 import { topics } from '../../shared/data/topics';
 import {
   BUILT_IN_DISPLAY,
@@ -18,15 +18,18 @@ import {
 } from '../db/worklogs';
 import {
   fetchAssignedIssues,
+  fetchCustomFields,
   fetchWeekWorklogs,
   findTestStepsField,
   isOfflineError,
+  type JiraClient,
+  type SiteField,
 } from '../jira';
 import { broadcastChanged, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
-/** Background refresh of the working set while the app runs. */
-const REFRESH_EVERY = 5 * 60_000;
+/** After a wake, give the network a moment before syncing. */
+const WAKE_DELAY = 5_000;
 
 /** The local data and its sync, for features built on top (the inbox). */
 export interface IssueData {
@@ -34,8 +37,13 @@ export interface IssueData {
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
   sync: SyncEngine;
-  /** The site's "Test steps" custom field, once looked up. */
+  /**
+   * The testing instructions field: the one chosen in Settings, else the
+   * site's "Test steps" custom field once looked up.
+   */
   testStepsField(): string | null;
+  /** The site's custom fields, once looked up (empty until then). */
+  customFields(): SiteField[];
 }
 
 /**
@@ -54,32 +62,52 @@ export function registerIssues(
   // Issue search reads every local issue, which the lists bring in.
   sync.relate((topic) => (topic.startsWith('list:') ? [topics.search()] : []));
 
-  // Looked up once per connection; null when the site has no such field.
-  let testStepsField: string | null | undefined;
+  // The site's custom fields: looked up once per connection.
+  let siteFields: SiteField[] | undefined;
+  let loadingFields: Promise<void> | undefined;
+  const loadFields = (client: JiraClient) => {
+    if (siteFields) return Promise.resolve();
+    loadingFields ??= fetchCustomFields(client)
+      .then((fields) => {
+        siteFields = fields;
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        loadingFields = undefined;
+      });
+    return loadingFields;
+  };
+  const testStepsField = () =>
+    stores.get('app.preferences').testField ??
+    (siteFields ? findTestStepsField(siteFields) : null);
+
   const assigned = topics.list('assigned');
-  sync.register(assigned, async () => {
+  sync.register(assigned, async (stale) => {
     const client = jira.client();
     if (!client) return;
-    if (testStepsField === undefined) {
-      testStepsField = await findTestStepsField(client).catch(() => null);
-    }
-    issues.replaceList(
-      'assigned',
-      await fetchAssignedIssues(client, testStepsField ? [testStepsField] : []),
-    );
+    await loadFields(client);
+    const field = testStepsField();
+    const rows = await fetchAssignedIssues(client, field ? [field] : []);
+    if (stale()) return;
+    issues.replaceList('assigned', rows);
+  });
+
+  // The Settings modal's live values; the fields picker needs the site's fields.
+  sync.register(topics.settings(), async () => {
+    const client = jira.client();
+    if (client) await loadFields(client);
   });
 
   // One topic per week of the user's worklogs, fetched when a window reads it.
   const WEEK_PREFIX = 'worklogs:';
-  sync.registerFamily(WEEK_PREFIX, (topic) => async () => {
+  sync.registerFamily(WEEK_PREFIX, (topic) => async (stale) => {
     const client = jira.client();
     const account = settings.get('jira.account');
     const week = topic.slice(WEEK_PREFIX.length);
     if (!client || !account || !/^\d{4}-\d{2}-\d{2}$/.test(week)) return;
-    worklogs.replaceWeek(
-      week,
-      await fetchWeekWorklogs(client, account.id, week),
-    );
+    const rows = await fetchWeekWorklogs(client, account.id, week);
+    if (stale()) return;
+    worklogs.replaceWeek(week, rows);
   });
 
   commands.handle('issues.refresh', async () => {
@@ -153,7 +181,7 @@ export function registerIssues(
     const now = (value as { status: string }).status === 'connected';
     if (now && !connected) void sync.refreshAll({ force: true });
     if (!now && connected) {
-      testStepsField = undefined;
+      siteFields = undefined;
       issues.clear();
       worklogs.clear();
       syncState.clear();
@@ -170,14 +198,41 @@ export function registerIssues(
   const refreshIfConnected = () => {
     if (connected) void sync.refreshAll();
   };
-  setInterval(refreshIfConnected, REFRESH_EVERY);
   app.on('browser-window-focus', refreshIfConnected);
+
+  // Background refresh, every Settings → "Sync every" minutes.
+  let every = stores.get('app.preferences').syncEveryMinutes;
+  let interval = setInterval(refreshIfConnected, every * 60_000);
+  powerMonitor.on('resume', () => {
+    if (stores.get('app.preferences').syncOnWake) {
+      setTimeout(refreshIfConnected, WAKE_DELAY);
+    }
+  });
+  let chosenField = stores.get('app.preferences').testField;
+  stores.subscribe((id) => {
+    if (id !== 'app.preferences') return;
+    const prefs = stores.get('app.preferences');
+    if (prefs.syncEveryMinutes !== every) {
+      every = prefs.syncEveryMinutes;
+      clearInterval(interval);
+      interval = setInterval(refreshIfConnected, every * 60_000);
+    }
+    // Another field: fetch issues again so they carry it.
+    if (prefs.testField !== chosenField) {
+      chosenField = prefs.testField;
+      if (connected) {
+        void sync.refresh(assigned, { force: true });
+        void sync.refresh(topics.inbox(), { force: true });
+      }
+    }
+  });
 
   return {
     issues,
     worklogs,
     syncState,
     sync,
-    testStepsField: () => testStepsField ?? null,
+    testStepsField,
+    customFields: () => siteFields ?? [],
   };
 }

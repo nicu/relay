@@ -3,8 +3,12 @@ import { DATA_IPC, type TopicSyncStatus } from '../../shared/data/sync';
 import type { Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
 
-/** Pulls one topic from Jira into SQLite. Resolves once the write committed. */
-export type TopicFetcher = () => Promise<void>;
+/**
+ * Pulls one topic from Jira into SQLite. Resolves once the write committed.
+ * `stale()` turns true once the engine was reset (Clear cache) after the
+ * fetch began: check it after each await and write nothing if so.
+ */
+export type TopicFetcher = (stale: () => boolean) => Promise<void>;
 
 /** How long a synced topic counts as fresh before a read refreshes it. */
 const FRESH_FOR = 2 * 60_000;
@@ -34,6 +38,8 @@ export class SyncEngine {
   private listeners = new Set<(topics: Topic[]) => void>();
   private inFlight = new Map<Topic, Promise<void>>();
   private statuses = new Map<Topic, TopicSyncStatus>();
+  /** Bumped by `reset`; fetches begun under an older one are discarded. */
+  private generation = 0;
 
   constructor(
     private readonly syncState: SyncStateRepository,
@@ -126,14 +132,18 @@ export class SyncEngine {
     }
 
     this.setStatus({ topic, state: 'syncing', lastSyncedAt });
-    const run = fetcher()
+    const generation = this.generation;
+    const stale = () => generation !== this.generation;
+    const run = fetcher(stale)
       .then(() => {
+        if (stale()) return;
         const at = Date.now();
         this.syncState.markSynced(topic, at);
         this.setStatus({ topic, state: 'idle', lastSyncedAt: at });
         this.changed([topic]);
       })
       .catch((error: unknown) => {
+        if (stale()) return;
         if (this.isOfflineError(error)) {
           this.setStatus({ topic, state: 'offline', lastSyncedAt });
           return;
@@ -143,9 +153,16 @@ export class SyncEngine {
         this.syncState.markError(topic, message);
         this.setStatus({ topic, state: 'error', lastSyncedAt, error: message });
       })
-      .finally(() => this.inFlight.delete(topic));
+      .finally(() => {
+        if (this.inFlight.get(topic) === run) this.inFlight.delete(topic);
+      });
     this.inFlight.set(topic, run);
     return run;
+  }
+
+  /** Resolves once the topic's fetch in flight, if any, has settled. */
+  settled(topic: Topic): Promise<void> {
+    return this.inFlight.get(topic) ?? Promise.resolve();
   }
 
   /** Refreshes the fixed topics and recently read family topics, if stale. */
@@ -158,8 +175,14 @@ export class SyncEngine {
     );
   }
 
-  /** Forgets every status (on disconnect). */
+  /**
+   * Forgets every status (on disconnect, Clear cache). Fetches still in
+   * flight are dropped: their results are discarded, and the next refresh
+   * fetches anew instead of joining them.
+   */
   reset() {
+    this.generation++;
+    this.inFlight.clear();
     for (const topic of this.statuses.keys()) {
       this.setStatus({ topic, state: 'idle', lastSyncedAt: null });
     }

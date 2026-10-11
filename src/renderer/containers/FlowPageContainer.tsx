@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { RulesImportPreview } from '../../shared/commands';
 import type { RuleEntry } from '../../shared/data/rules';
-import { KEYMAP, bindingLabel, toAccelerator } from '../../shared/keymap';
 import { ruleKind, type Rule } from '../../shared/rules/model';
 import type { RunResult } from '../../shared/rules/run';
 import { ruleSentence, triggerLabel } from '../../shared/rules/text';
@@ -61,7 +60,7 @@ const editorHasFocus = () =>
  * The editor in the right panel is `RuleEditorContainer`.
  */
 export function FlowPageContainer() {
-  const { platform } = usePlatform();
+  const { shortcutFor, acceleratorFor } = usePlatform();
   const rules = useRules();
   const [cursor] = useRulesCursor();
   const [filter, setFilter] = usePersistentState<RulesFilter>(
@@ -213,11 +212,6 @@ export function FlowPageContainer() {
     if (current) void runCommand('rules.export', { ids: [current.rule.id] });
   });
 
-  const accelerator = (id: keyof typeof KEYMAP) => {
-    const binding = KEYMAP[id];
-    return binding ? toAccelerator(binding) : undefined;
-  };
-
   const openMore = () =>
     void moreMenu.show([
       { label: 'Import rules…', run: () => void startImport() },
@@ -250,7 +244,7 @@ export function FlowPageContainer() {
         { header: entry.rule.name },
         {
           label: 'Duplicate',
-          accelerator: accelerator('rules.duplicate'),
+          accelerator: acceleratorFor('rules.duplicate'),
           run: () => duplicateRule(entry),
         },
         {
@@ -260,7 +254,7 @@ export function FlowPageContainer() {
         { separator: true },
         {
           label: 'Delete',
-          accelerator: accelerator('rules.delete'),
+          accelerator: acceleratorFor('rules.delete'),
           enabled: !entry.rule.builtIn,
           run: () => askDelete(entry),
         },
@@ -307,7 +301,6 @@ export function FlowPageContainer() {
   });
 
   // ── Render ───────────────────────────────────────────────────────────
-  const dryRunKey = KEYMAP['rules.dryRunAll'];
   const header = (
     <RulesHeaderPresenter
       count={all.length}
@@ -467,7 +460,7 @@ export function FlowPageContainer() {
       list={list}
       footer={
         <RulesFooterPresenter
-          shortcut={dryRunKey ? bindingLabel(dryRunKey, platform) : undefined}
+          shortcut={shortcutFor('rules.dryRunAll')}
           onDryRunAll={() => startDryRun(undefined, 'Dry run · all rules')}
         />
       }

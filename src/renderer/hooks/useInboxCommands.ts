@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
-import { KEYMAP, toAccelerator } from '../../shared/keymap';
 import { COMMANDS, type CommandId } from '../../shared/commands';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
+import { usePlatform } from './usePlatform';
 
 /**
  * The inbox-wide commands (the header's ⋯ menu, ⌥U, ⇧⌫), handled while the
@@ -20,6 +20,7 @@ export function useInboxCommands({
   const openMenu = useContextMenu();
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const { acceleratorFor } = usePlatform();
 
   useCommandHandler('inbox.markAllRead', () => {
     void markAll.run({ read: true });
@@ -37,10 +38,9 @@ export function useInboxCommands({
 
   useCommandHandler('inbox.openMoreMenu', () => {
     const entry = (id: CommandId): MenuEntry => {
-      const binding = KEYMAP[id];
       return {
         label: COMMANDS[id].title,
-        accelerator: binding ? toAccelerator(binding) : undefined,
+        accelerator: acceleratorFor(id),
         run: () => void runCommand(id, undefined as never),
       };
     };

@@ -12,6 +12,8 @@ export interface SyncStateRepository {
   all(): SyncStateRow[];
   markSynced(topic: Topic, at: number): void;
   markError(topic: Topic, error: string): void;
+  /** Forgets one topic, so its next sync is a first (full) sync. */
+  forget(topic: Topic): void;
   clear(): void;
 }
 
@@ -43,6 +45,8 @@ export function createSyncStateRepository(db: Database): SyncStateRepository {
      ON CONFLICT (topic) DO UPDATE SET error = excluded.error`,
   );
 
+  const remove = db.prepare('DELETE FROM sync_state WHERE topic = ?');
+
   return {
     get(topic) {
       const row = select.get(topic) as Row | undefined;
@@ -56,6 +60,9 @@ export function createSyncStateRepository(db: Database): SyncStateRepository {
     },
     markError(topic, error) {
       failed.run(topic, error);
+    },
+    forget(topic) {
+      remove.run(topic);
     },
     clear() {
       db.exec('DELETE FROM sync_state');

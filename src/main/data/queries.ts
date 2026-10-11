@@ -1,6 +1,7 @@
 // Query implementations, by registry name. Shared by ipc/data (renderers) and,
 // later, mcp/ (LLM apps): neither writes SQL or calls Jira itself.
 
+import { statSync } from 'node:fs';
 import type { Snapshot } from '../../shared/data/models';
 import {
   QUERY_TOPICS,
@@ -16,6 +17,8 @@ import type { StatusRepository } from '../db/statuses';
 import type { RulesService } from '../rules/service';
 import type { SyncStateRepository } from '../db/sync-state';
 import type { WorklogRepository } from '../db/worklogs';
+import { topics } from '../../shared/data/topics';
+import type { SiteField } from '../jira';
 import type { BuiltInbox } from './inbox';
 
 export type Queries = {
@@ -32,11 +35,21 @@ export function createQueries(deps: {
   rulesService: RulesService;
   statuses: StatusRepository;
   notifications: NotificationRepository;
+  /** The site's custom fields, once looked up. */
+  customFields: () => SiteField[];
+  about: { version: string; buildDate: string; dbFile: string };
 }): Queries {
   const { issues, worklogs, syncState } = deps;
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
     syncState.get(topic).lastSyncedAt;
   const MONTH = 30 * 24 * 60 * 60 * 1000;
+  const fileSize = (file: string) => {
+    try {
+      return statSync(file).size;
+    } catch {
+      return 0;
+    }
+  };
   return {
     issueList: (params) => ({
       data: issues.list(params.view),
@@ -98,6 +111,32 @@ export function createQueries(deps: {
             ruleIds: levels.get(event.id)?.ruleIds ?? [],
           })),
         syncedAt: synced(QUERY_TOPICS.issueActivity(params)),
+      };
+    },
+    settingsInfo: (params) => {
+      const { about } = deps;
+      const keys = new Map(
+        [...issues.list('involved'), ...issues.list('assigned')].map(
+          (issue) => [issue.key, issue.projectKey],
+        ),
+      );
+      const rules = deps.rules.list();
+      const test = deps.rulesService.testInUse();
+      return {
+        data: {
+          version: about.version,
+          buildDate: about.buildDate,
+          dbSize: fileSize(about.dbFile) + fileSize(`${about.dbFile}-wal`),
+          lastSync: synced(topics.inbox()),
+          issueCount: keys.size,
+          projects: [...new Set(keys.values())].sort(),
+          ruleCount: rules.length,
+          rulesOn: rules.filter((rule) => rule.enabled).length,
+          fields: deps.customFields(),
+          testField: test.field,
+          testTemplate: test.template,
+        },
+        syncedAt: synced(QUERY_TOPICS.settingsInfo(params)),
       };
     },
   };

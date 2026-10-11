@@ -6,9 +6,11 @@ import type { JiraClient } from './client';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
 
-/** Issues the user is involved in: assigned, reported or watched. */
-const INVOLVED =
-  '(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser())';
+/** Issues the user is involved in: assigned, reported and, optionally, watched. */
+const involvedJql = (includeWatching: boolean) =>
+  includeWatching
+    ? '(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser())'
+    : '(assignee = currentUser() OR reporter = currentUser())';
 /** Field changes too frequent to mean anything (board order). */
 const IGNORED_FIELDS = new Set(['Rank']);
 const PAGE_SIZE = 100;
@@ -113,12 +115,13 @@ export async function fetchInboxActivity(
   client: JiraClient,
   me: string,
   since: number,
-  extraFields: string[] = [],
+  options: { extraFields?: string[]; includeWatching?: boolean } = {},
 ): Promise<InboxActivity> {
+  const { extraFields = [], includeWatching = true } = options;
   const updated = `updated >= "${jqlDate(since)}"`;
   const dtos = await search(
     client,
-    `${INVOLVED} AND ${updated} ORDER BY updated DESC`,
+    `${involvedJql(includeWatching)} AND ${updated} ORDER BY updated DESC`,
     [...ISSUE_FIELDS, 'issuelinks', ...extraFields],
   );
 

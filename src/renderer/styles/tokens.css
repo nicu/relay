@@ -13,19 +13,26 @@
   /* Type */
   --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
-  --text-display: 28px;
-  --text-page: 22px;
-  --text-title: 20px;
-  --text-subtitle: 15px;
-  --text-heading: 13.5px;
-  --text-lead: 13.5px;
-  --text-base: 13px;
-  --text-control: 12.5px;
-  --text-meta: 12px;
-  --text-small: 11.5px;
-  --text-micro: 11px;
-  --text-kbd: 10.5px;
-  --text-nano: 9px;
+  /*
+   * Base text size in px (preference fontSize: 12 · 13 · 14, set as
+   * data-font-size on <html>). Every text token is its 13px value times
+   * --font-scale, rounded to half a pixel, so 13 reproduces the design exactly.
+   */
+  --font-size: 13;
+  --font-scale: calc(var(--font-size) / 13);
+  --text-display: round(calc(28px * var(--font-scale)), 0.5px);
+  --text-page: round(calc(22px * var(--font-scale)), 0.5px);
+  --text-title: round(calc(20px * var(--font-scale)), 0.5px);
+  --text-subtitle: round(calc(15px * var(--font-scale)), 0.5px);
+  --text-heading: round(calc(13.5px * var(--font-scale)), 0.5px);
+  --text-lead: round(calc(13.5px * var(--font-scale)), 0.5px);
+  --text-base: calc(var(--font-size) * 1px);
+  --text-control: round(calc(12.5px * var(--font-scale)), 0.5px);
+  --text-meta: round(calc(12px * var(--font-scale)), 0.5px);
+  --text-small: round(calc(11.5px * var(--font-scale)), 0.5px);
+  --text-micro: round(calc(11px * var(--font-scale)), 0.5px);
+  --text-kbd: round(calc(10.5px * var(--font-scale)), 0.5px);
+  --text-nano: round(calc(9px * var(--font-scale)), 0.5px);
   --leading: 1.45;
   --leading-lead: 1.55;
   --leading-card: 1.4;
@@ -68,7 +75,21 @@
   /* Sizes: controls 26 · rows 28–36 */
   --control-h: 26px;
   --control-h-md: 28px;
-  --row-h: 28px;
+  /*
+   * Density (preference density, data-density on <html>): 0 compact (the
+   * design), 1 comfortable. Rows that hold text also follow --font-scale.
+   * Controls and window chrome keep their size.
+   */
+  --density: 0;
+  --row-h: round(calc(28px * var(--font-scale) + 4px * var(--density)), 1px);
+  /* Vertical padding of rows that size to their content (rule rows). */
+  --row-pad-y: calc(6px + 4px * var(--density));
+  /* Inbox and notification entries (ListRow variant entry). */
+  --entry-pad-y: calc(8px + 4px * var(--density));
+  /* Activity events in the inbox detail. */
+  --event-pad-y: calc(3px * var(--density));
+  /* Board cards. */
+  --tile-pad-y: calc(9px + 3px * var(--density));
   --tool-w: 30px;
   --tool-h: 28px;
   --field-h: 28px;
@@ -141,13 +162,19 @@
 
   /* Issue views: list rows, group headers, board */
   --view-header-h: 40px;
-  --list-row-h: 38px;
-  --group-header-h: 34px;
+  --list-row-h: round(
+    calc(38px * var(--font-scale) + 6px * var(--density)),
+    1px
+  );
+  --group-header-h: round(
+    calc(34px * var(--font-scale) + 4px * var(--density)),
+    1px
+  );
   --column-header-h: 38px;
   --column-min-w: 200px;
   --key-w: 70px;
   /* Advance of one Geist Mono character at --text-small, to size key columns. */
-  --key-char-w: 7px;
+  --key-char-w: round(calc(7px * var(--font-scale)), 0.5px);
   --age-w: 34px;
   --label-h: 20px;
   --segment-w: 26px;
@@ -181,7 +208,10 @@
   --summary-target-gap: 6px;
 
   /* Needs me inbox */
-  --inbox-row-h: 54px;
+  --inbox-row-h: round(
+    calc(54px * var(--font-scale) + 8px * var(--density)),
+    1px
+  );
   /* The row's lead slot (unread dot / checkbox) and its type icon. */
   --inbox-lead: 14px;
   /* Age and +N in a row's right column. */
@@ -193,7 +223,7 @@
   --mini-button-h: 18px;
   --inspector-w-wide: 380px;
   --avatar-sm: 20px;
-  --text-avatar-sm: 9.5px;
+  --text-avatar-sm: round(calc(9.5px * var(--font-scale)), 0.5px);
   --keys-h: 30px;
   /* Toast: bottom-centre of the main area, at the bulk bar's spot; raised
      above the bar (its height plus a gap) while the bar shows. */
@@ -228,11 +258,14 @@
   --palette-blur: blur(28px) saturate(170%);
   --radius-palette: 12px;
   --radius-palette-item: 7px;
-  --text-palette-input: 16px;
+  --text-palette-input: round(calc(16px * var(--font-scale)), 0.5px);
   --key-cap: 18px;
 
   /* Flow → Rules: list rows, sentence tokens, the editor's segmented rows. */
-  --rule-row-min-h: 44px;
+  --rule-row-min-h: round(
+    calc(44px * var(--font-scale) + 8px * var(--density)),
+    1px
+  );
   /* Narrower than this, the header's filter folds into a menu. */
   --rules-compact-w: 480px;
   /* A sentence keeps this much room; the tags wrap under it first. */
@@ -261,6 +294,19 @@
   --rule-agent: #9b87e0;
   --rule-jira: #4fb0a3;
   --on-rule-icon: #ffffff;
+}
+
+/* Preferences (AppContainer): base text size and row density. */
+:root[data-font-size='12'] {
+  --font-size: 12;
+}
+
+:root[data-font-size='14'] {
+  --font-size: 14;
+}
+
+:root[data-density='comfortable'] {
+  --density: 1;
 }
 
 :root[data-theme='graphite'] {
@@ -371,4 +417,67 @@
   --key-cap-bg: rgba(0, 0, 0, 0.06);
   --rule-tok: var(--inset);
   --frag-line: inset 0 0 0 1px var(--wline);
+}
+
+/* Settings modal (reference/settings): a sheet over the main window with a
+   section column and a scrolling page of single-row settings in cards. */
+:root {
+  --settings-w: 1000px;
+  --settings-h: 700px;
+  /* The sheet keeps this much of the window around it, per axis. */
+  --settings-margin-x: 64px;
+  --settings-margin-y: 96px;
+  --settings-nav-w: 220px;
+  --settings-page-pad: 28px 36px 48px;
+  --settings-page-gap: 28px;
+  --settings-row-min-h: 52px;
+  --settings-row-pad: 10px 16px;
+  --settings-control-h: 28px;
+  --settings-input-w: 240px;
+  --settings-theme-h: 84px;
+  --settings-radio: 14px;
+  --settings-radio-ring: 1.5px;
+  --settings-radio-on: 4px;
+  --settings-off-opacity: 0.5;
+  --settings-dim-opacity: 0.4;
+  --settings-flash: 1.6s;
+  --settings-empty-pad: 60px;
+  --radius-sheet: 12px;
+  --radius-mark: 3px;
+  /* Theme previews: each theme's own colours, the same in both themes. */
+  --preview-graphite-side: #232325;
+  --preview-graphite-area: #29292b;
+  --preview-graphite-bar: #46464b;
+  --preview-graphite-line: #343437;
+  --preview-paper-side: #f1f1f3;
+  --preview-paper-area: #fbfbfc;
+  --preview-paper-bar: #d8d8dd;
+  --preview-paper-line: #e9e9ec;
+  --preview-system-bar: #3c3c40;
+  --preview-accent: #5e6ad2;
+}
+
+:root[data-theme='graphite'] {
+  --settings-scrim: rgba(10, 10, 12, 0.5);
+  --settings-shadow: 0 0 0 1px var(--line), 0 24px 64px rgba(0, 0, 0, 0.5);
+  --settings-control-shadow:
+    inset 0 0 0 0.5px var(--wline), 0 0.5px 1px rgba(0, 0, 0, 0.2);
+  --settings-input-bg: var(--area);
+}
+
+:root[data-theme='paper'] {
+  --settings-scrim: rgba(20, 20, 32, 0.22);
+  --settings-shadow: 0 0 0 1px var(--wline), 0 24px 64px rgba(0, 0, 0, 0.18);
+  --settings-control-shadow: inset 0 0 0 1px var(--wline);
+  --settings-input-bg: var(--region);
+}
+
+/* Settings → Keyboard shortcuts: a row's keys as 22px caps, clickable to
+   record a new binding. Colours follow the theme's own tokens. */
+:root {
+  --shortcut-cap: 22px;
+  --shortcut-cap-pad: 0 6px;
+  --shortcut-ring: 2px;
+  --shortcut-cap-bg: var(--inset);
+  --shortcut-cap-edge: inset 0 -1px 0 var(--wline);
 }

@@ -1,15 +1,28 @@
 import type { JiraClient } from './client';
 
+export interface SiteField {
+  id: string;
+  name: string;
+}
+
+/** The site's custom fields, by name. */
+export async function fetchCustomFields(
+  client: JiraClient,
+): Promise<SiteField[]> {
+  const fields = await client.issueFields.getFields();
+  return fields
+    .filter((field) => field.custom && field.id && field.name)
+    .map((field) => ({ id: field.id as string, name: field.name as string }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 /**
  * Custom field id of the site's testing instructions field ("Testing
  * Instructions", "Test steps"), if it has one.
  */
-export async function findTestStepsField(client: JiraClient) {
-  const fields = await client.issueFields.getFields();
-  const match = fields.find(
-    (field) =>
-      field.custom &&
-      /test(ing)?\s*(steps?|instructions?)/i.test(field.name ?? ''),
+export function findTestStepsField(fields: SiteField[]) {
+  const match = fields.find((field) =>
+    /test(ing)?\s*(steps?|instructions?)/i.test(field.name),
   );
   return match?.id ?? null;
 }

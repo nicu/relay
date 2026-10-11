@@ -39,6 +39,11 @@ export interface InboxFeature {
   notifications: NotificationRepository;
   /** Set by the rules feature: shows a run's notifications. */
   setNotifier(notify: (batch: PendingNotification[]) => void): void;
+  /**
+   * The next first (full) inbox sync applies rules without notifying (after
+   * Clear cache, or a change to "Include issues I'm watching").
+   */
+  syncQuietly(): void;
 }
 
 /**
@@ -59,6 +64,7 @@ export function registerInbox(
   const notifications = createNotificationRepository(db);
   const inboxTopic = topics.inbox();
   let notifier: (batch: PendingNotification[]) => void = () => undefined;
+  let quietNext = false;
 
   const rulesService = createRulesService({
     db,
@@ -70,6 +76,7 @@ export function registerInbox(
     notifications,
     me: () => settings.get('jira.account')?.id ?? null,
     testField: () => data.testStepsField(),
+    preferences: () => stores.get('app.preferences'),
     notify: (batch) => notifier(batch),
   });
   rulesService.ensureBuiltIns();
@@ -97,21 +104,28 @@ export function registerInbox(
     });
   };
 
-  sync.register(inboxTopic, async () => {
+  sync.register(inboxTopic, async (stale) => {
     const client = jira.client();
     const account = settings.get('jira.account');
-    if (!client || !account) return;
+    if (!client || !account) {
+      // Marked synced anyway: the quiet sync is over, don't silence the next.
+      quietNext = false;
+      return;
+    }
     const last = syncState.get(inboxTopic).lastSyncedAt;
-    const since = last ? last - OVERLAP : Date.now() - FIRST_SYNC;
+    const first = last === null;
+    const since = first ? Date.now() - FIRST_SYNC : last - OVERLAP;
     const testField = data.testStepsField();
-    const activity = await fetchInboxActivity(
-      client,
-      account.id,
-      since,
-      testField ? [testField] : [],
-    );
+    const activity = await fetchInboxActivity(client, account.id, since, {
+      extraFields: testField ? [testField] : [],
+      includeWatching: stores.get('app.preferences').includeWatching,
+    });
+    if (stale()) return;
     const fresh = inbox.unknownIds(activity.events.map((e) => e.id));
-    issues.addToList('involved', activity.issues);
+    // A first sync sees every involved issue: it replaces the list, so issues
+    // no longer involved (watching turned off) drop out.
+    if (first) issues.replaceList('involved', activity.issues);
+    else issues.addToList('involved', activity.issues);
     inbox.upsertEvents(activity.events);
     inbox.pruneEvents(Date.now() - KEEP);
     // State and day rules read these; keep them current alongside.
@@ -121,7 +135,15 @@ export function registerInbox(
         .checkedWeeks()
         .map((week) => sync.refresh(topics.worklogs(week))),
     ]);
-    rulesService.afterSync(activity.events.filter((e) => fresh.has(e.id)));
+    if (stale()) return;
+    // Only a first sync can be quiet: a flag left by a sync that failed or
+    // went offline never silences a later incremental one.
+    const quiet = quietNext && first;
+    quietNext = false;
+    rulesService.afterSync(
+      activity.events.filter((e) => fresh.has(e.id)),
+      { quiet },
+    );
     sync.changed([topics.rules(), topics.notifications()]);
   });
 
@@ -134,11 +156,19 @@ export function registerInbox(
         : [],
   );
 
-  // Dock / taskbar badge: Needs me items only, never all open issues.
+  // Dock / taskbar badge: Needs me items (all, or only unread, per
+  // Settings → Dock badge), never all open issues.
   let visible = '';
   const refreshBadge = () => {
     const built = current();
-    app.setBadgeCount(built.items.length);
+    const badge = stores.get('app.preferences').dockBadge;
+    app.setBadgeCount(
+      badge === 'off'
+        ? 0
+        : badge === 'unread'
+          ? built.items.filter((item) => item.unread).length
+          : built.items.length,
+    );
     visible = built.items.map((item) => item.id).join();
   };
   sync.onChanged((changed) => {
@@ -165,6 +195,27 @@ export function registerInbox(
     stores.set('inbox.display', display);
   });
 
+  let badge = stores.get('app.preferences').dockBadge;
+  let watching = stores.get('app.preferences').includeWatching;
+  stores.subscribe((id) => {
+    if (id !== 'app.preferences') return;
+    const prefs = stores.get('app.preferences');
+    if (prefs.dockBadge !== badge) {
+      badge = prefs.dockBadge;
+      refreshBadge();
+    }
+    if (prefs.includeWatching !== watching) {
+      watching = prefs.includeWatching;
+      // A full, quiet re-sync with the new query, once any sync running with
+      // the old one has finished (it would mark the topic synced again).
+      void sync.settled(inboxTopic).then(() => {
+        syncState.forget(inboxTopic);
+        quietNext = true;
+        return sync.refresh(inboxTopic, { force: true });
+      });
+    }
+  });
+
   stores.subscribe((id, value) => {
     if (id !== 'jira.connection') return;
     if ((value as { status: string }).status !== 'connected') {
@@ -189,6 +240,9 @@ export function registerInbox(
     notifications,
     setNotifier(notify) {
       notifier = notify;
+    },
+    syncQuietly() {
+      quietNext = true;
     },
   };
 }

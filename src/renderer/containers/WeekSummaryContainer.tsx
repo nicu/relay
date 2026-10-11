@@ -3,13 +3,14 @@ import {
   isoDate,
   parseIsoDate,
   startOfMonth,
-  startOfWeek,
-  visibleDays,
-  weeksInRange,
+  startOfWeekOn,
+  visibleDaysOn,
+  weeksInRangeOn,
   workingDaysInMonth,
 } from '../../shared/calendar';
 import { epicTone } from '../../shared/workflow';
 import { useWorklogsForWeeks } from '../data/useWorklogs';
+import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useWeekCursor } from '../hooks/useWeekCursor';
 import {
   WeekSummaryPresenter,
@@ -29,12 +30,15 @@ const fullDay = new Intl.DateTimeFormat(undefined, {
 /** The side panel on the Week page: time logged in view, by epic. */
 export function WeekSummaryContainer() {
   const [cursor] = useWeekCursor();
+  const { weekStartsOn } = useCalendarPrefs();
   const worklogs =
-    useWorklogsForWeeks(weeksInRange(cursor.range, cursor.date)).data ?? [];
-  const dates = visibleDays(
+    useWorklogsForWeeks(weeksInRangeOn(cursor.range, cursor.date, weekStartsOn))
+      .data ?? [];
+  const dates = visibleDaysOn(
     cursor.range,
     cursor.date,
     worklogs.map((w) => w.startedAt),
+    weekStartsOn,
   );
   const shown = worklogs.filter((w) =>
     dates.includes(isoDate(new Date(w.startedAt))),
@@ -73,7 +77,8 @@ export function WeekSummaryContainer() {
         ? 'This month'
         : monthName.format(parseIsoDate(cursor.date))
       : cursor.range === 'week'
-        ? startOfWeek(today) === startOfWeek(cursor.date)
+        ? startOfWeekOn(today, weekStartsOn) ===
+          startOfWeekOn(cursor.date, weekStartsOn)
           ? 'This week'
           : 'Week'
         : cursor.date === today

@@ -133,6 +133,8 @@ export interface InboxRepository {
   saveState(state: ItemState): void;
   /** Forgets what the user did with an item (undo of its first action). */
   deleteState(itemId: string): void;
+  /** Drops the events but keeps what the user did with items (Clear cache). */
+  clearEvents(): void;
   clear(): void;
 }
 
@@ -223,6 +225,9 @@ export function createInboxRepository(db: Database): InboxRepository {
     },
     deleteState(itemId) {
       removeState.run(itemId);
+    },
+    clearEvents() {
+      db.exec('DELETE FROM inbox_events');
     },
     clear() {
       transaction(db, () => {

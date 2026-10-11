@@ -34,7 +34,7 @@
 .entry {
   align-items: flex-start;
   gap: var(--sp-10);
-  padding: var(--sp-8) var(--sp-16) var(--sp-8) var(--sp-12);
+  padding: var(--entry-pad-y) var(--sp-16) var(--entry-pad-y) var(--sp-12);
 }
 
 .entry:hover {

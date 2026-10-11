@@ -1,0 +1,329 @@
+import { useState, type KeyboardEvent } from 'react';
+import { COMMANDS, type CommandId } from '../../shared/commands';
+import {
+  bindingFromKeyPress,
+  bindingKeys,
+  bindingLabel,
+  INBOX_LIST_KEYS,
+  isEditingBinding,
+  isWindowWide,
+  KEYMAP,
+  sameBinding,
+  withShortcut,
+  type ShortcutOverrides,
+} from '../../shared/keymap';
+import type { Platform } from '../../shared/window-frame';
+import { runCommand } from '../hooks/useCommands';
+import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
+import { ShortcutsEditorLayout } from '../layouts/ShortcutsEditorLayout';
+import { ShortcutGroupPresenter } from '../presenters/ShortcutGroupPresenter';
+import {
+  ShortcutRowPresenter,
+  type ShortcutRowView,
+} from '../presenters/ShortcutRowPresenter';
+import { SettingsButton } from '../primitives';
+
+/**
+ * Where a binding works. `window`: anywhere in the window, so it needs Mod
+ * (a stray letter must never run a command). `view`: only while the Needs me
+ * list has focus, so bare letters are fine.
+ */
+type Scope = 'window' | 'view';
+
+interface Group {
+  title: string;
+  note?: string;
+  ids: CommandId[];
+}
+
+/** Commands that can take a shortcut: a default one, or a palette row that runs without params. */
+function bindable(id: CommandId) {
+  if (KEYMAP[id]) return true;
+  const palette = COMMANDS[id].palette;
+  return !!palette && !palette.entries && palette.appliesTo !== 'issue';
+}
+
+/** Every bindable command, grouped by id prefix, in catalog order. */
+function groups(): Group[] {
+  const everywhere: CommandId[] = [];
+  const lists: CommandId[] = [];
+  const rules: CommandId[] = [];
+  const calendar: CommandId[] = [];
+  for (const id of Object.keys(COMMANDS) as CommandId[]) {
+    if (!bindable(id)) continue;
+    if (id.startsWith('inbox.')) lists.push(id);
+    else if (id.startsWith('rules.')) rules.push(id);
+    else if (id.startsWith('week.')) calendar.push(id);
+    else everywhere.push(id);
+  }
+  return [
+    { title: 'Everywhere', ids: everywhere },
+    {
+      title: 'Lists and Needs me',
+      note: 'Single keys work while the Needs me list has focus.',
+      ids: lists,
+    },
+    { title: 'Rules', note: 'On the Flow → Rules page.', ids: rules },
+    { title: 'Calendar', note: 'On the Week page.', ids: calendar },
+  ];
+}
+
+const GROUPS = groups();
+
+const scopeOf = (id: CommandId): Scope =>
+  INBOX_LIST_KEYS.includes(id) ? 'view' : 'window';
+
+/** Row titles where the catalog's reads wrong out of its menu. */
+const LABELS: Partial<Record<CommandId, string>> = {
+  'issues.toggleDisplayOptions': 'Issue Display Options',
+  'week.previous': 'Previous Week or Month',
+  'week.next': 'Next Week or Month',
+  'week.toggleDisplayOptions': 'Display Options',
+};
+
+const labelOf = (id: CommandId) =>
+  LABELS[id] ??
+  (COMMANDS[id].palette?.title ?? COMMANDS[id].title).replace(/…$/, '');
+
+/** Keys the app or the OS already uses, and what for. */
+const RESERVED: { bindings: string[]; use: string }[] = [
+  {
+    bindings: ['Mod+C', 'Mod+V', 'Mod+X', 'Mod+A'],
+    use: 'copy, paste and select all',
+  },
+  { bindings: ['Mod+Q', 'Mod+W'], use: 'closing the window and quitting' },
+  { bindings: ['Mod+Enter'], use: 'opening an item in the browser' },
+  {
+    bindings: [
+      'J',
+      'K',
+      'X',
+      'Shift+J',
+      'Shift+K',
+      'Shift+X',
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+      'Shift+ArrowUp',
+      'Shift+ArrowDown',
+      'Home',
+      'End',
+      'PageUp',
+      'PageDown',
+      'Enter',
+      'Space',
+      'Shift+F10',
+    ],
+    use: 'moving and selecting in lists',
+  },
+];
+
+/** Why a binding can't be saved for this command, if it can't. */
+function problemWith(binding: string, id: CommandId, platform: Platform) {
+  const label = bindingLabel(binding, platform);
+  const reserved = RESERVED.find(({ bindings }) =>
+    bindings.some((other) => sameBinding(other, binding)),
+  );
+  if (reserved) return `${label} is used for ${reserved.use}.`;
+  // Caret and delete combos in text fields. A default that is one (⌘⌫ for
+  // Delete Rule) may be recorded again; it only acts outside text fields.
+  const fallback = KEYMAP[id];
+  if (
+    isEditingBinding(binding) &&
+    !(fallback && sameBinding(fallback, binding))
+  ) {
+    return `${label} is used for moving the caret and deleting text.`;
+  }
+  const scope = scopeOf(id);
+  if (scope === 'window' && !isWindowWide(binding)) {
+    const mod = platform === 'macos' ? '⌘' : 'Ctrl';
+    return `Add ${mod}: shortcuts that work everywhere need it, so typing never runs a command. Single keys only work in Lists and Needs me.`;
+  }
+  return undefined;
+}
+
+/** A recording in progress, or one waiting on the user. */
+interface Recording {
+  id: CommandId;
+  /** The keys pressed, once there are any. */
+  binding?: string;
+  /** The keys break a rule (shown inline); try again. */
+  problem?: string;
+  /** Another command has these keys; save only after Replace. */
+  clash?: CommandId;
+}
+
+/**
+ * Settings → Keyboard shortcuts: every bindable command, grouped, with its
+ * keys. Click the keys to record new ones; Esc cancels, Backspace / Delete
+ * unbinds. A clash must be confirmed (it unbinds the other command).
+ * Overrides live in the `shortcuts` preference.
+ */
+export function ShortcutsEditorContainer() {
+  const { platform, keymap } = usePlatform();
+  const overrides: ShortcutOverrides =
+    useStore('app.preferences')?.shortcuts ?? {};
+  const [recording, setRecording] = useState<Recording | null>(null);
+
+  const save = (next: ShortcutOverrides) =>
+    void runCommand('settings.set', { key: 'shortcuts', value: next });
+
+  const clashFor = (id: CommandId, binding: string) =>
+    (Object.keys(keymap) as CommandId[]).find((other) => {
+      const theirs = keymap[other];
+      return other !== id && !!theirs && sameBinding(theirs, binding);
+    });
+
+  /** Saves a binding unless it clashes; then asks first. */
+  const apply = (id: CommandId, binding: string) => {
+    const clash = clashFor(id, binding);
+    if (clash) {
+      setRecording({ id, binding, clash });
+      return;
+    }
+    setRecording(null);
+    save(withShortcut(overrides, id, binding));
+  };
+
+  const replace = (id: CommandId, binding: string, other: CommandId) => {
+    setRecording(null);
+    save(withShortcut(withShortcut(overrides, other, null), id, binding));
+  };
+
+  const reset = (id: CommandId) => {
+    const fallback = KEYMAP[id];
+    if (fallback) apply(id, fallback);
+    else {
+      setRecording(null);
+      save(withShortcut(overrides, id, null));
+    }
+  };
+
+  const onKeyDown = (
+    id: CommandId,
+    event: KeyboardEvent<HTMLButtonElement>,
+  ) => {
+    if (recording?.id !== id) return;
+    const bare =
+      !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+    // Esc cancels the recording only; the next Esc closes Settings.
+    if (bare && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setRecording(null);
+      return;
+    }
+    if (recording.clash) return;
+    // Tab moves on (the blur cancels), so the keyboard never gets stuck here.
+    if (
+      event.key === 'Tab' &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey
+    )
+      return;
+    // Keys being recorded never reach the window keymap or the modal.
+    event.preventDefault();
+    event.stopPropagation();
+    if (bare && (event.key === 'Backspace' || event.key === 'Delete')) {
+      setRecording(null);
+      save(withShortcut(overrides, id, null));
+      return;
+    }
+    const binding = bindingFromKeyPress(event, platform);
+    if (!binding) return; // A modifier on its own: keep waiting.
+    const problem = problemWith(binding, id, platform);
+    if (problem) {
+      setRecording({ id, binding, problem });
+      return;
+    }
+    apply(id, binding);
+  };
+
+  const backspace = platform === 'macos' ? '⌫' : 'Backspace';
+
+  const rowView = (id: CommandId): ShortcutRowView => {
+    const label = labelOf(id);
+    const active = recording?.id === id ? recording : null;
+    const binding = active?.binding ?? keymap[id];
+    const keys = binding ? bindingKeys(binding, platform) : [];
+    let message: string | undefined;
+    if (active?.clash) {
+      message = `Already used by ${labelOf(active.clash)}. Replace it?`;
+    } else if (active?.problem) {
+      message = active.problem;
+    } else if (active) {
+      message = `Press the new keys. Esc cancels, ${backspace} removes the shortcut.`;
+    }
+    return {
+      id,
+      label,
+      keys: active && !active.binding ? [] : keys,
+      state:
+        active?.clash || active?.problem
+          ? 'invalid'
+          : active
+            ? 'recording'
+            : 'idle',
+      placeholder: active ? 'Press keys…' : 'None',
+      keysLabel: binding
+        ? `${label}: ${bindingLabel(binding, platform)}. Click to change.`
+        : `${label}: no shortcut. Click to record one.`,
+      message,
+      recording: !!active && !active.clash,
+      changed: Object.hasOwn(overrides, id),
+      clash:
+        active?.clash && active.binding
+          ? {
+              onReplace: () =>
+                replace(
+                  id,
+                  active.binding as string,
+                  active.clash as CommandId,
+                ),
+              onCancel: () => setRecording(null),
+            }
+          : undefined,
+    };
+  };
+
+  return (
+    <ShortcutsEditorLayout
+      groups={GROUPS.map((group) => (
+        <ShortcutGroupPresenter
+          key={group.title}
+          title={group.title}
+          note={group.note}
+        >
+          {group.ids.map((id) => (
+            <ShortcutRowPresenter
+              key={id}
+              row={rowView(id)}
+              onRecord={() => setRecording({ id })}
+              onKeyDown={(event) => onKeyDown(id, event)}
+              onBlur={() => {
+                // A clash waits for Replace / Cancel, which takes focus.
+                if (recording?.id === id && !recording.clash)
+                  setRecording(null);
+              }}
+              onReset={() => reset(id)}
+            />
+          ))}
+        </ShortcutGroupPresenter>
+      ))}
+      footer={
+        <SettingsButton
+          disabled={Object.keys(overrides).length === 0}
+          onClick={() => {
+            setRecording(null);
+            save({});
+          }}
+        >
+          Reset all shortcuts
+        </SettingsButton>
+      }
+    />
+  );
+}

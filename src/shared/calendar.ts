@@ -190,3 +190,88 @@ export function visibleDays(
   const used = new Set(startTimes.map((time) => isoDate(new Date(time))));
   return days.filter((day, index) => index < 5 || used.has(day));
 }
+
+// Week-start-aware helpers for the renderer's calendars. The functions above
+// stay Monday-based: worklog topics are keyed by ISO Monday and main syncs by
+// them. A displayed week that starts on another day spans two Monday-weeks,
+// so read every Monday `isoWeeksCovering` returns and merge.
+
+/** The `weekStartsOn` day (0 = Sunday … 6 = Saturday) on or before a date. */
+export function startOfWeekOn(value: string, weekStartsOn: number) {
+  const weekday = (parseIsoDate(value).getDay() - weekStartsOn + 7) % 7;
+  return addDays(value, -weekday);
+}
+
+/** The seven days of the displayed week containing a date. */
+export function weekDaysOn(value: string, weekStartsOn: number) {
+  const first = startOfWeekOn(value, weekStartsOn);
+  return Array.from({ length: 7 }, (_, index) => addDays(first, index));
+}
+
+/** The first days of the week rows a month grid shows (4 to 6 rows). */
+export function monthWeeksOn(value: string, weekStartsOn: number) {
+  const days = monthDays(value);
+  const weeks: string[] = [];
+  for (
+    let week = startOfWeekOn(days[0], weekStartsOn);
+    week <= days[days.length - 1];
+    week = addDays(week, 7)
+  ) {
+    weeks.push(week);
+  }
+  return weeks;
+}
+
+/** The ISO Mondays (worklog topic keys) whose weeks cover any of `days`. */
+export function isoWeeksCovering(days: readonly string[]) {
+  return [...new Set(days.map(startOfWeek))].sort();
+}
+
+/** The days a range's grid spans, before hiding empty weekend days. */
+export function rangeDaysOn(
+  range: CalendarRange,
+  date: string,
+  weekStartsOn: number,
+) {
+  if (range === 'day') return [date];
+  if (range === 'month')
+    return monthWeeksOn(date, weekStartsOn).flatMap((week) =>
+      Array.from({ length: 7 }, (_, index) => addDays(week, index)),
+    );
+  return weekDaysOn(date, weekStartsOn);
+}
+
+/** The ISO Mondays whose worklogs a range needs, for any week start. */
+export function weeksInRangeOn(
+  range: CalendarRange,
+  date: string,
+  weekStartsOn: number,
+) {
+  return isoWeeksCovering(rangeDaysOn(range, date, weekStartsOn));
+}
+
+/**
+ * `visibleDays` for any week start: the day itself; the displayed week's
+ * weekdays (Monday to Friday) plus any weekend day that has something on it;
+ * or every day of the month.
+ */
+export function visibleDaysOn(
+  range: CalendarRange,
+  date: string,
+  startTimes: readonly number[],
+  weekStartsOn: number,
+): string[] {
+  if (range !== 'week') return visibleDays(range, date, startTimes);
+  const used = new Set(startTimes.map((time) => isoDate(new Date(time))));
+  return weekDaysOn(date, weekStartsOn).filter((day) => {
+    const weekday = parseIsoDate(day).getDay();
+    return (weekday !== 0 && weekday !== 6) || used.has(day);
+  });
+}
+
+/** Hours from midnight of an `HH:MM` clock time (`09:30` → 9.5). */
+export function clockHours(value: string) {
+  const [hours, minutes] = value.split(':').map(Number);
+  if (!Number.isFinite(hours)) return 0;
+  return Math.min(24, Math.max(0, hours + (Number(minutes) || 0) / 60));
+}

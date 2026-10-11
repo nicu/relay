@@ -1,0 +1,925 @@
+// Settings: the user's preferences and the registry of every settings row
+// (docs/settings.md). The modal, its search, ⌘K and later MCP read the
+// registry; main owns the values (store `app.preferences`) and changes them
+// only through `settings.set`.
+
+import type { CommandId } from './commands';
+
+/** "HH:MM", local time. */
+export type ClockTime = string;
+
+export interface TimeRange {
+  start: ClockTime;
+  end: ClockTime;
+}
+
+export interface Preferences {
+  // General
+  openAtLogin: boolean;
+  openTo: 'needs-me' | 'my-work' | 'week' | 'flow';
+  showInMenuBar: boolean;
+  dockBadge: 'needs_me' | 'unread' | 'off';
+  /** 0 = Sunday … 6 = Saturday. */
+  weekStartsOn: number;
+  timeFormat: '24h' | '12h';
+  workingHours: TimeRange;
+  autoUpdate: boolean;
+  // Appearance
+  density: 'compact' | 'comfortable';
+  fontSize: 12 | 13 | 14;
+  sidebarEpics: boolean;
+  sidebarCounts: boolean;
+  projectPrefix: boolean;
+  // Notifications
+  notifications: boolean;
+  sound: 'off' | 'subtle' | 'default';
+  quietHours: TimeRange & { enabled: boolean; weekends: boolean };
+  digest: { enabled: boolean; days: number[]; at: ClockTime };
+  // Keyboard: command id → binding (`Mod+K`), or null to unbind.
+  shortcuts: Partial<Record<CommandId, string | null>>;
+  // Account & sync
+  syncEveryMinutes: 1 | 5 | 15 | 30 | 60;
+  syncOnWake: boolean;
+  includeWatching: boolean;
+  // Workflow & rules
+  rulesAskBeforeJira: boolean;
+  rulesRunAfterSync: boolean;
+  rulesHistoryDays: 7 | 30 | 90;
+  rulesResort: 'ask' | 'always' | 'never';
+  /** Custom field id; null = found by name. */
+  testField: string | null;
+  /** Template text; null = learned from issues. */
+  testTemplate: string | null;
+  // Data & privacy
+  cacheAttachments: boolean;
+  crashReports: boolean;
+}
+
+export type PreferenceKey = keyof Preferences;
+
+/** Today's behaviour: a fresh install changes nothing. */
+export const DEFAULT_PREFERENCES: Preferences = {
+  openAtLogin: false,
+  openTo: 'needs-me',
+  showInMenuBar: false,
+  dockBadge: 'needs_me',
+  weekStartsOn: 1,
+  timeFormat: '24h',
+  workingHours: { start: '09:00', end: '18:00' },
+  autoUpdate: true,
+  density: 'compact',
+  fontSize: 13,
+  sidebarEpics: true,
+  sidebarCounts: true,
+  projectPrefix: true,
+  notifications: true,
+  sound: 'subtle',
+  quietHours: { enabled: false, start: '19:00', end: '08:30', weekends: true },
+  digest: { enabled: false, days: [1, 2, 3, 4, 5], at: '09:00' },
+  shortcuts: {},
+  syncEveryMinutes: 5,
+  syncOnWake: true,
+  includeWatching: true,
+  rulesAskBeforeJira: true,
+  rulesRunAfterSync: true,
+  rulesHistoryDays: 30,
+  rulesResort: 'ask',
+  testField: null,
+  testTemplate: null,
+  cacheAttachments: true,
+  crashReports: false,
+};
+
+const isTime = (value: unknown): value is ClockTime =>
+  typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+const oneOf = <T>(value: unknown, options: readonly T[], fallback: T): T =>
+  options.includes(value as T) ? (value as T) : fallback;
+
+const bool = (value: unknown, fallback: boolean) =>
+  typeof value === 'boolean' ? value : fallback;
+
+function range(value: unknown, fallback: TimeRange): TimeRange {
+  const v = (value ?? {}) as Partial<TimeRange>;
+  return {
+    start: isTime(v.start) ? v.start : fallback.start,
+    end: isTime(v.end) ? v.end : fallback.end,
+  };
+}
+
+const days = (value: unknown, fallback: number[]) =>
+  Array.isArray(value)
+    ? [
+        ...new Set(
+          value.filter(
+            (d): d is number => Number.isInteger(d) && d >= 0 && d <= 6,
+          ),
+        ),
+      ].sort()
+    : fallback;
+
+/** Coerces untrusted input (stored JSON, IPC params) into valid preferences. */
+export function normalizePreferences(value: unknown): Preferences {
+  const v = (value ?? {}) as Partial<Record<PreferenceKey, unknown>>;
+  const d = DEFAULT_PREFERENCES;
+  const quiet = (v.quietHours ?? {}) as Partial<Preferences['quietHours']>;
+  const digest = (v.digest ?? {}) as Partial<Preferences['digest']>;
+  const shortcuts: Preferences['shortcuts'] = {};
+  if (v.shortcuts && typeof v.shortcuts === 'object') {
+    for (const [id, binding] of Object.entries(v.shortcuts)) {
+      if (binding === null || typeof binding === 'string') {
+        shortcuts[id as CommandId] = binding;
+      }
+    }
+  }
+  return {
+    openAtLogin: bool(v.openAtLogin, d.openAtLogin),
+    openTo: oneOf(v.openTo, ['needs-me', 'my-work', 'week', 'flow'], d.openTo),
+    showInMenuBar: bool(v.showInMenuBar, d.showInMenuBar),
+    dockBadge: oneOf(v.dockBadge, ['needs_me', 'unread', 'off'], d.dockBadge),
+    weekStartsOn: oneOf(v.weekStartsOn, [0, 1, 2, 3, 4, 5, 6], d.weekStartsOn),
+    timeFormat: oneOf(v.timeFormat, ['24h', '12h'], d.timeFormat),
+    workingHours: range(v.workingHours, d.workingHours),
+    autoUpdate: bool(v.autoUpdate, d.autoUpdate),
+    density: oneOf(v.density, ['compact', 'comfortable'], d.density),
+    fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
+    sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
+    sidebarCounts: bool(v.sidebarCounts, d.sidebarCounts),
+    projectPrefix: bool(v.projectPrefix, d.projectPrefix),
+    notifications: bool(v.notifications, d.notifications),
+    sound: oneOf(v.sound, ['off', 'subtle', 'default'], d.sound),
+    quietHours: {
+      ...range(quiet, d.quietHours),
+      enabled: bool(quiet.enabled, d.quietHours.enabled),
+      weekends: bool(quiet.weekends, d.quietHours.weekends),
+    },
+    digest: {
+      enabled: bool(digest.enabled, d.digest.enabled),
+      days: days(digest.days, d.digest.days),
+      at: isTime(digest.at) ? digest.at : d.digest.at,
+    },
+    shortcuts,
+    syncEveryMinutes: oneOf(
+      v.syncEveryMinutes,
+      [1, 5, 15, 30, 60] as const,
+      d.syncEveryMinutes,
+    ),
+    syncOnWake: bool(v.syncOnWake, d.syncOnWake),
+    includeWatching: bool(v.includeWatching, d.includeWatching),
+    rulesAskBeforeJira: bool(v.rulesAskBeforeJira, d.rulesAskBeforeJira),
+    rulesRunAfterSync: bool(v.rulesRunAfterSync, d.rulesRunAfterSync),
+    rulesHistoryDays: oneOf(
+      v.rulesHistoryDays,
+      [7, 30, 90] as const,
+      d.rulesHistoryDays,
+    ),
+    rulesResort: oneOf(
+      v.rulesResort,
+      ['ask', 'always', 'never'],
+      d.rulesResort,
+    ),
+    testField:
+      typeof v.testField === 'string' && v.testField ? v.testField : null,
+    testTemplate:
+      typeof v.testTemplate === 'string' && v.testTemplate.trim()
+        ? v.testTemplate
+        : null,
+    cacheAttachments: bool(v.cacheAttachments, d.cacheAttachments),
+    crashReports: bool(v.crashReports, d.crashReports),
+  };
+}
+
+// ── Registry ──────────────────────────────────────────────────────────────
+
+export type SettingsSectionId =
+  | 'general'
+  | 'appearance'
+  | 'notifications'
+  | 'keyboard'
+  | 'jira'
+  | 'flow'
+  | 'model'
+  | 'integrations'
+  | 'data'
+  | 'about';
+
+export interface SettingOption<V = unknown> {
+  label: string;
+  value: V;
+}
+
+export type SettingControl =
+  | { type: 'toggle'; pref: PreferenceKey }
+  | { type: 'select'; pref: PreferenceKey; options: SettingOption[] }
+  | { type: 'segmented'; pref: PreferenceKey; options: SettingOption[] }
+  /** workingHours: a start–end pair. */
+  | { type: 'time-range'; pref: 'workingHours' }
+  /** quietHours: on/off, start–end, weekends. */
+  | { type: 'quiet-hours'; pref: 'quietHours' }
+  /** digest: on/off, days, time. */
+  | { type: 'schedule'; pref: 'digest' }
+  /** The theme cards (store `app.theme`). */
+  | { type: 'themes' }
+  /** The Jira account card. */
+  | { type: 'account' }
+  /** The keymap editor: every bindable command, grouped. */
+  | { type: 'shortcuts' }
+  /** The testing instructions field picker (site fields). */
+  | { type: 'field-picker'; pref: 'testField' }
+  | { type: 'text'; pref: PreferenceKey; placeholder?: string }
+  /** Runs a command; `detail` names a live value the modal shows (`dbSize`, `lastSync`, `version`). */
+  | {
+      type: 'button';
+      label: string;
+      command: CommandId;
+      detail?: SettingDetail;
+    }
+  | { type: 'buttons'; buttons: { label: string; command: CommandId }[] }
+  | { type: 'danger'; label: string; command: CommandId; confirm: string }
+  /** Navigates somewhere (a page id for `nav.open`). */
+  | { type: 'link'; label: string; page: string }
+  /** Read-only text, from a live value. */
+  | { type: 'value'; detail: SettingDetail };
+
+/** Live values the modal reads from the `settingsInfo` query. */
+export type SettingDetail =
+  | 'dbSize'
+  | 'lastSync'
+  | 'projects'
+  | 'version'
+  | 'ruleCount'
+  | 'none';
+
+export interface SettingRow {
+  /** Stable id: `<section>.<name>`. */
+  id: string;
+  label: string;
+  /** The ⌘K entry ("Settings › …") when the label alone reads wrong there. */
+  paletteLabel?: string;
+  description?: string;
+  control: SettingControl;
+  /** False: the feature doesn't exist yet; shown disabled, "Coming soon". */
+  available?: false;
+}
+
+export interface SettingsGroup {
+  title: string;
+  rows: SettingRow[];
+}
+
+export interface SettingsSection {
+  id: SettingsSectionId;
+  title: string;
+  description: string;
+  groups: SettingsGroup[];
+}
+
+export const SETTINGS_NAV: {
+  name: string;
+  sections: SettingsSectionId[];
+}[] = [
+  {
+    name: 'App',
+    sections: ['general', 'appearance', 'notifications', 'keyboard'],
+  },
+  { name: 'Jira', sections: ['jira', 'flow'] },
+  { name: 'Assistant', sections: ['model', 'integrations'] },
+  { name: 'Data', sections: ['data', 'about'] },
+];
+
+const DAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+export const SETTINGS: SettingsSection[] = [
+  {
+    id: 'general',
+    title: 'General',
+    description: 'How Jira Assistant starts and behaves on your computer.',
+    groups: [
+      {
+        title: 'Startup',
+        rows: [
+          {
+            id: 'general.openAtLogin',
+            label: 'Open at login',
+            description: 'Start in the background when you log in.',
+            control: { type: 'toggle', pref: 'openAtLogin' },
+          },
+          {
+            id: 'general.openTo',
+            label: 'Open to',
+            description: 'The screen you see first.',
+            control: {
+              type: 'select',
+              pref: 'openTo',
+              options: [
+                { label: 'Needs me', value: 'needs-me' },
+                { label: 'My work', value: 'my-work' },
+                { label: 'Week', value: 'week' },
+                { label: 'Flow', value: 'flow' },
+              ],
+            },
+          },
+          {
+            id: 'general.showInMenuBar',
+            label: 'Show in menu bar',
+            description: 'A tray icon with the Needs me count.',
+            control: { type: 'toggle', pref: 'showInMenuBar' },
+            available: false,
+          },
+          {
+            id: 'general.dockBadge',
+            label: 'Dock badge',
+            description: 'What the number on the app icon counts.',
+            control: {
+              type: 'select',
+              pref: 'dockBadge',
+              options: [
+                { label: 'Needs me only', value: 'needs_me' },
+                { label: 'Unread only', value: 'unread' },
+                { label: 'Off', value: 'off' },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        title: 'Region',
+        rows: [
+          {
+            id: 'general.weekStartsOn',
+            label: 'Week starts on',
+            description: 'Used by Week and worklog totals.',
+            control: {
+              type: 'select',
+              pref: 'weekStartsOn',
+              options: [1, 0, 6].map((d) => ({
+                label: DAY_NAMES[d],
+                value: d,
+              })),
+            },
+          },
+          {
+            id: 'general.timeFormat',
+            label: 'Time format',
+            control: {
+              type: 'segmented',
+              pref: 'timeFormat',
+              options: [
+                { label: '24h', value: '24h' },
+                { label: '12h', value: '12h' },
+              ],
+            },
+          },
+          {
+            id: 'general.workingHours',
+            label: 'Working hours',
+            description: 'Gaps outside these hours are never suggested.',
+            control: { type: 'time-range', pref: 'workingHours' },
+          },
+        ],
+      },
+      {
+        title: 'Updates',
+        rows: [
+          {
+            id: 'general.autoUpdate',
+            label: 'Update automatically',
+            description:
+              'Downloads in the background and installs when you quit.',
+            control: { type: 'toggle', pref: 'autoUpdate' },
+            available: false,
+          },
+          {
+            id: 'general.version',
+            label: 'Version',
+            control: {
+              type: 'button',
+              label: 'Check now',
+              command: 'settings.checkForUpdates',
+              detail: 'version',
+            },
+            available: false,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'appearance',
+    title: 'Appearance',
+    description: 'Theme, density and what the sidebar shows.',
+    groups: [
+      {
+        title: 'Theme',
+        rows: [
+          {
+            id: 'appearance.theme',
+            paletteLabel: 'Theme',
+            label: 'Theme',
+            control: { type: 'themes' },
+          },
+        ],
+      },
+      {
+        title: 'Interface',
+        rows: [
+          {
+            id: 'appearance.density',
+            label: 'Density',
+            description: 'Compact fits more rows on screen.',
+            control: {
+              type: 'segmented',
+              pref: 'density',
+              options: [
+                { label: 'Compact', value: 'compact' },
+                { label: 'Comfortable', value: 'comfortable' },
+              ],
+            },
+          },
+          {
+            id: 'appearance.fontSize',
+            label: 'Font size',
+            control: {
+              type: 'segmented',
+              pref: 'fontSize',
+              options: [12, 13, 14].map((n) => ({
+                label: String(n),
+                value: n,
+              })),
+            },
+          },
+          {
+            id: 'appearance.sidebarEpics',
+            label: 'Show epics in the sidebar',
+            control: { type: 'toggle', pref: 'sidebarEpics' },
+          },
+          {
+            id: 'appearance.sidebarCounts',
+            label: 'Show counts in the sidebar',
+            control: { type: 'toggle', pref: 'sidebarCounts' },
+          },
+          {
+            id: 'appearance.projectPrefix',
+            label: 'Show project prefix on issue keys',
+            description:
+              'ONE-2318 instead of 2318 when there’s only one project.',
+            control: { type: 'toggle', pref: 'projectPrefix' },
+            available: false,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'notifications',
+    title: 'Notifications',
+    description:
+      'When the app is allowed to interrupt you. What counts as worth it is decided by your rules.',
+    groups: [
+      {
+        title: 'Desktop',
+        rows: [
+          {
+            id: 'notifications.enabled',
+            label: 'Desktop notifications',
+            description: 'Shown by rules with a Notify action.',
+            control: { type: 'toggle', pref: 'notifications' },
+          },
+          {
+            id: 'notifications.sound',
+            label: 'Sound',
+            control: {
+              type: 'select',
+              pref: 'sound',
+              options: [
+                { label: 'Off', value: 'off' },
+                { label: 'Subtle', value: 'subtle' },
+                { label: 'Default', value: 'default' },
+              ],
+            },
+          },
+          {
+            id: 'notifications.quietHours',
+            label: 'Quiet hours',
+            description: 'Notifications wait, then arrive as one summary.',
+            control: { type: 'quiet-hours', pref: 'quietHours' },
+          },
+          {
+            id: 'notifications.digest',
+            label: 'Morning digest',
+            description: 'One summary instead of overnight pings.',
+            control: { type: 'schedule', pref: 'digest' },
+          },
+        ],
+      },
+      {
+        title: 'Rules',
+        rows: [
+          {
+            id: 'notifications.rules',
+            label: 'Notification rules',
+            description:
+              'What reaches Needs me and what notifies lives in Flow → Rules.',
+            control: { type: 'link', label: 'Open rules', page: 'flow' },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'keyboard',
+    title: 'Keyboard shortcuts',
+    description: 'Click a shortcut to record a new one.',
+    groups: [
+      {
+        title: '',
+        rows: [
+          {
+            id: 'keyboard.shortcuts',
+            paletteLabel: 'Keyboard shortcuts',
+            label: 'Shortcuts',
+            control: { type: 'shortcuts' },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'jira',
+    title: 'Account & sync',
+    description: 'Your Atlassian connection and how often Jira is checked.',
+    groups: [
+      {
+        title: 'Account',
+        rows: [
+          {
+            id: 'jira.account',
+            paletteLabel: 'Jira account',
+            label: 'Account',
+            control: { type: 'account' },
+          },
+        ],
+      },
+      {
+        title: 'Sync',
+        rows: [
+          {
+            id: 'jira.syncEvery',
+            label: 'Sync every',
+            description:
+              'Opening a page or the window still syncs what it shows.',
+            control: {
+              type: 'select',
+              pref: 'syncEveryMinutes',
+              options: [1, 5, 15, 30, 60].map((n) => ({
+                label: n === 60 ? '1 hour' : `${n} minute${n === 1 ? '' : 's'}`,
+                value: n,
+              })),
+            },
+          },
+          {
+            id: 'jira.syncOnWake',
+            label: 'Sync when the computer wakes',
+            control: { type: 'toggle', pref: 'syncOnWake' },
+          },
+          {
+            id: 'jira.projects',
+            label: 'Projects',
+            description: 'Projects of the issues you’re involved in.',
+            control: { type: 'value', detail: 'projects' },
+          },
+          {
+            id: 'jira.includeWatching',
+            label: 'Include issues I’m watching',
+            description: 'Not only assigned or reported by you.',
+            control: { type: 'toggle', pref: 'includeWatching' },
+          },
+          {
+            id: 'jira.lastSync',
+            paletteLabel: 'Sync now',
+            label: 'Last sync',
+            control: {
+              type: 'button',
+              label: 'Sync now',
+              command: 'issues.refresh',
+              detail: 'lastSync',
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'flow',
+    title: 'Workflow & rules',
+    description: 'Rule defaults, testing instructions and import/export.',
+    groups: [
+      {
+        title: 'Rules',
+        rows: [
+          {
+            id: 'flow.askBeforeJira',
+            label: 'Ask before any rule changes Jira',
+            description: 'Overrides the per-rule setting.',
+            control: { type: 'toggle', pref: 'rulesAskBeforeJira' },
+          },
+          {
+            id: 'flow.runAfterSync',
+            label: 'Run rules after sync',
+            description: 'Off: rules only run on schedule and on demand.',
+            control: { type: 'toggle', pref: 'rulesRunAfterSync' },
+          },
+          {
+            id: 'flow.historyDays',
+            label: 'Keep run history for',
+            control: {
+              type: 'select',
+              pref: 'rulesHistoryDays',
+              options: [7, 30, 90].map((n) => ({
+                label: `${n} days`,
+                value: n,
+              })),
+            },
+          },
+          {
+            id: 'flow.resort',
+            label: 'When I change a rule',
+            description: 'What happens to items already in Needs me.',
+            control: {
+              type: 'select',
+              pref: 'rulesResort',
+              options: [
+                { label: 'Ask', value: 'ask' },
+                { label: 'Always re-sort', value: 'always' },
+                { label: 'Only new events', value: 'never' },
+              ],
+            },
+          },
+          {
+            id: 'flow.importExport',
+            paletteLabel: 'Import or export rules',
+            label: 'Rules',
+            control: {
+              type: 'buttons',
+              buttons: [
+                { label: 'Import…', command: 'rules.import' },
+                { label: 'Export…', command: 'rules.export' },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        title: 'Testing instructions',
+        rows: [
+          {
+            id: 'flow.testField',
+            paletteLabel: 'Testing instructions field',
+            label: 'Field',
+            description: 'Used by the Testing instructions condition.',
+            control: { type: 'field-picker', pref: 'testField' },
+          },
+          {
+            id: 'flow.testTemplate',
+            paletteLabel: 'Testing instructions template',
+            label: 'Template text',
+            description:
+              'Instructions still equal to this count as not filled. Empty: learned from your issues.',
+            control: {
+              type: 'text',
+              pref: 'testTemplate',
+              placeholder: 'Learned from your issues',
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'model',
+    title: 'Model',
+    description: 'The assistant is optional. Everything else works without it.',
+    groups: [
+      {
+        title: 'Assistant',
+        rows: [
+          {
+            id: 'model.enabled',
+            label: 'Use an assistant',
+            description:
+              'Off hides the Assistant tab, suggestions and agent actions.',
+            control: { type: 'value', detail: 'none' },
+            available: false,
+          },
+          {
+            id: 'model.provider',
+            label: 'Provider and model',
+            control: { type: 'value', detail: 'none' },
+            available: false,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'integrations',
+    title: 'MCP & integrations',
+    description:
+      'Let other tools use Jira Assistant, and connect the tools it reads from.',
+    groups: [
+      {
+        title: 'MCP server',
+        rows: [
+          {
+            id: 'integrations.mcp',
+            label: 'Local MCP server',
+            description:
+              'Agents like Claude Desktop can read issues and run rules.',
+            control: { type: 'value', detail: 'none' },
+            available: false,
+          },
+        ],
+      },
+      {
+        title: 'GitHub',
+        rows: [
+          {
+            id: 'integrations.github',
+            label: 'GitHub',
+            description: 'Pull request status in rules.',
+            control: { type: 'value', detail: 'none' },
+            available: false,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'data',
+    title: 'Data & privacy',
+    description: 'Everything is stored on this computer.',
+    groups: [
+      {
+        title: 'Storage',
+        rows: [
+          {
+            id: 'data.database',
+            paletteLabel: 'Local database',
+            label: 'Local database',
+            control: {
+              type: 'button',
+              label: 'Show in Finder',
+              command: 'settings.showDatabase',
+              detail: 'dbSize',
+            },
+          },
+          {
+            id: 'data.cacheAttachments',
+            label: 'Cache attachments',
+            description: 'Screenshots and files for offline viewing.',
+            control: { type: 'toggle', pref: 'cacheAttachments' },
+            available: false,
+          },
+          {
+            id: 'data.clearCache',
+            label: 'Clear cache',
+            description: 'Re-downloads on next sync. Rules and settings stay.',
+            control: {
+              type: 'danger',
+              label: 'Clear',
+              command: 'settings.clearCache',
+              confirm:
+                'Clear the local copy of Jira data? It downloads again on the next sync.',
+            },
+          },
+        ],
+      },
+      {
+        title: 'Privacy',
+        rows: [
+          {
+            id: 'data.crashReports',
+            label: 'Send crash reports',
+            description: 'No issue content is ever included.',
+            control: { type: 'toggle', pref: 'crashReports' },
+            available: false,
+          },
+        ],
+      },
+      {
+        title: 'Reset',
+        rows: [
+          {
+            id: 'data.reset',
+            label: 'Reset all settings',
+            description: 'Keeps your Jira connection and rules.',
+            control: {
+              type: 'danger',
+              label: 'Reset…',
+              command: 'settings.reset',
+              confirm:
+                'Reset every setting to its default? Your Jira connection and rules stay.',
+            },
+          },
+          {
+            id: 'data.removeAll',
+            label: 'Sign out and remove all data',
+            control: {
+              type: 'danger',
+              label: 'Remove…',
+              command: 'settings.removeAllData',
+              confirm:
+                'Sign out of Jira and delete all local data, rules and settings?',
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'about',
+    title: 'About',
+    description: 'Jira Assistant',
+    groups: [
+      {
+        title: '',
+        rows: [
+          {
+            id: 'about.version',
+            paletteLabel: 'About Jira Assistant',
+            label: 'Version',
+            control: { type: 'value', detail: 'version' },
+          },
+          {
+            id: 'about.logs',
+            label: 'Logs',
+            description: 'For bug reports.',
+            control: {
+              type: 'button',
+              label: 'Show in Finder',
+              command: 'settings.showLogs',
+            },
+          },
+          {
+            id: 'about.releaseNotes',
+            label: 'Release notes',
+            control: { type: 'value', detail: 'none' },
+            available: false,
+          },
+          {
+            id: 'about.licenses',
+            label: 'Licenses',
+            control: { type: 'value', detail: 'none' },
+            available: false,
+          },
+        ],
+      },
+    ],
+  },
+];
+
+export const settingsSection = (id: SettingsSectionId) =>
+  SETTINGS.find((section) => section.id === id) as SettingsSection;
+
+/** Rows matching a search, grouped by section, with each row's group title. */
+export function searchSettings(query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return SETTINGS.flatMap((section) => {
+    const rows = section.groups.flatMap((group) =>
+      group.rows
+        .filter((row) =>
+          [row.label, row.description, group.title, section.title].some((t) =>
+            (t ?? '').toLowerCase().includes(q),
+          ),
+        )
+        .map((row) => ({ row, group: group.title })),
+    );
+    return rows.length ? [{ section, rows }] : [];
+  });
+}
+
+/** Live values for rows with a `detail`. */
+export interface SettingsInfo {
+  version: string;
+  buildDate: string;
+  dbSize: number;
+  lastSync: number | null;
+  issueCount: number;
+  projects: string[];
+  ruleCount: number;
+  rulesOn: number;
+  /** Custom fields the testing instructions picker offers. */
+  fields: { id: string; name: string }[];
+  /** The field and template in use now (chosen or found / learned). */
+  testField: string | null;
+  testTemplate: string | null;
+}

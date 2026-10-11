@@ -8,6 +8,7 @@ import type { ResortPreview, RuleHitEntry } from '../../shared/data/rules';
 import { builtInRule, BUILT_IN_RULES } from '../../shared/rules/builtins';
 import type { Rule, TriggerType } from '../../shared/rules/model';
 import type { RunResult, RunSource } from '../../shared/rules/run';
+import type { Preferences } from '../../shared/settings';
 import { topics } from '../../shared/data/topics';
 import { transaction, type Database } from '../db/database';
 import {
@@ -31,8 +32,6 @@ import {
 } from './facts';
 
 const DAY = 24 * 60 * 60 * 1000;
-/** Logs, hits and notifications kept locally. */
-const KEEP = 30 * DAY;
 /** Working days back that day rules look at. */
 const DAYS_BACK = 10;
 
@@ -55,7 +54,16 @@ export interface RulesServiceDeps {
   notifications: NotificationRepository;
   /** The user's account id, when connected. */
   me: () => string | null;
+  /** The testing instructions field in use (chosen in Settings or found). */
   testField: () => string | null;
+  /** The rule settings and the testing instructions template override. */
+  preferences: () => Pick<
+    Preferences,
+    | 'rulesAskBeforeJira'
+    | 'rulesRunAfterSync'
+    | 'rulesHistoryDays'
+    | 'testTemplate'
+  >;
   /** Shows a batch of notifications (one per run at most). */
   notify: (batch: PendingNotification[]) => void;
   now?: () => number;
@@ -66,6 +74,8 @@ export type RulesService = ReturnType<typeof createRulesService>;
 export function createRulesService(deps: RulesServiceDeps) {
   const now = deps.now ?? Date.now;
   const { rules: repo, inbox } = deps;
+  /** Logs, hits and notifications kept locally (Settings → run history). */
+  const keep = () => deps.preferences().rulesHistoryDays * DAY;
 
   /** Built-ins can't be deleted: put back any that are missing. */
   const ensureBuiltIns = () => {
@@ -105,6 +115,21 @@ export function createRulesService(deps: RulesServiceDeps) {
     };
   };
 
+  /** The template text set in Settings, or the one learned from issues. */
+  const templateOf = (raws: unknown[], testField: string | null) =>
+    testField
+      ? (deps.preferences().testTemplate ?? learnTemplate(raws, testField))
+      : null;
+
+  const involvedRaws = () => {
+    const raws = new Map<string, unknown>();
+    for (const view of ['involved', 'assigned'] as const) {
+      for (const row of deps.issues.listWithRaw(view))
+        raws.set(row.issue.key, row.raw);
+    }
+    return [...raws.values()];
+  };
+
   /** Every involved issue as facts, keyed by issue key. */
   const scope = (events: StoredEvent[]) => {
     const rows = new Map<string, { issue: Issue; raw: unknown }>();
@@ -115,7 +140,7 @@ export function createRulesService(deps: RulesServiceDeps) {
     const testField = deps.testField();
     const context: FactsContext = {
       testField,
-      template: learnTemplate(
+      template: templateOf(
         [...rows.values()].map((r) => r.raw),
         testField,
       ),
@@ -239,6 +264,8 @@ export function createRulesService(deps: RulesServiceDeps) {
     issueKeys?: string[];
     only?: string[];
     snap?: Snapshot;
+    /** Applies effects but shows no notifications (a re-sync after Clear cache). */
+    quiet?: boolean;
   }): RunResult | null => {
     const me = deps.me();
     if (!me) return null;
@@ -266,12 +293,13 @@ export function createRulesService(deps: RulesServiceDeps) {
       issues,
       days: keys ? [] : days,
       holding: holding(),
+      askBeforeJira: deps.preferences().rulesAskBeforeJira,
     });
     if (input.dryRun) return result;
     // A run over part of the issues doesn't know what else still holds.
     const applied = keys ? effects.filter((e) => e.kind !== 'holds') : effects;
     const pending = apply(result, applied);
-    if (pending.length > 0) deps.notify(pending);
+    if (pending.length > 0 && !input.quiet) deps.notify(pending);
     return result;
   };
 
@@ -374,9 +402,23 @@ export function createRulesService(deps: RulesServiceDeps) {
     backfill,
     resolveAsks,
 
-    /** After a sync: new events through `change` rules, then state rules. */
-    afterSync(newEvents: StoredEvent[]) {
+    /**
+     * After a sync: new events through `change` rules, then state rules.
+     * With "Run rules after sync" off, new events are only decided silently.
+     */
+    afterSync(newEvents: StoredEvent[], options: { quiet?: boolean } = {}) {
       const snap = snapshot();
+      const prune = () => {
+        const before = now() - keep();
+        repo.prune(before);
+        deps.notifications.prune(before);
+      };
+      if (!deps.preferences().rulesRunAfterSync) {
+        backfill(snap);
+        resolveAsks(snap);
+        prune();
+        return;
+      }
       // Only events still stored (a long gap may have pruned some).
       const stored = new Set(snap.all.map((e) => e.id));
       const fresh = newEvents.filter((e) => stored.has(e.id));
@@ -391,13 +433,24 @@ export function createRulesService(deps: RulesServiceDeps) {
           dryRun: false,
           events: fresh,
           snap,
+          quiet: options.quiet,
         });
       }
-      run({ trigger: 'sync', source: 'sync', dryRun: false, snap });
+      run({
+        trigger: 'sync',
+        source: 'sync',
+        dryRun: false,
+        snap,
+        quiet: options.quiet,
+      });
       resolveAsks(snap);
-      const before = now() - KEEP;
-      repo.prune(before);
-      deps.notifications.prune(before);
+      prune();
+    },
+
+    /** The testing instructions field and template in use now. */
+    testInUse() {
+      const field = deps.testField();
+      return { field, template: templateOf(involvedRaws(), field) };
     },
 
     /** State rules re-checked after an edit, without side effects. */
@@ -420,6 +473,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         issues: [...facts.values()],
         days,
         holding: holding(),
+        askBeforeJira: deps.preferences().rulesAskBeforeJira,
       });
       // Rules turned off or deleted hold for nothing.
       const ran = new Set<string>();
@@ -442,7 +496,7 @@ export function createRulesService(deps: RulesServiceDeps) {
     },
 
     hits(ruleId: string): RuleHitEntry[] {
-      const hits = repo.hits(ruleId, now() - KEEP);
+      const hits = repo.hits(ruleId, now() - keep());
       const issues = deps.issues.byKeys(hits.map((h) => h.subject));
       return hits.map((hit) => ({
         subject: hit.subject,

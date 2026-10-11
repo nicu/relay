@@ -1,0 +1,66 @@
+import type { KeyboardEvent } from 'react';
+import { SettingsButton, SettingsRow, ShortcutKeys } from '../primitives';
+
+export interface ShortcutRowView {
+  id: string;
+  label: string;
+  /** The keys shown: the binding, or the one being recorded. */
+  keys: string[];
+  state: 'idle' | 'recording' | 'invalid';
+  placeholder: string;
+  /** Keys pressed go to the recorder, not to Settings or the window. */
+  recording: boolean;
+  keysLabel: string;
+  /** A hint while recording, a rule the keys break, or the clash. */
+  message?: string;
+  /** Differs from the default: offers Reset. */
+  changed: boolean;
+  /** Set while a clash waits for the user: Replace or Cancel. */
+  clash?: { onReplace: () => void; onCancel: () => void };
+}
+
+/** One command: its title (and any message) left; Reset and its keys right. */
+export function ShortcutRowPresenter({
+  row,
+  onRecord,
+  onKeyDown,
+  onBlur,
+  onReset,
+}: {
+  row: ShortcutRowView;
+  onRecord: () => void;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+  onBlur: () => void;
+  onReset: () => void;
+}) {
+  return (
+    <SettingsRow
+      rowId={`keyboard.${row.id}`}
+      label={row.label}
+      description={row.message}
+    >
+      {row.clash ? (
+        <>
+          <SettingsButton onClick={row.clash.onCancel}>Cancel</SettingsButton>
+          <SettingsButton onClick={row.clash.onReplace}>Replace</SettingsButton>
+        </>
+      ) : (
+        row.changed && (
+          <SettingsButton label={`Reset ${row.label}`} onClick={onReset}>
+            Reset
+          </SettingsButton>
+        )
+      )}
+      <ShortcutKeys
+        keys={row.keys}
+        state={row.state}
+        recording={row.recording}
+        placeholder={row.placeholder}
+        label={row.keysLabel}
+        onClick={onRecord}
+        onKeyDown={onKeyDown}
+        onBlur={onBlur}
+      />
+    </SettingsRow>
+  );
+}

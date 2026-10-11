@@ -2,12 +2,15 @@ import type { WeekDisplay } from '../../shared/calendar';
 import type { InboxDisplay } from '../../shared/data/inbox';
 import type { IssueDisplayState } from '../../shared/issue-display';
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
+import type { Preferences } from '../../shared/settings';
 import type { ThemePreference } from '../../shared/window-frame';
+import type { HeldNotification } from '../rules/hold';
 import type { Database } from './database';
 
 /** Every non-secret setting the app persists, with its type. */
 export interface SettingsMap {
   'app.theme': ThemePreference;
+  'app.preferences': Preferences;
   'jira.email': string;
   'jira.site': JiraSite;
   'jira.account': JiraAccount;
@@ -16,6 +19,8 @@ export interface SettingsMap {
   'inbox.display': InboxDisplay;
   /** When each schedule rule last ran (epoch ms), by rule id. */
   'rules.lastScheduled': Record<string, number>;
+  /** Notifications waiting for quiet hours or the digest to end. */
+  'notifications.held': HeldNotification[];
 }
 
 export type SettingKey = keyof SettingsMap;
@@ -24,6 +29,8 @@ export interface Settings {
   get<K extends SettingKey>(key: K): SettingsMap[K] | undefined;
   set<K extends SettingKey>(key: K, value: SettingsMap[K]): void;
   delete(key: SettingKey): void;
+  /** Deletes every setting (sign out and remove all data). */
+  clear(): void;
 }
 
 export function createSettings(db: Database): Settings {
@@ -43,6 +50,9 @@ export function createSettings(db: Database): Settings {
     },
     delete(key) {
       remove.run(key);
+    },
+    clear() {
+      db.exec('DELETE FROM settings');
     },
   };
 }

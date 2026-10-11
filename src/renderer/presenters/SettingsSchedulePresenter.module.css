@@ -1,0 +1,5 @@
+.days {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}

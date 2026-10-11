@@ -6,7 +6,6 @@ import {
   type CommandSpec,
   type PaletteSection,
 } from '../../shared/commands';
-import { bindingKeys, KEYMAP } from '../../shared/keymap';
 import { statusKind } from '../../shared/workflow';
 import { useIssueSearch } from '../data/useIssueSearch';
 import {
@@ -135,7 +134,7 @@ function scoreOf(label: string, context: string, query: string): Scored | null {
  * Every row runs a command by id after the palette closes.
  */
 export function CommandPaletteContainer() {
-  const { platform } = usePlatform();
+  const { keysFor } = usePlatform();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState<PaletteSelection | null>(null);
@@ -176,11 +175,6 @@ export function CommandPaletteContainer() {
   };
   useCommandHandler('view.focusSearch', () => (open ? close() : show()));
 
-  const keysOf = (id: CommandId) => {
-    const binding = KEYMAP[id];
-    return binding ? bindingKeys(binding, platform) : [];
-  };
-
   // Every row the palette could show right now, before filtering.
   const rows: Row[] = [];
   if (open) {
@@ -202,7 +196,7 @@ export function CommandPaletteContainer() {
           context: '',
           icon: ICONS[id] ?? 'chevron',
           label,
-          keys: keysOf(id),
+          keys: keysFor(id),
           global: false,
           run:
             palette.appliesTo === 'issue'
@@ -228,7 +222,7 @@ export function CommandPaletteContainer() {
           context: PALETTE_SECTIONS[section],
           icon: (page && PAGE_ICONS[page]) || ICONS[id] || 'chevron',
           label: entry.title,
-          keys: several ? [] : keysOf(id),
+          keys: several ? [] : keysFor(id),
           global: true,
           run: run(entry.params),
         });

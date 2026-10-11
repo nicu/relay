@@ -18,12 +18,15 @@ interface History {
   index: number;
 }
 
-/** In-window navigation with back/forward history. */
-export function useNavigation() {
-  const [history, setHistory] = useState<History>({
-    stack: [NAV_ITEMS[0].id],
+/**
+ * In-window navigation with back/forward history, starting on `initialId`
+ * (the "Open to" setting) or Needs me.
+ */
+export function useNavigation(initialId: string = NAV_ITEMS[0].id) {
+  const [history, setHistory] = useState<History>(() => ({
+    stack: [initialId],
     index: 0,
-  });
+  }));
   const activeId = history.stack[history.index];
 
   const go = useCallback((id: string) => {

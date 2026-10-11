@@ -7,14 +7,13 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import type { CommandId } from '../../shared/commands';
 import {
   INBOX_GROUPS,
   type InboxGrouping,
   type InboxItem,
 } from '../../shared/data/inbox';
 import { GROUP_TITLES, snoozeText } from '../../shared/inbox-text';
-import { viewCommandForKeyPress } from '../../shared/keymap';
+import { INBOX_LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
 import { epicTone, type EpicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
@@ -32,6 +31,7 @@ import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
+import { formatClock, type TimeFormat } from '../../shared/format';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { InboxListLayout } from '../layouts/InboxListLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
@@ -71,15 +71,6 @@ type TargetCommand =
   | 'inbox.toggleRead';
 
 /** Keymap view keys this list runs while it has focus. */
-const LIST_COMMANDS: readonly CommandId[] = [
-  'inbox.done',
-  'inbox.snooze',
-  'inbox.comment',
-  'inbox.toggleRead',
-  'inbox.markAllRead',
-  'inbox.clearRead',
-];
-
 const KEY_HINTS = [
   { keys: ['J', 'K'], label: 'Move' },
   { keys: ['X'], label: 'Select' },
@@ -96,18 +87,12 @@ const KEY_HINTS = [
 /** Opening many browser tabs at once is never what a stray Enter meant. */
 const MAX_OPEN = 5;
 
-const timeLabel = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-function untilText(item: InboxItem) {
+function untilText(item: InboxItem, format: TimeFormat) {
   const snooze = item.snooze;
   if (!snooze) return '';
   if (snooze.condition) return snoozeText(snooze.condition);
   return snooze.until
-    ? `Until ${timeLabel.format(new Date(snooze.until))}`
+    ? `Until ${formatClock(snooze.until, format, { weekday: true })}`
     : '';
 }
 
@@ -162,8 +147,9 @@ function groupItems(items: InboxItem[], grouping: string) {
 export function InboxPageContainer() {
   const inbox = useInbox();
   const now = useNow();
-  const { platform } = usePlatform();
+  const { platform, keymap } = usePlatform();
   const display = useStore('inbox.display');
+  const prefs = useStore('app.preferences');
   const [cursor, setCursor] = useInboxCursor();
   const [filter, setFilter] = usePersistentState<InboxFilter>(
     'jiraAssistant.inbox.filter',
@@ -364,6 +350,7 @@ export function InboxPageContainer() {
         snoozeTimes(
           Date.now(),
           (until) => void runCommand('inbox.snoozeWith', { until }),
+          prefs,
         ),
       ),
       anchor ? menuAnchor(anchor) : undefined,
@@ -593,7 +580,12 @@ export function InboxPageContainer() {
       return true;
     }
     // E, H, C, U, ⌥U, ⇧⌫: only while the list has focus, never window-wide.
-    const command = viewCommandForKeyPress(event, platform, LIST_COMMANDS);
+    const command = viewCommandForKeyPress(
+      event,
+      platform,
+      INBOX_LIST_KEYS,
+      keymap,
+    );
     if (command) {
       event.preventDefault();
       void runCommand(command, undefined);
@@ -766,7 +758,7 @@ export function InboxPageContainer() {
               <SnoozedRowPresenter
                 issueKey={row.item.issue?.key ?? 'Worklog'}
                 title={itemRow(row.item, now).title}
-                until={untilText(row.item)}
+                until={untilText(row.item, prefs.timeFormat)}
                 onWake={() =>
                   void runCommand('inbox.wake', { ids: [row.item.id] })
                 }

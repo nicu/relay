@@ -1,11 +1,13 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { isoDate } from '../../shared/calendar';
 import type { NotificationEntry } from '../../shared/data/notifications';
-import { useDataQuery } from '../data/useDataQuery';
+import { formatClock } from '../../shared/format';
 import { useNotifications } from '../data/useNotifications';
+import { useRules } from '../data/useRules';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
+import { useStore } from '../hooks/useStore';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { InboxGroupHeaderPresenter } from '../presenters/InboxGroupHeaderPresenter';
@@ -24,12 +26,6 @@ type Row =
       leads: boolean;
     };
 
-const NO_PARAMS = {};
-
-const timeLabel = new Intl.DateTimeFormat(undefined, {
-  hour: '2-digit',
-  minute: '2-digit',
-});
 const dateLabel = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
   day: 'numeric',
@@ -93,9 +89,10 @@ function toRows(entries: NotificationEntry[], now: number): Row[] {
 /** Notification history: every desktop notification the rules showed. */
 export function NotificationsPageContainer() {
   const notifications = useNotifications();
-  // Rule names for each row. TODO: switch to useRules once it lands.
-  const rules = useDataQuery('rules', NO_PARAMS);
+  // Rule names for each row.
+  const rules = useRules();
   const now = useNow();
+  const { timeFormat } = useStore('app.preferences');
   const linkFor = useIssueLinks();
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
@@ -171,7 +168,7 @@ export function NotificationsPageContainer() {
           const { entry } = row;
           return (
             <NotificationRowPresenter
-              time={row.leads ? timeLabel.format(entry.at) : undefined}
+              time={row.leads ? formatClock(entry.at, timeFormat) : undefined}
               title={entry.title}
               body={entry.body}
               issueKey={entry.issueKey}

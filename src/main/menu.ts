@@ -4,7 +4,12 @@ import {
   type CommandId,
   type CommandParams,
 } from '../shared/commands';
-import { KEYMAP, toAccelerator } from '../shared/keymap';
+import {
+  effectiveKeymap,
+  type Keymap,
+  type ShortcutOverrides,
+  toAccelerator,
+} from '../shared/keymap';
 import type { ThemePreference } from '../shared/window-frame';
 import type { AppContext } from './core/context';
 import type { FramePreview } from './windows/frame';
@@ -32,6 +37,18 @@ export function installAppMenu(
 ) {
   const { commands, stores, windows } = context;
 
+  // The user's shortcut overrides (Settings → Keyboard shortcuts). Guarded
+  // so the menu still builds if the preferences store isn't defined yet.
+  const overrides = (): ShortcutOverrides | undefined => {
+    try {
+      return stores.get('app.preferences').shortcuts;
+    } catch {
+      return undefined;
+    }
+  };
+  // Set by each build, read by `item`.
+  let keymap: Keymap = effectiveKeymap();
+
   // Shortcuts are handled in the renderer (so they also work where the menu
   // lives behind ≡); the menu only shows them.
   const item = <K extends CommandId>(
@@ -39,7 +56,7 @@ export function installAppMenu(
     params: CommandParams<K>,
     extra: MenuItemConstructorOptions = {},
   ): MenuItemConstructorOptions => {
-    const binding = KEYMAP[id];
+    const binding = keymap[id];
     return {
       label: COMMANDS[id].title,
       accelerator: binding ? toAccelerator(binding) : undefined,
@@ -55,14 +72,46 @@ export function installAppMenu(
     };
   };
 
+  // Settings… opens a modal in the main window (a window-hosted command), so
+  // it needs that window even when none is focused or none exists yet (a
+  // background login start): open it first, and wait for a new one to load.
+  const openSettings = () => {
+    const existed = windows.get('main') !== undefined;
+    const win = windows.open('main');
+    const send = () => void commands.run('settings.open', undefined, win);
+    if (existed && !win.webContents.isLoading()) send();
+    else win.webContents.once('did-finish-load', send);
+  };
+
   const build = () => {
     const isMac = process.platform === 'darwin';
+    keymap = effectiveKeymap(overrides());
     const connected = stores.get('jira.connection').status === 'connected';
     const theme = stores.get('app.theme');
     const undo = stores.get('app.undo');
 
     const template: MenuItemConstructorOptions[] = [
-      ...(isMac ? [{ role: 'appMenu' } as MenuItemConstructorOptions] : []),
+      // macOS: the app menu, with Settings… where macOS puts it.
+      ...(isMac
+        ? [
+            {
+              role: 'appMenu',
+              submenu: [
+                { role: 'about' },
+                { type: 'separator' },
+                item('settings.open', undefined, { click: openSettings }),
+                { type: 'separator' },
+                { role: 'services' },
+                { type: 'separator' },
+                { role: 'hide' },
+                { role: 'hideOthers' },
+                { role: 'unhide' },
+                { type: 'separator' },
+                { role: 'quit' },
+              ],
+            } as MenuItemConstructorOptions,
+          ]
+        : []),
       {
         label: 'File',
         submenu: [
@@ -96,6 +145,14 @@ export function installAppMenu(
               ] as MenuItemConstructorOptions[])
             : [{ role: 'delete' } as MenuItemConstructorOptions]),
           { role: 'selectAll' },
+          // Windows and Linux: Settings… ends the Edit menu (GNOME's
+          // Preferences spot); on macOS it lives in the app menu.
+          ...(isMac
+            ? []
+            : ([
+                { type: 'separator' },
+                item('settings.open', undefined, { click: openSettings }),
+              ] as MenuItemConstructorOptions[])),
         ],
       },
       {
@@ -173,7 +230,12 @@ export function installAppMenu(
 
   build();
   stores.subscribe((id) => {
-    if (id === 'jira.connection' || id === 'app.theme' || id === 'app.undo') {
+    if (
+      id === 'jira.connection' ||
+      id === 'app.theme' ||
+      id === 'app.undo' ||
+      id === 'app.preferences'
+    ) {
       build();
     }
   });

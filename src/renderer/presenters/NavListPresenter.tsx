@@ -13,6 +13,8 @@ interface NavListPresenterProps {
   items: NavListItem[];
   activeId: string;
   compact: boolean;
+  /** False hides badges and trailing counts (Settings → Appearance). */
+  showCounts?: boolean;
   onSelect: (id: string) => void;
 }
 
@@ -20,6 +22,7 @@ export function NavListPresenter({
   items,
   activeId,
   compact,
+  showCounts = true,
   onSelect,
 }: NavListPresenterProps) {
   return (
@@ -29,8 +32,8 @@ export function NavListPresenter({
           key={item.id}
           icon={item.icon}
           label={item.label}
-          badge={item.badge}
-          trailing={item.trailing}
+          badge={showCounts ? item.badge : undefined}
+          trailing={showCounts ? item.trailing : undefined}
           active={item.id === activeId}
           compact={compact}
           onSelect={() => onSelect(item.id)}

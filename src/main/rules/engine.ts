@@ -51,6 +51,13 @@ export interface EngineInput {
   days: DayFacts[];
   /** State rules: the subjects each one already held for before this run. */
   holding: Map<string, Set<string>>;
+  /**
+   * Settings → "Ask before any rule changes Jira": true overrides each
+   * action's `askFirst`. Not read yet, on purpose: every Jira action already
+   * asks first (rules never change Jira on their own today), so the setting
+   * has no effect until an action can run without asking.
+   */
+  askBeforeJira?: boolean;
 }
 
 export type Effect =

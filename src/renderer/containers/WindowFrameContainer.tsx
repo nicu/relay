@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { epicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
@@ -6,6 +7,8 @@ import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
+import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
 import { useResizableWidth } from '../hooks/useResizableWidth';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { PageLayout } from '../layouts/PageLayout';
@@ -29,6 +32,7 @@ import { IssuesPageContainer } from './IssuesPageContainer';
 import { NotificationsPageContainer } from './NotificationsPageContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { selectRule } from './RulesCursor';
+import { SettingsContainer, type SettingsRequest } from './SettingsContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
@@ -41,7 +45,13 @@ const INSPECTOR_PLACEHOLDER = [0.5, 0.86, 0.72];
 const EPIC_PREFIX = 'epic:';
 
 export function WindowFrameContainer() {
-  const navigation = useNavigation();
+  const prefs =
+    (useStore('app.preferences') as Preferences | undefined) ??
+    DEFAULT_PREFERENCES;
+  const { shortcutFor } = usePlatform();
+  // Read once: the window opens on the "Open to" page.
+  const navigation = useNavigation(prefs.openTo);
+  const [settings, setSettings] = useState<SettingsRequest | null>(null);
   const assigned = useIssueList('assigned');
   const inbox = useInbox();
   const [inboxCursor, setInboxCursor] = useInboxCursor();
@@ -103,6 +113,11 @@ export function WindowFrameContainer() {
     selectRule(id);
     setInspectorOpen(true);
   });
+  // The Settings modal, over whatever this window shows.
+  useCommandHandler('settings.open', (params) =>
+    setSettings({ section: params?.section, row: params?.row }),
+  );
+  useCommandHandler('settings.close', () => setSettings(null));
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
 
@@ -175,67 +190,94 @@ export function WindowFrameContainer() {
   }
 
   return (
-    <WindowFrameLayout
-      sidebarMode={sidebarMode}
-      inspectorOpen={inspectorOpen}
-      titleBar={
-        <TitleBarContainer
-          sidebarMode={sidebarMode}
-          inspectorOpen={inspectorOpen}
-          canGoBack={navigation.canGoBack}
-          canGoForward={navigation.canGoForward}
-        />
-      }
-      sidebar={
-        <SidebarLayout
-          primary={
-            <NavListPresenter
-              items={navItems}
-              activeId={navigation.activeId}
-              compact={sidebarMode === 'rail'}
-              onSelect={navigation.go}
-            />
-          }
-          sections={
-            <EpicNavPresenter
-              heading="Epics"
-              items={epics}
-              activeId={navigation.activeId}
-              compact={sidebarMode === 'rail'}
-              onSelect={navigation.go}
-            />
-          }
-        />
-      }
-      main={main}
-      sidebarWidth={sidebarMode === 'full' ? sidebarWidth.width : undefined}
-      sidebarResizer={
-        <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
-      }
-      toast={<ToastContainer />}
-      // The inbox's bulk bar shows while rows are ticked; stay above it.
-      toastRaised={
-        navigation.activeId === 'needs-me' && inboxCursor.picked.size > 0
-      }
-      inspectorVariant={inspectorVariant}
-      inspectorWidth={inspectorWidth.width}
-      inspectorResizer={
-        <ResizeHandle label="Resize side panel" {...inspectorWidth.handle} />
-      }
-      inspector={
-        navigation.activeId === 'needs-me' ? (
-          <InboxDetailContainer />
-        ) : navigation.activeId === 'week' ? (
-          <WeekSummaryContainer />
-        ) : navigation.activeId === 'flow' ? (
-          <RuleEditorContainer />
-        ) : (
-          <PlaceholderPresenter
-            lines={INSPECTOR_PLACEHOLDER}
-            density="compact"
+    <>
+      <WindowFrameLayout
+        sidebarMode={sidebarMode}
+        inspectorOpen={inspectorOpen}
+        titleBar={
+          <TitleBarContainer
+            sidebarMode={sidebarMode}
+            inspectorOpen={inspectorOpen}
+            canGoBack={navigation.canGoBack}
+            canGoForward={navigation.canGoForward}
           />
-        )
-      }
-    />
+        }
+        sidebar={
+          <SidebarLayout
+            primary={
+              <NavListPresenter
+                items={navItems}
+                activeId={navigation.activeId}
+                compact={sidebarMode === 'rail'}
+                showCounts={prefs.sidebarCounts}
+                onSelect={navigation.go}
+              />
+            }
+            sections={
+              prefs.sidebarEpics && (
+                <EpicNavPresenter
+                  heading="Epics"
+                  items={epics}
+                  activeId={navigation.activeId}
+                  compact={sidebarMode === 'rail'}
+                  showCounts={prefs.sidebarCounts}
+                  onSelect={navigation.go}
+                />
+              )
+            }
+            footer={
+              <NavListPresenter
+                items={[
+                  {
+                    id: 'settings',
+                    label: 'Settings',
+                    icon: 'gear',
+                    trailing: shortcutFor('settings.open'),
+                  },
+                ]}
+                activeId=""
+                compact={sidebarMode === 'rail'}
+                onSelect={() => void runCommand('settings.open', undefined)}
+              />
+            }
+          />
+        }
+        main={main}
+        sidebarWidth={sidebarMode === 'full' ? sidebarWidth.width : undefined}
+        sidebarResizer={
+          <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
+        }
+        toast={<ToastContainer />}
+        // The inbox's bulk bar shows while rows are ticked; stay above it.
+        toastRaised={
+          navigation.activeId === 'needs-me' && inboxCursor.picked.size > 0
+        }
+        inspectorVariant={inspectorVariant}
+        inspectorWidth={inspectorWidth.width}
+        inspectorResizer={
+          <ResizeHandle label="Resize side panel" {...inspectorWidth.handle} />
+        }
+        inspector={
+          navigation.activeId === 'needs-me' ? (
+            <InboxDetailContainer />
+          ) : navigation.activeId === 'week' ? (
+            <WeekSummaryContainer />
+          ) : navigation.activeId === 'flow' ? (
+            <RuleEditorContainer />
+          ) : (
+            <PlaceholderPresenter
+              lines={INSPECTOR_PLACEHOLDER}
+              density="compact"
+            />
+          )
+        }
+      />
+      {settings && (
+        <SettingsContainer
+          request={settings}
+          onClose={() => setSettings(null)}
+        />
+      )}
+    </>
   );
 }

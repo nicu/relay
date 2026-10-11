@@ -11,7 +11,6 @@ import {
 } from 'react';
 import type { ProjectStatuses, RuleEntry } from '../../shared/data/rules';
 import { formatAge } from '../../shared/format';
-import { KEYMAP, bindingLabel } from '../../shared/keymap';
 import {
   CATEGORY_LABELS,
   CHANGE_LABELS,
@@ -58,6 +57,7 @@ import {
 import { useDismiss } from '../hooks/useDismiss';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
+import { useStore } from '../hooks/useStore';
 import { usePlatform } from '../hooks/usePlatform';
 import { RuleEditorLayout } from '../layouts/RuleEditorLayout';
 import { isIssueKey } from '../presenters/LinkedTextPresenter';
@@ -171,7 +171,7 @@ function RuleEditor({
   all: RuleEntry[];
   focusEditor: number;
 }) {
-  const { platform } = usePlatform();
+  const { shortcutFor } = usePlatform();
   const now = useNow();
   const openMenu = useContextMenu();
   const linkFor = useIssueLinks();
@@ -182,6 +182,7 @@ function RuleEditor({
   const reset = useMutation('ruleReset');
   const replaceStatus = useMutation('ruleReplaceStatus');
   const resortRun = useMutation('rulesResort');
+  const resortPref = useStore('app.preferences').rulesResort;
 
   // ── Draft and autosave ───────────────────────────────────────────────
   const [draft, setDraft] = useState(entry.rule);
@@ -953,8 +954,16 @@ function RuleEditor({
 
   // ── Header, banner, footer ───────────────────────────────────────────
   const preview = resort.data;
+  const resortPending =
+    edited && !resortLeft && !!preview && preview.events > 0;
+  // Settings → "When I change a rule": always re-sort, never, or ask (the bar).
+  useEffect(() => {
+    if (!resortPending || resortPref === 'ask') return;
+    if (resortPref === 'always') void resortRun.run({});
+    setResortLeft(true);
+  }, [resortPending, resortPref]);
   const banner =
-    edited && !resortLeft && preview && preview.events > 0 ? (
+    resortPending && resortPref === 'ask' && preview ? (
       <Notice
         tone="accent"
         actions={
@@ -978,7 +987,6 @@ function RuleEditor({
       </Notice>
     ) : undefined;
 
-  const dryRunKey = KEYMAP['rules.dryRunAll'];
   const hitViews = (hits.data ?? []).map((hit, index) => ({
     id: `${hit.subject}:${hit.at}:${index}`,
     subject: hit.subject,
@@ -1105,7 +1113,7 @@ function RuleEditor({
       body={body}
       footer={
         <RuleEditorFooterPresenter
-          shortcut={dryRunKey ? bindingLabel(dryRunKey, platform) : undefined}
+          shortcut={shortcutFor('rules.dryRunAll')}
           builtIn={!!draft.builtIn}
           onDryRun={() => void runCommand('rules.dryRun', undefined)}
           onDelete={() => void runCommand('rules.delete', undefined)}

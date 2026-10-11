@@ -5,6 +5,7 @@
 import type { Inbox, InboxEvent } from './inbox';
 import type { Issue, Worklog } from './models';
 import type { NotificationEntry } from './notifications';
+import type { SettingsInfo } from '../settings';
 import type {
   ProjectStatuses,
   ResortPreview,
@@ -48,6 +49,8 @@ export interface QueryMap {
    * and the rules that decided it.
    */
   issueActivity: Spec<{ key: string }, InboxEvent[]>;
+  /** Live values for the Settings modal. */
+  settingsInfo: Spec<Record<string, never>, SettingsInfo>;
 }
 
 export type QueryName = keyof QueryMap;
@@ -67,6 +70,7 @@ export const QUERY_TOPICS: {
   projectStatuses: () => topics.statuses(),
   notifications: () => topics.notifications(),
   issueActivity: () => topics.inbox(),
+  settingsInfo: () => topics.settings(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

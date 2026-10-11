@@ -391,6 +391,72 @@ const GLYPHS = {
     stroke: 2,
     body: <rect x="6" y="6" width="12" height="12" rx="2" />,
   },
+  // Settings sections and the sidebar's Settings button.
+  contrast: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
+      </>
+    ),
+  },
+  keyboard: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <rect x="3" y="6" width="18" height="12" rx="2" />
+        <path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10" />
+      </>
+    ),
+  },
+  sync: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: <path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" />,
+  },
+  plug: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: <path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0zM12 16v5" />,
+  },
+  database: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <ellipse cx="12" cy="6" rx="8" ry="3" />
+        <path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+      </>
+    ),
+  },
+  info: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v6M12 7.5h.01" />
+      </>
+    ),
+  },
+  gear: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" />
+      </>
+    ),
+  },
+  'arrow-up-right': {
+    viewBox: '0 0 24 24',
+    stroke: 2.2,
+    body: <path d="M7 17 17 7M9 7h8v8" />,
+  },
 } satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof GLYPHS;

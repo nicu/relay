@@ -1,0 +1,56 @@
+# Settings
+
+One modal over the current screen in the main window (visual spec: `reference/settings/`), with a sidebar of sections, a search across every setting, and pages of single-row settings. Every setting is a row in one registry; the modal, its search, ⌘K and (later) MCP all read that registry.
+
+## Registry (`src/shared/settings.ts`)
+
+- **Sections** in nav order, grouped: App (General, Appearance, Notifications, Keyboard shortcuts) · Jira (Account & sync, Workflow & rules) · Assistant (Model, MCP & integrations) · Data (Data & privacy, About).
+- **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`), its options, and either a preference key (a stored value) or a command id (a button runs it).
+- **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, Model, MCP server, GitHub, crash reports, attachment cache, release notes, licenses.
+- Search matches label, description, group and section names; results are grouped by section with a breadcrumb, and the nav shows hit counts.
+
+## Values
+
+- **Preferences** live in one main-owned store, `app.preferences` (`Preferences` in `src/shared/settings.ts`), persisted in the `settings` table as one JSON value and normalised on read. Renderers read it with `useStore`; every change goes through the command `settings.set { key, value }`. Defaults keep today's behaviour.
+- The theme keeps its own store (`app.theme`, command `app.setTheme`); its row points there.
+- Main applies each preference where it matters: login item, sync interval, sync on wake, the involved-issues query, the rules engine, notifications, the dock badge, calendars, the keymap.
+
+## Pages
+
+- **General**:
+  - Startup: open at login; open to (Needs me, My work, Week, Flow); show in menu bar (coming soon); dock badge (Needs me / unread / off).
+  - Region: week starts on; time format (24h / 12h); working hours.
+  - Updates: auto-update and version check (coming soon).
+- **Appearance**: theme cards (System, Graphite, Paper); density (compact / comfortable); font size (12 / 13 / 14); show epics in the sidebar; show counts in the sidebar; project prefix on keys (coming soon).
+- **Notifications**:
+  - Desktop notifications on/off; sound (off / subtle / default).
+  - Quiet hours (a time range, optionally all weekend): notifications wait and arrive as one summary when they end.
+  - Morning digest (days + time): overnight notifications become one summary at that time.
+  - A link to Flow → Rules.
+- **Keyboard shortcuts**: the real keymap, grouped. Click a shortcut to record a new one; Esc cancels, Backspace clears, and "Reset" restores the default. A clash with another command is shown and must be resolved. Overrides are a preference, and menus, tooltips and ⌘K follow them.
+- **Account & sync**:
+  - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
+  - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, include issues I'm watching (on by default, as today), projects (read-only), last sync + Sync now.
+- **Workflow & rules**:
+  - Ask before any rule changes Jira (overrides the per-rule option); run rules after sync; keep run history for (7 / 30 / 90 days).
+  - When I change a rule: ask / always re-sort / only new events.
+  - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).
+  - Import… / Export….
+- **Model, MCP & integrations**: shown, all coming soon.
+- **Data & privacy**: local database size + Show in Finder; clear cache (issues, events, statuses re-sync; rules and settings stay); crash reports (coming soon); reset all settings (keeps the Jira connection and rules); sign out and remove all data.
+- **About**: version and build date; logs (Show in Finder); release notes and licenses (coming soon).
+
+## Opening it
+
+The command `settings.open { section? }` (window host) opens the modal, from:
+
+- ⌘, and the app menu ("Settings…");
+- the sidebar footer button;
+- ⌘K ("Settings", plus a "Settings › <row>" entry for every available row);
+- links elsewhere in the app (Flow → Rules, Notification history).
+
+Esc or the × button closes it; ⌘F focuses its search.
+
+## Not yet
+
+Every row marked coming soon, and settings for the assistant and MCP until those features exist.

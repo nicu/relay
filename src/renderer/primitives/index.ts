@@ -99,3 +99,12 @@ export {
   type ThemePreview,
 } from './Settings';
 export { ShortcutKeys } from './ShortcutKeys';
+export { ModalSheet } from './Sheet';
+export {
+  CodeBlock,
+  OutcomeDetail,
+  OutcomeLabel,
+  OutcomeRow,
+  OutcomeStatus,
+  SeenValue,
+} from './Outcome';

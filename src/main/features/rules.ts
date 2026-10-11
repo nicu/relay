@@ -155,6 +155,27 @@ export function registerRules(
     return result;
   });
 
+  const ids = (value: unknown) =>
+    Array.isArray(value)
+      ? value.filter((id): id is string => typeof id === 'string')
+      : undefined;
+
+  commands.handle('rules.preview', (params) => {
+    const preview = rulesService.preview(ids(params?.ruleIds));
+    if (!preview) throw new Error('Connect to Jira to run rules.');
+    return preview;
+  });
+
+  commands.handle('rules.applyPreview', (params) => {
+    const changed = rulesService.applyPreview(
+      ids(params?.ruleIds),
+      ids(params?.itemIds) ?? [],
+    );
+    if (changed === null) throw new Error('Connect to Jira to run rules.');
+    sync.changed([topics.rules(), topics.inbox()]);
+    return changed;
+  });
+
   const focused = () => BrowserWindow.getFocusedWindow() ?? undefined;
 
   commands.handle('rules.export', async (params) => {

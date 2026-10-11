@@ -30,7 +30,7 @@
   font-size: var(--text-control);
 }
 
-.button:hover,
+.button:hover:not(:disabled),
 .on {
   background: var(--widget);
 }
@@ -58,4 +58,8 @@
   height: var(--icon-lg);
   margin: 0 var(--sp-6);
   background: var(--line);
+}
+
+.button:disabled {
+  opacity: 0.45;
 }

@@ -36,6 +36,8 @@ export interface InboxRowProps {
   keyLink?: IssueLinkActions & { href: string };
   /** Turns keys inside the event text into quiet links. */
   linkFor?: LinkFor;
+  /** Left out of a dry run's apply: drawn faded (the text says why). */
+  leftOut?: boolean;
 }
 
 /** One inbox entry: why it's here on two lines, newest event and its age. */
@@ -56,12 +58,14 @@ export function InboxRowPresenter({
   onToggleCheck,
   keyLink,
   linkFor,
+  leftOut,
 }: InboxRowProps) {
   return (
     <ListRow
       tone="entry"
       selected={open}
       focused={focused}
+      excluded={leftOut}
       lead={{
         unread,
         checked,

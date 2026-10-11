@@ -1,10 +1,11 @@
 // How inbox items look: the icon and colour for why each is there, and the
 // row's text. Shared by the inbox list and its detail panel.
 
-import type {
-  InboxEvent,
-  InboxGroup,
-  InboxItem,
+import {
+  INBOX_GROUPS,
+  type InboxEvent,
+  type InboxGroup,
+  type InboxItem,
 } from '../../shared/data/inbox';
 import { formatAge } from '../../shared/format';
 import {
@@ -13,6 +14,7 @@ import {
   eventText,
   GROUP_TITLES,
 } from '../../shared/inbox-text';
+import { epicTone, type EpicTone } from '../../shared/workflow';
 import type { IconName, IconTone } from '../primitives';
 
 export const GROUP_ICONS: Record<InboxGroup, IconName> = {
@@ -105,4 +107,72 @@ const dayTitle = new Intl.DateTimeFormat(undefined, {
 function weekdayTitle(day: string) {
   const [year, month, date] = day.split('-').map(Number);
   return dayTitle.format(new Date(year, month - 1, date));
+}
+
+/** Groups the visible items per the display grouping, in a stable order. */
+export function groupItems(items: InboxItem[], grouping: string) {
+  if (grouping === 'none') return [{ id: 'all', title: 'Newest first', items }];
+  if (grouping === 'epic') {
+    const byEpic = new Map<
+      string,
+      {
+        id: string;
+        title: string;
+        swatch: EpicTone | 'none';
+        items: InboxItem[];
+      }
+    >();
+    for (const item of items) {
+      const epic = item.issue?.epic;
+      const id = epic ? `epic:${epic.key}` : 'epic:none';
+      const group = byEpic.get(id) ?? {
+        id,
+        title: epic ? epic.summary || epic.key : 'No epic',
+        swatch: epic ? epicTone(epic.key) : ('none' as const),
+        items: [],
+      };
+      group.items.push(item);
+      byEpic.set(id, group);
+    }
+    return [...byEpic.values()].sort(
+      (a, b) =>
+        Number(a.id === 'epic:none') - Number(b.id === 'epic:none') ||
+        b.items.length - a.items.length,
+    );
+  }
+  return INBOX_GROUPS.map((group) => ({
+    id: `type:${group}`,
+    title: GROUP_TITLES[group],
+    icon: GROUP_ICONS[group],
+    items: items.filter((item) => item.group === group),
+  })).filter((group) => group.items.length > 0);
+}
+
+/**
+ * "What happened" in runs: each Needs me event on its own, consecutive hidden
+ * ones folded together. A run never spans the first unread event, so the New
+ * divider always sits between runs.
+ */
+export type EventRun =
+  | { kind: 'event'; index: number }
+  | { kind: 'hidden'; id: string; indexes: number[] };
+
+export function eventRuns(
+  events: InboxEvent[],
+  unreadFrom: number,
+): EventRun[] {
+  const runs: EventRun[] = [];
+  events.forEach((event, index) => {
+    if (event.level !== 'hidden') {
+      runs.push({ kind: 'event', index });
+      return;
+    }
+    const last = runs[runs.length - 1];
+    if (last?.kind === 'hidden' && index !== unreadFrom) {
+      last.indexes.push(index);
+    } else {
+      runs.push({ kind: 'hidden', id: event.id, indexes: [index] });
+    }
+  });
+  return runs;
 }

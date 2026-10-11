@@ -36,6 +36,11 @@ export interface EngineInput {
   trigger: TriggerType;
   source: RunSource;
   dryRun: boolean;
+  /**
+   * A dry run that still returns every effect it would have (the preview):
+   * the result reads as a dry run, the caller decides what to apply.
+   */
+  keepEffects?: boolean;
   now: number;
   /** The user's account id. */
   me: string;
@@ -119,9 +124,10 @@ export function runRules(input: EngineInput): {
   const { trigger, dryRun, now } = input;
   const ctx: EvalContext = { me: input.me, now };
   const effects: Effect[] = [];
+  const keep = !dryRun || !!input.keepEffects;
   /** Effects that change something; a dry run only reports them. */
   const apply = (effect: Effect) => {
-    if (!dryRun) effects.push(effect);
+    if (keep) effects.push(effect);
   };
   const subjects: SubjectResult[] = [];
   const byId = new Map(input.rules.map((rule) => [rule.id, rule]));
@@ -264,7 +270,7 @@ export function runRules(input: EngineInput): {
           }
       }
     }
-    if (!dryRun && !run.held) {
+    if (keep && !run.held) {
       effects.push({ kind: 'hit', ruleId: rule.id, subject: key, eventId });
     }
     return stop;

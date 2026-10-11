@@ -7,14 +7,10 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
-import {
-  INBOX_GROUPS,
-  type InboxGrouping,
-  type InboxItem,
-} from '../../shared/data/inbox';
-import { GROUP_TITLES, snoozeText } from '../../shared/inbox-text';
+import type { InboxGrouping, InboxItem } from '../../shared/data/inbox';
+import { snoozeText } from '../../shared/inbox-text';
 import { INBOX_LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
-import { epicTone, type EpicTone } from '../../shared/workflow';
+import type { EpicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -47,7 +43,7 @@ import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
 import type { IconName } from '../primitives';
-import { GROUP_ICONS, itemKind, itemRow } from './inboxShape';
+import { groupItems, itemKind, itemRow } from './inboxShape';
 import { snoozeMenu, snoozeTimes } from './snoozeTimes';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 
@@ -94,45 +90,6 @@ function untilText(item: InboxItem, format: TimeFormat) {
   return snooze.until
     ? `Until ${formatClock(snooze.until, format, { weekday: true })}`
     : '';
-}
-
-/** Groups the visible items per the display grouping, in a stable order. */
-function groupItems(items: InboxItem[], grouping: string) {
-  if (grouping === 'none') return [{ id: 'all', title: 'Newest first', items }];
-  if (grouping === 'epic') {
-    const byEpic = new Map<
-      string,
-      {
-        id: string;
-        title: string;
-        swatch: EpicTone | 'none';
-        items: InboxItem[];
-      }
-    >();
-    for (const item of items) {
-      const epic = item.issue?.epic;
-      const id = epic ? `epic:${epic.key}` : 'epic:none';
-      const group = byEpic.get(id) ?? {
-        id,
-        title: epic ? epic.summary || epic.key : 'No epic',
-        swatch: epic ? epicTone(epic.key) : ('none' as const),
-        items: [],
-      };
-      group.items.push(item);
-      byEpic.set(id, group);
-    }
-    return [...byEpic.values()].sort(
-      (a, b) =>
-        Number(a.id === 'epic:none') - Number(b.id === 'epic:none') ||
-        b.items.length - a.items.length,
-    );
-  }
-  return INBOX_GROUPS.map((group) => ({
-    id: `type:${group}`,
-    title: GROUP_TITLES[group],
-    icon: GROUP_ICONS[group],
-    items: items.filter((item) => item.group === group),
-  })).filter((group) => group.items.length > 0);
 }
 
 /**

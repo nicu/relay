@@ -2,14 +2,12 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { RulesImportPreview } from '../../shared/commands';
 import type { RuleEntry } from '../../shared/data/rules';
 import { ruleKind, type Rule } from '../../shared/rules/model';
-import type { RunResult } from '../../shared/rules/run';
 import { ruleSentence, triggerLabel } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
 import { useElementWidth } from '../hooks/useElementWidth';
-import { useIssueLinks } from '../hooks/useIssueLinks';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
@@ -18,7 +16,6 @@ import { RulesPageLayout } from '../layouts/RulesPageLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { RuleConfirmPresenter } from '../presenters/RuleConfirmPresenter';
 import { RuleRowPresenter } from '../presenters/RuleRowPresenter';
-import { RuleRunResultPresenter } from '../presenters/RuleRunResultPresenter';
 import { RulesFooterPresenter } from '../presenters/RulesFooterPresenter';
 import {
   RULES_FILTERS,
@@ -30,17 +27,12 @@ import {
   type RulesImportRowView,
 } from '../presenters/RulesImportPresenter';
 import { RulesTemplatesPresenter } from '../presenters/RulesTemplatesPresenter';
+import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
 import { blankRule, newRuleId, RULE_TEMPLATES } from './RulesModel';
 import { selectRule, useRulesCursor } from './RulesCursor';
 import { VirtualListContainer } from './VirtualListContainer';
 
 type Drop = { id: string; at: 'before' | 'after' } | null;
-
-interface DryRun {
-  title: string;
-  result: RunResult | null;
-  error?: string;
-}
 
 interface ImportState {
   preview: RulesImportPreview;
@@ -73,7 +65,6 @@ export function FlowPageContainer() {
   const pageWidth = useElementWidth(pageRef);
   const filterMenu = useMenuButton();
   const openMenu = useContextMenu();
-  const linkFor = useIssueLinks();
   const add = useMutation('ruleCreate');
   const toggle = useMutation('ruleToggle');
   const reorder = useMutation('ruleReorder');
@@ -83,7 +74,7 @@ export function FlowPageContainer() {
 
   const [drag, setDrag] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop>(null);
-  const [dryRun, setDryRun] = useState<DryRun | null>(null);
+  const [dryRun, setDryRun] = useState<DryRunRequest | null>(null);
   const [importing, setImporting] = useState<ImportState | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Rule | null>(null);
   const moreMenu = useMenuButton();
@@ -128,29 +119,11 @@ export function FlowPageContainer() {
     selectRule(rule.id, true);
   };
 
-  const startDryRun = (ruleIds: string[] | undefined, title: string) => {
-    setDryRun({ title, result: null });
-    runCommand('rules.run', { ruleIds, dryRun: true })
-      .then((result) =>
-        setDryRun((shownRun) =>
-          shownRun?.title === title
-            ? result
-              ? { title, result }
-              : { title, result: null, error: 'The run returned nothing.' }
-            : shownRun,
-        ),
-      )
-      .catch((error: unknown) =>
-        setDryRun({
-          title,
-          result: null,
-          error: error instanceof Error ? error.message : String(error),
-        }),
-      );
-  };
+  // A new request object each time, so ⌘R again runs again.
+  const startDryRun = (ruleIds?: string[]) => setDryRun({ ruleIds });
 
   const dryRunRule = (entry: RuleEntry | undefined) => {
-    if (entry) startDryRun([entry.rule.id], `Dry run · ${entry.rule.name}`);
+    if (entry) startDryRun([entry.rule.id]);
   };
 
   const duplicateRule = (entry: RuleEntry | undefined) => {
@@ -200,7 +173,7 @@ export function FlowPageContainer() {
   useCommandHandler('rules.import', () => void startImport());
   useCommandHandler('rules.dryRunAll', () => {
     if (editorHasFocus() && current) dryRunRule(current);
-    else startDryRun(undefined, 'Dry run · all rules');
+    else startDryRun();
   });
   useCommandHandler('rules.dryRun', () => dryRunRule(current));
   useCommandHandler('rules.toggle', () => {
@@ -407,13 +380,7 @@ export function FlowPageContainer() {
   const overlay = (
     <>
       {dryRun && (
-        <RuleRunResultPresenter
-          title={dryRun.title}
-          result={dryRun.result}
-          error={dryRun.error}
-          linkFor={linkFor}
-          onClose={() => setDryRun(null)}
-        />
+        <DryRunContainer request={dryRun} onClose={() => setDryRun(null)} />
       )}
       {importing && (
         <RulesImportPresenter
@@ -461,7 +428,7 @@ export function FlowPageContainer() {
       footer={
         <RulesFooterPresenter
           shortcut={shortcutFor('rules.dryRunAll')}
-          onDryRunAll={() => startDryRun(undefined, 'Dry run · all rules')}
+          onDryRunAll={() => startDryRun()}
         />
       }
       overlay={overlay}

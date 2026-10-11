@@ -7,6 +7,7 @@ import {
   StatusIcon,
   Text,
   ToolButton,
+  type IconName,
   type IssueLinkActions,
 } from '../primitives';
 import styles from './InboxDetailHeaderPresenter.module.css';
@@ -29,11 +30,26 @@ export interface InboxDetailHeaderActions {
   };
 }
 
+/** A header button other views put in place of the inbox actions. */
+export interface DetailHeaderTool {
+  icon: IconName;
+  label: string;
+  shortcut?: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
 interface InboxDetailHeaderPresenterProps {
   issueKey: string;
   status?: { kind: StatusKind; name: string };
   keyLink?: IssueLinkActions & { href: string };
-  actions: InboxDetailHeaderActions;
+  /** The inbox item's actions; `tools` replaces them (a dry run's). */
+  actions?: InboxDetailHeaderActions;
+  tools?: DetailHeaderTool[];
+  /** Opens the issue in Jira, after a divider. Defaults to `actions`'. */
+  onOpenInJira?: () => void;
+  openInJiraShortcut?: string;
   /** The snooze menu is showing: the button reads as pressed. */
   snoozeOpen?: boolean;
   /** Wraps the Snooze button; the menu opens under it. */
@@ -46,10 +62,12 @@ export function InboxDetailHeaderPresenter({
   status,
   keyLink,
   actions,
+  tools,
+  onOpenInJira = actions?.onOpenInJira,
+  openInJiraShortcut = actions?.shortcuts.openInJira,
   snoozeOpen,
   snoozeRef,
 }: InboxDetailHeaderPresenterProps) {
-  const { shortcuts } = actions;
   return (
     <HeaderBar dense>
       {status && <StatusIcon kind={status.kind} />}
@@ -62,46 +80,62 @@ export function InboxDetailHeaderPresenter({
         </span>
       )}
       <span className={styles.actions}>
-        <ToolButton
-          size="header"
-          icon={actions.unread ? 'dot-hollow' : 'dot-filled'}
-          label={actions.unread ? 'Mark read' : 'Mark unread'}
-          shortcut={shortcuts.toggleRead}
-          onClick={actions.onToggleRead}
-        />
-        <span ref={snoozeRef} className={styles.anchor}>
+        {tools?.map((tool) => (
           <ToolButton
+            key={tool.label}
             size="header"
-            icon="snooze"
-            label="Snooze"
-            shortcut={shortcuts.snooze}
-            popup
-            expanded={!!snoozeOpen}
-            onClick={actions.onSnooze}
+            icon={tool.icon}
+            label={tool.label}
+            shortcut={tool.shortcut}
+            pressed={tool.pressed}
+            disabled={tool.disabled}
+            onClick={tool.onClick}
           />
-        </span>
-        <ToolButton
-          size="header"
-          icon="check-circle"
-          label="Done"
-          shortcut={shortcuts.done}
-          onClick={actions.onDone}
-        />
-        <ToolButton
-          size="header"
-          icon="circle-slash"
-          label="Not mine"
-          shortcut={shortcuts.dismiss}
-          onClick={actions.onDismiss}
-        />
-        {actions.onOpenInJira && (
+        ))}
+        {!tools && actions && (
+          <>
+            <ToolButton
+              size="header"
+              icon={actions.unread ? 'dot-hollow' : 'dot-filled'}
+              label={actions.unread ? 'Mark read' : 'Mark unread'}
+              shortcut={actions.shortcuts.toggleRead}
+              onClick={actions.onToggleRead}
+            />
+            <span ref={snoozeRef} className={styles.anchor}>
+              <ToolButton
+                size="header"
+                icon="snooze"
+                label="Snooze"
+                shortcut={actions.shortcuts.snooze}
+                popup
+                expanded={!!snoozeOpen}
+                onClick={actions.onSnooze}
+              />
+            </span>
+            <ToolButton
+              size="header"
+              icon="check-circle"
+              label="Done"
+              shortcut={actions.shortcuts.done}
+              onClick={actions.onDone}
+            />
+            <ToolButton
+              size="header"
+              icon="circle-slash"
+              label="Not mine"
+              shortcut={actions.shortcuts.dismiss}
+              onClick={actions.onDismiss}
+            />
+          </>
+        )}
+        {onOpenInJira && (
           <>
             <Divider vertical />
             <ToolButton
               icon="external"
               label="Open in Jira"
-              shortcut={shortcuts.openInJira}
-              onClick={actions.onOpenInJira}
+              shortcut={openInJiraShortcut}
+              onClick={onOpenInJira}
             />
           </>
         )}

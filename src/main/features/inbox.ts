@@ -82,27 +82,7 @@ export function registerInbox(
   rulesService.ensureBuiltIns();
   rulesService.backfill();
 
-  const current = (): BuiltInbox => {
-    const events = inbox.events();
-    const matches = rules.matches().filter((m) => m.active);
-    const asks = rules.asks().filter((a) => a.resolvedAt === null);
-    const keys = [
-      ...events.map((e) => e.issueKey),
-      ...matches.map((m) => m.subject),
-      ...asks.map((a) => a.issueKey),
-    ];
-    return buildInbox({
-      events,
-      levels: rules.levels(),
-      states: inbox.states(),
-      issues: issues.byKeys(keys),
-      rules: rules.list(),
-      matches,
-      asks,
-      logged: rulesService.dayInputs().logged,
-      now: Date.now(),
-    });
-  };
+  const current = (): BuiltInbox => buildInbox(rulesService.inboxInputs());
 
   sync.register(inboxTopic, async (stale) => {
     const client = jira.client();

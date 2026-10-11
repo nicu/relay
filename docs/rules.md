@@ -75,6 +75,15 @@ At most one desktop notification per sync. One event: its notification opens tha
 - "Start from" templates, and ⋯ → Import (preview: new / replaces / unchanged, per-rule checkbox) and Export.
 - Keyboard: J/K, Space toggles, ↵ edits, ⌘R dry run, ⌘D duplicate, ⌘⌫ delete. ⌘K: run, dry run, edit, toggle, import, export.
 
+## Dry run
+
+A modal over Flow → Rules that looks like Needs me (visual spec: `reference/dry-run/`), built from the same pieces: list rows, group headers, the detail panel, the key-hint footer. It shows only what would change against Needs me now.
+
+- **What runs**: ⌘R on the list runs every enabled rule; the editor's Dry run runs that rule. Always over every synced issue, no scope picker.
+- **How**: main (`rules.preview`) runs the engine as a dry run, builds the inbox it would give with the same builder Needs me uses, and compares it with today's. Items that would enter Needs me are grouped exactly as Needs me groups them; items that would leave are in a final "Leaves Needs me" group; new Jira asks are in "Asks first".
+- **Detail**: the Needs me detail panel, plus "Why it matched" (each condition ✓/✗ with the value seen) and "What it would do" (each action and its status), and a JSON tab with the engine's result.
+- **Apply**: every row is included until left out (Space). "Apply N changes" (⌘↵) or "Apply to KEY" runs `rules.applyPreview` on a fresh preview with the same rules and makes only the kept items' changes: event levels, state-rule matches, asks. Past events never notify again.
+
 ## Not yet
 
 The Runs tab, MCP `rules_*` tools, Jira writes through the outbox, the Settings page (until then: re-sort asks, the testing instructions field is found by name, notifications are on), pull request state, a global "Also watch" JQL, and stages / the Map.

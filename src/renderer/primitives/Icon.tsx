@@ -452,6 +452,16 @@ const GLYPHS = {
       </>
     ),
   },
+  play: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M7 5v14l11-7z" />,
+  },
+  pencil: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
+  },
   'arrow-up-right': {
     viewBox: '0 0 24 24',
     stroke: 2.2,

@@ -472,6 +472,24 @@
   --settings-input-bg: var(--region);
 }
 
+/* Dry run (reference/dry-run): Needs me's list and detail in a sheet over
+   Flow → Rules. The sheet shares the Settings sheet's scrim and shadow. */
+:root {
+  --sheet-header-h: 48px;
+  --sheet-scrim: var(--settings-scrim);
+  --sheet-shadow: var(--settings-shadow);
+  --dry-run-w: 1240px;
+  --dry-run-h: 780px;
+  --dry-run-margin-x: 64px;
+  --dry-run-margin-y: 80px;
+  --dry-run-detail-w: 360px;
+  --row-excluded-opacity: 0.42;
+  --seen-max-w: 150px;
+  --seen-h: 18px;
+  --trace-indent: 26px;
+  --trace-row-min-h: 28px;
+}
+
 /* Settings → Keyboard shortcuts: a row's keys as 22px caps, clickable to
    record a new binding. Colours follow the theme's own tokens. */
 :root {

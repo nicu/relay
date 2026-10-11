@@ -14,6 +14,7 @@ import styles from './InboxDetailBodyPresenter.module.css';
 export interface DetailAction {
   label: string;
   shortcut?: string;
+  disabled?: boolean;
   onClick: () => void;
 }
 
@@ -27,6 +28,8 @@ interface InboxDetailBodyPresenterProps {
   ask?: { text: string; note: string };
   /** "What happened" entries, oldest first, already drawn. */
   events: ReactNode;
+  /** More sections after "What happened" (a dry run's why and what). */
+  extra?: ReactNode;
   actions: DetailAction[];
 }
 
@@ -38,6 +41,7 @@ export function InboxDetailBodyPresenter({
   rule,
   ask,
   events,
+  extra,
   actions,
 }: InboxDetailBodyPresenterProps) {
   return (
@@ -77,6 +81,7 @@ export function InboxDetailBodyPresenter({
           {events}
         </div>
       )}
+      {extra}
       {actions.length > 0 && (
         <div className={styles.actions}>
           {actions.map((action, index) => (
@@ -84,6 +89,7 @@ export function InboxDetailBodyPresenter({
               key={action.label}
               variant={index === 0 ? 'primary' : 'default'}
               shortcut={action.shortcut}
+              disabled={action.disabled}
               onClick={action.onClick}
             >
               {action.label}

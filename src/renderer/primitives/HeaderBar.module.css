@@ -13,3 +13,9 @@
   padding: 0 var(--sp-12) 0 var(--sp-16);
   white-space: nowrap;
 }
+
+.sheet {
+  height: var(--sheet-header-h);
+  padding: 0 var(--sp-10) 0 var(--sp-18);
+  white-space: nowrap;
+}

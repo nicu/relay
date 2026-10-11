@@ -8,6 +8,7 @@ import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { Rule } from './rules/model';
+import type { DryRunPreview } from './rules/preview';
 import type { RunResult } from './rules/run';
 import type { PreferenceKey, Preferences, SettingsSectionId } from './settings';
 import { SETTINGS } from './settings';
@@ -145,6 +146,17 @@ export interface CommandMap {
   'rules.import': Spec;
   /** Dry runs every enabled rule (⌘R) and shows the result. */
   'rules.dryRunAll': Spec;
+  /**
+   * Main: a dry run shown as Needs me would look (all enabled rules, or the
+   * given ones, over every synced issue). Nothing changes.
+   */
+  'rules.preview': Spec<{ ruleIds?: string[] } | undefined, DryRunPreview>;
+  /**
+   * Main: makes the kept changes of a fresh preview with the same rules: the
+   * levels, rule matches and asks of `itemIds` only. Never re-notifies past
+   * events. Returns how many items changed.
+   */
+  'rules.applyPreview': Spec<{ ruleIds?: string[]; itemIds: string[] }, number>;
   // Rules (window): act on the selected rule.
   'rules.toggle': Spec;
   'rules.duplicate': Spec;
@@ -503,6 +515,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'settings.checkForUpdates': { host: 'main', title: 'Check for Updates' },
 
   'rules.run': { host: 'main', title: 'Run Rules' },
+  'rules.preview': { host: 'main', title: 'Preview Rules' },
+  'rules.applyPreview': { host: 'main', title: 'Apply Dry Run' },
   'rules.export': {
     host: 'main',
     title: 'Export All Rules…',

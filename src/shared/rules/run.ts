@@ -11,7 +11,9 @@ export type RunSource =
   | 'catch-up'
   | 'palette'
   | 'editor'
-  | 'resort';
+  | 'resort'
+  /** Flow → Rules → Dry run, and applying what it kept. */
+  | 'dry-run';
 
 export type ActionStatus =
   | 'would_run'

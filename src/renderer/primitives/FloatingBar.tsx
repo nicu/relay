@@ -27,6 +27,7 @@ export function FloatingBarButton({
   icon,
   shortcut,
   pressed,
+  disabled,
   onClick,
 }: {
   label: string;
@@ -35,11 +36,13 @@ export function FloatingBarButton({
   shortcut?: string;
   /** Its menu is open. */
   pressed?: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       className={pressed ? `${styles.button} ${styles.on}` : styles.button}
       aria-expanded={pressed}
       onClick={onClick}

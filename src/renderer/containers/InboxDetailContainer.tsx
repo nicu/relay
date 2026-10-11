@@ -8,7 +8,6 @@ import {
 } from 'react';
 import type {
   InboxActor,
-  InboxEvent,
   InboxItem,
   SnoozeCondition,
 } from '../../shared/data/inbox';
@@ -43,7 +42,7 @@ import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { FoldButton, NewDivider } from '../primitives';
 import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
-import { itemKind, itemRow } from './inboxShape';
+import { eventRuns, itemKind, itemRow, type EventRun } from './inboxShape';
 import { useStore } from '../hooks/useStore';
 import {
   snoozeMenu,
@@ -150,32 +149,6 @@ function askNote(target: string | undefined) {
   return target
     ? `${base} This clears itself once the issue reaches ${target}.`
     : base;
-}
-
-/**
- * "What happened" in runs: each Needs me event on its own, consecutive hidden
- * ones folded together. A run never spans the first unread event, so the New
- * divider always sits between runs.
- */
-type EventRun =
-  | { kind: 'event'; index: number }
-  | { kind: 'hidden'; id: string; indexes: number[] };
-
-function eventRuns(events: InboxEvent[], unreadFrom: number): EventRun[] {
-  const runs: EventRun[] = [];
-  events.forEach((event, index) => {
-    if (event.level !== 'hidden') {
-      runs.push({ kind: 'event', index });
-      return;
-    }
-    const last = runs[runs.length - 1];
-    if (last?.kind === 'hidden' && index !== unreadFrom) {
-      last.indexes.push(index);
-    } else {
-      runs.push({ kind: 'hidden', id: event.id, indexes: [index] });
-    }
-  });
-  return runs;
 }
 
 /** The right panel on Needs me: the selected item, what happened, what to do. */

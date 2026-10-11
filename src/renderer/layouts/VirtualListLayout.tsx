@@ -38,6 +38,7 @@ interface VirtualListLayoutProps {
   sticky?: {
     content: ReactNode;
     offset: number;
+    height: number;
     onMouseDown: (event: MouseEvent) => void;
   } | null;
   /** `cards`: rows sit inside a side margin, as in board columns. */
@@ -85,7 +86,10 @@ export function VirtualListLayout({
         <div className={styles.stickyTrack} aria-hidden="true">
           <div
             className={styles.sticky}
-            style={{ transform: `translateY(${sticky.offset}px)` }}
+            style={{
+              transform: `translateY(${sticky.offset}px)`,
+              height: sticky.height,
+            }}
             onMouseDown={sticky.onMouseDown}
           >
             {sticky.content}

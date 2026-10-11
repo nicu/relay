@@ -8,6 +8,8 @@ interface RuleEditorSectionPresenterProps {
   accessory?: ReactNode;
   addLabel?: string;
   onAdd?: (event: MouseEvent<HTMLElement>) => void;
+  /** Shown when the section has no rows ("Any issue"). */
+  empty?: string;
   children: ReactNode;
 }
 
@@ -17,6 +19,7 @@ export function RuleEditorSectionPresenter({
   accessory,
   addLabel,
   onAdd,
+  empty,
   children,
 }: RuleEditorSectionPresenterProps) {
   return (
@@ -29,7 +32,10 @@ export function RuleEditorSectionPresenter({
           <span className={styles.sectionAccessory}>{accessory}</span>
         )}
       </span>
-      <div className={styles.stack}>{children}</div>
+      <div className={styles.stack}>
+        {children}
+        {empty && <Text variant="detailMuted">{empty}</Text>}
+      </div>
       {addLabel && onAdd && (
         <span className={styles.add} onClickCapture={(event) => onAdd(event)}>
           <GhostButton icon="plus" label={addLabel} />

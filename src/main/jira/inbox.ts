@@ -165,6 +165,10 @@ export async function fetchInboxActivity(
             field: item.field,
             fieldId: item.fieldId,
             ...values,
+            // Account ids, so rules can match "Assigned to".
+            ...(item.field === 'assignee'
+              ? { fromId: item.from ?? undefined, toId: item.to ?? undefined }
+              : {}),
           });
         }
       }

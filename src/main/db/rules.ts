@@ -43,6 +43,8 @@ export interface RulesRepository {
 
   levels(): Map<string, EventLevel>;
   setLevels(levels: EventLevel[], at: number): void;
+  /** Forgets these events' levels (they read as hidden until decided again). */
+  removeLevels(eventIds: string[]): void;
 
   matches(): RuleMatch[];
   /** Records which subjects a state rule holds for now; returns the newly holding ones. */
@@ -52,8 +54,6 @@ export interface RulesRepository {
   logRun(result: RunResult): number;
   runs(limit: number): RunLogEntry[];
   addHits(hits: RuleHit[], runId: number): void;
-  hits(ruleId: string, since: number): RuleHit[];
-  hitCounts(since: number): Map<string, number>;
 
   asks(): RuleAsk[];
   addAsk(ask: RuleAsk): void;
@@ -90,6 +90,7 @@ export function createRulesRepository(db: Database): RulesRepository {
   const deleteRule = db.prepare('DELETE FROM rules WHERE id = ?');
 
   const selectLevels = db.prepare('SELECT * FROM event_levels');
+  const deleteLevel = db.prepare('DELETE FROM event_levels WHERE event_id = ?');
   const upsertLevel = db.prepare(
     `INSERT INTO event_levels (event_id, level, rule_ids, decided_at) VALUES (?, ?, ?, ?)
      ON CONFLICT (event_id) DO UPDATE SET level = excluded.level,
@@ -118,12 +119,6 @@ export function createRulesRepository(db: Database): RulesRepository {
   );
   const insertHit = db.prepare(
     'INSERT INTO rule_hits (rule_id, subject, event_id, at, run_id) VALUES (?, ?, ?, ?, ?)',
-  );
-  const selectHits = db.prepare(
-    'SELECT rule_id, subject, event_id, at FROM rule_hits WHERE rule_id = ? AND at >= ? ORDER BY at DESC LIMIT 200',
-  );
-  const countHits = db.prepare(
-    'SELECT rule_id, COUNT(*) AS n FROM rule_hits WHERE at >= ? GROUP BY rule_id',
   );
 
   const selectAsks = db.prepare('SELECT * FROM rule_asks ORDER BY created_at');
@@ -189,6 +184,11 @@ export function createRulesRepository(db: Database): RulesRepository {
             at,
           );
         }
+      });
+    },
+    removeLevels(eventIds) {
+      transaction(db, () => {
+        for (const id of eventIds) deleteLevel.run(id);
       });
     },
 
@@ -268,28 +268,6 @@ export function createRulesRepository(db: Database): RulesRepository {
           insertHit.run(hit.ruleId, hit.subject, hit.eventId, hit.at, runId);
         }
       });
-    },
-    hits(ruleId, since) {
-      return (
-        selectHits.all(ruleId, since) as {
-          rule_id: string;
-          subject: string;
-          event_id: string | null;
-          at: number;
-        }[]
-      ).map((row) => ({
-        ruleId: row.rule_id,
-        subject: row.subject,
-        eventId: row.event_id,
-        at: row.at,
-      }));
-    },
-    hitCounts(since) {
-      return new Map(
-        (countHits.all(since) as { rule_id: string; n: number }[]).map(
-          (row) => [row.rule_id, row.n],
-        ),
-      );
     },
 
     asks() {

@@ -42,10 +42,8 @@ export interface Preferences {
   syncOnWake: boolean;
   includeWatching: boolean;
   // Workflow & rules
-  rulesAskBeforeJira: boolean;
   rulesRunAfterSync: boolean;
   rulesHistoryDays: 7 | 30 | 90;
-  rulesResort: 'ask' | 'always' | 'never';
   /** Custom field id; null = found by name. */
   testField: string | null;
   /** Template text; null = learned from issues. */
@@ -80,10 +78,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   syncEveryMinutes: 5,
   syncOnWake: true,
   includeWatching: true,
-  rulesAskBeforeJira: true,
   rulesRunAfterSync: true,
   rulesHistoryDays: 30,
-  rulesResort: 'ask',
   testField: null,
   testTemplate: null,
   cacheAttachments: true,
@@ -166,17 +162,11 @@ export function normalizePreferences(value: unknown): Preferences {
     ),
     syncOnWake: bool(v.syncOnWake, d.syncOnWake),
     includeWatching: bool(v.includeWatching, d.includeWatching),
-    rulesAskBeforeJira: bool(v.rulesAskBeforeJira, d.rulesAskBeforeJira),
     rulesRunAfterSync: bool(v.rulesRunAfterSync, d.rulesRunAfterSync),
     rulesHistoryDays: oneOf(
       v.rulesHistoryDays,
       [7, 30, 90] as const,
       d.rulesHistoryDays,
-    ),
-    rulesResort: oneOf(
-      v.rulesResort,
-      ['ask', 'always', 'never'],
-      d.rulesResort,
     ),
     testField:
       typeof v.testField === 'string' && v.testField ? v.testField : null,
@@ -626,12 +616,6 @@ export const SETTINGS: SettingsSection[] = [
         title: 'Rules',
         rows: [
           {
-            id: 'flow.askBeforeJira',
-            label: 'Ask before any rule changes Jira',
-            description: 'Overrides the per-rule setting.',
-            control: { type: 'toggle', pref: 'rulesAskBeforeJira' },
-          },
-          {
             id: 'flow.runAfterSync',
             label: 'Run rules after sync',
             description: 'Off: rules only run on schedule and on demand.',
@@ -647,20 +631,6 @@ export const SETTINGS: SettingsSection[] = [
                 label: `${n} days`,
                 value: n,
               })),
-            },
-          },
-          {
-            id: 'flow.resort',
-            label: 'When I change a rule',
-            description: 'What happens to items already in Needs me.',
-            control: {
-              type: 'select',
-              pref: 'rulesResort',
-              options: [
-                { label: 'Ask', value: 'ask' },
-                { label: 'Always re-sort', value: 'always' },
-                { label: 'Only new events', value: 'never' },
-              ],
             },
           },
           {

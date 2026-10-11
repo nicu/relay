@@ -7,8 +7,6 @@ import type { RunLogEntry } from '../rules/run';
 
 export interface RuleEntry {
   rule: Rule;
-  /** Matches in applied runs over the last 30 days. */
-  hits: number;
 }
 
 export interface RulesData {
@@ -17,24 +15,7 @@ export interface RulesData {
   runs: RunLogEntry[];
 }
 
-/** One match in a rule's "Last 30 days" list. */
-export interface RuleHitEntry {
-  /** Issue key, or ISO day for day rules. */
-  subject: string;
-  title: string;
-  at: number;
-}
-
 export interface ProjectStatuses {
   projectKey: string;
   statuses: IssueStatus[];
-}
-
-/** What re-sorting stored events with the current rules would change. */
-export interface ResortPreview {
-  /** Issues that would gain Needs me events, and lose all of theirs. */
-  intoNeedsMe: number;
-  outOfNeedsMe: number;
-  /** Events whose level would change. */
-  events: number;
 }

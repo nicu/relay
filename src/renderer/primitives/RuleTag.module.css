@@ -10,13 +10,3 @@
   font-size: var(--text-micro);
   white-space: nowrap;
 }
-
-.count {
-  flex: none;
-  min-width: var(--rule-count-w);
-  color: var(--faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
-  text-align: right;
-  white-space: nowrap;
-}

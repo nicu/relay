@@ -56,13 +56,6 @@ export interface EngineInput {
   days: DayFacts[];
   /** State rules: the subjects each one already held for before this run. */
   holding: Map<string, Set<string>>;
-  /**
-   * Settings → "Ask before any rule changes Jira": true overrides each
-   * action's `askFirst`. Not read yet, on purpose: every Jira action already
-   * asks first (rules never change Jira on their own today), so the setting
-   * has no effect until an action can run without asking.
-   */
-  askBeforeJira?: boolean;
 }
 
 export type Effect =
@@ -135,7 +128,6 @@ export function runRules(input: EngineInput): {
     rule.enabled &&
     !rule.problem &&
     (!input.only || input.only.includes(rule.id));
-  const firedOnce = new Set<string>();
   let evaluated = 0;
 
   const doneStatus = dryRun ? 'would_run' : 'done';
@@ -154,10 +146,6 @@ export function runRules(input: EngineInput): {
     const eventId = subject.kind === 'event' ? subject.event.id : undefined;
     const values = placeholders(subject);
     let stop = rule.options.stopOnMatch;
-    const once = `${rule.id}:${issueKey ?? key}`;
-    // Once per issue limits side effects; every event still gets its level.
-    const repeat = rule.options.oncePerIssuePerEvent && firedOnce.has(once);
-    firedOnce.add(once);
 
     for (const [index, action] of rule.then.entries()) {
       const out = (status: ActionOutcome['status'], reason?: string) =>
@@ -172,13 +160,8 @@ export function runRules(input: EngineInput): {
       const sideEffect = !['needs_me', 'hide', 'stop', 'run_rule'].includes(
         action.do,
       );
-      if (sideEffect && (run.held || repeat)) {
-        out(
-          'skipped',
-          run.held
-            ? 'Already held before this run'
-            : 'Already ran for this issue in this run',
-        );
+      if (sideEffect && run.held) {
+        out('skipped', 'Already held before this run');
         continue;
       }
       switch (action.do) {
@@ -229,12 +212,7 @@ export function runRules(input: EngineInput): {
             out('skipped', target ? 'Would loop' : 'The rule no longer exists');
             break;
           }
-          const nested = runRule(
-            target,
-            { ...run, held: run.held || repeat },
-            levels,
-            depth + 1,
-          );
+          const nested = runRule(target, run, levels, depth + 1);
           out(
             doneStatus,
             nested.matched

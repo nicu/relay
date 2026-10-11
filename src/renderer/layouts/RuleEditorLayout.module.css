@@ -5,11 +5,6 @@
   min-height: 0;
 }
 
-.banner {
-  flex: none;
-  padding: var(--sp-10) var(--sp-16) 0;
-}
-
 .body {
   display: flex;
   flex: 1;

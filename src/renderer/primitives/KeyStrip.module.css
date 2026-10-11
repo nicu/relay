@@ -8,6 +8,17 @@
   border-top: 1px solid var(--line);
   color: var(--faint);
   font-size: var(--text-small);
-  overflow: hidden;
+  /* Too many hints for the width: scroll sideways, without a scrollbar. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   white-space: nowrap;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip > * {
+  flex: none;
 }

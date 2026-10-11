@@ -4,7 +4,6 @@
 
 import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
-import type { ResortPreview, RuleHitEntry } from '../../shared/data/rules';
 import { builtInRule, BUILT_IN_RULES } from '../../shared/rules/builtins';
 import type { Rule, TriggerType } from '../../shared/rules/model';
 import {
@@ -85,10 +84,7 @@ export interface RulesServiceDeps {
   /** The rule settings and the testing instructions template override. */
   preferences: () => Pick<
     Preferences,
-    | 'rulesAskBeforeJira'
-    | 'rulesRunAfterSync'
-    | 'rulesHistoryDays'
-    | 'testTemplate'
+    'rulesRunAfterSync' | 'rulesHistoryDays' | 'testTemplate'
   >;
   /** Shows a batch of notifications (one per run at most). */
   notify: (batch: PendingNotification[]) => void;
@@ -323,7 +319,6 @@ export function createRulesService(deps: RulesServiceDeps) {
       issues,
       days: keys ? [] : days,
       holding: holding(),
-      askBeforeJira: deps.preferences().rulesAskBeforeJira,
     });
     if (input.dryRun) return result;
     // A run over part of the issues doesn't know what else still holds.
@@ -391,11 +386,7 @@ export function createRulesService(deps: RulesServiceDeps) {
   const resortPlan = () => {
     const me = deps.me();
     const current = repo.levels();
-    if (!me)
-      return {
-        changes: [],
-        preview: { intoNeedsMe: 0, outOfNeedsMe: 0, events: 0 },
-      };
+    if (!me) return { changes: [] };
     const { all, facts } = snapshot();
     const decided = classifyEvents({
       rules: repo.list(),
@@ -406,21 +397,7 @@ export function createRulesService(deps: RulesServiceDeps) {
     const changes = [...decided]
       .filter(([id, d]) => (current.get(id)?.level ?? 'hidden') !== d.level)
       .map(([eventId, d]) => ({ eventId, ...d }));
-    const needsBefore = new Set<string>();
-    const needsAfter = new Set<string>();
-    for (const event of all) {
-      if (current.get(event.id)?.level === 'needs_me')
-        needsBefore.add(event.issueKey);
-      const after =
-        decided.get(event.id)?.level ?? current.get(event.id)?.level;
-      if (after === 'needs_me') needsAfter.add(event.issueKey);
-    }
-    const preview: ResortPreview = {
-      intoNeedsMe: [...needsAfter].filter((k) => !needsBefore.has(k)).length,
-      outOfNeedsMe: [...needsBefore].filter((k) => !needsAfter.has(k)).length,
-      events: changes.length,
-    };
-    return { changes, preview };
+    return { changes };
   };
 
   /** What Needs me is built from now (features/inbox `current`). */
@@ -470,7 +447,6 @@ export function createRulesService(deps: RulesServiceDeps) {
       dryRun: true,
       now: at,
       me,
-      askBeforeJira: deps.preferences().rulesAskBeforeJira,
     };
     // Every running rule in list order, as a sync runs them, so a stop
     // outside the run still blocks the run's rules; only the run's own
@@ -938,7 +914,6 @@ export function createRulesService(deps: RulesServiceDeps) {
         issues: [...facts.values()],
         days,
         holding: holding(),
-        askBeforeJira: deps.preferences().rulesAskBeforeJira,
       });
       // Rules turned off or deleted hold for nothing.
       const ran = new Set<string>();
@@ -970,20 +945,11 @@ export function createRulesService(deps: RulesServiceDeps) {
       return plan ? applyPlan(plan, itemIds) : null;
     },
 
-    resortPreview: () => resortPlan().preview,
+    /** The level changes a re-sort would write. */
+    resortPlan,
     resort() {
       const { changes } = resortPlan();
       if (changes.length > 0) repo.setLevels(changes, now());
-    },
-
-    hits(ruleId: string): RuleHitEntry[] {
-      const hits = repo.hits(ruleId, now() - keep());
-      const issues = deps.issues.byKeys(hits.map((h) => h.subject));
-      return hits.map((hit) => ({
-        subject: hit.subject,
-        title: issues.get(hit.subject)?.summary ?? hit.subject,
-        at: hit.at,
-      }));
     },
 
     resetBuiltIn(rule: Rule): Rule | null {

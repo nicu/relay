@@ -4,29 +4,36 @@ import styles from './RuleEditor.module.css';
 
 const LABELS: Record<keyof RuleOptions, string> = {
   askBeforeJira: 'Ask before changing Jira',
-  oncePerIssuePerEvent: 'Once per issue per event',
   stopOnMatch: 'Stop other rules on match',
 };
 
-/** The three option checkboxes. */
+/** The option checkboxes; "Ask before changing Jira" only for Jira actions. */
 export function RuleOptionsPresenter({
   options,
+  changesJira,
   onChange,
 }: {
   options: RuleOptions;
+  /** The rule has a Jira action; otherwise asking doesn't apply. */
+  changesJira: boolean;
   onChange: (options: RuleOptions) => void;
 }) {
   return (
     <div className={styles.checks}>
-      {(Object.keys(LABELS) as (keyof RuleOptions)[]).map((key) => (
-        <Checkbox
-          key={key}
-          checked={options[key]}
-          onChange={(checked) => onChange({ ...options, [key]: checked })}
-        >
-          {LABELS[key]}
-        </Checkbox>
-      ))}
+      {(Object.keys(LABELS) as (keyof RuleOptions)[]).map((key) => {
+        const off = key === 'askBeforeJira' && !changesJira;
+        return (
+          <Checkbox
+            key={key}
+            checked={options[key]}
+            disabled={off}
+            title={off ? 'Only for rules that change Jira' : undefined}
+            onChange={(checked) => onChange({ ...options, [key]: checked })}
+          >
+            {LABELS[key]}
+          </Checkbox>
+        );
+      })}
     </div>
   );
 }

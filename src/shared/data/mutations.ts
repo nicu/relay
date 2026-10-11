@@ -35,11 +35,8 @@ export interface MutationMap {
   /** Brings snoozed items back now. */
   inboxWake: Spec<{ ids: string[] }>;
 
-  /**
-   * Adds a rule (its id is made by the caller) at the end, or right after
-   * `after`. Undoable.
-   */
-  ruleCreate: Spec<{ rule: Rule; after?: string }>;
+  /** Adds a rule (its id is made by the caller) at the top of the list. Undoable. */
+  ruleCreate: Spec<{ rule: Rule }>;
   /**
    * Updates an existing rule; an unknown id is skipped, so a late autosave
    * can't bring back a rule that was deleted or undone. Editor autosaves pass

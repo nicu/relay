@@ -32,8 +32,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
   - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, include issues I'm watching (on by default, as today), projects (read-only), last sync + Sync now.
 - **Workflow & rules**:
-  - Ask before any rule changes Jira (overrides the per-rule option); run rules after sync; keep run history for (7 / 30 / 90 days).
-  - When I change a rule: ask / always re-sort / only new events.
+  - Run rules after sync; keep run history for (7 / 30 / 90 days). (Asking before Jira changes is per rule. Rule changes apply to new events; Flow → Rules → ⋯ → Apply rules to existing events applies them to stored ones.)
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).
   - Import… / Export….
 - **Model, MCP & integrations**: shown, all coming soon.

@@ -19,8 +19,6 @@ export interface InboxRowProps {
   actor?: string;
   text: string;
   age: string;
-  /** `+3` when the item holds more events than the one shown. */
-  more?: string;
   icon: IconName;
   tone: IconTone;
   unread: boolean;
@@ -47,7 +45,6 @@ export function InboxRowPresenter({
   actor,
   text,
   age,
-  more,
   icon,
   tone,
   unread,
@@ -107,7 +104,6 @@ export function InboxRowPresenter({
       </span>
       <span className={styles.end}>
         <Text variant="age">{age}</Text>
-        {more && <Text variant="total">{more}</Text>}
       </span>
     </ListRow>
   );

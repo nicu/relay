@@ -3,7 +3,6 @@ import styles from './RulesPageLayout.module.css';
 
 interface RulesPageLayoutProps {
   header: ReactNode;
-  templates: ReactNode;
   list: ReactNode;
   footer: ReactNode;
   /** Dialogs over the window (dry run, import, confirm). */
@@ -12,10 +11,9 @@ interface RulesPageLayoutProps {
   pageRef?: Ref<HTMLDivElement>;
 }
 
-/** Flow → Rules: header, templates row, the list filling the rest, footer strip. */
+/** Flow → Rules: header, the list filling the rest, footer strip. */
 export function RulesPageLayout({
   header,
-  templates,
   list,
   footer,
   overlay,
@@ -24,7 +22,6 @@ export function RulesPageLayout({
   return (
     <div ref={pageRef} className={styles.page}>
       {header}
-      {templates}
       <div className={styles.list}>{list}</div>
       {footer}
       {overlay}

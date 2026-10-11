@@ -2,12 +2,23 @@
 // Shared by main (the engine, storage, import/export) and the renderer (the
 // editor). Nothing here runs a rule; it only describes one.
 
-/** A status as a rule stores it: matched by id, shown by name. */
+/**
+ * A status as a rule stores it: matched by id, shown by name. An empty id
+ * matches by name: the picker saves that when one name is several statuses
+ * (team-managed projects each have their own).
+ */
 export interface StatusRef {
   id: string;
   name: string;
   /** Where the picker found it; informational. */
   projectKey?: string;
+}
+
+/** Same status: by id when both have one, else by name (any case). */
+export function sameStatus(a: StatusRef, b: StatusRef) {
+  return a.id && b.id
+    ? a.id === b.id
+    : a.name.toLowerCase() === b.name.toLowerCase();
 }
 
 /** A person: the current user (`me`) or a Jira account. */
@@ -30,8 +41,9 @@ export type TriggerType = Trigger['type'];
 /** What a rule looks at: an issue (an event on it, or its state), or a workday. */
 export type RuleSubject = 'issue' | 'day';
 
-/** The kinds of change an event can be. */
+/** The kinds of change an event can be; `any` matches every kind. */
 export type ChangeKind =
+  | 'any'
   | 'status'
   | 'comment'
   | 'mention'
@@ -45,6 +57,7 @@ export type FieldKey =
   | 'change'
   | 'statusFrom'
   | 'statusTo'
+  | 'assignedTo'
   | 'changedBy'
   // The issue's current state
   | 'status'
@@ -105,6 +118,18 @@ export interface ConditionGroup {
 
 export type Condition = ConditionRow | ConditionGroup;
 
+/** A list of conditions under one All / Any. */
+export interface Conditions {
+  match: Match;
+  conditions: Condition[];
+}
+
+/**
+ * Where a condition lives: `event` is What happened (On change rules only),
+ * `if` is On issues where (On change) or If (every other rule).
+ */
+export type ConditionBlock = 'event' | 'if';
+
 export const isGroup = (condition: Condition): condition is ConditionGroup =>
   'conditions' in condition;
 
@@ -136,8 +161,8 @@ export const JIRA_ACTIONS: ActionKind[] = [
 ];
 
 export interface RuleOptions {
+  /** Jira actions ask first (only rules with a Jira action use it). */
   askBeforeJira: boolean;
-  oncePerIssuePerEvent: boolean;
   stopOnMatch: boolean;
 }
 
@@ -149,7 +174,13 @@ export interface Rule {
   builtIn?: string;
   subject: RuleSubject;
   on: Trigger[];
-  if: { match: Match; conditions: Condition[] };
+  /**
+   * What happened: which events count. Used on On change issue rules, where
+   * it needs at least one row; `any` is the explicit "every change".
+   */
+  event: Conditions;
+  /** On issues where (On change rules, may be empty), else If. */
+  if: Conditions;
   then: Action[];
   options: RuleOptions;
   /** Why the engine turned it off (an unknown status after import). */
@@ -158,6 +189,10 @@ export interface Rule {
 
 /** The list filter, from the rule's strongest action. */
 export type RuleKind = 'needs_me' | 'hide' | 'act' | 'other';
+
+/** Does the rule change Jira (so "Ask before changing Jira" applies)? */
+export const changesJira = (rule: Pick<Rule, 'then'>) =>
+  rule.then.some((action) => JIRA_ACTIONS.includes(action.do));
 
 export function ruleKind(rule: Rule): RuleKind {
   const kinds = rule.then.map((action) => action.do);
@@ -171,9 +206,22 @@ export function ruleKind(rule: Rule): RuleKind {
 export const firesOn = (rule: Rule, type: TriggerType) =>
   rule.on.some((trigger) => trigger.type === type);
 
-/** Every row, groups flattened. */
-export function conditionRows(rule: Pick<Rule, 'if'>): ConditionRow[] {
-  return rule.if.conditions.flatMap((c) => (isGroup(c) ? c.conditions : [c]));
+/** Does the rule look at events (an On change issue rule), or at state? */
+export const isEventRule = (rule: Pick<Rule, 'subject' | 'on'>) =>
+  rule.subject === 'issue' && rule.on.some((t) => t.type === 'change');
+
+/** The blocks a rule uses: What happened and On issues where, or just If. */
+export const ruleBlocks = (
+  rule: Pick<Rule, 'subject' | 'on'>,
+): ConditionBlock[] => (isEventRule(rule) ? ['event', 'if'] : ['if']);
+
+/** Every row in the blocks the rule uses, groups flattened. */
+export function conditionRows(
+  rule: Pick<Rule, 'subject' | 'on' | 'event' | 'if'>,
+): ConditionRow[] {
+  return ruleBlocks(rule).flatMap((block) =>
+    rule[block].conditions.flatMap((c) => (isGroup(c) ? c.conditions : [c])),
+  );
 }
 
 /** Every status a rule names, in conditions and actions. */
@@ -213,7 +261,7 @@ export interface FieldSpec {
 
 export const FIELDS: Record<FieldKey, FieldSpec> = {
   change: {
-    label: 'Change',
+    label: 'The change',
     kind: 'change',
     scope: 'event',
     ops: ['is', 'isNot'],
@@ -232,6 +280,12 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
   },
   changedBy: {
     label: 'Changed by',
+    kind: 'user',
+    scope: 'event',
+    ops: ['is', 'isNot'],
+  },
+  assignedTo: {
+    label: 'Assigned to',
     kind: 'user',
     scope: 'event',
     ops: ['is', 'isNot'],
@@ -352,6 +406,7 @@ export const OP_LABELS: Record<Op, string> = {
 };
 
 export const CHANGE_LABELS: Record<ChangeKind, string> = {
+  any: 'Any change',
   status: 'Status change',
   comment: 'Comment',
   mention: 'Mention',
@@ -367,13 +422,13 @@ export const CATEGORY_LABELS = {
   done: 'Done',
 } as const;
 
-/** Fields a rule can use, given its subject and whether it runs on change. */
-export function fieldsFor(subject: RuleSubject, onChange: boolean) {
-  return (Object.keys(FIELDS) as FieldKey[]).filter((key) => {
-    const { scope } = FIELDS[key];
-    if (subject === 'day') return scope === 'day';
-    return scope === 'issue' || (scope === 'event' && onChange);
-  });
+/** The fields a block offers: event fields in What happened, the subject's in If. */
+export function fieldsFor(subject: RuleSubject, block: ConditionBlock) {
+  const scope =
+    subject === 'day' ? 'day' : block === 'event' ? 'event' : 'issue';
+  return (Object.keys(FIELDS) as FieldKey[]).filter(
+    (key) => FIELDS[key].scope === scope,
+  );
 }
 
 /** The value a fresh row of this field starts with. */
@@ -395,6 +450,5 @@ export const needsValue = (op: Op) => op !== 'isEmpty' && op !== 'isNotEmpty';
 
 export const DEFAULT_OPTIONS: RuleOptions = {
   askBeforeJira: true,
-  oncePerIssuePerEvent: false,
   stopOnMatch: false,
 };

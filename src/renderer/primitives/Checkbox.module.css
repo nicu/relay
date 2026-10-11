@@ -8,6 +8,10 @@
   font-size: var(--text-control);
 }
 
+.disabled {
+  opacity: 0.45;
+}
+
 .input {
   position: absolute;
   opacity: 0;

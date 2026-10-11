@@ -147,6 +147,11 @@ export interface CommandMap {
   /** Dry runs every enabled rule (⌘R) and shows the result. */
   'rules.dryRunAll': Spec;
   /**
+   * Re-decides events already stored with the current rules (undoable).
+   * Rule changes otherwise apply only to events from then on.
+   */
+  'rules.resort': Spec;
+  /**
    * Main: a dry run shown as Needs me would look (all enabled rules, or the
    * given ones, over every synced issue). Nothing changes.
    */
@@ -537,6 +542,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'rules.dryRunAll': {
     host: 'window',
     title: 'Dry Run All Rules',
+    palette: { section: 'rules' },
+  },
+  'rules.resort': {
+    host: 'window',
+    title: 'Apply Rules to Existing Events',
     palette: { section: 'rules' },
   },
   'rules.toggle': {

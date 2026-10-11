@@ -85,8 +85,6 @@ export function itemDay(item: InboxItem) {
 
 /** The row's two lines and age. */
 export function itemRow(item: InboxItem, now: number) {
-  const shown = item.events.filter((event) => event.level !== 'hidden');
-  const extra = shown.length - 1;
   const day = itemDay(item);
   return {
     issueKey: item.issue?.key ?? 'Worklog',
@@ -94,7 +92,6 @@ export function itemRow(item: InboxItem, now: number) {
     actor: item.headline && !item.ask ? eventActor(item.headline) : undefined,
     text: rowText(item),
     age: formatAge(item.at, now),
-    more: !item.ask && extra > 0 ? `+${extra}` : undefined,
   };
 }
 

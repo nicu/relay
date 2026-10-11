@@ -1,11 +1,15 @@
-// Rule mutations, by registry name. Rules are local data: no outbox. List
-// changes (create, toggle, delete, reorder, duplicate, import, reset, replace
-// status) are undoable by restoring the whole list; editor autosaves are not.
+// Rule mutations, by registry name. Rules are local data: no outbox. Rule
+// changes apply to events from now on; nothing already in Needs me moves.
+// List changes (create, toggle, delete, reorder, duplicate, import, reset,
+// replace status) are undoable by restoring the whole list; editor autosaves
+// are not. `rulesResort` (Apply rules to existing events) is undoable by
+// restoring the levels of the events it changed.
 
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import {
   FIELDS,
   isGroup,
+  sameStatus,
   type Condition,
   type Rule,
   type StatusRef,
@@ -59,6 +63,7 @@ function mapStatuses(
   };
   return {
     ...rule,
+    event: { ...rule.event, conditions: rule.event.conditions.map(row) },
     if: { ...rule.if, conditions: rule.if.conditions.map(row) },
     then: rule.then.map((action) =>
       action.do === 'transition' && action.to
@@ -67,9 +72,6 @@ function mapStatuses(
     ),
   };
 }
-
-const sameStatus = (a: StatusRef, b: StatusRef) =>
-  a.id && b.id ? a.id === b.id : a.name.toLowerCase() === b.name.toLowerCase();
 
 export function createRuleMutations(deps: {
   rules: RulesRepository;
@@ -108,12 +110,10 @@ export function createRuleMutations(deps: {
     return rule ? `“${rule.name}”` : '1 rule';
   };
 
-  const created = ({ rule, after }: MutationParams<'ruleCreate'>) => {
+  const created = ({ rule }: MutationParams<'ruleCreate'>) => {
     const list = repo.list();
     if (list.some((r) => r.id === rule.id)) return null;
-    const at = after ? list.findIndex((r) => r.id === after) : -1;
-    list.splice(at >= 0 ? at + 1 : list.length, 0, rule);
-    return list;
+    return [rule, ...list];
   };
 
   // Update only: a pending autosave for a rule that was just deleted or
@@ -193,7 +193,8 @@ export function createRuleMutations(deps: {
       const byName = known.find(
         (k) => k.name.toLowerCase() === status.name.toLowerCase(),
       );
-      if (byName) return { ...status, id: byName.id };
+      // A name-only ref stays one: it means that name in every project.
+      if (byName) return status.id ? { ...status, id: byName.id } : status;
       unknown.push(status.name);
       return null;
     });
@@ -304,6 +305,28 @@ export function createRuleMutations(deps: {
           () => replacedStatus(params),
         ),
     },
-    rulesResort: { run: () => service.resort() },
+    rulesResort: {
+      run: () => service.resort(),
+      undoable: () => {
+        // The changes as decided now, so a redo writes the same ones.
+        const { changes } = service.resortPlan();
+        if (changes.length === 0) return null;
+        const ids = changes.map((c) => c.eventId);
+        return {
+          label: 'Apply rules to existing events',
+          done: 'Applied rules to existing events',
+          capture: () => {
+            const levels = repo.levels();
+            const before = ids.flatMap((id) => levels.get(id) ?? []);
+            const absent = ids.filter((id) => !levels.has(id));
+            return () => {
+              repo.setLevels(before, Date.now());
+              repo.removeLevels(absent);
+            };
+          },
+          apply: () => repo.setLevels(changes, Date.now()),
+        };
+      },
+    },
   };
 }

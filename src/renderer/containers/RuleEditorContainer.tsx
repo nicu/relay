@@ -9,8 +9,8 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import type { IssueStatus, StatusCategory } from '../../shared/data/models';
 import type { ProjectStatuses, RuleEntry } from '../../shared/data/rules';
-import { formatAge } from '../../shared/format';
 import {
   CATEGORY_LABELS,
   CHANGE_LABELS,
@@ -19,12 +19,16 @@ import {
   OP_LABELS,
   emptyValue,
   fieldsFor,
+  changesJira,
+  isEventRule,
   isGroup,
   needsValue,
   ruleStatuses,
+  sameStatus,
   type Action,
   type ActionKind,
   type Condition,
+  type ConditionBlock,
   type ConditionGroup,
   type ConditionRow,
   type FieldKey,
@@ -45,8 +49,6 @@ import {
 } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useProjectStatuses } from '../data/useProjectStatuses';
-import { useResortPreview } from '../data/useResortPreview';
-import { useRuleHits } from '../data/useRuleHits';
 import { useRules } from '../data/useRules';
 import { runCommand } from '../hooks/useCommands';
 import {
@@ -55,12 +57,8 @@ import {
   type MenuEntry,
 } from '../hooks/useContextMenu';
 import { useDismiss } from '../hooks/useDismiss';
-import { useIssueLinks } from '../hooks/useIssueLinks';
-import { useNow } from '../hooks/useNow';
-import { useStore } from '../hooks/useStore';
 import { usePlatform } from '../hooks/usePlatform';
 import { RuleEditorLayout } from '../layouts/RuleEditorLayout';
-import { isIssueKey } from '../presenters/LinkedTextPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { RuleActionRowPresenter } from '../presenters/RuleActionRowPresenter';
 import { RuleActionSettingsPresenter } from '../presenters/RuleActionSettingsPresenter';
@@ -73,7 +71,6 @@ import { RuleEditorFooterPresenter } from '../presenters/RuleEditorFooterPresent
 import { RuleEditorHeaderPresenter } from '../presenters/RuleEditorHeaderPresenter';
 import { RuleEditorSectionPresenter } from '../presenters/RuleEditorSectionPresenter';
 import { RuleGroupRowPresenter } from '../presenters/RuleGroupRowPresenter';
-import { RuleHitsPresenter } from '../presenters/RuleHitsPresenter';
 import { RuleOptionsPresenter } from '../presenters/RuleOptionsPresenter';
 import { RuleTriggersPresenter } from '../presenters/RuleTriggersPresenter';
 import {
@@ -82,7 +79,6 @@ import {
 } from '../presenters/RuleValuePickerPresenter';
 import { RuleWhenPresenter } from '../presenters/RuleWhenPresenter';
 import {
-  Button,
   Checkbox,
   GhostButton,
   InlineInput,
@@ -97,27 +93,22 @@ import { useRulesCursor } from './RulesCursor';
 const TYPING_DELAY = 500;
 const SAVED_FLASH = 1500;
 
-const SCOPE_HEADINGS = {
-  event: 'The change',
-  issue: 'The issue',
-  day: 'The day',
-} as const;
-
 const MATCHES: { value: Match; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'any', label: 'Any' },
 ];
 
-/** Where a condition row lives: top level, or inside a group. */
+/** Where a condition row lives: its block, top level or inside a group. */
 interface RowPath {
+  block: ConditionBlock;
   index: number;
   row?: number;
 }
 
 type Pop =
   | { kind: 'when' }
-  | { kind: 'value'; index: number }
-  | { kind: 'group'; index: number }
+  | { kind: 'value'; block: ConditionBlock; index: number }
+  | { kind: 'group'; block: ConditionBlock; index: number }
   | { kind: 'action'; index: number };
 
 interface Replacement {
@@ -158,9 +149,45 @@ export function RuleEditorContainer() {
   );
 }
 
-function statusKey(projectKey: string, id: string) {
-  return `${projectKey}/${id}`;
+const CATEGORY_ORDER: StatusCategory[] = ['new', 'indeterminate', 'done'];
+
+/** A status as the picker lists it: one per name, across projects. */
+interface StatusChoice {
+  name: string;
+  category: StatusCategory;
+  /** Every status id with this name (several in team-managed projects). */
+  ids: string[];
 }
+
+const nameKey = (name: string) => name.toLowerCase();
+
+/** Every project's statuses, one per name, To do → In progress → Done. */
+function statusChoices(projects: ProjectStatuses[]): StatusChoice[] {
+  const byName = new Map<string, StatusChoice>();
+  const add = (status: IssueStatus) => {
+    const choice = byName.get(nameKey(status.name));
+    if (!choice) {
+      byName.set(nameKey(status.name), {
+        name: status.name,
+        category: status.category,
+        ids: [status.id],
+      });
+    } else if (!choice.ids.includes(status.id)) {
+      choice.ids.push(status.id);
+    }
+  };
+  for (const project of projects) project.statuses.forEach(add);
+  return [...byName.values()].sort(
+    (a, b) =>
+      CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category),
+  );
+}
+
+/** A saved ref is this choice: by id (survives renames), else by name. */
+const isChoice = (ref: StatusRef, choice: StatusChoice) =>
+  ref.id && choice.ids.includes(ref.id)
+    ? true
+    : nameKey(ref.name) === nameKey(choice.name);
 
 function RuleEditor({
   entry,
@@ -172,17 +199,11 @@ function RuleEditor({
   focusEditor: number;
 }) {
   const { shortcutFor } = usePlatform();
-  const now = useNow();
   const openMenu = useContextMenu();
-  const linkFor = useIssueLinks();
   const statuses = useProjectStatuses();
-  const hits = useRuleHits(entry.rule.id);
-  const resort = useResortPreview();
   const save = useMutation('ruleSave', { undoable: false });
   const reset = useMutation('ruleReset');
   const replaceStatus = useMutation('ruleReplaceStatus');
-  const resortRun = useMutation('rulesResort');
-  const resortPref = useStore('app.preferences').rulesResort;
 
   // ── Draft and autosave ───────────────────────────────────────────────
   const [draft, setDraft] = useState(entry.rule);
@@ -192,8 +213,6 @@ function RuleEditor({
   saveRef.current = save.run;
   const [saved, setSaved] = useState(false);
   const flash = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [edited, setEdited] = useState(false);
-  const [resortLeft, setResortLeft] = useState(false);
 
   const commit = useCallback(() => {
     timer.current = null;
@@ -208,8 +227,6 @@ function RuleEditor({
   const update = (next: Rule, typing = false) => {
     draftRef.current = next;
     setDraft(next);
-    setEdited(true);
-    setResortLeft(false);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(commit, typing ? TYPING_DELAY : 0);
   };
@@ -285,7 +302,7 @@ function RuleEditor({
     setPickerText('');
     setGroupValue(null);
     if (next.kind === 'value') {
-      const row = draftRef.current.if.conditions[next.index];
+      const row = draftRef.current[next.block].conditions[next.index];
       pickerStart.current =
         !isGroup(row) && FIELDS[row.field].kind === 'status'
           ? [...(row.value as StatusRef[])]
@@ -311,17 +328,23 @@ function RuleEditor({
     return names;
   }, [projects]);
 
+  const choices = useMemo(() => statusChoices(projects), [projects]);
+  const knownNames = useMemo(
+    () => new Set(choices.map((c) => nameKey(c.name))),
+    [choices],
+  );
+
   const otherRulesWith = (status: StatusRef) =>
     all.filter(
       (e) =>
         e.rule.id !== draftRef.current.id &&
-        ruleStatuses(e.rule).some((s) => s.id === status.id),
+        ruleStatuses(e.rule).some((s) => sameStatus(s, status)),
     ).length;
 
   /** After a status pick: offer "Also change it in N other rules". */
   const noteReplacement = (start: StatusRef[], next: StatusRef[]) => {
-    const removed = start.filter((s) => !next.some((n) => n.id === s.id));
-    const added = next.filter((n) => !start.some((s) => s.id === n.id));
+    const removed = start.filter((s) => !next.some((n) => sameStatus(n, s)));
+    const added = next.filter((n) => !start.some((s) => sameStatus(s, n)));
     if (removed.length !== 1 || added.length !== 1) {
       setReplacement(null);
       return;
@@ -334,56 +357,62 @@ function RuleEditor({
     );
   };
 
+  /** One flat list, keyed by name; chosen statuses this site lacks go last. */
   const statusGroups = (chosen: StatusRef[]): PickerGroupView[] => {
-    const groups: PickerGroupView[] = projects.map((project) => ({
-      heading: project.projectKey,
-      options: project.statuses.map((status) => ({
-        id: statusKey(project.projectKey, status.id),
-        label: status.name,
-        checked: chosen.some((s) => s.id === status.id),
-      })),
-    }));
-    const missing = chosen.filter((s) => !currentNames.has(s.id));
-    if (missing.length > 0) {
-      groups.push({
-        heading: 'Not on this site',
-        options: missing.map((s) => ({
-          id: statusKey('', s.id || s.name),
-          label: s.name,
-          checked: true,
-        })),
-      });
-    }
-    return groups;
+    const missing = chosen.filter((s) => !choices.some((c) => isChoice(s, c)));
+    return [
+      {
+        options: [
+          ...choices.map((choice) => ({
+            id: nameKey(choice.name),
+            label: choice.name,
+            checked: chosen.some((s) => isChoice(s, choice)),
+          })),
+          ...missing.map((s) => ({
+            id: nameKey(s.name),
+            label: s.name,
+            checked: true,
+          })),
+        ],
+      },
+    ];
   };
 
+  /** Whether a saved ref is the picker row `key`. */
+  const isKey = (ref: StatusRef, key: string) => {
+    const choice = choices.find((c) => nameKey(c.name) === key);
+    return choice ? isChoice(ref, choice) : nameKey(ref.name) === key;
+  };
+
+  /** The ref a pick saves: the id when the name is one status, else the name. */
   const statusFromKey = (key: string): StatusRef | null => {
-    const slash = key.indexOf('/');
-    const projectKey = key.slice(0, slash);
-    const id = key.slice(slash + 1);
-    const status = projects
-      .find((p) => p.projectKey === projectKey)
-      ?.statuses.find((s) => s.id === id);
-    return status ? { id: status.id, name: status.name, projectKey } : null;
+    const choice = choices.find((c) => nameKey(c.name) === key);
+    if (!choice) return null;
+    return {
+      id: choice.ids.length === 1 ? choice.ids[0] : '',
+      name: choice.name,
+    };
   };
 
   // ── Conditions ───────────────────────────────────────────────────────
-  const onChange = draft.on.some((t) => t.type === 'change');
-
   const rowAt = (path: RowPath): ConditionRow => {
-    const condition = draftRef.current.if.conditions[path.index];
+    const condition = draftRef.current[path.block].conditions[path.index];
     return path.row === undefined
       ? (condition as ConditionRow)
       : (condition as ConditionGroup).conditions[path.row];
   };
 
-  const setConditions = (conditions: Condition[], typing = false) => {
+  const setConditions = (
+    block: ConditionBlock,
+    conditions: Condition[],
+    typing = false,
+  ) => {
     const rule = draftRef.current;
-    update({ ...rule, if: { ...rule.if, conditions } }, typing);
+    update({ ...rule, [block]: { ...rule[block], conditions } }, typing);
   };
 
   const setRow = (path: RowPath, row: ConditionRow | null, typing = false) => {
-    const conditions = [...draftRef.current.if.conditions];
+    const conditions = [...draftRef.current[path.block].conditions];
     if (path.row === undefined) {
       if (row) conditions[path.index] = row;
       else conditions.splice(path.index, 1);
@@ -394,43 +423,37 @@ function RuleEditor({
       else rows.splice(path.row, 1);
       conditions[path.index] = { ...group, conditions: rows };
     }
-    setConditions(conditions, typing);
+    setConditions(path.block, conditions, typing);
   };
 
-  const freshRow = (): ConditionRow => {
-    const fields = fieldsFor(draftRef.current.subject, onChange);
-    const preferred: FieldKey[] = ['statusTo', 'status', 'loggedTime'];
+  const freshRow = (block: ConditionBlock): ConditionRow => {
+    const fields = fieldsFor(draftRef.current.subject, block);
+    const preferred: FieldKey[] = ['change', 'status', 'loggedTime'];
     const field = preferred.find((f) => fields.includes(f)) ?? fields[0];
     return { field, op: FIELDS[field].ops[0], value: emptyValue(field) };
   };
 
   const fieldMenu = (path: RowPath, event: MouseEvent<HTMLElement>) => {
     const row = rowAt(path);
-    const fields = fieldsFor(draftRef.current.subject, onChange);
-    const entries: MenuEntry[] = [];
-    for (const scope of ['event', 'issue', 'day'] as const) {
-      const inScope = fields.filter((f) => FIELDS[f].scope === scope);
-      if (inScope.length === 0) continue;
-      if (entries.length > 0) entries.push({ separator: true });
-      entries.push({ header: SCOPE_HEADINGS[scope] });
-      for (const field of inScope) {
-        entries.push({
-          label: FIELDS[field].label,
-          run: () =>
-            field !== row.field &&
-            setRow(path, {
-              field,
-              op: FIELDS[field].ops[0],
-              value: emptyValue(field),
-            }),
-        });
-      }
-    }
+    // Each block offers only its own fields (docs/rules.md › Fields).
+    const entries: MenuEntry[] = fieldsFor(
+      draftRef.current.subject,
+      path.block,
+    ).map((field) => ({
+      label: FIELDS[field].label,
+      run: () =>
+        field !== row.field &&
+        setRow(path, {
+          field,
+          op: FIELDS[field].ops[0],
+          value: emptyValue(field),
+        }),
+    }));
     if (path.row === undefined) {
       const group = (match: Match) => {
-        const conditions = [...draftRef.current.if.conditions];
+        const conditions = [...draftRef.current[path.block].conditions];
         conditions[path.index] = { match, conditions: [row] };
-        setConditions(conditions);
+        setConditions(path.block, conditions);
       };
       entries.push(
         { separator: true },
@@ -479,8 +502,7 @@ function RuleEditor({
               : 'No statuses yet. They arrive with the next sync.'
           }
           onToggle={(key) => {
-            const id = key.slice(key.indexOf('/') + 1);
-            const existing = chosen.find((s) => (s.id || s.name) === id);
+            const existing = chosen.find((s) => isKey(s, key));
             const next = existing
               ? chosen.filter((s) => s !== existing)
               : [
@@ -499,9 +521,10 @@ function RuleEditor({
       const chosen = list as UserRef[];
       const seen = new Map<string, UserRef>([['me', ME]]);
       for (const e of all) {
-        for (const c of e.rule.if.conditions.flatMap((c) =>
-          isGroup(c) ? c.conditions : [c],
-        )) {
+        for (const c of [
+          ...e.rule.event.conditions,
+          ...e.rule.if.conditions,
+        ].flatMap((c) => (isGroup(c) ? c.conditions : [c]))) {
           if (FIELDS[c.field].kind !== 'user' || !Array.isArray(c.value)) {
             continue;
           }
@@ -559,12 +582,16 @@ function RuleEditor({
               })),
             },
           ]}
-          onToggle={(id) =>
+          onToggle={(id) => {
+            // Any change stands alone: picking it, or a kind, drops the other.
+            const rest = id === 'any' ? [] : chosen.filter((v) => v !== 'any');
             setRow(path, {
               ...row,
-              value: toggleIn(chosen, id, (v) => v === id),
-            })
-          }
+              value: chosen.includes(id)
+                ? chosen.filter((v) => v !== id)
+                : [...rest, id],
+            });
+          }}
         />
       );
     }
@@ -642,7 +669,11 @@ function RuleEditor({
     }
     const warnings: ConditionWarningView[] = [];
     for (const ref of row.value as StatusRef[]) {
-      const current = currentNames.get(ref.id);
+      const current = ref.id
+        ? currentNames.get(ref.id)
+        : knownNames.has(nameKey(ref.name))
+          ? ref.name
+          : undefined;
       if (current && current !== ref.name) {
         warnings.push({
           text: `“${ref.name}” is now called “${current}”.`,
@@ -651,7 +682,7 @@ function RuleEditor({
             setRow(path, {
               ...row,
               value: (row.value as StatusRef[]).map((s) =>
-                s.id === ref.id ? { ...s, name: current } : s,
+                s === ref ? { ...s, name: current } : s,
               ),
             }),
         });
@@ -674,12 +705,16 @@ function RuleEditor({
       })
       .join(' · ');
 
-  const groupMenu = (index: number, event: MouseEvent<HTMLElement>) => {
-    const group = draftRef.current.if.conditions[index] as ConditionGroup;
+  const groupMenu = (
+    block: ConditionBlock,
+    index: number,
+    event: MouseEvent<HTMLElement>,
+  ) => {
+    const group = draftRef.current[block].conditions[index] as ConditionGroup;
     const setMatch = (match: Match) => {
-      const conditions = [...draftRef.current.if.conditions];
+      const conditions = [...draftRef.current[block].conditions];
       conditions[index] = { ...group, match };
-      setConditions(conditions);
+      setConditions(block, conditions);
     };
     void openMenu(
       [
@@ -689,9 +724,9 @@ function RuleEditor({
         {
           label: 'Ungroup',
           run: () => {
-            const conditions = [...draftRef.current.if.conditions];
+            const conditions = [...draftRef.current[block].conditions];
             conditions.splice(index, 1, ...group.conditions);
-            setConditions(conditions);
+            setConditions(block, conditions);
           },
         },
       ],
@@ -710,90 +745,135 @@ function RuleEditor({
     </Checkbox>
   );
 
-  const conditionRows = draft.if.conditions.map((condition, index) => {
-    if (isGroup(condition)) {
-      const open = pop?.kind === 'group' && pop.index === index;
+  const blockRows = (block: ConditionBlock) =>
+    draft[block].conditions.map((condition, index) => {
+      if (isGroup(condition)) {
+        const open =
+          pop?.kind === 'group' && pop.block === block && pop.index === index;
+        return (
+          <RuleGroupRowPresenter
+            key={index}
+            match={condition.match === 'any' ? 'Any of' : 'All of'}
+            summary={groupSummary(condition)}
+            open={open}
+            onMatch={(event) => groupMenu(block, index, event)}
+            onOpen={(event) => openPop({ kind: 'group', block, index }, event)}
+            onRemove={() => setRow({ block, index }, null)}
+            popover={
+              open && (
+                <Popover
+                  label={condition.match === 'any' ? 'Any of' : 'All of'}
+                  popoverRef={popRef}
+                >
+                  {condition.conditions.map((_, row) => {
+                    const path = { block, index, row };
+                    const valueOpen = groupValue === row;
+                    return (
+                      <RuleConditionRowPresenter
+                        key={row}
+                        field={FIELDS[rowAt(path).field].label}
+                        op={OP_LABELS[rowAt(path).op]}
+                        value={valueView(path, valueOpen, () =>
+                          setGroupValue(valueOpen ? null : row),
+                        )}
+                        onField={(event) => fieldMenu(path, event)}
+                        onOp={(event) => opMenu(path, event)}
+                        onRemove={() => setRow(path, null)}
+                        warnings={warningsFor(path)}
+                        below={valueOpen && pickerFor(path)}
+                      />
+                    );
+                  })}
+                  <GhostButton
+                    icon="plus"
+                    label="Add condition"
+                    onClick={() => {
+                      const conditions = [
+                        ...draftRef.current[block].conditions,
+                      ];
+                      const group = conditions[index] as ConditionGroup;
+                      conditions[index] = {
+                        ...group,
+                        conditions: [...group.conditions, freshRow(block)],
+                      };
+                      setConditions(block, conditions);
+                    }}
+                  />
+                </Popover>
+              )
+            }
+          />
+        );
+      }
+      const path = { block, index };
+      const open =
+        pop?.kind === 'value' && pop.block === block && pop.index === index;
       return (
-        <RuleGroupRowPresenter
+        <RuleConditionRowPresenter
           key={index}
-          match={condition.match === 'any' ? 'Any of' : 'All of'}
-          summary={groupSummary(condition)}
-          open={open}
-          onMatch={(event) => groupMenu(index, event)}
-          onOpen={(event) => openPop({ kind: 'group', index }, event)}
-          onRemove={() => setRow({ index }, null)}
+          field={FIELDS[condition.field].label}
+          op={OP_LABELS[condition.op]}
+          value={valueView(path, open, (event) =>
+            openPop({ kind: 'value', block, index }, event),
+          )}
+          onField={(event) => fieldMenu(path, event)}
+          onOp={(event) => opMenu(path, event)}
+          onRemove={() => setRow(path, null)}
+          warnings={warningsFor(path)}
           popover={
             open && (
               <Popover
-                label={condition.match === 'any' ? 'Any of' : 'All of'}
+                label={FIELDS[condition.field].label}
                 popoverRef={popRef}
+                footer={replacementFooter || undefined}
               >
-                {condition.conditions.map((_, row) => {
-                  const path = { index, row };
-                  const valueOpen = groupValue === row;
-                  return (
-                    <RuleConditionRowPresenter
-                      key={row}
-                      field={FIELDS[rowAt(path).field].label}
-                      op={OP_LABELS[rowAt(path).op]}
-                      value={valueView(path, valueOpen, () =>
-                        setGroupValue(valueOpen ? null : row),
-                      )}
-                      onField={(event) => fieldMenu(path, event)}
-                      onOp={(event) => opMenu(path, event)}
-                      onRemove={() => setRow(path, null)}
-                      warnings={warningsFor(path)}
-                      below={valueOpen && pickerFor(path)}
-                    />
-                  );
-                })}
-                <GhostButton
-                  icon="plus"
-                  label="Add condition"
-                  onClick={() => {
-                    const conditions = [...draftRef.current.if.conditions];
-                    const group = conditions[index] as ConditionGroup;
-                    conditions[index] = {
-                      ...group,
-                      conditions: [...group.conditions, freshRow()],
-                    };
-                    setConditions(conditions);
-                  }}
-                />
+                {pickerFor(path)}
               </Popover>
             )
           }
         />
       );
-    }
-    const path = { index };
-    const open = pop?.kind === 'value' && pop.index === index;
+    });
+
+  /** What happened, On issues where, or If: All / Any, its rows, + Add. */
+  const blockSection = (block: ConditionBlock, title: string) => {
+    const rows = draft[block].conditions;
     return (
-      <RuleConditionRowPresenter
-        key={index}
-        field={FIELDS[condition.field].label}
-        op={OP_LABELS[condition.op]}
-        value={valueView(path, open, (event) =>
-          openPop({ kind: 'value', index }, event),
-        )}
-        onField={(event) => fieldMenu(path, event)}
-        onOp={(event) => opMenu(path, event)}
-        onRemove={() => setRow(path, null)}
-        warnings={warningsFor(path)}
-        popover={
-          open && (
-            <Popover
-              label={FIELDS[condition.field].label}
-              popoverRef={popRef}
-              footer={replacementFooter || undefined}
-            >
-              {pickerFor(path)}
-            </Popover>
-          )
+      <RuleEditorSectionPresenter
+        title={title}
+        accessory={
+          <Segmented
+            variant="labels"
+            label="Match"
+            options={MATCHES}
+            value={draft[block].match}
+            onChange={(match) =>
+              update({
+                ...draftRef.current,
+                [block]: { ...draftRef.current[block], match },
+              })
+            }
+          />
         }
-      />
+        addLabel="Add condition"
+        onAdd={() =>
+          setConditions(block, [
+            ...draftRef.current[block].conditions,
+            freshRow(block),
+          ])
+        }
+        empty={
+          rows.length > 0
+            ? undefined
+            : block === 'if' && isEventRule(draft)
+              ? 'Any issue you’re involved in.'
+              : 'Nothing yet: the rule never matches.'
+        }
+      >
+        {blockRows(block)}
+      </RuleEditorSectionPresenter>
     );
-  });
+  };
 
   // ── Triggers ─────────────────────────────────────────────────────────
   const schedule = draft.on.find(
@@ -801,17 +881,30 @@ function RuleEditor({
   );
   const setTriggers = (on: Trigger[]) => update({ ...draftRef.current, on });
   const toggleTrigger = (type: TriggerType) => {
-    const on = draftRef.current.on;
+    const rule = draftRef.current;
+    const on = rule.on;
     if (on.some((t) => t.type === type)) {
       setTriggers(on.filter((t) => t.type !== type));
-    } else {
-      setTriggers([
+      return;
+    }
+    const next = {
+      ...rule,
+      on: [
         ...on,
         type === 'schedule'
           ? { type, days: [1, 2, 3, 4, 5], at: '09:00' }
           : { type },
-      ]);
+      ] as Trigger[],
+    };
+    // Turning On change on starts What happened with an unfinished row.
+    if (
+      isEventRule(next) &&
+      !isEventRule(rule) &&
+      rule.event.conditions.length === 0
+    ) {
+      next.event = { match: 'all', conditions: [freshRow('event')] };
     }
+    update(next);
   };
   const setSchedule = (change: { days?: number[]; at?: string }) =>
     setTriggers(
@@ -823,7 +916,7 @@ function RuleEditor({
   const setSubject = (subject: RuleSubject) => {
     const rule = draftRef.current;
     if (subject === rule.subject) return;
-    const allowed = fieldsFor(subject, true);
+    const allowed = fieldsFor(subject, 'if');
     const keep = (row: ConditionRow) => allowed.includes(row.field);
     const conditions = rule.if.conditions
       .map((c) =>
@@ -886,7 +979,7 @@ function RuleEditor({
         empty="No statuses yet. They arrive with the next sync."
         onToggle={(key) => {
           const to = statusFromKey(key);
-          const next = to && to.id !== action.to?.id ? to : null;
+          const next = to && !(action.to && isKey(action.to, key)) ? to : null;
           setAction({ ...action, to: next });
           noteReplacement(pickerStart.current, next ? [next] : []);
         }}
@@ -952,49 +1045,6 @@ function RuleEditor({
     );
   });
 
-  // ── Header, banner, footer ───────────────────────────────────────────
-  const preview = resort.data;
-  const resortPending =
-    edited && !resortLeft && !!preview && preview.events > 0;
-  // Settings → "When I change a rule": always re-sort, never, or ask (the bar).
-  useEffect(() => {
-    if (!resortPending || resortPref === 'ask') return;
-    if (resortPref === 'always') void resortRun.run({});
-    setResortLeft(true);
-  }, [resortPending, resortPref]);
-  const banner =
-    resortPending && resortPref === 'ask' && preview ? (
-      <Notice
-        tone="accent"
-        actions={
-          <>
-            <Button
-              variant="flat"
-              onClick={() => {
-                void resortRun.run({});
-                setResortLeft(true);
-              }}
-            >
-              Re-sort
-            </Button>
-            <Button variant="flat" onClick={() => setResortLeft(true)}>
-              Leave
-            </Button>
-          </>
-        }
-      >
-        {`Would move ${preview.intoNeedsMe} into Needs me and hide ${preview.outOfNeedsMe}`}
-      </Notice>
-    ) : undefined;
-
-  const hitViews = (hits.data ?? []).map((hit, index) => ({
-    id: `${hit.subject}:${hit.at}:${index}`,
-    subject: hit.subject,
-    isIssue: isIssueKey(hit.subject),
-    title: hit.title,
-    age: formatAge(hit.at, now),
-  }));
-
   // ⌘⌫ in a text field deletes text, not the rule.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -1057,29 +1107,8 @@ function RuleEditor({
           }
         />
       </RuleEditorSectionPresenter>
-      <RuleEditorSectionPresenter
-        title="If"
-        accessory={
-          <Segmented
-            variant="labels"
-            label="Match"
-            options={MATCHES}
-            value={draft.if.match}
-            onChange={(match) =>
-              update({
-                ...draftRef.current,
-                if: { ...draftRef.current.if, match },
-              })
-            }
-          />
-        }
-        addLabel="Add condition"
-        onAdd={() =>
-          setConditions([...draftRef.current.if.conditions, freshRow()])
-        }
-      >
-        {conditionRows}
-      </RuleEditorSectionPresenter>
+      {isEventRule(draft) && blockSection('event', 'What happened')}
+      {blockSection('if', isEventRule(draft) ? 'On issues where' : 'If')}
       <RuleEditorSectionPresenter
         title="Then"
         addLabel="Add action"
@@ -1094,13 +1123,9 @@ function RuleEditor({
       <RuleEditorSectionPresenter title="Options">
         <RuleOptionsPresenter
           options={draft.options}
+          changesJira={changesJira(draft)}
           onChange={(options) => update({ ...draftRef.current, options })}
         />
-      </RuleEditorSectionPresenter>
-      <RuleEditorSectionPresenter
-        title={`Last 30 days · ${hitViews.length} ${hitViews.length === 1 ? 'match' : 'matches'}`}
-      >
-        <RuleHitsPresenter hits={hitViews} linkFor={linkFor} />
       </RuleEditorSectionPresenter>
     </>
   );
@@ -1108,8 +1133,7 @@ function RuleEditor({
   return (
     <RuleEditorLayout
       onKeyDown={onKeyDown}
-      header={<RuleEditorHeaderPresenter hits={entry.hits} saved={saved} />}
-      banner={banner}
+      header={<RuleEditorHeaderPresenter saved={saved} />}
       body={body}
       footer={
         <RuleEditorFooterPresenter

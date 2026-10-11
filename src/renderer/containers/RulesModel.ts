@@ -1,9 +1,8 @@
-// Renderer-side helpers for Flow → Rules: new rules, templates, action
+// Renderer-side helpers for Flow → Rules: new rules, action
 // defaults and the identity (icon, tone) of each action kind.
 
 import {
   DEFAULT_OPTIONS,
-  ME,
   type Action,
   type ActionKind,
   type Rule,
@@ -19,86 +18,16 @@ export function blankRule(): Rule {
     enabled: true,
     subject: 'issue',
     on: [{ type: 'change' }],
+    // What happened starts unfinished: "every change" is picked on purpose.
+    event: {
+      match: 'all',
+      conditions: [{ field: 'change', op: 'is', value: [] }],
+    },
     if: { match: 'all', conditions: [] },
     then: [{ do: 'needs_me', reason: '' }],
     options: { ...DEFAULT_OPTIONS },
   };
 }
-
-export interface RuleTemplate {
-  id: string;
-  label: string;
-  make: () => Rule;
-}
-
-/** "Start from": pre-filled rules whose statuses the user picks. */
-export const RULE_TEMPLATES: RuleTemplate[] = [
-  {
-    id: 'bounce',
-    label: 'Tell me when it bounces back',
-    make: () => ({
-      ...blankRule(),
-      name: 'Came back',
-      if: {
-        match: 'all',
-        conditions: [
-          { field: 'statusFrom', op: 'is', value: [] },
-          { field: 'statusTo', op: 'is', value: [] },
-          { field: 'changedBy', op: 'isNot', value: [ME] },
-        ],
-      },
-      then: [{ do: 'needs_me', reason: 'Came back' }],
-    }),
-  },
-  {
-    id: 'testing',
-    label: 'Ignore moves inside testing',
-    make: () => ({
-      ...blankRule(),
-      name: 'Moves inside testing',
-      if: {
-        match: 'all',
-        conditions: [
-          { field: 'statusFrom', op: 'is', value: [] },
-          { field: 'statusTo', op: 'is', value: [] },
-        ],
-      },
-      then: [{ do: 'hide' }],
-    }),
-  },
-  {
-    id: 'ship',
-    label: 'Tell me when it’s ready to ship',
-    make: () => ({
-      ...blankRule(),
-      name: 'Ready to ship',
-      if: {
-        match: 'all',
-        conditions: [{ field: 'statusTo', op: 'is', value: [] }],
-      },
-      then: [
-        { do: 'needs_me', reason: 'Ready to ship' },
-        { do: 'notify', title: '{key} is ready to ship' },
-      ],
-    }),
-  },
-  {
-    id: 'move',
-    label: 'Move it for me',
-    make: () => ({
-      ...blankRule(),
-      name: 'Move it for me',
-      if: {
-        match: 'all',
-        conditions: [
-          { field: 'statusTo', op: 'is', value: [] },
-          { field: 'assignee', op: 'is', value: [ME] },
-        ],
-      },
-      then: [{ do: 'transition', to: null, askFirst: true }],
-    }),
-  },
-];
 
 export function defaultAction(kind: ActionKind): Action {
   switch (kind) {

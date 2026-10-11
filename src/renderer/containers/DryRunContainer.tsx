@@ -636,13 +636,11 @@ export function DryRunContainer({
           const id = p.item.id;
           const kind = itemKind(p.item);
           const included = isIn(id);
-          const events = p.item.events.length;
           return (
             <InboxRowPresenter
               {...itemRow(p.item, now)}
               actor={ruleOf(p)?.name}
               text={`· ${included ? whyText(p.item, now) : 'left out'}`}
-              more={events > 1 ? `×${events}` : undefined}
               icon={kind.icon}
               tone={kind.tone}
               unread={false}

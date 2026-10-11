@@ -4,9 +4,11 @@
 import {
   FIELDS,
   OP_LABELS,
+  isEventRule,
   isGroup,
   needsValue,
   type ConditionRow,
+  type Conditions,
   type Rule,
   type StatusRef,
   type UserRef,
@@ -146,8 +148,22 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
   switch (row.field) {
     case 'change':
       return event
-        ? oneOf(event.type, (r) => (r.value as string[]).includes(event.type))
+        ? oneOf(event.type, (r) => {
+            const kinds = r.value as string[];
+            return kinds.includes('any') || kinds.includes(event.type);
+          })
         : undefined;
+    case 'assignedTo': {
+      // Whom the event made the assignee: the user, for assigned / created
+      // events; anyone, for other assignee changes.
+      if (event?.type === 'assigned' || event?.type === 'created') {
+        return personFact(me, me);
+      }
+      if (event?.type === 'field' && event.field === 'assignee') {
+        return personFact(event.toId, me, event.to);
+      }
+      return undefined;
+    }
     case 'statusFrom':
     case 'statusTo': {
       if (!event || (event.type !== 'status' && event.type !== 'link')) {
@@ -242,13 +258,13 @@ function traceRow(
   return { label: rowLabel(row), ok, seen: fact?.text ?? '—' };
 }
 
-/** Whether the rule's conditions hold for the subject, and why. */
-export function evaluate(
-  rule: Rule,
+/** One block's conditions against the subject: whether they hold, and why. */
+function evaluateBlock(
+  block: Conditions,
   subject: Subject,
   ctx: EvalContext,
 ): { matched: boolean; trace: ConditionTrace[] } {
-  const trace = rule.if.conditions.map((condition): ConditionTrace => {
+  const trace = block.conditions.map((condition): ConditionTrace => {
     if (!isGroup(condition)) return traceRow(condition, subject, ctx);
     const rows = condition.conditions.map((row) => traceRow(row, subject, ctx));
     const ok =
@@ -266,13 +282,38 @@ export function evaluate(
   const matched =
     trace.length === 0
       ? false
-      : rule.if.match === 'all'
+      : block.match === 'all'
         ? trace.every((t) => t.ok)
         : trace.some((t) => t.ok);
   return { matched, trace };
 }
 
-/** Does the rule look at events (a `change` rule), or at state? */
-export function isEventRule(rule: Rule) {
-  return rule.subject === 'issue' && rule.on.some((t) => t.type === 'change');
+/**
+ * Whether the rule's conditions hold for the subject, and why. An event rule
+ * needs What happened to match, and On issues where too when it has rows;
+ * its trace is those two blocks. Any other rule is its one If block.
+ */
+export function evaluate(
+  rule: Rule,
+  subject: Subject,
+  ctx: EvalContext,
+): { matched: boolean; trace: ConditionTrace[] } {
+  if (!isEventRule(rule)) return evaluateBlock(rule.if, subject, ctx);
+  const event = evaluateBlock(rule.event, subject, ctx);
+  const trace: ConditionTrace[] = [
+    { label: 'What happened', ok: event.matched, seen: '', rows: event.trace },
+  ];
+  if (rule.if.conditions.length === 0) {
+    return { matched: event.matched, trace };
+  }
+  const issue = evaluateBlock(rule.if, subject, ctx);
+  trace.push({
+    label: 'On issues where',
+    ok: issue.matched,
+    seen: '',
+    rows: issue.trace,
+  });
+  return { matched: event.matched && issue.matched, trace };
 }
+
+export { isEventRule };

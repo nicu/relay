@@ -17,7 +17,6 @@ interface RuleRowPresenterProps {
   /** When it runs: "on change", "weekdays 9:00". */
   when: string;
   builtIn: boolean;
-  hits: number;
   selected: boolean;
   focused: boolean;
   dragging: boolean;
@@ -40,7 +39,6 @@ export function RuleRowPresenter({
   onToggle,
   when,
   builtIn,
-  hits,
   ...row
 }: RuleRowPresenterProps) {
   return (
@@ -65,7 +63,6 @@ export function RuleRowPresenter({
         <span className={styles.tags}>
           {builtIn && <RuleTag>default</RuleTag>}
           <RuleTag>{when}</RuleTag>
-          <RuleTag variant="count">{`${hits}× · 30d`}</RuleTag>
         </span>
       </span>
     </RuleRow>

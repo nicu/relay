@@ -139,8 +139,17 @@ export function InboxPageContainer() {
       ? all.filter((item) => item.unread || readHere.has(item.id))
       : all;
   const groups = groupItems(items, display.grouping);
+  // Folded groups, by id (clicking a group header folds it), as in My work.
+  const [collapsed, setCollapsed] = usePersistentState<string[]>(
+    'jiraAssistant.inbox.collapsed',
+    [],
+  );
   // Visible order: for ranges, ⌘A, and moving on after an item leaves.
-  const order = groups.flatMap((group) => group.items.map((item) => item.id));
+  const order = groups
+    .filter(
+      (group) => display.grouping === 'none' || !collapsed.includes(group.id),
+    )
+    .flatMap((group) => group.items.map((item) => item.id));
 
   // Peek (Space, or Peek in a key's menu): show it here without moving on.
   const allRef = useRef(all);
@@ -199,8 +208,13 @@ export function InboxPageContainer() {
     // `groups` is derived from these.
   }, [items, display.grouping, showSnoozed, snoozed]);
   const expanded = useMemo(
-    () => new Set(roots.map((node) => node.key)),
-    [roots],
+    () =>
+      new Set(
+        roots
+          .filter((node) => !collapsed.includes(node.key))
+          .map((node) => node.key),
+      ),
+    [roots, collapsed],
   );
 
   // Start on the first item.
@@ -679,7 +693,11 @@ export function InboxPageContainer() {
       <VirtualTreeContainer<Row>
         roots={roots}
         expanded={expanded}
-        onExpandedChange={() => {}}
+        onExpandedChange={(next) =>
+          setCollapsed(
+            roots.filter((node) => !next.has(node.key)).map((node) => node.key),
+          )
+        }
         rowSize={(row) => (row.kind === 'group' ? headerHeight : rowHeight)}
         isSelectable={(row) => row.kind === 'item'}
         skipUnselectable
@@ -706,6 +724,7 @@ export function InboxPageContainer() {
                 count={row.count}
                 icon={row.icon}
                 swatch={row.swatch}
+                expanded={state.expanded}
                 focused={state.focused}
               />
             );

@@ -3,6 +3,7 @@ import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { epicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
+import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useNavigation } from '../hooks/useNavigation';
@@ -113,6 +114,9 @@ export function WindowFrameContainer() {
     selectRule(id);
     setInspectorOpen(true);
   });
+  // From any page (⌘K, Flow's ⋯): rule changes otherwise wait for new events.
+  const resort = useMutation('rulesResort');
+  useCommandHandler('rules.resort', () => void resort.run({}));
   // The Settings modal, over whatever this window shows.
   useCommandHandler('settings.open', (params) =>
     setSettings({ section: params?.section, row: params?.row }),

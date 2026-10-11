@@ -2,9 +2,16 @@
 // are right on any Jira site. They reproduce what Needs me showed before
 // rules existed. Team workflows are imported as JSON (docs/rules.md).
 
-import { DEFAULT_OPTIONS, ME, type ConditionRow, type Rule } from './model';
+import {
+  DEFAULT_OPTIONS,
+  ME,
+  type ConditionRow,
+  type Conditions,
+  type Rule,
+} from './model';
 
 const notMe: ConditionRow = { field: 'changedBy', op: 'isNot', value: [ME] };
+const NONE: Conditions = { match: 'all', conditions: [] };
 
 export const BUILT_IN_RULES: Rule[] = [
   {
@@ -14,10 +21,11 @@ export const BUILT_IN_RULES: Rule[] = [
     enabled: true,
     subject: 'issue',
     on: [{ type: 'change' }],
-    if: {
+    event: {
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['status'] }, notMe],
     },
+    if: NONE,
     then: [{ do: 'needs_me', reason: 'Status changed' }],
     options: DEFAULT_OPTIONS,
   },
@@ -28,10 +36,11 @@ export const BUILT_IN_RULES: Rule[] = [
     enabled: true,
     subject: 'issue',
     on: [{ type: 'change' }],
-    if: {
+    event: {
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['mention'] }, notMe],
     },
+    if: NONE,
     then: [{ do: 'needs_me', reason: 'Mentioned you' }],
     options: DEFAULT_OPTIONS,
   },
@@ -42,10 +51,11 @@ export const BUILT_IN_RULES: Rule[] = [
     enabled: true,
     subject: 'issue',
     on: [{ type: 'change' }],
-    if: {
+    event: {
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['comment'] }, notMe],
     },
+    if: NONE,
     then: [{ do: 'needs_me', reason: 'New comment' }],
     options: DEFAULT_OPTIONS,
   },
@@ -56,13 +66,14 @@ export const BUILT_IN_RULES: Rule[] = [
     enabled: true,
     subject: 'issue',
     on: [{ type: 'change' }],
-    if: {
+    event: {
       match: 'all',
       conditions: [
         { field: 'change', op: 'is', value: ['assigned', 'created'] },
         notMe,
       ],
     },
+    if: NONE,
     then: [{ do: 'needs_me', reason: 'Assigned to you' }],
     options: DEFAULT_OPTIONS,
   },
@@ -73,10 +84,11 @@ export const BUILT_IN_RULES: Rule[] = [
     enabled: true,
     subject: 'issue',
     on: [{ type: 'change' }],
-    if: {
+    event: {
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['link'] }, notMe],
     },
+    if: NONE,
     then: [{ do: 'needs_me', reason: 'Linked issue moved' }],
     options: DEFAULT_OPTIONS,
   },
@@ -87,6 +99,7 @@ export const BUILT_IN_RULES: Rule[] = [
     enabled: true,
     subject: 'issue',
     on: [{ type: 'sync' }],
+    event: NONE,
     if: {
       match: 'all',
       conditions: [
@@ -105,6 +118,7 @@ export const BUILT_IN_RULES: Rule[] = [
     enabled: true,
     subject: 'day',
     on: [{ type: 'sync' }],
+    event: NONE,
     if: {
       match: 'all',
       conditions: [

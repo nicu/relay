@@ -26,11 +26,13 @@ import {
   RulesImportPresenter,
   type RulesImportRowView,
 } from '../presenters/RulesImportPresenter';
-import { RulesTemplatesPresenter } from '../presenters/RulesTemplatesPresenter';
 import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
-import { blankRule, newRuleId, RULE_TEMPLATES } from './RulesModel';
+import { blankRule, newRuleId } from './RulesModel';
 import { selectRule, useRulesCursor } from './RulesCursor';
-import { VirtualListContainer } from './VirtualListContainer';
+import {
+  VirtualListContainer,
+  type VirtualListHandle,
+} from './VirtualListContainer';
 
 type Drop = { id: string; at: 'before' | 'after' } | null;
 
@@ -47,7 +49,7 @@ const editorHasFocus = () =>
   !!document.activeElement?.closest('[data-rule-editor]');
 
 /**
- * Flow → Rules: the ordered rule list with its filter, templates, ⋯ import
+ * Flow → Rules: the ordered rule list with its filter, ⋯ import
  * and export, drag to reorder, and the rule commands (⌘R, ⌘D, ⌘⌫, Space).
  * The editor in the right panel is `RuleEditorContainer`.
  */
@@ -88,12 +90,16 @@ export function FlowPageContainer() {
 
   // A rule just created here: selected before the list has it.
   const pendingNew = useRef<string | null>(null);
+  const listRef = useRef<VirtualListHandle>(null);
 
   // Start on the first rule, and move on when the open one is gone.
   useEffect(() => {
     const known = all.some((e) => e.rule.id === cursor.current);
     if (known && pendingNew.current === cursor.current) {
       pendingNew.current = null;
+      // Bring the new rule into view.
+      const index = shown.findIndex((e) => e.rule.id === cursor.current);
+      if (index >= 0) listRef.current?.moveTo(index, 'select');
     }
     if (shown.length === 0 || rules.status !== 'ready') return;
     if (cursor.current && pendingNew.current === cursor.current) return;
@@ -113,7 +119,7 @@ export function FlowPageContainer() {
 
   // ── Commands ─────────────────────────────────────────────────────────
   const create = (rule: Rule) => {
-    void add.run({ rule, after: cursor.current ?? undefined });
+    void add.run({ rule });
     if (!matchesFilter(rule, filter)) setFilter('all');
     pendingNew.current = rule.id;
     selectRule(rule.id, true);
@@ -187,6 +193,11 @@ export function FlowPageContainer() {
 
   const openMore = () =>
     void moreMenu.show([
+      {
+        label: 'Apply rules to existing events',
+        run: () => void runCommand('rules.resort', undefined),
+      },
+      { separator: true },
       { label: 'Import rules…', run: () => void startImport() },
       {
         label: 'Export all rules…',
@@ -304,6 +315,7 @@ export function FlowPageContainer() {
   } else {
     list = (
       <VirtualListContainer<RuleEntry>
+        handleRef={listRef}
         items={shown}
         getKey={(entry) => entry.rule.id}
         estimateSize={() => rowHeight}
@@ -343,7 +355,7 @@ export function FlowPageContainer() {
             title={all.length === 0 ? 'No rules yet' : 'No rules here'}
             detail={
               all.length === 0
-                ? 'Start from a template, or create a new rule.'
+                ? 'Create a rule with New rule, or import some from ⋯.'
                 : 'Pick another filter to see the rest.'
             }
           />
@@ -356,7 +368,6 @@ export function FlowPageContainer() {
             onToggle={() => void toggle.run({ ids: [entry.rule.id] })}
             when={entry.rule.on.map(triggerLabel).join(', ') || 'never'}
             builtIn={!!entry.rule.builtIn}
-            hits={entry.hits}
             selected={state.selected}
             focused={state.focused}
             dragging={drag === entry.rule.id}
@@ -415,15 +426,6 @@ export function FlowPageContainer() {
     <RulesPageLayout
       pageRef={pageRef}
       header={header}
-      templates={
-        <RulesTemplatesPresenter
-          templates={RULE_TEMPLATES}
-          onPick={(id) => {
-            const template = RULE_TEMPLATES.find((t) => t.id === id);
-            if (template) create(template.make());
-          }}
-        />
-      }
       list={list}
       footer={
         <RulesFooterPresenter

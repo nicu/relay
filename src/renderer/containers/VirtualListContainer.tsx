@@ -269,6 +269,8 @@ export function VirtualListContainer<T>({
     ? {
         content: renderItem(items[pinned.index], stateOf(pinned.index)),
         offset: pinned.offset,
+        // The row's own height, so the pinned copy matches it in the list.
+        height: virtual.sizeOf(pinned.index),
         onMouseDown: mouseDown(pinned.index),
       }
     : null;

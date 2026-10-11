@@ -7,11 +7,13 @@ import {
   CHANGE_LABELS,
   FIELDS,
   OP_LABELS,
+  isEventRule,
   isGroup,
   needsValue,
   type Action,
   type ChangeKind,
   type ConditionRow,
+  type Conditions,
   type Rule,
   type StatusRef,
   type Trigger,
@@ -110,10 +112,15 @@ function rowTokens(row: ConditionRow): RuleToken[] {
   const negated = row.op === 'isNot';
   switch (row.field) {
     case 'change':
+      if (!negated && (row.value as string[]).includes('any')) {
+        return [tok('any change')];
+      }
       return [
         words(negated ? 'the change is not' : 'the change is'),
         tok(value),
       ];
+    case 'assignedTo':
+      return [words(negated ? 'assigned, not to' : 'assigned to'), tok(value)];
     case 'statusFrom':
       return [words(negated ? 'moves, not from' : 'moves from'), tok(value)];
     case 'statusTo':
@@ -183,21 +190,34 @@ export function ruleSentence(rule: Rule): RuleToken[] {
     word(`${triggerLabel(schedule).replace(/^./, (c) => c.toUpperCase())}, if`);
   else word('If');
 
-  const joiner = rule.if.match === 'all' ? 'and' : 'or';
-  rule.if.conditions.forEach((condition, index) => {
-    if (index > 0) word(joiner);
-    if (isGroup(condition)) {
-      word(condition.match === 'all' ? 'all of (' : 'any of (');
-      condition.conditions.forEach((row, i) => {
-        if (i > 0) word(condition.match === 'all' ? 'and' : 'or');
-        tokens.push(...rowTokens(row));
-      });
-      word(')');
-    } else {
-      tokens.push(...rowTokens(condition));
+  const block = ({ match, conditions }: Conditions) => {
+    const joiner = match === 'all' ? 'and' : 'or';
+    conditions.forEach((condition, index) => {
+      if (index > 0) word(joiner);
+      if (isGroup(condition)) {
+        word(condition.match === 'all' ? 'all of (' : 'any of (');
+        condition.conditions.forEach((row, i) => {
+          if (i > 0) word(condition.match === 'all' ? 'and' : 'or');
+          tokens.push(...rowTokens(row));
+        });
+        word(')');
+      } else {
+        tokens.push(...rowTokens(condition));
+      }
+    });
+  };
+  if (isEventRule(rule)) {
+    // "When the change is Comment on issues where assignee is me".
+    block(rule.event);
+    if (rule.event.conditions.length === 0) word('nothing yet');
+    if (rule.if.conditions.length > 0) {
+      word('on issues where');
+      block(rule.if);
     }
-  });
-  if (rule.if.conditions.length === 0) word('anything happens');
+  } else {
+    block(rule.if);
+    if (rule.if.conditions.length === 0) word('nothing yet');
+  }
   word('→');
   for (const action of rule.then) tokens.push(...actionTokens(action));
   if (rule.then.length === 0) word('nothing');

@@ -42,7 +42,6 @@ export function createQueries(deps: {
   const { issues, worklogs, syncState } = deps;
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
     syncState.get(topic).lastSyncedAt;
-  const MONTH = 30 * 24 * 60 * 60 * 1000;
   const fileSize = (file: string) => {
     try {
       return statSync(file).size;
@@ -72,25 +71,14 @@ export function createQueries(deps: {
       syncedAt: syncState.get(QUERY_TOPICS.worklogs(params)).lastSyncedAt,
     }),
     rules: (params) => {
-      const counts = deps.rules.hitCounts(Date.now() - MONTH);
       return {
         data: {
-          rules: deps.rules
-            .list()
-            .map((rule) => ({ rule, hits: counts.get(rule.id) ?? 0 })),
+          rules: deps.rules.list().map((rule) => ({ rule })),
           runs: deps.rules.runs(20),
         },
         syncedAt: synced(QUERY_TOPICS.rules(params)),
       };
     },
-    ruleHits: (params) => ({
-      data: deps.rulesService.hits(params.ruleId),
-      syncedAt: synced(QUERY_TOPICS.ruleHits(params)),
-    }),
-    resortPreview: (params) => ({
-      data: deps.rulesService.resortPreview(),
-      syncedAt: synced(QUERY_TOPICS.resortPreview(params)),
-    }),
     projectStatuses: (params) => ({
       data: deps.statuses.all(),
       syncedAt: synced(QUERY_TOPICS.projectStatuses(params)),

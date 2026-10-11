@@ -6,12 +6,7 @@ import type { Inbox, InboxEvent } from './inbox';
 import type { Issue, Worklog } from './models';
 import type { NotificationEntry } from './notifications';
 import type { SettingsInfo } from '../settings';
-import type {
-  ProjectStatuses,
-  ResortPreview,
-  RuleHitEntry,
-  RulesData,
-} from './rules';
+import type { ProjectStatuses, RulesData } from './rules';
 import { topics, type Topic } from './topics';
 
 /** The app's issue lists: assigned to you, and everything you're involved in. */
@@ -37,9 +32,7 @@ export interface QueryMap {
   /** Every rule in list order, with 30-day match counts, and recent runs. */
   rules: Spec<Record<string, never>, RulesData>;
   /** One rule's matches over the last 30 days, newest first. */
-  ruleHits: Spec<{ ruleId: string }, RuleHitEntry[]>;
   /** What re-sorting stored events with the current rules would change. */
-  resortPreview: Spec<Record<string, never>, ResortPreview>;
   /** Statuses of the projects the user has issues in. */
   projectStatuses: Spec<Record<string, never>, ProjectStatuses[]>;
   /** Desktop notifications shown, newest first. */
@@ -65,8 +58,6 @@ export const QUERY_TOPICS: {
   inbox: () => topics.inbox(),
   searchIssues: () => topics.search(),
   rules: () => topics.rules(),
-  ruleHits: () => topics.rules(),
-  resortPreview: () => topics.rules(),
   projectStatuses: () => topics.statuses(),
   notifications: () => topics.notifications(),
   issueActivity: () => topics.inbox(),

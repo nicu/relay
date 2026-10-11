@@ -5,9 +5,12 @@
 import {
   DEFAULT_OPTIONS,
   FIELDS,
+  isEventRule,
+  isGroup,
   type Action,
   type Condition,
   type ConditionRow,
+  type Conditions,
   type ConditionValue,
   type FieldKey,
   type Match,
@@ -106,6 +109,43 @@ function condition(value: unknown): Condition | null {
   return row(value);
 }
 
+function conditions(value: unknown): Conditions {
+  const block = isObject(value) ? value : {};
+  return {
+    match: match(block.match),
+    conditions: list(block.conditions, condition),
+  };
+}
+
+const isEventCondition = (c: Condition) =>
+  isGroup(c)
+    ? c.conditions.length > 0 &&
+      c.conditions.every((r) => FIELDS[r.field].scope === 'event')
+    : FIELDS[c.field].scope === 'event';
+
+/**
+ * Rules saved before What happened existed keep one `if` list mixing both
+ * scopes: event rows (and all-event groups) move to What happened, each
+ * block keeping the old All / Any. A rule left with no event rows matched
+ * every change, so it gets "The change is Any change" and now says so.
+ */
+function splitBlocks(old: Conditions): { event: Conditions; if: Conditions } {
+  const events = old.conditions.filter(isEventCondition);
+  return {
+    event: {
+      match: events.length > 0 ? old.match : 'all',
+      conditions:
+        events.length > 0
+          ? events
+          : [{ field: 'change', op: 'is', value: ['any'] }],
+    },
+    if: {
+      match: old.match,
+      conditions: old.conditions.filter((c) => !isEventCondition(c)),
+    },
+  };
+}
+
 const askFirst = (value: Loose) => bool(value.askFirst, true);
 
 function action(value: unknown): Action | null {
@@ -170,7 +210,12 @@ export function normalizeRule(value: unknown): Rule | null {
   if (!isObject(value)) return null;
   const id = str(value.id).trim();
   if (!id) return null;
-  const when = isObject(value.if) ? value.if : {};
+  const subject = value.subject === 'day' ? 'day' : 'issue';
+  const on = list(value.on, trigger);
+  const blocks =
+    !isObject(value.event) && isEventRule({ subject, on })
+      ? splitBlocks(conditions(value.if))
+      : { event: conditions(value.event), if: conditions(value.if) };
   const options = isObject(value.options) ? value.options : {};
   const builtIn = str(value.builtIn) || undefined;
   const problem = str(value.problem) || undefined;
@@ -179,19 +224,13 @@ export function normalizeRule(value: unknown): Rule | null {
     name: str(value.name, 'Untitled rule'),
     enabled: bool(value.enabled, true),
     ...(builtIn ? { builtIn } : {}),
-    subject: value.subject === 'day' ? 'day' : 'issue',
-    on: list(value.on, trigger),
-    if: {
-      match: match(when.match),
-      conditions: list(when.conditions, condition),
-    },
+    subject,
+    on,
+    event: blocks.event,
+    if: blocks.if,
     then: list(value.then, action),
     options: {
       askBeforeJira: bool(options.askBeforeJira, DEFAULT_OPTIONS.askBeforeJira),
-      oncePerIssuePerEvent: bool(
-        options.oncePerIssuePerEvent,
-        DEFAULT_OPTIONS.oncePerIssuePerEvent,
-      ),
       stopOnMatch: bool(options.stopOnMatch, DEFAULT_OPTIONS.stopOnMatch),
     },
     ...(problem ? { problem } : {}),

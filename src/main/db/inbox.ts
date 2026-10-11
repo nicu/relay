@@ -19,7 +19,7 @@ export interface StoredEvent {
   linkedKey?: string;
   field?: string;
   fieldId?: string;
-  /** Status ids, for `status` and `link`. */
+  /** Status ids for `status` and `link`; account ids for assignee changes. */
   fromId?: string;
   toId?: string;
   self?: boolean;

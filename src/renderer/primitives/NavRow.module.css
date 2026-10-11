@@ -39,6 +39,9 @@
 .badge {
   display: inline-flex;
   margin-left: auto;
+  /* Into the row's padding by the pill's own, so its number ends where a
+     trailing count does. */
+  margin-right: calc(-1 * var(--sp-4));
 }
 
 .trailing {

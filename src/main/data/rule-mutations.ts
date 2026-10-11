@@ -1,6 +1,6 @@
 // Rule mutations, by registry name. Rules are local data: no outbox. List
-// changes (toggle, delete, reorder, duplicate, import, reset, replace status)
-// are undoable by restoring the whole list; editor autosaves are not.
+// changes (create, toggle, delete, reorder, duplicate, import, reset, replace
+// status) are undoable by restoring the whole list; editor autosaves are not.
 
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import {
@@ -18,6 +18,7 @@ import type { UndoPlan } from './undo';
 
 type RuleMutationName = Extract<
   MutationName,
+  | 'ruleCreate'
   | 'ruleSave'
   | 'ruleDelete'
   | 'ruleToggle'
@@ -107,15 +108,21 @@ export function createRuleMutations(deps: {
     return rule ? `“${rule.name}”` : '1 rule';
   };
 
-  const save = ({ rule, after }: MutationParams<'ruleSave'>) => {
+  const created = ({ rule, after }: MutationParams<'ruleCreate'>) => {
+    const list = repo.list();
+    if (list.some((r) => r.id === rule.id)) return null;
+    const at = after ? list.findIndex((r) => r.id === after) : -1;
+    list.splice(at >= 0 ? at + 1 : list.length, 0, rule);
+    return list;
+  };
+
+  // Update only: a pending autosave for a rule that was just deleted or
+  // undone away must not bring it back.
+  const save = ({ rule }: MutationParams<'ruleSave'>) => {
     const list = repo.list();
     const index = list.findIndex((r) => r.id === rule.id);
-    if (index >= 0) {
-      list[index] = rule;
-    } else {
-      const at = after ? list.findIndex((r) => r.id === after) : -1;
-      list.splice(at >= 0 ? at + 1 : list.length, 0, rule);
-    }
+    if (index < 0) return;
+    list[index] = rule;
     write(list);
   };
 
@@ -237,6 +244,13 @@ export function createRuleMutations(deps: {
   };
 
   return {
+    ruleCreate: {
+      run: (params) => run(created(params)),
+      undoable: (params) =>
+        plan(`Add “${params.rule.name}”`, `Added “${params.rule.name}”`, () =>
+          created(params),
+        ),
+    },
     ruleSave: { run: save },
     ruleDelete: {
       run: ({ ids }) => run(deleted(ids)),

@@ -1,8 +1,15 @@
 import type { InboxActor } from '../../shared/data/inbox';
 import type { StoredEvent } from '../db/inbox';
+import type { IssueCommentRow } from '../db/issue-details';
 import type { IssueRow } from '../db/issues';
 import { adfMentions, adfText } from './adf';
 import type { JiraClient } from './client';
+import {
+  isTruncated,
+  toCommentRow,
+  type CommentDto,
+  type CommentPageDto,
+} from './issue-details';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
 
@@ -16,6 +23,10 @@ const IGNORED_FIELDS = new Set(['Rank']);
 const PAGE_SIZE = 100;
 const MAX_ISSUES = 500;
 const CONCURRENCY = 4;
+/** Keys per linked-issue `key in (...)` search: one page of results. */
+const LINKED_BATCH = 100;
+/** Newest comments read for a thread the search truncated. */
+const TRUNCATED_COMMENTS = 50;
 /** JQL dates use the Jira profile's time zone; ask a day early, filter exactly. */
 const JQL_MARGIN = 24 * 60 * 60 * 1000;
 
@@ -50,15 +61,9 @@ interface IssueDto {
       inwardIssue?: { key?: string };
       outwardIssue?: { key?: string };
     }[];
+    comment?: CommentPageDto;
   };
   changelog?: { histories?: HistoryDto[] };
-}
-
-interface CommentDto {
-  id?: string;
-  author?: UserDto;
-  created?: string;
-  body?: unknown;
 }
 
 const toActor = (user: UserDto | null | undefined): InboxActor | undefined =>
@@ -70,8 +75,8 @@ const toActor = (user: UserDto | null | undefined): InboxActor | undefined =>
       }
     : undefined;
 
-const time = (value: string | undefined) => {
-  const at = value ? Date.parse(value) : NaN;
+const time = (value: string | Date | undefined) => {
+  const at = value ? Date.parse(String(value)) : NaN;
   return Number.isNaN(at) ? 0 : at;
 };
 
@@ -81,7 +86,12 @@ const jqlDate = (at: number) => {
   return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-async function search(client: JiraClient, jql: string, fields: string[]) {
+async function search(
+  client: JiraClient,
+  jql: string,
+  fields: string[],
+  pageSize = PAGE_SIZE,
+) {
   const issues: IssueDto[] = [];
   let nextPageToken: string | undefined;
   do {
@@ -89,7 +99,7 @@ async function search(client: JiraClient, jql: string, fields: string[]) {
       jql,
       fields,
       expand: 'changelog',
-      maxResults: PAGE_SIZE,
+      maxResults: pageSize,
       nextPageToken,
     });
     issues.push(...((page.issues ?? []) as IssueDto[]));
@@ -103,6 +113,64 @@ export interface InboxActivity {
   issues: IssueRow[];
   /** Events since `since`, including the user's own (`self: true`). */
   events: StoredEvent[];
+  /**
+   * The comments read per issue, as rows: the whole thread when `complete`,
+   * else the newest ones (a truncated thread). For issues whose details are
+   * already stored, to keep their panel current.
+   */
+  threads: { key: string; comments: IssueCommentRow[]; complete: boolean }[];
+}
+
+/**
+ * Comment events since `since`, from the comments read for one issue: a
+ * mention when the body @mentions the user (not their own), else a comment.
+ */
+export function commentEvents(
+  key: string,
+  comments: CommentDto[],
+  me: string,
+  since: number,
+): StoredEvent[] {
+  const events: StoredEvent[] = [];
+  for (const comment of comments) {
+    const actor = toActor(comment.author);
+    const at = time(comment.created);
+    if (!comment.id || at < since) continue;
+    const self = actor?.id === me;
+    events.push({
+      id: `c:${comment.id}`,
+      issueKey: key,
+      type:
+        !self && adfMentions(comment.body).includes(me) ? 'mention' : 'comment',
+      actor,
+      at,
+      body: adfText(comment.body),
+      ...(self ? { self: true } : {}),
+    });
+  }
+  return events;
+}
+
+/**
+ * The comments to read events from for one issue: the inline page, plus,
+ * only when the search truncated it, the newest ones from `getComments`.
+ */
+export async function issueComments(
+  client: JiraClient,
+  key: string,
+  page: CommentPageDto | undefined,
+): Promise<{ comments: CommentDto[]; complete: boolean }> {
+  const inline = page?.comments ?? [];
+  if (!isTruncated(page)) return { comments: inline, complete: true };
+  const newest = await client.issueComments.getComments({
+    issueIdOrKey: key,
+    orderBy: '-created',
+    maxResults: TRUNCATED_COMMENTS,
+  });
+  const byId = new Map<string, CommentDto>();
+  for (const dto of [...inline, ...((newest.comments ?? []) as CommentDto[])])
+    if (dto.id) byId.set(dto.id, dto);
+  return { comments: [...byId.values()], complete: false };
 }
 
 /**
@@ -122,7 +190,7 @@ export async function fetchInboxActivity(
   const dtos = await search(
     client,
     `${involvedJql(includeWatching)} AND ${updated} ORDER BY updated DESC`,
-    [...ISSUE_FIELDS, 'issuelinks', ...extraFields],
+    [...ISSUE_FIELDS, 'issuelinks', 'comment', ...extraFields],
   );
 
   const events: StoredEvent[] = [];
@@ -195,42 +263,36 @@ export async function fetchInboxActivity(
     }
   }
 
-  // Comments: newest first, stop at `since`.
+  // Comments: inline in the search; `getComments` only for truncated threads.
+  const threads: InboxActivity['threads'] = [];
   await mapLimit(dtos, CONCURRENCY, async (dto) => {
-    if (!dto.key) return;
-    const page = await client.issueComments.getComments({
-      issueIdOrKey: dto.key,
-      orderBy: '-created',
-      maxResults: 50,
+    const key = dto.key;
+    if (!key) return;
+    const { comments, complete } = await issueComments(
+      client,
+      key,
+      dto.fields?.comment,
+    );
+    for (const event of commentEvents(key, comments, me, since)) add(event);
+    threads.push({
+      key,
+      comments: comments
+        .map((comment) => toCommentRow(key, comment))
+        .filter((row): row is IssueCommentRow => row !== null),
+      complete,
     });
-    for (const comment of (page.comments ?? []) as CommentDto[]) {
-      const actor = toActor(comment.author);
-      const at = time(comment.created);
-      if (!comment.id || at < since) continue;
-      const self = actor?.id === me;
-      add({
-        id: `c:${comment.id}`,
-        issueKey: dto.key,
-        type:
-          !self && adfMentions(comment.body).includes(me)
-            ? 'mention'
-            : 'comment',
-        actor,
-        at,
-        body: adfText(comment.body),
-        ...(self ? { self: true } : {}),
-      });
-    }
   });
 
   // Status changes on linked issues, credited to each involved issue.
   const linked = [...linksTo.keys()];
-  for (let start = 0; start < linked.length; start += 50) {
-    const keys = linked.slice(start, start + 50);
+  for (let start = 0; start < linked.length; start += LINKED_BATCH) {
+    const keys = linked.slice(start, start + LINKED_BATCH);
+    // Only the changelog is read; `status` keeps the payload minimal.
     const others = await search(
       client,
       `key in (${keys.join(',')}) AND ${updated}`,
       ['status'],
+      LINKED_BATCH,
     );
     for (const other of others) {
       if (!other.key) continue;
@@ -261,8 +323,16 @@ export async function fetchInboxActivity(
 
   return {
     issues: dtos
-      .map((dto) => toIssueRow(dto))
+      .map((dto) => toIssueRow(withoutComments(dto)))
       .filter((row): row is IssueRow => row !== null),
     events,
+    threads,
   };
+}
+
+/** The issue without its inline comments, so `raw` stays as it was. */
+function withoutComments(dto: IssueDto): IssueDto {
+  if (!dto.fields || !('comment' in dto.fields)) return dto;
+  const { comment: _comment, ...fields } = dto.fields;
+  return { ...dto, fields };
 }

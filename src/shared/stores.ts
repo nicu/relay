@@ -19,6 +19,13 @@ export interface StoreMap {
   'mcp.status': McpStatus;
   'jira.connection': JiraConnection;
   'issues.display': IssueDisplayState;
+  /** Progress of `issues.fetchDetails` (issues done of total). */
+  'issues.detailsFetch': {
+    running: boolean;
+    done: number;
+    total: number;
+    error?: string;
+  };
   'week.display': WeekDisplay;
   'inbox.display': InboxDisplay;
   /** What Undo / Redo would do now (menus, ⌘K). */

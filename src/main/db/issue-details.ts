@@ -54,6 +54,18 @@ export interface IssueDetailsRepository {
   comments(key: string): IssueComment[];
   /** Makes these the issue's description and whole comment thread. */
   replace(row: IssueDetailsRow, syncedAt: number): void;
+  /** `replace` for several issues, in one transaction. */
+  replaceMany(rows: IssueDetailsRow[], syncedAt: number): void;
+  /**
+   * Adds or updates comments of an issue whose details are stored, keeping
+   * its description. `complete`: these are the whole thread, so comments
+   * missing from it were deleted. Does nothing for an issue never fetched.
+   */
+  mergeComments(
+    key: string,
+    comments: IssueCommentRow[],
+    complete: boolean,
+  ): void;
   /** Forgets every issue's details (on disconnect, Clear cache). */
   clear(): void;
 }
@@ -85,6 +97,14 @@ export function createIssueDetailsRepository(
        .join(', ')}`,
   );
 
+  const replace = (row: IssueDetailsRow, syncedAt: number) => {
+    transaction(db, () => {
+      upsertDetails.run(row.key, row.description_md, syncedAt);
+      removeComments.run(row.key);
+      for (const comment of row.comments) upsertComment.run({ ...comment });
+    });
+  };
+
   return {
     details(key) {
       const row = selectDetails.get(key) as
@@ -99,11 +119,17 @@ export function createIssueDetailsRepository(
         toComment,
       );
     },
-    replace(row, syncedAt) {
+    replace,
+    replaceMany(rows, syncedAt) {
       transaction(db, () => {
-        upsertDetails.run(row.key, row.description_md, syncedAt);
-        removeComments.run(row.key);
-        for (const comment of row.comments) upsertComment.run({ ...comment });
+        for (const row of rows) replace(row, syncedAt);
+      });
+    },
+    mergeComments(key, comments, complete) {
+      if (!selectDetails.get(key)) return;
+      transaction(db, () => {
+        if (complete) removeComments.run(key);
+        for (const comment of comments) upsertComment.run({ ...comment });
       });
     },
     clear() {

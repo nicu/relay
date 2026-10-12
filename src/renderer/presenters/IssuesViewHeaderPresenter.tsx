@@ -23,9 +23,14 @@ interface IssuesViewHeaderPresenterProps {
   displayOpen: boolean;
   displayButtonRef?: Ref<HTMLButtonElement>;
   onToggleDisplay: () => void;
+  moreOpen: boolean;
+  moreButtonRef?: Ref<HTMLButtonElement>;
+  onOpenMore: () => void;
+  /** A quiet line before the actions ("Fetching details 40 / 120"). */
+  status?: string;
 }
 
-/** `Title  count` on the left; Display and the list/board switch on the right. */
+/** `Title  count` on the left; status, Display, ⋯ and the list/board switch on the right. */
 export function IssuesViewHeaderPresenter({
   title,
   count,
@@ -34,6 +39,10 @@ export function IssuesViewHeaderPresenter({
   displayOpen,
   displayButtonRef,
   onToggleDisplay,
+  moreOpen,
+  moreButtonRef,
+  onOpenMore,
+  status,
 }: IssuesViewHeaderPresenterProps) {
   return (
     <HeaderBar>
@@ -42,6 +51,7 @@ export function IssuesViewHeaderPresenter({
       </Text>
       {count !== undefined && <Text variant="count">{count}</Text>}
       <span className={styles.actions}>
+        {status && <Text variant="meta">{status}</Text>}
         <GhostButton
           icon="sliders"
           label="Display"
@@ -49,6 +59,15 @@ export function IssuesViewHeaderPresenter({
           pressed={displayOpen}
           buttonRef={displayButtonRef}
           onClick={onToggleDisplay}
+        />
+        <GhostButton
+          icon="more"
+          label="More issue actions"
+          iconOnly
+          popup="menu"
+          pressed={moreOpen}
+          buttonRef={moreButtonRef}
+          onClick={onOpenMore}
         />
         <Segmented
           options={MODES}

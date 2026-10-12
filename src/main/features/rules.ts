@@ -17,6 +17,8 @@ import type { InboxFeature } from './inbox';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 
+/** A project's statuses are read again after this long (they rarely change). */
+const STATUSES_FRESH_FOR = 60 * 60_000;
 /** How often the scheduler looks for due schedule rules (and held notifications). */
 const TICK = 30_000;
 /** macOS system sound for Settings → Sound "Subtle". */
@@ -124,19 +126,28 @@ export function registerRules(
     show(batch);
   });
 
-  // Statuses per project, for the editor's picker.
+  // Statuses per project, for the editor's picker. Jira has no one-call
+  // equivalent a regular user may run (statuses/search needs admin; /status
+  // lacks company-managed project scope), so each project is read on its
+  // own, but only when new or older than STATUSES_FRESH_FOR.
+  const statusesFetchedAt = new Map<string, number>();
   sync.register(topics.statuses(), async (stale) => {
     const client = jira.client();
     if (!client) return;
+    const stored = new Set(statuses.all().map((p) => p.projectKey));
     const projects = new Set(
       [...issues.list('involved'), ...issues.list('assigned')].map(
         (issue) => issue.projectKey,
       ),
     );
     for (const project of projects) {
+      const at = statusesFetchedAt.get(project);
+      if (stored.has(project) && at && Date.now() - at < STATUSES_FRESH_FOR)
+        continue;
       const rows = await fetchProjectStatuses(client, project);
       if (stale()) return;
       statuses.replaceProject(project, rows);
+      statusesFetchedAt.set(project, Date.now());
     }
   });
 

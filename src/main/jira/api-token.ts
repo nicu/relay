@@ -7,6 +7,7 @@ import {
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
 import type { JiraClient } from './client';
 import { JiraAuthError } from './errors';
+import { countingFetch } from './requests';
 
 export interface ApiTokenCredentials {
   /** Normalised site URL, `https://your-team.atlassian.net`. */
@@ -38,6 +39,7 @@ export function createTokenClient(
 ): JiraClient {
   return createCloudClient({
     host: credentials.siteUrl,
+    fetch: countingFetch,
     auth: {
       type: 'basic',
       email: credentials.email,

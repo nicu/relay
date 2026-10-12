@@ -67,6 +67,11 @@ export interface CommandMap {
   'issue.copyKey': Spec<{ key: string }>;
   'issue.copyLink': Spec<{ key: string }>;
   'issues.refresh': Spec;
+  /**
+   * Fetches descriptions and whole comment threads (default: every issue in
+   * the assigned and involved lists); returns how many issues were stored.
+   */
+  'issues.fetchDetails': Spec<{ keys?: string[] } | undefined, number>;
   /** Online only: runs JQL on Jira, stores the results, returns them. */
   'issues.jqlSearch': Spec<{ jql: string; limit?: number }, Issue[]>;
   /** Changes some of one view's display options; main merges the change. */
@@ -126,6 +131,8 @@ export interface CommandMap {
   'issues.showList': Spec;
   'issues.showBoard': Spec;
   'issues.toggleDisplayOptions': Spec;
+  /** The issue views' ⋯ menu (fetch all details, refresh). */
+  'issues.openMoreMenu': Spec;
   'week.previous': Spec;
   'week.next': Spec;
   'week.today': Spec;
@@ -374,6 +381,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Refresh',
     palette: { section: 'app', title: 'Refresh from Jira' },
   },
+  'issues.fetchDetails': {
+    host: 'main',
+    title: 'Fetch All Issue Details',
+    palette: { section: 'app', title: 'Fetch all issue details' },
+  },
   'issues.setDisplay': { host: 'main', title: 'Display Options' },
   'issues.resetDisplay': { host: 'main', title: 'Reset Display Options' },
   'issues.setDefaultDisplay': {
@@ -493,6 +505,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'As Board',
     palette: { section: 'view', title: 'Show as Board' },
   },
+  'issues.openMoreMenu': { host: 'window', title: 'More Issue Actions…' },
   'issues.toggleDisplayOptions': {
     host: 'window',
     title: 'Display Options…',

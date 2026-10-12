@@ -2,6 +2,7 @@ import { net, webContents } from 'electron';
 import { DATA_IPC, type TopicSyncStatus } from '../../shared/data/sync';
 import type { Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
+import { countRequests } from '../jira/requests';
 
 /**
  * Pulls one topic from Jira into SQLite. Resolves once the write committed.
@@ -11,7 +12,7 @@ import type { SyncStateRepository } from '../db/sync-state';
 export type TopicFetcher = (stale: () => boolean) => Promise<void>;
 
 /** How long a synced topic counts as fresh before a read refreshes it. */
-const FRESH_FOR = 2 * 60_000;
+export const FRESH_FOR = 2 * 60_000;
 /** Family topics (a week's worklogs) stay in the background sweep this long after a read. */
 const KEEP_WARM_FOR = 30 * 60_000;
 
@@ -134,7 +135,7 @@ export class SyncEngine {
     this.setStatus({ topic, state: 'syncing', lastSyncedAt });
     const generation = this.generation;
     const stale = () => generation !== this.generation;
-    const run = fetcher(stale)
+    const run = countRequests(topic, () => fetcher(stale))
       .then(() => {
         if (stale()) return;
         const at = Date.now();

@@ -45,6 +45,8 @@ function toWorklog(row: WorklogRow): Worklog {
 export interface WorklogRepository {
   /** A week's worklogs by start time. */
   week(week: string): Worklog[];
+  /** A week's rows as sync stored them (for incremental merges). */
+  weekRows(week: string): WorklogRow[];
   /** Makes these rows the week's whole content. */
   replaceWeek(week: string, rows: WorklogRow[]): void;
   clear(): void;
@@ -67,6 +69,9 @@ export function createWorklogRepository(db: Database): WorklogRepository {
   return {
     week(week) {
       return (select.all(week) as unknown as WorklogRow[]).map(toWorklog);
+    },
+    weekRows(week) {
+      return select.all(week) as unknown as WorklogRow[];
     },
     replaceWeek(week, rows) {
       transaction(db, () => {

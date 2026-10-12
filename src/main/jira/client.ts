@@ -1,4 +1,5 @@
 import { createCloudClient, type CloudClient } from 'jira.js';
+import { countingFetch } from './requests';
 
 export type { CloudClient as JiraClient };
 
@@ -23,6 +24,7 @@ export function createJiraClient(
   onRefreshToken: (refreshToken: string) => void,
 ): CloudClient {
   return createCloudClient({
+    fetch: countingFetch,
     auth: {
       type: 'oauth2',
       ...credentials,

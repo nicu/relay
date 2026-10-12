@@ -126,6 +126,15 @@ export function registerInbox(
     else issues.addToList('involved', activity.issues);
     inbox.upsertEvents(activity.events);
     inbox.pruneEvents(Date.now() - KEEP);
+    // Issues whose details are stored keep their thread current; the rest
+    // get theirs when opened or by `issues.fetchDetails`.
+    for (const thread of activity.threads) {
+      data.issueDetails.mergeComments(
+        thread.key,
+        thread.comments,
+        thread.complete,
+      );
+    }
     // State and day rules read these; keep them current alongside.
     await Promise.all([
       sync.refresh(topics.list('assigned')),

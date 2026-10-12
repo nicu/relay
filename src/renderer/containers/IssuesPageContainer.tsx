@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Issue } from '../../shared/data/models';
+import { COMMANDS } from '../../shared/commands';
 import { formatAge } from '../../shared/format';
 import {
   displayFor,
@@ -124,11 +125,30 @@ export function IssuesPageContainer({
   const displayState = useStore('issues.display');
   const display = displayFor(displayState, viewId);
   const displayMenu = useMenuButton();
+  const moreMenu = useMenuButton();
+  const detailsFetch = useStore('issues.detailsFetch');
 
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
   const setDisplay = (change: Partial<IssueDisplay>) =>
     void runCommand('issues.setDisplay', { view: viewId, change });
+
+  useCommandHandler('issues.openMoreMenu', () => {
+    void moreMenu.show([
+      {
+        label: detailsFetch.running
+          ? `Fetching Details… ${detailsFetch.done} / ${detailsFetch.total}`
+          : COMMANDS['issues.fetchDetails'].title,
+        enabled: !detailsFetch.running,
+        run: () => void runCommand('issues.fetchDetails', undefined),
+      },
+      { separator: true },
+      {
+        label: COMMANDS['issues.refresh'].title,
+        run: () => void runCommand('issues.refresh', undefined),
+      },
+    ]);
+  });
 
   useCommandHandler('issues.toggleDisplayOptions', () => {
     void displayMenu.show([
@@ -273,6 +293,14 @@ export function IssuesPageContainer({
           displayButtonRef={displayMenu.buttonRef}
           onToggleDisplay={() =>
             void runCommand('issues.toggleDisplayOptions', undefined)
+          }
+          moreOpen={moreMenu.open}
+          moreButtonRef={moreMenu.buttonRef}
+          onOpenMore={() => void runCommand('issues.openMoreMenu', undefined)}
+          status={
+            detailsFetch.running
+              ? `Fetching details ${detailsFetch.done} / ${detailsFetch.total}`
+              : detailsFetch.error
           }
         />
       }

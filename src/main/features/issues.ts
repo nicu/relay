@@ -21,10 +21,13 @@ import {
   createWorklogRepository,
   type WorklogRepository,
 } from '../db/worklogs';
+import type { IssueDetailsRow } from '../db/issue-details';
 import {
+  BULK_FETCH_SIZE,
+  chunk,
   fetchAssignedIssues,
   fetchCustomFields,
-  fetchIssueDetails,
+  fetchIssueDetailsBatch,
   fetchWeekWorklogs,
   findSprintField,
   findTestStepsField,
@@ -34,7 +37,8 @@ import {
   type JiraClient,
   type SiteField,
 } from '../jira';
-import { broadcastChanged, SyncEngine } from '../sync/engine';
+import { countRequests } from '../jira/requests';
+import { broadcastChanged, FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
 /** After a wake, give the network a moment before syncing. */
@@ -45,6 +49,9 @@ const JQL_MAX = 200;
 /** The `jql` list keeps this many results across searches, newest first. */
 const JQL_KEEP = 500;
 const JQL_OFFLINE = 'Jira is offline; use search_issues for the local cache.';
+/** Issue topics due within this long of each other share one bulk fetch. */
+const DETAILS_BATCH_DELAY = 30;
+const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
 /** The local data and its sync, for features built on top (the inbox). */
 export interface IssueData {
@@ -132,21 +139,68 @@ export function registerIssues(
   });
 
   // One topic per week of the user's worklogs, fetched when a window reads it.
+  // Its cursor lets the next sync read only what changed (jira/worklogs.ts).
   const WEEK_PREFIX = 'worklogs:';
   sync.registerFamily(WEEK_PREFIX, (topic) => async (stale) => {
     const client = jira.client();
     const account = settings.get('jira.account');
     const week = topic.slice(WEEK_PREFIX.length);
     if (!client || !account || !/^\d{4}-\d{2}-\d{2}$/.test(week)) return;
-    const rows = await fetchWeekWorklogs(client, account.id, week);
+    const cursor = Number(syncState.cursor(topic));
+    const previous =
+      syncState.get(topic).lastSyncedAt && cursor > 0
+        ? { since: cursor, rows: worklogs.weekRows(week) }
+        : undefined;
+    const result = await fetchWeekWorklogs(client, account.id, week, previous);
     if (stale()) return;
-    worklogs.replaceWeek(week, rows);
+    worklogs.replaceWeek(week, result.rows);
+    syncState.setCursor(topic, String(result.cursor));
   });
 
-  // One topic per issue: its description and comment thread, fetched when a
-  // window or MCP reads it and kept warm in the background sweep after that.
-  // Its query also shows the issue's row and stored activity, so it changes
-  // with the lists and the inbox too.
+  // Issue details (description and whole comment thread) are fetched on
+  // demand: when an issue is opened (its `issue:KEY` topic) or for every
+  // listed issue by `issues.fetchDetails`. Regular list syncs stay light.
+  // Topics due together share one `POST /issue/bulkfetch` (100 keys a call).
+  type Waiter = {
+    resolve: (row: IssueDetailsRow) => void;
+    reject: (error: unknown) => void;
+  };
+  let queued = new Map<string, Waiter[]>();
+  let flushTimer: ReturnType<typeof setTimeout> | undefined;
+  const flushDetails = () => {
+    flushTimer = undefined;
+    const batch = queued;
+    queued = new Map();
+    const client = jira.client();
+    const fail = (error: unknown) => {
+      for (const waiters of batch.values())
+        for (const waiter of waiters) waiter.reject(error);
+    };
+    if (!client) return fail(new Error('Not connected to Jira.'));
+    countRequests(`issue:* (${batch.size})`, () =>
+      fetchIssueDetailsBatch(client, [...batch.keys()]),
+    )
+      .then((results) => {
+        for (const [key, waiters] of batch) {
+          const result =
+            results.get(key) ?? new Error(`Jira didn't return ${key}.`);
+          for (const waiter of waiters) {
+            if (result instanceof Error) waiter.reject(result);
+            else waiter.resolve(result);
+          }
+        }
+      })
+      .catch(fail);
+  };
+  const queueDetails = (key: string) =>
+    new Promise<IssueDetailsRow>((resolve, reject) => {
+      queued.set(key, [...(queued.get(key) ?? []), { resolve, reject }]);
+      flushTimer ??= setTimeout(flushDetails, DETAILS_BATCH_DELAY);
+    });
+
+  // One topic per issue, fetched when a window or MCP reads it and kept warm
+  // in the background sweep after that. Its query also shows the issue's row
+  // and stored activity, so it changes with the lists and the inbox too.
   const ISSUE_PREFIX = 'issue:';
   const detailTopics = new Set<Topic>();
   sync.registerFamily(ISSUE_PREFIX, (topic) => {
@@ -154,8 +208,11 @@ export function registerIssues(
     return async (stale) => {
       const client = jira.client();
       const key = topic.slice(ISSUE_PREFIX.length);
-      if (!client || !/^[A-Z][A-Z0-9_]*-\d+$/.test(key)) return;
-      const row = await fetchIssueDetails(client, key);
+      if (!client || !ISSUE_KEY.test(key)) return;
+      // Fetched moments ago by `issues.fetchDetails`: nothing to do.
+      const stored = issueDetails.details(key);
+      if (stored && Date.now() - stored.syncedAt < FRESH_FOR) return;
+      const row = await queueDetails(key);
       if (stale()) return;
       issueDetails.replace(row, Date.now());
     };
@@ -165,6 +222,78 @@ export function registerIssues(
       ? [...detailTopics]
       : [],
   );
+
+  // `issues.fetchDetails`: every listed issue's details, on request.
+  const idleFetch = { running: false, done: 0, total: 0 };
+  stores.define('issues.detailsFetch', idleFetch);
+  /** Bumped on disconnect: a run begun before writes nothing after. */
+  let epoch = 0;
+  let fetchingDetails: Promise<number> | undefined;
+  const fetchDetails = async (requested?: string[]): Promise<number> => {
+    const client = jira.client();
+    if (!client) throw new Error('Not connected to Jira.');
+    if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
+    const keys = [
+      ...new Set(
+        (
+          requested ??
+          [...issues.list('assigned'), ...issues.list('involved')].map(
+            (issue) => issue.key,
+          )
+        )
+          .map((key) => key.trim().toUpperCase())
+          .filter((key) => ISSUE_KEY.test(key)),
+      ),
+    ];
+    const started = epoch;
+    let done = 0;
+    let stored = 0;
+    stores.set('issues.detailsFetch', {
+      running: true,
+      done,
+      total: keys.length,
+    });
+    try {
+      await countRequests('issues.fetchDetails', async () => {
+        for (const batch of chunk(keys, BULK_FETCH_SIZE)) {
+          const results = await fetchIssueDetailsBatch(client, batch);
+          if (epoch !== started) return;
+          const rows = [...results.values()].filter(
+            (row): row is IssueDetailsRow => !(row instanceof Error),
+          );
+          issueDetails.replaceMany(rows, Date.now());
+          stored += rows.length;
+          sync.changed(rows.map((row) => topics.issue(row.key)));
+          done += batch.length;
+          stores.set('issues.detailsFetch', {
+            running: true,
+            done,
+            total: keys.length,
+          });
+        }
+      });
+      stores.set('issues.detailsFetch', {
+        running: false,
+        done,
+        total: keys.length,
+      });
+      return stored;
+    } catch (error) {
+      stores.set('issues.detailsFetch', {
+        running: false,
+        done,
+        total: keys.length,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  };
+  commands.handle('issues.fetchDetails', (params) => {
+    fetchingDetails ??= fetchDetails(params?.keys).finally(() => {
+      fetchingDetails = undefined;
+    });
+    return fetchingDetails;
+  });
 
   // JQL straight against Jira: online only. The results are stored as the
   // `jql` list (newest searches first, up to JQL_KEEP, so get_issue can still
@@ -272,6 +401,8 @@ export function registerIssues(
     if (now && !connected) void sync.refreshAll({ force: true });
     if (!now && connected) {
       siteFields = undefined;
+      epoch++;
+      stores.set('issues.detailsFetch', idleFetch);
       issues.clear();
       issueDetails.clear();
       detailTopics.clear();

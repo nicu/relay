@@ -2,7 +2,12 @@ import { app } from 'electron';
 import { normalizeInboxDisplay } from '../../shared/data/inbox';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
-import { buildInbox, type BuiltInbox } from '../data/inbox';
+import {
+  buildInbox,
+  EVENT_WINDOW,
+  openItemEvents,
+  type BuiltInbox,
+} from '../data/inbox';
 import { createMutations, type Mutations } from '../data/mutations';
 import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
@@ -30,8 +35,6 @@ import type { JiraService } from './jira-connection';
 const DAY = 24 * 60 * 60 * 1000;
 /** How far back the first sync looks. */
 const FIRST_SYNC = 7 * DAY;
-/** Events kept locally. */
-const KEEP = 30 * DAY;
 /** Overlap between incremental syncs, so nothing slips through. */
 const OVERLAP = 10 * 60 * 1000;
 /** How often pending MCP requests past their TTL are expired. */
@@ -125,7 +128,6 @@ export function registerInbox(
     if (first) issues.replaceList('involved', activity.issues);
     else issues.addToList('involved', activity.issues);
     inbox.upsertEvents(activity.events);
-    inbox.pruneEvents(Date.now() - KEEP);
     // Issues whose details are stored keep their thread current; the rest
     // get theirs when opened or by `issues.fetchDetails`.
     for (const thread of activity.threads) {
@@ -150,6 +152,16 @@ export function registerInbox(
     rulesService.afterSync(
       activity.events.filter((e) => fresh.has(e.id)),
       { quiet },
+    );
+    // Pruned once rules have decided the new events: what is still in Needs
+    // me keeps its events whatever their age (docs/rules.md → Retention).
+    inbox.pruneEvents(
+      Date.now() - EVENT_WINDOW,
+      openItemEvents({
+        events: inbox.events(),
+        levels: rules.levels(),
+        states: inbox.states(),
+      }),
     );
     sync.changed([topics.rules(), topics.notifications()]);
   });

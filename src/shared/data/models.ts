@@ -33,6 +33,21 @@ export interface Issue {
   updatedAt: number;
 }
 
+/** A run of an excerpt; `hit` marks the words the search matched. */
+export interface ExcerptRun {
+  text: string;
+  hit?: boolean;
+}
+
+/** A local search result: the issue, and where it matched beyond its key and summary. */
+export interface IssueSearchResult extends Issue {
+  match?: {
+    field: 'description' | 'comments';
+    /** A few words around the match, "…" where text was cut. */
+    excerpt: ExcerptRun[];
+  };
+}
+
 /** A comment on an issue; body as Markdown. */
 export interface IssueComment {
   id: string;

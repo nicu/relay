@@ -13,6 +13,7 @@ import {
   type IssueDetailsRepository,
 } from '../db/issue-details';
 import { createIssueRepository, type IssueRepository } from '../db/issues';
+import { createSearchRepository, type SearchRepository } from '../db/search';
 import {
   createSyncStateRepository,
   type SyncStateRepository,
@@ -56,6 +57,8 @@ const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 /** The local data and its sync, for features built on top (the inbox). */
 export interface IssueData {
   issues: IssueRepository;
+  /** Full-text search over stored issues (the `searchIssues` query). */
+  search: SearchRepository;
   /** Descriptions and comment threads, per issue (topic `issue:KEY`). */
   issueDetails: IssueDetailsRepository;
   worklogs: WorklogRepository;
@@ -92,11 +95,19 @@ export function registerIssues(
   const { commands, stores, settings, db } = context;
   const issues = createIssueRepository(db);
   const issueDetails = createIssueDetailsRepository(db);
+  const search = createSearchRepository(db);
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError);
-  // Issue search reads every local issue, which the lists bring in.
-  sync.relate((topic) => (topic.startsWith('list:') ? [topics.search()] : []));
+  // Issue search reads every stored issue, description and comment: the
+  // lists bring issues in, opening one its details, Needs me new comments.
+  sync.relate((topic) =>
+    topic.startsWith('list:') ||
+    topic.startsWith('issue:') ||
+    topic === topics.inbox()
+      ? [topics.search()]
+      : [],
+  );
 
   // The site's custom fields: looked up once per connection.
   let siteFields: SiteField[] | undefined;
@@ -452,6 +463,7 @@ export function registerIssues(
 
   return {
     issues,
+    search,
     issueDetails,
     worklogs,
     syncState,

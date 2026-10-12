@@ -22,6 +22,8 @@ export interface PaletteRowView {
   issueKey?: string;
   label: string;
   match?: [number, number];
+  /** Where an issue matched beyond its summary. */
+  excerpt?: { label: string; runs: { text: string; hit?: boolean }[] };
   meta?: string;
   keys: string[];
 }
@@ -105,6 +107,7 @@ export function CommandPalettePresenter({
                 issueKey={row.issueKey}
                 label={row.label}
                 match={row.match}
+                excerpt={row.excerpt}
                 meta={row.meta}
                 keys={row.keys}
                 active={row.id === activeId}

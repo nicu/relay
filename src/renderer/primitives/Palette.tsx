@@ -104,13 +104,17 @@ export function PaletteHeading({ children }: { children: ReactNode }) {
   );
 }
 
-/** One palette row: lead glyph, key, label (with the matched run), meta, keys. */
+/**
+ * One palette row: lead glyph, key, label (with the matched run), meta, keys;
+ * with an excerpt, a second line of where else it matched.
+ */
 export function PaletteItem({
   id,
   lead,
   issueKey,
   label,
   match,
+  excerpt,
   meta,
   keys = [],
   active,
@@ -123,6 +127,8 @@ export function PaletteItem({
   label: string;
   /** The matched run of `label`, `[start, end)`, drawn in the accent. */
   match?: [number, number];
+  /** "Description", and its words around the match (`hit` drawn in the accent). */
+  excerpt?: { label: string; runs: { text: string; hit?: boolean }[] };
   meta?: string;
   /** Shortcut, one key cap each. */
   keys?: string[];
@@ -131,18 +137,8 @@ export function PaletteItem({
   onSelect: () => void;
 }) {
   const onMouseDown: MouseEventHandler = (event) => event.preventDefault();
-  return (
-    <div
-      id={id}
-      role="option"
-      aria-selected={active}
-      className={active ? `${styles.item} ${styles.active}` : styles.item}
-      onMouseMove={onPointerMove}
-      // Keep focus in the input; the click runs the row.
-      onMouseDown={onMouseDown}
-      onClick={onSelect}
-    >
-      {lead && <span className={styles.lead}>{lead}</span>}
+  const title = (
+    <>
       {issueKey && <span className={styles.key}>{issueKey}</span>}
       <span className={styles.label}>
         {match ? (
@@ -157,6 +153,44 @@ export function PaletteItem({
           label
         )}
       </span>
+    </>
+  );
+  const classes = [
+    styles.item,
+    excerpt && styles.tall,
+    active && styles.active,
+  ].filter(Boolean);
+  return (
+    <div
+      id={id}
+      role="option"
+      aria-selected={active}
+      className={classes.join(' ')}
+      onMouseMove={onPointerMove}
+      // Keep focus in the input; the click runs the row.
+      onMouseDown={onMouseDown}
+      onClick={onSelect}
+    >
+      {lead && <span className={styles.lead}>{lead}</span>}
+      {excerpt ? (
+        <span className={styles.body}>
+          <span className={styles.line}>{title}</span>
+          <span className={styles.excerpt}>
+            <span className={styles.excerptLabel}>{excerpt.label} · </span>
+            {excerpt.runs.map((run, index) =>
+              run.hit ? (
+                <mark key={index} className={styles.mark}>
+                  {run.text}
+                </mark>
+              ) : (
+                run.text
+              ),
+            )}
+          </span>
+        </span>
+      ) : (
+        title
+      )}
       {(meta || keys.length > 0) && (
         <span className={styles.trailing}>
           {meta && <span className={styles.meta}>{meta}</span>}

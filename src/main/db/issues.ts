@@ -22,7 +22,7 @@ export interface IssueRow {
   raw: string;
 }
 
-const COLUMNS = [
+export const ISSUE_COLUMNS = [
   'key',
   'id',
   'project_key',
@@ -41,7 +41,7 @@ const COLUMNS = [
   'raw',
 ] as const satisfies readonly (keyof IssueRow)[];
 
-function toIssue(row: IssueRow): Issue {
+export function toIssue(row: IssueRow): Issue {
   return {
     key: row.key,
     id: row.id,
@@ -77,8 +77,6 @@ export interface IssueRepository {
    * keeping at most `cap` (the oldest fall off the end).
    */
   prependToList(view: IssueListView, rows: IssueRow[], cap: number): void;
-  /** Issues whose key or summary contains `text`, best matches first. */
-  search(text: string, limit: number): Issue[];
   /** Issues by key, from any list. */
   byKeys(keys: string[]): Map<string, Issue>;
   /** A list's issues with their raw Jira payload (for fields not modelled). */
@@ -98,14 +96,14 @@ export interface IssueRepository {
 
 export function createIssueRepository(db: Database): IssueRepository {
   const selectList = db.prepare(
-    `SELECT ${COLUMNS.map((column) => `i.${column}`).join(', ')}
+    `SELECT ${ISSUE_COLUMNS.map((column) => `i.${column}`).join(', ')}
        FROM issue_lists l JOIN issues i ON i.key = l.issue_key
       WHERE l.list = ? ORDER BY l.position`,
   );
   const upsert = db.prepare(
-    `INSERT INTO issues (${COLUMNS.join(', ')})
-     VALUES (${COLUMNS.map((column) => `:${column}`).join(', ')})
-     ON CONFLICT (key) DO UPDATE SET ${COLUMNS.filter((c) => c !== 'key')
+    `INSERT INTO issues (${ISSUE_COLUMNS.join(', ')})
+     VALUES (${ISSUE_COLUMNS.map((column) => `:${column}`).join(', ')})
+     ON CONFLICT (key) DO UPDATE SET ${ISSUE_COLUMNS.filter((c) => c !== 'key')
        .map((column) => `${column} = excluded.${column}`)
        .join(', ')}`,
   );
@@ -113,23 +111,11 @@ export function createIssueRepository(db: Database): IssueRepository {
   const joinList = db.prepare(
     'INSERT OR IGNORE INTO issue_lists (list, issue_key, position) VALUES (?, ?, 0)',
   );
-  // LIKE is case-insensitive for ASCII; `\` escapes the wildcards.
-  const selectSearch = db.prepare(
-    `SELECT ${COLUMNS.join(', ')} FROM issues
-      WHERE key LIKE :contains ESCAPE '\\' OR summary LIKE :contains ESCAPE '\\'
-      ORDER BY CASE
-          WHEN key LIKE :prefix ESCAPE '\\' THEN 0
-          WHEN summary LIKE :prefix ESCAPE '\\' THEN 1
-          WHEN key LIKE :contains ESCAPE '\\' THEN 2
-          ELSE 3
-        END, updated_at DESC
-      LIMIT :limit`,
-  );
   const selectByKey = db.prepare(
-    `SELECT ${COLUMNS.join(', ')} FROM issues WHERE key = ?`,
+    `SELECT ${ISSUE_COLUMNS.join(', ')} FROM issues WHERE key = ?`,
   );
   const selectWithSeen = db.prepare(
-    `SELECT ${COLUMNS.join(', ')}, seen_at FROM issues WHERE key = ?`,
+    `SELECT ${ISSUE_COLUMNS.join(', ')}, seen_at FROM issues WHERE key = ?`,
   );
   const updateSeen = db.prepare('UPDATE issues SET seen_at = ? WHERE key = ?');
   const addToList = db.prepare(
@@ -190,17 +176,6 @@ export function createIssueRepository(db: Database): IssueRepository {
           .forEach((key, position) => addToList.run(view, key, position));
         pruneOrphans.run();
       });
-    },
-    search(text, limit) {
-      const like = text.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
-      if (!like) return [];
-      return (
-        selectSearch.all({
-          contains: `%${like}%`,
-          prefix: `${like}%`,
-          limit,
-        }) as unknown as IssueRow[]
-      ).map(toIssue);
     },
     byKeys(keys) {
       const found = new Map<string, Issue>();

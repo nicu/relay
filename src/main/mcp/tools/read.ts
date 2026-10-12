@@ -42,12 +42,14 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       name: 'search_issues',
       mode: 'read',
       description:
-        "Finds issues stored locally whose key or summary contains the text (case-insensitive); key matches first. Fast and works offline, but only knows issues the app has synced (the user's lists and anything opened or found before). Prefer jql_search for issues the user isn't involved in or for field filters.",
+        "Full-text search of issues stored locally: every word must appear in the key, summary, description or comments (stemmed, so 'locations' finds 'location'; the last word also matches as a prefix). Best matches first; key and summary weigh most. When the match is in the description or comments, `match` says which and gives an excerpt with the matched words in **bold**. Fast and works offline, but only knows issues the app has stored (the user's lists and anything opened or found before), and descriptions and comments only for issues whose details were fetched. Prefer jql_search for issues the user isn't involved in or for field filters.",
       input: {
         text: z
           .string()
           .min(1)
-          .describe('A key (ONE-12) or words from the summary.'),
+          .describe(
+            'A key (ONE-12) or words from the summary, description or comments.',
+          ),
         limit: z
           .number()
           .int()
@@ -58,7 +60,21 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       },
       run: ({ text, limit }) => {
         const { data, syncedAt } = read(deps, 'searchIssues', { text, limit });
-        return ok({ count: data.length, issues: data, syncedAt });
+        // The excerpt as one string, matched words in **bold**.
+        const issues = data.map(({ match, ...issue }) =>
+          match
+            ? {
+                ...issue,
+                match: {
+                  field: match.field,
+                  excerpt: match.excerpt
+                    .map((run) => (run.hit ? `**${run.text}**` : run.text))
+                    .join(''),
+                },
+              }
+            : issue,
+        );
+        return ok({ count: issues.length, issues, syncedAt });
       },
     }),
 

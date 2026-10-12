@@ -74,6 +74,11 @@ Each On change built-in is _What happened: The change is … · Changed by is no
 
 - The list shows only issues with Needs me events, and state/day rule items.
 - The detail panel shows "Here because: _reason_" above the description; its Edit link opens that rule in Flow → Rules. Rules decide what reaches the list, not what the panel shows: every change is in the Activity tab.
+- **Not time-boxed**: an item stays until it is cleared (Done or Dismiss, through its signature), the user acts on the issue, or a rule clears it (a state rule stops holding, an ask resolves). It never expires.
+
+### Retention
+
+Stored events are pruned after each inbox sync, once rules have decided the new ones: events older than 30 days (`EVENT_WINDOW` in `data/inbox.ts`) go, except those of issue items still in Needs me, live or snoozed (`openItemEvents`: the item's events since the user last acted on it, and a snoozed item's events since it was snoozed, which its wake condition reads). So only events of cleared items, hidden events outside an open item, and own (`self`) events older than an open item's thread are dropped; their levels go with them. The Activity tab and `issueActivity` still show the last 30 days only. Rule history (runs, hits, resolved asks, matches no longer holding) and notifications are pruned after _Rules history_ days; none of them decides or explains an open item (its reason comes from the event's level and the rule).
 
 ## Notifications
 

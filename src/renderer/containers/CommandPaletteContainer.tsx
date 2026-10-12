@@ -28,6 +28,8 @@ import {
 import type { IconName } from '../primitives';
 
 const LIST_ID = 'command-palette-list';
+/** Where an issue matched, before its excerpt. */
+const MATCH_LABELS = { description: 'Description', comments: 'Comments' };
 /** Opening many browser tabs at once is never what a stray Enter meant. */
 const MAX_RUN = 5;
 const MAX_RECENT = 3;
@@ -237,6 +239,10 @@ export function CommandPaletteContainer() {
           status: statusKind(issue.status),
           issueKey: issue.key,
           label: issue.summary,
+          excerpt: issue.match && {
+            label: MATCH_LABELS[issue.match.field],
+            runs: issue.match.excerpt,
+          },
           meta: issue.status.name,
           keys: [],
           global: false,

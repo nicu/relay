@@ -867,7 +867,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         prune();
         return;
       }
-      // Only events still stored (a long gap may have pruned some).
+      // Only events still stored.
       const stored = new Set(snap.all.map((e) => e.id));
       const fresh = newEvents.filter((e) => stored.has(e.id));
       const freshIds = new Set(fresh.map((e) => e.id));

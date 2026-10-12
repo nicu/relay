@@ -3,7 +3,13 @@
 // through data hooks, MCP tools through the same implementations.
 
 import type { Inbox, InboxEvent } from './inbox';
-import type { Attachment, Issue, IssueComment, Worklog } from './models';
+import type {
+  Attachment,
+  Issue,
+  IssueComment,
+  IssueSearchResult,
+  Worklog,
+} from './models';
 import type { NotificationEntry } from './notifications';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
@@ -28,10 +34,11 @@ export interface QueryMap {
   /** The Needs me inbox, as of now. */
   inbox: Spec<Record<string, never>, Inbox>;
   /**
-   * Local issues whose key or summary contains `text` (case-insensitive):
-   * key matches first, then summary prefixes, then the rest by recency.
+   * Full-text search of stored issues: every word of `text` in the key,
+   * summary, description or comments (the last word as a prefix), best
+   * first, with an excerpt when the match is in the description or comments.
    */
-  searchIssues: Spec<{ text: string; limit?: number }, Issue[]>;
+  searchIssues: Spec<{ text: string; limit?: number }, IssueSearchResult[]>;
   /** Every rule in list order, with 30-day match counts, and recent runs. */
   rules: Spec<Record<string, never>, RulesData>;
   /** One rule's matches over the last 30 days, newest first. */

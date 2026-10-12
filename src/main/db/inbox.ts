@@ -127,8 +127,8 @@ export interface InboxRepository {
   /** Which of these ids are not stored yet. */
   unknownIds(ids: string[]): Set<string>;
   upsertEvents(events: StoredEvent[]): void;
-  /** Drops events older than `before` (epoch ms). */
-  pruneEvents(before: number): void;
+  /** Drops events older than `before` (epoch ms), except the `keep` ids. */
+  pruneEvents(before: number, keep: Set<string>): void;
   states(): Map<string, ItemState>;
   saveState(state: ItemState): void;
   /** Forgets what the user did with an item (undo of its first action). */
@@ -147,7 +147,8 @@ export function createInboxRepository(db: Database): InboxRepository {
        actor_id = excluded.actor_id, actor_name = excluded.actor_name,
        actor_avatar = excluded.actor_avatar, at = excluded.at, payload = excluded.payload`,
   );
-  const prune = db.prepare('DELETE FROM inbox_events WHERE at < ?');
+  const selectOld = db.prepare('SELECT id FROM inbox_events WHERE at < ?');
+  const deleteEvent = db.prepare('DELETE FROM inbox_events WHERE id = ?');
   const exists = db.prepare('SELECT 1 FROM inbox_events WHERE id = ?');
   const selectStates = db.prepare('SELECT * FROM inbox_state');
   const upsertState = db.prepare(
@@ -198,8 +199,11 @@ export function createInboxRepository(db: Database): InboxRepository {
         }
       });
     },
-    pruneEvents(before) {
-      prune.run(before);
+    pruneEvents(before, keep) {
+      const old = selectOld.all(before) as unknown as { id: string }[];
+      transaction(db, () => {
+        for (const { id } of old) if (!keep.has(id)) deleteEvent.run(id);
+      });
     },
     states() {
       return new Map(

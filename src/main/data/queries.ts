@@ -10,6 +10,7 @@ import {
   type QueryResult,
 } from '../../shared/data/queries';
 import type { InboxRepository } from '../db/inbox';
+import { EVENT_WINDOW } from './inbox';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueRepository } from '../db/issues';
 import type { NotificationRepository } from '../db/notifications';
@@ -17,6 +18,7 @@ import type { RulesRepository } from '../db/rules';
 import type { StatusRepository } from '../db/statuses';
 import type { RulesService } from '../rules/service';
 import type { SyncStateRepository } from '../db/sync-state';
+import type { SearchRepository } from '../db/search';
 import type { WorklogRepository } from '../db/worklogs';
 import { topics } from '../../shared/data/topics';
 import type { SiteField } from '../jira';
@@ -28,6 +30,7 @@ export type Queries = {
 
 export function createQueries(deps: {
   issues: IssueRepository;
+  search: SearchRepository;
   issueDetails: IssueDetailsRepository;
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
@@ -50,12 +53,14 @@ export function createQueries(deps: {
   const { issues, worklogs, syncState } = deps;
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
     syncState.get(topic).lastSyncedAt;
-  // Stored events on one issue, with their levels (as `issueActivity`).
+  // Stored events on one issue in the last EVENT_WINDOW, with their levels.
+  // Older ones kept for open Needs me items stay out, as before.
   const activityOf = (key: string) => {
     const levels = deps.rules.levels();
+    const since = Date.now() - EVENT_WINDOW;
     return deps.inboxEvents
       .events()
-      .filter((event) => event.issueKey === key)
+      .filter((event) => event.issueKey === key && event.at >= since)
       .map((event) => ({
         ...event,
         level: levels.get(event.id)?.level ?? 'hidden',
@@ -82,7 +87,7 @@ export function createQueries(deps: {
       };
     },
     searchIssues: ({ text, limit }) => ({
-      data: issues.search(text, Math.min(limit ?? 8, 50)),
+      data: deps.search.search(text, Math.min(limit ?? 8, 50)),
       syncedAt: syncState.get(QUERY_TOPICS.issueList({ view: 'assigned' }))
         .lastSyncedAt,
     }),
@@ -107,20 +112,10 @@ export function createQueries(deps: {
       data: deps.notifications.list(Math.min(params.limit ?? 200, 1000)),
       syncedAt: synced(QUERY_TOPICS.notifications(params)),
     }),
-    issueActivity: (params) => {
-      const levels = deps.rules.levels();
-      return {
-        data: deps.inboxEvents
-          .events()
-          .filter((event) => event.issueKey === params.key)
-          .map((event) => ({
-            ...event,
-            level: levels.get(event.id)?.level ?? 'hidden',
-            ruleIds: levels.get(event.id)?.ruleIds ?? [],
-          })),
-        syncedAt: synced(QUERY_TOPICS.issueActivity(params)),
-      };
-    },
+    issueActivity: (params) => ({
+      data: activityOf(params.key),
+      syncedAt: synced(QUERY_TOPICS.issueActivity(params)),
+    }),
     issueDetails: (params) => {
       const found = issues.withRaw(params.key);
       const details = deps.issueDetails.details(params.key);

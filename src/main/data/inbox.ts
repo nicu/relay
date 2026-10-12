@@ -138,6 +138,74 @@ function replacing(
   return replaces.length ? { replaces } : {};
 }
 
+/** How long events are kept, and how far back an issue's activity looks. */
+export const EVENT_WINDOW = 30 * DAY;
+
+/** Stored events grouped by issue, with their levels. */
+function eventsByIssue(
+  events: StoredEvent[],
+  levels: Map<string, EventLevel>,
+): Map<string, InboxEvent[]> {
+  const byIssue = new Map<string, InboxEvent[]>();
+  for (const stored of events) {
+    const level = levels.get(stored.id);
+    const event: InboxEvent = {
+      ...stored,
+      level: level?.level ?? 'hidden',
+      ruleIds: level?.ruleIds ?? [],
+    };
+    const list = byIssue.get(event.issueKey);
+    if (list) list.push(event);
+    else byIssue.set(event.issueKey, [event]);
+  }
+  return byIssue;
+}
+
+/**
+ * One issue's item as its events give it: the events since the user last
+ * acted on it, oldest first, and the Needs me ones among them.
+ */
+function issueThread(
+  list: InboxEvent[],
+  state: ItemState | undefined,
+): { shown: InboxEvent[]; needs: InboxEvent[] } {
+  // The user's own changes reset it, unless a rule wants them seen.
+  // A move the user made on a linked issue is not acting on this one.
+  const own = (e: InboxEvent) =>
+    !!e.self && e.type !== 'link' && e.level !== 'needs_me';
+  let ownLast = 0;
+  for (const e of list) if (own(e)) ownLast = Math.max(ownLast, e.at);
+  const floor = Math.max(ownLast, state?.clearedThrough ?? 0);
+  const shown = list
+    .filter((e) => e.at > floor && !own(e))
+    .sort((a, b) => a.at - b.at);
+  return { shown, needs: shown.filter((e) => e.level === 'needs_me') };
+}
+
+/**
+ * Events that must outlive EVENT_WINDOW: those of issue items still in
+ * Needs me, live or snoozed. Needs me is not time-boxed, so an item only
+ * leaves when cleared (through its signature) or the user acts on the issue;
+ * pruning must never decide that. A snoozed item also keeps every event since
+ * it was snoozed, which its wake condition reads.
+ */
+export function openItemEvents(
+  input: Pick<InboxInputs, 'events' | 'levels' | 'states'>,
+): Set<string> {
+  const keep = new Set<string>();
+  for (const [key, list] of eventsByIssue(input.events, input.levels)) {
+    const state = input.states.get(`issue:${key}`);
+    const { shown, needs } = issueThread(list, state);
+    if (needs.length === 0) continue;
+    const signature = needs[needs.length - 1].at;
+    if ((state?.clearedThrough ?? -Infinity) >= signature) continue;
+    for (const e of shown) keep.add(e.id);
+    const snoozedAt = state?.snoozedAt;
+    if (snoozedAt) for (const e of list) if (e.at > snoozedAt) keep.add(e.id);
+  }
+  return keep;
+}
+
 export function buildInbox(input: InboxInputs): BuiltInbox {
   const { events, levels, states, issues, now } = input;
   const items: InboxItem[] = [];
@@ -191,35 +259,10 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
 
   // Event items: one per issue with a Needs me event since the user last
   // acted on it. Hidden events ride along for the activity view.
-  const byIssue = new Map<string, InboxEvent[]>();
-  for (const stored of events) {
-    const level = levels.get(stored.id);
-    const event: InboxEvent = {
-      ...stored,
-      level: level?.level ?? 'hidden',
-      ruleIds: level?.ruleIds ?? [],
-    };
-    const list = byIssue.get(event.issueKey);
-    if (list) list.push(event);
-    else byIssue.set(event.issueKey, [event]);
-  }
-  for (const [key, list] of byIssue) {
+  for (const [key, list] of eventsByIssue(events, levels)) {
     const issue = issues.get(key);
     if (!issue) continue;
-    // The user's own changes reset it, unless a rule wants them seen.
-    // A move the user made on a linked issue is not acting on this one.
-    const own = (e: InboxEvent) =>
-      !!e.self && e.type !== 'link' && e.level !== 'needs_me';
-    let ownLast = 0;
-    for (const e of list) if (own(e)) ownLast = Math.max(ownLast, e.at);
-    const floor = Math.max(
-      ownLast,
-      states.get(`issue:${key}`)?.clearedThrough ?? 0,
-    );
-    const shown = list
-      .filter((e) => e.at > floor && !own(e))
-      .sort((a, b) => a.at - b.at);
-    const needs = shown.filter((e) => e.level === 'needs_me');
+    const { shown, needs } = issueThread(list, states.get(`issue:${key}`));
     if (needs.length === 0) continue;
     const headline = [...needs].sort(
       (a, b) => STRENGTH[a.type] - STRENGTH[b.type] || b.at - a.at,

@@ -14,16 +14,6 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 
-.clamped {
-  max-height: var(--prose-clamp-h);
-  overflow: hidden;
-  mask-image: linear-gradient(
-    to bottom,
-    #000 calc(100% - var(--prose-fade-h)),
-    transparent
-  );
-}
-
 .content {
   display: flex;
   flex-direction: column;

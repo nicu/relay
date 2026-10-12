@@ -10,6 +10,7 @@ import {
   type Preferences,
 } from '../../shared/settings';
 import type { AppContext } from '../core/context';
+import type { AttachmentsFeature } from './attachments';
 import type { InboxFeature } from './inbox';
 import type { McpFeature } from './mcp';
 import type { IssueData } from './issues';
@@ -31,6 +32,7 @@ export interface SettingsFeature {
     data: IssueData;
     inbox: InboxFeature;
     mcp: McpFeature;
+    attachments: AttachmentsFeature;
   }): void;
 }
 
@@ -112,7 +114,7 @@ export function registerSettings(
   commands.handle('settings.checkForUpdates', () => undefined);
 
   return {
-    attachData({ data, inbox, mcp }) {
+    attachData({ data, inbox, mcp, attachments }) {
       const { sync } = data;
 
       // The modal's live values follow what they're computed from.
@@ -137,6 +139,7 @@ export function registerSettings(
         ]);
         data.issues.clear();
         data.issueDetails.clear();
+        attachments.clearAll();
         data.worklogs.clear();
         // What the user did with items (read, done, snoozed) stays.
         inbox.inbox.clearEvents();

@@ -1,35 +1,20 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import styles from './Prose.module.css';
 
 /**
  * Rendered Markdown (a description, a comment): its type, spacing and the
- * look of every block. `boxed` draws it on a raised box, like a quote;
- * `clamped` cuts it to a few lines that fade out.
+ * look of every block. `boxed` draws it on a raised box, like a quote.
  */
 export function Prose({
   boxed,
-  clamped,
-  contentRef,
   children,
 }: {
   boxed?: boolean;
-  clamped?: boolean;
-  /** The unclamped content, to measure whether it overflows. */
-  contentRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
-  const className = [
-    styles.prose,
-    boxed && styles.boxed,
-    clamped && styles.clamped,
-  ]
-    .filter(Boolean)
-    .join(' ');
   return (
-    <div className={className}>
-      <div ref={contentRef} className={styles.content}>
-        {children}
-      </div>
+    <div className={boxed ? `${styles.prose} ${styles.boxed}` : styles.prose}>
+      <div className={styles.content}>{children}</div>
     </div>
   );
 }

@@ -55,7 +55,7 @@ Preferences in `app.preferences` (Settings rows, changed with `settings.set`, ne
 
 ## Tools
 
-Names are snake_case. Inputs are zod schemas matching the registry params. Outputs are JSON (`structuredContent`, plus the same JSON as text). Reads answer from SQLite at once and refresh stale topics like `data:read`, and carry `syncedAt`. Descriptions and comments are Markdown; ADF never reaches a tool. Errors return `isError: true` with a sentence the model can act on.
+Names are snake_case. Inputs are zod schemas matching the registry params. Outputs are JSON (`structuredContent`, plus the same JSON as text). Reads answer from SQLite at once and refresh stale topics like `data:read`, and carry `syncedAt`. Descriptions and comments are Markdown; ADF never reaches a tool. Embedded files appear as `attachment:<name>` links, and `get_issue` lists the issue's attachments (name, type, size, author, date) but never their contents. Errors return `isError: true` with a sentence the model can act on.
 
 | tool                                                                                                                       | mode       | calls                                 | notes                                                                   |
 | -------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------- | ----------------------------------------------------------------------- |

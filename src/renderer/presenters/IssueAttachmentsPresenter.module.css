@@ -1,0 +1,17 @@
+.section {
+  display: flex;
+  flex-direction: column;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-6);
+  margin-bottom: var(--sp-6);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}

@@ -1,0 +1,125 @@
+/* Tile: under the description. */
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  width: var(--attachment-tile-w);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-attachment);
+  background: var(--card);
+  box-shadow: var(--tile-shadow);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile:hover {
+  box-shadow: 0 0 0 1px var(--sel);
+}
+
+.tile:focus-visible,
+.image:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid var(--sel);
+  outline-offset: 2px;
+}
+
+.thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--attachment-thumb-h);
+  background: var(--inset);
+  color: var(--faint);
+}
+
+.cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  padding: var(--sp-6) var(--sp-8);
+  border-top: 1px solid var(--line);
+}
+
+.name {
+  overflow: hidden;
+  font-size: var(--text-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  color: var(--faint);
+  font-size: var(--text-micro);
+}
+
+/* Image: inside rich text, at its own size up to a height. */
+
+.image {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-attachment);
+  background: var(--inset);
+  box-shadow: 0 0 0 1px var(--line);
+  vertical-align: top;
+  cursor: zoom-in;
+}
+
+.picture {
+  display: block;
+  min-width: var(--attachment-inline-min-w);
+  max-width: 100%;
+  max-height: var(--attachment-inline-max-h);
+  object-fit: contain;
+}
+
+/* Chip: a file named inline. */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  max-width: 100%;
+  height: var(--attachment-chip-h);
+  padding: 0 var(--sp-6);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--widget);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-meta);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--widget-hi);
+}
+
+.chipName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.missing {
+  color: var(--faint);
+  cursor: default;
+}
+
+.missing:hover {
+  background: var(--widget);
+}

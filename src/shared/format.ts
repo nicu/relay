@@ -13,6 +13,15 @@ export function formatAge(at: number, now: number) {
   return `${Math.floor(elapsed / WEEK)}w`;
 }
 
+/** File sizes: `820 B`, `14 KB`, `2.4 MB`. */
+export function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${Math.round(kb)} KB`;
+  const mb = kb / 1024;
+  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+}
+
 /** How clock times read: `14:30` or `2:30 PM` (preference `timeFormat`). */
 export type TimeFormat = '24h' | '12h';
 

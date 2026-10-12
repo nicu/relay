@@ -214,6 +214,17 @@ export interface CommandMap {
   'settings.showLogs': Spec;
   'settings.checkForUpdates': Spec;
 
+  // Attachments (features/attachments.ts): images show in the app, every
+  // other file opens in Jira in the browser.
+  /** Opens an attachment in Jira (the browser downloads it). */
+  'attachments.openInJira': Spec<{ id: string }>;
+  /** Deletes cached images not viewed in the last 7 days. */
+  'attachments.clearOld': Spec;
+  /** Deletes cached images over 5 MB. */
+  'attachments.clearLarge': Spec;
+  /** Deletes every cached image. */
+  'attachments.clearAll': Spec;
+
   // MCP server (docs/mcp-server.md): clients are managed in Settings.
   /** Adds a client and copies its config; returns its id. */
   'mcp.addClient': Spec<{ kind: McpClientKind }, string>;
@@ -566,6 +577,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'settings.showDatabase': { host: 'main', title: 'Show Database in Finder' },
   'settings.showLogs': { host: 'main', title: 'Show Logs in Finder' },
   'settings.checkForUpdates': { host: 'main', title: 'Check for Updates' },
+  'attachments.openInJira': { host: 'main', title: 'Open Attachment in Jira' },
+  'attachments.clearOld': {
+    host: 'main',
+    title: 'Clear Attachments Older Than 7 Days',
+  },
+  'attachments.clearLarge': {
+    host: 'main',
+    title: 'Clear Attachments Over 5 MB',
+  },
+  'attachments.clearAll': { host: 'main', title: 'Clear Attachment Cache' },
   'mcp.addClient': { host: 'main', title: 'Add MCP Client' },
   'mcp.renameClient': { host: 'main', title: 'Rename MCP Client' },
   'mcp.copyConfig': { host: 'main', title: 'Copy MCP Config' },

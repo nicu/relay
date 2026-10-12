@@ -467,6 +467,34 @@ const GLYPHS = {
     stroke: 2.2,
     body: <path d="M7 17 17 7M9 7h8v8" />,
   },
+  paperclip: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7" />
+    ),
+  },
+  file: {
+    viewBox: '0 0 24 24',
+    stroke: 1.7,
+    body: (
+      <>
+        <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+        <path d="M14 3v5h5" />
+      </>
+    ),
+  },
+  image: {
+    viewBox: '0 0 24 24',
+    stroke: 1.7,
+    body: (
+      <>
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+        <circle cx="9" cy="10" r="1.6" />
+        <path d="m20.5 16-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5 20" />
+      </>
+    ),
+  },
 } satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof GLYPHS;

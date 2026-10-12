@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode, type Ref } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import {
   isSafeUrl,
   parseMarkdown,
@@ -6,6 +6,7 @@ import {
   type MdInline,
 } from '../../shared/markdown';
 import {
+  AttachmentChip,
   IssueLink,
   Prose,
   ProseCode,
@@ -34,9 +35,9 @@ interface MarkdownPresenterProps {
   linkFor: (key: string) => IssueLinkActions & { href: string };
   /** Opens a web link outside the app. */
   onOpenUrl: (url: string) => void;
+  /** Draws an embedded file, named by its file name; a quiet chip without it. */
+  renderAttachment?: (name: string, block: boolean) => ReactNode;
   boxed?: boolean;
-  clamped?: boolean;
-  contentRef?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -47,9 +48,8 @@ export function MarkdownPresenter({
   text,
   linkFor,
   onOpenUrl,
+  renderAttachment,
   boxed,
-  clamped,
-  contentRef,
 }: MarkdownPresenterProps) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
 
@@ -74,6 +74,20 @@ export function MarkdownPresenter({
           return <ProseEm key={index}>{inline(node.children)}</ProseEm>;
         case 'del':
           return <ProseDel key={index}>{inline(node.children)}</ProseDel>;
+        case 'attachment':
+          return (
+            <Fragment key={index}>
+              {renderAttachment ? (
+                renderAttachment(node.name, node.block)
+              ) : (
+                <AttachmentChip
+                  name={node.name}
+                  icon="paperclip"
+                  title={node.name}
+                />
+              )}
+            </Fragment>
+          );
         case 'link': {
           const issueKey = BROWSE.exec(node.href)?.[1];
           if (issueKey) {
@@ -143,9 +157,5 @@ export function MarkdownPresenter({
     }
   };
 
-  return (
-    <Prose boxed={boxed} clamped={clamped} contentRef={contentRef}>
-      {blocks.map(block)}
-    </Prose>
-  );
+  return <Prose boxed={boxed}>{blocks.map(block)}</Prose>;
 }

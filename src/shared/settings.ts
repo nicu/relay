@@ -49,7 +49,12 @@ export interface Preferences {
   /** Template text; null = learned from issues. */
   testTemplate: string | null;
   // Data & privacy
+  /** Keep viewed images on disk; off: fetched from Jira each time. */
   cacheAttachments: boolean;
+  /** Cached images not viewed for this many days are deleted; 0 = never. */
+  attachmentsKeepDays: 0 | 7 | 30 | 90;
+  /** The cache's size limit; the least recently viewed go first. */
+  attachmentsMaxMB: 250 | 500 | 1000 | 2000;
   crashReports: boolean;
   // MCP server (docs/mcp-server.md)
   mcpMode: 'off' | 'read' | 'read-write';
@@ -87,6 +92,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   testField: null,
   testTemplate: null,
   cacheAttachments: true,
+  attachmentsKeepDays: 30,
+  attachmentsMaxMB: 500,
   crashReports: false,
   mcpMode: 'off',
   mcpPort: 47824,
@@ -182,6 +189,16 @@ export function normalizePreferences(value: unknown): Preferences {
         ? v.testTemplate
         : null,
     cacheAttachments: bool(v.cacheAttachments, d.cacheAttachments),
+    attachmentsKeepDays: oneOf(
+      v.attachmentsKeepDays,
+      [0, 7, 30, 90] as const,
+      d.attachmentsKeepDays,
+    ),
+    attachmentsMaxMB: oneOf(
+      v.attachmentsMaxMB,
+      [250, 500, 1000, 2000] as const,
+      d.attachmentsMaxMB,
+    ),
     crashReports: bool(v.crashReports, d.crashReports),
     mcpMode: oneOf(v.mcpMode, ['off', 'read', 'read-write'], d.mcpMode),
     mcpPort:
@@ -245,7 +262,11 @@ export type SettingControl =
       command: CommandId;
       detail?: SettingDetail;
     }
-  | { type: 'buttons'; buttons: { label: string; command: CommandId }[] }
+  | {
+      type: 'buttons';
+      buttons: { label: string; command: CommandId }[];
+      detail?: SettingDetail;
+    }
   | { type: 'danger'; label: string; command: CommandId; confirm: string }
   /** Navigates somewhere (a page id for `nav.open`). */
   | { type: 'link'; label: string; page: string }
@@ -255,6 +276,7 @@ export type SettingControl =
 /** Live values the modal reads from the `settingsInfo` query. */
 export type SettingDetail =
   | 'dbSize'
+  | 'attachmentCache'
   | 'lastSync'
   | 'projects'
   | 'version'
@@ -816,9 +838,56 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'data.cacheAttachments',
             label: 'Cache attachments',
-            description: 'Screenshots and files for offline viewing.',
+            description:
+              'Keeps images you view for offline viewing. Other files open in Jira.',
             control: { type: 'toggle', pref: 'cacheAttachments' },
-            available: false,
+          },
+          {
+            id: 'data.attachmentsKeepDays',
+            label: 'Remove unviewed images after',
+            paletteLabel: 'Attachment cache: remove after',
+            control: {
+              type: 'select',
+              pref: 'attachmentsKeepDays',
+              options: [
+                { label: '7 days', value: 7 },
+                { label: '30 days', value: 30 },
+                { label: '90 days', value: 90 },
+                { label: 'Never', value: 0 },
+              ],
+            },
+          },
+          {
+            id: 'data.attachmentsMaxMB',
+            label: 'Attachment cache limit',
+            description: 'The least recently viewed go first.',
+            control: {
+              type: 'select',
+              pref: 'attachmentsMaxMB',
+              options: [
+                { label: '250 MB', value: 250 },
+                { label: '500 MB', value: 500 },
+                { label: '1 GB', value: 1000 },
+                { label: '2 GB', value: 2000 },
+              ],
+            },
+          },
+          {
+            id: 'data.attachmentCache',
+            label: 'Cached attachments',
+            paletteLabel: 'Clear attachment cache',
+            control: {
+              type: 'buttons',
+              detail: 'attachmentCache',
+              buttons: [
+                {
+                  label: 'Clear older than 7 days',
+                  command: 'attachments.clearOld',
+                },
+                { label: 'Clear over 5 MB', command: 'attachments.clearLarge' },
+                { label: 'Clear all', command: 'attachments.clearAll' },
+              ],
+            },
           },
           {
             id: 'data.clearCache',
@@ -944,6 +1013,8 @@ export interface SettingsInfo {
   version: string;
   buildDate: string;
   dbSize: number;
+  /** Cached attachment images on disk. */
+  attachmentCache: { bytes: number; files: number };
   lastSync: number | null;
   issueCount: number;
   projects: string[];

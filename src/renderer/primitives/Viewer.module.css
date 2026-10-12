@@ -1,0 +1,121 @@
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  background: var(--viewer-scrim);
+  color: var(--viewer-ink);
+  outline: none;
+  /* It covers the title bar: clicks are ours, not a window drag. */
+  -webkit-app-region: no-drag;
+}
+
+/* Clear of the window controls the OS draws over the title bar (macOS on
+   the left, Windows on the right). */
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-8);
+  height: var(--viewer-bar-h);
+  padding-right: max(
+    var(--sp-12),
+    calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw))
+  );
+  padding-left: max(var(--viewer-pad), env(titlebar-area-x, 0px));
+}
+
+.title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name,
+.meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+
+.meta {
+  color: var(--viewer-muted);
+  font-size: var(--text-meta);
+}
+
+.stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 calc(var(--viewer-nav) + 2 * var(--viewer-pad)) var(--viewer-pad);
+}
+
+.image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+}
+
+.message {
+  color: var(--viewer-muted);
+  font-size: var(--text-control);
+}
+
+.side {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.left {
+  left: var(--viewer-pad);
+}
+
+.right {
+  right: var(--viewer-pad);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--header-button-w);
+  height: var(--header-button-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--viewer-ink);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--viewer-button);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--sel);
+  outline-offset: 2px;
+}
+
+.nav {
+  width: var(--viewer-nav);
+  height: var(--viewer-nav);
+  border-radius: var(--radius-round);
+  background: var(--viewer-button);
+}
+
+.nav:hover {
+  background: var(--viewer-button-hi);
+}

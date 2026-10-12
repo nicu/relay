@@ -1,6 +1,8 @@
 // Atlassian Document Format (Jira rich text) stops here: plain text, Markdown
 // and the account ids it mentions are all the rest of the app sees.
 
+import { attachmentHref } from '../../shared/attachments';
+
 interface AdfNode {
   type?: string;
   text?: string;
@@ -167,11 +169,22 @@ function markedText(text: string, marks: AdfMark[] = []) {
 
 function mediaName(node: AdfAny) {
   return (
-    attr(node, 'alt') ??
-    attr(node, '__fileName') ??
-    attr(node, 'fileName') ??
-    'file'
+    attr(node, 'alt') ?? attr(node, '__fileName') ?? attr(node, 'fileName')
   );
+}
+
+/**
+ * An embedded file as a reference to the issue's attachment of that name
+ * (`![name](attachment:name)` for a block, `[name](attachment:name)` inline),
+ * which the renderer resolves. External media (a URL) is never loaded: it
+ * stays a placeholder, like a file with no name.
+ */
+function mediaRef(node: AdfAny, block: boolean) {
+  const name = mediaName(node);
+  if (!name || attr(node, 'type') === 'external') {
+    return `\\[attachment: ${escapeText(name ?? 'file')}\\]`;
+  }
+  return `${block ? '!' : ''}[${escapeText(name)}](${attachmentHref(name)})`;
 }
 
 function inlineAtom(node: AdfAny): string {
@@ -199,7 +212,7 @@ function inlineAtom(node: AdfAny): string {
         : '';
     }
     case 'mediaInline':
-      return `[attachment: ${mediaName(node)}]`;
+      return mediaRef(node, false);
     case 'placeholder':
       return '';
     default:
@@ -334,12 +347,15 @@ function block(node: AdfAny): string {
       return table(node);
     case 'mediaSingle':
     case 'mediaGroup':
-      return children(node)
-        .filter((child) => child.type === 'media')
-        .map((child) => `[attachment: ${mediaName(child)}]`)
-        .join('\n');
+      return (
+        children(node)
+          .filter((child) => child.type === 'media')
+          .map((child) => mediaRef(child, true))
+          // A group's files sit side by side, as Jira shows them.
+          .join(' ')
+      );
     case 'media':
-      return `[attachment: ${mediaName(node)}]`;
+      return mediaRef(node, true);
     case 'expand':
     case 'nestedExpand': {
       const title = attr(node, 'title');
@@ -387,8 +403,9 @@ function blocks(nodes: AdfAny[], separator = '\n\n'): string {
 
 /**
  * GitHub-flavoured Markdown: headings, emphasis, code, links, mentions as
- * `@Name`, nested lists, code blocks, quotes, rules, tables, and attachments
- * as `[attachment: name]`. A plain string (Jira's v2 text) passes through.
+ * `@Name`, nested lists, code blocks, quotes, rules, tables, and embedded
+ * files as `attachment:` links (shared/attachments.ts). A plain string
+ * (Jira's v2 text) passes through.
  */
 export function adfMarkdown(node: unknown): string {
   if (typeof node === 'string') return node.trim();

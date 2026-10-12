@@ -1,13 +1,18 @@
 // A small Markdown reader for the subset main's `adfMarkdown` writes: headings,
 // paragraphs, emphasis, code, links, nested lists (and task items), code
-// blocks, quotes, rules and GFM tables. No raw HTML: everything is text.
+// blocks, quotes, rules, GFM tables and embedded files (`attachment:` links).
+// No raw HTML and no remote images: everything else is text.
+
+import { attachmentName } from './attachments';
 
 export type MdInline =
   | { kind: 'text'; text: string }
   | { kind: 'break' }
   | { kind: 'code'; text: string }
   | { kind: 'strong' | 'em' | 'del'; children: MdInline[] }
-  | { kind: 'link'; href: string; children: MdInline[] };
+  | { kind: 'link'; href: string; children: MdInline[] }
+  /** An embedded file, by name: `![name](attachment:…)` as a block, `[…](attachment:…)` inline. */
+  | { kind: 'attachment'; name: string; block: boolean };
 
 export interface MdItem {
   /** A task item: done or not; undefined for a plain item. */
@@ -126,6 +131,23 @@ export function parseInline(src: string): MdInline[] {
         push(make(src.slice(i + delim.length, end)));
         i = end + delim.length;
         continue outer;
+      }
+    }
+    const image = c === '!' && src[i + 1] === '[';
+    if (c === '[' || image) {
+      const open = image ? i + 1 : i;
+      const close = findBracket(src, open);
+      if (close > 0 && src[close + 1] === '(') {
+        const end = src.indexOf(')', close + 2);
+        if (end > 0) {
+          const href = src.slice(close + 2, end).trim();
+          const name = attachmentName(href);
+          if (name) {
+            push({ kind: 'attachment', name, block: image });
+            i = end + 1;
+            continue;
+          }
+        }
       }
     }
     if (c === '[') {

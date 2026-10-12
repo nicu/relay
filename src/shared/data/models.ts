@@ -43,6 +43,18 @@ export interface IssueComment {
   updatedAt: number;
 }
 
+/** A file attached to an issue. Its bytes stay in Jira until an image is viewed. */
+export interface Attachment {
+  id: string;
+  filename: string;
+  mimeType: string;
+  /** Bytes. */
+  size: number;
+  author?: string;
+  /** Epoch milliseconds. */
+  createdAt: number;
+}
+
 /** Time the user logged on an issue. */
 export interface Worklog {
   id: string;

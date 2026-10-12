@@ -75,6 +75,12 @@ function detailText(
   switch (detail) {
     case 'dbSize':
       return megabytes(info.dbSize);
+    case 'attachmentCache': {
+      const { bytes, files } = info.attachmentCache;
+      return files === 0
+        ? 'Empty'
+        : `${megabytes(bytes)} · ${files} ${files === 1 ? 'file' : 'files'}`;
+    }
     case 'lastSync':
       return info.lastSync === null
         ? 'Not synced yet'
@@ -414,7 +420,8 @@ export function SettingsRowContainer({
       );
     }
 
-    case 'buttons':
+    case 'buttons': {
+      const detail = detailText(control.detail, info, now);
       return plain(
         <SettingsActionsPresenter
           actions={control.buttons.map((button) => ({
@@ -422,7 +429,9 @@ export function SettingsRowContainer({
             onClick: () => void run(button.command),
           }))}
         />,
+        [row.description, detail].filter(Boolean).join(' · ') || undefined,
       );
+    }
 
     case 'danger':
       return plain(

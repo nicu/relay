@@ -1,7 +1,19 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  MAX_VIEWED_BYTES,
+  attachmentUrl,
+  findAttachment,
+  isImage,
+} from '../../shared/attachments';
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
-import type { IssueComment } from '../../shared/data/models';
-import { formatAge } from '../../shared/format';
+import type { Attachment, IssueComment } from '../../shared/data/models';
+import { formatAge, formatBytes } from '../../shared/format';
 import { eventActor, eventText } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
 import { epicTone, statusKind } from '../../shared/workflow';
@@ -18,7 +30,12 @@ import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { IssuePanelLayout } from '../layouts/IssuePanelLayout';
+import {
+  AttachmentRefPresenter,
+  type AttachmentRefView,
+} from '../presenters/AttachmentRefPresenter';
 import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
+import { IssueAttachmentsPresenter } from '../presenters/IssueAttachmentsPresenter';
 import { IssueCommentPresenter } from '../presenters/IssueCommentPresenter';
 import { IssueComposerPresenter } from '../presenters/IssueComposerPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
@@ -33,7 +50,8 @@ import {
   type PanelTab,
   type PriorityLevel,
 } from '../primitives';
-import { IssueDescriptionContainer } from './IssueDescriptionContainer';
+import { AttachmentViewerContainer } from './AttachmentViewerContainer';
+import { IssueDescriptionPresenter } from '../presenters/IssueDescriptionPresenter';
 
 /** Entries a long Comments or Activity tab shows before "Show earlier". */
 const RECENT = 50;
@@ -57,11 +75,15 @@ const DEFAULT_TAB: Record<IssuePanelView, IssueTab> = {
   'my-work': 'comments',
 };
 
-// Whether the description opens unclamped.
-const DESCRIPTION_EXPANDED: Record<IssuePanelView, boolean> = {
-  'needs-me': false,
-  'my-work': true,
+// Whether the panel opens scrolled to the thread when the description pushes
+// it below the fold: Needs me is about what happened.
+const REVEAL_THREAD: Record<IssuePanelView, boolean> = {
+  'needs-me': true,
+  'my-work': false,
 };
+
+/** Images in the description load late; the panel waits this long for them. */
+const REVEAL_WAIT = 2000;
 
 // The tab last picked in each view, for this session.
 const lastTab: Partial<Record<IssuePanelView, IssueTab>> = {};
@@ -86,6 +108,10 @@ const seenLocally = new Map<string, number>();
 const pendingSeen = new Map<string, ReturnType<typeof setTimeout>>();
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
+
+/** Images the viewer shows; every other file opens in Jira. */
+const viewable = (attachment: Attachment) =>
+  isImage(attachment) && attachment.size <= MAX_VIEWED_BYTES;
 
 interface IssuePanelContainerProps {
   view: IssuePanelView;
@@ -201,6 +227,72 @@ function IssueWithDetails({
   const firstNewEvent = activity.findIndex(eventIsNew);
   const newCount = comments.filter(commentIsNew).length;
 
+  // Attachments: images open in the viewer, other files in Jira.
+  const attachments = fetched && data ? data.attachments : [];
+  const images = attachments.filter(viewable);
+  const [viewing, setViewing] = useState<string | null>(null);
+  const closeViewer = useCallback(() => setViewing(null), []);
+
+  // A long description would hide the thread: open scrolled to it. Images
+  // grow the description as they load, so it's checked again while they do,
+  // until the user scrolls.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const scroll = scrollRef.current;
+    if (!REVEAL_THREAD[view] || state !== 'ready' || !scroll) return;
+    const reveal = () => {
+      const tabs = tabsRef.current;
+      if (!tabs) return false;
+      const top =
+        tabs.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+      // Half the panel still shows the thread: no need.
+      if (top <= scroll.clientHeight / 2) return false;
+      scroll.scrollTop += top;
+      return true;
+    };
+    if (reveal()) return;
+    const observer = new ResizeObserver(() => {
+      if (reveal()) stop();
+    });
+    const stop = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      scroll.removeEventListener('wheel', stop);
+      scroll.removeEventListener('keydown', stop);
+    };
+    const timer = setTimeout(stop, REVEAL_WAIT);
+    for (const child of scroll.children) observer.observe(child);
+    scroll.addEventListener('wheel', stop, { passive: true });
+    scroll.addEventListener('keydown', stop);
+    return stop;
+  }, [issueKey, view, state]);
+  const openAttachment = (attachment: Attachment) => {
+    if (viewable(attachment)) setViewing(attachment.id);
+    else void runCommand('attachments.openInJira', { id: attachment.id });
+  };
+  /** Draws the files a description or comment (posted at `near`) embeds. */
+  const attachmentRenderer =
+    (near?: number) => (name: string, block: boolean) => {
+      const found = findAttachment(attachments, name, near);
+      const view: AttachmentRefView = !found
+        ? { kind: 'missing', name }
+        : viewable(found)
+          ? {
+              kind: 'image',
+              name: found.filename,
+              src: attachmentUrl(found.id, 'thumb'),
+              block,
+            }
+          : { kind: 'file', name: found.filename };
+      return (
+        <AttachmentRefPresenter
+          view={view}
+          onOpen={() => found && openAttachment(found)}
+        />
+      );
+    };
+
   const issueUrl = linkFor(issueKey).href;
   // Open in browser and copy link, for a comment or a change, after `extra`.
   const entryMenu = (
@@ -253,6 +345,7 @@ function IssueWithDetails({
         onMenu={open}
         linkFor={linkFor}
         onOpenUrl={openUrl}
+        renderAttachment={attachmentRenderer(comment.createdAt)}
       />
     );
   };
@@ -361,6 +454,8 @@ function IssueWithDetails({
   const epic = issue?.epic;
   return (
     <IssuePanelLayout
+      scrollRef={scrollRef}
+      tabsRef={tabsRef}
       header={header}
       title={
         <Text variant="subtitle" as="h2">
@@ -389,14 +484,32 @@ function IssueWithDetails({
       reason={reason}
       description={
         hasDetails && (
-          <IssueDescriptionContainer
-            key={issueKey}
+          <IssueDescriptionPresenter
             state={state}
             message={message}
             text={data?.description ?? ''}
             linkFor={linkFor}
             onOpenUrl={openUrl}
-            defaultExpanded={DESCRIPTION_EXPANDED[view]}
+            renderAttachment={attachmentRenderer()}
+          />
+        )
+      }
+      attachments={
+        attachments.length > 0 && (
+          <IssueAttachmentsPresenter
+            items={attachments.map((attachment) => ({
+              id: attachment.id,
+              name: attachment.filename,
+              meta: `${formatBytes(attachment.size)} · ${formatAge(attachment.createdAt, now)}`,
+              thumbnail: viewable(attachment)
+                ? attachmentUrl(attachment.id, 'thumb')
+                : undefined,
+              action: viewable(attachment) ? 'View' : 'Open in Jira',
+            }))}
+            onOpen={(id) => {
+              const attachment = attachments.find((a) => a.id === id);
+              if (attachment) openAttachment(attachment);
+            }}
           />
         )
       }
@@ -413,6 +526,15 @@ function IssueWithDetails({
           shortcut={bindingLabel('Mod+Enter', platform)}
           disabledReason={COMPOSER_DISABLED}
         />
+      }
+      viewer={
+        viewing && (
+          <AttachmentViewerContainer
+            images={images}
+            startId={viewing}
+            onClose={closeViewer}
+          />
+        )
       }
     />
   );

@@ -242,9 +242,6 @@
   --prose-code-pad: 8px 10px;
   --prose-cell-pad: 4px 8px;
   --prose-quote-rule: 2px;
-  /* A collapsed description: three lines of text, the last one fading out. */
-  --prose-clamp-h: calc(var(--text-control) * var(--leading) * 3);
-  --prose-fade-h: 24px;
   /* Detail header actions: 28×26 icon buttons, hairline separators. */
   --header-button-w: 28px;
   --header-button-h: 26px;
@@ -272,6 +269,22 @@
   --prio-medium: #e2b93b;
   --prio-low: #8d8d94;
   --prio-lowest: #8d8d94;
+  /* Attachments: tiles under the description, images inside rich text, and
+     the viewer. The viewer is dark in both themes, as photo viewers are. */
+  --attachment-tile-w: 148px;
+  --attachment-thumb-h: 92px;
+  --attachment-inline-max-h: 280px;
+  --attachment-inline-min-w: 120px;
+  --attachment-chip-h: 20px;
+  --radius-attachment: 6px;
+  --viewer-scrim: rgba(8, 8, 10, 0.9);
+  --viewer-ink: #f2f2f4;
+  --viewer-muted: rgba(242, 242, 244, 0.6);
+  --viewer-button: rgba(255, 255, 255, 0.1);
+  --viewer-button-hi: rgba(255, 255, 255, 0.2);
+  --viewer-bar-h: var(--titlebar-h-linux);
+  --viewer-nav: 40px;
+  --viewer-pad: 24px;
 
   /* Month calendar */
   --month-weekday-h: 28px;

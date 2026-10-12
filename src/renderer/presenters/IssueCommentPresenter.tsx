@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import {
   Avatar,
   EventBlock,
@@ -30,6 +30,8 @@ interface IssueCommentPresenterProps {
   onMenu: (at: { x: number; y: number }) => void;
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
+  /** Draws a file the comment embeds. */
+  renderAttachment?: (name: string, block: boolean) => ReactNode;
 }
 
 /** One comment of an issue's thread: who, when, what they wrote, and its menu. */
@@ -45,6 +47,7 @@ export function IssueCommentPresenter({
   onMenu,
   linkFor,
   onOpenUrl,
+  renderAttachment,
 }: IssueCommentPresenterProps) {
   return (
     <EventBlock
@@ -84,6 +87,7 @@ export function IssueCommentPresenter({
               text={body}
               linkFor={linkFor}
               onOpenUrl={onOpenUrl}
+              renderAttachment={renderAttachment}
               boxed
             />
           ) : (

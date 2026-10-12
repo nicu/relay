@@ -9,6 +9,10 @@ import { StoreHub } from './main/core/stores';
 import { openDatabase } from './main/db/database';
 import { createSettings } from './main/db/settings';
 import { registerAppFeature } from './main/features/app';
+import {
+  registerAttachments,
+  registerAttachmentScheme,
+} from './main/features/attachments';
 import { registerInbox } from './main/features/inbox';
 import { registerIssues } from './main/features/issues';
 import { createQueries } from './main/data/queries';
@@ -51,6 +55,9 @@ function startApp() {
 
   // Set before the menu is built: "About / Hide / Quit JiraAssistant" read it.
   app.setName('JiraAssistant');
+
+  // Custom schemes must be declared before the app is ready.
+  registerAttachmentScheme();
 
   // Packaged builds get their icon from the bundle (forge.config.mts); in dev the
   // Electron binary's own icon would show, so point it at ours.
@@ -98,6 +105,11 @@ function startApp() {
     const preferences = registerSettings(context, { dbFile });
     const jira = registerJiraConnection(context);
     const data = registerIssues(context, jira);
+    const attachments = registerAttachments(context, {
+      jira,
+      issueDetails: data.issueDetails,
+      changed: (changed) => data.sync.changed(changed),
+    });
     const inbox = registerInbox(context, jira, data);
     registerRules(context, jira, data, inbox);
     registerWeek(context);
@@ -117,6 +129,7 @@ function startApp() {
         buildDate: statSync(__filename).mtime.toISOString(),
         dbFile,
       },
+      attachmentCache: attachments.cacheStats,
     });
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
     const mcp = registerMcp(context, {
@@ -132,7 +145,7 @@ function startApp() {
       requests: inbox.requests,
       changed: (changed) => data.sync.changed(changed),
     });
-    preferences.attachData({ data, inbox, mcp });
+    preferences.attachData({ data, inbox, mcp, attachments });
 
     registerBusIpc(context.commands, context.stores);
     registerWindowIpc((contents) => context.windows.frameInfo(contents));

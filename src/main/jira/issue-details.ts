@@ -1,4 +1,8 @@
-import type { IssueCommentRow, IssueDetailsRow } from '../db/issue-details';
+import type {
+  IssueAttachmentRow,
+  IssueCommentRow,
+  IssueDetailsRow,
+} from '../db/issue-details';
 import { adfMarkdown } from './adf';
 import type { JiraClient } from './client';
 import { mapLimit } from './worklogs';
@@ -21,6 +25,19 @@ export interface CommentDto {
   body?: unknown;
   created?: string | Date;
   updated?: string | Date;
+}
+
+/** The fields an issue's details are read with. */
+const DETAIL_FIELDS = ['description', 'comment', 'attachment'];
+
+/** One entry of the `attachment` field (metadata; no content). */
+export interface AttachmentDto {
+  id?: string | number;
+  filename?: string;
+  mimeType?: string;
+  size?: number;
+  author?: { displayName?: string };
+  created?: string | Date;
 }
 
 /** The `comment` field as issue reads and searches return it inline. */
@@ -53,6 +70,29 @@ export function toCommentRow(
     updated_at: time(comment.updated) || created,
   };
 }
+
+export function toAttachmentRow(
+  issueKey: string,
+  dto: AttachmentDto,
+): IssueAttachmentRow | null {
+  // Ids are numeric in Jira; anything else never reaches the protocol.
+  const id = dto.id === undefined ? '' : String(dto.id);
+  if (!/^\d+$/.test(id) || !dto.filename) return null;
+  return {
+    id,
+    issue_key: issueKey,
+    filename: dto.filename,
+    mime_type: (dto.mimeType ?? '').toLowerCase(),
+    size: Number.isFinite(dto.size) ? (dto.size as number) : 0,
+    author: dto.author?.displayName ?? null,
+    created_at: time(dto.created),
+  };
+}
+
+const attachmentRows = (key: string, field: unknown) =>
+  (Array.isArray(field) ? (field as AttachmentDto[]) : [])
+    .map((dto) => toAttachmentRow(key, dto))
+    .filter((row): row is IssueAttachmentRow => row !== null);
 
 /**
  * True when an inline comment page holds only part of the thread: Jira says
@@ -117,12 +157,9 @@ export async function fetchIssueDetails(
 ): Promise<IssueDetailsRow> {
   const issue = await client.issues.getIssue({
     issueIdOrKey: key,
-    fields: ['description', 'comment'],
+    fields: DETAIL_FIELDS,
   });
-  const fields = (issue.fields ?? {}) as {
-    description?: unknown;
-    comment?: CommentPageDto;
-  };
+  const fields = fieldsOf(issue);
   // A moved issue answers under its new key; the thread is filed under the
   // key it was asked for, which is what the reader asked about.
   const comments = await completeThread(
@@ -135,6 +172,7 @@ export async function fetchIssueDetails(
     key,
     description_md: adfMarkdown(fields.description ?? null),
     comments,
+    attachments: attachmentRows(key, fields.attachment),
   };
 }
 
@@ -166,7 +204,7 @@ export async function fetchIssueDetailsBatch(
   for (const batch of chunk([...new Set(keys)], BULK_FETCH_SIZE)) {
     const response = await client.issues.bulkFetchIssues({
       issueIdsOrKeys: batch,
-      fields: ['description', 'comment'],
+      fields: DETAIL_FIELDS,
     });
     const answered = new Map<string, BulkIssueDto>();
     for (const issue of (response.issues ?? []) as BulkIssueDto[]) {
@@ -192,10 +230,11 @@ export async function fetchIssueDetailsBatch(
   return results;
 }
 
-function fieldsOf(issue: BulkIssueDto) {
+function fieldsOf(issue: { fields?: unknown }) {
   return (issue.fields ?? {}) as {
     description?: unknown;
     comment?: CommentPageDto;
+    attachment?: unknown;
   };
 }
 
@@ -203,15 +242,17 @@ function threadOf(client: JiraClient, key: string, issue: BulkIssueDto) {
   return completeThread(client, key, fieldsOf(issue).comment);
 }
 
-/** An issue read with `description` and `comment` → its details row. */
+/** An issue read with the detail fields → its details row. */
 export function detailsFromIssue(
   key: string,
   issue: BulkIssueDto,
   comments: IssueCommentRow[],
 ): IssueDetailsRow {
+  const fields = fieldsOf(issue);
   return {
     key,
-    description_md: adfMarkdown(fieldsOf(issue).description ?? null),
+    description_md: adfMarkdown(fields.description ?? null),
     comments,
+    attachments: attachmentRows(key, fields.attachment),
   };
 }

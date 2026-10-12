@@ -1,4 +1,5 @@
 export { AppMark } from './AppMark';
+export { AttachmentChip, AttachmentImage, AttachmentTile } from './Attachment';
 export { Avatar } from './Avatar';
 export { Badge } from './Badge';
 export { Button } from './Button';
@@ -80,6 +81,7 @@ export { Toast } from './Toast';
 export { ToneIcon, type IconTone } from './ToneIcon';
 export { ToolButton } from './ToolButton';
 export { TrafficLight } from './TrafficLight';
+export { Viewer } from './Viewer';
 export { WorklogBlock } from './WorklogBlock';
 export { Checkbox } from './Checkbox';
 export { Dialog } from './Dialog';

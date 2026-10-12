@@ -1,0 +1,100 @@
+// Attachments (docs/data-layer.md): how rich text refers to them, which ones
+// the app shows itself, and the URLs main serves their images on.
+
+import type { Attachment } from './data/models';
+
+/**
+ * Main serves attachment images on `jira-attachment://file/<id>/<variant>`,
+ * from its disk cache or Jira. The renderer never sees a Jira URL or
+ * credentials. The id goes in the path: as a host, Chromium would read a
+ * number as an IPv4 address.
+ */
+export const ATTACHMENT_SCHEME = 'jira-attachment';
+
+const ATTACHMENT_HOST = 'file';
+
+export type AttachmentVariant = 'thumb' | 'full';
+
+export const attachmentUrl = (id: string, variant: AttachmentVariant) =>
+  `${ATTACHMENT_SCHEME}://${ATTACHMENT_HOST}/${id}/${variant}`;
+
+/** The id and variant an attachment URL asks for; null for anything else. */
+export function parseAttachmentUrl(
+  url: string,
+): { id: string; variant: AttachmentVariant } | null {
+  const match = new RegExp(
+    `^${ATTACHMENT_SCHEME}://${ATTACHMENT_HOST}/(\\d+)/(thumb|full)$`,
+  ).exec(url);
+  return match
+    ? { id: match[1], variant: match[2] as AttachmentVariant }
+    : null;
+}
+
+/**
+ * The only types the app draws. Everything else (SVG, HTML, PDF, archives,
+ * executables) opens in Jira in the browser, never in the app.
+ */
+export const IMAGE_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+] as const;
+
+export type ImageType = (typeof IMAGE_TYPES)[number];
+
+export const isImage = (attachment: Pick<Attachment, 'mimeType'>) =>
+  (IMAGE_TYPES as readonly string[]).includes(
+    attachment.mimeType.toLowerCase(),
+  );
+
+/** Images larger than this open in Jira instead of the viewer. */
+export const MAX_VIEWED_BYTES = 25 * 1024 * 1024;
+
+// Rich text names an embedded file by its file name (Jira's ADF gives a
+// media id the REST API can't look up): `![name](attachment:<name>)` for a
+// block, `[name](attachment:<name>)` inline. The name is percent-encoded,
+// parentheses too, so the link always parses.
+
+const PREFIX = 'attachment:';
+
+export const attachmentHref = (name: string) =>
+  PREFIX +
+  encodeURIComponent(name).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+
+/** The file name an `attachment:` href names; null for any other href. */
+export function attachmentName(href: string): string | null {
+  if (!href.startsWith(PREFIX)) return null;
+  try {
+    return decodeURIComponent(href.slice(PREFIX.length)) || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The issue's attachment a reference names. Pasted files can share a name,
+ * so the one added closest to `near` (the comment's time) wins; without it,
+ * the newest.
+ */
+export function findAttachment(
+  attachments: Attachment[],
+  name: string,
+  near?: number,
+): Attachment | null {
+  let best: Attachment | null = null;
+  for (const attachment of attachments) {
+    if (attachment.filename !== name) continue;
+    const better =
+      !best ||
+      (near === undefined
+        ? attachment.createdAt > best.createdAt
+        : Math.abs(attachment.createdAt - near) <
+          Math.abs(best.createdAt - near));
+    if (better) best = attachment;
+  }
+  return best;
+}

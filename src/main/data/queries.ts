@@ -44,6 +44,8 @@ export function createQueries(deps: {
   /** The signed-in user's account id. */
   me: () => string | null;
   about: { version: string; buildDate: string; dbFile: string };
+  /** What the attachment cache holds on disk. */
+  attachmentCache: () => { bytes: number; files: number };
 }): Queries {
   const { issues, worklogs, syncState } = deps;
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
@@ -129,6 +131,7 @@ export function createQueries(deps: {
               issue: found.issue,
               description: details?.description ?? null,
               comments: deps.issueDetails.comments(params.key),
+              attachments: deps.issueDetails.attachments(params.key),
               activity: activityOf(params.key),
               detailsSyncedAt: details?.syncedAt ?? null,
               assignee: assigneeOf(fields.assignee, deps.me()),
@@ -154,6 +157,7 @@ export function createQueries(deps: {
           version: about.version,
           buildDate: about.buildDate,
           dbSize: fileSize(about.dbFile) + fileSize(`${about.dbFile}-wal`),
+          attachmentCache: deps.attachmentCache(),
           lastSync: synced(topics.inbox()),
           issueCount: keys.size,
           projects: [...new Set(keys.values())].sort(),

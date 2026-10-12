@@ -3,7 +3,7 @@
 // through data hooks, MCP tools through the same implementations.
 
 import type { Inbox, InboxEvent } from './inbox';
-import type { Issue, IssueComment, Worklog } from './models';
+import type { Attachment, Issue, IssueComment, Worklog } from './models';
 import type { NotificationEntry } from './notifications';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
@@ -60,6 +60,8 @@ export interface IssueDetails {
   description: string | null;
   /** Oldest first; empty until fetched. */
   comments: IssueComment[];
+  /** Oldest first; empty until fetched. Rich text refers to them by name. */
+  attachments: Attachment[];
   /** Stored events (30 days), oldest first, with levels. */
   activity: InboxEvent[];
   /** When description and comments were last fetched. */

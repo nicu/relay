@@ -6,7 +6,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
 
 - **Sections** in nav order, grouped: App (General, Appearance, Notifications, Keyboard shortcuts) · Jira (Account & sync, Workflow & rules) · Assistant (Model, MCP & integrations) · Data (Data & privacy, About).
 - **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`), its options, and either a preference key (a stored value) or a command id (a button runs it).
-- **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, Model, MCP server, GitHub, crash reports, attachment cache, release notes, licenses.
+- **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, Model, MCP server, GitHub, crash reports, release notes, licenses.
 - Search matches label, description, group and section names; results are grouped by section with a breadcrumb, and the nav shows hit counts.
 
 ## Values

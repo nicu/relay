@@ -14,6 +14,7 @@ import {
 } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import type { SyncEngine } from '../sync/engine';
+import { assertAppSender } from '../windows/app-url';
 
 /**
  * Routes the renderer's data channels to the query and mutation registries and
@@ -26,7 +27,8 @@ export function registerDataIpc(
   sync: SyncEngine,
   recordUndo: RecordUndo,
 ) {
-  ipcMain.handle(DATA_IPC.read, (_event, query: unknown, raw: unknown) => {
+  ipcMain.handle(DATA_IPC.read, (event, query: unknown, raw: unknown) => {
+    assertAppSender(event);
     if (!isQueryName(query)) throw new Error(`Unknown query: ${String(query)}`);
     const params = raw as never;
     // Answer from SQLite now; a stale topic refreshes in the background and
@@ -37,7 +39,8 @@ export function registerDataIpc(
 
   ipcMain.handle(
     DATA_IPC.mutate,
-    (_event, mutation: unknown, raw: unknown, options?: MutateOptions) => {
+    (event, mutation: unknown, raw: unknown, options?: MutateOptions) => {
+      assertAppSender(event);
       if (!isMutationName(mutation)) {
         throw new Error(`Unknown mutation: ${String(mutation)}`);
       }
@@ -48,9 +51,13 @@ export function registerDataIpc(
     },
   );
 
-  ipcMain.handle(DATA_IPC.refresh, (_event, topic: Topic) =>
-    sync.refresh(topic, { force: true }),
-  );
+  ipcMain.handle(DATA_IPC.refresh, (event, topic: Topic) => {
+    assertAppSender(event);
+    return sync.refresh(topic, { force: true });
+  });
 
-  ipcMain.handle(DATA_IPC.syncStatusGet, () => sync.status());
+  ipcMain.handle(DATA_IPC.syncStatusGet, (event) => {
+    assertAppSender(event);
+    return sync.status();
+  });
 }

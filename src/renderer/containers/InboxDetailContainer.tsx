@@ -19,6 +19,7 @@ import {
   eventText,
   snoozeText,
 } from '../../shared/inbox-text';
+import { ruleSentence } from '../../shared/rules/text';
 import { epicTone, statusKind } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
@@ -39,10 +40,20 @@ import {
 } from '../presenters/InboxDetailBodyPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
+import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
+import { IssueDetailsContainer } from './IssueDetailsContainer';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { FoldButton, NewDivider } from '../primitives';
 import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
-import { eventRuns, itemKind, itemRow, type EventRun } from './inboxShape';
+import {
+  eventRuns,
+  itemKind,
+  itemRow,
+  replacedLabel,
+  requestRules,
+  requestText,
+  type EventRun,
+} from './inboxShape';
 import { useStore } from '../hooks/useStore';
 import {
   snoozeMenu,
@@ -52,10 +63,20 @@ import {
 } from './snoozeTimes';
 
 /** Fixed actions per kind of item. Jira writes open the issue in Jira for now. */
-function actionsFor(item: InboxItem): DetailAction[] {
+function actionsFor(
+  item: InboxItem,
+  request: { approve: (id: string) => void; deny: (id: string) => void },
+): DetailAction[] {
   const key = item.issue?.key;
   const openInJira = () =>
     key && void runCommand('issue.openInBrowser', { key });
+  if (item.request) {
+    const { id } = item.request;
+    return [
+      { label: 'Approve', onClick: () => request.approve(id) },
+      { label: 'Deny', onClick: () => request.deny(id) },
+    ];
+  }
   if (item.ask) {
     return [
       { label: 'Approve in Jira', onClick: openInJira },
@@ -143,6 +164,10 @@ function ruleNote(item: InboxItem) {
   return item.check ? { text: CHECK_RULES[item.check.rule] } : undefined;
 }
 
+function requestNote(clientLabel: string) {
+  return `An MCP request from ${clientLabel}: nothing changes until you approve it, and you can undo an approval.`;
+}
+
 function askNote(target: string | undefined) {
   const base =
     'JiraAssistant can’t change Jira yet: approve opens the issue so you can do it.';
@@ -164,6 +189,25 @@ export function InboxDetailContainer() {
   const linkFor = useIssueLinks();
   const openMenu = useContextMenu();
   const markUnread = useMutation('inboxMarkUnread');
+  const approveRequest = useMutation('mcpRequestApprove');
+  const denyRequest = useMutation('mcpRequestDeny');
+  // Which request was last approved or denied, so its failure (expired,
+  // already decided) shows on that request and nowhere else.
+  const [decided, setDecided] = useState<{
+    id: string;
+    action: 'approve' | 'deny';
+  } | null>(null);
+  const requestActions = {
+    approve: (id: string) => {
+      setDecided({ id, action: 'approve' });
+      void approveRequest.run({ id });
+    },
+    deny: (id: string) => {
+      setDecided({ id, action: 'deny' });
+      void denyRequest.run({ id });
+    },
+  };
+  const [detailsFor, setDetailsFor] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   // Hidden runs opened in place, by their first event; reset per item.
   const [unfolded, setUnfolded] = useState<{
@@ -266,6 +310,39 @@ export function InboxDetailContainer() {
     setUnfolded({ id: item.id, runs: next });
   };
   const ruleNames = inbox.data?.ruleNames ?? {};
+  const request = item.request;
+  const requestError =
+    request && decided?.id === request.id
+      ? (decided.action === 'approve' ? approveRequest : denyRequest).error
+      : undefined;
+  const requestPanel = request ? (
+    <McpRequestPresenter
+      clientLabel={request.clientLabel}
+      tool={request.tool}
+      summary={request.summary}
+      replaces={(request.replaces ?? []).map(replacedLabel)}
+      rules={requestRules(request.args).map((rule) => ({
+        name: rule.name,
+        tokens: ruleSentence(rule),
+      }))}
+      argsJson={
+        request.args === undefined
+          ? undefined
+          : (JSON.stringify(request.args, null, 2) ?? String(request.args))
+      }
+      detailsOpen={detailsFor === request.id}
+      onToggleDetails={() =>
+        setDetailsFor(detailsFor === request.id ? null : request.id)
+      }
+      error={
+        requestError &&
+        requestError.replace(
+          /^Error invoking remote method '[^']*': (?:\w*Error: )?/,
+          '',
+        )
+      }
+    />
+  ) : undefined;
   const drawEvent = (index: number) => {
     const event = events[index];
     const hidden = event.level === 'hidden';
@@ -418,9 +495,14 @@ export function InboxDetailContainer() {
           kind={kind}
           rule={ruleNote(item)}
           ask={
-            item.ask
-              ? { text: item.ask.text, note: askNote(item.ask.target) }
-              : undefined
+            item.request
+              ? {
+                  text: requestText(item.request),
+                  note: requestNote(item.request.clientLabel),
+                }
+              : item.ask
+                ? { text: item.ask.text, note: askNote(item.ask.target) }
+                : undefined
           }
           events={
             events.length > 0
@@ -438,7 +520,17 @@ export function InboxDetailContainer() {
                 })
               : null
           }
-          actions={actionsFor(item)}
+          extra={requestPanel}
+          actions={actionsFor(item, requestActions)}
+          details={
+            issue && item.id.startsWith('issue:') ? (
+              <IssueDetailsContainer
+                key={issue.key}
+                issueKey={issue.key}
+                linkFor={linkFor}
+              />
+            ) : undefined
+          }
         />
       }
     />

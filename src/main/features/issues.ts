@@ -1,5 +1,6 @@
-import { app, powerMonitor } from 'electron';
-import { topics } from '../../shared/data/topics';
+import { app, net, powerMonitor } from 'electron';
+import type { Issue } from '../../shared/data/models';
+import { topics, type Topic } from '../../shared/data/topics';
 import {
   BUILT_IN_DISPLAY,
   displayFor,
@@ -7,6 +8,10 @@ import {
   type IssueDisplayState,
 } from '../../shared/issue-display';
 import type { AppContext } from '../core/context';
+import {
+  createIssueDetailsRepository,
+  type IssueDetailsRepository,
+} from '../db/issue-details';
 import { createIssueRepository, type IssueRepository } from '../db/issues';
 import {
   createSyncStateRepository,
@@ -19,9 +24,12 @@ import {
 import {
   fetchAssignedIssues,
   fetchCustomFields,
+  fetchIssueDetails,
   fetchWeekWorklogs,
   findTestStepsField,
   isOfflineError,
+  jqlSyntaxError,
+  searchJql,
   type JiraClient,
   type SiteField,
 } from '../jira';
@@ -30,10 +38,18 @@ import type { JiraService } from './jira-connection';
 
 /** After a wake, give the network a moment before syncing. */
 const WAKE_DELAY = 5_000;
+/** `issues.jqlSearch`: results per search by default, and at most. */
+const JQL_LIMIT = 50;
+const JQL_MAX = 200;
+/** The `jql` list keeps this many results across searches, newest first. */
+const JQL_KEEP = 500;
+const JQL_OFFLINE = 'Jira is offline; use search_issues for the local cache.';
 
 /** The local data and its sync, for features built on top (the inbox). */
 export interface IssueData {
   issues: IssueRepository;
+  /** Descriptions and comment threads, per issue (topic `issue:KEY`). */
+  issueDetails: IssueDetailsRepository;
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
   sync: SyncEngine;
@@ -56,6 +72,7 @@ export function registerIssues(
 ): IssueData {
   const { commands, stores, settings, db } = context;
   const issues = createIssueRepository(db);
+  const issueDetails = createIssueDetailsRepository(db);
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError);
@@ -109,6 +126,63 @@ export function registerIssues(
     if (stale()) return;
     worklogs.replaceWeek(week, rows);
   });
+
+  // One topic per issue: its description and comment thread, fetched when a
+  // window or MCP reads it and kept warm in the background sweep after that.
+  // Its query also shows the issue's row and stored activity, so it changes
+  // with the lists and the inbox too.
+  const ISSUE_PREFIX = 'issue:';
+  const detailTopics = new Set<Topic>();
+  sync.registerFamily(ISSUE_PREFIX, (topic) => {
+    detailTopics.add(topic);
+    return async (stale) => {
+      const client = jira.client();
+      const key = topic.slice(ISSUE_PREFIX.length);
+      if (!client || !/^[A-Z][A-Z0-9_]*-\d+$/.test(key)) return;
+      const row = await fetchIssueDetails(client, key);
+      if (stale()) return;
+      issueDetails.replace(row, Date.now());
+    };
+  });
+  sync.relate((topic) =>
+    topic.startsWith('list:') || topic === topics.inbox()
+      ? [...detailTopics]
+      : [],
+  );
+
+  // JQL straight against Jira: online only. The results are stored as the
+  // `jql` list (newest searches first, up to JQL_KEEP, so get_issue can still
+  // answer for earlier results) and answered from SQLite.
+  commands.handle(
+    'issues.jqlSearch',
+    async ({ jql, limit }): Promise<Issue[]> => {
+      const client = jira.client();
+      if (!client) throw new Error('Not connected to Jira.');
+      if (!net.isOnline()) throw new Error(JQL_OFFLINE);
+      const max = Math.min(
+        JQL_MAX,
+        Math.max(1, Math.floor(limit ?? JQL_LIMIT) || JQL_LIMIT),
+      );
+      const field = testStepsField();
+      let rows;
+      try {
+        rows = await searchJql(client, jql, max, field ? [field] : []);
+      } catch (error) {
+        if (isOfflineError(error)) throw new Error(JQL_OFFLINE);
+        const syntax = jqlSyntaxError(error);
+        if (syntax) {
+          throw new Error(
+            `Jira didn't run that JQL: ${syntax} Check the query's syntax and field names.`,
+          );
+        }
+        throw error;
+      }
+      issues.prependToList('jql', rows, JQL_KEEP);
+      sync.changed([topics.list('jql')]);
+      const found = issues.byKeys(rows.map((row) => row.key));
+      return rows.flatMap((row) => found.get(row.key) ?? []);
+    },
+  );
 
   commands.handle('issues.refresh', async () => {
     await sync.refreshAll({ force: true });
@@ -183,6 +257,8 @@ export function registerIssues(
     if (!now && connected) {
       siteFields = undefined;
       issues.clear();
+      issueDetails.clear();
+      detailTopics.clear();
       worklogs.clear();
       syncState.clear();
       const touched = new Set([
@@ -229,6 +305,7 @@ export function registerIssues(
 
   return {
     issues,
+    issueDetails,
     worklogs,
     syncState,
     sync,

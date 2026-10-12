@@ -51,6 +51,10 @@ export interface Preferences {
   // Data & privacy
   cacheAttachments: boolean;
   crashReports: boolean;
+  // MCP server (docs/mcp-server.md)
+  mcpMode: 'off' | 'read' | 'read-write';
+  mcpPort: number;
+  mcpAskBeforeWrite: boolean;
 }
 
 export type PreferenceKey = keyof Preferences;
@@ -84,6 +88,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   testTemplate: null,
   cacheAttachments: true,
   crashReports: false,
+  mcpMode: 'off',
+  mcpPort: 47824,
+  mcpAskBeforeWrite: true,
 };
 
 const isTime = (value: unknown): value is ClockTime =>
@@ -176,6 +183,14 @@ export function normalizePreferences(value: unknown): Preferences {
         : null,
     cacheAttachments: bool(v.cacheAttachments, d.cacheAttachments),
     crashReports: bool(v.crashReports, d.crashReports),
+    mcpMode: oneOf(v.mcpMode, ['off', 'read', 'read-write'], d.mcpMode),
+    mcpPort:
+      Number.isInteger(v.mcpPort) &&
+      (v.mcpPort as number) >= 1024 &&
+      (v.mcpPort as number) <= 65535
+        ? (v.mcpPort as number)
+        : d.mcpPort,
+    mcpAskBeforeWrite: bool(v.mcpAskBeforeWrite, d.mcpAskBeforeWrite),
   };
 }
 
@@ -214,6 +229,12 @@ export type SettingControl =
   | { type: 'account' }
   /** The keymap editor: every bindable command, grouped. */
   | { type: 'shortcuts' }
+  /** The MCP server's state (store `mcp.status`): listening, port, error. */
+  | { type: 'mcp-status' }
+  /** MCP clients: one row each (copy config, regenerate, remove) and Add client. */
+  | { type: 'mcp-clients' }
+  /** A whole number (e.g. a port). */
+  | { type: 'number'; pref: PreferenceKey; min: number; max: number }
   /** The testing instructions field picker (site fields). */
   | { type: 'field-picker'; pref: 'testField' }
   | { type: 'text'; pref: PreferenceKey; placeholder?: string }
@@ -709,12 +730,53 @@ export const SETTINGS: SettingsSection[] = [
         title: 'MCP server',
         rows: [
           {
-            id: 'integrations.mcp',
+            id: 'integrations.mcpMode',
             label: 'Local MCP server',
+            paletteLabel: 'MCP server',
             description:
-              'Agents like Claude Desktop can read issues and run rules.',
-            control: { type: 'value', detail: 'none' },
-            available: false,
+              'Agents like Claude Code and Claude Desktop can read issues, triage Needs me and work with rules.',
+            control: {
+              type: 'segmented',
+              pref: 'mcpMode',
+              options: [
+                { label: 'Off', value: 'off' },
+                { label: 'Read', value: 'read' },
+                { label: 'Read & write', value: 'read-write' },
+              ],
+            },
+          },
+          {
+            id: 'integrations.mcpStatus',
+            label: 'Status',
+            paletteLabel: 'MCP server status',
+            control: { type: 'mcp-status' },
+          },
+          {
+            id: 'integrations.mcpAskBeforeWrite',
+            label: 'Ask before write tools',
+            description:
+              'Rule changes from MCP wait in Needs me for your OK. Triage runs directly.',
+            control: { type: 'toggle', pref: 'mcpAskBeforeWrite' },
+          },
+          {
+            id: 'integrations.mcpPort',
+            label: 'Port',
+            paletteLabel: 'MCP port',
+            description: 'Local only (127.0.0.1).',
+            control: { type: 'number', pref: 'mcpPort', min: 1024, max: 65535 },
+          },
+        ],
+      },
+      {
+        title: 'Clients',
+        rows: [
+          {
+            id: 'integrations.mcpClients',
+            label: 'Clients',
+            paletteLabel: 'MCP clients',
+            description:
+              'Each client gets its own token; remove one to cut it off.',
+            control: { type: 'mcp-clients' },
           },
         ],
       },

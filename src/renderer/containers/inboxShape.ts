@@ -14,6 +14,8 @@ import {
   eventText,
   GROUP_TITLES,
 } from '../../shared/inbox-text';
+import { normalizeRule, parseRulesFile } from '../../shared/rules/normalize';
+import type { Rule } from '../../shared/rules/model';
 import { epicTone, type EpicTone } from '../../shared/workflow';
 import type { IconName, IconTone } from '../primitives';
 
@@ -54,13 +56,14 @@ export function itemKind(item: InboxItem): {
   icon: IconName;
   tone: IconTone;
 } {
-  const tone = item.ask
-    ? 'rev'
-    : item.headline
-      ? eventTone(item.headline)
-      : item.check?.rule === 'stale'
-        ? 'faint'
-        : 'info';
+  const tone =
+    item.ask || item.request
+      ? 'rev'
+      : item.headline
+        ? eventTone(item.headline)
+        : item.check?.rule === 'stale'
+          ? 'faint'
+          : 'info';
   return {
     label: GROUP_TITLES[item.group],
     icon: GROUP_ICONS[item.group],
@@ -68,8 +71,65 @@ export function itemKind(item: InboxItem): {
   };
 }
 
-/** What the row says: the ask, the headline event, the check, or the rule. */
+/** An MCP request's sentence: "Claude Code wants to turn off rule “Blocked”". */
+export function requestText(request: NonNullable<InboxItem['request']>) {
+  const { clientLabel, summary } = request;
+  return `${clientLabel} wants to ${summary.charAt(0).toLowerCase()}${summary.slice(1)}`;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** One rule from a request's args; a new rule (no id yet) gets a stand-in. */
+const argRule = (value: unknown) =>
+  isRecord(value) ? normalizeRule({ id: 'new', ...value }) : null;
+
+/**
+ * The rules an MCP request would save or import, read from its args
+ * (`rule`, `rules`, or a rules `file`, also under `params`), so the approver
+ * sees each one's sentence. Anything that isn't a rule is skipped.
+ */
+export function requestRules(args: unknown): Rule[] {
+  if (!isRecord(args)) return [];
+  const found: Rule[] = [];
+  const read = (from: Record<string, unknown>) => {
+    const one = argRule(from.rule);
+    if (one) found.push(one);
+    if (Array.isArray(from.rules)) {
+      for (const value of from.rules) {
+        const rule = argRule(value);
+        if (rule) found.push(rule);
+      }
+    }
+    if (from.file !== undefined) {
+      try {
+        found.push(
+          ...parseRulesFile(
+            typeof from.file === 'string'
+              ? from.file
+              : JSON.stringify(from.file),
+          ),
+        );
+      } catch {
+        // Not a rules file: the raw args still show below.
+      }
+    }
+  };
+  read(args);
+  if (isRecord(args.params)) read(args.params);
+  return found;
+}
+
+/** A replaced rule as written in the warning: “Blocked” (built-in). */
+export function replacedLabel(label: string) {
+  if (label.startsWith('“')) return label;
+  const builtIn = /^(.*) \(built-in\)$/.exec(label);
+  return builtIn ? `“${builtIn[1]}” (built-in)` : `“${label}”`;
+}
+
+/** What the row says: the request, the ask, the headline event, the check, or the rule. */
 function rowText(item: InboxItem) {
+  if (item.request) return requestText(item.request);
   if (item.ask) return item.ask.text;
   if (item.headline) return eventText(item.headline, item.issue?.type);
   if (item.check) return checkText(item.check);
@@ -87,8 +147,11 @@ export function itemDay(item: InboxItem) {
 export function itemRow(item: InboxItem, now: number) {
   const day = itemDay(item);
   return {
-    issueKey: item.issue?.key ?? 'Worklog',
-    title: item.issue?.summary ?? (day ? weekdayTitle(day) : ''),
+    issueKey: item.request ? 'MCP' : (item.issue?.key ?? 'Worklog'),
+    title:
+      item.request?.summary ??
+      item.issue?.summary ??
+      (day ? weekdayTitle(day) : ''),
     actor: item.headline && !item.ask ? eventActor(item.headline) : undefined,
     text: rowText(item),
     age: formatAge(item.at, now),

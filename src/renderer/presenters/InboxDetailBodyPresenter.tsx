@@ -31,9 +31,14 @@ interface InboxDetailBodyPresenterProps {
   /** More sections after "What happened" (a dry run's why and what). */
   extra?: ReactNode;
   actions: DetailAction[];
+  /** The issue itself, after the actions: description and comment thread. */
+  details?: ReactNode;
 }
 
-/** Title and labels, the rule, what happened (oldest first), then the issue's actions. */
+/**
+ * Title and labels, the rule, what happened (oldest first), the issue's
+ * actions, then the issue itself (description and comments).
+ */
 export function InboxDetailBodyPresenter({
   title,
   epic,
@@ -43,6 +48,7 @@ export function InboxDetailBodyPresenter({
   events,
   extra,
   actions,
+  details,
 }: InboxDetailBodyPresenterProps) {
   return (
     <>
@@ -97,6 +103,7 @@ export function InboxDetailBodyPresenter({
           ))}
         </div>
       )}
+      {details}
     </>
   );
 }

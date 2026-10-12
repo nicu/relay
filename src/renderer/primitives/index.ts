@@ -40,6 +40,22 @@ export {
   PaletteItem,
 } from './Palette';
 export { Popover } from './Popover';
+export {
+  Prose,
+  ProseCode,
+  ProseCodeBlock,
+  ProseDel,
+  ProseEm,
+  ProseHeading,
+  ProseItem,
+  ProseLink,
+  ProseList,
+  ProseParagraph,
+  ProseQuote,
+  ProseRule,
+  ProseStrong,
+  ProseTable,
+} from './Prose';
 export { ProportionBar, type ProportionSegment } from './ProportionBar';
 export { Quote } from './Quote';
 export { ResizeHandle } from './ResizeHandle';
@@ -89,7 +105,10 @@ export {
   SettingsIdentity,
   SettingsInput,
   SettingsJoiner,
+  SettingsMeta,
+  SettingsNameInput,
   SettingsNavItem,
+  SettingsNumberInput,
   SettingsPageTitle,
   SettingsRow,
   SettingsSheet,

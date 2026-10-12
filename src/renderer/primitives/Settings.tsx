@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Icon, type IconName } from './Icon';
 import { ToolButton } from './ToolButton';
 import styles from './Settings.module.css';
@@ -311,6 +311,76 @@ export function SettingsInput({
       onBlur={onBlur}
     />
   );
+}
+
+/** A narrow numeric field (a port); the caller parses and clamps. */
+export function SettingsNumberInput({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+  onBlur,
+  onKeyDown,
+}: {
+  label: string;
+  value: string;
+  min: number;
+  max: number;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+}) {
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      className={`${styles.input} ${styles.number}`}
+      aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      value={value}
+      spellCheck={false}
+      autoComplete="off"
+      onChange={(event) => onChange(event.target.value)}
+      onBlur={onBlur}
+      onKeyDown={onKeyDown}
+    />
+  );
+}
+
+/** A name edited in place, drawn like the account's name until focused. */
+export function SettingsNameInput({
+  label,
+  value,
+  onChange,
+  onBlur,
+  onKeyDown,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+}) {
+  return (
+    <input
+      type="text"
+      className={styles.nameInput}
+      aria-label={label}
+      value={value}
+      spellCheck={false}
+      autoComplete="off"
+      onChange={(event) => onChange(event.target.value)}
+      onBlur={onBlur}
+      onKeyDown={onKeyDown}
+    />
+  );
+}
+
+/** A quiet line under a name ("Claude Code 1.0.4 · last used 2 minutes ago"). */
+export function SettingsMeta({ children }: { children: ReactNode }) {
+  return <span className={styles.meta}>{children}</span>;
 }
 
 /** Quiet read-only value on a row's right. */

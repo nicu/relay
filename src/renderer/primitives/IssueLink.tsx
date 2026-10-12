@@ -20,6 +20,7 @@ export interface IssueLinkActions {
 
 interface IssueLinkProps extends IssueLinkActions {
   issueKey: string;
+  /** The issue's Jira URL; for callers (copy, open in browser), never rendered as an `href`. */
   href: string;
   /** `quiet` in rows and headers; `inline` (accent) inside sentences and comments. */
   variant?: 'quiet' | 'inline';
@@ -31,10 +32,13 @@ interface IssueLinkProps extends IssueLinkActions {
 const isMenuKey = (event: KeyboardEvent) =>
   event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
 
-/** A Jira key as a link, with the same menu from the mouse and the keyboard. */
+/**
+ * A Jira key as a link, with the same menu from the mouse and the keyboard.
+ * It has no `href`, so middle-click, dragging or "open in new window" can't
+ * navigate; it acts only through its callbacks.
+ */
 export function IssueLink({
   issueKey,
-  href,
   variant = 'quiet',
   focusable = true,
   onOpen,
@@ -57,8 +61,8 @@ export function IssueLink({
     .filter(Boolean)
     .join(' ');
   return (
-    <a
-      href={href}
+    <span
+      role="link"
       className={className}
       tabIndex={focusable ? 0 : -1}
       aria-haspopup="menu"
@@ -68,6 +72,7 @@ export function IssueLink({
       onClick={(event: MouseEvent) => {
         event.preventDefault();
         event.stopPropagation();
+        if (event.button !== 0) return;
         if (event.metaKey || event.ctrlKey) onOpenExternal();
         else onOpen();
       }}
@@ -76,7 +81,7 @@ export function IssueLink({
         event.stopPropagation();
         openMenu();
       }}
-      onKeyDown={(event: KeyboardEvent<HTMLAnchorElement>) => {
+      onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
         if (isMenuKey(event)) {
           event.preventDefault();
           event.stopPropagation();
@@ -91,7 +96,7 @@ export function IssueLink({
       }}
     >
       {children ?? issueKey}
-    </a>
+    </span>
   );
 }
 
@@ -105,7 +110,10 @@ interface PullRequestLinkProps {
   focusable?: boolean;
 }
 
-/** A pull-request reference (`PR #123`) drawn like an issue link. */
+/**
+ * A pull-request reference (`PR #123`) drawn like an issue link. No `href`:
+ * it opens only through `onOpen`, with the URL in its tooltip.
+ */
 export function PullRequestLink({
   label,
   href,
@@ -120,8 +128,9 @@ export function PullRequestLink({
     );
   }
   return (
-    <a
-      href={href}
+    <span
+      role="link"
+      title={href}
       className={`${styles.link} ${styles.ref} ${tone}`}
       tabIndex={focusable ? 0 : -1}
       draggable={false}
@@ -129,10 +138,16 @@ export function PullRequestLink({
       onClick={(event) => {
         event.preventDefault();
         event.stopPropagation();
+        if (event.button === 0) onOpen();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        event.stopPropagation();
         onOpen();
       }}
     >
       {label}
-    </a>
+    </span>
   );
 }

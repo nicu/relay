@@ -297,7 +297,7 @@ export function SettingsContainer({
           confirmLabel={confirm.confirmLabel}
           onCancel={() => setConfirm(undefined)}
           onConfirm={() => {
-            void runCommand(confirm.command, undefined as never);
+            void runCommand(confirm.command, confirm.params as never);
             setConfirm(undefined);
           }}
         />

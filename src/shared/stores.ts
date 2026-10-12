@@ -6,6 +6,7 @@ import type { WeekDisplay } from './calendar';
 import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
+import type { McpStatus } from './mcp';
 import type { Preferences } from './settings';
 import type { ThemePreference } from './window-frame';
 import type { Toast, UndoState } from './undo';
@@ -14,6 +15,8 @@ export interface StoreMap {
   'app.theme': ThemePreference;
   /** Every setting the Settings modal changes (docs/settings.md). */
   'app.preferences': Preferences;
+  /** The MCP server: listening, port, clients (docs/mcp-server.md). */
+  'mcp.status': McpStatus;
   'jira.connection': JiraConnection;
   'issues.display': IssueDisplayState;
   'week.display': WeekDisplay;

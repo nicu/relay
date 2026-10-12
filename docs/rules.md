@@ -98,4 +98,4 @@ A modal over Flow → Rules that looks like Needs me (visual spec: `reference/dr
 
 ## Not yet
 
-The Runs tab, MCP `rules_*` tools, Jira writes through the outbox, the Settings page (until then: the testing instructions field is found by name, notifications are on), pull request state, a global "Also watch" JQL, and stages / the Map.
+The Runs tab, Jira writes through the outbox, pull request state, a global "Also watch" JQL, and stages / the Map. MCP exposes rules through the `rules_*` tools (docs/mcp-server.md).

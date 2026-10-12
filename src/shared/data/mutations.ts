@@ -61,6 +61,10 @@ export interface MutationMap {
   ruleReplaceStatus: Spec<{ from: StatusRef; to: StatusRef; except?: string }>;
   /** Re-decides stored events' levels with the current rules (no side effects). */
   rulesResort: Spec<Record<string, never>>;
+  /** Runs an MCP client's waiting write as the user's action. */
+  mcpRequestApprove: Spec<{ id: string }>;
+  /** Discards an MCP client's waiting write. */
+  mcpRequestDeny: Spec<{ id: string }>;
 }
 
 export type MutationName = keyof MutationMap;
@@ -84,6 +88,8 @@ export const MUTATION_TOPICS: { [M in MutationName]: Topic[] } = {
   rulesImport: [topics.rules(), topics.inbox()],
   ruleReplaceStatus: [topics.rules(), topics.inbox()],
   rulesResort: [topics.rules(), topics.inbox()],
+  mcpRequestApprove: [topics.inbox(), topics.rules()],
+  mcpRequestDeny: [topics.inbox()],
 };
 
 /** How a renderer asks for a write. */

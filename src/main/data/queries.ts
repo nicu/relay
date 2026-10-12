@@ -10,6 +10,7 @@ import {
   type QueryResult,
 } from '../../shared/data/queries';
 import type { InboxRepository } from '../db/inbox';
+import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueRepository } from '../db/issues';
 import type { NotificationRepository } from '../db/notifications';
 import type { RulesRepository } from '../db/rules';
@@ -27,6 +28,7 @@ export type Queries = {
 
 export function createQueries(deps: {
   issues: IssueRepository;
+  issueDetails: IssueDetailsRepository;
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
   inbox: () => BuiltInbox;
@@ -42,6 +44,18 @@ export function createQueries(deps: {
   const { issues, worklogs, syncState } = deps;
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
     syncState.get(topic).lastSyncedAt;
+  // Stored events on one issue, with their levels (as `issueActivity`).
+  const activityOf = (key: string) => {
+    const levels = deps.rules.levels();
+    return deps.inboxEvents
+      .events()
+      .filter((event) => event.issueKey === key)
+      .map((event) => ({
+        ...event,
+        level: levels.get(event.id)?.level ?? 'hidden',
+        ruleIds: levels.get(event.id)?.ruleIds ?? [],
+      }));
+  };
   const fileSize = (file: string) => {
     try {
       return statSync(file).size;
@@ -99,6 +113,22 @@ export function createQueries(deps: {
             ruleIds: levels.get(event.id)?.ruleIds ?? [],
           })),
         syncedAt: synced(QUERY_TOPICS.issueActivity(params)),
+      };
+    },
+    issueDetails: (params) => {
+      const issue = issues.byKeys([params.key]).get(params.key);
+      const details = deps.issueDetails.details(params.key);
+      return {
+        data: issue
+          ? {
+              issue,
+              description: details?.description ?? null,
+              comments: deps.issueDetails.comments(params.key),
+              activity: activityOf(params.key),
+              detailsSyncedAt: details?.syncedAt ?? null,
+            }
+          : null,
+        syncedAt: synced(QUERY_TOPICS.issueDetails(params)),
       };
     },
     settingsInfo: (params) => {

@@ -33,6 +33,16 @@ export interface Issue {
   updatedAt: number;
 }
 
+/** A comment on an issue; body as Markdown. */
+export interface IssueComment {
+  id: string;
+  author?: { id: string; name: string; avatarUrl?: string };
+  body: string;
+  /** Epoch milliseconds. */
+  createdAt: number;
+  updatedAt: number;
+}
+
 /** Time the user logged on an issue. */
 export interface Worklog {
   id: string;

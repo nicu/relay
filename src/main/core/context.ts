@@ -14,4 +14,10 @@ export interface AppContext {
   db: Database;
   settings: Settings;
   secrets: Secrets;
+  /** How an MCP client runs the stdio bridge: the app binary and its args. */
+  mcpBridge(): {
+    command: string;
+    args: string[];
+    env?: Record<string, string>;
+  };
 }

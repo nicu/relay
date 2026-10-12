@@ -62,6 +62,15 @@ const config: ForgeConfig = {
           config: 'vite.preload.config.mts',
           target: 'preload',
         },
+        {
+          // The MCP stdio bridge, run by dev builds with ELECTRON_RUN_AS_NODE.
+          // Packaged builds keep the RunAsNode fuse off and run the same code
+          // as `JiraAssistant --mcp-bridge` (src/main.ts), so this file only
+          // ships inside .vite/ like the rest of the bundle.
+          entry: 'src/mcp-bridge.ts',
+          config: 'vite.mcp-bridge.config.mts',
+          target: 'main',
+        },
       ],
       renderer: [
         {

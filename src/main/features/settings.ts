@@ -11,6 +11,7 @@ import {
 } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 import type { InboxFeature } from './inbox';
+import type { McpFeature } from './mcp';
 import type { IssueData } from './issues';
 
 /**
@@ -26,7 +27,11 @@ export interface SettingsFeature {
    * data), once the data features exist. The preferences store is defined
    * before them, since they read it at startup.
    */
-  attachData(deps: { data: IssueData; inbox: InboxFeature }): void;
+  attachData(deps: {
+    data: IssueData;
+    inbox: InboxFeature;
+    mcp: McpFeature;
+  }): void;
 }
 
 /**
@@ -107,7 +112,7 @@ export function registerSettings(
   commands.handle('settings.checkForUpdates', () => undefined);
 
   return {
-    attachData({ data, inbox }) {
+    attachData({ data, inbox, mcp }) {
       const { sync } = data;
 
       // The modal's live values follow what they're computed from.
@@ -131,6 +136,7 @@ export function registerSettings(
           topics.settings(),
         ]);
         data.issues.clear();
+        data.issueDetails.clear();
         data.worklogs.clear();
         // What the user did with items (read, done, snoozed) stays.
         inbox.inbox.clearEvents();
@@ -149,6 +155,8 @@ export function registerSettings(
         await commands.run('jira.disconnect', undefined);
         inbox.rules.replaceAll([]);
         inbox.notifications.clear();
+        // MCP clients and their tokens go too (disconnecting alone keeps them).
+        mcp.removeAllClients();
         settings.clear();
         // Back to a fresh install: the built-in rules, every store's default.
         inbox.rulesService.ensureBuiltIns();

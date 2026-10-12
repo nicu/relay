@@ -73,8 +73,7 @@ Each On change built-in is _What happened: The change is … · Changed by is no
 ## Needs me
 
 - The list shows only issues with Needs me events, and state/day rule items.
-- The detail panel's "What happened" covers events since the user last acted on the issue. Runs of hidden events fold into "N hidden changes", which expands in place and names the rule that hid each one (or "no rule matched").
-- The detail panel shows "Rule: _name_ — _reason_"; its Edit link opens that rule in Flow → Rules.
+- The detail panel shows "Here because: _reason_" above the description; its Edit link opens that rule in Flow → Rules. Rules decide what reaches the list, not what the panel shows: every change is in the Activity tab.
 
 ## Notifications
 

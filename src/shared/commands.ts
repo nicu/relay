@@ -5,7 +5,7 @@
 // one feature module. See docs/commands.md.
 
 import type { WeekDisplay } from './calendar';
-import type { InboxDisplay, SnoozeCondition } from './data/inbox';
+import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { Rule } from './rules/model';
 import type { Issue } from './data/models';
@@ -109,9 +109,12 @@ export interface CommandMap {
   /**
    * "Hide changes like this": a rule pre-filled from one of an item's events
    * (its latest when `eventId` is absent; the open item when no params), in a
-   * modal (docs/rules.md › Rule from an event).
+   * modal (docs/rules.md › Rule from an event). `event` passes one the item
+   * doesn't hold (an older change, from Activity).
    */
-  'rules.fromEvent': Spec<{ itemId: string; eventId?: string } | undefined>;
+  'rules.fromEvent': Spec<
+    { itemId: string; eventId?: string; event?: InboxEvent } | undefined
+  >;
   /** Opens an item again after an undo brought it back. */
   'inbox.reveal': Spec<{ ids: string[] }>;
   'inbox.comment': Spec;

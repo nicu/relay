@@ -20,6 +20,8 @@ export interface InboxDetailHeaderActions {
   onSnooze: () => void;
   onDone: () => void;
   onDismiss: () => void;
+  /** The item's other actions, in a menu under the ⋯ button. */
+  onMore?: () => void;
   onOpenInJira?: () => void;
   shortcuts: {
     toggleRead?: string;
@@ -54,9 +56,13 @@ interface InboxDetailHeaderPresenterProps {
   snoozeOpen?: boolean;
   /** Wraps the Snooze button; the menu opens under it. */
   snoozeRef?: Ref<HTMLSpanElement>;
+  /** The ⋯ menu is showing. */
+  moreOpen?: boolean;
+  /** Wraps the ⋯ button; its menu opens under it. */
+  moreRef?: Ref<HTMLSpanElement>;
 }
 
-/** `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ | ↗` atop the detail panel. */
+/** `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⋯ | ↗` atop the detail panel. */
 export function InboxDetailHeaderPresenter({
   issueKey,
   status,
@@ -67,6 +73,8 @@ export function InboxDetailHeaderPresenter({
   openInJiraShortcut = actions?.shortcuts.openInJira,
   snoozeOpen,
   snoozeRef,
+  moreOpen,
+  moreRef,
 }: InboxDetailHeaderPresenterProps) {
   return (
     <HeaderBar dense>
@@ -126,6 +134,18 @@ export function InboxDetailHeaderPresenter({
               shortcut={actions.shortcuts.dismiss}
               onClick={actions.onDismiss}
             />
+            {actions.onMore && (
+              <span ref={moreRef} className={styles.anchor}>
+                <ToolButton
+                  size="header"
+                  icon="more"
+                  label="More actions"
+                  popup
+                  expanded={!!moreOpen}
+                  onClick={actions.onMore}
+                />
+              </span>
+            )}
           </>
         )}
         {onOpenInJira && (

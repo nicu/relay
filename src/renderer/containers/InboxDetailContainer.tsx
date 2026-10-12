@@ -1,24 +1,13 @@
-import {
-  Fragment,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   InboxActor,
+  InboxEvent,
   InboxItem,
   SnoozeCondition,
 } from '../../shared/data/inbox';
-import { formatAge, formatClock } from '../../shared/format';
+import { formatClock } from '../../shared/format';
 import { bindingLabel } from '../../shared/keymap';
-import {
-  CHECK_RULES,
-  eventActor,
-  eventText,
-  snoozeText,
-} from '../../shared/inbox-text';
+import { CHECK_RULES, snoozeText } from '../../shared/inbox-text';
 import { ruleSentence } from '../../shared/rules/text';
 import { statusKind } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
@@ -26,31 +15,28 @@ import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
 import {
   menuAnchor,
-  menuTriggers,
   useContextMenu,
+  useMenuButton,
+  type MenuEntry,
 } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
-import {
-  IssueChangesPresenter,
-  type ChangesAction,
-} from '../presenters/IssueChangesPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
-import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
+import {
+  IssueReasonPresenter,
+  type ReasonAction,
+} from '../presenters/IssueReasonPresenter';
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
 import { IssuePanelContainer } from './IssuePanelContainer';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { FoldButton, NewDivider } from '../primitives';
 import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
 import {
-  eventRuns,
   itemRow,
   replacedLabel,
   requestRules,
   requestText,
-  type EventRun,
 } from './inboxShape';
 import { useStore } from '../hooks/useStore';
 import {
@@ -67,7 +53,7 @@ import {
 function actionsFor(
   item: InboxItem,
   request: { approve: (id: string) => void; deny: (id: string) => void },
-): ChangesAction[] {
+): ReasonAction[] {
   const key = item.issue?.key;
   const openInJira = () =>
     key && void runCommand('issue.openInBrowser', { key });
@@ -182,6 +168,7 @@ export function InboxDetailContainer() {
 
   const linkFor = useIssueLinks();
   const openMenu = useContextMenu();
+  const moreMenu = useMenuButton<HTMLSpanElement>();
   const markUnread = useMutation('inboxMarkUnread');
   const approveRequest = useMutation('mcpRequestApprove');
   const denyRequest = useMutation('mcpRequestDeny');
@@ -202,28 +189,12 @@ export function InboxDetailContainer() {
     },
   };
   const [detailsFor, setDetailsFor] = useState<string | null>(null);
-  const [menuFor, setMenuFor] = useState<string | null>(null);
-  // Hidden runs opened in place, by their first event; reset per item.
-  const [unfolded, setUnfolded] = useState<{
-    id: string;
-    runs: ReadonlySet<string>;
-  } | null>(null);
 
   const items = inbox.data?.items ?? [];
   const snoozed = inbox.data?.snoozed ?? [];
   const item =
     items.find((i) => i.id === cursor.current) ??
     snoozed.find((i) => i.id === cursor.current);
-
-  // What was unread on arrival stays marked "New" until you leave the item,
-  // even though arriving marks it read. Marking unread here moves it up.
-  const [seen, setSeen] = useState<{ id: string; from: number } | null>(null);
-  useEffect(() => {
-    if (!item) return;
-    if (seen?.id !== item.id || item.unreadFrom < seen.from) {
-      setSeen({ id: item.id, from: item.unreadFrom });
-    }
-  }, [item?.id, item?.unreadFrom]);
 
   // H or the Snooze button: the native snooze menu, under the button. Ticked
   // rows are what H snoozes; conditions only when that is this one item.
@@ -254,12 +225,6 @@ export function InboxDetailContainer() {
     });
   }, [cursor.snoozeMenu]);
 
-  // Arriving on an item scrolls its first unread event into view.
-  const dividerId = useId();
-  useEffect(() => {
-    document.getElementById(dividerId)?.scrollIntoView({ block: 'start' });
-  }, [item?.id]);
-
   if (!item) {
     if (items.length === 0 && snoozed.length > 0) {
       return (
@@ -288,21 +253,6 @@ export function InboxDetailContainer() {
 
   const issue = item.issue;
   const issueKey = issue?.key ?? 'Worklog';
-  const events = item.events;
-  const unreadFrom = seen?.id === item.id ? seen.from : item.unreadFrom;
-  // "New · N" counts what shows; hidden changes count only when nothing else is new.
-  const newEvents = events.slice(unreadFrom);
-  const newCount =
-    newEvents.filter((event) => event.level !== 'hidden').length ||
-    newEvents.length;
-  const openRuns = unfolded?.id === item.id ? unfolded.runs : new Set<string>();
-  const toggleRun = (id: string) => {
-    const next = new Set(openRuns);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setUnfolded({ id: item.id, runs: next });
-  };
-  const ruleNames = inbox.data?.ruleNames ?? {};
   const request = item.request;
   const requestError =
     request && decided?.id === request.id
@@ -336,123 +286,45 @@ export function InboxDetailContainer() {
       }
     />
   ) : undefined;
-  const drawEvent = (index: number) => {
-    const event = events[index];
-    const hidden = event.level === 'hidden';
-    const ruleId = event.ruleIds?.[0];
-    return (
-      <InboxEventPresenter
-        actor={eventActor(event)}
-        avatarUrl={event.actor?.avatarUrl}
-        text={eventText(event, issue?.type)}
-        time={formatAge(event.at, now)}
-        quote={event.body}
-        unread={index >= unreadFrom}
-        dim={hidden}
-        note={
-          hidden
-            ? ruleId
-              ? `Hidden by ${ruleNames[ruleId] ?? 'a rule'}`
-              : 'No rule matched'
-            : undefined
-        }
-        menuOpen={menuFor === event.id}
-        menuTriggers={menuTriggers((at) => eventMenu(index, at))}
-        onMenu={(at) => eventMenu(index, at)}
-        linkFor={linkFor}
-      />
-    );
-  };
-  const drawRun = (run: EventRun): ReactNode => {
-    if (run.kind === 'event') return drawEvent(run.index);
-    const open = openRuns.has(run.id);
-    const count = run.indexes.length;
-    return (
-      <Fragment key={run.id}>
-        <FoldButton expanded={open} onToggle={() => toggleRun(run.id)}>
-          {count} hidden {count === 1 ? 'change' : 'changes'}
-        </FoldButton>
-        {open &&
-          run.indexes.map((index) => (
-            <Fragment key={events[index].id}>{drawEvent(index)}</Fragment>
-          ))}
-      </Fragment>
-    );
-  };
+
+  // ⋯ in the header: the item's actions that have no button.
+  const issueUrl = issue ? linkFor(issue.key).href : '';
+  const showMore = () =>
+    void moreMenu.show([
+      {
+        label: 'Hide changes like this…',
+        enabled: item.events.length > 0,
+        run: () => void runCommand('rules.fromEvent', { itemId: item.id }),
+      },
+      { separator: true },
+      {
+        label: issue ? `Copy ${issue.key}` : 'Copy key',
+        enabled: !!issue,
+        run: () =>
+          issue && void runCommand('app.copyText', { text: issue.key }),
+      },
+      {
+        label: 'Copy link',
+        enabled: !!issueUrl,
+        run: () => void runCommand('app.copyText', { text: issueUrl }),
+      },
+    ]);
+  // Atop an Activity change's menu: what Needs me can do from that change.
+  const eventMenu = (event: InboxEvent): MenuEntry[] => [
+    {
+      label: 'Mark unread from here',
+      run: () => void markUnread.run({ ids: [item.id], from: event.at }),
+    },
+    {
+      label: 'Hide changes like this…',
+      run: () => void runCommand('rules.fromEvent', { itemId: item.id, event }),
+    },
+  ];
 
   const shortcut = (id: Parameters<typeof shortcutFor>[0], fallback: string) =>
     shortcutFor(id) ?? bindingLabel(fallback, platform);
 
-  const eventMenu = (index: number, at?: { x: number; y: number }) => {
-    const event = events[index];
-    const isComment = event.type === 'comment' || event.type === 'mention';
-    const commentId = event.id.startsWith('c:') ? event.id.slice(2) : null;
-    const issueUrl = issue ? linkFor(issue.key).href : '';
-    const url =
-      commentId && issueUrl
-        ? `${issueUrl}?focusedCommentId=${commentId}`
-        : issueUrl;
-    const openUrl = () => void runCommand('app.openExternal', { url });
-    setMenuFor(event.id);
-    void openMenu(
-      [
-        {
-          label: 'Mark unread from here',
-          run: () => {
-            setSeen({ id: item.id, from: index });
-            void markUnread.run({ ids: [item.id], from: event.at });
-          },
-        },
-        {
-          label: 'Mark issue unread',
-          accelerator: 'U',
-          run: () => {
-            setSeen({ id: item.id, from: 0 });
-            void markUnread.run({ ids: [item.id] });
-          },
-        },
-        {
-          label: 'Hide changes like this…',
-          run: () =>
-            void runCommand('rules.fromEvent', {
-              itemId: item.id,
-              eventId: event.id,
-            }),
-        },
-        { separator: true },
-        // No composer in the app yet: replying happens in Jira.
-        ...(isComment && commentId
-          ? [
-              {
-                label: 'Quote in reply',
-                accelerator: 'R',
-                enabled: !!url,
-                run: openUrl,
-              },
-            ]
-          : []),
-        {
-          label: commentId ? 'Open comment in browser' : 'Open in browser',
-          accelerator: 'CmdOrCtrl+Enter',
-          enabled: !!url,
-          run: openUrl,
-        },
-        {
-          label: commentId ? 'Copy link to comment' : 'Copy link',
-          accelerator: 'Shift+CmdOrCtrl+C',
-          enabled: !!url,
-          run: () => void runCommand('app.copyText', { text: url }),
-        },
-      ],
-      at,
-    ).finally(() => setMenuFor(null));
-  };
-
-  // Asks, requests and checks show their own content in place of changes.
-  const ownContent = !!(item.ask || item.request || item.check);
-  const shownEvents = events.filter((event) => event.level !== 'hidden');
-
-  // Keyed by item so each one opens scrolled to the top (or to its divider).
+  // Keyed by item so each one opens scrolled to the top.
   return (
     <IssuePanelContainer
       key={item.id}
@@ -475,6 +347,7 @@ export function InboxDetailContainer() {
             onSnooze: () => void runCommand('inbox.snooze', undefined),
             onDone: () => void runCommand('inbox.done', undefined),
             onDismiss: () => void runCommand('inbox.dismiss', undefined),
+            onMore: issue ? showMore : undefined,
             onOpenInJira: issue
               ? () => void runCommand('issue.openInBrowser', { key: issue.key })
               : undefined,
@@ -488,45 +361,28 @@ export function InboxDetailContainer() {
           }}
           snoozeRef={snoozeRef}
           snoozeOpen={cursor.snoozeMenu}
+          moreRef={moreMenu.buttonRef}
+          moreOpen={moreMenu.open}
         />
       }
-      changes={{
-        label: ownContent ? 'Details' : 'Changes',
-        count: ownContent ? undefined : shownEvents.length || events.length,
-        content: (
-          <IssueChangesPresenter
-            reason={ruleNote(item)}
-            ask={
-              item.request
-                ? {
-                    text: requestText(item.request),
-                    note: requestNote(item.request.clientLabel),
-                  }
-                : item.ask
-                  ? { text: item.ask.text, note: askNote(item.ask.target) }
-                  : undefined
-            }
-            events={
-              events.length > 0
-                ? eventRuns(events, unreadFrom).map((run) => {
-                    const first =
-                      run.kind === 'event' ? run.index : run.indexes[0];
-                    return (
-                      <Fragment key={events[first].id}>
-                        {first === unreadFrom && newEvents.length > 0 && (
-                          <NewDivider id={dividerId} count={newCount} />
-                        )}
-                        {drawRun(run)}
-                      </Fragment>
-                    );
-                  })
-                : null
-            }
-            extra={requestPanel}
-            actions={actionsFor(item, requestActions)}
-          />
-        ),
-      }}
+      eventMenu={eventMenu}
+      reason={
+        <IssueReasonPresenter
+          reason={ruleNote(item)}
+          ask={
+            item.request
+              ? {
+                  text: requestText(item.request),
+                  note: requestNote(item.request.clientLabel),
+                }
+              : item.ask
+                ? { text: item.ask.text, note: askNote(item.ask.target) }
+                : undefined
+          }
+          extra={requestPanel}
+          actions={actionsFor(item, requestActions)}
+        />
+      }
     />
   );
 }

@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
 import type { IssueComment } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
@@ -8,7 +8,11 @@ import { epicTone, statusKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
-import { menuTriggers, useContextMenu } from '../hooks/useContextMenu';
+import {
+  menuTriggers,
+  useContextMenu,
+  type MenuEntry,
+} from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
@@ -49,7 +53,7 @@ const COMPOSER_ACTIONS: Record<IssuePanelView, string[]> = {
 };
 
 const DEFAULT_TAB: Record<IssuePanelView, IssueTab> = {
-  'needs-me': 'changes',
+  'needs-me': 'activity',
   'my-work': 'comments',
 };
 
@@ -93,17 +97,19 @@ interface IssuePanelContainerProps {
   header: ReactNode;
   /** Defaults to the issue's summary. */
   title?: string;
-  /** Needs me's own tab: what happened, or the item's content. */
-  changes?: { label: string; count?: number; content: ReactNode };
+  /** Why Needs me shows it, and the item's own actions; above the description. */
+  reason?: ReactNode;
+  /** More entries atop an Activity change's menu (Needs me's). */
+  eventMenu?: (event: InboxEvent) => MenuEntry[];
 }
 
 /**
- * One issue in the right panel: title, labels, description, then tabs for
- * Needs me's changes, the comment thread and the activity, over a composer.
- * Without an issue (a worklog check), just the title and the changes.
+ * One issue in the right panel: title, labels, why Needs me shows it, the
+ * description, then tabs for the comment thread and the activity, over a
+ * composer. Without an issue (a worklog check), just the title and the reason.
  */
 export function IssuePanelContainer(props: IssuePanelContainerProps) {
-  const { issueKey, header, title, changes } = props;
+  const { issueKey, header, title, reason } = props;
   if (!issueKey) {
     return (
       <IssuePanelLayout
@@ -113,7 +119,7 @@ export function IssuePanelContainer(props: IssuePanelContainerProps) {
             {title ?? ''}
           </Text>
         }
-        body={changes?.content ?? null}
+        body={reason ?? null}
       />
     );
   }
@@ -127,7 +133,8 @@ function IssueWithDetails({
   issue: known,
   header,
   title,
-  changes,
+  reason,
+  eventMenu,
 }: IssuePanelContainerProps & { issueKey: string }) {
   const details = useIssueDetails(issueKey);
   const now = useNow();
@@ -195,11 +202,12 @@ function IssueWithDetails({
   const newCount = comments.filter(commentIsNew).length;
 
   const issueUrl = linkFor(issueKey).href;
-  // Open in browser and copy link, for a comment or a change.
+  // Open in browser and copy link, for a comment or a change, after `extra`.
   const entryMenu = (
     id: string,
     commentId: string | null,
     at?: { x: number; y: number },
+    extra: MenuEntry[] = [],
   ) => {
     const url =
       commentId && issueUrl
@@ -208,6 +216,8 @@ function IssueWithDetails({
     setMenuFor(id);
     void openMenu(
       [
+        ...extra,
+        ...(extra.length > 0 ? [{ separator: true } as const] : []),
         {
           label: commentId ? 'Open comment in browser' : 'Open in browser',
           accelerator: 'CmdOrCtrl+Enter',
@@ -225,27 +235,25 @@ function IssueWithDetails({
     ).finally(() => setMenuFor(null));
   };
 
-  const drawComment = (comment: IssueComment, index: number) => {
+  const drawComment = (comment: IssueComment) => {
     const id = `comment:${comment.id}`;
     const open = (at?: { x: number; y: number }) =>
       entryMenu(id, comment.id, at);
     return (
-      <Fragment key={comment.id}>
-        {index === firstNew && <NewDivider count={newCount} />}
-        <IssueCommentPresenter
-          author={isMine(comment) ? 'You' : (comment.author?.name ?? 'Someone')}
-          avatarUrl={comment.author?.avatarUrl}
-          time={formatAge(comment.createdAt, now)}
-          edited={comment.updatedAt - comment.createdAt >= EDITED_AFTER}
-          body={comment.body}
-          unread={commentIsNew(comment)}
-          menuOpen={menuFor === id}
-          menuTriggers={menuTriggers(open)}
-          onMenu={open}
-          linkFor={linkFor}
-          onOpenUrl={openUrl}
-        />
-      </Fragment>
+      <IssueCommentPresenter
+        key={comment.id}
+        author={isMine(comment) ? 'You' : (comment.author?.name ?? 'Someone')}
+        avatarUrl={comment.author?.avatarUrl}
+        time={formatAge(comment.createdAt, now)}
+        edited={comment.updatedAt - comment.createdAt >= EDITED_AFTER}
+        body={comment.body}
+        unread={commentIsNew(comment)}
+        menuOpen={menuFor === id}
+        menuTriggers={menuTriggers(open)}
+        onMenu={open}
+        linkFor={linkFor}
+        onOpenUrl={openUrl}
+      />
     );
   };
 
@@ -253,7 +261,7 @@ function IssueWithDetails({
     const id = `event:${event.id}`;
     const commentId = event.id.startsWith('c:') ? event.id.slice(2) : null;
     const open = (at?: { x: number; y: number }) =>
-      entryMenu(id, commentId, at);
+      entryMenu(id, commentId, at, eventMenu?.(event));
     return (
       <InboxEventPresenter
         key={event.id}
@@ -271,11 +279,7 @@ function IssueWithDetails({
     );
   };
 
-  // Tabs: Needs me's changes first, then the issue's own.
   const tabs: PanelTab<IssueTab>[] = [];
-  if (changes && hasDetails) {
-    tabs.push({ value: 'changes', label: changes.label, count: changes.count });
-  }
   if (hasDetails) {
     tabs.push(
       {
@@ -293,7 +297,7 @@ function IssueWithDetails({
   }
   const shown = tabs.some((t) => t.value === tab)
     ? tab
-    : (tabs[0]?.value ?? 'changes');
+    : (tabs[0]?.value ?? 'comments');
   const pickTab = (next: IssueTab) => {
     lastTab[view] = next;
     setTab(next);
@@ -301,7 +305,8 @@ function IssueWithDetails({
 
   /**
    * Where a long thread starts: the newest RECENT entries, reaching back to
-   * the first new one so the New divider is always shown.
+   * the first new one so every new entry is shown. Threads show newest first,
+   * as Jira does.
    */
   const startOf = (which: IssueTab, length: number, keep: number) => {
     if (length <= RECENT || shownAll.has(`${issueKey}:${which}`)) return 0;
@@ -318,17 +323,18 @@ function IssueWithDetails({
       : undefined;
 
   let body: ReactNode;
-  if (shown === 'changes') {
-    body = changes?.content ?? null;
+  if (!hasDetails) {
+    body = null;
   } else if (shown === 'comments') {
     const from = startOf('comments', comments.length, firstNew);
     body = (
       <IssueThreadPresenter
         state={state}
         message={message}
-        entries={comments
-          .slice(from)
-          .map((comment, index) => drawComment(comment, from + index))}
+        entries={[
+          ...(firstNew >= 0 ? [<NewDivider key="new" count={newCount} />] : []),
+          ...comments.slice(from).reverse().map(drawComment),
+        ]}
         empty="No comments yet."
         earlier={earlier('comments', from, 'comment')}
       />
@@ -338,7 +344,7 @@ function IssueWithDetails({
     body = (
       <IssueThreadPresenter
         state={details.status === 'loading' ? 'loading' : 'ready'}
-        entries={activity.slice(from).map(drawEvent)}
+        entries={activity.slice(from).reverse().map(drawEvent)}
         empty="No activity in the last 30 days."
         earlier={earlier('activity', from, 'change')}
       />
@@ -380,6 +386,7 @@ function IssueWithDetails({
           />
         )
       }
+      reason={reason}
       description={
         hasDetails && (
           <IssueDescriptionContainer

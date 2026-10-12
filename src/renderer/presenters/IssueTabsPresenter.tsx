@@ -1,8 +1,8 @@
 import { PanelTabs, type PanelTab } from '../primitives';
 
-export type IssueTab = 'changes' | 'comments' | 'activity';
+export type IssueTab = 'comments' | 'activity';
 
-/** `Changes 4 · Comments 5 · Activity 3 ●` between the description and the tab. */
+/** `Comments 5 · Activity 3 ●` between the description and the tab. */
 export function IssueTabsPresenter({
   tabs,
   value,

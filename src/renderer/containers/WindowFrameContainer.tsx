@@ -151,9 +151,11 @@ export function WindowFrameContainer() {
   useCommandHandler('rules.fromEvent', (params) => {
     const itemId = params?.itemId ?? inboxCursor.current;
     const item = inbox.data?.items.find((i) => i.id === itemId);
-    const event = params?.eventId
-      ? item?.events.find((e) => e.id === params.eventId)
-      : (item?.headline ?? item?.events.at(-1));
+    const event =
+      params?.event ??
+      (params?.eventId
+        ? item?.events.find((e) => e.id === params.eventId)
+        : (item?.headline ?? item?.events.at(-1)));
     if (event) setRuleDraft(ruleFromEvent(event));
   });
   useCommandHandler('nav.back', navigation.back);

@@ -7,11 +7,11 @@ interface IssueThreadPresenterProps {
   state: 'loading' | 'unavailable' | 'ready';
   /** Why it's unavailable. */
   message?: string;
-  /** Oldest first, already drawn (the New divider included). */
+  /** Newest first, already drawn (the New divider included). */
   entries: ReactNode[];
   /** Shown when there are none. */
   empty: string;
-  /** Older entries left out: a line at the top that shows them. */
+  /** Older entries left out: a line at the bottom that shows them. */
   earlier?: { label: string; onShow: () => void };
 }
 
@@ -37,12 +37,12 @@ export function IssueThreadPresenter({
   if (entries.length === 0) return <Text variant="detailMuted">{empty}</Text>;
   return (
     <div className={styles.thread}>
+      {entries}
       {earlier && (
         <FoldButton expanded={false} onToggle={earlier.onShow}>
           {earlier.label}
         </FoldButton>
       )}
-      {entries}
     </div>
   );
 }

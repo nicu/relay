@@ -7,6 +7,8 @@ interface IssuePanelLayoutProps {
   title: ReactNode;
   /** Status, assignee, priority, epic and sprint chips. */
   labels?: ReactNode;
+  /** Why the issue is here (Needs me), above the description. */
+  reason?: ReactNode;
   description?: ReactNode;
   /** The tab bar; it sticks to the top while the body scrolls. */
   tabs?: ReactNode;
@@ -18,12 +20,13 @@ interface IssuePanelLayoutProps {
 
 /**
  * The right panel for one issue: a header over a scroll of title, labels,
- * description, tabs and the open tab, with the composer docked at the bottom.
+ * reason, description, tabs and the open tab, with the composer docked at the bottom.
  */
 export function IssuePanelLayout({
   header,
   title,
   labels,
+  reason,
   description,
   tabs,
   body,
@@ -37,6 +40,7 @@ export function IssuePanelLayout({
           {title}
           {labels}
         </div>
+        {reason}
         {description}
         {tabs ? (
           <section className={styles.tabbed}>

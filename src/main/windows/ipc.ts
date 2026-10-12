@@ -11,6 +11,7 @@ import {
   type WindowFrameInfo,
   type WindowState,
 } from '../../shared/window-frame';
+import { isAppUrl } from './app-url';
 
 function windowState(win: BrowserWindow): WindowState {
   return {
@@ -20,9 +21,11 @@ function windowState(win: BrowserWindow): WindowState {
   };
 }
 
+/** The sender's window, or null for anything that isn't the app's own page. */
 function senderWindow(
   event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent,
 ) {
+  if (!isAppUrl(event.senderFrame?.url)) return null;
   return BrowserWindow.fromWebContents(event.sender);
 }
 
@@ -63,8 +66,8 @@ export function registerWindowIpc(
 
   ipcMain.on(IPC.setChrome, (event, colors: ChromeColors) => {
     const win = senderWindow(event);
-    nativeTheme.themeSource = colors.themeSource;
     if (!win) return;
+    nativeTheme.themeSource = colors.themeSource;
     win.setBackgroundColor(colors.background);
     const frame = frameOf(event.sender);
     if (frame.platform === 'windows' && frame.captions === 'overlay') {

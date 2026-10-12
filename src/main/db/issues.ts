@@ -72,6 +72,11 @@ export interface IssueRepository {
   replaceList(view: IssueListView, rows: IssueRow[]): void;
   /** Upserts the issues and adds them to a list, keeping what it had. */
   addToList(view: IssueListView, rows: IssueRow[]): void;
+  /**
+   * Upserts the issues and puts them first in a list, ahead of what it had,
+   * keeping at most `cap` (the oldest fall off the end).
+   */
+  prependToList(view: IssueListView, rows: IssueRow[], cap: number): void;
   /** Issues whose key or summary contains `text`, best matches first. */
   search(text: string, limit: number): Issue[];
   /** Issues by key, from any list. */
@@ -117,10 +122,27 @@ export function createIssueRepository(db: Database): IssueRepository {
   const addToList = db.prepare(
     'INSERT INTO issue_lists (list, issue_key, position) VALUES (?, ?, ?)',
   );
-  // Issues no list references any more are dropped with their rows.
-  const pruneOrphans = db.prepare(
+  const selectListKeys = db.prepare(
+    'SELECT issue_key FROM issue_lists WHERE list = ? ORDER BY position',
+  );
+  // Issues no list references any more are dropped with their rows, and
+  // their stored description and comments with them.
+  const pruneIssues = db.prepare(
     'DELETE FROM issues WHERE key NOT IN (SELECT issue_key FROM issue_lists)',
   );
+  const pruneDetails = db.prepare(
+    'DELETE FROM issue_details WHERE key NOT IN (SELECT key FROM issues)',
+  );
+  const pruneComments = db.prepare(
+    'DELETE FROM issue_comments WHERE issue_key NOT IN (SELECT key FROM issues)',
+  );
+  const pruneOrphans = {
+    run() {
+      pruneIssues.run();
+      pruneDetails.run();
+      pruneComments.run();
+    },
+  };
 
   return {
     list(view) {
@@ -140,6 +162,20 @@ export function createIssueRepository(db: Database): IssueRepository {
           upsert.run({ ...row });
           joinList.run(view, row.key);
         }
+      });
+    },
+    prependToList(view, rows, cap) {
+      transaction(db, () => {
+        const keys = [...new Set(rows.map((row) => row.key))];
+        const kept = (selectListKeys.all(view) as { issue_key: string }[])
+          .map((row) => row.issue_key)
+          .filter((key) => !keys.includes(key));
+        for (const row of rows) upsert.run({ ...row });
+        clearList.run(view);
+        [...keys, ...kept]
+          .slice(0, cap)
+          .forEach((key, position) => addToList.run(view, key, position));
+        pruneOrphans.run();
       });
     },
     search(text, limit) {
@@ -171,6 +207,8 @@ export function createIssueRepository(db: Database): IssueRepository {
       transaction(db, () => {
         db.exec('DELETE FROM issue_lists');
         db.exec('DELETE FROM issues');
+        pruneDetails.run();
+        pruneComments.run();
       });
     },
   };

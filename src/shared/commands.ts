@@ -8,6 +8,8 @@ import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { Rule } from './rules/model';
+import type { Issue } from './data/models';
+import type { McpClientKind } from './mcp';
 import type { DryRunPreview } from './rules/preview';
 import type { RunResult } from './rules/run';
 import type { PreferenceKey, Preferences, SettingsSectionId } from './settings';
@@ -65,6 +67,8 @@ export interface CommandMap {
   'issue.copyKey': Spec<{ key: string }>;
   'issue.copyLink': Spec<{ key: string }>;
   'issues.refresh': Spec;
+  /** Online only: runs JQL on Jira, stores the results, returns them. */
+  'issues.jqlSearch': Spec<{ jql: string; limit?: number }, Issue[]>;
   /** Changes some of one view's display options; main merges the change. */
   'issues.setDisplay': Spec<{
     view: string;
@@ -199,6 +203,18 @@ export interface CommandMap {
   'settings.showDatabase': Spec;
   'settings.showLogs': Spec;
   'settings.checkForUpdates': Spec;
+
+  // MCP server (docs/mcp-server.md): clients are managed in Settings.
+  /** Adds a client and copies its config; returns its id. */
+  'mcp.addClient': Spec<{ kind: McpClientKind }, string>;
+  'mcp.renameClient': Spec<{ id: string; label: string }>;
+  /** Copies the client's config snippet, token included. */
+  'mcp.copyConfig': Spec<{ id: string }>;
+  /** Shows the token once, on an explicit click. */
+  'mcp.revealToken': Spec<{ id: string }, string>;
+  /** A new token; the old one stops working. */
+  'mcp.regenerateToken': Spec<{ id: string }>;
+  'mcp.removeClient': Spec<{ id: string }>;
 }
 
 /** One rule of an import file, against the current list. */
@@ -352,6 +368,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Copy Link',
     palette: { appliesTo: 'issue', single: true },
   },
+  'issues.jqlSearch': { host: 'main', title: 'Search Jira with JQL' },
   'issues.refresh': {
     host: 'main',
     title: 'Refresh',
@@ -533,6 +550,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'settings.showDatabase': { host: 'main', title: 'Show Database in Finder' },
   'settings.showLogs': { host: 'main', title: 'Show Logs in Finder' },
   'settings.checkForUpdates': { host: 'main', title: 'Check for Updates' },
+  'mcp.addClient': { host: 'main', title: 'Add MCP Client' },
+  'mcp.renameClient': { host: 'main', title: 'Rename MCP Client' },
+  'mcp.copyConfig': { host: 'main', title: 'Copy MCP Config' },
+  'mcp.revealToken': { host: 'main', title: 'Show MCP Token' },
+  'mcp.regenerateToken': { host: 'main', title: 'Regenerate MCP Token' },
+  'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
 
   'rules.run': { host: 'main', title: 'Run Rules' },
   'rules.preview': { host: 'main', title: 'Preview Rules' },

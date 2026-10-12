@@ -7,12 +7,14 @@ import type {
   SettingRow,
   SettingsInfo,
 } from '../../shared/settings';
+import type { McpStatus } from '../../shared/mcp';
 import type { ThemePreference } from '../../shared/window-frame';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
 import { SettingsAccountPresenter } from '../presenters/SettingsAccountPresenter';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
+import { SettingsMcpStatusPresenter } from '../presenters/SettingsMcpStatusPresenter';
 import { SettingsQuietHoursPresenter } from '../presenters/SettingsQuietHoursPresenter';
 import { SettingsSchedulePresenter } from '../presenters/SettingsSchedulePresenter';
 import { SettingsSegmentedPresenter } from '../presenters/SettingsSegmentedPresenter';
@@ -21,6 +23,8 @@ import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
 import { SettingsTimeRangePresenter } from '../presenters/SettingsTimeRangePresenter';
 import { SettingsTogglePresenter } from '../presenters/SettingsTogglePresenter';
 import { SettingsBlock, SettingsRow } from '../primitives';
+import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
+import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsTextContainer } from './SettingsTextContainer';
 
 /** A destructive row's question, answered in the modal's confirm dialog. */
@@ -29,6 +33,8 @@ export interface SettingsConfirm {
   detail: string;
   confirmLabel: string;
   command: CommandId;
+  /** The command's params, when it takes any (`mcp.removeClient { id }`). */
+  params?: unknown;
 }
 
 const THEMES: { id: ThemePreference; name: string }[] = [
@@ -92,6 +98,19 @@ function siteHost(url: string, fallback: string) {
   }
 }
 
+/** The server's line: listening, its error, starting, or off. */
+function mcpStatusLine(status: McpStatus, mode: Preferences['mcpMode']) {
+  if (mode === 'off') return { tone: 'muted' as const, text: 'Off' };
+  if (status.listening) {
+    return {
+      tone: 'ok' as const,
+      text: `Listening on 127.0.0.1:${status.port}`,
+    };
+  }
+  if (status.error) return { tone: 'bad' as const, text: status.error };
+  return { tone: 'muted' as const, text: 'Starting…' };
+}
+
 const setPref = <K extends PreferenceKey>(key: K, value: Preferences[K]) =>
   runCommand('settings.set', { key, value });
 
@@ -129,6 +148,7 @@ export function SettingsRowContainer({
 }) {
   const theme = useStore('app.theme');
   const connection = useStore('jira.connection');
+  const mcpStatus = useStore('mcp.status');
   const menu = useMenuButton();
   const control = row.control;
   const soon = row.available === false ? 'Coming soon' : undefined;
@@ -352,6 +372,33 @@ export function SettingsRowContainer({
         />,
       );
     }
+
+    case 'number': {
+      const value = prefs[control.pref];
+      return plain(
+        <SettingsNumberContainer
+          label={row.label}
+          pref={control.pref}
+          value={typeof value === 'number' ? value : control.min}
+          min={control.min}
+          max={control.max}
+        />,
+      );
+    }
+
+    case 'mcp-status': {
+      const line = mcpStatusLine(mcpStatus, prefs.mcpMode);
+      return plain(
+        <SettingsMcpStatusPresenter tone={line.tone} text={line.text} />,
+      );
+    }
+
+    case 'mcp-clients':
+      return (
+        <SettingsBlock rowId={row.id} flash={flash}>
+          <SettingsMcpClientsContainer now={now} onConfirm={onConfirm} />
+        </SettingsBlock>
+      );
 
     case 'button': {
       const detail = detailText(control.detail, info, now);

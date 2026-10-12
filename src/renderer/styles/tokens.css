@@ -234,6 +234,15 @@
   --menu-w: 264px;
   --empty-log-w: 420px;
   --quote-pad: 7px 9px;
+  /* Rendered Markdown (descriptions, comments). */
+  --prose-gap: 6px;
+  --prose-indent: 18px;
+  --prose-code-pad: 8px 10px;
+  --prose-cell-pad: 4px 8px;
+  --prose-quote-rule: 2px;
+  /* A collapsed description: six lines of text, the last one fading out. */
+  --prose-clamp-h: calc(var(--text-control) * var(--leading) * 6);
+  --prose-fade-h: 24px;
   /* Detail header actions: 28×26 icon buttons, hairline separators. */
   --header-button-w: 28px;
   --header-button-h: 26px;
@@ -435,6 +444,8 @@
   --settings-row-pad: 10px 16px;
   --settings-control-h: 28px;
   --settings-input-w: 240px;
+  --settings-number-w: 88px;
+  --settings-name-h: 24px;
   --settings-theme-h: 84px;
   --settings-radio: 14px;
   --settings-radio-ring: 1.5px;

@@ -11,6 +11,7 @@ import {
   type FramePreview,
   type FrameStyle,
 } from './frame';
+import { hardenContents } from './app-url';
 import { forwardWindowState } from './ipc';
 
 const KIND_OPTIONS: Record<WindowKind, BrowserWindowConstructorOptions> = {
@@ -89,6 +90,7 @@ export class WindowManager {
       ...windowFrameOptions(this.frame, kind),
       webPreferences: { preload: this.options.preloadPath },
     });
+    hardenContents(win.webContents);
     this.kinds.set(win.webContents, kind);
     this.windows.set(kind, win);
     win.on('closed', () => {

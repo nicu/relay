@@ -16,6 +16,8 @@ export {
 export { fetchConnectionSummary } from './summary';
 export { fetchAssignedIssues, isOfflineError } from './issues';
 export { fetchWeekWorklogs } from './worklogs';
+export { fetchIssueDetails } from './issue-details';
+export { jqlSyntaxError, searchJql } from './jql';
 export { fetchInboxActivity } from './inbox';
 export {
   fetchCustomFields,

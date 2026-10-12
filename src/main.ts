@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, net } from 'electron';
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
@@ -14,64 +14,95 @@ import { registerIssues } from './main/features/issues';
 import { createQueries } from './main/data/queries';
 import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
+import { registerMcp } from './main/features/mcp';
 import { registerRules } from './main/features/rules';
 import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerUndo } from './main/features/undo';
 import { registerWeek } from './main/features/week';
 import { installAppMenu } from './main/menu';
+import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
+import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
 import { registerWindowIpc } from './main/windows/ipc';
 import { WindowManager } from './main/windows/manager';
 
-// Handle creating/removing shortcuts on Windows when installing/uninstalling.
-if (started) {
-  app.quit();
+// `JiraAssistant --mcp-bridge`: the MCP stdio bridge for Claude Desktop
+// (docs/mcp-server.md). Packaged builds disable the RunAsNode fuse, so the
+// bridge runs inside the app binary instead of under ELECTRON_RUN_AS_NODE. It
+// opens no window, takes no lock and touches no data: it proxies stdin to the
+// running app's HTTP endpoint and exits when stdin closes.
+if (process.argv.includes(BRIDGE_FLAG)) {
+  app.setName('JiraAssistant');
+  app.dock?.hide();
+  runMcpBridge({
+    userData: app.getPath('userData'),
+    token: process.env.JIRA_ASSISTANT_MCP_TOKEN,
+    exit: (code) => app.exit(code),
+  });
+} else {
+  startApp();
 }
 
-// Set before the menu is built: "About / Hide / Quit JiraAssistant" read it.
-app.setName('JiraAssistant');
-
-// Packaged builds get their icon from the bundle (forge.config.mts); in dev the
-// Electron binary's own icon would show, so point it at ours.
-const devIcon = app.isPackaged
-  ? undefined
-  : path.join(app.getAppPath(), 'assets/icons/icon.png');
-
-app.whenReady().then(() => {
-  // The macOS variant carries the Dock's standard padding; the plain icon would look oversized.
-  if (devIcon) {
-    app.dock?.setIcon(
-      path.join(app.getAppPath(), 'assets/icons/icon-macos.png'),
-    );
+function startApp() {
+  // Handle creating/removing shortcuts on Windows when installing/uninstalling.
+  if (started) {
+    app.quit();
   }
 
-  const dbFile = path.join(app.getPath('userData'), 'jira-assistant.db');
-  const db = openDatabase(dbFile);
-  const context: AppContext = {
-    commands: new CommandBus(),
-    stores: new StoreHub(),
-    windows: new WindowManager({
-      preloadPath: path.join(__dirname, 'preload.cjs'),
-      icon: devIcon,
-    }),
-    db,
-    settings: createSettings(db),
-    secrets: createSecrets(),
-  };
+  // Set before the menu is built: "About / Hide / Quit JiraAssistant" read it.
+  app.setName('JiraAssistant');
 
-  // Feature modules register their commands and stores. Add new ones here.
-  registerAppFeature(context);
-  // Before the features that read the preferences at startup.
-  const preferences = registerSettings(context, { dbFile });
-  const jira = registerJiraConnection(context);
-  const data = registerIssues(context, jira);
-  const inbox = registerInbox(context, jira, data);
-  registerRules(context, jira, data, inbox);
-  registerWeek(context);
-  preferences.attachData({ data, inbox });
-  const undo = registerUndo(context, data.sync);
-  registerDataIpc(
-    createQueries({
+  // Packaged builds get their icon from the bundle (forge.config.mts); in dev the
+  // Electron binary's own icon would show, so point it at ours.
+  const devIcon = app.isPackaged
+    ? undefined
+    : path.join(app.getAppPath(), 'assets/icons/icon.png');
+
+  app.whenReady().then(() => {
+    // The macOS variant carries the Dock's standard padding; the plain icon would look oversized.
+    if (devIcon) {
+      app.dock?.setIcon(
+        path.join(app.getAppPath(), 'assets/icons/icon-macos.png'),
+      );
+    }
+
+    const dbFile = path.join(app.getPath('userData'), 'jira-assistant.db');
+    const db = openDatabase(dbFile);
+    const context: AppContext = {
+      commands: new CommandBus(),
+      stores: new StoreHub(),
+      windows: new WindowManager({
+        preloadPath: path.join(__dirname, 'preload.cjs'),
+        icon: devIcon,
+      }),
+      db,
+      settings: createSettings(db),
+      secrets: createSecrets(),
+      // Dev: the bridge script under the plain Electron binary (its RunAsNode
+      // fuse is on). Packaged: the app binary itself, with BRIDGE_FLAG.
+      mcpBridge: () =>
+        app.isPackaged
+          ? { command: process.execPath, args: [BRIDGE_FLAG] }
+          : {
+              command: process.execPath,
+              args: [path.join(__dirname, 'mcp-bridge.cjs')],
+              // The dev Electron binary still honours this; packaged ones
+              // are fused and run `--mcp-bridge` instead.
+              env: { ELECTRON_RUN_AS_NODE: '1' },
+            },
+    };
+
+    // Feature modules register their commands and stores. Add new ones here.
+    registerAppFeature(context);
+    // Before the features that read the preferences at startup.
+    const preferences = registerSettings(context, { dbFile });
+    const jira = registerJiraConnection(context);
+    const data = registerIssues(context, jira);
+    const inbox = registerInbox(context, jira, data);
+    registerRules(context, jira, data, inbox);
+    registerWeek(context);
+    const undo = registerUndo(context, data.sync);
+    const queries = createQueries({
       ...data,
       inbox: inbox.current,
       inboxEvents: inbox.inbox,
@@ -86,38 +117,50 @@ app.whenReady().then(() => {
         buildDate: statSync(__filename).mtime.toISOString(),
         dbFile,
       },
-    }),
-    inbox.mutations,
-    data.sync,
-    undo.record,
-  );
+    });
+    registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
+    const mcp = registerMcp(context, {
+      toolset: createMcpToolset({
+        queries,
+        mutations: inbox.mutations,
+        commands: context.commands,
+        stores: context.stores,
+        sync: data.sync,
+        requests: inbox.requests,
+        online: () => net.isOnline(),
+      }),
+      requests: inbox.requests,
+      changed: (changed) => data.sync.changed(changed),
+    });
+    preferences.attachData({ data, inbox, mcp });
 
-  registerBusIpc(context.commands, context.stores);
-  registerWindowIpc((contents) => context.windows.frameInfo(contents));
-  installAppMenu(context, { develop: !app.isPackaged });
+    registerBusIpc(context.commands, context.stores);
+    registerWindowIpc((contents) => context.windows.frameInfo(contents));
+    installAppMenu(context, { develop: !app.isPackaged });
 
-  const openStartWindow = () => {
+    const openStartWindow = () => {
+      const connected =
+        context.stores.get('jira.connection').status === 'connected';
+      context.windows.open(connected ? 'main' : 'setup');
+    };
+    // Opened at login while connected: stay in the background (the Dock icon
+    // opens a window).
     const connected =
       context.stores.get('jira.connection').status === 'connected';
-    context.windows.open(connected ? 'main' : 'setup');
-  };
-  // Opened at login while connected: stay in the background (the Dock icon
-  // opens a window).
-  const connected =
-    context.stores.get('jira.connection').status === 'connected';
-  if (!connected || !openedAtLogin()) openStartWindow();
+    if (!connected || !openedAtLogin()) openStartWindow();
 
-  // On macOS, re-open a window when the Dock icon is clicked and none are open.
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) openStartWindow();
+    // On macOS, re-open a window when the Dock icon is clicked and none are open.
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) openStartWindow();
+    });
   });
-});
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit();
-  }
-});
+  // Quit when all windows are closed, except on macOS. There, it's common
+  // for applications and their menu bar to stay active until the user quits
+  // explicitly with Cmd + Q.
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+}

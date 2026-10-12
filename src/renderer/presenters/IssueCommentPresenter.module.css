@@ -1,0 +1,25 @@
+.comment {
+  display: flex;
+  gap: var(--sp-9);
+  padding: var(--sp-6) 0;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-6);
+}
+
+.author {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}

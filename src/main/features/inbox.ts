@@ -4,8 +4,13 @@ import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import { buildInbox, type BuiltInbox } from '../data/inbox';
 import { createMutations, type Mutations } from '../data/mutations';
+import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
 import { createInboxRepository, type InboxRepository } from '../db/inbox';
+import {
+  createMcpRequestRepository,
+  type McpRequestRepository,
+} from '../db/mcp-requests';
 import {
   createNotificationRepository,
   type NotificationRepository,
@@ -28,6 +33,8 @@ const FIRST_SYNC = 7 * DAY;
 const KEEP = 30 * DAY;
 /** Overlap between incremental syncs, so nothing slips through. */
 const OVERLAP = 10 * 60 * 1000;
+/** How often pending MCP requests past their TTL are expired. */
+const REQUEST_EXPIRY_CHECK = 60 * 1000;
 
 export interface InboxFeature {
   current: () => BuiltInbox;
@@ -37,6 +44,8 @@ export interface InboxFeature {
   rulesService: RulesService;
   statuses: StatusRepository;
   notifications: NotificationRepository;
+  /** MCP approval requests; pending ones are "Asks first" items. */
+  requests: McpRequestRepository;
   /** Set by the rules feature: shows a run's notifications. */
   setNotifier(notify: (batch: PendingNotification[]) => void): void;
   /**
@@ -63,6 +72,13 @@ export function registerInbox(
   const statuses = createStatusRepository(db);
   const notifications = createNotificationRepository(db);
   const inboxTopic = topics.inbox();
+  // An expired request leaves Needs me, so windows hear about it. Deferred:
+  // expiry can happen inside a read.
+  const requests = createMcpRequestRepository(db, {
+    onExpire: () => queueMicrotask(() => sync.changed([inboxTopic])),
+  });
+  requests.expire(Date.now());
+  setInterval(() => requests.expire(Date.now()), REQUEST_EXPIRY_CHECK);
   let notifier: (batch: PendingNotification[]) => void = () => undefined;
   let quietNext = false;
 
@@ -82,7 +98,8 @@ export function registerInbox(
   rulesService.ensureBuiltIns();
   rulesService.backfill();
 
-  const current = (): BuiltInbox => buildInbox(rulesService.inboxInputs());
+  const current = (): BuiltInbox =>
+    buildInbox({ ...rulesService.inboxInputs(), requests: requests.pending() });
 
   sync.register(inboxTopic, async (stale) => {
     const client = jira.client();
@@ -203,21 +220,30 @@ export function registerInbox(
       rules.clear();
       statuses.clear();
       notifications.clear();
+      requests.clear();
       refreshBadge();
     }
   });
 
+  const mutations: Mutations = {
+    ...createMutations({ inbox, current }),
+    ...createRuleMutations({ rules, statuses, service: rulesService }),
+    ...createMcpMutations({
+      mutations: () => mutations,
+      commands,
+      requests,
+    }),
+  };
+
   return {
     current,
-    mutations: {
-      ...createMutations({ inbox, current }),
-      ...createRuleMutations({ rules, statuses, service: rulesService }),
-    },
+    mutations,
     inbox,
     rules,
     rulesService,
     statuses,
     notifications,
+    requests,
     setNotifier(notify) {
       notifier = notify;
     },

@@ -4,10 +4,22 @@ import issues from './migrations/0002_issues.sql?raw';
 import worklogs from './migrations/0003_worklogs.sql?raw';
 import inbox from './migrations/0004_inbox.sql?raw';
 import rules from './migrations/0005_rules.sql?raw';
+import issueDetails from './migrations/0006_issue_details.sql?raw';
+import mcp from './migrations/0007_mcp.sql?raw';
+import mcpRequests from './migrations/0008_mcp_requests.sql?raw';
 
 // Applied in order; PRAGMA user_version records how many have run.
 // A shipped migration is never edited: append a new one.
-const MIGRATIONS = [init, issues, worklogs, inbox, rules];
+const MIGRATIONS = [
+  init,
+  issues,
+  worklogs,
+  inbox,
+  rules,
+  issueDetails,
+  mcp,
+  mcpRequests,
+];
 
 export type Database = DatabaseSync;
 

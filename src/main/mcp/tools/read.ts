@@ -1,0 +1,280 @@
+// Read tools: issues, Needs me, worklogs, notifications, sync, settings and
+// approval requests. They answer from SQLite at once (working offline) and
+// refresh stale topics in the background; every result carries `syncedAt`.
+
+import { z } from 'zod';
+import { isoDate, startOfWeek } from '../../../shared/calendar';
+import { MCP_REQUEST_TTL } from '../../../shared/mcp';
+import { topics } from '../../../shared/data/topics';
+import { runQuery } from '../../data/queries';
+import type { McpToolDef } from '../types';
+import { fail, ok, read, tool, type McpToolDeps } from './shared';
+
+/** How long get_issue waits for a first fetch of the description and comments. */
+const FIRST_FETCH_WAIT = 8_000;
+
+const offlineJql =
+  "Jira can't be reached right now, so JQL can't run. Use search_issues to search the issues stored locally by key or summary.";
+
+export function readTools(deps: McpToolDeps): McpToolDef[] {
+  const now = () => (deps.now ?? Date.now)();
+  const online = () => deps.online?.() ?? true;
+
+  return [
+    tool({
+      name: 'list_issues',
+      mode: 'read',
+      description:
+        "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (assigned to the user) or `involved` (assigned, reported or watched, i.e. what Needs me tracks). Works offline. Use search_issues to find an issue by key or words, jql_search for anything else in Jira.",
+      input: {
+        view: z
+          .enum(['assigned', 'involved'])
+          .default('assigned')
+          .describe('Which list: assigned (default) or involved.'),
+      },
+      run: ({ view }) => {
+        const { data, syncedAt } = read(deps, 'issueList', { view });
+        return ok({ view, count: data.length, issues: data, syncedAt });
+      },
+    }),
+
+    tool({
+      name: 'search_issues',
+      mode: 'read',
+      description:
+        "Finds issues stored locally whose key or summary contains the text (case-insensitive); key matches first. Fast and works offline, but only knows issues the app has synced (the user's lists and anything opened or found before). Prefer jql_search for issues the user isn't involved in or for field filters.",
+      input: {
+        text: z
+          .string()
+          .min(1)
+          .describe('A key (ONE-12) or words from the summary.'),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(50)
+          .optional()
+          .describe('At most this many (default 8).'),
+      },
+      run: ({ text, limit }) => {
+        const { data, syncedAt } = read(deps, 'searchIssues', { text, limit });
+        return ok({ count: data.length, issues: data, syncedAt });
+      },
+    }),
+
+    tool({
+      name: 'jql_search',
+      mode: 'read',
+      description:
+        'Runs a JQL query on Jira and returns the matching issues (they are also stored locally, so get_issue works on them afterwards). Needs a connection; offline it fails, and search_issues is the local alternative.',
+      input: {
+        jql: z
+          .string()
+          .min(1)
+          .describe(
+            'JQL, e.g. `project = ONE AND status = "In Review" ORDER BY updated DESC`.',
+          ),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('At most this many (default 50).'),
+      },
+      run: async ({ jql, limit }) => {
+        if (!online()) return fail(offlineJql);
+        try {
+          const issues = await deps.commands.run(
+            'issues.jqlSearch',
+            { jql, limit },
+            null,
+          );
+          return ok({
+            count: issues?.length ?? 0,
+            issues: issues ?? [],
+            syncedAt: now(),
+          });
+        } catch (error) {
+          if (!online()) return fail(offlineJql);
+          // The command words each failure itself: not connected, offline,
+          // or Jira's own complaint about the query.
+          return fail(error instanceof Error ? error.message : String(error));
+        }
+      },
+    }),
+
+    tool({
+      name: 'get_issue',
+      mode: 'read',
+      description:
+        "One issue in full: its fields, the description and comments as Markdown, and recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it. The issue must be stored locally: find keys with search_issues, list_issues or jql_search first.",
+      input: {
+        key: z.string().min(1).describe('Issue key, e.g. ONE-12.'),
+      },
+      run: async ({ key }) => {
+        const upper = key.trim().toUpperCase();
+        // Checked before `read`, whose background refresh would fetch any key.
+        if (!runQuery(deps.queries, 'issueDetails', { key: upper }).data) {
+          return fail(
+            `${upper} isn't stored locally. Use search_issues, or jql_search with \`key = ${upper}\` to fetch it from Jira, then try again.`,
+          );
+        }
+        let snapshot = read(deps, 'issueDetails', { key: upper });
+        // Description and comments are fetched on first read: wait briefly.
+        if (snapshot.data?.detailsSyncedAt === null && online()) {
+          await Promise.race([
+            deps.sync.refresh(topics.issue(upper)).catch(() => undefined),
+            new Promise((resolve) => setTimeout(resolve, FIRST_FETCH_WAIT)),
+          ]);
+          snapshot = read(deps, 'issueDetails', { key: upper });
+        }
+        const details = snapshot.data;
+        if (!details) return fail(`${upper} isn't stored locally any more.`);
+        return ok({
+          ...details,
+          ...(details.detailsSyncedAt === null
+            ? {
+                note: online()
+                  ? 'The description and comments are still being fetched; call get_issue again shortly.'
+                  : "The description and comments haven't been fetched yet and Jira can't be reached right now.",
+              }
+            : {}),
+          syncedAt: snapshot.syncedAt,
+        });
+      },
+    }),
+
+    tool({
+      name: 'get_needs_me',
+      mode: 'read',
+      description:
+        "The user's Needs me inbox, as the app shows it: `items` (what needs the user now, newest first), `snoozed`, and `clearedToday`. Each item has an `id` (`issue:ONE-12`, `rule:<ruleId>:<subject>`, `ask:…`, `request:<id>`) that the inbox_* tools take, its group, issue, headline event, the rule that put it there, and whether it's unread. `ruleNames` maps rule ids to names.",
+      input: {},
+      run: () => {
+        const { data, syncedAt } = read(deps, 'inbox', {});
+        return ok({ ...data, syncedAt });
+      },
+    }),
+
+    tool({
+      name: 'get_worklogs',
+      mode: 'read',
+      description:
+        "The user's own worklogs for one week (Monday to Sunday), by start time, with the issue and seconds logged. Defaults to this week.",
+      input: {
+        week: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, 'a date as YYYY-MM-DD')
+          .optional()
+          .describe('Any date in the week, as YYYY-MM-DD (default: today).'),
+      },
+      run: ({ week }) => {
+        const monday = startOfWeek(week ?? isoDate(new Date(now())));
+        const { data, syncedAt } = read(deps, 'worklogs', { week: monday });
+        const seconds = data.reduce((sum, log) => sum + log.seconds, 0);
+        return ok({
+          week: monday,
+          totalSeconds: seconds,
+          worklogs: data,
+          syncedAt,
+        });
+      },
+    }),
+
+    tool({
+      name: 'get_notifications',
+      mode: 'read',
+      description:
+        'Desktop notifications the app has shown (or held for quiet hours), newest first, each with its title, body, issue and the rule behind it.',
+      input: {
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(1000)
+          .optional()
+          .describe('At most this many (default 200).'),
+      },
+      run: ({ limit }) => {
+        const { data, syncedAt } = read(deps, 'notifications', { limit });
+        return ok({ count: data.length, notifications: data, syncedAt });
+      },
+    }),
+
+    tool({
+      name: 'get_sync_status',
+      mode: 'read',
+      description:
+        "Whether Jira is reachable, and each synced topic's state (`idle`, `syncing`, `error`, `offline`) with `lastSyncedAt` (epoch ms) and any error. Use it to judge how fresh other results are, or why a refresh did nothing.",
+      input: {},
+      run: () =>
+        ok({ online: online(), topics: deps.sync.status(), syncedAt: now() }),
+    }),
+
+    tool({
+      name: 'refresh',
+      mode: 'read',
+      description:
+        "Asks the app to re-sync its lists, Needs me and this week's worklogs from Jira now, and waits for it. Reads already refresh stale data on their own; use this only when the user expects something that just changed in Jira.",
+      input: {},
+      run: async () => {
+        if (!online()) {
+          return fail(
+            "Jira can't be reached right now; the local data is what the app last synced (see get_sync_status).",
+          );
+        }
+        await deps.commands.run('issues.refresh', undefined, null);
+        return ok({
+          message: 'Refreshed.',
+          topics: deps.sync.status(),
+          syncedAt: now(),
+        });
+      },
+    }),
+
+    tool({
+      name: 'settings_get',
+      mode: 'read',
+      description:
+        "The app's preferences (sync interval, notifications, rule options, MCP mode, ...). Read only: the user changes them in Settings; no tool can.",
+      input: {},
+      run: () =>
+        ok({
+          preferences: deps.stores.get('app.preferences'),
+          syncedAt: now(),
+        }),
+    }),
+
+    tool({
+      name: 'get_request',
+      mode: 'read',
+      description:
+        'The state of a write that waits for approval (the `requestId` a write tool returned with `status: "pending"`): `pending`, `approved` (with its `result`, or an `error`), `denied` or `expired` (after 24 hours).',
+      input: {
+        id: z.string().min(1).describe('The requestId.'),
+      },
+      run: ({ id }, caller) => {
+        const found = deps.requests.get(id);
+        // Another client's request is none of this one's business.
+        const request = found?.clientId === caller.client.id ? found : null;
+        if (!request) {
+          return fail(
+            `No request with id ${id}. Requests are kept for a week; check the id the write tool returned.`,
+          );
+        }
+        const {
+          args: _args,
+          call: _call,
+          clientId: _clientId,
+          ...shown
+        } = request;
+        return ok({
+          ...shown,
+          expiresAt: request.createdAt + MCP_REQUEST_TTL,
+          syncedAt: now(),
+        });
+      },
+    }),
+  ];
+}

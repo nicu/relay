@@ -4,7 +4,8 @@ import { Entry } from '@napi-rs/keyring';
 // Manager, Linux Secret Service. Only main reads or writes them.
 const SERVICE = 'JiraAssistant';
 
-export type SecretName = 'jira.apiToken';
+/** The Jira API token, and one token per MCP client (docs/mcp-server.md). */
+export type SecretName = 'jira.apiToken' | `mcp.client.${string}`;
 
 export interface Secrets {
   get(name: SecretName): string | null;

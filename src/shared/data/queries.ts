@@ -3,14 +3,17 @@
 // through data hooks, MCP tools through the same implementations.
 
 import type { Inbox, InboxEvent } from './inbox';
-import type { Issue, Worklog } from './models';
+import type { Issue, IssueComment, Worklog } from './models';
 import type { NotificationEntry } from './notifications';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
 import { topics, type Topic } from './topics';
 
-/** The app's issue lists: assigned to you, and everything you're involved in. */
-export type IssueListView = 'assigned' | 'involved';
+/**
+ * The app's issue lists: assigned to you, everything you're involved in, and
+ * the latest `issues.jqlSearch` results.
+ */
+export type IssueListView = 'assigned' | 'involved' | 'jql';
 
 interface Spec<P, R> {
   params: P;
@@ -42,8 +45,25 @@ export interface QueryMap {
    * and the rules that decided it.
    */
   issueActivity: Spec<{ key: string }, InboxEvent[]>;
+  /**
+   * One issue in full: stored fields, the description and comment thread
+   * (topic `issue:KEY`, fetched on first read), and recent activity.
+   */
+  issueDetails: Spec<{ key: string }, IssueDetails | null>;
   /** Live values for the Settings modal. */
   settingsInfo: Spec<Record<string, never>, SettingsInfo>;
+}
+
+export interface IssueDetails {
+  issue: Issue;
+  /** Markdown; null until fetched, '' when empty. */
+  description: string | null;
+  /** Oldest first; empty until fetched. */
+  comments: IssueComment[];
+  /** Stored events (30 days), oldest first, with levels. */
+  activity: InboxEvent[];
+  /** When description and comments were last fetched. */
+  detailsSyncedAt: number | null;
 }
 
 export type QueryName = keyof QueryMap;
@@ -62,6 +82,7 @@ export const QUERY_TOPICS: {
   notifications: () => topics.notifications(),
   issueActivity: () => topics.inbox(),
   settingsInfo: () => topics.settings(),
+  issueDetails: ({ key }) => topics.issue(key),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

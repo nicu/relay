@@ -31,6 +31,8 @@ export interface Issue {
   /** Epoch milliseconds. */
   createdAt: number;
   updatedAt: number;
+  /** Searched for only: when it was found or last opened. */
+  openedAt?: number;
 }
 
 /** A run of an excerpt; `hit` marks the words the search matched. */

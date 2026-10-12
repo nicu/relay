@@ -38,6 +38,7 @@ import { RuleEditorContainer } from './RuleEditorContainer';
 import { selectRule } from './RulesCursor';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
 import { ruleFromEvent } from './RulesModel';
+import { SearchedPageContainer } from './SearchedPageContainer';
 import { SettingsContainer, type SettingsRequest } from './SettingsContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
@@ -60,6 +61,7 @@ export function WindowFrameContainer() {
   const [settings, setSettings] = useState<SettingsRequest | null>(null);
   const [ruleDraft, setRuleDraft] = useState<Rule | null>(null);
   const assigned = useIssueList('assigned');
+  const searched = useIssueList('searched');
   const inbox = useInbox();
   const [inboxCursor, setInboxCursor] = useInboxCursor();
   const [issueCursor, setIssueCursor] = useIssueCursor();
@@ -84,6 +86,7 @@ export function WindowFrameContainer() {
   // Pages whose right panel shows the open issue.
   const issuesPage =
     navigation.activeId === 'my-work' ||
+    navigation.activeId === 'searched' ||
     navigation.activeId.startsWith(EPIC_PREFIX);
 
   // The right panel: dragged from its left edge, one width per variant.
@@ -128,6 +131,12 @@ export function WindowFrameContainer() {
     if (assignedIssue) {
       navigation.go('my-work');
       setIssueCursor({ view: 'my-work', key });
+      setInspectorOpen(true);
+      return;
+    }
+    if (searched.data?.some((i) => i.key === key)) {
+      navigation.go('searched');
+      setIssueCursor({ view: 'searched', key });
       setInspectorOpen(true);
       return;
     }
@@ -203,6 +212,8 @@ export function WindowFrameContainer() {
     main = (
       <IssuesPageContainer key="my-work" viewId="my-work" title="My work" />
     );
+  } else if (navigation.activeId === 'searched') {
+    main = <SearchedPageContainer />;
   } else if (navigation.activeId === 'week') {
     main = <WeekPageContainer />;
   } else if (navigation.activeId === 'flow') {

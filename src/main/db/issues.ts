@@ -65,6 +65,13 @@ export function toIssue(row: IssueRow): Issue {
   };
 }
 
+/** One issue's place in a list. */
+export interface ListEntry {
+  key: string;
+  position: number;
+  at: number | null;
+}
+
 export interface IssueRepository {
   /** Issues in a list, in list order. */
   list(view: IssueListView): Issue[];
@@ -77,6 +84,29 @@ export interface IssueRepository {
    * keeping at most `cap` (the oldest fall off the end).
    */
   prependToList(view: IssueListView, rows: IssueRow[], cap: number): void;
+  /**
+   * Upserts the issue and puts it in a timed list (`searched`) at `at`, or
+   * moves it there if it's in already.
+   */
+  addAt(view: IssueListView, row: IssueRow, at: number): void;
+  /** Moves an issue already in a timed list to `at`; others are left alone. */
+  touch(view: IssueListView, key: string, at: number): void;
+  /**
+   * Drops a timed list's entries older than `before`, and all but its newest
+   * `cap`; issues no list holds any more go with them.
+   */
+  expire(view: IssueListView, before: number, cap: number): void;
+  /** A list's entries (only `keys` of them, if given), for undo. */
+  entries(view: IssueListView, keys?: string[]): ListEntry[];
+  /**
+   * Takes issues out of a list. Their rows stay until the next prune, so
+   * `restore` can put the entries back.
+   */
+  removeFromList(view: IssueListView, keys: string[]): void;
+  /** Puts entries back (undo); entries whose issue is gone are skipped. */
+  restore(view: IssueListView, entries: ListEntry[]): void;
+  /** Updates issues already stored; rows for unknown keys are ignored. */
+  refreshRows(rows: IssueRow[]): void;
   /** Issues by key, from any list. */
   byKeys(keys: string[]): Map<string, Issue>;
   /** A list's issues with their raw Jira payload (for fields not modelled). */
@@ -95,10 +125,11 @@ export interface IssueRepository {
 }
 
 export function createIssueRepository(db: Database): IssueRepository {
+  // Timed lists (`at` set) newest first; the others in position order.
   const selectList = db.prepare(
-    `SELECT ${ISSUE_COLUMNS.map((column) => `i.${column}`).join(', ')}
+    `SELECT ${ISSUE_COLUMNS.map((column) => `i.${column}`).join(', ')}, l.at
        FROM issue_lists l JOIN issues i ON i.key = l.issue_key
-      WHERE l.list = ? ORDER BY l.position`,
+      WHERE l.list = ? ORDER BY l.at DESC, l.position`,
   );
   const upsert = db.prepare(
     `INSERT INTO issues (${ISSUE_COLUMNS.join(', ')})
@@ -124,6 +155,37 @@ export function createIssueRepository(db: Database): IssueRepository {
   const selectListKeys = db.prepare(
     'SELECT issue_key FROM issue_lists WHERE list = ? ORDER BY position',
   );
+  const putAt = db.prepare(
+    `INSERT INTO issue_lists (list, issue_key, position, at) VALUES (?, ?, 0, ?)
+     ON CONFLICT (list, issue_key) DO UPDATE SET at = excluded.at`,
+  );
+  const updateAt = db.prepare(
+    'UPDATE issue_lists SET at = ? WHERE list = ? AND issue_key = ?',
+  );
+  const expireOld = db.prepare(
+    'DELETE FROM issue_lists WHERE list = ? AND at < ?',
+  );
+  const expireOver = db.prepare(
+    `DELETE FROM issue_lists WHERE list = :list AND issue_key NOT IN (
+       SELECT issue_key FROM issue_lists WHERE list = :list
+        ORDER BY at DESC, position LIMIT :cap)`,
+  );
+  const selectEntries = db.prepare(
+    'SELECT issue_key AS key, position, at FROM issue_lists WHERE list = ?',
+  );
+  const removeEntry = db.prepare(
+    'DELETE FROM issue_lists WHERE list = ? AND issue_key = ?',
+  );
+  const restoreEntry = db.prepare(
+    `INSERT OR IGNORE INTO issue_lists (list, issue_key, position, at)
+     SELECT ?, key, ?, ? FROM issues WHERE key = ?`,
+  );
+  const updateRow = db.prepare(
+    `UPDATE issues SET ${ISSUE_COLUMNS.filter((c) => c !== 'key')
+      .map((column) => `${column} = :${column}`)
+      .join(', ')}
+      WHERE key = :key`,
+  );
   // Issues no list references any more are dropped with their rows, and
   // their stored description and comments with them.
   const pruneIssues = db.prepare(
@@ -145,7 +207,11 @@ export function createIssueRepository(db: Database): IssueRepository {
 
   return {
     list(view) {
-      return (selectList.all(view) as unknown as IssueRow[]).map(toIssue);
+      return (
+        selectList.all(view) as unknown as (IssueRow & { at: number | null })[]
+      ).map((row) =>
+        row.at === null ? toIssue(row) : { ...toIssue(row), openedAt: row.at },
+      );
     },
     replaceList(view, rows) {
       transaction(db, () => {
@@ -175,6 +241,44 @@ export function createIssueRepository(db: Database): IssueRepository {
           .slice(0, cap)
           .forEach((key, position) => addToList.run(view, key, position));
         pruneOrphans.run();
+      });
+    },
+    addAt(view, row, at) {
+      transaction(db, () => {
+        upsert.run({ ...row });
+        putAt.run(view, row.key, at);
+      });
+    },
+    touch(view, key, at) {
+      updateAt.run(at, view, key);
+    },
+    expire(view, before, cap) {
+      transaction(db, () => {
+        expireOld.run(view, before);
+        expireOver.run({ list: view, cap });
+        pruneOrphans.run();
+      });
+    },
+    entries(view, keys) {
+      const all = selectEntries.all(view) as unknown as ListEntry[];
+      if (!keys) return all;
+      const wanted = new Set(keys);
+      return all.filter((entry) => wanted.has(entry.key));
+    },
+    removeFromList(view, keys) {
+      transaction(db, () => {
+        for (const key of keys) removeEntry.run(view, key);
+      });
+    },
+    restore(view, entries) {
+      transaction(db, () => {
+        for (const entry of entries)
+          restoreEntry.run(view, entry.position, entry.at, entry.key);
+      });
+    },
+    refreshRows(rows) {
+      transaction(db, () => {
+        for (const row of rows) updateRow.run({ ...row });
       });
     },
     byKeys(keys) {

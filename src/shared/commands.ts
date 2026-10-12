@@ -74,6 +74,12 @@ export interface CommandMap {
   'issues.fetchDetails': Spec<{ keys?: string[] } | undefined, number>;
   /** Online only: runs JQL on Jira, stores the results, returns them. */
   'issues.jqlSearch': Spec<{ jql: string; limit?: number }, Issue[]>;
+  /**
+   * Online only: looks up one issue by key in Jira (⌘K's "Look up … in
+   * Jira") and keeps it in Searched for; `found: false` when Jira has no
+   * such issue or the user can't see it.
+   */
+  'issues.lookup': Spec<{ key: string }, { found: boolean; key: string }>;
   /** Changes some of one view's display options; main merges the change. */
   'issues.setDisplay': Spec<{
     view: string;
@@ -392,6 +398,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { appliesTo: 'issue', single: true },
   },
   'issues.jqlSearch': { host: 'main', title: 'Search Jira with JQL' },
+  'issues.lookup': { host: 'main', title: 'Look Up Issue in Jira' },
   'issues.refresh': {
     host: 'main',
     title: 'Refresh',

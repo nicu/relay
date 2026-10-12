@@ -16,10 +16,11 @@ import type { ProjectStatuses, RulesData } from './rules';
 import { topics, type Topic } from './topics';
 
 /**
- * The app's issue lists: assigned to you, everything you're involved in, and
- * the latest `issues.jqlSearch` results.
+ * The app's issue lists: assigned to you, everything you're involved in, the
+ * latest `issues.jqlSearch` results, and issues looked up in Jira from ⌘K
+ * (`issues.lookup`, the Searched for page).
  */
-export type IssueListView = 'assigned' | 'involved' | 'jql';
+export type IssueListView = 'assigned' | 'involved' | 'jql' | 'searched';
 
 interface Spec<P, R> {
   params: P;

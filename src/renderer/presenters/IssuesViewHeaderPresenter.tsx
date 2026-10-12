@@ -18,11 +18,13 @@ const MODES: SegmentedOption<IssuesViewMode>[] = [
 interface IssuesViewHeaderPresenterProps {
   title: string;
   count?: number;
-  mode: IssuesViewMode;
-  onModeChange: (mode: IssuesViewMode) => void;
-  displayOpen: boolean;
+  /** The list/board switch; none on list-only views. */
+  mode?: IssuesViewMode;
+  onModeChange?: (mode: IssuesViewMode) => void;
+  /** The Display button; none on views without display options. */
+  displayOpen?: boolean;
   displayButtonRef?: Ref<HTMLButtonElement>;
-  onToggleDisplay: () => void;
+  onToggleDisplay?: () => void;
   moreOpen: boolean;
   moreButtonRef?: Ref<HTMLButtonElement>;
   onOpenMore: () => void;
@@ -30,7 +32,10 @@ interface IssuesViewHeaderPresenterProps {
   status?: string;
 }
 
-/** `Title  count` on the left; status, Display, ⋯ and the list/board switch on the right. */
+/**
+ * `Title  count` on the left; status, Display, ⋯ and the list/board switch on
+ * the right (Display and the switch only when the view has them).
+ */
 export function IssuesViewHeaderPresenter({
   title,
   count,
@@ -52,14 +57,16 @@ export function IssuesViewHeaderPresenter({
       {count !== undefined && <Text variant="count">{count}</Text>}
       <span className={styles.actions}>
         {status && <Text variant="meta">{status}</Text>}
-        <GhostButton
-          icon="sliders"
-          label="Display"
-          popup="dialog"
-          pressed={displayOpen}
-          buttonRef={displayButtonRef}
-          onClick={onToggleDisplay}
-        />
+        {onToggleDisplay && (
+          <GhostButton
+            icon="sliders"
+            label="Display"
+            popup="dialog"
+            pressed={!!displayOpen}
+            buttonRef={displayButtonRef}
+            onClick={onToggleDisplay}
+          />
+        )}
         <GhostButton
           icon="more"
           label="More issue actions"
@@ -69,12 +76,14 @@ export function IssuesViewHeaderPresenter({
           buttonRef={moreButtonRef}
           onClick={onOpenMore}
         />
-        <Segmented
-          options={MODES}
-          value={mode}
-          label="Layout"
-          onChange={onModeChange}
-        />
+        {mode && onModeChange && (
+          <Segmented
+            options={MODES}
+            value={mode}
+            label="Layout"
+            onChange={onModeChange}
+          />
+        )}
       </span>
     </HeaderBar>
   );

@@ -43,3 +43,56 @@ export function jqlSyntaxError(error: unknown): string | null {
     : [];
   return messages.length ? messages.join(' ') : error.message;
 }
+
+/** `"…"` for JQL: backslashes and quotes escaped. */
+const jqlString = (text: string) =>
+  `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+
+/**
+ * One issue by key, as typed (⌘K's "Look up … in Jira"): `key = "X"`. Null
+ * when Jira has no such issue or the user can't see it, which Jira reports
+ * as a refused query (400), like any text that isn't a key.
+ */
+export async function lookupIssueKey(
+  client: JiraClient,
+  key: string,
+  extraFields: string[] = [],
+): Promise<IssueRow | null> {
+  try {
+    const [row] = await searchJql(
+      client,
+      `key = ${jqlString(key)}`,
+      1,
+      extraFields,
+    );
+    return row ?? null;
+  } catch (error) {
+    if (jqlSyntaxError(error) !== null) return null;
+    throw error;
+  }
+}
+
+/**
+ * Issues whose text matches (`text ~`: summary, description, environment,
+ * comments and text custom fields; not keys), newest first, every word as
+ * typed and the last as a prefix.
+ *
+ * Intentionally not wired up yet: ⌘K only looks up keys in Jira for now
+ * (docs/data-layer.md › Looking up issues in Jira).
+ */
+export async function searchJiraText(
+  client: JiraClient,
+  text: string,
+  limit: number,
+  extraFields: string[] = [],
+): Promise<IssueRow[]> {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const query = `${words.join(' ')}*`;
+  return searchJql(
+    client,
+    `text ~ ${jqlString(query)} ORDER BY updated DESC`,
+    limit,
+    extraFields,
+  );
+}

@@ -64,8 +64,15 @@ export interface MutationMap {
   ruleReplaceStatus: Spec<{ from: StatusRef; to: StatusRef; except?: string }>;
   /** Re-decides stored events' levels with the current rules (no side effects). */
   rulesResort: Spec<Record<string, never>>;
-  /** Records that the user opened an issue now (local only, never undoable). */
+  /**
+   * Records that the user opened an issue now (local only, never undoable);
+   * an issue in Searched for stays another month from now.
+   */
   issueMarkSeen: Spec<{ key: string }>;
+  /** Takes issues out of Searched for (local only). */
+  issuesRemoveSearched: Spec<{ keys: string[] }>;
+  /** Empties Searched for (local only). */
+  issuesClearSearched: Spec<Record<string, never>>;
   /** Runs an MCP client's waiting write as the user's action. */
   mcpRequestApprove: Spec<{ id: string }>;
   /** Discards an MCP client's waiting write. */
@@ -94,6 +101,8 @@ export const MUTATION_TOPICS: { [M in MutationName]: Topic[] } = {
   ruleReplaceStatus: [topics.rules(), topics.inbox()],
   rulesResort: [topics.rules(), topics.inbox()],
   issueMarkSeen: [],
+  issuesRemoveSearched: [topics.list('searched')],
+  issuesClearSearched: [topics.list('searched')],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
 };

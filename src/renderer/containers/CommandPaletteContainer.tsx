@@ -8,11 +8,13 @@ import {
 } from '../../shared/commands';
 import { statusKind } from '../../shared/workflow';
 import { useIssueSearch } from '../data/useIssueSearch';
+import { useSyncStatus } from '../data/useSyncStatus';
 import {
   canRunCommand,
   runCommand,
   useCommandHandler,
 } from '../hooks/useCommands';
+import { useIssueCursor } from '../hooks/useIssueCursor';
 import {
   currentPaletteSelection,
   type PaletteSelection,
@@ -94,6 +96,17 @@ interface Row extends PaletteRowView {
   run: () => void;
   /** Global commands are remembered as recent. */
   global: boolean;
+  /** Runs with the palette still open (the Jira lookup reports back in it). */
+  stay?: boolean;
+}
+
+/** A ⌘K lookup in Jira of what was typed, as a key, and how it went. */
+interface Lookup {
+  /** The query it was run for; a new query starts over. */
+  query: string;
+  state: 'running' | 'missing' | 'failed';
+  key: string;
+  error?: string;
 }
 
 interface Scored {
@@ -147,6 +160,9 @@ export function CommandPaletteContainer() {
   );
   const returnFocus = useRef<Element | null>(null);
   const search = useIssueSearch(open ? query : '');
+  const offline = useSyncStatus().state === 'offline';
+  const [, setIssueCursor] = useIssueCursor();
+  const [lookup, setLookup] = useState<Lookup | null>(null);
   const undo = useStore('app.undo');
   // Undo and Redo name what they would do, and hide when they can't.
   const undoRows: Partial<Record<CommandId, string | null>> = {
@@ -167,6 +183,7 @@ export function CommandPaletteContainer() {
     setSelection(currentPaletteSelection());
     setQuery('');
     setActiveId(undefined);
+    setLookup(null);
     setOpen(true);
   };
   const close = () => {
@@ -249,6 +266,11 @@ export function CommandPaletteContainer() {
           run: () => void runCommand('issue.open', { key: issue.key }),
         });
       }
+      // Nothing stored matches: offer to look it up in Jira, as a key
+      // (free-text Jira search is intentionally off for now).
+      if (search.status === 'ready' && search.data?.length === 0) {
+        rows.push(lookupRow(query.trim()));
+      }
     }
   }
 
@@ -322,13 +344,81 @@ export function CommandPaletteContainer() {
       document.getElementById(active.id)?.scrollIntoView({ block: 'nearest' });
   }, [active?.id]);
 
+  // Found: Searched for, with the issue open; otherwise the row says why.
+  const runLookup = async (typed: string) => {
+    const key = typed.toUpperCase();
+    setLookup({ query: typed, state: 'running', key });
+    try {
+      const result = await runCommand('issues.lookup', { key: typed });
+      if (!result?.found) {
+        setLookup({ query: typed, state: 'missing', key });
+        return;
+      }
+      close();
+      void runCommand('nav.open', { page: 'searched' });
+      setIssueCursor({ view: 'searched', key: result.key });
+      void runCommand('view.showInspector', undefined);
+    } catch (error) {
+      setLookup({
+        query: typed,
+        state: 'failed',
+        key,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
+  function lookupRow(typed: string): Row {
+    const current = lookup?.query === typed ? lookup : null;
+    const base = {
+      id: 'palette:lookup',
+      section: 'issues',
+      context: '',
+      icon: 'search' as const,
+      keys: [],
+      global: false,
+      stay: true,
+    };
+    if (current?.state === 'running') {
+      return {
+        ...base,
+        label: `Looking up ${current.key}…`,
+        run: () => undefined,
+      };
+    }
+    if (current?.state === 'missing') {
+      return {
+        ...base,
+        label: `${current.key} isn’t in Jira, or you can’t see it`,
+        run: () => void runLookup(typed),
+      };
+    }
+    if (current?.state === 'failed') {
+      return {
+        ...base,
+        label: `Couldn’t look up ${current.key}`,
+        meta: current.error?.replace(
+          /^Error invoking remote method '[^']*': (?:\w*Error: )?/,
+          '',
+        ),
+        run: () => void runLookup(typed),
+      };
+    }
+    return {
+      ...base,
+      label: `Look up “${typed}” in Jira`,
+      meta: offline ? 'Jira is offline' : undefined,
+      run: offline ? () => undefined : () => void runLookup(typed),
+    };
+  }
+
   const runRow = (row: Row) => {
     if (row.global) {
       setRecent((ids) =>
         [row.id, ...ids.filter((id) => id !== row.id)].slice(0, MAX_RECENT * 2),
       );
     }
-    close();
+    if (!row.stay) close();
     row.run();
   };
 

@@ -22,6 +22,8 @@ interface IssueListContainerProps {
   onActivate: (keys: string[]) => void;
   /** No group headers: the issues as one flat list. */
   flat?: boolean;
+  /** Right-click, the Menu key or ⇧F10 on an issue row. */
+  onIssueMenu?: (key: string, at: { x: number; y: number } | undefined) => void;
 }
 
 /** Issues as a grouped outline: collapsible groups with sticky headers. */
@@ -33,6 +35,7 @@ export function IssueListContainer({
   onCollapsedChange,
   onActivate,
   flat,
+  onIssueMenu,
 }: IssueListContainerProps) {
   const rowHeight = useTokenPx('--list-row-h');
   const linkFor = useIssueLinks();
@@ -99,6 +102,12 @@ export function IssueListContainer({
       selection={selection}
       onSelectionChange={onSelectionChange}
       onActivate={onActivate}
+      onItemContextMenu={
+        onIssueMenu &&
+        ((row, at) => {
+          if (row.kind === 'issue') onIssueMenu(row.issue.issueKey, at);
+        })
+      }
       label="Issues"
       stickyRoots={!flat}
       empty={<MessagePresenter title="Nothing here" />}

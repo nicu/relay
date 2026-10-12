@@ -72,6 +72,24 @@ export function addMonths(value: string, months: number) {
   return isoDate(target);
 }
 
+/**
+ * The same moment one calendar month earlier, clamped to that month's last
+ * day (Mar 31 → Feb 28): "a month" is a month, whatever its length.
+ */
+export function monthAgo(at: number) {
+  const date = new Date(at);
+  const target = new Date(date);
+  target.setDate(1);
+  target.setMonth(target.getMonth() - 1);
+  const last = new Date(
+    target.getFullYear(),
+    target.getMonth() + 1,
+    0,
+  ).getDate();
+  target.setDate(Math.min(date.getDate(), last));
+  return target.getTime();
+}
+
 /** Every day of a date's month. */
 export function monthDays(value: string) {
   const first = startOfMonth(value);

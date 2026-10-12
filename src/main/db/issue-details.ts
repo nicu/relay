@@ -1,5 +1,6 @@
 import type { Attachment, IssueComment } from '../../shared/data/models';
 import { transaction, type Database } from './database';
+import type { IssueRow } from './issues';
 
 /** One `issue_attachments` row as sync writes it. */
 export interface IssueAttachmentRow {
@@ -49,6 +50,11 @@ export interface IssueDetailsRow {
   description_md: string;
   comments: IssueCommentRow[];
   attachments: IssueAttachmentRow[];
+  /**
+   * The issue's own row from the same read (status, assignee, …), for the
+   * caller to refresh through the issues repository; not stored here.
+   */
+  issue?: IssueRow;
 }
 
 const COMMENT_COLUMNS = [

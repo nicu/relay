@@ -6,6 +6,7 @@ import type { NavListItem } from '../presenters/NavListPresenter';
 const NAV_ITEMS: NavListItem[] = [
   { id: 'needs-me', label: 'Needs me', icon: 'inbox' },
   { id: 'my-work', label: 'My work', icon: 'my-work' },
+  { id: 'searched', label: 'Searched for', icon: 'search' },
   { id: 'week', label: 'Week', icon: 'calendar' },
   { id: 'releases', label: 'Releases', icon: 'release' },
   { id: 'flow', label: 'Flow', icon: 'flow' },

@@ -1,5 +1,8 @@
 import { app, net, powerMonitor } from 'electron';
+import { isApiError } from 'jira.js';
+import { monthAgo } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
+import { TOAST_MS } from '../../shared/undo';
 import { topics, type Topic } from '../../shared/data/topics';
 import {
   BUILT_IN_DISPLAY,
@@ -8,6 +11,7 @@ import {
   type IssueDisplayState,
 } from '../../shared/issue-display';
 import type { AppContext } from '../core/context';
+import { transaction } from '../db/database';
 import {
   createIssueDetailsRepository,
   type IssueDetailsRepository,
@@ -34,6 +38,7 @@ import {
   findTestStepsField,
   isOfflineError,
   jqlSyntaxError,
+  lookupIssueKey,
   searchJql,
   type JiraClient,
   type SiteField,
@@ -41,6 +46,17 @@ import {
 import { countRequests } from '../jira/requests';
 import { broadcastChanged, FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
+
+/** Searched for keeps at most this many issues (and each a month after it was last opened). */
+const SEARCHED_CAP = 200;
+/** The lists and views that show an issue's own fields. */
+const ISSUE_ROW_TOPICS: Topic[] = [
+  topics.list('assigned'),
+  topics.list('involved'),
+  topics.list('jql'),
+  topics.list('searched'),
+  topics.inbox(),
+];
 
 /** After a wake, give the network a moment before syncing. */
 const WAKE_DELAY = 5_000;
@@ -108,6 +124,20 @@ export function registerIssues(
       ? [topics.search()]
       : [],
   );
+  // Opening an issue refreshes its own row, which lists and Needs me show.
+  sync.relate((topic) => (topic.startsWith('issue:') ? ISSUE_ROW_TOPICS : []));
+
+  // Searched for: a month after each issue was last opened, at most 200.
+  issues.expire('searched', monthAgo(Date.now()), SEARCHED_CAP);
+
+  const toast = (message: string) => {
+    // Its own id space, far from the undo feature's counter.
+    const id = Date.now();
+    stores.set('app.toast', { id, message });
+    setTimeout(() => {
+      if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
+    }, TOAST_MS);
+  };
 
   // The site's custom fields: looked up once per connection.
   let siteFields: SiteField[] | undefined;
@@ -189,7 +219,7 @@ export function registerIssues(
     };
     if (!client) return fail(new Error('Not connected to Jira.'));
     countRequests(`issue:* (${batch.size})`, () =>
-      fetchIssueDetailsBatch(client, [...batch.keys()]),
+      fetchIssueDetailsBatch(client, [...batch.keys()], extraIssueFields()),
     )
       .then((results) => {
         for (const [key, waiters] of batch) {
@@ -223,9 +253,26 @@ export function registerIssues(
       // Fetched moments ago by `issues.fetchDetails`: nothing to do.
       const stored = issueDetails.details(key);
       if (stored && Date.now() - stored.syncedAt < FRESH_FOR) return;
-      const row = await queueDetails(key);
+      let row;
+      try {
+        row = await queueDetails(key);
+      } catch (error) {
+        // Gone from Jira, or out of reach: Searched for keeps it as last
+        // stored until the user removes it; say why it didn't update.
+        if (
+          isApiError(error) &&
+          error.status === 404 &&
+          issues.entries('searched', [key]).length > 0
+        ) {
+          toast(`${key} isn’t in Jira any more, or you can’t see it`);
+        }
+        throw error;
+      }
       if (stale()) return;
-      issueDetails.replace(row, Date.now());
+      transaction(db, () => {
+        issueDetails.replace(row, Date.now());
+        if (row.issue) issues.refreshRows([row.issue]);
+      });
     };
   });
   sync.relate((topic) =>
@@ -267,12 +314,21 @@ export function registerIssues(
     try {
       await countRequests('issues.fetchDetails', async () => {
         for (const batch of chunk(keys, BULK_FETCH_SIZE)) {
-          const results = await fetchIssueDetailsBatch(client, batch);
+          const results = await fetchIssueDetailsBatch(
+            client,
+            batch,
+            extraIssueFields(),
+          );
           if (epoch !== started) return;
           const rows = [...results.values()].filter(
             (row): row is IssueDetailsRow => !(row instanceof Error),
           );
-          issueDetails.replaceMany(rows, Date.now());
+          transaction(db, () => {
+            issueDetails.replaceMany(rows, Date.now());
+            issues.refreshRows(
+              rows.flatMap((row) => (row.issue ? [row.issue] : [])),
+            );
+          });
           stored += rows.length;
           sync.changed(rows.map((row) => topics.issue(row.key)));
           done += batch.length;
@@ -339,6 +395,27 @@ export function registerIssues(
       return rows.flatMap((row) => found.get(row.key) ?? []);
     },
   );
+
+  commands.handle('issues.lookup', async ({ key: typed }) => {
+    const client = jira.client();
+    if (!client) throw new Error('Not connected to Jira.');
+    if (!net.isOnline()) throw new Error('Jira is offline.');
+    const key = typed.trim().toUpperCase();
+    await loadFields(client);
+    let row;
+    try {
+      row = await lookupIssueKey(client, key, extraIssueFields());
+    } catch (error) {
+      if (isOfflineError(error)) throw new Error('Jira is offline.');
+      throw error;
+    }
+    if (!row) return { found: false, key };
+    const now = Date.now();
+    issues.addAt('searched', row, now);
+    issues.expire('searched', monthAgo(now), SEARCHED_CAP);
+    sync.changed([topics.list('searched')]);
+    return { found: true, key: row.key };
+  });
 
   commands.handle('issues.refresh', async () => {
     await sync.refreshAll({ force: true });

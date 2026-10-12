@@ -5,6 +5,7 @@ import type {
 } from '../db/issue-details';
 import { adfMarkdown } from './adf';
 import type { JiraClient } from './client';
+import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
 
 const PAGE_SIZE = 100;
@@ -29,6 +30,24 @@ export interface CommentDto {
 
 /** The fields an issue's details are read with. */
 const DETAIL_FIELDS = ['description', 'comment', 'attachment'];
+
+/**
+ * What opening an issue reads: its details plus its own fields, so the row
+ * (status, assignee, …) is as fresh as the panel. `extraFields` are the
+ * custom fields kept in `raw` (test steps, sprint).
+ */
+const readFields = (extraFields: string[]) => [
+  ...DETAIL_FIELDS,
+  ...ISSUE_FIELDS,
+  ...extraFields,
+];
+
+/** The issue's row, without the detail fields, so `raw` stays as lists store it. */
+function issueRowOf(issue: BulkIssueDto) {
+  const fields = { ...((issue.fields ?? {}) as Record<string, unknown>) };
+  for (const field of DETAIL_FIELDS) delete fields[field];
+  return toIssueRow({ ...issue, fields }) ?? undefined;
+}
 
 /** One entry of the `attachment` field (metadata; no content). */
 export interface AttachmentDto {
@@ -154,10 +173,11 @@ export async function completeThread(
 export async function fetchIssueDetails(
   client: JiraClient,
   key: string,
+  extraFields: string[] = [],
 ): Promise<IssueDetailsRow> {
   const issue = await client.issues.getIssue({
     issueIdOrKey: key,
-    fields: DETAIL_FIELDS,
+    fields: readFields(extraFields),
   });
   const fields = fieldsOf(issue);
   // A moved issue answers under its new key; the thread is filed under the
@@ -173,10 +193,12 @@ export async function fetchIssueDetails(
     description_md: adfMarkdown(fields.description ?? null),
     comments,
     attachments: attachmentRows(key, fields.attachment),
+    issue: issueRowOf(issue),
   };
 }
 
 export interface BulkIssueDto {
+  id?: string;
   key?: string;
   fields?: unknown;
 }
@@ -199,12 +221,13 @@ export function chunk<T>(items: T[], size: number): T[][] {
 export async function fetchIssueDetailsBatch(
   client: JiraClient,
   keys: string[],
+  extraFields: string[] = [],
 ): Promise<Map<string, IssueDetailsRow | Error>> {
   const results = new Map<string, IssueDetailsRow | Error>();
   for (const batch of chunk([...new Set(keys)], BULK_FETCH_SIZE)) {
     const response = await client.issues.bulkFetchIssues({
       issueIdsOrKeys: batch,
-      fields: DETAIL_FIELDS,
+      fields: readFields(extraFields),
     });
     const answered = new Map<string, BulkIssueDto>();
     for (const issue of (response.issues ?? []) as BulkIssueDto[]) {
@@ -217,7 +240,7 @@ export async function fetchIssueDetailsBatch(
           key,
           issue
             ? detailsFromIssue(key, issue, await threadOf(client, key, issue))
-            : await fetchIssueDetails(client, key),
+            : await fetchIssueDetails(client, key, extraFields),
         );
       } catch (error) {
         results.set(
@@ -254,5 +277,6 @@ export function detailsFromIssue(
     description_md: adfMarkdown(fields.description ?? null),
     comments,
     attachments: attachmentRows(key, fields.attachment),
+    issue: issueRowOf(issue),
   };
 }

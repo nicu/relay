@@ -54,7 +54,7 @@ export interface IssueViewGroup {
 /** Opening many browser tabs at once is never what a stray Enter meant. */
 const MAX_OPEN = 5;
 
-function toViewItem(
+export function toViewItem(
   issue: Issue,
   now: number,
   shown: ReadonlySet<IssueProperty>,

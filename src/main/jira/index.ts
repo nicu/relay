@@ -22,7 +22,12 @@ export {
   fetchIssueDetails,
   fetchIssueDetailsBatch,
 } from './issue-details';
-export { jqlSyntaxError, searchJql } from './jql';
+export {
+  jqlSyntaxError,
+  lookupIssueKey,
+  searchJiraText,
+  searchJql,
+} from './jql';
 export { fetchInboxActivity } from './inbox';
 export {
   fetchCustomFields,

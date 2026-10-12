@@ -2,6 +2,7 @@
 // later, mcp/ (LLM apps): neither writes SQL or calls Jira itself.
 
 import { statSync } from 'node:fs';
+import { isNoiseChange } from '../../shared/inbox-text';
 import type { Snapshot } from '../../shared/data/models';
 import {
   QUERY_TOPICS,
@@ -63,7 +64,10 @@ export function createQueries(deps: {
     const since = Date.now() - EVENT_WINDOW;
     return deps.inboxEvents
       .events()
-      .filter((event) => event.issueKey === key && event.at >= since)
+      .filter(
+        (event) =>
+          event.issueKey === key && event.at >= since && !isNoiseChange(event),
+      )
       .map((event) => ({
         ...event,
         level: levels.get(event.id)?.level ?? 'hidden',

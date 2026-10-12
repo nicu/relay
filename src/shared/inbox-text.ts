@@ -15,6 +15,52 @@ const longDay = new Intl.DateTimeFormat(undefined, {
   month: 'short',
 });
 
+/** Jira's time tracking fields, as the changelog names them; values in seconds. */
+const TIME_FIELDS: Record<string, string> = {
+  timespent: 'time spent',
+  timeestimate: 'remaining estimate',
+  timeoriginalestimate: 'original estimate',
+};
+
+/**
+ * Changelog rows with nothing to say: a logged worklog's id (its "time
+ * spent" row says what happened) and an estimate that didn't change. They're
+ * dropped when fetched and not shown if already stored.
+ */
+export function isNoiseChange(event: {
+  type: string;
+  field?: string;
+  from?: string;
+  to?: string;
+}) {
+  if (event.type !== 'field') return false;
+  if (event.field === 'WorklogId') return true;
+  return (
+    !!event.field &&
+    event.field in TIME_FIELDS &&
+    (event.from ?? '') === (event.to ?? '')
+  );
+}
+
+/** "logged 1h · 19h 30m in total", "changed remaining estimate: 2h → 1h". */
+function timeText(event: InboxEvent) {
+  const label = TIME_FIELDS[event.field ?? ''];
+  if (!label) return null;
+  const from = Number(event.from || 0);
+  const to = Number(event.to || 0);
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return null;
+  if (event.field === 'timespent') {
+    const delta = to - from;
+    const total = `${formatDuration(to)} in total`;
+    return delta >= 0
+      ? `logged ${formatDuration(delta)} · ${total}`
+      : `removed ${formatDuration(-delta)} of logged time · ${total}`;
+  }
+  const value = (raw: string | undefined, seconds: number) =>
+    raw ? formatDuration(seconds) : '—';
+  return `changed ${label}: ${value(event.from, from)} → ${value(event.to, to)}`;
+}
+
 /** Who did it: "You" for your own changes. */
 export function eventActor(event: InboxEvent) {
   if (event.self) return 'You';
@@ -43,7 +89,10 @@ export function eventText(event: InboxEvent, issueType?: string) {
     case 'link':
       return `moved linked issue ${event.linkedKey ?? ''}: ${event.from ?? '?'} → ${event.to ?? '?'}`;
     case 'field':
-      return `changed ${event.field ?? 'a field'}: ${event.from || '—'} → ${event.to || '—'}`;
+      return (
+        timeText(event) ??
+        `changed ${event.field ?? 'a field'}: ${event.from || '—'} → ${event.to || '—'}`
+      );
   }
 }
 

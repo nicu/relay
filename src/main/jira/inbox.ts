@@ -1,4 +1,5 @@
 import type { InboxActor } from '../../shared/data/inbox';
+import { isNoiseChange } from '../../shared/inbox-text';
 import type { StoredEvent } from '../db/inbox';
 import type { IssueCommentRow } from '../db/issue-details';
 import type { IssueRow } from '../db/issues';
@@ -231,6 +232,9 @@ export async function fetchInboxActivity(
           from: item.fromString ?? undefined,
           to: item.toString ?? undefined,
         };
+        if (isNoiseChange({ type: 'field', field: item.field, ...values })) {
+          continue;
+        }
         if (item.field === 'status') {
           keep({
             ...base,

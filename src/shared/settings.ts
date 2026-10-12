@@ -60,6 +60,8 @@ export interface Preferences {
   mcpMode: 'off' | 'read' | 'read-write';
   mcpPort: number;
   mcpAskBeforeWrite: boolean;
+  /** `jql_search`: clients may query Jira itself, beyond what the app has stored. */
+  mcpAllowJql: boolean;
 }
 
 export type PreferenceKey = keyof Preferences;
@@ -98,6 +100,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpMode: 'off',
   mcpPort: 47824,
   mcpAskBeforeWrite: true,
+  mcpAllowJql: false,
 };
 
 const isTime = (value: unknown): value is ClockTime =>
@@ -208,6 +211,7 @@ export function normalizePreferences(value: unknown): Preferences {
         ? (v.mcpPort as number)
         : d.mcpPort,
     mcpAskBeforeWrite: bool(v.mcpAskBeforeWrite, d.mcpAskBeforeWrite),
+    mcpAllowJql: bool(v.mcpAllowJql, d.mcpAllowJql),
   };
 }
 
@@ -779,6 +783,14 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'Rule changes from MCP wait in Needs me for your OK. Triage runs directly.',
             control: { type: 'toggle', pref: 'mcpAskBeforeWrite' },
+          },
+          {
+            id: 'integrations.mcpAllowJql',
+            label: 'Allow Jira searches',
+            paletteLabel: 'MCP: allow Jira searches',
+            description:
+              'Lets clients run JQL on Jira with your account, beyond the issues stored here.',
+            control: { type: 'toggle', pref: 'mcpAllowJql' },
           },
           {
             id: 'integrations.mcpPort',

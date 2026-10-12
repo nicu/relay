@@ -49,11 +49,17 @@ export const fail = (error: string): McpToolResult => ({ ok: false, error });
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-/** A tool whose `run` gets checked, typed arguments; anything thrown becomes an error sentence. */
+/**
+ * A tool whose `run` gets checked, typed arguments; anything thrown becomes
+ * an error sentence. A write tool, or one switched off, refuses before it
+ * runs, even if a client calls it unlisted.
+ */
 export function tool<S extends ZodRawShape>(def: {
   name: string;
   description: string;
   mode: 'read' | 'write';
+  /** False: switched off in Settings; the sentence says how to turn it on. */
+  available?: { now: () => boolean; off: string };
   input: S;
   run(
     args: z.infer<z.ZodObject<S>>,
@@ -65,8 +71,11 @@ export function tool<S extends ZodRawShape>(def: {
     name: def.name,
     description: def.description,
     mode: def.mode,
+    available: def.available?.now,
     input: def.input,
     async run(args, caller) {
+      if (def.mode === 'write' && !caller.canWrite) return fail(READ_ONLY);
+      if (def.available && !def.available.now()) return fail(def.available.off);
       const parsed = schema.safeParse(args ?? {});
       if (!parsed.success) {
         const problems = parsed.error.issues
@@ -114,12 +123,19 @@ export function requireRules(rules: Rule[], ids: string[]) {
   }
 }
 
-/** Whether writes are allowed at all (read-write mode). */
-export function requireWriteMode(deps: McpToolDeps) {
-  if (deps.stores.get('app.preferences').mcpMode !== 'read-write') {
-    throw new Error(
-      'The JiraAssistant MCP server is read-only. The user can allow writes in Settings › MCP & integrations (Read & write).',
-    );
+const READ_ONLY =
+  'This client is read-only in JiraAssistant. The user can allow writes in Settings › MCP & integrations: the server set to Read & write, and this client too.';
+
+/**
+ * Whether this caller may write: the server read-write now (the preference
+ * is read live) and the client too.
+ */
+export function requireWriteMode(deps: McpToolDeps, caller: McpCaller) {
+  if (
+    !caller.canWrite ||
+    deps.stores.get('app.preferences').mcpMode !== 'read-write'
+  ) {
+    throw new Error(READ_ONLY);
   }
 }
 
@@ -133,7 +149,7 @@ export async function writeOrAsk(
   caller: McpCaller,
   input: { tool: string; args: unknown; call: McpWriteCall; summary: string },
 ): Promise<McpToolResult> {
-  requireWriteMode(deps);
+  requireWriteMode(deps, caller);
   if (!deps.stores.get('app.preferences').mcpAskBeforeWrite) {
     return ok(await performMcpCall(callDeps(deps), input.call, input.summary));
   }
@@ -156,8 +172,13 @@ export async function writeOrAsk(
 }
 
 /** A write that runs directly (triage). */
-export function runNow(deps: McpToolDeps, call: McpWriteCall, summary: string) {
-  requireWriteMode(deps);
+export function runNow(
+  deps: McpToolDeps,
+  caller: McpCaller,
+  call: McpWriteCall,
+  summary: string,
+) {
+  requireWriteMode(deps, caller);
   return performMcpCall(callDeps(deps), call, summary);
 }
 

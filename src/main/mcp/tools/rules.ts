@@ -150,7 +150,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
             needsConnection(await deps.commands.run('rules.run', params, null)),
           );
         }
-        requireWriteMode(deps);
+        requireWriteMode(deps, caller);
         const which = only ? rulesPhrase(rules, only) : 'every rule that is on';
         const over = issueKeys
           ? ` on ${issueKeys.length === 1 ? issueKeys[0] : plural(issueKeys.length, 'issue')}`

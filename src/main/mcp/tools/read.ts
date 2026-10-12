@@ -65,6 +65,11 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'jql_search',
       mode: 'read',
+      // It reaches past what the app stores, so the user opts in.
+      available: {
+        now: () => deps.stores.get('app.preferences').mcpAllowJql,
+        off: 'Jira searches are off in JiraAssistant. The user can allow them in Settings › MCP & integrations (Allow Jira searches); meanwhile search_issues searches the issues stored locally.',
+      },
       description:
         'Runs a JQL query on Jira and returns the matching issues (they are also stored locally, so get_issue works on them afterwards). Needs a connection; offline it fails, and search_issues is the local alternative.',
       input: {

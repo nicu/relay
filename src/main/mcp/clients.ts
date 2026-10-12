@@ -4,7 +4,11 @@ import {
   randomUUID,
   timingSafeEqual,
 } from 'node:crypto';
-import type { McpClient, McpClientKind } from '../../shared/mcp';
+import type {
+  McpClient,
+  McpClientAccess,
+  McpClientKind,
+} from '../../shared/mcp';
 import type { Database } from '../db/database';
 import type { SecretName, Secrets } from '../secrets';
 
@@ -22,6 +26,8 @@ export interface McpClients {
   /** Creates a client and its token. */
   add(kind: McpClientKind, label: string): { client: McpClient; token: string };
   rename(id: string, label: string): void;
+  /** What the client may do, within the server's mode. */
+  setAccess(id: string, access: McpClientAccess): void;
   /** The client's token, for an explicit user action only. */
   token(id: string): string | null;
   /** A new token; the old one stops working at once. */
@@ -41,6 +47,7 @@ interface Row {
   id: string;
   kind: string;
   label: string;
+  access: string;
   created_at: number;
   last_used_at: number | null;
   reported_name: string | null;
@@ -60,6 +67,8 @@ const toClient = (row: Row): McpClient => ({
     ? (row.kind as McpClientKind)
     : 'other',
   label: row.label,
+  // Anything unexpected reads as the narrower access.
+  access: row.access === 'read-write' ? 'read-write' : 'read',
   createdAt: row.created_at,
   lastUsedAt: row.last_used_at,
   reportedName: row.reported_name,
@@ -80,6 +89,9 @@ export function createMcpClients(db: Database, secrets: Secrets): McpClients {
   );
   const updateLabel = db.prepare(
     'UPDATE mcp_clients SET label = ? WHERE id = ?',
+  );
+  const updateAccess = db.prepare(
+    'UPDATE mcp_clients SET access = ? WHERE id = ?',
   );
   const updateReported = db.prepare(
     'UPDATE mcp_clients SET reported_name = ?, reported_version = ? WHERE id = ?',
@@ -150,6 +162,11 @@ export function createMcpClients(db: Database, secrets: Secrets): McpClients {
     rename(id, label) {
       existing(id);
       updateLabel.run(label, id);
+    },
+
+    setAccess(id, access) {
+      existing(id);
+      updateAccess.run(access === 'read-write' ? 'read-write' : 'read', id);
     },
 
     token(id) {

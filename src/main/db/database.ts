@@ -8,6 +8,7 @@ import issueDetails from './migrations/0006_issue_details.sql?raw';
 import mcp from './migrations/0007_mcp.sql?raw';
 import mcpRequests from './migrations/0008_mcp_requests.sql?raw';
 import attachments from './migrations/0009_attachments.sql?raw';
+import mcpClientAccess from './migrations/0010_mcp_client_access.sql?raw';
 
 // Applied in order; PRAGMA user_version records how many have run.
 // A shipped migration is never edited: append a new one.
@@ -21,6 +22,7 @@ const MIGRATIONS = [
   mcp,
   mcpRequests,
   attachments,
+  mcpClientAccess,
 ];
 
 export type Database = DatabaseSync;

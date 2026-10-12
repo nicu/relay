@@ -3,6 +3,7 @@ import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
 import { SettingsMcpClientsPresenter } from '../presenters/SettingsMcpClientsPresenter';
+import { SettingsMcpClientAccessContainer } from './SettingsMcpClientAccessContainer';
 import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer';
 import type { SettingsConfirm } from './SettingsRowContainer';
 
@@ -52,6 +53,13 @@ export function SettingsMcpClientsContainer({
           <SettingsMcpClientNameContainer id={client.id} label={client.label} />
         ),
         meta: meta(client, now),
+        access: (
+          <SettingsMcpClientAccessContainer
+            id={client.id}
+            label={client.label}
+            access={client.access}
+          />
+        ),
         onCopy: () => void runCommand('mcp.copyConfig', { id: client.id }),
         onRegenerate: () =>
           onConfirm({

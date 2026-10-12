@@ -8,6 +8,8 @@ export interface McpClientItem {
   name: ReactNode;
   /** "Claude Code 1.0.4 · last used 2 minutes ago". */
   meta: string;
+  /** Read only or Read & write (a container). */
+  access: ReactNode;
   onCopy: () => void;
   onRegenerate: () => void;
   onRemove: () => void;
@@ -37,6 +39,7 @@ export function SettingsMcpClientsPresenter({
             <SettingsMeta>{client.meta}</SettingsMeta>
           </span>
           <span className={styles.actions}>
+            {client.access}
             <SettingsButton onClick={client.onCopy}>Copy config</SettingsButton>
             <SettingsButton onClick={client.onRegenerate}>
               Regenerate

@@ -13,7 +13,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { McpClient } from '../../shared/mcp';
-import type { McpToolDef, McpToolResult, McpToolset } from './types';
+import type { McpCaller, McpToolDef, McpToolResult, McpToolset } from './types';
 
 export type McpServeMode = 'read' | 'read-write';
 
@@ -71,7 +71,7 @@ export function toCallResult(result: McpToolResult): CallToolResult {
 function registerTools(
   server: McpServer,
   tools: McpToolDef[],
-  client: McpClient,
+  caller: McpCaller,
   log: (message: string) => void,
 ) {
   for (const tool of tools) {
@@ -80,7 +80,7 @@ function registerTools(
       { description: tool.description, inputSchema: tool.input },
       async (args: Record<string, unknown>) => {
         try {
-          return toCallResult(await tool.run(args ?? {}, { client }));
+          return toCallResult(await tool.run(args ?? {}, caller));
         } catch (error) {
           const message =
             error instanceof Error ? error.message : String(error);
@@ -203,10 +203,14 @@ export function startMcpHttpServer(
       },
       { capabilities: { tools: {} } },
     );
+    // Writes need both the server and this client to be read-write.
+    const canWrite =
+      options.mode === 'read-write' && client.access === 'read-write';
     const tools = options.toolset
       .tools()
-      .filter((tool) => tool.mode === 'read' || options.mode === 'read-write');
-    registerTools(server, tools, client, log);
+      .filter((tool) => tool.mode === 'read' || canWrite)
+      .filter((tool) => tool.available?.() ?? true);
+    registerTools(server, tools, { client, canWrite }, log);
 
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,

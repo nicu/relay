@@ -14,11 +14,18 @@ export const MCP_CLIENT_KINDS: { kind: McpClientKind; label: string }[] = [
   { kind: 'other', label: 'Other' },
 ];
 
+/**
+ * What one client may do, within the server's mode: a read-write client is
+ * read-only while the server is. New clients start read-only.
+ */
+export type McpClientAccess = 'read' | 'read-write';
+
 /** A client allowed to call the server; its token lives in the OS credential store. */
 export interface McpClient {
   id: string;
   kind: McpClientKind;
   label: string;
+  access: McpClientAccess;
   createdAt: number;
   lastUsedAt: number | null;
   /** What the client reported in `initialize` (`clientInfo`). */

@@ -4,7 +4,7 @@
 import { z } from 'zod';
 import type { SnoozeCondition } from '../../../shared/data/inbox';
 import type { McpWriteCall } from '../../db/mcp-requests';
-import type { McpToolDef } from '../types';
+import type { McpCaller, McpToolDef } from '../types';
 import { ok, read, runNow, tool, type McpToolDeps } from './shared';
 
 const ids = z
@@ -37,13 +37,14 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
   };
 
   const triage = async (
+    caller: McpCaller,
     wanted: string[],
     call: (found: string[]) => McpWriteCall,
     phrase: (what: string) => string,
   ) => {
     const { found, missing } = known(wanted);
     const what = found.length === 1 ? found[0] : `${found.length} items`;
-    const done = await runNow(deps, call(found), phrase(what));
+    const done = await runNow(deps, caller, call(found), phrase(what));
     return ok({
       ...done,
       ids: found,
@@ -58,8 +59,9 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       description:
         'Marks Needs me items read up to their newest event. They stay in Needs me.',
       input: { ids },
-      run: ({ ids }) =>
+      run: ({ ids }, caller) =>
         triage(
+          caller,
           ids,
           (found) => ({ mutation: 'inboxMarkRead', params: { ids: found } }),
           (w) => `mark ${w} as read`,
@@ -70,8 +72,9 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       mode: 'write',
       description: 'Marks Needs me items unread again, from their first event.',
       input: { ids },
-      run: ({ ids }) =>
+      run: ({ ids }, caller) =>
         triage(
+          caller,
           ids,
           (found) => ({ mutation: 'inboxMarkUnread', params: { ids: found } }),
           (w) => `mark ${w} as unread`,
@@ -83,8 +86,9 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       description:
         "Marks Needs me items done: they leave Needs me until something new happens on them. Use inbox_dismiss instead when the item isn't the user's to handle.",
       input: { ids },
-      run: ({ ids }) =>
+      run: ({ ids }, caller) =>
         triage(
+          caller,
           ids,
           (found) => ({
             mutation: 'inboxClear',
@@ -99,8 +103,9 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       description:
         'Dismisses Needs me items as "not mine": they leave Needs me until something new happens on them, logged as dismissed rather than done.',
       input: { ids },
-      run: ({ ids }) =>
+      run: ({ ids }, caller) =>
         triage(
+          caller,
           ids,
           (found) => ({
             mutation: 'inboxClear',
@@ -129,7 +134,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
             'Or come back when the status changes (`statusChange`) or anything happens (`anyChange`).',
           ),
       },
-      run: ({ ids, until, condition }) => {
+      run: ({ ids, until, condition }, caller) => {
         if (!until && !condition) {
           throw new Error(
             'Give `until` (a date-time), `condition`, or both, so the items know when to come back.',
@@ -150,6 +155,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
           ? { kind: condition }
           : undefined;
         return triage(
+          caller,
           ids,
           (found) => ({
             mutation: 'inboxSnooze',
@@ -164,8 +170,9 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       mode: 'write',
       description: 'Brings snoozed Needs me items back now.',
       input: { ids },
-      run: ({ ids }) =>
+      run: ({ ids }, caller) =>
         triage(
+          caller,
           ids,
           (found) => ({ mutation: 'inboxWake', params: { ids: found } }),
           (w) => `bring back ${w}`,

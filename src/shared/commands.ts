@@ -9,7 +9,7 @@ import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { Rule } from './rules/model';
 import type { Issue } from './data/models';
-import type { McpClientKind } from './mcp';
+import type { McpClientAccess, McpClientKind } from './mcp';
 import type { DryRunPreview } from './rules/preview';
 import type { RunResult } from './rules/run';
 import type { PreferenceKey, Preferences, SettingsSectionId } from './settings';
@@ -229,6 +229,8 @@ export interface CommandMap {
   /** Adds a client and copies its config; returns its id. */
   'mcp.addClient': Spec<{ kind: McpClientKind }, string>;
   'mcp.renameClient': Spec<{ id: string; label: string }>;
+  /** What one client may do, within the server's mode. */
+  'mcp.setClientAccess': Spec<{ id: string; access: McpClientAccess }>;
   /** Copies the client's config snippet, token included. */
   'mcp.copyConfig': Spec<{ id: string }>;
   /** Shows the token once, on an explicit click. */
@@ -589,6 +591,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'attachments.clearAll': { host: 'main', title: 'Clear Attachment Cache' },
   'mcp.addClient': { host: 'main', title: 'Add MCP Client' },
   'mcp.renameClient': { host: 'main', title: 'Rename MCP Client' },
+  'mcp.setClientAccess': { host: 'main', title: 'Set MCP Client Access' },
   'mcp.copyConfig': { host: 'main', title: 'Copy MCP Config' },
   'mcp.revealToken': { host: 'main', title: 'Show MCP Token' },
   'mcp.regenerateToken': { host: 'main', title: 'Regenerate MCP Token' },

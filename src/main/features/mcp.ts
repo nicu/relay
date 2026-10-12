@@ -223,6 +223,12 @@ export function registerMcp(
     publish();
   });
 
+  // Checked on every request, so a narrowed client loses writes at once.
+  commands.handle('mcp.setClientAccess', ({ id, access }) => {
+    clients.setAccess(id, access);
+    publish();
+  });
+
   commands.handle('mcp.copyConfig', ({ id }) => {
     const client = clients.get(id);
     if (!client) throw new Error('That MCP client no longer exists.');

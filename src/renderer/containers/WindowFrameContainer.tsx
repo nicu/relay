@@ -7,6 +7,7 @@ import { useIssueList } from '../data/useIssueList';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
+import { useIssueCursor } from '../hooks/useIssueCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
@@ -30,6 +31,7 @@ import { ResizeHandle } from '../primitives';
 import { FlowPageContainer } from './FlowPageContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
+import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { NotificationsPageContainer } from './NotificationsPageContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
@@ -60,6 +62,7 @@ export function WindowFrameContainer() {
   const assigned = useIssueList('assigned');
   const inbox = useInbox();
   const [inboxCursor, setInboxCursor] = useInboxCursor();
+  const [issueCursor, setIssueCursor] = useIssueCursor();
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
     'jiraAssistant.sidebar',
     'full',
@@ -78,9 +81,14 @@ export function WindowFrameContainer() {
     edge: 'right',
   });
 
+  // Pages whose right panel shows the open issue.
+  const issuesPage =
+    navigation.activeId === 'my-work' ||
+    navigation.activeId.startsWith(EPIC_PREFIX);
+
   // The right panel: dragged from its left edge, one width per variant.
   const inspectorVariant =
-    navigation.activeId === 'needs-me' ? 'detail' : 'panel';
+    navigation.activeId === 'needs-me' || issuesPage ? 'detail' : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');
   const detailDefault = useTokenPx('--inspector-w-wide');
   const inspectorWidth = useResizableWidth({
@@ -101,16 +109,29 @@ export function WindowFrameContainer() {
   );
   useCommandHandler('view.showInspector', () => setInspectorOpen(true));
   useCommandHandler('nav.open', ({ page }) => navigation.go(page));
-  // In the app means its Needs me item for now; anything else opens in Jira.
+  // In the app means the issue panel on an issue page, else its Needs me
+  // item, else My work's panel. Issues the app doesn't hold open in Jira.
   useCommandHandler('issue.open', ({ key }) => {
-    const item = inbox.data?.items.find((i) => i.issue?.key === key);
-    if (!item) {
-      void runCommand('issue.openInBrowser', { key });
+    const assignedIssue = assigned.data?.some((i) => i.key === key);
+    if (issuesPage && assignedIssue) {
+      setIssueCursor({ view: navigation.activeId, key });
+      setInspectorOpen(true);
       return;
     }
-    navigation.go('needs-me');
-    setInboxCursor({ current: item.id });
-    setInspectorOpen(true);
+    const item = inbox.data?.items.find((i) => i.issue?.key === key);
+    if (item) {
+      navigation.go('needs-me');
+      setInboxCursor({ current: item.id });
+      setInspectorOpen(true);
+      return;
+    }
+    if (assignedIssue) {
+      navigation.go('my-work');
+      setIssueCursor({ view: 'my-work', key });
+      setInspectorOpen(true);
+      return;
+    }
+    void runCommand('issue.openInBrowser', { key });
   });
   // Opens Flow → Rules on a rule, from anywhere (Needs me's "Edit rule").
   useCommandHandler('rules.edit', ({ id }) => {
@@ -277,6 +298,14 @@ export function WindowFrameContainer() {
         inspector={
           navigation.activeId === 'needs-me' ? (
             <InboxDetailContainer />
+          ) : issuesPage ? (
+            <IssueInspectorContainer
+              issueKey={
+                issueCursor.view === navigation.activeId
+                  ? issueCursor.key
+                  : null
+              }
+            />
           ) : navigation.activeId === 'week' ? (
             <WeekSummaryContainer />
           ) : navigation.activeId === 'flow' ? (

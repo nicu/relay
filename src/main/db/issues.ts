@@ -83,6 +83,15 @@ export interface IssueRepository {
   byKeys(keys: string[]): Map<string, Issue>;
   /** A list's issues with their raw Jira payload (for fields not modelled). */
   listWithRaw(view: IssueListView): { issue: Issue; raw: unknown }[];
+  /**
+   * One issue with its raw Jira payload and when the user last opened it in
+   * the app (`seen_at`, local only).
+   */
+  withRaw(
+    key: string,
+  ): { issue: Issue; raw: unknown; seenAt: number | null } | null;
+  /** Records that the user opened the issue at `at` (local only). */
+  markSeen(key: string, at: number): void;
   /** Forgets every issue (on disconnect). */
   clear(): void;
 }
@@ -119,6 +128,10 @@ export function createIssueRepository(db: Database): IssueRepository {
   const selectByKey = db.prepare(
     `SELECT ${COLUMNS.join(', ')} FROM issues WHERE key = ?`,
   );
+  const selectWithSeen = db.prepare(
+    `SELECT ${COLUMNS.join(', ')}, seen_at FROM issues WHERE key = ?`,
+  );
+  const updateSeen = db.prepare('UPDATE issues SET seen_at = ? WHERE key = ?');
   const addToList = db.prepare(
     'INSERT INTO issue_lists (list, issue_key, position) VALUES (?, ?, ?)',
   );
@@ -202,6 +215,20 @@ export function createIssueRepository(db: Database): IssueRepository {
         issue: toIssue(row),
         raw: JSON.parse(row.raw) as unknown,
       }));
+    },
+    withRaw(key) {
+      const row = selectWithSeen.get(key) as
+        | (IssueRow & { seen_at: number | null })
+        | undefined;
+      if (!row) return null;
+      return {
+        issue: toIssue(row),
+        raw: JSON.parse(row.raw) as unknown,
+        seenAt: row.seen_at ?? null,
+      };
+    },
+    markSeen(key, at) {
+      updateSeen.run(at, key);
     },
     clear() {
       transaction(db, () => {

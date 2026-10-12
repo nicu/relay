@@ -26,6 +26,7 @@ import {
   fetchCustomFields,
   fetchIssueDetails,
   fetchWeekWorklogs,
+  findSprintField,
   findTestStepsField,
   isOfflineError,
   jqlSyntaxError,
@@ -58,6 +59,17 @@ export interface IssueData {
    * site's "Test steps" custom field once looked up.
    */
   testStepsField(): string | null;
+  /** The site's sprint custom field, once looked up. */
+  sprintField(): string | null;
+  /**
+   * Custom fields issue searches request so they land in `raw` (test steps,
+   * sprint), once the site's fields are looked up.
+   */
+  extraIssueFields(): string[];
+  /** Looks up the site's custom fields, once per connection. */
+  loadFields(): Promise<void>;
+  /** The signed-in user's account id. */
+  me(): string | null;
   /** The site's custom fields, once looked up (empty until then). */
   customFields(): SiteField[];
 }
@@ -97,14 +109,18 @@ export function registerIssues(
   const testStepsField = () =>
     stores.get('app.preferences').testField ??
     (siteFields ? findTestStepsField(siteFields) : null);
+  const sprintField = () => (siteFields ? findSprintField(siteFields) : null);
+  const extraIssueFields = () =>
+    [testStepsField(), sprintField()].filter(
+      (field): field is string => field !== null,
+    );
 
   const assigned = topics.list('assigned');
   sync.register(assigned, async (stale) => {
     const client = jira.client();
     if (!client) return;
     await loadFields(client);
-    const field = testStepsField();
-    const rows = await fetchAssignedIssues(client, field ? [field] : []);
+    const rows = await fetchAssignedIssues(client, extraIssueFields());
     if (stale()) return;
     issues.replaceList('assigned', rows);
   });
@@ -163,10 +179,10 @@ export function registerIssues(
         JQL_MAX,
         Math.max(1, Math.floor(limit ?? JQL_LIMIT) || JQL_LIMIT),
       );
-      const field = testStepsField();
+      await loadFields(client);
       let rows;
       try {
-        rows = await searchJql(client, jql, max, field ? [field] : []);
+        rows = await searchJql(client, jql, max, extraIssueFields());
       } catch (error) {
         if (isOfflineError(error)) throw new Error(JQL_OFFLINE);
         const syntax = jqlSyntaxError(error);
@@ -310,6 +326,13 @@ export function registerIssues(
     syncState,
     sync,
     testStepsField,
+    sprintField,
+    extraIssueFields,
+    loadFields: async () => {
+      const client = jira.client();
+      if (client) await loadFields(client);
+    },
+    me: () => settings.get('jira.account')?.id ?? null,
     customFields: () => siteFields ?? [],
   };
 }

@@ -1,0 +1,5 @@
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-5);
+}

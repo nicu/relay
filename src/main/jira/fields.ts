@@ -26,3 +26,9 @@ export function findTestStepsField(fields: SiteField[]) {
   );
   return match?.id ?? null;
 }
+
+/** Custom field id of the site's sprint field (Jira Software's "Sprint"). */
+export function findSprintField(fields: SiteField[]) {
+  const match = fields.find((field) => /^sprints?$/i.test(field.name.trim()));
+  return match?.id ?? null;
+}

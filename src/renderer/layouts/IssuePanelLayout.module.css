@@ -1,0 +1,38 @@
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-16);
+  min-height: 0;
+  padding: var(--panel-pad-top) var(--panel-pad-x) var(--sp-16);
+  overflow: auto;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.tabbed {
+  display: flex;
+  flex-direction: column;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-10);
+}
+
+.tabbed .body {
+  padding-top: var(--sp-12);
+}

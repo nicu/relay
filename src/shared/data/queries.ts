@@ -64,6 +64,16 @@ export interface IssueDetails {
   activity: InboxEvent[];
   /** When description and comments were last fetched. */
   detailsSyncedAt: number | null;
+  /** The panel's labels besides status and epic. */
+  assignee?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
+  priority?: string;
+  /** The active (else latest) sprint's name. */
+  sprint?: string;
+  /**
+   * When the user last opened this issue in the app (epoch ms), before the
+   * current open: comments after it are new. Null: never opened.
+   */
+  seenAt: number | null;
 }
 
 export type QueryName = keyof QueryMap;

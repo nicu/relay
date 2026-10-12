@@ -240,13 +240,36 @@
   --prose-code-pad: 8px 10px;
   --prose-cell-pad: 4px 8px;
   --prose-quote-rule: 2px;
-  /* A collapsed description: six lines of text, the last one fading out. */
-  --prose-clamp-h: calc(var(--text-control) * var(--leading) * 6);
+  /* A collapsed description: three lines of text, the last one fading out. */
+  --prose-clamp-h: calc(var(--text-control) * var(--leading) * 3);
   --prose-fade-h: 24px;
   /* Detail header actions: 28×26 icon buttons, hairline separators. */
   --header-button-w: 28px;
   --header-button-h: 26px;
   --separator-h: 16px;
+
+  /* Issue panel (reference/issue-detail): label chips, sticky tabs, and the
+     composer docked under the scroll. */
+  --prop-chip-h: 22px;
+  --prop-chip-pad: 0 8px;
+  --prop-dot: 7px;
+  --avatar-xs: 14px;
+  --text-avatar-xs: round(calc(7px * var(--font-scale)), 0.5px);
+  --panel-tabs-h: 40px;
+  --panel-tab-h: 26px;
+  --panel-tab-pad: 0 10px;
+  --panel-pad-top: var(--sp-14);
+  --panel-pad-x: var(--sp-16);
+  --composer-pad: 8px 8px 8px 10px;
+  --composer-dock-pad: 10px 12px 12px;
+  --composer-input-h: 36px;
+  --composer-button-h: 24px;
+  /* Priority identity (same in both themes, like epic colours). */
+  --prio-highest: #eb5757;
+  --prio-high: #e5734f;
+  --prio-medium: #e2b93b;
+  --prio-low: #8d8d94;
+  --prio-lowest: #8d8d94;
 
   /* Month calendar */
   --month-weekday-h: 28px;

@@ -6,6 +6,7 @@ import { buildInbox, type BuiltInbox } from '../data/inbox';
 import { createMutations, type Mutations } from '../data/mutations';
 import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
+import { createIssueMutations } from '../data/issue-mutations';
 import { createInboxRepository, type InboxRepository } from '../db/inbox';
 import {
   createMcpRequestRepository,
@@ -112,9 +113,9 @@ export function registerInbox(
     const last = syncState.get(inboxTopic).lastSyncedAt;
     const first = last === null;
     const since = first ? Date.now() - FIRST_SYNC : last - OVERLAP;
-    const testField = data.testStepsField();
+    await data.loadFields();
     const activity = await fetchInboxActivity(client, account.id, since, {
-      extraFields: testField ? [testField] : [],
+      extraFields: data.extraIssueFields(),
       includeWatching: stores.get('app.preferences').includeWatching,
     });
     if (stale()) return;
@@ -228,6 +229,7 @@ export function registerInbox(
   const mutations: Mutations = {
     ...createMutations({ inbox, current }),
     ...createRuleMutations({ rules, statuses, service: rulesService }),
+    ...createIssueMutations({ issues }),
     ...createMcpMutations({
       mutations: () => mutations,
       commands,

@@ -9,6 +9,16 @@
   white-space: nowrap;
 }
 
+.xs {
+  height: var(--composer-button-h);
+  padding: 0 var(--sp-6);
+  font-size: var(--text-meta);
+}
+
+.xs.primary {
+  padding: 0 var(--sp-10);
+}
+
 .sm {
   height: var(--control-h);
   padding: 0 var(--sp-10);

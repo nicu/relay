@@ -3,7 +3,8 @@
   align-items: center;
   gap: var(--sp-8);
   margin: var(--sp-4) 0 var(--sp-2);
-  scroll-margin-top: var(--sp-14);
+  /* Clear of a panel's sticky tabs when scrolled to. */
+  scroll-margin-top: calc(var(--panel-tabs-h) + var(--sp-8));
   color: var(--sel-ink);
   font-size: var(--text-micro);
   font-weight: var(--weight-strong);

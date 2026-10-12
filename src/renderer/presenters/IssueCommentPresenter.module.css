@@ -21,5 +21,7 @@
 .author {
   display: flex;
   flex: 1;
+  align-items: baseline;
+  gap: var(--sp-6);
   min-width: 0;
 }

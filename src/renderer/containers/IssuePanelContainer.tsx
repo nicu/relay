@@ -1,0 +1,382 @@
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
+import type { IssueComment } from '../../shared/data/models';
+import { formatAge } from '../../shared/format';
+import { eventActor, eventText } from '../../shared/inbox-text';
+import { bindingLabel } from '../../shared/keymap';
+import { epicTone, statusKind } from '../../shared/workflow';
+import { useIssueDetails } from '../data/useIssueDetails';
+import { useMutation } from '../data/useMutation';
+import { runCommand } from '../hooks/useCommands';
+import { menuTriggers, useContextMenu } from '../hooks/useContextMenu';
+import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useNow } from '../hooks/useNow';
+import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
+import { IssuePanelLayout } from '../layouts/IssuePanelLayout';
+import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
+import { IssueCommentPresenter } from '../presenters/IssueCommentPresenter';
+import { IssueComposerPresenter } from '../presenters/IssueComposerPresenter';
+import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
+import {
+  IssueTabsPresenter,
+  type IssueTab,
+} from '../presenters/IssueTabsPresenter';
+import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
+import {
+  NewDivider,
+  Text,
+  type PanelTab,
+  type PriorityLevel,
+} from '../primitives';
+import { IssueDescriptionContainer } from './IssueDescriptionContainer';
+
+/** Which panel this is: Needs me's item, or an issue list's issue. */
+export type IssuePanelView = 'needs-me' | 'my-work';
+
+/** A comment counts as edited when it changed a minute or more after posting. */
+const EDITED_AFTER = 60_000;
+
+const COMPOSER_DISABLED =
+  'Commenting from the app arrives with Jira write support.';
+
+const COMPOSER_ACTIONS: Record<IssuePanelView, string[]> = {
+  'needs-me': ['Change status…', 'Snooze…'],
+  'my-work': ['Change status…', 'Log time…'],
+};
+
+const DEFAULT_TAB: Record<IssuePanelView, IssueTab> = {
+  'needs-me': 'changes',
+  'my-work': 'comments',
+};
+
+// Whether the description opens unclamped.
+const DESCRIPTION_EXPANDED: Record<IssuePanelView, boolean> = {
+  'needs-me': false,
+  'my-work': true,
+};
+
+// The tab last picked in each view, for this session.
+const lastTab: Partial<Record<IssuePanelView, IssueTab>> = {};
+
+const PRIORITY_LEVELS: readonly PriorityLevel[] = [
+  'highest',
+  'high',
+  'medium',
+  'low',
+  'lowest',
+];
+
+function priorityLevel(name: string): PriorityLevel | undefined {
+  const level = name.trim().toLowerCase();
+  return PRIORITY_LEVELS.find((known) => known === level);
+}
+
+// Seen marks sent this session, by issue: a reopened issue counts from here
+// even before its cached details catch up.
+const seenLocally = new Map<string, number>();
+// A mark waits a tick so a remount of the same issue (StrictMode) cancels it.
+const pendingSeen = new Map<string, ReturnType<typeof setTimeout>>();
+
+const openUrl = (url: string) => void runCommand('app.openExternal', { url });
+
+interface IssuePanelContainerProps {
+  view: IssuePanelView;
+  /** The issue shown; none for items without one (a worklog check). */
+  issueKey?: string;
+  /** What the panel knows before the details load (the inbox item's issue). */
+  issue?: InboxIssue;
+  /** The header row, actions included. */
+  header: ReactNode;
+  /** Defaults to the issue's summary. */
+  title?: string;
+  /** Needs me's own tab: what happened, or the item's content. */
+  changes?: { label: string; count?: number; content: ReactNode };
+}
+
+/**
+ * One issue in the right panel: title, labels, description, then tabs for
+ * Needs me's changes, the comment thread and the activity, over a composer.
+ * Without an issue (a worklog check), just the title and the changes.
+ */
+export function IssuePanelContainer(props: IssuePanelContainerProps) {
+  const { issueKey, header, title, changes } = props;
+  if (!issueKey) {
+    return (
+      <IssuePanelLayout
+        header={header}
+        title={
+          <Text variant="subtitle" as="h2">
+            {title ?? ''}
+          </Text>
+        }
+        body={changes?.content ?? null}
+      />
+    );
+  }
+  return <IssueWithDetails {...props} issueKey={issueKey} />;
+}
+
+/** The panel for a known issue. Leaving it marks it seen, so its New markers hold while it's open. */
+function IssueWithDetails({
+  view,
+  issueKey,
+  issue: known,
+  header,
+  title,
+  changes,
+}: IssuePanelContainerProps & { issueKey: string }) {
+  const details = useIssueDetails(issueKey);
+  const now = useNow();
+  const linkFor = useIssueLinks();
+  const openMenu = useContextMenu();
+  const { platform } = usePlatform();
+  const connection = useStore('jira.connection');
+  const myId =
+    connection?.status === 'connected' ? connection.account.id : undefined;
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [tab, setTab] = useState<IssueTab>(
+    () => lastTab[view] ?? DEFAULT_TAB[view],
+  );
+
+  // Leaving the issue (another one, or the panel closing) marks it seen.
+  const markSeen = useMutation('issueMarkSeen', { undoable: false });
+  const runMarkSeen = markSeen.run;
+  useEffect(() => {
+    const pending = pendingSeen.get(issueKey);
+    if (pending !== undefined) {
+      clearTimeout(pending);
+      pendingSeen.delete(issueKey);
+    }
+    return () => {
+      pendingSeen.set(
+        issueKey,
+        setTimeout(() => {
+          pendingSeen.delete(issueKey);
+          seenLocally.set(issueKey, Date.now());
+          void runMarkSeen({ key: issueKey });
+        }, 0),
+      );
+    };
+  }, [issueKey, runMarkSeen]);
+
+  const data = details.data ?? undefined;
+  const issue = data?.issue ?? known;
+  // Not stored locally: no description or thread to show.
+  const hasDetails = !(details.status === 'ready' && !data);
+  const fetched = data?.detailsSyncedAt != null;
+  const waiting = details.status === 'loading' || details.refreshing;
+  const state = fetched ? 'ready' : waiting ? 'loading' : 'unavailable';
+  const message = details.error
+    ? `Couldn’t load it from Jira: ${details.error}`
+    : 'Loads from Jira once it’s reachable.';
+
+  // Comments and changes after this are new; null: nothing is.
+  const localSeen = seenLocally.get(issueKey);
+  const storedSeen = data?.seenAt ?? null;
+  const seenAt =
+    localSeen !== undefined ? Math.max(localSeen, storedSeen ?? 0) : storedSeen;
+  const isMine = (comment: IssueComment) =>
+    !!myId && comment.author?.id === myId;
+  const commentIsNew = (comment: IssueComment) =>
+    seenAt !== null && !isMine(comment) && comment.createdAt > seenAt;
+  const eventIsNew = (event: InboxEvent) =>
+    seenAt !== null && !event.self && event.at > seenAt;
+
+  const comments = fetched && data ? data.comments : [];
+  const activity = data?.activity ?? [];
+  const firstNew = comments.findIndex(commentIsNew);
+  const newCount = comments.filter(commentIsNew).length;
+
+  const issueUrl = linkFor(issueKey).href;
+  // Open in browser and copy link, for a comment or a change.
+  const entryMenu = (
+    id: string,
+    commentId: string | null,
+    at?: { x: number; y: number },
+  ) => {
+    const url =
+      commentId && issueUrl
+        ? `${issueUrl}?focusedCommentId=${commentId}`
+        : issueUrl;
+    setMenuFor(id);
+    void openMenu(
+      [
+        {
+          label: commentId ? 'Open comment in browser' : 'Open in browser',
+          accelerator: 'CmdOrCtrl+Enter',
+          enabled: !!url,
+          run: () => openUrl(url),
+        },
+        {
+          label: commentId ? 'Copy link to comment' : 'Copy link',
+          accelerator: 'Shift+CmdOrCtrl+C',
+          enabled: !!url,
+          run: () => void runCommand('app.copyText', { text: url }),
+        },
+      ],
+      at,
+    ).finally(() => setMenuFor(null));
+  };
+
+  const drawComment = (comment: IssueComment, index: number) => {
+    const id = `comment:${comment.id}`;
+    const open = (at?: { x: number; y: number }) =>
+      entryMenu(id, comment.id, at);
+    return (
+      <Fragment key={comment.id}>
+        {index === firstNew && <NewDivider count={newCount} />}
+        <IssueCommentPresenter
+          author={isMine(comment) ? 'You' : (comment.author?.name ?? 'Someone')}
+          avatarUrl={comment.author?.avatarUrl}
+          time={formatAge(comment.createdAt, now)}
+          edited={comment.updatedAt - comment.createdAt >= EDITED_AFTER}
+          body={comment.body}
+          unread={commentIsNew(comment)}
+          menuOpen={menuFor === id}
+          menuTriggers={menuTriggers(open)}
+          onMenu={open}
+          linkFor={linkFor}
+          onOpenUrl={openUrl}
+        />
+      </Fragment>
+    );
+  };
+
+  const drawEvent = (event: InboxEvent) => {
+    const id = `event:${event.id}`;
+    const commentId = event.id.startsWith('c:') ? event.id.slice(2) : null;
+    const open = (at?: { x: number; y: number }) =>
+      entryMenu(id, commentId, at);
+    return (
+      <InboxEventPresenter
+        key={event.id}
+        actor={eventActor(event)}
+        avatarUrl={event.actor?.avatarUrl}
+        text={eventText(event, issue?.type)}
+        time={formatAge(event.at, now)}
+        quote={event.body}
+        unread={eventIsNew(event)}
+        menuOpen={menuFor === id}
+        menuTriggers={menuTriggers(open)}
+        onMenu={open}
+        linkFor={linkFor}
+      />
+    );
+  };
+
+  // Tabs: Needs me's changes first, then the issue's own.
+  const tabs: PanelTab<IssueTab>[] = [];
+  if (changes && hasDetails) {
+    tabs.push({ value: 'changes', label: changes.label, count: changes.count });
+  }
+  if (hasDetails) {
+    tabs.push(
+      {
+        value: 'comments',
+        label: 'Comments',
+        count: fetched ? comments.length : undefined,
+      },
+      {
+        value: 'activity',
+        label: 'Activity',
+        count: activity.length,
+        dot: activity.some(eventIsNew),
+      },
+    );
+  }
+  const shown = tabs.some((t) => t.value === tab)
+    ? tab
+    : (tabs[0]?.value ?? 'changes');
+  const pickTab = (next: IssueTab) => {
+    lastTab[view] = next;
+    setTab(next);
+  };
+
+  let body: ReactNode;
+  if (shown === 'changes') {
+    body = changes?.content ?? null;
+  } else if (shown === 'comments') {
+    body = (
+      <IssueThreadPresenter
+        state={state}
+        message={message}
+        entries={comments.map(drawComment)}
+        empty="No comments yet."
+      />
+    );
+  } else {
+    body = (
+      <IssueThreadPresenter
+        state={details.status === 'loading' ? 'loading' : 'ready'}
+        entries={activity.map(drawEvent)}
+        empty="No activity in the last 30 days."
+      />
+    );
+  }
+
+  // "Reply to Ana…": the last person besides you to comment.
+  const lastOther = [...comments].reverse().find((c) => !isMine(c));
+  const placeholder =
+    view === 'needs-me' && lastOther?.author
+      ? `Reply to ${lastOther.author.name.split(/\s+/)[0]}…`
+      : `Comment on ${issueKey}…`;
+
+  const epic = issue?.epic;
+  return (
+    <IssuePanelLayout
+      header={header}
+      title={
+        <Text variant="subtitle" as="h2">
+          {title ?? issue?.summary ?? issueKey ?? ''}
+        </Text>
+      }
+      labels={
+        issue && (
+          <IssueLabelsPresenter
+            status={{ kind: statusKind(issue.status), name: issue.status.name }}
+            assignee={data?.assignee}
+            priority={
+              data?.priority
+                ? { name: data.priority, level: priorityLevel(data.priority) }
+                : undefined
+            }
+            epic={
+              epic
+                ? { name: epic.summary || epic.key, tone: epicTone(epic.key) }
+                : undefined
+            }
+            sprint={data?.sprint}
+          />
+        )
+      }
+      description={
+        hasDetails && (
+          <IssueDescriptionContainer
+            key={issueKey}
+            state={state}
+            message={message}
+            text={data?.description ?? ''}
+            linkFor={linkFor}
+            onOpenUrl={openUrl}
+            defaultExpanded={DESCRIPTION_EXPANDED[view]}
+          />
+        )
+      }
+      tabs={
+        tabs.length > 0 && (
+          <IssueTabsPresenter tabs={tabs} value={shown} onChange={pickTab} />
+        )
+      }
+      body={body}
+      composer={
+        <IssueComposerPresenter
+          placeholder={placeholder}
+          actions={COMPOSER_ACTIONS[view]}
+          shortcut={bindingLabel('Mod+Enter', platform)}
+          disabledReason={COMPOSER_DISABLED}
+        />
+      }
+    />
+  );
+}

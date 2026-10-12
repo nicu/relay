@@ -1,4 +1,11 @@
-import { Avatar, Text, type IssueLinkActions } from '../primitives';
+import type { KeyboardEvent, MouseEvent } from 'react';
+import {
+  Avatar,
+  EventBlock,
+  Text,
+  ToolButton,
+  type IssueLinkActions,
+} from '../primitives';
 import { MarkdownPresenter } from './MarkdownPresenter';
 import styles from './IssueCommentPresenter.module.css';
 
@@ -10,43 +17,80 @@ interface IssueCommentPresenterProps {
   edited?: boolean;
   /** Markdown. */
   body: string;
+  /** New since the user last opened the issue: an accent bar. */
+  unread?: boolean;
+  /** Its menu is open. */
+  menuOpen?: boolean;
+  /** Right-click, ⇧F10 and the Menu key on the focused comment. */
+  menuTriggers: {
+    onContextMenu: (event: MouseEvent<HTMLElement>) => void;
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  };
+  /** The ⋯ button: open the menu under it. */
+  onMenu: (at: { x: number; y: number }) => void;
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
 }
 
-/** One comment of an issue's thread: who, when, and what they wrote. */
+/** One comment of an issue's thread: who, when, what they wrote, and its menu. */
 export function IssueCommentPresenter({
   author,
   avatarUrl,
   time,
   edited,
   body,
+  unread = false,
+  menuOpen,
+  menuTriggers,
+  onMenu,
   linkFor,
   onOpenUrl,
 }: IssueCommentPresenterProps) {
   return (
-    <article className={styles.comment} aria-label={`${author}, ${time}`}>
-      <Avatar name={author} src={avatarUrl} size="sm" />
-      <div className={styles.body}>
-        <span className={styles.line}>
-          <span className={styles.author}>
-            <Text variant="body" truncate>
-              {author}
-            </Text>
+    <EventBlock
+      unread={unread}
+      active={menuOpen}
+      label={`${author} commented, ${time}`}
+      {...menuTriggers}
+      action={
+        <ToolButton
+          icon="more"
+          label="Comment options"
+          size="sm"
+          popup
+          expanded={menuOpen}
+          onClick={(event) => {
+            event.stopPropagation();
+            const rect = event.currentTarget.getBoundingClientRect();
+            onMenu({ x: rect.left, y: rect.bottom + 4 });
+          }}
+        />
+      }
+    >
+      <article className={styles.comment}>
+        <Avatar name={author} src={avatarUrl} size="sm" />
+        <div className={styles.body}>
+          <span className={styles.line}>
+            <span className={styles.author}>
+              <Text variant="body" truncate>
+                {author}
+              </Text>
+              <Text variant="detailMuted">commented</Text>
+            </span>
+            <Text variant="age">{edited ? `${time} · edited` : time}</Text>
           </span>
-          <Text variant="age">{edited ? `${time} · edited` : time}</Text>
-        </span>
-        {body ? (
-          <MarkdownPresenter
-            text={body}
-            linkFor={linkFor}
-            onOpenUrl={onOpenUrl}
-            boxed
-          />
-        ) : (
-          <Text variant="detailMuted">(empty)</Text>
-        )}
-      </div>
-    </article>
+          {body ? (
+            <MarkdownPresenter
+              text={body}
+              linkFor={linkFor}
+              onOpenUrl={onOpenUrl}
+              boxed
+            />
+          ) : (
+            <Text variant="detailMuted">(empty)</Text>
+          )}
+        </div>
+      </article>
+    </EventBlock>
   );
 }

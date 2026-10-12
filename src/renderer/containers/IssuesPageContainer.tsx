@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
 import {
@@ -18,6 +18,7 @@ import {
 } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useIssueCursor } from '../hooks/useIssueCursor';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -97,7 +98,28 @@ export function IssuesPageContainer({
     'jiraAssistant.issues.collapsed',
     [],
   );
-  const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
+  // The open issue (the right panel's) is the selected one; it survives
+  // leaving the page and coming back, and `issue.open` can set it.
+  const [cursor, setCursor] = useIssueCursor();
+  const [selection, setSelection] = useState<ReadonlySet<string>>(() =>
+    cursor.view === viewId && cursor.key ? new Set([cursor.key]) : new Set(),
+  );
+  useEffect(() => {
+    if (cursor.view !== viewId || !cursor.key) return;
+    if (!selection.has(cursor.key)) setSelection(new Set([cursor.key]));
+  }, [cursor]);
+  const onSelectionChange = (next: ReadonlySet<string>) => {
+    setSelection(next);
+    const current = cursor.view === viewId ? cursor.key : null;
+    // Several selected: keep the open one if it's still among them.
+    const key =
+      next.size === 0
+        ? null
+        : current && next.has(current)
+          ? current
+          : [...next][next.size - 1];
+    setCursor({ view: viewId, key });
+  };
 
   const displayState = useStore('issues.display');
   const display = displayFor(displayState, viewId);
@@ -216,7 +238,7 @@ export function IssuesPageContainer({
       <IssueBoardContainer
         groups={groups}
         selection={selection}
-        onSelectionChange={setSelection}
+        onSelectionChange={onSelectionChange}
         onActivate={onActivate}
       />
     );
@@ -225,7 +247,7 @@ export function IssuesPageContainer({
       <IssueListContainer
         groups={groups}
         selection={selection}
-        onSelectionChange={setSelection}
+        onSelectionChange={onSelectionChange}
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
         onActivate={onActivate}

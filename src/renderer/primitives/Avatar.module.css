@@ -21,3 +21,9 @@
   height: var(--avatar-sm);
   font-size: var(--text-avatar-sm);
 }
+
+.xs {
+  width: var(--avatar-xs);
+  height: var(--avatar-xs);
+  font-size: var(--text-avatar-xs);
+}

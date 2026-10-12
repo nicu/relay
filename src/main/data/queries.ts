@@ -39,6 +39,10 @@ export function createQueries(deps: {
   notifications: NotificationRepository;
   /** The site's custom fields, once looked up. */
   customFields: () => SiteField[];
+  /** The site's sprint custom field, once looked up. */
+  sprintField: () => string | null;
+  /** The signed-in user's account id. */
+  me: () => string | null;
   about: { version: string; buildDate: string; dbFile: string };
 }): Queries {
   const { issues, worklogs, syncState } = deps;
@@ -116,16 +120,21 @@ export function createQueries(deps: {
       };
     },
     issueDetails: (params) => {
-      const issue = issues.byKeys([params.key]).get(params.key);
+      const found = issues.withRaw(params.key);
       const details = deps.issueDetails.details(params.key);
+      const fields = rawFields(found?.raw);
       return {
-        data: issue
+        data: found
           ? {
-              issue,
+              issue: found.issue,
               description: details?.description ?? null,
               comments: deps.issueDetails.comments(params.key),
               activity: activityOf(params.key),
               detailsSyncedAt: details?.syncedAt ?? null,
+              assignee: assigneeOf(fields.assignee, deps.me()),
+              priority: nameOf(fields.priority),
+              sprint: sprintOf(fields, deps.sprintField()),
+              seenAt: found.seenAt,
             }
           : null,
         syncedAt: synced(QUERY_TOPICS.issueDetails(params)),
@@ -158,6 +167,61 @@ export function createQueries(deps: {
       };
     },
   };
+}
+
+type Fields = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Fields =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The `fields` object of a raw Jira issue payload. */
+function rawFields(raw: unknown): Fields {
+  return isObject(raw) && isObject(raw.fields) ? raw.fields : {};
+}
+
+const nameOf = (value: unknown): string | undefined =>
+  isObject(value) && typeof value.name === 'string' && value.name
+    ? value.name
+    : undefined;
+
+function assigneeOf(value: unknown, me: string | null) {
+  if (!isObject(value) || typeof value.accountId !== 'string') return undefined;
+  const avatars = isObject(value.avatarUrls) ? value.avatarUrls : {};
+  const avatar = avatars['48x48'];
+  return {
+    id: value.accountId,
+    name: typeof value.displayName === 'string' ? value.displayName : 'Unknown',
+    avatarUrl: typeof avatar === 'string' ? avatar : undefined,
+    isMe: me !== null && value.accountId === me,
+  };
+}
+
+/** The active sprint's name, else the latest one's. */
+function sprintOf(fields: Fields, field: string | null): string | undefined {
+  const value = field ? fields[field] : undefined;
+  const sprints = (Array.isArray(value) ? value : []).filter(
+    (sprint): sprint is Fields =>
+      isObject(sprint) && typeof sprint.name === 'string',
+  );
+  const active = sprints.find(
+    (sprint) => String(sprint.state).toLowerCase() === 'active',
+  );
+  if (active) return active.name as string;
+  const time = (sprint: Fields) => {
+    const at = Date.parse(String(sprint.startDate ?? ''));
+    return Number.isNaN(at) ? -Infinity : at;
+  };
+  const latest = sprints.reduce<Fields | undefined>(
+    (best, sprint) =>
+      !best ||
+      time(sprint) > time(best) ||
+      (time(sprint) === time(best) &&
+        Number(sprint.id ?? 0) > Number(best.id ?? 0))
+        ? sprint
+        : best,
+    undefined,
+  );
+  return latest?.name as string | undefined;
 }
 
 /** Runs a query by name with its params. */

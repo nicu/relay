@@ -21,6 +21,7 @@ export { jqlSyntaxError, searchJql } from './jql';
 export { fetchInboxActivity } from './inbox';
 export {
   fetchCustomFields,
+  findSprintField,
   findTestStepsField,
   type SiteField,
 } from './fields';

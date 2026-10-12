@@ -5,6 +5,7 @@ export { Button } from './Button';
 export { CaptionButton } from './CaptionButton';
 export { Card } from './Card';
 export { Chip } from './Chip';
+export { Composer } from './Composer';
 export { Disclosure } from './Disclosure';
 export { Divider } from './Divider';
 export { EventBlock } from './EventBlock';
@@ -31,6 +32,7 @@ export { NavRow } from './NavRow';
 export { NewDivider } from './NewDivider';
 export { Note } from './Note';
 export { NowLine } from './NowLine';
+export { PanelTabs, type PanelTab } from './PanelTabs';
 export {
   PaletteChip,
   PaletteDialog,
@@ -56,6 +58,7 @@ export {
   ProseStrong,
   ProseTable,
 } from './Prose';
+export { PropChip, type PriorityLevel, type PropDot } from './PropChip';
 export { ProportionBar, type ProportionSegment } from './ProportionBar';
 export { Quote } from './Quote';
 export { ResizeHandle } from './ResizeHandle';

@@ -103,6 +103,7 @@ export function IssueBoardContainer({
             paddingEnd={paddingEnd}
             inset="cards"
             getLabel={(issue) => issue.title}
+            vimKeys
             selection={selection}
             onSelectionChange={onSelectionChange}
             onActivate={onActivate}

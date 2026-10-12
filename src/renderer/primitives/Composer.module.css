@@ -1,0 +1,46 @@
+.dock {
+  flex: none;
+  padding: var(--composer-dock-pad);
+  border-top: 1px solid var(--line);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--composer-pad);
+  border-radius: var(--radius-xl);
+  background: var(--region);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.input {
+  height: var(--composer-input-h);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-control);
+  outline: none;
+  resize: none;
+  user-select: text;
+}
+
+.input::placeholder {
+  color: var(--faint);
+}
+
+.disabled .input {
+  cursor: default;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+}
+
+.spacer {
+  flex: 1;
+}

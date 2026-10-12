@@ -4,8 +4,8 @@ import styles from './Button.module.css';
 interface ButtonProps {
   /** `primary`: the one main action. `default`: secondary. `flat`: quiet. */
   variant?: 'primary' | 'default' | 'flat';
-  /** `sm`: 26px toolbar control. `md`: 28px dialog control. */
-  size?: 'sm' | 'md';
+  /** `xs`: 24px, in a composer's row. `sm`: 26px toolbar control. `md`: 28px dialog control. */
+  size?: 'xs' | 'sm' | 'md';
   type?: 'button' | 'submit';
   disabled?: boolean;
   onClick?: () => void;
@@ -13,6 +13,8 @@ interface ButtonProps {
   shortcut?: string;
   /** For buttons that open a menu or popover. */
   expanded?: boolean;
+  /** Tooltip (why it's disabled). */
+  title?: string;
   children: ReactNode;
 }
 
@@ -24,6 +26,7 @@ export function Button({
   onClick,
   shortcut,
   expanded,
+  title,
   children,
 }: ButtonProps) {
   return (
@@ -32,6 +35,7 @@ export function Button({
       className={`${styles.button} ${styles[variant]} ${styles[size]}`}
       disabled={disabled}
       aria-expanded={expanded}
+      title={title}
       onClick={onClick}
     >
       {children}

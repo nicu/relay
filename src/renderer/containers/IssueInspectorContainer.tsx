@@ -1,0 +1,68 @@
+import { statusKind } from '../../shared/workflow';
+import { useIssueDetails } from '../data/useIssueDetails';
+import { runCommand } from '../hooks/useCommands';
+import { useIssueLinks } from '../hooks/useIssueLinks';
+import { usePlatform } from '../hooks/usePlatform';
+import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import { IssuePanelContainer } from './IssuePanelContainer';
+
+/**
+ * The right panel on My work, epic pages and search: the open issue, with
+ * only the actions that work today (copy link, open in Jira).
+ */
+export function IssueInspectorContainer({
+  issueKey,
+}: {
+  issueKey: string | null;
+}) {
+  if (!issueKey) return <MessagePresenter title="Select an issue" />;
+  return <IssueInspector key={issueKey} issueKey={issueKey} />;
+}
+
+function IssueInspector({ issueKey }: { issueKey: string }) {
+  const details = useIssueDetails(issueKey);
+  const linkFor = useIssueLinks();
+  const { shortcutFor } = usePlatform();
+  const issue = details.data?.issue;
+
+  if (details.status === 'ready' && !details.data) {
+    return (
+      <MessagePresenter
+        title="Not stored locally"
+        detail={`${issueKey} isn’t in your synced issues yet.`}
+      />
+    );
+  }
+
+  return (
+    <IssuePanelContainer
+      view="my-work"
+      issueKey={issueKey}
+      header={
+        <InboxDetailHeaderPresenter
+          issueKey={issueKey}
+          status={
+            issue
+              ? { kind: statusKind(issue.status), name: issue.status.name }
+              : undefined
+          }
+          keyLink={linkFor(issueKey)}
+          tools={[
+            {
+              icon: 'link',
+              label: 'Copy link',
+              shortcut: shortcutFor('issue.copyLink'),
+              onClick: () =>
+                void runCommand('issue.copyLink', { key: issueKey }),
+            },
+          ]}
+          onOpenInJira={() =>
+            void runCommand('issue.openInBrowser', { key: issueKey })
+          }
+          openInJiraShortcut={shortcutFor('issue.openInBrowser')}
+        />
+      }
+    />
+  );
+}

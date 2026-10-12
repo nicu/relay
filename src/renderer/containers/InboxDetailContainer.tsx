@@ -20,7 +20,7 @@ import {
   snoozeText,
 } from '../../shared/inbox-text';
 import { ruleSentence } from '../../shared/rules/text';
-import { epicTone, statusKind } from '../../shared/workflow';
+import { statusKind } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
@@ -33,21 +33,19 @@ import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
-import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import {
-  InboxDetailBodyPresenter,
-  type DetailAction,
-} from '../presenters/InboxDetailBodyPresenter';
+  IssueChangesPresenter,
+  type ChangesAction,
+} from '../presenters/IssueChangesPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
-import { IssueDetailsContainer } from './IssueDetailsContainer';
+import { IssuePanelContainer } from './IssuePanelContainer';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { FoldButton, NewDivider } from '../primitives';
 import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
 import {
   eventRuns,
-  itemKind,
   itemRow,
   replacedLabel,
   requestRules,
@@ -62,11 +60,14 @@ import {
   type SnoozePrefs,
 } from './snoozeTimes';
 
-/** Fixed actions per kind of item. Jira writes open the issue in Jira for now. */
+/**
+ * The item's own actions, for asks, requests and checks. Commenting and
+ * changing status live in the composer.
+ */
 function actionsFor(
   item: InboxItem,
   request: { approve: (id: string) => void; deny: (id: string) => void },
-): DetailAction[] {
+): ChangesAction[] {
   const key = item.issue?.key;
   const openInJira = () =>
     key && void runCommand('issue.openInBrowser', { key });
@@ -103,14 +104,7 @@ function actionsFor(
       },
     ];
   }
-  return [
-    {
-      label: 'Comment',
-      shortcut: 'C',
-      onClick: () => void runCommand('inbox.comment', undefined),
-    },
-    { label: 'Change status…', onClick: openInJira },
-  ];
+  return [];
 }
 
 /** Snooze times, and (for one target) the conditions it can wait for. */
@@ -152,12 +146,12 @@ function snoozeOptions(
   return { times, conditions };
 }
 
-/** The rule note: "name — reason", editable when the rule is known. */
+/** "Here because: <reason>", editable when the rule is known. */
 function ruleNote(item: InboxItem) {
   const rule = item.rule;
   if (rule) {
     return {
-      text: rule.reason ? `${rule.name} — ${rule.reason}` : rule.name,
+      text: rule.reason || rule.name,
       onEdit: () => void runCommand('rules.edit', { id: rule.id }),
     };
   }
@@ -294,7 +288,6 @@ export function InboxDetailContainer() {
 
   const issue = item.issue;
   const issueKey = issue?.key ?? 'Worklog';
-  const kind = itemKind(item);
   const events = item.events;
   const unreadFrom = seen?.id === item.id ? seen.from : item.unreadFrom;
   // "New · N" counts what shows; hidden changes count only when nothing else is new.
@@ -455,10 +448,18 @@ export function InboxDetailContainer() {
     ).finally(() => setMenuFor(null));
   };
 
+  // Asks, requests and checks show their own content in place of changes.
+  const ownContent = !!(item.ask || item.request || item.check);
+  const shownEvents = events.filter((event) => event.level !== 'hidden');
+
   // Keyed by item so each one opens scrolled to the top (or to its divider).
   return (
-    <DetailPanelLayout
+    <IssuePanelContainer
       key={item.id}
+      view="needs-me"
+      issueKey={issue?.key}
+      issue={issue}
+      title={itemRow(item, now).title}
       header={
         <InboxDetailHeaderPresenter
           issueKey={issueKey}
@@ -489,58 +490,43 @@ export function InboxDetailContainer() {
           snoozeOpen={cursor.snoozeMenu}
         />
       }
-      body={
-        <InboxDetailBodyPresenter
-          title={itemRow(item, now).title}
-          epic={
-            issue?.epic
-              ? {
-                  name: issue.epic.summary || issue.epic.key,
-                  tone: epicTone(issue.epic.key),
-                }
-              : undefined
-          }
-          kind={kind}
-          rule={ruleNote(item)}
-          ask={
-            item.request
-              ? {
-                  text: requestText(item.request),
-                  note: requestNote(item.request.clientLabel),
-                }
-              : item.ask
-                ? { text: item.ask.text, note: askNote(item.ask.target) }
-                : undefined
-          }
-          events={
-            events.length > 0
-              ? eventRuns(events, unreadFrom).map((run) => {
-                  const first =
-                    run.kind === 'event' ? run.index : run.indexes[0];
-                  return (
-                    <Fragment key={events[first].id}>
-                      {first === unreadFrom && newEvents.length > 0 && (
-                        <NewDivider id={dividerId} count={newCount} />
-                      )}
-                      {drawRun(run)}
-                    </Fragment>
-                  );
-                })
-              : null
-          }
-          extra={requestPanel}
-          actions={actionsFor(item, requestActions)}
-          details={
-            issue && item.id.startsWith('issue:') ? (
-              <IssueDetailsContainer
-                key={issue.key}
-                issueKey={issue.key}
-                linkFor={linkFor}
-              />
-            ) : undefined
-          }
-        />
-      }
+      changes={{
+        label: ownContent ? 'Details' : 'Changes',
+        count: ownContent ? undefined : shownEvents.length || events.length,
+        content: (
+          <IssueChangesPresenter
+            reason={ruleNote(item)}
+            ask={
+              item.request
+                ? {
+                    text: requestText(item.request),
+                    note: requestNote(item.request.clientLabel),
+                  }
+                : item.ask
+                  ? { text: item.ask.text, note: askNote(item.ask.target) }
+                  : undefined
+            }
+            events={
+              events.length > 0
+                ? eventRuns(events, unreadFrom).map((run) => {
+                    const first =
+                      run.kind === 'event' ? run.index : run.indexes[0];
+                    return (
+                      <Fragment key={events[first].id}>
+                        {first === unreadFrom && newEvents.length > 0 && (
+                          <NewDivider id={dividerId} count={newCount} />
+                        )}
+                        {drawRun(run)}
+                      </Fragment>
+                    );
+                  })
+                : null
+            }
+            extra={requestPanel}
+            actions={actionsFor(item, requestActions)}
+          />
+        ),
+      }}
     />
   );
 }

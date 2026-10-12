@@ -1,0 +1,34 @@
+import { useSyncExternalStore } from 'react';
+
+/**
+ * The issue open in an issue list's right panel (My work, an epic page),
+ * shared by the list and the panel. `view` is the page it was opened on, so
+ * another page's panel never shows it.
+ */
+export interface IssueCursor {
+  view: string | null;
+  key: string | null;
+}
+
+// One cursor per window.
+let cursor: IssueCursor = { view: null, key: null };
+const listeners = new Set<() => void>();
+
+function set(next: IssueCursor) {
+  if (next.view === cursor.view && next.key === cursor.key) return;
+  cursor = next;
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Which issue the issue lists' panel shows, and a way to change it. */
+export function useIssueCursor() {
+  const value = useSyncExternalStore(subscribe, () => cursor);
+  return [value, set] as const;
+}

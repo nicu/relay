@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import styles from './IssuePanelLayout.module.css';
 
 interface IssuePanelLayoutProps {
@@ -20,9 +20,6 @@ interface IssuePanelLayoutProps {
   composer?: ReactNode;
   /** An overlay over the window (the attachment viewer). */
   viewer?: ReactNode;
-  /** The scrolling region, and the tabbed section in it: to scroll to the thread. */
-  scrollRef?: Ref<HTMLDivElement>;
-  tabsRef?: Ref<HTMLElement>;
 }
 
 /**
@@ -41,13 +38,11 @@ export function IssuePanelLayout({
   body,
   composer,
   viewer,
-  scrollRef,
-  tabsRef,
 }: IssuePanelLayoutProps) {
   return (
     <div className={styles.panel}>
       {header}
-      <div ref={scrollRef} className={styles.scroll}>
+      <div className={styles.scroll}>
         <div className={styles.head}>
           {title}
           {labels}
@@ -56,7 +51,7 @@ export function IssuePanelLayout({
         {description}
         {attachments}
         {tabs ? (
-          <section ref={tabsRef} className={styles.tabbed}>
+          <section className={styles.tabbed}>
             {tabs}
             <div className={styles.body}>{body}</div>
           </section>

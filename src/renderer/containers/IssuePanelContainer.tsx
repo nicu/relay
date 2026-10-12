@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   MAX_VIEWED_BYTES,
   attachmentUrl,
@@ -69,24 +63,6 @@ const COMPOSER_ACTIONS: Record<IssuePanelView, string[]> = {
   'needs-me': ['Change status…', 'Snooze…'],
   'my-work': ['Change status…', 'Log time…'],
 };
-
-const DEFAULT_TAB: Record<IssuePanelView, IssueTab> = {
-  'needs-me': 'activity',
-  'my-work': 'comments',
-};
-
-// Whether the panel opens scrolled to the thread when the description pushes
-// it below the fold: Needs me is about what happened.
-const REVEAL_THREAD: Record<IssuePanelView, boolean> = {
-  'needs-me': true,
-  'my-work': false,
-};
-
-/** Images in the description load late; the panel waits this long for them. */
-const REVEAL_WAIT = 2000;
-
-// The tab last picked in each view, for this session.
-const lastTab: Partial<Record<IssuePanelView, IssueTab>> = {};
 
 const PRIORITY_LEVELS: readonly PriorityLevel[] = [
   'highest',
@@ -173,9 +149,8 @@ function IssueWithDetails({
   const [menuFor, setMenuFor] = useState<string | null>(null);
   // Long threads show the newest entries; `issue:tab` keys the ones expanded.
   const [shownAll, setShownAll] = useState<Set<string>>(() => new Set());
-  const [tab, setTab] = useState<IssueTab>(
-    () => lastTab[view] ?? DEFAULT_TAB[view],
-  );
+  // Every issue opens at the top, on Comments.
+  const [tab, setTab] = useState<IssueTab>('comments');
 
   // Leaving the issue (another one, or the panel closing) marks it seen.
   const markSeen = useMutation('issueMarkSeen', { undoable: false });
@@ -233,40 +208,6 @@ function IssueWithDetails({
   const [viewing, setViewing] = useState<string | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
 
-  // A long description would hide the thread: open scrolled to it. Images
-  // grow the description as they load, so it's checked again while they do,
-  // until the user scrolls.
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const tabsRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const scroll = scrollRef.current;
-    if (!REVEAL_THREAD[view] || state !== 'ready' || !scroll) return;
-    const reveal = () => {
-      const tabs = tabsRef.current;
-      if (!tabs) return false;
-      const top =
-        tabs.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
-      // Half the panel still shows the thread: no need.
-      if (top <= scroll.clientHeight / 2) return false;
-      scroll.scrollTop += top;
-      return true;
-    };
-    if (reveal()) return;
-    const observer = new ResizeObserver(() => {
-      if (reveal()) stop();
-    });
-    const stop = () => {
-      observer.disconnect();
-      clearTimeout(timer);
-      scroll.removeEventListener('wheel', stop);
-      scroll.removeEventListener('keydown', stop);
-    };
-    const timer = setTimeout(stop, REVEAL_WAIT);
-    for (const child of scroll.children) observer.observe(child);
-    scroll.addEventListener('wheel', stop, { passive: true });
-    scroll.addEventListener('keydown', stop);
-    return stop;
-  }, [issueKey, view, state]);
   const openAttachment = (attachment: Attachment) => {
     if (viewable(attachment)) setViewing(attachment.id);
     else void runCommand('attachments.openInJira', { id: attachment.id });
@@ -391,10 +332,6 @@ function IssueWithDetails({
   const shown = tabs.some((t) => t.value === tab)
     ? tab
     : (tabs[0]?.value ?? 'comments');
-  const pickTab = (next: IssueTab) => {
-    lastTab[view] = next;
-    setTab(next);
-  };
 
   /**
    * Where a long thread starts: the newest RECENT entries, reaching back to
@@ -454,8 +391,6 @@ function IssueWithDetails({
   const epic = issue?.epic;
   return (
     <IssuePanelLayout
-      scrollRef={scrollRef}
-      tabsRef={tabsRef}
       header={header}
       title={
         <Text variant="subtitle" as="h2">
@@ -515,7 +450,7 @@ function IssueWithDetails({
       }
       tabs={
         tabs.length > 0 && (
-          <IssueTabsPresenter tabs={tabs} value={shown} onChange={pickTab} />
+          <IssueTabsPresenter tabs={tabs} value={shown} onChange={setTab} />
         )
       }
       body={body}

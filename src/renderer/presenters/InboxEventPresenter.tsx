@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent, Ref } from 'react';
 import {
   Avatar,
   EventBlock,
@@ -32,6 +32,8 @@ interface InboxEventPresenterProps {
   /** The ⋯ button: open the menu under it. */
   onMenu: (at: { x: number; y: number }) => void;
   linkFor: (key: string) => IssueLinkActions & { href: string };
+  /** The event's element, to scroll to it. */
+  anchorRef?: Ref<HTMLDivElement>;
 }
 
 /** One entry of "What happened": who, what, when, the comment, and its menu. */
@@ -48,9 +50,11 @@ export function InboxEventPresenter({
   menuTriggers,
   onMenu,
   linkFor,
+  anchorRef,
 }: InboxEventPresenterProps) {
   return (
     <EventBlock
+      blockRef={anchorRef}
       unread={unread}
       active={menuOpen}
       dim={dim}

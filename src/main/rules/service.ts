@@ -275,7 +275,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         }
       }
       if (hits.length > 0) repo.addHits(hits, runId);
-      // A state rule asks again when its match was lost (Clear cache, an ask
+      // A state rule asks again when its match was lost (Clear data, an ask
       // kept without its check): an open ask for it stands.
       for (const ask of newAsks(repo.asks(), asks)) repo.addAsk(ask);
     });
@@ -290,7 +290,7 @@ export function createRulesService(deps: RulesServiceDeps) {
     issueKeys?: string[];
     only?: string[];
     snap?: Snapshot;
-    /** Applies effects but shows no notifications (a re-sync after Clear cache). */
+    /** Applies effects but shows no notifications (a re-sync after Clear data). */
     quiet?: boolean;
   }): RunResult | null => {
     const me = deps.me();

@@ -21,6 +21,7 @@ import type { SyncStateRepository } from '../db/sync-state';
 import type { SearchRepository } from '../db/search';
 import type { WorklogRepository } from '../db/worklogs';
 import { topics } from '../../shared/data/topics';
+import type { ClearDataTarget } from '../../shared/settings';
 import type { SiteField } from '../jira';
 import type { BuiltInbox } from './inbox';
 
@@ -49,6 +50,8 @@ export function createQueries(deps: {
   about: { version: string; buildDate: string; dbFile: string };
   /** What the attachment cache holds on disk. */
   attachmentCache: () => { bytes: number; files: number };
+  /** What each Clear data choice would free, in bytes. */
+  clearSizes: () => Record<ClearDataTarget, number>;
 }): Queries {
   const { issues, worklogs, syncState } = deps;
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
@@ -153,6 +156,7 @@ export function createQueries(deps: {
           buildDate: about.buildDate,
           dbSize: fileSize(about.dbFile) + fileSize(`${about.dbFile}-wal`),
           attachmentCache: deps.attachmentCache(),
+          clearSizes: deps.clearSizes(),
           lastSync: synced(topics.inbox()),
           issueCount: keys.size,
           projects: [...new Set(keys.values())].sort(),

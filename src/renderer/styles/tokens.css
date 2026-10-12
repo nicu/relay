@@ -285,6 +285,22 @@
   --viewer-bar-h: var(--titlebar-h-linux);
   --viewer-nav: 40px;
   --viewer-pad: 24px;
+  /* An "open" dialog (Clear data): no header bar, a larger title. */
+  --dialog-open-head-pad: 16px 12px 6px 20px;
+  --dialog-open-body-pad: 0 20px 16px;
+  --dialog-open-foot-pad: 0 14px 0 20px;
+  --dialog-open-foot-h: 56px;
+  /* Clear data (reference/clear-data): grouped checklists with sizes. */
+  --check-group-head-h: 38px;
+  --check-row-min-h: 46px;
+  --check-row-pad: 7px 14px;
+  --check-pad-x: 14px;
+  --check-tag-h: 18px;
+  --preset-h: 22px;
+  --on-bad: #ffffff;
+  /* The empty right panel (reference/empty-state). */
+  --empty-art-w: 82px;
+  --empty-panel-w: 300px;
 
   /* Month calendar */
   --month-weekday-h: 28px;

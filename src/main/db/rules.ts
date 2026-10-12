@@ -61,8 +61,8 @@ export interface RulesRepository {
 
   /** Drops logs older than `before`. */
   prune(before: number): void;
-  /** Forgets what rules decided (levels, state matches), keeping logs and asks (Clear cache). */
-  clearDecisions(): void;
+  /** Forgets state rules' matches: their Needs me items (Clear data › Needs me). */
+  clearMatches(): void;
   clear(): void;
 }
 
@@ -303,6 +303,9 @@ export function createRulesRepository(db: Database): RulesRepository {
       resolve.run(at, id);
     },
 
+    clearMatches() {
+      db.exec('DELETE FROM rule_matches');
+    },
     prune(before) {
       transaction(db, () => {
         db.prepare('DELETE FROM rule_runs WHERE at < ?').run(before);
@@ -313,12 +316,6 @@ export function createRulesRepository(db: Database): RulesRepository {
         db.prepare(
           'DELETE FROM rule_matches WHERE active = 0 AND seen_at < ?',
         ).run(before);
-      });
-    },
-    clearDecisions() {
-      transaction(db, () => {
-        db.exec('DELETE FROM event_levels');
-        db.exec('DELETE FROM rule_matches');
       });
     },
     clear() {

@@ -11,12 +11,11 @@ import {
 } from '../../shared/settings';
 import { bindingLabel } from '../../shared/keymap';
 import { useSettingsInfo } from '../data/useSettingsInfo';
-import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { SettingsLayout } from '../layouts/SettingsLayout';
-import { RuleConfirmPresenter } from '../presenters/RuleConfirmPresenter';
+import { SettingsConfirmContainer } from './SettingsConfirmContainer';
 import {
   SettingsNavPresenter,
   type SettingsNavEntry,
@@ -291,15 +290,10 @@ export function SettingsContainer({
         />
       </SettingsSheet>
       {confirm && (
-        <RuleConfirmPresenter
-          title={confirm.title}
-          detail={confirm.detail}
-          confirmLabel={confirm.confirmLabel}
-          onCancel={() => setConfirm(undefined)}
-          onConfirm={() => {
-            void runCommand(confirm.command, confirm.params as never);
-            setConfirm(undefined);
-          }}
+        <SettingsConfirmContainer
+          confirm={confirm}
+          info={info}
+          onDone={() => setConfirm(undefined)}
         />
       )}
     </>

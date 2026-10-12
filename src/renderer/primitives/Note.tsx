@@ -9,14 +9,17 @@ import styles from './Note.module.css';
 export function Note({
   icon,
   action,
+  plain = false,
   children,
 }: {
   icon: IconName;
   action?: { label: string; onClick: () => void };
+  /** No inset box: a faint line under other content ("Always kept: …"). */
+  plain?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.note}>
+    <div className={plain ? `${styles.note} ${styles.plain}` : styles.note}>
       <Icon name={icon} size="sm" />
       <span>{children}</span>
       {action && (

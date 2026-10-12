@@ -55,6 +55,7 @@ interface IssueDto {
   key?: string;
   fields?: {
     created?: string;
+    status?: { statusCategory?: { key?: string } };
     reporter?: UserDto | null;
     assignee?: UserDto | null;
     issuelinks?: {
@@ -178,30 +179,45 @@ export async function issueComments(
  * changes, assignments, other field changes, comments and mentions, and
  * status changes on the issues they link to. The user's own changes come back
  * marked `self`; rules decide what any of it means.
+ *
+ * `rebuild` (a sync from scratch): Needs me doesn't expire, so every
+ * unresolved involved issue is read whatever its age, with its whole
+ * history; resolved ones only from `since`.
  */
 export async function fetchInboxActivity(
   client: JiraClient,
   me: string,
   since: number,
-  options: { extraFields?: string[]; includeWatching?: boolean } = {},
+  options: {
+    extraFields?: string[];
+    includeWatching?: boolean;
+    rebuild?: boolean;
+  } = {},
 ): Promise<InboxActivity> {
-  const { extraFields = [], includeWatching = true } = options;
+  const { extraFields = [], includeWatching = true, rebuild = false } = options;
   const updated = `updated >= "${jqlDate(since)}"`;
+  const scope = rebuild ? `(statusCategory != Done OR ${updated})` : updated;
   const dtos = await search(
     client,
-    `${involvedJql(includeWatching)} AND ${updated} ORDER BY updated DESC`,
+    `${involvedJql(includeWatching)} AND ${scope} ORDER BY updated DESC`,
     [...ISSUE_FIELDS, 'issuelinks', 'comment', ...extraFields],
   );
 
+  /** How far back an issue's events count. */
+  const floorOf = (dto: IssueDto) =>
+    rebuild && dto.fields?.status?.statusCategory?.key !== 'done' ? 0 : since;
+
   const events: StoredEvent[] = [];
-  const add = (event: StoredEvent) => {
-    if (event.at >= since) events.push(event);
+  const add = (event: StoredEvent, floor = since) => {
+    if (event.at >= floor) events.push(event);
   };
   const linksTo = new Map<string, string[]>();
 
   for (const dto of dtos) {
     const key = dto.key;
     if (!key) continue;
+    const floor = floorOf(dto);
+    const keep = (event: StoredEvent) => add(event, floor);
     let assignedInHistory = false;
     for (const history of dto.changelog?.histories ?? []) {
       const actor = toActor(history.author);
@@ -216,7 +232,7 @@ export async function fetchInboxActivity(
           to: item.toString ?? undefined,
         };
         if (item.field === 'status') {
-          add({
+          keep({
             ...base,
             type: 'status',
             ...values,
@@ -225,9 +241,9 @@ export async function fetchInboxActivity(
           });
         } else if (item.field === 'assignee' && item.to === me) {
           assignedInHistory = true;
-          add({ ...base, type: 'assigned' });
+          keep({ ...base, type: 'assigned' });
         } else {
-          add({
+          keep({
             ...base,
             type: 'field',
             field: item.field,
@@ -249,7 +265,7 @@ export async function fetchInboxActivity(
       reporter &&
       reporter.id !== me
     ) {
-      add({
+      keep({
         id: `n:${key}`,
         issueKey: key,
         type: 'created',
@@ -273,7 +289,10 @@ export async function fetchInboxActivity(
       key,
       dto.fields?.comment,
     );
-    for (const event of commentEvents(key, comments, me, since)) add(event);
+    const floor = floorOf(dto);
+    for (const event of commentEvents(key, comments, me, floor)) {
+      add(event, floor);
+    }
     threads.push({
       key,
       comments: comments

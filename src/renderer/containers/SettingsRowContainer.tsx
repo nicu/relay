@@ -35,6 +35,8 @@ export interface SettingsConfirm {
   command: CommandId;
   /** The command's params, when it takes any (`mcp.removeClient { id }`). */
   params?: unknown;
+  /** Clear data: its own checklist dialog instead of a yes/no question. */
+  clearData?: true;
 }
 
 const THEMES: { id: ThemePreference; name: string }[] = [
@@ -446,6 +448,26 @@ export function SettingsRowContainer({
                   detail: control.confirm,
                   confirmLabel: control.label.replace(/…$/, ''),
                   command: control.command,
+                }),
+            },
+          ]}
+        />,
+      );
+
+    case 'clear-data':
+      return plain(
+        <SettingsActionsPresenter
+          actions={[
+            {
+              label: 'Clear data…',
+              danger: true,
+              onClick: () =>
+                onConfirm({
+                  title: 'Clear data',
+                  detail: '',
+                  confirmLabel: 'Clear',
+                  command: 'settings.clearData',
+                  clearData: true,
                 }),
             },
           ]}

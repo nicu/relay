@@ -9,6 +9,12 @@
   font-size: var(--text-meta);
 }
 
+.plain {
+  padding: 0 var(--sp-2);
+  background: transparent;
+  color: var(--faint);
+}
+
 .action {
   margin-left: auto;
   padding: 0;

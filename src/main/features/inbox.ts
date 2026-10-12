@@ -30,11 +30,14 @@ import {
   type RulesService,
 } from '../rules/service';
 import type { IssueData } from './issues';
-import type { JiraService } from './jira-connection';
+import { onJiraOwnerChange, type JiraService } from './jira-connection';
 
-const DAY = 24 * 60 * 60 * 1000;
-/** How far back the first sync looks. */
-const FIRST_SYNC = 7 * DAY;
+/**
+ * A first sync is a rebuild: every unresolved involved issue whatever its
+ * age (Needs me doesn't expire), and resolved ones changed this recently,
+ * as long as stored events are kept.
+ */
+const REBUILD_RESOLVED = EVENT_WINDOW;
 /** Overlap between incremental syncs, so nothing slips through. */
 const OVERLAP = 10 * 60 * 1000;
 /** How often pending MCP requests past their TTL are expired. */
@@ -54,9 +57,15 @@ export interface InboxFeature {
   setNotifier(notify: (batch: PendingNotification[]) => void): void;
   /**
    * The next first (full) inbox sync applies rules without notifying (after
-   * Clear cache, or a change to "Include issues I'm watching").
+   * Clear data, or a change to "Include issues I'm watching").
    */
   syncQuietly(): void;
+  /**
+   * Drops every stored event except those of items still in Needs me (Clear
+   * cache). Needs me is the user's inbox, not a cache: an open item keeps
+   * its events and their rule decisions, however old, until it's cleared.
+   */
+  forgetClosedEvents(): void;
 }
 
 /**
@@ -115,11 +124,12 @@ export function registerInbox(
     }
     const last = syncState.get(inboxTopic).lastSyncedAt;
     const first = last === null;
-    const since = first ? Date.now() - FIRST_SYNC : last - OVERLAP;
+    const since = first ? Date.now() - REBUILD_RESOLVED : last - OVERLAP;
     await data.loadFields();
     const activity = await fetchInboxActivity(client, account.id, since, {
       extraFields: data.extraIssueFields(),
       includeWatching: stores.get('app.preferences').includeWatching,
+      rebuild: first,
     });
     if (stale()) return;
     const fresh = inbox.unknownIds(activity.events.map((e) => e.id));
@@ -235,16 +245,15 @@ export function registerInbox(
     }
   });
 
-  stores.subscribe((id, value) => {
-    if (id !== 'jira.connection') return;
-    if ((value as { status: string }).status !== 'connected') {
-      inbox.clear();
-      rules.clear();
-      statuses.clear();
-      notifications.clear();
-      requests.clear();
-      refreshBadge();
-    }
+  // Only when the data stops being this account's: re-entering a token for
+  // the same account keeps Needs me, its read and done marks, and history.
+  onJiraOwnerChange(stores, () => {
+    inbox.clear();
+    rules.clear();
+    statuses.clear();
+    notifications.clear();
+    requests.clear();
+    refreshBadge();
   });
 
   const mutations: Mutations = {
@@ -272,6 +281,17 @@ export function registerInbox(
     },
     syncQuietly() {
       quietNext = true;
+    },
+    forgetClosedEvents() {
+      // Every event is "old" here; levels go with deleted events (cascade).
+      inbox.pruneEvents(
+        Infinity,
+        openItemEvents({
+          events: inbox.events(),
+          levels: rules.levels(),
+          states: inbox.states(),
+        }),
+      );
     },
   };
 }

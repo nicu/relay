@@ -7,6 +7,7 @@ import { CommandBus } from './main/core/commands';
 import type { AppContext } from './main/core/context';
 import { StoreHub } from './main/core/stores';
 import { openDatabase } from './main/db/database';
+import { clearDataSizes } from './main/db/storage';
 import { createSettings } from './main/db/settings';
 import { registerAppFeature } from './main/features/app';
 import {
@@ -130,6 +131,7 @@ function startApp() {
         dbFile,
       },
       attachmentCache: attachments.cacheStats,
+      clearSizes: () => clearDataSizes(db, attachments.cacheStats().bytes),
     });
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
     const mcp = registerMcp(context, {

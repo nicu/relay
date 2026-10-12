@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import styles from './EventBlock.module.css';
 
 interface EventBlockProps {
@@ -15,6 +15,8 @@ interface EventBlockProps {
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
   /** Focused: ⇧F10 and the Menu key open its menu. */
   onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
+  /** The block's element, to scroll to it. */
+  blockRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }
 
@@ -27,6 +29,7 @@ export function EventBlock({
   label,
   onContextMenu,
   onKeyDown,
+  blockRef,
   children,
 }: EventBlockProps) {
   const className = [
@@ -39,6 +42,7 @@ export function EventBlock({
     .join(' ');
   return (
     <div
+      ref={blockRef}
       className={className}
       tabIndex={0}
       aria-label={label}

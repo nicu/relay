@@ -12,7 +12,12 @@ import type { Issue } from './data/models';
 import type { McpClientAccess, McpClientKind } from './mcp';
 import type { DryRunPreview } from './rules/preview';
 import type { RunResult } from './rules/run';
-import type { PreferenceKey, Preferences, SettingsSectionId } from './settings';
+import type {
+  ClearDataTarget,
+  PreferenceKey,
+  Preferences,
+  SettingsSectionId,
+} from './settings';
 import { SETTINGS } from './settings';
 import type { ThemePreference } from './window-frame';
 
@@ -212,8 +217,11 @@ export interface CommandMap {
   }>;
   /** Every preference back to its default (the theme too). */
   'settings.reset': Spec;
-  /** Forgets the local copy of Jira data; rules and settings stay. */
-  'settings.clearCache': Spec;
+  /**
+   * Clears what was picked in Settings › Data › Clear data: Jira copies are
+   * downloaded again; the user's own data (Needs me, seen marks…) is gone.
+   */
+  'settings.clearData': Spec<{ targets: ClearDataTarget[] }>;
   /** Signs out and deletes all local data, rules and settings. */
   'settings.removeAllData': Spec;
   'settings.showDatabase': Spec;
@@ -578,7 +586,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'settings.close': { host: 'window', title: 'Close Settings' },
   'settings.set': { host: 'main', title: 'Change Setting' },
   'settings.reset': { host: 'main', title: 'Reset All Settings' },
-  'settings.clearCache': { host: 'main', title: 'Clear Cache' },
+  'settings.clearData': { host: 'main', title: 'Clear Data' },
   'settings.removeAllData': {
     host: 'main',
     title: 'Sign Out and Remove All Data',

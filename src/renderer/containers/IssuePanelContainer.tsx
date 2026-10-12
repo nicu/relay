@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   MAX_VIEWED_BYTES,
   attachmentUrl,
@@ -103,6 +109,38 @@ interface IssuePanelContainerProps {
   reason?: ReactNode;
   /** More entries atop an Activity change's menu (Needs me's). */
   eventMenu?: (event: InboxEvent) => MenuEntry[];
+  /**
+   * What put the item in Needs me: the panel opens at it, a comment on the
+   * Comments tab, any other change on Activity.
+   */
+  focusEvent?: InboxEvent;
+}
+
+/** The comment an event is about (`c:<comment id>`), if any. */
+const commentOf = (event: InboxEvent | undefined) =>
+  event &&
+  (event.type === 'comment' || event.type === 'mention') &&
+  event.id.startsWith('c:')
+    ? event.id.slice(2)
+    : null;
+
+/** The nearest scrolling ancestor of an element. */
+function scrollerOf(element: HTMLElement) {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
+}
+
+/** Scrolls `element` to the top of its scroller, unless it's already in view. */
+function revealIfHidden(element: HTMLElement) {
+  const scroller = scrollerOf(element);
+  if (scroller) {
+    const view = scroller.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    if (box.top >= view.top && box.top < view.bottom - box.height / 2) return;
+  }
+  element.scrollIntoView({ block: 'start' });
 }
 
 /**
@@ -137,6 +175,7 @@ function IssueWithDetails({
   title,
   reason,
   eventMenu,
+  focusEvent,
 }: IssuePanelContainerProps & { issueKey: string }) {
   const details = useIssueDetails(issueKey);
   const now = useNow();
@@ -149,8 +188,20 @@ function IssueWithDetails({
   const [menuFor, setMenuFor] = useState<string | null>(null);
   // Long threads show the newest entries; `issue:tab` keys the ones expanded.
   const [shownAll, setShownAll] = useState<Set<string>>(() => new Set());
-  // Every issue opens at the top, on Comments.
-  const [tab, setTab] = useState<IssueTab>('comments');
+  // An issue opens at the top, on Comments; a Needs me item at what put it
+  // there, once that has drawn (scrolled only if it's out of view).
+  const focusComment = commentOf(focusEvent);
+  const focusChange = focusEvent && !focusComment ? focusEvent.id : null;
+  const [tab, setTab] = useState<IssueTab>(
+    focusChange ? 'activity' : 'comments',
+  );
+  const focusRef = useRef<HTMLDivElement>(null);
+  const focused = useRef(false);
+  useEffect(() => {
+    if (focused.current || !focusRef.current) return;
+    focused.current = true;
+    revealIfHidden(focusRef.current);
+  });
 
   // Leaving the issue (another one, or the panel closing) marks it seen.
   const markSeen = useMutation('issueMarkSeen', { undoable: false });
@@ -287,6 +338,7 @@ function IssueWithDetails({
         linkFor={linkFor}
         onOpenUrl={openUrl}
         renderAttachment={attachmentRenderer(comment.createdAt)}
+        anchorRef={comment.id === focusComment ? focusRef : undefined}
       />
     );
   };
@@ -309,6 +361,7 @@ function IssueWithDetails({
         menuTriggers={menuTriggers(open)}
         onMenu={open}
         linkFor={linkFor}
+        anchorRef={event.id === focusChange ? focusRef : undefined}
       />
     );
   };
@@ -335,13 +388,12 @@ function IssueWithDetails({
 
   /**
    * Where a long thread starts: the newest RECENT entries, reaching back to
-   * the first new one so every new entry is shown. Threads show newest first,
-   * as Jira does.
+   * the first new one (and the one the item is about) so they're shown.
+   * Threads show newest first, as Jira does.
    */
-  const startOf = (which: IssueTab, length: number, keep: number) => {
+  const startOf = (which: IssueTab, length: number, ...keep: number[]) => {
     if (length <= RECENT || shownAll.has(`${issueKey}:${which}`)) return 0;
-    const start = length - RECENT;
-    return keep >= 0 ? Math.min(start, keep) : start;
+    return Math.min(length - RECENT, ...keep.filter((index) => index >= 0));
   };
   const earlier = (which: IssueTab, hidden: number, noun: string) =>
     hidden > 0
@@ -356,7 +408,12 @@ function IssueWithDetails({
   if (!hasDetails) {
     body = null;
   } else if (shown === 'comments') {
-    const from = startOf('comments', comments.length, firstNew);
+    const from = startOf(
+      'comments',
+      comments.length,
+      firstNew,
+      comments.findIndex((comment) => comment.id === focusComment),
+    );
     body = (
       <IssueThreadPresenter
         state={state}
@@ -370,7 +427,12 @@ function IssueWithDetails({
       />
     );
   } else {
-    const from = startOf('activity', activity.length, firstNewEvent);
+    const from = startOf(
+      'activity',
+      activity.length,
+      firstNewEvent,
+      activity.findIndex((event) => event.id === focusChange),
+    );
     body = (
       <IssueThreadPresenter
         state={details.status === 'loading' ? 'loading' : 'ready'}

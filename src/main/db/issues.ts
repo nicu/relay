@@ -2,7 +2,7 @@ import type { Issue, StatusCategory } from '../../shared/data/models';
 import type { IssueListView } from '../../shared/data/queries';
 import { transaction, type Database } from './database';
 
-/** One `issues` row as sync writes it; `seen_at` is local and left alone. */
+/** One `issues` row as sync writes it. */
 export interface IssueRow {
   key: string;
   id: string;
@@ -113,15 +113,20 @@ export interface IssueRepository {
   listWithRaw(view: IssueListView): { issue: Issue; raw: unknown }[];
   /**
    * One issue with its raw Jira payload and when the user last opened it in
-   * the app (`seen_at`, local only).
+   * the app (`issue_seen`, local only).
    */
   withRaw(
     key: string,
   ): { issue: Issue; raw: unknown; seenAt: number | null } | null;
   /** Records that the user opened the issue at `at` (local only). */
   markSeen(key: string, at: number): void;
-  /** Forgets every issue (on disconnect). */
-  clear(): void;
+  /** Forgets when each issue was last opened (the "New" markers). */
+  clearSeen(): void;
+  /**
+   * Forgets the issues and their lists, with their details. `keepSearched`:
+   * the Searched list (⌘K lookups) and its issues stay.
+   */
+  clear(options?: { keepSearched?: boolean }): void;
 }
 
 export function createIssueRepository(db: Database): IssueRepository {
@@ -146,9 +151,13 @@ export function createIssueRepository(db: Database): IssueRepository {
     `SELECT ${ISSUE_COLUMNS.join(', ')} FROM issues WHERE key = ?`,
   );
   const selectWithSeen = db.prepare(
-    `SELECT ${ISSUE_COLUMNS.join(', ')}, seen_at FROM issues WHERE key = ?`,
+    `SELECT ${ISSUE_COLUMNS.map((column) => `i.${column}`).join(', ')}, s.seen_at
+       FROM issues i LEFT JOIN issue_seen s ON s.key = i.key WHERE i.key = ?`,
   );
-  const updateSeen = db.prepare('UPDATE issues SET seen_at = ? WHERE key = ?');
+  const updateSeen = db.prepare(
+    `INSERT INTO issue_seen (key, seen_at) VALUES (?, ?)
+     ON CONFLICT (key) DO UPDATE SET seen_at = excluded.seen_at`,
+  );
   const addToList = db.prepare(
     'INSERT INTO issue_lists (list, issue_key, position) VALUES (?, ?, ?)',
   );
@@ -307,14 +316,27 @@ export function createIssueRepository(db: Database): IssueRepository {
       };
     },
     markSeen(key, at) {
-      updateSeen.run(at, key);
+      updateSeen.run(key, at);
     },
-    clear() {
+    clearSeen() {
+      db.exec('DELETE FROM issue_seen');
+    },
+    clear({ keepSearched = false } = {}) {
       transaction(db, () => {
-        db.exec('DELETE FROM issue_lists');
-        db.exec('DELETE FROM issues');
+        if (keepSearched) {
+          db.exec("DELETE FROM issue_lists WHERE list <> 'searched'");
+          db.exec(
+            'DELETE FROM issues WHERE key NOT IN (SELECT issue_key FROM issue_lists)',
+          );
+        } else {
+          db.exec('DELETE FROM issue_lists');
+          db.exec('DELETE FROM issues');
+        }
         pruneDetails.run();
         pruneComments.run();
+        db.exec(
+          'DELETE FROM issue_attachments WHERE issue_key NOT IN (SELECT key FROM issues)',
+        );
       });
     },
   };

@@ -6,7 +6,7 @@ import { countRequests } from '../jira/requests';
 
 /**
  * Pulls one topic from Jira into SQLite. Resolves once the write committed.
- * `stale()` turns true once the engine was reset (Clear cache) after the
+ * `stale()` turns true once the engine was reset (Clear data) after the
  * fetch began: check it after each await and write nothing if so.
  */
 export type TopicFetcher = (stale: () => boolean) => Promise<void>;
@@ -177,7 +177,7 @@ export class SyncEngine {
   }
 
   /**
-   * Forgets every status (on disconnect, Clear cache). Fetches still in
+   * Forgets every status (on sign-out, Clear data). Fetches still in
    * flight are dropped: their results are discarded, and the next refresh
    * fetches anew instead of joining them.
    */

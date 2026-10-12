@@ -15,7 +15,7 @@ import { holdReason, type HeldNotification } from '../rules/hold';
 import type { PendingNotification } from '../rules/service';
 import type { InboxFeature } from './inbox';
 import type { IssueData } from './issues';
-import type { JiraService } from './jira-connection';
+import { onJiraOwnerChange, type JiraService } from './jira-connection';
 
 /** A project's statuses are read again after this long (they rarely change). */
 const STATUSES_FRESH_FOR = 60 * 60_000;
@@ -323,20 +323,17 @@ export function registerRules(
   }, TICK);
 
   context.stores.subscribe((id, value) => {
-    if (id === 'app.preferences') {
-      // Notifications turned off: what was waiting is only kept in history.
-      if (!(value as { notifications: boolean }).notifications) {
-        settings.delete('notifications.held');
-      } else {
-        // Quiet hours or the digest may have just been turned off.
-        releaseHeld();
-      }
-      return;
-    }
-    if (id !== 'jira.connection') return;
-    if ((value as { status: string }).status !== 'connected') {
-      settings.delete('rules.lastScheduled');
+    if (id !== 'app.preferences') return;
+    // Notifications turned off: what was waiting is only kept in history.
+    if (!(value as { notifications: boolean }).notifications) {
       settings.delete('notifications.held');
+    } else {
+      // Quiet hours or the digest may have just been turned off.
+      releaseHeld();
     }
+  });
+  onJiraOwnerChange(context.stores, () => {
+    settings.delete('rules.lastScheduled');
+    settings.delete('notifications.held');
   });
 }

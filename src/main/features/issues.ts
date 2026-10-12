@@ -45,7 +45,7 @@ import {
 } from '../jira';
 import { countRequests } from '../jira/requests';
 import { broadcastChanged, FRESH_FOR, SyncEngine } from '../sync/engine';
-import type { JiraService } from './jira-connection';
+import { onJiraOwnerChange, type JiraService } from './jira-connection';
 
 /** Searched for keeps at most this many issues (and each a month after it was last opened). */
 const SEARCHED_CAP = 200;
@@ -481,28 +481,33 @@ export function registerIssues(
     });
   });
 
-  // Follow the connection: sync on connect, forget everything on disconnect.
+  // Forget everything only when the data stops being this account's (sign
+  // out, another account); a token re-entered for the same account keeps it.
+  // Registered first, so a new account's sync starts after the reset.
+  onJiraOwnerChange(stores, () => {
+    siteFields = undefined;
+    epoch++;
+    stores.set('issues.detailsFetch', idleFetch);
+    issues.clear();
+    issues.clearSeen();
+    issueDetails.clear();
+    detailTopics.clear();
+    worklogs.clear();
+    syncState.clear();
+    const touched = new Set([
+      ...sync.topics(),
+      ...sync.status().map((status) => status.topic),
+    ]);
+    sync.reset();
+    broadcastChanged([...touched]);
+  });
+
+  // Sync on (re)connect.
   let connected = stores.get('jira.connection').status === 'connected';
   stores.subscribe((id, value) => {
     if (id !== 'jira.connection') return;
     const now = (value as { status: string }).status === 'connected';
     if (now && !connected) void sync.refreshAll({ force: true });
-    if (!now && connected) {
-      siteFields = undefined;
-      epoch++;
-      stores.set('issues.detailsFetch', idleFetch);
-      issues.clear();
-      issueDetails.clear();
-      detailTopics.clear();
-      worklogs.clear();
-      syncState.clear();
-      const touched = new Set([
-        ...sync.topics(),
-        ...sync.status().map((status) => status.topic),
-      ]);
-      sync.reset();
-      broadcastChanged([...touched]);
-    }
     connected = now;
   });
 

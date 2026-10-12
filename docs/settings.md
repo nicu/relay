@@ -36,7 +36,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).
   - Import… / Export….
 - **Model, MCP & integrations**: shown, all coming soon.
-- **Data & privacy**: local database size + Show in Finder; clear cache (issues, events, statuses re-sync; rules and settings stay); crash reports (coming soon); reset all settings (keeps the Jira connection and rules); sign out and remove all data.
+- **Data & privacy**: local database size + Show in Finder; Clear data… (a checklist like a browser's "Clear site data": copies of Jira data — issues, descriptions and comments, attachment images, worklogs, activity history — are ticked and download again; your own data — Searched issues, "New" markers, Needs me with its marks, rule and notification history — is unticked; rules, settings and the connection always stay; `CLEAR_DATA` in shared/settings.ts, `settings.clearData`); crash reports (coming soon); reset all settings (keeps the Jira connection and rules); sign out and remove all data.
 - **About**: version and build date; logs (Show in Finder); release notes and licenses (coming soon).
 
 ## Opening it

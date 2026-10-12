@@ -20,12 +20,12 @@ import {
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import type { IssueDetailsRepository } from '../db/issue-details';
-import type { JiraService } from './jira-connection';
+import { onJiraOwnerChange, type JiraService } from './jira-connection';
 
 export interface AttachmentsFeature {
   /** What the cache holds on disk. */
   cacheStats(): { bytes: number; files: number };
-  /** Deletes every cached file (Clear cache). */
+  /** Deletes every cached file (Clear data). */
   clearAll(): void;
 }
 
@@ -315,14 +315,9 @@ export function registerAttachments(
   });
   setTimeout(applyLimits, PRUNE_DELAY);
 
-  // Disconnecting forgets the Jira data; its cached files go with it.
-  let connected = stores.get('jira.connection').status === 'connected';
-  stores.subscribe((id, value) => {
-    if (id !== 'jira.connection') return;
-    const now = (value as { status: string }).status === 'connected';
-    if (!now && connected) clearAll();
-    connected = now;
-  });
+  // Signing out (or another account) forgets the Jira data; its cached files
+  // go with it.
+  onJiraOwnerChange(stores, clearAll);
 
   commands.handle('attachments.openInJira', async ({ id }) => {
     const site = settings.get('jira.site');

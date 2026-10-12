@@ -51,6 +51,15 @@
   filter: brightness(1.08);
 }
 
+.danger {
+  background: var(--bad);
+  color: var(--on-bad);
+}
+
+.danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
 .flat {
   background: transparent;
   color: var(--muted);

@@ -5,6 +5,7 @@ import { useIssueLinks } from '../hooks/useIssueLinks';
 import { usePlatform } from '../hooks/usePlatform';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
+import { EmptyPanelContainer } from './EmptyPanelContainer';
 import { IssuePanelContainer } from './IssuePanelContainer';
 
 /**
@@ -16,7 +17,7 @@ export function IssueInspectorContainer({
 }: {
   issueKey: string | null;
 }) {
-  if (!issueKey) return <MessagePresenter title="Select an issue" />;
+  if (!issueKey) return <EmptyPanelContainer kind="issue" />;
   return <IssueInspector key={issueKey} issueKey={issueKey} />;
 }
 

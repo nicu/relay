@@ -80,6 +80,12 @@ Each On change built-in is _What happened: The change is … · Changed by is no
 
 Stored events are pruned after each inbox sync, once rules have decided the new ones: events older than 30 days (`EVENT_WINDOW` in `data/inbox.ts`) go, except those of issue items still in Needs me, live or snoozed (`openItemEvents`: the item's events since the user last acted on it, and a snoozed item's events since it was snoozed, which its wake condition reads). So only events of cleared items, hidden events outside an open item, and own (`self`) events older than an open item's thread are dropped; their levels go with them. The Activity tab and `issueActivity` still show the last 30 days only. Rule history (runs, hits, resolved asks, matches no longer holding) and notifications are pruned after _Rules history_ days; none of them decides or explains an open item (its reason comes from the event's level and the rule).
 
+Needs me never expires, like an email inbox: an item stays until the user clears it. Nothing else removes it:
+
+- **Clear data** keeps it unless "Needs me" is ticked: "Activity history" drops only events outside open items (`forgetClosedEvents`), and item states (read, done, snoozed) stay.
+- **Re-entering a token** for the same account keeps everything; only signing out or connecting another account forgets Jira data (`onJiraOwnerChange`).
+- **A sync from scratch** (first setup, after Clear data or signing out) is a rebuild: every unresolved involved issue is read whatever its age, with its whole history, plus resolved issues changed in the last 30 days with their last 30 days of events (`fetchInboxActivity` with `rebuild`). Later syncs are incremental.
+
 ## Notifications
 
 At most one desktop notification per sync. One event: its notification opens that issue or event. Several: one summary ("6 updates") that opens **Notification history**, a sidebar page listing everything that notified, each linking to its issue or event.

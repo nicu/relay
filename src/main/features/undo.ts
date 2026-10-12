@@ -5,6 +5,7 @@ import type { RecordUndo } from '../data/mutations';
 import { UndoStack, type UndoEntry } from '../data/undo';
 import { transaction } from '../db/database';
 import type { SyncEngine } from '../sync/engine';
+import { onJiraOwnerChange } from './jira-connection';
 
 /** Steps kept; older ones fall off. */
 const DEPTH = 50;
@@ -121,10 +122,8 @@ export function registerUndo(
     toast(`Redone: ${entry.plan.label}`, undoAction);
   });
 
-  // Disconnecting wipes the local data the steps would restore.
-  stores.subscribe((id, value) => {
-    if (id !== 'jira.connection') return;
-    if ((value as { status: string }).status === 'connected') return;
+  // Signing out wipes the local data the steps would restore.
+  onJiraOwnerChange(stores, () => {
     stack.clear();
     publish();
   });

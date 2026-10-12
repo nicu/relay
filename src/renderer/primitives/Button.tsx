@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import styles from './Button.module.css';
 
 interface ButtonProps {
-  /** `primary`: the one main action. `default`: secondary. `flat`: quiet. */
-  variant?: 'primary' | 'default' | 'flat';
+  /** `primary`: the one main action. `default`: secondary. `flat`: quiet. `danger`: a main action that can't be undone. */
+  variant?: 'primary' | 'default' | 'flat' | 'danger';
   /** `xs`: 24px, in a composer's row. `sm`: 26px toolbar control. `md`: 28px dialog control. */
   size?: 'xs' | 'sm' | 'md';
   type?: 'button' | 'submit';

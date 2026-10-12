@@ -5,6 +5,7 @@ import { topics, type Topic } from '../../shared/data/topics';
 import { COMMANDS } from '../../shared/commands';
 import { BUILT_IN_DISPLAY, normalizeDisplay } from '../../shared/issue-display';
 import {
+  CLEAR_DATA,
   DEFAULT_PREFERENCES,
   normalizePreferences,
   type Preferences,
@@ -24,7 +25,7 @@ export const openedAtLogin = () =>
 
 export interface SettingsFeature {
   /**
-   * Registers the commands that act on local data (clear cache, remove all
+   * Registers the commands that act on local data (clear data, remove all
    * data), once the data features exist. The preferences store is defined
    * before them, since they read it at startup.
    */
@@ -126,8 +127,14 @@ export function registerSettings(
           : [],
       );
 
-      commands.handle('settings.clearCache', async () => {
-        // Rules, notification history and settings stay.
+      // Clear data: only what the user ticked. Rules, settings, the Jira
+      // connection and MCP clients are never touched here.
+      commands.handle('settings.clearData', async ({ targets }) => {
+        const known = new Set(CLEAR_DATA.map((choice) => choice.id));
+        const what = new Set(
+          (Array.isArray(targets) ? targets : []).filter((t) => known.has(t)),
+        );
+        if (what.size === 0) return;
         const touched = new Set<Topic>([
           ...sync.topics(),
           ...sync.status().map((status) => status.topic),
@@ -135,22 +142,47 @@ export function registerSettings(
           topics.rules(),
           topics.statuses(),
           topics.search(),
+          topics.notifications(),
           topics.settings(),
         ]);
-        data.issues.clear();
-        data.issueDetails.clear();
-        attachments.clearAll();
-        data.worklogs.clear();
-        // What the user did with items (read, done, snoozed) stays.
-        inbox.inbox.clearEvents();
-        inbox.rules.clearDecisions();
-        inbox.statuses.clear();
-        data.syncState.clear();
-        sync.reset();
-        // The re-sync re-decides recent events; it shouldn't notify again.
-        inbox.syncQuietly();
+
+        if (what.has('issues')) {
+          data.issues.clear({ keepSearched: !what.has('searched') });
+          inbox.statuses.clear();
+        } else if (what.has('searched')) {
+          data.issues.replaceList('searched', []);
+        }
+        if (what.has('details')) data.issueDetails.clear();
+        if (what.has('attachments')) attachments.clearAll();
+        if (what.has('worklogs')) data.worklogs.clear();
+        if (what.has('seen')) data.issues.clearSeen();
+        if (what.has('needsMe')) {
+          // Events (and their rule decisions), read/done/snooze marks and
+          // state rules' items: Needs me is rebuilt from Jira.
+          inbox.inbox.clear();
+          inbox.rules.clearMatches();
+        } else if (what.has('activity')) {
+          // Open items keep their events: Needs me doesn't expire.
+          inbox.forgetClosedEvents();
+        }
+        if (what.has('history')) {
+          inbox.rules.prune(Infinity);
+          inbox.notifications.clear();
+        }
+
+        // Jira copies download again; the rebuild doesn't notify again.
+        const jira = CLEAR_DATA.some(
+          (choice) => choice.kind === 'jira' && what.has(choice.id),
+        );
+        if (jira || what.has('needsMe')) {
+          data.syncState.clear();
+          sync.reset();
+          inbox.syncQuietly();
+        }
         sync.changed([...touched]);
-        await sync.refreshAll({ force: true });
+        if (jira || what.has('needsMe')) {
+          await sync.refreshAll({ force: true });
+        }
       });
 
       commands.handle('settings.removeAllData', async () => {

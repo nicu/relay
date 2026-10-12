@@ -16,6 +16,39 @@ export interface JiraService {
   client(): JiraClient | null;
 }
 
+/** Whose Jira data is stored: site and account, or null when signed out. */
+const ownerOf = (connection: JiraConnection) =>
+  connection.status === 'connected'
+    ? `${connection.site.url} ${connection.account.id}`
+    : null;
+
+/**
+ * Runs `forget` when the stored Jira data stops being the user's: on sign
+ * out (back to the start screen) or when another account or site connects.
+ * Entering a new token for the same account passes through `token-entry`
+ * and `verifying`; that keeps everything, so a reconnect never loses Needs
+ * me, read marks or history. Every feature holding Jira data uses this one
+ * rule, so they forget together.
+ */
+export function onJiraOwnerChange(
+  stores: AppContext['stores'],
+  forget: () => void,
+) {
+  let owner = ownerOf(stores.get('jira.connection'));
+  stores.subscribe((id, value) => {
+    if (id !== 'jira.connection') return;
+    const connection = value as JiraConnection;
+    if (connection.status === 'start') {
+      if (owner) forget();
+      owner = null;
+    } else if (connection.status === 'connected') {
+      const next = ownerOf(connection);
+      if (owner && next !== owner) forget();
+      owner = next;
+    }
+  });
+}
+
 /**
  * Owns the connection to Jira: the `jira.connection` store and every `jira.*`
  * command. Authenticates with the user's own Atlassian API token, kept in the

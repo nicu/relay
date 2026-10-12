@@ -30,7 +30,7 @@ import {
 } from '../presenters/IssueReasonPresenter';
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
 import { IssuePanelContainer } from './IssuePanelContainer';
-import { MessagePresenter } from '../presenters/MessagePresenter';
+import { EmptyPanelContainer } from './EmptyPanelContainer';
 import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
 import {
   itemRow,
@@ -244,11 +244,7 @@ export function InboxDetailContainer() {
         />
       );
     }
-    return (
-      <MessagePresenter
-        title={items.length ? 'Select an item' : 'Nothing selected'}
-      />
-    );
+    return <EmptyPanelContainer kind={items.length ? 'item' : 'caught-up'} />;
   }
 
   const issue = item.issue;
@@ -331,6 +327,7 @@ export function InboxDetailContainer() {
       view="needs-me"
       issueKey={issue?.key}
       issue={issue}
+      focusEvent={item.headline}
       title={itemRow(item, now).title}
       header={
         <InboxDetailHeaderPresenter

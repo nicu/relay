@@ -272,6 +272,8 @@ export type SettingControl =
       detail?: SettingDetail;
     }
   | { type: 'danger'; label: string; command: CommandId; confirm: string }
+  /** Clear data…: a checklist of CLEAR_DATA, then `settings.clearData`. */
+  | { type: 'clear-data' }
   /** Navigates somewhere (a page id for `nav.open`). */
   | { type: 'link'; label: string; page: string }
   /** Read-only text, from a live value. */
@@ -902,16 +904,11 @@ export const SETTINGS: SettingsSection[] = [
             },
           },
           {
-            id: 'data.clearCache',
-            label: 'Clear cache',
-            description: 'Re-downloads on next sync. Rules and settings stay.',
-            control: {
-              type: 'danger',
-              label: 'Clear',
-              command: 'settings.clearCache',
-              confirm:
-                'Clear the local copy of Jira data? It downloads again on the next sync.',
-            },
+            id: 'data.clearData',
+            label: 'Clear data',
+            description:
+              'Pick what to clear: copies of Jira data download again; your own data is gone.',
+            control: { type: 'clear-data' },
           },
         ],
       },
@@ -1020,6 +1017,88 @@ export function searchSettings(query: string) {
   });
 }
 
+// ── Clear data ────────────────────────────────────────────────────────────
+
+/** What Settings › Data › Clear data can clear, like a browser's "Clear site data". */
+export type ClearDataTarget =
+  | 'issues'
+  | 'details'
+  | 'attachments'
+  | 'worklogs'
+  | 'activity'
+  | 'searched'
+  | 'seen'
+  | 'needsMe'
+  | 'history';
+
+export interface ClearDataChoice {
+  id: ClearDataTarget;
+  label: string;
+  description: string;
+  /**
+   * `jira`: a copy of Jira's data, downloaded again (ticked by default).
+   * `yours`: only exists here; cleared is gone (unticked by default).
+   */
+  kind: 'jira' | 'yours';
+}
+
+export const CLEAR_DATA: ClearDataChoice[] = [
+  {
+    id: 'issues',
+    label: 'Issues and lists',
+    description: 'My work, involved issues and saved JQL results.',
+    kind: 'jira',
+  },
+  {
+    id: 'details',
+    label: 'Descriptions and comments',
+    description: 'Fetched again when you open an issue.',
+    kind: 'jira',
+  },
+  {
+    id: 'attachments',
+    label: 'Attachment images',
+    description: 'Images you viewed, kept for offline use.',
+    kind: 'jira',
+  },
+  {
+    id: 'worklogs',
+    label: 'Worklogs',
+    description: 'Your logged time, by week.',
+    kind: 'jira',
+  },
+  {
+    id: 'activity',
+    label: 'Activity history',
+    description: 'Changes and comments outside Needs me.',
+    kind: 'jira',
+  },
+  {
+    id: 'needsMe',
+    label: 'Needs me marks',
+    description: 'Read, done and snoozed.',
+    kind: 'yours',
+  },
+  {
+    id: 'seen',
+    label: '“New” markers',
+    description: 'When you last opened each issue.',
+    kind: 'yours',
+  },
+  {
+    id: 'searched',
+    label: 'Searched issues',
+    description: 'Issues you looked up from ⌘K.',
+    kind: 'yours',
+  },
+  {
+    id: 'history',
+    label: 'Rule and notification history',
+    description: 'Past rule runs and notifications.',
+    kind: 'yours',
+  },
+];
+
 /** Live values for rows with a `detail`. */
 export interface SettingsInfo {
   version: string;
@@ -1027,6 +1106,8 @@ export interface SettingsInfo {
   dbSize: number;
   /** Cached attachment images on disk. */
   attachmentCache: { bytes: number; files: number };
+  /** What each Clear data choice would free, in bytes. */
+  clearSizes: Record<ClearDataTarget, number>;
   lastSync: number | null;
   issueCount: number;
   projects: string[];

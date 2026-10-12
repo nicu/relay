@@ -1,0 +1,55 @@
+import type { ClearDataTarget } from '../../shared/settings';
+import type { Database } from './database';
+
+/** Bytes each table takes on disk, its indexes included (SQLite's `dbstat`). */
+function tableBytes(db: Database): Map<string, number> {
+  try {
+    const rows = db
+      .prepare(
+        `SELECT s.tbl_name AS name, sum(d.pgsize) AS bytes
+           FROM dbstat d JOIN sqlite_schema s ON s.name = d.name
+          GROUP BY s.tbl_name`,
+      )
+      .all() as unknown as { name: string; bytes: number }[];
+    return new Map(rows.map((row) => [row.name, row.bytes]));
+  } catch {
+    // A build without dbstat: sizes read as 0 rather than failing Settings.
+    return new Map();
+  }
+}
+
+/**
+ * Roughly how much each Clear data choice frees: the tables it empties, the
+ * attachment folder for images, the Searched issues' payloads.
+ */
+export function clearDataSizes(
+  db: Database,
+  attachmentBytes: number,
+): Record<ClearDataTarget, number> {
+  const tables = tableBytes(db);
+  const sum = (...names: string[]) =>
+    names.reduce((total, name) => total + (tables.get(name) ?? 0), 0);
+  const searchIndex = [...tables.keys()].filter((name) =>
+    name.startsWith('issue_search'),
+  );
+  const searched =
+    (
+      db
+        .prepare(
+          `SELECT sum(length(raw)) AS bytes FROM issues WHERE key IN
+             (SELECT issue_key FROM issue_lists WHERE list = 'searched')`,
+        )
+        .get() as { bytes: number | null }
+    ).bytes ?? 0;
+  return {
+    issues: sum('issues', 'issue_lists', 'project_statuses', ...searchIndex),
+    details: sum('issue_details', 'issue_comments', 'issue_attachments'),
+    attachments: attachmentBytes,
+    worklogs: sum('worklogs'),
+    activity: sum('inbox_events', 'event_levels'),
+    searched,
+    seen: sum('issue_seen'),
+    needsMe: sum('inbox_state', 'rule_matches'),
+    history: sum('rule_runs', 'rule_hits', 'rule_asks', 'notifications'),
+  };
+}

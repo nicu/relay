@@ -12,6 +12,7 @@ import mcpClientAccess from './migrations/0010_mcp_client_access.sql?raw';
 import search from './migrations/0011_search.sql?raw';
 import searchDirtyTriggers from './migrations/0012_search_dirty_triggers.sql?raw';
 import searched from './migrations/0013_searched.sql?raw';
+import issueSeen from './migrations/0014_issue_seen.sql?raw';
 
 // Applied in order; PRAGMA user_version records how many have run.
 // A shipped migration is never edited: append a new one.
@@ -29,6 +30,7 @@ const MIGRATIONS = [
   search,
   searchDirtyTriggers,
   searched,
+  issueSeen,
 ];
 
 export type Database = DatabaseSync;

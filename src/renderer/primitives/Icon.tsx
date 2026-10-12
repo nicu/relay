@@ -272,6 +272,21 @@ const GLYPHS = {
     stroke: 2.6,
     body: <path d="m5 12 5 5 9-10" />,
   },
+  minus: {
+    viewBox: '0 0 24 24',
+    stroke: 2.6,
+    body: <path d="M6 12h12" />,
+  },
+  lock: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <rect x="5" y="11" width="14" height="9" rx="2" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </>
+    ),
+  },
   'round-minimize': {
     viewBox: '0 0 24 24',
     stroke: 2.4,

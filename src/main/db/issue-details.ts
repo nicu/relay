@@ -107,7 +107,7 @@ export interface IssueDetailsRepository {
     comments: IssueCommentRow[],
     complete: boolean,
   ): void;
-  /** Forgets every issue's details (on disconnect, Clear cache). */
+  /** Forgets every issue's details (on sign-out, Clear data). */
   clear(): void;
 }
 

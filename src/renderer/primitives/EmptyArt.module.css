@@ -1,0 +1,29 @@
+.art {
+  width: var(--empty-art-w);
+  height: auto;
+  flex: none;
+}
+
+.row {
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+
+.picked {
+  fill: var(--sel-soft);
+  stroke: var(--sel);
+  stroke-width: 1.2;
+}
+
+.mark {
+  fill: var(--sel);
+  stroke: var(--sel);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.dash {
+  stroke: var(--faint);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}

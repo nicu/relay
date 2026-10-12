@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import {
   Avatar,
   EventBlock,
@@ -32,6 +32,8 @@ interface IssueCommentPresenterProps {
   onOpenUrl: (url: string) => void;
   /** Draws a file the comment embeds. */
   renderAttachment?: (name: string, block: boolean) => ReactNode;
+  /** The comment's element, to scroll to it. */
+  anchorRef?: Ref<HTMLDivElement>;
 }
 
 /** One comment of an issue's thread: who, when, what they wrote, and its menu. */
@@ -48,9 +50,11 @@ export function IssueCommentPresenter({
   linkFor,
   onOpenUrl,
   renderAttachment,
+  anchorRef,
 }: IssueCommentPresenterProps) {
   return (
     <EventBlock
+      blockRef={anchorRef}
       unread={unread}
       active={menuOpen}
       label={`${author} commented, ${time}`}

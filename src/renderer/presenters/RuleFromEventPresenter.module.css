@@ -1,0 +1,10 @@
+.start {
+  margin-right: auto;
+}
+
+/* The editor's section spacing, as in the right panel. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+}

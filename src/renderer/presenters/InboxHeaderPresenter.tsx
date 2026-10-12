@@ -25,6 +25,8 @@ interface InboxHeaderPresenterProps {
   displayOpen: boolean;
   displayButtonRef?: Ref<HTMLButtonElement>;
   onToggleDisplay: () => void;
+  /** Narrow view: Snoozed and Display show only icons; the filter is one Unread toggle. */
+  compact: boolean;
   /** The ⋯ menu of inbox-wide actions. */
   moreOpen?: boolean;
   moreButtonRef?: Ref<HTMLButtonElement>;
@@ -32,8 +34,9 @@ interface InboxHeaderPresenterProps {
 }
 
 /**
- * `Needs me 9` … `Snoozed 2` `Display` `⋯` `All | Unread`. The filter sits
- * right-most so it stays put while the buttons before it change width.
+ * `Needs me 9` … `Snoozed 2` `Display` `⋯` `All | Unread`; when compact,
+ * `Needs me 9` … `⏰` `⚙` `⋯` `• Unread`. The filter sits right-most so it
+ * stays put while the buttons before it change width.
  */
 export function InboxHeaderPresenter({
   count,
@@ -45,6 +48,7 @@ export function InboxHeaderPresenter({
   displayOpen,
   displayButtonRef,
   onToggleDisplay,
+  compact,
   moreOpen,
   moreButtonRef,
   onOpenMore,
@@ -59,12 +63,14 @@ export function InboxHeaderPresenter({
         <GhostButton
           icon="clock"
           label={`Snoozed ${snoozedCount}`}
+          iconOnly={compact}
           pressed={showSnoozed}
           onClick={onToggleSnoozed}
         />
         <GhostButton
           icon="sliders"
           label="Display"
+          iconOnly={compact}
           popup="dialog"
           pressed={displayOpen}
           buttonRef={displayButtonRef}
@@ -79,13 +85,24 @@ export function InboxHeaderPresenter({
           buttonRef={moreButtonRef}
           onClick={onOpenMore}
         />
-        <Segmented
-          variant="labels"
-          label="Filter"
-          options={FILTERS}
-          value={filter}
-          onChange={onFilterChange}
-        />
+        {compact ? (
+          <GhostButton
+            icon="dot-filled"
+            label="Unread"
+            pressed={filter === 'unread'}
+            onClick={() =>
+              onFilterChange(filter === 'unread' ? 'all' : 'unread')
+            }
+          />
+        ) : (
+          <Segmented
+            variant="labels"
+            label="Filter"
+            options={FILTERS}
+            value={filter}
+            onChange={onFilterChange}
+          />
+        )}
       </span>
     </HeaderBar>
   );

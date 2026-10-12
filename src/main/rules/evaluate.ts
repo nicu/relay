@@ -153,6 +153,11 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
             return kinds.includes('any') || kinds.includes(event.type);
           })
         : undefined;
+    case 'field':
+      // Which field an "Other field change" changed ("Sprint", "Labels").
+      return event?.type === 'field'
+        ? oneOf(event.field ?? '—', (r) => inText(r.value, [event.field]))
+        : undefined;
     case 'assignedTo': {
       // Whom the event made the assignee: the user, for assigned / created
       // events; anyone, for other assignee changes.

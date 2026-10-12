@@ -28,6 +28,7 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { formatClock, type TimeFormat } from '../../shared/format';
+import { useElementWidth } from '../hooks/useElementWidth';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { InboxListLayout } from '../layouts/InboxListLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
@@ -119,6 +120,9 @@ export function InboxPageContainer() {
   const displayMenu = useMenuButton();
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
+  const compactWidth = useTokenPx('--inbox-compact-w');
+  const viewRef = useRef<HTMLDivElement>(null);
+  const viewWidth = useElementWidth(viewRef);
   const markRead = useMutation('inboxMarkRead');
   // Opening an item reads it; that is not an action to undo.
   const markSeen = useMutation('inboxMarkRead', { undoable: false });
@@ -511,6 +515,11 @@ export function InboxPageContainer() {
         { separator: true },
         readEntry,
         ...actions,
+        {
+          label: 'Hide changes like this…',
+          enabled: item.events.length > 0,
+          run: () => void runCommand('rules.fromEvent', { itemId: item.id }),
+        },
         { separator: true },
         {
           label: key ? `Copy ${key}` : 'Copy key',
@@ -652,6 +661,7 @@ export function InboxPageContainer() {
       onToggleDisplay={() =>
         void runCommand('inbox.toggleDisplayOptions', undefined)
       }
+      compact={viewWidth > 0 && viewWidth < compactWidth}
       {...more}
     />
   );
@@ -792,5 +802,5 @@ export function InboxPageContainer() {
     );
   }
 
-  return <IssuesViewLayout header={header} body={body} />;
+  return <IssuesViewLayout viewRef={viewRef} header={header} body={body} />;
 }

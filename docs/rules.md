@@ -96,6 +96,37 @@ A modal over Flow → Rules that looks like Needs me (visual spec: `reference/dr
 - **Detail**: the Needs me detail panel, plus "Why it matched" (each condition ✓/✗ with the value seen, under _What happened_ and _On issues where_ for On change rules) and "What it would do" (each action and its status), and a JSON tab with the engine's result.
 - **Apply**: every row is included until left out (Space). "Apply N changes" (⌘↵) or "Apply to KEY" runs `rules.applyPreview` on a fresh preview with the same rules and makes only the kept items' changes: event levels, state-rule matches, asks. Past events never notify again.
 
+## Rule from an event
+
+Gmail's "Filter messages like this" for Jira changes: from one event, make a rule that hides the next ones like it, without opening Flow → Rules.
+
+**Where it starts**
+
+- An event's menu in the Needs me detail: **Hide changes like this…**.
+- A Needs me row's menu, and ⌘K on the open item: the same, for the item's latest event.
+- One command, `rules.fromEvent { itemId, eventId? }` (window; the item's latest event when `eventId` is absent), so every trigger runs it by id.
+
+**The modal** (`RuleFromEventContainer`)
+
+- A `Dialog`, "Hide changes like this", whose body is the **same editor** as the right panel (`RuleFormContainer`: the editor over a `rule` and `onChange`, no saving). The right panel wraps it with autosave (`ruleSave`); the modal wraps it with a local draft.
+- Footer: **Dry run**, **Cancel**, **Create rule**, and a checkbox **Also apply to existing events** (off by default: rule changes apply to new events).
+- **Dry run** opens the dry-run modal for the draft (`rules.preview { draft }`: the unsaved rule, first in the list, alone in the run). It is read-only there: no Apply, since the rule doesn't exist yet. Closing it returns to the modal.
+- **Create rule** runs `ruleCreate { rule, apply }` (the rule goes to the top of the list). With _Also apply_, the same step re-sorts stored events, so one ⌘Z removes the rule and puts their levels back.
+
+**The draft, pre-filled from the event** (every row is editable or removable before Create)
+
+- Name: "Hide " + what happened ("Hide status changes to Approved for Development", "Hide comments by Misi Reman").
+- When: On change. Subject: issue.
+- What happened, from the event's kind:
+  - status: The change is Status change · Status moved from _from_ · Status moved to _to_.
+  - comment / mention: The change is Comment (or Mention).
+  - assigned / created: The change is Assigned to me (or Created for me).
+  - link: The change is Linked issue moved.
+  - field: The change is Other field change · **Field is _name_** (event field `field`, text).
+  - Then Changed by is _actor_, when someone else made it.
+- On issues where: Project is _KEY_.
+- Then: **Hide**. Options: **Stop other rules on match**. Needs me wins over Hide, so without it a built-in such as "Status changed by someone else → Needs me" would still send the event to Needs me; at the top of the list with Stop, the rules below don't run for it.
+
 ## Not yet
 
 The Runs tab, MCP `rules_*` tools, Jira writes through the outbox, the Settings page (until then: the testing instructions field is found by name, notifications are on), pull request state, a global "Also watch" JQL, and stages / the Map.

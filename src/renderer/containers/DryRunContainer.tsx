@@ -9,6 +9,7 @@ import {
 import type { InboxGrouping } from '../../shared/data/inbox';
 import { formatAge } from '../../shared/format';
 import { bindingLabel } from '../../shared/keymap';
+import type { Rule } from '../../shared/rules/model';
 import type { PreviewItem } from '../../shared/rules/preview';
 import { TOAST_MS } from '../../shared/undo';
 import type { EpicTone } from '../../shared/workflow';
@@ -59,6 +60,11 @@ type Row =
 export interface DryRunRequest {
   /** One rule (the editor's Dry run); absent: every enabled rule. */
   ruleIds?: string[];
+  /**
+   * An unsaved rule (Rule from an event), run alone. Read-only: nothing can
+   * be applied for a rule that doesn't exist yet.
+   */
+  draft?: Rule;
 }
 
 const plural = (n: number, one: string, many = `${one}s`) =>
@@ -76,7 +82,8 @@ export function DryRunContainer({
   request: DryRunRequest;
   onClose: () => void;
 }) {
-  const run = useDryRunPreview(request.ruleIds, request);
+  const run = useDryRunPreview(request.ruleIds, request, request.draft);
+  const readOnly = !!request.draft;
   const now = useNow();
   const { platform } = usePlatform();
   const linkFor = useIssueLinks();
@@ -207,12 +214,13 @@ export function DryRunContainer({
   // ── Counting and applying ────────────────────────────────────────────
   // One per item that changes something, as `rules.applyPreview` counts.
   const [applying, setApplying] = useState(false);
-  const blocked = applying || run.running || stale;
+  const blocked = readOnly || applying || run.running || stale;
   const canApply = (p: PreviewItem) => isIn(p.item.id) && applies(p);
   const total = all.filter(applies).length;
   const kept = all.filter(canApply).length;
-  const applyLabel =
-    kept === total
+  const applyLabel = readOnly
+    ? 'Create the rule to apply'
+    : kept === total
       ? `Apply ${plural(total, 'change')}`
       : `Apply ${kept} of ${plural(total, 'change')}`;
 
@@ -530,17 +538,19 @@ export function DryRunContainer({
     { keys: ['X'], label: 'Select' },
     { keys: ['Space'], label: 'Include / leave out' },
     { keys: ['↵'], label: 'Open' },
-    { keys: [mod('Enter')], label: 'Apply' },
+    ...(readOnly ? [] : [{ keys: [mod('Enter')], label: 'Apply' }]),
     { keys: [mod('R')], label: 'Run again' },
     { keys: ['⇧F10'], label: 'Menu' },
     { keys: ['Esc'], label: 'Close' },
   ];
 
-  const scope = request.ruleIds
-    ? request.ruleIds.length === 1
-      ? (preview?.ruleNames[request.ruleIds[0]] ?? 'This rule')
-      : plural(request.ruleIds.length, 'rule')
-    : 'All rules';
+  const scope = request.draft
+    ? `${request.draft.name} (not created yet)`
+    : request.ruleIds
+      ? request.ruleIds.length === 1
+        ? (preview?.ruleNames[request.ruleIds[0]] ?? 'This rule')
+        : plural(request.ruleIds.length, 'rule')
+      : 'All rules';
   const age = preview ? formatAge(preview.at, now) : '';
   const summary = preview
     ? [

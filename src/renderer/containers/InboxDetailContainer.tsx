@@ -341,6 +341,14 @@ export function InboxDetailContainer() {
             void markUnread.run({ ids: [item.id] });
           },
         },
+        {
+          label: 'Hide changes like this…',
+          run: () =>
+            void runCommand('rules.fromEvent', {
+              itemId: item.id,
+              eventId: event.id,
+            }),
+        },
         { separator: true },
         // No composer in the app yet: replying happens in Jira.
         ...(isComment && commentId

@@ -4,7 +4,11 @@ import { BrowserWindow, dialog, Notification } from 'electron';
 import type { RulesImportPreview } from '../../shared/commands';
 import { topics } from '../../shared/data/topics';
 import { ruleStatuses, type Rule } from '../../shared/rules/model';
-import { parseRulesFile, toRulesFile } from '../../shared/rules/normalize';
+import {
+  normalizeRule,
+  parseRulesFile,
+  toRulesFile,
+} from '../../shared/rules/normalize';
 import type { AppContext } from '../core/context';
 import { fetchProjectStatuses } from '../jira/statuses';
 import { holdReason, type HeldNotification } from '../rules/hold';
@@ -161,7 +165,10 @@ export function registerRules(
       : undefined;
 
   commands.handle('rules.preview', (params) => {
-    const preview = rulesService.preview(ids(params?.ruleIds));
+    const preview = rulesService.preview(
+      ids(params?.ruleIds),
+      normalizeRule(params?.draft) ?? undefined,
+    );
     if (!preview) throw new Error('Connect to Jira to run rules.');
     return preview;
   });

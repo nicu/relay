@@ -18,7 +18,7 @@ import type { RulesRepository } from '../db/rules';
 import type { StatusRepository } from '../db/statuses';
 import type { RulesService } from '../rules/service';
 import type { MutationImpl } from './mutations';
-import type { UndoPlan } from './undo';
+import type { Revert, UndoPlan } from './undo';
 
 type RuleMutationName = Extract<
   MutationName,
@@ -101,6 +101,26 @@ export function createRuleMutations(deps: {
         return () => write(before);
       },
       apply: () => write(target),
+    };
+  };
+
+  /** Every event's level now; the revert puts back the ones that changed. */
+  const snapshotLevels = (): Revert => {
+    const before = repo.levels();
+    return () => {
+      const after = repo.levels();
+      repo.removeLevels([...after.keys()].filter((id) => !before.has(id)));
+      repo.setLevels(
+        [...before.values()].filter((level) => {
+          const now = after.get(level.eventId);
+          return (
+            !now ||
+            now.level !== level.level ||
+            now.ruleIds.join() !== level.ruleIds.join()
+          );
+        }),
+        Date.now(),
+      );
     };
   };
 
@@ -246,11 +266,36 @@ export function createRuleMutations(deps: {
 
   return {
     ruleCreate: {
-      run: (params) => run(created(params)),
-      undoable: (params) =>
-        plan(`Add “${params.rule.name}”`, `Added “${params.rule.name}”`, () =>
-          created(params),
-        ),
+      run: (params) => {
+        const target = created(params);
+        if (!target) return;
+        write(target);
+        if (params.apply) service.resort();
+      },
+      undoable: (params) => {
+        const step = plan(
+          `Add “${params.rule.name}”`,
+          `Added “${params.rule.name}”`,
+          () => created(params),
+        );
+        if (!step || !params.apply) return step;
+        // Created and applied to stored events: one step puts both back.
+        return {
+          ...step,
+          capture: () => {
+            const list = step.capture();
+            const levels = snapshotLevels();
+            return () => {
+              list();
+              levels();
+            };
+          },
+          apply: () => {
+            step.apply();
+            service.resort();
+          },
+        };
+      },
     },
     ruleSave: { run: save },
     ruleDelete: {

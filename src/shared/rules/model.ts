@@ -58,6 +58,7 @@ export type FieldKey =
   | 'statusFrom'
   | 'statusTo'
   | 'assignedTo'
+  | 'field'
   | 'changedBy'
   // The issue's current state
   | 'status'
@@ -287,6 +288,12 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
   assignedTo: {
     label: 'Assigned to',
     kind: 'user',
+    scope: 'event',
+    ops: ['is', 'isNot'],
+  },
+  field: {
+    label: 'Field',
+    kind: 'text',
     scope: 'event',
     ops: ['is', 'isNot'],
   },

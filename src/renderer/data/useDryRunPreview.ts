@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Rule } from '../../shared/rules/model';
 import type { DryRunPreview } from '../../shared/rules/preview';
 import { runCommand } from '../hooks/useCommands';
 
@@ -33,6 +34,8 @@ export function useDryRunPreview(
   ruleIds: string[] | undefined,
   /** A new value runs again (a repeat of ⌘R from elsewhere). */
   nonce: unknown,
+  /** An unsaved rule to run alone instead (read-only: no `apply`). */
+  draft?: Rule,
 ): DryRunState {
   const [data, setData] = useState<DryRunPreview>();
   const [error, setError] = useState<string>();
@@ -40,6 +43,8 @@ export function useDryRunPreview(
   const [runs, setRuns] = useState(0);
   const ids = useRef(ruleIds);
   ids.current = ruleIds;
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const key = ruleIds?.join() ?? '*';
 
   useEffect(() => {
@@ -47,7 +52,11 @@ export function useDryRunPreview(
     setRunning(true);
     runCommand(
       'rules.preview',
-      ids.current ? { ruleIds: ids.current } : undefined,
+      draftRef.current
+        ? { draft: draftRef.current }
+        : ids.current
+          ? { ruleIds: ids.current }
+          : undefined,
     )
       .then((preview) => {
         if (!live) return;

@@ -97,6 +97,12 @@ export interface CommandMap {
   /** Snoozes the selected items until a time or a condition. */
   'inbox.snoozeWith': Spec<{ until?: number; condition?: SnoozeCondition }>;
   'inbox.wake': Spec<{ ids: string[] }>;
+  /**
+   * "Hide changes like this": a rule pre-filled from one of an item's events
+   * (its latest when `eventId` is absent; the open item when no params), in a
+   * modal (docs/rules.md › Rule from an event).
+   */
+  'rules.fromEvent': Spec<{ itemId: string; eventId?: string } | undefined>;
   /** Opens an item again after an undo brought it back. */
   'inbox.reveal': Spec<{ ids: string[] }>;
   'inbox.comment': Spec;
@@ -153,9 +159,13 @@ export interface CommandMap {
   'rules.resort': Spec;
   /**
    * Main: a dry run shown as Needs me would look (all enabled rules, or the
-   * given ones, over every synced issue). Nothing changes.
+   * given ones, or an unsaved `draft` alone, over every synced issue).
+   * Nothing changes.
    */
-  'rules.preview': Spec<{ ruleIds?: string[] } | undefined, DryRunPreview>;
+  'rules.preview': Spec<
+    { ruleIds?: string[]; draft?: Rule } | undefined,
+    DryRunPreview
+  >;
   /**
    * Main: makes the kept changes of a fresh preview with the same rules: the
    * levels, rule matches and asks of `itemIds` only. Never re-notifies past
@@ -408,6 +418,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { appliesTo: 'inboxItem' },
   },
   'inbox.snoozeWith': { host: 'window', title: 'Snooze' },
+  'rules.fromEvent': {
+    host: 'window',
+    title: 'Hide Changes Like This…',
+    palette: { appliesTo: 'inboxItem', single: true },
+  },
   'inbox.wake': { host: 'window', title: 'Bring Back' },
   'inbox.reveal': { host: 'window', title: 'Show in Needs Me' },
   'inbox.comment': {

@@ -426,11 +426,18 @@ export function createRulesService(deps: RulesServiceDeps) {
    * A dry run over every stored event, involved issue and day, and the
    * inbox it would give next to today's (docs/rules.md → Dry run).
    */
-  const previewPlan = (ruleIds?: string[]) => {
+  const previewPlan = (ruleIds?: string[], draft?: Rule) => {
     const me = deps.me();
     if (!me) return null;
     const at = now();
-    const rules = repo.list();
+    // An unsaved rule runs alone, first in the list, as it would be created.
+    const rules = draft
+      ? [
+          { ...draft, enabled: true, problem: undefined },
+          ...repo.list().filter((r) => r.id !== draft.id),
+        ]
+      : repo.list();
+    if (draft) ruleIds = [draft.id];
     const { run, running } = previewScope(rules, ruleIds);
     const { all, facts } = snapshot();
     const involved = new Set(
@@ -930,8 +937,9 @@ export function createRulesService(deps: RulesServiceDeps) {
     },
 
     /** Rules.preview: what a dry run would change in Needs me. Null when not connected. */
-    preview(ruleIds?: string[]): DryRunPreview | null {
-      const plan = previewPlan(ruleIds);
+    /** `draft`: an unsaved rule (Rule from an event), previewed alone. */
+    preview(ruleIds?: string[], draft?: Rule): DryRunPreview | null {
+      const plan = previewPlan(ruleIds, draft);
       return plan ? toPreview(plan) : null;
     },
 

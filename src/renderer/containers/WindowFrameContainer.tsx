@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
+import type { Rule } from '../../shared/rules/model';
 import { epicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
@@ -33,6 +34,8 @@ import { IssuesPageContainer } from './IssuesPageContainer';
 import { NotificationsPageContainer } from './NotificationsPageContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { selectRule } from './RulesCursor';
+import { RuleFromEventContainer } from './RuleFromEventContainer';
+import { ruleFromEvent } from './RulesModel';
 import { SettingsContainer, type SettingsRequest } from './SettingsContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
@@ -53,6 +56,7 @@ export function WindowFrameContainer() {
   // Read once: the window opens on the "Open to" page.
   const navigation = useNavigation(prefs.openTo);
   const [settings, setSettings] = useState<SettingsRequest | null>(null);
+  const [ruleDraft, setRuleDraft] = useState<Rule | null>(null);
   const assigned = useIssueList('assigned');
   const inbox = useInbox();
   const [inboxCursor, setInboxCursor] = useInboxCursor();
@@ -122,6 +126,15 @@ export function WindowFrameContainer() {
     setSettings({ section: params?.section, row: params?.row }),
   );
   useCommandHandler('settings.close', () => setSettings(null));
+  // "Hide changes like this", from an event's menu, a row's menu or ⌘K.
+  useCommandHandler('rules.fromEvent', (params) => {
+    const itemId = params?.itemId ?? inboxCursor.current;
+    const item = inbox.data?.items.find((i) => i.id === itemId);
+    const event = params?.eventId
+      ? item?.events.find((e) => e.id === params.eventId)
+      : (item?.headline ?? item?.events.at(-1));
+    if (event) setRuleDraft(ruleFromEvent(event));
+  });
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
 
@@ -276,6 +289,12 @@ export function WindowFrameContainer() {
           )
         }
       />
+      {ruleDraft && (
+        <RuleFromEventContainer
+          initial={ruleDraft}
+          onClose={() => setRuleDraft(null)}
+        />
+      )}
       {settings && (
         <SettingsContainer
           request={settings}

@@ -28,6 +28,8 @@ export function Dialog({
     ref.current?.querySelector<HTMLElement>('button, input')?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      // A popover open inside the dialog (a picker) closes first.
+      if (ref.current?.querySelector('[role="dialog"]')) return;
       event.preventDefault();
       event.stopPropagation();
       dismiss.current();

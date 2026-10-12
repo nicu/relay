@@ -88,6 +88,8 @@
   --entry-pad-y: calc(8px + 4px * var(--density));
   /* Activity events in the inbox detail. */
   --event-pad-y: calc(3px * var(--density));
+  /* Estimated height of an off-screen event or comment (content-visibility). */
+  --event-intrinsic-h: 72px;
   /* Board cards. */
   --tile-pad-y: calc(9px + 3px * var(--density));
   --tool-w: 30px;

@@ -5,6 +5,9 @@
   margin: 0 calc(-1 * var(--sp-16));
   padding: var(--event-pad-y) var(--sp-16);
   outline: none;
+  /* Off-screen entries skip layout and paint; the hint keeps the scrollbar steady. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--event-intrinsic-h);
 }
 
 .event + .event {

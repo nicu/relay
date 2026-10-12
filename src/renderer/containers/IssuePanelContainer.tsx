@@ -31,6 +31,9 @@ import {
 } from '../primitives';
 import { IssueDescriptionContainer } from './IssueDescriptionContainer';
 
+/** Entries a long Comments or Activity tab shows before "Show earlier". */
+const RECENT = 50;
+
 /** Which panel this is: Needs me's item, or an issue list's issue. */
 export type IssuePanelView = 'needs-me' | 'my-work';
 
@@ -135,6 +138,8 @@ function IssueWithDetails({
   const myId =
     connection?.status === 'connected' ? connection.account.id : undefined;
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  // Long threads show the newest entries; `issue:tab` keys the ones expanded.
+  const [shownAll, setShownAll] = useState<Set<string>>(() => new Set());
   const [tab, setTab] = useState<IssueTab>(
     () => lastTab[view] ?? DEFAULT_TAB[view],
   );
@@ -186,6 +191,7 @@ function IssueWithDetails({
   const comments = fetched && data ? data.comments : [];
   const activity = data?.activity ?? [];
   const firstNew = comments.findIndex(commentIsNew);
+  const firstNewEvent = activity.findIndex(eventIsNew);
   const newCount = comments.filter(commentIsNew).length;
 
   const issueUrl = linkFor(issueKey).href;
@@ -293,24 +299,48 @@ function IssueWithDetails({
     setTab(next);
   };
 
+  /**
+   * Where a long thread starts: the newest RECENT entries, reaching back to
+   * the first new one so the New divider is always shown.
+   */
+  const startOf = (which: IssueTab, length: number, keep: number) => {
+    if (length <= RECENT || shownAll.has(`${issueKey}:${which}`)) return 0;
+    const start = length - RECENT;
+    return keep >= 0 ? Math.min(start, keep) : start;
+  };
+  const earlier = (which: IssueTab, hidden: number, noun: string) =>
+    hidden > 0
+      ? {
+          label: `Show ${hidden} earlier ${noun}${hidden === 1 ? '' : 's'}`,
+          onShow: () =>
+            setShownAll((all) => new Set(all).add(`${issueKey}:${which}`)),
+        }
+      : undefined;
+
   let body: ReactNode;
   if (shown === 'changes') {
     body = changes?.content ?? null;
   } else if (shown === 'comments') {
+    const from = startOf('comments', comments.length, firstNew);
     body = (
       <IssueThreadPresenter
         state={state}
         message={message}
-        entries={comments.map(drawComment)}
+        entries={comments
+          .slice(from)
+          .map((comment, index) => drawComment(comment, from + index))}
         empty="No comments yet."
+        earlier={earlier('comments', from, 'comment')}
       />
     );
   } else {
+    const from = startOf('activity', activity.length, firstNewEvent);
     body = (
       <IssueThreadPresenter
         state={details.status === 'loading' ? 'loading' : 'ready'}
-        entries={activity.map(drawEvent)}
+        entries={activity.slice(from).map(drawEvent)}
         empty="No activity in the last 30 days."
+        earlier={earlier('activity', from, 'change')}
       />
     );
   }

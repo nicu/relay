@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Skeleton, Text } from '../primitives';
+import { FoldButton, Skeleton, Text } from '../primitives';
 import styles from './IssueThreadPresenter.module.css';
 
 interface IssueThreadPresenterProps {
@@ -11,6 +11,8 @@ interface IssueThreadPresenterProps {
   entries: ReactNode[];
   /** Shown when there are none. */
   empty: string;
+  /** Older entries left out: a line at the top that shows them. */
+  earlier?: { label: string; onShow: () => void };
 }
 
 /** A tab's list of comments or events, or why there's nothing to show. */
@@ -19,6 +21,7 @@ export function IssueThreadPresenter({
   message,
   entries,
   empty,
+  earlier,
 }: IssueThreadPresenterProps) {
   if (state === 'loading') {
     return (
@@ -32,5 +35,14 @@ export function IssueThreadPresenter({
     return <Text variant="detailMuted">{message}</Text>;
   }
   if (entries.length === 0) return <Text variant="detailMuted">{empty}</Text>;
-  return <div className={styles.thread}>{entries}</div>;
+  return (
+    <div className={styles.thread}>
+      {earlier && (
+        <FoldButton expanded={false} onToggle={earlier.onShow}>
+          {earlier.label}
+        </FoldButton>
+      )}
+      {entries}
+    </div>
+  );
 }

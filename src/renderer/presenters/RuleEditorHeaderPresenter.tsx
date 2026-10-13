@@ -1,5 +1,5 @@
 import { HeaderBar, Icon, Text } from '../primitives';
-import styles from './RuleEditor.module.css';
+import styles from './RuleEditorHeaderPresenter.module.css';
 
 /** `≡ Rule` … `Saved`. */
 export function RuleEditorHeaderPresenter({ saved }: { saved: boolean }) {

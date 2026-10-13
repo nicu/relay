@@ -1,5 +1,5 @@
 import { Button, Spinner, Text } from '../primitives';
-import styles from './SetupStep.module.css';
+import styles from './SetupWaitingPresenter.module.css';
 
 interface SetupWaitingPresenterProps {
   title: string;

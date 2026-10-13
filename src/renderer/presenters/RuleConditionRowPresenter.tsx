@@ -6,8 +6,9 @@ import {
   FragRemove,
   FragRow,
   Notice,
+  PopoverBelow,
 } from '../primitives';
-import styles from './RuleEditor.module.css';
+import styles from './RuleConditionRowPresenter.module.css';
 
 export type ConditionValueView =
   | {
@@ -112,7 +113,7 @@ export function RuleConditionRowPresenter({
         </Notice>
       ))}
       {below}
-      {popover && <div className={styles.pop}>{popover}</div>}
+      {popover && <PopoverBelow>{popover}</PopoverBelow>}
     </div>
   );
 }

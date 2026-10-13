@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { GhostButton, Text } from '../primitives';
-import styles from './RuleEditor.module.css';
+import styles from './RuleEditorSectionPresenter.module.css';
 
 interface RuleEditorSectionPresenterProps {
   title: string;

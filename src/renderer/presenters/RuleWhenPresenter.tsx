@@ -1,7 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { FragPart, FragRow, Segmented } from '../primitives';
+import { FragPart, FragRow, PopoverBelow, Segmented } from '../primitives';
 import type { RuleSubject } from '../../shared/rules/model';
-import styles from './RuleEditor.module.css';
+import styles from './RuleWhenPresenter.module.css';
 
 const SUBJECTS = [
   { value: 'issue' as const, label: 'Issue' },
@@ -35,7 +35,7 @@ export function RuleWhenPresenter({
             {triggers}
           </FragPart>
         </FragRow>
-        {popover && <div className={styles.pop}>{popover}</div>}
+        {popover && <PopoverBelow>{popover}</PopoverBelow>}
       </div>
       <Segmented
         variant="labels"

@@ -3,11 +3,12 @@ import {
   FragPart,
   FragRemove,
   FragRow,
+  PopoverBelow,
   RuleActionIcon,
   type IconName,
   type RuleActionTone,
 } from '../primitives';
-import styles from './RuleEditor.module.css';
+import styles from './RuleActionRowPresenter.module.css';
 
 interface RuleActionRowPresenterProps {
   icon: IconName;
@@ -65,7 +66,7 @@ export function RuleActionRowPresenter({
         </FragPart>
         <FragRemove label={`Remove ${label}`} onClick={onRemove} />
       </FragRow>
-      {popover && <div className={styles.pop}>{popover}</div>}
+      {popover && <PopoverBelow>{popover}</PopoverBelow>}
     </div>
   );
 }

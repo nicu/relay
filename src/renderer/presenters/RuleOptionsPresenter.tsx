@@ -1,6 +1,6 @@
 import type { RuleOptions } from '../../shared/rules/model';
 import { Checkbox } from '../primitives';
-import styles from './RuleEditor.module.css';
+import styles from './RuleOptionsPresenter.module.css';
 
 const LABELS: Record<keyof RuleOptions, string> = {
   askBeforeJira: 'Ask before changing Jira',

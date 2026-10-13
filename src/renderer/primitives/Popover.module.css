@@ -10,6 +10,13 @@
   color: var(--text);
 }
 
+.below {
+  position: absolute;
+  top: calc(100% + var(--sp-4));
+  left: 0;
+  z-index: var(--z-anchored);
+}
+
 .body {
   display: flex;
   flex-direction: column;

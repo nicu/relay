@@ -8,7 +8,7 @@ import {
   Segmented,
   Text,
 } from '../primitives';
-import styles from './RuleEditor.module.css';
+import styles from './RuleActionSettingsPresenter.module.css';
 
 const PLACEHOLDERS =
   'Placeholders: {key} {title} {actor} {status.from} {status.to} {lastComment}';

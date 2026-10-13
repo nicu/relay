@@ -45,7 +45,7 @@ export {
   PaletteInput,
   PaletteItem,
 } from './Palette';
-export { Popover } from './Popover';
+export { Popover, PopoverBelow } from './Popover';
 export {
   Prose,
   ProseCode,

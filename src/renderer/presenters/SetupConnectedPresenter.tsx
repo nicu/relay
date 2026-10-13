@@ -1,5 +1,5 @@
 import { Avatar, Button, Card, Divider, StatusPill, Text } from '../primitives';
-import styles from './SetupStep.module.css';
+import styles from './SetupConnectedPresenter.module.css';
 
 interface SetupConnectedPresenterProps {
   account: { name: string; avatarUrl?: string };

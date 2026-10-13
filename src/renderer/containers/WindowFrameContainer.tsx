@@ -65,6 +65,12 @@ export function WindowFrameContainer() {
   const tabs = useTabs();
   const controls = useWindowControls();
   const activeIssue = issueOfPage(navigation.activeId);
+  // A sidebar Epics row shows that epic's page in place (no tab): the same
+  // page and rail as the epic's own tab. Tab commands still follow tabs.
+  const epicKey = navigation.activeId.startsWith(EPIC_PREFIX)
+    ? navigation.activeId.slice(EPIC_PREFIX.length)
+    : null;
+  const pageIssue = activeIssue ?? epicKey;
   const assigned = useIssueList('assigned');
   const searched = useIssueList('searched');
   const inbox = useInbox();
@@ -90,23 +96,21 @@ export function WindowFrameContainer() {
 
   // Pages whose right panel shows the open issue.
   const issuesPage =
-    navigation.activeId === 'my-work' ||
-    navigation.activeId === 'searched' ||
-    navigation.activeId.startsWith(EPIC_PREFIX);
+    navigation.activeId === 'my-work' || navigation.activeId === 'searched';
 
   // The right panel: dragged from its left edge, one width per variant.
   const inspectorVariant =
-    navigation.activeId === 'needs-me' || issuesPage || activeIssue
+    navigation.activeId === 'needs-me' || issuesPage || pageIssue
       ? 'detail'
       : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');
   const detailDefault = useTokenPx('--inspector-w-wide');
   // An issue page's Details, Development, Links: narrower than a detail panel.
-  const widthKind = activeIssue ? 'issue' : inspectorVariant;
+  const widthKind = pageIssue ? 'issue' : inspectorVariant;
   const inspectorWidth = useResizableWidth({
     key: `jiraAssistant.inspectorWidth.${widthKind}`,
     fallback:
-      inspectorVariant === 'detail' && !activeIssue
+      inspectorVariant === 'detail' && !pageIssue
         ? detailDefault
         : inspectorDefault,
     min: useTokenPx('--inspector-min-w'),
@@ -189,7 +193,6 @@ export function WindowFrameContainer() {
     );
   }, [open]);
 
-  const activeEpic = epics.find((epic) => epic.id === navigation.activeId);
   let main;
   if (navigation.activeId === 'needs-me') {
     main = <InboxPageContainer />;
@@ -205,19 +208,8 @@ export function WindowFrameContainer() {
     main = <FlowPageContainer />;
   } else if (navigation.activeId === 'notifications') {
     main = <NotificationsPageContainer />;
-  } else if (activeIssue) {
-    main = <IssuePageContainer issueKey={activeIssue} />;
-  } else if (navigation.activeId.startsWith(EPIC_PREFIX)) {
-    main = (
-      <IssuesPageContainer
-        key={navigation.activeId}
-        viewId={navigation.activeId}
-        title={
-          activeEpic?.name ?? navigation.activeId.slice(EPIC_PREFIX.length)
-        }
-        epicKey={navigation.activeId.slice(EPIC_PREFIX.length)}
-      />
-    );
+  } else if (pageIssue) {
+    main = <IssuePageContainer issueKey={pageIssue} />;
   } else {
     main = (
       <PageLayout
@@ -271,8 +263,8 @@ export function WindowFrameContainer() {
           <ResizeHandle label="Resize side panel" {...inspectorWidth.handle} />
         }
         inspector={
-          activeIssue ? (
-            <IssueRailContainer issueKey={activeIssue} />
+          pageIssue ? (
+            <IssueRailContainer issueKey={pageIssue} />
           ) : navigation.activeId === 'needs-me' ? (
             <InboxDetailContainer />
           ) : issuesPage ? (

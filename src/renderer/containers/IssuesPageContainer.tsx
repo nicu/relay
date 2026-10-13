@@ -28,18 +28,15 @@ import { fetchProgress } from '../view/fetchEverything';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
 
 interface IssuesPageContainerProps {
-  /** Which view this is (`needs-me`, `epic:ONE-12`); display options are per view. */
+  /** Which view this is (`my-work`); display options are per view. */
   viewId: string;
   title: string;
-  /** Only issues in this epic. */
-  epicKey?: string;
 }
 
 /** The user's assigned issues, as a grouped list or a board. */
 export function IssuesPageContainer({
   viewId,
   title,
-  epicKey,
 }: IssuesPageContainerProps) {
   const list = useIssueList('assigned');
   const now = useNow();
@@ -126,11 +123,9 @@ export function IssuesPageContainer({
   const issues = useMemo(
     () =>
       (list.data ?? []).filter(
-        (issue) =>
-          (!epicKey || issue.epic?.key === epicKey) &&
-          (display.showSubIssues || !issue.parent),
+        (issue) => display.showSubIssues || !issue.parent,
       ),
-    [list.data, epicKey, display.showSubIssues],
+    [list.data, display.showSubIssues],
   );
 
   // The command palette offers issue commands for the selected issues.

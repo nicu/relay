@@ -1,6 +1,6 @@
 # Epic page
 
-An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Timeline, in both themes): its header, progress, its issues and a rail. Opened as a tab from the epic's key and from a child's breadcrumb; the sidebar's Epics rows keep their filter page for now.
+An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Timeline, in both themes): its header, progress, its issues and a rail. Opened as a tab from the epic's key and from a child's breadcrumb; a sidebar Epics row shows it in place (page `epic:KEY`, no tab), with the same rail.
 
 ## v1 (decided)
 

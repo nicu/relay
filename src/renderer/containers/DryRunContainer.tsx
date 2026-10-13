@@ -20,6 +20,7 @@ import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
+import { useTicks } from '../hooks/useTicks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { DryRunLayout } from '../layouts/DryRunLayout';
 import { InboxListLayout } from '../layouts/InboxListLayout';
@@ -182,8 +183,23 @@ export function DryRunContainer({
   const open =
     current && order.includes(current) ? current : (order[0] ?? null);
   const openItem = open ? byId.get(open) : undefined;
-  const pickedIds = order.filter((id) => picked.has(id));
-  const picking = pickedIds.length > 0;
+  // Ticking (X, the checkbox, Shift-click, ⌘A), as in Needs me.
+  const {
+    ids: pickedIds,
+    picking,
+    tick: setPicked,
+    toggle: toggleCheck,
+    tickRange: pickRange,
+  } = useTicks({
+    order,
+    ticked: picked,
+    anchor,
+    fallback: open,
+    onTick: (next, nextAnchor) => {
+      setPickedState(next);
+      setAnchor(nextAnchor);
+    },
+  });
   const targets = () => (picking ? pickedIds : open ? [open] : []);
 
   // Focus the list once there is one; give focus back on close.
@@ -260,26 +276,6 @@ export function DryRunContainer({
       ids,
       ids.every((id) => leftOut.has(id)),
     );
-
-  // ── Ticking (X, the checkbox, Shift-click, ⌘A), as in Needs me ───────
-  const setPicked = (next: Iterable<string>, nextAnchor: string | null) => {
-    setPickedState(new Set(next));
-    setAnchor(nextAnchor);
-  };
-  const toggleCheck = (id: string) => {
-    const next = new Set(picked);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setPicked(next, id);
-  };
-  const pickRange = (id: string) => {
-    const from = anchor && order.includes(anchor) ? anchor : (open ?? id);
-    const a = order.indexOf(from);
-    const b = order.indexOf(id);
-    const range =
-      a < 0 || b < 0 ? [id] : order.slice(Math.min(a, b), Math.max(a, b) + 1);
-    setPicked([...picked, ...range], from);
-  };
 
   // ── Copying, menus ───────────────────────────────────────────────────
   const keysOf = (ids: string[]) => [

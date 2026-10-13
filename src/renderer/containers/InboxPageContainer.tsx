@@ -27,6 +27,7 @@ import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
+import { useTicks } from '../hooks/useTicks';
 import { formatClock, type TimeFormat } from '../../shared/format';
 import { useElementWidth } from '../hooks/useElementWidth';
 import { useTokenPx } from '../hooks/useTokenPx';
@@ -235,9 +236,30 @@ export function InboxPageContainer() {
     void markSeen.run({ ids: [currentItem.id] });
   }, [currentItem?.id]);
 
-  // Ticked rows still in the list, in list order.
-  const picked = order.filter((id) => cursor.picked.has(id));
-  const picking = picked.length > 0;
+  // What the current Shift+arrow run ticked, so reversing unticks it.
+  const extension = useRef<string[]>([]);
+  // Set by a Shift+arrow key press; the list's move then extends from here.
+  const extendFrom = useRef<string | null>(null);
+
+  // Ticking by hand ends a Shift+arrow run.
+  const {
+    ids: picked,
+    picking,
+    anchor,
+    rangeOf,
+    tick: setPicked,
+    toggle: toggleCheck,
+    tickRange: pickRange,
+  } = useTicks({
+    order,
+    ticked: cursor.picked,
+    anchor: cursor.anchor,
+    fallback: cursor.current,
+    onTick: (next, nextAnchor) => {
+      extension.current = [];
+      setCursor({ picked: next, anchor: nextAnchor });
+    },
+  });
 
   // The command palette acts on what inbox commands act on: the ticked
   // rows, else the open item.
@@ -260,37 +282,6 @@ export function InboxPageContainer() {
           issueKeys: paletteKeys,
         },
   );
-  const anchor =
-    cursor.anchor && order.includes(cursor.anchor) ? cursor.anchor : null;
-
-  /** Visible items from `a` to `b`, inclusive, in list order. */
-  const rangeOf = (a: string, b: string) => {
-    const from = order.indexOf(a);
-    const to = order.indexOf(b);
-    if (from < 0 || to < 0) return [b];
-    return order.slice(Math.min(from, to), Math.max(from, to) + 1);
-  };
-
-  // What the current Shift+arrow run ticked, so reversing unticks it.
-  const extension = useRef<string[]>([]);
-  // Set by a Shift+arrow key press; the list's move then extends from here.
-  const extendFrom = useRef<string | null>(null);
-
-  const setPicked = (next: Iterable<string>, nextAnchor: string | null) =>
-    setCursor({ picked: new Set(next), anchor: nextAnchor });
-  const toggleCheck = (id: string) => {
-    extension.current = [];
-    const next = new Set(cursor.picked);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setPicked(next, id);
-  };
-  // Shift-click: tick from the last ticked row (or the open one) to here.
-  const pickRange = (id: string) => {
-    extension.current = [];
-    const from = anchor ?? cursor.current ?? id;
-    setPicked([...cursor.picked, ...rangeOf(from, id)], from);
-  };
   const stopPicking = () => {
     extension.current = [];
     setCursor({ picked: new Set(), anchor: null });
@@ -561,7 +552,6 @@ export function InboxPageContainer() {
     }
     if (mod && !event.altKey && !event.shiftKey && event.key === 'a') {
       event.preventDefault();
-      extension.current = [];
       setPicked(order, anchor);
       return true;
     }

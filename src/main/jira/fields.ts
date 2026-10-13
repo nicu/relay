@@ -34,6 +34,17 @@ export function findSprintField(fields: SiteField[]) {
 }
 
 /**
+ * Custom field id of the site's "Start date" (Jira Software's, which the
+ * timeline and the epic page show), if it has one.
+ */
+export function findStartDateField(fields: SiteField[]) {
+  const match = fields.find((field) =>
+    /^start\s*date$/i.test(field.name.trim()),
+  );
+  return match?.id ?? null;
+}
+
+/**
  * Custom field ids of the site's story points: "Story Points" (company-managed
  * projects) and "Story point estimate" (team-managed); an issue has a value
  * in at most one of them.

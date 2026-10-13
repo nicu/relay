@@ -1,7 +1,14 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { IssueDevelopment, IssueWebLink } from '../../shared/data/models';
-import { formatAge, plural } from '../../shared/format';
-import { epicView, priorityLevel, statusKind } from '../../shared/workflow';
+import type { IssueDetails } from '../../shared/data/queries';
+import { formatAge, formatShortDay, plural } from '../../shared/format';
+import {
+  epicView,
+  issueTypeKind,
+  priorityLevel,
+  statusKind,
+} from '../../shared/workflow';
+import { useEpicPage } from '../data/useEpicPage';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -13,6 +20,7 @@ import {
   IssueFieldsPresenter,
   IssueLinksPresenter,
   IssueRelatedPresenter,
+  IssueReleasesPresenter,
   type DevRowView,
   type FieldView,
   type LinkView,
@@ -114,6 +122,8 @@ function devRows(dev: IssueDevelopment, now: number): DevRowView[] {
 /**
  * The issue page's right panel: Details, Development (from Jira's dev tool
  * integration), Links (Jira's, yours, and those in the text) and Related.
+ * An epic's: Releases (its issues' fix versions), Details, Development and
+ * Links.
  */
 export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
   if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
@@ -122,21 +132,76 @@ export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
 
 function IssueRail({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
-  const now = useNow();
-  const openMenu = useContextMenu();
-  const entriesFor = useIssueEntries();
-  const addLink = useMutation('issueLinkAdd');
-  const removeLink = useMutation('issueLinkRemove');
-  const [adding, setAdding] = useState<string | null>(null);
-  useCommandHandler('issue.addLink', () => setAdding(''));
-
   const data = details.data;
   if (!data) return null;
+  if (issueTypeKind(data.issue.type) === 'epic') {
+    return <EpicRail issueKey={issueKey} data={data} />;
+  }
+  return (
+    <RailSections
+      issueKey={issueKey}
+      data={data}
+      fields={issueFields(data)}
+      related
+    />
+  );
+}
+
+/** An epic's rail: its issues' releases, then its own fields. */
+function EpicRail({
+  issueKey,
+  data,
+}: {
+  issueKey: string;
+  data: IssueDetails;
+}) {
+  const epic = useEpicPage(issueKey);
+  const now = useNow();
+  // Only the fields with a value.
+  const fields: FieldView[] = [
+    ...(data.assignee
+      ? [
+          {
+            label: 'Lead',
+            value: data.assignee.isMe ? 'You' : data.assignee.name,
+            person: data.assignee,
+          },
+        ]
+      : []),
+    ...(data.startDate
+      ? [{ label: 'Start', value: formatShortDay(data.startDate, now) }]
+      : []),
+    ...(data.dueDate
+      ? [{ label: 'Target', value: formatShortDay(data.dueDate, now) }]
+      : []),
+    ...(data.labels.length > 0
+      ? [{ label: 'Labels', value: data.labels.join(', ') }]
+      : []),
+  ];
+  return (
+    <RailSections
+      issueKey={issueKey}
+      data={data}
+      fields={fields}
+      lead={
+        <IssueReleasesPresenter
+          releases={(epic.data?.releases ?? []).map((release) => ({
+            name: release.name,
+            done: release.done === release.total,
+            progress: `${release.done}/${release.total}`,
+          }))}
+        />
+      }
+    />
+  );
+}
+
+/** An issue's Details: status, people, priority, type, epic, sprint… */
+function issueFields(data: IssueDetails): FieldView[] {
   const { issue } = data;
   const priority = data.priority ? priorityLevel(data.priority) : undefined;
   const epic = issue.epic && epicView(issue.epic);
-
-  const fields: FieldView[] = [
+  return [
     {
       label: 'Status',
       value: issue.status.name,
@@ -177,6 +242,32 @@ function IssueRail({ issueKey }: { issueKey: string }) {
       : []),
     ...(data.estimate ? [{ label: 'Estimate', value: data.estimate }] : []),
   ];
+}
+
+/**
+ * The sections: what leads (an epic's Releases), Details, Development,
+ * Links, and Related when asked for.
+ */
+function RailSections({
+  issueKey,
+  data,
+  fields,
+  lead,
+  related,
+}: {
+  issueKey: string;
+  data: IssueDetails;
+  fields: FieldView[];
+  lead?: ReactNode;
+  related?: boolean;
+}) {
+  const now = useNow();
+  const openMenu = useContextMenu();
+  const entriesFor = useIssueEntries();
+  const addLink = useMutation('issueLinkAdd');
+  const removeLink = useMutation('issueLinkRemove');
+  const [adding, setAdding] = useState<string | null>(null);
+  useCommandHandler('issue.addLink', () => setAdding(''));
 
   const dev = data.development;
   const fetched = data.detailsSyncedAt !== null;
@@ -202,7 +293,8 @@ function IssueRail({ issueKey }: { issueKey: string }) {
 
   return (
     <IssueRailLayout>
-      <IssueFieldsPresenter fields={fields} />
+      {lead}
+      {fields.length > 0 && <IssueFieldsPresenter fields={fields} />}
       <IssueDevelopmentPresenter
         state={devState}
         rows={dev ? devRows(dev, now) : []}
@@ -263,24 +355,26 @@ function IssueRail({ issueKey }: { issueKey: string }) {
           )
         }
       />
-      <IssueRelatedPresenter
-        items={data.related.map((r) => ({
-          key: r.key,
-          summary: r.summary,
-          status: statusKind(r.status),
-          type: issueTypeView(r.type),
-          relation: r.relation,
-        }))}
-        onOpen={(key) => void runCommand('issue.open', { key })}
-        onMenu={(key, at) =>
-          void openMenu(
-            issueMenu(key, entriesFor(key, { localKeys: false }), {
-              peek: false,
-            }),
-            at,
-          )
-        }
-      />
+      {related && (
+        <IssueRelatedPresenter
+          items={data.related.map((r) => ({
+            key: r.key,
+            summary: r.summary,
+            status: statusKind(r.status),
+            type: issueTypeView(r.type),
+            relation: r.relation,
+          }))}
+          onOpen={(key) => void runCommand('issue.open', { key })}
+          onMenu={(key, at) =>
+            void openMenu(
+              issueMenu(key, entriesFor(key, { localKeys: false }), {
+                peek: false,
+              }),
+              at,
+            )
+          }
+        />
+      )}
     </IssueRailLayout>
   );
 }

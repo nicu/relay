@@ -35,6 +35,25 @@ export interface Issue {
   openedAt?: number;
 }
 
+/** A person on an issue (its assignee), as rows and chips draw them. */
+export interface IssuePerson {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+  isMe: boolean;
+}
+
+/** An issue in an epic, with what the epic page shows and sums. */
+export interface EpicChild extends Issue {
+  /** Story points, when the site has the field and the issue a value. */
+  points?: number;
+  assignee?: IssuePerson;
+  /** Fix version names. */
+  fixVersions: string[];
+  /** Its open (else latest) pull request (`#1493`), once its development was read. */
+  pullRequest?: string;
+}
+
 /** A run of an excerpt; `hit` marks the words the search matched. */
 export interface ExcerptRun {
   text: string;

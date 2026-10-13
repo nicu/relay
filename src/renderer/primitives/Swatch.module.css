@@ -28,3 +28,26 @@
 .none {
   background: var(--faint);
 }
+
+/* Status colours: a ProportionBar's legend; `track` is its empty part. */
+.ok {
+  background: var(--ok);
+}
+.rev {
+  background: var(--rev);
+}
+.info {
+  background: var(--info);
+}
+.bad {
+  background: var(--bad);
+}
+.sel {
+  background: var(--sel);
+}
+.muted {
+  background: var(--faint);
+}
+.track {
+  background: var(--inset);
+}

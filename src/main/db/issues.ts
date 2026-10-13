@@ -110,6 +110,10 @@ export interface IssueRepository {
   keep(view: IssueListView, keys: string[]): void;
   /** Puts entries back (undo); entries whose issue is gone are skipped. */
   restore(view: IssueListView, entries: ListEntry[]): void;
+  /** The lists whose name starts with `prefix` (`epic:`). */
+  listNames(prefix: string): IssueListView[];
+  /** Forgets a whole list; issues no list holds any more go with it. */
+  dropList(view: IssueListView): void;
   /** Updates issues already stored; rows for unknown keys are ignored. */
   refreshRows(rows: IssueRow[]): void;
   /**
@@ -198,6 +202,9 @@ export function createIssueRepository(db: Database): IssueRepository {
   const restoreEntry = db.prepare(
     `INSERT OR IGNORE INTO issue_lists (list, issue_key, position, at)
      SELECT ?, key, ?, ? FROM issues WHERE key = ?`,
+  );
+  const selectListNames = db.prepare(
+    'SELECT DISTINCT list FROM issue_lists WHERE substr(list, 1, length(?)) = ?',
   );
   const updateRow = db.prepare(
     `UPDATE issues SET ${ISSUE_COLUMNS.filter((c) => c !== 'key')
@@ -310,6 +317,17 @@ export function createIssueRepository(db: Database): IssueRepository {
       transaction(db, () => {
         for (const entry of entries)
           restoreEntry.run(view, entry.position, entry.at, entry.key);
+      });
+    },
+    listNames(prefix) {
+      return (
+        selectListNames.all(prefix, prefix) as { list: IssueListView }[]
+      ).map((row) => row.list);
+    },
+    dropList(view) {
+      transaction(db, () => {
+        clearList.run(view);
+        pruneOrphans.run();
       });
     },
     refreshRows(rows) {

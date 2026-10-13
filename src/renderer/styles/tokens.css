@@ -184,6 +184,10 @@
     calc(34px * var(--font-scale) + 4px * var(--density)),
     1px
   );
+  /* Issue rows' and group headers' side padding; a page with wider gutters
+     (the epic page) sets its own. */
+  --list-row-pad-start: var(--sp-20);
+  --list-row-pad-end: var(--sp-16);
   --column-header-h: 38px;
   --column-min-w: 200px;
   --key-w: 70px;
@@ -366,6 +370,22 @@
   --issue-side-row-h: 27px;
   --link-icon: 18px;
   --rail-item-h: 30px;
+  /* A release in an epic's rail: a diamond, filled once all its issues are done. */
+  --release-mark: 10px;
+  --release-mark-ring: 1.5px;
+
+  /* The epic page (reference/epic): its type icon on a tinted tile, a short
+     summary, progress by status, and rows that show points, PR and assignee. */
+  --epic-tile: 30px;
+  --epic-tile-tint: 18%;
+  --epic-summary-w: 760px;
+  --epic-summary-lines: 3;
+  /* The progress bar: at its widest, and the least it keeps before the
+     legend wraps under it. */
+  --epic-progress-w: 420px;
+  --epic-progress-min-w: 160px;
+  --points-w: 22px;
+  --type-tag-tint: 12%;
   /* Link tiles: the services' own colours, the same in both themes. */
   --brand-figma: #a259ff;
   --brand-atlassian: #2684ff;

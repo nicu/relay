@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { epicView, issueTypeKind } from '../../shared/workflow';
+import { epicTone, epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
@@ -8,12 +8,14 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useTabs } from '../hooks/useTabs';
 import { IssuePageHeaderPresenter } from '../presenters/IssuePageHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
+import { EpicPageContainer } from './EpicPageContainer';
 import { IssuePanelContainer } from './IssuePanelContainer';
 
 /**
  * An issue's own page, shown in its tab: the breadcrumb and actions, then
  * the title, fields, description and thread in a wide column. Its Details,
  * Development, Links and Related are the right panel (`IssueRailContainer`).
+ * An epic's is the epic page (`EpicPageContainer`).
  */
 export function IssuePageContainer({ issueKey }: { issueKey: string }) {
   return <IssuePage key={issueKey} issueKey={issueKey} />;
@@ -29,6 +31,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   const project = issue?.projectKey ?? issueKey.split('-')[0];
   const linkFor = useIssueLinks();
   const pinned = view.tabs.some((tab) => tab.key === issueKey && tab.pinned);
+  const isEpic = issueTypeKind(issue?.type) === 'epic';
 
   // Not stored and nothing fetching it (its last read was moments ago):
   // ask Jira for it now, once, rather than waiting out the freshness window.
@@ -74,7 +77,10 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       type={{
         kind: issueTypeKind(issue?.type),
         name: issue?.type ?? 'Issue',
+        tone: isEpic ? epicTone(issueKey) : undefined,
       }}
+      name={isEpic ? issue?.summary : undefined}
+      timer={!isEpic}
       link={linkFor(issueKey)}
       parent={
         issue?.parent && {
@@ -86,7 +92,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         epic && {
           key: epic.key,
           ...epicView(epic),
-          // No link until the epic page shows something.
+          link: linkFor(epic.key),
         }
       }
       pinned={pinned}
@@ -133,6 +139,16 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         {header}
         <MessagePresenter title={`Couldn’t load ${issueKey}`} detail={failed} />
       </>
+    );
+  }
+
+  if (isEpic) {
+    return (
+      <EpicPageContainer
+        issueKey={issueKey}
+        details={details.data}
+        header={header}
+      />
     );
   }
 

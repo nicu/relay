@@ -10,6 +10,7 @@ import {
   RailHint,
   RailItem,
   RailSection,
+  ReleaseMark,
   StatePill,
   StatusIcon,
   Text,
@@ -47,6 +48,36 @@ export function IssueFieldsPresenter({ fields }: { fields: FieldView[] }) {
           )}
           {field.value}
         </RailField>
+      ))}
+    </RailSection>
+  );
+}
+
+export interface ReleaseView {
+  name: string;
+  /** Every issue with this version is done. */
+  done: boolean;
+  /** `3/4`. */
+  progress: string;
+}
+
+/** Releases: the fix versions an epic's issues ship in, and how far each is. */
+export function IssueReleasesPresenter({
+  releases,
+}: {
+  releases: ReleaseView[];
+}) {
+  if (releases.length === 0) return null;
+  return (
+    <RailSection title="Releases">
+      {releases.map((release) => (
+        <RailItem
+          key={release.name}
+          lead={<ReleaseMark done={release.done} />}
+          label={release.name}
+          meta={release.progress}
+          metaMono
+        />
       ))}
     </RailSection>
   );

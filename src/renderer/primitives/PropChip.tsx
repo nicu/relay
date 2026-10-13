@@ -8,13 +8,18 @@ import styles from './PropChip.module.css';
 
 export type { PriorityLevel };
 
-/** What the leading dot means: a status, a priority or an epic. */
+/**
+ * What the leading dot means: a status, a priority or an epic; `plain` is a
+ * quiet dot that means nothing more (a date: `● Target 14 Nov`).
+ */
 export type PropDot =
   | { status: StatusKind }
   | { priority: PriorityLevel }
-  | { epic: EpicTone };
+  | { epic: EpicTone }
+  | { plain: true };
 
 function dotClass(dot: PropDot) {
+  if ('plain' in dot) return '';
   if ('status' in dot) return styles[dot.status];
   if ('priority' in dot) return styles[`prio-${dot.priority}`];
   return styles[`epic${dot.epic}`];

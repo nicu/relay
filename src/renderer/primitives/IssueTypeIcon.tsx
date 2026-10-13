@@ -6,21 +6,24 @@ import styles from './IssueTypeIcon.module.css';
  * An issue type's glyph in its identity colour: ⚡ epic, bug, story, task,
  * subtask. An epic can take its own identity colour (`tone`) instead, so it
  * matches its swatch elsewhere. `label` (the type's name) is its tooltip.
+ * `tile` sets it on a tinted square beside a page title (the epic page).
  */
 export function IssueTypeIcon({
   kind,
   label,
   tone,
   size = 'row',
+  tile,
 }: {
   kind: IssueTypeKind;
   label: string;
   tone?: EpicTone;
   size?: IconSize;
+  tile?: boolean;
 }) {
   return (
     <span
-      className={`${styles.icon} ${tone ? styles[`epic${tone}`] : styles[kind]}`}
+      className={`${styles.icon} ${tone ? styles[`epic${tone}`] : styles[kind]} ${tile ? styles.tile : ''}`}
       role="img"
       aria-label={label}
       title={label}

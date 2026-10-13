@@ -103,6 +103,29 @@ export function formatDay(at: number | Date, options: { year?: boolean } = {}) {
   return (options.year ? dayYearFormat : dayFormat).format(at);
 }
 
+const shortDayFormat = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+});
+const shortDayYearFormat = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/**
+ * A date field's day (`2026-11-14`) as `14 Nov`, with the year when it isn't
+ * this year's (`14 Nov 2027`).
+ */
+export function formatShortDay(day: string, now: number) {
+  const [year, month, date] = day.split('-').map(Number);
+  const at = new Date(year, month - 1, date);
+  if (Number.isNaN(at.getTime())) return day;
+  return (
+    year === new Date(now).getFullYear() ? shortDayFormat : shortDayYearFormat
+  ).format(at);
+}
+
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
   a.getMonth() === b.getMonth() &&

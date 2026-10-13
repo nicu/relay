@@ -3,13 +3,17 @@
 
 import { statSync } from 'node:fs';
 import { formatDuration } from '../../shared/calendar';
+import { epicProgress, epicReleases } from '../../shared/epic';
 import { isNoiseChange } from '../../shared/inbox-text';
 import type {
+  EpicChild,
+  IssueDevelopment,
   RelatedIssue,
   Snapshot,
   StatusCategory,
 } from '../../shared/data/models';
 import {
+  epicList,
   QUERY_TOPICS,
   type QueryName,
   type QueryParams,
@@ -60,6 +64,8 @@ export function createQueries(deps: {
   sprintField: () => string | null;
   /** The site's story points custom fields, once looked up. */
   storyPointFields: () => string[];
+  /** The site's "Start date" custom field, once looked up. */
+  startDateField: () => string | null;
   /** The Jira site's address, whose own links aren't listed as web links. */
   siteUrl: () => string | null;
   /** "Keep history for", in ms: how far back an issue's activity goes. */
@@ -177,6 +183,9 @@ export function createQueries(deps: {
               sprint: sprintOf(fields, deps.sprintField()),
               reporter: assigneeOf(fields.reporter, deps.me()),
               fixVersions: namesOf(fields.fixVersions),
+              labels: stringsOf(fields.labels),
+              startDate: dayOf(fields[deps.startDateField() ?? '']),
+              dueDate: dayOf(fields.duedate),
               estimate: estimateOf(fields, deps.storyPointFields()),
               related: relatedOf(fields),
               links: linksOf(params.key, description),
@@ -185,6 +194,32 @@ export function createQueries(deps: {
             }
           : null,
         syncedAt: synced(QUERY_TOPICS.issueDetails(params)),
+      };
+    },
+    epicPage: (params) => {
+      const pointFields = deps.storyPointFields();
+      const me = deps.me();
+      const children = issues
+        .listWithRaw(epicList(params.key))
+        .map(({ issue, raw }): EpicChild => {
+          const fields = rawFields(raw);
+          return {
+            ...issue,
+            points: pointsOf(fields, pointFields),
+            assignee: assigneeOf(fields.assignee, me),
+            fixVersions: namesOf(fields.fixVersions),
+            pullRequest: pullRequestOf(
+              deps.issueDetails.development(issue.key),
+            ),
+          };
+        });
+      return {
+        data: {
+          children,
+          progress: epicProgress(children),
+          releases: epicReleases(children),
+        },
+        syncedAt: synced(QUERY_TOPICS.epicPage(params)),
       };
     },
     settingsInfo: (params) => {
@@ -252,19 +287,45 @@ const MEDIA_HOST = 'api.media.atlassian.com';
 const namesOf = (value: unknown): string[] =>
   (Array.isArray(value) ? value : []).flatMap((item) => nameOf(item) ?? []);
 
-/** Story points ("3 points"), else the original estimate ("2h"). */
-function estimateOf(fields: Fields, pointFields: string[]): string | undefined {
+const stringsOf = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : []).filter(
+    (item): item is string => typeof item === 'string' && item !== '',
+  );
+
+/** A date field's day (`2026-11-14`), from a date or a date-time value. */
+const dayOf = (value: unknown): string | undefined =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)
+    ? value.slice(0, 10)
+    : undefined;
+
+/** Story points, from whichever of the site's points fields has a value. */
+function pointsOf(fields: Fields, pointFields: string[]): number | undefined {
   for (const field of pointFields) {
     const points = fields[field];
-    if (typeof points === 'number' && Number.isFinite(points)) {
-      const shown = Number(points.toFixed(2));
-      return `${shown} ${shown === 1 ? 'point' : 'points'}`;
-    }
+    if (typeof points === 'number' && Number.isFinite(points)) return points;
+  }
+  return undefined;
+}
+
+/** Story points ("3 points"), else the original estimate ("2h"). */
+function estimateOf(fields: Fields, pointFields: string[]): string | undefined {
+  const points = pointsOf(fields, pointFields);
+  if (points !== undefined) {
+    const shown = Number(points.toFixed(2));
+    return `${shown} ${shown === 1 ? 'point' : 'points'}`;
   }
   const seconds = fields.timeoriginalestimate;
   return typeof seconds === 'number' && seconds > 0
     ? formatDuration(seconds)
     : undefined;
+}
+
+/** The open (else first listed) pull request's number, `#1493`. */
+function pullRequestOf(dev: IssueDevelopment | null): string | undefined {
+  const pr =
+    dev?.pullRequests.find((p) => p.status === 'open') ?? dev?.pullRequests[0];
+  if (!pr) return undefined;
+  return pr.id.startsWith('#') ? pr.id : `#${pr.id}`;
 }
 
 const CATEGORIES: Record<string, StatusCategory> = {

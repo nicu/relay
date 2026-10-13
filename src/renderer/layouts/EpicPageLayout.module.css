@@ -1,0 +1,38 @@
+/* The page's gutters, which the tab bar and the list's rows line up with. */
+.page {
+  --panel-pad-x: var(--issue-page-pad-x);
+  --panel-pad-top: 0px;
+  --list-row-pad-start: var(--issue-page-pad-x);
+  --list-row-pad-end: var(--issue-page-pad-x);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-14);
+  padding: var(--sp-20) var(--panel-pad-x) 0;
+}
+
+/* The tab bar bleeds across the page from inside the gutters. */
+.tabs {
+  flex: none;
+  margin-top: var(--sp-20);
+  padding: 0 var(--panel-pad-x);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.scroll {
+  overflow: auto;
+  padding: var(--sp-12) var(--panel-pad-x) var(--sp-24);
+}

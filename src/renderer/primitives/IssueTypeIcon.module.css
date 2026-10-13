@@ -4,6 +4,20 @@
   color: var(--muted);
 }
 
+/* The tile: the glyph's own colour, tinted, behind it. */
+.tile {
+  align-items: center;
+  justify-content: center;
+  width: var(--epic-tile);
+  height: var(--epic-tile);
+  border-radius: var(--radius-xl);
+  background: color-mix(
+    in srgb,
+    currentColor var(--epic-tile-tint),
+    transparent
+  );
+}
+
 .epic {
   color: var(--type-epic);
 }

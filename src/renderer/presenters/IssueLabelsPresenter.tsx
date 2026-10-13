@@ -6,21 +6,42 @@ interface IssueLabelsPresenterProps {
   status?: { kind: StatusKind; name: string };
   /** `isMe` reads "You". */
   assignee?: { name: string; avatarUrl?: string; isMe: boolean };
+  /** What the assignee is called here ("Lead" on an epic); "Assignee". */
+  assigneeRole?: string;
   /** `level` colours the dot; a custom priority has none. */
   priority?: { name: string; level?: PriorityLevel };
   epic?: { name: string; tone: EpicTone };
   sprint?: string;
+  /** The due day, shown as a target (`Target 14 Nov`, an epic's). */
+  target?: string;
+  fixVersions?: string[];
+  /** How big it is (`10 issues · 27 pts`, an epic's). */
+  size?: string;
 }
 
 /** The chips under an issue's title; the ones without a value are left out. */
 export function IssueLabelsPresenter({
   status,
   assignee,
+  assigneeRole = 'Assignee',
   priority,
   epic,
   sprint,
+  target,
+  fixVersions = [],
+  size,
 }: IssueLabelsPresenterProps) {
-  if (!status && !assignee && !priority && !epic && !sprint) return null;
+  if (
+    !status &&
+    !assignee &&
+    !priority &&
+    !epic &&
+    !sprint &&
+    !target &&
+    fixVersions.length === 0 &&
+    !size
+  )
+    return null;
   const assigneeName = assignee?.isMe ? 'You' : assignee?.name;
   return (
     <div className={styles.labels}>
@@ -34,7 +55,9 @@ export function IssueLabelsPresenter({
           avatar={
             <Avatar name={assignee.name} src={assignee.avatarUrl} size="xs" />
           }
-          title={assignee.isMe ? `Assignee: ${assignee.name}` : 'Assignee'}
+          title={
+            assignee.isMe ? `${assigneeRole}: ${assignee.name}` : assigneeRole
+          }
         >
           {assigneeName}
         </PropChip>
@@ -53,6 +76,17 @@ export function IssueLabelsPresenter({
         </PropChip>
       )}
       {sprint && <PropChip title="Sprint">{sprint}</PropChip>}
+      {target && (
+        <PropChip dot={{ plain: true }} title="Due date">
+          Target {target}
+        </PropChip>
+      )}
+      {fixVersions.map((version) => (
+        <PropChip key={version} title="Fix version">
+          {version}
+        </PropChip>
+      ))}
+      {size && <PropChip>{size}</PropChip>}
     </div>
   );
 }

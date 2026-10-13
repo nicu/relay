@@ -5,15 +5,18 @@
 import type { Inbox, InboxEvent } from './inbox';
 import type {
   Attachment,
+  EpicChild,
   Issue,
   IssueComment,
   IssueDevelopment,
+  IssuePerson,
   IssueSearchResult,
   IssueWebLink,
   RelatedIssue,
   Worklog,
 } from './models';
 import type { NotificationEntry } from './notifications';
+import type { EpicProgress, EpicRelease } from '../epic';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
 import { topics, type Topic } from './topics';
@@ -35,7 +38,16 @@ export type IssueListView =
    * Issues of Needs me's items: kept stored while listed, whatever the
    * involved set and the keep window let go, since Needs me never expires.
    */
-  | 'needs-me';
+  | 'needs-me'
+  /**
+   * Every issue in one epic (`epic:ONE-12`), whoever it's assigned to:
+   * fetched when the epic's page reads it, kept while the epic is an open
+   * or recent tab.
+   */
+  | `epic:${string}`;
+
+/** The list of an epic's issues. */
+export const epicList = (key: string): IssueListView => `epic:${key}`;
 
 /** What rules look at: the involved set, and Needs me's own issues. */
 export const RULE_SCOPE: IssueListView[] = ['involved', 'needs-me'];
@@ -77,6 +89,11 @@ export interface QueryMap {
    * links added in the app, and recent activity.
    */
   issueDetails: Spec<{ key: string }, IssueDetails | null>;
+  /**
+   * An epic's issues (all of them, topic `list:epic:KEY`, fetched on first
+   * read) and what they add up to: progress by status, releases.
+   */
+  epicPage: Spec<{ key: string }, EpicPage>;
   /** Live values for the Settings modal. */
   settingsInfo: Spec<Record<string, never>, SettingsInfo>;
 }
@@ -94,13 +111,18 @@ export interface IssueDetails {
   /** When description and comments were last fetched. */
   detailsSyncedAt: number | null;
   /** The panel's labels besides status and epic. */
-  assignee?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
+  assignee?: IssuePerson;
   priority?: string;
   /** The active (else latest) sprint's name. */
   sprint?: string;
-  reporter?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
+  reporter?: IssuePerson;
   /** Fix version names. */
   fixVersions: string[];
+  labels: string[];
+  /** Jira's "Start date" (YYYY-MM-DD), when the site has the field. */
+  startDate?: string;
+  /** The due date (YYYY-MM-DD): an epic's target. */
+  dueDate?: string;
   /** Story points ("3 points") or original estimate ("2h"), as shown. */
   estimate?: string;
   /** Subtasks, parent, and Jira issue links ("Blocked by", "Relates to"…). */
@@ -123,6 +145,14 @@ export interface IssueDetails {
   seenAt: number | null;
 }
 
+export interface EpicPage {
+  /** Jira's order (oldest first); empty until fetched. */
+  children: EpicChild[];
+  progress: EpicProgress;
+  /** The children's fix versions, by name. */
+  releases: EpicRelease[];
+}
+
 export type QueryName = keyof QueryMap;
 export type QueryParams<Q extends QueryName> = QueryMap[Q]['params'];
 export type QueryResult<Q extends QueryName> = QueryMap[Q]['result'];
@@ -140,6 +170,7 @@ export const QUERY_TOPICS: {
   issueActivity: () => topics.inbox(),
   settingsInfo: () => topics.settings(),
   issueDetails: ({ key }) => topics.issue(key),
+  epicPage: ({ key }) => topics.list(epicList(key)),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

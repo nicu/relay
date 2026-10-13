@@ -21,7 +21,8 @@
 .changesRequested {
   color: var(--sel);
 }
-.failedQA {
+.failedQA,
+.blocked {
   color: var(--bad);
 }
 

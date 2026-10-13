@@ -1,0 +1,85 @@
+// What an epic's issues add up to, for the epic page: progress by status
+// (story points, else issue counts) and the releases they ship in. Pure, so
+// main computes it with the page's query and MCP could too.
+
+import type { EpicChild } from './data/models';
+import { columnOf, EPIC_COLUMNS, type GroupTone } from './workflow';
+
+/** The progress bar's parts, as the legend reads them. */
+export type EpicBucket = 'done' | 'review' | 'inProgress' | 'blocked' | 'todo';
+
+/** Legend order, each with the epic column it sums and its words. */
+const BUCKETS: { bucket: EpicBucket; column: string; label: string }[] = [
+  { bucket: 'done', column: 'done', label: 'Done' },
+  { bucket: 'review', column: 'in-review', label: 'Review' },
+  { bucket: 'inProgress', column: 'in-progress', label: 'In progress' },
+  { bucket: 'blocked', column: 'blocked', label: 'Blocked' },
+  { bucket: 'todo', column: 'todo', label: 'To do' },
+];
+
+export interface EpicProgress {
+  /** Story points when any issue has them, else issue counts. */
+  unit: 'points' | 'issues';
+  total: number;
+  /** Done's share of the total, 0–1 (0 when there's nothing). */
+  done: number;
+  /** Every bucket in legend order, empty ones too. */
+  buckets: {
+    bucket: EpicBucket;
+    label: string;
+    tone: GroupTone;
+    amount: number;
+  }[];
+}
+
+export interface EpicRelease {
+  name: string;
+  /** Issues with this version in a done status. */
+  done: number;
+  total: number;
+}
+
+/** Points per status, or counts when no issue has points. */
+export function epicProgress(children: readonly EpicChild[]): EpicProgress {
+  const unit = children.some((child) => child.points !== undefined)
+    ? 'points'
+    : 'issues';
+  const amounts = new Map<string, number>();
+  for (const child of children) {
+    const column = columnOf(child.status, EPIC_COLUMNS)?.id ?? 'todo';
+    const amount = unit === 'points' ? (child.points ?? 0) : 1;
+    amounts.set(column, (amounts.get(column) ?? 0) + amount);
+  }
+  const total = [...amounts.values()].reduce((sum, n) => sum + n, 0);
+  return {
+    unit,
+    total,
+    done: total > 0 ? (amounts.get('done') ?? 0) / total : 0,
+    buckets: BUCKETS.map(({ bucket, column, label }) => ({
+      bucket,
+      label,
+      tone: EPIC_COLUMNS.find((c) => c.id === column)?.tone ?? 'muted',
+      amount: amounts.get(column) ?? 0,
+    })),
+  };
+}
+
+/** One row per fix version the issues carry, by name (`4.9` before `4.12`). */
+export function epicReleases(children: readonly EpicChild[]): EpicRelease[] {
+  const releases = new Map<string, EpicRelease>();
+  for (const child of children) {
+    for (const name of new Set(child.fixVersions)) {
+      const release = releases.get(name) ?? { name, done: 0, total: 0 };
+      release.total++;
+      if (child.status.category === 'done') release.done++;
+      releases.set(name, release);
+    }
+  }
+  return [...releases.values()].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true }),
+  );
+}
+
+/** A number of points as written: `3`, `0.5`. */
+export const formatPoints = (points: number) =>
+  String(Number(points.toFixed(2)));

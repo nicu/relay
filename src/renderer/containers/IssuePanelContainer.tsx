@@ -18,10 +18,10 @@ import { commentIdOf } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
 import { epicView, priorityLevel, statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
-import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useIssueSeen } from '../hooks/useIssueSeen';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
@@ -59,12 +59,6 @@ const COMPOSER_ACTIONS: Record<IssuePanelView, string[]> = {
   'needs-me': ['Change status…', 'Snooze…'],
   issue: ['Change status…', 'Log time…'],
 };
-
-// Seen marks sent this session, by issue: a reopened issue counts from here
-// even before its cached details catch up.
-const seenLocally = new Map<string, number>();
-// A mark waits a tick so a remount of the same issue (StrictMode) cancels it.
-const pendingSeen = new Map<string, ReturnType<typeof setTimeout>>();
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
 
@@ -180,28 +174,10 @@ function IssueWithDetails({
     revealIfHidden(focusRef.current);
   });
 
-  // Leaving the issue (another one, or the panel closing) marks it seen.
-  const markSeen = useMutation('issueMarkSeen', { undoable: false });
-  const runMarkSeen = markSeen.run;
-  useEffect(() => {
-    const pending = pendingSeen.get(issueKey);
-    if (pending !== undefined) {
-      clearTimeout(pending);
-      pendingSeen.delete(issueKey);
-    }
-    return () => {
-      pendingSeen.set(
-        issueKey,
-        setTimeout(() => {
-          pendingSeen.delete(issueKey);
-          seenLocally.set(issueKey, Date.now());
-          void runMarkSeen({ key: issueKey });
-        }, 0),
-      );
-    };
-  }, [issueKey, runMarkSeen]);
-
   const data = details.data ?? undefined;
+  // Comments and changes after this are new; null: nothing is. Leaving the
+  // issue marks it seen.
+  const seenAt = useIssueSeen(issueKey, data?.seenAt ?? null);
   const issue = data?.issue ?? known;
   // Not stored locally: no description or thread to show.
   const hasDetails = !(details.status === 'ready' && !data);
@@ -212,11 +188,6 @@ function IssueWithDetails({
     ? `Couldn’t load it from Jira: ${details.error}`
     : 'Loads from Jira once it’s reachable.';
 
-  // Comments and changes after this are new; null: nothing is.
-  const localSeen = seenLocally.get(issueKey);
-  const storedSeen = data?.seenAt ?? null;
-  const seenAt =
-    localSeen !== undefined ? Math.max(localSeen, storedSeen ?? 0) : storedSeen;
   const isMine = (comment: IssueComment) =>
     !!myId && comment.author?.id === myId;
   const commentIsNew = (comment: IssueComment) =>

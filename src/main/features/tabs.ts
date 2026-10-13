@@ -75,14 +75,18 @@ export function registerTabs(
   };
 
   // Open and recent issues stay stored even once no other list holds them
-  // (a ⌘P result from Jira, an issue that left My work).
-  const keepStored = () =>
-    data.issues.keep('tabs', [
+  // (a ⌘P result from Jira, an issue that left My work), and so do the
+  // issues of open and recent epics; other epics' issues go.
+  const keepStored = () => {
+    const keys = [
       ...new Set([
         ...state.tabs.map((tab) => tab.key),
         ...state.recent.map((r) => r.key),
       ]),
-    ]);
+    ];
+    data.issues.keep('tabs', keys);
+    data.keepEpicLists(keys);
+  };
   keepStored();
   // An issue fetched on its own may be one the tabs hold but no list had
   // (its row was cleared): take it back in before a list change prunes it.

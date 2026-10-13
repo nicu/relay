@@ -1,7 +1,8 @@
 // How issues look in lists and on the board: the fields a row or card shows,
 // per the view's display options. Shared by every issue list view.
 
-import type { Issue } from '../../shared/data/models';
+import type { EpicChild, Issue } from '../../shared/data/models';
+import { formatPoints } from '../../shared/epic';
 import { formatAge } from '../../shared/format';
 import type { IssueProperty } from '../../shared/issue-display';
 import {
@@ -36,6 +37,11 @@ export interface IssueViewItem {
   parentKey?: string;
   epic?: { name: string; tone: EpicTone };
   age?: string;
+  /** The epic page's extras: a Bug tag, the PR, points and the assignee. */
+  bug?: boolean;
+  pullRequest?: string;
+  points?: string;
+  assignee?: { name: string; avatarUrl?: string };
 }
 
 export interface IssueViewGroup {
@@ -59,5 +65,16 @@ export function toViewItem(
     parentKey: shown.has('parent') ? issue.parent?.key : undefined,
     epic: shown.has('epic') && issue.epic ? epicView(issue.epic) : undefined,
     age: shown.has('updated') ? formatAge(issue.updatedAt, now) : undefined,
+  };
+}
+
+/** An epic's issue as the epic page's rows and cards draw it. */
+export function toEpicChildItem(child: EpicChild, now: number): IssueViewItem {
+  return {
+    ...toViewItem(child, now, new Set()),
+    bug: issueTypeKind(child.type) === 'bug',
+    pullRequest: child.pullRequest,
+    points: child.points === undefined ? undefined : formatPoints(child.points),
+    assignee: child.assignee,
   };
 }

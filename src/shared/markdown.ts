@@ -366,6 +366,38 @@ export function parseMarkdown(source: string): MdBlock[] {
   return parseLines(source.replace(/\r\n?/g, '\n').split('\n'));
 }
 
+/** Inline Markdown as plain text: no marks, files left out, breaks as spaces. */
+function inlineText(inlines: MdInline[]): string {
+  return inlines
+    .map((inline) => {
+      switch (inline.kind) {
+        case 'text':
+        case 'code':
+          return inline.text;
+        case 'break':
+          return ' ';
+        case 'attachment':
+          return '';
+        default:
+          return inlineText(inline.children);
+      }
+    })
+    .join('');
+}
+
+/**
+ * The first paragraph of a Markdown text, as plain text (an epic's summary
+ * under its title); '' when it opens with no paragraph.
+ */
+export function leadParagraph(source: string): string {
+  const first = parseMarkdown(source).find(
+    (block) => block.kind === 'paragraph',
+  );
+  return first?.kind === 'paragraph'
+    ? inlineText(first.children).replace(/\s+/g, ' ').trim()
+    : '';
+}
+
 /** Only these open outside the app; anything else is drawn as plain text. */
 export function isSafeUrl(href: string) {
   return /^(https?:|mailto:)/i.test(href);

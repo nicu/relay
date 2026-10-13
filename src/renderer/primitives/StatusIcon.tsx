@@ -9,6 +9,7 @@ const LABEL: Record<StatusKind, string> = {
   ready: 'Ready',
   changesRequested: 'Changes requested',
   failedQA: 'Failed QA',
+  blocked: 'Blocked',
 };
 
 /** 14px status glyph; its colour follows the status meaning. */
@@ -40,7 +41,9 @@ export function StatusIcon({ kind }: { kind: StatusKind }) {
           <path d="m4.3 7.2 1.8 1.8 3.6-3.8" className={styles.check} />
         </>
       )}
-      {(kind === 'changesRequested' || kind === 'failedQA') && (
+      {(kind === 'changesRequested' ||
+        kind === 'failedQA' ||
+        kind === 'blocked') && (
         <>
           <circle cx="7" cy="7" r="6.25" className={styles.fill} />
           <path d="M7 3.8v3.6" className={styles.bang} />

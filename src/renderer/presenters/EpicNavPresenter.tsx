@@ -1,5 +1,5 @@
 import type { EpicTone } from '../../shared/workflow';
-import { NavRow, Text } from '../primitives';
+import { NavHeading, NavRow } from '../primitives';
 import styles from './EpicNavPresenter.module.css';
 
 export interface EpicNavItem {
@@ -32,9 +32,9 @@ export function EpicNavPresenter({
   return (
     <div className={styles.section}>
       {!compact && (
-        <span className={styles.heading}>
-          <Text variant="sideHeading">{heading}</Text>
-        </span>
+        <NavHeading size="sm" className={styles.heading}>
+          {heading}
+        </NavHeading>
       )}
       {items.map((item) => (
         <NavRow

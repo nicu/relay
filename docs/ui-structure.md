@@ -37,6 +37,8 @@ The test for placement: if it decides something, it is a container; if it positi
 - Colour means one thing: blue `--sel` selected/primary/unread/AI citation; orange `--turn` your turn; green `--ok` ready/done; red `--bad` failed/at risk; violet `--rev` waiting on review/drafts. Epic colours mark identity only.
 - Surfaces, from deepest to highest: `--desk`, `--sep`, `--inset`, `--win`, `--side`, `--area`, `--region`, `--card`, `--widget`.
 - Spacing tokens are named by pixel value (`--sp-8` is 8px). Radii: 4, 5, 6, 8. Controls 26px, rows 28px, base text 13px, page gutter 24px.
+- Lines are `--hairline`, focus rings `--focus-ring` / `--focus-offset`, a row's selection bar `--sel-bar`. Stacking uses the `--z-*` scale (sticky, float, toast, resizer, anchored, sheet, dialog, popover, viewer), never a raw z-index.
+- Modal layers compose `Overlay` (scrim plus panel, `level` sheet or dialog); a popover under its anchor sits in `PopoverBelow`; a bare clickable region is `Pressable`.
 - A new visual value goes into tokens first, then a primitive uses it.
 
 ## Window chrome

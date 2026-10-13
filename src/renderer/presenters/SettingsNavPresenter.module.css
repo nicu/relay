@@ -5,9 +5,5 @@
 }
 
 .heading {
-  display: flex;
-  align-items: center;
-  height: var(--chip-h);
   margin-top: var(--sp-4);
-  padding: 0 var(--sp-8);
 }

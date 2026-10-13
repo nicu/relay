@@ -31,6 +31,7 @@ export { KeyStrip } from './KeyStrip';
 export { Label } from './Label';
 export { ListRow, type RowLead } from './ListRow';
 export { MonthCell } from './MonthCell';
+export { NavHeading } from './NavHeading';
 export { NavRow } from './NavRow';
 export { NewDivider } from './NewDivider';
 export { Note } from './Note';

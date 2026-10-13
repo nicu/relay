@@ -1,0 +1,32 @@
+.dot {
+  width: var(--group-color);
+  height: var(--group-color);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+}
+
+.on {
+  box-shadow:
+    0 0 0 var(--group-color-ring) var(--pop),
+    0 0 0 var(--group-color-ring-outer) var(--text);
+}
+
+.epic1 {
+  background: var(--epic-1);
+}
+.epic2 {
+  background: var(--epic-2);
+}
+.epic3 {
+  background: var(--epic-3);
+}
+.epic4 {
+  background: var(--epic-4);
+}
+.epic5 {
+  background: var(--epic-5);
+}
+.epic6 {
+  background: var(--epic-6);
+}

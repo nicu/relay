@@ -6,6 +6,7 @@ import type { McpToolset } from '../types';
 import { readTools } from './read';
 import { ruleTools } from './rules';
 import type { McpToolDeps } from './shared';
+import { tabTools } from './tabs';
 import { writeTools } from './write';
 
 export type { McpToolDeps } from './shared';
@@ -17,6 +18,11 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
       input.online ??
       (() => !input.sync.status().some((s) => s.state === 'offline')),
   };
-  const tools = [...readTools(deps), ...writeTools(deps), ...ruleTools(deps)];
+  const tools = [
+    ...readTools(deps),
+    ...writeTools(deps),
+    ...ruleTools(deps),
+    ...tabTools(deps),
+  ];
   return { tools: () => tools };
 }

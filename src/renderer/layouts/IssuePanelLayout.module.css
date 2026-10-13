@@ -36,3 +36,26 @@
 .tabbed .body {
   padding-top: var(--sp-12);
 }
+
+/* The issue page: the same parts in a centred column. */
+.page .scroll {
+  padding: var(--issue-page-pad-y) var(--issue-page-pad-x) var(--sp-24);
+}
+
+.page .scroll > * {
+  width: 100%;
+  max-width: var(--issue-page-w);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.page .scroll > .tabbed {
+  flex: none;
+}
+
+.dock {
+  width: 100%;
+  max-width: calc(var(--issue-page-w) + 2 * var(--issue-page-pad-x));
+  margin: 0 auto;
+  padding: 0 var(--issue-page-pad-x);
+}

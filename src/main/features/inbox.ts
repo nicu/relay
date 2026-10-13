@@ -30,7 +30,7 @@ import {
   type RulesService,
 } from '../rules/service';
 import type { IssueData } from './issues';
-import { onJiraOwnerChange, type JiraService } from './jira-connection';
+import type { JiraService } from './jira-connection';
 
 /**
  * A first sync is a rebuild: every unresolved involved issue whatever its
@@ -245,21 +245,10 @@ export function registerInbox(
     }
   });
 
-  // Only when the data stops being this account's: re-entering a token for
-  // the same account keeps Needs me, its read and done marks, and history.
-  onJiraOwnerChange(stores, () => {
-    inbox.clear();
-    rules.clear();
-    statuses.clear();
-    notifications.clear();
-    requests.clear();
-    refreshBadge();
-  });
-
   const mutations: Mutations = {
     ...createMutations({ inbox, current }),
     ...createRuleMutations({ rules, statuses, service: rulesService }),
-    ...createIssueMutations({ issues }),
+    ...createIssueMutations({ issues, issueLinks: data.issueLinks }),
     ...createMcpMutations({
       mutations: () => mutations,
       commands,

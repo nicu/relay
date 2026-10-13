@@ -224,8 +224,9 @@ export function IssuesPageContainer({
   }, [issues, display.grouping, display.properties, now]);
 
   const onActivate = (keys: string[]) => {
+    // Enter / double-click: each issue's page, in a tab.
     for (const key of keys.slice(0, MAX_OPEN)) {
-      void runCommand('issue.openInBrowser', { key });
+      void runCommand('issue.open', { key });
     }
   };
 

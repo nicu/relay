@@ -61,7 +61,12 @@ export {
   ProseStrong,
   ProseTable,
 } from './Prose';
-export { PropChip, type PriorityLevel, type PropDot } from './PropChip';
+export {
+  PropChip,
+  PropDotMark,
+  type PriorityLevel,
+  type PropDot,
+} from './PropChip';
 export { ProportionBar, type ProportionSegment } from './ProportionBar';
 export { Quote } from './Quote';
 export { ResizeHandle } from './ResizeHandle';
@@ -86,6 +91,18 @@ export { TrafficLight } from './TrafficLight';
 export { Viewer } from './Viewer';
 export { WorklogBlock } from './WorklogBlock';
 export { Checkbox } from './Checkbox';
+export { ColorDot } from './ColorDot';
+export {
+  LinkTile,
+  RailField,
+  RailHint,
+  RailItem,
+  RailSection,
+  StatePill,
+  type LinkBrand,
+  type RailAction,
+} from './Rail';
+export { SideRow, type SideRowDrag } from './SideRow';
 export { Dialog } from './Dialog';
 export {
   FragInput,

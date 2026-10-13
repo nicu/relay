@@ -30,6 +30,8 @@ export interface Preferences {
   sidebarEpics: boolean;
   sidebarCounts: boolean;
   projectPrefix: boolean;
+  /** A new tab joins its epic's group, made on demand. */
+  tabsGroupByEpic: boolean;
   // Notifications
   notifications: boolean;
   sound: 'off' | 'subtle' | 'default';
@@ -81,6 +83,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sidebarEpics: true,
   sidebarCounts: true,
   projectPrefix: true,
+  tabsGroupByEpic: true,
   notifications: true,
   sound: 'subtle',
   quietHours: { enabled: false, start: '19:00', end: '08:30', weekends: true },
@@ -158,6 +161,7 @@ export function normalizePreferences(value: unknown): Preferences {
     fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
     sidebarCounts: bool(v.sidebarCounts, d.sidebarCounts),
+    tabsGroupByEpic: bool(v.tabsGroupByEpic, d.tabsGroupByEpic),
     projectPrefix: bool(v.projectPrefix, d.projectPrefix),
     notifications: bool(v.notifications, d.notifications),
     sound: oneOf(v.sound, ['off', 'subtle', 'default'], d.sound),
@@ -504,6 +508,13 @@ export const SETTINGS: SettingsSection[] = [
             id: 'appearance.sidebarCounts',
             label: 'Show counts in the sidebar',
             control: { type: 'toggle', pref: 'sidebarCounts' },
+          },
+          {
+            id: 'appearance.tabsGroupByEpic',
+            label: 'Group tabs by epic',
+            description:
+              'A new tab joins its epic’s group. Tabs you move yourself stay where you put them.',
+            control: { type: 'toggle', pref: 'tabsGroupByEpic' },
           },
           {
             id: 'appearance.projectPrefix',
@@ -947,7 +958,7 @@ export const SETTINGS: SettingsSection[] = [
               label: 'Remove…',
               command: 'settings.removeAllData',
               confirm:
-                'Sign out of Jira and delete all local data, rules and settings?',
+                'Sign out of Jira and delete this account’s local data, rules and settings? Other accounts’ data stays.',
             },
           },
         ],

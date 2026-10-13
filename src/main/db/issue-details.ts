@@ -1,4 +1,8 @@
-import type { Attachment, IssueComment } from '../../shared/data/models';
+import type {
+  Attachment,
+  IssueComment,
+  IssueDevelopment,
+} from '../../shared/data/models';
 import { transaction, type Database } from './database';
 import type { IssueRow } from './issues';
 
@@ -31,6 +35,25 @@ const toAttachment = (row: IssueAttachmentRow): Attachment => ({
   author: row.author ?? undefined,
   createdAt: row.created_at,
 });
+
+/** One `issue_remote_links` row: a link attached to the issue in Jira. */
+export interface IssueRemoteLinkRow {
+  id: string;
+  issue_key: string;
+  url: string;
+  title: string;
+  position: number;
+}
+
+/**
+ * What the `issue:KEY` refresh reads besides the details. Absent: not read
+ * this time (a failed call), so the stored value stays.
+ */
+export interface IssueExtras {
+  remoteLinks?: IssueRemoteLinkRow[];
+  /** Null: Jira reports no development information. */
+  development?: IssueDevelopment | null;
+}
 
 /** One `issue_comments` row as sync writes it. */
 export interface IssueCommentRow {
@@ -93,6 +116,14 @@ export interface IssueDetailsRepository {
   attachments(key: string): Attachment[];
   /** One attachment by id, wherever it is attached. */
   attachment(id: string): Attachment | null;
+  /** Links attached to the issue in Jira, in Jira's order. */
+  remoteLinks(key: string): IssueRemoteLinkRow[];
+  /** The Development panel as last read, or null (never read, or none). */
+  development(key: string): IssueDevelopment | null;
+  /** When the development information was last read, or null if never. */
+  developmentSyncedAt(key: string): number | null;
+  /** Stores what the refresh read besides the details; absent parts stay. */
+  replaceExtras(key: string, extras: IssueExtras, syncedAt: number): void;
   /** Makes these the issue's description and whole comment thread. */
   replace(row: IssueDetailsRow, syncedAt: number): void;
   /** `replace` for several issues, in one transaction. */
@@ -107,7 +138,10 @@ export interface IssueDetailsRepository {
     comments: IssueCommentRow[],
     complete: boolean,
   ): void;
-  /** Forgets every issue's details (on sign-out, Clear data). */
+  /**
+   * Forgets every issue's details, remote links and development (Clear
+   * data); links the user added stay.
+   */
   clear(): void;
 }
 
@@ -158,6 +192,29 @@ export function createIssueDetailsRepository(
        .join(', ')}`,
   );
 
+  const selectRemoteLinks = db.prepare(
+    `SELECT id, issue_key, url, title, position FROM issue_remote_links
+      WHERE issue_key = ? ORDER BY position`,
+  );
+  const removeRemoteLinks = db.prepare(
+    'DELETE FROM issue_remote_links WHERE issue_key = ?',
+  );
+  // A remote link id is global in Jira; the upsert re-files a moved issue's.
+  const upsertRemoteLink = db.prepare(
+    `INSERT INTO issue_remote_links (id, issue_key, url, title, position)
+     VALUES (:id, :issue_key, :url, :title, :position)
+     ON CONFLICT (id) DO UPDATE SET issue_key = excluded.issue_key,
+       url = excluded.url, title = excluded.title, position = excluded.position`,
+  );
+  const selectDevelopment = db.prepare(
+    'SELECT json, synced_at FROM issue_development WHERE key = ?',
+  );
+  const upsertDevelopment = db.prepare(
+    `INSERT INTO issue_development (key, json, synced_at) VALUES (?, ?, ?)
+     ON CONFLICT (key) DO UPDATE SET
+       json = excluded.json, synced_at = excluded.synced_at`,
+  );
+
   const replace = (row: IssueDetailsRow, syncedAt: number) => {
     transaction(db, () => {
       upsertDetails.run(row.key, row.description_md, syncedAt);
@@ -191,6 +248,40 @@ export function createIssueDetailsRepository(
       const row = selectAttachment.get(id) as IssueAttachmentRow | undefined;
       return row ? toAttachment(row) : null;
     },
+    remoteLinks(key) {
+      return selectRemoteLinks.all(key) as unknown as IssueRemoteLinkRow[];
+    },
+    development(key) {
+      const row = selectDevelopment.get(key) as { json: string } | undefined;
+      if (!row) return null;
+      try {
+        return JSON.parse(row.json) as IssueDevelopment | null;
+      } catch {
+        return null;
+      }
+    },
+    developmentSyncedAt(key) {
+      const row = selectDevelopment.get(key) as
+        | { synced_at: number }
+        | undefined;
+      return row?.synced_at ?? null;
+    },
+    replaceExtras(key, extras, syncedAt) {
+      transaction(db, () => {
+        if (extras.remoteLinks) {
+          removeRemoteLinks.run(key);
+          for (const link of extras.remoteLinks)
+            upsertRemoteLink.run({ ...link });
+        }
+        if (extras.development !== undefined) {
+          upsertDevelopment.run(
+            key,
+            JSON.stringify(extras.development),
+            syncedAt,
+          );
+        }
+      });
+    },
     replace,
     replaceMany(rows, syncedAt) {
       transaction(db, () => {
@@ -208,6 +299,8 @@ export function createIssueDetailsRepository(
       transaction(db, () => {
         db.exec('DELETE FROM issue_comments');
         db.exec('DELETE FROM issue_attachments');
+        db.exec('DELETE FROM issue_remote_links');
+        db.exec('DELETE FROM issue_development');
         db.exec('DELETE FROM issue_details');
       });
     },

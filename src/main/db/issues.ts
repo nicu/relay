@@ -103,10 +103,20 @@ export interface IssueRepository {
    * `restore` can put the entries back.
    */
   removeFromList(view: IssueListView, keys: string[]): void;
+  /**
+   * Makes a list exactly these stored issues, in order, without touching
+   * their rows (the `tabs` list keeps open and recent issues stored).
+   */
+  keep(view: IssueListView, keys: string[]): void;
   /** Puts entries back (undo); entries whose issue is gone are skipped. */
   restore(view: IssueListView, entries: ListEntry[]): void;
   /** Updates issues already stored; rows for unknown keys are ignored. */
   refreshRows(rows: IssueRow[]): void;
+  /**
+   * Stores issues without adding them to a list (Jira text search results);
+   * the next list change prunes them unless a list has taken them in.
+   */
+  upsertRows(rows: IssueRow[]): void;
   /** Issues by key, from any list. */
   byKeys(keys: string[]): Map<string, Issue>;
   /** A list's issues with their raw Jira payload (for fields not modelled). */
@@ -206,11 +216,20 @@ export function createIssueRepository(db: Database): IssueRepository {
   const pruneComments = db.prepare(
     'DELETE FROM issue_comments WHERE issue_key NOT IN (SELECT key FROM issues)',
   );
+  // Jira's copies only: links the user added stay with their issue key.
+  const pruneRemoteLinks = db.prepare(
+    'DELETE FROM issue_remote_links WHERE issue_key NOT IN (SELECT key FROM issues)',
+  );
+  const pruneDevelopment = db.prepare(
+    'DELETE FROM issue_development WHERE key NOT IN (SELECT key FROM issues)',
+  );
   const pruneOrphans = {
     run() {
       pruneIssues.run();
       pruneDetails.run();
       pruneComments.run();
+      pruneRemoteLinks.run();
+      pruneDevelopment.run();
     },
   };
 
@@ -279,6 +298,14 @@ export function createIssueRepository(db: Database): IssueRepository {
         for (const key of keys) removeEntry.run(view, key);
       });
     },
+    keep(view, keys) {
+      transaction(db, () => {
+        clearList.run(view);
+        keys.forEach((key, position) =>
+          restoreEntry.run(view, position, null, key),
+        );
+      });
+    },
     restore(view, entries) {
       transaction(db, () => {
         for (const entry of entries)
@@ -288,6 +315,11 @@ export function createIssueRepository(db: Database): IssueRepository {
     refreshRows(rows) {
       transaction(db, () => {
         for (const row of rows) updateRow.run({ ...row });
+      });
+    },
+    upsertRows(rows) {
+      transaction(db, () => {
+        for (const row of rows) upsert.run({ ...row });
       });
     },
     byKeys(keys) {
@@ -334,6 +366,8 @@ export function createIssueRepository(db: Database): IssueRepository {
         }
         pruneDetails.run();
         pruneComments.run();
+        pruneRemoteLinks.run();
+        pruneDevelopment.run();
         db.exec(
           'DELETE FROM issue_attachments WHERE issue_key NOT IN (SELECT key FROM issues)',
         );

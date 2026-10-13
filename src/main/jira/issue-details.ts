@@ -2,6 +2,7 @@ import type {
   IssueAttachmentRow,
   IssueCommentRow,
   IssueDetailsRow,
+  IssueRemoteLinkRow,
 } from '../db/issue-details';
 import { adfMarkdown } from './adf';
 import type { JiraClient } from './client';
@@ -279,4 +280,36 @@ export function detailsFromIssue(
     attachments: attachmentRows(key, fields.attachment),
     issue: issueRowOf(issue),
   };
+}
+
+/**
+ * The links attached to an issue in Jira (`GET /issue/{key}/remotelink`):
+ * Confluence pages, design files, web links. Only http(s) ones, in Jira's
+ * order. Read raw: Jira's payload varies with the app that made the link.
+ */
+export async function fetchRemoteLinks(
+  client: JiraClient,
+  key: string,
+): Promise<IssueRemoteLinkRow[]> {
+  const response = await client.sendRequest<unknown>({
+    url: `/rest/api/3/issue/${encodeURIComponent(key)}/remotelink`,
+  });
+  const rows: IssueRemoteLinkRow[] = [];
+  for (const link of Array.isArray(response) ? response : []) {
+    const dto = link as {
+      id?: number | string;
+      object?: { url?: unknown; title?: unknown };
+    };
+    const url = typeof dto.object?.url === 'string' ? dto.object.url : '';
+    if (dto.id === undefined || !/^https?:\/\//i.test(url)) continue;
+    const title = dto.object?.title;
+    rows.push({
+      id: String(dto.id),
+      issue_key: key,
+      url,
+      title: typeof title === 'string' ? title.trim() : '',
+      position: rows.length,
+    });
+  }
+  return rows;
 }

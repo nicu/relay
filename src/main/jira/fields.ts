@@ -32,3 +32,16 @@ export function findSprintField(fields: SiteField[]) {
   const match = fields.find((field) => /^sprints?$/i.test(field.name.trim()));
   return match?.id ?? null;
 }
+
+/**
+ * Custom field ids of the site's story points: "Story Points" (company-managed
+ * projects) and "Story point estimate" (team-managed); an issue has a value
+ * in at most one of them.
+ */
+export function findStoryPointsFields(fields: SiteField[]) {
+  return fields
+    .filter((field) =>
+      /^story\s*points?(\s*estimate)?$/i.test(field.name.trim()),
+    )
+    .map((field) => field.id);
+}

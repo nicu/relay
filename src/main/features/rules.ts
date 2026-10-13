@@ -15,7 +15,7 @@ import { holdReason, type HeldNotification } from '../rules/hold';
 import type { PendingNotification } from '../rules/service';
 import type { InboxFeature } from './inbox';
 import type { IssueData } from './issues';
-import { onJiraOwnerChange, type JiraService } from './jira-connection';
+import type { JiraService } from './jira-connection';
 
 /** A project's statuses are read again after this long (they rarely change). */
 const STATUSES_FRESH_FOR = 60 * 60_000;
@@ -79,7 +79,8 @@ export function registerRules(
     notification.on('click', () => {
       windows.open('main');
       if (single?.issueKey) {
-        void commands.run('issue.open', { key: single.issueKey });
+        // Its Needs me item, where the change is.
+        void commands.run('issue.peek', { key: single.issueKey });
       } else {
         void commands.run('nav.open', { page: 'notifications' });
       }
@@ -331,9 +332,5 @@ export function registerRules(
       // Quiet hours or the digest may have just been turned off.
       releaseHeld();
     }
-  });
-  onJiraOwnerChange(context.stores, () => {
-    settings.delete('rules.lastScheduled');
-    settings.delete('notifications.held');
   });
 }

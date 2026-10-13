@@ -3,6 +3,7 @@ import type { InboxDisplay } from '../../shared/data/inbox';
 import type { IssueDisplayState } from '../../shared/issue-display';
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
 import type { Preferences } from '../../shared/settings';
+import type { TabsState } from '../../shared/tabs';
 import type { ThemePreference } from '../../shared/window-frame';
 import type { HeldNotification } from '../rules/hold';
 import type { Database } from './database';
@@ -15,6 +16,7 @@ export interface SettingsMap {
   'jira.site': JiraSite;
   'jira.account': JiraAccount;
   'issues.display': IssueDisplayState;
+  'issues.tabs': TabsState;
   'week.display': WeekDisplay;
   'inbox.display': InboxDisplay;
   /** When each schedule rule last ran (epoch ms), by rule id. */

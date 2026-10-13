@@ -4,6 +4,7 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
+import { Icon } from './Icon';
 import { Kbd } from './Kbd';
 import styles from './Palette.module.css';
 
@@ -116,6 +117,8 @@ export function PaletteItem({
   match,
   excerpt,
   meta,
+  aside,
+  mark,
   keys = [],
   active,
   onPointerMove,
@@ -130,6 +133,10 @@ export function PaletteItem({
   /** "Description", and its words around the match (`hit` drawn in the accent). */
   excerpt?: { label: string; runs: { text: string; hit?: boolean }[] };
   meta?: string;
+  /** Drawn before `meta` (an epic's swatch and name). */
+  aside?: ReactNode;
+  /** Before `meta`: the issue has a tab (a dot) or is pinned (a star). */
+  mark?: 'open' | 'pinned';
   /** Shortcut, one key cap each. */
   keys?: string[];
   active: boolean;
@@ -191,8 +198,17 @@ export function PaletteItem({
       ) : (
         title
       )}
-      {(meta || keys.length > 0) && (
+      {(meta || aside || mark || keys.length > 0) && (
         <span className={styles.trailing}>
+          {aside && <span className={styles.aside}>{aside}</span>}
+          {mark === 'open' && (
+            <span className={styles.openMark} aria-label="Open" />
+          )}
+          {mark === 'pinned' && (
+            <span className={styles.pinMark} aria-label="Pinned">
+              <Icon name="star-filled" size="xs" />
+            </span>
+          )}
           {meta && <span className={styles.meta}>{meta}</span>}
           {keys.map((key, index) => (
             <Kbd key={index} variant="cap">
@@ -208,8 +224,11 @@ export function PaletteItem({
 /** The palette's key legend: `↑ ↓ Navigate · ↵ Run · Esc Close`. */
 export function PaletteFooter({
   hints,
+  note,
 }: {
   hints: { keys: string[]; label: string }[];
+  /** A tip at the far right ("Type 2318 to jump to ONE-2318"). */
+  note?: string;
 }) {
   return (
     <div className={styles.footer}>
@@ -223,6 +242,7 @@ export function PaletteFooter({
           {hint.label}
         </span>
       ))}
+      {note && <span className={styles.note}>{note}</span>}
     </div>
   );
 }

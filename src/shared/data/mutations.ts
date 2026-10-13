@@ -73,6 +73,13 @@ export interface MutationMap {
   issuesRemoveSearched: Spec<{ keys: string[] }>;
   /** Empties Searched for (local only). */
   issuesClearSearched: Spec<Record<string, never>>;
+  /**
+   * Adds a web link to an issue (local only, never sent to Jira). `url` must
+   * be http(s); `title` defaults to the URL's host and path.
+   */
+  issueLinkAdd: Spec<{ key: string; url: string; title?: string }>;
+  /** Removes a link added in the app (`id` as listed, `local:…`, or bare). */
+  issueLinkRemove: Spec<{ key: string; id: string }>;
   /** Runs an MCP client's waiting write as the user's action. */
   mcpRequestApprove: Spec<{ id: string }>;
   /** Discards an MCP client's waiting write. */
@@ -82,7 +89,10 @@ export interface MutationMap {
 export type MutationName = keyof MutationMap;
 export type MutationParams<M extends MutationName> = MutationMap[M]['params'];
 
-export const MUTATION_TOPICS: { [M in MutationName]: Topic[] } = {
+/** What a mutation touches: fixed, or from its params (one issue's topic). */
+export const MUTATION_TOPICS: {
+  [M in MutationName]: Topic[] | ((params: MutationParams<M>) => Topic[]);
+} = {
   inboxMarkRead: [topics.inbox()],
   inboxMarkUnread: [topics.inbox()],
   inboxMarkAll: [topics.inbox()],
@@ -103,9 +113,22 @@ export const MUTATION_TOPICS: { [M in MutationName]: Topic[] } = {
   issueMarkSeen: [],
   issuesRemoveSearched: [topics.list('searched')],
   issuesClearSearched: [topics.list('searched')],
+  issueLinkAdd: ({ key }) => [topics.issue(key)],
+  issueLinkRemove: ({ key }) => [topics.issue(key)],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
 };
+
+/** The topics a mutation with these params touches. */
+export function mutationTopics<M extends MutationName>(
+  mutation: M,
+  params: MutationParams<M>,
+): Topic[] {
+  const touched = MUTATION_TOPICS[mutation] as
+    | Topic[]
+    | ((params: MutationParams<M>) => Topic[]);
+  return typeof touched === 'function' ? touched(params) : touched;
+}
 
 /** How a renderer asks for a write. */
 export interface MutateOptions {

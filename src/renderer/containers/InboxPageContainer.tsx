@@ -105,7 +105,7 @@ function untilText(item: InboxItem, format: TimeFormat) {
 export function InboxPageContainer() {
   const inbox = useInbox();
   const now = useNow();
-  const { platform, keymap } = usePlatform();
+  const { platform, keymap, acceleratorFor } = usePlatform();
   const display = useStore('inbox.display');
   const prefs = useStore('app.preferences');
   const [cursor, setCursor] = useInboxCursor();
@@ -505,6 +505,12 @@ export function InboxPageContainer() {
           label: 'Open',
           accelerator: 'Enter',
           run: () => openInApp(item.id),
+        },
+        {
+          label: 'Open in tab',
+          accelerator: acceleratorFor('issue.openInTab'),
+          enabled: !!key,
+          run: () => key && void runCommand('issue.open', { key }),
         },
         {
           label: 'Open in browser',

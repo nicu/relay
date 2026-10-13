@@ -72,6 +72,53 @@ export interface Attachment {
   createdAt: number;
 }
 
+/** Another issue this one relates to, for the issue page's Related list. */
+export interface RelatedIssue {
+  key: string;
+  summary: string;
+  status: IssueStatus;
+  /**
+   * How it relates, as Jira words it from this issue's side: "Subtask",
+   * "Parent", "Blocked by", "Blocks", "Relates to", "Clones"…
+   */
+  relation: string;
+}
+
+/** A web link on an issue: attached in Jira, added in the app, or found in its text. */
+export interface IssueWebLink {
+  /** Stable: `jira:<remote link id>`, `local:<uuid>`, `text:<url>`. */
+  id: string;
+  url: string;
+  title: string;
+  /** The URL's host without `www.` (figma.com, slack.com…). */
+  host: string;
+  source: 'jira' | 'local' | 'text';
+}
+
+/** Jira's Development panel: branches, pull requests, commits and builds. */
+export interface IssueDevelopment {
+  branches: { name: string; url?: string; repo?: string }[];
+  pullRequests: {
+    id: string;
+    title: string;
+    url?: string;
+    status: 'open' | 'merged' | 'declined' | 'draft';
+    /** From reviewer states when Jira reports them. */
+    review?: 'approved' | 'changes-requested' | 'pending';
+    /** Epoch milliseconds. */
+    updatedAt?: number;
+  }[];
+  commits: {
+    count: number;
+    /** `id` is the short sha; `at` epoch milliseconds. */
+    latest?: { id: string; url?: string; at?: number };
+  };
+  /** Only when the integration reports builds/checks. */
+  builds?: { passed: number; failed: number; total: number };
+  /** When it was read from Jira (epoch ms). */
+  syncedAt: number;
+}
+
 /** Time the user logged on an issue. */
 export interface Worklog {
   id: string;

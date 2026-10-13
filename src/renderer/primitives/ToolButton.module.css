@@ -37,3 +37,8 @@
   background: var(--widget);
   color: var(--text);
 }
+
+.pin,
+.pin:hover:not(:disabled) {
+  color: var(--pin);
+}

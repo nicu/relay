@@ -9,3 +9,11 @@ import { useDataQuery, type ReadResult } from './useDataQuery';
 export function useIssueDetails(key: string): ReadResult<IssueDetails | null> {
   return useDataQuery('issueDetails', { key });
 }
+
+/** One issue in full, read once (outside a component: a menu action). */
+export async function readIssueDetails(key: string) {
+  const snapshot = await window.jiraAssistant.data.read('issueDetails', {
+    key,
+  });
+  return snapshot.data;
+}

@@ -90,12 +90,17 @@ export function createRuleMutations(deps: {
     label: string,
     done: string,
     next: () => Rule[] | null,
+    /** The rule to select after an undo (one that's still there). */
+    select?: string,
   ): UndoPlan | null => {
     const target = next();
     if (!target) return null;
     return {
       label,
       done,
+      afterUndo: select
+        ? { id: 'rules.edit', params: { id: select } }
+        : undefined,
       capture: () => {
         const before = repo.list();
         return () => write(before);
@@ -301,8 +306,11 @@ export function createRuleMutations(deps: {
     ruleDelete: {
       run: ({ ids }) => run(deleted(ids)),
       undoable: ({ ids }) =>
-        plan(`Delete ${named(ids)}`, `Deleted ${named(ids)}`, () =>
-          deleted(ids),
+        plan(
+          `Delete ${named(ids)}`,
+          `Deleted ${named(ids)}`,
+          () => deleted(ids),
+          ids[0],
         ),
     },
     ruleToggle: {
@@ -312,6 +320,7 @@ export function createRuleMutations(deps: {
           `Turn ${named(ids)} ${enabled === false ? 'off' : enabled ? 'on' : 'on / off'}`,
           `Turned ${named(ids)} ${enabled === false ? 'off' : enabled ? 'on' : 'on / off'}`,
           () => toggled(ids, enabled),
+          ids[0],
         ),
     },
     ruleReorder: {
@@ -322,14 +331,22 @@ export function createRuleMutations(deps: {
     ruleDuplicate: {
       run: ({ id, newId }) => run(duplicated(id, newId)),
       undoable: ({ id, newId }) =>
-        plan(`Duplicate ${named([id])}`, `Duplicated ${named([id])}`, () =>
-          duplicated(id, newId),
+        plan(
+          `Duplicate ${named([id])}`,
+          `Duplicated ${named([id])}`,
+          () => duplicated(id, newId),
+          id,
         ),
     },
     ruleReset: {
       run: ({ id }) => run(reset(id)),
       undoable: ({ id }) =>
-        plan(`Reset ${named([id])}`, `Reset ${named([id])}`, () => reset(id)),
+        plan(
+          `Reset ${named([id])}`,
+          `Reset ${named([id])}`,
+          () => reset(id),
+          id,
+        ),
     },
     rulesImport: {
       run: (params) => run(imported(params)),

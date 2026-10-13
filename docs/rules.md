@@ -83,8 +83,8 @@ Stored events are pruned after each inbox sync, once rules have decided the new 
 Needs me never expires, like an email inbox: an item stays until the user clears it. Nothing else removes it:
 
 - **Clear data** keeps it unless "Needs me" is ticked: "Activity history" drops only events outside open items (`forgetClosedEvents`), and item states (read, done, snoozed) stay.
-- **Re-entering a token** for the same account keeps everything; only signing out or connecting another account forgets Jira data (`onJiraOwnerChange`).
-- **A sync from scratch** (first setup, after Clear data or signing out) is a rebuild: every unresolved involved issue is read whatever its age, with its whole history, plus resolved issues changed in the last 30 days with their last 30 days of events (`fetchInboxActivity` with `rebuild`). Later syncs are incremental.
+- **Signing out** forgets nothing: each account keeps its own folder (docs/data-layer.md › Accounts), and re-entering a token or signing back in finds everything as it was.
+- **A sync from scratch** (first setup, a new account, or after Clear data) is a rebuild: every unresolved involved issue is read whatever its age, with its whole history, plus resolved issues changed in the last 30 days with their last 30 days of events (`fetchInboxActivity` with `rebuild`). Later syncs are incremental.
 
 ## Notifications
 

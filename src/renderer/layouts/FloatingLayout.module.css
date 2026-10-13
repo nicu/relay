@@ -1,0 +1,6 @@
+.floating {
+  position: fixed;
+  top: var(--float-y);
+  left: var(--float-x);
+  z-index: 40;
+}

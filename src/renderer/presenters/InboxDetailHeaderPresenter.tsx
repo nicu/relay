@@ -22,12 +22,15 @@ export interface InboxDetailHeaderActions {
   onDismiss: () => void;
   /** The item's other actions, in a menu under the ⋯ button. */
   onMore?: () => void;
+  /** Opens the item's issue on its own page, in a tab. */
+  onOpenInTab?: () => void;
   onOpenInJira?: () => void;
   shortcuts: {
     toggleRead?: string;
     snooze?: string;
     done?: string;
     dismiss?: string;
+    openInTab?: string;
     openInJira?: string;
   };
 }
@@ -148,9 +151,21 @@ export function InboxDetailHeaderPresenter({
             )}
           </>
         )}
-        {onOpenInJira && (
+        {actions?.onOpenInTab && (
           <>
             <Divider vertical />
+            <ToolButton
+              size="header"
+              icon="arrow-up-right"
+              label="Open in tab"
+              shortcut={actions.shortcuts.openInTab}
+              onClick={actions.onOpenInTab}
+            />
+          </>
+        )}
+        {onOpenInJira && (
+          <>
+            {!actions?.onOpenInTab && <Divider vertical />}
             <ToolButton
               icon="external"
               label="Open in Jira"

@@ -125,6 +125,12 @@
   --sidebar-min-w: 180px;
   --sidebar-max-w: 360px;
   --rail-w: 56px;
+  /* A sidebar section's heading row: the gap above it, then its title. */
+  --side-heading-h: 40px;
+  --side-heading-h-rail: 17px;
+  --side-heading-box-h: 24px;
+  /* Where a dragged tab would land between two rows. */
+  --drop-line: 2px;
   --inspector-w: 300px;
   /* Right panel drag bounds; main keeps at least --main-min-w. */
   --inspector-min-w: 260px;
@@ -324,6 +330,31 @@
   --text-palette-input: round(calc(16px * var(--font-scale)), 0.5px);
   --key-cap: 18px;
 
+  /* Issue tabs in the sidebar: a row's close button. */
+  --side-close: 18px;
+  /* A tab group's editor: name field and colour swatches. */
+  --group-editor-w: 248px;
+  --group-color: 16px;
+  --group-color-ring: 2px;
+  --group-color-ring-outer: 3.5px;
+
+  /* The issue page: a centred column; its right panel holds the sections. */
+  --issue-page-w: 720px;
+  --issue-page-pad-x: 40px;
+  --issue-page-pad-y: 28px;
+  --issue-side-label-w: 88px;
+  --issue-side-row-h: 27px;
+  --link-icon: 18px;
+  --rail-item-h: 30px;
+  /* Link tiles: the services' own colours, the same in both themes. */
+  --brand-figma: #a259ff;
+  --brand-atlassian: #2684ff;
+  --brand-slack: #4a154b;
+  --brand-google: #4285f4;
+  --brand-github: #24292f;
+  --brand-notion: #37352f;
+  --on-brand: #ffffff;
+
   /* Flow → Rules: list rows, sentence tokens, the editor's segmented rows. */
   --rule-row-min-h: round(
     calc(44px * var(--font-scale) + 8px * var(--density)),
@@ -406,6 +437,8 @@
   --rev-soft: rgba(155, 135, 224, 0.15);
   --info: #e2b93b;
   --info-soft: rgba(226, 185, 59, 0.14);
+  /* A pinned issue's star. */
+  --pin: #e8b931;
   --on-status: #ffffff;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.15);
@@ -461,6 +494,7 @@
   --rev-soft: rgba(106, 84, 184, 0.1);
   --info: #a47a06;
   --info-soft: rgba(164, 122, 6, 0.1);
+  --pin: #c99a10;
   --on-status: #ffffff;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.05);
   --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);

@@ -20,6 +20,8 @@ interface IssuePanelLayoutProps {
   composer?: ReactNode;
   /** An overlay over the window (the attachment viewer). */
   viewer?: ReactNode;
+  /** The issue's own page: a wider centred column, composer under it. */
+  page?: boolean;
 }
 
 /**
@@ -38,9 +40,10 @@ export function IssuePanelLayout({
   body,
   composer,
   viewer,
+  page,
 }: IssuePanelLayoutProps) {
   return (
-    <div className={styles.panel}>
+    <div className={page ? `${styles.panel} ${styles.page}` : styles.panel}>
       {header}
       <div className={styles.scroll}>
         <div className={styles.head}>
@@ -59,7 +62,11 @@ export function IssuePanelLayout({
           <div className={styles.body}>{body}</div>
         )}
       </div>
-      {composer}
+      {composer && page ? (
+        <div className={styles.dock}>{composer}</div>
+      ) : (
+        composer
+      )}
       {viewer}
     </div>
   );

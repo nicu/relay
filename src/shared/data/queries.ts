@@ -7,7 +7,10 @@ import type {
   Attachment,
   Issue,
   IssueComment,
+  IssueDevelopment,
   IssueSearchResult,
+  IssueWebLink,
+  RelatedIssue,
   Worklog,
 } from './models';
 import type { NotificationEntry } from './notifications';
@@ -20,7 +23,13 @@ import { topics, type Topic } from './topics';
  * latest `issues.jqlSearch` results, and issues looked up in Jira from ⌘K
  * (`issues.lookup`, the Searched for page).
  */
-export type IssueListView = 'assigned' | 'involved' | 'jql' | 'searched';
+export type IssueListView =
+  | 'assigned'
+  | 'involved'
+  | 'jql'
+  | 'searched'
+  /** Open tabs and recent issues (shared/tabs.ts): kept stored while listed. */
+  | 'tabs';
 
 interface Spec<P, R> {
   params: P;
@@ -54,8 +63,9 @@ export interface QueryMap {
    */
   issueActivity: Spec<{ key: string }, InboxEvent[]>;
   /**
-   * One issue in full: stored fields, the description and comment thread
-   * (topic `issue:KEY`, fetched on first read), and recent activity.
+   * One issue in full: stored fields, the description and comment thread,
+   * remote links and development (topic `issue:KEY`, fetched on first read),
+   * links added in the app, and recent activity.
    */
   issueDetails: Spec<{ key: string }, IssueDetails | null>;
   /** Live values for the Settings modal. */
@@ -79,6 +89,24 @@ export interface IssueDetails {
   priority?: string;
   /** The active (else latest) sprint's name. */
   sprint?: string;
+  reporter?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
+  /** Fix version names. */
+  fixVersions: string[];
+  /** Story points ("3 points") or original estimate ("2h"), as shown. */
+  estimate?: string;
+  /** Subtasks, parent, and Jira issue links ("Blocked by", "Relates to"…). */
+  related: RelatedIssue[];
+  /**
+   * Remote links attached in Jira, links you added in the app, and links
+   * found in the description/comments; de-duplicated by URL, local and Jira
+   * first.
+   */
+  links: IssueWebLink[];
+  /**
+   * Jira's Development panel; null until fetched or when the site has no dev
+   * tool integration.
+   */
+  development: IssueDevelopment | null;
   /**
    * When the user last opened this issue in the app (epoch ms), before the
    * current open: comments after it are new. Null: never opened.

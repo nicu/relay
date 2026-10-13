@@ -6,6 +6,7 @@ import { registerBusIpc } from './main/core/bus-ipc';
 import { CommandBus } from './main/core/commands';
 import type { AppContext } from './main/core/context';
 import { StoreHub } from './main/core/stores';
+import { openAccounts, ownerKey } from './main/accounts';
 import { openDatabase } from './main/db/database';
 import { clearDataSizes } from './main/db/storage';
 import { createSettings } from './main/db/settings';
@@ -22,6 +23,7 @@ import { registerJiraConnection } from './main/features/jira-connection';
 import { registerMcp } from './main/features/mcp';
 import { registerRules } from './main/features/rules';
 import { openedAtLogin, registerSettings } from './main/features/settings';
+import { registerTabs } from './main/features/tabs';
 import { registerUndo } from './main/features/undo';
 import { registerWeek } from './main/features/week';
 import { installAppMenu } from './main/menu';
@@ -74,8 +76,20 @@ function startApp() {
       );
     }
 
-    const dbFile = path.join(app.getPath('userData'), 'jira-assistant.db');
+    // The open account's folder (src/main/accounts.ts): its database and
+    // images. Data stored before accounts existed belongs to whoever its
+    // settings say signed in.
+    const accounts = openAccounts(app.getPath('userData'));
+    const dbFile = accounts.dbFile;
     const db = openDatabase(dbFile);
+    const settings = createSettings(db);
+    const owner = {
+      site: settings.get('jira.site'),
+      account: settings.get('jira.account'),
+    };
+    if (owner.site && owner.account) {
+      accounts.claim(ownerKey(owner.site.url, owner.account.id));
+    }
     const context: AppContext = {
       commands: new CommandBus(),
       stores: new StoreHub(),
@@ -84,8 +98,9 @@ function startApp() {
         icon: devIcon,
       }),
       db,
-      settings: createSettings(db),
+      settings,
       secrets: createSecrets(),
+      accounts,
       // Dev: the bridge script under the plain Electron binary (its RunAsNode
       // fuse is on). Packaged: the app binary itself, with BRIDGE_FLAG.
       mcpBridge: () =>
@@ -115,6 +130,7 @@ function startApp() {
     registerRules(context, jira, data, inbox);
     registerWeek(context);
     const undo = registerUndo(context, data.sync);
+    registerTabs(context, data, undo.record);
     const queries = createQueries({
       ...data,
       inbox: inbox.current,

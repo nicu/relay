@@ -7,7 +7,7 @@
 import type { CommandBus } from '../core/commands';
 import { MCP_REQUEST_TTL } from '../../shared/mcp';
 import {
-  MUTATION_TOPICS,
+  mutationTopics,
   type MutationParams,
 } from '../../shared/data/mutations';
 import type { Topic } from '../../shared/data/topics';
@@ -48,7 +48,7 @@ export async function performMcpCall(
   summary: string,
 ): Promise<McpWriteDone> {
   if ('mutation' in call) {
-    const topics = MUTATION_TOPICS[call.mutation];
+    const topics = mutationTopics(call.mutation, call.params as never);
     runMutation(deps.mutations(), call.mutation, call.params as never, topics);
     deps.changed(topics);
     return { status: 'done', message: `Done: ${summary}.` };

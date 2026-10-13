@@ -8,11 +8,14 @@ import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
 import type { McpStatus } from './mcp';
 import type { Preferences } from './settings';
+import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
 import type { Toast, UndoState } from './undo';
 
 export interface StoreMap {
   'app.theme': ThemePreference;
+  /** The page the main window shows (`nav.shown`): `needs-me`, `issue:ONE-12`… */
+  'app.page': string | null;
   /** Every setting the Settings modal changes (docs/settings.md). */
   'app.preferences': Preferences;
   /** The MCP server: listening, port, clients (docs/mcp-server.md). */
@@ -26,6 +29,8 @@ export interface StoreMap {
     total: number;
     error?: string;
   };
+  /** Open issue tabs, their groups and pins, recent issues (shared/tabs.ts). */
+  'issues.tabs': TabsView;
   'week.display': WeekDisplay;
   'inbox.display': InboxDisplay;
   /** What Undo / Redo would do now (menus, ⌘K). */

@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron';
 import {
   isMutationName,
-  MUTATION_TOPICS,
+  mutationTopics,
   type MutateOptions,
 } from '../../shared/data/mutations';
 import { isQueryName, QUERY_TOPICS } from '../../shared/data/queries';
@@ -44,7 +44,7 @@ export function registerDataIpc(
       if (!isMutationName(mutation)) {
         throw new Error(`Unknown mutation: ${String(mutation)}`);
       }
-      const touched = MUTATION_TOPICS[mutation];
+      const touched = mutationTopics(mutation, raw as never);
       const record = options?.undoable === false ? undefined : recordUndo;
       runMutation(mutations, mutation, raw as never, touched, record);
       sync.changed(touched);

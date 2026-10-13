@@ -129,7 +129,7 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_issue',
       mode: 'read',
       description:
-        "One issue in full: its fields, the description and comments as Markdown, and recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it. The issue must be stored locally: find keys with search_issues, list_issues or jql_search first.",
+        "One issue in full: its fields (reporter, fix versions, estimate), the description and comments as Markdown, related issues (parent, subtasks, issue links), web links, Jira's Development info (branches, pull requests, commits, builds; null when none), and recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it. The issue must be stored locally: find keys with search_issues, list_issues or jql_search first.",
       input: {
         key: z.string().min(1).describe('Issue key, e.g. ONE-12.'),
       },

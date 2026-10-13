@@ -1,11 +1,6 @@
-import {
-  createCloudClient,
-  isAuthError,
-  isNetworkError,
-  isNotFoundError,
-} from 'jira.js';
+import { isAuthError, isNetworkError, isNotFoundError } from 'jira.js';
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
-import type { JiraClient } from './client';
+import { createSurfaceClient, type JiraClient } from './client';
 import { JiraAuthError } from './errors';
 import { countingFetch } from './requests';
 
@@ -37,7 +32,7 @@ export function normalizeSiteUrl(input: string): string | null {
 export function createTokenClient(
   credentials: ApiTokenCredentials,
 ): JiraClient {
-  return createCloudClient({
+  return createSurfaceClient({
     host: credentials.siteUrl,
     fetch: countingFetch,
     auth: {

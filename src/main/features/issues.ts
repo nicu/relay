@@ -15,7 +15,12 @@ import { transaction } from '../db/database';
 import {
   createIssueDetailsRepository,
   type IssueDetailsRepository,
+  type IssueExtras,
 } from '../db/issue-details';
+import {
+  createIssueLinkRepository,
+  type IssueLinkRepository,
+} from '../db/issue-links';
 import { createIssueRepository, type IssueRepository } from '../db/issues';
 import { createSearchRepository, type SearchRepository } from '../db/search';
 import {
@@ -33,19 +38,23 @@ import {
   fetchAssignedIssues,
   fetchCustomFields,
   fetchIssueDetailsBatch,
+  fetchIssueDevelopment,
+  fetchRemoteLinks,
   fetchWeekWorklogs,
   findSprintField,
+  findStoryPointsFields,
   findTestStepsField,
   isOfflineError,
   jqlSyntaxError,
   lookupIssueKey,
+  searchJiraText,
   searchJql,
   type JiraClient,
   type SiteField,
 } from '../jira';
 import { countRequests } from '../jira/requests';
 import { broadcastChanged, FRESH_FOR, SyncEngine } from '../sync/engine';
-import { onJiraOwnerChange, type JiraService } from './jira-connection';
+import type { JiraService } from './jira-connection';
 
 /** Searched for keeps at most this many issues (and each a month after it was last opened). */
 const SEARCHED_CAP = 200;
@@ -66,6 +75,10 @@ const JQL_MAX = 200;
 /** The `jql` list keeps this many results across searches, newest first. */
 const JQL_KEEP = 500;
 const JQL_OFFLINE = 'Jira is offline; use search_issues for the local cache.';
+/** `issues.textSearch`: results per search by default, and at most. */
+const TEXT_LIMIT = 8;
+const TEXT_MAX = 50;
+const TEXT_OFFLINE = 'Jira is offline; only stored issues can be searched.';
 /** Issue topics due within this long of each other share one bulk fetch. */
 const DETAILS_BATCH_DELAY = 30;
 const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
@@ -75,8 +88,13 @@ export interface IssueData {
   issues: IssueRepository;
   /** Full-text search over stored issues (the `searchIssues` query). */
   search: SearchRepository;
-  /** Descriptions and comment threads, per issue (topic `issue:KEY`). */
+  /**
+   * Descriptions, comment threads, remote links and development, per issue
+   * (topic `issue:KEY`).
+   */
   issueDetails: IssueDetailsRepository;
+  /** Links the user added to issues in the app (local only). */
+  issueLinks: IssueLinkRepository;
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
   sync: SyncEngine;
@@ -87,6 +105,10 @@ export interface IssueData {
   testStepsField(): string | null;
   /** The site's sprint custom field, once looked up. */
   sprintField(): string | null;
+  /** The site's story points custom fields, once looked up. */
+  storyPointFields(): string[];
+  /** The Jira site's address (`https://…atlassian.net`), when connected. */
+  siteUrl(): string | null;
   /**
    * Custom fields issue searches request so they land in `raw` (test steps,
    * sprint), once the site's fields are looked up.
@@ -111,6 +133,7 @@ export function registerIssues(
   const { commands, stores, settings, db } = context;
   const issues = createIssueRepository(db);
   const issueDetails = createIssueDetailsRepository(db);
+  const issueLinks = createIssueLinkRepository(db);
   const search = createSearchRepository(db);
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
@@ -158,10 +181,14 @@ export function registerIssues(
     stores.get('app.preferences').testField ??
     (siteFields ? findTestStepsField(siteFields) : null);
   const sprintField = () => (siteFields ? findSprintField(siteFields) : null);
-  const extraIssueFields = () =>
-    [testStepsField(), sprintField()].filter(
+  const storyPointFields = () =>
+    siteFields ? findStoryPointsFields(siteFields) : [];
+  const extraIssueFields = () => [
+    ...[testStepsField(), sprintField()].filter(
       (field): field is string => field !== null,
-    );
+    ),
+    ...storyPointFields(),
+  ];
 
   const assigned = topics.list('assigned');
   sync.register(assigned, async (stale) => {
@@ -239,6 +266,29 @@ export function registerIssues(
       flushTimer ??= setTimeout(flushDetails, DETAILS_BATCH_DELAY);
     });
 
+  // What an issue page shows besides the details: its remote links and the
+  // Development panel (only with the issue's id). Either may fail without
+  // failing the refresh: it's logged, and the stored value stays.
+  const readDevelopment = (client: JiraClient, key: string, id: string) =>
+    fetchIssueDevelopment(client, id).catch((error: unknown) => {
+      console.warn(`[jira] ${key}: development not read`, error);
+      return undefined;
+    });
+  const readExtras = async (
+    client: JiraClient,
+    key: string,
+    id: string | undefined,
+  ): Promise<IssueExtras> => {
+    const [remoteLinks, development] = await Promise.all([
+      fetchRemoteLinks(client, key).catch((error: unknown) => {
+        console.warn(`[jira] ${key}: remote links not read`, error);
+        return undefined;
+      }),
+      id ? readDevelopment(client, key, id) : undefined,
+    ]);
+    return { remoteLinks, development };
+  };
+
   // One topic per issue, fetched when a window or MCP reads it and kept warm
   // in the background sweep after that. Its query also shows the issue's row
   // and stored activity, so it changes with the lists and the inbox too.
@@ -250,9 +300,18 @@ export function registerIssues(
       const client = jira.client();
       const key = topic.slice(ISSUE_PREFIX.length);
       if (!client || !ISSUE_KEY.test(key)) return;
-      // Fetched moments ago by `issues.fetchDetails`: nothing to do.
+      const knownId = issues.byKeys([key]).get(key)?.id;
+      // Fetched moments ago by `issues.fetchDetails`, which doesn't read
+      // links or development: only those, if never read.
       const stored = issueDetails.details(key);
-      if (stored && Date.now() - stored.syncedAt < FRESH_FOR) return;
+      if (stored && Date.now() - stored.syncedAt < FRESH_FOR) {
+        if (issueDetails.developmentSyncedAt(key) !== null) return;
+        const extras = await readExtras(client, key, knownId);
+        if (!stale()) issueDetails.replaceExtras(key, extras, Date.now());
+        return;
+      }
+      // In parallel with the details; never rejects.
+      const reading = readExtras(client, key, knownId);
       let row;
       try {
         row = await queueDetails(key);
@@ -268,9 +327,15 @@ export function registerIssues(
         }
         throw error;
       }
+      const extras = await reading;
+      // Not stored before: the details brought the id development needs.
+      if (!knownId && row.issue)
+        extras.development = await readDevelopment(client, key, row.issue.id);
       if (stale()) return;
       transaction(db, () => {
-        issueDetails.replace(row, Date.now());
+        const now = Date.now();
+        issueDetails.replace(row, now);
+        issueDetails.replaceExtras(key, extras, now);
         if (row.issue) issues.refreshRows([row.issue]);
       });
     };
@@ -396,6 +461,42 @@ export function registerIssues(
     },
   );
 
+  // Free text straight against Jira (⌘P): online only. The results' rows are
+  // stored (so opening one shows it at once) but join no list; the next list
+  // change prunes those no list has taken in.
+  commands.handle(
+    'issues.textSearch',
+    async ({ text, limit }): Promise<Issue[]> => {
+      const client = jira.client();
+      if (!client) throw new Error('Not connected to Jira.');
+      if (!net.isOnline()) throw new Error(TEXT_OFFLINE);
+      const max = Math.min(
+        TEXT_MAX,
+        Math.max(1, Math.floor(limit ?? TEXT_LIMIT) || TEXT_LIMIT),
+      );
+      await loadFields(client);
+      let rows;
+      try {
+        rows = await searchJiraText(client, text, max, extraIssueFields());
+      } catch (error) {
+        if (isOfflineError(error)) throw new Error(TEXT_OFFLINE);
+        // Jira refuses some text outright (only reserved words, a lone
+        // wildcard): nothing matches.
+        if (jqlSyntaxError(error) !== null) return [];
+        throw error;
+      }
+      const keys = rows.map((row) => row.key);
+      const known = issues.byKeys(keys).size > 0;
+      issues.upsertRows(rows);
+      // Rows lists already show were refreshed; new ones are searchable.
+      sync.changed(
+        known ? [...ISSUE_ROW_TOPICS, topics.search()] : [topics.search()],
+      );
+      const found = issues.byKeys(keys);
+      return keys.flatMap((key) => found.get(key) ?? []);
+    },
+  );
+
   commands.handle('issues.lookup', async ({ key: typed }) => {
     const client = jira.client();
     if (!client) throw new Error('Not connected to Jira.');
@@ -481,27 +582,6 @@ export function registerIssues(
     });
   });
 
-  // Forget everything only when the data stops being this account's (sign
-  // out, another account); a token re-entered for the same account keeps it.
-  // Registered first, so a new account's sync starts after the reset.
-  onJiraOwnerChange(stores, () => {
-    siteFields = undefined;
-    epoch++;
-    stores.set('issues.detailsFetch', idleFetch);
-    issues.clear();
-    issues.clearSeen();
-    issueDetails.clear();
-    detailTopics.clear();
-    worklogs.clear();
-    syncState.clear();
-    const touched = new Set([
-      ...sync.topics(),
-      ...sync.status().map((status) => status.topic),
-    ]);
-    sync.reset();
-    broadcastChanged([...touched]);
-  });
-
   // Sync on (re)connect.
   let connected = stores.get('jira.connection').status === 'connected';
   stores.subscribe((id, value) => {
@@ -547,11 +627,14 @@ export function registerIssues(
     issues,
     search,
     issueDetails,
+    issueLinks,
     worklogs,
     syncState,
     sync,
     testStepsField,
     sprintField,
+    storyPointFields,
+    siteUrl: () => settings.get('jira.site')?.url ?? null,
     extraIssueFields,
     loadFields: async () => {
       const client = jira.client();

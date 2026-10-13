@@ -21,7 +21,9 @@ export {
   chunk,
   fetchIssueDetails,
   fetchIssueDetailsBatch,
+  fetchRemoteLinks,
 } from './issue-details';
+export { fetchIssueDevelopment } from './development';
 export {
   jqlSyntaxError,
   lookupIssueKey,
@@ -32,6 +34,7 @@ export { fetchInboxActivity } from './inbox';
 export {
   fetchCustomFields,
   findSprintField,
+  findStoryPointsFields,
   findTestStepsField,
   type SiteField,
 } from './fields';

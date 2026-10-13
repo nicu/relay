@@ -1,10 +1,18 @@
 .sidebar {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--sp-24);
-  min-height: 100%;
+  min-height: 0;
+}
+
+.tree {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .footer {
-  margin-top: auto;
+  flex: none;
+  padding: var(--sp-8) var(--sp-8) 0;
 }

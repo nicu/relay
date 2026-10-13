@@ -1,8 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
+import {
+  issueOfPage,
+  issuePage,
+  neighbourOf,
+  type IssueTab,
+} from '../../shared/tabs';
 import type { Rule } from '../../shared/rules/model';
 import { epicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
+import { readIssueDetails } from '../data/useIssueDetails';
 import { useIssueList } from '../data/useIssueList';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -10,36 +17,37 @@ import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueCursor } from '../hooks/useIssueCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
-import { usePlatform } from '../hooks/usePlatform';
-import { useStore } from '../hooks/useStore';
+import { readStore, useStore } from '../hooks/useStore';
 import { useResizableWidth } from '../hooks/useResizableWidth';
+import { openIssueLinks, useTabs } from '../hooks/useTabs';
+import { useWindowControls } from '../hooks/useWindowControls';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { PageLayout } from '../layouts/PageLayout';
-import { SidebarLayout } from '../layouts/SidebarLayout';
 import {
   WindowFrameLayout,
   type SidebarMode,
 } from '../layouts/WindowFrameLayout';
-import {
-  EpicNavPresenter,
-  type EpicNavItem,
-} from '../presenters/EpicNavPresenter';
-import { NavListPresenter } from '../presenters/NavListPresenter';
+import type { EpicNavItem } from '../presenters/EpicNavPresenter';
 import { PageHeaderPresenter } from '../presenters/PageHeaderPresenter';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ResizeHandle } from '../primitives';
 import { FlowPageContainer } from './FlowPageContainer';
+import { GroupEditorContainer } from './GroupEditorContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
+import { IssuePageContainer } from './IssuePageContainer';
+import { IssueRailContainer } from './IssueRailContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { NotificationsPageContainer } from './NotificationsPageContainer';
+import { QuickOpenContainer } from './QuickOpenContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { selectRule } from './RulesCursor';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
 import { ruleFromEvent } from './RulesModel';
 import { SearchedPageContainer } from './SearchedPageContainer';
 import { SettingsContainer, type SettingsRequest } from './SettingsContainer';
+import { SidebarContainer } from './SidebarContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
@@ -55,11 +63,14 @@ export function WindowFrameContainer() {
   const prefs =
     (useStore('app.preferences') as Preferences | undefined) ??
     DEFAULT_PREFERENCES;
-  const { shortcutFor } = usePlatform();
   // Read once: the window opens on the "Open to" page.
   const navigation = useNavigation(prefs.openTo);
   const [settings, setSettings] = useState<SettingsRequest | null>(null);
   const [ruleDraft, setRuleDraft] = useState<Rule | null>(null);
+  const [editingGroup, setEditingGroup] = useState<string | null>(null);
+  const tabs = useTabs();
+  const controls = useWindowControls();
+  const activeIssue = issueOfPage(navigation.activeId);
   const assigned = useIssueList('assigned');
   const searched = useIssueList('searched');
   const inbox = useInbox();
@@ -91,12 +102,19 @@ export function WindowFrameContainer() {
 
   // The right panel: dragged from its left edge, one width per variant.
   const inspectorVariant =
-    navigation.activeId === 'needs-me' || issuesPage ? 'detail' : 'panel';
+    navigation.activeId === 'needs-me' || issuesPage || activeIssue
+      ? 'detail'
+      : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');
   const detailDefault = useTokenPx('--inspector-w-wide');
+  // An issue page's Details, Development, Links: narrower than a detail panel.
+  const widthKind = activeIssue ? 'issue' : inspectorVariant;
   const inspectorWidth = useResizableWidth({
-    key: `jiraAssistant.inspectorWidth.${inspectorVariant}`,
-    fallback: inspectorVariant === 'detail' ? detailDefault : inspectorDefault,
+    key: `jiraAssistant.inspectorWidth.${widthKind}`,
+    fallback:
+      inspectorVariant === 'detail' && !activeIssue
+        ? detailDefault
+        : inspectorDefault,
     min: useTokenPx('--inspector-min-w'),
     max: useTokenPx('--inspector-max-w'),
     edge: 'left',
@@ -112,9 +130,129 @@ export function WindowFrameContainer() {
   );
   useCommandHandler('view.showInspector', () => setInspectorOpen(true));
   useCommandHandler('nav.open', ({ page }) => navigation.go(page));
-  // In the app means the issue panel on an issue page, else its Needs me
-  // item, else My work's panel. Issues the app doesn't hold open in Jira.
-  useCommandHandler('issue.open', ({ key }) => {
+  // An issue's page, in its tab. One the app doesn't hold is looked up in
+  // Jira first (it joins Searched for); one Jira doesn't have opens there.
+  const showIssue = (key: string, groupId?: string) => {
+    void runCommand('tabs.open', { key, groupId });
+    navigation.go(issuePage(key));
+  };
+  useCommandHandler('issue.open', ({ key, groupId }) => {
+    const known =
+      tabs.view.issues[key] ||
+      assigned.data?.some((i) => i.key === key) ||
+      searched.data?.some((i) => i.key === key) ||
+      inbox.data?.items.some((i) => i.issue?.key === key);
+    if (known) return showIssue(key, groupId);
+    void readIssueDetails(key).then(async (details) => {
+      if (details) return showIssue(key, groupId);
+      const found = await runCommand('issues.lookup', { key }).catch(
+        () => undefined,
+      );
+      if (found?.found) showIssue(found.key, groupId);
+      else void runCommand('issue.openInBrowser', { key });
+    });
+  });
+
+  // Tabs: ⌘W, next / previous, pin, a group's editor.
+  useCommandHandler('tabs.closeActive', () => {
+    if (activeIssue) void runCommand('tabs.close', { keys: [activeIssue] });
+    else controls.close();
+  });
+  const stepTab = (step: 1 | -1) => {
+    const keys = tabs.view.tabs.map((tab) => tab.key);
+    if (keys.length === 0) return;
+    const index = activeIssue ? keys.indexOf(activeIssue) : -1;
+    const next =
+      index < 0
+        ? step === 1
+          ? 0
+          : keys.length - 1
+        : (index + step + keys.length) % keys.length;
+    navigation.go(issuePage(keys[next]));
+  };
+  useCommandHandler('tabs.next', () => stepTab(1));
+  useCommandHandler('tabs.previous', () => stepTab(-1));
+  // The issue shown: its page, else the one open in a list's panel.
+  const shownIssue = () =>
+    activeIssue ??
+    (issuesPage && issueCursor.view === navigation.activeId
+      ? issueCursor.key
+      : navigation.activeId === 'needs-me'
+        ? inbox.data?.items.find((i) => i.id === inboxCursor.current)?.issue
+            ?.key
+        : null);
+  useCommandHandler('issue.openInTab', () => {
+    const key = shownIssue();
+    if (key && key !== activeIssue) void runCommand('issue.open', { key });
+  });
+  useCommandHandler('tabs.togglePin', () => {
+    const key = shownIssue();
+    if (!key) return;
+    const pinned = tabs.view.tabs.some((t) => t.key === key && t.pinned);
+    void runCommand('tabs.setPinned', { key, pinned: !pinned });
+  });
+  // Group commands without an id act on the shown tab's group.
+  const groupOf = (id?: string) =>
+    id ?? tabs.view.tabs.find((t) => t.key === activeIssue)?.groupId;
+  useCommandHandler('tabs.editGroup', (params) => {
+    const id = groupOf(params?.id);
+    if (id) setEditingGroup(id);
+  });
+  useCommandHandler('tabs.newInGroup', (params) => {
+    const id = groupOf(params?.id);
+    if (id) void runCommand('view.quickOpen', { groupId: id });
+  });
+  useCommandHandler('tabs.openGroupLinks', (params) => {
+    const id = groupOf(params?.id);
+    if (!id) return;
+    void openIssueLinks(
+      tabs.view.tabs.filter((t) => t.groupId === id).map((t) => t.key),
+    );
+  });
+  useCommandHandler('issue.openLinks', (params) => {
+    const key = params?.key ?? activeIssue;
+    if (key) void openIssueLinks([key]);
+  });
+  // Main knows the page shown: undo returns to it, and tab commands that
+  // name no tab (⌘K, MCP) act on the one shown.
+  useEffect(() => {
+    void runCommand('nav.shown', { page: navigation.activeId });
+  }, [navigation.activeId]);
+  // Undo / redo, back to where the step was made. A tab closed since is
+  // gone: its step just undoes where you are.
+  useCommandHandler('nav.revisit', ({ page }) => {
+    const key = issueOfPage(page);
+    if (key && !readStore('issues.tabs').tabs.some((t) => t.key === key)) {
+      return;
+    }
+    navigation.go(page);
+  });
+
+  // A closed tab leaves the history; closing the one shown goes back to the
+  // page before it, else (none left) to the tab beside it.
+  const previousTabs = useRef<IssueTab[]>(tabs.view.tabs);
+  const { remove } = navigation;
+  useEffect(() => {
+    const before = previousTabs.current;
+    previousTabs.current = tabs.view.tabs;
+    const left = new Set(tabs.view.tabs.map((tab) => tab.key));
+    const closed = before.filter((tab) => !left.has(tab.key));
+    if (closed.length === 0) return;
+    const closing = new Set(closed.map((tab) => tab.key));
+    const next =
+      activeIssue && closing.has(activeIssue)
+        ? neighbourOf(before, activeIssue, closing)
+        : null;
+    remove(
+      closed.map((tab) => issuePage(tab.key)),
+      next ? issuePage(next) : undefined,
+    );
+  }, [tabs.view.tabs, activeIssue, remove]);
+
+  // Peek: the issue panel on an issue list, else its Needs me item, else
+  // My work's or Searched for's panel; else its own page.
+  useCommandHandler('issue.peek', ({ key }) => {
+    void runCommand('tabs.visit', { key });
     const assignedIssue = assigned.data?.some((i) => i.key === key);
     if (issuesPage && assignedIssue) {
       setIssueCursor({ view: navigation.activeId, key });
@@ -140,7 +278,7 @@ export function WindowFrameContainer() {
       setInspectorOpen(true);
       return;
     }
-    void runCommand('issue.openInBrowser', { key });
+    void runCommand('issue.open', { key });
   });
   // Opens Flow → Rules on a rule, from anywhere (Needs me's "Edit rule").
   useCommandHandler('rules.edit', ({ id }) => {
@@ -220,6 +358,8 @@ export function WindowFrameContainer() {
     main = <FlowPageContainer />;
   } else if (navigation.activeId === 'notifications') {
     main = <NotificationsPageContainer />;
+  } else if (activeIssue) {
+    main = <IssuePageContainer issueKey={activeIssue} />;
   } else if (navigation.activeId.startsWith(EPIC_PREFIX)) {
     main = (
       <IssuesPageContainer
@@ -254,43 +394,14 @@ export function WindowFrameContainer() {
           />
         }
         sidebar={
-          <SidebarLayout
-            primary={
-              <NavListPresenter
-                items={navItems}
-                activeId={navigation.activeId}
-                compact={sidebarMode === 'rail'}
-                showCounts={prefs.sidebarCounts}
-                onSelect={navigation.go}
-              />
-            }
-            sections={
-              prefs.sidebarEpics && (
-                <EpicNavPresenter
-                  heading="Epics"
-                  items={epics}
-                  activeId={navigation.activeId}
-                  compact={sidebarMode === 'rail'}
-                  showCounts={prefs.sidebarCounts}
-                  onSelect={navigation.go}
-                />
-              )
-            }
-            footer={
-              <NavListPresenter
-                items={[
-                  {
-                    id: 'settings',
-                    label: 'Settings',
-                    icon: 'gear',
-                    trailing: shortcutFor('settings.open'),
-                  },
-                ]}
-                activeId=""
-                compact={sidebarMode === 'rail'}
-                onSelect={() => void runCommand('settings.open', undefined)}
-              />
-            }
+          <SidebarContainer
+            navItems={navItems}
+            epics={epics}
+            showEpics={prefs.sidebarEpics}
+            showCounts={prefs.sidebarCounts}
+            activeId={navigation.activeId}
+            compact={sidebarMode === 'rail'}
+            onNavigate={navigation.go}
           />
         }
         main={main}
@@ -309,7 +420,9 @@ export function WindowFrameContainer() {
           <ResizeHandle label="Resize side panel" {...inspectorWidth.handle} />
         }
         inspector={
-          navigation.activeId === 'needs-me' ? (
+          activeIssue ? (
+            <IssueRailContainer issueKey={activeIssue} />
+          ) : navigation.activeId === 'needs-me' ? (
             <InboxDetailContainer />
           ) : issuesPage ? (
             <IssueInspectorContainer
@@ -335,6 +448,13 @@ export function WindowFrameContainer() {
         <RuleFromEventContainer
           initial={ruleDraft}
           onClose={() => setRuleDraft(null)}
+        />
+      )}
+      <QuickOpenContainer />
+      {editingGroup && (
+        <GroupEditorContainer
+          groupId={editingGroup}
+          onClose={() => setEditingGroup(null)}
         />
       )}
       {settings && (

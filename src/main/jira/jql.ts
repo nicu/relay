@@ -75,10 +75,7 @@ export async function lookupIssueKey(
 /**
  * Issues whose text matches (`text ~`: summary, description, environment,
  * comments and text custom fields; not keys), newest first, every word as
- * typed and the last as a prefix.
- *
- * Intentionally not wired up yet: ⌘K only looks up keys in Jira for now
- * (docs/data-layer.md › Looking up issues in Jira).
+ * typed and the last as a prefix (`issues.textSearch`, ⌘P).
  */
 export async function searchJiraText(
   client: JiraClient,

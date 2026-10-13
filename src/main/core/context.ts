@@ -1,3 +1,4 @@
+import type { Accounts } from '../accounts';
 import type { Database } from '../db/database';
 import type { Settings } from '../db/settings';
 import type { Secrets } from '../secrets';
@@ -14,6 +15,8 @@ export interface AppContext {
   db: Database;
   settings: Settings;
   secrets: Secrets;
+  /** Per-account storage: the open account's folder, switching accounts. */
+  accounts: Accounts;
   /** How an MCP client runs the stdio bridge: the app binary and its args. */
   mcpBridge(): {
     command: string;

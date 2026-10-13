@@ -1,0 +1,201 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-10) var(--sp-16) var(--sp-12);
+  border-bottom: 1px solid var(--line);
+}
+
+.section:last-child {
+  border-bottom: 0;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  height: var(--sp-24);
+  margin-bottom: var(--sp-4);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-strong);
+  color: var(--faint);
+}
+
+.count {
+  font-weight: var(--weight-regular);
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  height: var(--sp-20);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
+}
+
+.action:hover {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: var(--control-h-md);
+  font-size: var(--text-control);
+}
+
+.fieldLabel {
+  flex: 0 0 var(--issue-side-label-w);
+  color: var(--faint);
+  font-size: var(--text-meta);
+}
+
+.fieldValue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+  min-height: var(--rail-item-h);
+  margin: 0 calc(-1 * var(--sp-6));
+  padding: 0 var(--sp-6);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-control);
+  text-align: left;
+}
+
+.item:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.item:disabled {
+  color: var(--text);
+  cursor: default;
+}
+
+.lead {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  flex: none;
+  color: var(--faint);
+  font-size: var(--text-small);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+
+.hint {
+  margin: 0;
+  padding-top: var(--sp-6);
+  color: var(--faint);
+  font-size: var(--text-small);
+  line-height: var(--leading);
+}
+
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: var(--badge-h);
+  padding: 0 var(--sp-6);
+  border-radius: var(--radius-round);
+  font-size: var(--text-kbd);
+  font-weight: var(--weight-medium);
+}
+
+.pill_ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.pill_sel {
+  background: var(--sel-soft);
+  color: var(--sel-ink);
+}
+.pill_rev {
+  background: var(--rev-soft);
+  color: var(--rev);
+}
+.pill_bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.pill_muted {
+  background: var(--widget);
+  color: var(--muted);
+}
+
+.tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--link-icon);
+  height: var(--link-icon);
+  border-radius: var(--radius-md);
+  color: var(--on-brand);
+  font-size: var(--text-nano);
+  font-weight: var(--weight-strong);
+}
+
+.brand_figma {
+  background: var(--brand-figma);
+}
+.brand_atlassian {
+  background: var(--brand-atlassian);
+}
+.brand_slack {
+  background: var(--brand-slack);
+}
+.brand_google {
+  background: var(--brand-google);
+}
+.brand_github {
+  background: var(--brand-github);
+}
+.brand_notion {
+  background: var(--brand-notion);
+}
+.brand_other {
+  background: var(--widget-hi);
+  color: var(--muted);
+}

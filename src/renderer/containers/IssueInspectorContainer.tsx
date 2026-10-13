@@ -10,7 +10,7 @@ import { IssuePanelContainer } from './IssuePanelContainer';
 
 /**
  * The right panel on My work, epic pages and search: the open issue, with
- * only the actions that work today (copy link, open in Jira).
+ * only the actions that work today (open in a tab, copy link, open in Jira).
  */
 export function IssueInspectorContainer({
   issueKey,
@@ -50,6 +50,12 @@ function IssueInspector({ issueKey }: { issueKey: string }) {
           }
           keyLink={linkFor(issueKey)}
           tools={[
+            {
+              icon: 'arrow-up-right',
+              label: 'Open in tab',
+              shortcut: shortcutFor('issue.openInTab'),
+              onClick: () => void runCommand('issue.open', { key: issueKey }),
+            },
             {
               icon: 'link',
               label: 'Copy link',

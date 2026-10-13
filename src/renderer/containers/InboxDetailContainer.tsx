@@ -345,6 +345,9 @@ export function InboxDetailContainer() {
             onDone: () => void runCommand('inbox.done', undefined),
             onDismiss: () => void runCommand('inbox.dismiss', undefined),
             onMore: issue ? showMore : undefined,
+            onOpenInTab: issue
+              ? () => void runCommand('issue.open', { key: issue.key })
+              : undefined,
             onOpenInJira: issue
               ? () => void runCommand('issue.openInBrowser', { key: issue.key })
               : undefined,
@@ -353,6 +356,7 @@ export function InboxDetailContainer() {
               snooze: shortcutFor('inbox.snooze'),
               done: shortcutFor('inbox.done'),
               dismiss: shortcutFor('inbox.dismiss'),
+              openInTab: shortcutFor('issue.openInTab'),
               openInJira: shortcut('issue.openInBrowser', 'Mod+Enter'),
             },
           }}

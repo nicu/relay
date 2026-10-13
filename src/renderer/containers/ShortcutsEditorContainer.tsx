@@ -50,11 +50,13 @@ function groups(): Group[] {
   const lists: CommandId[] = [];
   const rules: CommandId[] = [];
   const calendar: CommandId[] = [];
+  const tabs: CommandId[] = [];
   for (const id of Object.keys(COMMANDS) as CommandId[]) {
     if (!bindable(id)) continue;
     if (id.startsWith('inbox.')) lists.push(id);
     else if (id.startsWith('rules.')) rules.push(id);
     else if (id.startsWith('week.')) calendar.push(id);
+    else if (id.startsWith('tabs.') || id.startsWith('issue.')) tabs.push(id);
     else everywhere.push(id);
   }
   return [
@@ -63,6 +65,11 @@ function groups(): Group[] {
       title: 'Lists and Needs me',
       note: 'Single keys work while the Needs me list has focus.',
       ids: lists,
+    },
+    {
+      title: 'Issue tabs',
+      note: 'They act on the shown issue and its group.',
+      ids: tabs,
     },
     { title: 'Rules', note: 'On the Flow → Rules page.', ids: rules },
     { title: 'Calendar', note: 'On the Week page.', ids: calendar },
@@ -92,7 +99,10 @@ const RESERVED: { bindings: string[]; use: string }[] = [
     bindings: ['Mod+C', 'Mod+V', 'Mod+X', 'Mod+A'],
     use: 'copy, paste and select all',
   },
-  { bindings: ['Mod+Q', 'Mod+W'], use: 'closing the window and quitting' },
+  {
+    bindings: ['Mod+Q', 'Mod+Shift+W'],
+    use: 'closing the window and quitting',
+  },
   { bindings: ['Mod+Enter'], use: 'opening an item in the browser' },
   {
     bindings: [

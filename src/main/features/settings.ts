@@ -1,9 +1,6 @@
 import { app, shell } from 'electron';
-import { normalizeWeekDisplay } from '../../shared/calendar';
-import { normalizeInboxDisplay } from '../../shared/data/inbox';
 import { topics, type Topic } from '../../shared/data/topics';
 import { COMMANDS } from '../../shared/commands';
-import { BUILT_IN_DISPLAY, normalizeDisplay } from '../../shared/issue-display';
 import {
   CLEAR_DATA,
   DEFAULT_PREFERENCES,
@@ -185,33 +182,16 @@ export function registerSettings(
         }
       });
 
+      // This account's folder goes entirely (database, images); other
+      // accounts' folders stay. The app relaunches as a fresh install.
       commands.handle('settings.removeAllData', async () => {
-        // Disconnecting clears the Jira data, sync state and history.
         await commands.run('jira.disconnect', undefined);
-        inbox.rules.replaceAll([]);
-        inbox.notifications.clear();
-        // MCP clients and their tokens go too (disconnecting alone keeps them).
+        // MCP clients' tokens live in the keychain, not the folder.
         mcp.removeAllClients();
-        settings.clear();
-        // Back to a fresh install: the built-in rules, every store's default.
-        inbox.rulesService.ensureBuiltIns();
-        stores.set('app.preferences', DEFAULT_PREFERENCES);
-        stores.set('app.theme', 'system');
-        stores.set('issues.display', {
-          defaults: normalizeDisplay(BUILT_IN_DISPLAY),
-          views: {},
-        });
-        stores.set('week.display', normalizeWeekDisplay(undefined));
-        stores.set('inbox.display', normalizeInboxDisplay(undefined));
-        sync.changed([
-          topics.rules(),
-          topics.notifications(),
-          topics.settings(),
-        ]);
-        // Deleted rows linger in the WAL and free pages until these run; both
-        // must run outside a transaction.
-        context.db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-        context.db.exec('VACUUM');
+        context.db.close();
+        context.accounts.removeCurrent();
+        app.relaunch();
+        app.exit(0);
       });
     },
   };

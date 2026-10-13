@@ -11,13 +11,14 @@ export interface IssueLinkTarget extends IssueLinkActions {
 export interface IssueLinkOptions {
   /**
    * Peek (Space in the menu): show the issue without leaving the view. Views
-   * with a preview panel pass their own; otherwise it opens the issue in the app.
+   * with a preview panel pass their own; otherwise `issue.peek` shows it in
+   * the panel of the list that holds it.
    */
   peek?: (key: string) => void;
 }
 
 /**
- * What every issue key on screen does: click opens it in the app, ⌘-click
+ * What every issue key on screen does: click opens its page in a tab, ⌘-click
  * in the browser, and the menu offers both, Peek, and copying the key or link.
  */
 export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
@@ -39,7 +40,7 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
           openMenu(
             [
               { header: key },
-              { label: 'Open', accelerator: 'Enter', run: open },
+              { label: 'Open in tab', accelerator: 'Enter', run: open },
               {
                 label: 'Open in browser',
                 accelerator: 'CmdOrCtrl+Enter',
@@ -48,7 +49,9 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
               {
                 label: 'Peek',
                 accelerator: 'Space',
-                run: peek ? () => peek(key) : open,
+                run: peek
+                  ? () => peek(key)
+                  : () => void runCommand('issue.peek', { key }),
               },
               { separator: true },
               {

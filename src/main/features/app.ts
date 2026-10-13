@@ -14,6 +14,8 @@ export function registerAppFeature({
   settings,
 }: AppContext) {
   stores.define('app.theme', settings.get('app.theme') ?? 'system');
+  stores.define('app.page', null);
+  commands.handle('nav.shown', ({ page }) => stores.set('app.page', page));
 
   commands.handle('app.setTheme', ({ theme }) => {
     settings.set('app.theme', theme);

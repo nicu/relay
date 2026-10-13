@@ -2,8 +2,13 @@
 // later, mcp/ (LLM apps): neither writes SQL or calls Jira itself.
 
 import { statSync } from 'node:fs';
+import { formatDuration } from '../../shared/calendar';
 import { isNoiseChange } from '../../shared/inbox-text';
-import type { Snapshot } from '../../shared/data/models';
+import type {
+  RelatedIssue,
+  Snapshot,
+  StatusCategory,
+} from '../../shared/data/models';
 import {
   QUERY_TOPICS,
   type QueryName,
@@ -13,6 +18,7 @@ import {
 import type { InboxRepository } from '../db/inbox';
 import { EVENT_WINDOW } from './inbox';
 import type { IssueDetailsRepository } from '../db/issue-details';
+import type { IssueLinkRepository } from '../db/issue-links';
 import type { IssueRepository } from '../db/issues';
 import type { NotificationRepository } from '../db/notifications';
 import type { RulesRepository } from '../db/rules';
@@ -25,6 +31,7 @@ import { topics } from '../../shared/data/topics';
 import type { ClearDataTarget } from '../../shared/settings';
 import type { SiteField } from '../jira';
 import type { BuiltInbox } from './inbox';
+import { mergeLinks, textLinks } from './links';
 
 export type Queries = {
   [Q in QueryName]: (params: QueryParams<Q>) => Snapshot<QueryResult<Q>>;
@@ -34,6 +41,7 @@ export function createQueries(deps: {
   issues: IssueRepository;
   search: SearchRepository;
   issueDetails: IssueDetailsRepository;
+  issueLinks: IssueLinkRepository;
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
   inbox: () => BuiltInbox;
@@ -46,6 +54,10 @@ export function createQueries(deps: {
   customFields: () => SiteField[];
   /** The site's sprint custom field, once looked up. */
   sprintField: () => string | null;
+  /** The site's story points custom fields, once looked up. */
+  storyPointFields: () => string[];
+  /** The Jira site's address, whose own links aren't listed as web links. */
+  siteUrl: () => string | null;
   /** The signed-in user's account id. */
   me: () => string | null;
   about: { version: string; buildDate: string; dbFile: string };
@@ -73,6 +85,23 @@ export function createQueries(deps: {
         level: levels.get(event.id)?.level ?? 'hidden',
         ruleIds: levels.get(event.id)?.ruleIds ?? [],
       }));
+  };
+  // The issue page's links: added in the app, attached in Jira, and found in
+  // the description and comments (not Jira's own pages or files).
+  const linksOf = (key: string, description: string | null) => {
+    const site = deps.siteUrl();
+    const skipHosts = [MEDIA_HOST, ...(site ? [new URL(site).hostname] : [])];
+    return mergeLinks({
+      local: deps.issueLinks.list(key),
+      jira: deps.issueDetails.remoteLinks(key),
+      text: textLinks(
+        [
+          description ?? '',
+          ...deps.issueDetails.comments(key).map((comment) => comment.body),
+        ],
+        skipHosts,
+      ),
+    });
   };
   const fileSize = (file: string) => {
     try {
@@ -127,11 +156,12 @@ export function createQueries(deps: {
       const found = issues.withRaw(params.key);
       const details = deps.issueDetails.details(params.key);
       const fields = rawFields(found?.raw);
+      const description = details?.description ?? null;
       return {
         data: found
           ? {
               issue: found.issue,
-              description: details?.description ?? null,
+              description,
               comments: deps.issueDetails.comments(params.key),
               attachments: deps.issueDetails.attachments(params.key),
               activity: activityOf(params.key),
@@ -139,6 +169,12 @@ export function createQueries(deps: {
               assignee: assigneeOf(fields.assignee, deps.me()),
               priority: nameOf(fields.priority),
               sprint: sprintOf(fields, deps.sprintField()),
+              reporter: assigneeOf(fields.reporter, deps.me()),
+              fixVersions: namesOf(fields.fixVersions),
+              estimate: estimateOf(fields, deps.storyPointFields()),
+              related: relatedOf(fields),
+              links: linksOf(params.key, description),
+              development: deps.issueDetails.development(params.key),
               seenAt: found.seenAt,
             }
           : null,
@@ -201,6 +237,95 @@ function assigneeOf(value: unknown, me: string | null) {
     avatarUrl: typeof avatar === 'string' ? avatar : undefined,
     isMe: me !== null && value.accountId === me,
   };
+}
+
+/** Atlassian's media store: where attachments and pasted images live. */
+const MEDIA_HOST = 'api.media.atlassian.com';
+
+const namesOf = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : []).flatMap((item) => nameOf(item) ?? []);
+
+/** Story points ("3 points"), else the original estimate ("2h"). */
+function estimateOf(fields: Fields, pointFields: string[]): string | undefined {
+  for (const field of pointFields) {
+    const points = fields[field];
+    if (typeof points === 'number' && Number.isFinite(points)) {
+      const shown = Number(points.toFixed(2));
+      return `${shown} ${shown === 1 ? 'point' : 'points'}`;
+    }
+  }
+  const seconds = fields.timeoriginalestimate;
+  return typeof seconds === 'number' && seconds > 0
+    ? formatDuration(seconds)
+    : undefined;
+}
+
+const CATEGORIES: Record<string, StatusCategory> = {
+  new: 'new',
+  indeterminate: 'indeterminate',
+  done: 'done',
+};
+
+/** A linked issue as Jira nests it (`{ key, fields: { summary, status } }`). */
+function relatedRef(value: unknown, relation: string): RelatedIssue | null {
+  if (!isObject(value) || typeof value.key !== 'string') return null;
+  const fields = isObject(value.fields) ? value.fields : {};
+  const status = isObject(fields.status) ? fields.status : {};
+  const category = isObject(status.statusCategory)
+    ? status.statusCategory.key
+    : undefined;
+  return {
+    key: value.key,
+    summary: typeof fields.summary === 'string' ? fields.summary : '',
+    status: {
+      id: typeof status.id === 'string' ? status.id : '',
+      name: typeof status.name === 'string' ? status.name : 'Unknown',
+      category: CATEGORIES[String(category)] ?? 'indeterminate',
+    },
+    relation,
+  };
+}
+
+/** "is blocked by" → "Blocked by", "relates to" → "Relates to". */
+function relationWords(text: unknown, fallback: string) {
+  const words =
+    typeof text === 'string' ? text.trim().replace(/^is\s+/i, '') : '';
+  return words ? words[0].toUpperCase() + words.slice(1) : fallback;
+}
+
+/**
+ * The parent (unless it's the epic, shown on its own), subtasks, then Jira
+ * issue links worded from this issue's side.
+ */
+function relatedOf(fields: Fields): RelatedIssue[] {
+  const related: RelatedIssue[] = [];
+  const parent = fields.parent;
+  const parentType =
+    isObject(parent) &&
+    isObject(parent.fields) &&
+    isObject(parent.fields.issuetype)
+      ? parent.fields.issuetype
+      : {};
+  if (parentType.hierarchyLevel !== 1 && parentType.name !== 'Epic') {
+    const ref = relatedRef(parent, 'Parent');
+    if (ref) related.push(ref);
+  }
+  for (const subtask of Array.isArray(fields.subtasks) ? fields.subtasks : []) {
+    const ref = relatedRef(subtask, 'Subtask');
+    if (ref) related.push(ref);
+  }
+  for (const link of Array.isArray(fields.issuelinks)
+    ? fields.issuelinks
+    : []) {
+    if (!isObject(link)) continue;
+    const type = isObject(link.type) ? link.type : {};
+    const name = typeof type.name === 'string' ? type.name : 'Linked';
+    const ref = link.inwardIssue
+      ? relatedRef(link.inwardIssue, relationWords(type.inward, name))
+      : relatedRef(link.outwardIssue, relationWords(type.outward, name));
+    if (ref) related.push(ref);
+  }
+  return related;
 }
 
 /** The active sprint's name, else the latest one's. */

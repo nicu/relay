@@ -64,12 +64,20 @@ Every scrolling collection of rows uses the shared virtual components, never a p
 - Menus are native, never drawn in the page: `useContextMenu()` runs the `app.showContextMenu` command (Electron `Menu.popup`) and calls the chosen entry; `checked` entries draw a checkmark (options, toggles). A button that drops a menu (Snooze, Display, ⋯, filters) uses `useMenuButton()`, which anchors the menu under the button and reports `open` for its pressed state. `Popover` is only for editors that need inputs (the rule editor's pickers). Right-click, the Menu key and ⇧F10 open the same menu (`menuTriggers`, or `onItemContextMenu` on virtual lists, which opens under the cursor's row for the keyboard).
 - Selection follows Linear: the open item, the keyboard cursor and the ticked set are three separate states. A click or J/K opens a row and never ticks it. X, the row checkbox (on hover in the lead slot, on every row once anything is ticked), Shift-click / Shift+arrows (range from the last tick) and ⌘A tick; Esc clears the ticks and keeps the open item. A floating bar offers bulk actions only while something is ticked, and actions apply to the ticked rows, else the open item. No always-on toolbar.
 
+## Sidebar and issue tabs
+
+- The sidebar is one `VirtualTreeContainer` (`SidebarContainer`): the pages, then **Pinned** and **Open** issues (open ones inside their groups), then **Epics**. Sections fold (kept per window in local storage); a group's fold is part of the tabs store. Rows draw with `SideRow`; a section heading's box is just its title, at the bottom of a taller slot, with its chevron hanging left of the rows' edge. The rail shows icons, with a hairline for each heading.
+- Issues drag (native drag and drop, its own data type): the top or bottom quarter of an issue row drops beside it (taking its group, or none), the middle into it (its group, or a new group of the two); a group row, Pinned (pins) or Open (out of any group) take it whole. Each drop is a `tabs.move` or `tabs.group`, so it undoes.
+- Tab and group menus come from `useTabs`, and every entry is a command with its shortcut. The group editor (name and colour) is the one popover; it opens beside the group's row.
+- An issue's page (`IssuePageContainer`): breadcrumb and actions over the issue panel's content in a centred column (`IssuePanelLayout` with `page`). The right panel is `IssueRailContainer`: Details, Development, Links (Open all, + adds a local link), Related. ⌘⌥\ hides it and its width is its own.
+
 ## Command palette
 
 - ⌘K (`view.focusSearch`) or a click on the title-bar search field opens `CommandPaletteContainer` (mounted once per main window by `AppContainer`) over the window; Esc or a click on the scrim closes it and gives focus back.
 - Pages publish what they have selected with `usePaletteContext(selection | null)` (`hooks/usePaletteContext.ts`): Needs me its ticked rows, else the open item; issue lists and boards their selection; the Week page its selected worklogs. The palette shows it as a chip and lists the commands whose `palette.appliesTo` matches; ⌫ in the empty field drops it. A page that publishes nothing gets only global commands.
 - Rows come from the catalog's `palette` fields (see [commands.md](commands.md)), never a list in the palette; window commands with no handler mounted are hidden (`canRunCommand`). A typed query also searches local issues (`useIssueSearch`). Recently run global commands lead when the query is empty.
-- Drawn with the `Palette*` primitives and `Kbd variant="cap"`; its list is short and driven from the input (`aria-activedescendant`), so it is the one scrolling list that is not virtual.
+- ⌘P (`view.quickOpen`, `QuickOpenContainer`) is the same sheet for issues only: recent issues first (marked open or pinned), then My work; typing searches stored issues, then Jira's text (`issues.textSearch`, once typing pauses), with All / Mine / Open tabs / Pinned filters. A number alone jumps to that key in the last project used. ↵ opens, ⌘↵ opens a tab in the background, ⌥↵ opens Jira, the pin binding pins.
+- Drawn with the `Palette*` primitives and `Kbd variant="cap"`; their lists are short and driven from the input (`aria-activedescendant`), so they are the only scrolling lists that are not virtual.
 
 ## Windows
 

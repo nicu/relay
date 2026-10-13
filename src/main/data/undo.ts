@@ -68,6 +68,8 @@ export interface UndoEntry {
   plan: UndoPlan;
   topics: Topic[];
   revert: Revert;
+  /** The page the step was made on; undo and redo go back to it. */
+  place?: string;
 }
 
 /** Undone and redoable steps, newest last. In memory only: a restart forgets them. */
@@ -78,8 +80,8 @@ export class UndoStack {
   constructor(private readonly depth = 50) {}
 
   /** Records a step that has just been applied; clears the redo side. */
-  push(plan: UndoPlan, topics: Topic[], revert: Revert) {
-    this.done.push({ plan, topics, revert });
+  push(plan: UndoPlan, topics: Topic[], revert: Revert, place?: string) {
+    this.done.push({ plan, topics, revert, place });
     if (this.done.length > this.depth) this.done.shift();
     this.undone = [];
   }

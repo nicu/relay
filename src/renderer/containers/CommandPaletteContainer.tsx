@@ -14,7 +14,6 @@ import {
   runCommand,
   useCommandHandler,
 } from '../hooks/useCommands';
-import { useIssueCursor } from '../hooks/useIssueCursor';
 import {
   currentPaletteSelection,
   type PaletteSelection,
@@ -48,7 +47,13 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'inbox.snooze': 'snooze',
   'inbox.comment': 'comment',
   'inbox.toggleRead': 'dot-hollow',
-  'issue.open': 'inbox',
+  'issue.open': 'arrow-up-right',
+  'view.quickOpen': 'search',
+  'tabs.closeAll': 'close',
+  'tabs.closeActive': 'close',
+  'tabs.next': 'forward',
+  'tabs.previous': 'back',
+  'tabs.togglePin': 'star',
   'issue.openInBrowser': 'external',
   'issue.copyKey': 'link',
   'issue.copyLink': 'link',
@@ -161,7 +166,6 @@ export function CommandPaletteContainer() {
   const returnFocus = useRef<Element | null>(null);
   const search = useIssueSearch(open ? query : '');
   const offline = useSyncStatus().state === 'offline';
-  const [, setIssueCursor] = useIssueCursor();
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const undo = useStore('app.undo');
   // Undo and Redo name what they would do, and hide when they can't.
@@ -267,7 +271,7 @@ export function CommandPaletteContainer() {
         });
       }
       // Nothing stored matches: offer to look it up in Jira, as a key
-      // (free-text Jira search is intentionally off for now).
+      // (⌘P also searches Jira's text).
       if (search.status === 'ready' && search.data?.length === 0) {
         rows.push(lookupRow(query.trim()));
       }
@@ -355,9 +359,7 @@ export function CommandPaletteContainer() {
         return;
       }
       close();
-      void runCommand('nav.open', { page: 'searched' });
-      setIssueCursor({ view: 'searched', key: result.key });
-      void runCommand('view.showInspector', undefined);
+      void runCommand('issue.open', { key: result.key });
     } catch (error) {
       setLookup({
         query: typed,

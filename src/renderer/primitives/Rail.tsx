@@ -1,0 +1,192 @@
+import type { ReactNode } from 'react';
+import { Icon, type IconName } from './Icon';
+import styles from './Rail.module.css';
+
+/** A heading button of a rail section ("Open all", "+"). */
+export interface RailAction {
+  label: string;
+  /** Icon-only when set; `label` becomes the tooltip. */
+  icon?: IconName;
+  /** Tooltip ("Open all in your browser"). */
+  title?: string;
+  onClick: () => void;
+}
+
+/** One section of the issue page's right panel: Details, Development, … */
+export function RailSection({
+  title,
+  count,
+  actions = [],
+  children,
+}: {
+  title: string;
+  count?: number;
+  actions?: RailAction[];
+  children: ReactNode;
+}) {
+  return (
+    <section className={styles.section} aria-label={title}>
+      <div className={styles.heading}>
+        {title}
+        {count !== undefined && <span className={styles.count}>{count}</span>}
+        <span className={styles.actions}>
+          {actions.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              className={styles.action}
+              aria-label={action.icon ? action.label : undefined}
+              title={action.title ?? (action.icon ? action.label : undefined)}
+              onClick={action.onClick}
+            >
+              {action.icon ? (
+                <Icon name={action.icon} size="sm" />
+              ) : (
+                action.label
+              )}
+            </button>
+          ))}
+        </span>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** `Status   ● Changes requested`: a field's label and value. */
+export function RailField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.field}>
+      <span className={styles.fieldLabel}>{label}</span>
+      <span className={styles.fieldValue}>{children}</span>
+    </div>
+  );
+}
+
+/**
+ * A clickable line in a section: a branch, a PR, a link, a related issue.
+ * `lead` is its glyph; `meta` trails it, quiet.
+ */
+export function RailItem({
+  lead,
+  prefix,
+  label,
+  mono,
+  meta,
+  metaMono,
+  pill,
+  title,
+  onOpen,
+  onMenu,
+}: {
+  lead?: ReactNode;
+  /** Before the label, quiet and mono (an issue key). */
+  prefix?: string;
+  label: string;
+  mono?: boolean;
+  meta?: string;
+  metaMono?: boolean;
+  pill?: ReactNode;
+  /** Tooltip (the URL). */
+  title?: string;
+  onOpen?: () => void;
+  onMenu?: (at: { x: number; y: number } | undefined) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.item}
+      title={title}
+      onClick={onOpen}
+      disabled={!onOpen}
+      onContextMenu={
+        onMenu &&
+        ((event) => {
+          event.preventDefault();
+          onMenu({ x: event.clientX, y: event.clientY });
+        })
+      }
+      onKeyDown={
+        onMenu &&
+        ((event) => {
+          if (
+            event.key === 'ContextMenu' ||
+            (event.shiftKey && event.key === 'F10')
+          ) {
+            event.preventDefault();
+            onMenu(undefined);
+          }
+        })
+      }
+    >
+      {lead && <span className={styles.lead}>{lead}</span>}
+      {prefix && (
+        <span className={`${styles.meta} ${styles.mono}`}>{prefix}</span>
+      )}
+      <span className={mono ? `${styles.label} ${styles.mono}` : styles.label}>
+        {label}
+      </span>
+      {pill}
+      {meta && (
+        <span
+          className={metaMono ? `${styles.meta} ${styles.mono}` : styles.meta}
+        >
+          {meta}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** A quiet note under a section's items. */
+export function RailHint({ children }: { children: ReactNode }) {
+  return <p className={styles.hint}>{children}</p>;
+}
+
+/** A pull request's state: open, changes requested, merged, … */
+export function StatePill({
+  tone,
+  children,
+}: {
+  tone: 'ok' | 'sel' | 'rev' | 'bad' | 'muted';
+  children: ReactNode;
+}) {
+  return (
+    <span className={`${styles.pill} ${styles[`pill_${tone}`]}`}>
+      {children}
+    </span>
+  );
+}
+
+export type LinkBrand =
+  | 'figma'
+  | 'atlassian'
+  | 'slack'
+  | 'google'
+  | 'github'
+  | 'notion'
+  | 'other';
+
+/** A link's service as an 18px letter tile in the service's colour. */
+export function LinkTile({
+  brand,
+  letter,
+}: {
+  brand: LinkBrand;
+  letter: string;
+}) {
+  return (
+    <span
+      className={`${styles.tile} ${styles[`brand_${brand}`]}`}
+      aria-hidden="true"
+    >
+      {letter}
+    </span>
+  );
+}

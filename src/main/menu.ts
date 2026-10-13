@@ -119,7 +119,13 @@ export function installAppMenu(
             ? item('jira.disconnect', undefined)
             : item('app.openSetupWindow', undefined),
           { type: 'separator' },
-          isMac ? { role: 'close' } : { role: 'quit' },
+          item('view.quickOpen', undefined),
+          item('tabs.closeActive', undefined),
+          // ⌘W closes the tab (the window when no tab shows), so the window
+          // gets ⇧⌘W.
+          isMac
+            ? { role: 'close', accelerator: 'Shift+Cmd+W' }
+            : { role: 'quit' },
         ],
       },
       {
@@ -164,6 +170,10 @@ export function installAppMenu(
           { type: 'separator' },
           item('nav.back', undefined),
           item('nav.forward', undefined),
+          { type: 'separator' },
+          item('tabs.next', undefined),
+          item('tabs.previous', undefined),
+          item('tabs.togglePin', undefined),
           { type: 'separator' },
           item('issues.showList', undefined),
           item('issues.showBoard', undefined),

@@ -12,9 +12,13 @@
 }
 
 .sidebar {
+  display: flex;
   flex: 0 0 var(--sidebar-size, var(--sidebar-w));
-  padding: var(--sp-10) var(--sp-8);
-  overflow-y: auto;
+  flex-direction: column;
+  min-height: 0;
+  /* The tree scrolls itself; its rows keep the 8px side inset. */
+  padding: var(--sp-10) 0;
+  overflow: hidden;
 }
 
 .rail {

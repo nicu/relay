@@ -1,7 +1,26 @@
 import { createCloudClient, type CloudClient } from 'jira.js';
+import { createClient, type ClientConfig } from 'jira.js/core';
 import { countingFetch } from './requests';
 
-export type { CloudClient as JiraClient };
+/**
+ * Jira Cloud REST v3, plus `sendRequest` for endpoints jira.js doesn't wrap
+ * (the undocumented dev-status API, jira/development.ts).
+ */
+export type JiraClient = CloudClient & {
+  sendRequest: <T>(options: {
+    url: string;
+    searchParams?: Record<string, unknown>;
+  }) => Promise<T>;
+};
+
+/** The cloud surface and the raw sender over one client (one set of credentials). */
+export function createSurfaceClient(config: ClientConfig): JiraClient {
+  const core = createClient(config);
+  return {
+    ...createCloudClient(core),
+    sendRequest: (options) => core.sendRequest(options),
+  };
+}
 
 export interface JiraCredentials {
   clientId: string;
@@ -22,8 +41,8 @@ export interface JiraCredentials {
 export function createJiraClient(
   credentials: JiraCredentials,
   onRefreshToken: (refreshToken: string) => void,
-): CloudClient {
-  return createCloudClient({
+): JiraClient {
+  return createSurfaceClient({
     fetch: countingFetch,
     auth: {
       type: 'oauth2',

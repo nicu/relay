@@ -23,6 +23,10 @@ export const ISSUE_FIELDS = [
   'fixVersions',
   'components',
   'watches',
+  // Kept in `raw` for the issue page's Details and Related.
+  'issuelinks',
+  'subtasks',
+  'timeoriginalestimate',
 ];
 
 const PAGE_SIZE = 100;

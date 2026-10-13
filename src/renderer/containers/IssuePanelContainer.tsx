@@ -114,6 +114,8 @@ interface IssuePanelContainerProps {
    * Comments tab, any other change on Activity.
    */
   focusEvent?: InboxEvent;
+  /** The issue's own page (a tab): a wide centred column. */
+  page?: boolean;
 }
 
 /** The comment an event is about (`c:<comment id>`), if any. */
@@ -176,6 +178,7 @@ function IssueWithDetails({
   reason,
   eventMenu,
   focusEvent,
+  page,
 }: IssuePanelContainerProps & { issueKey: string }) {
   const details = useIssueDetails(issueKey);
   const now = useNow();
@@ -453,9 +456,10 @@ function IssueWithDetails({
   const epic = issue?.epic;
   return (
     <IssuePanelLayout
+      page={page}
       header={header}
       title={
-        <Text variant="subtitle" as="h2">
+        <Text variant={page ? 'page' : 'subtitle'} as={page ? 'h1' : 'h2'}>
           {title ?? issue?.summary ?? issueKey ?? ''}
         </Text>
       }

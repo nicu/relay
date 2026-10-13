@@ -20,7 +20,7 @@ import {
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import type { IssueDetailsRepository } from '../db/issue-details';
-import { onJiraOwnerChange, type JiraService } from './jira-connection';
+import type { JiraService } from './jira-connection';
 
 export interface AttachmentsFeature {
   /** What the cache holds on disk. */
@@ -70,7 +70,7 @@ const refuse = (status: number) => new Response(null, { status });
 /**
  * Attachments (docs/data-layer.md): serves image attachments to the
  * renderer on `jira-attachment://file/<id>/<thumb|full>`, from a disk cache in
- * `userData/attachments` or else from Jira. Only PNG, JPEG, GIF and WebP are
+ * the account folder's `attachments` or else from Jira. Only PNG, JPEG, GIF and WebP are
  * ever served, checked by their bytes. Other files never leave Jira except
  * through the browser (`attachments.openInJira`). The cache follows the
  * Data settings (keep for, size limit) and is emptied on disconnect.
@@ -89,7 +89,7 @@ export function registerAttachments(
   },
 ): AttachmentsFeature {
   const { commands, stores, settings } = context;
-  const dir = path.join(app.getPath('userData'), 'attachments');
+  const dir = path.join(context.accounts.dataDir, 'attachments');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const prefs = () => stores.get('app.preferences');
 
@@ -314,10 +314,6 @@ export function registerAttachments(
     if (id === 'app.preferences') applyLimits();
   });
   setTimeout(applyLimits, PRUNE_DELAY);
-
-  // Signing out (or another account) forgets the Jira data; its cached files
-  // go with it.
-  onJiraOwnerChange(stores, clearAll);
 
   commands.handle('attachments.openInJira', async ({ id }) => {
     const site = settings.get('jira.site');

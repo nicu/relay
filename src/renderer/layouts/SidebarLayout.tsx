@@ -1,21 +1,20 @@
 import type { ReactNode } from 'react';
 import styles from './SidebarLayout.module.css';
 
-/** Primary navigation, further sections (epics) below it, a footer at the bottom. */
+/**
+ * The sidebar: one scrolling tree (pages, pinned and open issues, epics)
+ * over a footer pinned to the bottom (the Settings button).
+ */
 export function SidebarLayout({
-  primary,
-  sections,
+  tree,
   footer,
 }: {
-  primary: ReactNode;
-  sections: ReactNode;
-  /** Pinned to the bottom (the Settings button). */
+  tree: ReactNode;
   footer?: ReactNode;
 }) {
   return (
     <div className={styles.sidebar}>
-      {primary}
-      {sections}
+      <div className={styles.tree}>{tree}</div>
       {footer && <div className={styles.footer}>{footer}</div>}
     </div>
   );

@@ -1,6 +1,10 @@
 import type { JiraConnection } from '../../shared/jira-connection';
 import { ATLASSIAN_API_TOKEN_URL } from '../../shared/jira-connection';
+import { app } from 'electron';
+import { ownerKey } from '../accounts';
 import type { AppContext } from '../core/context';
+import { openDatabase } from '../db/database';
+import { createSettings } from '../db/settings';
 import {
   createTokenClient,
   fetchConnectionSummary,
@@ -16,46 +20,13 @@ export interface JiraService {
   client(): JiraClient | null;
 }
 
-/** Whose Jira data is stored: site and account, or null when signed out. */
-const ownerOf = (connection: JiraConnection) =>
-  connection.status === 'connected'
-    ? `${connection.site.url} ${connection.account.id}`
-    : null;
-
-/**
- * Runs `forget` when the stored Jira data stops being the user's: on sign
- * out (back to the start screen) or when another account or site connects.
- * Entering a new token for the same account passes through `token-entry`
- * and `verifying`; that keeps everything, so a reconnect never loses Needs
- * me, read marks or history. Every feature holding Jira data uses this one
- * rule, so they forget together.
- */
-export function onJiraOwnerChange(
-  stores: AppContext['stores'],
-  forget: () => void,
-) {
-  let owner = ownerOf(stores.get('jira.connection'));
-  stores.subscribe((id, value) => {
-    if (id !== 'jira.connection') return;
-    const connection = value as JiraConnection;
-    if (connection.status === 'start') {
-      if (owner) forget();
-      owner = null;
-    } else if (connection.status === 'connected') {
-      const next = ownerOf(connection);
-      if (owner && next !== owner) forget();
-      owner = next;
-    }
-  });
-}
-
 /**
  * Owns the connection to Jira: the `jira.connection` store and every `jira.*`
  * command. Authenticates with the user's own Atlassian API token, kept in the
  * OS secret store; site, email and account go to settings.
  */
 export function registerJiraConnection(context: AppContext): JiraService {
-  const { commands, stores, settings, secrets, windows } = context;
+  const { commands, stores, settings, secrets, windows, accounts } = context;
   let client: JiraClient | null = null;
   // Bumped on every attempt and on back/disconnect, so a slow check that
   // finishes late can't overwrite a newer state.
@@ -122,6 +93,24 @@ export function registerJiraConnection(context: AppContext): JiraService {
           apiToken: apiToken.trim(),
         });
         if (current !== attempt) return;
+
+        // Another account's data is open: this one gets its own folder,
+        // and the app relaunches into it (src/main/accounts.ts).
+        const owner = ownerKey(result.site.url, result.account.id);
+        const where = accounts.prepare(owner);
+        if (!where.here) {
+          const other = openDatabase(where.dbFile);
+          const otherSettings = createSettings(other);
+          otherSettings.set('jira.email', entered.email);
+          otherSettings.set('jira.site', result.site);
+          otherSettings.set('jira.account', result.account);
+          other.close();
+          secrets.set('jira.apiToken', apiToken.trim());
+          accounts.select(owner);
+          app.relaunch();
+          app.exit(0);
+          return;
+        }
 
         secrets.set('jira.apiToken', apiToken.trim());
         settings.set('jira.email', entered.email);

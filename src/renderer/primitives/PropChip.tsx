@@ -40,3 +40,10 @@ export function PropChip({
     </span>
   );
 }
+
+/** The dot alone, before a value elsewhere (the issue page's Details). */
+export function PropDotMark({ dot }: { dot: PropDot }) {
+  return (
+    <span className={`${styles.dot} ${dotClass(dot)}`} aria-hidden="true" />
+  );
+}

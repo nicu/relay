@@ -43,7 +43,13 @@ export function clearDataSizes(
     ).bytes ?? 0;
   return {
     issues: sum('issues', 'issue_lists', 'project_statuses', ...searchIndex),
-    details: sum('issue_details', 'issue_comments', 'issue_attachments'),
+    details: sum(
+      'issue_details',
+      'issue_comments',
+      'issue_attachments',
+      'issue_remote_links',
+      'issue_development',
+    ),
     attachments: attachmentBytes,
     worklogs: sum('worklogs'),
     activity: sum('inbox_events', 'event_levels'),

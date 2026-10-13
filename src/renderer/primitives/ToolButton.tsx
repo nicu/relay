@@ -10,6 +10,8 @@ interface ToolButtonProps {
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   pressed?: boolean;
+  /** `pin`: the icon in the pinned colour (a pinned issue's star). */
+  tone?: 'pin';
   /**
    * `md`: 30×28 (title bar, toolbars). `header`: 28×26 (a panel header's
    * actions). `sm`: a 20×18 inline button (an event's ⋯ menu).
@@ -36,6 +38,7 @@ export function ToolButton({
   onClick,
   disabled,
   pressed,
+  tone,
   size = 'md',
   popup,
   expanded,
@@ -45,7 +48,9 @@ export function ToolButton({
     <button
       ref={buttonRef}
       type="button"
-      className={SIZE_CLASS[size]}
+      className={
+        tone ? `${SIZE_CLASS[size]} ${styles[tone]}` : SIZE_CLASS[size]
+      }
       aria-haspopup={popup ? 'menu' : undefined}
       aria-expanded={popup ? !!expanded : undefined}
       aria-label={label}

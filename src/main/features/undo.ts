@@ -5,7 +5,6 @@ import type { RecordUndo } from '../data/mutations';
 import { UndoStack, type UndoEntry } from '../data/undo';
 import { transaction } from '../db/database';
 import type { SyncEngine } from '../sync/engine';
-import { onJiraOwnerChange } from './jira-connection';
 
 /** Steps kept; older ones fall off. */
 const DEPTH = 50;
@@ -77,7 +76,7 @@ export function registerUndo(
 
   const record: RecordUndo = (plan, topics) => {
     const revert = applyStep({ plan });
-    stack.push(plan, topics, revert);
+    stack.push(plan, topics, revert, stores.get('app.page') ?? undefined);
     publish();
     toast(plan.done, undoAction);
   };
@@ -99,6 +98,11 @@ export function registerUndo(
     sync.changed(entry.topics);
     publish();
     toast(`Undone: ${entry.plan.label}`, redoAction);
+    // Back where the step was made, so the change is in view; then the
+    // step's own follow-up (the item it brought back).
+    if (entry.place) {
+      await commands.run('nav.revisit', { page: entry.place }, window);
+    }
     const after = entry.plan.afterUndo;
     if (after) await commands.run(after.id, after.params as never, window);
   });
@@ -120,12 +124,9 @@ export function registerUndo(
     sync.changed(entry.topics);
     publish();
     toast(`Redone: ${entry.plan.label}`, undoAction);
-  });
-
-  // Signing out wipes the local data the steps would restore.
-  onJiraOwnerChange(stores, () => {
-    stack.clear();
-    publish();
+    if (entry.place) {
+      await commands.run('nav.revisit', { page: entry.place }, window);
+    }
   });
 
   return { record };

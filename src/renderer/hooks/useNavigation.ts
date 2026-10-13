@@ -45,6 +45,31 @@ export function useNavigation(initialId: string = NAV_ITEMS[0].id) {
     }));
   }, []);
 
+  /**
+   * Drops pages from the history (closed tabs). Showing one of them goes back
+   * to the nearest earlier page left; with none, to `fallback`.
+   */
+  const remove = useCallback((ids: string[], fallback?: string) => {
+    const gone = new Set(ids);
+    setHistory(({ stack, index }) => {
+      const kept = stack.filter((id) => !gone.has(id));
+      // No two equal pages in a row once the ones between are gone.
+      const compact = kept.filter((id, i) => i === 0 || kept[i - 1] !== id);
+      const before = stack
+        .slice(0, index + 1)
+        .filter((id) => !gone.has(id))
+        .filter((id, i, all) => i === 0 || all[i - 1] !== id).length;
+      let next = {
+        stack: compact.length > 0 ? compact : [NAV_ITEMS[0].id],
+        index: Math.max(0, before - 1),
+      };
+      if (gone.has(stack[index]) && before === 0 && fallback) {
+        next = { stack: [fallback, ...compact], index: 0 };
+      }
+      return next;
+    });
+  }, []);
+
   const forward = useCallback(() => {
     setHistory((current) => ({
       ...current,
@@ -60,6 +85,7 @@ export function useNavigation(initialId: string = NAV_ITEMS[0].id) {
     go,
     back,
     forward,
+    remove,
     canGoBack: history.index > 0,
     canGoForward: history.index < history.stack.length - 1,
   };

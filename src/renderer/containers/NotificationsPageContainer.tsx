@@ -114,7 +114,7 @@ export function NotificationsPageContainer() {
 
   const open = (row: Row | undefined) => {
     const key = row?.kind === 'entry' ? row.entry.issueKey : undefined;
-    if (key) void runCommand('issue.open', { key });
+    if (key) void runCommand('issue.peek', { key });
   };
 
   let body;

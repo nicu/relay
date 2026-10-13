@@ -1,0 +1,252 @@
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-9);
+  height: 100%;
+  margin: 0 var(--sp-8);
+  padding: 0 var(--sp-8);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-size: var(--text-base);
+  cursor: default;
+}
+
+.row:not(.heading):hover:not(.active) {
+  background: var(--widget);
+}
+
+.focused:not(.active) {
+  box-shadow: inset 0 0 0 1px var(--sel);
+}
+
+.active {
+  background: var(--sel);
+  color: var(--on-sel);
+}
+
+.lead {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  min-width: var(--icon-md);
+  color: var(--muted);
+}
+
+.active .lead,
+.active .key,
+.active .trailing,
+.active .close {
+  color: var(--on-sel);
+}
+
+.active .key {
+  opacity: 0.75;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.key {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--faint);
+}
+
+.issue {
+  gap: var(--sp-8);
+  font-size: var(--text-control);
+}
+
+.nested {
+  padding-left: calc(var(--sp-8) + var(--sp-18));
+}
+
+.badge {
+  display: inline-flex;
+  margin-left: auto;
+  margin-right: calc(-1 * var(--sp-4));
+}
+
+.trailing {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--muted);
+}
+
+.close {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--side-close);
+  height: var(--side-close);
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--faint);
+}
+
+.row:hover .close {
+  display: inline-flex;
+}
+
+.close:hover {
+  background: var(--widget-hi);
+  color: var(--text);
+}
+
+.active .close:hover {
+  background: var(--on-sel-line);
+}
+
+.fold {
+  display: inline-flex;
+  flex: none;
+  color: var(--faint);
+}
+
+.group {
+  gap: var(--sp-6);
+  padding-left: var(--sp-4);
+}
+
+.group .label {
+  font-size: var(--text-control);
+  font-weight: var(--weight-medium);
+}
+
+.heading {
+  align-items: flex-end;
+  padding: 0;
+  font-size: var(--text-micro);
+  font-weight: var(--weight-strong);
+  color: var(--faint);
+}
+
+/* The heading's own box: as tall as its title, at the bottom of the slot. */
+.headingBox {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  height: var(--side-heading-box-h);
+  /* The chevron hangs left of the rows' edge, so titles line up with them. */
+  margin-left: calc(-1 * var(--sp-6));
+  padding: 0 var(--sp-8) 0 0;
+  border-radius: var(--radius-md);
+}
+
+.heading:hover .headingBox {
+  color: var(--muted);
+}
+
+.heading.focused {
+  box-shadow: none;
+}
+
+.heading.focused .headingBox {
+  box-shadow: inset 0 0 0 1px var(--sel);
+}
+
+.heading .fold {
+  display: inline-flex;
+  justify-content: center;
+  width: var(--sp-12);
+}
+
+.headingLabel {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.headingCount {
+  font-weight: var(--weight-regular);
+}
+
+.action {
+  height: var(--badge-h);
+  /* Its text ends where the rows' counts do. */
+  margin-right: calc(-1 * var(--sp-4));
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--faint);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-regular);
+}
+
+.action:hover {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.compact {
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+}
+
+.compact .badge {
+  position: absolute;
+  top: var(--sp-1);
+  right: var(--sp-2);
+  margin: 0;
+}
+
+.compact.heading {
+  height: 1px;
+  margin-top: var(--sp-8);
+  padding: 0;
+  background: var(--line);
+}
+
+/* Drag and drop: where a dragged issue would land. */
+.drop_before::before,
+.drop_after::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: var(--drop-line);
+  border-radius: var(--drop-line);
+  background: var(--sel);
+}
+
+.drop_before::before {
+  top: calc(-1 * var(--drop-line) / 2);
+}
+
+.drop_after::after {
+  bottom: calc(-1 * var(--drop-line) / 2);
+}
+
+.drop_into,
+.drop_into:hover:not(.active) {
+  background: var(--sel-soft);
+  box-shadow: inset 0 0 0 1px var(--sel);
+}
+
+.heading.drop_into {
+  background: none;
+  box-shadow: none;
+}
+
+.heading.drop_into .headingBox {
+  background: var(--sel-soft);
+  box-shadow: inset 0 0 0 1px var(--sel);
+}

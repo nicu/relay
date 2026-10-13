@@ -3,11 +3,7 @@
 // detail panel.
 
 import { parseIsoDate } from '../../shared/calendar';
-import type {
-  InboxEvent,
-  InboxGroup,
-  InboxItem,
-} from '../../shared/data/inbox';
+import type { InboxGroup, InboxItem } from '../../shared/data/inbox';
 import {
   formatAge,
   formatClock,
@@ -31,29 +27,8 @@ export const GROUP_ICONS: Record<InboxGroup, IconName> = {
   assign: 'person',
   link: 'link',
   field: 'sliders',
-  check: 'checklist',
+  check: 'circle-check-big',
 };
-
-/** Colour of a status by its name: failed, changes, review, done, else moving. */
-function statusTone(name: string | undefined): IconTone {
-  const value = (name ?? '').toLowerCase();
-  if (/fail|reject|block/.test(value)) return 'bad';
-  if (/changes|reopen|rework/.test(value)) return 'sel';
-  if (/review/.test(value)) return 'rev';
-  if (/done|closed|resolved|ready|released/.test(value)) return 'ok';
-  return 'info';
-}
-
-export function eventTone(event: InboxEvent): IconTone {
-  switch (event.type) {
-    case 'status':
-      return statusTone(event.to);
-    case 'link':
-      return statusTone(event.to) === 'ok' ? 'ok' : 'info';
-    default:
-      return 'turn';
-  }
-}
 
 /** Icon, colour and label for why an item is in the inbox. */
 export function itemKind(item: InboxItem): {
@@ -61,14 +36,9 @@ export function itemKind(item: InboxItem): {
   icon: IconName;
   tone: IconTone;
 } {
-  const tone =
-    item.ask || item.request
-      ? 'rev'
-      : item.headline
-        ? eventTone(item.headline)
-        : item.check?.rule === 'stale'
-          ? 'faint'
-          : 'info';
+  // Every reason is grey: colour stays for the issue's own identity (type,
+  // epic) so the row doesn't carry two competing colour codes.
+  const tone: IconTone = 'faint';
   return {
     label: GROUP_TITLES[item.group],
     icon: GROUP_ICONS[item.group],

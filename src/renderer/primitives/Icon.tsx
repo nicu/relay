@@ -111,13 +111,13 @@ const GLYPHS = {
       </>
     ),
   },
-  checklist: {
+  'circle-check-big': {
     viewBox: '0 0 24 24',
     stroke: 2,
     body: (
       <>
-        <path d="M9 11l2 2 4-4" />
-        <path d="M5 4h14v16H5z" />
+        <path d="M21.801 10A10 10 0 1 1 17 3.335" />
+        <path d="m9 11 3 3L22 4" />
       </>
     ),
   },

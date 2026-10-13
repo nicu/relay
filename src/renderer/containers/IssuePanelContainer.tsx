@@ -322,15 +322,21 @@ function IssueWithDetails({
     ).finally(() => setMenuFor(null));
   };
 
-  const drawComment = (comment: IssueComment) => {
+  /**
+   * A comment, the same on Comments and Activity. From Activity (`event`), it
+   * says what the event does ("mentioned you") and its menu leads with
+   * `eventMenu`'s entries.
+   */
+  const drawComment = (comment: IssueComment, event?: InboxEvent) => {
     const id = `comment:${comment.id}`;
     const open = (at?: { x: number; y: number }) =>
-      entryMenu(id, comment.id, at);
+      entryMenu(id, comment.id, at, event && eventMenu?.(event));
     return (
       <IssueCommentPresenter
         key={comment.id}
         author={isMine(comment) ? 'You' : (comment.author?.name ?? 'Someone')}
         avatarUrl={comment.author?.avatarUrl}
+        verb={event && eventText(event, issue?.type)}
         time={formatAge(comment.createdAt, now)}
         edited={comment.updatedAt - comment.createdAt >= EDITED_AFTER}
         body={comment.body}
@@ -349,6 +355,10 @@ function IssueWithDetails({
   const drawEvent = (event: InboxEvent) => {
     const id = `event:${event.id}`;
     const commentId = event.id.startsWith('c:') ? event.id.slice(2) : null;
+    const comment = commentId
+      ? comments.find((c) => c.id === commentId)
+      : undefined;
+    if (comment) return drawComment(comment, event);
     const open = (at?: { x: number; y: number }) =>
       entryMenu(id, commentId, at, eventMenu?.(event));
     return (
@@ -423,7 +433,10 @@ function IssueWithDetails({
         message={message}
         entries={[
           ...(firstNew >= 0 ? [<NewDivider key="new" count={newCount} />] : []),
-          ...comments.slice(from).reverse().map(drawComment),
+          ...comments
+            .slice(from)
+            .reverse()
+            .map((comment) => drawComment(comment)),
         ]}
         empty="No comments yet."
         earlier={earlier('comments', from, 'comment')}

@@ -3,6 +3,7 @@ import { formatAge } from '../../shared/format';
 import { eventActor, eventText } from '../../shared/inbox-text';
 import type { PreviewItem } from '../../shared/rules/preview';
 import { epicTone, statusKind } from '../../shared/workflow';
+import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { menuTriggers, useContextMenu } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -13,6 +14,7 @@ import type { DryRunTab } from '../presenters/DryRunTabsPresenter';
 import { InboxDetailBodyPresenter } from '../presenters/InboxDetailBodyPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
+import { IssueCommentPresenter } from '../presenters/IssueCommentPresenter';
 import { FoldButton } from '../primitives';
 import { applies, itemJson, outcomeViews, ruleOf } from './dryRunShape';
 import { eventRuns, itemKind, itemRow, type EventRun } from './inboxShape';
@@ -51,6 +53,9 @@ export function DryRunDetailContainer({
 }) {
   const linkFor = useIssueLinks();
   const openMenu = useContextMenu();
+  // Comments draw as on the issue (Markdown); the event only has plain text.
+  const comments = useIssueDetails(preview.item.issue?.key ?? '').data
+    ?.comments;
   const [menuFor, setMenuFor] = useState<string | null>(null);
   // Hidden runs opened in place, by their first event; reset per item.
   const [unfolded, setUnfolded] = useState<{
@@ -115,6 +120,33 @@ export function DryRunDetailContainer({
     const event = events[index];
     const hidden = event.level === 'hidden';
     const ruleId = event.ruleIds?.[0];
+    const note = hidden
+      ? ruleId
+        ? `Hidden by ${ruleNames[ruleId] ?? 'a rule'}`
+        : 'No rule matched'
+      : undefined;
+    const comment = event.id.startsWith('c:')
+      ? comments?.find((c) => c.id === event.id.slice(2))
+      : undefined;
+    if (comment) {
+      return (
+        <IssueCommentPresenter
+          author={eventActor(event)}
+          avatarUrl={event.actor?.avatarUrl}
+          verb={eventText(event, issue?.type)}
+          time={formatAge(event.at, now)}
+          body={comment.body}
+          unread={index >= item.unreadFrom}
+          dim={hidden}
+          note={note}
+          menuOpen={menuFor === event.id}
+          menuTriggers={menuTriggers((at) => eventMenu(index, at))}
+          onMenu={(at) => eventMenu(index, at)}
+          linkFor={linkFor}
+          onOpenUrl={(url) => void runCommand('app.openExternal', { url })}
+        />
+      );
+    }
     return (
       <InboxEventPresenter
         actor={eventActor(event)}
@@ -124,13 +156,7 @@ export function DryRunDetailContainer({
         quote={event.body}
         unread={index >= item.unreadFrom}
         dim={hidden}
-        note={
-          hidden
-            ? ruleId
-              ? `Hidden by ${ruleNames[ruleId] ?? 'a rule'}`
-              : 'No rule matched'
-            : undefined
-        }
+        note={note}
         menuOpen={menuFor === event.id}
         menuTriggers={menuTriggers((at) => eventMenu(index, at))}
         onMenu={(at) => eventMenu(index, at)}

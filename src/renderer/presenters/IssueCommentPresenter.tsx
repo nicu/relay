@@ -12,6 +12,8 @@ import styles from './IssueCommentPresenter.module.css';
 interface IssueCommentPresenterProps {
   author: string;
   avatarUrl?: string;
+  /** After the name: "commented" unless told ("mentioned you in a comment"). */
+  verb?: string;
   /** "2h", "Mon". */
   time: string;
   edited?: boolean;
@@ -19,6 +21,10 @@ interface IssueCommentPresenterProps {
   body: string;
   /** New since the user last opened the issue: an accent bar. */
   unread?: boolean;
+  /** Hidden by a rule (a dry run): drawn quieter, with why in `note`. */
+  dim?: boolean;
+  /** "Hidden by Status changed by someone else". */
+  note?: string;
   /** Its menu is open. */
   menuOpen?: boolean;
   /** Right-click, ⇧F10 and the Menu key on the focused comment. */
@@ -40,10 +46,13 @@ interface IssueCommentPresenterProps {
 export function IssueCommentPresenter({
   author,
   avatarUrl,
+  verb = 'commented',
   time,
   edited,
   body,
   unread = false,
+  dim,
+  note,
   menuOpen,
   menuTriggers,
   onMenu,
@@ -57,7 +66,8 @@ export function IssueCommentPresenter({
       blockRef={anchorRef}
       unread={unread}
       active={menuOpen}
-      label={`${author} commented, ${time}`}
+      dim={dim}
+      label={`${author} ${verb}, ${time}${note ? `, ${note}` : ''}`}
       {...menuTriggers}
       action={
         <ToolButton
@@ -82,10 +92,11 @@ export function IssueCommentPresenter({
               <Text variant="body" truncate>
                 {author}
               </Text>
-              <Text variant="detailMuted">commented</Text>
+              <Text variant="detailMuted">{verb}</Text>
             </span>
             <Text variant="age">{edited ? `${time} · edited` : time}</Text>
           </span>
+          {note && <Text variant="age">{note}</Text>}
           {body ? (
             <MarkdownPresenter
               text={body}

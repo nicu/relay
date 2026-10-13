@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import type { PreferenceKey } from '../../shared/settings';
 import { runCommand } from '../hooks/useCommands';
+import { useDraftField } from '../hooks/useDraftField';
 import { SettingsNumberPresenter } from '../presenters/SettingsNumberPresenter';
 
 /**
@@ -20,42 +20,24 @@ export function SettingsNumberContainer({
   min: number;
   max: number;
 }) {
-  const [draft, setDraft] = useState(String(value));
-
-  // A change from elsewhere (reset) shows.
-  useEffect(() => setDraft(String(value)), [value]);
-
-  const save = () => {
+  const field = useDraftField(String(value), (draft) => {
     const parsed = Number.parseInt(draft.trim(), 10);
-    if (!Number.isFinite(parsed)) {
-      setDraft(String(value));
-      return;
-    }
+    if (!Number.isFinite(parsed)) return String(value);
     const next = Math.min(max, Math.max(min, parsed));
-    setDraft(String(next));
     if (next !== value)
       void runCommand('settings.set', { key: pref, value: next });
-  };
+    return String(next);
+  });
 
   return (
     <SettingsNumberPresenter
       label={label}
-      value={draft}
+      value={field.draft}
       min={min}
       max={max}
-      onChange={(next) => setDraft(next.replace(/[^\d]/g, ''))}
-      onBlur={save}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          save();
-        } else if (event.key === 'Escape' && draft !== String(value)) {
-          // Only the edit is cancelled; the modal stays open.
-          event.preventDefault();
-          event.stopPropagation();
-          setDraft(String(value));
-        }
-      }}
+      onChange={(next) => field.setDraft(next.replace(/[^\d]/g, ''))}
+      onBlur={field.onBlur}
+      onKeyDown={field.onKeyDown}
     />
   );
 }

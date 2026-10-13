@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { runCommand } from '../hooks/useCommands';
+import { useDraftField } from '../hooks/useDraftField';
 import { SettingsNameInput } from '../primitives';
 
 /** A client's label, renamed in place: saved on blur or Enter, Esc reverts. */
@@ -10,35 +10,25 @@ export function SettingsMcpClientNameContainer({
   id: string;
   label: string;
 }) {
-  const [draft, setDraft] = useState(label);
-  useEffect(() => setDraft(label), [label]);
-
-  const save = () => {
-    const next = draft.trim();
-    if (!next) {
-      setDraft(label);
-      return;
-    }
-    if (next !== label)
-      void runCommand('mcp.renameClient', { id, label: next });
-  };
+  const field = useDraftField(
+    label,
+    (draft) => {
+      const next = draft.trim();
+      if (!next) return label;
+      if (next !== label)
+        void runCommand('mcp.renameClient', { id, label: next });
+      return draft;
+    },
+    { blurOnEnter: true },
+  );
 
   return (
     <SettingsNameInput
       label="Client name"
-      value={draft}
-      onChange={setDraft}
-      onBlur={save}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          event.currentTarget.blur();
-        } else if (event.key === 'Escape' && draft !== label) {
-          event.preventDefault();
-          event.stopPropagation();
-          setDraft(label);
-        }
-      }}
+      value={field.draft}
+      onChange={field.setDraft}
+      onBlur={field.onBlur}
+      onKeyDown={field.onKeyDown}
     />
   );
 }

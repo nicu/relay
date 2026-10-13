@@ -165,6 +165,11 @@ export interface RuleOptions {
   /** Jira actions ask first (only rules with a Jira action use it). */
   askBeforeJira: boolean;
   stopOnMatch: boolean;
+  /**
+   * Saving (or creating) the rule also re-decides stored events, as Apply
+   * rules to existing events does; otherwise it applies to new ones only.
+   */
+  applyToExisting: boolean;
 }
 
 export interface Rule {
@@ -458,4 +463,5 @@ export const needsValue = (op: Op) => op !== 'isEmpty' && op !== 'isNotEmpty';
 export const DEFAULT_OPTIONS: RuleOptions = {
   askBeforeJira: true,
   stopOnMatch: false,
+  applyToExisting: false,
 };

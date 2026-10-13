@@ -232,6 +232,10 @@ export function normalizeRule(value: unknown): Rule | null {
     options: {
       askBeforeJira: bool(options.askBeforeJira, DEFAULT_OPTIONS.askBeforeJira),
       stopOnMatch: bool(options.stopOnMatch, DEFAULT_OPTIONS.stopOnMatch),
+      applyToExisting: bool(
+        options.applyToExisting,
+        DEFAULT_OPTIONS.applyToExisting,
+      ),
     },
     ...(problem ? { problem } : {}),
   };

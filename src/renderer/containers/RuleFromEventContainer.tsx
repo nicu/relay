@@ -1,7 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Rule } from '../../shared/rules/model';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
+import { useLocalUndo } from '../hooks/useLocalUndo';
+import {
+  clearRuleDraft,
+  draftOf,
+  editRuleDraft,
+  stepRuleDraft,
+  useRuleDrafts,
+} from '../hooks/useRuleDrafts';
 import { RuleFromEventPresenter } from '../presenters/RuleFromEventPresenter';
 import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
 import { RuleFormContainer } from './RuleFormContainer';
@@ -21,8 +29,11 @@ export function RuleFromEventContainer({
 }) {
   const rules = useRules();
   const create = useMutation('ruleCreate');
-  const [draft, setDraft] = useState(initial);
-  const [apply, setApply] = useState(false);
+  // The draft and its edits, which ⌘Z / ⇧⌘Z step through as in the editor.
+  useRuleDrafts();
+  const draft = draftOf(initial.id) ?? initial;
+  useLocalUndo((which) => stepRuleDraft(initial.id, which));
+  useEffect(() => () => clearRuleDraft(initial.id), [initial.id]);
   const [dryRun, setDryRun] = useState<DryRunRequest | null>(null);
 
   // The dry run takes the window; closing it comes back to the draft.
@@ -35,16 +46,14 @@ export function RuleFromEventContainer({
         <RuleFormContainer
           rule={draft}
           all={rules.data?.rules ?? []}
-          onChange={setDraft}
+          onChange={(next, typing) => editRuleDraft(initial.id, next, typing)}
         />
       }
-      apply={apply}
-      onApplyChange={setApply}
       canCreate={draft.event.conditions.length > 0}
       onDryRun={() => setDryRun({ draft })}
       onCancel={onClose}
       onCreate={() => {
-        void create.run({ rule: draft, apply });
+        void create.run({ rule: draft, apply: draft.options.applyToExisting });
         onClose();
       }}
     />

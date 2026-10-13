@@ -1,15 +1,17 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { RuleEntry } from '../../shared/data/rules';
 import type { Rule } from '../../shared/rules/model';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
-import { runCommand } from '../hooks/useCommands';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useLocalUndo } from '../hooks/useLocalUndo';
+import {
+  clearRuleDraft,
+  editRuleDraft,
+  ruleDraft,
+  stepRuleDraft,
+  useRuleDrafts,
+} from '../hooks/useRuleDrafts';
 import { usePlatform } from '../hooks/usePlatform';
 import { RuleEditorLayout } from '../layouts/RuleEditorLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -18,8 +20,6 @@ import { RuleEditorHeaderPresenter } from '../presenters/RuleEditorHeaderPresent
 import { useRulesCursor } from '../hooks/useRulesCursor';
 import { RuleFormContainer } from './RuleFormContainer';
 
-/** Text fields save after this pause; everything else saves at once. */
-const TYPING_DELAY = 500;
 const SAVED_FLASH = 1500;
 
 /** The right panel on Flow → Rules: the open rule's editor. */
@@ -60,54 +60,42 @@ function RuleEditor({
   focusEditor: number;
 }) {
   const { shortcutFor } = usePlatform();
-  const save = useMutation('ruleSave', { undoable: false });
+  const save = useMutation('ruleSave');
   const reset = useMutation('ruleReset');
 
-  // ── Draft and autosave ───────────────────────────────────────────────
-  const [draft, setDraft] = useState(entry.rule);
-  const draftRef = useRef(draft);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saveRef = useRef(save.run);
-  saveRef.current = save.run;
+  // ── Draft: edits stay unsaved until Save; Restore drops them ────────
+  // ⌘Z / ⇧⌘Z step through the edits first (useLocalUndo); once saved or
+  // restored, they reach the app's stack (where Save is a step).
+  useRuleDrafts();
+  const id = entry.rule.id;
+  const unsaved = ruleDraft(entry.rule);
+  const draft = unsaved ?? entry.rule;
   const [saved, setSaved] = useState(false);
   const flash = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (flash.current) clearTimeout(flash.current);
+    },
+    [],
+  );
 
-  const commit = useCallback(() => {
-    timer.current = null;
-    void saveRef.current({ rule: draftRef.current }).then(() => {
-      if (timer.current) return;
+  const update = (next: Rule, typing = false) =>
+    editRuleDraft(id, next, typing);
+  useLocalUndo((which) => stepRuleDraft(id, which));
+  const saveDraft = () => {
+    if (!unsaved) return;
+    // The rule's own option says whether saving re-decides stored events.
+    const apply = unsaved.options.applyToExisting;
+    void save.run({ rule: unsaved, apply }).then(() => {
+      clearRuleDraft(id);
       setSaved(true);
       if (flash.current) clearTimeout(flash.current);
       flash.current = setTimeout(() => setSaved(false), SAVED_FLASH);
     });
-  }, []);
-
-  const update = (next: Rule, typing = false) => {
-    draftRef.current = next;
-    setDraft(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(commit, typing ? TYPING_DELAY : 0);
   };
-
-  // Changes from elsewhere (the list's switch, Reset, another window).
-  const serverRule = JSON.stringify(entry.rule);
-  useEffect(() => {
-    if (timer.current) return;
-    draftRef.current = entry.rule;
-    setDraft(entry.rule);
-  }, [serverRule]);
-
-  // Leaving the rule saves what is still waiting.
-  useEffect(
-    () => () => {
-      if (timer.current) {
-        clearTimeout(timer.current);
-        commit();
-      }
-      if (flash.current) clearTimeout(flash.current);
-    },
-    [commit],
-  );
+  const restore = () => clearRuleDraft(id);
+  useCommandHandler('rules.save', saveDraft);
+  useCommandHandler('rules.restore', restore);
 
   // ⌘⌫ in a text field deletes text, not the rule.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -137,6 +125,10 @@ function RuleEditor({
         <RuleEditorFooterPresenter
           shortcut={shortcutFor('rules.dryRunAll')}
           builtIn={!!draft.builtIn}
+          unsaved={!!unsaved}
+          saveShortcut={shortcutFor('rules.save')}
+          onSave={saveDraft}
+          onRestore={restore}
           onDryRun={() => void runCommand('rules.dryRun', undefined)}
           onDelete={() => void runCommand('rules.delete', undefined)}
           onReset={() => void reset.run({ id: draft.id })}

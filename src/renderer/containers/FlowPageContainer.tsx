@@ -5,6 +5,7 @@ import { ruleKind, type Rule } from '../../shared/rules/model';
 import { ruleSentence, triggerLabel } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
+import { decidingDraft } from '../hooks/useRuleDrafts';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
 import { useElementWidth } from '../hooks/useElementWidth';
@@ -128,8 +129,13 @@ export function FlowPageContainer() {
   // A new request object each time, so ⌘R again runs again.
   const startDryRun = (ruleIds?: string[]) => setDryRun({ ruleIds });
 
+  // Unsaved edits run as they stand (read-only until saved); an edit that
+  // decides nothing differently (the apply option) runs the saved rule.
   const dryRunRule = (entry: RuleEntry | undefined) => {
-    if (entry) startDryRun([entry.rule.id]);
+    if (!entry) return;
+    const draft = decidingDraft(entry.rule);
+    if (draft) setDryRun({ ruleIds: [entry.rule.id], draft, edited: true });
+    else startDryRun([entry.rule.id]);
   };
 
   const duplicateRule = (entry: RuleEntry | undefined) => {

@@ -40,6 +40,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'inbox.toggleRead': 'U',
   // Flow → Rules: handled by the rules page while it is open.
   'rules.dryRunAll': 'Mod+R',
+  'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
   'rules.delete': 'Mod+Backspace',
 };

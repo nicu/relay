@@ -68,6 +68,8 @@ export interface DryRunRequest {
    * be applied for a rule that doesn't exist yet.
    */
   draft?: Rule;
+  /** The draft is unsaved edits to an existing rule, not a new one. */
+  edited?: boolean;
 }
 
 /**
@@ -230,7 +232,9 @@ export function DryRunContainer({
   const total = all.filter(applies).length;
   const kept = all.filter(canApply).length;
   const applyLabel = readOnly
-    ? 'Create the rule to apply'
+    ? request.edited
+      ? 'Save the rule to apply'
+      : 'Create the rule to apply'
     : kept === total
       ? `Apply ${plural(total, 'change')}`
       : `Apply ${kept} of ${plural(total, 'change')}`;
@@ -527,7 +531,7 @@ export function DryRunContainer({
   ];
 
   const scope = request.draft
-    ? `${request.draft.name} (not created yet)`
+    ? `${request.draft.name} (${request.edited ? 'unsaved changes' : 'not created yet'})`
     : request.ruleIds
       ? request.ruleIds.length === 1
         ? (preview?.ruleNames[request.ruleIds[0]] ?? 'This rule')

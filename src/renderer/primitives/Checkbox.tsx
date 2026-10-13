@@ -29,8 +29,12 @@ export function Checkbox({
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
       />
+      {/* The tick is always there, hidden when off: the box's baseline (and
+          so the whole checkbox's, inside a line of text) never moves. */}
       <span className={checked ? `${styles.box} ${styles.on}` : styles.box}>
-        {checked && <Icon name="check" size="xs" />}
+        <span className={styles.tick}>
+          <Icon name="check" size="xs" />
+        </span>
       </span>
       <span className={styles.label}>{children}</span>
     </label>

@@ -35,6 +35,15 @@
   box-shadow: none;
 }
 
+.tick {
+  display: inline-flex;
+  visibility: hidden;
+}
+
+.on .tick {
+  visibility: visible;
+}
+
 .input:focus-visible + .box {
   outline: var(--focus-ring) solid var(--sel);
   outline-offset: var(--focus-offset);

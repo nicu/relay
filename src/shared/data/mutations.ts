@@ -45,7 +45,8 @@ export interface MutationMap {
    * can't bring back a rule that was deleted or undone. Editor autosaves pass
    * `undoable: false`.
    */
-  ruleSave: Spec<{ rule: Rule }>;
+  /** `apply`: also re-decide stored events (Apply rules to existing events). */
+  ruleSave: Spec<{ rule: Rule; apply?: boolean }>;
   ruleDelete: Spec<{ ids: string[] }>;
   /** Turns rules on or off (`enabled` absent: flips each). */
   ruleToggle: Spec<{ ids: string[]; enabled?: boolean }>;

@@ -36,7 +36,7 @@ Rule = When (triggers) → What happened (event conditions, On change only)
   - **Side effects**: `notify`, `snooze`, `mark_read`, `run_rule`, `stop`.
   - **Jira**: `transition`, `comment`, `set_field`, `add_to_release`. Until Jira writes exist, each creates an **asks first** item in Needs me; Approve opens the issue in Jira, and the item clears itself once the issue reaches the target.
   - **Agent**: `agent`, skipped and logged while no model is configured.
-- **Options**: ask before changing Jira (enabled only when the rule has a Jira action), stop other rules on match. A rule's actions run once per event it matches, never more.
+- **Options**: ask before changing Jira (enabled only when the rule has a Jira action), stop other rules on match, also apply to existing events (saving or creating the rule re-decides stored events, as Apply rules to existing events does, in the same undo step). A rule's actions run once per event it matches, never more.
 - A rule with _On change_ among its triggers is an event rule: it only ever looks at events, through the two blocks above. Rules without it look at state.
 - **Placeholders** in text: `{key}`, `{title}`, `{actor}`, `{status.from}`, `{status.to}`, `{lastComment}`.
 
@@ -93,7 +93,7 @@ At most one desktop notification per sync. One event: its notification opens tha
 ## UI: Flow → Rules
 
 - A flat, ordered list (order matters only for side effects and _Stop_), with a filter: All / Needs me / Hide / Act for me. Each row: on/off switch, the rule as a sentence, when it runs, and its match count for the last 30 days (a number; the tooltip says what it counts; empty at 0). Drag to reorder.
-- The right panel is the editor: name, When, then for On change rules **What happened** and **On issues where** (for other rules one **If**), each with All / Any on its heading, one segmented row per condition and groups as one row with a popover; then Then (one segmented row per action), Options, Dry run and Delete. What a rule matched is checked with Dry run, not listed in the editor. Changes save automatically.
+- The right panel is the editor: name, When, then for On change rules **What happened** and **On issues where** (for other rules one **If**), each with All / Any on its heading, one segmented row per condition and groups as one row with a popover; then Then (one segmented row per action), Options, then Delete … Dry run (Restore and Save ⌘S while edited). What a rule matched is checked with Dry run, not listed in the editor. Edits stay unsaved until Save; ⌘Z steps through them.
 - ⋯ → Apply rules to existing events, Import (preview: new / replaces / unchanged, per-rule checkbox) and Export.
 - Keyboard: J/K, Space toggles, ↵ edits, ⌘R dry run, ⌘D duplicate, ⌘⌫ delete. ⌘K: run, dry run, edit, toggle, import, export.
 
@@ -118,7 +118,7 @@ Gmail's "Filter messages like this" for Jira changes: from one event, make a rul
 
 **The modal** (`RuleFromEventContainer`)
 
-- A `Dialog`, "Hide changes like this", whose body is the **same editor** as the right panel (`RuleFormContainer`: the editor over a `rule` and `onChange`, no saving). The right panel wraps it with autosave (`ruleSave`); the modal wraps it with a local draft.
+- A `Dialog`, "Hide changes like this", whose body is the **same editor** as the right panel (`RuleFormContainer`: the editor over a `rule` and `onChange`, no saving). Both keep an unsaved draft per rule with its edit history (`hooks/useRuleDrafts.ts`; the right panel's survives switching rules): ⌘Z / ⇧⌘Z step through the edits (`hooks/useLocalUndo.ts`, which `app.undo` asks after text fields and before the app's stack), until Save or Restore clears them. The right panel's footer reads `Delete … Dry run` and, while edited, `Delete … Dry run Restore Save ⌘S`: Save is `rules.save` → `ruleSave { apply }` (undoable; `apply` is the rule's own option, Also apply to existing events), Restore is `rules.restore`, and Dry run runs the draft as it stands (read-only until saved, in the rule's place in the list), or the saved rule when the only edit is that option.
 - Footer: **Dry run**, **Cancel**, **Create rule**, and a checkbox **Also apply to existing events** (off by default: rule changes apply to new events).
 - **Dry run** opens the dry-run modal for the draft (`rules.preview { draft }`: the unsaved rule, first in the list, alone in the run). It is read-only there: no Apply, since the rule doesn't exist yet. Closing it returns to the modal.
 - **Create rule** runs `ruleCreate { rule, apply }` (the rule goes to the top of the list). With _Also apply_, the same step re-sorts stored events, so one ⌘Z removes the rule and puts their levels back.

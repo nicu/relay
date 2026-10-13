@@ -5,6 +5,7 @@ import styles from './RuleOptionsPresenter.module.css';
 const LABELS: Record<keyof RuleOptions, string> = {
   askBeforeJira: 'Ask before changing Jira',
   stopOnMatch: 'Stop other rules on match',
+  applyToExisting: 'Also apply to existing events',
 };
 
 /** The option checkboxes; "Ask before changing Jira" only for Jira actions. */

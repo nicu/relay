@@ -291,6 +291,10 @@ export interface CommandMap {
   'rules.duplicate': Spec;
   'rules.delete': Spec;
   'rules.dryRun': Spec;
+  /** Saves the open rule's edits. */
+  'rules.save': Spec;
+  /** Drops the open rule's unsaved edits. */
+  'rules.restore': Spec;
   'rules.exportSelected': Spec;
 
   // Settings (docs/settings.md)
@@ -894,6 +898,20 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Dry Run Rule',
     palette: { appliesTo: 'rule', single: true },
+  },
+  'rules.save': {
+    host: 'window',
+    title: 'Save Rule',
+    palette: { appliesTo: 'rule', single: true },
+  },
+  'rules.restore': {
+    host: 'window',
+    title: 'Restore Saved Rule',
+    palette: {
+      appliesTo: 'rule',
+      single: true,
+      keywords: 'revert discard undo',
+    },
   },
   'rules.exportSelected': {
     host: 'window',

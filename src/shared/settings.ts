@@ -1097,14 +1097,14 @@ export const CLEAR_DATA: ClearDataChoice[] = [
   },
   {
     id: 'history',
-    label: 'Rule and notification history',
-    description: 'Past rule runs and notifications.',
+    label: 'Run history',
+    description: 'Past rule runs and the notifications they sent.',
     kind: 'yours',
   },
   {
     id: 'rules',
-    label: 'Rules',
-    description: 'Your rules go; the built-in set comes back as it ships.',
+    label: 'Rules (reset to defaults)',
+    description: 'Deletes the rules you made; the built-in ones come back.',
     kind: 'yours',
   },
 ];

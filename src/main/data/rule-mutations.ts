@@ -129,6 +129,23 @@ export function createRuleMutations(deps: {
     };
   };
 
+  /** A list change applied to stored events too: one step puts both back. */
+  const withResort = (step: UndoPlan): UndoPlan => ({
+    ...step,
+    capture: () => {
+      const list = step.capture();
+      const levels = snapshotLevels();
+      return () => {
+        list();
+        levels();
+      };
+    },
+    apply: () => {
+      step.apply();
+      service.resort();
+    },
+  });
+
   const named = (ids: string[]) => {
     if (ids.length !== 1) return `${ids.length} rules`;
     const rule = repo.list().find((r) => r.id === ids[0]);
@@ -141,14 +158,14 @@ export function createRuleMutations(deps: {
     return [rule, ...list];
   };
 
-  // Update only: a pending autosave for a rule that was just deleted or
-  // undone away must not bring it back.
-  const save = ({ rule }: MutationParams<'ruleSave'>) => {
+  // Update only: saving a rule that was deleted meanwhile must not bring it
+  // back. The list's switch owns `enabled`, so the stored one stays.
+  const saved = ({ rule }: MutationParams<'ruleSave'>) => {
     const list = repo.list();
     const index = list.findIndex((r) => r.id === rule.id);
-    if (index < 0) return;
-    list[index] = rule;
-    write(list);
+    if (index < 0) return null;
+    list[index] = { ...rule, enabled: list[index].enabled };
+    return list;
   };
 
   const deleted = (ids: string[]) => {
@@ -283,26 +300,26 @@ export function createRuleMutations(deps: {
           `Added “${params.rule.name}”`,
           () => created(params),
         );
-        if (!step || !params.apply) return step;
-        // Created and applied to stored events: one step puts both back.
-        return {
-          ...step,
-          capture: () => {
-            const list = step.capture();
-            const levels = snapshotLevels();
-            return () => {
-              list();
-              levels();
-            };
-          },
-          apply: () => {
-            step.apply();
-            service.resort();
-          },
-        };
+        return step && params.apply ? withResort(step) : step;
       },
     },
-    ruleSave: { run: save },
+    ruleSave: {
+      run: (params) => {
+        const target = saved(params);
+        if (!target) return;
+        write(target);
+        if (params.apply) service.resort();
+      },
+      undoable: (params) => {
+        const step = plan(
+          `Save “${params.rule.name}”`,
+          `Saved “${params.rule.name}”`,
+          () => saved(params),
+          params.rule.id,
+        );
+        return step && params.apply ? withResort(step) : step;
+      },
+    },
     ruleDelete: {
       run: ({ ids }) => run(deleted(ids)),
       undoable: ({ ids }) =>

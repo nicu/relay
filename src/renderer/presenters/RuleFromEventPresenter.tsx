@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react';
-import { Button, Checkbox, Dialog } from '../primitives';
+import { Button, Dialog } from '../primitives';
 import styles from './RuleFromEventPresenter.module.css';
 
 interface RuleFromEventPresenterProps {
   /** The rule editor (`RuleFormContainer`) over the draft. */
   form: ReactNode;
-  apply: boolean;
-  onApplyChange: (apply: boolean) => void;
   canCreate: boolean;
   onDryRun: () => void;
   onCancel: () => void;
@@ -16,8 +14,6 @@ interface RuleFromEventPresenterProps {
 /** "Hide changes like this": the rule editor in a dialog, and Create. */
 export function RuleFromEventPresenter({
   form,
-  apply,
-  onApplyChange,
   canCreate,
   onDryRun,
   onCancel,
@@ -29,11 +25,7 @@ export function RuleFromEventPresenter({
       onDismiss={onCancel}
       footer={
         <>
-          <span className={styles.start}>
-            <Checkbox checked={apply} onChange={onApplyChange}>
-              Also apply to existing events
-            </Checkbox>
-          </span>
+          <span className={styles.start} />
           <Button variant="flat" onClick={onDryRun}>
             Dry run
           </Button>

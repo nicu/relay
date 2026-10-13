@@ -430,13 +430,15 @@ export function createRulesService(deps: RulesServiceDeps) {
     const me = deps.me();
     if (!me) return null;
     const at = now();
-    // An unsaved rule runs alone, first in the list, as it would be created.
+    // An unsaved rule runs alone: a new one first in the list, as it would
+    // be created; unsaved edits to a saved rule in that rule's place.
+    const saved = repo.list();
+    const unsaved = { ...draft, enabled: true, problem: undefined } as Rule;
     const rules = draft
-      ? [
-          { ...draft, enabled: true, problem: undefined },
-          ...repo.list().filter((r) => r.id !== draft.id),
-        ]
-      : repo.list();
+      ? saved.some((r) => r.id === draft.id)
+        ? saved.map((r) => (r.id === draft.id ? unsaved : r))
+        : [unsaved, ...saved]
+      : saved;
     if (draft) ruleIds = [draft.id];
     const { run, running } = previewScope(rules, ruleIds);
     const { all, facts } = snapshot();

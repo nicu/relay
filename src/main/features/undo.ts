@@ -20,6 +20,18 @@ const EDITING_TEXT = `(() => {
   return types.includes(el.type) && !el.readOnly && !el.disabled;
 })()`;
 
+// Then a view's own unsaved edits (a rule's draft: renderer useLocalUndo).
+const localStep = (which: 'undo' | 'redo') =>
+  `(() => typeof window.__localUndo === 'function' && window.__localUndo('${which}') === true)()`;
+
+async function steppedLocally(contents: WebContents, which: 'undo' | 'redo') {
+  try {
+    return (await contents.executeJavaScript(localStep(which))) === true;
+  } catch {
+    return false;
+  }
+}
+
 async function editingText(contents: WebContents) {
   try {
     return (await contents.executeJavaScript(EDITING_TEXT)) === true;
@@ -86,6 +98,7 @@ export function registerUndo(
       window.webContents.undo();
       return;
     }
+    if (window && (await steppedLocally(window.webContents, 'undo'))) return;
     const entry = stack.takeUndo();
     if (!entry) return;
     try {
@@ -112,6 +125,7 @@ export function registerUndo(
       window.webContents.redo();
       return;
     }
+    if (window && (await steppedLocally(window.webContents, 'redo'))) return;
     const entry = stack.takeRedo();
     if (!entry) return;
     try {

@@ -96,11 +96,6 @@
   color: var(--text);
 }
 
-.close:focus-visible {
-  outline: var(--focus-ring) solid var(--sel);
-  outline-offset: var(--focus-offset);
-}
-
 .body {
   display: flex;
   flex: 1;

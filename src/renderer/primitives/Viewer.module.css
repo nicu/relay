@@ -104,11 +104,6 @@
   background: var(--viewer-button);
 }
 
-.button:focus-visible {
-  outline: var(--focus-ring) solid var(--sel);
-  outline-offset: var(--focus-offset);
-}
-
 .nav {
   width: var(--viewer-nav);
   height: var(--viewer-nav);

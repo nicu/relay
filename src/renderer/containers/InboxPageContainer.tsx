@@ -21,7 +21,7 @@ import {
 } from '../hooks/useContextMenu';
 import { useInboxCommands } from '../hooks/useInboxCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
-import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -171,6 +171,7 @@ export function InboxPageContainer() {
     [setCursor],
   );
   const linkFor = useIssueLinks({ peek });
+  const entriesFor = useIssueEntries();
 
   const roots = useMemo<TreeNode<Row>[]>(() => {
     const itemNode = (item: InboxItem): TreeNode<Row> => ({
@@ -462,6 +463,7 @@ export function InboxPageContainer() {
     const ids = many ? picked : [item.id];
     const anyUnread = all.some((i) => ids.includes(i.id) && i.unread);
     const key = keyOf(item);
+    const issue = entriesFor(key);
     const readEntry = {
       label: anyUnread ? 'Mark as read' : 'Mark as unread',
       accelerator: 'U',
@@ -506,18 +508,9 @@ export function InboxPageContainer() {
           accelerator: 'Enter',
           run: () => openInApp(item.id),
         },
-        {
-          label: 'Open in tab',
-          accelerator: acceleratorFor('issue.openInTab'),
-          enabled: !!key,
-          run: () => key && void runCommand('issue.open', { key }),
-        },
-        {
-          label: 'Open in browser',
-          accelerator: 'CmdOrCtrl+Enter',
-          enabled: !!key,
-          run: () => openInBrowser(ids),
-        },
+        // Enter opens the item here; ⌘T its tab.
+        { ...issue.openInTab, accelerator: acceleratorFor('issue.openInTab') },
+        issue.openInBrowser,
         { separator: true },
         readEntry,
         ...actions,
@@ -527,18 +520,8 @@ export function InboxPageContainer() {
           run: () => void runCommand('rules.fromEvent', { itemId: item.id }),
         },
         { separator: true },
-        {
-          label: key ? `Copy ${key}` : 'Copy key',
-          accelerator: 'CmdOrCtrl+C',
-          enabled: !!key,
-          run: () => copy(ids, 'key'),
-        },
-        {
-          label: 'Copy link',
-          accelerator: 'Shift+CmdOrCtrl+C',
-          enabled: !!key,
-          run: () => copy(ids, 'link'),
-        },
+        issue.copyKey,
+        issue.copyLink,
       ],
       at,
     );

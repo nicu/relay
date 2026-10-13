@@ -3,17 +3,23 @@ import styles from './Prose.module.css';
 
 /**
  * Rendered Markdown (a description, a comment): its type, spacing and the
- * look of every block. `boxed` draws it on a raised box, like a quote.
+ * look of every block. `boxed` draws it on a raised box, like a quote;
+ * `plain` keeps the line breaks of plain text.
  */
 export function Prose({
   boxed,
+  plain,
   children,
 }: {
   boxed?: boolean;
+  plain?: boolean;
   children: ReactNode;
 }) {
+  const className = [styles.prose, boxed && styles.boxed, plain && styles.plain]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <div className={boxed ? `${styles.prose} ${styles.boxed}` : styles.prose}>
+    <div className={className}>
       <div className={styles.content}>{children}</div>
     </div>
   );

@@ -47,3 +47,11 @@ export type JiraConnectionStatus = JiraConnection['status'];
 /** Where users create a personal Atlassian API token. */
 export const ATLASSIAN_API_TOKEN_URL =
   'https://id.atlassian.com/manage-profile/security/api-tokens';
+
+/** An issue's page on a Jira site (`https://team.atlassian.net`), or one of its comments there. */
+export function issueUrl(site: string, key: string, commentId?: string) {
+  const url = `${site}/browse/${encodeURIComponent(key)}`;
+  return commentId
+    ? `${url}?focusedCommentId=${encodeURIComponent(commentId)}`
+    : url;
+}

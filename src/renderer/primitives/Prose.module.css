@@ -14,6 +14,10 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 
+.plain {
+  white-space: pre-wrap;
+}
+
 .content {
   display: flex;
   flex-direction: column;

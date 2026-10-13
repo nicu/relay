@@ -1,4 +1,4 @@
-.comment {
+.entry {
   display: flex;
   gap: var(--sp-9);
   padding: var(--sp-6) 0;
@@ -18,10 +18,11 @@
   gap: var(--sp-6);
 }
 
-.author {
-  display: flex;
+.what {
   flex: 1;
-  align-items: baseline;
-  gap: var(--sp-6);
   min-width: 0;
+}
+
+.time {
+  flex: none;
 }

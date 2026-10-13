@@ -1,7 +1,11 @@
 import { useCallback } from 'react';
+import type { CommandId } from '../../shared/commands';
+import { issueUrl } from '../../shared/jira-connection';
+import { toAccelerator } from '../../shared/keymap';
 import type { IssueLinkActions } from '../primitives';
 import { runCommand } from './useCommands';
-import { useContextMenu } from './useContextMenu';
+import { useContextMenu, type MenuEntry } from './useContextMenu';
+import { useEffectiveKeymap } from './usePlatform';
 import { useStore } from './useStore';
 
 export interface IssueLinkTarget extends IssueLinkActions {
@@ -17,6 +21,118 @@ export interface IssueLinkOptions {
   peek?: (key: string) => void;
 }
 
+/** A menu entry that does something (not a header or separator). */
+type MenuAction = Extract<MenuEntry, { run: () => void }>;
+
+/** The entries every menu about an issue draws from; callers arrange them. */
+export interface IssueEntries {
+  openInTab: MenuAction;
+  /** "Open comment in browser" for a comment. */
+  openInBrowser: MenuAction;
+  peek: MenuAction;
+  copyKey: MenuAction;
+  /** "Copy link to comment" for a comment. */
+  copyLink: MenuAction;
+}
+
+export interface IssueEntryOptions extends IssueLinkOptions {
+  /** Entries about this comment of the issue: its link instead of the issue's. */
+  commentId?: string | null;
+  /**
+   * Show the keys a focused issue key or row answers to (Enter, ⌘C, …) where
+   * the keymap binds none; off for rows that don't handle them.
+   */
+  localKeys?: boolean;
+}
+
+/**
+ * Keys a focused issue key or row answers to, shown when the keymap binds
+ * nothing to the command.
+ */
+const LOCAL_KEYS: Partial<Record<CommandId, string>> = {
+  'issue.open': 'Enter',
+  'issue.openInBrowser': 'CmdOrCtrl+Enter',
+  'issue.peek': 'Space',
+  'issue.copyKey': 'CmdOrCtrl+C',
+  'issue.copyLink': 'Shift+CmdOrCtrl+C',
+};
+
+/**
+ * Builds an issue's menu entries, each running its command. Without a key
+ * (a worklog check) they show disabled.
+ */
+export function useIssueEntries() {
+  const keymap = useEffectiveKeymap();
+  return useCallback(
+    (
+      key: string | null | undefined,
+      { commentId, peek, localKeys = true }: IssueEntryOptions = {},
+    ): IssueEntries => {
+      const accelerator = (id: CommandId) => {
+        const binding = keymap[id];
+        if (binding) return toAccelerator(binding);
+        return localKeys ? LOCAL_KEYS[id] : undefined;
+      };
+      const comment = commentId ?? undefined;
+      const entry = (
+        id: CommandId,
+        label: string,
+        run: (key: string) => void,
+      ): MenuAction => ({
+        label,
+        accelerator: accelerator(id),
+        enabled: !!key,
+        run: () => key && run(key),
+      });
+      return {
+        openInTab: entry(
+          'issue.open',
+          'Open in tab',
+          (key) => void runCommand('issue.open', { key }),
+        ),
+        openInBrowser: entry(
+          'issue.openInBrowser',
+          comment ? 'Open comment in browser' : 'Open in browser',
+          (key) =>
+            void runCommand('issue.openInBrowser', { key, commentId: comment }),
+        ),
+        peek: entry('issue.peek', 'Peek', (key) =>
+          peek ? peek(key) : void runCommand('issue.peek', { key }),
+        ),
+        copyKey: entry(
+          'issue.copyKey',
+          'Copy key',
+          (key) => void runCommand('issue.copyKey', { key }),
+        ),
+        copyLink: entry(
+          'issue.copyLink',
+          comment ? 'Copy link to comment' : 'Copy link',
+          (key) =>
+            void runCommand('issue.copyLink', { key, commentId: comment }),
+        ),
+      };
+    },
+    [keymap],
+  );
+}
+
+/** An issue key's whole menu: its header, the ways to open it, then copying. */
+export function issueMenu(
+  key: string,
+  entries: IssueEntries,
+  { peek = true }: { peek?: boolean } = {},
+): MenuEntry[] {
+  return [
+    { header: key },
+    entries.openInTab,
+    entries.openInBrowser,
+    ...(peek ? [entries.peek] : []),
+    { separator: true },
+    entries.copyKey,
+    entries.copyLink,
+  ];
+}
+
 /**
  * What every issue key on screen does: click opens its page in a tab, ⌘-click
  * in the browser, and the menu offers both, Peek, and copying the key or link.
@@ -24,51 +140,16 @@ export interface IssueLinkOptions {
 export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
   const connection = useStore('jira.connection');
   const openMenu = useContextMenu();
+  const entriesFor = useIssueEntries();
   const site = connection.status === 'connected' ? connection.site.url : '';
 
   return useCallback(
-    (key: string): IssueLinkTarget => {
-      const href = `${site}/browse/${encodeURIComponent(key)}`;
-      const open = () => void runCommand('issue.open', { key });
-      const openExternal = () =>
-        void runCommand('issue.openInBrowser', { key });
-      return {
-        href,
-        onOpen: open,
-        onOpenExternal: openExternal,
-        onMenu: (at) =>
-          openMenu(
-            [
-              { header: key },
-              { label: 'Open in tab', accelerator: 'Enter', run: open },
-              {
-                label: 'Open in browser',
-                accelerator: 'CmdOrCtrl+Enter',
-                run: openExternal,
-              },
-              {
-                label: 'Peek',
-                accelerator: 'Space',
-                run: peek
-                  ? () => peek(key)
-                  : () => void runCommand('issue.peek', { key }),
-              },
-              { separator: true },
-              {
-                label: 'Copy key',
-                accelerator: 'CmdOrCtrl+C',
-                run: () => void runCommand('app.copyText', { text: key }),
-              },
-              {
-                label: 'Copy link',
-                accelerator: 'Shift+CmdOrCtrl+C',
-                run: () => void runCommand('app.copyText', { text: href }),
-              },
-            ],
-            at,
-          ),
-      };
-    },
-    [site, openMenu, peek],
+    (key: string): IssueLinkTarget => ({
+      href: issueUrl(site, key),
+      onOpen: () => void runCommand('issue.open', { key }),
+      onOpenExternal: () => void runCommand('issue.openInBrowser', { key }),
+      onMenu: (at) => openMenu(issueMenu(key, entriesFor(key, { peek })), at),
+    }),
+    [site, openMenu, entriesFor, peek],
   );
 }

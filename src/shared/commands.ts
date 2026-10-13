@@ -67,7 +67,8 @@ export interface CommandMap {
   'jira.disconnect': Spec;
 
   // Issues
-  'issue.openInBrowser': Spec<{ key: string }>;
+  /** The issue's Jira page, or with `commentId` that comment on it. */
+  'issue.openInBrowser': Spec<{ key: string; commentId?: string }>;
   /** Shows an issue's page, in its tab (opened if needed). */
   'issue.open': Spec<{ key: string; groupId?: string }>;
   /**
@@ -76,7 +77,8 @@ export interface CommandMap {
    */
   'issue.peek': Spec<{ key: string }>;
   'issue.copyKey': Spec<{ key: string }>;
-  'issue.copyLink': Spec<{ key: string }>;
+  /** Copies the issue's Jira link, or with `commentId` the comment's. */
+  'issue.copyLink': Spec<{ key: string; commentId?: string }>;
   'issues.refresh': Spec;
   /**
    * Fetches descriptions and whole comment threads (default: every issue in

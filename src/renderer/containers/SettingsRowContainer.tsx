@@ -16,11 +16,9 @@ import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter
 import { SettingsMcpStatusPresenter } from '../presenters/SettingsMcpStatusPresenter';
 import { SettingsQuietHoursPresenter } from '../presenters/SettingsQuietHoursPresenter';
 import { SettingsSchedulePresenter } from '../presenters/SettingsSchedulePresenter';
-import { SettingsSegmentedPresenter } from '../presenters/SettingsSegmentedPresenter';
 import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
 import { SettingsTimeRangePresenter } from '../presenters/SettingsTimeRangePresenter';
-import { SettingsTogglePresenter } from '../presenters/SettingsTogglePresenter';
-import { SettingsBlock, SettingsRow } from '../primitives';
+import { Segmented, SettingsBlock, SettingsRow, Switch } from '../primitives';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
@@ -175,7 +173,7 @@ export function SettingsRowContainer({
   switch (control.type) {
     case 'toggle':
       return plain(
-        <SettingsTogglePresenter
+        <Switch
           label={row.label}
           checked={prefs[control.pref] === true}
           onChange={(checked) => void setPref(control.pref, checked)}
@@ -196,7 +194,8 @@ export function SettingsRowContainer({
 
     case 'segmented':
       return plain(
-        <SettingsSegmentedPresenter
+        <Segmented
+          variant="labels"
           label={row.label}
           options={control.options.map((option) => ({
             value: String(option.value),

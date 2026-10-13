@@ -28,9 +28,8 @@ import {
   type SidebarMode,
 } from '../layouts/WindowFrameLayout';
 import type { EpicNavItem } from '../presenters/EpicNavPresenter';
-import { PageHeaderPresenter } from '../presenters/PageHeaderPresenter';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
-import { ResizeHandle } from '../primitives';
+import { ResizeHandle, Text } from '../primitives';
 import { FlowPageContainer } from './FlowPageContainer';
 import { GroupEditorContainer } from './GroupEditorContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
@@ -374,7 +373,11 @@ export function WindowFrameContainer() {
   } else {
     main = (
       <PageLayout
-        header={<PageHeaderPresenter title={navigation.active?.label ?? ''} />}
+        header={
+          <Text variant="title" as="h1">
+            {navigation.active?.label ?? ''}
+          </Text>
+        }
         body={<PlaceholderPresenter lines={MAIN_PLACEHOLDER} />}
       />
     );

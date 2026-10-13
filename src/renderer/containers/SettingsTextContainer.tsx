@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PreferenceKey } from '../../shared/settings';
 import { runCommand } from '../hooks/useCommands';
-import { SettingsTextPresenter } from '../presenters/SettingsTextPresenter';
+import { SettingsInput } from '../primitives';
 
 const SAVE_AFTER_MS = 500;
 
@@ -39,7 +39,7 @@ export function SettingsTextContainer({
   useEffect(() => () => latestSave.current(), []);
 
   return (
-    <SettingsTextPresenter
+    <SettingsInput
       label={label}
       value={draft}
       placeholder={placeholder}

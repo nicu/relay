@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { useMemo, useRef } from 'react';
 import {
   addDays,
   formatDuration,
@@ -17,9 +10,8 @@ import type { Worklog } from '../../shared/data/models';
 import { epicTone } from '../../shared/workflow';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useElementHeight } from '../hooks/useElementHeight';
-import { useListNavigation } from '../hooks/useListNavigation';
-import { usePlatform } from '../hooks/usePlatform';
 import { useTokenPx } from '../hooks/useTokenPx';
+import { useWorklogGridNavigation } from '../hooks/useWorklogGridNavigation';
 import {
   MonthCalendarLayout,
   type MonthDaySlot,
@@ -68,7 +60,6 @@ export function MonthCalendarContainer({
   onActivate,
   onOpenDay,
 }: MonthCalendarContainerProps) {
-  const { platform } = usePlatform();
   const chipPx = useTokenPx('--month-chip-h');
   const gapPx = useTokenPx('--month-chip-gap');
   const headerPx = useTokenPx('--month-cell-header-h');
@@ -76,8 +67,6 @@ export function MonthCalendarContainer({
   const scrollRef = useRef<HTMLDivElement>(null);
   const rowsRef = useRef<HTMLDivElement>(null);
   const rowsHeight = useElementHeight(rowsRef);
-  const [active, setActive] = useState(false);
-  const gridId = useId();
 
   const { weekStartsOn } = useCalendarPrefs();
   // Each row starts on the user's first day of the week.
@@ -121,64 +110,15 @@ export function MonthCalendarContainer({
       ),
     [plans],
   );
-  const keys = useMemo(() => ordered.map((o) => o.worklog.id), [ordered]);
-  const byId = useMemo(
-    () => new Map(ordered.map((o) => [o.worklog.id, o.worklog])),
-    [ordered],
-  );
-
-  const navigation = useListNavigation({
-    keys,
-    isSelectable: () => true,
-    getLabel: (index) =>
-      `${ordered[index].worklog.issueKey} ${ordered[index].worklog.issueSummary}`,
+  const grid = useWorklogGridNavigation({
+    ordered,
+    dayCount: plans.length,
     selection,
     onSelectionChange,
-    onActivate: (ids) =>
-      onActivate(
-        ids.map((id) => byId.get(id)).filter((w): w is Worklog => !!w),
-      ),
-    platform,
-    pageSize: () => capacity,
+    onActivate,
+    pageSize: capacity,
   });
-
-  const chipId = (id: string) => `${gridId}-${id.replace(/[^\w-]/g, '_')}`;
-  const { focusedKey } = navigation;
-  useEffect(() => {
-    if (focusedKey) {
-      document.getElementById(chipId(focusedKey))?.scrollIntoView({
-        block: 'nearest',
-        inline: 'nearest',
-      });
-    }
-    // Only when the cursor moves.
-  }, [focusedKey]);
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (
-      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.altKey
-    ) {
-      event.preventDefault();
-      const current = ordered[navigation.focusedIndex];
-      const step = event.key === 'ArrowLeft' ? -1 : 1;
-      let dayIndex =
-        (current?.dayIndex ?? (step > 0 ? -1 : plans.length)) + step;
-      while (
-        dayIndex >= 0 &&
-        dayIndex < plans.length &&
-        plans[dayIndex].shown === 0
-      )
-        dayIndex += step;
-      const index = ordered.findIndex((o) => o.dayIndex === dayIndex);
-      if (index >= 0)
-        navigation.moveTo(index, event.shiftKey ? 'extend' : 'select');
-      return;
-    }
-    if (navigation.onKeyDown(event)) event.stopPropagation();
-  };
+  const { navigation, keys, focusedKey } = grid;
 
   const slots: MonthDaySlot[] = plans.map((plan) => {
     const day = parseIsoDate(plan.date);
@@ -201,7 +141,7 @@ export function MonthCalendarContainer({
         const duration = formatDuration(worklog.seconds);
         return {
           key: worklog.id,
-          id: chipId(worklog.id),
+          id: grid.elementId(worklog.id),
           label: `${worklog.issueKey} ${worklog.issueSummary}, ${duration}`,
           selected: selection.has(worklog.id),
           onMouseDown: (event) => navigation.onPointerDown(index, event),
@@ -214,7 +154,7 @@ export function MonthCalendarContainer({
               epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
               compact
               selected={selection.has(worklog.id)}
-              focused={active && focusedKey === worklog.id}
+              focused={grid.active && focusedKey === worklog.id}
             />
           ),
         };
@@ -243,19 +183,11 @@ export function MonthCalendarContainer({
       label="Worklogs"
       weekdays={weekdays}
       weeks={rows}
-      activeDescendant={focusedKey ? chipId(focusedKey) : undefined}
-      onKeyDown={onKeyDown}
-      onFocus={() => {
-        setActive(true);
-        if (navigation.focusedIndex < 0 && keys.length > 0) {
-          const selected = keys.findIndex((key) => selection.has(key));
-          navigation.moveTo(Math.max(0, selected), 'move');
-        }
-      }}
-      onBlur={() => setActive(false)}
-      onBackgroundMouseDown={() => {
-        if (selection.size > 0) onSelectionChange(new Set());
-      }}
+      activeDescendant={grid.activeDescendant}
+      onKeyDown={grid.onKeyDown}
+      onFocus={grid.onFocus}
+      onBlur={grid.onBlur}
+      onBackgroundMouseDown={grid.onBackgroundMouseDown}
     />
   );
 }

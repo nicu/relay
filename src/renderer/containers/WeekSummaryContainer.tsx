@@ -4,13 +4,11 @@ import {
   parseIsoDate,
   startOfMonth,
   startOfWeekOn,
-  visibleDaysOn,
-  weeksInRangeOn,
   workingDaysInMonth,
 } from '../../shared/calendar';
 import { formatDay } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
-import { useWorklogsForWeeks } from '../data/useWorklogs';
+import { useWorklogsInView } from '../data/useWorklogs';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useNow } from '../hooks/useNow';
 import { useWeekCursor } from '../hooks/useWeekCursor';
@@ -29,19 +27,11 @@ export function WeekSummaryContainer() {
   const [cursor] = useWeekCursor();
   const now = useNow();
   const { weekStartsOn } = useCalendarPrefs();
-  const worklogs =
-    useWorklogsForWeeks(weeksInRangeOn(cursor.range, cursor.date, weekStartsOn))
-      .data ?? [];
-  const dates = visibleDaysOn(
+  const { shown, logged } = useWorklogsInView(
     cursor.range,
     cursor.date,
-    worklogs.map((w) => w.startedAt),
     weekStartsOn,
   );
-  const shown = worklogs.filter((w) =>
-    dates.includes(isoDate(new Date(w.startedAt))),
-  );
-  const logged = shown.reduce((sum, w) => sum + w.seconds, 0);
   const workingDays =
     cursor.range === 'day'
       ? 1

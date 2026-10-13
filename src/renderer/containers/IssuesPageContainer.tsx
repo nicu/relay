@@ -14,6 +14,7 @@ import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { useMenuButton } from '../hooks/useContextMenu';
+import { openIssues } from '../hooks/openIssues';
 import { useStore } from '../hooks/useStore';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import {
@@ -24,9 +25,6 @@ import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
 import { toViewItem, type IssueViewGroup } from './issueShape';
-
-/** Opening many browser tabs at once is never what a stray Enter meant. */
-const MAX_OPEN = 5;
 
 interface IssuesPageContainerProps {
   /** Which view this is (`needs-me`, `epic:ONE-12`); display options are per view. */
@@ -176,12 +174,8 @@ export function IssuesPageContainer({
     }));
   }, [issues, display.grouping, display.properties, now]);
 
-  const onActivate = (keys: string[]) => {
-    // Enter / double-click: each issue's page, in a tab.
-    for (const key of keys.slice(0, MAX_OPEN)) {
-      void runCommand('issue.open', { key });
-    }
-  };
+  // Enter / double-click: each issue's page, in a tab.
+  const onActivate = (keys: string[]) => openIssues(keys);
 
   let body;
   if (list.status === 'loading') {

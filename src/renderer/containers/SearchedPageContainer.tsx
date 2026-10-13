@@ -4,10 +4,10 @@ import { formatDayTitle } from '../../shared/format';
 import type { IssueProperty } from '../../shared/issue-display';
 import { useIssueList } from '../data/useIssueList';
 import { useMutation } from '../data/useMutation';
-import { runCommand } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
 import { useIssueCursor } from '../hooks/useIssueCursor';
 import { useNow } from '../hooks/useNow';
+import { openIssues } from '../hooks/openIssues';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
@@ -17,8 +17,6 @@ import { IssueListContainer } from './IssueListContainer';
 import { toViewItem, type IssueViewGroup } from './issueShape';
 
 const VIEW_ID = 'searched';
-/** Opening many browser tabs at once is never what a stray Enter meant. */
-const MAX_OPEN = 5;
 /** What a row shows: the issue's epic and parent, and how long since it changed. */
 const SHOWN = new Set<IssueProperty>(['epic', 'parent', 'updated']);
 
@@ -119,12 +117,8 @@ export function SearchedPageContainer() {
     );
   };
 
-  const onActivate = (keys: string[]) => {
-    // Enter / double-click: each issue's page, in a tab.
-    for (const key of keys.slice(0, MAX_OPEN)) {
-      void runCommand('issue.open', { key });
-    }
-  };
+  // Enter / double-click: each issue's page, in a tab.
+  const onActivate = (keys: string[]) => openIssues(keys);
 
   const body =
     list.status === 'loading' ? null : issues.length === 0 ? (

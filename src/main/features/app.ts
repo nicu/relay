@@ -1,4 +1,5 @@
 import {
+  app,
   clipboard,
   Menu,
   shell,
@@ -14,6 +15,18 @@ export function registerAppFeature({
   settings,
 }: AppContext) {
   stores.define('app.theme', settings.get('app.theme') ?? 'system');
+
+  // Trackpad back / forward (macOS: System Settings › Trackpad › Swipe
+  // between pages, set to three fingers, or two or three): the same
+  // commands as ⌘[ and ⌘]. The mouse's side buttons are the renderer's.
+  app.on('browser-window-created', (_event, win) => {
+    win.on('swipe', (_swipe, direction) => {
+      if (direction === 'left') void commands.run('nav.back', undefined, win);
+      if (direction === 'right') {
+        void commands.run('nav.forward', undefined, win);
+      }
+    });
+  });
   stores.define('app.page', null);
   commands.handle('nav.shown', ({ page }) => stores.set('app.page', page));
 

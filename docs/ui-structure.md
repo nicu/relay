@@ -87,6 +87,8 @@ Each window has a kind (`main`, `setup`) set by `WindowManager` in main and read
 
 Shortcuts, menu items and buttons all run commands by id; see [commands.md](commands.md). Bindings live in `src/shared/keymap.ts` (Mod = ⌘ on macOS, Ctrl elsewhere). Menus show them with `registerAccelerator: false`, so the renderer's `useKeymap` is the one place keys are handled, and the same action works from the macOS menu bar, the ≡ menu on Windows/Linux, and the keyboard.
 
+Back and forward (`nav.back`, `nav.forward`) also follow the trackpad and the mouse: a three-finger swipe on macOS (BrowserWindow `swipe`, handled in the app feature; it needs System Settings › Trackpad › Swipe between pages set to three fingers, or two or three) and a mouse's side buttons (`useMouseNavigation`).
+
 ## Content Security Policy
 
 The renderer runs under a CSP that `vite.renderer.config.mts` writes into `index.html`: scripts and styles from the bundle only, no remote connections, frames, workers or objects. Images may come from the bundle, `jira-attachment:` (attachments, served by main; see [data-layer.md](data-layer.md#attachments-srcmainfeaturesattachmentsts)) and the avatar hosts. A new remote source is a change to that policy, made on purpose. Dev builds also allow Vite's inline preamble and HMR socket.

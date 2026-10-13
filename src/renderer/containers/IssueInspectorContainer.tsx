@@ -3,9 +3,9 @@ import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { usePlatform } from '../hooks/usePlatform';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { EmptyPanelContainer } from './EmptyPanelContainer';
 import { IssuePanelContainer } from './IssuePanelContainer';
 
 /**
@@ -17,7 +17,7 @@ export function IssueInspectorContainer({
 }: {
   issueKey: string | null;
 }) {
-  if (!issueKey) return <EmptyPanelContainer kind="issue" />;
+  if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
   return <IssueInspector key={issueKey} issueKey={issueKey} />;
 }
 

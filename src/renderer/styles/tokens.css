@@ -380,6 +380,8 @@
   --rules-compact-w: 480px;
   /* Below this, Needs me's Snoozed and Display buttons show only their icons. */
   --inbox-compact-w: 600px;
+  /* Narrower than this, a detail header's secondary buttons move into ⋯. */
+  --detail-compact-w: 440px;
   /* A sentence keeps this much room; the tags wrap under it first. */
   --rule-sentence-min-w: 200px;
   --rule-tok-h: 20px;

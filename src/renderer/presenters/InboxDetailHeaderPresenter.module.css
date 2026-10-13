@@ -1,7 +1,9 @@
+/* The one part that gives way when even the compact row doesn't fit. */
 .key {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
   align-items: center;
+  min-width: 0;
   gap: var(--sp-4);
 }
 

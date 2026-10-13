@@ -67,9 +67,21 @@ interface InboxDetailHeaderPresenterProps {
   moreOpen?: boolean;
   /** Wraps the ⋯ button; its menu opens under it. */
   moreRef?: Ref<HTMLSpanElement>;
+  /**
+   * Too narrow for every button: Mark read, Open in tab and Open in browser
+   * leave the row (the container lists them under ⋯ instead), and so does
+   * the status name (the labels under the title still show it).
+   */
+  compact?: boolean;
+  /** The header row, for the container to measure. */
+  headerRef?: Ref<HTMLDivElement>;
 }
 
-/** `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⋯ | ↗` atop the detail panel. */
+/**
+ * `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⋯ | ↗` atop the detail panel;
+ * compact, `● ONE-2318 ……… ◷ ✓ ⊘ ⋯`. The buttons always fit: past that,
+ * the key itself shortens.
+ */
 export function InboxDetailHeaderPresenter({
   issueKey,
   status,
@@ -83,17 +95,20 @@ export function InboxDetailHeaderPresenter({
   snoozeRef,
   moreOpen,
   moreRef,
+  compact,
+  headerRef,
 }: InboxDetailHeaderPresenterProps) {
+  const openInJira = !compact && onOpenInJira;
   return (
-    <HeaderBar dense>
+    <HeaderBar dense barRef={headerRef}>
       {status && <StatusIcon kind={status.kind} />}
       <span className={styles.key}>
         {type && <IssueTypeIcon kind={type.kind} label={type.name} />}
-        <Text variant="issueKey">
+        <Text variant="issueKey" truncate>
           {keyLink ? <IssueLink issueKey={issueKey} {...keyLink} /> : issueKey}
         </Text>
       </span>
-      {status && (
+      {status && !compact && (
         <span className={styles.status}>
           <Text variant="meta">{status.name}</Text>
         </span>
@@ -113,13 +128,15 @@ export function InboxDetailHeaderPresenter({
         ))}
         {!tools && actions && (
           <>
-            <ToolButton
-              size="header"
-              icon={actions.unread ? 'dot-hollow' : 'dot-filled'}
-              label={actions.unread ? 'Mark read' : 'Mark unread'}
-              shortcut={actions.shortcuts.toggleRead}
-              onClick={actions.onToggleRead}
-            />
+            {!compact && (
+              <ToolButton
+                size="header"
+                icon={actions.unread ? 'dot-hollow' : 'dot-filled'}
+                label={actions.unread ? 'Mark read' : 'Mark unread'}
+                shortcut={actions.shortcuts.toggleRead}
+                onClick={actions.onToggleRead}
+              />
+            )}
             <span ref={snoozeRef} className={styles.anchor}>
               <ToolButton
                 size="header"
@@ -159,7 +176,7 @@ export function InboxDetailHeaderPresenter({
             )}
           </>
         )}
-        {actions?.onOpenInTab && (
+        {!compact && actions?.onOpenInTab && (
           <>
             <Divider vertical />
             <ToolButton
@@ -171,14 +188,14 @@ export function InboxDetailHeaderPresenter({
             />
           </>
         )}
-        {onOpenInJira && (
+        {openInJira && (
           <>
             {!actions?.onOpenInTab && <Divider vertical />}
             <ToolButton
               icon="external"
               label="Open in browser"
               shortcut={openInJiraShortcut}
-              onClick={onOpenInJira}
+              onClick={openInJira}
             />
           </>
         )}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
+import { Overlay } from './Overlay';
 import styles from './Dialog.module.css';
 
 interface DialogProps {
@@ -58,48 +59,43 @@ export function Dialog({
   }, []);
 
   return (
-    <>
-      <div className={styles.scrim} onMouseDown={onDismiss} />
-      <div
-        ref={ref}
-        className={[
-          styles.dialog,
-          centered && styles.centered,
-          open && styles.open,
-        ]
-          .filter(Boolean)
-          .join(' ')}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
-        <div className={styles.header}>
-          <span className={styles.title}>{title}</span>
-          {meta && (
-            <span
-              className={
-                metaMono ? `${styles.meta} ${styles.mono}` : styles.meta
-              }
-            >
-              {meta}
-            </span>
-          )}
-          {closable && (
-            <button
-              type="button"
-              data-close
-              className={styles.close}
-              aria-label="Close"
-              title="Close"
-              onClick={onDismiss}
-            >
-              <Icon name="close" size="sm" />
-            </button>
-          )}
-        </div>
-        <div className={styles.body}>{children}</div>
-        {footer && <div className={styles.footer}>{footer}</div>}
+    <Overlay
+      level="dialog"
+      label={title}
+      panelRef={ref}
+      className={[
+        styles.dialog,
+        centered && styles.centered,
+        open && styles.open,
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onDismiss={onDismiss}
+    >
+      <div className={styles.header}>
+        <span className={styles.title}>{title}</span>
+        {meta && (
+          <span
+            className={metaMono ? `${styles.meta} ${styles.mono}` : styles.meta}
+          >
+            {meta}
+          </span>
+        )}
+        {closable && (
+          <button
+            type="button"
+            data-close
+            className={styles.close}
+            aria-label="Close"
+            title="Close"
+            onClick={onDismiss}
+          >
+            <Icon name="close" size="sm" />
+          </button>
+        )}
       </div>
-    </>
+      <div className={styles.body}>{children}</div>
+      {footer && <div className={styles.footer}>{footer}</div>}
+    </Overlay>
   );
 }

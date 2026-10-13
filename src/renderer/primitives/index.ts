@@ -35,6 +35,7 @@ export { NavRow } from './NavRow';
 export { NewDivider } from './NewDivider';
 export { Note } from './Note';
 export { NowLine } from './NowLine';
+export { Overlay } from './Overlay';
 export { PanelTabs, type PanelTab } from './PanelTabs';
 export {
   PaletteChip,

@@ -1,0 +1,26 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+}
+
+.panel {
+  position: fixed;
+}
+
+.scrim.sheet {
+  z-index: var(--z-sheet);
+  background: var(--sheet-scrim);
+}
+
+.panel.sheet {
+  z-index: var(--z-sheet-panel);
+}
+
+.scrim.dialog {
+  z-index: var(--z-dialog);
+  background: var(--scrim);
+}
+
+.panel.dialog {
+  z-index: var(--z-dialog-panel);
+}

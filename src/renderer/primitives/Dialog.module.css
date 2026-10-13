@@ -1,15 +1,6 @@
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-dialog);
-  background: var(--scrim);
-}
-
 .dialog {
-  position: fixed;
   top: var(--dialog-top);
   left: 50%;
-  z-index: var(--z-dialog-panel);
   display: flex;
   flex-direction: column;
   width: var(--dialog-w);

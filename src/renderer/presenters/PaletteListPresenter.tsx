@@ -84,11 +84,7 @@ export function PaletteListPresenter({
               issueKey={row.issueKey}
               keyLead={
                 row.type && (
-                  <IssueTypeIcon
-                    kind={row.type.kind}
-                    label={row.type.name}
-                    size="sm"
-                  />
+                  <IssueTypeIcon kind={row.type.kind} label={row.type.name} />
                 )
               }
               label={row.label}

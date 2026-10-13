@@ -43,11 +43,7 @@ export function InboxEmptyPresenter({
             <span key={item.id} className={styles.logRow}>
               <span className={styles.logKey}>
                 {item.type && (
-                  <IssueTypeIcon
-                    kind={item.type.kind}
-                    label={item.type.name}
-                    size="sm"
-                  />
+                  <IssueTypeIcon kind={item.type.kind} label={item.type.name} />
                 )}
                 <Text variant="issueKey">
                   {linkFor && isIssueKey(item.label) ? (

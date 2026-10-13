@@ -3,7 +3,8 @@
 .tile {
   display: flex;
   flex-direction: column;
-  width: var(--attachment-tile-w);
+  width: 100%;
+  min-width: var(--attachment-tile-w);
   padding: 0;
   overflow: hidden;
   border: 0;

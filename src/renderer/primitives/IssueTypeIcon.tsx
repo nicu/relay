@@ -11,7 +11,7 @@ export function IssueTypeIcon({
   kind,
   label,
   tone,
-  size = 'md',
+  size = 'row',
 }: {
   kind: IssueTypeKind;
   label: string;

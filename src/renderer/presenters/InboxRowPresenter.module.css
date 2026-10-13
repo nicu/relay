@@ -1,6 +1,9 @@
+/* As tall as the first line, so the icon centres on it like the type icon
+   beside the key does, at every font size. */
 .icon {
   display: flex;
-  margin-top: var(--sp-2);
+  align-items: center;
+  height: max(calc(var(--text-base) * var(--leading)), var(--icon-row));
 }
 
 .body {

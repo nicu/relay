@@ -38,8 +38,17 @@
 }
 
 /* The issue page: the same parts in a centred column. */
+.page {
+  --panel-pad-top: var(--issue-page-pad-y);
+}
+
 .page .scroll {
+  container-type: inline-size;
   padding: var(--issue-page-pad-y) var(--issue-page-pad-x) var(--sp-24);
+  /* Column edge to pane edge, so the sticky tabs bleed across the pane. */
+  --panel-pad-x: calc(
+    var(--issue-page-pad-x) + max(0px, (100cqi - var(--issue-page-w)) / 2)
+  );
 }
 
 .page .scroll > * {

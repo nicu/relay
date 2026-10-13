@@ -27,9 +27,7 @@ export function WorklogBlockPresenter({
   selected,
   focused,
 }: WorklogBlockPresenterProps) {
-  const typeIcon = type && (
-    <IssueTypeIcon kind={type.kind} label={type.name} size="sm" />
-  );
+  const typeIcon = type && <IssueTypeIcon kind={type.kind} label={type.name} />;
   return (
     <WorklogBlock
       tone={epicTone}

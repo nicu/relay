@@ -33,7 +33,7 @@ export function IssueKeyPresenter({
   if (!type) return key;
   return (
     <span className={styles.key}>
-      <IssueTypeIcon kind={type.kind} label={type.name} size="sm" />
+      <IssueTypeIcon kind={type.kind} label={type.name} />
       {key}
     </span>
   );

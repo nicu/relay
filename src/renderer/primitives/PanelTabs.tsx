@@ -13,6 +13,8 @@ interface PanelTabsProps<V extends string> {
   tabs: readonly PanelTab<V>[];
   value: V;
   label: string;
+  /** `segmented` pills (panels) or an `underline` switch (the issue page). */
+  variant?: 'segmented' | 'underline';
   onChange: (value: V) => void;
 }
 
@@ -24,10 +26,13 @@ export function PanelTabs<V extends string>({
   tabs,
   value,
   label,
+  variant = 'segmented',
   onChange,
 }: PanelTabsProps<V>) {
+  const bar =
+    variant === 'underline' ? `${styles.bar} ${styles.line}` : styles.bar;
   return (
-    <div className={styles.bar} role="tablist" aria-label={label}>
+    <div className={bar} role="tablist" aria-label={label}>
       {tabs.map((tab) => {
         const on = tab.value === value;
         return (

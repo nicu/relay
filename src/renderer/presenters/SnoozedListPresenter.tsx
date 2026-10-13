@@ -47,7 +47,6 @@ export function SnoozedListPresenter({
                     <IssueTypeIcon
                       kind={item.type.kind}
                       label={item.type.name}
-                      size="sm"
                     />
                   )}
                   <Text variant="issueKey">

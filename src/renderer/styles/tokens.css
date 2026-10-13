@@ -112,6 +112,9 @@
   --icon-md: 15px;
   --icon-lg: 16px;
   --icon-header: 14px;
+  /* Icons beside row text (a row's lead, an issue's type): follow the font
+     size, 14px at the default 13. */
+  --icon-row: round(calc(14px * var(--font-scale)), 0.5px);
   --icon-hero: 40px;
 
   /* Setup dialog */
@@ -266,6 +269,10 @@
   --panel-tabs-h: 40px;
   --panel-tab-h: 26px;
   --panel-tab-pad: 0 10px;
+  /* The issue page's underlined switch (reference/separator). */
+  --panel-tabs-line-h: 42px;
+  --panel-tabs-line-gap: 20px;
+  --panel-tab-underline: 2px;
   --panel-pad-top: var(--sp-14);
   --panel-pad-x: var(--sp-16);
   --composer-pad: 8px 8px 8px 10px;

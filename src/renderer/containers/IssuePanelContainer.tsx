@@ -441,7 +441,12 @@ function IssueWithDetails({
       }
       tabs={
         tabs.length > 0 && (
-          <IssueTabsPresenter tabs={tabs} value={shown} onChange={setTab} />
+          <IssueTabsPresenter
+            tabs={tabs}
+            value={shown}
+            page={page}
+            onChange={setTab}
+          />
         )
       }
       body={body}

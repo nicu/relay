@@ -17,7 +17,7 @@ interface IssueAttachmentsPresenterProps {
   onOpen: (id: string) => void;
 }
 
-/** "Attachments" and a tile per file, under the description, as in Jira. */
+/** An "Attachments" section under the description: a grid of file tiles. */
 export function IssueAttachmentsPresenter({
   items,
   onOpen,
@@ -25,8 +25,8 @@ export function IssueAttachmentsPresenter({
   return (
     <section className={styles.section}>
       <span className={styles.heading}>
-        <Text variant="sideHeading">Attachments</Text>
-        <Text variant="detailMuted">{items.length}</Text>
+        <Text variant="heading">Attachments</Text>
+        <Text variant="count">{items.length}</Text>
       </span>
       <div className={styles.tiles}>
         {items.map((item) => (

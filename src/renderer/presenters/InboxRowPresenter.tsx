@@ -76,7 +76,7 @@ export function InboxRowPresenter({
       }}
     >
       <span className={styles.icon}>
-        <ToneIcon name={icon} tone={tone} size="header" />
+        <ToneIcon name={icon} tone={tone} size="row" />
       </span>
       <span className={styles.body}>
         <span className={styles.line}>

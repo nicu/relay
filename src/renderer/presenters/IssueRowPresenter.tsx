@@ -50,7 +50,7 @@ export function IssueRowPresenter({
         className={styles.key}
         style={{
           flexBasis: type
-            ? `calc(max(var(--key-w), calc(${keyChars} * var(--key-char-w))) + var(--icon-sm) + var(--sp-4))`
+            ? `calc(max(var(--key-w), calc(${keyChars} * var(--key-char-w))) + var(--icon-row) + var(--sp-4))`
             : `max(var(--key-w), calc(${keyChars} * var(--key-char-w)))`,
         }}
       >

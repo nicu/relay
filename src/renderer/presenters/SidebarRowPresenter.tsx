@@ -114,7 +114,6 @@ export function SidebarRowPresenter({
               <IssueTypeIcon
                 kind={issueTypeKind(issue.type)}
                 label={issue.type}
-                size="sm"
               />
             )
           }

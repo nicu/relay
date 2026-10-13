@@ -1,17 +1,21 @@
 .section {
   display: flex;
   flex-direction: column;
+  gap: var(--sp-10);
 }
 
 .heading {
   display: flex;
   align-items: baseline;
-  gap: var(--sp-6);
-  margin-bottom: var(--sp-6);
+  gap: var(--sp-8);
 }
 
+/* As many columns as fit at a tile's width, sharing the row. */
 .tiles {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(var(--attachment-tile-w), 1fr)
+  );
   gap: var(--sp-8);
 }

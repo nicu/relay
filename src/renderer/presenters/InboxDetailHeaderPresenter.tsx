@@ -88,7 +88,7 @@ export function InboxDetailHeaderPresenter({
     <HeaderBar dense>
       {status && <StatusIcon kind={status.kind} />}
       <span className={styles.key}>
-        {type && <IssueTypeIcon kind={type.kind} label={type.name} size="sm" />}
+        {type && <IssueTypeIcon kind={type.kind} label={type.name} />}
         <Text variant="issueKey">
           {keyLink ? <IssueLink issueKey={issueKey} {...keyLink} /> : issueKey}
         </Text>

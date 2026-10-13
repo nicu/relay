@@ -610,7 +610,15 @@ const GLYPHS = {
 } satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof GLYPHS;
-export type IconSize = 'xs' | 'sm' | 'search' | 'header' | 'md' | 'lg' | 'hero';
+export type IconSize =
+  | 'xs'
+  | 'sm'
+  | 'search'
+  | 'header'
+  | 'row'
+  | 'md'
+  | 'lg'
+  | 'hero';
 
 interface IconProps {
   name: IconName;

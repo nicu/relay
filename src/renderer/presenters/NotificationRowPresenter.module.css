@@ -1,14 +1,17 @@
 .time {
   display: flex;
   flex: none;
+  align-items: center;
   justify-content: flex-end;
   width: var(--notification-time-w);
-  margin-top: var(--sp-2);
+  height: calc(var(--text-base) * var(--leading));
 }
 
+/* As tall as the title's line, so the icon centres on it at every size. */
 .icon {
   display: flex;
-  margin-top: var(--sp-2);
+  align-items: center;
+  height: calc(var(--text-base) * var(--leading));
 }
 
 .body {

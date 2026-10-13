@@ -8,9 +8,20 @@
   gap: var(--sp-2);
   height: var(--panel-tabs-h);
   margin: 0 calc(-1 * var(--panel-pad-x));
-  padding: 0 var(--sp-10);
+  /* The first tab's label lines up with the column's text. */
+  padding: 0 calc(var(--panel-pad-x) - var(--sp-6));
   border-bottom: var(--hairline) solid var(--line);
   background: var(--side);
+}
+
+/* Underlined: full-bleed on the page's own background, tabs aligned with
+   the column's text. */
+.line {
+  align-items: stretch;
+  gap: var(--panel-tabs-line-gap);
+  height: var(--panel-tabs-line-h);
+  padding: 0 var(--panel-pad-x);
+  background: var(--area);
 }
 
 .tab {
@@ -39,6 +50,39 @@
 .on {
   background: var(--widget);
   color: var(--text);
+}
+
+.line .tab {
+  position: relative;
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+
+.line .tab:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.line .on {
+  background: transparent;
+}
+
+.line .on::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--panel-tab-underline);
+  border-radius: var(--radius-round);
+  background: var(--sel);
+}
+
+.line .count {
+  font-weight: var(--weight-regular);
 }
 
 .count {

@@ -206,11 +206,7 @@ export function IssueRelatedPresenter({
           prefix={item.key}
           prefixLead={
             item.type && (
-              <IssueTypeIcon
-                kind={item.type.kind}
-                label={item.type.name}
-                size="sm"
-              />
+              <IssueTypeIcon kind={item.type.kind} label={item.type.name} />
             )
           }
           label={item.summary}

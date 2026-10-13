@@ -1,6 +1,6 @@
 import { Chip, InlineInput, PickerItem, PickerList, Text } from '../primitives';
 import type { TriggerType } from '../../shared/rules/model';
-import styles from './RuleEditor.module.css';
+import styles from './RuleTriggersPresenter.module.css';
 
 const TRIGGERS: { type: TriggerType; label: string }[] = [
   { type: 'change', label: 'On change' },

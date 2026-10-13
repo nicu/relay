@@ -18,5 +18,5 @@
 
 .fold:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--sel);
+  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
 }

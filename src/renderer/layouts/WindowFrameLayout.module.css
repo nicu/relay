@@ -51,7 +51,7 @@
 
 .resizer {
   position: relative;
-  z-index: 8;
+  z-index: var(--z-resizer);
   flex: none;
   width: 0;
 }
@@ -61,7 +61,7 @@
   right: var(--sp-12);
   bottom: var(--toast-bottom);
   left: var(--sp-12);
-  z-index: 7;
+  z-index: var(--z-toast);
   display: flex;
   justify-content: center;
   pointer-events: none;

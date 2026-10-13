@@ -10,7 +10,7 @@
 .weekdays {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--z-sticky);
   display: grid;
   flex: none;
   grid-template-columns: repeat(7, minmax(var(--day-min-w), 1fr));

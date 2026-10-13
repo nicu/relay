@@ -1,5 +1,5 @@
 import { AppMark, Button, Text } from '../primitives';
-import styles from './SetupStep.module.css';
+import styles from './SetupConnectPresenter.module.css';
 
 interface SetupConnectPresenterProps {
   iconSrc: string;

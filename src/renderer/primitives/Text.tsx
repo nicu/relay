@@ -36,7 +36,8 @@ export type TextVariant =
   | 'entryTitle'
   | 'entryTitleUnread'
   | 'entryActor'
-  | 'entryText';
+  | 'entryText'
+  | 'entryAge';
 
 interface TextProps {
   variant?: TextVariant;

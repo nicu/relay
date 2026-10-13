@@ -1,0 +1,6 @@
+/* Zero specificity: the caller's arrangement class always wins. */
+:where(.pressable) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}

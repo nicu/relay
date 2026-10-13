@@ -1,6 +1,6 @@
 import type { SubmitEvent } from 'react';
 import { Button, Card, Text, TextField } from '../primitives';
-import styles from './SetupStep.module.css';
+import styles from './SetupTokenPresenter.module.css';
 
 interface SetupTokenPresenterProps {
   site: string;

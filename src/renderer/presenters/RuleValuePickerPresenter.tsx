@@ -7,7 +7,7 @@ import {
   PickerList,
   Text,
 } from '../primitives';
-import styles from './RuleEditor.module.css';
+import styles from './RuleValuePickerPresenter.module.css';
 
 export interface PickerOptionView {
   id: string;

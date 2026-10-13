@@ -1,15 +1,6 @@
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  background: var(--sheet-scrim);
-}
-
 .sheet {
-  position: fixed;
   top: 50%;
   left: 50%;
-  z-index: 31;
   display: flex;
   flex-direction: column;
   overflow: hidden;

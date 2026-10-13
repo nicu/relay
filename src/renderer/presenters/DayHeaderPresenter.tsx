@@ -1,4 +1,4 @@
-import { Text } from '../primitives';
+import { Pressable, Text } from '../primitives';
 import styles from './DayHeaderPresenter.module.css';
 
 interface DayHeaderPresenterProps {
@@ -25,15 +25,14 @@ export function DayHeaderPresenter({
     </>
   );
   return onOpen ? (
-    <button
-      type="button"
+    <Pressable
       className={styles.header}
       title={`Show ${label}`}
-      onMouseDown={(event) => event.stopPropagation()}
+      isolate
       onClick={onOpen}
     >
       {content}
-    </button>
+    </Pressable>
   ) : (
     <div className={styles.header}>{content}</div>
   );

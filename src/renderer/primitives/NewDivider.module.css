@@ -13,7 +13,7 @@
 .divider::after {
   content: '';
   flex: 1;
-  height: 1px;
+  height: var(--hairline);
   background: var(--sel);
-  opacity: 0.45;
+  opacity: var(--dim-opacity);
 }

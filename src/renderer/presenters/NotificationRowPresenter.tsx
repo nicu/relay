@@ -1,10 +1,5 @@
-import {
-  IssueLink,
-  ListRow,
-  Text,
-  ToneIcon,
-  type IssueLinkActions,
-} from '../primitives';
+import { ListRow, Text, ToneIcon, type IssueLinkActions } from '../primitives';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './NotificationRowPresenter.module.css';
 
 interface NotificationRowPresenterProps {
@@ -51,17 +46,7 @@ export function NotificationRowPresenter({
         {(issueKey || ruleName) && (
           <span className={styles.meta}>
             {issueKey && (
-              <Text variant="issueKey">
-                {keyLink ? (
-                  <IssueLink
-                    issueKey={issueKey}
-                    focusable={false}
-                    {...keyLink}
-                  />
-                ) : (
-                  issueKey
-                )}
-              </Text>
+              <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
             )}
             {ruleName && (
               <Text variant="age" truncate>

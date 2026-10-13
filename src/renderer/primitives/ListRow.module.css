@@ -2,7 +2,7 @@
   display: flex;
   align-items: center;
   height: 100%;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--hairline) solid var(--line);
   color: var(--text);
   font-size: var(--text-base);
 }
@@ -28,7 +28,7 @@
 }
 
 .focused {
-  box-shadow: inset 2px 0 0 var(--sel);
+  box-shadow: inset var(--sel-bar) 0 0 var(--sel);
 }
 
 .entry {
@@ -44,7 +44,7 @@
 .entry.selected,
 .entry.selected:hover {
   background: var(--sel-soft);
-  box-shadow: inset 2px 0 0 var(--sel);
+  box-shadow: inset var(--sel-bar) 0 0 var(--sel);
 }
 
 /* The cursor on a row that isn't open: a hover tint, no bar. */

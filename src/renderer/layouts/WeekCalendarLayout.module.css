@@ -13,7 +13,7 @@
 .header {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: var(--z-sticky-head);
   display: flex;
   height: var(--day-header-h);
 }
@@ -48,5 +48,5 @@
   position: absolute;
   left: calc(-1 * var(--block-inset));
   right: calc(-1 * var(--block-inset));
-  z-index: 2;
+  z-index: var(--z-sticky);
 }

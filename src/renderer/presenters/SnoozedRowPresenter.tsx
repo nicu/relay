@@ -1,11 +1,11 @@
 import {
   Button,
-  IssueLink,
   ListRow,
   Text,
   ToneIcon,
   type IssueLinkActions,
 } from '../primitives';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './InboxRowPresenter.module.css';
 
 interface SnoozedRowPresenterProps {
@@ -32,13 +32,7 @@ export function SnoozedRowPresenter({
       </span>
       <span className={styles.body}>
         <span className={styles.line}>
-          <Text variant="issueKey">
-            {keyLink ? (
-              <IssueLink issueKey={issueKey} focusable={false} {...keyLink} />
-            ) : (
-              issueKey
-            )}
-          </Text>
+          <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
           <Text variant="entryTitle" truncate>
             {title}
           </Text>

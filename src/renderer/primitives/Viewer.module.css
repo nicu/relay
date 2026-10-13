@@ -1,7 +1,7 @@
 .viewer {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: var(--z-viewer);
   display: flex;
   flex-direction: column;
   background: var(--viewer-scrim);
@@ -105,8 +105,8 @@
 }
 
 .button:focus-visible {
-  outline: 2px solid var(--sel);
-  outline-offset: 2px;
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset);
 }
 
 .nav {

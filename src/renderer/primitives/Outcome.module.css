@@ -10,7 +10,7 @@
 }
 
 .row + .row {
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
 }
 
 .nested + .nested {
@@ -91,7 +91,7 @@
   overflow: auto;
   border-radius: var(--radius-xl);
   background: var(--region);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: var(--text-small);

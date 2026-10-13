@@ -1,5 +1,5 @@
 import { Button, Divider } from '../primitives';
-import styles from './RuleEditor.module.css';
+import styles from './RuleEditorFooterPresenter.module.css';
 
 /** `Dry run ⌘R` … `Delete` (or `Reset to default` for built-ins). */
 export function RuleEditorFooterPresenter({

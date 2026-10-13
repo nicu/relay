@@ -4,9 +4,9 @@
   align-items: center;
   min-width: 0;
   background: var(--area);
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--hairline) solid var(--line);
 }
 
 .divider {
-  border-left: 1px solid var(--line);
+  border-left: var(--hairline) solid var(--line);
 }

@@ -2,5 +2,5 @@
   position: fixed;
   top: var(--float-y);
   left: var(--float-x);
-  z-index: 40;
+  z-index: var(--z-popover);
 }

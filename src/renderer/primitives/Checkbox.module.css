@@ -9,7 +9,7 @@
 }
 
 .disabled {
-  opacity: 0.45;
+  opacity: var(--disabled-opacity);
 }
 
 .input {
@@ -36,8 +36,8 @@
 }
 
 .input:focus-visible + .box {
-  outline: 2px solid var(--sel);
-  outline-offset: 2px;
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset);
 }
 
 .label {

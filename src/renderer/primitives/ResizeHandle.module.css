@@ -17,7 +17,7 @@
   width: var(--resize-line);
   background: var(--sel);
   opacity: 0;
-  transition: opacity 120ms ease 80ms;
+  transition: opacity var(--dur-fast) ease var(--dur-hover-delay);
   content: '';
 }
 

@@ -23,3 +23,12 @@ export function Popover({ label, footer, popoverRef, children }: PopoverProps) {
     </div>
   );
 }
+
+/**
+ * Places a popover just under its anchor, left-aligned, over the content
+ * that follows. The anchor is the nearest positioned ancestor (a row's
+ * wrapper with `position: relative`).
+ */
+export function PopoverBelow({ children }: { children: ReactNode }) {
+  return <div className={styles.below}>{children}</div>;
+}

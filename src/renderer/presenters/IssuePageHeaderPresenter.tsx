@@ -3,6 +3,7 @@ import {
   Divider,
   HeaderBar,
   Icon,
+  Pressable,
   Swatch,
   Text,
   ToolButton,
@@ -45,16 +46,12 @@ export function IssuePageHeaderPresenter({
       <nav className={styles.crumbs} aria-label="Breadcrumb">
         {epic && (
           <>
-            <button
-              type="button"
-              className={styles.crumb}
-              onClick={epic.onOpen}
-            >
+            <Pressable className={styles.crumb} onClick={epic.onOpen}>
               <Swatch tone={epic.tone} />
               <Text variant="meta" truncate>
                 {epic.name}
               </Text>
-            </button>
+            </Pressable>
             <span className={styles.chevron} aria-hidden="true">
               <Icon name="chevron" size="xs" />
             </span>

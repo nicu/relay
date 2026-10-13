@@ -6,6 +6,7 @@ import type {
 } from 'react';
 import { Icon } from './Icon';
 import { Kbd } from './Kbd';
+import { Overlay } from './Overlay';
 import styles from './Palette.module.css';
 
 /**
@@ -22,17 +23,14 @@ export function PaletteDialog({
   children: ReactNode;
 }) {
   return (
-    <>
-      <div className={styles.scrim} onMouseDown={onDismiss} />
-      <div
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-      >
-        {children}
-      </div>
-    </>
+    <Overlay
+      level="dialog"
+      label={label}
+      className={styles.dialog}
+      onDismiss={onDismiss}
+    >
+      {children}
+    </Overlay>
   );
 }
 

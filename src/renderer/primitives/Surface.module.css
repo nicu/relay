@@ -25,16 +25,16 @@
 }
 
 .top {
-  border-top: 1px solid var(--sep);
+  border-top: var(--hairline) solid var(--sep);
 }
 .right {
-  border-right: 1px solid var(--sep);
+  border-right: var(--hairline) solid var(--sep);
 }
 .bottom {
-  border-bottom: 1px solid var(--sep);
+  border-bottom: var(--hairline) solid var(--sep);
 }
 .left {
-  border-left: 1px solid var(--sep);
+  border-left: var(--hairline) solid var(--sep);
 }
 
 .lineEdge {

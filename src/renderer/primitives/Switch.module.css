@@ -15,7 +15,7 @@
   height: var(--switch-knob);
   border-radius: var(--radius-round);
   background: var(--knob);
-  transition: transform 0.15s;
+  transition: transform var(--dur-base);
 }
 
 .on {

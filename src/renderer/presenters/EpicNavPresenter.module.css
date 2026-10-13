@@ -5,9 +5,5 @@
 }
 
 .heading {
-  display: flex;
-  align-items: center;
-  height: var(--badge-h);
-  padding: 0 var(--sp-8);
   margin-bottom: var(--sp-2);
 }

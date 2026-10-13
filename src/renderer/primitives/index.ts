@@ -32,10 +32,12 @@ export { ListRow, type RowLead } from './ListRow';
 export { MenuButton } from './MenuButton';
 export { isMenuKey, menuAnchor, type MenuPoint } from './menuAnchor';
 export { MonthCell } from './MonthCell';
+export { NavHeading } from './NavHeading';
 export { NavRow } from './NavRow';
 export { NewDivider } from './NewDivider';
 export { Note } from './Note';
 export { NowLine } from './NowLine';
+export { Overlay } from './Overlay';
 export { PanelTabs, type PanelTab } from './PanelTabs';
 export {
   PaletteChip,
@@ -45,7 +47,7 @@ export {
   PaletteInput,
   PaletteItem,
 } from './Palette';
-export { Popover } from './Popover';
+export { Popover, PopoverBelow } from './Popover';
 export {
   Prose,
   ProseCode,
@@ -115,6 +117,7 @@ export {
 export { InlineInput } from './InlineInput';
 export { Notice } from './Notice';
 export { PickerHeading, PickerItem, PickerList } from './PickerItem';
+export { Pressable } from './Pressable';
 export { RuleRow } from './RuleRow';
 export { RuleTag } from './RuleTag';
 export { RuleSentence, RuleToken, type RuleTokenKind } from './RuleToken';

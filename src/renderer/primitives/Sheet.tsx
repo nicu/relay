@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
+import { Overlay } from './Overlay';
 import styles from './Sheet.module.css';
 
 /**
@@ -22,19 +23,16 @@ export function ModalSheet({
   children: ReactNode;
 }) {
   return (
-    <>
-      <div className={styles.scrim} onMouseDown={onDismiss} />
-      <div
-        ref={sheetRef}
-        className={`${styles.sheet} ${styles[size]}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        tabIndex={-1}
-        onKeyDown={onKeyDown}
-      >
-        {children}
-      </div>
-    </>
+    <Overlay
+      level="sheet"
+      label={label}
+      panelRef={sheetRef}
+      className={`${styles.sheet} ${styles[size]}`}
+      tabIndex={-1}
+      onKeyDown={onKeyDown}
+      onDismiss={onDismiss}
+    >
+      {children}
+    </Overlay>
   );
 }

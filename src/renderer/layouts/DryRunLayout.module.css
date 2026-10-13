@@ -32,7 +32,7 @@
   position: absolute;
   left: 50%;
   bottom: var(--toast-bottom);
-  z-index: 7;
+  z-index: var(--z-toast);
   transform: translateX(-50%);
   pointer-events: none;
 }

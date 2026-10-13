@@ -1,7 +1,7 @@
 .dock {
   flex: none;
   padding: var(--composer-dock-pad);
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
 }
 
 .box {
@@ -11,7 +11,7 @@
   padding: var(--composer-pad);
   border-radius: var(--radius-xl);
   background: var(--region);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
 }
 
 .input {

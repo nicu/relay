@@ -16,7 +16,7 @@ import type { EpicTone } from '../../shared/workflow';
 import { useDryRunPreview } from '../data/useDryRunPreview';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
-import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
@@ -84,6 +84,7 @@ export function DryRunContainer({
   const now = useNow();
   const { platform } = usePlatform();
   const linkFor = useIssueLinks();
+  const entriesFor = useIssueEntries();
   const openMenu = useContextMenu();
   const displayMenu = useMenuButton();
   const moreMenu = useMenuButton();
@@ -332,17 +333,15 @@ export function DryRunContainer({
       return;
     }
     const key = p.item.issue?.key;
+    const issue = entriesFor(key);
     const rule = ruleOf(p);
     const included = isIn(id);
     void openMenu(
       [
         { header: key ?? 'Worklog' },
         { label: 'Open', accelerator: 'Enter', run: () => openItemDetail(id) },
-        {
-          label: 'Open in browser',
-          enabled: !!key,
-          run: () => key && void runCommand('issue.openInBrowser', { key }),
-        },
+        // ⌘Enter applies here.
+        { ...issue.openInBrowser, accelerator: undefined },
         { separator: true },
         {
           label: included ? 'Leave out' : 'Include',
@@ -373,12 +372,7 @@ export function DryRunContainer({
             ]
           : []),
         { separator: true },
-        {
-          label: key ? `Copy ${key}` : 'Copy key',
-          accelerator: 'CmdOrCtrl+C',
-          enabled: !!key,
-          run: () => copyKeys([id]),
-        },
+        issue.copyKey,
         {
           label: 'Copy JSON',
           accelerator: 'Shift+CmdOrCtrl+C',

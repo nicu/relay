@@ -4,6 +4,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { isMenuKey, menuAnchor } from './menuAnchor';
 import styles from './IssueLink.module.css';
 
 export interface IssueLinkActions {
@@ -28,9 +29,6 @@ interface IssueLinkProps extends IssueLinkActions {
   focusable?: boolean;
   children?: ReactNode;
 }
-
-const isMenuKey = (event: KeyboardEvent) =>
-  event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
 
 /**
  * A Jira key as a link, with the same menu from the mouse and the keyboard.
@@ -85,8 +83,7 @@ export function IssueLink({
         if (isMenuKey(event)) {
           event.preventDefault();
           event.stopPropagation();
-          const rect = event.currentTarget.getBoundingClientRect();
-          openMenu({ x: rect.left, y: rect.bottom + 4 });
+          openMenu(menuAnchor(event.currentTarget));
         } else if (event.key === 'Enter') {
           event.preventDefault();
           event.stopPropagation();

@@ -19,7 +19,7 @@ import {
   useMenuButton,
   type MenuEntry,
 } from '../hooks/useContextMenu';
-import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
@@ -167,6 +167,7 @@ export function InboxDetailContainer() {
   const snoozeShown = useRef(false);
 
   const linkFor = useIssueLinks();
+  const entriesFor = useIssueEntries();
   const openMenu = useContextMenu();
   const moreMenu = useMenuButton<HTMLSpanElement>();
   const markUnread = useMutation('inboxMarkUnread');
@@ -284,7 +285,7 @@ export function InboxDetailContainer() {
   ) : undefined;
 
   // ⋯ in the header: the item's actions that have no button.
-  const issueUrl = issue ? linkFor(issue.key).href : '';
+  const issueEntries = entriesFor(issue?.key, { localKeys: false });
   const showMore = () =>
     void moreMenu.show([
       {
@@ -293,17 +294,8 @@ export function InboxDetailContainer() {
         run: () => void runCommand('rules.fromEvent', { itemId: item.id }),
       },
       { separator: true },
-      {
-        label: issue ? `Copy ${issue.key}` : 'Copy key',
-        enabled: !!issue,
-        run: () =>
-          issue && void runCommand('app.copyText', { text: issue.key }),
-      },
-      {
-        label: 'Copy link',
-        enabled: !!issueUrl,
-        run: () => void runCommand('app.copyText', { text: issueUrl }),
-      },
+      issueEntries.copyKey,
+      issueEntries.copyLink,
     ]);
   // Atop an Activity change's menu: what Needs me can do from that change.
   const eventMenu = (event: InboxEvent): MenuEntry[] => [

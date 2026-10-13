@@ -14,17 +14,13 @@ import {
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
 import type { Attachment, IssueComment } from '../../shared/data/models';
 import { formatAge, formatBytes, plural } from '../../shared/format';
-import { commentIdOf, eventActor, eventText } from '../../shared/inbox-text';
+import { commentIdOf } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
 import { epicView, priorityLevel, statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
-import {
-  menuTriggers,
-  useContextMenu,
-  type MenuEntry,
-} from '../hooks/useContextMenu';
+import type { MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
@@ -34,9 +30,7 @@ import {
   AttachmentRefPresenter,
   type AttachmentRefView,
 } from '../presenters/AttachmentRefPresenter';
-import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
 import { IssueAttachmentsPresenter } from '../presenters/IssueAttachmentsPresenter';
-import { IssueCommentPresenter } from '../presenters/IssueCommentPresenter';
 import { IssueComposerPresenter } from '../presenters/IssueComposerPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import {
@@ -45,6 +39,7 @@ import {
 } from '../presenters/IssueTabsPresenter';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
 import { NewDivider, Text, type PanelTab } from '../primitives';
+import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { IssueDescriptionPresenter } from '../presenters/IssueDescriptionPresenter';
 
@@ -53,9 +48,6 @@ const RECENT = 50;
 
 /** Which panel this is: Needs me's item, or an issue list's issue. */
 export type IssuePanelView = 'needs-me' | 'my-work';
-
-/** A comment counts as edited when it changed a minute or more after posting. */
-const EDITED_AFTER = 60_000;
 
 const COMPOSER_DISABLED =
   'Commenting from the app arrives with Jira write support.';
@@ -163,12 +155,10 @@ function IssueWithDetails({
   const details = useIssueDetails(issueKey);
   const now = useNow();
   const linkFor = useIssueLinks();
-  const openMenu = useContextMenu();
   const { platform } = usePlatform();
   const connection = useStore('jira.connection');
   const myId =
     connection?.status === 'connected' ? connection.account.id : undefined;
-  const [menuFor, setMenuFor] = useState<string | null>(null);
   // Long threads show the newest entries; `issue:tab` keys the ones expanded.
   const [shownAll, setShownAll] = useState<Set<string>>(() => new Set());
   // An issue opens at the top, on Comments; a Needs me item at what put it
@@ -268,92 +258,41 @@ function IssueWithDetails({
       );
     };
 
-  const issueUrl = linkFor(issueKey).href;
-  // Open in browser and copy link, for a comment or a change, after `extra`.
-  const entryMenu = (
-    id: string,
-    commentId: string | null,
-    at?: { x: number; y: number },
-    extra: MenuEntry[] = [],
-  ) => {
-    const url =
-      commentId && issueUrl
-        ? `${issueUrl}?focusedCommentId=${commentId}`
-        : issueUrl;
-    setMenuFor(id);
-    void openMenu(
-      [
-        ...extra,
-        ...(extra.length > 0 ? [{ separator: true } as const] : []),
-        {
-          label: commentId ? 'Open comment in browser' : 'Open in browser',
-          accelerator: 'CmdOrCtrl+Enter',
-          enabled: !!url,
-          run: () => openUrl(url),
-        },
-        {
-          label: commentId ? 'Copy link to comment' : 'Copy link',
-          accelerator: 'Shift+CmdOrCtrl+C',
-          enabled: !!url,
-          run: () => void runCommand('app.copyText', { text: url }),
-        },
-      ],
-      at,
-    ).finally(() => setMenuFor(null));
-  };
-
-  /**
-   * A comment, the same on Comments and Activity. From Activity (`event`), it
-   * says what the event does ("mentioned you") and its menu leads with
-   * `eventMenu`'s entries.
-   */
-  const drawComment = (comment: IssueComment, event?: InboxEvent) => {
-    const id = `comment:${comment.id}`;
-    const open = (at?: { x: number; y: number }) =>
-      entryMenu(id, comment.id, at, event && eventMenu?.(event));
-    return (
-      <IssueCommentPresenter
-        key={comment.id}
-        author={isMine(comment) ? 'You' : (comment.author?.name ?? 'Someone')}
-        avatarUrl={comment.author?.avatarUrl}
-        verb={event && eventText(event, issue?.type)}
-        time={formatAge(comment.createdAt, now)}
-        edited={comment.updatedAt - comment.createdAt >= EDITED_AFTER}
-        body={comment.body}
-        unread={commentIsNew(comment)}
-        menuOpen={menuFor === id}
-        menuTriggers={menuTriggers(open)}
-        onMenu={open}
-        linkFor={linkFor}
-        onOpenUrl={openUrl}
-        renderAttachment={attachmentRenderer(comment.createdAt)}
-        anchorRef={comment.id === focusComment ? focusRef : undefined}
-      />
-    );
-  };
+  const drawComment = (comment: IssueComment) => (
+    <ActivityEntryContainer
+      key={comment.id}
+      issueKey={issueKey}
+      entry={{
+        kind: 'comment',
+        comment,
+        mine: isMine(comment),
+        renderAttachment: attachmentRenderer(comment.createdAt),
+      }}
+      now={now}
+      unread={commentIsNew(comment)}
+      anchorRef={comment.id === focusComment ? focusRef : undefined}
+    />
+  );
 
   const drawEvent = (event: InboxEvent) => {
-    const id = `event:${event.id}`;
     const commentId = commentIdOf(event);
     const comment = commentId
       ? comments.find((c) => c.id === commentId)
       : undefined;
-    if (comment) return drawComment(comment, event);
-    const open = (at?: { x: number; y: number }) =>
-      entryMenu(id, commentId, at, eventMenu?.(event));
     return (
-      <InboxEventPresenter
+      <ActivityEntryContainer
         key={event.id}
-        actor={eventActor(event)}
-        avatarUrl={event.actor?.avatarUrl}
-        text={eventText(event, issue?.type)}
-        time={formatAge(event.at, now)}
-        quote={event.body}
+        issueKey={issueKey}
+        entry={{
+          kind: 'event',
+          event,
+          issueType: issue?.type,
+          comment,
+          renderAttachment: comment && attachmentRenderer(comment.createdAt),
+        }}
+        now={now}
         unread={eventIsNew(event)}
-        menuOpen={menuFor === id}
-        menuTriggers={menuTriggers(open)}
-        onMenu={open}
-        linkFor={linkFor}
+        extraMenu={eventMenu && (() => eventMenu(event))}
         anchorRef={event.id === focusChange ? focusRef : undefined}
       />
     );
@@ -413,10 +352,7 @@ function IssueWithDetails({
         message={message}
         entries={[
           ...(firstNew >= 0 ? [<NewDivider key="new" count={newCount} />] : []),
-          ...comments
-            .slice(from)
-            .reverse()
-            .map((comment) => drawComment(comment)),
+          ...comments.slice(from).reverse().map(drawComment),
         ]}
         empty="No comments yet."
         earlier={earlier('comments', from, 'comment')}

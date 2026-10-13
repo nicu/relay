@@ -2,6 +2,7 @@ import { app, net, powerMonitor } from 'electron';
 import { isApiError } from 'jira.js';
 import { monthAgo } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
+import { issueUrl } from '../../shared/jira-connection';
 import { TOAST_MS } from '../../shared/undo';
 import { topics, type Topic } from '../../shared/data/topics';
 import {
@@ -564,21 +565,21 @@ export function registerIssues(
     saveDisplay({ defaults: current ?? displayFor(state, view), views });
   });
 
-  commands.handle('issue.openInBrowser', async ({ key }) => {
+  commands.handle('issue.openInBrowser', async ({ key, commentId }) => {
     const site = settings.get('jira.site');
     if (!site) return;
     await commands.run('app.openExternal', {
-      url: `${site.url}/browse/${encodeURIComponent(key)}`,
+      url: issueUrl(site.url, key, commentId),
     });
   });
   commands.handle('issue.copyKey', async ({ key }) => {
     await commands.run('app.copyText', { text: key });
   });
-  commands.handle('issue.copyLink', async ({ key }) => {
+  commands.handle('issue.copyLink', async ({ key, commentId }) => {
     const site = settings.get('jira.site');
     if (!site) return;
     await commands.run('app.copyText', {
-      text: `${site.url}/browse/${encodeURIComponent(key)}`,
+      text: issueUrl(site.url, key, commentId),
     });
   });
 

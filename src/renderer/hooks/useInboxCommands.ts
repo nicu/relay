@@ -1,8 +1,7 @@
-import { useRef, useState } from 'react';
 import { COMMANDS, type CommandId } from '../../shared/commands';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from './useCommands';
-import { useContextMenu, type MenuEntry } from './useContextMenu';
+import { useMenuButton, type MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 
 /**
@@ -17,9 +16,7 @@ export function useInboxCommands({
 }) {
   const markAll = useMutation('inboxMarkAll');
   const clearAll = useMutation('inboxClearAll');
-  const openMenu = useContextMenu();
-  const moreButtonRef = useRef<HTMLButtonElement>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
+  const moreMenu = useMenuButton();
   const { acceleratorFor } = usePlatform();
 
   useCommandHandler('inbox.markAllRead', () => {
@@ -45,25 +42,20 @@ export function useInboxCommands({
       };
     };
     // Under the button, like the Display menu.
-    const rect = moreButtonRef.current?.getBoundingClientRect();
-    setMoreOpen(true);
-    void openMenu(
-      [
-        entry('inbox.markAllRead'),
-        entry('inbox.markAllUnread'),
-        { separator: true },
-        entry('inbox.clearRead'),
-        entry('inbox.clearAll'),
-        { separator: true },
-        entry('inbox.toggleSnoozed'),
-      ],
-      rect ? { x: rect.left, y: rect.bottom + 4 } : undefined,
-    ).finally(() => setMoreOpen(false));
+    void moreMenu.show([
+      entry('inbox.markAllRead'),
+      entry('inbox.markAllUnread'),
+      { separator: true },
+      entry('inbox.clearRead'),
+      entry('inbox.clearAll'),
+      { separator: true },
+      entry('inbox.toggleSnoozed'),
+    ]);
   });
 
   return {
-    moreOpen,
-    moreButtonRef,
+    moreOpen: moreMenu.open,
+    moreButtonRef: moreMenu.buttonRef,
     onOpenMore: () => void runCommand('inbox.openMoreMenu', undefined),
   };
 }

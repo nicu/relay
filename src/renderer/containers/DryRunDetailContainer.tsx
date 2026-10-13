@@ -1,11 +1,10 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { formatAge, plural } from '../../shared/format';
-import { commentIdOf, eventActor, eventText } from '../../shared/inbox-text';
+import { plural } from '../../shared/format';
+import { commentIdOf } from '../../shared/inbox-text';
 import type { PreviewItem } from '../../shared/rules/preview';
 import { epicView, statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
-import { menuTriggers, useContextMenu } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { DryRunJsonPresenter } from '../presenters/DryRunJsonPresenter';
@@ -13,9 +12,8 @@ import { DryRunOutcomesPresenter } from '../presenters/DryRunOutcomesPresenter';
 import type { DryRunTab } from '../presenters/DryRunTabsPresenter';
 import { InboxDetailBodyPresenter } from '../presenters/InboxDetailBodyPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
-import { InboxEventPresenter } from '../presenters/InboxEventPresenter';
-import { IssueCommentPresenter } from '../presenters/IssueCommentPresenter';
 import { FoldButton } from '../primitives';
+import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { applies, itemJson, outcomeViews, ruleOf } from './dryRunShape';
 import { eventRuns, itemKind, itemRow, type EventRun } from './inboxShape';
 
@@ -52,11 +50,9 @@ export function DryRunDetailContainer({
   onEditRule: (id: string) => void;
 }) {
   const linkFor = useIssueLinks();
-  const openMenu = useContextMenu();
   // Comments draw as on the issue (Markdown); the event only has plain text.
   const comments = useIssueDetails(preview.item.issue?.key ?? '').data
     ?.comments;
-  const [menuFor, setMenuFor] = useState<string | null>(null);
   // Hidden runs opened in place, by their first event; reset per item.
   const [unfolded, setUnfolded] = useState<{
     id: string;
@@ -90,78 +86,28 @@ export function DryRunDetailContainer({
     setUnfolded({ id: item.id, runs: next });
   };
 
-  const eventMenu = (index: number, at?: { x: number; y: number }) => {
-    const event = events[index];
-    const commentId = commentIdOf(event);
-    const issueUrl = issue ? linkFor(issue.key).href : '';
-    const url =
-      commentId && issueUrl
-        ? `${issueUrl}?focusedCommentId=${commentId}`
-        : issueUrl;
-    setMenuFor(event.id);
-    void openMenu(
-      [
-        {
-          label: commentId ? 'Open comment in browser' : 'Open in browser',
-          enabled: !!url,
-          run: () => void runCommand('app.openExternal', { url }),
-        },
-        {
-          label: commentId ? 'Copy link to comment' : 'Copy link',
-          enabled: !!url,
-          run: () => void runCommand('app.copyText', { text: url }),
-        },
-      ],
-      at,
-    ).finally(() => setMenuFor(null));
-  };
-
   const drawEvent = (index: number) => {
     const event = events[index];
     const hidden = event.level === 'hidden';
     const ruleId = event.ruleIds?.[0];
-    const note = hidden
-      ? ruleId
-        ? `Hidden by ${ruleNames[ruleId] ?? 'a rule'}`
-        : 'No rule matched'
-      : undefined;
     const commentId = commentIdOf(event);
     const comment = commentId
       ? comments?.find((c) => c.id === commentId)
       : undefined;
-    if (comment) {
-      return (
-        <IssueCommentPresenter
-          author={eventActor(event)}
-          avatarUrl={event.actor?.avatarUrl}
-          verb={eventText(event, issue?.type)}
-          time={formatAge(event.at, now)}
-          body={comment.body}
-          unread={index >= item.unreadFrom}
-          dim={hidden}
-          note={note}
-          menuOpen={menuFor === event.id}
-          menuTriggers={menuTriggers((at) => eventMenu(index, at))}
-          onMenu={(at) => eventMenu(index, at)}
-          linkFor={linkFor}
-          onOpenUrl={(url) => void runCommand('app.openExternal', { url })}
-        />
-      );
-    }
     return (
-      <InboxEventPresenter
-        actor={eventActor(event)}
-        avatarUrl={event.actor?.avatarUrl}
-        text={eventText(event, issue?.type)}
-        time={formatAge(event.at, now)}
-        quote={event.body}
+      <ActivityEntryContainer
+        issueKey={issue?.key}
+        entry={{ kind: 'event', event, issueType: issue?.type, comment }}
+        now={now}
         unread={index >= item.unreadFrom}
         dim={hidden}
-        note={note}
-        menuOpen={menuFor === event.id}
-        menuTriggers={menuTriggers((at) => eventMenu(index, at))}
-        onMenu={(at) => eventMenu(index, at)}
-        linkFor={linkFor}
+        note={
+          hidden
+            ? ruleId
+              ? `Hidden by ${ruleNames[ruleId] ?? 'a rule'}`
+              : 'No rule matched'
+            : undefined
+        }
       />
     );
   };

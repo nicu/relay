@@ -56,3 +56,11 @@ export function siteHost(url: string, fallback: string) {
     return fallback;
   }
 }
+
+/** An issue's page on a Jira site (`https://team.atlassian.net`), or one of its comments there. */
+export function issueUrl(site: string, key: string, commentId?: string) {
+  const url = `${site}/browse/${encodeURIComponent(key)}`;
+  return commentId
+    ? `${url}?focusedCommentId=${encodeURIComponent(commentId)}`
+    : url;
+}

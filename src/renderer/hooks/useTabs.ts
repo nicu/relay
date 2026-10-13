@@ -4,6 +4,7 @@ import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { EMPTY_TABS, type TabsView } from '../../shared/tabs';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
+import { useIssueEntries } from './useIssueLinks';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
 
@@ -39,23 +40,17 @@ export function useTabs() {
     DEFAULT_PREFERENCES;
   const openMenu = useContextMenu();
   const { acceleratorFor } = usePlatform();
+  const entriesFor = useIssueEntries();
 
   const tabEntries = useCallback(
     (key: string): MenuEntry[] => {
       const tab = view.tabs.find((t) => t.key === key);
       const groups = view.groups.filter((g) => g.id !== tab?.groupId);
+      const issue = entriesFor(key, { localKeys: false });
       return [
         { header: key },
-        {
-          label: 'Open in Jira',
-          accelerator: acceleratorFor('issue.openInBrowser'),
-          run: () => void runCommand('issue.openInBrowser', { key }),
-        },
-        {
-          label: 'Copy link',
-          accelerator: acceleratorFor('issue.copyLink'),
-          run: () => void runCommand('issue.copyLink', { key }),
-        },
+        issue.openInBrowser,
+        issue.copyLink,
         { separator: true },
         {
           label: tab?.pinned ? 'Unpin' : 'Pin',
@@ -104,7 +99,7 @@ export function useTabs() {
         },
       ];
     },
-    [view, acceleratorFor],
+    [view, acceleratorFor, entriesFor],
   );
 
   const tabMenu = useCallback(

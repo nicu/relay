@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import type { ContextMenuItem } from '../../shared/commands';
+import { isMenuKey, menuAnchor } from '../primitives/menuAnchor';
 import { runCommand } from './useCommands';
 
 /**
@@ -72,6 +73,8 @@ export function useMenuButton<T extends HTMLElement = HTMLButtonElement>() {
   return { open, buttonRef, show };
 }
 
+export { isMenuKey, menuAnchor };
+
 /** Right-click, the Menu key and ⇧F10 open the same menu; the keyboard opens it under the element. */
 export function menuTriggers(open: (at?: { x: number; y: number }) => void) {
   return {
@@ -84,17 +87,6 @@ export function menuTriggers(open: (at?: { x: number; y: number }) => void) {
       menuKeyDown(open)(event);
     },
   };
-}
-
-/** Whether a key press asks for the focused element's menu (Menu key or ⇧F10). */
-export function isMenuKey(event: { key: string; shiftKey: boolean }) {
-  return event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
-}
-
-/** Where a keyboard-opened menu goes: under the element's left edge. */
-export function menuAnchor(element: Element) {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left, y: rect.bottom + 4 };
 }
 
 /**

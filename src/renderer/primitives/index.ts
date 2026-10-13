@@ -30,6 +30,8 @@ export { Kbd } from './Kbd';
 export { KeyStrip } from './KeyStrip';
 export { Label } from './Label';
 export { ListRow, type RowLead } from './ListRow';
+export { MenuButton } from './MenuButton';
+export { isMenuKey, menuAnchor, type MenuPoint } from './menuAnchor';
 export { MonthCell } from './MonthCell';
 export { NavRow } from './NavRow';
 export { NewDivider } from './NewDivider';
@@ -68,7 +70,6 @@ export {
   type PropDot,
 } from './PropChip';
 export { ProportionBar, type ProportionSegment } from './ProportionBar';
-export { Quote } from './Quote';
 export { ResizeHandle } from './ResizeHandle';
 export { RoundButton } from './RoundButton';
 export { SearchField } from './SearchField';

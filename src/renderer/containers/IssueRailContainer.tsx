@@ -6,6 +6,7 @@ import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
+import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import {
   IssueDevelopmentPresenter,
@@ -122,6 +123,7 @@ function IssueRail({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
   const now = useNow();
   const openMenu = useContextMenu();
+  const entriesFor = useIssueEntries();
   const addLink = useMutation('issueLinkAdd');
   const removeLink = useMutation('issueLinkRemove');
   const [adding, setAdding] = useState<string | null>(null);
@@ -270,21 +272,9 @@ function IssueRail({ issueKey }: { issueKey: string }) {
         onOpen={(key) => void runCommand('issue.open', { key })}
         onMenu={(key, at) =>
           void openMenu(
-            [
-              { header: key },
-              {
-                label: 'Open in tab',
-                run: () => void runCommand('issue.open', { key }),
-              },
-              {
-                label: 'Open in browser',
-                run: () => void runCommand('issue.openInBrowser', { key }),
-              },
-              {
-                label: 'Copy link',
-                run: () => void runCommand('issue.copyLink', { key }),
-              },
-            ],
+            issueMenu(key, entriesFor(key, { localKeys: false }), {
+              peek: false,
+            }),
             at,
           )
         }

@@ -12,21 +12,18 @@ import { siteHost } from '../../shared/jira-connection';
 import type { McpStatus } from '../../shared/mcp';
 import type { ThemePreference } from '../../shared/window-frame';
 import { runCommand } from '../hooks/useCommands';
-import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
 import { SettingsAccountPresenter } from '../presenters/SettingsAccountPresenter';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsMcpStatusPresenter } from '../presenters/SettingsMcpStatusPresenter';
 import { SettingsQuietHoursPresenter } from '../presenters/SettingsQuietHoursPresenter';
 import { SettingsSchedulePresenter } from '../presenters/SettingsSchedulePresenter';
-import { SettingsSegmentedPresenter } from '../presenters/SettingsSegmentedPresenter';
-import { SettingsSelectPresenter } from '../presenters/SettingsSelectPresenter';
 import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
 import { SettingsTimeRangePresenter } from '../presenters/SettingsTimeRangePresenter';
-import { SettingsTogglePresenter } from '../presenters/SettingsTogglePresenter';
-import { SettingsBlock, SettingsRow } from '../primitives';
+import { Segmented, SettingsBlock, SettingsRow, Switch } from '../primitives';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
+import { SettingsSelectContainer } from './SettingsSelectContainer';
 import { SettingsTextContainer } from './SettingsTextContainer';
 
 /** A destructive row's question, answered in the modal's confirm dialog. */
@@ -138,7 +135,6 @@ export function SettingsRowContainer({
   const theme = useStore('app.theme');
   const connection = useStore('jira.connection');
   const mcpStatus = useStore('mcp.status');
-  const menu = useMenuButton();
   const control = row.control;
   const soon = row.available === false ? 'Coming soon' : undefined;
 
@@ -158,43 +154,29 @@ export function SettingsRowContainer({
   switch (control.type) {
     case 'toggle':
       return plain(
-        <SettingsTogglePresenter
+        <Switch
           label={row.label}
           checked={prefs[control.pref] === true}
           onChange={(checked) => void setPref(control.pref, checked)}
         />,
       );
 
-    case 'select': {
-      const current = control.options.find(
-        (option) => option.value === prefs[control.pref],
-      );
+    case 'select':
       return plain(
-        <SettingsSelectPresenter
+        <SettingsSelectContainer
           label={row.label}
-          value={current?.label ?? String(prefs[control.pref])}
-          open={menu.open}
-          buttonRef={menu.buttonRef}
-          onOpen={() =>
-            void menu.show(
-              control.options.map((option) => ({
-                label: option.label,
-                checked: option === current,
-                run: () =>
-                  void setPref(
-                    control.pref,
-                    option.value as Preferences[PreferenceKey],
-                  ),
-              })),
-            )
+          options={control.options}
+          value={prefs[control.pref]}
+          onSelect={(value) =>
+            void setPref(control.pref, value as Preferences[PreferenceKey])
           }
         />,
       );
-    }
 
     case 'segmented':
       return plain(
-        <SettingsSegmentedPresenter
+        <Segmented
+          variant="labels"
           label={row.label}
           options={control.options.map((option) => ({
             value: String(option.value),
@@ -323,26 +305,16 @@ export function SettingsRowContainer({
             : FIND_BY_NAME
           : (fields.find((field) => field.id === chosen)?.name ?? chosen);
       return plain(
-        <SettingsSelectPresenter
+        <SettingsSelectContainer
           label={row.label}
-          value={label}
-          open={menu.open}
-          buttonRef={menu.buttonRef}
-          onOpen={() =>
-            void menu.show([
-              {
-                label: FIND_BY_NAME,
-                checked: chosen === null,
-                run: () => void setPref('testField', null),
-              },
-              ...(fields.length ? [{ separator: true as const }] : []),
-              ...fields.map((field) => ({
-                label: field.name,
-                checked: field.id === chosen,
-                run: () => void setPref('testField', field.id),
-              })),
-            ])
-          }
+          options={[
+            { value: null, label: FIND_BY_NAME },
+            ...(fields.length ? [{ separator: true as const }] : []),
+            ...fields.map((field) => ({ value: field.id, label: field.name })),
+          ]}
+          value={chosen}
+          shown={label}
+          onSelect={(value) => void setPref('testField', value)}
         />,
       );
     }

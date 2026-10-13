@@ -11,6 +11,7 @@ import {
   KEYMAP,
   sameBinding,
   withShortcut,
+  type KeyPress,
   type ShortcutOverrides,
 } from '../../shared/keymap';
 import type { Platform } from '../../shared/window-frame';
@@ -161,6 +162,25 @@ function problemWith(binding: string, id: CommandId, platform: Platform) {
   return undefined;
 }
 
+/**
+ * What a key press means to a keys recorder: bare Esc cancels, Tab passes
+ * on (focus moves), bare Backspace / Delete clears, else the keys pressed
+ * (none for a modifier on its own).
+ */
+function readRecorderKey(
+  event: KeyPress,
+  platform: Platform,
+): 'cancel' | 'pass' | 'clear' | { binding?: string } {
+  const bare =
+    !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+  if (bare && event.key === 'Escape') return 'cancel';
+  if (event.key === 'Tab' && !event.metaKey && !event.ctrlKey && !event.altKey)
+    return 'pass';
+  if (bare && (event.key === 'Backspace' || event.key === 'Delete'))
+    return 'clear';
+  return { binding: bindingFromKeyPress(event, platform) };
+}
+
 /** A recording in progress, or one waiting on the user. */
 interface Recording {
   id: CommandId;
@@ -230,10 +250,9 @@ export function ShortcutsEditorContainer() {
     event: KeyboardEvent<HTMLButtonElement>,
   ) => {
     if (recording?.id !== id) return;
-    const bare =
-      !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+    const key = readRecorderKey(event, platform);
     // Esc cancels the recording only; the next Esc closes Settings.
-    if (bare && event.key === 'Escape') {
+    if (key === 'cancel') {
       event.preventDefault();
       event.stopPropagation();
       setRecording(null);
@@ -241,22 +260,16 @@ export function ShortcutsEditorContainer() {
     }
     if (recording.clash) return;
     // Tab moves on (the blur cancels), so the keyboard never gets stuck here.
-    if (
-      event.key === 'Tab' &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.altKey
-    )
-      return;
+    if (key === 'pass') return;
     // Keys being recorded never reach the window keymap or the modal.
     event.preventDefault();
     event.stopPropagation();
-    if (bare && (event.key === 'Backspace' || event.key === 'Delete')) {
+    if (key === 'clear') {
       setRecording(null);
       save(withShortcut(overrides, id, null));
       return;
     }
-    const binding = bindingFromKeyPress(event, platform);
+    const { binding } = key;
     if (!binding) return; // A modifier on its own: keep waiting.
     const problem = problemWith(binding, id, platform);
     if (problem) {
@@ -277,10 +290,9 @@ export function ShortcutsEditorContainer() {
   };
 
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const bare =
-      !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+    const key = readRecorderKey(event, platform);
     // Esc clears the search, or leaves Record keys; the next Esc closes Settings.
-    if (bare && event.key === 'Escape') {
+    if (key === 'cancel') {
       if (!byKeys && !query) return;
       event.preventDefault();
       event.stopPropagation();
@@ -288,23 +300,15 @@ export function ShortcutsEditorContainer() {
       else setQuery('');
       return;
     }
-    if (!byKeys) return;
-    if (
-      event.key === 'Tab' &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.altKey
-    )
-      return;
+    if (!byKeys || key === 'pass') return;
     // Keys searched for never reach the window keymap or the modal.
     event.preventDefault();
     event.stopPropagation();
-    if (bare && (event.key === 'Backspace' || event.key === 'Delete')) {
+    if (key === 'clear') {
       setByKeys({});
       return;
     }
-    const binding = bindingFromKeyPress(event, platform);
-    if (binding) setByKeys({ binding });
+    if (key.binding) setByKeys({ binding: key.binding });
   };
 
   /** Whether a command is shown, and the searched run of its title. */

@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   dayStart,
   formatDuration,
@@ -17,9 +10,8 @@ import type { Worklog } from '../../shared/data/models';
 import { formatClock } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
-import { useListNavigation } from '../hooks/useListNavigation';
-import { usePlatform } from '../hooks/usePlatform';
 import { useTokenPx } from '../hooks/useTokenPx';
+import { useWorklogGridNavigation } from '../hooks/useWorklogGridNavigation';
 import {
   WeekCalendarLayout,
   type CalendarDaySlot,
@@ -89,13 +81,10 @@ export function WeekCalendarContainer({
   rangeKey,
   stacked = false,
 }: WeekCalendarContainerProps) {
-  const { platform } = usePlatform();
   const hourPx = useTokenPx('--hour-h');
   const minBlock = useTokenPx('--block-min-h');
   const compactBelow = useTokenPx('--block-compact-h');
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(false);
-  const gridId = useId();
   // Working hours are always shown; the grid grows to fit worklogs outside
   // them. Stacked worklogs start at the start of the work day.
   const { timeFormat, workFrom, workTo } = useCalendarPrefs();
@@ -144,46 +133,24 @@ export function WeekCalendarContainer({
       plans.flatMap((plan, dayIndex) =>
         [...plan.placed]
           .sort((a, b) => a.start - b.start || a.lane - b.lane)
-          .map((placed) => ({ placed, dayIndex })),
+          .map((placed) => ({
+            worklog: placed.item,
+            dayIndex,
+            start: placed.start,
+          })),
       ),
     [plans],
   );
-  const keys = useMemo(() => ordered.map((o) => o.placed.item.id), [ordered]);
-  const byId = useMemo(
-    () => new Map(ordered.map((o) => [o.placed.item.id, o.placed.item])),
-    [ordered],
-  );
-
-  const navigation = useListNavigation({
-    keys,
-    isSelectable: () => true,
-    getLabel: (index) => {
-      const item = ordered[index].placed.item;
-      return `${item.issueKey} ${item.issueSummary}`;
-    },
+  const grid = useWorklogGridNavigation({
+    ordered,
+    dayCount: plans.length,
     selection,
     onSelectionChange,
-    onActivate: (ids) =>
-      onActivate(
-        ids.map((id) => byId.get(id)).filter((w): w is Worklog => !!w),
-      ),
-    platform,
-    pageSize: () => 5,
+    onActivate,
+    pageSize: 5,
+    fallbackStart: workFrom,
   });
-
-  const blockId = (id: string) => `${gridId}-${id.replace(/[^\w-]/g, '_')}`;
-
-  // Keep the cursor's block in view.
-  const { focusedKey } = navigation;
-  useEffect(() => {
-    if (focusedKey) {
-      document.getElementById(blockId(focusedKey))?.scrollIntoView({
-        block: 'nearest',
-        inline: 'nearest',
-      });
-    }
-    // Only when the cursor moves.
-  }, [focusedKey]);
+  const { navigation, keys, focusedKey } = grid;
 
   // A new range opens at the first worklog, or at the start of the work day.
   const firstStart =
@@ -197,44 +164,6 @@ export function WeekCalendarContainer({
       );
     // Only when the range changes, not on every data refresh.
   }, [rangeKey]);
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (
-      (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.altKey &&
-      plans.length > 1
-    ) {
-      event.preventDefault();
-      const current = ordered[navigation.focusedIndex];
-      const step = event.key === 'ArrowLeft' ? -1 : 1;
-      const time = current?.placed.start ?? workFrom;
-      let dayIndex =
-        (current?.dayIndex ?? (step > 0 ? -1 : plans.length)) + step;
-      while (
-        dayIndex >= 0 &&
-        dayIndex < plans.length &&
-        plans[dayIndex].placed.length === 0
-      )
-        dayIndex += step;
-      if (dayIndex < 0 || dayIndex >= plans.length) return;
-      // The block nearest in time on that day.
-      let best = -1;
-      ordered.forEach((o, index) => {
-        if (o.dayIndex !== dayIndex) return;
-        if (
-          best < 0 ||
-          Math.abs(o.placed.start - time) <
-            Math.abs(ordered[best].placed.start - time)
-        )
-          best = index;
-      });
-      navigation.moveTo(best, event.shiftKey ? 'extend' : 'select');
-      return;
-    }
-    if (navigation.onKeyDown(event)) event.stopPropagation();
-  };
 
   const nowHours =
     (now - dayStart(days.find((d) => d.today)?.date ?? '1970-01-01')) / HOUR_MS;
@@ -265,7 +194,7 @@ export function WeekCalendarContainer({
       const duration = formatDuration(worklog.seconds);
       return {
         key: worklog.id,
-        id: blockId(worklog.id),
+        id: grid.elementId(worklog.id),
         top: (placed.start - fromHour) * hourPx + 1,
         height: blockHeight,
         lane: placed.lane,
@@ -282,7 +211,7 @@ export function WeekCalendarContainer({
             epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
             compact={blockHeight < compactBelow}
             selected={selection.has(worklog.id)}
-            focused={active && focusedKey === worklog.id}
+            focused={grid.active && focusedKey === worklog.id}
           />
         ),
       };
@@ -306,19 +235,11 @@ export function WeekCalendarContainer({
       hours={hours}
       height={height}
       days={slots}
-      activeDescendant={focusedKey ? blockId(focusedKey) : undefined}
-      onKeyDown={onKeyDown}
-      onFocus={() => {
-        setActive(true);
-        if (navigation.focusedIndex < 0 && keys.length > 0) {
-          const selected = keys.findIndex((key) => selection.has(key));
-          navigation.moveTo(Math.max(0, selected), 'move');
-        }
-      }}
-      onBlur={() => setActive(false)}
-      onBackgroundMouseDown={() => {
-        if (selection.size > 0) onSelectionChange(new Set());
-      }}
+      activeDescendant={grid.activeDescendant}
+      onKeyDown={grid.onKeyDown}
+      onFocus={grid.onFocus}
+      onBlur={grid.onBlur}
+      onBackgroundMouseDown={grid.onBackgroundMouseDown}
     />
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { formatDayTitle } from '../../shared/format';
 import type { IssueProperty } from '../../shared/issue-display';
@@ -6,7 +6,7 @@ import { useIssueList } from '../data/useIssueList';
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
-import { useIssueCursor } from '../hooks/useIssueCursor';
+import { useIssueSelection } from '../hooks/useIssueSelection';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -57,25 +57,7 @@ export function SearchedPageContainer() {
     'jiraAssistant.searched.collapsed',
     [],
   );
-  const [cursor, setCursor] = useIssueCursor();
-  const [selection, setSelection] = useState<ReadonlySet<string>>(() =>
-    cursor.view === VIEW_ID && cursor.key ? new Set([cursor.key]) : new Set(),
-  );
-  useEffect(() => {
-    if (cursor.view !== VIEW_ID || !cursor.key) return;
-    if (!selection.has(cursor.key)) setSelection(new Set([cursor.key]));
-  }, [cursor]);
-  const onSelectionChange = (next: ReadonlySet<string>) => {
-    setSelection(next);
-    const current = cursor.view === VIEW_ID ? cursor.key : null;
-    const key =
-      next.size === 0
-        ? null
-        : current && next.has(current)
-          ? current
-          : [...next][next.size - 1];
-    setCursor({ view: VIEW_ID, key });
-  };
+  const { selection, onSelectionChange } = useIssueSelection(VIEW_ID);
 
   const issues = list.data ?? [];
   const selected = issues.filter((issue) => selection.has(issue.key));

@@ -20,6 +20,7 @@ import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
+import { useTicks } from '../hooks/useTicks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { DryRunLayout } from '../layouts/DryRunLayout';
 import { InboxListLayout } from '../layouts/InboxListLayout';
@@ -33,12 +34,12 @@ import {
   DryRunTabsPresenter,
   type DryRunTab,
 } from '../presenters/DryRunTabsPresenter';
-import { InboxGroupHeaderPresenter } from '../presenters/InboxGroupHeaderPresenter';
+import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
 import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { ToastPresenter } from '../presenters/ToastPresenter';
-import { ModalSheet, type IconName } from '../primitives';
+import { ModalSheet, Swatch, ToneIcon, type IconName } from '../primitives';
 import { DryRunDetailContainer } from './DryRunDetailContainer';
 import { applies, itemJson, ruleOf, whyText } from './dryRunShape';
 import { groupItems, itemKind, itemRow } from './inboxShape';
@@ -180,8 +181,23 @@ export function DryRunContainer({
   const open =
     current && order.includes(current) ? current : (order[0] ?? null);
   const openItem = open ? byId.get(open) : undefined;
-  const pickedIds = order.filter((id) => picked.has(id));
-  const picking = pickedIds.length > 0;
+  // Ticking (X, the checkbox, Shift-click, ⌘A), as in Needs me.
+  const {
+    ids: pickedIds,
+    picking,
+    tick: setPicked,
+    toggle: toggleCheck,
+    tickRange: pickRange,
+  } = useTicks({
+    order,
+    ticked: picked,
+    anchor,
+    fallback: open,
+    onTick: (next, nextAnchor) => {
+      setPickedState(next);
+      setAnchor(nextAnchor);
+    },
+  });
   const targets = () => (picking ? pickedIds : open ? [open] : []);
 
   // Focus the list once there is one; give focus back on close.
@@ -258,26 +274,6 @@ export function DryRunContainer({
       ids,
       ids.every((id) => leftOut.has(id)),
     );
-
-  // ── Ticking (X, the checkbox, Shift-click, ⌘A), as in Needs me ───────
-  const setPicked = (next: Iterable<string>, nextAnchor: string | null) => {
-    setPickedState(new Set(next));
-    setAnchor(nextAnchor);
-  };
-  const toggleCheck = (id: string) => {
-    const next = new Set(picked);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setPicked(next, id);
-  };
-  const pickRange = (id: string) => {
-    const from = anchor && order.includes(anchor) ? anchor : (open ?? id);
-    const a = order.indexOf(from);
-    const b = order.indexOf(id);
-    const range =
-      a < 0 || b < 0 ? [id] : order.slice(Math.min(a, b), Math.max(a, b) + 1);
-    setPicked([...picked, ...range], from);
-  };
 
   // ── Copying, menus ───────────────────────────────────────────────────
   const keysOf = (ids: string[]) => [
@@ -622,11 +618,16 @@ export function DryRunContainer({
         renderItem={(row, state) => {
           if (row.kind === 'group') {
             return (
-              <InboxGroupHeaderPresenter
+              <GroupHeaderPresenter
                 title={row.title}
                 count={row.count}
-                icon={row.icon}
-                swatch={row.swatch}
+                lead={
+                  row.icon ? (
+                    <ToneIcon name={row.icon} tone="faint" size="header" />
+                  ) : (
+                    row.swatch && <Swatch tone={row.swatch} />
+                  )
+                }
                 focused={state.focused}
               />
             );

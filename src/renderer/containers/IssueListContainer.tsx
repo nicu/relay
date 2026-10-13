@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useTokenPx } from '../hooks/useTokenPx';
-import { IssueGroupHeaderPresenter } from '../presenters/IssueGroupHeaderPresenter';
+import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
+import { GroupMarkerPresenter } from '../presenters/GroupMarkerPresenter';
 import { IssueRowPresenter } from '../presenters/IssueRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import type { IssueViewGroup, IssueViewItem } from './issueShape';
@@ -113,10 +114,10 @@ export function IssueListContainer({
       empty={<MessagePresenter title="Nothing here" />}
       renderItem={(row, state) =>
         row.kind === 'group' ? (
-          <IssueGroupHeaderPresenter
+          <GroupHeaderPresenter
             title={row.group.title}
             count={row.group.issues.length}
-            marker={row.group.marker}
+            lead={<GroupMarkerPresenter marker={row.group.marker} />}
             expanded={state.expanded}
             focused={state.focused}
           />

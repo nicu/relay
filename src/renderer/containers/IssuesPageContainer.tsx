@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
 import {
   displayFor,
@@ -9,7 +9,7 @@ import {
 import { groupIssues } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
-import { useIssueCursor } from '../hooks/useIssueCursor';
+import { useIssueSelection } from '../hooks/useIssueSelection';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -52,28 +52,7 @@ export function IssuesPageContainer({
     'jiraAssistant.issues.collapsed',
     [],
   );
-  // The open issue (the right panel's) is the selected one; it survives
-  // leaving the page and coming back, and `issue.open` can set it.
-  const [cursor, setCursor] = useIssueCursor();
-  const [selection, setSelection] = useState<ReadonlySet<string>>(() =>
-    cursor.view === viewId && cursor.key ? new Set([cursor.key]) : new Set(),
-  );
-  useEffect(() => {
-    if (cursor.view !== viewId || !cursor.key) return;
-    if (!selection.has(cursor.key)) setSelection(new Set([cursor.key]));
-  }, [cursor]);
-  const onSelectionChange = (next: ReadonlySet<string>) => {
-    setSelection(next);
-    const current = cursor.view === viewId ? cursor.key : null;
-    // Several selected: keep the open one if it's still among them.
-    const key =
-      next.size === 0
-        ? null
-        : current && next.has(current)
-          ? current
-          : [...next][next.size - 1];
-    setCursor({ view: viewId, key });
-  };
+  const { selection, onSelectionChange } = useIssueSelection(viewId);
 
   const displayState = useStore('issues.display');
   const display = displayFor(displayState, viewId);

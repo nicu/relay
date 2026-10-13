@@ -20,7 +20,6 @@ export {
   FloatingBarLabel,
 } from './FloatingBar';
 export { FoldButton } from './FoldButton';
-export { FooterBar } from './FooterBar';
 export { GhostButton } from './GhostButton';
 export { GridHeaderCell } from './GridHeaderCell';
 export { HeaderBar } from './HeaderBar';
@@ -116,7 +115,6 @@ export {
 export { InlineInput } from './InlineInput';
 export { Notice } from './Notice';
 export { PickerHeading, PickerItem, PickerList } from './PickerItem';
-export { PillButton } from './PillButton';
 export { RuleRow } from './RuleRow';
 export { RuleTag } from './RuleTag';
 export { RuleSentence, RuleToken, type RuleTokenKind } from './RuleToken';

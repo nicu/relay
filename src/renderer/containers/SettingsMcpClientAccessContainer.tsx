@@ -1,7 +1,6 @@
 import type { McpClientAccess } from '../../shared/mcp';
 import { runCommand } from '../hooks/useCommands';
-import { useMenuButton } from '../hooks/useContextMenu';
-import { SettingsSelectPresenter } from '../presenters/SettingsSelectPresenter';
+import { SettingsSelectContainer } from './SettingsSelectContainer';
 
 const ACCESS: { value: McpClientAccess; label: string }[] = [
   { value: 'read', label: 'Read only' },
@@ -18,26 +17,14 @@ export function SettingsMcpClientAccessContainer({
   label: string;
   access: McpClientAccess;
 }) {
-  const menu = useMenuButton();
   const current = ACCESS.find((option) => option.value === access) ?? ACCESS[0];
   return (
-    <SettingsSelectPresenter
+    <SettingsSelectContainer
       label={`${label} access`}
-      value={current.label}
-      open={menu.open}
-      buttonRef={menu.buttonRef}
-      onOpen={() =>
-        void menu.show(
-          ACCESS.map((option) => ({
-            label: option.label,
-            checked: option === current,
-            run: () =>
-              void runCommand('mcp.setClientAccess', {
-                id,
-                access: option.value,
-              }),
-          })),
-        )
+      options={ACCESS}
+      value={current.value}
+      onSelect={(value) =>
+        void runCommand('mcp.setClientAccess', { id, access: value })
       }
     />
   );

@@ -80,11 +80,16 @@ export interface CommandMap {
   /** Copies the issue's Jira link, or with `commentId` the comment's. */
   'issue.copyLink': Spec<{ key: string; commentId?: string }>;
   'issues.refresh': Spec;
+  /** Reads one issue again from Jira now: details, comments, links, development. */
+  'issue.refresh': Spec<{ key: string }>;
   /**
-   * Fetches descriptions and whole comment threads (default: every issue in
-   * the assigned and involved lists); returns how many issues were stored.
+   * Everything an issue page shows, ready for offline: details and comment
+   * threads, links and development, attachment images (default: every issue
+   * in the assigned and involved lists); returns how many issues were stored.
    */
-  'issues.fetchDetails': Spec<{ keys?: string[] } | undefined, number>;
+  'issues.fetchEverything': Spec<{ keys?: string[] } | undefined, number>;
+  /** Stops a running Fetch Everything after the request in flight. */
+  'issues.cancelFetchEverything': Spec;
   /** Online only: runs JQL on Jira, stores the results, returns them. */
   'issues.jqlSearch': Spec<{ jql: string; limit?: number }, Issue[]>;
   /**
@@ -406,8 +411,19 @@ export interface PaletteSpec<K extends CommandId> {
   appliesTo?: SelectionKind;
   /** Selection command for one item only. */
   single?: boolean;
-  /** Palette label when the menu title reads wrong out of its menu. */
+  /**
+   * Palette label when the menu title reads wrong out of its menu. A
+   * selection command may name its one issue with `{key}`; with several
+   * selected, the catalog title stands instead.
+   */
   title?: string;
+  /** Other words it's found by ("fetch" for Refresh), never shown. */
+  keywords?: string;
+  /**
+   * The command whose shortcut does the same for the shown issue, when this
+   * one has none of its own (Open in tab: `issue.openInTab`'s ⌘T).
+   */
+  keysOf?: CommandId;
   /** One palette row per entry, each with fixed params (Go to › a page). */
   entries?: { title: string; params: CommandParams<K> }[];
 }
@@ -478,7 +494,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issue.open': {
     host: 'window',
     title: 'Open',
-    palette: { appliesTo: 'issue', single: true, title: 'Open in tab' },
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Open in tab',
+      keysOf: 'issue.openInTab',
+    },
   },
   'issue.peek': { host: 'window', title: 'Peek' },
   'tabs.open': { host: 'main', title: 'Open in Tab' },
@@ -598,12 +619,33 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.refresh': {
     host: 'main',
     title: 'Refresh',
-    palette: { section: 'app', title: 'Refresh from Jira' },
+    palette: {
+      section: 'app',
+      title: 'Refresh from Jira',
+      keywords: 'fetch sync reload',
+    },
   },
-  'issues.fetchDetails': {
+  'issue.refresh': {
     host: 'main',
-    title: 'Fetch All Issue Details',
-    palette: { section: 'app', title: 'Fetch all issue details' },
+    title: 'Refresh Issues from Jira',
+    palette: {
+      appliesTo: 'issue',
+      title: 'Refresh issue {key} from Jira',
+      keywords: 'fetch sync reload',
+    },
+  },
+  'issues.fetchEverything': {
+    host: 'main',
+    title: 'Fetch Everything',
+    palette: {
+      section: 'app',
+      title: 'Fetch everything',
+      keywords: 'refresh sync download offline all',
+    },
+  },
+  'issues.cancelFetchEverything': {
+    host: 'main',
+    title: 'Stop Fetching Everything',
   },
   'issues.setDisplay': { host: 'main', title: 'Display Options' },
   'issues.resetDisplay': { host: 'main', title: 'Reset Display Options' },

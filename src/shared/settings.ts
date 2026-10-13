@@ -1031,7 +1031,8 @@ export type ClearDataTarget =
   | 'searched'
   | 'seen'
   | 'needsMe'
-  | 'history';
+  | 'history'
+  | 'rules';
 
 export interface ClearDataChoice {
   id: ClearDataTarget;
@@ -1059,8 +1060,9 @@ export const CLEAR_DATA: ClearDataChoice[] = [
   },
   {
     id: 'attachments',
-    label: 'Attachment images',
-    description: 'Images you viewed, kept for offline use.',
+    label: 'Images and avatars',
+    description:
+      'Attachment images and people’s pictures, kept for offline use.',
     kind: 'jira',
   },
   {
@@ -1097,6 +1099,12 @@ export const CLEAR_DATA: ClearDataChoice[] = [
     id: 'history',
     label: 'Rule and notification history',
     description: 'Past rule runs and notifications.',
+    kind: 'yours',
+  },
+  {
+    id: 'rules',
+    label: 'Rules',
+    description: 'Your rules go; the built-in set comes back as it ships.',
     kind: 'yours',
   },
 ];

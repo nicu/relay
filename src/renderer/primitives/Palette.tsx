@@ -7,6 +7,7 @@ import type {
 import { Icon } from './Icon';
 import { Kbd } from './Kbd';
 import { Overlay } from './Overlay';
+import { KeyStrip } from './KeyStrip';
 import styles from './Palette.module.css';
 
 /**
@@ -227,7 +228,7 @@ export function PaletteItem({
   );
 }
 
-/** The palette's key legend: `↑ ↓ Navigate · ↵ Run · Esc Close`. */
+/** The palette's key legend: `↑ ↓ Navigate · ↵ Run · Esc Close`; scrolls sideways when narrow. */
 export function PaletteFooter({
   hints,
   note,
@@ -237,7 +238,7 @@ export function PaletteFooter({
   note?: string;
 }) {
   return (
-    <div className={styles.footer}>
+    <KeyStrip variant="palette">
       {hints.map((hint) => (
         <span key={hint.label} className={styles.hint}>
           {hint.keys.map((key) => (
@@ -249,6 +250,6 @@ export function PaletteFooter({
         </span>
       ))}
       {note && <span className={styles.note}>{note}</span>}
-    </div>
+    </KeyStrip>
   );
 }

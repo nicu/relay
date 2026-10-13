@@ -22,9 +22,13 @@ export interface StoreMap {
   'mcp.status': McpStatus;
   'jira.connection': JiraConnection;
   'issues.display': IssueDisplayState;
-  /** Progress of `issues.fetchDetails` (issues done of total). */
-  'issues.detailsFetch': {
+  /**
+   * Progress of `issues.fetchEverything`: its phase (details, then links and
+   * development, then images, then avatars) and how much of it is done.
+   */
+  'issues.fetchEverything': {
     running: boolean;
+    phase: 'details' | 'links' | 'images' | 'avatars';
     done: number;
     total: number;
     error?: string;

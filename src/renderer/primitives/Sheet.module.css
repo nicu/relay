@@ -1,10 +1,11 @@
 .sheet {
-  top: 50%;
-  left: 50%;
+  /* Centred by auto margins, not translate(-50%): a half-pixel offset blurs
+     the text. */
+  inset: 0;
+  margin: auto;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transform: translate(-50%, -50%);
   border-radius: var(--radius-sheet);
   background: var(--area);
   box-shadow: var(--sheet-shadow);

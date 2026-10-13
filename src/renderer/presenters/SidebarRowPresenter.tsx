@@ -40,6 +40,8 @@ interface SidebarRowPresenterProps {
   issue?: Issue;
   closeLabel: string;
   onCloseTab: (key: string) => void;
+  /** A tab group's × on hover: closes its tabs. */
+  onCloseGroup: (id: string) => void;
   drag?: SideRowDrag;
   dropHint?: DropZone;
 }
@@ -55,6 +57,7 @@ export function SidebarRowPresenter({
   issue,
   closeLabel,
   onCloseTab,
+  onCloseGroup,
   drag,
   dropHint,
 }: SidebarRowPresenterProps) {
@@ -99,6 +102,8 @@ export function SidebarRowPresenter({
           focused={focused}
           compact={compact}
           anchor={row.id}
+          closeLabel={`Close ${row.name}`}
+          onClose={() => onCloseGroup(row.id)}
           drag={drag}
           dropHint={dropHint}
         />

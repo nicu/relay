@@ -50,15 +50,33 @@
   margin-left: auto;
 }
 
+/* History | search | status. The outer columns always share what's left
+   equally, so the search stays put however wide the status gets; too
+   narrow for that, they keep their content and the centring gives way. */
+.middle {
+  display: grid;
+  flex: 1;
+  grid-template-columns:
+    minmax(max-content, 1fr)
+    minmax(var(--titlebar-search-w), var(--titlebar-search-max-w))
+    minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.history {
+  display: flex;
+  justify-self: start;
+}
+
 .search {
   display: flex;
-  flex: 1 1 var(--titlebar-search-w);
-  max-width: var(--titlebar-search-max-w);
-  margin: 0 auto;
 }
 
 .status {
   display: flex;
+  justify-self: end;
   align-items: center;
   gap: var(--sp-4);
 }

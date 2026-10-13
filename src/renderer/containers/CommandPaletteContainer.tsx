@@ -76,6 +76,8 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'inbox.toggleSnoozed': 'clock',
   'week.toggleDisplayOptions': 'sliders',
   'issues.refresh': 'status-change',
+  'issue.refresh': 'status-change',
+  'issues.fetchEverything': 'sync',
   'app.setTheme': 'system',
   'app.undo': 'back',
   'app.redo': 'forward',
@@ -168,24 +170,29 @@ export function CommandPaletteContainer() {
       const palette = spec.palette;
       if (!palette || !canRunCommand(id)) continue;
       const label = palette.title ?? spec.title;
+      const keys = keysFor(palette.keysOf ?? id);
       const run = (params: unknown) => () =>
         void runCommand(id, params as never);
 
       if (palette.appliesTo) {
         if (!selection?.kinds.includes(palette.appliesTo)) continue;
         if (palette.single && selection.count !== 1) continue;
-        const keys = selection.issueKeys.slice(0, MAX_RUN);
+        const issueKeys = selection.issueKeys.slice(0, MAX_RUN);
         rows.push({
           id: `palette:${id}`,
           section: 'selection',
-          context: '',
+          context: palette.keywords ?? '',
           icon: ICONS[id] ?? 'chevron',
-          label,
-          keys: keysFor(id),
+          label: label.includes('{key}')
+            ? issueKeys.length === 1
+              ? label.replace('{key}', issueKeys[0])
+              : spec.title
+            : label,
+          keys,
           global: false,
           run:
             palette.appliesTo === 'issue'
-              ? () => keys.forEach((key) => run({ key })())
+              ? () => issueKeys.forEach((key) => run({ key })())
               : run(undefined),
         });
         continue;
@@ -204,10 +211,12 @@ export function CommandPaletteContainer() {
         rows.push({
           id: several ? `palette:${id}#${index}` : `palette:${id}`,
           section,
-          context: PALETTE_SECTIONS[section],
+          context: palette.keywords
+            ? `${PALETTE_SECTIONS[section]} ${palette.keywords}`
+            : PALETTE_SECTIONS[section],
           icon: (page && PAGE_ICONS[page]) || ICONS[id] || 'chevron',
           label: entry.title,
-          keys: several ? [] : keysFor(id),
+          keys: several ? [] : keys,
           global: true,
           run: run(entry.params),
         });

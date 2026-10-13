@@ -1,0 +1,208 @@
+import { net } from 'electron';
+import type { AppContext } from '../core/context';
+import type { AttachmentsFeature } from './attachments';
+import type { AvatarsFeature } from './avatars';
+import type { IssueData } from './issues';
+import type { JiraService } from './jira-connection';
+
+const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
+/** Per-issue reads (links, development, images) in flight at once. */
+const PARALLEL = 4;
+
+type Phase = 'details' | 'links' | 'images' | 'avatars';
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/** A Jira user's 48px avatar URL, from a raw issue field. */
+function avatarOf(user: unknown): string | undefined {
+  if (!isObject(user) || !isObject(user.avatarUrls)) return undefined;
+  const url = user.avatarUrls['48x48'];
+  return typeof url === 'string' ? url : undefined;
+}
+
+/** Runs `work` over `items`, a few at a time, reporting each one done. */
+async function each<T>(
+  items: T[],
+  work: (item: T) => Promise<unknown>,
+  onDone: () => void,
+  stop: () => boolean,
+) {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length && !stop()) {
+      const item = items[next++];
+      // One failure (a deleted file, a 403) never stops the rest.
+      await work(item).catch((error: unknown) => {
+        console.warn('[offline] skipped', item, error);
+      });
+      onDone();
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL }, worker));
+}
+
+/**
+ * Fetch Everything (docs/data-layer.md): makes every listed issue's page
+ * work offline, like downloading an offline map. Three phases, each skipping
+ * what is already fresh, so running it again is cheap: details and comment
+ * threads in bulk, then each issue's links and development, then its image
+ * attachments (thumbnail and full file) into the attachment cache, then the
+ * avatars of the people on them (assignee, reporter, commenters, you).
+ */
+export function registerOffline(
+  context: AppContext,
+  {
+    jira,
+    data,
+    attachments,
+    avatars,
+  }: {
+    jira: JiraService;
+    data: IssueData;
+    attachments: AttachmentsFeature;
+    avatars: AvatarsFeature;
+  },
+) {
+  const { commands, stores, settings } = context;
+  stores.define('issues.fetchEverything', {
+    running: false,
+    phase: 'details',
+    done: 0,
+    total: 0,
+  });
+
+  let cancelled = false;
+  const run = async (requested?: string[]): Promise<number> => {
+    const client = jira.client();
+    if (!client) throw new Error('Not connected to Jira.');
+    if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
+    const keys = [
+      ...new Set(
+        (
+          requested ??
+          [
+            ...data.issues.list('assigned'),
+            ...data.issues.list('involved'),
+          ].map((issue) => issue.key)
+        )
+          .map((key) => key.trim().toUpperCase())
+          .filter((key) => ISSUE_KEY.test(key)),
+      ),
+    ];
+    // Cancelled, disconnected or switched account: stop at the next step.
+    cancelled = false;
+    const stop = () => cancelled || jira.client() !== client;
+    let phase: Phase = 'details';
+    let done = 0;
+    let total = keys.length;
+    const report = () =>
+      stores.set('issues.fetchEverything', {
+        running: true,
+        phase,
+        done,
+        total,
+      });
+    const finish = (stored: number) => {
+      stores.set('issues.fetchEverything', {
+        running: false,
+        phase,
+        done,
+        total,
+      });
+      return stored;
+    };
+    const start = (next: Phase, count: number) => {
+      phase = next;
+      done = 0;
+      total = count;
+      report();
+    };
+    try {
+      start('details', keys.length);
+      const stored = await data.storeDetails(
+        keys,
+        (count) => {
+          done = count;
+          report();
+        },
+        stop,
+      );
+
+      if (stop()) return finish(stored);
+      start('links', keys.length);
+      await each(
+        keys,
+        (key) => data.storeExtras(key),
+        () => {
+          done++;
+          report();
+        },
+        stop,
+      );
+
+      if (stop()) return finish(stored);
+      // After the details: they bring the attachment lists.
+      const images = keys.flatMap((key) =>
+        data.issueDetails.attachments(key).map((attachment) => attachment.id),
+      );
+      start('images', images.length);
+      await each(
+        images,
+        (id) => attachments.cache(id),
+        () => {
+          done++;
+          report();
+        },
+        stop,
+      );
+
+      if (stop()) return finish(stored);
+      const people = new Set<string>();
+      const add = (url: string | undefined) => url && people.add(url);
+      add(settings.get('jira.account')?.avatarUrl);
+      for (const key of keys) {
+        const raw = data.issues.withRaw(key)?.raw;
+        const fields = isObject(raw) && isObject(raw.fields) ? raw.fields : {};
+        add(avatarOf(fields.assignee));
+        add(avatarOf(fields.reporter));
+        for (const comment of data.issueDetails.comments(key)) {
+          add(comment.author?.avatarUrl);
+        }
+      }
+      start('avatars', people.size);
+      await each(
+        [...people],
+        (url) => avatars.cache(url),
+        () => {
+          done++;
+          report();
+        },
+        stop,
+      );
+
+      return finish(stored);
+    } catch (error) {
+      stores.set('issues.fetchEverything', {
+        running: false,
+        phase,
+        done,
+        total,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  };
+
+  commands.handle('issues.cancelFetchEverything', () => {
+    cancelled = true;
+  });
+
+  let running: Promise<number> | undefined;
+  commands.handle('issues.fetchEverything', (params) => {
+    running ??= run(params?.keys).finally(() => {
+      running = undefined;
+    });
+    return running;
+  });
+}

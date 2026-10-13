@@ -1,7 +1,26 @@
 .status {
   display: inline-flex;
   align-items: center;
+  gap: var(--sp-2);
+  white-space: nowrap;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
   gap: var(--sp-6);
   padding: 0 var(--sp-4);
-  white-space: nowrap;
+}
+
+/* Every label in one cell: the widest sets the width. */
+.labels {
+  display: grid;
+}
+
+.labels > * {
+  grid-area: 1 / 1;
+}
+
+.hidden {
+  visibility: hidden;
 }

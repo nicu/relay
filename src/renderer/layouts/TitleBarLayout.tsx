@@ -48,9 +48,11 @@ export function TitleBarLayout({
         {lead}
         <span className={styles.leadAction}>{leadAction}</span>
       </Surface>
-      {history}
-      <div className={styles.search}>{search}</div>
-      <div className={styles.status}>{status}</div>
+      <div className={styles.middle}>
+        <div className={styles.history}>{history}</div>
+        <div className={styles.search}>{search}</div>
+        <div className={styles.status}>{status}</div>
+      </div>
       {captions}
     </Surface>
   );

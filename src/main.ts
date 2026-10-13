@@ -13,14 +13,16 @@ import { createSettings } from './main/db/settings';
 import { registerAppFeature } from './main/features/app';
 import {
   registerAttachments,
-  registerAttachmentScheme,
+  registerImageSchemes,
 } from './main/features/attachments';
+import { registerAvatars } from './main/features/avatars';
 import { registerInbox } from './main/features/inbox';
 import { registerIssues } from './main/features/issues';
 import { createQueries } from './main/data/queries';
 import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
 import { registerMcp } from './main/features/mcp';
+import { registerOffline } from './main/features/offline';
 import { registerRules } from './main/features/rules';
 import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerTabs } from './main/features/tabs';
@@ -60,7 +62,7 @@ function startApp() {
   app.setName('JiraAssistant');
 
   // Custom schemes must be declared before the app is ready.
-  registerAttachmentScheme();
+  registerImageSchemes();
 
   // Packaged builds get their icon from the bundle (forge.config.mts); in dev the
   // Electron binary's own icon would show, so point it at ours.
@@ -126,6 +128,8 @@ function startApp() {
       issueDetails: data.issueDetails,
       changed: (changed) => data.sync.changed(changed),
     });
+    const avatars = registerAvatars(context);
+    registerOffline(context, { jira, data, attachments, avatars });
     const inbox = registerInbox(context, jira, data);
     registerRules(context, jira, data, inbox);
     registerWeek(context);
@@ -147,7 +151,11 @@ function startApp() {
         dbFile,
       },
       attachmentCache: attachments.cacheStats,
-      clearSizes: () => clearDataSizes(db, attachments.cacheStats().bytes),
+      clearSizes: () =>
+        clearDataSizes(
+          db,
+          attachments.cacheStats().bytes + avatars.cacheStats().bytes,
+        ),
     });
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
     const mcp = registerMcp(context, {
@@ -163,7 +171,7 @@ function startApp() {
       requests: inbox.requests,
       changed: (changed) => data.sync.changed(changed),
     });
-    preferences.attachData({ data, inbox, mcp, attachments });
+    preferences.attachData({ data, inbox, mcp, attachments, avatars });
 
     registerBusIpc(context.commands, context.stores);
     registerWindowIpc((contents) => context.windows.frameInfo(contents));

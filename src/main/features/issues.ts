@@ -121,6 +121,17 @@ export interface IssueData {
   me(): string | null;
   /** The site's custom fields, once looked up (empty until then). */
   customFields(): SiteField[];
+  /**
+   * Stores these issues' details (bulk fetch, 100 a call), reporting how many
+   * were done after each call, until `stop`; returns how many were stored.
+   */
+  storeDetails(
+    keys: string[],
+    onProgress: (done: number) => void,
+    stop: () => boolean,
+  ): Promise<number>;
+  /** Stores an issue's remote links and development, unless read lately. */
+  storeExtras(key: string, options?: { force?: boolean }): Promise<void>;
 }
 
 /**
@@ -228,7 +239,7 @@ export function registerIssues(
 
   // Issue details (description and whole comment thread) are fetched on
   // demand: when an issue is opened (its `issue:KEY` topic) or for every
-  // listed issue by `issues.fetchDetails`. Regular list syncs stay light.
+  // listed issue by Fetch Everything. Regular list syncs stay light.
   // Topics due together share one `POST /issue/bulkfetch` (100 keys a call).
   type Waiter = {
     resolve: (row: IssueDetailsRow) => void;
@@ -302,8 +313,8 @@ export function registerIssues(
       const key = topic.slice(ISSUE_PREFIX.length);
       if (!client || !ISSUE_KEY.test(key)) return;
       const knownId = issues.byKeys([key]).get(key)?.id;
-      // Fetched moments ago by `issues.fetchDetails`, which doesn't read
-      // links or development: only those, if never read.
+      // Fetched moments ago by Fetch Everything's first phase: only links
+      // and development, if never read.
       const stored = issueDetails.details(key);
       if (stored && Date.now() - stored.syncedAt < FRESH_FOR) {
         if (issueDetails.developmentSyncedAt(key) !== null) return;
@@ -347,86 +358,56 @@ export function registerIssues(
       : [],
   );
 
-  // `issues.fetchDetails`: every listed issue's details, on request.
-  const idleFetch = { running: false, done: 0, total: 0 };
-  stores.define('issues.detailsFetch', idleFetch);
-  /** Bumped on disconnect: a run begun before writes nothing after. */
-  let epoch = 0;
-  let fetchingDetails: Promise<number> | undefined;
-  const fetchDetails = async (requested?: string[]): Promise<number> => {
+  // Fetch Everything (features/offline.ts) drives these: every listed
+  // issue's details in bulk, then each one's links and development.
+  const storeDetails = async (
+    keys: string[],
+    onProgress: (done: number) => void,
+    stop: () => boolean,
+  ): Promise<number> => {
     const client = jira.client();
     if (!client) throw new Error('Not connected to Jira.');
-    if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
-    const keys = [
-      ...new Set(
-        (
-          requested ??
-          [...issues.list('assigned'), ...issues.list('involved')].map(
-            (issue) => issue.key,
-          )
-        )
-          .map((key) => key.trim().toUpperCase())
-          .filter((key) => ISSUE_KEY.test(key)),
-      ),
-    ];
-    const started = epoch;
     let done = 0;
     let stored = 0;
-    stores.set('issues.detailsFetch', {
-      running: true,
-      done,
-      total: keys.length,
+    await countRequests('issues.fetchEverything', async () => {
+      for (const batch of chunk(keys, BULK_FETCH_SIZE)) {
+        if (stop()) return;
+        const results = await fetchIssueDetailsBatch(
+          client,
+          batch,
+          extraIssueFields(),
+        );
+        // Disconnected or switched account meanwhile: write nothing.
+        if (jira.client() !== client) return;
+        const rows = [...results.values()].filter(
+          (row): row is IssueDetailsRow => !(row instanceof Error),
+        );
+        transaction(db, () => {
+          issueDetails.replaceMany(rows, Date.now());
+          issues.refreshRows(
+            rows.flatMap((row) => (row.issue ? [row.issue] : [])),
+          );
+        });
+        stored += rows.length;
+        sync.changed(rows.map((row) => topics.issue(row.key)));
+        done += batch.length;
+        onProgress(done);
+      }
     });
-    try {
-      await countRequests('issues.fetchDetails', async () => {
-        for (const batch of chunk(keys, BULK_FETCH_SIZE)) {
-          const results = await fetchIssueDetailsBatch(
-            client,
-            batch,
-            extraIssueFields(),
-          );
-          if (epoch !== started) return;
-          const rows = [...results.values()].filter(
-            (row): row is IssueDetailsRow => !(row instanceof Error),
-          );
-          transaction(db, () => {
-            issueDetails.replaceMany(rows, Date.now());
-            issues.refreshRows(
-              rows.flatMap((row) => (row.issue ? [row.issue] : [])),
-            );
-          });
-          stored += rows.length;
-          sync.changed(rows.map((row) => topics.issue(row.key)));
-          done += batch.length;
-          stores.set('issues.detailsFetch', {
-            running: true,
-            done,
-            total: keys.length,
-          });
-        }
-      });
-      stores.set('issues.detailsFetch', {
-        running: false,
-        done,
-        total: keys.length,
-      });
-      return stored;
-    } catch (error) {
-      stores.set('issues.detailsFetch', {
-        running: false,
-        done,
-        total: keys.length,
-        error: error instanceof Error ? error.message : String(error),
-      });
-      throw error;
-    }
+    return stored;
   };
-  commands.handle('issues.fetchDetails', (params) => {
-    fetchingDetails ??= fetchDetails(params?.keys).finally(() => {
-      fetchingDetails = undefined;
-    });
-    return fetchingDetails;
-  });
+
+  const storeExtras = async (key: string, { force = false } = {}) => {
+    const client = jira.client();
+    if (!client) return;
+    const read = issueDetails.developmentSyncedAt(key);
+    if (!force && read !== null && Date.now() - read < FRESH_FOR) return;
+    const id = issues.byKeys([key]).get(key)?.id;
+    const extras = await readExtras(client, key, id);
+    if (jira.client() !== client) return;
+    issueDetails.replaceExtras(key, extras, Date.now());
+    sync.changed([topics.issue(key)]);
+  };
 
   // JQL straight against Jira: online only. The results are stored as the
   // `jql` list (newest searches first, up to JQL_KEEP, so get_issue can still
@@ -521,6 +502,17 @@ export function registerIssues(
 
   commands.handle('issues.refresh', async () => {
     await sync.refreshAll({ force: true });
+  });
+
+  // One issue, now, however fresh its stored copy is.
+  commands.handle('issue.refresh', async ({ key }) => {
+    if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
+    await storeDetails(
+      [key],
+      () => undefined,
+      () => false,
+    );
+    await storeExtras(key, { force: true });
   });
 
   // Display options: a default plus per-view overrides, kept in settings.
@@ -643,5 +635,7 @@ export function registerIssues(
     },
     me: () => settings.get('jira.account')?.id ?? null,
     customFields: () => siteFields ?? [],
+    storeDetails,
+    storeExtras,
   };
 }

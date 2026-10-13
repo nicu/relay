@@ -1,6 +1,10 @@
 .dialog {
+  /* Centred by auto margins, not translate(-50%): a half-pixel offset blurs
+     the text. */
   top: var(--dialog-top);
-  left: 50%;
+  right: 0;
+  left: 0;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   width: var(--dialog-w);
@@ -11,12 +15,13 @@
   background: var(--pop);
   box-shadow: var(--pop-shadow);
   color: var(--text);
-  transform: translateX(-50%);
 }
 
 .centered {
-  top: 50%;
-  transform: translate(-50%, -50%);
+  top: 0;
+  bottom: 0;
+  height: fit-content;
+  margin-block: auto;
 }
 
 /* Open: no header bar; the title leads straight into the content. */

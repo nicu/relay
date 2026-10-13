@@ -1,13 +1,16 @@
 .dialog {
+  /* Centred by auto margins, not translate(-50%): a half-pixel offset blurs
+     the text. */
   top: var(--palette-top);
-  left: 50%;
+  right: 0;
+  left: 0;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   width: var(--palette-w);
   max-width: calc(100% - 2 * var(--sp-16));
   max-height: calc(100% - var(--palette-top) - var(--sp-16));
   overflow: hidden;
-  transform: translateX(-50%);
   border-radius: var(--radius-palette);
   background: var(--palette-bg);
   box-shadow: var(--palette-shadow);
@@ -167,8 +170,9 @@
 
 .trailing {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
   align-items: center;
+  min-width: 0;
   gap: var(--sp-4);
   margin-left: auto;
   padding-left: var(--sp-12);
@@ -179,26 +183,23 @@
   font-size: var(--text-meta);
 }
 
+/* Shortens before the label does; its last child (the text) ellipsizes. */
 .aside {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
+  min-width: 0;
+  max-width: var(--palette-aside-max-w);
   margin-right: var(--sp-12);
   color: var(--muted);
   font-size: var(--text-meta);
   white-space: nowrap;
 }
 
-.footer {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--sp-14);
-  height: var(--palette-footer-h);
-  padding: 0 var(--sp-14);
-  border-top: var(--hairline) solid var(--palette-line);
-  color: var(--faint);
-  font-size: var(--text-small);
+.aside > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hint {
@@ -209,7 +210,6 @@
 
 .note {
   margin-left: auto;
-  white-space: nowrap;
 }
 
 .openMark {

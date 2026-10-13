@@ -139,7 +139,7 @@ export function registerInbox(
     else issues.addToList('involved', activity.issues);
     inbox.upsertEvents(activity.events);
     // Issues whose details are stored keep their thread current; the rest
-    // get theirs when opened or by `issues.fetchDetails`.
+    // get theirs when opened or by Fetch Everything.
     for (const thread of activity.threads) {
       data.issueDetails.mergeComments(
         thread.key,

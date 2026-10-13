@@ -22,6 +22,8 @@ interface ToolButtonProps {
   /** Its menu is open: keep it highlighted. */
   expanded?: boolean;
   buttonRef?: Ref<HTMLButtonElement>;
+  /** Slides in when it appears (a control that comes and goes). */
+  enter?: boolean;
 }
 
 const SIZE_CLASS = {
@@ -43,14 +45,20 @@ export function ToolButton({
   popup,
   expanded,
   buttonRef,
+  enter,
 }: ToolButtonProps) {
+  const className = [
+    SIZE_CLASS[size],
+    tone && styles[tone],
+    enter && styles.enter,
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <button
       ref={buttonRef}
       type="button"
-      className={
-        tone ? `${SIZE_CLASS[size]} ${styles[tone]}` : SIZE_CLASS[size]
-      }
+      className={className}
       aria-haspopup={popup ? 'menu' : undefined}
       aria-expanded={popup ? !!expanded : undefined}
       aria-label={label}

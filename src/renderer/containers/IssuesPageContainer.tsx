@@ -24,6 +24,7 @@ import {
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
+import { fetchProgress } from '../view/fetchEverything';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
 
 interface IssuesPageContainerProps {
@@ -56,7 +57,8 @@ export function IssuesPageContainer({
   const display = displayFor(displayState, viewId);
   const displayMenu = useMenuButton();
   const moreMenu = useMenuButton();
-  const detailsFetch = useStore('issues.detailsFetch');
+  const fetchAll = useStore('issues.fetchEverything');
+  const progress = fetchProgress(fetchAll);
 
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
@@ -66,11 +68,11 @@ export function IssuesPageContainer({
   useCommandHandler('issues.openMoreMenu', () => {
     void moreMenu.show([
       {
-        label: detailsFetch.running
-          ? `Fetching Details… ${detailsFetch.done} / ${detailsFetch.total}`
-          : COMMANDS['issues.fetchDetails'].title,
-        enabled: !detailsFetch.running,
-        run: () => void runCommand('issues.fetchDetails', undefined),
+        label: fetchAll.running
+          ? `Fetching Everything… ${progress}`
+          : COMMANDS['issues.fetchEverything'].title,
+        enabled: !fetchAll.running,
+        run: () => void runCommand('issues.fetchEverything', undefined),
       },
       { separator: true },
       {
@@ -225,9 +227,9 @@ export function IssuesPageContainer({
           moreButtonRef={moreMenu.buttonRef}
           onOpenMore={() => void runCommand('issues.openMoreMenu', undefined)}
           status={
-            detailsFetch.running
-              ? `Fetching details ${detailsFetch.done} / ${detailsFetch.total}`
-              : detailsFetch.error
+            fetchAll.running
+              ? `Fetching everything · ${progress.toLowerCase()}`
+              : fetchAll.error
           }
         />
       }

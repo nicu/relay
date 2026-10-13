@@ -1,6 +1,7 @@
 import {
   createReadStream,
   mkdirSync,
+  existsSync,
   readdirSync,
   rmSync,
   statSync,
@@ -8,7 +9,7 @@ import {
 import { open, utimes, writeFile, type FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { app, net, protocol } from 'electron';
+import { net, protocol } from 'electron';
 import {
   ATTACHMENT_SCHEME,
   MAX_VIEWED_BYTES,
@@ -17,6 +18,7 @@ import {
   type AttachmentVariant,
   type ImageType,
 } from '../../shared/attachments';
+import { AVATAR_SCHEME } from '../../shared/avatars';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import type { IssueDetailsRepository } from '../db/issue-details';
@@ -27,6 +29,12 @@ export interface AttachmentsFeature {
   cacheStats(): { bytes: number; files: number };
   /** Deletes every cached file (Clear data). */
   clearAll(): void;
+  /**
+   * Fetch Everything: puts an image attachment's thumbnail and full file in
+   * the cache unless they're there already. False when it isn't an image we
+   * show, or the cache is off.
+   */
+  cache(id: string): Promise<boolean>;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -44,17 +52,19 @@ const PRUNE_DELAY = 30_000;
 const SNIFF_BYTES = 12;
 
 /**
- * Must run before the app is ready: the scheme serves images to `<img>` like
- * any secure origin's, and nothing else (no fetch, no service workers).
+ * Must run before the app is ready, once for every scheme: attachments and
+ * avatars (features/avatars.ts) serve images to `<img>` like any secure
+ * origin's, and nothing else (no fetch, no service workers).
  */
-export function registerAttachmentScheme() {
+export function registerImageSchemes() {
   protocol.registerSchemesAsPrivileged([
     { scheme: ATTACHMENT_SCHEME, privileges: { standard: true, secure: true } },
+    { scheme: AVATAR_SCHEME, privileges: { standard: true, secure: true } },
   ]);
 }
 
 /** The image type the bytes really are, whatever Jira says; null if none we draw. */
-function sniff(bytes: Uint8Array): ImageType | null {
+export function sniff(bytes: Uint8Array): ImageType | null {
   const at = (offset: number, ...expected: number[]) =>
     expected.every((byte, i) => bytes[offset + i] === byte);
   if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
@@ -342,5 +352,18 @@ export function registerAttachments(
       };
     },
     clearAll,
+    async cache(id) {
+      const attachment = issueDetails.attachment(id);
+      if (!attachment || !isImage(attachment) || !prefs().cacheAttachments) {
+        return false;
+      }
+      const variants: AttachmentVariant[] =
+        attachment.size > MAX_VIEWED_BYTES ? ['thumb'] : ['thumb', 'full'];
+      for (const variant of variants) {
+        if (existsSync(fileOf(id, variant))) continue;
+        await fromJira(id, variant, attachment.size);
+      }
+      return true;
+    },
   };
 }

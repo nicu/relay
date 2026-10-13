@@ -94,7 +94,7 @@ export function PaletteListPresenter({
                 row.epic && (
                   <>
                     <Swatch tone={row.epic.tone} />
-                    {row.epic.name}
+                    <span title={row.epic.name}>{row.epic.name}</span>
                   </>
                 )
               }

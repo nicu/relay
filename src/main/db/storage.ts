@@ -57,5 +57,6 @@ export function clearDataSizes(
     seen: sum('issue_seen'),
     needsMe: sum('inbox_state', 'rule_matches'),
     history: sum('rule_runs', 'rule_hits', 'rule_asks', 'notifications'),
+    rules: sum('rules'),
   };
 }

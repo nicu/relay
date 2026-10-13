@@ -12,24 +12,54 @@ export interface PaletteSheet {
   setActiveId: (id: string | undefined) => void;
 }
 
+/** A window's open sheet: one at a time, so ⌘P replaces ⌘K and back. */
+interface OpenSheet {
+  /** Closes it without moving focus: the sheet replacing it has it. */
+  hide: () => void;
+  /** Where focus was before it opened, handed to the sheet replacing it. */
+  returnFocus: Element | null;
+}
+let openSheet: OpenSheet | null = null;
+
 /**
  * The ⌘K and ⌘P sheets: open and close, focus given back on close, and the
- * active row id. Pair with `usePaletteRows` once the rows are known.
+ * active row id. Opening one closes the other; closing the second gives
+ * focus back to where it was before the first. Pair with `usePaletteRows`
+ * once the rows are known.
  */
 export function usePaletteSheet(): PaletteSheet {
   const [open, setOpen] = useState(false);
   const [activeId, setActiveId] = useState<string>();
-  const returnFocus = useRef<Element | null>(null);
+  const self = useRef<OpenSheet>({
+    hide: () => setOpen(false),
+    returnFocus: null,
+  });
+
+  useEffect(
+    () => () => {
+      if (openSheet === self.current) openSheet = null;
+    },
+    [],
+  );
 
   const show = () => {
-    returnFocus.current = document.activeElement;
+    const other = openSheet !== self.current ? openSheet : null;
+    self.current.returnFocus = other
+      ? other.returnFocus
+      : document.activeElement;
+    if (other) {
+      other.returnFocus = null;
+      other.hide();
+    }
+    openSheet = self.current;
     setActiveId(undefined);
     setOpen(true);
   };
   const close = () => {
     setOpen(false);
-    const back = returnFocus.current;
-    returnFocus.current = null;
+    if (openSheet === self.current) openSheet = null;
+    const back = self.current.returnFocus;
+    self.current.returnFocus = null;
     if (back instanceof HTMLElement && back.isConnected) back.focus();
   };
   return { open, show, close, activeId, setActiveId };

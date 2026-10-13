@@ -239,6 +239,8 @@
   --avatar-sm: 20px;
   --text-avatar-sm: round(calc(9.5px * var(--font-scale)), 0.5px);
   --keys-h: 30px;
+  /* How far a key strip's hidden side fades out while it scrolls. */
+  --strip-fade: 24px;
   /* Toast: bottom-centre of the main area, at the bulk bar's spot; raised
      above the bar (its height plus a gap) while the bar shows. */
   --toast-bottom: calc(var(--keys-h) + var(--sp-12));
@@ -340,6 +342,8 @@
   --palette-list-max-h: 404px;
   --palette-footer-h: 34px;
   --palette-chip-max-w: 340px;
+  /* An issue row's epic gives way to its title past this. */
+  --palette-aside-max-w: 200px;
   --palette-blur: blur(28px) saturate(170%);
   --radius-palette: 12px;
   --radius-palette-item: 7px;

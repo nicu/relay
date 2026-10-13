@@ -107,6 +107,11 @@
   display: inline-flex;
 }
 
+/* A folded group's count gives its place to the × on hover. */
+.row:hover:has(.close) .trailing {
+  display: none;
+}
+
 .close:hover {
   background: var(--widget-hi);
   color: var(--text);
@@ -148,9 +153,10 @@
   gap: var(--sp-2);
   min-width: 0;
   height: var(--side-heading-box-h);
-  /* The chevron hangs left of the rows' edge, so titles line up with them. */
-  margin-left: calc(-1 * var(--sp-6));
-  padding: 0 var(--sp-8) 0 0;
+  /* The chevron hangs left of the rows' edge, so titles line up with them;
+     a little room inside keeps the focus ring off the chevron. */
+  margin-left: calc(-1 * (var(--sp-6) + var(--sp-4)));
+  padding: 0 var(--sp-8) 0 var(--sp-4);
   border-radius: var(--radius-md);
 }
 

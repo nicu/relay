@@ -9,6 +9,7 @@ import {
 } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 import type { AttachmentsFeature } from './attachments';
+import type { AvatarsFeature } from './avatars';
 import type { InboxFeature } from './inbox';
 import type { McpFeature } from './mcp';
 import type { IssueData } from './issues';
@@ -31,6 +32,7 @@ export interface SettingsFeature {
     inbox: InboxFeature;
     mcp: McpFeature;
     attachments: AttachmentsFeature;
+    avatars: AvatarsFeature;
   }): void;
 }
 
@@ -112,7 +114,7 @@ export function registerSettings(
   commands.handle('settings.checkForUpdates', () => undefined);
 
   return {
-    attachData({ data, inbox, mcp, attachments }) {
+    attachData({ data, inbox, mcp, attachments, avatars }) {
       const { sync } = data;
 
       // The modal's live values follow what they're computed from.
@@ -124,8 +126,8 @@ export function registerSettings(
           : [],
       );
 
-      // Clear data: only what the user ticked. Rules, settings, the Jira
-      // connection and MCP clients are never touched here.
+      // Clear data: only what the user ticked. Settings, the Jira connection
+      // and MCP clients are never touched here.
       commands.handle('settings.clearData', async ({ targets }) => {
         const known = new Set(CLEAR_DATA.map((choice) => choice.id));
         const what = new Set(
@@ -150,7 +152,10 @@ export function registerSettings(
           data.issues.replaceList('searched', []);
         }
         if (what.has('details')) data.issueDetails.clear();
-        if (what.has('attachments')) attachments.clearAll();
+        if (what.has('attachments')) {
+          attachments.clearAll();
+          avatars.clearAll();
+        }
         if (what.has('worklogs')) data.worklogs.clear();
         if (what.has('seen')) data.issues.clearSeen();
         if (what.has('needsMe')) {
@@ -165,6 +170,12 @@ export function registerSettings(
         if (what.has('history')) {
           inbox.rules.prune(Infinity);
           inbox.notifications.clear();
+        }
+        if (what.has('rules')) {
+          // Back to the shipped set: built-ins return as new, the user's go.
+          // Decisions already made stay; new events meet the defaults.
+          inbox.rules.replaceAll([]);
+          inbox.rulesService.ensureBuiltIns();
         }
 
         // Jira copies download again; the rebuild doesn't notify again.

@@ -256,6 +256,7 @@ export function SidebarContainer({
               onCloseTab={(key) =>
                 void runCommand('tabs.close', { keys: [key] })
               }
+              onCloseGroup={(id) => void runCommand('tabs.closeGroup', { id })}
               drag={dragFor(row, keyOf(row))}
               dropHint={hintFor(keyOf(row))}
             />

@@ -1,7 +1,26 @@
 import type { ReactNode } from 'react';
 import styles from './KeyStrip.module.css';
 
-/** A quiet strip under a list with its keyboard shortcuts; scrolls sideways when narrow. */
-export function KeyStrip({ children }: { children: ReactNode }) {
-  return <div className={styles.strip}>{children}</div>;
+/**
+ * A quiet strip of keyboard shortcuts; scrolls sideways when narrow. `list`:
+ * under a list. `palette`: the ⌘K / ⌘P footer, on the palette's surface.
+ */
+export function KeyStrip({
+  variant = 'list',
+  children,
+}: {
+  variant?: 'list' | 'palette';
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={
+        variant === 'palette'
+          ? `${styles.strip} ${styles.palette}`
+          : styles.strip
+      }
+    >
+      {children}
+    </div>
+  );
 }

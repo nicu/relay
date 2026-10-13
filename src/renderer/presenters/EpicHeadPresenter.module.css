@@ -11,6 +11,16 @@
   min-width: 0;
 }
 
+.name {
+  display: -webkit-box;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--epic-title-lines);
+  line-clamp: var(--epic-title-lines);
+}
+
 .summary {
   display: -webkit-box;
   max-width: var(--issue-page-w);

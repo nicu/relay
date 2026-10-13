@@ -105,6 +105,11 @@ export interface VirtualListProps<T> {
   ) => { index: number; offset: number } | null;
   /** Height kept clear at the top when scrolling the cursor into view. */
   stickyInset?: number;
+  /**
+   * Scroll with the nearest scrolling ancestor (a page whose header scrolls
+   * away above the list) instead of a box of its own.
+   */
+  outerScroll?: boolean;
   handleRef?: Ref<VirtualListHandle>;
 }
 
@@ -143,6 +148,7 @@ export function VirtualListContainer<T>({
   onItemMouseDown,
   getSticky,
   stickyInset = 0,
+  outerScroll,
   handleRef,
 }: VirtualListProps<T>) {
   const { platform } = usePlatform();
@@ -159,6 +165,7 @@ export function VirtualListContainer<T>({
     gap,
     paddingStart,
     paddingEnd,
+    outerScroll,
   });
 
   const navigation = useListNavigation({
@@ -193,9 +200,8 @@ export function VirtualListContainer<T>({
       moveTo: (index, mode = 'select') => navigation.moveTo(index, mode),
       focusedIndex: () => navigation.focusedIndex,
       indexAtViewportOffset: (offset) =>
-        virtual.indexAt((scrollRef.current?.scrollTop ?? 0) + offset),
-      viewportOffsetOf: (index) =>
-        virtual.offsetOf(index) - (scrollRef.current?.scrollTop ?? 0),
+        virtual.indexAt(virtual.scrollTop + offset),
+      viewportOffsetOf: (index) => virtual.offsetOf(index) - virtual.scrollTop,
     }),
     [navigation, virtual],
   );
@@ -288,6 +294,7 @@ export function VirtualListContainer<T>({
       rows={rows}
       sticky={sticky}
       inset={inset}
+      outerScroll={outerScroll}
       empty={empty}
       onKeyDown={handleKeyDown}
       onFocus={handleFocus}

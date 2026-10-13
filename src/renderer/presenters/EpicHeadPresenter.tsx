@@ -4,8 +4,8 @@ import { LinkedTextPresenter } from './LinkedTextPresenter';
 import styles from './EpicHeadPresenter.module.css';
 
 /**
- * An epic page's title, its ⚡ on a tile of the epic's colour, over the
- * description's first paragraph, cut to a few lines.
+ * An epic page's title (two lines at most), its ⚡ on a tile of the epic's
+ * colour, over the description's first paragraph, cut to a few lines.
  */
 export function EpicHeadPresenter({
   title,
@@ -23,9 +23,9 @@ export function EpicHeadPresenter({
     <div className={styles.head}>
       <span className={styles.title}>
         <IssueTypeIcon kind="epic" label="Epic" tone={tone} size="lg" tile />
-        <Text variant="page" as="h1">
-          {title}
-        </Text>
+        <h1 className={styles.name}>
+          <Text variant="page">{title}</Text>
+        </h1>
       </span>
       {summary && (
         <p className={styles.summary}>

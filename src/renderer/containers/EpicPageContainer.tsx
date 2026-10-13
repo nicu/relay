@@ -233,6 +233,7 @@ export function EpicPageContainer({
         onCollapsedChange={setCollapsed}
         onActivate={onActivate}
         onIssueMenu={onIssueMenu}
+        outerScroll
       />
     );
   }
@@ -305,11 +306,12 @@ export function EpicPageContainer({
           tabs={tabs}
           value={tab}
           page
+          flush
           onChange={showTab}
         />
       }
       body={body}
-      scroll={tab === 'activity'}
+      fit={tab === 'activity' ? 'padded' : tab === 'board' ? 'fill' : 'flow'}
     />
   );
 }

@@ -11,11 +11,14 @@ export function IssueTabsPresenter<V extends string = IssueTab>({
   tabs,
   value,
   page,
+  flush,
   onChange,
 }: {
   tabs: readonly PanelTab<V>[];
   value: V;
   page?: boolean;
+  /** No bleed into side padding (the epic page). */
+  flush?: boolean;
   onChange: (tab: V) => void;
 }) {
   return (
@@ -24,6 +27,7 @@ export function IssueTabsPresenter<V extends string = IssueTab>({
       tabs={tabs}
       value={value}
       variant={page ? 'underline' : 'segmented'}
+      flush={flush}
       onChange={onChange}
     />
   );

@@ -1,4 +1,4 @@
-/* The page's gutters, which the tab bar lines up with. */
+/* The page's gutters, which the title and the tab bar line up with. */
 .page {
   --panel-pad-x: var(--issue-page-pad-x);
   --panel-pad-top: 0px;
@@ -6,6 +6,15 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+/* One scroll for the head and the open tab. */
+.scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .top {
@@ -16,11 +25,26 @@
   padding: var(--sp-20) var(--panel-pad-x) 0;
 }
 
-/* The tab bar bleeds across the page from inside the gutters. */
-.tabs {
+/* The tab bar sticks inside this, so it holds the open tab too; a list in
+   it starts its window under the bar. */
+.tabbed {
+  --virtual-sticky-top: var(--panel-tabs-line-h);
+  display: flex;
   flex: none;
+  flex-direction: column;
   margin-top: var(--sp-20);
-  padding: 0 var(--panel-pad-x);
+}
+
+/* The bar stays over the list's pinned group header as the next group
+   pushes it up. */
+.tabbed > :first-child {
+  z-index: var(--z-sticky-head);
+}
+
+/* Board: the scroll box's height, so its columns scroll on their own once
+   the head is out of view. */
+.fill {
+  height: 100%;
 }
 
 .body {
@@ -30,7 +54,6 @@
   min-height: 0;
 }
 
-.scroll {
-  overflow: auto;
+.padded {
   padding: var(--sp-12) var(--panel-pad-x) var(--sp-24);
 }

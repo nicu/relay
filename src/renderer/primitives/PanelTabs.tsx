@@ -15,6 +15,12 @@ interface PanelTabsProps<V extends string> {
   label: string;
   /** `segmented` pills (panels) or an `underline` switch (the issue page). */
   variant?: 'segmented' | 'underline';
+  /**
+   * In a box with no side padding of its own (the epic page, whose list runs
+   * edge to edge): the bar keeps the `--panel-pad-x` inset without bleeding
+   * out of it.
+   */
+  flush?: boolean;
   onChange: (value: V) => void;
 }
 
@@ -27,10 +33,16 @@ export function PanelTabs<V extends string>({
   value,
   label,
   variant = 'segmented',
+  flush,
   onChange,
 }: PanelTabsProps<V>) {
-  const bar =
-    variant === 'underline' ? `${styles.bar} ${styles.line}` : styles.bar;
+  const bar = [
+    styles.bar,
+    variant === 'underline' && styles.line,
+    flush && styles.flush,
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <div className={bar} role="tablist" aria-label={label}>
       {tabs.map((tab) => {

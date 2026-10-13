@@ -184,6 +184,10 @@
     calc(34px * var(--font-scale) + 4px * var(--density)),
     1px
   );
+  /* A virtual list in an outer scroller: the top a sticky bar above it covers
+     (the epic page's tabs). Its pinned group header sticks under it, and the
+     list's window starts below it. */
+  --virtual-sticky-top: 0px;
   --column-header-h: 38px;
   --column-min-w: 200px;
   --key-w: 70px;
@@ -373,6 +377,7 @@
      description's first lines, and how wide the progress bar grows. */
   --epic-tile: 30px;
   --epic-tile-tint: 18%;
+  --epic-title-lines: 2;
   --epic-summary-lines: 3;
   --epic-progress-w: 420px;
   /* Link tiles: the services' own colours, the same in both themes. */

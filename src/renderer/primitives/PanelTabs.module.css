@@ -24,6 +24,11 @@
   background: var(--area);
 }
 
+/* Flush: the box has no padding to bleed over. */
+.flush {
+  margin: 0;
+}
+
 .tab {
   display: inline-flex;
   align-items: center;

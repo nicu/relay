@@ -28,6 +28,13 @@ export interface VirtualWindowOptions {
   paddingEnd?: number;
   /** Extra px rendered above and below the viewport. */
   overscan?: number;
+  /**
+   * `scrollRef` doesn't scroll: the list sits in the nearest scrolling
+   * ancestor, below other content (a page's header). Its window is that
+   * scroller's viewport from where the list starts, less the top a sticky bar
+   * covers (`--virtual-sticky-top`, read from the list's own style).
+   */
+  outerScroll?: boolean;
 }
 
 export interface VirtualWindow {
@@ -43,6 +50,34 @@ export interface VirtualWindow {
   indexAt: (offset: number) => number;
   /** Scrolls the least needed to show a row below an `inset` (sticky rows). */
   scrollIntoView: (index: number, inset?: number) => void;
+}
+
+/** The nearest ancestor that scrolls vertically. */
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
+}
+
+/**
+ * Where the list's rows scroll: its own box, or (with `outerScroll`) the
+ * scroller around it. `origin` is where the list's content starts in the
+ * scroller's content, less the covered top; `covered` that top's height.
+ */
+function frameOf(element: HTMLElement, outer: boolean) {
+  if (!outer) return { scroller: element, origin: 0, covered: 0 };
+  const scroller = scrollerOf(element);
+  if (!scroller) return { scroller: element, origin: 0, covered: 0 };
+  const covered =
+    parseFloat(
+      getComputedStyle(element).getPropertyValue('--virtual-sticky-top'),
+    ) || 0;
+  const offset =
+    element.getBoundingClientRect().top -
+    scroller.getBoundingClientRect().top +
+    scroller.scrollTop;
+  return { scroller, origin: offset - covered, covered };
 }
 
 /** First index whose row ends after `offset` (binary search over starts). */
@@ -72,6 +107,7 @@ export function useVirtualWindow({
   paddingStart = 0,
   paddingEnd = 0,
   overscan = 240,
+  outerScroll = false,
 }: VirtualWindowOptions): VirtualWindow {
   const [viewport, setViewport] = useState({ top: 0, size: 0 });
   const measured = useRef(new Map<string, number>());
@@ -93,26 +129,32 @@ export function useVirtualWindow({
   const layout = useRef({ starts, sizes, keys });
   layout.current = { starts, sizes, keys };
 
-  // Track scroll position and viewport size.
+  // Track scroll position and viewport size: the list's own, or its part of
+  // the outer scroller's (which moves when the content above it resizes).
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
-    const read = () =>
+    const { scroller } = frameOf(element, outerScroll);
+    const read = () => {
+      const { origin, covered } = frameOf(element, outerScroll);
+      const top = scroller.scrollTop - origin;
+      const size = scroller.clientHeight - covered;
       setViewport((current) =>
-        current.top === element.scrollTop &&
-        current.size === element.clientHeight
-          ? current
-          : { top: element.scrollTop, size: element.clientHeight },
+        current.top === top && current.size === size ? current : { top, size },
       );
+    };
     read();
-    element.addEventListener('scroll', read, { passive: true });
+    scroller.addEventListener('scroll', read, { passive: true });
     const observer = new ResizeObserver(read);
-    observer.observe(element);
+    observer.observe(scroller);
+    if (scroller !== element) {
+      for (const child of scroller.children) observer.observe(child);
+    }
     return () => {
-      element.removeEventListener('scroll', read);
+      scroller.removeEventListener('scroll', read);
       observer.disconnect();
     };
-  }, [scrollRef]);
+  }, [scrollRef, outerScroll]);
 
   // One observer per list measures every rendered row. Created on first use:
   // row refs attach during commit, before any effect of this render runs.
@@ -132,9 +174,13 @@ export function useVirtualWindow({
       // A row above the viewport changed height: keep the view in place.
       const index = layout.current.keys.indexOf(key);
       if (element && index >= 0) {
+        const { scroller, origin } = frameOf(element, outerScroll);
         const oldSize = previous ?? layout.current.sizes[index];
-        if (layout.current.starts[index] + oldSize <= element.scrollTop) {
-          element.scrollTop += size - oldSize;
+        if (
+          origin + layout.current.starts[index] + oldSize <=
+          scroller.scrollTop
+        ) {
+          scroller.scrollTop += size - oldSize;
         }
       }
       measured.current.set(key, size);
@@ -199,21 +245,22 @@ export function useVirtualWindow({
       const element = scrollRef.current;
       const { starts: s, sizes: z } = layout.current;
       if (!element || index < 0 || index >= s.length) return;
-      const top = s[index];
+      // In the scroller's content, and its height below the covered top.
+      const { scroller, origin, covered } = frameOf(element, outerScroll);
+      const top = origin + s[index];
       const bottom = top + z[index];
-      if (top - inset < element.scrollTop) {
-        element.scrollTop = Math.max(
+      const size = scroller.clientHeight - covered;
+      if (top - inset < scroller.scrollTop) {
+        scroller.scrollTop = Math.max(
           0,
           top - inset - (index === 0 ? paddingStart : 0),
         );
-      } else if (bottom > element.scrollTop + element.clientHeight) {
-        element.scrollTop =
-          bottom -
-          element.clientHeight +
-          (index === s.length - 1 ? paddingEnd : 0);
+      } else if (bottom > scroller.scrollTop + size) {
+        scroller.scrollTop =
+          bottom - size + (index === s.length - 1 ? paddingEnd : 0);
       }
     },
-    [scrollRef, paddingStart, paddingEnd],
+    [scrollRef, paddingStart, paddingEnd, outerScroll],
   );
 
   return {

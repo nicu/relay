@@ -43,6 +43,8 @@ interface VirtualListLayoutProps {
   } | null;
   /** `cards`: rows sit inside a side margin, as in board columns. */
   inset?: 'none' | 'cards';
+  /** No scroll of its own: as tall as its rows, in an outer scroller. */
+  outerScroll?: boolean;
   /** Shown instead of the rows when there are none. */
   empty?: ReactNode;
   onKeyDown: KeyboardEventHandler;
@@ -64,6 +66,7 @@ export function VirtualListLayout({
   rows,
   sticky,
   inset = 'none',
+  outerScroll,
   empty,
   onKeyDown,
   onFocus,
@@ -72,7 +75,9 @@ export function VirtualListLayout({
   return (
     <div
       ref={scrollRef}
-      className={styles.viewport}
+      className={
+        outerScroll ? `${styles.viewport} ${styles.outer}` : styles.viewport
+      }
       role={role}
       aria-label={label}
       aria-multiselectable={multiselectable}

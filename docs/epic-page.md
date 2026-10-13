@@ -6,6 +6,7 @@ An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Tim
 
 - **Issues**: every issue in the epic, fetched from Jira (`parent = KEY`) and stored locally, so the page works offline once read. Not only the user's.
 - **Tabs**: Issues and Board (the existing grouped list and board, grouped by status kind), Activity (the epic's own).
+- **Scrolling**: the head (title, two lines at most; summary; labels; progress) scrolls away and the tab bar sticks under the breadcrumb. Issues and Activity scroll with the page (the list stays virtual, `outerScroll`); the Board tab is the scroll box's height, its columns scroll on their own.
 - **Progress bar**: points per status kind (done, review, in progress, blocked, to do); issue counts when no issue has points.
 - **Rail**: Releases (each fix version of its issues, done / total), Details (Lead = the epic's assignee, Labels, Start = "Start date", Target = "Due date"), the epic's own Development and Links.
 - **Left out**: New issue and Write update (no Jira writes yet), Latest update, Team, Timeline, Overview.

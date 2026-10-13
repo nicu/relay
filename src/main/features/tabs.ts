@@ -26,6 +26,9 @@ import type { AppContext } from '../core/context';
 import type { RecordUndo } from '../data/mutations';
 import type { IssueData } from './issues';
 
+/** A sidebar Epics row's page: the epic shown in place, no tab. */
+const EPIC_PAGE = 'epic:';
+
 const epicOf = (
   issue: Issue | undefined,
 ): NonNullable<OpenTabOptions['epic']> | undefined =>
@@ -74,14 +77,28 @@ export function registerTabs(
     return { ...next, issues: Object.fromEntries(data.issues.byKeys(keys)) };
   };
 
+  // Epics whose page can be shown besides tabs: the one shown in place
+  // (page `epic:KEY`, from a sidebar Epics row) and every epic the sidebar
+  // lists (those of the user's assigned issues).
+  const reachableEpics = () => {
+    const page = stores.get('app.page') ?? '';
+    return [
+      ...(page.startsWith(EPIC_PAGE) ? [page.slice(EPIC_PAGE.length)] : []),
+      ...data.issues
+        .list('assigned')
+        .flatMap((issue) => (issue.epic ? [issue.epic.key] : [])),
+    ];
+  };
+
   // Open and recent issues stay stored even once no other list holds them
-  // (a ⌘P result from Jira, an issue that left My work), and so do the
-  // issues of open and recent epics; other epics' issues go.
+  // (a ⌘P result from Jira, an issue that left My work). So do the epics
+  // whose page can be shown, and their issues; other epics' issues go.
   const keepStored = () => {
     const keys = [
       ...new Set([
         ...state.tabs.map((tab) => tab.key),
         ...state.recent.map((r) => r.key),
+        ...reachableEpics(),
       ]),
     ];
     data.issues.keep('tabs', keys);

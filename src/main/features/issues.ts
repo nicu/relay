@@ -138,8 +138,9 @@ export interface IssueData {
   /** Stores an issue's remote links and development, unless read lately. */
   storeExtras(key: string, options?: { force?: boolean }): Promise<void>;
   /**
-   * Keeps the issue lists of these epics only (the open and recent tabs);
-   * the others go, with the issues no other list holds.
+   * Keeps the issue lists of these epics only (open and recent tabs, the
+   * page shown, the sidebar's); the others go, with the issues no other
+   * list holds.
    */
   keepEpicLists(keys: readonly string[]): void;
 }

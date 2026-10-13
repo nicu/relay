@@ -60,7 +60,7 @@ Each On change built-in is _What happened: The change is … · Changed by is no
 
 1. Every enabled rule whose trigger fits is evaluated, in list order.
 2. An event's **level** is Needs me if any matching rule says so, otherwise Hidden (no match means Hidden).
-3. **Side effects** of every matching rule run in list order, whatever the level: "notify me, but keep it out of the list" is valid. _Stop other rules_ skips the rules below it.
+3. **Side effects** of every matching rule run in list order, whatever the level: "notify me, but keep it out of the list" is valid. _Stop other rules_ skips the rules below it for that event only; other events on the same issue still meet every rule (a closed issue's status change can be hidden while an @mention on it still reaches Needs me, under Comments and mentions).
 4. Each event's level, and the rules that set it, are **stored when it arrives**. Changing rules (in the editor or the list) applies to events from then on; nothing already in Needs me moves. To apply the current rules to stored events now, run **Apply rules to existing events** (`rules.resort`: Flow → Rules → ⋯, or ⌘K). It re-decides every stored event's level, never re-runs side effects, never undoes Done or Dismiss, and is undoable (⌘Z restores the levels it changed). Dry run → Apply does the same for the items you keep, with a preview first.
 5. Every run is logged with what started it: `change`, `sync`, `schedule`, `catch-up`, `⌘K`.
 

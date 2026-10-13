@@ -35,10 +35,8 @@ import {
   type IconName,
 } from '../primitives';
 import { ShortcutsEditorContainer } from './ShortcutsEditorContainer';
-import {
-  SettingsRowContainer,
-  type SettingsConfirm,
-} from './SettingsRowContainer';
+import type { SettingsConfirm } from './SettingsConfirmContainer';
+import { SettingsRowContainer } from './SettingsRowContainer';
 
 /** What `settings.open` asked for; a new object each time it runs. */
 export interface SettingsRequest {

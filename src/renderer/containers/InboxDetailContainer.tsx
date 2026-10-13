@@ -30,7 +30,7 @@ import {
 } from '../presenters/IssueReasonPresenter';
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
 import { IssuePanelContainer } from './IssuePanelContainer';
-import { EmptyPanelContainer } from './EmptyPanelContainer';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
 import {
   itemRow,
@@ -245,7 +245,7 @@ export function InboxDetailContainer() {
         />
       );
     }
-    return <EmptyPanelContainer kind={items.length ? 'item' : 'caught-up'} />;
+    return <EmptyPanelPresenter kind={items.length ? 'item' : 'caught-up'} />;
   }
 
   const issue = item.issue;

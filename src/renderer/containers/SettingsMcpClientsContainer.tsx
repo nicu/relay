@@ -6,7 +6,7 @@ import { useStore } from '../hooks/useStore';
 import { SettingsMcpClientsPresenter } from '../presenters/SettingsMcpClientsPresenter';
 import { SettingsMcpClientAccessContainer } from './SettingsMcpClientAccessContainer';
 import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer';
-import type { SettingsConfirm } from './SettingsRowContainer';
+import type { SettingsConfirm } from './SettingsConfirmContainer';
 
 /** "Claude Code 1.0.4 · last used 2 minutes ago", or "Never used". */
 function meta(client: McpClient, now: number) {

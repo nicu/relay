@@ -1,8 +1,20 @@
+import type { CommandId } from '../../shared/commands';
 import type { SettingsInfo } from '../../shared/settings';
 import { runCommand } from '../hooks/useCommands';
-import { RuleConfirmPresenter } from '../presenters/RuleConfirmPresenter';
+import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { ClearDataContainer } from './ClearDataContainer';
-import type { SettingsConfirm } from './SettingsRowContainer';
+
+/** A destructive row's question, answered in the modal's confirm dialog. */
+export interface SettingsConfirm {
+  title: string;
+  detail: string;
+  confirmLabel: string;
+  command: CommandId;
+  /** The command's params, when it takes any (`mcp.removeClient { id }`). */
+  params?: unknown;
+  /** Clear data: its own checklist dialog instead of a yes/no question. */
+  clearData?: true;
+}
 
 /** The Settings modal's confirm dialog; Clear data has its own checklist. */
 export function SettingsConfirmContainer({
@@ -18,7 +30,7 @@ export function SettingsConfirmContainer({
     return <ClearDataContainer info={info} onDone={onDone} />;
   }
   return (
-    <RuleConfirmPresenter
+    <ConfirmPresenter
       title={confirm.title}
       detail={confirm.detail}
       confirmLabel={confirm.confirmLabel}

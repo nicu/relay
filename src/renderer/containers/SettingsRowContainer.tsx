@@ -24,19 +24,8 @@ import { Segmented, SettingsBlock, SettingsRow, Switch } from '../primitives';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
+import type { SettingsConfirm } from './SettingsConfirmContainer';
 import { SettingsTextContainer } from './SettingsTextContainer';
-
-/** A destructive row's question, answered in the modal's confirm dialog. */
-export interface SettingsConfirm {
-  title: string;
-  detail: string;
-  confirmLabel: string;
-  command: CommandId;
-  /** The command's params, when it takes any (`mcp.removeClient { id }`). */
-  params?: unknown;
-  /** Clear data: its own checklist dialog instead of a yes/no question. */
-  clearData?: true;
-}
 
 const THEMES: { id: ThemePreference; name: string }[] = [
   { id: 'system', name: 'System' },

@@ -18,19 +18,21 @@ Rule = When (triggers) → What happened (event conditions, On change only)
   - `issue` rules on `sync` / `schedule` / `demand` see each issue's **current state** only.
   - `day` rules see each recent **workday**: logged time, is working day, days ago.
 - **Fields** come in three scopes, and each block offers only its own:
-  - **Event** (_What happened_): `The change is` (Status change, Comment, Mention, Assigned to me, Created for me, Linked issue moved, Other field change, or **Any change**), `Status moved from/to`, `Changed by`, `Assigned to` (whom the event made the assignee).
-  - **Issue** (_On issues where_ / _If_): status, status category, assignee, reporter, watching, labels, epic, fix version, priority, issue type, project, no update for, testing instructions.
+  - **Event** (_What happened_): `The change is` (Status change, Comment, Mention, Assigned to me, Created assigned to me, Linked issue moved, Other field change, or **Any change**), `Status moved from/to`, `Changed by`, `New assignee` (whom the event made the assignee).
+  - **Issue** (_On issues where_ / _If_): **my role** (assignee, reporter, watcher: _is_ any of, _is not_ any of), status, status category, assignee, reporter, labels, epic, fix version, priority, issue type, project, no update for, testing instructions.
+  - **Assigned, three ways**: _The change is Assigned to me_ is an event that made you the assignee (from the changelog); _Created assigned to me_ is an issue someone else created straight onto your plate (no assignee change in its history); _New assignee_ is whom any assignee change went to; _Assignee_ (an issue field) is who holds it now, whatever happened. _My role is Assignee_ is the same as _Assignee is me_.
   - **Day** (_If_ on day rules): logged time, is working day, working days ago.
 - **Two blocks on On change rules**, so a condition always says what it reads:
   - **What happened** (`rule.event`): which events count. Required: at least one finished row. "Every change" is never implied; it is the explicit value _Any change_.
   - **On issues where** (`rule.if`): which issues those events must be on. Optional: empty means any involved issue.
   - The rule matches an event when _What happened_ matches **and** _On issues where_ matches (or is empty). Each block has its own All / Any.
-  - Example: "Assignee is me" under _On issues where_ with _What happened: Any change_ is every change on your issues. "Assigned to me" is _What happened: The change is Assigned to me_ (or _Assigned to · me_), with no issue rows.
+  - Example: "Assignee is me" under _On issues where_ with _What happened: Any change_ is every change on your issues. "Assigned to me" is _What happened: The change is Assigned to me_ (or _New assignee · me_), with no issue rows.
   - Rules without On change have one block, **If**, which must have at least one row (a rule with no conditions never matches).
-- **Scope**: the involved set: issues where the user is assignee, reporter or watcher. Conditions narrow it.
+- **Scope**: the involved set, always all three roles: issues where the user is assignee, reporter or watcher, open or done within _Keep history for_ (`shared/involvement.ts`; docs/data-layer.md › Issue sets), plus the issues of Needs me's items, which stay in scope whatever else lets go. What reaches Needs me from it is only what rules say: there is no setting for watched issues; _My role_ narrows a rule instead. My work (assigned to me) is a separate list and never decides Needs me.
+- **Older rules** with _I'm watching_ (yes / no) read as _My role is (not) Watcher_ (`normalizeRule`).
 - **Conditions**: one row each (`field · operator · value`), or a group (`all | any` of rows, one level deep), in either block.
 - **Older rules** (one `if` list mixing both scopes) are split when read (`normalizeRule`): event rows and all-event groups move to _What happened_ with the old All / Any; the rest stays in _On issues where_. An On change rule left with no event rows gets _The change is Any change_, so it keeps matching what it did and now says so. (A mixed rule on _Any_ would read differently once split; it becomes All across the two blocks.)
-- **Statuses** are stored as `{ id, name }` and matched by id; an empty id matches by name. A renamed status shows a warning in the editor. On import: the id when it exists on this Jira site, else the name, else `unknown` and the rule turns off (name-only refs stay name-only). The status picker is one flat list, one row per name across every project's statuses (`GET /rest/api/3/project/{key}/statuses`, no admin needed), To do → In progress → Done. A name that is one status saves its id; a name shared by several (team-managed projects) saves the name only, so it matches in every project. Changing a status value offers "Also change it in N other rules" (unchecked by default).
+- **Statuses** are stored as `{ id, name }` and matched by id; an empty id matches by name. A renamed status shows a warning in the editor. On import: the id when it exists on this Jira site, else the name, else `unknown` and the rule turns off (name-only refs stay name-only). The status picker is one flat list, one row per name across every project's statuses (`GET /rest/api/3/project/{key}/statuses`, no admin needed), To do → In progress → Done. They are fetched for the projects in the issue lists (topic `statuses`), again whenever a list changes (new projects; ones read within the hour are skipped), and at launch when none are stored. A name that is one status saves its id; a name shared by several (team-managed projects) saves the name only, so it matches in every project. Changing a status value offers "Also change it in N other rules" (unchecked by default).
 - **Actions**:
   - **Level**: `needs_me` (with a reason) or `hide`.
   - **Side effects**: `notify`, `snooze`, `mark_read`, `run_rule`, `stop`.
@@ -44,15 +46,15 @@ Rule = When (triggers) → What happened (event conditions, On change only)
 
 Only rules that name no statuses ship with the app. They can be turned off and edited, not deleted; Reset to default restores one.
 
-1. Status changed by someone else → Needs me
+1. Status changed by someone else, on issues I'm assigned to or reported → Needs me
 2. Mentioned me → Needs me
-3. Commented by someone else → Needs me
+3. Commented by someone else, on issues I'm assigned to or reported → Needs me
 4. Assigned to me by someone else → Needs me
-5. Linked issue changed status, by someone else → Needs me
+5. Linked issue changed status, by someone else, on issues I'm assigned to or reported → Needs me
 6. Status category In progress, assigned to me, no update for 3 days → Needs me (after sync)
 7. Working day with under 6h logged, last 5 working days → Needs me (day rule, after sync)
 
-Each On change built-in is _What happened: The change is … · Changed by is not me_, with no issue rows. The user's own changes match none of these, so they are hidden; they still reset "since you last acted". Team workflows (statuses, testing instructions, handovers) are JSON files imported from Flow → Rules → ⋯, not built in.
+Each On change built-in is _What happened: The change is … · Changed by is not me_. Status changed, Commented and Linked issue moved add _On issues where: My role is Assignee, Reporter_, so watched-only issues stay hidden; Mentioned me and Assigned to me count wherever you're involved. Installs from before My role get that row on those three built-ins once, if still as shipped (`upgradeBuiltIns`, recorded in the `rules.upgrades` setting). The user's own changes match none of these, so they are hidden; they still reset "since you last acted". Team workflows (statuses, testing instructions, handovers) are JSON files imported from Flow → Rules → ⋯, not built in.
 
 ## Engine (`src/main/rules/`)
 
@@ -78,13 +80,14 @@ Each On change built-in is _What happened: The change is … · Changed by is no
 
 ### Retention
 
-Stored events are pruned after each inbox sync, once rules have decided the new ones: events older than 30 days (`EVENT_WINDOW` in `data/inbox.ts`) go, except those of issue items still in Needs me, live or snoozed (`openItemEvents`: the item's events since the user last acted on it, and a snoozed item's events since it was snoozed, which its wake condition reads). So only events of cleared items, hidden events outside an open item, and own (`self`) events older than an open item's thread are dropped; their levels go with them. The Activity tab and `issueActivity` still show the last 30 days only. Rule history (runs, hits, resolved asks, matches no longer holding) and notifications are pruned after _Rules history_ days; none of them decides or explains an open item (its reason comes from the event's level and the rule).
+Stored events are pruned after each inbox sync, once rules have decided the new ones: events older than _Keep history for_ (`keepDays`, default 30) go, except those of issue items still in Needs me, live or snoozed (`openItemEvents`: the item's events since the user last acted on it, and a snoozed item's events since it was snoozed, which its wake condition reads). So only events of cleared items, hidden events outside an open item, and own (`self`) events older than an open item's thread are dropped; their levels go with them. The Activity tab and `issueActivity` still show the keep window only. Rule history (runs, hits, resolved asks, matches no longer holding) and notifications are pruned after the same window; none of them decides or explains an open item (its reason comes from the event's level and the rule).
 
 Needs me never expires, like an email inbox: an item stays until the user clears it. Nothing else removes it:
 
 - **Clear data** keeps it unless "Needs me" is ticked: "Activity history" drops only events outside open items (`forgetClosedEvents`), and item states (read, done, snoozed) stay.
 - **Signing out** forgets nothing: each account keeps its own folder (docs/data-layer.md › Accounts), and re-entering a token or signing back in finds everything as it was.
-- **A sync from scratch** (first setup, a new account, or after Clear data) is a rebuild: every unresolved involved issue is read whatever its age, with its whole history, plus resolved issues changed in the last 30 days with their last 30 days of events (`fetchInboxActivity` with `rebuild`). Later syncs are incremental.
+- **Its issues stay stored**: the `needs-me` list holds every live or snoozed item's issue, so neither the involved set letting go of an issue (unassigned, unwatched, done long ago) nor the keep window removes its row, and rules still see it.
+- **A sync from scratch** (first setup, a new account, after Clear data, or a longer _Keep history for_) is a rebuild: every unresolved involved issue is read whatever its age, with its whole history, plus resolved issues changed within the keep window with that window's events (`fetchInboxActivity` with `rebuild`). Later syncs are incremental.
 
 ## Notifications
 
@@ -92,7 +95,7 @@ At most one desktop notification per sync. One event: its notification opens tha
 
 ## UI: Flow → Rules
 
-- A flat, ordered list (order matters only for side effects and _Stop_), with a filter: All / Needs me / Hide / Act for me. Each row: on/off switch, the rule as a sentence, when it runs, and its match count for the last 30 days (a number; the tooltip says what it counts; empty at 0). Drag to reorder.
+- A flat, ordered list (order matters only for side effects and _Stop_), with a filter: All / Needs me / Hide / Act for me. Each row: on/off switch, the rule as a sentence, when it runs, and its match count within _Keep history for_ (a number; the tooltip says what it counts; empty at 0). Drag to reorder.
 - The right panel is the editor: name, When, then for On change rules **What happened** and **On issues where** (for other rules one **If**), each with All / Any on its heading, one segmented row per condition and groups as one row with a popover; then Then (one segmented row per action), Options, then Delete … Dry run (Restore and Save ⌘S while edited). What a rule matched is checked with Dry run, not listed in the editor. Edits stay unsaved until Save; ⌘Z steps through them.
 - ⋯ → Apply rules to existing events, Import (preview: new / replaces / unchanged, per-rule checkbox) and Export.
 - Keyboard: J/K, Space toggles, ↵ edits, ⌘R dry run, ⌘D duplicate, ⌘⌫ delete. ⌘K: run, dry run, edit, toggle, import, export.
@@ -130,7 +133,7 @@ Gmail's "Filter messages like this" for Jira changes: from one event, make a rul
 - What happened, from the event's kind:
   - status: The change is Status change · Status moved from _from_ · Status moved to _to_.
   - comment / mention: The change is Comment (or Mention).
-  - assigned / created: The change is Assigned to me (or Created for me).
+  - assigned / created: The change is Assigned to me (or Created assigned to me).
   - link: The change is Linked issue moved.
   - field: The change is Other field change · **Field is _name_** (event field `field`, text).
   - Then Changed by is _actor_, when someone else made it.

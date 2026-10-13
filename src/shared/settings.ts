@@ -3,7 +3,7 @@
 // registry; main owns the values (store `app.preferences`) and changes them
 // only through `settings.set`.
 
-import { DAY_NAMES } from './calendar';
+import { DAY_MS, DAY_NAMES } from './calendar';
 import type { CommandId } from './commands';
 
 /** "HH:MM", local time. */
@@ -43,10 +43,14 @@ export interface Preferences {
   // Account & sync
   syncEveryMinutes: 1 | 5 | 15 | 30 | 60;
   syncOnWake: boolean;
-  includeWatching: boolean;
+  /**
+   * How long anything is kept around, in days: done issues in My work and
+   * the involved set, activity, rule history, notifications, Searched for
+   * and unviewed images. Never Needs me: its items stay until cleared.
+   */
+  keepDays: 7 | 14 | 30 | 90;
   // Workflow & rules
   rulesRunAfterSync: boolean;
-  rulesHistoryDays: 7 | 30 | 90;
   /** Custom field id; null = found by name. */
   testField: string | null;
   /** Template text; null = learned from issues. */
@@ -54,8 +58,6 @@ export interface Preferences {
   // Data & privacy
   /** Keep viewed images on disk; off: fetched from Jira each time. */
   cacheAttachments: boolean;
-  /** Cached images not viewed for this many days are deleted; 0 = never. */
-  attachmentsKeepDays: 0 | 7 | 30 | 90;
   /** The cache's size limit; the least recently viewed go first. */
   attachmentsMaxMB: 250 | 500 | 1000 | 2000;
   crashReports: boolean;
@@ -68,6 +70,10 @@ export interface Preferences {
 }
 
 export type PreferenceKey = keyof Preferences;
+
+/** The keep window in ms: what's older is let go (never Needs me's items). */
+export const keepWindow = (prefs: Pick<Preferences, 'keepDays'>) =>
+  prefs.keepDays * DAY_MS;
 
 /** Today's behaviour: a fresh install changes nothing. */
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -92,13 +98,11 @@ export const DEFAULT_PREFERENCES: Preferences = {
   shortcuts: {},
   syncEveryMinutes: 5,
   syncOnWake: true,
-  includeWatching: true,
+  keepDays: 30,
   rulesRunAfterSync: true,
-  rulesHistoryDays: 30,
   testField: null,
   testTemplate: null,
   cacheAttachments: true,
-  attachmentsKeepDays: 30,
   attachmentsMaxMB: 500,
   crashReports: false,
   mcpMode: 'off',
@@ -183,13 +187,13 @@ export function normalizePreferences(value: unknown): Preferences {
       d.syncEveryMinutes,
     ),
     syncOnWake: bool(v.syncOnWake, d.syncOnWake),
-    includeWatching: bool(v.includeWatching, d.includeWatching),
-    rulesRunAfterSync: bool(v.rulesRunAfterSync, d.rulesRunAfterSync),
-    rulesHistoryDays: oneOf(
-      v.rulesHistoryDays,
-      [7, 30, 90] as const,
-      d.rulesHistoryDays,
+    // Was "Keep run history for", the one window it now replaces.
+    keepDays: oneOf(
+      v.keepDays ?? (v as { rulesHistoryDays?: unknown }).rulesHistoryDays,
+      [7, 14, 30, 90] as const,
+      d.keepDays,
     ),
+    rulesRunAfterSync: bool(v.rulesRunAfterSync, d.rulesRunAfterSync),
     testField:
       typeof v.testField === 'string' && v.testField ? v.testField : null,
     testTemplate:
@@ -197,11 +201,6 @@ export function normalizePreferences(value: unknown): Preferences {
         ? v.testTemplate
         : null,
     cacheAttachments: bool(v.cacheAttachments, d.cacheAttachments),
-    attachmentsKeepDays: oneOf(
-      v.attachmentsKeepDays,
-      [0, 7, 30, 90] as const,
-      d.attachmentsKeepDays,
-    ),
     attachmentsMaxMB: oneOf(
       v.attachmentsMaxMB,
       [250, 500, 1000, 2000] as const,
@@ -634,14 +633,23 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'jira.projects',
             label: 'Projects',
-            description: 'Projects of the issues you’re involved in.',
+            description:
+              'Projects of the issues you’re involved in: assigned, reported or watched.',
             control: { type: 'value', detail: 'projects' },
           },
           {
-            id: 'jira.includeWatching',
-            label: 'Include issues I’m watching',
-            description: 'Not only assigned or reported by you.',
-            control: { type: 'toggle', pref: 'includeWatching' },
+            id: 'jira.keepDays',
+            label: 'Keep history for',
+            description:
+              'Done issues, activity, rule runs and unviewed images. Needs me items stay until you clear them.',
+            control: {
+              type: 'select',
+              pref: 'keepDays',
+              options: [7, 14, 30, 90].map((n) => ({
+                label: `${n} days`,
+                value: n,
+              })),
+            },
           },
           {
             id: 'jira.lastSync',
@@ -671,18 +679,6 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Run rules after sync',
             description: 'Off: rules only run on schedule and on demand.',
             control: { type: 'toggle', pref: 'rulesRunAfterSync' },
-          },
-          {
-            id: 'flow.historyDays',
-            label: 'Keep run history for',
-            control: {
-              type: 'select',
-              pref: 'rulesHistoryDays',
-              options: [7, 30, 90].map((n) => ({
-                label: `${n} days`,
-                value: n,
-              })),
-            },
           },
           {
             id: 'flow.importExport',
@@ -857,21 +853,6 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'Keeps images you view for offline viewing. Other files open in Jira.',
             control: { type: 'toggle', pref: 'cacheAttachments' },
-          },
-          {
-            id: 'data.attachmentsKeepDays',
-            label: 'Remove unviewed images after',
-            paletteLabel: 'Attachment cache: remove after',
-            control: {
-              type: 'select',
-              pref: 'attachmentsKeepDays',
-              options: [
-                { label: '7 days', value: 7 },
-                { label: '30 days', value: 30 },
-                { label: '90 days', value: 90 },
-                { label: 'Never', value: 0 },
-              ],
-            },
           },
           {
             id: 'data.attachmentsMaxMB',

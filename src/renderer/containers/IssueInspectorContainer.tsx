@@ -39,7 +39,7 @@ function IssueInspector({ issueKey }: { issueKey: string }) {
 
   return (
     <IssuePanelContainer
-      view="my-work"
+      view="issue"
       issueKey={issueKey}
       header={
         <InboxDetailHeaderPresenter

@@ -1,11 +1,8 @@
 import { isNetworkError } from 'jira.js';
 import type { StatusCategory } from '../../shared/data/models';
+import { myWorkJql } from '../../shared/involvement';
 import type { IssueRow } from '../db/issues';
 import type { JiraClient } from './client';
-
-/** Open issues assigned to the user, plus the ones they finished lately. */
-const ASSIGNED_JQL =
-  'assignee = currentUser() AND (statusCategory != Done OR updated >= -14d) ORDER BY updated DESC';
 
 export const ISSUE_FIELDS = [
   'summary',
@@ -33,9 +30,13 @@ const PAGE_SIZE = 100;
 /** Enough for any personal list; stops a runaway query paging forever. */
 const MAX_ISSUES = 1000;
 
-/** The issues for the `assigned` list, mapped to rows, most recent first. */
+/**
+ * My work, for the `assigned` list: open issues assigned to the user, plus
+ * the ones done within `keepDays`, mapped to rows, most recent first.
+ */
 export async function fetchAssignedIssues(
   client: JiraClient,
+  keepDays: number,
   /** Extra fields to keep in `raw` (the test steps field). */
   extraFields: string[] = [],
 ): Promise<IssueRow[]> {
@@ -43,7 +44,7 @@ export async function fetchAssignedIssues(
   let nextPageToken: string | undefined;
   do {
     const page = await client.issueSearch.searchIssues({
-      jql: ASSIGNED_JQL,
+      jql: myWorkJql(keepDays),
       fields: [...ISSUE_FIELDS, ...extraFields],
       maxResults: PAGE_SIZE,
       nextPageToken,

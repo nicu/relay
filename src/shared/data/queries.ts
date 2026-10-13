@@ -19,9 +19,10 @@ import type { ProjectStatuses, RulesData } from './rules';
 import { topics, type Topic } from './topics';
 
 /**
- * The app's issue lists: assigned to you, everything you're involved in, the
- * latest `issues.jqlSearch` results, and issues looked up in Jira from ⌘K
- * (`issues.lookup`, the Searched for page).
+ * The app's issue lists (shared/involvement.ts names the sets): My work
+ * (`assigned`), everything you're involved in (`involved`, which holds My
+ * work), the latest `issues.jqlSearch` results, and issues looked up in Jira
+ * from ⌘K (`issues.lookup`, the Searched for page).
  */
 export type IssueListView =
   | 'assigned'
@@ -29,7 +30,15 @@ export type IssueListView =
   | 'jql'
   | 'searched'
   /** Open tabs and recent issues (shared/tabs.ts): kept stored while listed. */
-  | 'tabs';
+  | 'tabs'
+  /**
+   * Issues of Needs me's items: kept stored while listed, whatever the
+   * involved set and the keep window let go, since Needs me never expires.
+   */
+  | 'needs-me';
+
+/** What rules look at: the involved set, and Needs me's own issues. */
+export const RULE_SCOPE: IssueListView[] = ['involved', 'needs-me'];
 
 interface Spec<P, R> {
   params: P;
@@ -49,16 +58,16 @@ export interface QueryMap {
    * first, with an excerpt when the match is in the description or comments.
    */
   searchIssues: Spec<{ text: string; limit?: number }, IssueSearchResult[]>;
-  /** Every rule in list order, with 30-day match counts, and recent runs. */
+  /** Every rule in list order, with match counts (Keep history for), and recent runs. */
   rules: Spec<Record<string, never>, RulesData>;
-  /** One rule's matches over the last 30 days, newest first. */
+  /** One rule's matches within Keep history for, newest first. */
   /** What re-sorting stored events with the current rules would change. */
   /** Statuses of the projects the user has issues in. */
   projectStatuses: Spec<Record<string, never>, ProjectStatuses[]>;
   /** Desktop notifications shown, newest first. */
   notifications: Spec<{ limit?: number }, NotificationEntry[]>;
   /**
-   * Every stored event on one issue (30 days), oldest first, with its level
+   * Every stored event on one issue (Keep history for), oldest first, with its level
    * and the rules that decided it.
    */
   issueActivity: Spec<{ key: string }, InboxEvent[]>;
@@ -80,7 +89,7 @@ export interface IssueDetails {
   comments: IssueComment[];
   /** Oldest first; empty until fetched. Rich text refers to them by name. */
   attachments: Attachment[];
-  /** Stored events (30 days), oldest first, with levels. */
+  /** Stored events (Keep history for), oldest first, with levels. */
   activity: InboxEvent[];
   /** When description and comments were last fetched. */
   detailsSyncedAt: number | null;

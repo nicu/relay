@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
@@ -28,6 +29,36 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   const project = issue?.projectKey ?? issueKey.split('-')[0];
   const linkFor = useIssueLinks();
   const pinned = view.tabs.some((tab) => tab.key === issueKey && tab.pinned);
+
+  // Not stored and nothing fetching it (its last read was moments ago):
+  // ask Jira for it now, once, rather than waiting out the freshness window.
+  const missing =
+    details.status === 'ready' && !details.data && !details.refreshing;
+  const [lookup, setLookup] = useState<
+    { state: 'running' } | { state: 'failed'; error: string } | null
+  >(null);
+  useEffect(() => {
+    if (!missing || lookup) return;
+    setLookup({ state: 'running' });
+    runCommand('issue.refresh', { key: issueKey }).then(
+      (found) =>
+        // Found: the stored issue shows as soon as the read catches up.
+        setLookup(
+          found
+            ? { state: 'running' }
+            : {
+                state: 'failed',
+                error:
+                  'Jira didn’t return it: it may have moved, or you can’t see it.',
+              },
+        ),
+      (error: unknown) =>
+        setLookup({
+          state: 'failed',
+          error: error instanceof Error ? error.message : String(error),
+        }),
+    );
+  }, [missing, lookup, issueKey]);
 
   const header = (
     <IssuePageHeaderPresenter
@@ -85,21 +116,29 @@ function IssuePage({ issueKey }: { issueKey: string }) {
     />
   );
 
-  if (details.status === 'ready' && !details.data) {
+  // Not stored yet: it's fetched from Jira and kept (an open tab's issue is
+  // always stored); only a failed fetch says so, with Jira's reason.
+  const failed = lookup?.state === 'failed' ? lookup.error : details.error;
+  if (!details.data && !failed) {
     return (
       <>
         {header}
-        <MessagePresenter
-          title="Not stored locally"
-          detail={`${issueKey} isn’t in your synced issues. Open it from ⌘P to look it up in Jira.`}
-        />
+        <MessagePresenter title={`Loading ${issueKey}…`} />
+      </>
+    );
+  }
+  if (!details.data) {
+    return (
+      <>
+        {header}
+        <MessagePresenter title={`Couldn’t load ${issueKey}`} detail={failed} />
       </>
     );
   }
 
   return (
     <IssuePanelContainer
-      view="my-work"
+      view="issue"
       page
       issueKey={issueKey}
       header={header}

@@ -138,9 +138,6 @@ function replacing(
   return replaces.length ? { replaces } : {};
 }
 
-/** How long events are kept, and how far back an issue's activity looks. */
-export const EVENT_WINDOW = 30 * DAY;
-
 /** Stored events grouped by issue, with their levels. */
 function eventsByIssue(
   events: StoredEvent[],
@@ -183,7 +180,7 @@ function issueThread(
 }
 
 /**
- * Events that must outlive EVENT_WINDOW: those of issue items still in
+ * Events that must outlive the keep window: those of issue items still in
  * Needs me, live or snoozed. Needs me is not time-boxed, so an item only
  * leaves when cleared (through its signature) or the user acts on the issue;
  * pruning must never decide that. A snoozed item also keeps every event since

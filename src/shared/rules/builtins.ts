@@ -1,6 +1,8 @@
 // The rules that ship with the app: only ones that name no statuses, so they
-// are right on any Jira site. They reproduce what Needs me showed before
-// rules existed. Team workflows are imported as JSON (docs/rules.md).
+// are right on any Jira site. Team workflows are imported as JSON
+// (docs/rules.md). Status changes, comments and linked moves count on issues
+// you're assigned to or reported; mentions and assignments wherever you're
+// involved, watched issues included.
 
 import {
   DEFAULT_OPTIONS,
@@ -12,6 +14,11 @@ import {
 
 const notMe: ConditionRow = { field: 'changedBy', op: 'isNot', value: [ME] };
 const NONE: Conditions = { match: 'all', conditions: [] };
+/** On issues where I'm the assignee or reporter: not only watching. */
+export const ASSIGNED_OR_REPORTED: Conditions = {
+  match: 'all',
+  conditions: [{ field: 'role', op: 'is', value: ['assignee', 'reporter'] }],
+};
 
 export const BUILT_IN_RULES: Rule[] = [
   {
@@ -25,7 +32,7 @@ export const BUILT_IN_RULES: Rule[] = [
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['status'] }, notMe],
     },
-    if: NONE,
+    if: ASSIGNED_OR_REPORTED,
     then: [{ do: 'needs_me', reason: 'Status changed' }],
     options: DEFAULT_OPTIONS,
   },
@@ -55,7 +62,7 @@ export const BUILT_IN_RULES: Rule[] = [
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['comment'] }, notMe],
     },
-    if: NONE,
+    if: ASSIGNED_OR_REPORTED,
     then: [{ do: 'needs_me', reason: 'New comment' }],
     options: DEFAULT_OPTIONS,
   },
@@ -88,7 +95,7 @@ export const BUILT_IN_RULES: Rule[] = [
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['link'] }, notMe],
     },
-    if: NONE,
+    if: ASSIGNED_OR_REPORTED,
     then: [{ do: 'needs_me', reason: 'Linked issue moved' }],
     options: DEFAULT_OPTIONS,
   },

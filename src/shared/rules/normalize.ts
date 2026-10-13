@@ -2,6 +2,7 @@
 // valid rules. Unknown fields, operators and actions are dropped, never
 // guessed at.
 
+import { isRole } from '../involvement';
 import {
   DEFAULT_OPTIONS,
   FIELDS,
@@ -80,6 +81,8 @@ function conditionValue(field: FieldKey, value: unknown): ConditionValue {
     case 'category':
     case 'text':
       return list(value, (v) => (typeof v === 'string' && v ? v : null));
+    case 'role':
+      return [...new Set(list(value, (v) => (isRole(v) ? v : null)))];
     case 'duration':
     case 'number':
       return num(value);
@@ -92,6 +95,15 @@ function conditionValue(field: FieldKey, value: unknown): ConditionValue {
 
 function row(value: unknown): ConditionRow | null {
   if (!isObject(value)) return null;
+  // "I'm watching" (yes / no) became My role: Watcher.
+  if (value.field === 'watching') {
+    const watching = (value.op === 'isNot') === (value.value === false);
+    return {
+      field: 'role',
+      op: watching ? 'is' : 'isNot',
+      value: ['watcher'],
+    };
+  }
   const field = value.field as FieldKey;
   if (!Object.hasOwn(FIELDS, field)) return null;
   const ops = FIELDS[field].ops;

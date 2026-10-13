@@ -30,7 +30,7 @@ export {
   searchJiraText,
   searchJql,
 } from './jql';
-export { fetchInboxActivity } from './inbox';
+export { fetchInboxActivity, fetchInvolvedKeys } from './inbox';
 export {
   fetchCustomFields,
   findSprintField,

@@ -1,8 +1,8 @@
 import { app, net, powerMonitor } from 'electron';
 import { isApiError } from 'jira.js';
-import { monthAgo } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import { issueUrl } from '../../shared/jira-connection';
+import { keepWindow } from '../../shared/settings';
 import { TOAST_MS } from '../../shared/undo';
 import { topics, type Topic } from '../../shared/data/topics';
 import {
@@ -57,7 +57,7 @@ import { countRequests } from '../jira/requests';
 import { broadcastChanged, FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
-/** Searched for keeps at most this many issues (and each a month after it was last opened). */
+/** Searched for keeps at most this many issues (each for the keep window after it was last opened). */
 const SEARCHED_CAP = 200;
 /** The lists and views that show an issue's own fields. */
 const ISSUE_ROW_TOPICS: Topic[] = [
@@ -162,8 +162,10 @@ export function registerIssues(
   // Opening an issue refreshes its own row, which lists and Needs me show.
   sync.relate((topic) => (topic.startsWith('issue:') ? ISSUE_ROW_TOPICS : []));
 
-  // Searched for: a month after each issue was last opened, at most 200.
-  issues.expire('searched', monthAgo(Date.now()), SEARCHED_CAP);
+  // Searched for: the keep window after each issue was last opened, at most 200.
+  const keptSince = (now: number) =>
+    now - keepWindow(stores.get('app.preferences'));
+  issues.expire('searched', keptSince(Date.now()), SEARCHED_CAP);
 
   const toast = (message: string) => {
     // Its own id space, far from the undo feature's counter.
@@ -174,7 +176,9 @@ export function registerIssues(
     }, TOAST_MS);
   };
 
-  // The site's custom fields: looked up once per connection.
+  // The site's custom fields: looked up once per connection, in memory
+  // only. Settings shows their names (the testing instructions picker), so
+  // it hears when they arrive, whichever sync looked them up.
   let siteFields: SiteField[] | undefined;
   let loadingFields: Promise<void> | undefined;
   const loadFields = (client: JiraClient) => {
@@ -182,6 +186,7 @@ export function registerIssues(
     loadingFields ??= fetchCustomFields(client)
       .then((fields) => {
         siteFields = fields;
+        sync.changed([topics.settings()]);
       })
       .catch(() => undefined)
       .finally(() => {
@@ -207,9 +212,17 @@ export function registerIssues(
     const client = jira.client();
     if (!client) return;
     await loadFields(client);
-    const rows = await fetchAssignedIssues(client, extraIssueFields());
+    const rows = await fetchAssignedIssues(
+      client,
+      stores.get('app.preferences').keepDays,
+      extraIssueFields(),
+    );
     if (stale()) return;
-    issues.replaceList('assigned', rows);
+    // My work is part of the involved set, whichever list syncs first.
+    transaction(db, () => {
+      issues.replaceList('assigned', rows);
+      issues.addToList('involved', rows);
+    });
   });
 
   // The Settings modal's live values; the fields picker needs the site's fields.
@@ -316,7 +329,8 @@ export function registerIssues(
       // Fetched moments ago by Fetch Everything's first phase: only links
       // and development, if never read.
       const stored = issueDetails.details(key);
-      if (stored && Date.now() - stored.syncedAt < FRESH_FOR) {
+      // (Its row gone, e.g. after Clear data, it's read again whole.)
+      if (knownId && stored && Date.now() - stored.syncedAt < FRESH_FOR) {
         if (issueDetails.developmentSyncedAt(key) !== null) return;
         const extras = await readExtras(client, key, knownId);
         if (!stale()) issueDetails.replaceExtras(key, extras, Date.now());
@@ -348,7 +362,10 @@ export function registerIssues(
         const now = Date.now();
         issueDetails.replace(row, now);
         issueDetails.replaceExtras(key, extras, now);
-        if (row.issue) issues.refreshRows([row.issue]);
+        // Read on its own (its page, a panel), the issue is stored even when
+        // no synced list has it (an open tab after Clear data). It joins no
+        // list: the tabs list takes open and recent ones in (features/tabs).
+        if (row.issue) issues.upsertRows([row.issue]);
       });
     };
   });
@@ -382,11 +399,14 @@ export function registerIssues(
         const rows = [...results.values()].filter(
           (row): row is IssueDetailsRow => !(row instanceof Error),
         );
+        // Rows refresh in place; one not stored (an open tab whose row was
+        // cleared) is stored, as when it's read on its own.
+        const fetched = rows.flatMap((row) => (row.issue ? [row.issue] : []));
+        const known = issues.byKeys(fetched.map((r) => r.key));
         transaction(db, () => {
           issueDetails.replaceMany(rows, Date.now());
-          issues.refreshRows(
-            rows.flatMap((row) => (row.issue ? [row.issue] : [])),
-          );
+          issues.refreshRows(fetched.filter((r) => known.has(r.key)));
+          issues.upsertRows(fetched.filter((r) => !known.has(r.key)));
         });
         stored += rows.length;
         sync.changed(rows.map((row) => topics.issue(row.key)));
@@ -495,7 +515,7 @@ export function registerIssues(
     if (!row) return { found: false, key };
     const now = Date.now();
     issues.addAt('searched', row, now);
-    issues.expire('searched', monthAgo(now), SEARCHED_CAP);
+    issues.expire('searched', keptSince(now), SEARCHED_CAP);
     sync.changed([topics.list('searched')]);
     return { found: true, key: row.key };
   });
@@ -507,12 +527,14 @@ export function registerIssues(
   // One issue, now, however fresh its stored copy is.
   commands.handle('issue.refresh', async ({ key }) => {
     if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
-    await storeDetails(
+    const stored = await storeDetails(
       [key],
       () => undefined,
       () => false,
     );
+    if (stored === 0) return false;
     await storeExtras(key, { force: true });
+    return true;
   });
 
   // Display options: a default plus per-view overrides, kept in settings.

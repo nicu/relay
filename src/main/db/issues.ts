@@ -133,10 +133,10 @@ export interface IssueRepository {
   /** Forgets when each issue was last opened (the "New" markers). */
   clearSeen(): void;
   /**
-   * Forgets the issues and their lists, with their details. `keepSearched`:
-   * the Searched list (⌘K lookups) and its issues stay.
+   * Forgets the issues and their lists, with their details, except the
+   * `keep` lists and their issues (Searched for, Needs me's).
    */
-  clear(options?: { keepSearched?: boolean }): void;
+  clear(options?: { keep?: IssueListView[] }): void;
 }
 
 export function createIssueRepository(db: Database): IssueRepository {
@@ -353,10 +353,12 @@ export function createIssueRepository(db: Database): IssueRepository {
     clearSeen() {
       db.exec('DELETE FROM issue_seen');
     },
-    clear({ keepSearched = false } = {}) {
+    clear({ keep = [] } = {}) {
       transaction(db, () => {
-        if (keepSearched) {
-          db.exec("DELETE FROM issue_lists WHERE list <> 'searched'");
+        if (keep.length > 0) {
+          db.prepare(
+            `DELETE FROM issue_lists WHERE list NOT IN (${keep.map(() => '?').join(', ')})`,
+          ).run(...keep);
           db.exec(
             'DELETE FROM issues WHERE key NOT IN (SELECT issue_key FROM issue_lists)',
           );

@@ -146,7 +146,13 @@ export function registerSettings(
         ]);
 
         if (what.has('issues')) {
-          data.issues.clear({ keepSearched: !what.has('searched') });
+          // Needs me never expires: its issues stay unless it's cleared too.
+          data.issues.clear({
+            keep: [
+              ...(what.has('searched') ? [] : ['searched' as const]),
+              ...(what.has('needsMe') ? [] : ['needs-me' as const]),
+            ],
+          });
           inbox.statuses.clear();
         } else if (what.has('searched')) {
           data.issues.replaceList('searched', []);

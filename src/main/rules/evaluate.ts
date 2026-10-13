@@ -1,6 +1,7 @@
 // Condition evaluation: one rule against one subject, with a trace of every
 // row (✓/✗ and the value seen). Pure.
 
+import { rolesOf, ROLE_LABELS } from '../../shared/involvement';
 import {
   FIELDS,
   OP_LABELS,
@@ -195,8 +196,13 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
       return personFact(issue.assigneeId, me);
     case 'reporter':
       return personFact(issue.reporterId, me);
-    case 'watching':
-      return boolFact(issue.watching);
+    case 'role': {
+      // Any of the chosen roles (is), or none of them (is not).
+      const roles = rolesOf(issue, me);
+      return oneOf(roles.map((r) => ROLE_LABELS[r]).join(', ') || '—', (r) =>
+        roles.some((role) => (r.value as string[]).includes(role)),
+      );
+    }
     case 'label':
       return listFact(issue.labels);
     case 'fixVersion':

@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BrowserWindow, dialog, Notification } from 'electron';
 import type { RulesImportPreview } from '../../shared/commands';
+import { RULE_SCOPE } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
 import { ruleStatuses, type Rule } from '../../shared/rules/model';
 import {
@@ -137,7 +138,7 @@ export function registerRules(
     if (!client) return;
     const stored = new Set(statuses.all().map((p) => p.projectKey));
     const projects = new Set(
-      [...issues.list('involved'), ...issues.list('assigned')].map(
+      RULE_SCOPE.flatMap((view) => issues.list(view)).map(
         (issue) => issue.projectKey,
       ),
     );
@@ -151,6 +152,35 @@ export function registerRules(
       statusesFetchedAt.set(project, Date.now());
     }
   });
+
+  // The projects come from the issue lists, so a list change can bring new
+  // ones (or the first ones, after Clear data): fetch again then, past the
+  // topic's freshness window. Projects read within the hour are skipped, so
+  // this is cheap. A change during a fetch runs one more after it.
+  let fetchingStatuses: Promise<void> | undefined;
+  let fetchAgain = false;
+  const refreshStatuses = () => {
+    if (fetchingStatuses) {
+      fetchAgain = true;
+      return;
+    }
+    fetchingStatuses = sync
+      .refresh(topics.statuses(), { force: true })
+      .finally(() => {
+        fetchingStatuses = undefined;
+        if (fetchAgain) {
+          fetchAgain = false;
+          refreshStatuses();
+        }
+      });
+  };
+  sync.onChanged((changed) => {
+    if (changed.some((t) => t.startsWith('list:') || t === topics.inbox()))
+      refreshStatuses();
+  });
+  // None stored while issues are (an earlier fetch ran before the lists
+  // arrived): fetch now rather than waiting for the next list change.
+  if (statuses.all().length === 0) refreshStatuses();
 
   commands.handle('rules.run', (params) => {
     const result = rulesService.run({

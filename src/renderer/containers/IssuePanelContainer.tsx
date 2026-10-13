@@ -46,15 +46,18 @@ import { IssueDescriptionPresenter } from '../presenters/IssueDescriptionPresent
 /** Entries a long Comments or Activity tab shows before "Show earlier". */
 const RECENT = 50;
 
-/** Which panel this is: Needs me's item, or an issue list's issue. */
-export type IssuePanelView = 'needs-me' | 'my-work';
+/**
+ * Which panel this is: Needs me's item, or any other issue (My work, an epic,
+ * search results, the issue page).
+ */
+export type IssuePanelView = 'needs-me' | 'issue';
 
 const COMPOSER_DISABLED =
   'Commenting from the app arrives with Jira write support.';
 
 const COMPOSER_ACTIONS: Record<IssuePanelView, string[]> = {
   'needs-me': ['Change status…', 'Snooze…'],
-  'my-work': ['Change status…', 'Log time…'],
+  issue: ['Change status…', 'Log time…'],
 };
 
 // Seen marks sent this session, by issue: a reopened issue counts from here
@@ -157,6 +160,7 @@ function IssueWithDetails({
   const linkFor = useIssueLinks();
   const { platform } = usePlatform();
   const connection = useStore('jira.connection');
+  const { keepDays } = useStore('app.preferences');
   const myId =
     connection?.status === 'connected' ? connection.account.id : undefined;
   // Long threads show the newest entries; `issue:tab` keys the ones expanded.
@@ -369,7 +373,7 @@ function IssueWithDetails({
       <IssueThreadPresenter
         state={details.status === 'loading' ? 'loading' : 'ready'}
         entries={activity.slice(from).reverse().map(drawEvent)}
-        empty="No activity in the last 30 days."
+        empty={`No activity in the last ${keepDays} days.`}
         earlier={earlier('activity', from, 'change')}
       />
     );

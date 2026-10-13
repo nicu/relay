@@ -19,6 +19,7 @@ import { registerAvatars } from './main/features/avatars';
 import { registerInbox } from './main/features/inbox';
 import { registerIssues } from './main/features/issues';
 import { createQueries } from './main/data/queries';
+import { keepWindow } from './shared/settings';
 import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
 import { registerMcp } from './main/features/mcp';
@@ -144,6 +145,7 @@ function startApp() {
       statuses: inbox.statuses,
       notifications: inbox.notifications,
       customFields: data.customFields,
+      keepFor: () => keepWindow(context.stores.get('app.preferences')),
       about: {
         version: app.getVersion(),
         // No build stamp yet: the main bundle's own file time stands in.

@@ -84,6 +84,11 @@ export function registerTabs(
       ]),
     ]);
   keepStored();
+  // An issue fetched on its own may be one the tabs hold but no list had
+  // (its row was cleared): take it back in before a list change prunes it.
+  data.sync.onChanged((changed) => {
+    if (changed.some((topic) => topic.startsWith('issue:'))) keepStored();
+  });
 
   stores.define('issues.tabs', withIssues(state));
   const save = (next: TabsState) => {

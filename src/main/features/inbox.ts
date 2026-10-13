@@ -1,13 +1,9 @@
 import { app } from 'electron';
 import { normalizeInboxDisplay } from '../../shared/data/inbox';
+import { keepWindow } from '../../shared/settings';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
-import {
-  buildInbox,
-  EVENT_WINDOW,
-  openItemEvents,
-  type BuiltInbox,
-} from '../data/inbox';
+import { buildInbox, openItemEvents, type BuiltInbox } from '../data/inbox';
 import { createMutations, type Mutations } from '../data/mutations';
 import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
@@ -23,7 +19,7 @@ import {
 } from '../db/notifications';
 import { createRulesRepository, type RulesRepository } from '../db/rules';
 import { createStatusRepository, type StatusRepository } from '../db/statuses';
-import { fetchInboxActivity } from '../jira';
+import { fetchInboxActivity, fetchInvolvedKeys } from '../jira';
 import {
   createRulesService,
   type PendingNotification,
@@ -32,12 +28,6 @@ import {
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 
-/**
- * A first sync is a rebuild: every unresolved involved issue whatever its
- * age (Needs me doesn't expire), and resolved ones changed this recently,
- * as long as stored events are kept.
- */
-const REBUILD_RESOLVED = EVENT_WINDOW;
 /** Overlap between incremental syncs, so nothing slips through. */
 const OVERLAP = 10 * 60 * 1000;
 /** How often pending MCP requests past their TTL are expired. */
@@ -57,7 +47,7 @@ export interface InboxFeature {
   setNotifier(notify: (batch: PendingNotification[]) => void): void;
   /**
    * The next first (full) inbox sync applies rules without notifying (after
-   * Clear data, or a change to "Include issues I'm watching").
+   * Clear data, or a longer "Keep history for").
    */
   syncQuietly(): void;
   /**
@@ -109,6 +99,10 @@ export function registerInbox(
     notify: (batch) => notifier(batch),
   });
   rulesService.ensureBuiltIns();
+  settings.set(
+    'rules.upgrades',
+    rulesService.upgradeBuiltIns(settings.get('rules.upgrades') ?? []),
+  );
   rulesService.backfill();
 
   const current = (): BuiltInbox =>
@@ -124,19 +118,37 @@ export function registerInbox(
     }
     const last = syncState.get(inboxTopic).lastSyncedAt;
     const first = last === null;
-    const since = first ? Date.now() - REBUILD_RESOLVED : last - OVERLAP;
+    const prefs = stores.get('app.preferences');
+    // A first sync is a rebuild: every unresolved involved issue whatever its
+    // age, and resolved ones changed within the keep window, as events are
+    // kept as long.
+    const since = first ? Date.now() - keepWindow(prefs) : last - OVERLAP;
     await data.loadFields();
     const activity = await fetchInboxActivity(client, account.id, since, {
       extraFields: data.extraIssueFields(),
-      includeWatching: stores.get('app.preferences').includeWatching,
       rebuild: first,
     });
+    // An incremental sync sees only what changed; the whole set's keys say
+    // what left it (unassigned, unwatched, done before the keep window).
+    const involved = first
+      ? null
+      : await fetchInvolvedKeys(client, prefs.keepDays);
     if (stale()) return;
     const fresh = inbox.unknownIds(activity.events.map((e) => e.id));
-    // A first sync sees every involved issue: it replaces the list, so issues
-    // no longer involved (watching turned off) drop out.
+    // A first sync sees every involved issue: it replaces the list.
     if (first) issues.replaceList('involved', activity.issues);
-    else issues.addToList('involved', activity.issues);
+    else {
+      issues.addToList('involved', activity.issues);
+      // My work is involved too, whatever the timing of its own sync.
+      if (involved) {
+        issues.keep('involved', [
+          ...new Set([
+            ...involved,
+            ...issues.list('assigned').map((issue) => issue.key),
+          ]),
+        ]);
+      }
+    }
     inbox.upsertEvents(activity.events);
     // Issues whose details are stored keep their thread current; the rest
     // get theirs when opened or by Fetch Everything.
@@ -166,7 +178,7 @@ export function registerInbox(
     // Pruned once rules have decided the new events: what is still in Needs
     // me keeps its events whatever their age (docs/rules.md → Retention).
     inbox.pruneEvents(
-      Date.now() - EVENT_WINDOW,
+      Date.now() - keepWindow(stores.get('app.preferences')),
       openItemEvents({
         events: inbox.events(),
         levels: rules.levels(),
@@ -185,11 +197,28 @@ export function registerInbox(
         : [],
   );
 
+  // Needs me never expires: its items' issues stay stored (a list of their
+  // own) whatever the other lists let go, and rules keep seeing them.
+  let held: string | undefined;
+  const holdItemIssues = (built: BuiltInbox) => {
+    const keys = [
+      ...new Set(
+        [...built.items, ...built.snoozed].flatMap((item) =>
+          item.issue ? [item.issue.key] : [],
+        ),
+      ),
+    ];
+    if (keys.join() === held) return;
+    held = keys.join();
+    issues.keep('needs-me', keys);
+  };
+
   // Dock / taskbar badge: Needs me items (all, or only unread, per
   // Settings → Dock badge), never all open issues.
   let visible = '';
   const refreshBadge = () => {
     const built = current();
+    holdItemIssues(built);
     const badge = stores.get('app.preferences').dockBadge;
     app.setBadgeCount(
       badge === 'off'
@@ -225,7 +254,7 @@ export function registerInbox(
   });
 
   let badge = stores.get('app.preferences').dockBadge;
-  let watching = stores.get('app.preferences').includeWatching;
+  let keepDays = stores.get('app.preferences').keepDays;
   stores.subscribe((id) => {
     if (id !== 'app.preferences') return;
     const prefs = stores.get('app.preferences');
@@ -233,15 +262,20 @@ export function registerInbox(
       badge = prefs.dockBadge;
       refreshBadge();
     }
-    if (prefs.includeWatching !== watching) {
-      watching = prefs.includeWatching;
-      // A full, quiet re-sync with the new query, once any sync running with
-      // the old one has finished (it would mark the topic synced again).
-      void sync.settled(inboxTopic).then(() => {
-        syncState.forget(inboxTopic);
-        quietNext = true;
-        return sync.refresh(inboxTopic, { force: true });
-      });
+    if (prefs.keepDays !== keepDays) {
+      const longer = prefs.keepDays > keepDays;
+      keepDays = prefs.keepDays;
+      void sync.refresh(topics.list('assigned'), { force: true });
+      // Longer: a full, quiet re-sync reads the older issues and events,
+      // once any sync running with the old window has finished (it would
+      // mark the topic synced again). Shorter: the next prune lets go.
+      if (longer) {
+        void sync.settled(inboxTopic).then(() => {
+          syncState.forget(inboxTopic);
+          quietNext = true;
+          return sync.refresh(inboxTopic, { force: true });
+        });
+      }
     }
   });
 

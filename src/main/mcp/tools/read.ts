@@ -25,7 +25,7 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       name: 'list_issues',
       mode: 'read',
       description:
-        "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (assigned to the user) or `involved` (assigned, reported or watched, i.e. what Needs me tracks). Works offline. Use search_issues to find an issue by key or words, jql_search for anything else in Jira.",
+        "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (My work: assigned to the user, open or recently done) or `involved` (assigned, reported or watched; what rules look at to decide Needs me, which get_needs_me lists). Works offline. Use search_issues to find an issue by key or words, jql_search for anything else in Jira.",
       input: {
         view: z
           .enum(['assigned', 'involved'])

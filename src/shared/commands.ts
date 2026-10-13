@@ -80,8 +80,11 @@ export interface CommandMap {
   /** Copies the issue's Jira link, or with `commentId` the comment's. */
   'issue.copyLink': Spec<{ key: string; commentId?: string }>;
   'issues.refresh': Spec;
-  /** Reads one issue again from Jira now: details, comments, links, development. */
-  'issue.refresh': Spec<{ key: string }>;
+  /**
+   * Reads one issue again from Jira now: details, comments, links,
+   * development. False when Jira didn't return it.
+   */
+  'issue.refresh': Spec<{ key: string }, boolean>;
   /**
    * Everything an issue page shows, ready for offline: details and comment
    * threads, links and development, attachment images (default: every issue

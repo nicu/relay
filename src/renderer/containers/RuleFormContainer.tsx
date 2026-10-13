@@ -15,6 +15,7 @@ import {
   FIELDS,
   ME,
   OP_LABELS,
+  ROLE_LABELS,
   emptyValue,
   fieldsFor,
   changesJira,
@@ -429,7 +430,7 @@ export function RuleFormContainer({
           empty={
             statuses.status === 'loading'
               ? 'Loading statuses…'
-              : 'No statuses yet. They arrive with the next sync.'
+              : 'No statuses yet; they’re loading from Jira.'
           }
           onToggle={(key) => {
             const existing = chosen.find((s) => isKey(s, key));
@@ -496,9 +497,13 @@ export function RuleFormContainer({
         />
       );
     }
-    if (kind === 'change' || kind === 'category') {
+    if (kind === 'change' || kind === 'category' || kind === 'role') {
       const labels: Record<string, string> =
-        kind === 'change' ? CHANGE_LABELS : CATEGORY_LABELS;
+        kind === 'change'
+          ? CHANGE_LABELS
+          : kind === 'role'
+            ? ROLE_LABELS
+            : CATEGORY_LABELS;
       const chosen = list as string[];
       return (
         <RuleValuePickerPresenter
@@ -906,7 +911,7 @@ export function RuleFormContainer({
       <RuleValuePickerPresenter
         label="Move to"
         groups={statusGroups(action.to ? [action.to] : [])}
-        empty="No statuses yet. They arrive with the next sync."
+        empty="No statuses yet; they’re loading from Jira."
         onToggle={(key) => {
           const to = statusFromKey(key);
           const next = to && !(action.to && isKey(action.to, key)) ? to : null;

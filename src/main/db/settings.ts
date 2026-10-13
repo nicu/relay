@@ -19,6 +19,8 @@ export interface SettingsMap {
   'issues.tabs': TabsState;
   'week.display': WeekDisplay;
   'inbox.display': InboxDisplay;
+  /** Upgrades to the built-in rules already applied (rules/service.ts). */
+  'rules.upgrades': string[];
   /** When each schedule rule last ran (epoch ms), by rule id. */
   'rules.lastScheduled': Record<string, number>;
   /** Notifications waiting for quiet hours or the digest to end. */

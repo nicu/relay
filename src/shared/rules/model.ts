@@ -2,6 +2,8 @@
 // Shared by main (the engine, storage, import/export) and the renderer (the
 // editor). Nothing here runs a rule; it only describes one.
 
+import { ROLE_LABELS } from '../involvement';
+
 /**
  * A status as a rule stores it: matched by id, shown by name. An empty id
  * matches by name: the picker saves that when one name is several statuses
@@ -63,9 +65,9 @@ export type FieldKey =
   // The issue's current state
   | 'status'
   | 'statusCategory'
+  | 'role'
   | 'assignee'
   | 'reporter'
-  | 'watching'
   | 'label'
   | 'epic'
   | 'fixVersion'
@@ -250,6 +252,7 @@ export type FieldKind =
   | 'change'
   | 'status'
   | 'category'
+  | 'role'
   | 'user'
   | 'boolean'
   | 'text'
@@ -291,7 +294,7 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     ops: ['is', 'isNot'],
   },
   assignedTo: {
-    label: 'Assigned to',
+    label: 'New assignee',
     kind: 'user',
     scope: 'event',
     ops: ['is', 'isNot'],
@@ -314,6 +317,12 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     scope: 'issue',
     ops: ['is', 'isNot'],
   },
+  role: {
+    label: 'My role',
+    kind: 'role',
+    scope: 'issue',
+    ops: ['is', 'isNot'],
+  },
   assignee: {
     label: 'Assignee',
     kind: 'user',
@@ -323,12 +332,6 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
   reporter: {
     label: 'Reporter',
     kind: 'user',
-    scope: 'issue',
-    ops: ['is', 'isNot'],
-  },
-  watching: {
-    label: "I'm watching",
-    kind: 'boolean',
     scope: 'issue',
     ops: ['is', 'isNot'],
   },
@@ -423,10 +426,12 @@ export const CHANGE_LABELS: Record<ChangeKind, string> = {
   comment: 'Comment',
   mention: 'Mention',
   assigned: 'Assigned to me',
-  created: 'Created for me',
+  created: 'Created assigned to me',
   link: 'Linked issue moved',
   field: 'Other field change',
 };
+
+export { ROLE_LABELS };
 
 export const CATEGORY_LABELS = {
   new: 'To do',

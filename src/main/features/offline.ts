@@ -1,4 +1,5 @@
 import { net } from 'electron';
+import { RULE_SCOPE } from '../../shared/data/queries';
 import type { AppContext } from '../core/context';
 import type { AttachmentsFeature } from './attachments';
 import type { AvatarsFeature } from './avatars';
@@ -81,10 +82,9 @@ export function registerOffline(
       ...new Set(
         (
           requested ??
-          [
-            ...data.issues.list('assigned'),
-            ...data.issues.list('involved'),
-          ].map((issue) => issue.key)
+          RULE_SCOPE.flatMap((view) => data.issues.list(view)).map(
+            (issue) => issue.key,
+          )
         )
           .map((key) => key.trim().toUpperCase())
           .filter((key) => ISSUE_KEY.test(key)),

@@ -30,9 +30,9 @@ One modal over the current screen in the main window (visual spec: `reference/se
 - **Keyboard shortcuts**: the real keymap, grouped. Click a shortcut to record a new one; Esc cancels, Backspace clears, and "Reset" restores the default. A clash with another command is shown and must be resolved. Overrides are a preference, and menus, tooltips and ⌘K follow them. A search on top filters by command name or by keys typed as text (`cmd k`, `⇧⌘K`, `ctrl+shift+p`); its keyboard toggle (Record keys) takes a key press instead and shows only the command it runs. Esc clears the search or leaves Record keys.
 - **Account & sync**:
   - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
-  - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, include issues I'm watching (on by default, as today), projects (read-only), last sync + Sync now.
+  - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, projects (read-only: the involved issues'), keep history for (7 / 14 / 30 / 90 days; the one window for everything kept, never Needs me's items: docs/data-layer.md › Issue sets), last sync + Sync now.
 - **Workflow & rules**:
-  - Run rules after sync; keep run history for (7 / 30 / 90 days). (Asking before Jira changes is per rule. Rule changes apply to new events; Flow → Rules → ⋯ → Apply rules to existing events applies them to stored ones.)
+  - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (Asking before Jira changes is per rule. Rule changes apply to new events; Flow → Rules → ⋯ → Apply rules to existing events applies them to stored ones.)
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).
   - Import… / Export….
 - **Model, MCP & integrations**: shown, all coming soon.

@@ -1,4 +1,5 @@
 import type { InboxActor } from '../../shared/data/inbox';
+import { INVOLVED_JQL, involvedKeptJql } from '../../shared/involvement';
 import { isNoiseChange } from '../../shared/inbox-text';
 import type { StoredEvent } from '../db/inbox';
 import type { IssueCommentRow } from '../db/issue-details';
@@ -14,11 +15,6 @@ import {
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
 
-/** Issues the user is involved in: assigned, reported and, optionally, watched. */
-const involvedJql = (includeWatching: boolean) =>
-  includeWatching
-    ? '(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser())'
-    : '(assignee = currentUser() OR reporter = currentUser())';
 /** Field changes too frequent to mean anything (board order). */
 const IGNORED_FIELDS = new Set(['Rank']);
 const PAGE_SIZE = 100;
@@ -110,6 +106,32 @@ async function search(
   return issues;
 }
 
+/**
+ * The keys of the whole involved set within the keep window, to drop the
+ * issues that left it (unassigned, unwatched, done long ago); an incremental
+ * sync only sees issues that changed. Null when the set is too big to read
+ * whole: then nothing is dropped.
+ */
+export async function fetchInvolvedKeys(
+  client: JiraClient,
+  keepDays: number,
+): Promise<string[] | null> {
+  const keys: string[] = [];
+  let nextPageToken: string | undefined;
+  do {
+    const page = await client.issueSearch.searchIssues({
+      jql: involvedKeptJql(keepDays),
+      fields: ['status'],
+      maxResults: PAGE_SIZE,
+      nextPageToken,
+    });
+    for (const issue of page.issues ?? []) if (issue.key) keys.push(issue.key);
+    nextPageToken = page.isLast ? undefined : (page.nextPageToken ?? undefined);
+    if (nextPageToken && keys.length >= MAX_ISSUES) return null;
+  } while (nextPageToken);
+  return keys;
+}
+
 export interface InboxActivity {
   /** Involved issues updated since `since`, to keep their details current. */
   issues: IssueRow[];
@@ -191,16 +213,15 @@ export async function fetchInboxActivity(
   since: number,
   options: {
     extraFields?: string[];
-    includeWatching?: boolean;
     rebuild?: boolean;
   } = {},
 ): Promise<InboxActivity> {
-  const { extraFields = [], includeWatching = true, rebuild = false } = options;
+  const { extraFields = [], rebuild = false } = options;
   const updated = `updated >= "${jqlDate(since)}"`;
   const scope = rebuild ? `(statusCategory != Done OR ${updated})` : updated;
   const dtos = await search(
     client,
-    `${involvedJql(includeWatching)} AND ${scope} ORDER BY updated DESC`,
+    `${INVOLVED_JQL} AND ${scope} ORDER BY updated DESC`,
     [...ISSUE_FIELDS, 'issuelinks', 'comment', ...extraFields],
   );
 

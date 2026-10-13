@@ -3,6 +3,7 @@
 // list, the editor, ⌘K and exported files.
 
 import { SHORT_DAY_NAMES } from '../calendar';
+import { isRole, ROLE_LABELS } from '../involvement';
 import {
   CATEGORY_LABELS,
   CHANGE_LABELS,
@@ -88,6 +89,11 @@ export function valueText(row: ConditionRow): string {
       return (value as (keyof typeof CATEGORY_LABELS)[])
         .map((k) => CATEGORY_LABELS[k] ?? k)
         .join(', ');
+    case 'role':
+      return (value as string[])
+        .filter(isRole)
+        .map((r) => ROLE_LABELS[r])
+        .join(', ');
     case 'text':
       return (value as string[]).join(', ');
     case 'duration':
@@ -124,10 +130,14 @@ function rowTokens(row: ConditionRow): RuleToken[] {
       return [words(negated ? 'moves, not from' : 'moves from'), tok(value)];
     case 'statusTo':
       return [words(negated ? 'moves, not to' : 'moves to'), tok(value)];
-    case 'watching':
+    case 'role': {
+      // "I'm the assignee or reporter", "I'm not the watcher".
+      const roles = (row.value as string[]).filter(isRole);
       return [
-        words(row.value === !negated ? "I'm watching" : "I'm not watching"),
+        words(negated ? "I'm not the" : "I'm the"),
+        tok(roles.map((r) => ROLE_LABELS[r].toLowerCase()).join(' or ')),
       ];
+    }
     case 'workingDay':
       return [
         words(row.value === !negated ? 'a working day' : 'not a working day'),

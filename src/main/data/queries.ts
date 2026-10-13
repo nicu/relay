@@ -16,7 +16,6 @@ import {
   type QueryResult,
 } from '../../shared/data/queries';
 import type { InboxRepository } from '../db/inbox';
-import { EVENT_WINDOW } from './inbox';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueLinkRepository } from '../db/issue-links';
 import type { IssueRepository } from '../db/issues';
@@ -52,12 +51,19 @@ export function createQueries(deps: {
   notifications: NotificationRepository;
   /** The site's custom fields, once looked up. */
   customFields: () => SiteField[];
+  /**
+   * Looks the site's custom fields up, unless already known; a change of
+   * `settings` follows when they arrive.
+   */
+  loadFields: () => Promise<void>;
   /** The site's sprint custom field, once looked up. */
   sprintField: () => string | null;
   /** The site's story points custom fields, once looked up. */
   storyPointFields: () => string[];
   /** The Jira site's address, whose own links aren't listed as web links. */
   siteUrl: () => string | null;
+  /** "Keep history for", in ms: how far back an issue's activity goes. */
+  keepFor: () => number;
   /** The signed-in user's account id. */
   me: () => string | null;
   about: { version: string; buildDate: string; dbFile: string };
@@ -69,11 +75,11 @@ export function createQueries(deps: {
   const { issues, worklogs, syncState } = deps;
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
     syncState.get(topic).lastSyncedAt;
-  // Stored events on one issue in the last EVENT_WINDOW, with their levels.
+  // Stored events on one issue within the keep window, with their levels.
   // Older ones kept for open Needs me items stay out, as before.
   const activityOf = (key: string) => {
     const levels = deps.rules.levels();
-    const since = Date.now() - EVENT_WINDOW;
+    const since = Date.now() - deps.keepFor();
     return deps.inboxEvents
       .events()
       .filter(
@@ -183,10 +189,11 @@ export function createQueries(deps: {
     },
     settingsInfo: (params) => {
       const { about } = deps;
+      // In memory only, so not there after a restart while the topic still
+      // counts as fresh: Settings asks for them whenever it reads.
+      void deps.loadFields();
       const keys = new Map(
-        [...issues.list('involved'), ...issues.list('assigned')].map(
-          (issue) => [issue.key, issue.projectKey],
-        ),
+        issues.list('involved').map((issue) => [issue.key, issue.projectKey]),
       );
       const rules = deps.rules.list();
       const test = deps.rulesService.testInUse();

@@ -1,16 +1,15 @@
+import { MY_OPEN_WORK_JQL } from '../../shared/involvement';
 import type { JiraConnectionSummary } from '../../shared/jira-connection';
 import type { JiraClient } from './client';
-
-const OPEN_ASSIGNED = 'assignee = currentUser() AND statusCategory != Done';
 
 /** What the Connected screen reports: open assigned issues and their projects. */
 export async function fetchConnectionSummary(
   client: JiraClient,
 ): Promise<JiraConnectionSummary> {
   const [count, page] = await Promise.all([
-    client.issueSearch.countIssues({ jql: OPEN_ASSIGNED }),
+    client.issueSearch.countIssues({ jql: MY_OPEN_WORK_JQL }),
     client.issueSearch.searchIssues({
-      jql: OPEN_ASSIGNED,
+      jql: MY_OPEN_WORK_JQL,
       fields: ['project'],
       maxResults: 100,
     }),

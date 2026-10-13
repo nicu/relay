@@ -20,6 +20,7 @@ import {
 } from '../../shared/attachments';
 import { AVATAR_SCHEME } from '../../shared/avatars';
 import { topics, type Topic } from '../../shared/data/topics';
+import { keepWindow } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { JiraService } from './jira-connection';
@@ -151,13 +152,12 @@ export function registerAttachments(
 
   const clearAll = () => remove(() => false);
 
-  /** Applies the Data settings: nothing older than "remove after", nothing over the limit. */
+  /** Applies the settings: nothing unviewed past "Keep history for", nothing over the limit. */
   const prune = () => {
-    const { cacheAttachments, attachmentsKeepDays, attachmentsMaxMB } = prefs();
+    const { cacheAttachments, attachmentsMaxMB } = prefs();
     if (!cacheAttachments) return clearAll();
     const now = Date.now();
-    const oldest =
-      attachmentsKeepDays > 0 ? now - attachmentsKeepDays * DAY : 0;
+    const oldest = now - keepWindow(prefs());
     // Newest views first: what fits under the limit stays.
     const files = scan().sort((a, b) => b.viewedAt - a.viewedAt);
     let total = 0;
@@ -314,8 +314,8 @@ export function registerAttachments(
   // The limits apply soon after launch and whenever they change.
   let limits = '';
   const applyLimits = () => {
-    const { cacheAttachments, attachmentsKeepDays, attachmentsMaxMB } = prefs();
-    const next = `${cacheAttachments}:${attachmentsKeepDays}:${attachmentsMaxMB}`;
+    const { cacheAttachments, keepDays, attachmentsMaxMB } = prefs();
+    const next = `${cacheAttachments}:${keepDays}:${attachmentsMaxMB}`;
     if (next === limits) return;
     limits = next;
     prune();

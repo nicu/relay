@@ -4,7 +4,12 @@
 
 import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
-import { builtInRule, BUILT_IN_RULES } from '../../shared/rules/builtins';
+import { RULE_SCOPE } from '../../shared/data/queries';
+import {
+  ASSIGNED_OR_REPORTED,
+  builtInRule,
+  BUILT_IN_RULES,
+} from '../../shared/rules/builtins';
 import type { Rule, TriggerType } from '../../shared/rules/model';
 import {
   stableAskId,
@@ -17,7 +22,7 @@ import type {
   RunSource,
   SubjectResult,
 } from '../../shared/rules/run';
-import type { Preferences } from '../../shared/settings';
+import { keepWindow, type Preferences } from '../../shared/settings';
 import { topics } from '../../shared/data/topics';
 import { buildInbox, type InboxInputs } from '../data/inbox';
 import { transaction, type Database } from '../db/database';
@@ -55,7 +60,6 @@ import {
   wouldBeMatches,
 } from './preview';
 
-const DAY = 24 * 60 * 60 * 1000;
 type Hit = Extract<Effect, { kind: 'hit' }>;
 /** Working days back that day rules look at. */
 const DAYS_BACK = 10;
@@ -84,7 +88,7 @@ export interface RulesServiceDeps {
   /** The rule settings and the testing instructions template override. */
   preferences: () => Pick<
     Preferences,
-    'rulesRunAfterSync' | 'rulesHistoryDays' | 'testTemplate'
+    'rulesRunAfterSync' | 'keepDays' | 'testTemplate'
   >;
   /** Shows a batch of notifications (one per run at most). */
   notify: (batch: PendingNotification[]) => void;
@@ -97,7 +101,7 @@ export function createRulesService(deps: RulesServiceDeps) {
   const now = deps.now ?? Date.now;
   const { rules: repo, inbox } = deps;
   /** Logs, hits and notifications kept locally (Settings → run history). */
-  const keep = () => deps.preferences().rulesHistoryDays * DAY;
+  const keep = () => keepWindow(deps.preferences());
 
   /** Built-ins can't be deleted: put back any that are missing. */
   const ensureBuiltIns = () => {
@@ -105,6 +109,33 @@ export function createRulesService(deps: RulesServiceDeps) {
     const have = new Set(list.map((rule) => rule.builtIn).filter(Boolean));
     const missing = BUILT_IN_RULES.filter((rule) => !have.has(rule.builtIn));
     if (missing.length > 0) repo.replaceAll([...list, ...missing]);
+  };
+
+  /**
+   * Brings stored built-ins up to later defaults, each upgrade once (`done`
+   * lists those applied; returns it updated). Only a rule still as it
+   * shipped changes; edited ones are the user's.
+   */
+  const upgradeBuiltIns = (done: string[]) => {
+    const applied = new Set(done);
+    const list = repo.list();
+    let changed = false;
+    // "Include issues I'm watching" became My role: status changes,
+    // comments and linked moves count on assigned or reported issues.
+    if (!applied.has('roles')) {
+      for (const [i, rule] of list.entries()) {
+        if (
+          ['status', 'comment', 'link'].includes(rule.builtIn ?? '') &&
+          rule.if.conditions.length === 0
+        ) {
+          list[i] = { ...rule, if: ASSIGNED_OR_REPORTED };
+          changed = true;
+        }
+      }
+      applied.add('roles');
+    }
+    if (changed) repo.replaceAll(list);
+    return [...applied];
   };
 
   /** The weeks covering the days day rules look at. */
@@ -145,7 +176,7 @@ export function createRulesService(deps: RulesServiceDeps) {
 
   const involvedRaws = () => {
     const raws = new Map<string, unknown>();
-    for (const view of ['involved', 'assigned'] as const) {
+    for (const view of RULE_SCOPE) {
       for (const row of deps.issues.listWithRaw(view))
         raws.set(row.issue.key, row.raw);
     }
@@ -155,7 +186,7 @@ export function createRulesService(deps: RulesServiceDeps) {
   /** Every involved issue as facts, keyed by issue key. */
   const scope = (events: StoredEvent[]) => {
     const rows = new Map<string, { issue: Issue; raw: unknown }>();
-    for (const view of ['involved', 'assigned'] as const) {
+    for (const view of RULE_SCOPE) {
       for (const row of deps.issues.listWithRaw(view))
         rows.set(row.issue.key, row);
     }
@@ -297,9 +328,7 @@ export function createRulesService(deps: RulesServiceDeps) {
     if (!me) return null;
     const { facts } = input.snap ?? snapshot();
     const involved = new Set(
-      [...deps.issues.list('involved'), ...deps.issues.list('assigned')].map(
-        (i) => i.key,
-      ),
+      RULE_SCOPE.flatMap((view) => deps.issues.list(view)).map((i) => i.key),
     );
     const events = subjectsOf(input.events ?? [], facts);
     const keys = input.issueKeys ? new Set(input.issueKeys) : null;
@@ -443,9 +472,7 @@ export function createRulesService(deps: RulesServiceDeps) {
     const { run, running } = previewScope(rules, ruleIds);
     const { all, facts } = snapshot();
     const involved = new Set(
-      [...deps.issues.list('involved'), ...deps.issues.list('assigned')].map(
-        (i) => i.key,
-      ),
+      RULE_SCOPE.flatMap((view) => deps.issues.list(view)).map((i) => i.key),
     );
     const issues = [...facts.values()].filter((i) => involved.has(i.key));
     const { days, logged } = dayInputs();
@@ -844,6 +871,7 @@ export function createRulesService(deps: RulesServiceDeps) {
 
   return {
     ensureBuiltIns,
+    upgradeBuiltIns,
     checkedWeeks,
     dayInputs,
     holding,

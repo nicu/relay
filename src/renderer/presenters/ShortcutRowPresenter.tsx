@@ -4,6 +4,8 @@ import { SettingsButton, SettingsRow, ShortcutKeys } from '../primitives';
 export interface ShortcutRowView {
   id: string;
   label: string;
+  /** The searched run of `label`, `[start, end)`. */
+  match?: [number, number];
   /** The keys shown: the binding, or the one being recorded. */
   keys: string[];
   state: 'idle' | 'recording' | 'invalid';
@@ -37,6 +39,7 @@ export function ShortcutRowPresenter({
     <SettingsRow
       rowId={`keyboard.${row.id}`}
       label={row.label}
+      match={row.match}
       description={row.message}
     >
       {row.clash ? (

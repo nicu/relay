@@ -42,3 +42,9 @@
 .pin:hover:not(:disabled) {
   color: var(--pin);
 }
+
+.button[aria-pressed='true'],
+.button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--sel-soft);
+  color: var(--sel-ink);
+}

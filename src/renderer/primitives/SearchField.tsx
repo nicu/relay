@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Icon } from './Icon';
 import styles from './SearchField.module.css';
 
@@ -11,6 +11,12 @@ type SearchFieldProps = {
       ref?: Ref<HTMLInputElement>;
       value: string;
       onChange: (value: string) => void;
+      onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
+      /**
+       * Keys pressed are captured by `onKeyDown`, not typed: read-only, and
+       * marked so Settings and the window keymap leave them alone.
+       */
+      recording?: boolean;
       onActivate?: never;
     }
   | {
@@ -19,6 +25,8 @@ type SearchFieldProps = {
       ref?: never;
       value?: never;
       onChange?: never;
+      onKeyDown?: never;
+      recording?: never;
     }
 );
 
@@ -29,6 +37,8 @@ export function SearchField({
   placeholder,
   value,
   onChange,
+  onKeyDown,
+  recording,
   onActivate,
   trailing,
 }: SearchFieldProps) {
@@ -58,6 +68,9 @@ export function SearchField({
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange?.(event.target.value)}
+        onKeyDown={onKeyDown}
+        readOnly={recording}
+        data-recording={recording || undefined}
         spellCheck={false}
       />
       {trailing}

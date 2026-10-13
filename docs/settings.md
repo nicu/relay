@@ -27,7 +27,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - Quiet hours (a time range, optionally all weekend): notifications wait and arrive as one summary when they end.
   - Morning digest (days + time): overnight notifications become one summary at that time.
   - A link to Flow → Rules.
-- **Keyboard shortcuts**: the real keymap, grouped. Click a shortcut to record a new one; Esc cancels, Backspace clears, and "Reset" restores the default. A clash with another command is shown and must be resolved. Overrides are a preference, and menus, tooltips and ⌘K follow them.
+- **Keyboard shortcuts**: the real keymap, grouped. Click a shortcut to record a new one; Esc cancels, Backspace clears, and "Reset" restores the default. A clash with another command is shown and must be resolved. Overrides are a preference, and menus, tooltips and ⌘K follow them. A search on top filters by command name or by keys typed as text (`cmd k`, `⇧⌘K`, `ctrl+shift+p`); its keyboard toggle (Record keys) takes a key press instead and shows only the command it runs. Esc clears the search or leaves Record keys.
 - **Account & sync**:
   - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
   - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, include issues I'm watching (on by default, as today), projects (read-only), last sync + Sync now.

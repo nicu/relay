@@ -173,6 +173,7 @@ export function installAppMenu(
           { type: 'separator' },
           item('tabs.next', undefined),
           item('tabs.previous', undefined),
+          item('issue.openInTab', undefined),
           item('tabs.togglePin', undefined),
           { type: 'separator' },
           item('issues.showList', undefined),

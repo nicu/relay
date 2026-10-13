@@ -1,9 +1,10 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { COMMANDS, type CommandId } from '../../shared/commands';
 import {
   bindingFromKeyPress,
   bindingKeys,
   bindingLabel,
+  bindingMatchesQuery,
   INBOX_LIST_KEYS,
   isEditingBinding,
   isWindowWide,
@@ -22,7 +23,12 @@ import {
   ShortcutRowPresenter,
   type ShortcutRowView,
 } from '../presenters/ShortcutRowPresenter';
-import { SettingsButton } from '../primitives';
+import {
+  SearchField,
+  SettingsButton,
+  SettingsEmpty,
+  ToolButton,
+} from '../primitives';
 
 /**
  * Where a binding works. `window`: anywhere in the window, so it needs Mod
@@ -154,6 +160,11 @@ function problemWith(binding: string, id: CommandId, platform: Platform) {
   return undefined;
 }
 
+function matchIn(text: string, query: string): [number, number] | undefined {
+  const start = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
+  return start < 0 ? undefined : [start, start + query.length];
+}
+
 /** A recording in progress, or one waiting on the user. */
 interface Recording {
   id: CommandId;
@@ -170,12 +181,19 @@ interface Recording {
  * keys. Click the keys to record new ones; Esc cancels, Backspace / Delete
  * unbinds. A clash must be confirmed (it unbinds the other command).
  * Overrides live in the `shortcuts` preference.
+ *
+ * The search matches titles and keys typed as text (`cmd k`, `⌘⇧K`); with
+ * Record keys on, it takes a key press instead and shows only its command.
  */
 export function ShortcutsEditorContainer() {
   const { platform, keymap } = usePlatform();
   const overrides: ShortcutOverrides =
     useStore('app.preferences')?.shortcuts ?? {};
   const [recording, setRecording] = useState<Recording | null>(null);
+  const [query, setQuery] = useState('');
+  /** Searching by a key press, and the one pressed. */
+  const [byKeys, setByKeys] = useState<{ binding?: string } | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const save = (next: ShortcutOverrides) =>
     void runCommand('settings.set', { key: 'shortcuts', value: next });
@@ -254,7 +272,63 @@ export function ShortcutsEditorContainer() {
 
   const backspace = platform === 'macos' ? '⌫' : 'Backspace';
 
-  const rowView = (id: CommandId): ShortcutRowView => {
+  const toggleByKeys = () => {
+    // Leaving keeps the keys as a text search, so the list stays as it is.
+    if (byKeys)
+      setQuery(byKeys.binding ? bindingLabel(byKeys.binding, platform) : '');
+    setByKeys(byKeys ? null : {});
+    searchRef.current?.focus();
+  };
+
+  const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const bare =
+      !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+    // Esc clears the search, or leaves Record keys; the next Esc closes Settings.
+    if (bare && event.key === 'Escape') {
+      if (!byKeys && !query) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (byKeys) toggleByKeys();
+      else setQuery('');
+      return;
+    }
+    if (!byKeys) return;
+    if (
+      event.key === 'Tab' &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey
+    )
+      return;
+    // Keys searched for never reach the window keymap or the modal.
+    event.preventDefault();
+    event.stopPropagation();
+    if (bare && (event.key === 'Backspace' || event.key === 'Delete')) {
+      setByKeys({});
+      return;
+    }
+    const binding = bindingFromKeyPress(event, platform);
+    if (binding) setByKeys({ binding });
+  };
+
+  /** Whether a command is shown, and the searched run of its title. */
+  const found = (id: CommandId): { match?: [number, number] } | null => {
+    const binding = keymap[id];
+    if (byKeys) {
+      if (!byKeys.binding) return {};
+      return binding && sameBinding(binding, byKeys.binding) ? {} : null;
+    }
+    const q = query.trim();
+    if (!q) return {};
+    const match = matchIn(labelOf(id), q);
+    if (match) return { match };
+    return binding && bindingMatchesQuery(binding, q, platform) ? {} : null;
+  };
+
+  const rowView = (
+    id: CommandId,
+    match: [number, number] | undefined,
+  ): ShortcutRowView => {
     const label = labelOf(id);
     const active = recording?.id === id ? recording : null;
     const binding = active?.binding ?? keymap[id];
@@ -270,6 +344,7 @@ export function ShortcutsEditorContainer() {
     return {
       id,
       label,
+      match,
       keys: active && !active.binding ? [] : keys,
       state:
         active?.clash || active?.problem
@@ -299,30 +374,81 @@ export function ShortcutsEditorContainer() {
     };
   };
 
+  const shown = GROUPS.map((group) => ({
+    ...group,
+    rows: group.ids.flatMap((id) => {
+      const hit = found(id);
+      return hit ? [{ id, match: hit.match }] : [];
+    }),
+  })).filter((group) => group.rows.length > 0);
+
   return (
     <ShortcutsEditorLayout
-      groups={GROUPS.map((group) => (
-        <ShortcutGroupPresenter
-          key={group.title}
-          title={group.title}
-          note={group.note}
-        >
-          {group.ids.map((id) => (
-            <ShortcutRowPresenter
-              key={id}
-              row={rowView(id)}
-              onRecord={() => setRecording({ id })}
-              onKeyDown={(event) => onKeyDown(id, event)}
-              onBlur={() => {
-                // A clash waits for Replace / Cancel, which takes focus.
-                if (recording?.id === id && !recording.clash)
-                  setRecording(null);
-              }}
-              onReset={() => reset(id)}
+      search={
+        <SearchField
+          ref={searchRef}
+          label="Search shortcuts"
+          placeholder={
+            byKeys
+              ? 'Press keys to find their command…'
+              : 'Search by name or keys'
+          }
+          value={
+            byKeys?.binding
+              ? bindingLabel(byKeys.binding, platform)
+              : byKeys
+                ? ''
+                : query
+          }
+          onChange={setQuery}
+          onKeyDown={onSearchKeyDown}
+          recording={!!byKeys}
+          trailing={
+            <ToolButton
+              icon="keyboard"
+              label="Record keys"
+              size="sm"
+              pressed={!!byKeys}
+              onClick={toggleByKeys}
             />
-          ))}
-        </ShortcutGroupPresenter>
-      ))}
+          }
+        />
+      }
+      groups={
+        shown.length > 0 ? (
+          shown.map((group) => (
+            <ShortcutGroupPresenter
+              key={group.title}
+              title={group.title}
+              note={group.note}
+            >
+              {group.rows.map(({ id, match }) => (
+                <ShortcutRowPresenter
+                  key={id}
+                  row={rowView(id, match)}
+                  onRecord={() => setRecording({ id })}
+                  onKeyDown={(event) => onKeyDown(id, event)}
+                  onBlur={() => {
+                    // A clash waits for Replace / Cancel, which takes focus.
+                    if (recording?.id === id && !recording.clash)
+                      setRecording(null);
+                  }}
+                  onReset={() => reset(id)}
+                />
+              ))}
+            </ShortcutGroupPresenter>
+          ))
+        ) : (
+          <SettingsEmpty
+            title="No shortcuts found"
+            note={
+              byKeys
+                ? 'No command uses these keys.'
+                : `Try a command name, or keys like ${bindingLabel('Mod+K', platform)}.`
+            }
+          />
+        )
+      }
       footer={
         <SettingsButton
           disabled={Object.keys(overrides).length === 0}

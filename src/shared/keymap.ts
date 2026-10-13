@@ -27,6 +27,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'tabs.closeActive': 'Mod+W',
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
+  'issue.openInTab': 'Mod+T',
   // ⌘D in the design, which Flow → Rules uses for Duplicate; to be decided.
   'tabs.togglePin': 'Mod+Shift+D',
   // View keys: the inbox list handles them while it has focus. They act on
@@ -344,4 +345,74 @@ export function bindingKeys(binding: string, platform: Platform) {
 /** Human label: `⌘K` on macOS, `Ctrl K` elsewhere. */
 export function bindingLabel(binding: string, platform: Platform) {
   return bindingKeys(binding, platform).join(platform === 'macos' ? '' : ' ');
+}
+
+/** Words and glyphs people type for a modifier. Ctrl is Mod: the syntax has no other. */
+const QUERY_MODIFIERS: Record<string, 'mod' | 'alt' | 'shift'> = {
+  mod: 'mod',
+  cmd: 'mod',
+  command: 'mod',
+  meta: 'mod',
+  ctrl: 'mod',
+  control: 'mod',
+  '⌘': 'mod',
+  '⌃': 'mod',
+  alt: 'alt',
+  opt: 'alt',
+  option: 'alt',
+  '⌥': 'alt',
+  shift: 'shift',
+  '⇧': 'shift',
+};
+
+/** Other names a key goes by when typed: `up` for ArrowUp, `esc`, `return`. */
+const QUERY_KEYS: Record<string, string> = {
+  up: 'arrowup',
+  down: 'arrowdown',
+  left: 'arrowleft',
+  right: 'arrowright',
+  esc: 'escape',
+  return: 'enter',
+  del: 'delete',
+  plus: '+',
+};
+
+/**
+ * Whether a typed query names a binding's keys: `cmd k`, `⌘⇧K`, `ctrl+shift+p`,
+ * `alt up`. Every modifier typed must be in the binding and the key, if typed,
+ * must be its key; anything else in the query (a second key, a word) is no match.
+ */
+export function bindingMatchesQuery(
+  binding: string,
+  query: string,
+  platform: Platform,
+) {
+  const tokens = query
+    .toLowerCase()
+    // Glyphs come glued together (⇧⌘K), so split them off as their own words.
+    .replace(/([⌘⌃⌥⇧])/g, ' $1 ')
+    .split(/[\s+]+/)
+    .filter(Boolean);
+  // The split drops `+`; a lone one, `cmd ++` or `cmd +` means the plus key
+  // (but `cmd+` is still being typed).
+  if (/(^|\s|\+)\+$/.test(query.trim())) tokens.push('+');
+  if (tokens.length === 0) return false;
+  const wanted = parse(binding);
+  const glyph = KEY_GLYPHS[wanted.key]?.[platform === 'macos' ? 0 : 1];
+  let key: string | undefined;
+  for (const token of tokens) {
+    const modifier = QUERY_MODIFIERS[token];
+    if (modifier) {
+      if (!wanted[modifier]) return false;
+      continue;
+    }
+    if (key !== undefined) return false;
+    key = token;
+  }
+  if (key === undefined) return true;
+  return (
+    key === wanted.key ||
+    QUERY_KEYS[key] === wanted.key ||
+    glyph?.toLowerCase() === key
+  );
 }

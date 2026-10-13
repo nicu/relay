@@ -143,8 +143,8 @@ export function SettingsContainer({
   // Esc closes (or first clears the search); Mod+F focuses the search. Only
   // for keys meant for the sheet, not for the palette or a dialog over it.
   // Bubble phase, so anything inside that handles a key first (a shortcut
-  // being recorded, a menu's Esc) keeps it; while a shortcut is recorded the
-  // sheet ignores every key.
+  // being recorded, a menu's Esc) keeps it; keys pressed in a recorder (a
+  // shortcut, the shortcuts search by keys) never reach the sheet.
   const keys = useRef({ query, confirm, onClose });
   keys.current = { query, confirm, onClose };
   useEffect(() => {
@@ -156,7 +156,8 @@ export function SettingsContainer({
       const inside =
         target === document.body || !!sheetRef.current?.contains(target);
       if (!inside || keys.current.confirm) return;
-      if (sheetRef.current?.querySelector('[data-recording]')) return;
+      if (target instanceof Element && target.closest('[data-recording]'))
+        return;
       if (event.key === 'Escape') {
         event.preventDefault();
         if (target === searchRef.current && keys.current.query) setQuery('');

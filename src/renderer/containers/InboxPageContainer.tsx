@@ -9,7 +9,6 @@ import {
 } from 'react';
 import type { CommandId } from '../../shared/commands';
 import type { InboxGrouping, InboxItem } from '../../shared/data/inbox';
-import { snoozeText } from '../../shared/inbox-text';
 import {
   bindingLabel,
   INBOX_LIST_KEYS,
@@ -19,6 +18,7 @@ import {
 import type { EpicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
+import { openIssues } from '../hooks/openIssues';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import {
   menuAnchor,
@@ -34,7 +34,6 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTicks } from '../hooks/useTicks';
-import { formatClock, type TimeFormat } from '../../shared/format';
 import { useElementWidth } from '../hooks/useElementWidth';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { InboxListLayout } from '../layouts/InboxListLayout';
@@ -51,8 +50,8 @@ import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
 import { Swatch, ToneIcon, type IconName } from '../primitives';
-import { groupItems, itemKind, itemRow } from './inboxShape';
-import { snoozeMenu, snoozeTimes } from './snoozeTimes';
+import { groupItems, itemKind, itemRow, untilText } from '../view/inboxShape';
+import { snoozeMenu, snoozeTimes } from '../view/snoozeMenu';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 
 type Row =
@@ -73,18 +72,6 @@ type TargetCommand =
   | 'inbox.dismiss'
   | 'inbox.snooze'
   | 'inbox.toggleRead';
-
-/** Opening many browser tabs at once is never what a stray Enter meant. */
-const MAX_OPEN = 5;
-
-function untilText(item: InboxItem, format: TimeFormat) {
-  const snooze = item.snooze;
-  if (!snooze) return '';
-  if (snooze.condition) return snoozeText(snooze.condition);
-  return snooze.until
-    ? `Until ${formatClock(snooze.until, format, { weekday: true })}`
-    : '';
-}
 
 /**
  * Needs me: what other people did on your issues, and your checks, until you
@@ -426,9 +413,7 @@ export function InboxPageContainer() {
     void runCommand('view.showInspector', undefined);
   };
   const openInBrowser = (ids: string[]) => {
-    for (const key of [...new Set(keysOf(ids))].slice(0, MAX_OPEN)) {
-      void runCommand('issue.openInBrowser', { key });
-    }
+    openIssues(keysOf(ids), 'browser');
   };
   const copy = (ids: string[], what: 'key' | 'link') => {
     const keys = keysOf(ids);

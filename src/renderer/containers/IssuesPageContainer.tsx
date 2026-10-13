@@ -24,7 +24,7 @@ import {
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
-import { toViewItem, type IssueViewGroup } from './issueShape';
+import { toViewItem, type IssueViewGroup } from '../view/issueShape';
 
 interface IssuesPageContainerProps {
   /** Which view this is (`needs-me`, `epic:ONE-12`); display options are per view. */

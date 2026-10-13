@@ -3,6 +3,7 @@
 // registry; main owns the values (store `app.preferences`) and changes them
 // only through `settings.set`.
 
+import { DAY_NAMES } from './calendar';
 import type { CommandId } from './commands';
 
 /** "HH:MM", local time. */
@@ -328,16 +329,6 @@ export const SETTINGS_NAV: {
   { name: 'Jira', sections: ['jira', 'flow'] },
   { name: 'Assistant', sections: ['model', 'integrations'] },
   { name: 'Data', sections: ['data', 'about'] },
-];
-
-const DAY_NAMES = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
 ];
 
 export const SETTINGS: SettingsSection[] = [

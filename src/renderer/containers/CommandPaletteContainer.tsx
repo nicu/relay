@@ -29,6 +29,7 @@ import {
   type PaletteSectionView,
 } from '../presenters/CommandPalettePresenter';
 import type { IconName } from '../primitives';
+import { cleanIpcError } from '../view/ipcError';
 
 const LIST_ID = 'command-palette-list';
 /** Where an issue matched, before its excerpt. */
@@ -353,10 +354,7 @@ export function CommandPaletteContainer() {
       return {
         ...base,
         label: `Couldn’t look up ${current.key}`,
-        meta: current.error?.replace(
-          /^Error invoking remote method '[^']*': (?:\w*Error: )?/,
-          '',
-        ),
+        meta: current.error && cleanIpcError(current.error),
         run: () => void runLookup(typed),
       };
     }

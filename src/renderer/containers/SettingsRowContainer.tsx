@@ -7,6 +7,7 @@ import type {
   SettingRow,
   SettingsInfo,
 } from '../../shared/settings';
+import { SHORT_DAY_NAMES } from '../../shared/calendar';
 import { formatAgo, plural } from '../../shared/format';
 import { siteHost } from '../../shared/jira-connection';
 import type { McpStatus } from '../../shared/mcp';
@@ -24,27 +25,14 @@ import { Segmented, SettingsBlock, SettingsRow, Switch } from '../primitives';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
+import type { SettingsConfirm } from './SettingsConfirmContainer';
 import { SettingsTextContainer } from './SettingsTextContainer';
-
-/** A destructive row's question, answered in the modal's confirm dialog. */
-export interface SettingsConfirm {
-  title: string;
-  detail: string;
-  confirmLabel: string;
-  command: CommandId;
-  /** The command's params, when it takes any (`mcp.removeClient { id }`). */
-  params?: unknown;
-  /** Clear data: its own checklist dialog instead of a yes/no question. */
-  clearData?: true;
-}
 
 const THEMES: { id: ThemePreference; name: string }[] = [
   { id: 'system', name: 'System' },
   { id: 'graphite', name: 'Graphite' },
   { id: 'paper', name: 'Paper' },
 ];
-
-const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const FIND_BY_NAME = 'Find by name';
 
@@ -228,7 +216,7 @@ export function SettingsRowContainer({
           enabled={digest.enabled}
           days={days.map((day) => ({
             value: day,
-            label: SHORT_DAYS[day],
+            label: SHORT_DAY_NAMES[day],
             on: digest.days.includes(day),
           }))}
           at={digest.at}

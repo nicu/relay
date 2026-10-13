@@ -19,7 +19,7 @@ import {
 } from '../presenters/IssueRailPresenter';
 import { InlineInput, type LinkBrand } from '../primitives';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
-import { EmptyPanelContainer } from './EmptyPanelContainer';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 
 /** "Open all" opens at most this many links. */
 const MAX_OPEN = 12;
@@ -115,7 +115,7 @@ function devRows(dev: IssueDevelopment, now: number): DevRowView[] {
  * integration), Links (Jira's, yours, and those in the text) and Related.
  */
 export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
-  if (!issueKey) return <EmptyPanelContainer kind="issue" />;
+  if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
   return <IssueRail key={issueKey} issueKey={issueKey} />;
 }
 

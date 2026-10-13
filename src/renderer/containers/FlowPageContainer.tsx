@@ -14,7 +14,7 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { RulesPageLayout } from '../layouts/RulesPageLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { RuleConfirmPresenter } from '../presenters/RuleConfirmPresenter';
+import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { RuleRowPresenter } from '../presenters/RuleRowPresenter';
 import { RulesFooterPresenter } from '../presenters/RulesFooterPresenter';
 import {
@@ -27,7 +27,7 @@ import {
   type RulesImportRowView,
 } from '../presenters/RulesImportPresenter';
 import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
-import { blankRule, newRuleId } from './RulesModel';
+import { blankRule, newRuleId } from '../../shared/rules/factory';
 import { selectRule, useRulesCursor } from '../hooks/useRulesCursor';
 import {
   VirtualListContainer,
@@ -411,7 +411,7 @@ export function FlowPageContainer() {
         />
       )}
       {confirmDelete && (
-        <RuleConfirmPresenter
+        <ConfirmPresenter
           title="Delete rule?"
           detail={`“${confirmDelete.name}” will stop running. Its past matches stay in the log.`}
           confirmLabel="Delete"

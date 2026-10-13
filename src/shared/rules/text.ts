@@ -2,6 +2,7 @@
 // Deterministic, built only from the model, so a rule reads the same in the
 // list, the editor, ⌘K and exported files.
 
+import { SHORT_DAY_NAMES } from '../calendar';
 import {
   CATEGORY_LABELS,
   CHANGE_LABELS,
@@ -35,14 +36,12 @@ export interface RuleToken {
     | 'flow';
 }
 
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
 export function scheduleDays(days: number[]) {
   const set = [...days].sort().join();
   if (set === '1,2,3,4,5') return 'weekdays';
   if (set === '0,1,2,3,4,5,6') return 'every day';
   if (set === '0,6') return 'weekends';
-  return days.map((d) => DAY_NAMES[d]).join(', ');
+  return days.map((d) => SHORT_DAY_NAMES[d]).join(', ');
 }
 
 /** "on change", "after sync", "on demand", "weekdays 9:00". */

@@ -6,6 +6,7 @@ import type {
   InboxCheck,
   InboxEvent,
   InboxGroup,
+  InboxItem,
   SnoozeCondition,
 } from './data/inbox';
 import { formatDay } from './format';
@@ -132,4 +133,26 @@ export function snoozeText(condition: SnoozeCondition) {
     case 'anyChange':
       return 'Until anything changes';
   }
+}
+
+/** An MCP request's sentence: "Claude Code wants to turn off rule “Blocked”". */
+export function requestText(request: NonNullable<InboxItem['request']>) {
+  const { clientLabel, summary } = request;
+  return `${clientLabel} wants to ${summary.charAt(0).toLowerCase()}${summary.slice(1)}`;
+}
+
+/** A replaced rule as written in the warning: “Blocked” (built-in). */
+export function replacedLabel(label: string) {
+  if (label.startsWith('“')) return label;
+  const builtIn = /^(.*) \(built-in\)$/.exec(label);
+  return builtIn ? `“${builtIn[1]}” (built-in)` : `“${label}”`;
+}
+
+/** What an item's row says: the request, the ask, the headline event, the check, or the rule. */
+export function itemText(item: InboxItem) {
+  if (item.request) return requestText(item.request);
+  if (item.ask) return item.ask.text;
+  if (item.headline) return eventText(item.headline, item.issue?.type);
+  if (item.check) return checkText(item.check);
+  return item.rule ? item.rule.reason || item.rule.name : '';
 }

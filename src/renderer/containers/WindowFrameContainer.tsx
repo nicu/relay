@@ -38,7 +38,7 @@ import { NotificationsPageContainer } from './NotificationsPageContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
-import { ruleFromEvent } from './RulesModel';
+import { ruleFromEvent } from '../../shared/rules/factory';
 import { SearchedPageContainer } from './SearchedPageContainer';
 import { SettingsContainer, type SettingsRequest } from './SettingsContainer';
 import { SidebarContainer } from './SidebarContainer';

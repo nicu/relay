@@ -1,18 +1,19 @@
-// Renderer-side helpers for Flow → Rules: new rules, rules from an event,
-// action defaults and the identity (icon, tone) of each action kind.
+// New rules: a blank one, one from an inbox event ("Hide changes like
+// this"), and each action kind's defaults. Used by Flow → Rules.
 
-import type { InboxEvent } from '../../shared/data/inbox';
+import type { InboxEvent } from '../data/inbox';
 import {
   DEFAULT_OPTIONS,
   type Action,
   type ActionKind,
   type ConditionRow,
   type Rule,
-} from '../../shared/rules/model';
-import type { IconName, RuleActionTone } from '../primitives';
+} from './model';
 
+/** A fresh rule id. */
 export const newRuleId = () => `rule-${crypto.randomUUID()}`;
 
+/** An empty rule that sends to Needs me, its "what happened" left to pick. */
 export function blankRule(): Rule {
   return {
     id: newRuleId(),
@@ -114,6 +115,7 @@ export function ruleFromEvent(event: InboxEvent): Rule {
   };
 }
 
+/** A new action of this kind, with its defaults. */
 export function defaultAction(kind: ActionKind): Action {
   switch (kind) {
     case 'needs_me':
@@ -146,32 +148,3 @@ export function defaultAction(kind: ActionKind): Action {
       };
   }
 }
-
-export const ACTION_IDENTITY: Record<
-  ActionKind,
-  { icon: IconName; tone: RuleActionTone }
-> = {
-  needs_me: { icon: 'inbox', tone: 'needs' },
-  hide: { icon: 'circle-slash', tone: 'hide' },
-  notify: { icon: 'bell', tone: 'notify' },
-  snooze: { icon: 'snooze', tone: 'flow' },
-  mark_read: { icon: 'dot-hollow', tone: 'flow' },
-  run_rule: { icon: 'rule', tone: 'flow' },
-  stop: { icon: 'stop', tone: 'flow' },
-  agent: { icon: 'sparkle', tone: 'agent' },
-  transition: { icon: 'status-change', tone: 'jira' },
-  comment: { icon: 'comment', tone: 'jira' },
-  set_field: { icon: 'status-change', tone: 'jira' },
-  add_to_release: { icon: 'release', tone: 'jira' },
-};
-
-/** The `+ Add action` menu, grouped. */
-export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
-  { title: 'App', kinds: ['needs_me', 'hide', 'snooze', 'mark_read'] },
-  { title: 'Notify', kinds: ['notify'] },
-  {
-    title: 'Jira',
-    kinds: ['transition', 'comment', 'set_field', 'add_to_release'],
-  },
-  { title: 'Agent & flow', kinds: ['agent', 'run_rule', 'stop'] },
-];

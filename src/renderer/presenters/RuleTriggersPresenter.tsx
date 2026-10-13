@@ -1,4 +1,5 @@
 import { Chip, InlineInput, PickerItem, PickerList, Text } from '../primitives';
+import { DAY_NAMES } from '../../shared/calendar';
 import type { TriggerType } from '../../shared/rules/model';
 import styles from './RuleTriggersPresenter.module.css';
 
@@ -10,15 +11,6 @@ const TRIGGERS: { type: TriggerType; label: string }[] = [
 ];
 
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const DAY_NAMES = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
 
 interface RuleTriggersPresenterProps {
   on: TriggerType[];

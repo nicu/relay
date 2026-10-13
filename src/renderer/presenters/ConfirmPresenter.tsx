@@ -1,7 +1,7 @@
 import { Button, Dialog, Text } from '../primitives';
 
-/** "Delete rule?" with Cancel and a confirm button. */
-export function RuleConfirmPresenter({
+/** A yes/no question ("Delete rule?") with Cancel and a confirm button. */
+export function ConfirmPresenter({
   title,
   detail,
   confirmLabel,

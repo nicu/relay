@@ -4,6 +4,20 @@
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const HOUR_MS = 60 * 60 * 1000;
 
+/** Weekday names by `Date.getDay()` (0 is Sunday). */
+export const DAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+/** `DAY_NAMES` in three letters: Sun, Mon, … */
+export const SHORT_DAY_NAMES = DAY_NAMES.map((name) => name.slice(0, 3));
+
 /** What the Week page shows: one day, the week around it, or its month. */
 export type CalendarRange = 'day' | 'week' | 'month';
 
@@ -193,6 +207,50 @@ export function placeInLanes<T>(
 }
 
 /**
+ * Back to back from `from` (hours), in start order, each its own row:
+ * the stacked Week display, which ignores start times.
+ */
+export function stackInRows<T>(
+  entries: { item: T; start: number }[],
+  from: number,
+  hours: (item: T) => number,
+): Placed<T>[] {
+  let cursor = from;
+  return [...entries]
+    .sort((a, b) => a.start - b.start)
+    .map(({ item }) => {
+      const start = Math.min(24, cursor);
+      cursor = Math.min(24, start + hours(item));
+      return { item, start, end: cursor, lane: 0, lanes: 1 };
+    });
+}
+
+/**
+ * One day's worklogs on the time grid, in hours from its midnight: in lanes,
+ * or stacked from `from`; with their total seconds.
+ */
+export function placeDay<T extends { startedAt: number; seconds: number }>(
+  date: string,
+  worklogs: readonly T[],
+  { stacked, from }: { stacked: boolean; from: number },
+) {
+  const midnight = dayStart(date);
+  const hours = (w: T) => w.seconds / 3600;
+  const entries = worklogs
+    .filter(
+      (w) => w.startedAt >= midnight && w.startedAt < midnight + 24 * HOUR_MS,
+    )
+    .map((w) => {
+      const start = (w.startedAt - midnight) / HOUR_MS;
+      return { item: w, start, end: Math.min(24, start + hours(w)) };
+    });
+  return {
+    placed: stacked ? stackInRows(entries, from, hours) : placeInLanes(entries),
+    total: entries.reduce((sum, e) => sum + e.item.seconds, 0),
+  };
+}
+
+/**
  * The days a range covers: the day itself; Monday to Friday plus any weekend
  * day that has something on it; or every day of the month.
  */
@@ -292,4 +350,57 @@ export function clockHours(value: string) {
   const [hours, minutes] = value.split(':').map(Number);
   if (!Number.isFinite(hours)) return 0;
   return Math.min(24, Math.max(0, hours + (Number(minutes) || 0) / 60));
+}
+
+/** A default snooze time: when it ends (epoch ms). */
+export interface SnoozeSlot {
+  id: 'later' | 'tomorrow' | 'monday' | 'sprint';
+  label: string;
+  until: number;
+}
+
+/**
+ * Later today, Tomorrow and Monday at the start of the work day
+ * (`workStart`, hours), and Next sprint. "Next sprint" has no sprint data to
+ * go on yet, so it is the Monday after next at the start of the work day
+ * (two-week sprints starting on Mondays).
+ */
+export function snoozeSlots(now: number, workStart: number): SnoozeSlot[] {
+  /** The start of the work day on a local ISO date. */
+  const workStartOn = (day: string) => {
+    const date = parseIsoDate(day);
+    date.setHours(0, Math.round(workStart * 60), 0, 0);
+    return date.getTime();
+  };
+  const today = isoDate(new Date(now));
+  const slots: SnoozeSlot[] = [];
+  // 16:00 today; later in the afternoon, three hours from now if still today.
+  const laterToday = new Date(now);
+  if (laterToday.getHours() < 15) {
+    laterToday.setHours(16, 0, 0, 0);
+  } else {
+    laterToday.setTime(now + 3 * 3600 * 1000);
+    laterToday.setMinutes(0, 0, 0);
+  }
+  if (isoDate(laterToday) === today) {
+    slots.push({
+      id: 'later',
+      label: 'Later today',
+      until: laterToday.getTime(),
+    });
+  }
+  slots.push({
+    id: 'tomorrow',
+    label: 'Tomorrow',
+    until: workStartOn(addDays(today, 1)),
+  });
+  const weekday = parseIsoDate(today).getDay();
+  const mondayDay = addDays(today, (8 - weekday) % 7 || 7);
+  slots.push({ id: 'monday', label: 'Monday', until: workStartOn(mondayDay) });
+  slots.push({
+    id: 'sprint',
+    label: 'Next sprint',
+    until: workStartOn(addDays(mondayDay, 7)),
+  });
+  return slots;
 }

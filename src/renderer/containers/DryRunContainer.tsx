@@ -20,6 +20,7 @@ import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
+import { useReturnFocus } from '../hooks/useReturnFocus';
 import { useTicks } from '../hooks/useTicks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { DryRunLayout } from '../layouts/DryRunLayout';
@@ -41,8 +42,9 @@ import { MessagePresenter } from '../presenters/MessagePresenter';
 import { ToastPresenter } from '../presenters/ToastPresenter';
 import { ModalSheet, Swatch, ToneIcon, type IconName } from '../primitives';
 import { DryRunDetailContainer } from './DryRunDetailContainer';
-import { applies, itemJson, ruleOf, whyText } from './dryRunShape';
-import { groupItems, itemKind, itemRow } from './inboxShape';
+import { applies, ruleOf } from '../../shared/rules/preview';
+import { itemJson, whyText } from '../view/dryRunShape';
+import { groupItems, itemKind, itemRow } from '../view/inboxShape';
 import type { VirtualListHandle } from './VirtualListContainer';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 
@@ -200,13 +202,8 @@ export function DryRunContainer({
   });
   const targets = () => (picking ? pickedIds : open ? [open] : []);
 
-  // Focus the list once there is one; give focus back on close.
-  useEffect(() => {
-    const back = document.activeElement;
-    return () => {
-      if (back instanceof HTMLElement && back.isConnected) back.focus();
-    };
-  }, []);
+  // Focus the list once there is one, else the sheet; give focus back on close.
+  useReturnFocus();
   const hasList = order.length > 0;
   useEffect(() => {
     if (hasList) listRef.current?.focus();

@@ -14,8 +14,10 @@ import { InboxDetailBodyPresenter } from '../presenters/InboxDetailBodyPresenter
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { FoldButton } from '../primitives';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
-import { applies, itemJson, outcomeViews, ruleOf } from './dryRunShape';
-import { eventRuns, itemKind, itemRow, type EventRun } from './inboxShape';
+import { eventRuns, type EventRun } from '../../shared/inbox-items';
+import { applies, ruleOf } from '../../shared/rules/preview';
+import { itemJson, outcomeViews } from '../view/dryRunShape';
+import { itemKind, itemRow } from '../view/inboxShape';
 
 const KIND_LABELS = {
   enters: undefined,

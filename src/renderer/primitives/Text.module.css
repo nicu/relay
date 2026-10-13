@@ -202,3 +202,12 @@
   font-size: var(--text-meta);
   color: var(--muted);
 }
+
+/* An entry's age in its right column (Needs me rows). */
+.entryAge {
+  font-size: var(--text-small);
+  line-height: var(--inbox-meta-lh);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

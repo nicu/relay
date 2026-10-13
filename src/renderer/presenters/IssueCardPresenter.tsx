@@ -1,5 +1,6 @@
 import { IssueLink, Label, StatusIcon, Text, Tile } from '../primitives';
 import type { IssueSummaryProps } from './IssueRowPresenter';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueCardPresenter.module.css';
 
 /** One issue as a board card: status and key, title, then epic and age. */
@@ -18,13 +19,7 @@ export function IssueCardPresenter({
     <Tile selected={selected} focused={focused}>
       <span className={styles.top}>
         <StatusIcon kind={status} />
-        <Text variant="issueKey">
-          {keyLink ? (
-            <IssueLink issueKey={issueKey} focusable={false} {...keyLink} />
-          ) : (
-            issueKey
-          )}
-        </Text>
+        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
         {parentKey && <Text variant="count">› {parentKey}</Text>}
       </span>
       <Text variant="cardTitle">{title}</Text>

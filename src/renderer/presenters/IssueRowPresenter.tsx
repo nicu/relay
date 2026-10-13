@@ -1,12 +1,12 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
-  IssueLink,
   type IssueLinkActions,
   Label,
   ListRow,
   StatusIcon,
   Text,
 } from '../primitives';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueRowPresenter.module.css';
 
 export interface IssueSummaryProps {
@@ -48,13 +48,7 @@ export function IssueRowPresenter({
           flexBasis: `max(var(--key-w), calc(${keyChars} * var(--key-char-w)))`,
         }}
       >
-        <Text variant="issueKey">
-          {keyLink ? (
-            <IssueLink issueKey={issueKey} focusable={false} {...keyLink} />
-          ) : (
-            issueKey
-          )}
-        </Text>
+        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
       </span>
       <span className={styles.title}>
         <Text variant="rowTitle" truncate>

@@ -1,5 +1,4 @@
 import {
-  IssueLink,
   ListRow,
   Text,
   ToneIcon,
@@ -8,6 +7,7 @@ import {
   type IssueLinkActions,
 } from '../primitives';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './InboxRowPresenter.module.css';
 
 type LinkFor = (key: string) => IssueLinkActions & { href: string };
@@ -76,13 +76,7 @@ export function InboxRowPresenter({
       </span>
       <span className={styles.body}>
         <span className={styles.line}>
-          {keyLink ? (
-            <Text variant="issueKey">
-              <IssueLink issueKey={issueKey} focusable={false} {...keyLink} />
-            </Text>
-          ) : (
-            <Text variant="issueKey">{issueKey}</Text>
-          )}
+          <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
           <Text variant={unread ? 'entryTitleUnread' : 'entryTitle'} truncate>
             {title}
           </Text>
@@ -103,7 +97,7 @@ export function InboxRowPresenter({
         </span>
       </span>
       <span className={styles.end}>
-        <Text variant="age">{age}</Text>
+        <Text variant="entryAge">{age}</Text>
       </span>
     </ListRow>
   );

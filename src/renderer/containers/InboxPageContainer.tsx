@@ -7,9 +7,15 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import type { CommandId } from '../../shared/commands';
 import type { InboxGrouping, InboxItem } from '../../shared/data/inbox';
 import { snoozeText } from '../../shared/inbox-text';
-import { INBOX_LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
+import {
+  bindingLabel,
+  INBOX_LIST_KEYS,
+  isModPress,
+  viewCommandForKeyPress,
+} from '../../shared/keymap';
 import type { EpicTone } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
@@ -67,20 +73,6 @@ type TargetCommand =
   | 'inbox.snooze'
   | 'inbox.toggleRead';
 
-/** Keymap view keys this list runs while it has focus. */
-const KEY_HINTS = [
-  { keys: ['J', 'K'], label: 'Move' },
-  { keys: ['X'], label: 'Select' },
-  { keys: ['↵'], label: 'Open' },
-  { keys: ['⌘↵'], label: 'In browser' },
-  { keys: ['U'], label: 'Unread' },
-  { keys: ['E'], label: 'Done' },
-  { keys: ['H'], label: 'Snooze' },
-  { keys: ['⌥U'], label: 'All read' },
-  { keys: ['⌘K'], label: 'Commands' },
-  { keys: ['⇧F10'], label: 'Menu' },
-];
-
 /** Opening many browser tabs at once is never what a stray Enter meant. */
 const MAX_OPEN = 5;
 
@@ -105,7 +97,7 @@ function untilText(item: InboxItem, format: TimeFormat) {
 export function InboxPageContainer() {
   const inbox = useInbox();
   const now = useNow();
-  const { platform, keymap, acceleratorFor } = usePlatform();
+  const { platform, keymap, acceleratorFor, shortcutFor } = usePlatform();
   const display = useStore('inbox.display');
   const prefs = useStore('app.preferences');
   const [cursor, setCursor] = useInboxCursor();
@@ -623,7 +615,7 @@ export function InboxPageContainer() {
       pickRange(row.item.id);
       return true;
     }
-    if (isMac ? event.metaKey : event.ctrlKey) {
+    if (isModPress(event, platform)) {
       event.preventDefault();
       openInBrowser([row.item.id]);
       return true;
@@ -653,6 +645,24 @@ export function InboxPageContainer() {
     }
     setCursor({ current: id, snoozeMenu: false });
   };
+
+  // What this list's keys do, in the user's bindings; unbound ones are left out.
+  const hint = (id: CommandId, label: string) => {
+    const keys = shortcutFor(id);
+    return keys ? [{ keys: [keys], label }] : [];
+  };
+  const keyHints = [
+    { keys: ['J', 'K'], label: 'Move' },
+    { keys: ['X'], label: 'Select' },
+    { keys: ['↵'], label: 'Open' },
+    { keys: [bindingLabel('Mod+Enter', platform)], label: 'In browser' },
+    ...hint('inbox.toggleRead', 'Unread'),
+    ...hint('inbox.done', 'Done'),
+    ...hint('inbox.snooze', 'Snooze'),
+    ...hint('inbox.markAllRead', 'All read'),
+    ...hint('view.focusSearch', 'Commands'),
+    { keys: ['⇧F10'], label: 'Menu' },
+  ];
 
   const header = (
     <InboxHeaderPresenter
@@ -788,7 +798,7 @@ export function InboxPageContainer() {
     body = (
       <InboxListLayout
         list={list}
-        keys={<KeyHintsPresenter hints={KEY_HINTS} />}
+        keys={<KeyHintsPresenter hints={keyHints} />}
         bulkBar={
           picking && (
             <BulkBarPresenter

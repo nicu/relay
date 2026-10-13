@@ -1,4 +1,4 @@
-import { statusKind } from '../../shared/workflow';
+import { statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -43,11 +43,7 @@ function IssueInspector({ issueKey }: { issueKey: string }) {
       header={
         <InboxDetailHeaderPresenter
           issueKey={issueKey}
-          status={
-            issue
-              ? { kind: statusKind(issue.status), name: issue.status.name }
-              : undefined
-          }
+          status={issue ? statusView(issue.status) : undefined}
           keyLink={linkFor(issueKey)}
           tools={[
             {

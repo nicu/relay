@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ATLASSIAN_API_TOKEN_URL } from '../../shared/jira-connection';
+import { plural } from '../../shared/format';
+import {
+  ATLASSIAN_API_TOKEN_URL,
+  siteHost,
+} from '../../shared/jira-connection';
 import type { Platform } from '../../shared/window-frame';
 import appIcon from '../../../assets/icons/icon.svg';
 import { runCommand } from '../hooks/useCommands';
@@ -88,7 +92,7 @@ export function SetupContainer() {
         return (
           <SetupConnectedPresenter
             account={connection.account}
-            site={new URL(connection.site.url).host}
+            site={siteHost(connection.site.url, connection.site.name)}
             projects={
               summary
                 ? summary.projects.join(', ') || 'None with open work'
@@ -96,7 +100,7 @@ export function SetupContainer() {
             }
             assigned={
               summary
-                ? `${summary.openAssigned} open ${summary.openAssigned === 1 ? 'issue' : 'issues'}`
+                ? `${plural(summary.openAssigned, 'open issue')}`
                 : 'Loading…'
             }
             onOpen={() => runCommand('app.openMainWindow', undefined)}

@@ -7,8 +7,8 @@ import {
   type MouseEvent,
 } from 'react';
 import type { InboxGrouping } from '../../shared/data/inbox';
-import { formatAge } from '../../shared/format';
-import { bindingLabel } from '../../shared/keymap';
+import { formatAge, plural } from '../../shared/format';
+import { bindingLabel, isModPress } from '../../shared/keymap';
 import type { Rule } from '../../shared/rules/model';
 import type { PreviewItem } from '../../shared/rules/preview';
 import { TOAST_MS } from '../../shared/undo';
@@ -66,9 +66,6 @@ export interface DryRunRequest {
    */
   draft?: Rule;
 }
-
-const plural = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`;
 
 /**
  * The dry run: Needs me as the rules would make it, in a sheet over Flow →
@@ -426,12 +423,10 @@ export function DryRunContainer({
     ]);
 
   // ── Keys ─────────────────────────────────────────────────────────────
-  const isMod = (event: KeyboardEvent | globalThis.KeyboardEvent) =>
-    platform === 'macos' ? event.metaKey : event.ctrlKey;
 
   const onListKeyDown = (event: KeyboardEvent, focused: Row | undefined) => {
     const p = focused?.kind === 'item' ? focused.preview : undefined;
-    const mod = isMod(event);
+    const mod = isModPress(event, platform);
     if (mod && !event.altKey && event.key.toLowerCase() === 'c') {
       event.preventDefault();
       if (event.shiftKey) copyJson(p ?? openItem);
@@ -474,7 +469,7 @@ export function DryRunContainer({
   // page's keymap behind it (⌘K, ⌘N, …), except native copy and select all.
   const onSheetKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented) return;
-    const mod = isMod(event);
+    const mod = isModPress(event, platform);
     if (event.key === 'Escape') {
       event.preventDefault();
       onClose();

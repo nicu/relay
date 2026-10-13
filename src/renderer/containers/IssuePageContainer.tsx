@@ -1,4 +1,4 @@
-import { epicTone } from '../../shared/workflow';
+import { epicView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
@@ -30,8 +30,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       issueKey={issueKey}
       epic={
         issue?.epic && {
-          name: issue.epic.summary || issue.epic.key,
-          tone: epicTone(issue.epic.key),
+          ...epicView(issue.epic),
           onOpen: () =>
             void runCommand('nav.open', { page: `epic:${issue.epic?.key}` }),
         }

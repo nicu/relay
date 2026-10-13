@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatBytes } from '../../shared/format';
+import { formatBytes, plural } from '../../shared/format';
 import {
   CLEAR_DATA,
   type ClearDataTarget,
@@ -105,9 +105,7 @@ export function ClearDataContainer({
     : undefined;
 
   const confirmLabel =
-    ticked.size === 0
-      ? 'Clear'
-      : `Clear ${ticked.size} ${ticked.size === 1 ? 'item' : 'items'}`;
+    ticked.size === 0 ? 'Clear' : `Clear ${plural(ticked.size, 'item')}`;
   const clear = () => {
     void runCommand('settings.clearData', { targets: [...ticked] });
     onDone();

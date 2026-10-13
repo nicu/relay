@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { CommandParams } from '../../../shared/commands';
+import { plural } from '../../../shared/format';
 import {
   normalizeRule,
   parseRulesFile,
@@ -28,8 +29,6 @@ const ruleIds = z
   .array(z.string().min(1))
   .min(1)
   .describe('Rule ids, as rules_list returns them.');
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function ruleTools(deps: McpToolDeps): McpToolDef[] {
   const needsConnection = <T>(value: T | undefined): T => {

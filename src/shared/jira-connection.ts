@@ -47,3 +47,12 @@ export type JiraConnectionStatus = JiraConnection['status'];
 /** Where users create a personal Atlassian API token. */
 export const ATLASSIAN_API_TOKEN_URL =
   'https://id.atlassian.com/manage-profile/security/api-tokens';
+
+/** A site URL's host (`team.atlassian.net`), or `fallback` if it won't parse. */
+export function siteHost(url: string, fallback: string) {
+  try {
+    return new URL(url).host;
+  } catch {
+    return fallback;
+  }
+}

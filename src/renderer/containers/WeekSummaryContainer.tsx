@@ -8,9 +8,11 @@ import {
   weeksInRangeOn,
   workingDaysInMonth,
 } from '../../shared/calendar';
+import { formatDay } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
 import { useWorklogsForWeeks } from '../data/useWorklogs';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { useNow } from '../hooks/useNow';
 import { useWeekCursor } from '../hooks/useWeekCursor';
 import {
   WeekSummaryPresenter,
@@ -21,15 +23,11 @@ import {
 const DAY_HOURS = 8;
 
 const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
-const fullDay = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
 
 /** The side panel on the Week page: time logged in view, by epic. */
 export function WeekSummaryContainer() {
   const [cursor] = useWeekCursor();
+  const now = useNow();
   const { weekStartsOn } = useCalendarPrefs();
   const worklogs =
     useWorklogsForWeeks(weeksInRangeOn(cursor.range, cursor.date, weekStartsOn))
@@ -70,7 +68,7 @@ export function WeekSummaryContainer() {
     .map((row) => ({ ...row, time: formatDuration(row.seconds) }));
   const scale = Math.max(target, logged);
 
-  const today = isoDate(new Date());
+  const today = isoDate(new Date(now));
   const heading =
     cursor.range === 'month'
       ? startOfMonth(today) === startOfMonth(cursor.date)
@@ -83,7 +81,7 @@ export function WeekSummaryContainer() {
           : 'Week'
         : cursor.date === today
           ? 'Today'
-          : fullDay.format(parseIsoDate(cursor.date));
+          : formatDay(parseIsoDate(cursor.date));
 
   return (
     <WeekSummaryPresenter

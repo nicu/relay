@@ -15,7 +15,7 @@ import { RuleEditorLayout } from '../layouts/RuleEditorLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { RuleEditorFooterPresenter } from '../presenters/RuleEditorFooterPresenter';
 import { RuleEditorHeaderPresenter } from '../presenters/RuleEditorHeaderPresenter';
-import { useRulesCursor } from './RulesCursor';
+import { useRulesCursor } from '../hooks/useRulesCursor';
 import { RuleFormContainer } from './RuleFormContainer';
 
 /** Text fields save after this pause; everything else saves at once. */

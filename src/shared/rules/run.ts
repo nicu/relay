@@ -1,6 +1,7 @@
 // What a run of the rules returns: JSON for the UI, ⌘K, and later the Runs
 // tab and MCP. Every run is stored with its result.
 
+import { plural } from '../format';
 import type { ActionKind, TriggerType } from './model';
 
 /** What started a run. */
@@ -89,7 +90,5 @@ export interface RunLogEntry {
 
 /** "3 issues · 2 rules matched, 5 actions". */
 export function summaryText(summary: RunSummary) {
-  const plural = (n: number, word: string) =>
-    `${n} ${word}${n === 1 ? '' : 's'}`;
   return `${plural(summary.subjects, 'subject')} · ${plural(summary.matched, 'match')}, ${plural(summary.actions, 'action')}${summary.skipped ? ` · ${summary.skipped} skipped` : ''}`;
 }

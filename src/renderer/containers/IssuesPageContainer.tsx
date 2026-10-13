@@ -1,22 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Issue } from '../../shared/data/models';
 import { COMMANDS } from '../../shared/commands';
-import { formatAge } from '../../shared/format';
 import {
   displayFor,
   ISSUE_GROUPINGS,
   ISSUE_PROPERTIES,
   type IssueDisplay,
-  type IssueProperty,
 } from '../../shared/issue-display';
-import {
-  epicTone,
-  groupIssues,
-  statusKind,
-  type EpicTone,
-  type GroupMarker,
-  type StatusKind,
-} from '../../shared/workflow';
+import { groupIssues } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueCursor } from '../hooks/useIssueCursor';
@@ -33,47 +23,10 @@ import {
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
-
-/** An issue shaped for rows and cards. */
-export interface IssueViewItem {
-  issueKey: string;
-  title: string;
-  status: StatusKind;
-  parentKey?: string;
-  epic?: { name: string; tone: EpicTone };
-  age?: string;
-}
-
-export interface IssueViewGroup {
-  id: string;
-  title: string;
-  marker: GroupMarker;
-  issues: IssueViewItem[];
-}
+import { toViewItem, type IssueViewGroup } from './issueShape';
 
 /** Opening many browser tabs at once is never what a stray Enter meant. */
 const MAX_OPEN = 5;
-
-export function toViewItem(
-  issue: Issue,
-  now: number,
-  shown: ReadonlySet<IssueProperty>,
-): IssueViewItem {
-  return {
-    issueKey: issue.key,
-    title: issue.summary,
-    status: statusKind(issue.status),
-    parentKey: shown.has('parent') ? issue.parent?.key : undefined,
-    epic:
-      shown.has('epic') && issue.epic
-        ? {
-            name: issue.epic.summary || issue.epic.key,
-            tone: epicTone(issue.epic.key),
-          }
-        : undefined,
-    age: shown.has('updated') ? formatAge(issue.updatedAt, now) : undefined,
-  };
-}
 
 interface IssuesPageContainerProps {
   /** Which view this is (`needs-me`, `epic:ONE-12`); display options are per view. */

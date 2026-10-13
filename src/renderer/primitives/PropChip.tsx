@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react';
-import type { EpicTone, StatusKind } from '../../shared/workflow';
+import type {
+  EpicTone,
+  PriorityLevel,
+  StatusKind,
+} from '../../shared/workflow';
 import styles from './PropChip.module.css';
 
-export type PriorityLevel = 'highest' | 'high' | 'medium' | 'low' | 'lowest';
+export type { PriorityLevel };
 
 /** What the leading dot means: a status, a priority or an epic. */
 export type PropDot =

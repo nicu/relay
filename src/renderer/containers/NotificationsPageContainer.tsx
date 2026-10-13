@@ -1,7 +1,7 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { isoDate } from '../../shared/calendar';
 import type { NotificationEntry } from '../../shared/data/notifications';
-import { formatClock } from '../../shared/format';
+import { formatClock, formatDayTitle } from '../../shared/format';
 import { useNotifications } from '../data/useNotifications';
 import { useRules } from '../data/useRules';
 import { runCommand } from '../hooks/useCommands';
@@ -26,30 +26,6 @@ type Row =
       leads: boolean;
     };
 
-const dateLabel = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
-const dateYearLabel = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
-
-function dayTitle(at: number, now: number) {
-  const date = new Date(at);
-  const today = new Date(now);
-  const yesterday = new Date(now);
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (isoDate(date) === isoDate(today)) return 'Today';
-  if (isoDate(date) === isoDate(yesterday)) return 'Yesterday';
-  return date.getFullYear() === today.getFullYear()
-    ? dateLabel.format(date)
-    : dateYearLabel.format(date);
-}
-
 /** Newest first, a header per day, batches kept together under one time. */
 function toRows(entries: NotificationEntry[], now: number): Row[] {
   // A batch sorts by its newest entry, so its entries stay together.
@@ -70,7 +46,12 @@ function toRows(entries: NotificationEntry[], now: number): Row[] {
   for (const entry of sorted) {
     const id = `day:${isoDate(new Date(entry.at))}`;
     if (day?.id !== id) {
-      day = { kind: 'day', id, title: dayTitle(entry.at, now), count: 0 };
+      day = {
+        kind: 'day',
+        id,
+        title: formatDayTitle(entry.at, now, { otherYear: true }),
+        count: 0,
+      };
       rows.push(day);
       batch = undefined;
     }

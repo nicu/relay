@@ -5,11 +5,11 @@ import type {
   InboxItem,
   SnoozeCondition,
 } from '../../shared/data/inbox';
-import { formatClock } from '../../shared/format';
+import { formatClock, plural } from '../../shared/format';
 import { bindingLabel } from '../../shared/keymap';
 import { CHECK_RULES, snoozeText } from '../../shared/inbox-text';
 import { ruleSentence } from '../../shared/rules/text';
-import { statusKind } from '../../shared/workflow';
+import { statusView } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
@@ -212,7 +212,7 @@ export function InboxDetailContainer() {
       prefs,
     );
     const title = many
-      ? `Snooze ${picked.size} ${picked.size === 1 ? 'item' : 'items'} until`
+      ? `Snooze ${plural(picked.size, 'item')} until`
       : `Snooze ${item.issue?.key ?? 'Worklog'} until`;
     const anchor = snoozeRef.current;
     snoozeShown.current = true;
@@ -332,11 +332,7 @@ export function InboxDetailContainer() {
       header={
         <InboxDetailHeaderPresenter
           issueKey={issueKey}
-          status={
-            issue
-              ? { kind: statusKind(issue.status), name: issue.status.name }
-              : undefined
-          }
+          status={issue ? statusView(issue.status) : undefined}
           keyLink={issue ? linkFor(issue.key) : undefined}
           actions={{
             unread: item.unread,

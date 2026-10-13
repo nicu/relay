@@ -11,7 +11,7 @@ import {
   type CalendarRange,
 } from '../../shared/calendar';
 import type { Worklog } from '../../shared/data/models';
-import { formatClockTime } from '../../shared/format';
+import { formatClockTime, formatDay } from '../../shared/format';
 import { useWorklogsForWeeks } from '../data/useWorklogs';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -40,11 +40,6 @@ const dayMonth = new Intl.DateTimeFormat(undefined, {
 const monthYear = new Intl.DateTimeFormat(undefined, {
   month: 'long',
   year: 'numeric',
-});
-const fullDay = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
 });
 
 /** Opening many browser tabs at once is never what a stray Enter meant. */
@@ -156,7 +151,7 @@ export function WeekPageContainer() {
       ? monthYear.format(parseIsoDate(cursor.date))
       : cursor.range === 'week'
         ? `Week of ${dayMonth.format(parseIsoDate(week))}`
-        : fullDay.format(parseIsoDate(cursor.date));
+        : formatDay(parseIsoDate(cursor.date));
   const openDay = (date: string) => void runCommand('week.showDay', { date });
 
   const body =

@@ -1,8 +1,8 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import { formatAge } from '../../shared/format';
-import { eventActor, eventText } from '../../shared/inbox-text';
+import { formatAge, plural } from '../../shared/format';
+import { commentIdOf, eventActor, eventText } from '../../shared/inbox-text';
 import type { PreviewItem } from '../../shared/rules/preview';
-import { epicTone, statusKind } from '../../shared/workflow';
+import { epicView, statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { menuTriggers, useContextMenu } from '../hooks/useContextMenu';
@@ -92,7 +92,7 @@ export function DryRunDetailContainer({
 
   const eventMenu = (index: number, at?: { x: number; y: number }) => {
     const event = events[index];
-    const commentId = event.id.startsWith('c:') ? event.id.slice(2) : null;
+    const commentId = commentIdOf(event);
     const issueUrl = issue ? linkFor(issue.key).href : '';
     const url =
       commentId && issueUrl
@@ -125,8 +125,9 @@ export function DryRunDetailContainer({
         ? `Hidden by ${ruleNames[ruleId] ?? 'a rule'}`
         : 'No rule matched'
       : undefined;
-    const comment = event.id.startsWith('c:')
-      ? comments?.find((c) => c.id === event.id.slice(2))
+    const commentId = commentIdOf(event);
+    const comment = commentId
+      ? comments?.find((c) => c.id === commentId)
       : undefined;
     if (comment) {
       return (
@@ -175,7 +176,7 @@ export function DryRunDetailContainer({
     return (
       <Fragment key={run.id}>
         <FoldButton expanded={open} onToggle={() => toggleRun(run.id)}>
-          {count} hidden {count === 1 ? 'change' : 'changes'}
+          {plural(count, 'hidden change')}
         </FoldButton>
         {open &&
           run.indexes.map((index) => (
@@ -192,11 +193,7 @@ export function DryRunDetailContainer({
       header={
         <InboxDetailHeaderPresenter
           issueKey={issueKey}
-          status={
-            issue
-              ? { kind: statusKind(issue.status), name: issue.status.name }
-              : undefined
-          }
+          status={issue ? statusView(issue.status) : undefined}
           keyLink={issue ? linkFor(issue.key) : undefined}
           tools={[
             {
@@ -231,14 +228,7 @@ export function DryRunDetailContainer({
       body={
         <InboxDetailBodyPresenter
           title={itemRow(item, now).title}
-          epic={
-            issue?.epic
-              ? {
-                  name: issue.epic.summary || issue.epic.key,
-                  tone: epicTone(issue.epic.key),
-                }
-              : undefined
-          }
+          epic={issue?.epic ? epicView(issue.epic) : undefined}
           kind={label ? { ...kind, label } : kind}
           rule={
             rule

@@ -13,10 +13,10 @@ import {
 } from '../../shared/attachments';
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
 import type { Attachment, IssueComment } from '../../shared/data/models';
-import { formatAge, formatBytes } from '../../shared/format';
-import { eventActor, eventText } from '../../shared/inbox-text';
+import { formatAge, formatBytes, plural } from '../../shared/format';
+import { commentIdOf, eventActor, eventText } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
-import { epicTone, statusKind } from '../../shared/workflow';
+import { epicView, priorityLevel, statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
@@ -44,12 +44,7 @@ import {
   type IssueTab,
 } from '../presenters/IssueTabsPresenter';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
-import {
-  NewDivider,
-  Text,
-  type PanelTab,
-  type PriorityLevel,
-} from '../primitives';
+import { NewDivider, Text, type PanelTab } from '../primitives';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { IssueDescriptionPresenter } from '../presenters/IssueDescriptionPresenter';
 
@@ -69,19 +64,6 @@ const COMPOSER_ACTIONS: Record<IssuePanelView, string[]> = {
   'needs-me': ['Change status…', 'Snooze…'],
   'my-work': ['Change status…', 'Log time…'],
 };
-
-const PRIORITY_LEVELS: readonly PriorityLevel[] = [
-  'highest',
-  'high',
-  'medium',
-  'low',
-  'lowest',
-];
-
-function priorityLevel(name: string): PriorityLevel | undefined {
-  const level = name.trim().toLowerCase();
-  return PRIORITY_LEVELS.find((known) => known === level);
-}
 
 // Seen marks sent this session, by issue: a reopened issue counts from here
 // even before its cached details catch up.
@@ -120,10 +102,8 @@ interface IssuePanelContainerProps {
 
 /** The comment an event is about (`c:<comment id>`), if any. */
 const commentOf = (event: InboxEvent | undefined) =>
-  event &&
-  (event.type === 'comment' || event.type === 'mention') &&
-  event.id.startsWith('c:')
-    ? event.id.slice(2)
+  event && (event.type === 'comment' || event.type === 'mention')
+    ? commentIdOf(event)
     : null;
 
 /** The nearest scrolling ancestor of an element. */
@@ -354,7 +334,7 @@ function IssueWithDetails({
 
   const drawEvent = (event: InboxEvent) => {
     const id = `event:${event.id}`;
-    const commentId = event.id.startsWith('c:') ? event.id.slice(2) : null;
+    const commentId = commentIdOf(event);
     const comment = commentId
       ? comments.find((c) => c.id === commentId)
       : undefined;
@@ -411,7 +391,7 @@ function IssueWithDetails({
   const earlier = (which: IssueTab, hidden: number, noun: string) =>
     hidden > 0
       ? {
-          label: `Show ${hidden} earlier ${noun}${hidden === 1 ? '' : 's'}`,
+          label: `Show ${plural(hidden, `earlier ${noun}`)}`,
           onShow: () =>
             setShownAll((all) => new Set(all).add(`${issueKey}:${which}`)),
         }
@@ -479,18 +459,14 @@ function IssueWithDetails({
       labels={
         issue && (
           <IssueLabelsPresenter
-            status={{ kind: statusKind(issue.status), name: issue.status.name }}
+            status={statusView(issue.status)}
             assignee={data?.assignee}
             priority={
               data?.priority
                 ? { name: data.priority, level: priorityLevel(data.priority) }
                 : undefined
             }
-            epic={
-              epic
-                ? { name: epic.summary || epic.key, tone: epicTone(epic.key) }
-                : undefined
-            }
+            epic={epic ? epicView(epic) : undefined}
             sprint={data?.sprint}
           />
         )

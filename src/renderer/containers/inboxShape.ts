@@ -1,13 +1,14 @@
 // How inbox items look: the icon and colour for why each is there, and the
 // row's text. Shared by the inbox list and its detail panel.
 
+import { parseIsoDate } from '../../shared/calendar';
 import {
   INBOX_GROUPS,
   type InboxEvent,
   type InboxGroup,
   type InboxItem,
 } from '../../shared/data/inbox';
-import { formatAge } from '../../shared/format';
+import { formatAge, formatDay } from '../../shared/format';
 import {
   checkText,
   eventActor,
@@ -151,22 +152,11 @@ export function itemRow(item: InboxItem, now: number) {
     title:
       item.request?.summary ??
       item.issue?.summary ??
-      (day ? weekdayTitle(day) : ''),
+      (day ? formatDay(parseIsoDate(day)) : ''),
     actor: item.headline && !item.ask ? eventActor(item.headline) : undefined,
     text: rowText(item),
     age: formatAge(item.at, now),
   };
-}
-
-const dayTitle = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
-
-function weekdayTitle(day: string) {
-  const [year, month, date] = day.split('-').map(Number);
-  return dayTitle.format(new Date(year, month - 1, date));
 }
 
 /** Groups the visible items per the display grouping, in a stable order. */

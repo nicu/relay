@@ -7,8 +7,9 @@ import {
 } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
-import { bindingKeys, matchesBinding } from '../../shared/keymap';
-import { epicTone, statusKind } from '../../shared/workflow';
+import { bindingKeys, isModPress, matchesBinding } from '../../shared/keymap';
+import { matchIn } from '../../shared/text-match';
+import { epicView, statusKind } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { useIssueSearch } from '../data/useIssueSearch';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -35,12 +36,6 @@ const NUMBER = /^\d+$/;
 interface Row extends QuickOpenRowView {
   /** The issue it opens; a lookup row opens a key Jira may not have. */
   key: string;
-}
-
-/** `[start, end)` of `needle` in `text`, for the highlight. */
-function matchIn(text: string, needle: string): [number, number] | undefined {
-  const at = text.toLowerCase().indexOf(needle);
-  return at >= 0 ? [at, at + needle.length] : undefined;
 }
 
 /**
@@ -124,10 +119,7 @@ export function QuickOpenContainer() {
       status: statusKind(issue.status),
       label: issue.summary,
       match: needle ? matchIn(issue.summary, needle) : undefined,
-      epic: issue.epic && {
-        name: issue.epic.summary || issue.epic.key,
-        tone: epicTone(issue.epic.key),
-      },
+      epic: issue.epic && epicView(issue.epic),
       mark: tab ? (tab.pinned ? 'pinned' : 'open') : undefined,
       meta: at ? formatAge(at, now) : undefined,
     };
@@ -223,7 +215,7 @@ export function QuickOpenContainer() {
 
   const pinBinding = keymap['tabs.togglePin'];
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const mod = platform === 'macos' ? event.metaKey : event.ctrlKey;
+    const mod = isModPress(event, platform);
     if (pinBinding && matchesBinding(pinBinding, event, platform)) {
       event.preventDefault();
       if (active) {

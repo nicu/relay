@@ -9,7 +9,9 @@ import {
   type SettingRow,
   type SettingsSectionId,
 } from '../../shared/settings';
-import { bindingLabel } from '../../shared/keymap';
+import { plural } from '../../shared/format';
+import { bindingLabel, isModPress } from '../../shared/keymap';
+import { matchIn } from '../../shared/text-match';
 import { useSettingsInfo } from '../data/useSettingsInfo';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
@@ -67,12 +69,6 @@ function sectionOfRow(rowId: string | undefined) {
   return SETTINGS.find((section) =>
     section.groups.some((group) => group.rows.some((r) => r.id === rowId)),
   )?.id;
-}
-
-function matchIn(text: string, query: string): [number, number] | undefined {
-  const q = query.trim().toLowerCase();
-  const start = q ? text.toLowerCase().indexOf(q) : -1;
-  return start < 0 ? undefined : [start, start + q.length];
 }
 
 /**
@@ -148,8 +144,6 @@ export function SettingsContainer({
   const keys = useRef({ query, confirm, onClose });
   keys.current = { query, confirm, onClose };
   useEffect(() => {
-    const isMod = (event: KeyboardEvent) =>
-      platform === 'macos' ? event.metaKey : event.ctrlKey;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
       const target = event.target as Node | null;
@@ -162,7 +156,10 @@ export function SettingsContainer({
         event.preventDefault();
         if (target === searchRef.current && keys.current.query) setQuery('');
         else keys.current.onClose();
-      } else if (isMod(event) && event.key.toLowerCase() === 'f') {
+      } else if (
+        isModPress(event, platform) &&
+        event.key.toLowerCase() === 'f'
+      ) {
         event.preventDefault();
         searchRef.current?.focus();
         searchRef.current?.select();
@@ -218,7 +215,7 @@ export function SettingsContainer({
   if (searching) {
     const total = results.reduce((sum, r) => sum + r.rows.length, 0);
     title = 'Search';
-    description = `${total} ${total === 1 ? 'setting matches' : 'settings match'} “${query.trim()}”`;
+    description = `${plural(total, 'setting matches', 'settings match')} “${query.trim()}”`;
     groups = results.flatMap(({ section: found, rows }) => {
       // One card per group of the section, in registry order.
       const byGroup = new Map<string, SettingRow[]>();

@@ -14,6 +14,7 @@ import {
   type ShortcutOverrides,
 } from '../../shared/keymap';
 import type { Platform } from '../../shared/window-frame';
+import { matchIn } from '../../shared/text-match';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
@@ -158,11 +159,6 @@ function problemWith(binding: string, id: CommandId, platform: Platform) {
     return `Add ${mod}: shortcuts that work everywhere need it, so typing never runs a command. Single keys only work in Lists and Needs me.`;
   }
   return undefined;
-}
-
-function matchIn(text: string, query: string): [number, number] | undefined {
-  const start = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1;
-  return start < 0 ? undefined : [start, start + query.length];
 }
 
 /** A recording in progress, or one waiting on the user. */

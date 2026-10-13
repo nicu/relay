@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react';
+import { isModPress } from '../../shared/keymap';
 import type { ListNavigation } from '../hooks/useListNavigation';
 import { usePlatform } from '../hooks/usePlatform';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -6,7 +7,7 @@ import { useTokenPx } from '../hooks/useTokenPx';
 import { BoardLayout } from '../layouts/BoardLayout';
 import { BoardColumnHeaderPresenter } from '../presenters/BoardColumnHeaderPresenter';
 import { IssueCardPresenter } from '../presenters/IssueCardPresenter';
-import type { IssueViewGroup, IssueViewItem } from './IssuesPageContainer';
+import type { IssueViewGroup, IssueViewItem } from './issueShape';
 import {
   VirtualListContainer,
   type VirtualListHandle,
@@ -39,7 +40,7 @@ export function IssueBoardContainer({
 
   const onKeyDown =
     (column: number) => (event: KeyboardEvent, navigation: ListNavigation) => {
-      const mod = platform === 'macos' ? event.metaKey : event.ctrlKey;
+      const mod = isModPress(event, platform);
       if (mod && !event.shiftKey && !event.altKey && event.key === 'a') {
         event.preventDefault();
         onSelectionChange(

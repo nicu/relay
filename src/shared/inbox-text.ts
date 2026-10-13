@@ -8,12 +8,12 @@ import type {
   InboxGroup,
   SnoozeCondition,
 } from './data/inbox';
+import { formatDay } from './format';
 
-const longDay = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
+/** The Jira comment id of a comment event (`c:<id>`), else null. */
+export function commentIdOf(event: { id: string }): string | null {
+  return event.id.startsWith('c:') ? event.id.slice(2) : null;
+}
 
 /** Jira's time tracking fields, as the changelog names them; values in seconds. */
 const TIME_FIELDS: Record<string, string> = {
@@ -102,7 +102,7 @@ export function checkText(check: InboxCheck) {
       return `No comments, status or field changes for ${check.days ?? 0} days`;
     case 'underLogged':
       return `${formatDuration(check.seconds ?? 0)} logged on ${
-        check.day ? longDay.format(parseIsoDate(check.day)) : ''
+        check.day ? formatDay(parseIsoDate(check.day)) : ''
       }`;
   }
 }

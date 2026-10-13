@@ -67,3 +67,63 @@ export function formatClockTime(value: string, format: TimeFormat) {
   const date = new Date(2000, 0, 1, hours || 0, minutes || 0);
   return formatClock(date, format);
 }
+
+/** `3 rules`, `1 rule`; `many` for irregular plurals (`2 matches`). */
+export function plural(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+
+/** "just now", "3 minutes ago", "2 hours ago", "yesterday". */
+export function formatAgo(at: number, now: number) {
+  const seconds = Math.round((at - now) / 1000);
+  if (Math.abs(seconds) < 60) return 'just now';
+  const minutes = Math.round(seconds / 60);
+  if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) return relative.format(hours, 'hour');
+  return relative.format(Math.round(hours / 24), 'day');
+}
+
+const dayFormat = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+});
+const dayYearFormat = new Intl.DateTimeFormat(undefined, {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** A day as `Mon, 5 Oct`; with `year`, `Mon, 5 Oct 2025`. */
+export function formatDay(at: number | Date, options: { year?: boolean } = {}) {
+  return (options.year ? dayYearFormat : dayFormat).format(at);
+}
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
+/**
+ * A day header: `Today`, `Yesterday`, then `Mon, 5 Oct`. With `otherYear`,
+ * days outside this year add it (`Mon, 5 Oct 2025`).
+ */
+export function formatDayTitle(
+  at: number,
+  now: number,
+  options: { otherYear?: boolean } = {},
+) {
+  const date = new Date(at);
+  const today = new Date(now);
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (sameDay(date, today)) return 'Today';
+  if (sameDay(date, yesterday)) return 'Yesterday';
+  return formatDay(date, {
+    year: options.otherYear && date.getFullYear() !== today.getFullYear(),
+  });
+}

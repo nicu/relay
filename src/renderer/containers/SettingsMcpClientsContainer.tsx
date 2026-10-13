@@ -1,3 +1,4 @@
+import { formatAgo } from '../../shared/format';
 import { MCP_CLIENT_KINDS, type McpClient } from '../../shared/mcp';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
@@ -7,19 +8,6 @@ import { SettingsMcpClientAccessContainer } from './SettingsMcpClientAccessConta
 import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer';
 import type { SettingsConfirm } from './SettingsRowContainer';
 
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-
-/** "just now", "3 minutes ago", "yesterday". */
-function ago(at: number, now: number) {
-  const seconds = Math.round((at - now) / 1000);
-  if (Math.abs(seconds) < 60) return 'just now';
-  const minutes = Math.round(seconds / 60);
-  if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return relative.format(hours, 'hour');
-  return relative.format(Math.round(hours / 24), 'day');
-}
-
 /** "Claude Code 1.0.4 · last used 2 minutes ago", or "Never used". */
 function meta(client: McpClient, now: number) {
   const reported = [client.reportedName, client.reportedVersion]
@@ -28,7 +16,7 @@ function meta(client: McpClient, now: number) {
   const used =
     client.lastUsedAt === null
       ? 'never used'
-      : `last used ${ago(client.lastUsedAt, now)}`;
+      : `last used ${formatAgo(client.lastUsedAt, now)}`;
   const line = reported ? `${reported} · ${used}` : used;
   return line.charAt(0).toUpperCase() + line.slice(1);
 }

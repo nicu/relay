@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Issue } from '../../shared/data/models';
+import { formatDayTitle } from '../../shared/format';
 import type { IssueProperty } from '../../shared/issue-display';
 import { useIssueList } from '../data/useIssueList';
 import { useMutation } from '../data/useMutation';
@@ -13,19 +14,13 @@ import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueListContainer } from './IssueListContainer';
-import { toViewItem, type IssueViewGroup } from './IssuesPageContainer';
+import { toViewItem, type IssueViewGroup } from './issueShape';
 
 const VIEW_ID = 'searched';
 /** Opening many browser tabs at once is never what a stray Enter meant. */
 const MAX_OPEN = 5;
 /** What a row shows: the issue's epic and parent, and how long since it changed. */
 const SHOWN = new Set<IssueProperty>(['epic', 'parent', 'updated']);
-
-const dayTitle = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
 
 const dayOf = (at: number) => {
   const date = new Date(at);
@@ -34,8 +29,6 @@ const dayOf = (at: number) => {
 
 /** Today, Yesterday, then `Mon, 5 Oct`: when each issue was found or last opened. */
 function groupByDay(issues: Issue[], now: number) {
-  const today = dayOf(now).getTime();
-  const yesterday = dayOf(today - 1).getTime();
   const groups = new Map<number, Issue[]>();
   for (const issue of issues) {
     const day = dayOf(issue.openedAt ?? issue.updatedAt).getTime();
@@ -43,12 +36,7 @@ function groupByDay(issues: Issue[], now: number) {
   }
   return [...groups].map(([day, members]) => ({
     day,
-    title:
-      day === today
-        ? 'Today'
-        : day === yesterday
-          ? 'Yesterday'
-          : dayTitle.format(new Date(day)),
+    title: formatDayTitle(day, now),
     issues: members,
   }));
 }

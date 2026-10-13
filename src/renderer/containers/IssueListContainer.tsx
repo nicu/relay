@@ -4,7 +4,7 @@ import { useTokenPx } from '../hooks/useTokenPx';
 import { IssueGroupHeaderPresenter } from '../presenters/IssueGroupHeaderPresenter';
 import { IssueRowPresenter } from '../presenters/IssueRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import type { IssueViewGroup, IssueViewItem } from './IssuesPageContainer';
+import type { IssueViewGroup, IssueViewItem } from './issueShape';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 
 type Row =

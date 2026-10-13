@@ -169,13 +169,21 @@ function keyFromCode(code: string | undefined) {
   return CODE_KEYS[code];
 }
 
+/** Whether the platform's Mod key (⌘ on macOS, Ctrl elsewhere) is held. */
+export function isModPress(
+  press: { metaKey: boolean; ctrlKey: boolean },
+  platform: Platform,
+) {
+  return platform === 'macos' ? press.metaKey : press.ctrlKey;
+}
+
 export function matchesBinding(
   binding: string,
   press: KeyPress,
   platform: Platform,
 ) {
   const wanted = parse(binding);
-  const mod = platform === 'macos' ? press.metaKey : press.ctrlKey;
+  const mod = isModPress(press, platform);
   return (
     wanted.mod === mod &&
     wanted.alt === press.altKey &&
@@ -282,7 +290,7 @@ export function bindingFromKeyPress(press: KeyPress, platform: Platform) {
     ? press.key
     : (keyFromCode(press.code) ?? (press.key === ' ' ? 'space' : press.key));
   if (!key || key === 'Dead' || key === 'Unidentified') return undefined;
-  const mod = platform === 'macos' ? press.metaKey : press.ctrlKey;
+  const mod = isModPress(press, platform);
   return [
     mod && 'Mod',
     press.altKey && 'Alt',

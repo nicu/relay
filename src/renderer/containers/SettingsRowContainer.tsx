@@ -7,6 +7,8 @@ import type {
   SettingRow,
   SettingsInfo,
 } from '../../shared/settings';
+import { formatAgo, plural } from '../../shared/format';
+import { siteHost } from '../../shared/jira-connection';
 import type { McpStatus } from '../../shared/mcp';
 import type { ThemePreference } from '../../shared/window-frame';
 import { runCommand } from '../hooks/useCommands';
@@ -49,19 +51,6 @@ const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const FIND_BY_NAME = 'Find by name';
 
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-
-/** "2 minutes ago", "3 hours ago", "yesterday". */
-function ago(at: number, now: number) {
-  const seconds = Math.round((at - now) / 1000);
-  if (Math.abs(seconds) < 60) return 'just now';
-  const minutes = Math.round(seconds / 60);
-  if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return relative.format(hours, 'hour');
-  return relative.format(Math.round(hours / 24), 'day');
-}
-
 function megabytes(bytes: number) {
   const mb = bytes / (1024 * 1024);
   return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
@@ -81,12 +70,12 @@ function detailText(
       const { bytes, files } = info.attachmentCache;
       return files === 0
         ? 'Empty'
-        : `${megabytes(bytes)} · ${files} ${files === 1 ? 'file' : 'files'}`;
+        : `${megabytes(bytes)} · ${plural(files, 'file')}`;
     }
     case 'lastSync':
       return info.lastSync === null
         ? 'Not synced yet'
-        : `${ago(info.lastSync, now)} · ${info.issueCount} ${info.issueCount === 1 ? 'issue' : 'issues'}`;
+        : `${formatAgo(info.lastSync, now)} · ${plural(info.issueCount, 'issue')}`;
     case 'projects':
       return info.projects.length ? info.projects.join(', ') : 'None yet';
     case 'version':
@@ -95,14 +84,6 @@ function detailText(
         : info.version;
     case 'ruleCount':
       return `${info.ruleCount} rules · ${info.rulesOn} on`;
-  }
-}
-
-function siteHost(url: string, fallback: string) {
-  try {
-    return new URL(url).host;
-  } catch {
-    return fallback;
   }
 }
 

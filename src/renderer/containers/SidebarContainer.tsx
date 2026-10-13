@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { plural } from '../../shared/format';
 import { issuePage, type TabsView } from '../../shared/tabs';
 import { statusKind, type EpicTone } from '../../shared/workflow';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -388,7 +389,7 @@ export function SidebarContainer({
                     kind="group"
                     swatch={row.tone}
                     label={row.name}
-                    tooltip={`${row.name} · ${row.count} ${row.count === 1 ? 'tab' : 'tabs'}`}
+                    tooltip={`${row.name} · ${plural(row.count, 'tab')}`}
                     trailing={state.expanded ? undefined : String(row.count)}
                     expanded={state.expanded}
                     focused={state.focused}

@@ -2,7 +2,7 @@
 // groups, board columns). DEFAULT_COLUMNS stands in until the settings page
 // lets users define their own columns and flows with the same shape.
 
-import type { Issue, IssueStatus } from './data/models';
+import type { Issue, IssueRef, IssueStatus } from './data/models';
 import type { IssueGrouping } from './issue-display';
 
 export type StatusKind =
@@ -24,6 +24,28 @@ export function statusKind(status: IssueStatus): StatusKind {
   if (/\bqa\b|test|verif/.test(name)) return 'inQA';
   if (/review/.test(name)) return 'inReview';
   return 'inProgress';
+}
+
+/** A status as chips and labels draw it: its icon kind and Jira name. */
+export function statusView(status: IssueStatus) {
+  return { kind: statusKind(status), name: status.name };
+}
+
+/** Jira's default priorities, each with its own dot. */
+export type PriorityLevel = 'highest' | 'high' | 'medium' | 'low' | 'lowest';
+
+const PRIORITY_LEVELS: readonly PriorityLevel[] = [
+  'highest',
+  'high',
+  'medium',
+  'low',
+  'lowest',
+];
+
+/** The level a priority name stands for; undefined for custom priorities. */
+export function priorityLevel(name: string): PriorityLevel | undefined {
+  const level = name.trim().toLowerCase();
+  return PRIORITY_LEVELS.find((known) => known === level);
 }
 
 /** Group colours follow the token rule: one meaning per colour. */
@@ -61,6 +83,11 @@ export function epicTone(key: string): EpicTone {
   let hash = 0;
   for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) | 0;
   return ((Math.abs(hash) % 6) + 1) as EpicTone;
+}
+
+/** An epic as chips draw it: its summary (else key) and identity swatch. */
+export function epicView(epic: IssueRef) {
+  return { name: epic.summary || epic.key, tone: epicTone(epic.key) };
 }
 
 /** What marks a group: a status-colour dot, or an epic's identity swatch. */

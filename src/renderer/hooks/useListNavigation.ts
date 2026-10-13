@@ -5,6 +5,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import { isModPress } from '../../shared/keymap';
 import type { Platform } from '../../shared/window-frame';
 
 /**
@@ -183,7 +184,7 @@ export function useListNavigation({
     (event: KeyboardEvent) => {
       const last = keys.length - 1;
       if (last < 0) return false;
-      const mod = isMac ? event.metaKey : event.ctrlKey;
+      const mod = isModPress(event, platform);
       const mode: SelectMode = event.shiftKey
         ? 'extend'
         : (mod && !isMac) || stickySelection
@@ -269,6 +270,7 @@ export function useListNavigation({
     [
       keys.length,
       isMac,
+      platform,
       focusedIndex,
       moveTo,
       pageSize,
@@ -297,11 +299,11 @@ export function useListNavigation({
         return;
       }
       if (event.button !== 0) return;
-      const mod = isMac ? event.metaKey : event.ctrlKey;
+      const mod = isModPress(event, platform);
       if (event.shiftKey) moveTo(index, mod ? 'extendAdd' : 'extend');
       else moveTo(index, mod ? 'toggle' : 'select');
     },
-    [isMac, selection, keys, moveTo],
+    [isMac, platform, selection, keys, moveTo],
   );
 
   const onDoubleClick = useCallback(

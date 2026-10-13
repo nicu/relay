@@ -7,7 +7,7 @@ import {
   type IssueTab,
 } from '../../shared/tabs';
 import type { Rule } from '../../shared/rules/model';
-import { epicTone } from '../../shared/workflow';
+import { epicView } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { readIssueDetails } from '../data/useIssueDetails';
 import { useIssueList } from '../data/useIssueList';
@@ -42,7 +42,7 @@ import { IssuesPageContainer } from './IssuesPageContainer';
 import { NotificationsPageContainer } from './NotificationsPageContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
-import { selectRule } from './RulesCursor';
+import { selectRule } from '../hooks/useRulesCursor';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
 import { ruleFromEvent } from './RulesModel';
 import { SearchedPageContainer } from './SearchedPageContainer';
@@ -330,8 +330,7 @@ export function WindowFrameContainer() {
       const id = EPIC_PREFIX + issue.epic.key;
       const entry = byKey.get(id) ?? {
         id,
-        name: issue.epic.summary || issue.epic.key,
-        tone: epicTone(issue.epic.key),
+        ...epicView(issue.epic),
         count: 0,
       };
       entry.count++;

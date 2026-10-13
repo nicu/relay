@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { IssueDevelopment, IssueWebLink } from '../../shared/data/models';
-import { formatAge } from '../../shared/format';
-import { epicTone, statusKind } from '../../shared/workflow';
+import { formatAge, plural } from '../../shared/format';
+import { epicView, priorityLevel, statusKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -16,20 +16,12 @@ import {
   type FieldView,
   type LinkView,
 } from '../presenters/IssueRailPresenter';
-import { InlineInput, type LinkBrand, type PriorityLevel } from '../primitives';
+import { InlineInput, type LinkBrand } from '../primitives';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
 import { EmptyPanelContainer } from './EmptyPanelContainer';
 
 /** "Open all" opens at most this many links. */
 const MAX_OPEN = 12;
-
-const PRIORITIES: readonly PriorityLevel[] = [
-  'highest',
-  'high',
-  'medium',
-  'low',
-  'lowest',
-];
 
 /** A link's service, for its tile: by host. */
 function brandOf(link: IssueWebLink): { brand: LinkBrand; letter: string } {
@@ -95,7 +87,7 @@ function devRows(dev: IssueDevelopment, now: number): DevRowView[] {
     rows.push({
       id: 'commits',
       kind: 'commits',
-      label: `${dev.commits.count} commit${dev.commits.count === 1 ? '' : 's'}`,
+      label: plural(dev.commits.count, 'commit'),
       meta: latest
         ? [latest.id, latest.at && formatAge(latest.at, now)]
             .filter(Boolean)
@@ -138,6 +130,8 @@ function IssueRail({ issueKey }: { issueKey: string }) {
   const data = details.data;
   if (!data) return null;
   const { issue } = data;
+  const priority = data.priority ? priorityLevel(data.priority) : undefined;
+  const epic = issue.epic && epicView(issue.epic);
 
   const fields: FieldView[] = [
     {
@@ -166,23 +160,13 @@ function IssueRail({ issueKey }: { issueKey: string }) {
           {
             label: 'Priority',
             value: data.priority,
-            dot: PRIORITIES.includes(
-              data.priority.toLowerCase() as PriorityLevel,
-            )
-              ? { priority: data.priority.toLowerCase() as PriorityLevel }
-              : undefined,
+            dot: priority ? { priority } : undefined,
           },
         ]
       : []),
     { label: 'Type', value: issue.type },
-    ...(issue.epic
-      ? [
-          {
-            label: 'Epic',
-            value: issue.epic.summary || issue.epic.key,
-            dot: { epic: epicTone(issue.epic.key) },
-          },
-        ]
+    ...(epic
+      ? [{ label: 'Epic', value: epic.name, dot: { epic: epic.tone } }]
       : []),
     ...(data.sprint ? [{ label: 'Sprint', value: data.sprint }] : []),
     ...(data.fixVersions.length > 0

@@ -1,0 +1,111 @@
+import type { InboxItem } from '../../shared/data/inbox';
+import type { Issue } from '../../shared/data/models';
+import { issuePage, type TabsView } from '../../shared/tabs';
+import { readIssueDetails } from '../data/useIssueDetails';
+import { runCommand, useCommandHandler } from './useCommands';
+import { useInboxCursor } from './useInboxCursor';
+import { useIssueCursor } from './useIssueCursor';
+import type { useNavigation } from './useNavigation';
+
+/**
+ * The window's handlers for opening an issue: `issue.open` (its tab),
+ * `issue.peek` (a list's panel), `issue.openInTab` and `tabs.togglePin` on
+ * the issue shown. `issuesPage` says the page's right panel shows the open
+ * issue; `showInspector` opens that panel.
+ */
+export function useIssueOpenCommands({
+  navigation,
+  tabs,
+  activeIssue,
+  issuesPage,
+  assigned,
+  searched,
+  inboxItems,
+  showInspector,
+}: {
+  navigation: ReturnType<typeof useNavigation>;
+  tabs: TabsView;
+  activeIssue: string | null;
+  issuesPage: boolean;
+  assigned: Issue[] | undefined;
+  searched: Issue[] | undefined;
+  inboxItems: InboxItem[] | undefined;
+  showInspector: () => void;
+}) {
+  const [inboxCursor, setInboxCursor] = useInboxCursor();
+  const [issueCursor, setIssueCursor] = useIssueCursor();
+
+  // An issue's page, in its tab. One the app doesn't hold is looked up in
+  // Jira first (it joins Searched for); one Jira doesn't have opens there.
+  const showIssue = (key: string, groupId?: string) => {
+    void runCommand('tabs.open', { key, groupId });
+    navigation.go(issuePage(key));
+  };
+  useCommandHandler('issue.open', ({ key, groupId }) => {
+    const known =
+      tabs.issues[key] ||
+      assigned?.some((i) => i.key === key) ||
+      searched?.some((i) => i.key === key) ||
+      inboxItems?.some((i) => i.issue?.key === key);
+    if (known) return showIssue(key, groupId);
+    void readIssueDetails(key).then(async (details) => {
+      if (details) return showIssue(key, groupId);
+      const found = await runCommand('issues.lookup', { key }).catch(
+        () => undefined,
+      );
+      if (found?.found) showIssue(found.key, groupId);
+      else void runCommand('issue.openInBrowser', { key });
+    });
+  });
+
+  // The issue shown: its page, else the one open in a list's panel.
+  const shownIssue = () =>
+    activeIssue ??
+    (issuesPage && issueCursor.view === navigation.activeId
+      ? issueCursor.key
+      : navigation.activeId === 'needs-me'
+        ? inboxItems?.find((i) => i.id === inboxCursor.current)?.issue?.key
+        : null);
+  useCommandHandler('issue.openInTab', () => {
+    const key = shownIssue();
+    if (key && key !== activeIssue) void runCommand('issue.open', { key });
+  });
+  useCommandHandler('tabs.togglePin', () => {
+    const key = shownIssue();
+    if (!key) return;
+    const pinned = tabs.tabs.some((t) => t.key === key && t.pinned);
+    void runCommand('tabs.setPinned', { key, pinned: !pinned });
+  });
+
+  // Peek: the issue panel on an issue list, else its Needs me item, else
+  // My work's or Searched for's panel; else its own page.
+  useCommandHandler('issue.peek', ({ key }) => {
+    void runCommand('tabs.visit', { key });
+    const assignedIssue = assigned?.some((i) => i.key === key);
+    if (issuesPage && assignedIssue) {
+      setIssueCursor({ view: navigation.activeId, key });
+      showInspector();
+      return;
+    }
+    const item = inboxItems?.find((i) => i.issue?.key === key);
+    if (item) {
+      navigation.go('needs-me');
+      setInboxCursor({ current: item.id });
+      showInspector();
+      return;
+    }
+    if (assignedIssue) {
+      navigation.go('my-work');
+      setIssueCursor({ view: 'my-work', key });
+      showInspector();
+      return;
+    }
+    if (searched?.some((i) => i.key === key)) {
+      navigation.go('searched');
+      setIssueCursor({ view: 'searched', key });
+      showInspector();
+      return;
+    }
+    void runCommand('issue.open', { key });
+  });
+}

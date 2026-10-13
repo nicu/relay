@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import styles from './Text.module.css';
 
 export type TextVariant =
@@ -43,7 +43,7 @@ export type TextVariant =
 interface TextProps {
   variant?: TextVariant;
   as?: 'span' | 'h1' | 'h2' | 'h3' | 'p';
-  /** One line, cut with an ellipsis. */
+  /** One line, cut with an ellipsis; when it's cut, hovering shows it all. */
   truncate?: boolean;
   children: ReactNode;
 }
@@ -57,5 +57,20 @@ export function Text({
   const className = [styles.text, styles[variant], truncate && styles.truncate]
     .filter(Boolean)
     .join(' ');
-  return <Tag className={className}>{children}</Tag>;
+  return (
+    <Tag
+      className={className}
+      onMouseEnter={truncate ? showCutText : undefined}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+/** A truncated text's tooltip: the whole text, only while it's cut. */
+function showCutText(event: MouseEvent<HTMLElement>) {
+  const element = event.currentTarget;
+  if (element.scrollWidth > element.clientWidth) {
+    element.title = element.textContent ?? '';
+  } else element.removeAttribute('title');
 }

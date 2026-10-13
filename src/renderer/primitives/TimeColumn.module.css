@@ -10,5 +10,5 @@
 }
 
 .today {
-  background-color: var(--sel-soft);
+  background-color: var(--today-tint);
 }

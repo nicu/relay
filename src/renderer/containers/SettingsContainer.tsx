@@ -30,6 +30,7 @@ import {
 import {
   Kbd,
   SearchField,
+  SettingsPageTitle,
   SettingsSheet,
   Text,
   type IconName,
@@ -267,10 +268,9 @@ export function SettingsContainer({
               onSelect={showSection}
             />
           }
+          header={<SettingsPageTitle title={title} description={description} />}
           page={
             <SettingsPagePresenter
-              title={title}
-              description={description}
               groups={groups}
               empty={{
                 title: `No settings match “${query.trim()}”.`,

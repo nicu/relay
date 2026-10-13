@@ -8,7 +8,7 @@
 }
 
 .today {
-  background: var(--sel-soft);
+  background: var(--today-tint);
 }
 
 .outside {

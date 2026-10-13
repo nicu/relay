@@ -168,7 +168,7 @@ export function InboxDetailHeaderPresenter({
             {!actions?.onOpenInTab && <Divider vertical />}
             <ToolButton
               icon="external"
-              label="Open in Jira"
+              label="Open in browser"
               shortcut={openInJiraShortcut}
               onClick={onOpenInJira}
             />

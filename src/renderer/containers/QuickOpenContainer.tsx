@@ -215,7 +215,7 @@ export function QuickOpenContainer() {
     { keys: ['↵'], label: 'Open' },
     { keys: caps('Mod+Enter'), label: 'Background tab' },
     ...(pinBinding ? [{ keys: caps(pinBinding), label: 'Pin' }] : []),
-    { keys: caps('Alt+Enter'), label: 'Open in Jira' },
+    { keys: caps('Alt+Enter'), label: 'Open in browser' },
   ];
 
   return (

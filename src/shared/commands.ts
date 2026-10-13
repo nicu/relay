@@ -472,7 +472,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
 
   'issue.openInBrowser': {
     host: 'main',
-    title: 'Open in Jira',
+    title: 'Open in Browser',
     palette: { appliesTo: 'issue', title: 'Open in Browser' },
   },
   'issue.open': {

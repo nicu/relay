@@ -584,7 +584,14 @@ export function Icon({ name, size = 'md' }: IconProps) {
       strokeLinecap={glyph.caps ?? 'round'}
       strokeLinejoin="round"
       aria-hidden="true"
-      style={{ width: dimension, height: dimension, flex: 'none' }}
+      style={{
+        width: dimension,
+        height: dimension,
+        flex: 'none',
+        // The control around it gets the hover, so its tooltip doesn't drop
+        // when the pointer crosses the glyph.
+        pointerEvents: 'none',
+      }}
     >
       {glyph.body}
     </svg>

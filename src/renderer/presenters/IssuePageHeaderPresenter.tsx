@@ -95,7 +95,7 @@ export function IssuePageHeaderPresenter({
         <ToolButton
           size="header"
           icon="external"
-          label="Open in Jira"
+          label="Open in browser"
           shortcut={shortcuts.openInJira}
           onClick={onOpenInJira}
         />

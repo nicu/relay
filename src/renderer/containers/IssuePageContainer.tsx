@@ -50,7 +50,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       onMore={() =>
         void more.show([
           {
-            label: 'Copy key',
+            label: `Copy ${issueKey}`,
             run: () => void runCommand('issue.copyKey', { key: issueKey }),
           },
           ...tabEntries(issueKey).slice(1),

@@ -101,7 +101,7 @@ export function useIssueEntries() {
         ),
         copyKey: entry(
           'issue.copyKey',
-          'Copy key',
+          key ? `Copy ${key}` : 'Copy key',
           (key) => void runCommand('issue.copyKey', { key }),
         ),
         copyLink: entry(

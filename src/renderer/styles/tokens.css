@@ -475,6 +475,8 @@
   --sel: #5e6ad2;
   --sel-ink: #a4abf5;
   --sel-soft: rgba(94, 106, 210, 0.2);
+  /* Today's column in the week and month: a hint, not a block. */
+  --today-tint: rgba(94, 106, 210, 0.07);
   --on-sel: #ffffff;
   --turn: #8f98f0;
   --ok: #4cb782;
@@ -532,6 +534,8 @@
   --sel: #5e6ad2;
   --sel-ink: #4650b5;
   --sel-soft: rgba(94, 106, 210, 0.1);
+  /* Today's column in the week and month: a hint, not a block. */
+  --today-tint: rgba(94, 106, 210, 0.05);
   --on-sel: #ffffff;
   --turn: #4650b5;
   --ok: #2f8a5b;
@@ -574,7 +578,8 @@
   --settings-margin-x: 64px;
   --settings-margin-y: 96px;
   --settings-nav-w: 220px;
-  --settings-page-pad: 28px 36px 48px;
+  --settings-header-pad: 28px 36px 16px;
+  --settings-page-pad: 12px 36px 48px;
   --settings-page-gap: 28px;
   --settings-row-min-h: 52px;
   --settings-row-pad: 10px 16px;

@@ -19,10 +19,23 @@
   margin: 0 var(--sp-2);
 }
 
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.header {
+  flex: none;
+  padding: var(--settings-header-pad);
+}
+
 .content {
   position: relative;
   flex: 1;
-  min-width: 0;
+  min-height: 0;
   overflow: auto;
 }
 

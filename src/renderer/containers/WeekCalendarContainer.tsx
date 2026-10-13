@@ -10,6 +10,7 @@ import type { Worklog } from '../../shared/data/models';
 import { formatClock } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { useElementHeight } from '../hooks/useElementHeight';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { useWorklogGridNavigation } from '../hooks/useWorklogGridNavigation';
 import {
@@ -70,6 +71,8 @@ export function WeekCalendarContainer({
   const minBlock = useTokenPx('--block-min-h');
   const compactBelow = useTokenPx('--block-compact-h');
   const scrollRef = useRef<HTMLDivElement>(null);
+  const viewportPx = useElementHeight(scrollRef);
+  const headerPx = useTokenPx('--day-header-h');
   // Working hours are always shown; the grid grows to fit worklogs outside
   // them. Stacked worklogs start at the start of the work day.
   const { timeFormat, workFrom, workTo } = useCalendarPrefs();
@@ -85,14 +88,19 @@ export function WeekCalendarContainer({
   );
 
   const all = plans.flatMap((plan) => plan.placed);
-  const fromHour = Math.max(
+  let fromHour = Math.max(
     0,
     Math.floor(Math.min(workFrom, ...all.map((p) => p.start))),
   );
-  const toHour = Math.min(
+  let toHour = Math.min(
     24,
     Math.ceil(Math.max(workTo, ...all.map((p) => p.end))),
   );
+  // A tall window shows more hours rather than empty space under the grid:
+  // later ones first, then earlier ones once the day runs out.
+  const fits = Math.ceil(Math.max(0, viewportPx - headerPx) / hourPx);
+  toHour = Math.min(24, Math.max(toHour, fromHour + fits));
+  fromHour = Math.max(0, Math.min(fromHour, toHour - fits));
   const height = (toHour - fromHour) * hourPx;
 
   // Keyboard order: day by day, then by start time.
@@ -130,8 +138,9 @@ export function WeekCalendarContainer({
         0,
         (Math.min(firstStart, workFrom) - fromHour - 0.25) * hourPx,
       );
-    // Only when the range changes, not on every data refresh.
-  }, [rangeKey]);
+    // Only when the range (or the first hour shown) changes, not on every
+    // data refresh.
+  }, [rangeKey, fromHour]);
 
   const nowHours =
     (now - dayStart(days.find((d) => d.today)?.date ?? '1970-01-01')) / HOUR_MS;

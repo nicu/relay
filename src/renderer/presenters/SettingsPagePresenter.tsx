@@ -1,10 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  Card,
-  SettingsEmpty,
-  SettingsGroupTitle,
-  SettingsPageTitle,
-} from '../primitives';
+import { Card, SettingsEmpty, SettingsGroupTitle } from '../primitives';
 import styles from './SettingsPagePresenter.module.css';
 
 export interface SettingsPageGroup {
@@ -17,22 +12,17 @@ export interface SettingsPageGroup {
   rows: ReactNode;
 }
 
-/** A Settings page: title, description, then each group's card of rows. */
+/** A Settings page's body: each group's card of rows (the title is the layout's header). */
 export function SettingsPagePresenter({
-  title,
-  description,
   groups,
   empty,
 }: {
-  title: string;
-  description?: string;
   groups: SettingsPageGroup[];
   /** Shown instead of groups when there are none (no search results). */
   empty?: { title: string; note: string };
 }) {
   return (
     <>
-      <SettingsPageTitle title={title} description={description} />
       {groups.map((group) => (
         <section key={group.key} className={styles.group}>
           {group.title && (

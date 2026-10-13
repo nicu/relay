@@ -1,3 +1,9 @@
+import {
+  isoDate,
+  visibleDaysOn,
+  weeksInRangeOn,
+  type CalendarRange,
+} from '../../shared/calendar';
 import type { Worklog } from '../../shared/data/models';
 import { useDataQueries, useDataQuery, type ReadResult } from './useDataQuery';
 
@@ -14,4 +20,31 @@ export function useWorklogsForWeeks(weeks: string[]): ReadResult<Worklog[]> {
   );
   const data = result.data?.flat().sort((a, b) => a.startedAt - b.startedAt);
   return { ...result, data };
+}
+
+/**
+ * The worklogs of a calendar view (a day, week or month around `date`):
+ * `all` of the weeks it touches, the `dates` it shows, the `shown` ones on
+ * those days and the seconds `logged` in them.
+ */
+export function useWorklogsInView(
+  range: CalendarRange,
+  date: string,
+  weekStartsOn: number,
+) {
+  // Worklogs are kept by ISO Monday week; a week starting on another day
+  // spans two of them.
+  const result = useWorklogsForWeeks(weeksInRangeOn(range, date, weekStartsOn));
+  const all = result.data ?? [];
+  const dates = visibleDaysOn(
+    range,
+    date,
+    all.map((w) => w.startedAt),
+    weekStartsOn,
+  );
+  const shown = all.filter((w) =>
+    dates.includes(isoDate(new Date(w.startedAt))),
+  );
+  const logged = shown.reduce((sum, w) => sum + w.seconds, 0);
+  return { ...result, all, dates, shown, logged };
 }

@@ -1,25 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
-import {
-  issueOfPage,
-  issuePage,
-  neighbourOf,
-  type IssueTab,
-} from '../../shared/tabs';
+import { issueOfPage } from '../../shared/tabs';
 import type { Rule } from '../../shared/rules/model';
 import { epicView } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
-import { readIssueDetails } from '../data/useIssueDetails';
 import { useIssueList } from '../data/useIssueList';
-import { useMutation } from '../data/useMutation';
-import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
+import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
 import { useIssueCursor } from '../hooks/useIssueCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
-import { readStore, useStore } from '../hooks/useStore';
+import { useStore } from '../hooks/useStore';
 import { useResizableWidth } from '../hooks/useResizableWidth';
-import { openIssueLinks, useTabs } from '../hooks/useTabs';
+import { useRuleCommands } from '../hooks/useRuleCommands';
+import { useTabCommands } from '../hooks/useTabCommands';
+import { useTabs } from '../hooks/useTabs';
 import { useWindowControls } from '../hooks/useWindowControls';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { PageLayout } from '../layouts/PageLayout';
@@ -41,7 +37,6 @@ import { IssuesPageContainer } from './IssuesPageContainer';
 import { NotificationsPageContainer } from './NotificationsPageContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
-import { selectRule } from '../hooks/useRulesCursor';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
 import { ruleFromEvent } from './RulesModel';
 import { SearchedPageContainer } from './SearchedPageContainer';
@@ -73,8 +68,8 @@ export function WindowFrameContainer() {
   const assigned = useIssueList('assigned');
   const searched = useIssueList('searched');
   const inbox = useInbox();
-  const [inboxCursor, setInboxCursor] = useInboxCursor();
-  const [issueCursor, setIssueCursor] = useIssueCursor();
+  const [inboxCursor] = useInboxCursor();
+  const [issueCursor] = useIssueCursor();
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
     'jiraAssistant.sidebar',
     'full',
@@ -129,181 +124,35 @@ export function WindowFrameContainer() {
   );
   useCommandHandler('view.showInspector', () => setInspectorOpen(true));
   useCommandHandler('nav.open', ({ page }) => navigation.go(page));
-  // An issue's page, in its tab. One the app doesn't hold is looked up in
-  // Jira first (it joins Searched for); one Jira doesn't have opens there.
-  const showIssue = (key: string, groupId?: string) => {
-    void runCommand('tabs.open', { key, groupId });
-    navigation.go(issuePage(key));
-  };
-  useCommandHandler('issue.open', ({ key, groupId }) => {
-    const known =
-      tabs.view.issues[key] ||
-      assigned.data?.some((i) => i.key === key) ||
-      searched.data?.some((i) => i.key === key) ||
-      inbox.data?.items.some((i) => i.issue?.key === key);
-    if (known) return showIssue(key, groupId);
-    void readIssueDetails(key).then(async (details) => {
-      if (details) return showIssue(key, groupId);
-      const found = await runCommand('issues.lookup', { key }).catch(
-        () => undefined,
-      );
-      if (found?.found) showIssue(found.key, groupId);
-      else void runCommand('issue.openInBrowser', { key });
-    });
+  const showInspector = () => setInspectorOpen(true);
+  useIssueOpenCommands({
+    navigation,
+    tabs: tabs.view,
+    activeIssue,
+    issuesPage,
+    assigned: assigned.data,
+    searched: searched.data,
+    inboxItems: inbox.data?.items,
+    showInspector,
   });
-
-  // Tabs: ⌘W, next / previous, pin, a group's editor.
-  useCommandHandler('tabs.closeActive', () => {
-    if (activeIssue) void runCommand('tabs.close', { keys: [activeIssue] });
-    else controls.close();
+  useTabCommands({
+    navigation,
+    tabs: tabs.view,
+    activeIssue,
+    onEditGroup: setEditingGroup,
+    onCloseWindow: controls.close,
   });
-  const stepTab = (step: 1 | -1) => {
-    const keys = tabs.view.tabs.map((tab) => tab.key);
-    if (keys.length === 0) return;
-    const index = activeIssue ? keys.indexOf(activeIssue) : -1;
-    const next =
-      index < 0
-        ? step === 1
-          ? 0
-          : keys.length - 1
-        : (index + step + keys.length) % keys.length;
-    navigation.go(issuePage(keys[next]));
-  };
-  useCommandHandler('tabs.next', () => stepTab(1));
-  useCommandHandler('tabs.previous', () => stepTab(-1));
-  // The issue shown: its page, else the one open in a list's panel.
-  const shownIssue = () =>
-    activeIssue ??
-    (issuesPage && issueCursor.view === navigation.activeId
-      ? issueCursor.key
-      : navigation.activeId === 'needs-me'
-        ? inbox.data?.items.find((i) => i.id === inboxCursor.current)?.issue
-            ?.key
-        : null);
-  useCommandHandler('issue.openInTab', () => {
-    const key = shownIssue();
-    if (key && key !== activeIssue) void runCommand('issue.open', { key });
+  useRuleCommands({
+    navigation,
+    inboxItems: inbox.data?.items,
+    showInspector,
+    onFromEvent: (event) => setRuleDraft(ruleFromEvent(event)),
   });
-  useCommandHandler('tabs.togglePin', () => {
-    const key = shownIssue();
-    if (!key) return;
-    const pinned = tabs.view.tabs.some((t) => t.key === key && t.pinned);
-    void runCommand('tabs.setPinned', { key, pinned: !pinned });
-  });
-  // Group commands without an id act on the shown tab's group.
-  const groupOf = (id?: string) =>
-    id ?? tabs.view.tabs.find((t) => t.key === activeIssue)?.groupId;
-  useCommandHandler('tabs.editGroup', (params) => {
-    const id = groupOf(params?.id);
-    if (id) setEditingGroup(id);
-  });
-  useCommandHandler('tabs.newInGroup', (params) => {
-    const id = groupOf(params?.id);
-    if (id) void runCommand('view.quickOpen', { groupId: id });
-  });
-  useCommandHandler('tabs.openGroupLinks', (params) => {
-    const id = groupOf(params?.id);
-    if (!id) return;
-    void openIssueLinks(
-      tabs.view.tabs.filter((t) => t.groupId === id).map((t) => t.key),
-    );
-  });
-  useCommandHandler('issue.openLinks', (params) => {
-    const key = params?.key ?? activeIssue;
-    if (key) void openIssueLinks([key]);
-  });
-  // Main knows the page shown: undo returns to it, and tab commands that
-  // name no tab (⌘K, MCP) act on the one shown.
-  useEffect(() => {
-    void runCommand('nav.shown', { page: navigation.activeId });
-  }, [navigation.activeId]);
-  // Undo / redo, back to where the step was made. A tab closed since is
-  // gone: its step just undoes where you are.
-  useCommandHandler('nav.revisit', ({ page }) => {
-    const key = issueOfPage(page);
-    if (key && !readStore('issues.tabs').tabs.some((t) => t.key === key)) {
-      return;
-    }
-    navigation.go(page);
-  });
-
-  // A closed tab leaves the history; closing the one shown goes back to the
-  // page before it, else (none left) to the tab beside it.
-  const previousTabs = useRef<IssueTab[]>(tabs.view.tabs);
-  const { remove } = navigation;
-  useEffect(() => {
-    const before = previousTabs.current;
-    previousTabs.current = tabs.view.tabs;
-    const left = new Set(tabs.view.tabs.map((tab) => tab.key));
-    const closed = before.filter((tab) => !left.has(tab.key));
-    if (closed.length === 0) return;
-    const closing = new Set(closed.map((tab) => tab.key));
-    const next =
-      activeIssue && closing.has(activeIssue)
-        ? neighbourOf(before, activeIssue, closing)
-        : null;
-    remove(
-      closed.map((tab) => issuePage(tab.key)),
-      next ? issuePage(next) : undefined,
-    );
-  }, [tabs.view.tabs, activeIssue, remove]);
-
-  // Peek: the issue panel on an issue list, else its Needs me item, else
-  // My work's or Searched for's panel; else its own page.
-  useCommandHandler('issue.peek', ({ key }) => {
-    void runCommand('tabs.visit', { key });
-    const assignedIssue = assigned.data?.some((i) => i.key === key);
-    if (issuesPage && assignedIssue) {
-      setIssueCursor({ view: navigation.activeId, key });
-      setInspectorOpen(true);
-      return;
-    }
-    const item = inbox.data?.items.find((i) => i.issue?.key === key);
-    if (item) {
-      navigation.go('needs-me');
-      setInboxCursor({ current: item.id });
-      setInspectorOpen(true);
-      return;
-    }
-    if (assignedIssue) {
-      navigation.go('my-work');
-      setIssueCursor({ view: 'my-work', key });
-      setInspectorOpen(true);
-      return;
-    }
-    if (searched.data?.some((i) => i.key === key)) {
-      navigation.go('searched');
-      setIssueCursor({ view: 'searched', key });
-      setInspectorOpen(true);
-      return;
-    }
-    void runCommand('issue.open', { key });
-  });
-  // Opens Flow → Rules on a rule, from anywhere (Needs me's "Edit rule").
-  useCommandHandler('rules.edit', ({ id }) => {
-    navigation.go('flow');
-    selectRule(id);
-    setInspectorOpen(true);
-  });
-  // From any page (⌘K, Flow's ⋯): rule changes otherwise wait for new events.
-  const resort = useMutation('rulesResort');
-  useCommandHandler('rules.resort', () => void resort.run({}));
   // The Settings modal, over whatever this window shows.
   useCommandHandler('settings.open', (params) =>
     setSettings({ section: params?.section, row: params?.row }),
   );
   useCommandHandler('settings.close', () => setSettings(null));
-  // "Hide changes like this", from an event's menu, a row's menu or ⌘K.
-  useCommandHandler('rules.fromEvent', (params) => {
-    const itemId = params?.itemId ?? inboxCursor.current;
-    const item = inbox.data?.items.find((i) => i.id === itemId);
-    const event =
-      params?.event ??
-      (params?.eventId
-        ? item?.events.find((e) => e.id === params.eventId)
-        : (item?.headline ?? item?.events.at(-1)));
-    if (event) setRuleDraft(ruleFromEvent(event));
-  });
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
 

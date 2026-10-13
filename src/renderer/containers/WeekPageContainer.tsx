@@ -6,13 +6,12 @@ import {
   isoDate,
   parseIsoDate,
   startOfWeekOn,
-  visibleDaysOn,
-  weeksInRangeOn,
   type CalendarRange,
 } from '../../shared/calendar';
 import type { Worklog } from '../../shared/data/models';
 import { formatClockTime, formatDay } from '../../shared/format';
-import { useWorklogsForWeeks } from '../data/useWorklogs';
+import { useWorklogsInView } from '../data/useWorklogs';
+import { openIssues } from '../hooks/openIssues';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
@@ -42,9 +41,6 @@ const monthYear = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
 });
 
-/** Opening many browser tabs at once is never what a stray Enter meant. */
-const MAX_OPEN = 5;
-
 const SHOW: Record<
   CalendarRange,
   'week.showDay' | 'week.showWeek' | 'week.showMonth'
@@ -64,11 +60,8 @@ export function WeekPageContainer() {
   const [cursor, setCursor] = useWeekCursor();
   const { weekStartsOn, timeFormat, workStart } = useCalendarPrefs();
   const week = startOfWeekOn(cursor.date, weekStartsOn);
-  // Worklogs are kept by ISO Monday week; a week starting on another day
-  // spans two of them.
-  const worklogs = useWorklogsForWeeks(
-    weeksInRangeOn(cursor.range, cursor.date, weekStartsOn),
-  );
+  const worklogs = useWorklogsInView(cursor.range, cursor.date, weekStartsOn);
+  const { all, dates, shown, logged } = worklogs;
   const now = useNow();
   const today = isoDate(new Date(now));
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
@@ -108,22 +101,11 @@ export function WeekPageContainer() {
   useCommandHandler('week.showWeek', () => setCursor({ range: 'week' }));
   useCommandHandler('week.showMonth', () => setCursor({ range: 'month' }));
 
-  const all = worklogs.data ?? [];
-  const dates = visibleDaysOn(
-    cursor.range,
-    cursor.date,
-    all.map((w) => w.startedAt),
-    weekStartsOn,
-  );
   const days: CalendarDay[] = dates.map((date) => ({
     date,
     label: dayLabel(parseIsoDate(date)),
     today: date === today,
   }));
-  const shown = all.filter((w) =>
-    dates.includes(isoDate(new Date(w.startedAt))),
-  );
-  const logged = shown.reduce((sum, w) => sum + w.seconds, 0);
 
   // The command palette offers issue commands for the selected worklogs' issues.
   const picked = all.filter((w) => selection.has(w.id));
@@ -139,12 +121,11 @@ export function WeekPageContainer() {
         },
   );
 
-  const onActivate = (chosen: Worklog[]) => {
-    const keys = [...new Set(chosen.map((w) => w.issueKey))];
-    for (const key of keys.slice(0, MAX_OPEN)) {
-      void runCommand('issue.openInBrowser', { key });
-    }
-  };
+  const onActivate = (chosen: Worklog[]) =>
+    openIssues(
+      chosen.map((w) => w.issueKey),
+      'browser',
+    );
 
   const title =
     cursor.range === 'month'

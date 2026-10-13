@@ -1,24 +1,12 @@
-import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
-
-const COPY = {
-  issue: {
-    title: 'No issue selected',
-    note: 'Pick an issue to see its description, comments and activity.',
-  },
-  item: {
-    title: 'No item selected',
-    note: 'Pick an item to see what happened and why it needs you.',
-  },
-  'caught-up': {
-    title: 'Nothing needs you',
-    note: "You're all caught up. New activity on your issues shows up here.",
-  },
-};
+import {
+  EmptyPanelPresenter,
+  type EmptyPanelKind,
+} from '../presenters/EmptyPanelPresenter';
 
 /**
- * The right panel with nothing open: on issue lists (`issue`) or Needs me
- * (`item`, or `caught-up` when the inbox is empty).
+ * Kept for the callers not yet moved to `EmptyPanelPresenter`, which holds
+ * the copy now; delete once none import it.
  */
-export function EmptyPanelContainer({ kind }: { kind: keyof typeof COPY }) {
-  return <EmptyPanelPresenter {...COPY[kind]} />;
+export function EmptyPanelContainer({ kind }: { kind: EmptyPanelKind }) {
+  return <EmptyPanelPresenter kind={kind} />;
 }

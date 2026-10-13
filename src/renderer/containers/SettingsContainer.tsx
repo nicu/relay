@@ -15,6 +15,7 @@ import { matchIn } from '../../shared/text-match';
 import { useSettingsInfo } from '../data/useSettingsInfo';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
+import { useReturnFocus } from '../hooks/useReturnFocus';
 import { useStore } from '../hooks/useStore';
 import { SettingsLayout } from '../layouts/SettingsLayout';
 import { SettingsConfirmContainer } from './SettingsConfirmContainer';
@@ -112,13 +113,7 @@ export function SettingsContainer({
   }, [section]);
 
   // Focus moves into the sheet and comes back where it was on close.
-  useEffect(() => {
-    const back = document.activeElement;
-    searchRef.current?.focus();
-    return () => {
-      if (back instanceof HTMLElement && back.isConnected) back.focus();
-    };
-  }, []);
+  useReturnFocus(searchRef);
 
   // A new page starts at the top, unless a row is being shown.
   useEffect(() => {

@@ -5,7 +5,7 @@ import type {
   InboxItem,
   SnoozeCondition,
 } from '../../shared/data/inbox';
-import { formatClock, plural } from '../../shared/format';
+import { plural } from '../../shared/format';
 import { bindingLabel } from '../../shared/keymap';
 import { CHECK_RULES, snoozeText } from '../../shared/inbox-text';
 import { ruleSentence } from '../../shared/rules/text';
@@ -32,19 +32,17 @@ import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
 import { IssuePanelContainer } from './IssuePanelContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
-import {
-  itemRow,
-  replacedLabel,
-  requestRules,
-  requestText,
-} from './inboxShape';
+import { replacedLabel, requestText } from '../../shared/inbox-text';
+import { requestRules } from '../../shared/rules/normalize';
+import { cleanIpcError } from '../view/ipcError';
+import { itemRow, untilText } from '../view/inboxShape';
 import { useStore } from '../hooks/useStore';
 import {
   snoozeMenu,
   snoozeTimes,
   type SnoozeOption,
   type SnoozePrefs,
-} from './snoozeTimes';
+} from '../view/snoozeMenu';
 
 /**
  * The item's own actions, for asks, requests and checks. Commenting and
@@ -234,11 +232,7 @@ export function InboxDetailContainer() {
             id: s.id,
             issueKey: s.issue?.key ?? 'Worklog',
             title: s.issue?.summary ?? s.check?.day ?? '',
-            until: s.snooze?.condition
-              ? snoozeText(s.snooze.condition)
-              : s.snooze?.until
-                ? `Until ${formatClock(s.snooze.until, prefs.timeFormat, { weekday: true })}`
-                : '',
+            until: untilText(s, prefs.timeFormat),
           }))}
           linkFor={linkFor}
           onWake={(id) => void runCommand('inbox.wake', { ids: [id] })}
@@ -274,13 +268,7 @@ export function InboxDetailContainer() {
       onToggleDetails={() =>
         setDetailsFor(detailsFor === request.id ? null : request.id)
       }
-      error={
-        requestError &&
-        requestError.replace(
-          /^Error invoking remote method '[^']*': (?:\w*Error: )?/,
-          '',
-        )
-      }
+      error={requestError && cleanIpcError(requestError)}
     />
   ) : undefined;
 

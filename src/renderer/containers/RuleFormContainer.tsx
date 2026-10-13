@@ -77,7 +77,8 @@ import {
   Popover,
   Segmented,
 } from '../primitives';
-import { ACTION_GROUPS, ACTION_IDENTITY, defaultAction } from './RulesModel';
+import { defaultAction } from '../../shared/rules/factory';
+import { ACTION_GROUPS, ACTION_IDENTITY } from '../view/ruleActions';
 
 const MATCHES: { value: Match; label: string }[] = [
   { value: 'all', label: 'All' },

@@ -27,7 +27,7 @@ import {
   type RulesImportRowView,
 } from '../presenters/RulesImportPresenter';
 import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
-import { blankRule, newRuleId } from './RulesModel';
+import { blankRule, newRuleId } from '../../shared/rules/factory';
 import { selectRule, useRulesCursor } from '../hooks/useRulesCursor';
 import {
   VirtualListContainer,

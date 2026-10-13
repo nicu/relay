@@ -41,8 +41,9 @@ import { MessagePresenter } from '../presenters/MessagePresenter';
 import { ToastPresenter } from '../presenters/ToastPresenter';
 import { ModalSheet, Swatch, ToneIcon, type IconName } from '../primitives';
 import { DryRunDetailContainer } from './DryRunDetailContainer';
-import { applies, itemJson, ruleOf, whyText } from './dryRunShape';
-import { groupItems, itemKind, itemRow } from './inboxShape';
+import { applies, ruleOf } from '../../shared/rules/preview';
+import { itemJson, whyText } from '../view/dryRunShape';
+import { groupItems, itemKind, itemRow } from '../view/inboxShape';
 import type { VirtualListHandle } from './VirtualListContainer';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 

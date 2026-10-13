@@ -14,7 +14,7 @@ import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueListContainer } from './IssueListContainer';
-import { toViewItem, type IssueViewGroup } from './issueShape';
+import { toViewItem, type IssueViewGroup } from '../view/issueShape';
 
 const VIEW_ID = 'searched';
 /** What a row shows: the issue's epic and parent, and how long since it changed. */

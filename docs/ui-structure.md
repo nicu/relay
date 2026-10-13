@@ -13,6 +13,7 @@ src/renderer/
   containers/    logic, hooks, composition
   hooks/         UI hooks: platform, window controls, theme, shortcuts, navigation
   data/          data hooks and the per-window cache (see docs/data-layer.md)
+  view/          view-model helpers: shape data into presenter props
 ```
 
 Each component is `Name.tsx` plus an optional `Name.module.css` beside it.
@@ -26,6 +27,8 @@ Each component is `Name.tsx` plus an optional `Name.module.css` beside it.
 **Presenter**: takes plain props (strings, numbers, callbacks, already-shaped items). It never fetches, never reads storage, never knows which platform it is on unless told by a prop. Its CSS module holds arrangement only, never colour values.
 
 **Primitive**: the design system in component form. Sets colour, size, radius, typography, and states (hover, active, disabled). Variants are props (`tone`, `variant`, `compact`), never caller-supplied colours. Export new primitives from `primitives/index.ts`.
+
+**View-model helpers** (`view/`, e.g. `inboxShape.ts`, `dryRunShape.ts`): plain functions and maps that turn data into presenter props: a row's lines, a group's icon, an action's tone, a menu's entries. No React, no state, no hooks; containers call them. Anything without an icon, tone or menu (sentences, grouping, rule factories, date math) goes in `src/shared` instead, so main and the MCP tools can reuse it.
 
 The test for placement: if it decides something, it is a container; if it positions things, a layout; if it draws one thing, a presenter; if it defines how something looks everywhere, a primitive.
 

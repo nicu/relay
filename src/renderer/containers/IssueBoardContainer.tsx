@@ -7,7 +7,7 @@ import { useTokenPx } from '../hooks/useTokenPx';
 import { BoardLayout } from '../layouts/BoardLayout';
 import { BoardColumnHeaderPresenter } from '../presenters/BoardColumnHeaderPresenter';
 import { IssueCardPresenter } from '../presenters/IssueCardPresenter';
-import type { IssueViewGroup, IssueViewItem } from './issueShape';
+import type { IssueViewGroup, IssueViewItem } from '../view/issueShape';
 import {
   VirtualListContainer,
   type VirtualListHandle,

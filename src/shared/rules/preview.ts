@@ -49,3 +49,48 @@ export interface DryRunPreview {
  */
 export const stableAskId = (id: string) =>
   id.replace(/:\d{13}(?=(:\d+)?$)/, '');
+
+/**
+ * One outcome per rule: `issue:` items repeat a rule once per event, so keep
+ * the first matched one (else the first, for "No longer matches").
+ */
+export function outcomesOf(preview: PreviewItem): RuleOutcome[] {
+  const byRule = new Map<string, RuleOutcome>();
+  for (const outcome of preview.outcomes) {
+    const seen = byRule.get(outcome.ruleId);
+    if (!seen || (!seen.matched && outcome.matched)) {
+      byRule.set(outcome.ruleId, outcome);
+    }
+  }
+  return [...byRule.values()];
+}
+
+/**
+ * How many changes applying this item makes. An ask is one: it creates the
+ * ask. An `issue:` or `rule:` item makes only its own changes (levels,
+ * matches), never the asks its rules would raise: those are their own ask
+ * items. Leaving Needs me is one even when no rule matches any more.
+ */
+export function changeCount(preview: PreviewItem) {
+  if (preview.change === 'asks') return 1;
+  const actions = outcomesOf(preview)
+    .filter((outcome) => outcome.matched)
+    .flatMap((outcome) => outcome.actions)
+    .filter((action) => action.status === 'would_run').length;
+  return preview.change === 'leaves' ? Math.max(1, actions) : actions;
+}
+
+/**
+ * Whether applying this item changes anything: the unit of "Apply N
+ * changes", as `rules.applyPreview` counts what it changed (one per item).
+ */
+export const applies = (preview: PreviewItem) => changeCount(preview) > 0;
+
+/** The rule the row names: the first that matched, else the item's own. */
+export function ruleOf(preview: PreviewItem) {
+  const outcomes = outcomesOf(preview);
+  const outcome = outcomes.find((o) => o.matched) ?? outcomes[0];
+  if (outcome) return { id: outcome.ruleId, name: outcome.ruleName };
+  const rule = preview.item.rule;
+  return rule ? { id: rule.id, name: rule.name } : undefined;
+}

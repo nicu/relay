@@ -293,3 +293,56 @@ export function clockHours(value: string) {
   if (!Number.isFinite(hours)) return 0;
   return Math.min(24, Math.max(0, hours + (Number(minutes) || 0) / 60));
 }
+
+/** A default snooze time: when it ends (epoch ms). */
+export interface SnoozeSlot {
+  id: 'later' | 'tomorrow' | 'monday' | 'sprint';
+  label: string;
+  until: number;
+}
+
+/**
+ * Later today, Tomorrow and Monday at the start of the work day
+ * (`workStart`, hours), and Next sprint. "Next sprint" has no sprint data to
+ * go on yet, so it is the Monday after next at the start of the work day
+ * (two-week sprints starting on Mondays).
+ */
+export function snoozeSlots(now: number, workStart: number): SnoozeSlot[] {
+  /** The start of the work day on a local ISO date. */
+  const workStartOn = (day: string) => {
+    const date = parseIsoDate(day);
+    date.setHours(0, Math.round(workStart * 60), 0, 0);
+    return date.getTime();
+  };
+  const today = isoDate(new Date(now));
+  const slots: SnoozeSlot[] = [];
+  // 16:00 today; later in the afternoon, three hours from now if still today.
+  const laterToday = new Date(now);
+  if (laterToday.getHours() < 15) {
+    laterToday.setHours(16, 0, 0, 0);
+  } else {
+    laterToday.setTime(now + 3 * 3600 * 1000);
+    laterToday.setMinutes(0, 0, 0);
+  }
+  if (isoDate(laterToday) === today) {
+    slots.push({
+      id: 'later',
+      label: 'Later today',
+      until: laterToday.getTime(),
+    });
+  }
+  slots.push({
+    id: 'tomorrow',
+    label: 'Tomorrow',
+    until: workStartOn(addDays(today, 1)),
+  });
+  const weekday = parseIsoDate(today).getDay();
+  const mondayDay = addDays(today, (8 - weekday) % 7 || 7);
+  slots.push({ id: 'monday', label: 'Monday', until: workStartOn(mondayDay) });
+  slots.push({
+    id: 'sprint',
+    label: 'Next sprint',
+    until: workStartOn(addDays(mondayDay, 7)),
+  });
+  return slots;
+}

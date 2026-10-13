@@ -272,3 +272,43 @@ export function parseRulesFile(text: string): Rule[] {
   if (!rules) throw new Error('The file has no rules in it.');
   return list(rules, normalizeRule);
 }
+
+/** One rule from a request's args; a new rule (no id yet) gets a stand-in. */
+const argRule = (value: unknown) =>
+  isObject(value) ? normalizeRule({ id: 'new', ...value }) : null;
+
+/**
+ * The rules an MCP request would save or import, read from its args
+ * (`rule`, `rules`, or a rules `file`, also under `params`), so the approver
+ * sees each one's sentence. Anything that isn't a rule is skipped.
+ */
+export function requestRules(args: unknown): Rule[] {
+  if (!isObject(args)) return [];
+  const found: Rule[] = [];
+  const read = (from: Loose) => {
+    const one = argRule(from.rule);
+    if (one) found.push(one);
+    if (Array.isArray(from.rules)) {
+      for (const value of from.rules) {
+        const rule = argRule(value);
+        if (rule) found.push(rule);
+      }
+    }
+    if (from.file !== undefined) {
+      try {
+        found.push(
+          ...parseRulesFile(
+            typeof from.file === 'string'
+              ? from.file
+              : JSON.stringify(from.file),
+          ),
+        );
+      } catch {
+        // Not a rules file: the raw args still show below.
+      }
+    }
+  };
+  read(args);
+  if (isObject(args.params)) read(args.params);
+  return found;
+}

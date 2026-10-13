@@ -1,0 +1,34 @@
+// How rule actions look in Flow → Rules and the dry run: each kind's icon
+// and tone, and the `+ Add action` menu's groups.
+
+import type { ActionKind } from '../../shared/rules/model';
+import type { IconName, RuleActionTone } from '../primitives';
+
+export const ACTION_IDENTITY: Record<
+  ActionKind,
+  { icon: IconName; tone: RuleActionTone }
+> = {
+  needs_me: { icon: 'inbox', tone: 'needs' },
+  hide: { icon: 'circle-slash', tone: 'hide' },
+  notify: { icon: 'bell', tone: 'notify' },
+  snooze: { icon: 'snooze', tone: 'flow' },
+  mark_read: { icon: 'dot-hollow', tone: 'flow' },
+  run_rule: { icon: 'rule', tone: 'flow' },
+  stop: { icon: 'stop', tone: 'flow' },
+  agent: { icon: 'sparkle', tone: 'agent' },
+  transition: { icon: 'status-change', tone: 'jira' },
+  comment: { icon: 'comment', tone: 'jira' },
+  set_field: { icon: 'status-change', tone: 'jira' },
+  add_to_release: { icon: 'release', tone: 'jira' },
+};
+
+/** The `+ Add action` menu, grouped. */
+export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
+  { title: 'App', kinds: ['needs_me', 'hide', 'snooze', 'mark_read'] },
+  { title: 'Notify', kinds: ['notify'] },
+  {
+    title: 'Jira',
+    kinds: ['transition', 'comment', 'set_field', 'add_to_release'],
+  },
+  { title: 'Agent & flow', kinds: ['agent', 'run_rule', 'stop'] },
+];

@@ -90,5 +90,5 @@ export interface RunLogEntry {
 
 /** "3 issues · 2 rules matched, 5 actions". */
 export function summaryText(summary: RunSummary) {
-  return `${plural(summary.subjects, 'subject')} · ${plural(summary.matched, 'match')}, ${plural(summary.actions, 'action')}${summary.skipped ? ` · ${summary.skipped} skipped` : ''}`;
+  return `${plural(summary.subjects, 'subject')} · ${plural(summary.matched, 'match', 'matches')}, ${plural(summary.actions, 'action')}${summary.skipped ? ` · ${summary.skipped} skipped` : ''}`;
 }

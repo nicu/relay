@@ -34,7 +34,7 @@ import { InboxListLayout } from '../layouts/InboxListLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { BulkBarPresenter } from '../presenters/BulkBarPresenter';
 import { InboxEmptyPresenter } from '../presenters/InboxEmptyPresenter';
-import { InboxGroupHeaderPresenter } from '../presenters/InboxGroupHeaderPresenter';
+import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import {
   InboxHeaderPresenter,
   type InboxFilter,
@@ -43,7 +43,7 @@ import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
 import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
-import type { IconName } from '../primitives';
+import { Swatch, ToneIcon, type IconName } from '../primitives';
 import { groupItems, itemKind, itemRow } from './inboxShape';
 import { snoozeMenu, snoozeTimes } from './snoozeTimes';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
@@ -735,11 +735,16 @@ export function InboxPageContainer() {
         renderItem={(row, state) => {
           if (row.kind === 'group') {
             return (
-              <InboxGroupHeaderPresenter
+              <GroupHeaderPresenter
                 title={row.title}
                 count={row.count}
-                icon={row.icon}
-                swatch={row.swatch}
+                lead={
+                  row.icon ? (
+                    <ToneIcon name={row.icon} tone="faint" size="header" />
+                  ) : (
+                    row.swatch && <Swatch tone={row.swatch} />
+                  )
+                }
                 expanded={state.expanded}
                 focused={state.focused}
               />

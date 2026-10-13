@@ -10,7 +10,7 @@ import { useNow } from '../hooks/useNow';
 import { useStore } from '../hooks/useStore';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
-import { InboxGroupHeaderPresenter } from '../presenters/InboxGroupHeaderPresenter';
+import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { NotificationRowPresenter } from '../presenters/NotificationRowPresenter';
 import { NotificationsHeaderPresenter } from '../presenters/NotificationsHeaderPresenter';
@@ -158,7 +158,7 @@ export function NotificationsPageContainer() {
         renderItem={(row, state) => {
           if (row.kind === 'day') {
             return (
-              <InboxGroupHeaderPresenter
+              <GroupHeaderPresenter
                 title={row.title}
                 count={row.count}
                 focused={state.focused}

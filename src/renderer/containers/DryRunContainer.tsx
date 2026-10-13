@@ -33,12 +33,12 @@ import {
   DryRunTabsPresenter,
   type DryRunTab,
 } from '../presenters/DryRunTabsPresenter';
-import { InboxGroupHeaderPresenter } from '../presenters/InboxGroupHeaderPresenter';
+import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
 import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { ToastPresenter } from '../presenters/ToastPresenter';
-import { ModalSheet, type IconName } from '../primitives';
+import { ModalSheet, Swatch, ToneIcon, type IconName } from '../primitives';
 import { DryRunDetailContainer } from './DryRunDetailContainer';
 import { applies, itemJson, ruleOf, whyText } from './dryRunShape';
 import { groupItems, itemKind, itemRow } from './inboxShape';
@@ -633,11 +633,16 @@ export function DryRunContainer({
         renderItem={(row, state) => {
           if (row.kind === 'group') {
             return (
-              <InboxGroupHeaderPresenter
+              <GroupHeaderPresenter
                 title={row.title}
                 count={row.count}
-                icon={row.icon}
-                swatch={row.swatch}
+                lead={
+                  row.icon ? (
+                    <ToneIcon name={row.icon} tone="faint" size="header" />
+                  ) : (
+                    row.swatch && <Swatch tone={row.swatch} />
+                  )
+                }
                 focused={state.focused}
               />
             );

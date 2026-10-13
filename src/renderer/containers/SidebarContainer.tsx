@@ -1,11 +1,10 @@
-import { useMemo, useRef, useState, type DragEvent } from 'react';
-import { plural } from '../../shared/format';
+import { useMemo } from 'react';
 import { issuePage, type TabsView } from '../../shared/tabs';
-import { statusKind, type EpicTone } from '../../shared/workflow';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { readStore } from '../hooks/useStore';
+import { useTabDrag } from '../hooks/useTabDrag';
 import { useTabs } from '../hooks/useTabs';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
@@ -14,35 +13,18 @@ import {
   NavListPresenter,
   type NavListItem,
 } from '../presenters/NavListPresenter';
-import { SideRow, type SideRowDrag } from '../primitives';
+import {
+  SidebarRowPresenter,
+  type SidebarRow,
+  type SidebarSection,
+} from '../presenters/SidebarRowPresenter';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 
-type Row =
-  | { kind: 'nav'; item: NavListItem }
-  | {
-      kind: 'heading';
-      id: Section;
-      label: string;
-      count?: number;
-      action?: { label: string; onClick: () => void };
-    }
-  | { kind: 'group'; id: string; name: string; tone: EpicTone; count: number }
-  | { kind: 'issue'; key: string; nested: boolean }
-  | { kind: 'epic'; item: EpicNavItem };
-
-type Section = 'pinned' | 'open' | 'epics';
-
-const sectionKey = (id: Section) => `section:${id}`;
-
-type Zone = 'before' | 'after' | 'into';
-/** A dragged tab, in the drag's data: its own type, so nothing else drops. */
-const DRAG_TYPE = 'application/x-jira-assistant-tab';
-/** The top and bottom quarter of a row drop beside it; the middle, into it. */
-const EDGE = 0.25;
+const sectionKey = (id: SidebarSection) => `section:${id}`;
 const groupKey = (id: string) => `group:${id}`;
 
 /** A row's key in the tree. */
-const keyOf = (row: Row) =>
+const keyOf = (row: SidebarRow) =>
   row.kind === 'nav'
     ? row.item.id
     : row.kind === 'heading'
@@ -54,8 +36,8 @@ const keyOf = (row: Row) =>
           : row.item.id;
 
 /** The tabs, as sidebar rows: ungrouped ones, and groups holding theirs. */
-function tabNodes(view: TabsView): TreeNode<Row>[] {
-  const nodes: TreeNode<Row>[] = [];
+function tabNodes(view: TabsView): TreeNode<SidebarRow>[] {
+  const nodes: TreeNode<SidebarRow>[] = [];
   const seen = new Set<string>();
   for (const tab of view.tabs) {
     if (tab.pinned) continue;
@@ -122,7 +104,7 @@ export function SidebarContainer({
   const rowHeight = useTokenPx('--row-h');
   const headingHeight = useTokenPx('--side-heading-h');
   const railHeadingHeight = useTokenPx('--side-heading-h-rail');
-  const [folded, setFolded] = usePersistentState<Section[]>(
+  const [folded, setFolded] = usePersistentState<SidebarSection[]>(
     'jiraAssistant.sidebarFolded',
     [],
   );
@@ -132,7 +114,9 @@ export function SidebarContainer({
     // Read now: the undo's change may not have rendered yet.
     const current = readStore('issues.tabs');
     const tabs = current.tabs.filter((t) => keys.includes(t.key));
-    const sections: Section[] = tabs.map((t) => (t.pinned ? 'pinned' : 'open'));
+    const sections: SidebarSection[] = tabs.map((t) =>
+      t.pinned ? 'pinned' : 'open',
+    );
     setFolded((current) => current.filter((id) => !sections.includes(id)));
     for (const id of new Set(tabs.map((t) => t.groupId))) {
       const group = current.groups.find((g) => g.id === id);
@@ -142,12 +126,13 @@ export function SidebarContainer({
     }
   });
 
-  // The tab being dragged, and where it would land.
-  const dragging = useRef<string | null>(null);
-  const [over, setOver] = useState<{ row: string; zone: Zone } | null>(null);
+  const { dragFor, hintFor } = useTabDrag({
+    tabs: view.tabs,
+    disabled: compact,
+  });
 
-  const roots = useMemo<TreeNode<Row>[]>(() => {
-    const nodes: TreeNode<Row>[] = navItems.map((item) => ({
+  const roots = useMemo<TreeNode<SidebarRow>[]>(() => {
+    const nodes: TreeNode<SidebarRow>[] = navItems.map((item) => ({
       key: item.id,
       item: { kind: 'nav', item },
     }));
@@ -195,7 +180,7 @@ export function SidebarContainer({
   const expanded = useMemo(
     () =>
       new Set([
-        ...(['pinned', 'open', 'epics'] as Section[])
+        ...(['pinned', 'open', 'epics'] as SidebarSection[])
           .filter((id) => !folded.includes(id))
           .map(sectionKey),
         ...view.groups.filter((g) => !g.collapsed).map((g) => groupKey(g.id)),
@@ -205,7 +190,7 @@ export function SidebarContainer({
 
   const onExpandedChange = (next: ReadonlySet<string>) => {
     setFolded(
-      (['pinned', 'open', 'epics'] as Section[]).filter(
+      (['pinned', 'open', 'epics'] as SidebarSection[]).filter(
         (id) => !next.has(sectionKey(id)),
       ),
     );
@@ -219,107 +204,12 @@ export function SidebarContainer({
 
   const selection = useMemo(() => new Set([activeId]), [activeId]);
 
-  /**
-   * Drops the dragged tab: beside an issue (taking its group, or none), into
-   * one (its group, or a new group of the two), into a group, onto Pinned
-   * (pins it) or onto Open (out of any group).
-   */
-  const drop = (target: Row, zone: Zone) => {
-    const key = dragging.current;
-    if (!key) return;
-    if (target.kind === 'heading') {
-      if (target.id === 'pinned') {
-        void runCommand('tabs.move', { key, pinned: true });
-      } else if (target.id === 'open') {
-        void runCommand('tabs.move', { key, groupId: null });
-      }
-      return;
-    }
-    if (target.kind === 'group') {
-      void runCommand('tabs.group', { keys: [key], groupId: target.id });
-      return;
-    }
-    if (target.kind !== 'issue' || target.key === key) return;
-    const tab = view.tabs.find((t) => t.key === target.key);
-    if (!tab) return;
-    if (zone === 'into' && !tab.pinned) {
-      void runCommand(
-        'tabs.group',
-        tab.groupId
-          ? { keys: [key], groupId: tab.groupId }
-          : { keys: [target.key, key] },
-      );
-      return;
-    }
-    // After a tab: before the next one beside it, else at the end of its run.
-    const index = view.tabs.indexOf(tab);
-    const next = view.tabs.slice(index + 1).find((t) => t.key !== key);
-    const sameRun =
-      next && next.pinned === tab.pinned && next.groupId === tab.groupId;
-    void runCommand('tabs.move', {
-      key,
-      before: zone === 'after' ? (sameRun ? next.key : undefined) : target.key,
-      groupId: tab.groupId ?? null,
-      pinned: tab.pinned,
-    });
-  };
-
-  const zoneOf = (row: Row, event: DragEvent<HTMLDivElement>): Zone | null => {
-    if (row.kind === 'heading') {
-      return row.id === 'epics' ? null : 'into';
-    }
-    if (row.kind === 'group') return 'into';
-    if (row.kind !== 'issue' || row.key === dragging.current) return null;
-    const box = event.currentTarget.getBoundingClientRect();
-    const at = (event.clientY - box.top) / box.height;
-    return at < EDGE ? 'before' : at > 1 - EDGE ? 'after' : 'into';
-  };
-
-  const dragFor = (row: Row, rowKey: string): SideRowDrag | undefined => {
-    if (compact || row.kind === 'nav' || row.kind === 'epic') return undefined;
-    return {
-      draggable: row.kind === 'issue',
-      onDragStart: (event) => {
-        if (row.kind !== 'issue') return;
-        dragging.current = row.key;
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData(DRAG_TYPE, row.key);
-      },
-      onDragOver: (event) => {
-        if (!event.dataTransfer.types.includes(DRAG_TYPE)) return;
-        const zone = zoneOf(row, event);
-        if (!zone) return;
-        event.preventDefault();
-        event.dataTransfer.dropEffect = 'move';
-        if (over?.row !== rowKey || over.zone !== zone) {
-          setOver({ row: rowKey, zone });
-        }
-      },
-      onDragLeave: (event) => {
-        if (event.currentTarget.contains(event.relatedTarget as Node)) return;
-        setOver((current) => (current?.row === rowKey ? null : current));
-      },
-      onDrop: (event) => {
-        event.preventDefault();
-        const zone = zoneOf(row, event);
-        if (zone) drop(row, zone);
-        setOver(null);
-        dragging.current = null;
-      },
-      onDragEnd: () => {
-        setOver(null);
-        dragging.current = null;
-      },
-    };
-  };
-  const hintFor = (rowKey: string) =>
-    over?.row === rowKey ? over.zone : undefined;
   const closeLabel = `Close  ${shortcutFor('tabs.closeActive') ?? ''}`.trim();
 
   return (
     <SidebarLayout
       tree={
-        <VirtualTreeContainer<Row>
+        <VirtualTreeContainer<SidebarRow>
           roots={roots}
           expanded={expanded}
           onExpandedChange={onExpandedChange}
@@ -353,93 +243,23 @@ export function SidebarContainer({
             if (row.kind === 'group') void groupMenu(row.id, at);
           }}
           label="Sidebar"
-          renderItem={(row, state) => {
-            switch (row.kind) {
-              case 'nav':
-                return (
-                  <SideRow
-                    kind="nav"
-                    icon={row.item.icon}
-                    label={row.item.label}
-                    badge={showCounts ? row.item.badge : undefined}
-                    trailing={showCounts ? row.item.trailing : undefined}
-                    active={state.selected}
-                    focused={state.focused}
-                    compact={compact}
-                  />
-                );
-              case 'heading':
-                return (
-                  <SideRow
-                    kind="heading"
-                    icon={row.id === 'pinned' ? 'star' : undefined}
-                    label={row.label}
-                    trailing={row.count}
-                    action={row.action}
-                    expanded={state.expanded}
-                    focused={state.focused}
-                    compact={compact}
-                    drag={dragFor(row, keyOf(row))}
-                    dropHint={hintFor(keyOf(row))}
-                  />
-                );
-              case 'group':
-                return (
-                  <SideRow
-                    kind="group"
-                    swatch={row.tone}
-                    label={row.name}
-                    tooltip={`${row.name} · ${plural(row.count, 'tab')}`}
-                    trailing={state.expanded ? undefined : String(row.count)}
-                    expanded={state.expanded}
-                    focused={state.focused}
-                    compact={compact}
-                    anchor={row.id}
-                    drag={dragFor(row, keyOf(row))}
-                    dropHint={hintFor(keyOf(row))}
-                  />
-                );
-              case 'issue': {
-                const issue = view.issues[row.key];
-                return (
-                  <SideRow
-                    kind="issue"
-                    status={issue ? statusKind(issue.status) : undefined}
-                    issueKey={row.key}
-                    label={issue?.summary ?? row.key}
-                    tooltip={
-                      issue
-                        ? `${row.key} · ${issue.summary} · ${issue.status.name}`
-                        : row.key
-                    }
-                    nested={row.nested}
-                    active={state.selected}
-                    focused={state.focused}
-                    compact={compact}
-                    closeLabel={closeLabel}
-                    onClose={() =>
-                      void runCommand('tabs.close', { keys: [row.key] })
-                    }
-                    drag={dragFor(row, keyOf(row))}
-                    dropHint={hintFor(keyOf(row))}
-                  />
-                );
+          renderItem={(row, state) => (
+            <SidebarRowPresenter
+              row={row}
+              selected={state.selected}
+              focused={state.focused}
+              expanded={state.expanded}
+              compact={compact}
+              showCounts={showCounts}
+              issue={row.kind === 'issue' ? view.issues[row.key] : undefined}
+              closeLabel={closeLabel}
+              onCloseTab={(key) =>
+                void runCommand('tabs.close', { keys: [key] })
               }
-              case 'epic':
-                return (
-                  <SideRow
-                    kind="nav"
-                    swatch={row.item.tone}
-                    label={row.item.name}
-                    tooltip={row.item.name}
-                    trailing={showCounts ? String(row.item.count) : undefined}
-                    active={state.selected}
-                    focused={state.focused}
-                    compact={compact}
-                  />
-                );
-            }
-          }}
+              drag={dragFor(row, keyOf(row))}
+              dropHint={hintFor(keyOf(row))}
+            />
+          )}
         />
       }
       footer={

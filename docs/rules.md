@@ -107,7 +107,13 @@ A modal over Flow → Rules that looks like Needs me (visual spec: `reference/dr
 - **What runs**: ⌘R on the list runs every enabled rule; the editor's Dry run runs that rule. Always over every synced issue, no scope picker.
 - **How**: main (`rules.preview`) runs the engine as a dry run, builds the inbox it would give with the same builder Needs me uses, and compares it with today's. Items that would enter Needs me are grouped exactly as Needs me groups them; items that would leave are in a final "Leaves Needs me" group; new Jira asks are in "Asks first".
 - **Detail**: the Needs me detail panel, plus "Why it matched" (each condition ✓/✗ with the value seen, under _What happened_ and _On issues where_ for On change rules) and "What it would do" (each action and its status), and a JSON tab with the engine's result.
-- **Apply**: every row is included until left out (Space). "Apply N changes" (⌘↵) or "Apply to KEY" runs `rules.applyPreview` on a fresh preview with the same rules and makes only the kept items' changes: event levels, state-rule matches, asks. Past events never notify again.
+- **Apply**: every row is included until left out (Space). "Apply N changes" (⌘↵) or "Apply to KEY" runs `rules.applyPreview` on a fresh preview with the same rules and makes only the kept items' changes: event levels, state-rule matches, asks. Past events never notify again. Apply and Leave out act on this run only; they never create or change rules.
+
+### Planned redesign (decided, not built; a designer is redoing the screen)
+
+- The list shows only the issues that change, laid out like Needs me (its sections), each marked **New**, **Removed** or **Moved** (to another section). The All / Left out filter goes; the right panel stays.
+- The per-issue Apply / Leave out buttons go.
+- An issue that stays but whose events change (some hidden or shown) is marked **Changed**, with the reason Needs me would show: the first rule that matches. Today such a rule reads "Nothing would change", the same as a rule that matched nothing.
 
 ## Rule from an event
 
@@ -122,7 +128,7 @@ Gmail's "Filter messages like this" for Jira changes: from one event, make a rul
 **The modal** (`RuleFromEventContainer`)
 
 - A `Dialog`, "Hide changes like this", whose body is the **same editor** as the right panel (`RuleFormContainer`: the editor over a `rule` and `onChange`, no saving). Both keep an unsaved draft per rule with its edit history (`hooks/useRuleDrafts.ts`; the right panel's survives switching rules): ⌘Z / ⇧⌘Z step through the edits (`hooks/useLocalUndo.ts`, which `app.undo` asks after text fields and before the app's stack), until Save or Restore clears them. The right panel's footer reads `Delete … Dry run` and, while edited, `Delete … Dry run Restore Save ⌘S`: Save is `rules.save` → `ruleSave { apply }` (undoable; `apply` is the rule's own option, Also apply to existing events), Restore is `rules.restore`, and Dry run runs the draft as it stands (read-only until saved, in the rule's place in the list), or the saved rule when the only edit is that option.
-- Footer: **Dry run**, **Cancel**, **Create rule**, and a checkbox **Also apply to existing events** (off by default: rule changes apply to new events).
+- Footer: **Dry run**, **Cancel**, **Create rule**. Also apply to existing events is the rule's own option, under Options (off by default: rule changes apply to new events).
 - **Dry run** opens the dry-run modal for the draft (`rules.preview { draft }`: the unsaved rule, first in the list, alone in the run). It is read-only there: no Apply, since the rule doesn't exist yet. Closing it returns to the modal.
 - **Create rule** runs `ruleCreate { rule, apply }` (the rule goes to the top of the list). With _Also apply_, the same step re-sorts stored events, so one ⌘Z removes the rule and puts their levels back.
 
@@ -142,4 +148,4 @@ Gmail's "Filter messages like this" for Jira changes: from one event, make a rul
 
 ## Not yet
 
-The Runs tab, Jira writes through the outbox, pull request state, a global "Also watch" JQL, and stages / the Map. MCP exposes rules through the `rules_*` tools (docs/mcp-server.md).
+The Runs tab, Jira writes through the outbox, pull request state, a global "Also watch" JQL, and stages / the Map. Decided against for now: a "Mute issue" that silences every event on one issue (Stop stays per event; snooze until status changes covers most cases). MCP exposes rules through the `rules_*` tools (docs/mcp-server.md).

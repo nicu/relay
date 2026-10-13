@@ -15,6 +15,16 @@ Every renderer component is exactly one of these. Name the file after its role.
 
 Read [docs/ui-structure.md](docs/ui-structure.md) before adding a component, a token, a theme value, or platform-specific window chrome.
 
+Layout comes from structure (grid tracks, flex, stacking alternatives in one cell), not `calc()` or hard-coded sizes; a token only for a real design value.
+
+## Reuse first: new screens behave like the existing ones
+
+- Before adding anything, find the piece that already does it (primitive, presenter, container, hook, data shape, token, helper) and use it or extend it minimally. A near-duplicate (a second tag, chip, group header, person shape, list) is a bug.
+- A new page works like My work and Needs me: every list of rows uses the shared virtual components; every action is a command with a palette entry and shortcut; data changes go through `useMutation` and undo; keyboard navigation, key hints and context menus are the same; view state persists through the same mechanisms.
+- When delegating to an agent, put this section in its brief with the closest existing feature to copy.
+
+Read [docs/epic-page.md](docs/epic-page.md) before touching the epic page or planning its next parts.
+
 ## Commands and stores: everything is piped by name
 
 - Every action is a named **command** in `src/shared/commands.ts`; clicks, shortcuts, menus, the tray, MCP tools and other commands all run it by id (`runCommand` in the renderer, `context.commands.run` in main). No trigger calls a feature directly.

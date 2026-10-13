@@ -20,15 +20,28 @@ const AVATAR_HOSTS = [
   'wp.com',
 ];
 
+const allowedHost = (url: URL) =>
+  url.protocol === 'https:' &&
+  AVATAR_HOSTS.some(
+    (host) => url.hostname === host || url.hostname.endsWith(`.${host}`),
+  );
+
+/**
+ * An avatar URL the app may load. Its redirects can't be checked on the way
+ * (Electron's fetch follows them and reports no final URL), so the source
+ * is checked up front: Atlassian's stores don't redirect, and Gravatar only
+ * sends to its fallback image (`d=`), which must be an avatar host too.
+ */
 export function isAvatarHost(url: string) {
   try {
-    const { protocol, hostname } = new URL(url);
-    return (
-      protocol === 'https:' &&
-      AVATAR_HOSTS.some(
-        (host) => hostname === host || hostname.endsWith(`.${host}`),
-      )
-    );
+    const parsed = new URL(url);
+    if (!allowedHost(parsed)) return false;
+    const fallback = parsed.hostname.endsWith('gravatar.com')
+      ? parsed.searchParams.get('d')
+      : null;
+    // Gravatar's built-in defaults ("mp", "identicon"…) are its own images.
+    if (!fallback || !/^https?:/i.test(fallback)) return true;
+    return allowedHost(new URL(fallback));
   } catch {
     return false;
   }

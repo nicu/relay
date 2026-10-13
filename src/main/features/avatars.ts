@@ -51,8 +51,9 @@ export function registerAvatars(context: AppContext): AvatarsFeature {
     const work = (async () => {
       if (!net.isOnline()) return null;
       const response = await net.fetch(url, { credentials: 'omit' });
-      // Redirects (Gravatar's defaults) must land on an avatar host too.
-      if (!response.ok || !isAvatarHost(response.url)) return null;
+      // The source was checked (isAvatarHost, its Gravatar fallback too);
+      // `response.url` stays empty in Electron, so there's nothing after.
+      if (!response.ok) return null;
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (bytes.length > MAX_AVATAR_BYTES || !sniff(bytes)) return null;
       await writeFile(file, bytes, { mode: 0o600 });

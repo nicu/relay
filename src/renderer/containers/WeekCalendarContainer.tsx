@@ -3,7 +3,7 @@ import {
   dayStart,
   formatDuration,
   HOUR_MS,
-  placeInLanes,
+  placeDay,
   type Placed,
 } from '../../shared/calendar';
 import type { Worklog } from '../../shared/data/models';
@@ -44,21 +44,6 @@ interface WeekCalendarContainerProps {
   stacked?: boolean;
 }
 
-/** Back to back from `from` (hours), in start order, each its own row. */
-function stack(
-  entries: { item: Worklog; start: number; end: number }[],
-  from: number,
-): Placed<Worklog>[] {
-  let cursor = from;
-  return [...entries]
-    .sort((a, b) => a.start - b.start)
-    .map(({ item }) => {
-      const start = Math.min(24, cursor);
-      cursor = Math.min(24, start + item.seconds / 3600);
-      return { item, start, end: cursor, lane: 0, lanes: 1 };
-    });
-}
-
 interface DayPlan {
   day: CalendarDay;
   placed: Placed<Worklog>[];
@@ -92,27 +77,10 @@ export function WeekCalendarContainer({
   // Place each day's worklogs in hours from its midnight.
   const plans = useMemo<DayPlan[]>(
     () =>
-      days.map((day) => {
-        const midnight = dayStart(day.date);
-        const entries = worklogs
-          .filter(
-            (w) =>
-              w.startedAt >= midnight && w.startedAt < midnight + 24 * HOUR_MS,
-          )
-          .map((w) => {
-            const start = (w.startedAt - midnight) / HOUR_MS;
-            return {
-              item: w,
-              start,
-              end: Math.min(24, start + w.seconds / 3600),
-            };
-          });
-        return {
-          day,
-          placed: stacked ? stack(entries, workFrom) : placeInLanes(entries),
-          total: entries.reduce((sum, e) => sum + e.item.seconds, 0),
-        };
-      }),
+      days.map((day) => ({
+        day,
+        ...placeDay(day.date, worklogs, { stacked, from: workFrom }),
+      })),
     [days, worklogs, stacked, workFrom],
   );
 

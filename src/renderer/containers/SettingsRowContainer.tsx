@@ -7,6 +7,7 @@ import type {
   SettingRow,
   SettingsInfo,
 } from '../../shared/settings';
+import { SHORT_DAY_NAMES } from '../../shared/calendar';
 import { formatAgo, plural } from '../../shared/format';
 import { siteHost } from '../../shared/jira-connection';
 import type { McpStatus } from '../../shared/mcp';
@@ -32,8 +33,6 @@ const THEMES: { id: ThemePreference; name: string }[] = [
   { id: 'graphite', name: 'Graphite' },
   { id: 'paper', name: 'Paper' },
 ];
-
-const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const FIND_BY_NAME = 'Find by name';
 
@@ -217,7 +216,7 @@ export function SettingsRowContainer({
           enabled={digest.enabled}
           days={days.map((day) => ({
             value: day,
-            label: SHORT_DAYS[day],
+            label: SHORT_DAY_NAMES[day],
             on: digest.days.includes(day),
           }))}
           at={digest.at}

@@ -4,6 +4,20 @@
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const HOUR_MS = 60 * 60 * 1000;
 
+/** Weekday names by `Date.getDay()` (0 is Sunday). */
+export const DAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+];
+
+/** `DAY_NAMES` in three letters: Sun, Mon, … */
+export const SHORT_DAY_NAMES = DAY_NAMES.map((name) => name.slice(0, 3));
+
 /** What the Week page shows: one day, the week around it, or its month. */
 export type CalendarRange = 'day' | 'week' | 'month';
 
@@ -190,6 +204,50 @@ export function placeInLanes<T>(
   }
   if (cluster.length > 0) closeCluster();
   return placed;
+}
+
+/**
+ * Back to back from `from` (hours), in start order, each its own row:
+ * the stacked Week display, which ignores start times.
+ */
+export function stackInRows<T>(
+  entries: { item: T; start: number }[],
+  from: number,
+  hours: (item: T) => number,
+): Placed<T>[] {
+  let cursor = from;
+  return [...entries]
+    .sort((a, b) => a.start - b.start)
+    .map(({ item }) => {
+      const start = Math.min(24, cursor);
+      cursor = Math.min(24, start + hours(item));
+      return { item, start, end: cursor, lane: 0, lanes: 1 };
+    });
+}
+
+/**
+ * One day's worklogs on the time grid, in hours from its midnight: in lanes,
+ * or stacked from `from`; with their total seconds.
+ */
+export function placeDay<T extends { startedAt: number; seconds: number }>(
+  date: string,
+  worklogs: readonly T[],
+  { stacked, from }: { stacked: boolean; from: number },
+) {
+  const midnight = dayStart(date);
+  const hours = (w: T) => w.seconds / 3600;
+  const entries = worklogs
+    .filter(
+      (w) => w.startedAt >= midnight && w.startedAt < midnight + 24 * HOUR_MS,
+    )
+    .map((w) => {
+      const start = (w.startedAt - midnight) / HOUR_MS;
+      return { item: w, start, end: Math.min(24, start + hours(w)) };
+    });
+  return {
+    placed: stacked ? stackInRows(entries, from, hours) : placeInLanes(entries),
+    total: entries.reduce((sum, e) => sum + e.item.seconds, 0),
+  };
 }
 
 /**

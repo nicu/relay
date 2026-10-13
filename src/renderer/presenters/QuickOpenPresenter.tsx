@@ -1,39 +1,28 @@
 import type { KeyboardEventHandler } from 'react';
-import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
   Chip,
-  Icon,
   PaletteDialog,
   PaletteFooter,
-  PaletteHeading,
   PaletteInput,
-  PaletteItem,
-  StatusIcon,
-  Swatch,
-  Text,
 } from '../primitives';
+import {
+  PaletteListPresenter,
+  type PaletteListRowView,
+  type PaletteListSectionView,
+} from './PaletteListPresenter';
 import styles from './QuickOpenPresenter.module.css';
 
-export interface QuickOpenRowView {
-  id: string;
-  issueKey?: string;
-  status?: StatusKind;
+export interface QuickOpenRowView extends Omit<
+  PaletteListRowView,
+  'icon' | 'excerpt' | 'keys'
+> {
   /** Rows that aren't an issue (look up a key in Jira). */
   icon?: 'search';
-  label: string;
-  match?: [number, number];
-  epic?: { name: string; tone: EpicTone };
-  /** Has a tab, or is pinned: a dot or a star before `meta`. */
-  mark?: 'open' | 'pinned';
   /** When it was last opened ("2h"), or a note. */
   meta?: string;
 }
 
-export interface QuickOpenSectionView {
-  id: string;
-  title: string;
-  rows: QuickOpenRowView[];
-}
+export type QuickOpenSectionView = PaletteListSectionView<QuickOpenRowView>;
 
 export type QuickOpenFilter = 'all' | 'mine' | 'open' | 'pinned';
 
@@ -101,49 +90,14 @@ export function QuickOpenPresenter({
           ))}
         </div>
       )}
-      <div className={styles.list} id={listId} role="listbox">
-        {sections.length === 0 && (
-          <div className={styles.empty}>
-            <Text variant="meta">No matching issues</Text>
-          </div>
-        )}
-        {sections.map((section) => (
-          <div key={section.id} role="group" aria-label={section.title}>
-            <PaletteHeading>{section.title}</PaletteHeading>
-            {section.rows.map((row) => (
-              <PaletteItem
-                key={row.id}
-                id={row.id}
-                lead={
-                  row.status ? (
-                    <StatusIcon kind={row.status} />
-                  ) : row.icon ? (
-                    <Icon name={row.icon} size="lg" />
-                  ) : undefined
-                }
-                issueKey={row.issueKey}
-                label={row.label}
-                match={row.match}
-                aside={
-                  row.epic && (
-                    <>
-                      <Swatch tone={row.epic.tone} />
-                      {row.epic.name}
-                    </>
-                  )
-                }
-                mark={row.mark}
-                meta={row.meta}
-                active={row.id === activeId}
-                onPointerMove={() => {
-                  if (row.id !== activeId) onHover(row.id);
-                }}
-                onSelect={() => onRun(row.id)}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
+      <PaletteListPresenter
+        listId={listId}
+        sections={sections}
+        activeId={activeId}
+        empty="No matching issues"
+        onHover={onHover}
+        onRun={onRun}
+      />
       <PaletteFooter hints={hints} note={note} />
     </PaletteDialog>
   );

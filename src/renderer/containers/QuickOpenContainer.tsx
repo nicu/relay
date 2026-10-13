@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-} from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
 import { bindingKeys, matchesBinding } from '../../shared/keymap';
@@ -13,6 +7,7 @@ import { useIssueList } from '../data/useIssueList';
 import { useIssueSearch } from '../data/useIssueSearch';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
+import { usePaletteRows, usePaletteSheet } from '../hooks/usePaletteSheet';
 import { useEffectiveKeymap, usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTabs } from '../hooks/useTabs';
@@ -55,30 +50,21 @@ export function QuickOpenContainer() {
   const { view } = useTabs();
   const connection = useStore('jira.connection');
   const me = connection.status === 'connected' ? connection.account.id : null;
-  const [open, setOpen] = useState(false);
+  const sheet = usePaletteSheet();
+  const { open, close, setActiveId } = sheet;
   const [groupId, setGroupId] = useState<string>();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<QuickOpenFilter>('all');
-  const [activeId, setActiveId] = useState<string>();
   const [jira, setJira] = useState<{ query: string; issues: Issue[] }>();
-  const returnFocus = useRef<Element | null>(null);
   const assigned = useIssueList('assigned');
   const needle = query.trim().toLowerCase();
   const search = useIssueSearch(open && !NUMBER.test(needle) ? needle : '', 20);
 
   const show = (group?: string) => {
-    returnFocus.current = document.activeElement;
     setGroupId(group);
     setQuery('');
     setFilter('all');
-    setActiveId(undefined);
-    setOpen(true);
-  };
-  const close = () => {
-    setOpen(false);
-    const back = returnFocus.current;
-    returnFocus.current = null;
-    if (back instanceof HTMLElement && back.isConnected) back.focus();
+    sheet.show();
   };
   useCommandHandler('view.quickOpen', (params) =>
     open ? close() : show(params?.groupId),
@@ -197,13 +183,6 @@ export function QuickOpenContainer() {
   }
   const visible = sections.filter((s) => s.rows.length > 0);
   const flat = visible.flatMap((s) => s.rows as Row[]);
-  const active = flat.find((row) => row.id === activeId) ?? flat[0];
-
-  useEffect(() => {
-    if (active)
-      document.getElementById(active.id)?.scrollIntoView({ block: 'nearest' });
-  }, [active?.id]);
-
   const openRow = (row: Row, how: 'show' | 'background' | 'jira') => {
     close();
     if (how === 'jira') {
@@ -215,46 +194,26 @@ export function QuickOpenContainer() {
     }
   };
 
-  const move = (step: 1 | -1) => {
-    if (flat.length === 0) return;
-    const index = active ? flat.indexOf(active) : -1;
-    setActiveId(flat[Math.max(0, Math.min(flat.length - 1, index + step))].id);
-  };
-
   const pinBinding = keymap['tabs.togglePin'];
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const mod = platform === 'macos' ? event.metaKey : event.ctrlKey;
-    if (pinBinding && matchesBinding(pinBinding, event, platform)) {
+  const { active, onKeyDown } = usePaletteRows(sheet, flat, {
+    onEnter: (row, event) => {
+      const mod = platform === 'macos' ? event.metaKey : event.ctrlKey;
+      openRow(row, event.altKey ? 'jira' : mod ? 'background' : 'show');
+    },
+    onKey: (event, row) => {
+      if (!pinBinding || !matchesBinding(pinBinding, event, platform)) {
+        return false;
+      }
       event.preventDefault();
-      if (active) {
+      if (row) {
         void runCommand('tabs.setPinned', {
-          key: active.key,
-          pinned: !tabs.get(active.key)?.pinned,
+          key: row.key,
+          pinned: !tabs.get(row.key)?.pinned,
         });
       }
-      return;
-    }
-    if (event.key === 'ArrowDown' || (event.ctrlKey && event.key === 'n')) {
-      event.preventDefault();
-      move(1);
-    } else if (
-      event.key === 'ArrowUp' ||
-      (event.ctrlKey && event.key === 'p')
-    ) {
-      event.preventDefault();
-      move(-1);
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      if (active) {
-        openRow(active, event.altKey ? 'jira' : mod ? 'background' : 'show');
-      }
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      close();
-    } else if (event.key === 'Tab') {
-      event.preventDefault();
-    }
-  };
+      return true;
+    },
+  });
 
   if (!open) return null;
 

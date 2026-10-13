@@ -4,15 +4,3 @@
   gap: var(--sp-6);
   padding: var(--sp-12) var(--sp-14) 0;
 }
-
-.list {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: var(--palette-list-max-h);
-  overflow-y: auto;
-  padding: var(--sp-6);
-}
-
-.empty {
-  padding: var(--sp-14) var(--sp-10);
-}

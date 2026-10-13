@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import {
   COMMANDS,
   PALETTE_SECTIONS,
@@ -18,6 +18,7 @@ import {
   currentPaletteSelection,
   type PaletteSelection,
 } from '../hooks/usePaletteContext';
+import { usePaletteRows, usePaletteSheet } from '../hooks/usePaletteSheet';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
@@ -155,15 +156,14 @@ function scoreOf(label: string, context: string, query: string): Scored | null {
  */
 export function CommandPaletteContainer() {
   const { keysFor } = usePlatform();
-  const [open, setOpen] = useState(false);
+  const sheet = usePaletteSheet();
+  const { open, close, setActiveId } = sheet;
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState<PaletteSelection | null>(null);
-  const [activeId, setActiveId] = useState<string>();
   const [recent, setRecent] = usePersistentState<string[]>(
     'jiraAssistant.palette.recent',
     [],
   );
-  const returnFocus = useRef<Element | null>(null);
   const search = useIssueSearch(open ? query : '');
   const offline = useSyncStatus().state === 'offline';
   const [lookup, setLookup] = useState<Lookup | null>(null);
@@ -183,18 +183,10 @@ export function CommandPaletteContainer() {
   };
 
   const show = () => {
-    returnFocus.current = document.activeElement;
     setSelection(currentPaletteSelection());
     setQuery('');
-    setActiveId(undefined);
     setLookup(null);
-    setOpen(true);
-  };
-  const close = () => {
-    setOpen(false);
-    const back = returnFocus.current;
-    returnFocus.current = null;
-    if (back instanceof HTMLElement && back.isConnected) back.focus();
+    sheet.show();
   };
   useCommandHandler('view.focusSearch', () => (open ? close() : show()));
 
@@ -341,12 +333,6 @@ export function CommandPaletteContainer() {
   sections = sections.filter((section) => section.rows.length > 0);
 
   const flat = sections.flatMap((section) => section.rows as Row[]);
-  const active = flat.find((row) => row.id === activeId) ?? flat[0];
-
-  useEffect(() => {
-    if (active)
-      document.getElementById(active.id)?.scrollIntoView({ block: 'nearest' });
-  }, [active?.id]);
 
   // Found: Searched for, with the issue open; otherwise the row says why.
   const runLookup = async (typed: string) => {
@@ -424,43 +410,20 @@ export function CommandPaletteContainer() {
     row.run();
   };
 
-  const move = (step: 1 | -1) => {
-    if (flat.length === 0) return;
-    const index = active ? flat.indexOf(active) : -1;
-    const next = Math.max(0, Math.min(flat.length - 1, index + step));
-    setActiveId(flat[next].id);
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    const plain = !event.metaKey && !event.altKey && !event.shiftKey;
-    const ctrl = plain && event.ctrlKey;
-    if (
-      (event.key === 'ArrowDown' && plain && !ctrl) ||
-      (ctrl && event.key === 'n')
-    ) {
-      event.preventDefault();
-      move(1);
-    } else if (
-      (event.key === 'ArrowUp' && plain && !ctrl) ||
-      (ctrl && event.key === 'p')
-    ) {
-      event.preventDefault();
-      move(-1);
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      if (active) runRow(active);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      close();
-    } else if (event.key === 'Tab') {
-      event.preventDefault();
-    } else if (event.key === 'Backspace' && query === '' && selection) {
+  const { active, onKeyDown } = usePaletteRows(sheet, flat, {
+    exactModifiers: true,
+    onEnter: runRow,
+    onKey: (event) => {
+      if (event.key !== 'Backspace' || query !== '' || !selection) {
+        return false;
+      }
       // Drop the selection: only global commands are left.
       event.preventDefault();
       setSelection(null);
       setActiveId(undefined);
-    }
-  };
+      return true;
+    },
+  });
 
   if (!open) return null;
 

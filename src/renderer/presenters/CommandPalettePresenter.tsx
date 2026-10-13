@@ -1,38 +1,25 @@
 import type { KeyboardEventHandler, Ref } from 'react';
-import type { StatusKind } from '../../shared/workflow';
 import {
-  Icon,
   PaletteChip,
   PaletteDialog,
   PaletteFooter,
-  PaletteHeading,
   PaletteInput,
-  PaletteItem,
-  StatusIcon,
-  Text,
-  type IconName,
 } from '../primitives';
 import styles from './CommandPalettePresenter.module.css';
+import {
+  PaletteListPresenter,
+  type PaletteListRowView,
+  type PaletteListSectionView,
+} from './PaletteListPresenter';
 
-export interface PaletteRowView {
-  id: string;
-  icon?: IconName;
-  /** Issue rows show their status glyph instead of an icon. */
-  status?: StatusKind;
-  issueKey?: string;
-  label: string;
-  match?: [number, number];
-  /** Where an issue matched beyond its summary. */
-  excerpt?: { label: string; runs: { text: string; hit?: boolean }[] };
-  meta?: string;
+export interface PaletteRowView extends Omit<
+  PaletteListRowView,
+  'epic' | 'mark' | 'keys'
+> {
   keys: string[];
 }
 
-export interface PaletteSectionView {
-  id: string;
-  title: string;
-  rows: PaletteRowView[];
-}
+export type PaletteSectionView = PaletteListSectionView<PaletteRowView>;
 
 interface CommandPalettePresenterProps {
   /** What the selection commands act on; none once removed. */
@@ -84,42 +71,14 @@ export function CommandPalettePresenter({
         onChange={onQueryChange}
         onKeyDown={onKeyDown}
       />
-      <div className={styles.list} id={listId} role="listbox">
-        {sections.length === 0 && (
-          <div className={styles.empty}>
-            <Text variant="meta">No matching commands or issues</Text>
-          </div>
-        )}
-        {sections.map((section) => (
-          <div key={section.id} role="group" aria-label={section.title}>
-            <PaletteHeading>{section.title}</PaletteHeading>
-            {section.rows.map((row) => (
-              <PaletteItem
-                key={row.id}
-                id={row.id}
-                lead={
-                  row.status ? (
-                    <StatusIcon kind={row.status} />
-                  ) : row.icon ? (
-                    <Icon name={row.icon} size="lg" />
-                  ) : undefined
-                }
-                issueKey={row.issueKey}
-                label={row.label}
-                match={row.match}
-                excerpt={row.excerpt}
-                meta={row.meta}
-                keys={row.keys}
-                active={row.id === activeId}
-                onPointerMove={() => {
-                  if (row.id !== activeId) onHover(row.id);
-                }}
-                onSelect={() => onRun(row.id)}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
+      <PaletteListPresenter
+        listId={listId}
+        sections={sections}
+        activeId={activeId}
+        empty="No matching commands or issues"
+        onHover={onHover}
+        onRun={onRun}
+      />
       <PaletteFooter hints={hints} />
     </PaletteDialog>
   );

@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+
+/** A palette sheet's open state and the row the keyboard is on. */
+export interface PaletteSheet {
+  open: boolean;
+  /** Opens it, remembering where focus was, on the first row. */
+  show: () => void;
+  /** Closes it and gives focus back to where it was. */
+  close: () => void;
+  activeId?: string;
+  /** `undefined` goes back to the first row. */
+  setActiveId: (id: string | undefined) => void;
+}
+
+/**
+ * The ⌘K and ⌘P sheets: open and close, focus given back on close, and the
+ * active row id. Pair with `usePaletteRows` once the rows are known.
+ */
+export function usePaletteSheet(): PaletteSheet {
+  const [open, setOpen] = useState(false);
+  const [activeId, setActiveId] = useState<string>();
+  const returnFocus = useRef<Element | null>(null);
+
+  const show = () => {
+    returnFocus.current = document.activeElement;
+    setActiveId(undefined);
+    setOpen(true);
+  };
+  const close = () => {
+    setOpen(false);
+    const back = returnFocus.current;
+    returnFocus.current = null;
+    if (back instanceof HTMLElement && back.isConnected) back.focus();
+  };
+  return { open, show, close, activeId, setActiveId };
+}
+
+export interface PaletteRowsOptions<Row> {
+  /** ↵ on the active row; the event says which modifiers were held. */
+  onEnter: (row: Row, event: KeyboardEvent<HTMLInputElement>) => void;
+  /** Runs first; returns true when it handled the key. */
+  onKey?: (
+    event: KeyboardEvent<HTMLInputElement>,
+    active: Row | undefined,
+  ) => boolean;
+  /**
+   * ↑↓ only without modifiers, Ctrl-N / Ctrl-P only without ⌘, ⌥ or ⇧;
+   * otherwise any modifiers may be held.
+   */
+  exactModifiers?: boolean;
+}
+
+/**
+ * The active row of `rows` (the first when none was picked), kept in view,
+ * and the input's keys: ↑↓ and Ctrl-N / Ctrl-P move, ↵ runs `onEnter`,
+ * Esc closes, Tab stays in the field.
+ */
+export function usePaletteRows<Row extends { id: string }>(
+  sheet: PaletteSheet,
+  rows: Row[],
+  { onEnter, onKey, exactModifiers = false }: PaletteRowsOptions<Row>,
+) {
+  const active = rows.find((row) => row.id === sheet.activeId) ?? rows[0];
+
+  useEffect(() => {
+    if (active)
+      document.getElementById(active.id)?.scrollIntoView({ block: 'nearest' });
+  }, [active?.id]);
+
+  const move = (step: 1 | -1) => {
+    if (rows.length === 0) return;
+    const index = active ? rows.indexOf(active) : -1;
+    const next = Math.max(0, Math.min(rows.length - 1, index + step));
+    sheet.setActiveId(rows[next].id);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (onKey?.(event, active)) return;
+    const plain = !event.metaKey && !event.altKey && !event.shiftKey;
+    const arrow = !exactModifiers || (plain && !event.ctrlKey);
+    const ctrl = event.ctrlKey && (!exactModifiers || plain);
+    if ((event.key === 'ArrowDown' && arrow) || (ctrl && event.key === 'n')) {
+      event.preventDefault();
+      move(1);
+    } else if (
+      (event.key === 'ArrowUp' && arrow) ||
+      (ctrl && event.key === 'p')
+    ) {
+      event.preventDefault();
+      move(-1);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (active) onEnter(active, event);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      sheet.close();
+    } else if (event.key === 'Tab') {
+      event.preventDefault();
+    }
+  };
+
+  return { active, onKeyDown };
+}

@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { SettingsButton } from '../primitives';
+import { Button } from '../primitives';
 
 /** A one-of setting: shows the current choice and drops a native menu. */
 export function SettingsSelectPresenter({
@@ -17,7 +17,8 @@ export function SettingsSelectPresenter({
   onOpen: () => void;
 }) {
   return (
-    <SettingsButton
+    <Button
+      size="control"
       variant="pick"
       label={`${label}: ${value}`}
       buttonRef={buttonRef}
@@ -25,6 +26,6 @@ export function SettingsSelectPresenter({
       onClick={onOpen}
     >
       {value}
-    </SettingsButton>
+    </Button>
   );
 }

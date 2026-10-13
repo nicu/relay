@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react';
-import { SettingsButton, SettingsRow, ShortcutKeys } from '../primitives';
+import { Button, SettingsRow, ShortcutKeys } from '../primitives';
 
 export interface ShortcutRowView {
   id: string;
@@ -44,14 +44,23 @@ export function ShortcutRowPresenter({
     >
       {row.clash ? (
         <>
-          <SettingsButton onClick={row.clash.onCancel}>Cancel</SettingsButton>
-          <SettingsButton onClick={row.clash.onReplace}>Replace</SettingsButton>
+          <Button size="control" variant="raised" onClick={row.clash.onCancel}>
+            Cancel
+          </Button>
+          <Button size="control" variant="raised" onClick={row.clash.onReplace}>
+            Replace
+          </Button>
         </>
       ) : (
         row.changed && (
-          <SettingsButton label={`Reset ${row.label}`} onClick={onReset}>
+          <Button
+            size="control"
+            variant="raised"
+            label={`Reset ${row.label}`}
+            onClick={onReset}
+          >
             Reset
-          </SettingsButton>
+          </Button>
         )
       )}
       <ShortcutKeys

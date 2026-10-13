@@ -25,12 +25,7 @@ import {
   ShortcutRowPresenter,
   type ShortcutRowView,
 } from '../presenters/ShortcutRowPresenter';
-import {
-  SearchField,
-  SettingsButton,
-  SettingsEmpty,
-  ToolButton,
-} from '../primitives';
+import { Button, SearchField, SettingsEmpty, ToolButton } from '../primitives';
 
 /**
  * Where a binding works. `window`: anywhere in the window, so it needs Mod
@@ -450,7 +445,9 @@ export function ShortcutsEditorContainer() {
         )
       }
       footer={
-        <SettingsButton
+        <Button
+          size="control"
+          variant="raised"
           disabled={Object.keys(overrides).length === 0}
           onClick={() => {
             setRecording(null);
@@ -458,7 +455,7 @@ export function ShortcutsEditorContainer() {
           }}
         >
           Reset all shortcuts
-        </SettingsButton>
+        </Button>
       }
     />
   );

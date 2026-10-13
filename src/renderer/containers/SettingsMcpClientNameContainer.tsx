@@ -1,6 +1,6 @@
 import { runCommand } from '../hooks/useCommands';
 import { useDraftField } from '../hooks/useDraftField';
-import { SettingsNameInput } from '../primitives';
+import { InlineInput } from '../primitives';
 
 /** A client's label, renamed in place: saved on blur or Enter, Esc reverts. */
 export function SettingsMcpClientNameContainer({
@@ -23,7 +23,8 @@ export function SettingsMcpClientNameContainer({
   );
 
   return (
-    <SettingsNameInput
+    <InlineInput
+      variant="name"
       label="Client name"
       value={field.draft}
       onChange={field.setDraft}

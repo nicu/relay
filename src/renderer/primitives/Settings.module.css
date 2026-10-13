@@ -1,90 +1,8 @@
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  background: var(--settings-scrim);
-}
-
-.sheet {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  z-index: 31;
-  display: flex;
-  width: min(var(--settings-w), calc(100% - var(--settings-margin-x)));
-  height: min(var(--settings-h), calc(100% - var(--settings-margin-y)));
-  overflow: hidden;
-  transform: translate(-50%, -50%);
-  border-radius: var(--radius-sheet);
-  background: var(--area);
-  box-shadow: var(--settings-shadow);
-  color: var(--text);
-  text-align: left;
-}
-
 .close {
   position: absolute;
   top: var(--sp-12);
   right: var(--sp-12);
-  z-index: 2;
-}
-
-/* Section column */
-
-.nav {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-9);
-  width: 100%;
-  height: var(--row-h);
-  padding: 0 var(--sp-8);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text);
-  font-size: var(--text-base);
-  text-align: left;
-}
-
-.nav:hover:not(.navOn) {
-  background: var(--widget);
-}
-
-.navIcon {
-  display: inline-flex;
-  color: var(--muted);
-}
-
-.navLabel {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.navHits {
-  margin-left: auto;
-  color: var(--faint);
-  font-size: var(--text-micro);
-}
-
-.navOn {
-  background: var(--sel);
-  color: var(--on-sel);
-}
-
-.navOn .navIcon,
-.navOn .navHits {
-  color: var(--on-sel);
-}
-
-.navDim .navIcon {
-  opacity: var(--settings-dim-opacity);
-}
-
-.navDim .navLabel {
-  color: var(--muted);
+  z-index: var(--z-sticky);
 }
 
 /* Page */
@@ -122,13 +40,6 @@
   font-weight: var(--weight-regular);
 }
 
-.card {
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  background: var(--region);
-  box-shadow: 0 0 0 1px var(--line);
-}
-
 .row,
 .block {
   display: flex;
@@ -147,7 +58,7 @@
 .row + .block,
 .block + .row,
 .block + .block {
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
 }
 
 .labels {
@@ -184,7 +95,7 @@
   height: var(--label-h);
   padding: 0 var(--sp-7);
   border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 var(--hairline) var(--line);
   color: var(--muted);
   font-size: var(--text-micro);
   white-space: nowrap;
@@ -221,128 +132,6 @@
   100% {
     background: transparent;
   }
-}
-
-/* Controls */
-
-.button,
-.time,
-.input {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--sp-6);
-  height: var(--settings-control-h);
-  padding: 0 var(--sp-12);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--widget);
-  box-shadow: var(--settings-control-shadow);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-control);
-  white-space: nowrap;
-}
-
-.button:hover:not(:disabled) {
-  background: var(--widget-hi);
-}
-
-.button:disabled {
-  opacity: var(--settings-off-opacity);
-}
-
-.pick {
-  gap: var(--sp-8);
-  padding: 0 var(--sp-10);
-}
-
-.danger {
-  color: var(--bad);
-}
-
-.buttonIcon {
-  display: inline-flex;
-  color: var(--faint);
-}
-
-.time {
-  padding: 0 var(--sp-8);
-  font-variant-numeric: tabular-nums;
-}
-
-.time::-webkit-calendar-picker-indicator {
-  display: none;
-}
-
-.input {
-  width: var(--settings-input-w);
-  padding: 0 var(--sp-10);
-  background: var(--settings-input-bg);
-  box-shadow: inset 0 0 0 1px var(--wline);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  user-select: text;
-}
-
-.input::placeholder {
-  color: var(--faint);
-}
-
-.time:focus-visible,
-.input:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1px var(--sel);
-}
-
-.number {
-  width: var(--settings-number-w);
-  font-variant-numeric: tabular-nums;
-}
-
-.nameInput {
-  width: 100%;
-  max-width: var(--settings-input-w);
-  min-width: 0;
-  height: var(--settings-name-h);
-  margin: 0 calc(-1 * var(--sp-4));
-  padding: 0 var(--sp-4);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-heading);
-  font-weight: var(--weight-medium);
-}
-
-.nameInput:hover {
-  background: var(--widget);
-}
-
-.nameInput:focus-visible,
-.nameInput:focus {
-  outline: none;
-  background: var(--settings-input-bg);
-  box-shadow: inset 0 0 0 1px var(--sel);
-}
-
-.meta {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--text-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.value {
-  color: var(--muted);
-  font-size: var(--text-control);
-}
-
-.joiner {
-  color: var(--faint);
-  font-size: var(--text-control);
 }
 
 /* Theme cards */

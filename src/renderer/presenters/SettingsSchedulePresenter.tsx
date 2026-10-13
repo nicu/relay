@@ -1,4 +1,4 @@
-import { Chip, SettingsJoiner, SettingsTimeInput, Switch } from '../primitives';
+import { Chip, InlineInput, Switch, Text } from '../primitives';
 import styles from './SettingsSchedulePresenter.module.css';
 
 /** A repeating time: on/off; while on, weekday chips and the time. */
@@ -35,8 +35,9 @@ export function SettingsSchedulePresenter({
               </Chip>
             ))}
           </span>
-          <SettingsJoiner>at</SettingsJoiner>
-          <SettingsTimeInput
+          <Text variant="detailFaint">at</Text>
+          <InlineInput
+            variant="time"
             label={`${label} time`}
             value={at}
             onChange={onTime}

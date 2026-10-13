@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { SettingsCard, SettingsGroupTitle, Text } from '../primitives';
+import { Card, SettingsGroupTitle, Text } from '../primitives';
 import styles from './ShortcutGroupPresenter.module.css';
 
 /** A titled group of shortcut rows, with an optional note under the title. */
@@ -18,7 +18,7 @@ export function ShortcutGroupPresenter({
         <SettingsGroupTitle title={title} />
         {note && <Text variant="meta">{note}</Text>}
       </div>
-      <SettingsCard>{children}</SettingsCard>
+      <Card variant="list">{children}</Card>
     </section>
   );
 }

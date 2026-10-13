@@ -56,8 +56,23 @@
   color: var(--on-sel);
 }
 
-.active .icon {
+.hits {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: var(--text-micro);
+}
+
+.active .icon,
+.active .hits {
   color: var(--on-sel);
+}
+
+.dimmed .icon {
+  opacity: var(--settings-dim-opacity);
+}
+
+.dimmed .label {
+  color: var(--muted);
 }
 
 .compact {

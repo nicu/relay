@@ -50,6 +50,10 @@ The command `settings.open { section? }` (window host) opens the modal, from:
 
 Esc or the × button closes it; ⌘F focuses its search.
 
+## Drawing it
+
+Settings uses the general primitives: `ModalSheet size="settings"` (under `SettingsSheet`, which adds the ×), `NavRow` with `hits` and `dimmed`, `Card variant="list"`, `Button size="control"` (`raised`, `raisedDanger`, `pick`), `InlineInput` (`control`, `number`, `time`, `name`) and `Text` (`status`, `detailMuted`, `detailFaint`). `primitives/Settings.tsx` holds only what exists nowhere else: the page title, group title, rows and blocks (search highlight, Coming soon, flash), theme cards, the account's identity and "Connected", and the empty search.
+
 ## Not yet
 
 Every row marked coming soon, and settings for the assistant and MCP until those features exist.

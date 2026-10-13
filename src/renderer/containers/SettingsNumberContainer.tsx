@@ -1,7 +1,7 @@
 import type { PreferenceKey } from '../../shared/settings';
 import { runCommand } from '../hooks/useCommands';
 import { useDraftField } from '../hooks/useDraftField';
-import { SettingsNumberInput } from '../primitives';
+import { InlineInput } from '../primitives';
 
 /**
  * A whole-number preference, saved on blur or Enter and clamped to its
@@ -30,7 +30,9 @@ export function SettingsNumberContainer({
   });
 
   return (
-    <SettingsNumberInput
+    <InlineInput
+      variant="number"
+      inputMode="numeric"
       label={label}
       value={field.draft}
       min={min}

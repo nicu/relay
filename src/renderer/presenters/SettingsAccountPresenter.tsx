@@ -1,6 +1,6 @@
 import {
   Avatar,
-  SettingsButton,
+  Button,
   SettingsConnected,
   SettingsIdentity,
 } from '../primitives';
@@ -24,7 +24,9 @@ export function SettingsAccountPresenter({
           name="Not connected"
           detail="Connect to your Atlassian site to sync issues."
         />
-        <SettingsButton onClick={onConnect}>Connect…</SettingsButton>
+        <Button size="control" variant="raised" onClick={onConnect}>
+          Connect…
+        </Button>
       </div>
     );
   }
@@ -34,10 +36,12 @@ export function SettingsAccountPresenter({
       <SettingsIdentity name={account.name} detail={account.site} />
       <SettingsConnected>Connected</SettingsConnected>
       <span className={styles.actions}>
-        <SettingsButton onClick={onConnect}>Reconnect</SettingsButton>
-        <SettingsButton variant="danger" onClick={onDisconnect}>
+        <Button size="control" variant="raised" onClick={onConnect}>
+          Reconnect
+        </Button>
+        <Button size="control" variant="raisedDanger" onClick={onDisconnect}>
           Disconnect
-        </SettingsButton>
+        </Button>
       </span>
     </div>
   );

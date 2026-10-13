@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import {
-  SettingsCard,
+  Card,
   SettingsEmpty,
   SettingsGroupTitle,
   SettingsPageTitle,
@@ -38,7 +38,7 @@ export function SettingsPagePresenter({
           {group.title && (
             <SettingsGroupTitle title={group.title} crumb={group.crumb} />
           )}
-          {group.bare ? group.rows : <SettingsCard>{group.rows}</SettingsCard>}
+          {group.bare ? group.rows : <Card variant="list">{group.rows}</Card>}
         </section>
       ))}
       {groups.length === 0 && empty && (

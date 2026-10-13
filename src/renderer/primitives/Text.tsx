@@ -15,6 +15,7 @@ export type TextVariant =
   | 'lead'
   | 'detail'
   | 'detailMuted'
+  | 'detailFaint'
   | 'mono'
   | 'error'
   | 'windowTitle'

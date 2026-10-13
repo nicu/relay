@@ -389,6 +389,52 @@
   --rule-agent: #9b87e0;
   --rule-jira: #4fb0a3;
   --on-rule-icon: #ffffff;
+
+  /* Lines: borders, separators and outline rings. */
+  --hairline: 1px;
+  /* The bar on a row's leading edge that marks it selected or focused. */
+  --sel-bar: 2px;
+  /* Keyboard focus: ring width, and the outline's gap outside (or inside)
+     the box. Rings drawn as box-shadows use the width only. */
+  --focus-ring: 2px;
+  --focus-offset: 2px;
+  --focus-offset-inset: -2px;
+
+  /* Opacity: a disabled control, a quieter disabled icon button, and
+     something present but out of play (a day outside the month). */
+  --disabled-opacity: 0.45;
+  --disabled-opacity-quiet: 0.4;
+  --dim-opacity: 0.45;
+
+  /* Motion: short state changes (a chevron turning, a switch sliding). */
+  --dur-fast: 120ms;
+  --dur-base: 150ms;
+  /* A resize handle's line waits this long under the pointer. */
+  --dur-hover-delay: 80ms;
+  --spin-period: 0.9s;
+  --spin-period-reduced: 2.4s;
+
+  /* Title bar search field: its basis and its widest. */
+  --titlebar-search-w: 220px;
+  --titlebar-search-max-w: 460px;
+
+  /*
+   * Stacking, lowest first. Sticky headers inside a scroll box, then things
+   * floating over a page (bulk bar, toast, resize handles), anchored editors,
+   * and the modal layers: sheets, dialogs and the palette, the image viewer.
+   */
+  --z-sticky: 2;
+  --z-sticky-head: 3;
+  --z-float: 6;
+  --z-toast: 7;
+  --z-resizer: 8;
+  --z-anchored: 10;
+  --z-sheet: 30;
+  --z-sheet-panel: 31;
+  --z-dialog: 40;
+  --z-dialog-panel: 41;
+  --z-popover: 40;
+  --z-viewer: 50;
 }
 
 /* Preferences (AppContainer): base text size and row density. */

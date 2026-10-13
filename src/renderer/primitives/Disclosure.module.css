@@ -2,7 +2,7 @@
   display: inline-flex;
   flex: none;
   color: var(--faint);
-  transition: transform 0.12s;
+  transition: transform var(--dur-fast);
 }
 
 .open {

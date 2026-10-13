@@ -17,14 +17,14 @@
 }
 
 .tile:hover {
-  box-shadow: 0 0 0 1px var(--sel);
+  box-shadow: 0 0 0 var(--hairline) var(--sel);
 }
 
 .tile:focus-visible,
 .image:focus-visible,
 .chip:focus-visible {
-  outline: 2px solid var(--sel);
-  outline-offset: 2px;
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset);
 }
 
 .thumb {
@@ -48,7 +48,7 @@
   gap: var(--sp-1);
   min-width: 0;
   padding: var(--sp-6) var(--sp-8);
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
 }
 
 .name {
@@ -73,7 +73,7 @@
   border: 0;
   border-radius: var(--radius-attachment);
   background: var(--inset);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
   vertical-align: top;
   cursor: zoom-in;
 }

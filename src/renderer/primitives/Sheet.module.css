@@ -1,7 +1,7 @@
 .scrim {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: var(--z-sheet);
   background: var(--sheet-scrim);
 }
 
@@ -9,7 +9,7 @@
   position: fixed;
   top: 50%;
   left: 50%;
-  z-index: 31;
+  z-index: var(--z-sheet-panel);
   display: flex;
   flex-direction: column;
   overflow: hidden;

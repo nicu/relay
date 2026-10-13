@@ -1,12 +1,12 @@
 .divider {
   flex: none;
-  height: 1px;
+  height: var(--hairline);
   background: var(--line);
 }
 
 .vertical {
   flex: none;
-  width: 1px;
+  width: var(--hairline);
   height: var(--separator-h);
   margin: 0 var(--sp-4);
   background: var(--line);

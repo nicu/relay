@@ -1,11 +1,11 @@
 .column {
   position: relative;
   height: 100%;
-  border-left: 1px solid var(--line);
+  border-left: var(--hairline) solid var(--line);
   background-image: repeating-linear-gradient(
     to bottom,
-    var(--line) 0 1px,
-    transparent 1px var(--hour-h)
+    var(--line) 0 var(--hairline),
+    transparent var(--hairline) var(--hour-h)
   );
 }
 

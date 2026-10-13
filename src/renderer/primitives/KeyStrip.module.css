@@ -5,7 +5,7 @@
   gap: var(--sp-14);
   height: var(--keys-h);
   padding: 0 var(--sp-20);
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
   color: var(--faint);
   font-size: var(--text-small);
   /* Too many hints for the width: scroll sideways, without a scrollbar. */

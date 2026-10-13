@@ -13,11 +13,11 @@
 }
 
 .event + .event {
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
 }
 
 .unread {
-  box-shadow: inset 2px 0 0 var(--sel);
+  box-shadow: inset var(--sel-bar) 0 0 var(--sel);
 }
 
 .active,

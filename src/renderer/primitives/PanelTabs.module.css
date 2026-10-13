@@ -1,7 +1,7 @@
 .bar {
   position: sticky;
   top: calc(-1 * var(--panel-pad-top));
-  z-index: 2;
+  z-index: var(--z-sticky);
   display: flex;
   flex: none;
   align-items: center;
@@ -9,7 +9,7 @@
   height: var(--panel-tabs-h);
   margin: 0 calc(-1 * var(--panel-pad-x));
   padding: 0 var(--sp-10);
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--hairline) solid var(--line);
   background: var(--side);
 }
 
@@ -33,7 +33,7 @@
 
 .tab:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--sel);
+  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
 }
 
 .on {

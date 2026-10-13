@@ -10,6 +10,6 @@
   position: absolute;
   left: 50%;
   bottom: calc(var(--keys-h) + var(--sp-12));
-  z-index: 6;
+  z-index: var(--z-float);
   transform: translateX(-50%);
 }

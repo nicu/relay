@@ -9,14 +9,14 @@
 }
 
 .tile:hover {
-  box-shadow: 0 0 0 1px var(--sel);
+  box-shadow: 0 0 0 var(--hairline) var(--sel);
 }
 
 .selected {
   background: linear-gradient(var(--sel-soft), var(--sel-soft)), var(--card);
-  box-shadow: 0 0 0 1px var(--sel);
+  box-shadow: 0 0 0 var(--hairline) var(--sel);
 }
 
 .focused {
-  box-shadow: 0 0 0 2px var(--sel);
+  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
 }

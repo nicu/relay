@@ -4,5 +4,5 @@
   align-items: center;
   gap: var(--sp-6);
   padding: var(--sp-8) var(--sp-12);
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
 }

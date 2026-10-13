@@ -1,13 +1,13 @@
 .scrim {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: var(--z-dialog);
   background: var(--scrim);
 }
 
 .dialog {
   position: fixed;
-  z-index: 41;
+  z-index: var(--z-dialog-panel);
   top: var(--palette-top);
   left: 50%;
   display: flex;
@@ -60,7 +60,7 @@
   align-items: center;
   height: var(--palette-input-h);
   padding: 0 var(--sp-16);
-  border-bottom: 1px solid var(--palette-line);
+  border-bottom: var(--hairline) solid var(--palette-line);
 }
 
 .input {
@@ -198,7 +198,7 @@
   gap: var(--sp-14);
   height: var(--palette-footer-h);
   padding: 0 var(--sp-14);
-  border-top: 1px solid var(--palette-line);
+  border-top: var(--hairline) solid var(--palette-line);
   color: var(--faint);
   font-size: var(--text-small);
 }

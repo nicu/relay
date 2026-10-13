@@ -52,8 +52,8 @@
 
 .search {
   display: flex;
-  flex: 1 1 220px;
-  max-width: 460px;
+  flex: 1 1 var(--titlebar-search-w);
+  max-width: var(--titlebar-search-max-w);
   margin: 0 auto;
 }
 

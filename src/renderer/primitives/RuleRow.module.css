@@ -6,7 +6,7 @@
   box-sizing: border-box;
   min-height: var(--rule-row-min-h);
   padding: var(--row-pad-y) var(--sp-16) var(--row-pad-y) var(--sp-20);
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--hairline) solid var(--line);
   color: var(--text);
 }
 
@@ -18,7 +18,7 @@
 .selected,
 .selected:hover {
   background: var(--sel-soft);
-  box-shadow: inset 2px 0 0 var(--sel);
+  box-shadow: inset var(--sel-bar) 0 0 var(--sel);
 }
 
 .dragging {

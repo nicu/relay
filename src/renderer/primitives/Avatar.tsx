@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { avatarUrl } from '../../shared/avatars';
 import styles from './Avatar.module.css';
 
 interface AvatarProps {
@@ -20,7 +19,6 @@ function initials(name: string) {
 
 /**
  * Round avatar; falls back to initials when the image is missing or offline.
- * Jira avatars load through main's avatar cache, so they show offline too.
  */
 export function Avatar({ name, src, size = 'md' }: AvatarProps) {
   const [failed, setFailed] = useState(false);
@@ -30,7 +28,7 @@ export function Avatar({ name, src, size = 'md' }: AvatarProps) {
     return (
       <img
         className={sized}
-        src={avatarUrl(src)}
+        src={src}
         alt={name}
         draggable={false}
         onError={() => setFailed(true)}

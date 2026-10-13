@@ -5,9 +5,19 @@ interface InlineInputProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** `title`: a heading edited in place. `field`: a 26px input on a well. */
-  variant?: 'title' | 'field';
+  /**
+   * `title`: a heading edited in place. `name`: a smaller name edited in
+   * place (a settings client). `field`: a 26px input on a well. `control`:
+   * a 28px, 240px-wide monospace settings field; `number` the same, narrow
+   * with tabular figures (the caller parses). `time`: a native `HH:MM` field
+   * drawn like a raised settings control.
+   */
+  variant?: 'title' | 'name' | 'field' | 'control' | 'number' | 'time';
   type?: 'text' | 'number' | 'time';
+  /** On-screen keyboard and the range announced (`number`). */
+  inputMode?: 'numeric';
+  min?: number;
+  max?: number;
   placeholder?: string;
   autoFocus?: boolean;
   inputRef?: Ref<HTMLInputElement>;
@@ -15,13 +25,16 @@ interface InlineInputProps {
   onBlur?: () => void;
 }
 
-/** An unlabelled input: a name edited in place, or a compact popover field. */
+/** An unlabelled input: a name edited in place, or a compact field. */
 export function InlineInput({
   label,
   value,
   onChange,
   variant = 'field',
-  type = 'text',
+  type = variant === 'time' ? 'time' : 'text',
+  inputMode,
+  min,
+  max,
   placeholder,
   autoFocus,
   inputRef,
@@ -33,7 +46,10 @@ export function InlineInput({
       ref={inputRef}
       className={styles[variant]}
       aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
       type={type}
+      inputMode={inputMode}
       value={value}
       placeholder={placeholder}
       autoFocus={autoFocus}

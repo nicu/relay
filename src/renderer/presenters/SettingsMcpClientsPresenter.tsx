@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { SettingsButton, SettingsMeta, SettingsValue } from '../primitives';
+import { Button, Text } from '../primitives';
 import styles from './SettingsMcpClientsPresenter.module.css';
 
 export interface McpClientItem {
@@ -31,34 +31,47 @@ export function SettingsMcpClientsPresenter({
 }) {
   return (
     <div className={styles.list}>
-      {clients.length === 0 && <SettingsValue>{empty}</SettingsValue>}
+      {clients.length === 0 && <Text variant="detailMuted">{empty}</Text>}
       {clients.map((client) => (
         <div key={client.id} className={styles.client}>
           <span className={styles.who}>
             {client.name}
-            <SettingsMeta>{client.meta}</SettingsMeta>
+            <Text variant="status" truncate>
+              {client.meta}
+            </Text>
           </span>
           <span className={styles.actions}>
             {client.access}
-            <SettingsButton onClick={client.onCopy}>Copy config</SettingsButton>
-            <SettingsButton onClick={client.onRegenerate}>
+            <Button size="control" variant="raised" onClick={client.onCopy}>
+              Copy config
+            </Button>
+            <Button
+              size="control"
+              variant="raised"
+              onClick={client.onRegenerate}
+            >
               Regenerate
-            </SettingsButton>
-            <SettingsButton variant="danger" onClick={client.onRemove}>
+            </Button>
+            <Button
+              size="control"
+              variant="raisedDanger"
+              onClick={client.onRemove}
+            >
               Remove
-            </SettingsButton>
+            </Button>
           </span>
         </div>
       ))}
       <span className={styles.add}>
-        <SettingsButton
+        <Button
+          size="control"
           variant="pick"
           buttonRef={addRef}
           expanded={addOpen}
           onClick={onAdd}
         >
           Add client
-        </SettingsButton>
+        </Button>
       </span>
     </div>
   );

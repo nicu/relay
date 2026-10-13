@@ -1,4 +1,4 @@
-import { SettingsJoiner, SettingsTimeInput } from '../primitives';
+import { InlineInput, Text } from '../primitives';
 
 /** A start–end pair of clock times (`HH:MM`). */
 export function SettingsTimeRangePresenter({
@@ -14,13 +14,15 @@ export function SettingsTimeRangePresenter({
 }) {
   return (
     <>
-      <SettingsTimeInput
+      <InlineInput
+        variant="time"
         label={`${label} start`}
         value={start}
         onChange={(value) => onChange({ start: value, end })}
       />
-      <SettingsJoiner>–</SettingsJoiner>
-      <SettingsTimeInput
+      <Text variant="detailFaint">–</Text>
+      <InlineInput
+        variant="time"
         label={`${label} end`}
         value={end}
         onChange={(value) => onChange({ start, end: value })}

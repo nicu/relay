@@ -47,3 +47,85 @@
 .title::placeholder {
   color: var(--faint);
 }
+
+.name {
+  width: 100%;
+  max-width: var(--settings-input-w);
+  min-width: 0;
+  height: var(--settings-name-h);
+  margin: 0 calc(-1 * var(--sp-4));
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-medium);
+}
+
+.name:hover {
+  background: var(--widget);
+}
+
+.name:focus-visible,
+.name:focus {
+  outline: none;
+  background: var(--settings-input-bg);
+  box-shadow: inset 0 0 0 1px var(--sel);
+}
+
+.control,
+.number,
+.time {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-6);
+  height: var(--settings-control-h);
+  border: 0;
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  font: inherit;
+  white-space: nowrap;
+}
+
+.control,
+.number {
+  width: var(--settings-input-w);
+  padding: 0 var(--sp-10);
+  background: var(--settings-input-bg);
+  box-shadow: inset 0 0 0 1px var(--wline);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  user-select: text;
+}
+
+.control::placeholder,
+.number::placeholder {
+  color: var(--faint);
+}
+
+.number {
+  width: var(--settings-number-w);
+  font-variant-numeric: tabular-nums;
+}
+
+.time {
+  padding: 0 var(--sp-8);
+  background: var(--widget);
+  box-shadow: var(--settings-control-shadow);
+  font-size: var(--text-control);
+  font-variant-numeric: tabular-nums;
+}
+
+.time::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+.control:focus-visible,
+.number:focus-visible,
+.time:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--sel);
+}

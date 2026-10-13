@@ -120,24 +120,14 @@ export { RuleTag } from './RuleTag';
 export { RuleSentence, RuleToken, type RuleTokenKind } from './RuleToken';
 export {
   SettingsBlock,
-  SettingsButton,
-  SettingsCard,
   SettingsConnected,
   SettingsEmpty,
   SettingsGroupTitle,
   SettingsIdentity,
-  SettingsInput,
-  SettingsJoiner,
-  SettingsMeta,
-  SettingsNameInput,
-  SettingsNavItem,
-  SettingsNumberInput,
   SettingsPageTitle,
   SettingsRow,
   SettingsSheet,
   SettingsThemeCard,
-  SettingsTimeInput,
-  SettingsValue,
   type ThemePreview,
 } from './Settings';
 export { ShortcutKeys } from './ShortcutKeys';

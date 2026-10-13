@@ -16,6 +16,10 @@ interface NavRowProps {
   badge?: number;
   /** Quiet trailing value such as a count or total ("25h"). */
   trailing?: ReactNode;
+  /** Search hits in this row's section, shown when above zero. */
+  hits?: number;
+  /** Searching and this row has no hits: faded icon, muted label. */
+  dimmed?: boolean;
   onSelect?: () => void;
 }
 
@@ -27,12 +31,15 @@ export function NavRow({
   compact,
   badge,
   trailing,
+  hits,
+  dimmed,
   onSelect,
 }: NavRowProps) {
   const className = [
     styles.row,
     active && styles.active,
     compact && styles.compact,
+    dimmed && styles.dimmed,
   ]
     .filter(Boolean)
     .join(' ');
@@ -62,6 +69,9 @@ export function NavRow({
       )}
       {!compact && trailing !== undefined && (
         <span className={styles.trailing}>{trailing}</span>
+      )}
+      {!compact && hits !== undefined && hits > 0 && (
+        <span className={styles.hits}>{hits}</span>
       )}
     </button>
   );

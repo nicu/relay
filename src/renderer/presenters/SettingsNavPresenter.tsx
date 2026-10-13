@@ -1,4 +1,4 @@
-import { SettingsNavItem, Text, type IconName } from '../primitives';
+import { NavRow, Text, type IconName } from '../primitives';
 import styles from './SettingsNavPresenter.module.css';
 
 export interface SettingsNavEntry {
@@ -30,7 +30,7 @@ export function SettingsNavPresenter({
             <Text variant="sideHeading">{group.name}</Text>
           </span>
           {group.items.map((item) => (
-            <SettingsNavItem
+            <NavRow
               key={item.id}
               icon={item.icon}
               label={item.label}

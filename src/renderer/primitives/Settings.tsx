@@ -1,11 +1,12 @@
-import type { KeyboardEvent, ReactNode, Ref } from 'react';
-import { Icon, type IconName } from './Icon';
+import type { ReactNode, Ref } from 'react';
+import { Icon } from './Icon';
+import { ModalSheet } from './Sheet';
 import { ToolButton } from './ToolButton';
 import styles from './Settings.module.css';
 
 /**
- * The Settings sheet: a large rounded panel centred over the window, on a
- * scrim that dismisses it, with a × in its top-right corner.
+ * The Settings sheet: a `ModalSheet` sized for Settings, with a × in its
+ * top-right corner.
  */
 export function SettingsSheet({
   sheetRef,
@@ -23,69 +24,23 @@ export function SettingsSheet({
   children: ReactNode;
 }) {
   return (
-    <>
-      <div className={styles.scrim} onMouseDown={onDismiss} />
-      <div
-        ref={sheetRef}
-        className={styles.sheet}
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-      >
-        {children}
-        <span className={styles.close}>
-          <ToolButton
-            icon="close"
-            size="header"
-            label={closeLabel}
-            shortcut={closeShortcut}
-            onClick={onDismiss}
-          />
-        </span>
-      </div>
-    </>
-  );
-}
-
-/** A section in the sheet's column: icon, name, search hit count. */
-export function SettingsNavItem({
-  icon,
-  label,
-  hits,
-  active,
-  dimmed,
-  onSelect,
-}: {
-  icon: IconName;
-  label: string;
-  hits?: number;
-  active: boolean;
-  /** Searching and this section has no hits. */
-  dimmed?: boolean;
-  onSelect: () => void;
-}) {
-  const className = [
-    styles.nav,
-    active && styles.navOn,
-    dimmed && styles.navDim,
-  ]
-    .filter(Boolean)
-    .join(' ');
-  return (
-    <button
-      type="button"
-      className={className}
-      aria-current={active ? 'page' : undefined}
-      onClick={onSelect}
+    <ModalSheet
+      sheetRef={sheetRef}
+      label={label}
+      size="settings"
+      onDismiss={onDismiss}
     >
-      <span className={styles.navIcon}>
-        <Icon name={icon} size="md" />
+      {children}
+      <span className={styles.close}>
+        <ToolButton
+          icon="close"
+          size="header"
+          label={closeLabel}
+          shortcut={closeShortcut}
+          onClick={onDismiss}
+        />
       </span>
-      <span className={styles.navLabel}>{label}</span>
-      {hits !== undefined && hits > 0 && (
-        <span className={styles.navHits}>{hits}</span>
-      )}
-    </button>
+    </ModalSheet>
   );
 }
 
@@ -119,11 +74,6 @@ export function SettingsGroupTitle({
       {crumb && <span className={styles.crumb}>{crumb}</span>}
     </div>
   );
-}
-
-/** The rounded card holding a group's rows, hairlines between them. */
-export function SettingsCard({ children }: { children: ReactNode }) {
-  return <div className={styles.card}>{children}</div>;
 }
 
 function Highlight({
@@ -211,186 +161,6 @@ export function SettingsBlock({
       {children}
     </div>
   );
-}
-
-/**
- * A 28px settings control button. `pick` drops a menu (chevron), `danger`
- * is red text for destructive actions.
- */
-export function SettingsButton({
-  variant = 'default',
-  icon,
-  label,
-  buttonRef,
-  expanded,
-  disabled,
-  onClick,
-  children,
-}: {
-  variant?: 'default' | 'pick' | 'danger';
-  /** Trailing glyph (an outgoing link's arrow). */
-  icon?: IconName;
-  /** Accessible name when the text alone is unclear. */
-  label?: string;
-  buttonRef?: Ref<HTMLButtonElement>;
-  expanded?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      ref={buttonRef}
-      type="button"
-      className={`${styles.button} ${styles[variant]}`}
-      aria-label={label}
-      aria-haspopup={variant === 'pick' ? 'menu' : undefined}
-      aria-expanded={variant === 'pick' ? !!expanded : undefined}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {children}
-      {variant === 'pick' && (
-        <span className={styles.buttonIcon}>
-          <Icon name="chevron-down" size="xs" />
-        </span>
-      )}
-      {icon && (
-        <span className={styles.buttonIcon}>
-          <Icon name={icon} size="xs" />
-        </span>
-      )}
-    </button>
-  );
-}
-
-/** A native time field (`HH:MM`) drawn like a settings control. */
-export function SettingsTimeInput({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <input
-      type="time"
-      className={styles.time}
-      aria-label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-    />
-  );
-}
-
-/** A 240px monospace text field. */
-export function SettingsInput({
-  label,
-  value,
-  placeholder,
-  onChange,
-  onBlur,
-}: {
-  label: string;
-  value: string;
-  placeholder?: string;
-  onChange: (value: string) => void;
-  onBlur?: () => void;
-}) {
-  return (
-    <input
-      type="text"
-      className={styles.input}
-      aria-label={label}
-      value={value}
-      placeholder={placeholder}
-      spellCheck={false}
-      onChange={(event) => onChange(event.target.value)}
-      onBlur={onBlur}
-    />
-  );
-}
-
-/** A narrow numeric field (a port); the caller parses and clamps. */
-export function SettingsNumberInput({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-  onBlur,
-  onKeyDown,
-}: {
-  label: string;
-  value: string;
-  min: number;
-  max: number;
-  onChange: (value: string) => void;
-  onBlur?: () => void;
-  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
-}) {
-  return (
-    <input
-      type="text"
-      inputMode="numeric"
-      className={`${styles.input} ${styles.number}`}
-      aria-label={label}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      value={value}
-      spellCheck={false}
-      autoComplete="off"
-      onChange={(event) => onChange(event.target.value)}
-      onBlur={onBlur}
-      onKeyDown={onKeyDown}
-    />
-  );
-}
-
-/** A name edited in place, drawn like the account's name until focused. */
-export function SettingsNameInput({
-  label,
-  value,
-  onChange,
-  onBlur,
-  onKeyDown,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  onBlur?: () => void;
-  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
-}) {
-  return (
-    <input
-      type="text"
-      className={styles.nameInput}
-      aria-label={label}
-      value={value}
-      spellCheck={false}
-      autoComplete="off"
-      onChange={(event) => onChange(event.target.value)}
-      onBlur={onBlur}
-      onKeyDown={onKeyDown}
-    />
-  );
-}
-
-/** A quiet line under a name ("Claude Code 1.0.4 · last used 2 minutes ago"). */
-export function SettingsMeta({ children }: { children: ReactNode }) {
-  return <span className={styles.meta}>{children}</span>;
-}
-
-/** Quiet read-only value on a row's right. */
-export function SettingsValue({ children }: { children: ReactNode }) {
-  return <span className={styles.value}>{children}</span>;
-}
-
-/** Small separator text between two controls ("–", "at"). */
-export function SettingsJoiner({ children }: { children: ReactNode }) {
-  return <span className={styles.joiner}>{children}</span>;
 }
 
 export type ThemePreview = 'system' | 'graphite' | 'paper';

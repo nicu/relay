@@ -1,4 +1,4 @@
-import { SettingsButton, SettingsValue, type IconName } from '../primitives';
+import { Button, Text, type IconName } from '../primitives';
 
 export interface SettingsAction {
   label: string;
@@ -18,16 +18,17 @@ export function SettingsActionsPresenter({
 }) {
   return (
     <>
-      {value && <SettingsValue>{value}</SettingsValue>}
+      {value && <Text variant="detailMuted">{value}</Text>}
       {actions.map((action) => (
-        <SettingsButton
+        <Button
           key={action.label}
-          variant={action.danger ? 'danger' : 'default'}
+          size="control"
+          variant={action.danger ? 'raisedDanger' : 'raised'}
           icon={action.icon}
           onClick={action.onClick}
         >
           {action.label}
-        </SettingsButton>
+        </Button>
       ))}
     </>
   );

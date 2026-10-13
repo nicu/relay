@@ -76,6 +76,11 @@
   color: var(--muted);
 }
 
+.detailFaint {
+  font-size: var(--text-control);
+  color: var(--faint);
+}
+
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-control);

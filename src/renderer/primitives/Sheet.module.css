@@ -26,3 +26,9 @@
   width: min(var(--dry-run-w), calc(100% - var(--dry-run-margin-x)));
   height: min(var(--dry-run-h), calc(100% - var(--dry-run-margin-y)));
 }
+
+.settings {
+  flex-direction: row;
+  width: min(var(--settings-w), calc(100% - var(--settings-margin-x)));
+  height: min(var(--settings-h), calc(100% - var(--settings-margin-y)));
+}

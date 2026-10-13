@@ -1,20 +1,41 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
+import { Icon, type IconName } from './Icon';
 import styles from './Button.module.css';
 
 interface ButtonProps {
-  /** `primary`: the one main action. `default`: secondary. `flat`: quiet. `danger`: a main action that can't be undone. */
-  variant?: 'primary' | 'default' | 'flat' | 'danger';
-  /** `xs`: 24px, in a composer's row. `sm`: 26px toolbar control. `md`: 28px dialog control. */
-  size?: 'xs' | 'sm' | 'md';
+  /**
+   * `primary`: the one main action. `default`: secondary. `flat`: quiet.
+   * `danger`: a main action that can't be undone. `raised`: a settings
+   * control on a soft raised widget; `raisedDanger` the same in red text;
+   * `pick` the same, dropping a menu (trailing chevron).
+   */
+  variant?:
+    | 'primary'
+    | 'default'
+    | 'flat'
+    | 'danger'
+    | 'raised'
+    | 'raisedDanger'
+    | 'pick';
+  /**
+   * `xs`: 24px, in a composer's row. `sm`: 26px toolbar control. `md`: 28px
+   * dialog control. `control`: 28px settings control, compact text.
+   */
+  size?: 'xs' | 'sm' | 'md' | 'control';
   type?: 'button' | 'submit';
   disabled?: boolean;
   onClick?: () => void;
   /** Keyboard hint shown after the label (`E`, `⌘↵`). */
   shortcut?: string;
+  /** Trailing glyph (an outgoing link's arrow). */
+  icon?: IconName;
   /** For buttons that open a menu or popover. */
   expanded?: boolean;
+  /** Accessible name when the text alone is unclear. */
+  label?: string;
   /** Tooltip (why it's disabled). */
   title?: string;
+  buttonRef?: Ref<HTMLButtonElement>;
   children: ReactNode;
 }
 
@@ -25,21 +46,38 @@ export function Button({
   disabled,
   onClick,
   shortcut,
+  icon,
   expanded,
+  label,
   title,
+  buttonRef,
   children,
 }: ButtonProps) {
+  const pick = variant === 'pick';
   return (
     <button
+      ref={buttonRef}
       type={type}
       className={`${styles.button} ${styles[variant]} ${styles[size]}`}
       disabled={disabled}
-      aria-expanded={expanded}
+      aria-label={label}
+      aria-haspopup={pick ? 'menu' : undefined}
+      aria-expanded={pick ? !!expanded : expanded}
       title={title}
       onClick={onClick}
     >
       {children}
       {shortcut && <kbd className={styles.shortcut}>{shortcut}</kbd>}
+      {pick && (
+        <span className={styles.icon}>
+          <Icon name="chevron-down" size="xs" />
+        </span>
+      )}
+      {icon && (
+        <span className={styles.icon}>
+          <Icon name={icon} size="xs" />
+        </span>
+      )}
     </button>
   );
 }

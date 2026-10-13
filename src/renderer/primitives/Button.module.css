@@ -32,6 +32,13 @@
   font-size: var(--text-base);
 }
 
+.control {
+  height: var(--settings-control-h);
+  padding: 0 var(--sp-12);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-control);
+}
+
 .default {
   background: var(--widget);
   box-shadow: inset 0 0 0 1px var(--wline);
@@ -70,8 +77,42 @@
   color: var(--text);
 }
 
+.raised,
+.raisedDanger,
+.pick {
+  background: var(--widget);
+  box-shadow: var(--settings-control-shadow);
+  color: var(--text);
+}
+
+.raisedDanger {
+  color: var(--bad);
+}
+
+.raised:hover:not(:disabled),
+.raisedDanger:hover:not(:disabled),
+.pick:hover:not(:disabled) {
+  background: var(--widget-hi);
+}
+
+.control.pick {
+  gap: var(--sp-8);
+  padding: 0 var(--sp-10);
+}
+
 .button:disabled {
   opacity: 0.45;
+}
+
+.raised:disabled,
+.raisedDanger:disabled,
+.pick:disabled {
+  opacity: var(--settings-off-opacity);
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--faint);
 }
 
 .shortcut {

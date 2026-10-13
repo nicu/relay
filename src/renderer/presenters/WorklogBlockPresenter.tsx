@@ -1,9 +1,12 @@
 import type { EpicTone } from '../../shared/workflow';
-import { Swatch, Text, WorklogBlock } from '../primitives';
+import { IssueTypeIcon, Swatch, Text, WorklogBlock } from '../primitives';
+import type { IssueTypeView } from '../view/issueShape';
 import styles from './WorklogBlockPresenter.module.css';
 
 interface WorklogBlockPresenterProps {
   issueKey: string;
+  /** The issue's type, drawn as an icon before the key. */
+  type?: IssueTypeView;
   title: string;
   duration: string;
   epicTone?: EpicTone;
@@ -16,6 +19,7 @@ interface WorklogBlockPresenterProps {
 /** A worklog on the calendar: key, issue title and duration. */
 export function WorklogBlockPresenter({
   issueKey,
+  type,
   title,
   duration,
   epicTone,
@@ -23,6 +27,9 @@ export function WorklogBlockPresenter({
   selected,
   focused,
 }: WorklogBlockPresenterProps) {
+  const typeIcon = type && (
+    <IssueTypeIcon kind={type.kind} label={type.name} size="sm" />
+  );
   return (
     <WorklogBlock
       tone={epicTone}
@@ -33,6 +40,7 @@ export function WorklogBlockPresenter({
       {compact ? (
         <span className={styles.line}>
           {epicTone && <Swatch tone={epicTone} />}
+          {typeIcon}
           <span className={styles.key}>
             <Text variant="blockKey" truncate>
               {issueKey}
@@ -51,6 +59,7 @@ export function WorklogBlockPresenter({
         <>
           <span className={styles.line}>
             {epicTone && <Swatch tone={epicTone} />}
+            {typeIcon}
             <Text variant="blockKey">{issueKey}</Text>
           </span>
           <Text variant="blockTitle" truncate>

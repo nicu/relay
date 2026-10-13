@@ -18,6 +18,7 @@ import {
   type QuickOpenRowView,
   type QuickOpenSectionView,
 } from '../presenters/QuickOpenPresenter';
+import { issueTypeView } from '../view/issueShape';
 
 const LIST_ID = 'quick-open-list';
 const MAX_RECENT = 8;
@@ -102,6 +103,7 @@ export function QuickOpenContainer() {
       id: `${section}:${issue.key}`,
       key: issue.key,
       issueKey: issue.key,
+      type: issueTypeView(issue.type),
       status: statusKind(issue.status),
       label: issue.summary,
       match: needle ? matchIn(issue.summary, needle) : undefined,

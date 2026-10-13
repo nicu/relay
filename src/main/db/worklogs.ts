@@ -28,11 +28,12 @@ const COLUMNS = [
   'raw',
 ] as const satisfies readonly (keyof WorklogRow)[];
 
-function toWorklog(row: WorklogRow): Worklog {
+function toWorklog(row: WorklogRow & { issue_type: string | null }): Worklog {
   return {
     id: row.id,
     issueKey: row.issue_key,
     issueSummary: row.issue_summary,
+    issueType: row.issue_type ?? undefined,
     epic: row.epic_key
       ? { key: row.epic_key, summary: row.epic_summary ?? '' }
       : undefined,
@@ -56,6 +57,12 @@ export function createWorklogRepository(db: Database): WorklogRepository {
   const select = db.prepare(
     `SELECT ${COLUMNS.join(', ')} FROM worklogs WHERE week = ? ORDER BY started_at`,
   );
+  // The issue's type comes from the stored issue, when there is one.
+  const selectWeek = db.prepare(
+    `SELECT ${COLUMNS.map((column) => `w.${column}`).join(', ')}, i.issue_type
+     FROM worklogs w LEFT JOIN issues i ON i.key = w.issue_key
+     WHERE w.week = ? ORDER BY w.started_at`,
+  );
   const removeWeek = db.prepare('DELETE FROM worklogs WHERE week = ?');
   // A worklog moved to another week is re-filed under the newer sync.
   const upsert = db.prepare(
@@ -68,7 +75,11 @@ export function createWorklogRepository(db: Database): WorklogRepository {
 
   return {
     week(week) {
-      return (select.all(week) as unknown as WorklogRow[]).map(toWorklog);
+      return (
+        selectWeek.all(week) as unknown as (WorklogRow & {
+          issue_type: string | null;
+        })[]
+      ).map(toWorklog);
     },
     weekRows(week) {
       return select.all(week) as unknown as WorklogRow[];

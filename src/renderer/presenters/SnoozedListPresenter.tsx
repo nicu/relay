@@ -2,15 +2,23 @@ import {
   Button,
   HeaderBar,
   IssueLink,
+  IssueTypeIcon,
   Text,
   type IssueLinkActions,
 } from '../primitives';
 import { isIssueKey } from './LinkedTextPresenter';
+import type { IssueTypeView } from '../view/issueShape';
 import styles from './SnoozedListPresenter.module.css';
 
 interface SnoozedListPresenterProps {
   /** `issueKey` is a Jira key, or `Worklog` for day checks. */
-  items: { id: string; issueKey: string; title: string; until: string }[];
+  items: {
+    id: string;
+    issueKey: string;
+    type?: IssueTypeView;
+    title: string;
+    until: string;
+  }[];
   /** Turns keys into issue links. */
   linkFor?: (key: string) => IssueLinkActions & { href: string };
   /** Bring an item back into the inbox now. */
@@ -34,16 +42,25 @@ export function SnoozedListPresenter({
           <div key={item.id} className={styles.item}>
             <span className={styles.text}>
               <span className={styles.line}>
-                <Text variant="issueKey">
-                  {linkFor && isIssueKey(item.issueKey) ? (
-                    <IssueLink
-                      issueKey={item.issueKey}
-                      {...linkFor(item.issueKey)}
+                <span className={styles.key}>
+                  {item.type && (
+                    <IssueTypeIcon
+                      kind={item.type.kind}
+                      label={item.type.name}
+                      size="sm"
                     />
-                  ) : (
-                    item.issueKey
                   )}
-                </Text>
+                  <Text variant="issueKey">
+                    {linkFor && isIssueKey(item.issueKey) ? (
+                      <IssueLink
+                        issueKey={item.issueKey}
+                        {...linkFor(item.issueKey)}
+                      />
+                    ) : (
+                      item.issueKey
+                    )}
+                  </Text>
+                </span>
                 <Text variant="detail" truncate>
                   {item.title}
                 </Text>

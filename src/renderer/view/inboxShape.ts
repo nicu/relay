@@ -15,6 +15,7 @@ import {
   type TimeFormat,
 } from '../../shared/format';
 import { groupInboxItems, itemDay } from '../../shared/inbox-items';
+import { issueTypeView } from './issueShape';
 import {
   eventActor,
   GROUP_TITLES,
@@ -80,6 +81,7 @@ export function itemRow(item: InboxItem, now: number) {
   const day = itemDay(item);
   return {
     issueKey: item.request ? 'MCP' : (item.issue?.key ?? 'Worklog'),
+    type: item.request ? undefined : issueTypeView(item.issue?.type),
     title:
       item.request?.summary ??
       item.issue?.summary ??

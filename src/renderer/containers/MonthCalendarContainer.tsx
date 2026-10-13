@@ -19,6 +19,7 @@ import {
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { MoreLinkPresenter } from '../presenters/MoreLinkPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
+import { issueTypeView } from '../view/issueShape';
 
 const weekdayName = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const dayMonth = new Intl.DateTimeFormat(undefined, {
@@ -149,6 +150,7 @@ export function MonthCalendarContainer({
           content: (
             <WorklogBlockPresenter
               issueKey={worklog.issueKey}
+              type={issueTypeView(worklog.issueType)}
               title={worklog.issueSummary}
               duration={duration}
               epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}

@@ -31,7 +31,15 @@
   text-decoration: none;
 }
 
-/* PR references keep the surrounding text's face. */
+/* With an icon before the text: icon and text side by side, centred. */
+.withLead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+/* PR references and epic names keep the surrounding text's face. */
 .ref {
   font-family: inherit;
   font-size: inherit;

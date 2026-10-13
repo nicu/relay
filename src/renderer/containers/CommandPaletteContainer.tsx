@@ -30,6 +30,7 @@ import {
 } from '../presenters/CommandPalettePresenter';
 import type { IconName } from '../primitives';
 import { cleanIpcError } from '../view/ipcError';
+import { issueTypeView } from '../view/issueShape';
 
 const LIST_ID = 'command-palette-list';
 /** Where an issue matched, before its excerpt. */
@@ -220,6 +221,7 @@ export function CommandPaletteContainer() {
           context: issue.key,
           status: statusKind(issue.status),
           issueKey: issue.key,
+          type: issueTypeView(issue.type),
           label: issue.summary,
           excerpt: issue.match && {
             label: MATCH_LABELS[issue.match.field],

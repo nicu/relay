@@ -51,6 +51,7 @@ import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
 import { Swatch, ToneIcon, type IconName } from '../primitives';
 import { groupItems, itemKind, itemRow, untilText } from '../view/inboxShape';
+import { issueTypeView } from '../view/issueShape';
 import { snoozeMenu, snoozeTimes } from '../view/snoozeMenu';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 
@@ -667,7 +668,10 @@ export function InboxPageContainer() {
     body = (
       <InboxEmptyPresenter
         snoozedCount={snoozed.length}
-        cleared={inbox.data?.clearedToday ?? []}
+        cleared={(inbox.data?.clearedToday ?? []).map((cleared) => ({
+          ...cleared,
+          type: issueTypeView(cleared.type),
+        }))}
         linkFor={linkFor}
         onOpenMyWork={() => void runCommand('nav.open', { page: 'my-work' })}
       />
@@ -722,6 +726,7 @@ export function InboxPageContainer() {
             return (
               <SnoozedRowPresenter
                 issueKey={row.item.issue?.key ?? 'Worklog'}
+                type={itemRow(row.item, now).type}
                 title={itemRow(row.item, now).title}
                 until={untilText(row.item, prefs.timeFormat)}
                 onWake={() =>

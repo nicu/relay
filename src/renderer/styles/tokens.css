@@ -272,6 +272,12 @@
   --composer-dock-pad: 10px 12px 12px;
   --composer-input-h: 36px;
   --composer-button-h: 24px;
+  /* Issue type identity (same in both themes, like epic colours). */
+  --type-epic: #9b7fe0;
+  --type-bug: #e5534b;
+  --type-story: #57b26d;
+  --type-task: #4e93e0;
+  --type-subtask: #4e93e0;
   /* Priority identity (same in both themes, like epic colours). */
   --prio-highest: #eb5757;
   --prio-high: #e5734f;

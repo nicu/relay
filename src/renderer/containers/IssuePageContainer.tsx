@@ -1,7 +1,8 @@
-import { epicView } from '../../shared/workflow';
+import { epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
+import { useIssueLinks } from '../hooks/useIssueLinks';
 import { usePlatform } from '../hooks/usePlatform';
 import { useTabs } from '../hooks/useTabs';
 import { IssuePageHeaderPresenter } from '../presenters/IssuePageHeaderPresenter';
@@ -23,16 +24,38 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   const { shortcutFor } = usePlatform();
   const more = useMenuButton();
   const issue = details.data?.issue;
+  const epic = issue?.epic;
+  const project = issue?.projectKey ?? issueKey.split('-')[0];
+  const linkFor = useIssueLinks();
   const pinned = view.tabs.some((tab) => tab.key === issueKey && tab.pinned);
 
   const header = (
     <IssuePageHeaderPresenter
+      project={{
+        key: project,
+        onOpen: () => {
+          // Jira sends /browse/<project key> to the project's page.
+          const url = linkFor(project).href;
+          if (url) void runCommand('app.openExternal', { url });
+        },
+      }}
       issueKey={issueKey}
+      type={{
+        kind: issueTypeKind(issue?.type),
+        name: issue?.type ?? 'Issue',
+      }}
+      link={linkFor(issueKey)}
+      parent={
+        issue?.parent && {
+          key: issue.parent.key,
+          link: linkFor(issue.parent.key),
+        }
+      }
       epic={
-        issue?.epic && {
-          ...epicView(issue.epic),
-          onOpen: () =>
-            void runCommand('nav.open', { page: `epic:${issue.epic?.key}` }),
+        epic && {
+          key: epic.key,
+          ...epicView(epic),
+          // No link until the epic page shows something.
         }
       }
       pinned={pinned}

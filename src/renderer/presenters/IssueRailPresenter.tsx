@@ -3,6 +3,7 @@ import type { StatusKind } from '../../shared/workflow';
 import {
   Avatar,
   Icon,
+  IssueTypeIcon,
   LinkTile,
   PropDotMark,
   RailField,
@@ -16,6 +17,7 @@ import {
   type PropDot,
   type RailAction,
 } from '../primitives';
+import type { IssueTypeView } from '../view/issueShape';
 import styles from './IssueRailPresenter.module.css';
 
 type At = { x: number; y: number } | undefined;
@@ -180,6 +182,7 @@ export interface RelatedView {
   key: string;
   summary: string;
   status: StatusKind;
+  type?: IssueTypeView;
   relation: string;
 }
 
@@ -201,6 +204,15 @@ export function IssueRelatedPresenter({
           key={`${item.relation}:${item.key}`}
           lead={<StatusIcon kind={item.status} />}
           prefix={item.key}
+          prefixLead={
+            item.type && (
+              <IssueTypeIcon
+                kind={item.type.kind}
+                label={item.type.name}
+                size="sm"
+              />
+            )
+          }
           label={item.summary}
           meta={item.relation}
           onOpen={() => onOpen(item.key)}

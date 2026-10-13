@@ -1,6 +1,7 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
   Icon,
+  IssueTypeIcon,
   PaletteHeading,
   PaletteItem,
   StatusIcon,
@@ -8,6 +9,7 @@ import {
   Text,
   type IconName,
 } from '../primitives';
+import type { IssueTypeView } from '../view/issueShape';
 import styles from './PaletteListPresenter.module.css';
 
 export interface PaletteListRowView {
@@ -16,6 +18,8 @@ export interface PaletteListRowView {
   /** Issue rows show their status glyph instead of an icon. */
   status?: StatusKind;
   issueKey?: string;
+  /** The issue's type, drawn as an icon before the key. */
+  type?: IssueTypeView;
   label: string;
   match?: [number, number];
   /** Where an issue matched beyond its summary. */
@@ -78,6 +82,15 @@ export function PaletteListPresenter({
                 ) : undefined
               }
               issueKey={row.issueKey}
+              keyLead={
+                row.type && (
+                  <IssueTypeIcon
+                    kind={row.type.kind}
+                    label={row.type.name}
+                    size="sm"
+                  />
+                )
+              }
               label={row.label}
               match={row.match}
               excerpt={row.excerpt}

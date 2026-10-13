@@ -36,6 +36,7 @@ import { replacedLabel, requestText } from '../../shared/inbox-text';
 import { requestRules } from '../../shared/rules/normalize';
 import { cleanIpcError } from '../view/ipcError';
 import { itemRow, untilText } from '../view/inboxShape';
+import { issueTypeView } from '../view/issueShape';
 import { useStore } from '../hooks/useStore';
 import {
   snoozeMenu,
@@ -231,6 +232,7 @@ export function InboxDetailContainer() {
           items={snoozed.map((s) => ({
             id: s.id,
             issueKey: s.issue?.key ?? 'Worklog',
+            type: issueTypeView(s.issue?.type),
             title: s.issue?.summary ?? s.check?.day ?? '',
             until: untilText(s, prefs.timeFormat),
           }))}
@@ -312,6 +314,7 @@ export function InboxDetailContainer() {
       header={
         <InboxDetailHeaderPresenter
           issueKey={issueKey}
+          type={itemRow(item, now).type}
           status={issue ? statusView(issue.status) : undefined}
           keyLink={issue ? linkFor(issue.key) : undefined}
           actions={{

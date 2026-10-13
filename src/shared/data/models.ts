@@ -77,6 +77,8 @@ export interface RelatedIssue {
   key: string;
   summary: string;
   status: IssueStatus;
+  /** Issue type name, when Jira nests it. */
+  type?: string;
   /**
    * How it relates, as Jira words it from this issue's side: "Subtask",
    * "Parent", "Blocked by", "Blocks", "Relates to", "Clones"…
@@ -124,6 +126,8 @@ export interface Worklog {
   id: string;
   issueKey: string;
   issueSummary: string;
+  /** The issue's type name, when the issue is stored locally. */
+  issueType?: string;
   /** The issue's epic, for colour and the by-epic breakdown. */
   epic?: IssueRef;
   /** Epoch milliseconds. */

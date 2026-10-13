@@ -6,15 +6,31 @@ import { formatAge } from '../../shared/format';
 import type { IssueProperty } from '../../shared/issue-display';
 import {
   epicView,
+  issueTypeKind,
   statusKind,
   type EpicTone,
   type GroupMarker,
+  type IssueTypeKind,
   type StatusKind,
 } from '../../shared/workflow';
+
+/** An issue type as its icon draws it: the glyph, and the name as its label. */
+export interface IssueTypeView {
+  kind: IssueTypeKind;
+  name: string;
+}
+
+/** The icon for an issue type's name ("Bug", "Sub-task"…); none when unknown. */
+export function issueTypeView(
+  name: string | undefined,
+): IssueTypeView | undefined {
+  return name ? { kind: issueTypeKind(name), name } : undefined;
+}
 
 /** An issue shaped for rows and cards. */
 export interface IssueViewItem {
   issueKey: string;
+  type?: IssueTypeView;
   title: string;
   status: StatusKind;
   parentKey?: string;
@@ -37,6 +53,7 @@ export function toViewItem(
 ): IssueViewItem {
   return {
     issueKey: issue.key,
+    type: issueTypeView(issue.type),
     title: issue.summary,
     status: statusKind(issue.status),
     parentKey: shown.has('parent') ? issue.parent?.key : undefined,

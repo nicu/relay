@@ -27,6 +27,10 @@ interface IssueLinkProps extends IssueLinkActions {
   variant?: 'quiet' | 'inline';
   /** Rows keep their keys out of the tab order; the row has its own menu. */
   focusable?: boolean;
+  /** Drawn before the text, inside the link (an issue type icon). */
+  lead?: ReactNode;
+  /** `key`: mono, like a Jira key; `text`: the surrounding face (an epic's name). */
+  face?: 'key' | 'text';
   children?: ReactNode;
 }
 
@@ -39,6 +43,8 @@ export function IssueLink({
   issueKey,
   variant = 'quiet',
   focusable = true,
+  lead,
+  face = 'key',
   onOpen,
   onOpenExternal,
   onMenu,
@@ -54,6 +60,8 @@ export function IssueLink({
   const className = [
     styles.link,
     variant === 'inline' && styles.inline,
+    face === 'text' && styles.ref,
+    lead !== undefined && styles.withLead,
     menuOpen && styles.focus,
   ]
     .filter(Boolean)
@@ -92,6 +100,7 @@ export function IssueLink({
         }
       }}
     >
+      {lead}
       {children ?? issueKey}
     </span>
   );

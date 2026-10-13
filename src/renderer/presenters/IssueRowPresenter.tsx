@@ -6,6 +6,7 @@ import {
   StatusIcon,
   Text,
 } from '../primitives';
+import type { IssueTypeView } from '../view/issueShape';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueRowPresenter.module.css';
 
@@ -24,6 +25,8 @@ export interface IssueSummaryProps {
   focused: boolean;
   /** Makes the key a link (click opens, menu on right-click). */
   keyLink?: IssueLinkActions & { href: string };
+  /** The issue's type, drawn as an icon before the key. */
+  type?: IssueTypeView;
 }
 
 /** One issue as a list row: status, key, title, parent, epic, age. */
@@ -38,6 +41,7 @@ export function IssueRowPresenter({
   selected,
   focused,
   keyLink,
+  type,
 }: IssueSummaryProps) {
   return (
     <ListRow selected={selected} focused={focused}>
@@ -45,10 +49,12 @@ export function IssueRowPresenter({
       <span
         className={styles.key}
         style={{
-          flexBasis: `max(var(--key-w), calc(${keyChars} * var(--key-char-w)))`,
+          flexBasis: type
+            ? `calc(max(var(--key-w), calc(${keyChars} * var(--key-char-w))) + var(--icon-sm) + var(--sp-4))`
+            : `max(var(--key-w), calc(${keyChars} * var(--key-char-w)))`,
         }}
       >
-        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
+        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
       </span>
       <span className={styles.title}>
         <Text variant="rowTitle" truncate>

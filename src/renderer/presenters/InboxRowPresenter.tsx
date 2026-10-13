@@ -7,6 +7,7 @@ import {
   type IssueLinkActions,
 } from '../primitives';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
+import type { IssueTypeView } from '../view/issueShape';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './InboxRowPresenter.module.css';
 
@@ -32,6 +33,8 @@ export interface InboxRowProps {
   /** `range`: Shift-click on the checkbox. */
   onToggleCheck: (range: boolean) => void;
   keyLink?: IssueLinkActions & { href: string };
+  /** The issue's type, drawn as an icon before the key. */
+  type?: IssueTypeView;
   /** Turns keys inside the event text into quiet links. */
   linkFor?: LinkFor;
   /** Left out of a dry run's apply: drawn faded (the text says why). */
@@ -54,6 +57,7 @@ export function InboxRowPresenter({
   picking,
   onToggleCheck,
   keyLink,
+  type,
   linkFor,
   leftOut,
 }: InboxRowProps) {
@@ -76,7 +80,11 @@ export function InboxRowPresenter({
       </span>
       <span className={styles.body}>
         <span className={styles.line}>
-          <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
+          <IssueKeyPresenter
+            issueKey={issueKey}
+            keyLink={keyLink}
+            type={type}
+          />
           <Text variant={unread ? 'entryTitleUnread' : 'entryTitle'} truncate>
             {title}
           </Text>

@@ -24,6 +24,7 @@ export { GhostButton } from './GhostButton';
 export { GridHeaderCell } from './GridHeaderCell';
 export { HeaderBar } from './HeaderBar';
 export { Icon, type IconName } from './Icon';
+export { IssueTypeIcon } from './IssueTypeIcon';
 export { IssueLink, PullRequestLink, type IssueLinkActions } from './IssueLink';
 export { Kbd } from './Kbd';
 export { KeyStrip } from './KeyStrip';

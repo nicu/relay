@@ -9,6 +9,8 @@ export interface NotificationEntry {
   title: string;
   body?: string;
   issueKey?: string;
+  /** The issue's type name, when the issue is stored locally. */
+  issueType?: string;
   eventId?: string;
   ruleId?: string;
 }

@@ -141,6 +141,7 @@ export function DryRunDetailContainer({
       header={
         <InboxDetailHeaderPresenter
           issueKey={issueKey}
+          type={itemRow(item, now).type}
           status={issue ? statusView(issue.status) : undefined}
           keyLink={issue ? linkFor(issue.key) : undefined}
           tools={[

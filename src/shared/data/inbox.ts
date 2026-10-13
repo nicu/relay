@@ -165,6 +165,8 @@ export interface ClearedItem {
   id: string;
   /** Issue key, or `Worklog` for day checks. */
   label: string;
+  /** The issue's type name, when it's an issue stored locally. */
+  type?: string;
   text: string;
   how: 'done' | 'dismissed';
   at: number;

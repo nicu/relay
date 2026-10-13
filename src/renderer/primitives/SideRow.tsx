@@ -29,6 +29,8 @@ interface SideRowProps {
   swatch?: EpicTone;
   status?: StatusKind;
   issueKey?: string;
+  /** Drawn right before `issueKey` (the issue type's icon). */
+  keyLead?: ReactNode;
   /** Under a group: indented one step. */
   nested?: boolean;
   /** The page shown. */
@@ -65,6 +67,7 @@ export function SideRow({
   swatch,
   status,
   issueKey,
+  keyLead,
   nested,
   active,
   focused,
@@ -148,7 +151,12 @@ export function SideRow({
           icon && <Icon name={icon} size="md" />
         )}
       </span>
-      {!compact && issueKey && <span className={styles.key}>{issueKey}</span>}
+      {!compact && issueKey && (
+        <span className={styles.keyGroup}>
+          {keyLead}
+          <span className={styles.key}>{issueKey}</span>
+        </span>
+      )}
       {!compact && <span className={styles.label}>{label}</span>}
       {badge !== undefined && badge > 0 && (
         <span className={styles.badge}>

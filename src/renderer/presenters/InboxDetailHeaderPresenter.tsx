@@ -4,12 +4,14 @@ import {
   Divider,
   HeaderBar,
   IssueLink,
+  IssueTypeIcon,
   StatusIcon,
   Text,
   ToolButton,
   type IconName,
   type IssueLinkActions,
 } from '../primitives';
+import type { IssueTypeView } from '../view/issueShape';
 import styles from './InboxDetailHeaderPresenter.module.css';
 
 /** The item's actions; shortcuts are labels for the tooltips. */
@@ -48,6 +50,8 @@ export interface DetailHeaderTool {
 interface InboxDetailHeaderPresenterProps {
   issueKey: string;
   status?: { kind: StatusKind; name: string };
+  /** The issue's type, drawn as an icon before the key. */
+  type?: IssueTypeView;
   keyLink?: IssueLinkActions & { href: string };
   /** The inbox item's actions; `tools` replaces them (a dry run's). */
   actions?: InboxDetailHeaderActions;
@@ -69,6 +73,7 @@ interface InboxDetailHeaderPresenterProps {
 export function InboxDetailHeaderPresenter({
   issueKey,
   status,
+  type,
   keyLink,
   actions,
   tools,
@@ -82,9 +87,12 @@ export function InboxDetailHeaderPresenter({
   return (
     <HeaderBar dense>
       {status && <StatusIcon kind={status.kind} />}
-      <Text variant="issueKey">
-        {keyLink ? <IssueLink issueKey={issueKey} {...keyLink} /> : issueKey}
-      </Text>
+      <span className={styles.key}>
+        {type && <IssueTypeIcon kind={type.kind} label={type.name} size="sm" />}
+        <Text variant="issueKey">
+          {keyLink ? <IssueLink issueKey={issueKey} {...keyLink} /> : issueKey}
+        </Text>
+      </span>
       {status && (
         <span className={styles.status}>
           <Text variant="meta">{status.name}</Text>

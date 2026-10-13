@@ -1,19 +1,32 @@
-import type { EpicTone } from '../../shared/workflow';
+import type { ReactNode } from 'react';
+import type { EpicTone, IssueTypeKind } from '../../shared/workflow';
 import {
   Divider,
   HeaderBar,
   Icon,
+  IssueLink,
+  IssueTypeIcon,
   Pressable,
-  Swatch,
   Text,
+  type IssueLinkActions,
   ToolButton,
 } from '../primitives';
 import styles from './IssuePageHeaderPresenter.module.css';
 
+type IssueLink = IssueLinkActions & { href: string };
+
 interface IssuePageHeaderPresenterProps {
+  /** The project's key, first; a click opens the project in the browser. */
+  project: { key: string; onOpen: () => void };
   issueKey: string;
-  /** The epic before the key; a click opens its page. */
-  epic?: { name: string; tone: EpicTone; onOpen: () => void };
+  /** The issue's type ("Bug"), drawn as an icon before its key. */
+  type: { kind: IssueTypeKind; name: string };
+  /** The key's link: menu, ⌘-click to the browser. */
+  link: IssueLink;
+  /** The epic it rolls up to; a link (to the epic's page) when `link` is set. */
+  epic?: { key: string; name: string; tone: EpicTone; link?: IssueLink };
+  /** A subtask's parent issue: a link to it. */
+  parent?: { key: string; link: IssueLink };
   pinned: boolean;
   shortcuts: {
     pin?: string;
@@ -28,10 +41,14 @@ interface IssuePageHeaderPresenterProps {
   onOpenInJira: () => void;
 }
 
-/** `■ Rewards checkout › ONE-2318 ……… ☆ ▷ 🔗 ⋯ | ↗` atop an issue's page. */
+/** `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ▷ 🔗 ⋯ | ↗` atop an issue's page. */
 export function IssuePageHeaderPresenter({
+  project,
   issueKey,
+  type,
+  link,
   epic,
+  parent,
   pinned,
   shortcuts,
   onTogglePin,
@@ -44,20 +61,50 @@ export function IssuePageHeaderPresenter({
   return (
     <HeaderBar>
       <nav className={styles.crumbs} aria-label="Breadcrumb">
+        <Pressable
+          className={styles.project}
+          title={`Open ${project.key} in the browser`}
+          onClick={project.onOpen}
+        >
+          <Text variant="meta">{project.key}</Text>
+        </Pressable>
         {epic && (
-          <>
-            <Pressable className={styles.crumb} onClick={epic.onOpen}>
-              <Swatch tone={epic.tone} />
-              <Text variant="meta" truncate>
-                {epic.name}
-              </Text>
-            </Pressable>
-            <span className={styles.chevron} aria-hidden="true">
-              <Icon name="chevron" size="xs" />
-            </span>
-          </>
+          <Crumb>
+            {epic.link ? (
+              <IssueLink
+                issueKey={epic.key}
+                face="text"
+                lead={
+                  <IssueTypeIcon kind="epic" label="Epic" tone={epic.tone} />
+                }
+                {...epic.link}
+              >
+                <Text variant="meta" truncate>
+                  {epic.name}
+                </Text>
+              </IssueLink>
+            ) : (
+              <span className={styles.epic}>
+                <IssueTypeIcon kind="epic" label="Epic" tone={epic.tone} />
+                <Text variant="meta" truncate>
+                  {epic.name}
+                </Text>
+              </span>
+            )}
+          </Crumb>
         )}
-        <Text variant="mono">{issueKey}</Text>
+        {parent && (
+          <Crumb>
+            <IssueLink issueKey={parent.key} {...parent.link} />
+          </Crumb>
+        )}
+        <Crumb>
+          <IssueLink
+            issueKey={issueKey}
+            lead={<IssueTypeIcon kind={type.kind} label={type.name} />}
+            {...link}
+          />
+        </Crumb>
       </nav>
       <span className={styles.actions}>
         <ToolButton
@@ -101,5 +148,17 @@ export function IssuePageHeaderPresenter({
         />
       </span>
     </HeaderBar>
+  );
+}
+
+/** A breadcrumb step after the first: a chevron, then the step. */
+function Crumb({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span className={styles.chevron} aria-hidden="true">
+        <Icon name="chevron" size="xs" />
+      </span>
+      {children}
+    </>
   );
 }

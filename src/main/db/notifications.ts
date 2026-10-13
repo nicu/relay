@@ -18,13 +18,16 @@ interface Row {
   issue_key: string | null;
   event_id: string | null;
   rule_id: string | null;
+  issue_type: string | null;
 }
 
 export function createNotificationRepository(
   db: Database,
 ): NotificationRepository {
   const select = db.prepare(
-    'SELECT * FROM notifications ORDER BY at DESC, id DESC LIMIT ?',
+    `SELECT n.*, i.issue_type FROM notifications n
+     LEFT JOIN issues i ON i.key = n.issue_key
+     ORDER BY n.at DESC, n.id DESC LIMIT ?`,
   );
   const insert = db.prepare(
     `INSERT INTO notifications (at, batch, title, body, issue_key, event_id, rule_id)
@@ -40,6 +43,7 @@ export function createNotificationRepository(
         title: row.title,
         body: row.body ?? undefined,
         issueKey: row.issue_key ?? undefined,
+        issueType: row.issue_type ?? undefined,
         eventId: row.event_id ?? undefined,
         ruleId: row.rule_id ?? undefined,
       }));

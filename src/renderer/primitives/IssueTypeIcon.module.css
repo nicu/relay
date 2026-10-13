@@ -1,0 +1,40 @@
+.icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+
+.epic {
+  color: var(--type-epic);
+}
+.bug {
+  color: var(--type-bug);
+}
+.story {
+  color: var(--type-story);
+}
+.task {
+  color: var(--type-task);
+}
+.subtask {
+  color: var(--type-subtask);
+}
+
+.epic1 {
+  color: var(--epic-1);
+}
+.epic2 {
+  color: var(--epic-2);
+}
+.epic3 {
+  color: var(--epic-3);
+}
+.epic4 {
+  color: var(--epic-4);
+}
+.epic5 {
+  color: var(--epic-5);
+}
+.epic6 {
+  color: var(--epic-6);
+}

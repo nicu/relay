@@ -111,6 +111,7 @@ export function PaletteItem({
   id,
   lead,
   issueKey,
+  keyLead,
   label,
   match,
   excerpt,
@@ -125,6 +126,8 @@ export function PaletteItem({
   id: string;
   lead?: ReactNode;
   issueKey?: string;
+  /** Drawn right before `issueKey` (the issue type's icon). */
+  keyLead?: ReactNode;
   label: string;
   /** The matched run of `label`, `[start, end)`, drawn in the accent. */
   match?: [number, number];
@@ -144,7 +147,12 @@ export function PaletteItem({
   const onMouseDown: MouseEventHandler = (event) => event.preventDefault();
   const title = (
     <>
-      {issueKey && <span className={styles.key}>{issueKey}</span>}
+      {issueKey && (
+        <span className={styles.keyGroup}>
+          {keyLead}
+          <span className={styles.key}>{issueKey}</span>
+        </span>
+      )}
       <span className={styles.label}>
         {match ? (
           <>

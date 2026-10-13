@@ -15,6 +15,7 @@ import { MessagePresenter } from '../presenters/MessagePresenter';
 import { NotificationRowPresenter } from '../presenters/NotificationRowPresenter';
 import { NotificationsHeaderPresenter } from '../presenters/NotificationsHeaderPresenter';
 import { VirtualListContainer } from './VirtualListContainer';
+import { issueTypeView } from '../view/issueShape';
 
 type Row =
   | { kind: 'day'; id: string; title: string; count: number }
@@ -153,6 +154,7 @@ export function NotificationsPageContainer() {
               title={entry.title}
               body={entry.body}
               issueKey={entry.issueKey}
+              type={issueTypeView(entry.issueType)}
               keyLink={entry.issueKey ? linkFor(entry.issueKey) : undefined}
               ruleName={entry.ruleId ? ruleNames.get(entry.ruleId) : undefined}
               selected={state.selected}

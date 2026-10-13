@@ -472,6 +472,51 @@ const GLYPHS = {
     stroke: 2,
     body: <path d="M7 5v14l11-7z" />,
   },
+  'type-epic': {
+    viewBox: '0 0 24 24',
+    stroke: 1.9,
+    body: <path d="M13.5 2.5 5 13.5h6.5l-1 8 8.5-11h-6.5z" />,
+  },
+  'type-bug': {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <rect x="7" y="7.5" width="10" height="12.5" rx="5" />
+        <path d="M9 7.5a3 3 0 0 1 6 0M12 11v9M3.5 13H7M17 13h3.5M4.5 8.5 7.5 10M19.5 8.5 16.5 10M4.5 18.5l3-1.5M19.5 18.5l-3-1.5" />
+      </>
+    ),
+  },
+  'type-story': {
+    viewBox: '0 0 24 24',
+    stroke: 1.9,
+    body: <path d="M6.5 3.5h11v17L12 16.5l-5.5 4z" />,
+  },
+  'type-task': {
+    viewBox: '0 0 24 24',
+    stroke: 1.9,
+    body: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="3" />
+        <path d="m8.5 12.2 2.4 2.4 4.6-5" />
+      </>
+    ),
+  },
+  'type-subtask': {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <rect x="3.5" y="3.5" width="10" height="10" rx="2" />
+        <rect x="10.5" y="10.5" width="10" height="10" rx="2" />
+      </>
+    ),
+  },
+  'type-other': {
+    viewBox: '0 0 24 24',
+    stroke: 1.9,
+    body: <rect x="4.5" y="4.5" width="15" height="15" rx="4" />,
+  },
   star: {
     viewBox: '0 0 24 24',
     stroke: 2,

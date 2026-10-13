@@ -76,6 +76,7 @@ export function RailField({
 export function RailItem({
   lead,
   prefix,
+  prefixLead,
   label,
   mono,
   meta,
@@ -88,6 +89,8 @@ export function RailItem({
   lead?: ReactNode;
   /** Before the label, quiet and mono (an issue key). */
   prefix?: string;
+  /** Drawn right before `prefix` (the issue type's icon). */
+  prefixLead?: ReactNode;
   label: string;
   mono?: boolean;
   meta?: string;
@@ -127,7 +130,10 @@ export function RailItem({
     >
       {lead && <span className={styles.lead}>{lead}</span>}
       {prefix && (
-        <span className={`${styles.meta} ${styles.mono}`}>{prefix}</span>
+        <span className={styles.prefix}>
+          {prefixLead}
+          <span className={`${styles.meta} ${styles.mono}`}>{prefix}</span>
+        </span>
       )}
       <span className={mono ? `${styles.label} ${styles.mono}` : styles.label}>
         {label}

@@ -113,6 +113,13 @@
   white-space: nowrap;
 }
 
+.prefix {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
 .meta {
   flex: none;
   color: var(--faint);

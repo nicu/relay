@@ -1,4 +1,4 @@
-import { IssueLink, Label, StatusIcon, Text, Tile } from '../primitives';
+import { Label, StatusIcon, Text, Tile } from '../primitives';
 import type { IssueSummaryProps } from './IssueRowPresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueCardPresenter.module.css';
@@ -14,12 +14,13 @@ export function IssueCardPresenter({
   selected,
   focused,
   keyLink,
+  type,
 }: IssueSummaryProps) {
   return (
     <Tile selected={selected} focused={focused}>
       <span className={styles.top}>
         <StatusIcon kind={status} />
-        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
+        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
         {parentKey && <Text variant="count">› {parentKey}</Text>}
       </span>
       <Text variant="cardTitle">{title}</Text>

@@ -19,6 +19,7 @@ import {
 } from '../layouts/WeekCalendarLayout';
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
+import { issueTypeView } from '../view/issueShape';
 
 export interface CalendarDay {
   date: string;
@@ -183,6 +184,7 @@ export function WeekCalendarContainer({
         content: (
           <WorklogBlockPresenter
             issueKey={worklog.issueKey}
+            type={issueTypeView(worklog.issueType)}
             title={worklog.issueSummary}
             duration={duration}
             epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}

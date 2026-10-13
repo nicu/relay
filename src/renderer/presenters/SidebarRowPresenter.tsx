@@ -1,7 +1,11 @@
 import type { Issue } from '../../shared/data/models';
 import { plural } from '../../shared/format';
-import { statusKind, type EpicTone } from '../../shared/workflow';
-import { SideRow, type SideRowDrag } from '../primitives';
+import {
+  issueTypeKind,
+  statusKind,
+  type EpicTone,
+} from '../../shared/workflow';
+import { IssueTypeIcon, SideRow, type SideRowDrag } from '../primitives';
 import type { EpicNavItem } from './EpicNavPresenter';
 import type { NavListItem } from './NavListPresenter';
 
@@ -105,6 +109,15 @@ export function SidebarRowPresenter({
           kind="issue"
           status={issue ? statusKind(issue.status) : undefined}
           issueKey={row.key}
+          keyLead={
+            issue?.type && (
+              <IssueTypeIcon
+                kind={issueTypeKind(issue.type)}
+                label={issue.type}
+                size="sm"
+              />
+            )
+          }
           label={issue?.summary ?? row.key}
           tooltip={
             issue

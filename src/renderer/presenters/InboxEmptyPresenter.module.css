@@ -34,7 +34,9 @@
 
 .logKey {
   display: flex;
-  flex: 0 0 var(--key-w);
+  flex: 0 0 calc(var(--key-w) + var(--icon-sm) + var(--sp-4));
+  align-items: center;
+  gap: var(--sp-4);
 }
 
 .logText {

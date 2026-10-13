@@ -266,7 +266,7 @@ const CATEGORIES: Record<string, StatusCategory> = {
   done: 'done',
 };
 
-/** A linked issue as Jira nests it (`{ key, fields: { summary, status } }`). */
+/** A linked issue as Jira nests it (`{ key, fields: { summary, status, issuetype } }`). */
 function relatedRef(value: unknown, relation: string): RelatedIssue | null {
   if (!isObject(value) || typeof value.key !== 'string') return null;
   const fields = isObject(value.fields) ? value.fields : {};
@@ -274,9 +274,14 @@ function relatedRef(value: unknown, relation: string): RelatedIssue | null {
   const category = isObject(status.statusCategory)
     ? status.statusCategory.key
     : undefined;
+  const type =
+    isObject(fields.issuetype) && typeof fields.issuetype.name === 'string'
+      ? fields.issuetype.name
+      : undefined;
   return {
     key: value.key,
     summary: typeof fields.summary === 'string' ? fields.summary : '',
+    type,
     status: {
       id: typeof status.id === 'string' ? status.id : '',
       name: typeof status.name === 'string' ? status.name : 'Unknown',

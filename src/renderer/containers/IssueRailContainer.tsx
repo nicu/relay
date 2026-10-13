@@ -20,6 +20,7 @@ import {
 import { InlineInput, type LinkBrand } from '../primitives';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
+import { issueTypeView } from '../view/issueShape';
 
 /** "Open all" opens at most this many links. */
 const MAX_OPEN = 12;
@@ -267,6 +268,7 @@ function IssueRail({ issueKey }: { issueKey: string }) {
           key: r.key,
           summary: r.summary,
           status: statusKind(r.status),
+          type: issueTypeView(r.type),
           relation: r.relation,
         }))}
         onOpen={(key) => void runCommand('issue.open', { key })}

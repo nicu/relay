@@ -393,6 +393,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     .map((s) => ({
       id: s.itemId,
       label: s.clearedLabel ?? '',
+      type: s.clearedLabel ? issues.get(s.clearedLabel)?.type : undefined,
       text: s.clearedText ?? '',
       how: s.clearedHow as ClearedItem['how'],
       at: s.clearedAt as number,

@@ -1,4 +1,5 @@
 import { ListRow, Text, ToneIcon, type IssueLinkActions } from '../primitives';
+import type { IssueTypeView } from '../view/issueShape';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './NotificationRowPresenter.module.css';
 
@@ -9,6 +10,8 @@ interface NotificationRowPresenterProps {
   body?: string;
   issueKey?: string;
   keyLink?: IssueLinkActions & { href: string };
+  /** The issue's type, drawn as an icon before the key. */
+  type?: IssueTypeView;
   /** The rule that notified. */
   ruleName?: string;
   selected: boolean;
@@ -22,6 +25,7 @@ export function NotificationRowPresenter({
   body,
   issueKey,
   keyLink,
+  type,
   ruleName,
   selected,
   focused,
@@ -46,7 +50,11 @@ export function NotificationRowPresenter({
         {(issueKey || ruleName) && (
           <span className={styles.meta}>
             {issueKey && (
-              <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
+              <IssueKeyPresenter
+                issueKey={issueKey}
+                keyLink={keyLink}
+                type={type}
+              />
             )}
             {ruleName && (
               <Text variant="age" truncate>

@@ -6,6 +6,7 @@ import { usePlatform } from '../hooks/usePlatform';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
+import { issueTypeView } from '../view/issueShape';
 import { IssuePanelContainer } from './IssuePanelContainer';
 
 /**
@@ -44,6 +45,7 @@ function IssueInspector({ issueKey }: { issueKey: string }) {
         <InboxDetailHeaderPresenter
           issueKey={issueKey}
           status={issue ? statusView(issue.status) : undefined}
+          type={issueTypeView(issue?.type)}
           keyLink={linkFor(issueKey)}
           tools={[
             {

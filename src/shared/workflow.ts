@@ -77,6 +77,26 @@ export const DEFAULT_COLUMNS: IssueColumn[] = [
 ];
 
 /** Epic colours only mark identity: a stable pick of the six epic swatches. */
+/** What an issue type is drawn as; site-specific types fall back to `other`. */
+export type IssueTypeKind =
+  | 'epic'
+  | 'bug'
+  | 'story'
+  | 'task'
+  | 'subtask'
+  | 'other';
+
+/** An issue type's name ("Bug", "Sub-task", "User Story") as one of the kinds drawn. */
+export function issueTypeKind(type: string | undefined): IssueTypeKind {
+  const name = (type ?? '').trim().toLowerCase();
+  if (name === 'epic') return 'epic';
+  if (name === 'bug' || name === 'defect') return 'bug';
+  if (name.includes('story')) return 'story';
+  if (name === 'sub-task' || name === 'subtask') return 'subtask';
+  if (name === 'task') return 'task';
+  return 'other';
+}
+
 export type EpicTone = 1 | 2 | 3 | 4 | 5 | 6;
 
 export function epicTone(key: string): EpicTone {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type Ref } from 'react';
+import { useMemo, useState, type ReactNode, type Ref } from 'react';
 import type { InboxEvent } from '../../shared/data/inbox';
 import type { IssueComment } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
@@ -6,7 +6,10 @@ import {
   commentIdOf as eventCommentId,
   eventActor,
   eventText,
+  textChangeOf,
+  type TextChange,
 } from '../../shared/inbox-text';
+import { diffWords, lineCount } from '../../shared/text-diff';
 import { runCommand } from '../hooks/useCommands';
 import {
   menuTriggers,
@@ -14,7 +17,10 @@ import {
   type MenuEntry,
 } from '../hooks/useContextMenu';
 import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
-import { ThreadEntryPresenter } from '../presenters/ThreadEntryPresenter';
+import {
+  ThreadEntryPresenter,
+  type ThreadEntryBody,
+} from '../presenters/ThreadEntryPresenter';
 import type { MenuPoint } from '../primitives';
 
 /** A comment counts as edited when it changed a minute or more after posting. */
@@ -81,6 +87,34 @@ const isEdited = (comment: IssueComment) =>
   comment.updatedAt - comment.createdAt >= EDITED_AFTER;
 
 /**
+ * A text field's change as drawn: set from empty counts and shows the new
+ * text's lines; cleared, the old text's, struck through; changed, the words
+ * added and removed, marked inline. Always the whole text.
+ */
+function textChangeView(change: TextChange): {
+  count: { added?: number; removed?: number; unit?: 'line' };
+  body: ThreadEntryBody;
+} {
+  if (change.how === 'set') {
+    return {
+      count: { added: lineCount(change.to), unit: 'line' },
+      body: { kind: 'text', text: change.to },
+    };
+  }
+  if (change.how === 'cleared') {
+    return {
+      count: { removed: lineCount(change.from), unit: 'line' },
+      body: { kind: 'diff', runs: [{ text: change.from, op: 'del' }] },
+    };
+  }
+  const diff = diffWords(change.from, change.to);
+  return {
+    count: { added: diff.added, removed: diff.removed },
+    body: { kind: 'diff', runs: diff.runs },
+  };
+}
+
+/**
  * One comment or change of an issue's thread, with its menu: the caller's
  * entries, then opening it in the browser and copying its link.
  */
@@ -98,6 +132,11 @@ export function ActivityEntryContainer({
   const entriesFor = useIssueEntries();
   const openMenu = useContextMenu();
   const [menuOpen, setMenuOpen] = useState(false);
+  const event = entry.kind === 'event' ? entry.event : undefined;
+  const textChange = useMemo(() => {
+    const change = event && textChangeOf(event);
+    return change ? { ...change, ...textChangeView(change) } : null;
+  }, [event]);
 
   const showMenu = (at?: MenuPoint) => {
     const extra = extraMenu?.() ?? [];
@@ -141,21 +180,24 @@ export function ActivityEntryContainer({
     );
   }
 
-  const { event, comment } = entry;
+  const { comment } = entry;
   return (
     <ThreadEntryPresenter
       {...shared}
-      actor={eventActor(event)}
-      avatarUrl={event.actor?.avatarUrl}
-      text={eventText(event, entry.issueType)}
-      time={formatAge(event.at, now)}
+      actor={eventActor(entry.event)}
+      avatarUrl={entry.event.actor?.avatarUrl}
+      text={textChange?.text ?? eventText(entry.event, entry.issueType)}
+      time={formatAge(entry.event.at, now)}
       edited={comment && isEdited(comment)}
+      count={textChange?.count}
       body={
-        comment
-          ? commentBody(comment, entry.renderAttachment)
-          : event.body
-            ? { kind: 'text', text: event.body }
-            : undefined
+        textChange
+          ? textChange.body
+          : comment
+            ? commentBody(comment, entry.renderAttachment)
+            : entry.event.body
+              ? { kind: 'text', text: entry.event.body }
+              : undefined
       }
       menuLabel={comment ? 'Comment options' : 'Event options'}
     />

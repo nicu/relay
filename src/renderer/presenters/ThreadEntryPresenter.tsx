@@ -1,6 +1,9 @@
 import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
+import type { DiffRun } from '../../shared/text-diff';
 import {
   Avatar,
+  ChangeCount,
+  DiffText,
   EventBlock,
   MenuButton,
   Prose,
@@ -13,7 +16,10 @@ import { LinkedTextPresenter } from './LinkedTextPresenter';
 import { MarkdownPresenter } from './MarkdownPresenter';
 import styles from './ThreadEntryPresenter.module.css';
 
-/** What the entry quotes: a stored comment's Markdown, or plain text. */
+/**
+ * What the entry quotes: a stored comment's Markdown, plain text, or a
+ * field's text with its word diff.
+ */
 export type ThreadEntryBody =
   | {
       kind: 'markdown';
@@ -22,7 +28,8 @@ export type ThreadEntryBody =
       /** Draws a file the comment embeds. */
       renderAttachment?: (name: string, block: boolean) => ReactNode;
     }
-  | { kind: 'text'; text: string };
+  | { kind: 'text'; text: string }
+  | { kind: 'diff'; runs: DiffRun[] };
 
 interface ThreadEntryPresenterProps {
   actor: string;
@@ -32,6 +39,8 @@ interface ThreadEntryPresenterProps {
   /** "2h", "Mon". */
   time: string;
   edited?: boolean;
+  /** A text change's size after `text`: "+1 −1", "+38 lines". */
+  count?: { added?: number; removed?: number; unit?: 'line' };
   body?: ThreadEntryBody;
   /** New since the user last looked: an accent bar. */
   unread?: boolean;
@@ -62,6 +71,7 @@ export function ThreadEntryPresenter({
   text,
   time,
   edited,
+  count,
   body,
   unread = false,
   dim,
@@ -94,6 +104,12 @@ export function ThreadEntryPresenter({
               <Text variant="detailMuted">
                 <LinkedTextPresenter text={text} linkFor={linkFor} />
               </Text>
+              {count && (
+                <>
+                  {' '}
+                  <ChangeCount {...count} />
+                </>
+              )}
             </span>
             <span className={styles.time}>
               <Text variant="age">{edited ? `${time} · edited` : time}</Text>
@@ -116,6 +132,13 @@ export function ThreadEntryPresenter({
             <Prose boxed plain>
               <ProseParagraph>
                 <LinkedTextPresenter text={body.text} linkFor={linkFor} />
+              </ProseParagraph>
+            </Prose>
+          )}
+          {body?.kind === 'diff' && (
+            <Prose boxed plain>
+              <ProseParagraph>
+                <DiffText runs={body.runs} />
               </ProseParagraph>
             </Prose>
           )}

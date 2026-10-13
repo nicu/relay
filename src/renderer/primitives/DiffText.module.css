@@ -1,0 +1,37 @@
+.mark {
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  box-decoration-break: clone;
+}
+
+.add {
+  background: var(--ok-soft);
+}
+
+.del {
+  background: var(--bad-soft);
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* A replaced word: its removal and addition sit apart, like two words. */
+.del + .add {
+  margin-inline-start: var(--sp-4);
+}
+
+.count {
+  display: inline-flex;
+  gap: var(--sp-6);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.added {
+  color: var(--ok);
+}
+
+.removed {
+  color: var(--bad);
+}

@@ -8,6 +8,7 @@ export { Card } from './Card';
 export { CheckGroup, CheckPresets, CheckRow } from './CheckList';
 export { Chip } from './Chip';
 export { Composer } from './Composer';
+export { ChangeCount, DiffText } from './DiffText';
 export { Disclosure } from './Disclosure';
 export { Divider } from './Divider';
 export { EmptyArt } from './EmptyArt';

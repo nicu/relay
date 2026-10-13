@@ -97,6 +97,41 @@ export function eventText(event: InboxEvent, issueType?: string) {
   }
 }
 
+/** Fields whose changelog values are prose (wiki text), whatever their length. */
+const TEXT_FIELDS = new Set(['description', 'environment']);
+
+/** Past this many characters, or over several lines, a value reads as prose. */
+const PROSE_AFTER = 80;
+
+/** A prose field's change, told as a diff rather than "a → b". */
+export interface TextChange {
+  /** "changed Description", "set Testing instructions", "cleared Environment". */
+  text: string;
+  how: 'set' | 'changed' | 'cleared';
+  from: string;
+  to: string;
+}
+
+/**
+ * A `field` event whose values are text to read (a description, a long or
+ * multi-line custom field), else null: those keep `eventText`'s sentence.
+ */
+export function textChangeOf(event: InboxEvent): TextChange | null {
+  if (event.type !== 'field' || !event.field) return null;
+  if (event.field in TIME_FIELDS) return null;
+  const from = event.from ?? '';
+  const to = event.to ?? '';
+  const prose = (value: string) =>
+    value.length > PROSE_AFTER || value.includes('\n');
+  if (!TEXT_FIELDS.has(event.field) && !prose(from) && !prose(to)) {
+    return null;
+  }
+  if (!from.trim() && !to.trim()) return null;
+  const how = !from.trim() ? 'set' : !to.trim() ? 'cleared' : 'changed';
+  const name = event.field.charAt(0).toUpperCase() + event.field.slice(1);
+  return { text: `${how} ${name}`, how, from, to };
+}
+
 export function checkText(check: InboxCheck) {
   switch (check.rule) {
     case 'stale':

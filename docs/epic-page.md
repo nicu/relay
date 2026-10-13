@@ -1,0 +1,21 @@
+# Epic page
+
+An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Timeline, in both themes): its header, progress, its issues and a rail. Opened as a tab from the epic's key and from a child's breadcrumb; the sidebar's Epics rows keep their filter page for now.
+
+## v1 (decided)
+
+- **Issues**: every issue in the epic, fetched from Jira (`parent = KEY`) and stored locally, so the page works offline once read. Not only the user's.
+- **Tabs**: Issues and Board (the existing grouped list and board, grouped by status kind), Activity (the epic's own).
+- **Progress bar**: points per status kind (done, review, in progress, blocked, to do); issue counts when no issue has points.
+- **Rail**: Releases (each fix version of its issues, done / total), Details (Lead = the epic's assignee, Labels, Start = "Start date", Target = "Due date"), the epic's own Development and Links.
+- **Left out**: New issue and Write update (no Jira writes yet), Latest update, Team, Timeline, Overview.
+- It follows [CLAUDE.md › Reuse first](../CLAUDE.md): the same list, board, rows, rail sections, keys, commands and undo as My work.
+
+## Next (plan right after v1)
+
+- **Timeline**: a burn-up (done vs scope vs target, with "at this pace") and a Gantt of the issues by week. Needs a decision on which Jira dates drive it (Start date, Due date, sprint dates).
+- **Overview**: needs a mockup first.
+- **Activity across the epic**: the issues' activity merged with the epic's.
+- **Development across the epic**: open PRs and checks summed over its issues.
+- **Latest update and health** ("At risk"): Jira's REST API has no epic status updates; decide on a source (a comment convention, a field, or the app's own).
+- **Team**: which Jira field.

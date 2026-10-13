@@ -6,8 +6,7 @@
 }
 
 .bar {
-  flex: 1 1 var(--epic-progress-min-w);
-  max-width: var(--epic-progress-w);
+  flex: 0 1 var(--epic-progress-w);
 }
 
 .legend {

@@ -2,7 +2,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { InboxEvent } from '../../shared/data/inbox';
 import type { IssueDetails } from '../../shared/data/queries';
 import { formatPoints } from '../../shared/epic';
-import { formatShortDay, plural } from '../../shared/format';
+import { dayStart } from '../../shared/calendar';
+import { formatDayTitle, plural } from '../../shared/format';
 import { commentIdOf } from '../../shared/inbox-text';
 import { leadParagraph } from '../../shared/markdown';
 import {
@@ -15,7 +16,13 @@ import {
 } from '../../shared/workflow';
 import { useEpicPage } from '../data/useEpicPage';
 import { openIssues } from '../hooks/openIssues';
-import { useIssueLinks } from '../hooks/useIssueLinks';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useContextMenu } from '../hooks/useContextMenu';
+import {
+  issueMenu,
+  useIssueEntries,
+  useIssueLinks,
+} from '../hooks/useIssueLinks';
 import { useIssueSeen } from '../hooks/useIssueSeen';
 import { useIssueSelection } from '../hooks/useIssueSelection';
 import { useNow } from '../hooks/useNow';
@@ -30,7 +37,7 @@ import { IssueTabsPresenter } from '../presenters/IssueTabsPresenter';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import type { PanelTab } from '../primitives';
-import { toEpicChildItem, type IssueViewGroup } from '../view/issueShape';
+import { toViewItem, type IssueViewGroup } from '../view/issueShape';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
@@ -58,6 +65,8 @@ export function EpicPageContainer({
   const epic = useEpicPage(issueKey);
   const now = useNow();
   const linkFor = useIssueLinks();
+  const openMenu = useContextMenu();
+  const entriesFor = useIssueEntries();
   const { keepDays } = useStore('app.preferences');
   const [tab, setTab] = usePersistentState<EpicTab>(
     'jiraAssistant.epic.tab',
@@ -68,6 +77,19 @@ export function EpicPageContainer({
     [],
   );
   const [shownAll, setShownAll] = useState(false);
+  // The tabs are the view commands, as My work's list and board are.
+  useCommandHandler('issues.showList', () => setTab('issues'));
+  useCommandHandler('issues.showBoard', () => setTab('board'));
+  useCommandHandler('epic.showActivity', () => setTab('activity'));
+  const showTab = (next: EpicTab) =>
+    void runCommand(
+      next === 'issues'
+        ? 'issues.showList'
+        : next === 'board'
+          ? 'issues.showBoard'
+          : 'epic.showActivity',
+      undefined,
+    );
   const viewId = `epic:${issueKey}`;
   const { selection, onSelectionChange } = useIssueSelection(viewId);
   // Changes after this are new; leaving the epic marks it seen.
@@ -94,8 +116,12 @@ export function EpicPageContainer({
   const groupsBy = (columns: IssueColumn[]): IssueViewGroup[] =>
     groupIssues(children, 'status', columns).map((group) => ({
       ...group,
-      issues: group.issues.map((child) => toEpicChildItem(child, now)),
+      issues: group.issues.map((child) => toViewItem(child, now, new Set())),
     }));
+
+  // A row's or card's menu: the issue's own entries, as on any issue key.
+  const onIssueMenu = (key: string, at?: { x: number; y: number }) =>
+    void openMenu(issueMenu(key, entriesFor(key), { peek: false }), at);
 
   const activity = details.activity;
   const eventIsNew = (event: InboxEvent) =>
@@ -194,6 +220,7 @@ export function EpicPageContainer({
         selection={selection}
         onSelectionChange={onSelectionChange}
         onActivate={onActivate}
+        onIssueMenu={onIssueMenu}
       />
     );
   } else {
@@ -205,6 +232,7 @@ export function EpicPageContainer({
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
         onActivate={onActivate}
+        onIssueMenu={onIssueMenu}
       />
     );
   }
@@ -237,7 +265,11 @@ export function EpicPageContainer({
           assignee={details.assignee}
           assigneeRole="Lead"
           target={
-            details.dueDate ? formatShortDay(details.dueDate, now) : undefined
+            details.dueDate
+              ? formatDayTitle(dayStart(details.dueDate), now, {
+                  otherYear: true,
+                })
+              : undefined
           }
           fixVersions={details.fixVersions}
           size={size}
@@ -273,7 +305,7 @@ export function EpicPageContainer({
           tabs={tabs}
           value={tab}
           page
-          onChange={setTab}
+          onChange={showTab}
         />
       }
       body={body}

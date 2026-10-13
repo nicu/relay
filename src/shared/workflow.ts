@@ -12,15 +12,13 @@ export type StatusKind =
   | 'inQA'
   | 'ready'
   | 'changesRequested'
-  | 'failedQA'
-  | 'blocked';
+  | 'failedQA';
 
 /** Best guess from the status category and name until flows are configurable. */
 export function statusKind(status: IssueStatus): StatusKind {
   if (status.category === 'done') return 'ready';
   if (status.category === 'new') return 'todo';
   const name = status.name.toLowerCase();
-  if (/\bblock|imped|on hold/.test(name)) return 'blocked';
   if (/fail/.test(name)) return 'failedQA';
   if (/changes|rework|reopen/.test(name)) return 'changesRequested';
   if (/\bqa\b|test|verif/.test(name)) return 'inQA';
@@ -59,8 +57,11 @@ export interface IssueColumn {
   tone: GroupTone;
   /** Issues whose status maps to one of these kinds land in this column. */
   kinds: StatusKind[];
-  /** Marked by this status's icon instead of a dot (the epic page). */
-  icon?: StatusKind;
+  /**
+   * Statuses named like this land here first, whatever their kind (the epic
+   * page's Blocked, out of In progress).
+   */
+  names?: RegExp;
 }
 
 export const DEFAULT_COLUMNS: IssueColumn[] = [
@@ -69,7 +70,7 @@ export const DEFAULT_COLUMNS: IssueColumn[] = [
     id: 'in-progress',
     title: 'In progress',
     tone: 'info',
-    kinds: ['inProgress', 'changesRequested', 'blocked'],
+    kinds: ['inProgress', 'changesRequested'],
   },
   {
     id: 'in-review',
@@ -89,25 +90,15 @@ export const EPIC_COLUMNS: IssueColumn[] = [
     id: 'blocked',
     title: 'Blocked',
     tone: 'bad',
-    kinds: ['blocked'],
-    icon: 'blocked',
+    kinds: [],
+    names: /\bblock|imped|on hold/i,
   },
-  {
-    id: 'in-progress',
-    title: 'In progress',
-    tone: 'info',
-    kinds: ['inProgress', 'changesRequested'],
-    icon: 'inProgress',
-  },
-  {
-    id: 'in-review',
-    title: 'In review',
-    tone: 'rev',
-    kinds: ['inReview', 'inQA', 'failedQA'],
-    icon: 'inReview',
-  },
-  { id: 'todo', title: 'To do', tone: 'muted', kinds: ['todo'], icon: 'todo' },
-  { id: 'done', title: 'Done', tone: 'ok', kinds: ['ready'], icon: 'ready' },
+  ...DEFAULT_COLUMNS.filter(
+    (column) => column.id !== 'todo' && column.id !== 'done',
+  ),
+  ...DEFAULT_COLUMNS.filter(
+    (column) => column.id === 'todo' || column.id === 'done',
+  ),
 ];
 
 /** The epic page's board: work in flight first, blocked at the end. */
@@ -121,6 +112,11 @@ export function columnOf(
   status: IssueStatus,
   columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
 ): IssueColumn | undefined {
+  const named = columns.find(
+    (column) =>
+      status.category === 'indeterminate' && column.names?.test(status.name),
+  );
+  if (named) return named;
   const kind = statusKind(status);
   return columns.find((column) => column.kinds.includes(kind));
 }
@@ -159,10 +155,9 @@ export function epicView(epic: IssueRef) {
   return { name: epic.summary || epic.key, tone: epicTone(epic.key) };
 }
 
-/** What marks a group: a status-colour dot or icon, or an epic's identity swatch. */
+/** What marks a group: a status-colour dot, or an epic's identity swatch. */
 export type GroupMarker =
   | { kind: 'dot'; tone: GroupTone }
-  | { kind: 'status'; status: StatusKind }
   | { kind: 'swatch'; tone: EpicTone };
 
 export interface IssueGroup<T extends Issue = Issue> {
@@ -230,9 +225,7 @@ export function groupIssues<T extends Issue>(
       const groups: IssueGroup<T>[] = columns.map((column) => ({
         id: `status:${column.id}`,
         title: column.title,
-        marker: column.icon
-          ? { kind: 'status', status: column.icon }
-          : { kind: 'dot', tone: column.tone },
+        marker: { kind: 'dot', tone: column.tone },
         issues: [],
       }));
       for (const issue of issues) {

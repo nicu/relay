@@ -209,8 +209,8 @@
 
 .release {
   flex: none;
-  width: var(--release-mark);
-  height: var(--release-mark);
+  width: var(--icon-xs);
+  height: var(--icon-xs);
   border-radius: var(--radius-swatch);
   box-shadow: inset 0 0 0 var(--release-mark-ring) var(--faint);
   transform: rotate(45deg);

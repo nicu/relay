@@ -6,7 +6,6 @@ import { formatDuration } from '../../shared/calendar';
 import { epicProgress, epicReleases } from '../../shared/epic';
 import { isNoiseChange } from '../../shared/inbox-text';
 import type {
-  EpicChild,
   IssueDevelopment,
   RelatedIssue,
   Snapshot,
@@ -15,6 +14,7 @@ import type {
 import {
   epicList,
   QUERY_TOPICS,
+  type EpicChild,
   type QueryName,
   type QueryParams,
   type QueryResult,

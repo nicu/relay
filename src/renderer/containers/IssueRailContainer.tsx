@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import type { IssueDevelopment, IssueWebLink } from '../../shared/data/models';
 import type { IssueDetails } from '../../shared/data/queries';
-import { formatAge, formatShortDay, plural } from '../../shared/format';
+import { dayStart } from '../../shared/calendar';
+import { formatAge, formatDayTitle, plural } from '../../shared/format';
 import {
   epicView,
   issueTypeKind,
@@ -21,17 +22,25 @@ import {
   IssueLinksPresenter,
   IssueRelatedPresenter,
   IssueReleasesPresenter,
+  ReleaseRowPresenter,
+  type ReleaseView,
   type DevRowView,
   type FieldView,
   type LinkView,
 } from '../presenters/IssueRailPresenter';
 import { InlineInput, type LinkBrand } from '../primitives';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
+import { RailListLayout } from '../layouts/RailListLayout';
+import { useTokenPx } from '../hooks/useTokenPx';
+import { VirtualListContainer } from './VirtualListContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { issueTypeView } from '../view/issueShape';
 
 /** "Open all" opens at most this many links. */
 const MAX_OPEN = 12;
+/** Releases show this many rows; more scroll. */
+const RELEASE_ROWS = 8;
+const NO_SELECTION: ReadonlySet<string> = new Set();
 
 /** A link's service, for its tile: by host. */
 function brandOf(link: IssueWebLink): { brand: LinkBrand; letter: string } {
@@ -157,6 +166,9 @@ function EpicRail({
 }) {
   const epic = useEpicPage(issueKey);
   const now = useNow();
+  const rowHeight = useTokenPx('--rail-item-h');
+  const day = (value: string) =>
+    formatDayTitle(dayStart(value), now, { otherYear: true });
   // Only the fields with a value.
   const fields: FieldView[] = [
     ...(data.assignee
@@ -168,16 +180,19 @@ function EpicRail({
           },
         ]
       : []),
-    ...(data.startDate
-      ? [{ label: 'Start', value: formatShortDay(data.startDate, now) }]
-      : []),
-    ...(data.dueDate
-      ? [{ label: 'Target', value: formatShortDay(data.dueDate, now) }]
-      : []),
+    ...(data.startDate ? [{ label: 'Start', value: day(data.startDate) }] : []),
+    ...(data.dueDate ? [{ label: 'Target', value: day(data.dueDate) }] : []),
     ...(data.labels.length > 0
       ? [{ label: 'Labels', value: data.labels.join(', ') }]
       : []),
   ];
+  const releases: ReleaseView[] = (epic.data?.releases ?? []).map(
+    (release) => ({
+      name: release.name,
+      done: release.done === release.total,
+      progress: `${release.done}/${release.total}`,
+    }),
+  );
   return (
     <RailSections
       issueKey={issueKey}
@@ -185,11 +200,26 @@ function EpicRail({
       fields={fields}
       lead={
         <IssueReleasesPresenter
-          releases={(epic.data?.releases ?? []).map((release) => ({
-            name: release.name,
-            done: release.done === release.total,
-            progress: `${release.done}/${release.total}`,
-          }))}
+          count={releases.length}
+          list={
+            <RailListLayout
+              height={Math.min(releases.length, RELEASE_ROWS) * rowHeight}
+            >
+              <VirtualListContainer<ReleaseView>
+                items={releases}
+                getKey={(release) => release.name}
+                estimateSize={() => rowHeight}
+                isSelectable={() => false}
+                selection={NO_SELECTION}
+                onSelectionChange={() => undefined}
+                getLabel={(release) => release.name}
+                label="Releases"
+                renderItem={(release) => (
+                  <ReleaseRowPresenter release={release} />
+                )}
+              />
+            </RailListLayout>
+          }
         />
       }
     />

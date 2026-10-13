@@ -1,12 +1,10 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
-  Avatar,
-  BugTag,
   type IssueLinkActions,
+  Avatar,
   Label,
   ListRow,
-  PointsTag,
-  PullRequestTag,
+  PullRequestLink,
   StatusIcon,
   Text,
 } from '../primitives';
@@ -31,9 +29,7 @@ export interface IssueSummaryProps {
   keyLink?: IssueLinkActions & { href: string };
   /** The issue's type, drawn as an icon before the key. */
   type?: IssueTypeView;
-  /** A `Bug` tag (the epic page, where bugs sit among stories). */
-  bug?: boolean;
-  /** Its pull request (`#1493`). */
+  /** Its pull request (`#1493`), when known. */
   pullRequest?: string;
   /** Story points, as written. */
   points?: string;
@@ -41,8 +37,8 @@ export interface IssueSummaryProps {
 }
 
 /**
- * One issue as a list row: status, key, title, parent, then what the view
- * shows of epic, Bug tag, PR, points, assignee and age.
+ * One issue as a list row: status, key, title, parent, then the epic, PR,
+ * points, assignee and age it has.
  */
 export function IssueRowPresenter({
   issueKey,
@@ -56,7 +52,6 @@ export function IssueRowPresenter({
   focused,
   keyLink,
   type,
-  bug,
   pullRequest,
   points,
   assignee,
@@ -86,9 +81,8 @@ export function IssueRowPresenter({
           <Label tone={epic.tone}>{epic.name}</Label>
         </span>
       )}
-      {bug && <BugTag />}
-      {pullRequest && <PullRequestTag label={pullRequest} />}
-      {points && <PointsTag points={points} />}
+      {pullRequest && <PullRequestLink label={pullRequest} focusable={false} />}
+      {points && <Label>{points}</Label>}
       {assignee && (
         <Avatar name={assignee.name} src={assignee.avatarUrl} size="sm" />
       )}

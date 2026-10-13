@@ -5,7 +5,7 @@ import type { Rule } from '../../shared/rules/model';
 import { epicView } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
-import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
 import { useIssueCursor } from '../hooks/useIssueCursor';
@@ -252,14 +252,7 @@ export function WindowFrameContainer() {
             showCounts={prefs.sidebarCounts}
             activeId={navigation.activeId}
             compact={sidebarMode === 'rail'}
-            // An epic's row opens its page, in a tab.
-            onNavigate={(id) =>
-              id.startsWith(EPIC_PREFIX)
-                ? void runCommand('issue.open', {
-                    key: id.slice(EPIC_PREFIX.length),
-                  })
-                : navigation.go(id)
-            }
+            onNavigate={navigation.go}
           />
         }
         main={main}

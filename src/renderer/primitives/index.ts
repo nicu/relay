@@ -74,7 +74,6 @@ export {
 } from './PropChip';
 export { ProportionBar, type ProportionSegment } from './ProportionBar';
 export { ResizeHandle } from './ResizeHandle';
-export { BugTag, PointsTag, PullRequestTag } from './RowTag';
 export { RoundButton } from './RoundButton';
 export { SearchField } from './SearchField';
 export { Segmented, type SegmentedOption } from './Segmented';

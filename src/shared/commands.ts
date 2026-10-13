@@ -234,8 +234,12 @@ export interface CommandMap {
   'inbox.clearAll': Spec;
   /** Shows or hides the Snoozed section. */
   'inbox.toggleSnoozed': Spec;
+  /** An issue view as a list (an epic page: its Issues tab). */
   'issues.showList': Spec;
+  /** An issue view as a board (an epic page: its Board tab). */
   'issues.showBoard': Spec;
+  /** An epic page's Activity tab: the epic's own changes. */
+  'epic.showActivity': Spec;
   'issues.toggleDisplayOptions': Spec;
   /** The issue views' ⋯ menu (fetch all details, refresh). */
   'issues.openMoreMenu': Spec;
@@ -775,6 +779,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'As Board',
     palette: { section: 'view', title: 'Show as Board' },
+  },
+  'epic.showActivity': {
+    host: 'window',
+    title: 'Activity',
+    palette: { section: 'view', title: 'Show Epic Activity' },
   },
   'issues.openMoreMenu': { host: 'window', title: 'More Issue Actions…' },
   'issues.toggleDisplayOptions': {

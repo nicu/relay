@@ -43,8 +43,7 @@
 .changesRequested {
   background: var(--sel);
 }
-.failedQA,
-.blocked {
+.failedQA {
   background: var(--bad);
 }
 

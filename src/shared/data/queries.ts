@@ -5,11 +5,9 @@
 import type { Inbox, InboxEvent } from './inbox';
 import type {
   Attachment,
-  EpicChild,
   Issue,
   IssueComment,
   IssueDevelopment,
-  IssuePerson,
   IssueSearchResult,
   IssueWebLink,
   RelatedIssue,
@@ -111,11 +109,11 @@ export interface IssueDetails {
   /** When description and comments were last fetched. */
   detailsSyncedAt: number | null;
   /** The panel's labels besides status and epic. */
-  assignee?: IssuePerson;
+  assignee?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
   priority?: string;
   /** The active (else latest) sprint's name. */
   sprint?: string;
-  reporter?: IssuePerson;
+  reporter?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
   /** Fix version names. */
   fixVersions: string[];
   labels: string[];
@@ -143,6 +141,18 @@ export interface IssueDetails {
    * current open: comments after it are new. Null: never opened.
    */
   seenAt: number | null;
+}
+
+/** An issue in an epic, with what the epic page shows and sums. */
+export interface EpicChild extends Issue {
+  /** Story points, when the site has the field and the issue a value. */
+  points?: number;
+  /** As the issue page's: `assigneeOf` reads both. */
+  assignee?: IssueDetails['assignee'];
+  /** Fix version names. */
+  fixVersions: string[];
+  /** Its open (else first) pull request (`#1493`), once its development was read. */
+  pullRequest?: string;
 }
 
 export interface EpicPage {

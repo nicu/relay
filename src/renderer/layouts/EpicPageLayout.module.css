@@ -1,9 +1,7 @@
-/* The page's gutters, which the tab bar and the list's rows line up with. */
+/* The page's gutters, which the tab bar lines up with. */
 .page {
   --panel-pad-x: var(--issue-page-pad-x);
   --panel-pad-top: 0px;
-  --list-row-pad-start: var(--issue-page-pad-x);
-  --list-row-pad-end: var(--issue-page-pad-x);
   display: flex;
   flex-direction: column;
   height: 100%;

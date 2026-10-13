@@ -11,7 +11,7 @@
   min-width: 0;
 }
 
-.end {
+.age {
   display: flex;
   align-items: center;
   gap: var(--sp-6);

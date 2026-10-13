@@ -61,25 +61,34 @@ export interface ReleaseView {
   progress: string;
 }
 
-/** Releases: the fix versions an epic's issues ship in, and how far each is. */
+/**
+ * Releases: the fix versions an epic's issues ship in, as a (virtual) list
+ * of `ReleaseRowPresenter`s.
+ */
 export function IssueReleasesPresenter({
-  releases,
+  count,
+  list,
 }: {
-  releases: ReleaseView[];
+  count: number;
+  list: ReactNode;
 }) {
-  if (releases.length === 0) return null;
+  if (count === 0) return null;
   return (
-    <RailSection title="Releases">
-      {releases.map((release) => (
-        <RailItem
-          key={release.name}
-          lead={<ReleaseMark done={release.done} />}
-          label={release.name}
-          meta={release.progress}
-          metaMono
-        />
-      ))}
+    <RailSection title="Releases" count={count}>
+      {list}
     </RailSection>
+  );
+}
+
+/** One release: `◆ ONE 4.12   3/4`, the diamond filled once all are done. */
+export function ReleaseRowPresenter({ release }: { release: ReleaseView }) {
+  return (
+    <RailItem
+      lead={<ReleaseMark done={release.done} />}
+      label={release.name}
+      meta={release.progress}
+      metaMono
+    />
   );
 }
 

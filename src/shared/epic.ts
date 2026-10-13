@@ -2,7 +2,7 @@
 // (story points, else issue counts) and the releases they ship in. Pure, so
 // main computes it with the page's query and MCP could too.
 
-import type { EpicChild } from './data/models';
+import type { EpicChild } from './data/queries';
 import { columnOf, EPIC_COLUMNS, type GroupTone } from './workflow';
 
 /** The progress bar's parts, as the legend reads them. */

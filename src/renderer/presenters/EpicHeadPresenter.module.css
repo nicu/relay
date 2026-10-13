@@ -13,7 +13,7 @@
 
 .summary {
   display: -webkit-box;
-  max-width: var(--epic-summary-w);
+  max-width: var(--issue-page-w);
   margin: 0;
   overflow: hidden;
   -webkit-box-orient: vertical;

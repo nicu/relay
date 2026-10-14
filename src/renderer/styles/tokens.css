@@ -370,8 +370,6 @@
   --issue-side-row-h: 27px;
   --link-icon: 18px;
   --rail-item-h: 30px;
-  /* A release's diamond in an epic's rail: hollow until its issues are done. */
-  --release-mark-ring: 1.5px;
 
   /* The epic page (reference/epic): its type icon on a tinted tile, the
      description's first lines, and how wide the progress bar grows. */

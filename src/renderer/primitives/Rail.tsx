@@ -162,7 +162,9 @@ export function ReleaseMark({ done }: { done: boolean }) {
       className={done ? `${styles.release} ${styles.released}` : styles.release}
       role="img"
       aria-label={done ? 'All done' : 'In progress'}
-    />
+    >
+      <Icon name={done ? 'diamond-filled' : 'diamond-hollow'} size="sm" />
+    </span>
   );
 }
 

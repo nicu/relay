@@ -15,6 +15,7 @@ import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
+import { useKnownEpic } from '../hooks/useKnownEpic';
 import { useNow } from '../hooks/useNow';
 import {
   IssueDevelopmentPresenter,
@@ -143,12 +144,16 @@ export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
 
 function IssueRail({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
+  const known = useKnownEpic(issueKey);
   const data = details.data;
   // Not stored yet: the sections' headings over placeholders while Jira
   // answers; nothing once it can't.
   if (!data) {
     return details.status === 'loading' || details.refreshing ? (
       <IssueRailLayout>
+        {known && (
+          <RailPlaceholderPresenter title="Releases" lines={[0.7, 0.55]} />
+        )}
         <RailPlaceholderPresenter title="Details" lines={[0.6, 0.5, 0.4]} />
         <RailPlaceholderPresenter title="Development" lines={[0.55]} />
         <RailPlaceholderPresenter title="Links" lines={[0.65]} />

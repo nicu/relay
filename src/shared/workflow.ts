@@ -150,6 +150,19 @@ export function epicTone(key: string): EpicTone {
   return ((Math.abs(hash) % 6) + 1) as EpicTone;
 }
 
+/**
+ * The epic `key` as stored issues know it (any one rolling up to it), so a
+ * page can show it as an epic before its own row arrives; undefined when no
+ * stored issue points at it.
+ */
+export function knownEpic(
+  key: string,
+  issues: Iterable<Issue>,
+): IssueRef | undefined {
+  for (const issue of issues) if (issue.epic?.key === key) return issue.epic;
+  return undefined;
+}
+
 /** An epic as chips draw it: its summary (else key) and identity swatch. */
 export function epicView(epic: IssueRef) {
   return { name: epic.summary || epic.key, tone: epicTone(epic.key) };

@@ -49,10 +49,17 @@ type EpicTab = 'issues' | 'board';
 export function EpicPageContainer({
   issueKey,
   details,
+  name,
+  error,
   header,
 }: {
   issueKey: string;
-  details: IssueDetails;
+  /** Null until the epic's own row is stored: its page shows what's known. */
+  details: IssueDetails | null;
+  /** Its summary, as stored or as its issues know it. */
+  name: string;
+  /** Why its own row couldn't be read. */
+  error?: string;
   header: ReactNode;
 }) {
   const epic = useEpicPage(issueKey);
@@ -85,7 +92,7 @@ export function EpicPageContainer({
 
   const children = useMemo(() => epic.data?.children ?? [], [epic.data]);
   const progress = epic.data?.progress;
-  const { issue } = details;
+  const issue = details?.issue;
 
   // The command palette offers issue commands for the selected issues.
   const selected = children.filter((child) => selection.has(child.key));
@@ -127,9 +134,19 @@ export function EpicPageContainer({
   // runs, the loading drawing; offline or not connected, the same, saying
   // when they'll load; a failed fetch says why, as the issue page does.
   const never = epic.syncedAt === null && children.length === 0;
-  const loading = epicIssuesLoading(epic);
+  // One loading screen until both its own row and its issues are in.
+  const unknown = never || !details;
+  const loading = epicIssuesLoading(epic) || (!details && !error);
   let body: ReactNode;
-  if (loading) {
+  if (!details && error) {
+    body = (
+      <MessagePresenter
+        title={`Couldn’t load ${issueKey}`}
+        detail={error}
+        tone="error"
+      />
+    );
+  } else if (loading) {
     body = <EmptyPanelPresenter kind="epic-loading" />;
   } else if (never && epic.error) {
     body = (
@@ -190,31 +207,33 @@ export function EpicPageContainer({
       header={header}
       head={
         <EpicHeadPresenter
-          title={issue.summary || issueKey}
+          title={name}
           tone={epicTone(issueKey)}
-          summary={leadParagraph(details.description ?? '')}
+          summary={leadParagraph(details?.description ?? '')}
           linkFor={linkFor}
         />
       }
       labels={
         <IssueLabelsPresenter
-          status={statusView(issue.status)}
-          assignee={details.assignee}
+          status={issue && statusView(issue.status)}
+          assignee={details?.assignee}
           assigneeRole="Lead"
           target={
-            details.dueDate
+            details?.dueDate
               ? formatDayTitle(dayStart(details.dueDate), now, {
                   otherYear: true,
                 })
               : undefined
           }
-          fixVersions={details.fixVersions}
+          fixVersions={details?.fixVersions}
           size={size}
-          pending={never ? [0.05, 0.08] : undefined}
+          pending={
+            !details ? [0.08, 0.05, 0.08] : never ? [0.05, 0.08] : undefined
+          }
         />
       }
       progress={
-        never ? (
+        unknown ? (
           <EpicProgressPresenter
             pending
             label="Progress not known yet"
@@ -259,7 +278,7 @@ export function EpicPageContainer({
       }
       body={body}
       // The board, and a centred note, fill the scroll box.
-      fit={tab === 'board' || never ? 'fill' : 'flow'}
+      fit={tab === 'board' || unknown ? 'fill' : 'flow'}
     />
   );
 }

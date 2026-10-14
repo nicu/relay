@@ -4,6 +4,7 @@ import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useKnownEpic } from '../hooks/useKnownEpic';
 import { usePlatform } from '../hooks/usePlatform';
 import { useTabs } from '../hooks/useTabs';
 import { IssuePageHeaderPresenter } from '../presenters/IssuePageHeaderPresenter';
@@ -31,7 +32,13 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   const project = issue?.projectKey ?? issueKey.split('-')[0];
   const linkFor = useIssueLinks();
   const pinned = view.tabs.some((tab) => tab.key === issueKey && tab.pinned);
-  const isEpic = issueTypeKind(issue?.type) === 'epic';
+  // An epic before its own row arrives, when stored issues roll up to it:
+  // its page from the first frame rather than a generic loading screen.
+  const known = useKnownEpic(issueKey);
+  const isEpic = issue
+    ? issueTypeKind(issue.type) === 'epic'
+    : known !== undefined;
+  const name = issue?.summary ?? known?.summary;
 
   // Not stored and nothing fetching it (its last read was moments ago):
   // ask Jira for it now, once, rather than waiting out the freshness window.
@@ -75,11 +82,11 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       }}
       issueKey={issueKey}
       type={{
-        kind: issueTypeKind(issue?.type),
-        name: issue?.type ?? 'Issue',
+        kind: isEpic ? 'epic' : issueTypeKind(issue?.type),
+        name: issue?.type ?? (isEpic ? 'Epic' : 'Issue'),
         tone: isEpic ? epicTone(issueKey) : undefined,
       }}
-      name={isEpic ? issue?.summary : undefined}
+      name={isEpic ? name || issueKey : undefined}
       timer={!isEpic}
       link={linkFor(issueKey)}
       parent={
@@ -125,6 +132,17 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   // Not stored yet: it's fetched from Jira and kept (an open tab's issue is
   // always stored); only a failed fetch says so, with Jira's reason.
   const failed = lookup?.state === 'failed' ? lookup.error : details.error;
+  if (isEpic) {
+    return (
+      <EpicPageContainer
+        issueKey={issueKey}
+        details={details.data ?? null}
+        name={name || issueKey}
+        error={details.data ? undefined : failed}
+        header={header}
+      />
+    );
+  }
   if (!details.data && !failed) {
     return (
       <>
@@ -139,16 +157,6 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         {header}
         <MessagePresenter title={`Couldn’t load ${issueKey}`} detail={failed} />
       </>
-    );
-  }
-
-  if (isEpic) {
-    return (
-      <EpicPageContainer
-        issueKey={issueKey}
-        details={details.data}
-        header={header}
-      />
     );
   }
 

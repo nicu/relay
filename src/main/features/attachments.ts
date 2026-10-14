@@ -10,6 +10,7 @@ import {
   open,
   rename,
   rm,
+  stat,
   utimes,
   writeFile,
   type FileHandle,
@@ -64,6 +65,8 @@ const LARGE_FROM = 5 * MB;
 const PRUNE_DELAY = 30_000;
 /** Enough of a file to tell PNG, JPEG, GIF, WebP, MP4 and WebM apart. */
 const SNIFF_BYTES = 12;
+/** While Jira ignores `Range`: how often a request checks the download's progress. */
+const PART_POLL_MS = 200;
 /** A download in progress: never counted, served or cleared. */
 const PART = '.part';
 /** A video too big for the cache plays from a temporary file, removed once unwatched this long. */
@@ -566,6 +569,8 @@ export function registerAttachments(
 
   // One download per video at a time, however many requests ask for it.
   const videos = new Map<string, Promise<string | null>>();
+  // Those downloads' `.part` files, by id: what's written is served from it.
+  const parts = new Map<string, string>();
   // Videos whose bytes turned out not to be one we play, this session.
   const notVideos = new Set<string>();
   // What a video's first bytes said it is, this session.
@@ -597,6 +602,7 @@ export function registerAttachments(
         ? fileOf(id, 'full')
         : path.join(tempDir, id);
     const part = file + PART;
+    parts.set(id, part);
     const work = (async () => {
       try {
         if (!(await downloadTo(id, part))) return null;
@@ -616,7 +622,10 @@ export function registerAttachments(
       }
       pruneSoon();
       return file;
-    })().finally(() => videos.delete(id));
+    })().finally(() => {
+      videos.delete(id);
+      parts.delete(id);
+    });
     videos.set(id, work);
     return work;
   };
@@ -663,6 +672,70 @@ export function registerAttachments(
       });
     } finally {
       if (!streaming) await handle.close();
+    }
+  };
+
+  /**
+   * The asked range's bytes the download in progress has already written,
+   * from its `.part`: a 206 that may end before what was asked (the player
+   * asks again for the rest), so watching never fetches a byte twice. Null
+   * when the range starts past what's written, or there's no download.
+   */
+  const servePart = async (
+    attachment: Attachment,
+    range: string | null,
+  ): Promise<Response | null> => {
+    const { id, size } = attachment;
+    const part = parts.get(id);
+    const asked = parseRange(range, size);
+    // Only ranges: a whole-file request waits for the whole file.
+    if (!part || !asked || asked === 'invalid') return null;
+    let handle: FileHandle;
+    try {
+      handle = await open(part, 'r');
+    } catch {
+      return null;
+    }
+    let streaming = false;
+    try {
+      const written = (await handle.stat()).size;
+      if (written < SNIFF_BYTES || asked.start >= written) return null;
+      // Checked again, whole, when the download ends.
+      const type = videoTypes.get(id) ?? (await videoTypeOf(handle));
+      if (!type) return null;
+      const end = Math.min(asked.end, written - 1);
+      const body = Readable.toWeb(
+        handle.createReadStream({ start: asked.start, end }),
+      ) as ReadableStream;
+      streaming = true;
+      return new Response(body, {
+        status: 206,
+        headers: {
+          ...videoHeaders(type),
+          'Content-Length': String(end - asked.start + 1),
+          'Content-Range': `bytes ${asked.start}-${end}/${size}`,
+        },
+      });
+    } finally {
+      if (!streaming) await handle.close();
+    }
+  };
+
+  /**
+   * Waits until the download has written past byte `start` (or ended), for a
+   * range Jira won't send on its own (`rangeIgnored`).
+   */
+  const reached = async (id: string, start: number, signal: AbortSignal) => {
+    while (!signal.aborted && videos.has(id)) {
+      const part = parts.get(id);
+      const written = part
+        ? await stat(part).then(
+            (info) => info.size,
+            () => 0,
+          )
+        : 0;
+      if (written > start) return;
+      await new Promise((done) => setTimeout(done, PART_POLL_MS));
     }
   };
 
@@ -778,16 +851,28 @@ export function registerAttachments(
       if (notVideos.has(id)) return refuse(404);
       const range = request.headers.get('Range');
       try {
-        // Not whole on disk yet: the range from Jira now, while the one
-        // download of the whole file runs for later requests.
-        if (!videoOnDisk(id) && !rangeIgnored) {
+        // Not whole on disk yet: the one download of the whole file runs;
+        // what it has written is served from its `.part`, and only a range
+        // past that comes from Jira (or, when Jira ignores ranges, waits for
+        // the download to reach it).
+        if (!videoOnDisk(id)) {
           videoFile(attachment).catch((error: unknown) => {
             console.warn(
               `Video ${id} could not be downloaded: ${error instanceof Error ? error.message : String(error)}`,
             );
           });
-          const proxied = await proxyVideo(attachment, range, request.signal);
-          if (proxied) return proxied;
+          const written = await servePart(attachment, range);
+          if (written) return written;
+          if (!rangeIgnored) {
+            const proxied = await proxyVideo(attachment, range, request.signal);
+            if (proxied) return proxied;
+          }
+          const asked = parseRange(range, attachment.size);
+          if (asked && asked !== 'invalid') {
+            await reached(id, asked.start, request.signal);
+            const later = await servePart(attachment, range);
+            if (later) return later;
+          }
         }
         // Twice: a cached file can be pruned between finding and opening it.
         for (let attempt = 0; attempt < 2; attempt++) {

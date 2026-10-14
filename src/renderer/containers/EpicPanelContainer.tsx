@@ -1,64 +1,85 @@
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { epicTone, statusKind } from '../../shared/workflow';
-import { useIssueDetails } from '../data/useIssueDetails';
+import { useEpicPage } from '../data/useEpicPage';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
-import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
-import {
-  EpicPanelSwitchPresenter,
-  type EpicPanelView,
-} from '../presenters/EpicPanelSwitchPresenter';
+import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
+import { useIssueTools } from '../hooks/useIssueTools';
+import { useSwitchedPane } from '../hooks/useSwitchedPane';
+import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
+import { SwitchedPanelHeaderPresenter } from '../presenters/SwitchedPanelHeaderPresenter';
+import { StatusIcon, Swatch, type PanelTab } from '../primitives';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
-import { IssueRailContainer } from './IssueRailContainer';
+
+type EpicPane = 'epic' | 'issue';
 
 /**
- * An epic page's right panel while an issue is selected in its list or
- * board: `Epic | KEY` in the header switches between the epic's own
- * sections (`IssueRailContainer`) and the selected issue, as My work's
- * panel shows it (`IssueInspectorContainer`). A new selection shows the
- * issue.
+ * An epic page's right panel: `Epic` (its own sections, `rail`) and, while
+ * an issue is selected in its list or board, that issue as My work's panel
+ * shows it. The header stays put; only the body swaps. Every new selection
+ * shows the issue; Epic lasts until the selection changes.
  */
 export function EpicPanelContainer({
   epicKey,
-  issueKey,
+  rail,
 }: {
   epicKey: string;
-  issueKey: string;
+  rail: ReactNode;
 }) {
-  const [view, setView] = useState<{ key: string; view: EpicPanelView }>({
-    key: issueKey,
-    view: 'issue',
-  });
-  const shown = view.key === issueKey ? view.view : 'issue';
-  useCommandHandler('epic.showEpicPanel', () =>
-    setView({ key: issueKey, view: 'epic' }),
+  const [cursor] = useIssueCursor();
+  const selected = cursor.view === epicCursorView(epicKey) ? cursor.key : null;
+  // The selected issue's status from the epic's list: known at once.
+  const child = useEpicPage(epicKey).data?.children.find(
+    (issue) => issue.key === selected,
   );
-  useCommandHandler('epic.showIssuePanel', () =>
-    setView({ key: issueKey, view: 'issue' }),
-  );
-  const issue = useIssueDetails(issueKey).data?.issue;
 
-  const lead = (
-    <EpicPanelSwitchPresenter
-      epicTone={epicTone(epicKey)}
-      issueKey={issueKey}
-      status={issue ? statusKind(issue.status) : undefined}
-      value={shown}
-      onChange={(next) =>
-        void runCommand(
-          next === 'epic' ? 'epic.showEpicPanel' : 'epic.showIssuePanel',
-          undefined,
+  const panes: PanelTab<EpicPane>[] = [
+    { value: 'epic', label: 'Epic', lead: <Swatch tone={epicTone(epicKey)} /> },
+    ...(selected
+      ? [
+          {
+            value: 'issue' as const,
+            label: selected,
+            lead: child && <StatusIcon kind={statusKind(child.status)} />,
+          },
+        ]
+      : []),
+  ];
+  const [shown, show] = useSwitchedPane(
+    panes.map((pane) => pane.value),
+    { preferred: 'issue', reset: selected },
+  );
+  useCommandHandler('epic.showEpicPanel', () => show('epic'));
+  useCommandHandler('epic.showIssuePanel', () => show('issue'));
+
+  // The header's actions are the shown pane's issue's.
+  const tools = useIssueTools(
+    shown === 'issue' && selected ? selected : epicKey,
+  );
+
+  return (
+    <DetailPanelLayout
+      bare
+      header={
+        <SwitchedPanelHeaderPresenter
+          label="Side panel"
+          panes={panes}
+          shown={shown}
+          onShow={(pane) =>
+            void runCommand(
+              pane === 'epic' ? 'epic.showEpicPanel' : 'epic.showIssuePanel',
+              undefined,
+            )
+          }
+          {...tools}
+        />
+      }
+      body={
+        shown === 'issue' && selected ? (
+          <IssueInspectorContainer issueKey={selected} bare />
+        ) : (
+          rail
         )
       }
-    />
-  );
-
-  if (shown === 'issue') {
-    return <IssueInspectorContainer issueKey={issueKey} lead={lead} />;
-  }
-  return (
-    <IssueRailContainer
-      issueKey={epicKey}
-      header={<InboxDetailHeaderPresenter issueKey={epicKey} lead={lead} />}
     />
   );
 }

@@ -32,6 +32,7 @@ import { InlineInput, type LinkBrand } from '../primitives';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
 import { RailListLayout } from '../layouts/RailListLayout';
 import { useTokenPx } from '../hooks/useTokenPx';
+import { EpicPanelContainer } from './EpicPanelContainer';
 import { VirtualListContainer } from './VirtualListContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { issueTypeView } from '../view/issueShape';
@@ -134,30 +135,22 @@ function devRows(dev: IssueDevelopment, now: number): DevRowView[] {
  * An epic's: Releases (its issues' fix versions), Details, Development and
  * Links.
  */
-export function IssueRailContainer({
-  issueKey,
-  header,
-}: {
-  issueKey: string | null;
-  /** Above the sections (an epic page's `Epic | KEY` switch). */
-  header?: ReactNode;
-}) {
+export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
   if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
-  return <IssueRail key={issueKey} issueKey={issueKey} header={header} />;
+  return <IssueRail key={issueKey} issueKey={issueKey} />;
 }
 
-function IssueRail({
-  issueKey,
-  header,
-}: {
-  issueKey: string;
-  header?: ReactNode;
-}) {
+function IssueRail({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
   const data = details.data;
   if (!data) return null;
   if (issueTypeKind(data.issue.type) === 'epic') {
-    return <EpicRail issueKey={issueKey} data={data} header={header} />;
+    return (
+      <EpicPanelContainer
+        epicKey={issueKey}
+        rail={<EpicRail issueKey={issueKey} data={data} />}
+      />
+    );
   }
   return (
     <RailSections
@@ -165,7 +158,6 @@ function IssueRail({
       data={data}
       fields={issueFields(data)}
       related
-      header={header}
     />
   );
 }
@@ -174,11 +166,9 @@ function IssueRail({
 function EpicRail({
   issueKey,
   data,
-  header,
 }: {
   issueKey: string;
   data: IssueDetails;
-  header?: ReactNode;
 }) {
   const epic = useEpicPage(issueKey);
   const now = useNow();
@@ -214,7 +204,6 @@ function EpicRail({
       issueKey={issueKey}
       data={data}
       fields={fields}
-      header={header}
       lead={
         <IssueReleasesPresenter
           count={releases.length}
@@ -301,14 +290,12 @@ function RailSections({
   fields,
   lead,
   related,
-  header,
 }: {
   issueKey: string;
   data: IssueDetails;
   fields: FieldView[];
   lead?: ReactNode;
   related?: boolean;
-  header?: ReactNode;
 }) {
   const now = useNow();
   const openMenu = useContextMenu();
@@ -341,7 +328,7 @@ function RailSections({
   };
 
   return (
-    <IssueRailLayout header={header}>
+    <IssueRailLayout>
       {lead}
       {fields.length > 0 && <IssueFieldsPresenter fields={fields} />}
       <IssueDevelopmentPresenter

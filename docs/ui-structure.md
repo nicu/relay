@@ -87,6 +87,16 @@ A right panel that shows one of a few panes behind pills in its header (the epic
 - `SwitchedPanelHeaderPresenter` draws the pills (`PanelTabs` `inline`) and the shown pane's actions (`DetailHeaderTool`s, then Open in browser) in a `HeaderBar`; `DetailPanelLayout` `bare` puts the shown pane's body under it. The header isn't keyed by the selection, so a new selection swaps only the body.
 - Bodies are existing panels: `IssueInspectorContainer` `bare` (My work's issue panel without its header), with the issue's actions from `useIssueTools`; the epic's `IssueRailContainer` sections.
 
+## Loading
+
+One mark for waiting, the `Loader` primitive (reference/loader), in three sizes:
+
+- `page` (the main area): three rows growing in turn, the middle dot in accent, a short label ("Loading issue"), and a quieter `detail` line only for slow, first-time fetches ("Fetching from Jira").
+- `panel` (the right panel): the same, smaller, "Loading…".
+- `inline` (a tab, a row, a button): three dots pulsing in turn in the text's colour, beside a short label.
+
+Every use goes through `useLoaderVisible(loading, subject?)`: `blank` for the first `--loader-delay` (150 ms), so fast loads never flash; then `loader`, held at least `--loader-min` (400 ms); then `content`. A `subject` keeps one loader across a remount while the same thing loads (the issue page becoming the epic page). Reduced motion: no growth, only a slow pulse. Never a full-screen overlay, and never a loader over content that can already be read: loaders stand in for data that isn't stored yet; refreshes stay quiet.
+
 ## Command palette
 
 - ⌘K (`view.focusSearch`) or a click on the title-bar search field opens `CommandPaletteContainer` (mounted once per main window by `AppContainer`) over the window; Esc or a click on the scrim closes it and gives focus back.

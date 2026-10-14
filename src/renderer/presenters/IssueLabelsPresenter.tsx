@@ -1,5 +1,5 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
-import { Avatar, PropChip, Skeleton, type PriorityLevel } from '../primitives';
+import { Avatar, PropChip, type PriorityLevel } from '../primitives';
 import styles from './IssueLabelsPresenter.module.css';
 
 interface IssueLabelsPresenterProps {
@@ -17,11 +17,6 @@ interface IssueLabelsPresenterProps {
   fixVersions?: string[];
   /** How big it is (`10 issues · 27 pts`, an epic's). */
   size?: string;
-  /**
-   * Chips still coming from Jira, as placeholders (each one's share of the
-   * row's width): an epic's size before its issues are fetched.
-   */
-  pending?: number[];
 }
 
 /** The chips under an issue's title; the ones without a value are left out. */
@@ -35,7 +30,6 @@ export function IssueLabelsPresenter({
   target,
   fixVersions = [],
   size,
-  pending = [],
 }: IssueLabelsPresenterProps) {
   if (
     !status &&
@@ -45,8 +39,7 @@ export function IssueLabelsPresenter({
     !sprint &&
     !target &&
     fixVersions.length === 0 &&
-    !size &&
-    pending.length === 0
+    !size
   )
     return null;
   const assigneeName = assignee?.isMe ? 'You' : assignee?.name;
@@ -94,9 +87,6 @@ export function IssueLabelsPresenter({
         </PropChip>
       ))}
       {size && <PropChip>{size}</PropChip>}
-      {pending.map((width, index) => (
-        <Skeleton key={index} width={width} />
-      ))}
     </div>
   );
 }

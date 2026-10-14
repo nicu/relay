@@ -1,0 +1,176 @@
+/* Page and panel: fill the region, the mark and its words in its middle. */
+.fill {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: var(--gutter);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-14);
+  text-align: center;
+}
+
+.label {
+  color: var(--muted);
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+}
+
+/* The label and the detail under it, closer to each other. */
+.words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.detail {
+  color: var(--faint);
+  font-size: var(--text-meta);
+}
+
+.rows {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--loader-gap);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--loader-gap);
+  height: var(--loader-dot);
+}
+
+.dot {
+  flex: none;
+  width: var(--loader-dot);
+  height: var(--loader-dot);
+  border-radius: var(--radius-round);
+  background: var(--faint);
+  animation: dot var(--loader-loop) ease-in-out infinite;
+}
+
+.row:nth-child(2) .dot {
+  background: var(--sel);
+}
+
+.bar {
+  display: block;
+  height: var(--loader-bar);
+  border-radius: var(--radius-round);
+  background: var(--faint);
+  transform-origin: left center;
+  animation: grow var(--loader-loop) ease-in-out infinite;
+}
+
+.row:nth-child(1) .bar {
+  width: var(--loader-bar-1);
+}
+.row:nth-child(2) .bar {
+  width: var(--loader-bar-2);
+}
+.row:nth-child(3) .bar {
+  width: var(--loader-bar-3);
+}
+
+.row:nth-child(2) > * {
+  animation-delay: var(--loader-step-2);
+}
+.row:nth-child(3) > * {
+  animation-delay: var(--loader-step-3);
+}
+
+/* Sizes. */
+.page {
+  --loader-dot: var(--loader-dot-page);
+  --loader-gap: var(--loader-gap-page);
+  --loader-bar: var(--loader-bar-page);
+  --loader-bar-1: var(--loader-bar-1-page);
+  --loader-bar-2: var(--loader-bar-2-page);
+  --loader-bar-3: var(--loader-bar-3-page);
+}
+
+.panel {
+  --loader-dot: var(--loader-dot-panel);
+  --loader-gap: var(--loader-gap-panel);
+  --loader-bar: var(--loader-bar-panel);
+  --loader-bar-1: var(--loader-bar-1-panel);
+  --loader-bar-2: var(--loader-bar-2-panel);
+  --loader-bar-3: var(--loader-bar-3-panel);
+}
+
+/* Inline: the dots alone, in a row, in the text's colour. */
+.inlineWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+}
+
+.inline {
+  --loader-dot: var(--loader-dot-inline);
+  --loader-gap: var(--loader-gap-inline);
+  --loader-loop: var(--loader-loop-inline);
+  --loader-step-2: var(--loader-step-2-inline);
+  --loader-step-3: var(--loader-step-3-inline);
+  flex-direction: row;
+}
+
+.inline .bar {
+  display: none;
+}
+
+.inline .dot,
+.inline .row:nth-child(2) .dot {
+  background: currentColor;
+}
+
+@keyframes grow {
+  0%,
+  12% {
+    opacity: 0.18;
+    transform: scaleX(0.55);
+  }
+  38%,
+  70% {
+    opacity: 0.7;
+    transform: scaleX(1);
+  }
+  96%,
+  100% {
+    opacity: 0.18;
+    transform: scaleX(0.55);
+  }
+}
+
+@keyframes dot {
+  0%,
+  12% {
+    opacity: 0.25;
+  }
+  38%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.25;
+  }
+}
+
+/* No growth: only a slow pulse. */
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation-name: dot;
+  }
+  .dot,
+  .bar {
+    animation-duration: var(--loader-loop-reduced);
+  }
+}

@@ -1,7 +1,6 @@
 import type { GroupTone } from '../../shared/workflow';
 import {
   ProportionBar,
-  Skeleton,
   Swatch,
   Text,
   type ProportionSegment,
@@ -16,17 +15,12 @@ export interface EpicLegendItem {
   label: string;
 }
 
-/**
- * `▬▬▬▬──── 18%  ■ Done 5 pts  ■ Review 3 …`: an epic's progress by status.
- * `pending`: its issues aren't fetched yet, so an empty track and
- * placeholders for the figure and the legend.
- */
+/** `▬▬▬▬──── 18%  ■ Done 5 pts  ■ Review 3 …`: an epic's progress by status. */
 export function EpicProgressPresenter({
   segments,
   percent,
   legend,
   label,
-  pending,
 }: {
   segments: ProportionSegment[];
   /** Done's share, as shown (`18%`). */
@@ -34,19 +28,7 @@ export function EpicProgressPresenter({
   legend: EpicLegendItem[];
   /** The bar's accessible name. */
   label: string;
-  pending?: boolean;
 }) {
-  if (pending) {
-    return (
-      <div className={styles.progress}>
-        <span className={styles.bar}>
-          <ProportionBar segments={[]} label={label} />
-        </span>
-        <Skeleton width={0.03} />
-        <Skeleton width={0.2} />
-      </div>
-    );
-  }
   return (
     <div className={styles.progress}>
       <span className={styles.bar}>

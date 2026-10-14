@@ -13,6 +13,8 @@ import {
   type IssueColumn,
 } from '../../shared/workflow';
 import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
 import { openIssues } from '../hooks/openIssues';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
@@ -31,9 +33,8 @@ import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { IssueTabsPresenter } from '../presenters/IssueTabsPresenter';
-import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import type { PanelTab } from '../primitives';
+import { Loader, type PanelTab } from '../primitives';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
@@ -49,17 +50,10 @@ type EpicTab = 'issues' | 'board';
 export function EpicPageContainer({
   issueKey,
   details,
-  name,
-  error,
   header,
 }: {
   issueKey: string;
-  /** Null until the epic's own row is stored: its page shows what's known. */
-  details: IssueDetails | null;
-  /** Its summary, as stored or as its issues know it. */
-  name: string;
-  /** Why its own row couldn't be read. */
-  error?: string;
+  details: IssueDetails;
   header: ReactNode;
 }) {
   const epic = useEpicPage(issueKey);
@@ -92,7 +86,7 @@ export function EpicPageContainer({
 
   const children = useMemo(() => epic.data?.children ?? [], [epic.data]);
   const progress = epic.data?.progress;
-  const issue = details?.issue;
+  const { issue } = details;
 
   // The command palette offers issue commands for the selected issues.
   const selected = children.filter((child) => selection.has(child.key));
@@ -122,7 +116,7 @@ export function EpicPageContainer({
     {
       value: 'issues',
       label: 'Issues',
-      count: children.length,
+      count: epic.data ? children.length : undefined,
     },
     { value: 'board', label: 'Board' },
   ];
@@ -130,35 +124,35 @@ export function EpicPageContainer({
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
 
-  // Never fetched: what the issues add up to isn't known yet. While a fetch
-  // runs, the loading drawing; offline or not connected, the same, saying
-  // when they'll load; a failed fetch says why, as the issue page does.
+  // Its issues never fetched: the issue page's loader carries on while they
+  // come (one loader, `issue:KEY`); else why they aren't here, in its place.
   const never = epic.syncedAt === null && children.length === 0;
-  // One loading screen until both its own row and its issues are in.
-  const unknown = never || !details;
-  const loading = epicIssuesLoading(epic) || (!details && !error);
+  const phase = useLoaderVisible(epicIssuesLoading(epic), `issue:${issueKey}`);
+  if (phase !== 'content') {
+    return (
+      <>
+        {header}
+        {phase === 'loader' && (
+          <Loader
+            size="page"
+            label="Loading issue"
+            detail="Fetching from Jira"
+          />
+        )}
+      </>
+    );
+  }
+  if (never) {
+    return (
+      <>
+        {header}
+        <IssueUnavailablePresenter issueKey={issueKey} error={epic.error} />
+      </>
+    );
+  }
+
   let body: ReactNode;
-  if (!details && error) {
-    body = (
-      <MessagePresenter
-        title={`Couldn’t load ${issueKey}`}
-        detail={error}
-        tone="error"
-      />
-    );
-  } else if (loading) {
-    body = <EmptyPanelPresenter kind="epic-loading" />;
-  } else if (never && epic.error) {
-    body = (
-      <MessagePresenter
-        title="Couldn’t load the epic’s issues"
-        detail={epic.error}
-        tone="error"
-      />
-    );
-  } else if (never) {
-    body = <EmptyPanelPresenter kind="epic-offline" />;
-  } else if (children.length === 0) {
+  if (children.length === 0) {
     body = (
       <MessagePresenter
         title="No issues in this epic"
@@ -207,64 +201,51 @@ export function EpicPageContainer({
       header={header}
       head={
         <EpicHeadPresenter
-          title={name}
+          title={issue.summary || issueKey}
           tone={epicTone(issueKey)}
-          summary={leadParagraph(details?.description ?? '')}
+          summary={leadParagraph(details.description ?? '')}
           linkFor={linkFor}
         />
       }
       labels={
         <IssueLabelsPresenter
-          status={issue && statusView(issue.status)}
-          assignee={details?.assignee}
+          status={statusView(issue.status)}
+          assignee={details.assignee}
           assigneeRole="Lead"
           target={
-            details?.dueDate
+            details.dueDate
               ? formatDayTitle(dayStart(details.dueDate), now, {
                   otherYear: true,
                 })
               : undefined
           }
-          fixVersions={details?.fixVersions}
+          fixVersions={details.fixVersions}
           size={size}
-          pending={
-            !details ? [0.08, 0.05, 0.08] : never ? [0.05, 0.08] : undefined
-          }
         />
       }
       progress={
-        unknown ? (
+        progress &&
+        progress.total > 0 && (
           <EpicProgressPresenter
-            pending
-            label="Progress not known yet"
-            percent=""
-            segments={[]}
-            legend={[]}
-          />
-        ) : (
-          progress &&
-          progress.total > 0 && (
-            <EpicProgressPresenter
-              label={`${Math.round(progress.done * 100)}% done`}
-              percent={`${Math.round(progress.done * 100)}%`}
-              // To do is the track the others leave.
-              segments={progress.buckets
-                .filter((part) => part.bucket !== 'todo')
-                .map((part) => ({
-                  key: part.bucket,
-                  tone: part.tone,
-                  fraction: part.amount / progress.total,
-                }))}
-              legend={progress.buckets.map((part, index) => ({
+            label={`${Math.round(progress.done * 100)}% done`}
+            percent={`${Math.round(progress.done * 100)}%`}
+            // To do is the track the others leave.
+            segments={progress.buckets
+              .filter((part) => part.bucket !== 'todo')
+              .map((part) => ({
                 key: part.bucket,
-                tone: part.bucket === 'todo' ? 'track' : part.tone,
-                // `Done 5 pts · Review 3`: the unit once, on the first.
-                label: `${part.label} ${formatPoints(part.amount)}${
-                  index === 0 && progress.unit === 'points' ? ' pts' : ''
-                }`,
+                tone: part.tone,
+                fraction: part.amount / progress.total,
               }))}
-            />
-          )
+            legend={progress.buckets.map((part, index) => ({
+              key: part.bucket,
+              tone: part.bucket === 'todo' ? 'track' : part.tone,
+              // `Done 5 pts · Review 3`: the unit once, on the first.
+              label: `${part.label} ${formatPoints(part.amount)}${
+                index === 0 && progress.unit === 'points' ? ' pts' : ''
+              }`,
+            }))}
+          />
         )
       }
       tabs={
@@ -277,8 +258,7 @@ export function EpicPageContainer({
         />
       }
       body={body}
-      // The board, and a centred note, fill the scroll box.
-      fit={tab === 'board' || unknown ? 'fill' : 'flow'}
+      fit={tab === 'board' ? 'fill' : 'flow'}
     />
   );
 }

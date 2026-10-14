@@ -10,12 +10,12 @@ import {
   statusKind,
 } from '../../shared/workflow';
 import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
-import { useKnownEpic } from '../hooks/useKnownEpic';
 import { useNow } from '../hooks/useNow';
 import {
   IssueDevelopmentPresenter,
@@ -23,14 +23,13 @@ import {
   IssueLinksPresenter,
   IssueRelatedPresenter,
   IssueReleasesPresenter,
-  RailPlaceholderPresenter,
   ReleaseRowPresenter,
   type ReleaseView,
   type DevRowView,
   type FieldView,
   type LinkView,
 } from '../presenters/IssueRailPresenter';
-import { InlineInput, type LinkBrand } from '../primitives';
+import { InlineInput, Loader, type LinkBrand } from '../primitives';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
 import { RailListLayout } from '../layouts/RailListLayout';
 import { useTokenPx } from '../hooks/useTokenPx';
@@ -144,21 +143,12 @@ export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
 
 function IssueRail({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
-  const known = useKnownEpic(issueKey);
   const data = details.data;
-  // Not stored yet: the sections' headings over placeholders while Jira
-  // answers; nothing once it can't.
-  if (!data) {
-    return details.status === 'loading' || details.refreshing ? (
-      <IssueRailLayout>
-        {known && (
-          <RailPlaceholderPresenter title="Releases" lines={[0.7, 0.55]} />
-        )}
-        <RailPlaceholderPresenter title="Details" lines={[0.6, 0.5, 0.4]} />
-        <RailPlaceholderPresenter title="Development" lines={[0.55]} />
-        <RailPlaceholderPresenter title="Links" lines={[0.65]} />
-      </IssueRailLayout>
-    ) : null;
+  const phase = useLoaderVisible(
+    !data && (details.status === 'loading' || details.refreshing),
+  );
+  if (!data || phase !== 'content') {
+    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
   }
   if (issueTypeKind(data.issue.type) === 'epic') {
     return (
@@ -189,6 +179,8 @@ function EpicRail({
   const epic = useEpicPage(issueKey);
   const now = useNow();
   const rowHeight = useTokenPx('--rail-item-h');
+  // While its issues load for the first time, as the page does.
+  const phase = useLoaderVisible(epicIssuesLoading(epic));
   const day = (value: string) =>
     formatDayTitle(dayStart(value), now, { otherYear: true });
   // Only the fields with a value.
@@ -215,6 +207,9 @@ function EpicRail({
       progress: `${release.done}/${release.total}`,
     }),
   );
+  if (phase !== 'content') {
+    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
+  }
   return (
     <RailSections
       issueKey={issueKey}
@@ -223,7 +218,6 @@ function EpicRail({
       lead={
         <IssueReleasesPresenter
           count={releases.length}
-          loading={epicIssuesLoading(epic)}
           list={
             <RailListLayout
               height={Math.min(releases.length, RELEASE_ROWS) * rowHeight}

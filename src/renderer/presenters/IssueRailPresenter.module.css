@@ -3,10 +3,3 @@
   flex-direction: column;
   padding-top: var(--sp-4);
 }
-
-.placeholder {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-12);
-  padding: var(--sp-6) 0;
-}

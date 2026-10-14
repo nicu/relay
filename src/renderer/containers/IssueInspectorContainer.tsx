@@ -1,6 +1,8 @@
 import { statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { Loader } from '../primitives';
 import { useIssueTools } from '../hooks/useIssueTools';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
@@ -36,6 +38,10 @@ function IssueInspector({
   const tools = useIssueTools(issueKey);
   const issue = details.data?.issue;
 
+  const phase = useLoaderVisible(details.status === 'loading');
+  if (phase !== 'content') {
+    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
+  }
   if (details.status === 'ready' && !details.data) {
     return (
       <MessagePresenter

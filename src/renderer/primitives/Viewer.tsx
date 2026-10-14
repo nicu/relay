@@ -143,7 +143,6 @@ export function Viewer({
               }
               src={src}
               controls
-              autoPlay
               preload="metadata"
               aria-label={name}
               // Chromium's own controls keep the keys they get, Esc

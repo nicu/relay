@@ -4,19 +4,21 @@ import { issuePage, type TabsView } from '../../shared/tabs';
 import { readIssueDetails } from '../data/useIssueDetails';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
-import { useIssueCursor } from './useIssueCursor';
+import { epicCursorView, useIssueCursor } from './useIssueCursor';
 import type { useNavigation } from './useNavigation';
 
 /**
  * The window's handlers for opening an issue: `issue.open` (its tab),
  * `issue.peek` (a list's panel), `issue.openInTab` and `tabs.togglePin` on
- * the issue shown. `issuesPage` says the page's right panel shows the open
- * issue; `showInspector` opens that panel.
+ * the issue shown. `pageIssue` is the issue whose page shows (its tab, or an
+ * epic's page in place); `issuesPage` says the page's right panel shows the
+ * open issue; `showInspector` opens that panel.
  */
 export function useIssueOpenCommands({
   navigation,
   tabs,
   activeIssue,
+  pageIssue,
   issuesPage,
   assigned,
   searched,
@@ -26,6 +28,7 @@ export function useIssueOpenCommands({
   navigation: ReturnType<typeof useNavigation>;
   tabs: TabsView;
   activeIssue: string | null;
+  pageIssue: string | null;
   issuesPage: boolean;
   assigned: Issue[] | undefined;
   searched: Issue[] | undefined;
@@ -61,14 +64,19 @@ export function useIssueOpenCommands({
     });
   });
 
-  // The issue shown: its page, else the one open in a list's panel.
-  const shownIssue = () =>
-    activeIssue ??
-    (issuesPage && issueCursor.view === navigation.activeId
-      ? issueCursor.key
-      : navigation.activeId === 'needs-me'
-        ? inboxItems?.find((i) => i.id === inboxCursor.current)?.issue?.key
-        : null);
+  // The issue shown: on a page, the epic page's selected issue (its panel
+  // shows it), else the page's own; else the one open in a list's panel.
+  const shownIssue = () => {
+    if (pageIssue)
+      return issueCursor.view === epicCursorView(pageIssue) && issueCursor.key
+        ? issueCursor.key
+        : pageIssue;
+    if (issuesPage && issueCursor.view === navigation.activeId)
+      return issueCursor.key;
+    return navigation.activeId === 'needs-me'
+      ? inboxItems?.find((i) => i.id === inboxCursor.current)?.issue?.key
+      : null;
+  };
   useCommandHandler('issue.openInTab', () => {
     const key = shownIssue();
     if (key && key !== activeIssue) void runCommand('issue.open', { key });

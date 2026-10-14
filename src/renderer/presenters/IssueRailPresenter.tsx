@@ -113,8 +113,11 @@ export function IssueDevelopmentPresenter({
   onOpenAll,
 }: {
   rows: DevRowView[];
-  /** `none`: Jira reports nothing; `loading`: not fetched yet. */
-  state: 'ready' | 'loading' | 'none';
+  /**
+   * `none`: Jira reports nothing; `blank` / `loader`: not fetched yet (the
+   * loader's phase: nothing, then the loader).
+   */
+  state: 'ready' | 'blank' | 'loader' | 'none';
   hint: string;
   onOpenAll?: () => void;
 }) {
@@ -123,7 +126,7 @@ export function IssueDevelopmentPresenter({
     : [];
   return (
     <RailSection title="Development" actions={actions}>
-      {state === 'loading' && (
+      {state === 'loader' && (
         <RailHint>
           <Loader size="inline" label="Loading…" />
         </RailHint>

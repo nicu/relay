@@ -21,3 +21,12 @@
   padding: 0 var(--sp-10) 0 var(--sp-18);
   white-space: nowrap;
 }
+
+/* Tool buttons sit close together, at the row's end. */
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-left: auto;
+}

@@ -13,14 +13,6 @@
   text-overflow: ellipsis;
 }
 
-.actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--sp-1);
-  margin-left: auto;
-}
-
 .anchor {
   display: inline-flex;
 }

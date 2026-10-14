@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import styles from './Loader.module.css';
 
 export type LoaderSize = 'page' | 'panel' | 'inline';
@@ -8,7 +9,8 @@ export type LoaderSize = 'page' | 'panel' | 'inline';
  * `panel`: the right panel; both fill their region and sit in its middle);
  * or three dots pulsing in turn in the text's colour beside a label
  * (`inline`: a tab, a row, a button). `detail` is a quieter second line, for
- * slow first-time fetches only. Show it through `useLoaderVisible`.
+ * slow first-time fetches only. Show it through `useLoaderVisible`. A shown
+ * label names the progressbar (read once); without one it is "Loading".
  */
 export function Loader({
   size,
@@ -19,11 +21,13 @@ export function Loader({
   label?: string;
   detail?: string;
 }) {
+  const labelId = useId();
   const rows = (
     <span
       className={`${styles.rows} ${styles[size]}`}
       role="progressbar"
-      aria-label={label ?? 'Loading'}
+      aria-label={label ? undefined : 'Loading'}
+      aria-labelledby={label ? labelId : undefined}
     >
       {[0, 1, 2].map((row) => (
         <span key={row} className={styles.row}>
@@ -37,7 +41,7 @@ export function Loader({
     return (
       <span className={styles.inlineWrap}>
         {rows}
-        {label && <span>{label}</span>}
+        {label && <span id={labelId}>{label}</span>}
       </span>
     );
   }
@@ -47,7 +51,11 @@ export function Loader({
         {rows}
         {(label || detail) && (
           <span className={styles.words}>
-            {label && <span className={styles.label}>{label}</span>}
+            {label && (
+              <span id={labelId} className={styles.label}>
+                {label}
+              </span>
+            )}
             {detail && <span className={styles.detail}>{detail}</span>}
           </span>
         )}

@@ -41,15 +41,20 @@ export function canRunCommand(id: CommandId) {
   return COMMANDS[id].host === 'main' || (handlers.get(id)?.size ?? 0) > 0;
 }
 
-/** Handles a window-hosted command in this window while mounted. */
+/**
+ * Handles a window-hosted command in this window while mounted and
+ * `enabled` (a command that would do nothing stays out of ⌘K).
+ */
 export function useCommandHandler<K extends CommandId>(
   id: K,
   handler: (params: CommandParams<K>) => void,
+  enabled = true,
 ) {
   const latest = useRef(handler);
   latest.current = handler;
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const run: Handler = (params) => latest.current(params as CommandParams<K>);
     let set = handlers.get(id);
     if (!set) handlers.set(id, (set = new Set()));
@@ -57,5 +62,5 @@ export function useCommandHandler<K extends CommandId>(
     return () => {
       set.delete(run);
     };
-  }, [id]);
+  }, [id, enabled]);
 }

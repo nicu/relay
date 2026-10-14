@@ -68,7 +68,53 @@ export function IssuePageHeaderPresenter({
   onOpenInJira,
 }: IssuePageHeaderPresenterProps) {
   return (
-    <HeaderBar>
+    <HeaderBar
+      actions={
+        <>
+          <ToolButton
+            size="header"
+            icon={pinned ? 'star-filled' : 'star'}
+            tone={pinned ? 'pin' : undefined}
+            label={pinned ? 'Unpin' : 'Pin'}
+            shortcut={shortcuts.pin}
+            pressed={pinned}
+            onClick={onTogglePin}
+          />
+          {timer && (
+            <ToolButton
+              size="header"
+              icon="play"
+              label="Start timer (coming soon)"
+              disabled
+            />
+          )}
+          <ToolButton
+            size="header"
+            icon="link"
+            label="Copy link"
+            shortcut={shortcuts.copyLink}
+            onClick={onCopyLink}
+          />
+          <ToolButton
+            size="header"
+            icon="more"
+            label="More"
+            popup
+            expanded={moreOpen}
+            buttonRef={moreRef}
+            onClick={onMore}
+          />
+          <Divider vertical />
+          <ToolButton
+            size="header"
+            icon="external"
+            label="Open in browser"
+            shortcut={shortcuts.openInJira}
+            onClick={onOpenInJira}
+          />
+        </>
+      }
+    >
       <nav className={styles.crumbs} aria-label="Breadcrumb">
         <Pressable
           className={styles.project}
@@ -135,49 +181,6 @@ export function IssuePageHeaderPresenter({
           />
         </Crumb>
       </nav>
-      <span className={styles.actions}>
-        <ToolButton
-          size="header"
-          icon={pinned ? 'star-filled' : 'star'}
-          tone={pinned ? 'pin' : undefined}
-          label={pinned ? 'Unpin' : 'Pin'}
-          shortcut={shortcuts.pin}
-          pressed={pinned}
-          onClick={onTogglePin}
-        />
-        {timer && (
-          <ToolButton
-            size="header"
-            icon="play"
-            label="Start timer (coming soon)"
-            disabled
-          />
-        )}
-        <ToolButton
-          size="header"
-          icon="link"
-          label="Copy link"
-          shortcut={shortcuts.copyLink}
-          onClick={onCopyLink}
-        />
-        <ToolButton
-          size="header"
-          icon="more"
-          label="More"
-          popup
-          expanded={moreOpen}
-          buttonRef={moreRef}
-          onClick={onMore}
-        />
-        <Divider vertical />
-        <ToolButton
-          size="header"
-          icon="external"
-          label="Open in browser"
-          shortcut={shortcuts.openInJira}
-          onClick={onOpenInJira}
-        />
-      </span>
     </HeaderBar>
   );
 }

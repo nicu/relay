@@ -6,7 +6,6 @@ import {
   type PanelTab,
 } from '../primitives';
 import type { DetailHeaderTool } from './InboxDetailHeaderPresenter';
-import styles from './InboxDetailHeaderPresenter.module.css';
 
 /**
  * A switched side panel's header: its panes as pills (`■ Epic | ◐ PAY-776`),
@@ -31,7 +30,27 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
   openInJiraShortcut?: string;
 }) {
   return (
-    <HeaderBar dense>
+    <HeaderBar
+      dense
+      actions={
+        <>
+          {tools.map((tool) => (
+            <ToolButton key={tool.label} size="header" {...tool} />
+          ))}
+          {onOpenInJira && (
+            <>
+              <Divider vertical />
+              <ToolButton
+                icon="external"
+                label="Open in browser"
+                shortcut={openInJiraShortcut}
+                onClick={onOpenInJira}
+              />
+            </>
+          )}
+        </>
+      }
+    >
       <PanelTabs
         label={label}
         inline
@@ -39,22 +58,6 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
         value={shown}
         onChange={onShow}
       />
-      <span className={styles.actions}>
-        {tools.map((tool) => (
-          <ToolButton key={tool.label} size="header" {...tool} />
-        ))}
-        {onOpenInJira && (
-          <>
-            <Divider vertical />
-            <ToolButton
-              icon="external"
-              label="Open in browser"
-              shortcut={openInJiraShortcut}
-              onClick={onOpenInJira}
-            />
-          </>
-        )}
-      </span>
     </HeaderBar>
   );
 }

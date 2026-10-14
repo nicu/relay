@@ -48,8 +48,9 @@ export function EpicPanelContainer({
     panes.map((pane) => pane.value),
     { preferred: 'issue', reset: selected },
   );
-  useCommandHandler('epic.showEpicPanel', () => show('epic'));
-  useCommandHandler('epic.showIssuePanel', () => show('issue'));
+  // Only while there's a choice, so ⌘K doesn't offer a no-op.
+  useCommandHandler('epic.showEpicPanel', () => show('epic'), !!selected);
+  useCommandHandler('epic.showIssuePanel', () => show('issue'), !!selected);
 
   // The header's actions are the shown pane's issue's.
   const tools = useIssueTools(

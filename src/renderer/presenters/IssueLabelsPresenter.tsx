@@ -86,7 +86,7 @@ export function IssueLabelsPresenter({
           {version}
         </PropChip>
       ))}
-      {size && <PropChip>{size}</PropChip>}
+      {size && <PropChip title="Size">{size}</PropChip>}
     </div>
   );
 }

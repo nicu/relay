@@ -42,6 +42,12 @@ export interface VirtualWindow {
   totalSize: number;
   scrollTop: number;
   viewportSize: number;
+  /**
+   * The scroll position read from the scroller now, in the list's content
+   * (`scrollTop` is the last render's, stale right after a programmatic
+   * scroll).
+   */
+  liveScrollTop: () => number;
   /** Ref callback for a rendered row, so its real size is measured. */
   measureRef: (element: HTMLElement | null) => void;
   offsetOf: (index: number) => number;
@@ -240,6 +246,13 @@ export function useVirtualWindow({
     return s.length === 0 ? -1 : search(s, z, offset);
   }, []);
 
+  const liveScrollTop = useCallback(() => {
+    const element = scrollRef.current;
+    if (!element) return 0;
+    const { scroller, origin } = frameOf(element, outerScroll);
+    return scroller.scrollTop - origin;
+  }, [scrollRef, outerScroll]);
+
   const scrollIntoView = useCallback(
     (index: number, inset = 0) => {
       const element = scrollRef.current;
@@ -268,6 +281,7 @@ export function useVirtualWindow({
     totalSize,
     scrollTop: viewport.top,
     viewportSize: viewport.size,
+    liveScrollTop,
     measureRef,
     offsetOf,
     sizeOf,

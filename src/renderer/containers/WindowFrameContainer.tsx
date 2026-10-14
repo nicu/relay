@@ -133,6 +133,7 @@ export function WindowFrameContainer() {
     navigation,
     tabs: tabs.view,
     activeIssue,
+    pageIssue,
     issuesPage,
     assigned: assigned.data,
     searched: searched.data,

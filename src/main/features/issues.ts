@@ -57,7 +57,7 @@ import {
   type SiteField,
 } from '../jira';
 import { countRequests } from '../jira/requests';
-import { broadcastChanged, FRESH_FOR, SyncEngine } from '../sync/engine';
+import { FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
 /** Searched for keeps at most this many issues (each for the keep window after it was last opened). */
@@ -391,7 +391,8 @@ export function registerIssues(
   // One topic per epic (`list:epic:KEY`): all its issues, whoever they're
   // assigned to, fetched when its page reads it and kept warm after that.
   // Its query sums the issues' rows (status, points) and development, so it
-  // changes with every issue read and list sync.
+  // changes when one of its issues is read, and with list syncs (which
+  // refresh rows in bulk). Only epics whose list is stored count.
   const EPIC_PREFIX = `list:${epicList('')}`;
   const epicTopics = new Set<Topic>();
   sync.registerFamily(EPIC_PREFIX, (topic) => {
@@ -406,13 +407,17 @@ export function registerIssues(
       issues.replaceList(epicList(key), rows);
     };
   });
-  sync.relate((topic) =>
-    topic.startsWith('issue:') ||
-    (topic.startsWith('list:') && !topic.startsWith(EPIC_PREFIX)) ||
-    topic === topics.inbox()
+  sync.relate((topic) => {
+    if (topic.startsWith('issue:')) {
+      return issues
+        .listsHolding(topic.slice('issue:'.length), epicList(''))
+        .map((list) => topics.list(list));
+    }
+    return (topic.startsWith('list:') && !topic.startsWith(EPIC_PREFIX)) ||
+      topic === topics.inbox()
       ? [...epicTopics]
-      : [],
-  );
+      : [];
+  });
   // The children's rows show in My work and Needs me too.
   sync.relate((topic) =>
     topic.startsWith(EPIC_PREFIX) ? ISSUE_ROW_TOPICS : [],
@@ -427,6 +432,7 @@ export function registerIssues(
       issues.dropList(list);
       // Opened again later, it's fetched anew rather than counted fresh.
       syncState.forget(topics.list(list));
+      epicTopics.delete(topics.list(list));
     }
     if (gone.length > 0) sync.changed(gone.map((list) => topics.list(list)));
   };

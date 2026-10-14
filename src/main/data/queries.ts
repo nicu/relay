@@ -199,20 +199,20 @@ export function createQueries(deps: {
     epicPage: (params) => {
       const pointFields = deps.storyPointFields();
       const me = deps.me();
-      const children = issues
-        .listWithRaw(epicList(params.key))
-        .map(({ issue, raw }): EpicChild => {
-          const fields = rawFields(raw);
-          return {
-            ...issue,
-            points: pointsOf(fields, pointFields),
-            assignee: assigneeOf(fields.assignee, me),
-            fixVersions: namesOf(fields.fixVersions),
-            pullRequest: pullRequestOf(
-              deps.issueDetails.development(issue.key),
-            ),
-          };
-        });
+      const rows = issues.listWithRaw(epicList(params.key));
+      const developments = deps.issueDetails.developments(
+        rows.map((row) => row.issue.key),
+      );
+      const children = rows.map(({ issue, raw }): EpicChild => {
+        const fields = rawFields(raw);
+        return {
+          ...issue,
+          points: pointsOf(fields, pointFields),
+          assignee: assigneeOf(fields.assignee, me),
+          fixVersions: namesOf(fields.fixVersions),
+          pullRequest: pullRequestOf(developments.get(issue.key) ?? null),
+        };
+      });
       return {
         data: {
           children,

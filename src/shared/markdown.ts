@@ -386,16 +386,17 @@ function inlineText(inlines: MdInline[]): string {
 }
 
 /**
- * The first paragraph of a Markdown text, as plain text (an epic's summary
- * under its title); '' when it opens with no paragraph.
+ * The first paragraph of a Markdown text with words in it, as plain text (an
+ * epic's summary under its title): skips any other blocks (headings, lists)
+ * and image-only paragraphs before it; '' when there is none.
  */
 export function leadParagraph(source: string): string {
-  const first = parseMarkdown(source).find(
-    (block) => block.kind === 'paragraph',
-  );
-  return first?.kind === 'paragraph'
-    ? inlineText(first.children).replace(/\s+/g, ' ').trim()
-    : '';
+  for (const block of parseMarkdown(source)) {
+    if (block.kind !== 'paragraph') continue;
+    const text = inlineText(block.children).replace(/\s+/g, ' ').trim();
+    if (text) return text;
+  }
+  return '';
 }
 
 /** Only these open outside the app; anything else is drawn as plain text. */

@@ -6,48 +6,8 @@
   border-radius: var(--radius-swatch);
 }
 
-.epic1 {
-  background: var(--epic-1);
-}
-.epic2 {
-  background: var(--epic-2);
-}
-.epic3 {
-  background: var(--epic-3);
-}
-.epic4 {
-  background: var(--epic-4);
-}
-.epic5 {
-  background: var(--epic-5);
-}
-.epic6 {
-  background: var(--epic-6);
-}
-
-.none {
-  background: var(--faint);
-}
-
-/* Status colours: a ProportionBar's legend; `track` is its empty part. */
-.ok {
-  background: var(--ok);
-}
-.rev {
-  background: var(--rev);
-}
-.info {
-  background: var(--info);
-}
-.bad {
-  background: var(--bad);
-}
-.sel {
-  background: var(--sel);
-}
-.muted {
-  background: var(--faint);
-}
+/* Epic and status colours come from tones.module.css; `track` is a
+   ProportionBar's empty part, for its legend. */
 .track {
   background: var(--inset);
 }

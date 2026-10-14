@@ -6,28 +6,7 @@
   border-radius: var(--radius-round);
 }
 
-.sel {
-  background: var(--sel);
-}
-.ok {
-  background: var(--ok);
-}
-.turn {
-  background: var(--turn);
-}
-.bad {
-  background: var(--bad);
-}
-.rev {
-  background: var(--rev);
-}
-.info {
-  background: var(--info);
-}
-.muted {
-  background: var(--faint);
-}
-
+/* Tone colours come from tones.module.css. */
 .hidden {
   background: transparent;
 }

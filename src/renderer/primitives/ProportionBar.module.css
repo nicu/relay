@@ -6,44 +6,4 @@
   background: var(--inset);
 }
 
-.none {
-  background: var(--faint);
-}
-.epic1 {
-  background: var(--epic-1);
-}
-.epic2 {
-  background: var(--epic-2);
-}
-.epic3 {
-  background: var(--epic-3);
-}
-.epic4 {
-  background: var(--epic-4);
-}
-.epic5 {
-  background: var(--epic-5);
-}
-.epic6 {
-  background: var(--epic-6);
-}
-
-/* Status colours: an epic's progress by status. */
-.ok {
-  background: var(--ok);
-}
-.rev {
-  background: var(--rev);
-}
-.info {
-  background: var(--info);
-}
-.bad {
-  background: var(--bad);
-}
-.sel {
-  background: var(--sel);
-}
-.muted {
-  background: var(--faint);
-}
+/* Segment colours come from tones.module.css. */

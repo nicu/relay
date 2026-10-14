@@ -23,11 +23,3 @@
   display: inline-flex;
   flex: none;
 }
-
-.actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--sp-1);
-  margin-left: auto;
-}

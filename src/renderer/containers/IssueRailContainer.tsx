@@ -318,7 +318,9 @@ function RailSections({
 
   const dev = data.development;
   const fetched = data.detailsSyncedAt !== null;
-  const devState = dev ? 'ready' : fetched ? 'none' : 'loading';
+  // Not fetched yet: blank, then the loader (held its minimum).
+  const devPhase = useLoaderVisible(!dev && !fetched);
+  const devState = devPhase !== 'content' ? devPhase : dev ? 'ready' : 'none';
   const prUrl = dev?.pullRequests.find((pr) => pr.url)?.url;
 
   const links: LinkView[] = data.links.map((link) => ({

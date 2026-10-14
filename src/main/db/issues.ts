@@ -112,6 +112,8 @@ export interface IssueRepository {
   restore(view: IssueListView, entries: ListEntry[]): void;
   /** The lists whose name starts with `prefix` (`epic:`). */
   listNames(prefix: string): IssueListView[];
+  /** The lists starting with `prefix` that hold the issue. */
+  listsHolding(key: string, prefix: string): IssueListView[];
   /** Forgets a whole list; issues no list holds any more go with it. */
   dropList(view: IssueListView): void;
   /** Updates issues already stored; rows for unknown keys are ignored. */
@@ -205,6 +207,10 @@ export function createIssueRepository(db: Database): IssueRepository {
   );
   const selectListNames = db.prepare(
     'SELECT DISTINCT list FROM issue_lists WHERE substr(list, 1, length(?)) = ?',
+  );
+  const selectListsHolding = db.prepare(
+    `SELECT list FROM issue_lists
+      WHERE issue_key = ? AND substr(list, 1, length(?)) = ?`,
   );
   const updateRow = db.prepare(
     `UPDATE issues SET ${ISSUE_COLUMNS.filter((c) => c !== 'key')
@@ -322,6 +328,11 @@ export function createIssueRepository(db: Database): IssueRepository {
     listNames(prefix) {
       return (
         selectListNames.all(prefix, prefix) as { list: IssueListView }[]
+      ).map((row) => row.list);
+    },
+    listsHolding(key, prefix) {
+      return (
+        selectListsHolding.all(key, prefix, prefix) as { list: IssueListView }[]
       ).map((row) => row.list);
     },
     dropList(view) {

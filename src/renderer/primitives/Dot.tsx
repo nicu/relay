@@ -1,4 +1,5 @@
 import styles from './Dot.module.css';
+import tones from './tones.module.css';
 
 export type DotTone = 'sel' | 'ok' | 'turn' | 'bad' | 'rev' | 'info' | 'muted';
 
@@ -13,7 +14,7 @@ export function Dot({
 }) {
   return (
     <span
-      className={`${styles.dot} ${hidden ? styles.hidden : styles[tone]}`}
+      className={`${styles.dot} ${hidden ? styles.hidden : tones[tone]}`}
       aria-hidden="true"
     />
   );

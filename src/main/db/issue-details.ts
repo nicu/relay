@@ -120,6 +120,8 @@ export interface IssueDetailsRepository {
   remoteLinks(key: string): IssueRemoteLinkRow[];
   /** The Development panel as last read, or null (never read, or none). */
   development(key: string): IssueDevelopment | null;
+  /** `development` for several issues in one read; unread ones are absent. */
+  developments(keys: string[]): Map<string, IssueDevelopment>;
   /** When the development information was last read, or null if never. */
   developmentSyncedAt(key: string): number | null;
   /** Stores what the refresh read besides the details; absent parts stay. */
@@ -209,6 +211,10 @@ export function createIssueDetailsRepository(
   const selectDevelopment = db.prepare(
     'SELECT json, synced_at FROM issue_development WHERE key = ?',
   );
+  const selectDevelopments = db.prepare(
+    `SELECT key, json FROM issue_development
+      WHERE key IN (SELECT value FROM json_each(?))`,
+  );
   const upsertDevelopment = db.prepare(
     `INSERT INTO issue_development (key, json, synced_at) VALUES (?, ?, ?)
      ON CONFLICT (key) DO UPDATE SET
@@ -259,6 +265,22 @@ export function createIssueDetailsRepository(
       } catch {
         return null;
       }
+    },
+    developments(keys) {
+      const found = new Map<string, IssueDevelopment>();
+      const rows = selectDevelopments.all(JSON.stringify(keys)) as {
+        key: string;
+        json: string;
+      }[];
+      for (const row of rows) {
+        try {
+          const dev = JSON.parse(row.json) as IssueDevelopment | null;
+          if (dev) found.set(row.key, dev);
+        } catch {
+          // Unreadable: as if never read.
+        }
+      }
+      return found;
     },
     developmentSyncedAt(key) {
       const row = selectDevelopment.get(key) as

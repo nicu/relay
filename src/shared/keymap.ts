@@ -30,6 +30,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issue.openInTab': 'Mod+T',
   // ⌘D in the design, which Flow → Rules uses for Duplicate; to be decided.
   'tabs.togglePin': 'Mod+Shift+D',
+  // An epic page's right panel, by its panes' order: Epic, then the issue.
+  'epic.showEpicPanel': 'Mod+Alt+1',
+  'epic.showIssuePanel': 'Mod+Alt+2',
   // View keys: the inbox list handles them while it has focus. They act on
   // its ticked rows, else the open item.
   'inbox.markAllRead': 'Alt+U',

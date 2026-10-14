@@ -10,7 +10,6 @@ import {
   epicTone,
   groupIssues,
   statusView,
-  type IssueColumn,
 } from '../../shared/workflow';
 import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -102,11 +101,19 @@ export function EpicPageContainer({
         },
   );
 
-  const groupsBy = (columns: IssueColumn[]): IssueViewGroup[] =>
-    groupIssues(children, 'status', columns).map((group) => ({
-      ...group,
-      issues: group.issues.map((child) => toViewItem(child, now, new Set())),
-    }));
+  // The shown tab's groups, by status in its columns.
+  const groups = useMemo<IssueViewGroup[]>(
+    () =>
+      groupIssues(
+        children,
+        'status',
+        tab === 'board' ? EPIC_BOARD_COLUMNS : EPIC_COLUMNS,
+      ).map((group) => ({
+        ...group,
+        issues: group.issues.map((child) => toViewItem(child, now, new Set())),
+      })),
+    [children, tab, now],
+  );
 
   // A row's or card's menu: the issue's own entries, as on any issue key.
   const onIssueMenu = (key: string, at?: { x: number; y: number }) =>
@@ -163,7 +170,7 @@ export function EpicPageContainer({
   } else if (tab === 'board') {
     body = (
       <IssueBoardContainer
-        groups={groupsBy(EPIC_BOARD_COLUMNS)}
+        groups={groups}
         selection={selection}
         onSelectionChange={onSelectionChange}
         onActivate={onActivate}
@@ -173,7 +180,7 @@ export function EpicPageContainer({
   } else {
     body = (
       <IssueListContainer
-        groups={groupsBy(EPIC_COLUMNS)}
+        groups={groups}
         selection={selection}
         onSelectionChange={onSelectionChange}
         collapsed={collapsed}

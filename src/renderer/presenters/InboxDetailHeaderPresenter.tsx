@@ -100,7 +100,99 @@ export function InboxDetailHeaderPresenter({
 }: InboxDetailHeaderPresenterProps) {
   const openInJira = !compact && onOpenInJira;
   return (
-    <HeaderBar dense barRef={headerRef}>
+    <HeaderBar
+      dense
+      barRef={headerRef}
+      actions={
+        <>
+          {tools?.map((tool) => (
+            <ToolButton
+              key={tool.label}
+              size="header"
+              icon={tool.icon}
+              label={tool.label}
+              shortcut={tool.shortcut}
+              pressed={tool.pressed}
+              disabled={tool.disabled}
+              onClick={tool.onClick}
+            />
+          ))}
+          {!tools && actions && (
+            <>
+              {!compact && (
+                <ToolButton
+                  size="header"
+                  icon={actions.unread ? 'dot-hollow' : 'dot-filled'}
+                  label={actions.unread ? 'Mark read' : 'Mark unread'}
+                  shortcut={actions.shortcuts.toggleRead}
+                  onClick={actions.onToggleRead}
+                />
+              )}
+              <span ref={snoozeRef} className={styles.anchor}>
+                <ToolButton
+                  size="header"
+                  icon="snooze"
+                  label="Snooze"
+                  shortcut={actions.shortcuts.snooze}
+                  popup
+                  expanded={!!snoozeOpen}
+                  onClick={actions.onSnooze}
+                />
+              </span>
+              <ToolButton
+                size="header"
+                icon="check-circle"
+                label="Done"
+                shortcut={actions.shortcuts.done}
+                onClick={actions.onDone}
+              />
+              <ToolButton
+                size="header"
+                icon="circle-slash"
+                label="Not mine"
+                shortcut={actions.shortcuts.dismiss}
+                onClick={actions.onDismiss}
+              />
+              {actions.onMore && (
+                <span ref={moreRef} className={styles.anchor}>
+                  <ToolButton
+                    size="header"
+                    icon="more"
+                    label="More actions"
+                    popup
+                    expanded={!!moreOpen}
+                    onClick={actions.onMore}
+                  />
+                </span>
+              )}
+            </>
+          )}
+          {!compact && actions?.onOpenInTab && (
+            <>
+              <Divider vertical />
+              <ToolButton
+                size="header"
+                icon="arrow-up-right"
+                label="Open in tab"
+                shortcut={actions.shortcuts.openInTab}
+                onClick={actions.onOpenInTab}
+              />
+            </>
+          )}
+          {openInJira && (
+            <>
+              {!actions?.onOpenInTab && <Divider vertical />}
+              <ToolButton
+                icon="external"
+                label="Open in browser"
+                shortcut={openInJiraShortcut}
+                onClick={openInJira}
+              />
+            </>
+          )}
+        </>
+      }
+    >
       {status && <StatusIcon kind={status.kind} />}
       <span className={styles.key}>
         {type && <IssueTypeIcon kind={type.kind} label={type.name} />}
@@ -113,93 +205,6 @@ export function InboxDetailHeaderPresenter({
           <Text variant="meta">{status.name}</Text>
         </span>
       )}
-      <span className={styles.actions}>
-        {tools?.map((tool) => (
-          <ToolButton
-            key={tool.label}
-            size="header"
-            icon={tool.icon}
-            label={tool.label}
-            shortcut={tool.shortcut}
-            pressed={tool.pressed}
-            disabled={tool.disabled}
-            onClick={tool.onClick}
-          />
-        ))}
-        {!tools && actions && (
-          <>
-            {!compact && (
-              <ToolButton
-                size="header"
-                icon={actions.unread ? 'dot-hollow' : 'dot-filled'}
-                label={actions.unread ? 'Mark read' : 'Mark unread'}
-                shortcut={actions.shortcuts.toggleRead}
-                onClick={actions.onToggleRead}
-              />
-            )}
-            <span ref={snoozeRef} className={styles.anchor}>
-              <ToolButton
-                size="header"
-                icon="snooze"
-                label="Snooze"
-                shortcut={actions.shortcuts.snooze}
-                popup
-                expanded={!!snoozeOpen}
-                onClick={actions.onSnooze}
-              />
-            </span>
-            <ToolButton
-              size="header"
-              icon="check-circle"
-              label="Done"
-              shortcut={actions.shortcuts.done}
-              onClick={actions.onDone}
-            />
-            <ToolButton
-              size="header"
-              icon="circle-slash"
-              label="Not mine"
-              shortcut={actions.shortcuts.dismiss}
-              onClick={actions.onDismiss}
-            />
-            {actions.onMore && (
-              <span ref={moreRef} className={styles.anchor}>
-                <ToolButton
-                  size="header"
-                  icon="more"
-                  label="More actions"
-                  popup
-                  expanded={!!moreOpen}
-                  onClick={actions.onMore}
-                />
-              </span>
-            )}
-          </>
-        )}
-        {!compact && actions?.onOpenInTab && (
-          <>
-            <Divider vertical />
-            <ToolButton
-              size="header"
-              icon="arrow-up-right"
-              label="Open in tab"
-              shortcut={actions.shortcuts.openInTab}
-              onClick={actions.onOpenInTab}
-            />
-          </>
-        )}
-        {openInJira && (
-          <>
-            {!actions?.onOpenInTab && <Divider vertical />}
-            <ToolButton
-              icon="external"
-              label="Open in browser"
-              shortcut={openInJiraShortcut}
-              onClick={openInJira}
-            />
-          </>
-        )}
-      </span>
     </HeaderBar>
   );
 }

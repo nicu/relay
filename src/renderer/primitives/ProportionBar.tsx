@@ -1,5 +1,6 @@
 import type { EpicTone, GroupTone } from '../../shared/workflow';
 import styles from './ProportionBar.module.css';
+import tones from './tones.module.css';
 
 export interface ProportionSegment {
   key: string;
@@ -26,7 +27,7 @@ export function ProportionBar({
         <span
           key={segment.key}
           className={
-            styles[
+            tones[
               typeof segment.tone === 'number'
                 ? `epic${segment.tone}`
                 : segment.tone

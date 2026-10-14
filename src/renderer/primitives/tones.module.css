@@ -1,0 +1,49 @@
+/*
+ * Fill colours shared by the small colour marks (Dot, Swatch, ProportionBar):
+ * status tones by meaning, epic identity swatches by number, `none` for no
+ * epic. One place, so a tone draws the same in every mark.
+ */
+
+.sel {
+  background: var(--sel);
+}
+.ok {
+  background: var(--ok);
+}
+.turn {
+  background: var(--turn);
+}
+.bad {
+  background: var(--bad);
+}
+.rev {
+  background: var(--rev);
+}
+.info {
+  background: var(--info);
+}
+.muted {
+  background: var(--faint);
+}
+
+.none {
+  background: var(--faint);
+}
+.epic1 {
+  background: var(--epic-1);
+}
+.epic2 {
+  background: var(--epic-2);
+}
+.epic3 {
+  background: var(--epic-3);
+}
+.epic4 {
+  background: var(--epic-4);
+}
+.epic5 {
+  background: var(--epic-5);
+}
+.epic6 {
+  background: var(--epic-6);
+}

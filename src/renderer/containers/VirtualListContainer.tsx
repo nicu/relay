@@ -199,9 +199,11 @@ export function VirtualListContainer<T>({
       focus: () => scrollRef.current?.focus({ preventScroll: true }),
       moveTo: (index, mode = 'select') => navigation.moveTo(index, mode),
       focusedIndex: () => navigation.focusedIndex,
+      // From the scroller's live position: two quick pages in a row.
       indexAtViewportOffset: (offset) =>
-        virtual.indexAt(virtual.scrollTop + offset),
-      viewportOffsetOf: (index) => virtual.offsetOf(index) - virtual.scrollTop,
+        virtual.indexAt(virtual.liveScrollTop() + offset),
+      viewportOffsetOf: (index) =>
+        virtual.offsetOf(index) - virtual.liveScrollTop(),
     }),
     [navigation, virtual],
   );

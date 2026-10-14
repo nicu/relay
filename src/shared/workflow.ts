@@ -58,8 +58,8 @@ export interface IssueColumn {
   /** Issues whose status maps to one of these kinds land in this column. */
   kinds: StatusKind[];
   /**
-   * Statuses named like this land here first, whatever their kind (the epic
-   * page's Blocked, out of In progress).
+   * Statuses named like this land here first, whatever their kind, unless
+   * done (the epic page's Blocked, out of To do and In progress).
    */
   names?: RegExp;
 }
@@ -91,7 +91,7 @@ export const EPIC_COLUMNS: IssueColumn[] = [
     title: 'Blocked',
     tone: 'bad',
     kinds: [],
-    names: /\bblock|imped|on hold/i,
+    names: /\b(block|imped|on hold)/i,
   },
   ...DEFAULT_COLUMNS.filter(
     (column) => column.id !== 'todo' && column.id !== 'done',
@@ -113,8 +113,7 @@ export function columnOf(
   columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
 ): IssueColumn | undefined {
   const named = columns.find(
-    (column) =>
-      status.category === 'indeterminate' && column.names?.test(status.name),
+    (column) => status.category !== 'done' && column.names?.test(status.name),
   );
   if (named) return named;
   const kind = statusKind(status);

@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { StatusKind } from '../../shared/workflow';
 import {
   Divider,
@@ -49,6 +49,11 @@ export interface DetailHeaderTool {
 
 interface InboxDetailHeaderPresenterProps {
   issueKey: string;
+  /**
+   * Drawn instead of the status, key and status name (an epic page's
+   * `Epic | KEY` switch).
+   */
+  lead?: ReactNode;
   status?: { kind: StatusKind; name: string };
   /** The issue's type, drawn as an icon before the key. */
   type?: IssueTypeView;
@@ -84,6 +89,7 @@ interface InboxDetailHeaderPresenterProps {
  */
 export function InboxDetailHeaderPresenter({
   issueKey,
+  lead,
   status,
   type,
   keyLink,
@@ -101,14 +107,21 @@ export function InboxDetailHeaderPresenter({
   const openInJira = !compact && onOpenInJira;
   return (
     <HeaderBar dense barRef={headerRef}>
-      {status && <StatusIcon kind={status.kind} />}
-      <span className={styles.key}>
-        {type && <IssueTypeIcon kind={type.kind} label={type.name} />}
-        <Text variant="issueKey" truncate>
-          {keyLink ? <IssueLink issueKey={issueKey} {...keyLink} /> : issueKey}
-        </Text>
-      </span>
-      {status && !compact && (
+      {lead}
+      {!lead && status && <StatusIcon kind={status.kind} />}
+      {!lead && (
+        <span className={styles.key}>
+          {type && <IssueTypeIcon kind={type.kind} label={type.name} />}
+          <Text variant="issueKey" truncate>
+            {keyLink ? (
+              <IssueLink issueKey={issueKey} {...keyLink} />
+            ) : (
+              issueKey
+            )}
+          </Text>
+        </span>
+      )}
+      {!lead && status && !compact && (
         <span className={styles.status}>
           <Text variant="meta">{status.name}</Text>
         </span>

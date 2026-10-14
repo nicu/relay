@@ -15,11 +15,11 @@ interface EpicPageLayoutProps {
   body: ReactNode;
   /**
    * `flow`: the body is part of the page's scroll (a list with `outerScroll`);
-   * `padded`: the same, inside the page's gutters (Activity); `fill`: the
+   * `fill`: the
    * tab is exactly the scroll box tall once the head has scrolled away, and
    * the body scrolls on its own (the board's columns).
    */
-  fit: 'flow' | 'padded' | 'fill';
+  fit: 'flow' | 'fill';
 }
 
 /**
@@ -51,13 +51,7 @@ export function EpicPageLayout({
           }
         >
           {tabs}
-          <div
-            className={
-              fit === 'padded' ? `${styles.body} ${styles.padded}` : styles.body
-            }
-          >
-            {body}
-          </div>
+          <div className={styles.body}>{body}</div>
         </section>
       </div>
     </div>

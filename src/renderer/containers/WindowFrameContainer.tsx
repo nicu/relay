@@ -8,7 +8,7 @@ import { useIssueList } from '../data/useIssueList';
 import { useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
-import { useIssueCursor } from '../hooks/useIssueCursor';
+import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { useStore } from '../hooks/useStore';
@@ -33,6 +33,7 @@ import { InboxPageContainer } from './InboxPageContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssueRailContainer } from './IssueRailContainer';
+import { EpicPanelContainer } from './EpicPanelContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { NotificationsPageContainer } from './NotificationsPageContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
@@ -263,7 +264,16 @@ export function WindowFrameContainer() {
           <ResizeHandle label="Resize side panel" {...inspectorWidth.handle} />
         }
         inspector={
-          pageIssue ? (
+          // An epic page with an issue selected: the epic or that issue.
+          pageIssue &&
+          issueCursor.key &&
+          issueCursor.view === epicCursorView(pageIssue) ? (
+            <EpicPanelContainer
+              key={pageIssue}
+              epicKey={pageIssue}
+              issueKey={issueCursor.key}
+            />
+          ) : pageIssue ? (
             <IssueRailContainer issueKey={pageIssue} />
           ) : navigation.activeId === 'needs-me' ? (
             <InboxDetailContainer />

@@ -1,10 +1,8 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import type { InboxEvent } from '../../shared/data/inbox';
+import { useMemo, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { formatPoints } from '../../shared/epic';
 import { dayStart } from '../../shared/calendar';
 import { formatDayTitle, plural } from '../../shared/format';
-import { commentIdOf } from '../../shared/inbox-text';
 import { leadParagraph } from '../../shared/markdown';
 import {
   EPIC_BOARD_COLUMNS,
@@ -23,34 +21,28 @@ import {
   useIssueEntries,
   useIssueLinks,
 } from '../hooks/useIssueLinks';
-import { useIssueSeen } from '../hooks/useIssueSeen';
+import { epicCursorView } from '../hooks/useIssueCursor';
 import { useIssueSelection } from '../hooks/useIssueSelection';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
-import { useStore } from '../hooks/useStore';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { IssueTabsPresenter } from '../presenters/IssueTabsPresenter';
-import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import type { PanelTab } from '../primitives';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
-import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
 
-type EpicTab = 'issues' | 'board' | 'activity';
-
-/** Activity shows this many changes before "Show earlier". */
-const RECENT = 50;
+type EpicTab = 'issues' | 'board';
 
 /**
  * An epic's own page, in its tab: the breadcrumb, title, summary, labels and
  * progress over its issues (all of them, from Jira) as a grouped list or a
- * board, and its own activity. Its Releases, Details, Development and Links
+ * board. Its Releases, Details, Development and Links
  * are the right panel (`IssueRailContainer`).
  */
 export function EpicPageContainer({
@@ -67,33 +59,28 @@ export function EpicPageContainer({
   const linkFor = useIssueLinks();
   const openMenu = useContextMenu();
   const entriesFor = useIssueEntries();
-  const { keepDays } = useStore('app.preferences');
-  const [tab, setTab] = usePersistentState<EpicTab>(
+  const [stored, setTab] = usePersistentState<EpicTab>(
     'jiraAssistant.epic.tab',
     'issues',
   );
+  // A tab no longer offered (Activity) reads as Issues.
+  const tab: EpicTab = stored === 'board' ? 'board' : 'issues';
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
     'jiraAssistant.epic.collapsed',
     [],
   );
-  const [shownAll, setShownAll] = useState(false);
   // The tabs are the view commands, as My work's list and board are.
   useCommandHandler('issues.showList', () => setTab('issues'));
   useCommandHandler('issues.showBoard', () => setTab('board'));
-  useCommandHandler('epic.showActivity', () => setTab('activity'));
   const showTab = (next: EpicTab) =>
     void runCommand(
-      next === 'issues'
-        ? 'issues.showList'
-        : next === 'board'
-          ? 'issues.showBoard'
-          : 'epic.showActivity',
+      next === 'issues' ? 'issues.showList' : 'issues.showBoard',
       undefined,
     );
-  const viewId = `epic:${issueKey}`;
-  const { selection, onSelectionChange } = useIssueSelection(viewId);
-  // Changes after this are new; leaving the epic marks it seen.
-  const seenAt = useIssueSeen(issueKey, details.seenAt);
+  // The selected issue shows in the right panel (EpicPanelContainer).
+  const { selection, onSelectionChange } = useIssueSelection(
+    epicCursorView(issueKey),
+  );
 
   const children = useMemo(() => epic.data?.children ?? [], [epic.data]);
   const progress = epic.data?.progress;
@@ -123,10 +110,6 @@ export function EpicPageContainer({
   const onIssueMenu = (key: string, at?: { x: number; y: number }) =>
     void openMenu(issueMenu(key, entriesFor(key), { peek: false }), at);
 
-  const activity = details.activity;
-  const eventIsNew = (event: InboxEvent) =>
-    seenAt !== null && !event.self && event.at > seenAt;
-
   const tabs: PanelTab<EpicTab>[] = [
     {
       value: 'issues',
@@ -134,55 +117,13 @@ export function EpicPageContainer({
       count: epic.data ? children.length : undefined,
     },
     { value: 'board', label: 'Board' },
-    {
-      value: 'activity',
-      label: 'Activity',
-      count: activity.length,
-      dot: activity.some(eventIsNew),
-    },
   ];
 
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
 
   let body: ReactNode;
-  if (tab === 'activity') {
-    const from =
-      activity.length > RECENT && !shownAll ? activity.length - RECENT : 0;
-    body = (
-      <IssueThreadPresenter
-        state="ready"
-        entries={activity
-          .slice(from)
-          .reverse()
-          .map((event) => (
-            <ActivityEntryContainer
-              key={event.id}
-              issueKey={issueKey}
-              entry={{
-                kind: 'event',
-                event,
-                issueType: issue.type,
-                comment: details.comments.find(
-                  (comment) => comment.id === commentIdOf(event),
-                ),
-              }}
-              now={now}
-              unread={eventIsNew(event)}
-            />
-          ))}
-        empty={`No activity in the last ${keepDays} days.`}
-        earlier={
-          from > 0
-            ? {
-                label: `Show ${plural(from, 'earlier change')}`,
-                onShow: () => setShownAll(true),
-              }
-            : undefined
-        }
-      />
-    );
-  } else if (epic.status === 'loading') {
+  if (epic.status === 'loading') {
     body = (
       <MessagePresenter
         title="Loading the epic’s issues…"
@@ -311,7 +252,7 @@ export function EpicPageContainer({
         />
       }
       body={body}
-      fit={tab === 'activity' ? 'padded' : tab === 'board' ? 'fill' : 'flow'}
+      fit={tab === 'board' ? 'fill' : 'flow'}
     />
   );
 }

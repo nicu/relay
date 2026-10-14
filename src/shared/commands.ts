@@ -238,8 +238,10 @@ export interface CommandMap {
   'issues.showList': Spec;
   /** An issue view as a board (an epic page: its Board tab). */
   'issues.showBoard': Spec;
-  /** An epic page's Activity tab: the epic's own changes. */
-  'epic.showActivity': Spec;
+  /** An epic page's right panel: the epic's own (Releases, Details…). */
+  'epic.showEpicPanel': Spec;
+  /** An epic page's right panel: the issue selected in its list or board. */
+  'epic.showIssuePanel': Spec;
   'issues.toggleDisplayOptions': Spec;
   /** The issue views' ⋯ menu (fetch all details, refresh). */
   'issues.openMoreMenu': Spec;
@@ -780,10 +782,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'As Board',
     palette: { section: 'view', title: 'Show as Board' },
   },
-  'epic.showActivity': {
+  'epic.showEpicPanel': {
     host: 'window',
-    title: 'Activity',
-    palette: { section: 'view', title: 'Show Epic Activity' },
+    title: 'Epic',
+    palette: { section: 'view', title: 'Show Epic in Side Panel' },
+  },
+  'epic.showIssuePanel': {
+    host: 'window',
+    title: 'Selected Issue',
+    palette: { section: 'view', title: 'Show Selected Issue in Side Panel' },
   },
   'issues.openMoreMenu': { host: 'window', title: 'More Issue Actions…' },
   'issues.toggleDisplayOptions': {

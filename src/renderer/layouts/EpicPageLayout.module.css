@@ -53,7 +53,3 @@
   flex-direction: column;
   min-height: 0;
 }
-
-.padded {
-  padding: var(--sp-12) var(--panel-pad-x) var(--sp-24);
-}

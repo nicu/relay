@@ -29,6 +29,17 @@
   margin: 0;
 }
 
+/* Inline: the pills in a header bar, which already draws the line. */
+.inline {
+  position: static;
+  height: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
 .tab {
   display: inline-flex;
   align-items: center;

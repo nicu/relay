@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { runCommand } from '../hooks/useCommands';
@@ -12,17 +13,26 @@ import { IssuePanelContainer } from './IssuePanelContainer';
 /**
  * The right panel on My work, epic pages and search: the open issue, with
  * only the actions that work today (open in a tab, copy link, open in Jira).
+ * `lead` takes the header's status and key (an epic page's switch).
  */
 export function IssueInspectorContainer({
   issueKey,
+  lead,
 }: {
   issueKey: string | null;
+  lead?: ReactNode;
 }) {
   if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
-  return <IssueInspector key={issueKey} issueKey={issueKey} />;
+  return <IssueInspector key={issueKey} issueKey={issueKey} lead={lead} />;
 }
 
-function IssueInspector({ issueKey }: { issueKey: string }) {
+function IssueInspector({
+  issueKey,
+  lead,
+}: {
+  issueKey: string;
+  lead?: ReactNode;
+}) {
   const details = useIssueDetails(issueKey);
   const linkFor = useIssueLinks();
   const { shortcutFor } = usePlatform();
@@ -44,6 +54,7 @@ function IssueInspector({ issueKey }: { issueKey: string }) {
       header={
         <InboxDetailHeaderPresenter
           issueKey={issueKey}
+          lead={lead}
           status={issue ? statusView(issue.status) : undefined}
           type={issueTypeView(issue?.type)}
           keyLink={linkFor(issueKey)}

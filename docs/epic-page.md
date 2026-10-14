@@ -5,8 +5,9 @@ An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Tim
 ## v1 (decided)
 
 - **Issues**: every issue in the epic, fetched from Jira (`parent = KEY`) and stored locally, so the page works offline once read. Not only the user's.
-- **Tabs**: Issues and Board (the existing grouped list and board, grouped by status kind), Activity (the epic's own).
-- **Scrolling**: the head (title, two lines at most; summary; labels; progress) scrolls away and the tab bar sticks under the breadcrumb. Issues and Activity scroll with the page (the list stays virtual, `outerScroll`); the Board tab is the scroll box's height, its columns scroll on their own.
+- **Tabs**: Issues and Board (the existing grouped list and board, grouped by status kind). No Activity tab: the epic's own history isn't read (users are rarely involved in epics), and the epic's issues' activity is planned below.
+- **Selected issue** (`reference/epic/sidebar/`, design B): selecting an issue in the list or board (click, J/K) shows it in the right panel as My work does, with `■ Epic | ◐ KEY` in the panel's header to switch back to the epic's sections. One issue tab, following the selection; a new selection shows the issue; no selection (Esc) leaves the epic's sections only.
+- **Scrolling**: the head (title, two lines at most; summary; labels; progress) scrolls away and the tab bar sticks under the breadcrumb. Issues scrolls with the page (the list stays virtual, `outerScroll`); the Board tab is the scroll box's height, its columns scroll on their own.
 - **Progress bar**: points per status kind (done, review, in progress, blocked, to do); issue counts when no issue has points.
 - **Rail**: Releases (each fix version of its issues, done / total), Details (Lead = the epic's assignee, Labels, Start = "Start date", Target = "Due date"), the epic's own Development and Links.
 - **Left out**: New issue and Write update (no Jira writes yet), Latest update, Team, Timeline, Overview.

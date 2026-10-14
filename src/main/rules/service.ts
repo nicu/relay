@@ -113,8 +113,9 @@ export function createRulesService(deps: RulesServiceDeps) {
 
   /**
    * Brings stored built-ins up to later defaults, each upgrade once (`done`
-   * lists those applied; returns it updated). Only a rule still as it
-   * shipped changes; edited ones are the user's.
+   * lists those applied; returns it updated). Only a rule whose conditions
+   * are still as shipped changes; edited conditions are the user's. A
+   * rename, its actions or turning it off don't count as edits here.
    */
   const upgradeBuiltIns = (done: string[]) => {
     const applied = new Set(done);
@@ -124,8 +125,11 @@ export function createRulesService(deps: RulesServiceDeps) {
     // comments and linked moves count on assigned or reported issues.
     if (!applied.has('roles')) {
       for (const [i, rule] of list.entries()) {
+        const shipped = builtInRule(rule.builtIn ?? '');
         if (
-          ['status', 'comment', 'link'].includes(rule.builtIn ?? '') &&
+          shipped &&
+          ['status', 'comment', 'link'].includes(shipped.builtIn ?? '') &&
+          JSON.stringify(rule.event) === JSON.stringify(shipped.event) &&
           rule.if.conditions.length === 0
         ) {
           list[i] = { ...rule, if: ASSIGNED_OR_REPORTED };

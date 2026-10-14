@@ -76,18 +76,24 @@ export function registerTabs(
 
   // Open and recent issues stay stored even once no other list holds them
   // (a ⌘P result from Jira, an issue that left My work).
-  const keepStored = () =>
-    data.issues.keep('tabs', [
-      ...new Set([
-        ...state.tabs.map((tab) => tab.key),
-        ...state.recent.map((r) => r.key),
-      ]),
+  const heldKeys = () =>
+    new Set([
+      ...state.tabs.map((tab) => tab.key),
+      ...state.recent.map((r) => r.key),
     ]);
+  const keepStored = () => data.issues.keep('tabs', [...heldKeys()]);
   keepStored();
   // An issue fetched on its own may be one the tabs hold but no list had
   // (its row was cleared): take it back in before a list change prunes it.
+  // Only then: most issue reads are of issues the list already has.
   data.sync.onChanged((changed) => {
-    if (changed.some((topic) => topic.startsWith('issue:'))) keepStored();
+    const fetched = changed.flatMap((topic) =>
+      topic.startsWith('issue:') ? [topic.slice('issue:'.length)] : [],
+    );
+    if (fetched.length === 0) return;
+    const held = heldKeys();
+    const listed = new Set(data.issues.entries('tabs').map((e) => e.key));
+    if (fetched.some((key) => held.has(key) && !listed.has(key))) keepStored();
   });
 
   stores.define('issues.tabs', withIssues(state));

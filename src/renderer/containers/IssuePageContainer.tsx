@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
+import { useSyncStatus } from '../data/useSyncStatus';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -34,9 +35,17 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   // ask Jira for it now, once, rather than waiting out the freshness window.
   const missing =
     details.status === 'ready' && !details.data && !details.refreshing;
+  // `retry`: the read failed (offline, a network error), not Jira saying
+  // no; it runs again after the next sync that reaches Jira.
   const [lookup, setLookup] = useState<
-    { state: 'running' } | { state: 'failed'; error: string } | null
+    | { state: 'running' }
+    | { state: 'failed'; error: string; retry: boolean }
+    | null
   >(null);
+  const { lastSyncedAt } = useSyncStatus();
+  useEffect(() => {
+    setLookup((last) => (last?.state === 'failed' && last.retry ? null : last));
+  }, [lastSyncedAt]);
   useEffect(() => {
     if (!missing || lookup) return;
     setLookup({ state: 'running' });
@@ -50,12 +59,14 @@ function IssuePage({ issueKey }: { issueKey: string }) {
                 state: 'failed',
                 error:
                   'Jira didn’t return it: it may have moved, or you can’t see it.',
+                retry: false,
               },
         ),
       (error: unknown) =>
         setLookup({
           state: 'failed',
           error: error instanceof Error ? error.message : String(error),
+          retry: true,
         }),
     );
   }, [missing, lookup, issueKey]);

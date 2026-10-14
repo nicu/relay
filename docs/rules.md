@@ -54,7 +54,7 @@ Only rules that name no statuses ship with the app. They can be turned off and e
 6. Status category In progress, assigned to me, no update for 3 days → Needs me (after sync)
 7. Working day with under 6h logged, last 5 working days → Needs me (day rule, after sync)
 
-Each On change built-in is _What happened: The change is … · Changed by is not me_. Status changed, Commented and Linked issue moved add _On issues where: My role is Assignee, Reporter_, so watched-only issues stay hidden; Mentioned me and Assigned to me count wherever you're involved. Installs from before My role get that row on those three built-ins once, if still as shipped (`upgradeBuiltIns`, recorded in the `rules.upgrades` setting). The user's own changes match none of these, so they are hidden; they still reset "since you last acted". Team workflows (statuses, testing instructions, handovers) are JSON files imported from Flow → Rules → ⋯, not built in.
+Each On change built-in is _What happened: The change is … · Changed by is not me_. Status changed, Commented and Linked issue moved add _On issues where: My role is Assignee, Reporter_, so watched-only issues stay hidden; Mentioned me and Assigned to me count wherever you're involved. Installs from before My role get that row on those three built-ins once, if their conditions are still as shipped (a rename, other actions or turning one off don't count; `upgradeBuiltIns`, recorded in the `rules.upgrades` setting). The user's own changes match none of these, so they are hidden; they still reset "since you last acted". Team workflows (statuses, testing instructions, handovers) are JSON files imported from Flow → Rules → ⋯, not built in.
 
 ## Engine (`src/main/rules/`)
 

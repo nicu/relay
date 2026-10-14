@@ -19,7 +19,13 @@ import {
 } from '../db/notifications';
 import { createRulesRepository, type RulesRepository } from '../db/rules';
 import { createStatusRepository, type StatusRepository } from '../db/statuses';
-import { fetchInboxActivity, fetchInvolvedKeys } from '../jira';
+import {
+  BULK_FETCH_SIZE,
+  chunk,
+  fetchInboxActivity,
+  fetchInvolvedKeys,
+  searchJql,
+} from '../jira';
 import {
   createRulesService,
   type PendingNotification,
@@ -129,16 +135,31 @@ export function registerInbox(
       rebuild: first,
     });
     // An incremental sync sees only what changed; the whole set's keys say
-    // what left it (unassigned, unwatched, done before the keep window).
+    // what left it (unassigned, unwatched, done before the keep window) and
+    // what joined it unchanged (watching doesn't touch `updated`), read here.
     const involved = first
       ? null
       : await fetchInvolvedKeys(client, prefs.keepDays);
+    const known = issues.byKeys(involved ?? []);
+    const joined = (involved ?? []).filter((key) => !known.has(key));
+    const joinedRows = (
+      await Promise.all(
+        chunk(joined, BULK_FETCH_SIZE).map((keys) =>
+          searchJql(
+            client,
+            `key in (${keys.join(',')})`,
+            keys.length,
+            data.extraIssueFields(),
+          ),
+        ),
+      )
+    ).flat();
     if (stale()) return;
     const fresh = inbox.unknownIds(activity.events.map((e) => e.id));
     // A first sync sees every involved issue: it replaces the list.
     if (first) issues.replaceList('involved', activity.issues);
     else {
-      issues.addToList('involved', activity.issues);
+      issues.addToList('involved', [...activity.issues, ...joinedRows]);
       // My work is involved too, whatever the timing of its own sync.
       if (involved) {
         issues.keep('involved', [

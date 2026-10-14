@@ -445,6 +445,8 @@
   /* A resize handle's line waits this long under the pointer. */
   --dur-hover-delay: 80ms;
   --spin-period: 0.9s;
+  /* One sweep of a skeleton's shimmer. */
+  --skel-shimmer-period: 1.4s;
   --spin-period-reduced: 2.4s;
 
   /* Title bar search field: its basis and its widest. */
@@ -500,6 +502,8 @@
   --sep: #161617;
   --line: #343437;
   --skel: #3c3c40;
+  /* The light that sweeps across a skeleton while it loads. */
+  --skel-hi: var(--widget-hi);
   --text: #e8e8ea;
   --muted: #a4a4aa;
   --faint: #8d8d94;
@@ -559,6 +563,7 @@
   --sep: #dcdce0;
   --line: #e9e9ec;
   --skel: #e9e9ec;
+  --skel-hi: var(--widget);
   --text: #1b1b1f;
   --muted: #56565e;
   --faint: #686870;

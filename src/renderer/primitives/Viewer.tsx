@@ -146,6 +146,11 @@ export function Viewer({
               autoPlay
               preload="metadata"
               aria-label={name}
+              // Chromium's own controls keep the keys they get, Esc
+              // included; the viewer takes focus back so its keys (Esc,
+              // ← →, Space) always work. The mouse still drives the controls.
+              tabIndex={-1}
+              onFocus={() => ref.current?.focus()}
               onLoadedMetadata={(event) => {
                 if (event.currentTarget.videoWidth === 0) setFailed(src);
                 else setLoaded(src);

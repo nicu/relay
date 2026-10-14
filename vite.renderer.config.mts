@@ -4,7 +4,8 @@ import react from '@vitejs/plugin-react';
 /**
  * The renderer's Content Security Policy: our own bundle only, no remote
  * scripts, frames or connections. Images come from the bundle, attachments
- * (`jira-attachment:`, served by main) and Jira's avatar hosts. Dev adds
+ * (`jira-attachment:`, served by main) and Jira's avatar hosts; videos from
+ * attachments only. Dev adds
  * what Vite's HMR needs: its inline preamble and websocket.
  */
 function contentSecurityPolicy(dev: boolean) {
@@ -20,7 +21,7 @@ function contentSecurityPolicy(dev: boolean) {
     ].join(' '),
     "font-src 'self' data:",
     `connect-src 'self'${dev ? ' ws://localhost:* http://localhost:*' : ''}`,
-    "media-src 'none'",
+    'media-src jira-attachment:',
     "object-src 'none'",
     "frame-src 'none'",
     "worker-src 'none'",

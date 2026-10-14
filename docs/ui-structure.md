@@ -117,4 +117,4 @@ Back and forward (`nav.back`, `nav.forward`) also follow the trackpad and the mo
 
 ## Content Security Policy
 
-The renderer runs under a CSP that `vite.renderer.config.mts` writes into `index.html`: scripts and styles from the bundle only, no remote connections, frames, workers or objects. Images may come from the bundle, `jira-attachment:` (attachments, served by main; see [data-layer.md](data-layer.md#attachments-srcmainfeaturesattachmentsts)) and the avatar hosts. A new remote source is a change to that policy, made on purpose. Dev builds also allow Vite's inline preamble and HMR socket.
+The renderer runs under a CSP that `vite.renderer.config.mts` writes into `index.html`: scripts and styles from the bundle only, no remote connections, frames, workers or objects. Images may come from the bundle, `jira-attachment:` (attachments, served by main; see [data-layer.md](data-layer.md#attachments-srcmainfeaturesattachmentsts)) and the avatar hosts. Media (`<video>`) may come from `jira-attachment:` only. A new remote source is a change to that policy, made on purpose. Dev builds also allow Vite's inline preamble and HMR socket.

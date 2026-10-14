@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { attachmentUrl } from '../../shared/attachments';
+import { attachmentUrl, viewerKind } from '../../shared/attachments';
 import type { Attachment } from '../../shared/data/models';
 import { formatAge, formatBytes } from '../../shared/format';
 import { runCommand } from '../hooks/useCommands';
@@ -7,73 +7,87 @@ import { useNow } from '../hooks/useNow';
 import { Viewer } from '../primitives';
 
 /**
- * An issue's images, one at a time over the window: ← and → step through
- * them, Esc closes. While it's open, no other key reaches the page, so list
- * shortcuts don't act on what's underneath.
+ * An issue's images and videos, one at a time over the window: ← and → step
+ * through them, Space plays and pauses a video, Esc closes. While it's open,
+ * no other key reaches the page, so list shortcuts don't act on what's
+ * underneath.
  */
 export function AttachmentViewerContainer({
-  images,
+  items,
   startId,
   onClose,
 }: {
-  /** The issue's images, in order. */
-  images: Attachment[];
+  /** The issue's images and videos the viewer shows, in order. */
+  items: Attachment[];
   /** The one to show first. */
   startId: string;
   onClose: () => void;
 }) {
   const now = useNow();
   const [id, setId] = useState(startId);
-  const index = images.findIndex((image) => image.id === id);
-  const image = images[index];
+  const index = items.findIndex((item) => item.id === id);
+  const item = items[index];
+  const kind = item ? viewerKind(item) : null;
+  const video = useRef<HTMLVideoElement>(null);
 
   const step = (by: number) => {
-    const next = images[index + by];
+    const next = items[index + by];
     if (next) setId(next.id);
   };
-  const keys = useRef({ step, onClose });
-  keys.current = { step, onClose };
+  const togglePlay = () => {
+    const element = video.current;
+    if (!element) return;
+    if (element.paused) void element.play().catch(() => undefined);
+    else element.pause();
+  };
+  const keys = useRef({ step, togglePlay, onClose });
+  keys.current = { step, togglePlay, onClose };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       // ⌘ / Ctrl shortcuts (quit, copy, close window) still work.
       if (event.metaKey || event.ctrlKey) return;
       const { key } = event;
-      if (key === 'Tab' || key === 'Enter' || key === ' ') return;
+      if (key === 'Tab' || key === 'Enter') return;
+      // Space presses a focused button; anywhere else it plays and pauses.
+      if (key === ' ' && event.target instanceof HTMLButtonElement) return;
       event.preventDefault();
       event.stopPropagation();
       if (key === 'Escape') keys.current.onClose();
       else if (key === 'ArrowLeft') keys.current.step(-1);
       else if (key === 'ArrowRight') keys.current.step(1);
+      else if (key === ' ') keys.current.togglePlay();
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, []);
 
-  // The image went away (a refresh removed it): nothing to show.
+  // The item went away (a refresh removed it): nothing to show.
   useEffect(() => {
-    if (!image) onClose();
-  }, [image, onClose]);
-  if (!image) return null;
+    if (!item || !kind) onClose();
+  }, [item, kind, onClose]);
+  if (!item || !kind) return null;
 
   return (
     <Viewer
-      src={attachmentUrl(image.id, 'full')}
-      name={image.filename}
+      src={attachmentUrl(item.id, 'full')}
+      kind={kind}
+      videoRef={video}
+      name={item.filename}
       meta={[
-        formatBytes(image.size),
-        image.author,
-        formatAge(image.createdAt, now),
+        formatBytes(item.size),
+        item.author,
+        formatAge(item.createdAt, now),
       ]
         .filter(Boolean)
         .join(' · ')}
       position={
-        images.length > 1 ? `${index + 1} of ${images.length}` : undefined
+        items.length > 1 ? `${index + 1} of ${items.length}` : undefined
       }
       onPrevious={index > 0 ? () => step(-1) : undefined}
-      onNext={index < images.length - 1 ? () => step(1) : undefined}
+      onNext={index < items.length - 1 ? () => step(1) : undefined}
       onOpenInJira={() =>
-        void runCommand('attachments.openInJira', { id: image.id })
+        void runCommand('attachments.openInJira', { id: item.id })
       }
       onClose={onClose}
     />

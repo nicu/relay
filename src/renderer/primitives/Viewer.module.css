@@ -72,6 +72,40 @@
   font-size: var(--text-control);
 }
 
+/* A video whose metadata is still loading: laid out, not shown. */
+.pending {
+  position: absolute;
+  visibility: hidden;
+}
+
+.failure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-12);
+}
+
+.action {
+  height: var(--control-h);
+  padding: 0 var(--sp-12);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--viewer-button);
+  color: var(--viewer-ink);
+  font: inherit;
+  font-size: var(--text-control);
+  cursor: pointer;
+}
+
+.action:hover {
+  background: var(--viewer-button-hi);
+}
+
+.action:focus-visible {
+  outline: var(--focus-ring) solid var(--viewer-ink);
+  outline-offset: var(--focus-offset);
+}
+
 .side {
   position: absolute;
   top: 50%;

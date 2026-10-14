@@ -6,10 +6,9 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  MAX_VIEWED_BYTES,
   attachmentUrl,
   findAttachment,
-  isImage,
+  viewerKind,
 } from '../../shared/attachments';
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
 import type { Attachment, IssueComment } from '../../shared/data/models';
@@ -62,9 +61,8 @@ const COMPOSER_ACTIONS: Record<IssuePanelView, string[]> = {
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
 
-/** Images the viewer shows; every other file opens in Jira. */
-const viewable = (attachment: Attachment) =>
-  isImage(attachment) && attachment.size <= MAX_VIEWED_BYTES;
+/** Images and videos the viewer shows; every other file opens in Jira. */
+const viewable = (attachment: Attachment) => viewerKind(attachment) !== null;
 
 interface IssuePanelContainerProps {
   view: IssuePanelView;
@@ -201,9 +199,9 @@ function IssueWithDetails({
   const firstNewEvent = activity.findIndex(eventIsNew);
   const newCount = comments.filter(commentIsNew).length;
 
-  // Attachments: images open in the viewer, other files in Jira.
+  // Attachments: images and videos open in the viewer, other files in Jira.
   const attachments = fetched && data ? data.attachments : [];
-  const images = attachments.filter(viewable);
+  const viewerItems = attachments.filter(viewable);
   const [viewing, setViewing] = useState<string | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
 
@@ -215,16 +213,24 @@ function IssueWithDetails({
   const attachmentRenderer =
     (near?: number) => (name: string, block: boolean) => {
       const found = findAttachment(attachments, name, near);
+      const kind = found && viewerKind(found);
       const view: AttachmentRefView = !found
         ? { kind: 'missing', name }
-        : viewable(found)
+        : kind === 'image'
           ? {
               kind: 'image',
               name: found.filename,
               src: attachmentUrl(found.id, 'thumb'),
               block,
             }
-          : { kind: 'file', name: found.filename };
+          : kind === 'video'
+            ? {
+                kind: 'video',
+                name: found.filename,
+                poster: attachmentUrl(found.id, 'thumb'),
+                block,
+              }
+            : { kind: 'file', name: found.filename };
       return (
         <AttachmentRefPresenter
           view={view}
@@ -398,15 +404,24 @@ function IssueWithDetails({
       attachments={
         attachments.length > 0 && (
           <IssueAttachmentsPresenter
-            items={attachments.map((attachment) => ({
-              id: attachment.id,
-              name: attachment.filename,
-              meta: `${formatBytes(attachment.size)} · ${formatAge(attachment.createdAt, now)}`,
-              thumbnail: viewable(attachment)
-                ? attachmentUrl(attachment.id, 'thumb')
-                : undefined,
-              action: viewable(attachment) ? 'View' : 'Open in Jira',
-            }))}
+            items={attachments.map((attachment) => {
+              const kind = viewerKind(attachment);
+              return {
+                id: attachment.id,
+                name: attachment.filename,
+                meta: `${formatBytes(attachment.size)} · ${formatAge(attachment.createdAt, now)}`,
+                thumbnail: kind
+                  ? attachmentUrl(attachment.id, 'thumb')
+                  : undefined,
+                video: kind === 'video',
+                action:
+                  kind === 'video'
+                    ? 'Play'
+                    : kind === 'image'
+                      ? 'View'
+                      : 'Open in Jira',
+              };
+            })}
             onOpen={(id) => {
               const attachment = attachments.find((a) => a.id === id);
               if (attachment) openAttachment(attachment);
@@ -436,7 +451,7 @@ function IssueWithDetails({
       viewer={
         viewing && (
           <AttachmentViewerContainer
-            images={images}
+            items={viewerItems}
             startId={viewing}
             onClose={closeViewer}
           />

@@ -1,10 +1,10 @@
 // Attachments (docs/data-layer.md): how rich text refers to them, which ones
-// the app shows itself, and the URLs main serves their images on.
+// the app shows itself, and the URLs main serves their images and videos on.
 
 import type { Attachment } from './data/models';
 
 /**
- * Main serves attachment images on `jira-attachment://file/<id>/<variant>`,
+ * Main serves attachment images and videos on `jira-attachment://file/<id>/<variant>`,
  * from its disk cache or Jira. The renderer never sees a Jira URL or
  * credentials. The id goes in the path: as a host, Chromium would read a
  * number as an IPv4 address.
@@ -31,8 +31,9 @@ export function parseAttachmentUrl(
 }
 
 /**
- * The only types the app draws. Everything else (SVG, HTML, PDF, archives,
- * executables) opens in Jira in the browser, never in the app.
+ * The images the app draws. Besides these and the videos below, every file
+ * (SVG, HTML, PDF, archives, executables) opens in Jira in the browser, never
+ * in the app.
  */
 export const IMAGE_TYPES = [
   'image/png',
@@ -50,6 +51,45 @@ export const isImage = (attachment: Pick<Attachment, 'mimeType'>) =>
 
 /** Images larger than this open in Jira instead of the viewer. */
 export const MAX_VIEWED_BYTES = 25 * 1024 * 1024;
+
+/**
+ * Videos the viewer plays (MP4 and QuickTime's H.264/AAC, WebM). Whether one
+ * really plays is only known when it loads: a codec Chromium lacks (HEVC,
+ * ProRes) shows the viewer's failure state instead.
+ */
+export const VIDEO_TYPES = [
+  'video/mp4',
+  'video/quicktime',
+  'video/webm',
+  'video/x-m4v',
+] as const;
+
+/** What main serves a video as, from its bytes: QuickTime files as MP4. */
+export type VideoType = 'video/mp4' | 'video/webm';
+
+export const isVideo = (attachment: Pick<Attachment, 'mimeType'>) =>
+  (VIDEO_TYPES as readonly string[]).includes(
+    attachment.mimeType.toLowerCase(),
+  );
+
+/**
+ * Videos larger than this open in Jira instead of the viewer. Main downloads
+ * the whole file to disk while it plays (ranges come from Jira meanwhile).
+ */
+export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+
+/** How the viewer shows an attachment; null when it opens in Jira instead. */
+export function viewerKind(
+  attachment: Pick<Attachment, 'mimeType' | 'size'>,
+): 'image' | 'video' | null {
+  if (isImage(attachment)) {
+    return attachment.size <= MAX_VIEWED_BYTES ? 'image' : null;
+  }
+  if (isVideo(attachment)) {
+    return attachment.size <= MAX_VIDEO_BYTES ? 'video' : null;
+  }
+  return null;
+}
 
 // Rich text names an embedded file by its file name (Jira's ADF gives a
 // media id the REST API can't look up): `![name](attachment:<name>)` for a

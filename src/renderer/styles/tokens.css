@@ -297,13 +297,15 @@
   --prio-medium: #e2b93b;
   --prio-low: #8d8d94;
   --prio-lowest: #8d8d94;
-  /* Attachments: tiles under the description, images inside rich text, and
-     the viewer. The viewer is dark in both themes, as photo viewers are. */
+  /* Attachments: tiles under the description, images and video posters
+     inside rich text, and the viewer. The viewer is dark in both themes, as photo viewers are. */
   --attachment-tile-w: 148px;
   --attachment-thumb-h: 92px;
   --attachment-inline-max-h: 280px;
   --attachment-inline-min-w: 120px;
   --attachment-chip-h: 20px;
+  /* The play badge over a video's poster, in the viewer's colours. */
+  --attachment-play: 32px;
   --radius-attachment: 6px;
   --viewer-scrim: rgba(8, 8, 10, 0.9);
   --viewer-ink: #f2f2f4;

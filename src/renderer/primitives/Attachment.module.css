@@ -23,12 +23,14 @@
 
 .tile:focus-visible,
 .image:focus-visible,
+.video:focus-visible,
 .chip:focus-visible {
   outline: var(--focus-ring) solid var(--sel);
   outline-offset: var(--focus-offset);
 }
 
 .thumb {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -85,6 +87,51 @@
   max-width: 100%;
   max-height: var(--attachment-inline-max-h);
   object-fit: contain;
+}
+
+/* Video: a poster inside rich text, or an icon and name without one. */
+
+.video {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-attachment);
+  background: var(--inset);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+  color: var(--faint);
+  font: inherit;
+  font-size: var(--text-meta);
+  vertical-align: top;
+  cursor: pointer;
+}
+
+.blank {
+  flex-direction: column;
+  gap: var(--sp-6);
+  width: var(--attachment-tile-w);
+  height: var(--attachment-thumb-h);
+  padding: 0 var(--sp-8);
+}
+
+.play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--attachment-play);
+  height: var(--attachment-play);
+  border-radius: var(--radius-round);
+  background: var(--viewer-scrim);
+  color: var(--viewer-ink);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 /* Chip: a file named inline. */

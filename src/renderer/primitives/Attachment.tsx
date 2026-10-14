@@ -6,8 +6,10 @@ interface AttachmentTileProps {
   name: string;
   /** "240 KB · 2d". */
   meta: string;
-  /** The thumbnail, for an image; a file icon otherwise or when it fails. */
+  /** The thumbnail, for an image or video; a file icon otherwise or when it fails. */
   src?: string;
+  /** A video: a play badge over the thumbnail, a video icon without one. */
+  video?: boolean;
   /** Shown on hover: what a click does ("Open in Jira"). */
   title: string;
   onOpen: () => void;
@@ -18,6 +20,7 @@ export function AttachmentTile({
   name,
   meta,
   src,
+  video,
   title,
   onOpen,
 }: AttachmentTileProps) {
@@ -41,8 +44,9 @@ export function AttachmentTile({
             onError={() => setFailed(true)}
           />
         ) : (
-          <Icon name={src ? 'image' : 'file'} size="lg" />
+          <Icon name={video ? 'video' : src ? 'image' : 'file'} size="lg" />
         )}
+        {video && src && !failed && <PlayBadge />}
       </span>
       <span className={styles.caption}>
         <span className={styles.name}>{name}</span>
@@ -95,9 +99,67 @@ export function AttachmentImage({ name, src, onOpen }: AttachmentImageProps) {
   );
 }
 
+/** A play glyph over a video's poster. */
+function PlayBadge() {
+  return (
+    <span className={styles.play}>
+      <Icon name="play" size="md" />
+    </span>
+  );
+}
+
+interface AttachmentVideoProps {
+  name: string;
+  /** Jira's thumbnail; a video icon when there's none (or offline). */
+  poster: string;
+  onOpen: () => void;
+}
+
+/**
+ * A video embedded in rich text: its poster with a play badge, at its own
+ * size up to a height, or a video icon and its name. It plays in the
+ * viewer, never in the text.
+ */
+export function AttachmentVideo({
+  name,
+  poster,
+  onOpen,
+}: AttachmentVideoProps) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <button
+      type="button"
+      className={failed ? `${styles.video} ${styles.blank}` : styles.video}
+      title={name}
+      aria-label={`Play ${name}`}
+      onClick={onOpen}
+    >
+      {failed ? (
+        <>
+          <Icon name="video" size="lg" />
+          <span className={styles.chipName}>{name}</span>
+        </>
+      ) : (
+        <>
+          <img
+            className={styles.picture}
+            src={poster}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            onError={() => setFailed(true)}
+          />
+          <PlayBadge />
+        </>
+      )}
+    </button>
+  );
+}
+
 interface AttachmentChipProps {
   name: string;
-  icon: 'file' | 'image' | 'paperclip';
+  icon: 'file' | 'image' | 'video' | 'paperclip';
   title: string;
   /** Absent: a file the issue no longer lists, drawn muted. */
   onOpen?: () => void;

@@ -851,7 +851,7 @@ export const SETTINGS: SettingsSection[] = [
             id: 'data.cacheAttachments',
             label: 'Cache attachments',
             description:
-              'Keeps images you view for offline viewing. Other files open in Jira.',
+              'Keeps images and videos you view for offline viewing. Other files open in Jira.',
             control: { type: 'toggle', pref: 'cacheAttachments' },
           },
           {
@@ -1043,7 +1043,7 @@ export const CLEAR_DATA: ClearDataChoice[] = [
     id: 'attachments',
     label: 'Images and avatars',
     description:
-      'Attachment images and people’s pictures, kept for offline use.',
+      'Attachment images and videos, and people’s pictures, kept for offline use.',
     kind: 'jira',
   },
   {

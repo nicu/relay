@@ -12,7 +12,7 @@ import {
   statusView,
   type IssueColumn,
 } from '../../shared/workflow';
-import { useEpicPage } from '../data/useEpicPage';
+import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
 import { openIssues } from '../hooks/openIssues';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
@@ -31,6 +31,7 @@ import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { IssueTabsPresenter } from '../presenters/IssueTabsPresenter';
+import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import type { PanelTab } from '../primitives';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
@@ -114,7 +115,7 @@ export function EpicPageContainer({
     {
       value: 'issues',
       label: 'Issues',
-      count: epic.data ? children.length : undefined,
+      count: children.length,
     },
     { value: 'board', label: 'Board' },
   ];
@@ -122,15 +123,15 @@ export function EpicPageContainer({
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
 
+  // Never fetched: what the issues add up to isn't known yet. While a fetch
+  // runs, the loading drawing; offline or not connected, the same, saying
+  // when they'll load; a failed fetch says why, as the issue page does.
+  const never = epic.syncedAt === null && children.length === 0;
+  const loading = epicIssuesLoading(epic);
   let body: ReactNode;
-  if (epic.status === 'loading') {
-    body = (
-      <MessagePresenter
-        title="Loading the epic’s issues…"
-        detail="Fetching them from Jira for the first time."
-      />
-    );
-  } else if (epic.status === 'error' && !epic.data) {
+  if (loading) {
+    body = <EmptyPanelPresenter kind="epic-loading" />;
+  } else if (never && epic.error) {
     body = (
       <MessagePresenter
         title="Couldn’t load the epic’s issues"
@@ -138,14 +139,8 @@ export function EpicPageContainer({
         tone="error"
       />
     );
-  } else if (children.length === 0 && epic.syncedAt === null) {
-    body = (
-      <MessagePresenter
-        title="The epic’s issues aren’t here yet"
-        detail={epic.error ?? 'They load from Jira once it’s reachable.'}
-        tone={epic.error ? 'error' : 'quiet'}
-      />
-    );
+  } else if (never) {
+    body = <EmptyPanelPresenter kind="epic-offline" />;
   } else if (children.length === 0) {
     body = (
       <MessagePresenter
@@ -215,31 +210,42 @@ export function EpicPageContainer({
           }
           fixVersions={details.fixVersions}
           size={size}
+          pending={never ? [0.05, 0.08] : undefined}
         />
       }
       progress={
-        progress &&
-        progress.total > 0 && (
+        never ? (
           <EpicProgressPresenter
-            label={`${Math.round(progress.done * 100)}% done`}
-            percent={`${Math.round(progress.done * 100)}%`}
-            // To do is the track the others leave.
-            segments={progress.buckets
-              .filter((part) => part.bucket !== 'todo')
-              .map((part) => ({
-                key: part.bucket,
-                tone: part.tone,
-                fraction: part.amount / progress.total,
-              }))}
-            legend={progress.buckets.map((part, index) => ({
-              key: part.bucket,
-              tone: part.bucket === 'todo' ? 'track' : part.tone,
-              // `Done 5 pts · Review 3`: the unit once, on the first.
-              label: `${part.label} ${formatPoints(part.amount)}${
-                index === 0 && progress.unit === 'points' ? ' pts' : ''
-              }`,
-            }))}
+            pending
+            label="Progress not known yet"
+            percent=""
+            segments={[]}
+            legend={[]}
           />
+        ) : (
+          progress &&
+          progress.total > 0 && (
+            <EpicProgressPresenter
+              label={`${Math.round(progress.done * 100)}% done`}
+              percent={`${Math.round(progress.done * 100)}%`}
+              // To do is the track the others leave.
+              segments={progress.buckets
+                .filter((part) => part.bucket !== 'todo')
+                .map((part) => ({
+                  key: part.bucket,
+                  tone: part.tone,
+                  fraction: part.amount / progress.total,
+                }))}
+              legend={progress.buckets.map((part, index) => ({
+                key: part.bucket,
+                tone: part.bucket === 'todo' ? 'track' : part.tone,
+                // `Done 5 pts · Review 3`: the unit once, on the first.
+                label: `${part.label} ${formatPoints(part.amount)}${
+                  index === 0 && progress.unit === 'points' ? ' pts' : ''
+                }`,
+              }))}
+            />
+          )
         )
       }
       tabs={
@@ -252,7 +258,8 @@ export function EpicPageContainer({
         />
       }
       body={body}
-      fit={tab === 'board' ? 'fill' : 'flow'}
+      // The board, and a centred note, fill the scroll box.
+      fit={tab === 'board' || never ? 'fill' : 'flow'}
     />
   );
 }

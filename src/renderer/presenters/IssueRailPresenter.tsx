@@ -11,6 +11,7 @@ import {
   RailItem,
   RailSection,
   ReleaseMark,
+  Skeleton,
   StatePill,
   StatusIcon,
   Text,
@@ -68,14 +69,42 @@ export interface ReleaseView {
 export function IssueReleasesPresenter({
   count,
   list,
+  loading,
 }: {
   count: number;
   list: ReactNode;
+  /** The epic's issues aren't fetched yet: placeholder rows. */
+  loading?: boolean;
 }) {
+  if (loading) {
+    return <RailPlaceholderPresenter title="Releases" lines={[0.7, 0.55]} />;
+  }
   if (count === 0) return null;
   return (
     <RailSection title="Releases" count={count}>
       {list}
+    </RailSection>
+  );
+}
+
+/**
+ * A section whose rows are still coming from Jira: its heading over
+ * placeholder lines (`lines`: each one's share of the width).
+ */
+export function RailPlaceholderPresenter({
+  title,
+  lines,
+}: {
+  title: string;
+  lines: number[];
+}) {
+  return (
+    <RailSection title={title}>
+      <span className={styles.placeholder}>
+        {lines.map((width, index) => (
+          <Skeleton key={index} width={width} />
+        ))}
+      </span>
     </RailSection>
   );
 }

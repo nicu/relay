@@ -9,7 +9,7 @@ import {
   priorityLevel,
   statusKind,
 } from '../../shared/workflow';
-import { useEpicPage } from '../data/useEpicPage';
+import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -22,6 +22,7 @@ import {
   IssueLinksPresenter,
   IssueRelatedPresenter,
   IssueReleasesPresenter,
+  RailPlaceholderPresenter,
   ReleaseRowPresenter,
   type ReleaseView,
   type DevRowView,
@@ -143,7 +144,17 @@ export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
 function IssueRail({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
   const data = details.data;
-  if (!data) return null;
+  // Not stored yet: the sections' headings over placeholders while Jira
+  // answers; nothing once it can't.
+  if (!data) {
+    return details.status === 'loading' || details.refreshing ? (
+      <IssueRailLayout>
+        <RailPlaceholderPresenter title="Details" lines={[0.6, 0.5, 0.4]} />
+        <RailPlaceholderPresenter title="Development" lines={[0.55]} />
+        <RailPlaceholderPresenter title="Links" lines={[0.65]} />
+      </IssueRailLayout>
+    ) : null;
+  }
   if (issueTypeKind(data.issue.type) === 'epic') {
     return (
       <EpicPanelContainer
@@ -207,6 +218,7 @@ function EpicRail({
       lead={
         <IssueReleasesPresenter
           count={releases.length}
+          loading={epicIssuesLoading(epic)}
           list={
             <RailListLayout
               height={Math.min(releases.length, RELEASE_ROWS) * rowHeight}

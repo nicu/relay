@@ -148,6 +148,8 @@ export interface CommandMap {
     groupId?: string | null;
     pinned?: boolean;
   }>;
+  /** Moves a group's tabs together: before a tab (or its group), else to the end. */
+  'tabs.moveGroup': Spec<{ id: string; before?: string }>;
   'tabs.updateGroup': Spec<{
     id?: string;
     name?: string;
@@ -540,6 +542,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'tabs' },
   },
   'tabs.move': { host: 'main', title: 'Move Tab' },
+  'tabs.moveGroup': { host: 'main', title: 'Move Group' },
   'tabs.updateGroup': { host: 'main', title: 'Change Group' },
   'tabs.toggleGroup': {
     host: 'main',

@@ -487,3 +487,28 @@ export function revertChange(
   }
   return arrange({ ...current, tabs, groups });
 }
+
+/**
+ * Moves a group's tabs together (a drag in the sidebar): before tab
+ * `before`, or before its group when it has one, so no group is split;
+ * absent, to the end of the strip.
+ */
+export function moveGroup(
+  state: TabsState,
+  id: string,
+  before?: string,
+): TabsState {
+  const members = state.tabs.filter((tab) => tab.groupId === id);
+  if (members.length === 0 || members.some((tab) => tab.key === before)) {
+    return state;
+  }
+  const tabs = state.tabs.filter((tab) => tab.groupId !== id);
+  const target = tabs.find((tab) => tab.key === before);
+  const at = !target
+    ? tabs.length
+    : target.groupId
+      ? tabs.findIndex((tab) => tab.groupId === target.groupId)
+      : tabs.indexOf(target);
+  tabs.splice(at, 0, ...members);
+  return arrange({ ...state, tabs });
+}

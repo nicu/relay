@@ -6,6 +6,7 @@ import {
   groupByEpic,
   issueOfPage,
   groupTabs,
+  moveGroup,
   moveTab,
   normalizeTabs,
   openTab,
@@ -325,6 +326,16 @@ export function registerTabs(
       moveTab(s, key, drop),
     ),
   );
+
+  commands.handle('tabs.moveGroup', ({ id, before }, origin) => {
+    const group = groupOf(id);
+    if (!group) return;
+    change(
+      origin,
+      { label: `Move “${group.name}”`, done: `Moved “${group.name}”` },
+      (s) => moveGroup(s, group.id, before),
+    );
+  });
 
   commands.handle('tabs.updateGroup', ({ id, ...change_ }, origin) => {
     const group = groupOf(id);

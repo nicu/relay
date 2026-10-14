@@ -155,6 +155,24 @@ export function tabTools(deps: McpToolDeps): McpToolDef[] {
       },
     }),
     tool({
+      name: 'tabs_move_group',
+      mode: 'write',
+      description:
+        'Moves a tab group (all its tabs together) before a tab, or before that tab’s own group; without `before`, to the end.',
+      input: {
+        groupId,
+        before: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('The issue key of the tab to move the group before.'),
+      },
+      run: ({ groupId, before }) => {
+        requireGroup(groupId);
+        return run('tabs.moveGroup', { id: groupId, before });
+      },
+    }),
+    tool({
       name: 'tabs_ungroup_all',
       mode: 'write',
       description: 'Dissolves a tab group; its tabs stay open.',

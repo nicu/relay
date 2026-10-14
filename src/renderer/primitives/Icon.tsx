@@ -617,6 +617,16 @@ const GLYPHS = {
       </>
     ),
   },
+  video: {
+    viewBox: '0 0 24 24',
+    stroke: 1.7,
+    body: (
+      <>
+        <rect x="2.5" y="6" width="13.5" height="12" rx="2.5" />
+        <path d="m16 10.5 5.5-3.2v9.4L16 13.5" />
+      </>
+    ),
+  },
 } satisfies Record<string, Glyph>;
 
 export type IconName = keyof typeof GLYPHS;

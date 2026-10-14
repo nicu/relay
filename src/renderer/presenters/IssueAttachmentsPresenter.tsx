@@ -6,9 +6,11 @@ export interface AttachmentTileView {
   name: string;
   /** "240 KB · 2d". */
   meta: string;
-  /** The thumbnail URL, for an image the app shows. */
+  /** The thumbnail URL, for an image or video the app shows. */
   thumbnail?: string;
-  /** What a click does: "View" or "Open in Jira". */
+  /** A video: drawn with a play badge. */
+  video?: boolean;
+  /** What a click does: "View", "Play" or "Open in Jira". */
   action: string;
 }
 
@@ -35,6 +37,7 @@ export function IssueAttachmentsPresenter({
             name={item.name}
             meta={item.meta}
             src={item.thumbnail}
+            video={item.video}
             title={`${item.action}: ${item.name}`}
             onOpen={() => onOpen(item.id)}
           />

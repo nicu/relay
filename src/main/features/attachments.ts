@@ -6,23 +6,36 @@ import {
   rmSync,
   statSync,
 } from 'node:fs';
-import { open, utimes, writeFile, type FileHandle } from 'node:fs/promises';
+import {
+  open,
+  rename,
+  rm,
+  utimes,
+  writeFile,
+  type FileHandle,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { net, protocol } from 'electron';
+import { app, net, protocol } from 'electron';
 import {
   ATTACHMENT_SCHEME,
+  MAX_VIDEO_BYTES,
   MAX_VIEWED_BYTES,
   isImage,
+  isVideo,
   parseAttachmentUrl,
+  viewerKind,
   type AttachmentVariant,
   type ImageType,
+  type VideoType,
 } from '../../shared/attachments';
 import { AVATAR_SCHEME } from '../../shared/avatars';
+import type { Attachment } from '../../shared/data/models';
 import { topics, type Topic } from '../../shared/data/topics';
 import { keepWindow } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 import type { IssueDetailsRepository } from '../db/issue-details';
+import { takeBody } from '../jira/requests';
 import type { JiraService } from './jira-connection';
 
 export interface AttachmentsFeature {
@@ -31,9 +44,9 @@ export interface AttachmentsFeature {
   /** Deletes every cached file (Clear data). */
   clearAll(): void;
   /**
-   * Fetch Everything: puts an image attachment's thumbnail and full file in
-   * the cache unless they're there already. False when it isn't an image we
-   * show, or the cache is off.
+   * Fetch Everything: puts an image attachment's thumbnail and full file
+   * (a video's thumbnail only) in the cache unless they're there already.
+   * False when it isn't an image or video we show, or the cache is off.
    */
   cache(id: string): Promise<boolean>;
 }
@@ -49,25 +62,36 @@ const OLD_AFTER = 7 * DAY;
 const LARGE_FROM = 5 * MB;
 /** The cache is checked against the limits this long after a write. */
 const PRUNE_DELAY = 30_000;
-/** Enough of a file to tell PNG, JPEG, GIF and WebP apart. */
+/** Enough of a file to tell PNG, JPEG, GIF, WebP, MP4 and WebM apart. */
 const SNIFF_BYTES = 12;
+/** A download in progress: never counted, served or cleared. */
+const PART = '.part';
+/** A video too big for the cache plays from a temporary file, removed once unwatched this long. */
+const TEMP_KEEP = 60 * 60 * 1000;
 
 /**
  * Must run before the app is ready, once for every scheme: attachments and
  * avatars (features/avatars.ts) serve images to `<img>` like any secure
- * origin's, and nothing else (no fetch, no service workers).
+ * origin's, and nothing else (no fetch, no service workers). Attachments
+ * also stream videos to `<video>`, which needs `stream`.
  */
 export function registerImageSchemes() {
   protocol.registerSchemesAsPrivileged([
-    { scheme: ATTACHMENT_SCHEME, privileges: { standard: true, secure: true } },
+    {
+      scheme: ATTACHMENT_SCHEME,
+      privileges: { standard: true, secure: true, stream: true },
+    },
     { scheme: AVATAR_SCHEME, privileges: { standard: true, secure: true } },
   ]);
 }
 
+const matches = (bytes: Uint8Array, offset: number, ...expected: number[]) =>
+  expected.every((byte, i) => bytes[offset + i] === byte);
+
 /** The image type the bytes really are, whatever Jira says; null if none we draw. */
 export function sniff(bytes: Uint8Array): ImageType | null {
   const at = (offset: number, ...expected: number[]) =>
-    expected.every((byte, i) => bytes[offset + i] === byte);
+    matches(bytes, offset, ...expected);
   if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
   if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
   if (at(0, 0x47, 0x49, 0x46, 0x38)) return 'image/gif';
@@ -76,15 +100,72 @@ export function sniff(bytes: Uint8Array): ImageType | null {
   return null;
 }
 
-const refuse = (status: number) => new Response(null, { status });
+/** ISO BMFF (MP4) and QuickTime files open with one of these boxes. */
+const MP4_BOXES = new Set(['ftyp', 'moov', 'mdat', 'wide', 'free']);
 
 /**
- * Attachments (docs/data-layer.md): serves image attachments to the
- * renderer on `jira-attachment://file/<id>/<thumb|full>`, from a disk cache in
- * the account folder's `attachments` or else from Jira. Only PNG, JPEG, GIF and WebP are
- * ever served, checked by their bytes. Other files never leave Jira except
- * through the browser (`attachments.openInJira`). The cache follows the
- * Data settings (keep for, size limit) and is emptied on disconnect.
+ * The video type the bytes really are: MP4 for MP4 and QuickTime (served as
+ * MP4, which Chromium's demuxer reads either way), WebM for WebM and
+ * Matroska (EBML); null for anything else.
+ */
+export function sniffVideo(bytes: Uint8Array): VideoType | null {
+  if (MP4_BOXES.has(String.fromCharCode(...bytes.subarray(4, 8)))) {
+    return 'video/mp4';
+  }
+  if (matches(bytes, 0, 0x1a, 0x45, 0xdf, 0xa3)) return 'video/webm';
+  return null;
+}
+
+/**
+ * The part of a file of `size` bytes a `Range` header asks for: one range,
+ * `bytes=a-b`, `bytes=a-` or `bytes=-n`. Null without a header (the whole
+ * file); 'invalid' for anything else or a range past the end.
+ */
+export function parseRange(
+  header: string | null,
+  size: number,
+): { start: number; end: number } | null | 'invalid' {
+  if (header === null) return null;
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match || (!match[1] && !match[2])) return 'invalid';
+  const [, from, to] = match;
+  let start: number;
+  let end = size - 1;
+  if (!from) {
+    // The last n bytes.
+    const last = Number(to);
+    if (last === 0) return 'invalid';
+    start = Math.max(0, size - last);
+  } else {
+    start = Number(from);
+    if (to) {
+      if (Number(to) < start) return 'invalid';
+      end = Math.min(Number(to), end);
+    }
+  }
+  return start < size ? { start, end } : 'invalid';
+}
+
+const refuse = (status: number) => new Response(null, { status });
+
+/** Deletes a file; false when it can't go now (on Windows, while it plays). */
+const removeFile = (file: string) => {
+  try {
+    rmSync(file, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Attachments (docs/data-layer.md): serves image and video attachments to
+ * the renderer on `jira-attachment://file/<id>/<thumb|full>`, from a disk
+ * cache in the account folder's `attachments` or else from Jira. Only PNG,
+ * JPEG, GIF, WebP, MP4 and WebM are ever served, checked by their bytes.
+ * Other files never leave Jira except through the browser
+ * (`attachments.openInJira`). The cache follows the Data settings (keep for,
+ * size limit) and is emptied on disconnect.
  */
 export function registerAttachments(
   context: AppContext,
@@ -102,6 +183,19 @@ export function registerAttachments(
   const { commands, stores, settings } = context;
   const dir = path.join(context.accounts.dataDir, 'attachments');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
+  // Videos too big for the cache, while they're watched. Never kept across
+  // launches.
+  const tempDir = path.join(dir, 'playing');
+  const dropTemp = () => {
+    try {
+      rmSync(tempDir, { recursive: true, force: true });
+    } catch {
+      // In use (Windows): the next launch tries again.
+    }
+  };
+  dropTemp();
+  mkdirSync(tempDir, { recursive: true, mode: 0o700 });
+  app.on('will-quit', dropTemp);
   const prefs = () => stores.get('app.preferences');
 
   // ---- Disk cache ---------------------------------------------------------
@@ -110,21 +204,25 @@ export function registerAttachments(
   const fileOf = (id: string, variant: AttachmentVariant) =>
     path.join(dir, `${id}-${variant}`);
 
-  /** Cached files; their modified time is when they were last viewed. */
-  const scan = () => {
+  /**
+   * Cached files (or, in `folder`, temporary ones); their modified time is
+   * when they were last viewed. Downloads in progress aren't listed.
+   */
+  const scan = (folder = dir) => {
     const files: { file: string; size: number; viewedAt: number }[] = [];
     let names: string[] = [];
     try {
-      names = readdirSync(dir);
+      names = readdirSync(folder);
     } catch {
       return files;
     }
     for (const name of names) {
+      if (name.endsWith(PART)) continue;
       try {
-        const stat = statSync(path.join(dir, name));
+        const stat = statSync(path.join(folder, name));
         if (stat.isFile()) {
           files.push({
-            file: path.join(dir, name),
+            file: path.join(folder, name),
             size: stat.size,
             viewedAt: stat.mtimeMs,
           });
@@ -144,18 +242,28 @@ export function registerAttachments(
     let removed = 0;
     for (const entry of scan()) {
       if (keep(entry)) continue;
-      rmSync(entry.file, { force: true });
-      removed++;
+      if (removeFile(entry.file)) removed++;
     }
     if (removed > 0) settingsChanged();
   };
 
-  const clearAll = () => remove(() => false);
+  /** Temporary videos not watched since `before`. */
+  const removeTemp = (before: number) => {
+    for (const entry of scan(tempDir)) {
+      if (entry.viewedAt < before) removeFile(entry.file);
+    }
+  };
+
+  const clearAll = () => {
+    remove(() => false);
+    removeTemp(Infinity);
+  };
 
   /** Applies the settings: nothing unviewed past "Keep history for", nothing over the limit. */
   const prune = () => {
+    removeTemp(Date.now() - TEMP_KEEP);
     const { cacheAttachments, attachmentsMaxMB } = prefs();
-    if (!cacheAttachments) return clearAll();
+    if (!cacheAttachments) return remove(() => false);
     const now = Date.now();
     const oldest = now - keepWindow(prefs());
     // Newest views first: what fits under the limit stays.
@@ -170,27 +278,39 @@ export function registerAttachments(
     let removed = 0;
     for (const entry of files) {
       if (keep.has(entry.file)) continue;
-      rmSync(entry.file, { force: true });
-      removed++;
+      if (removeFile(entry.file)) removed++;
     }
     if (removed > 0) settingsChanged();
+  };
+
+  /** For timers: a failure is logged, never thrown. */
+  const pruneSafely = () => {
+    try {
+      prune();
+    } catch (error) {
+      console.warn('Attachment cache could not be pruned:', error);
+    }
   };
 
   let pruneTimer: ReturnType<typeof setTimeout> | undefined;
   const pruneSoon = () => {
     pruneTimer ??= setTimeout(() => {
       pruneTimer = undefined;
-      prune();
+      pruneSafely();
       settingsChanged();
     }, PRUNE_DELAY);
   };
 
-  // ---- Loading ------------------------------------------------------------
+  // ---- Images -------------------------------------------------------------
 
+  /**
+   * A file's bytes, in memory. A thumbnail Jira can't make falls back to the
+   * full file only when `fallback` allows (a small image, never a video).
+   */
   const download = async (
     id: string,
     variant: AttachmentVariant,
-    size: number,
+    fallback: boolean,
   ) => {
     const client = jira.client();
     if (!client || !net.isOnline()) return null;
@@ -206,7 +326,7 @@ export function registerAttachments(
       });
     } catch (error) {
       // Some images (animated GIFs, odd sizes) have no thumbnail.
-      if (size > THUMB_FALLBACK_BYTES) throw error;
+      if (!fallback) throw error;
       return full();
     }
   };
@@ -241,13 +361,26 @@ export function registerAttachments(
   // One download per file at a time, however many <img> ask for it. The
   // bytes are dropped once it settles; later views stream from disk.
   const loading = new Map<string, Promise<Uint8Array | null>>();
+  // Videos Jira made no thumbnail for, this session: not asked again.
+  const noThumbnail = new Set<string>();
 
-  const fromJira = (id: string, variant: AttachmentVariant, size: number) => {
+  /** An image, or a video's thumbnail, from Jira (and into the cache). */
+  const fromJira = (attachment: Attachment, variant: AttachmentVariant) => {
+    const { id } = attachment;
     const file = fileOf(id, variant);
     const pending = loading.get(file);
     if (pending) return pending;
+    const video = isVideo(attachment);
+    if (video && noThumbnail.has(id)) return Promise.resolve(null);
+    const fallback = !video && attachment.size <= THUMB_FALLBACK_BYTES;
     const work = (async () => {
-      const fetched = await download(id, variant, size);
+      const fetched = await download(id, variant, fallback).catch(
+        (error: unknown) => {
+          if (!video) throw error;
+          noThumbnail.add(id);
+          return null;
+        },
+      );
       if (!fetched) return null;
       const bytes =
         fetched instanceof ArrayBuffer
@@ -269,22 +402,194 @@ export function registerAttachments(
     return work;
   };
 
+  // ---- Videos -------------------------------------------------------------
+
+  /** Writes a download to `file`, never past the largest video we play. */
+  const save = async (body: ReadableStream<Uint8Array>, file: string) => {
+    let handle: FileHandle;
+    try {
+      handle = await open(file, 'w', 0o600);
+    } catch (error) {
+      await body.cancel().catch(() => undefined);
+      throw error;
+    }
+    const reader = body.getReader();
+    let written = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        written += value.byteLength;
+        if (written > MAX_VIDEO_BYTES) {
+          throw new Error('larger than any video the app plays');
+        }
+        await handle.write(value);
+      }
+    } catch (error) {
+      await reader.cancel().catch(() => undefined);
+      throw error;
+    } finally {
+      await handle.close();
+    }
+  };
+
+  /**
+   * Downloads a whole file to `file`, streamed to disk rather than held in
+   * memory (`takeBody`, jira/requests.ts). False offline or signed out.
+   */
+  const downloadTo = async (id: string, file: string) => {
+    const client = jira.client();
+    if (!client || !net.isOnline()) return false;
+    const taken: { body?: ReadableStream<Uint8Array> } = {};
+    await takeBody(
+      `/attachment/content/${id}`,
+      (body) => {
+        taken.body = body;
+      },
+      () =>
+        client.issueAttachments.getAttachmentContent({ id, redirect: false }),
+    );
+    if (!taken.body) return false;
+    await save(taken.body, file);
+    return true;
+  };
+
+  /** The video type of an open file, by its first bytes. */
+  const videoTypeOf = async (handle: FileHandle) => {
+    const head = new Uint8Array(SNIFF_BYTES);
+    await handle.read(head, 0, SNIFF_BYTES, 0);
+    return sniffVideo(head);
+  };
+
+  // One download per video at a time, however many requests ask for it.
+  const videos = new Map<string, Promise<string | null>>();
+
+  /**
+   * The whole video on disk, downloaded first when it isn't: the cache's
+   * `<id>-full` when caching is on and it takes at most half the cache, else
+   * a temporary file. Null when it can't be had (offline, not a video).
+   * Downloads go to a `.part` file, renamed once whole and checked.
+   */
+  const videoFile = (attachment: Attachment): Promise<string | null> => {
+    const { id, size } = attachment;
+    const cached = fileOf(id, 'full');
+    if (existsSync(cached)) return Promise.resolve(cached);
+    const temp = path.join(tempDir, id);
+    if (existsSync(temp)) return Promise.resolve(temp);
+    const pending = videos.get(id);
+    if (pending) return pending;
+    const { cacheAttachments, attachmentsMaxMB } = prefs();
+    const file =
+      cacheAttachments && size <= (attachmentsMaxMB * MB) / 2 ? cached : temp;
+    const part = file + PART;
+    const work = (async () => {
+      try {
+        if (!(await downloadTo(id, part))) return null;
+        const handle = await open(part, 'r');
+        const type = await videoTypeOf(handle).finally(() => handle.close());
+        // Never keep (or serve) what isn't a video we play.
+        if (!type) {
+          await rm(part, { force: true });
+          return null;
+        }
+        await rename(part, file);
+      } catch (error) {
+        await rm(part, { force: true }).catch(() => undefined);
+        throw error;
+      }
+      pruneSoon();
+      return file;
+    })().finally(() => videos.delete(id));
+    videos.set(id, work);
+    return work;
+  };
+
+  /**
+   * A video on disk, whole or the one byte range asked for, streamed rather
+   * than read into memory, so `<video>` can seek. Null when the file is gone.
+   */
+  const serveVideo = async (file: string, range: string | null) => {
+    let handle: FileHandle;
+    try {
+      handle = await open(file, 'r');
+    } catch {
+      return null;
+    }
+    let streaming = false;
+    try {
+      const type = await videoTypeOf(handle);
+      if (!type) return refuse(404);
+      const { size } = await handle.stat();
+      const headers: Record<string, string> = {
+        'Content-Type': type,
+        'Accept-Ranges': 'bytes',
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'no-store',
+      };
+      const asked = parseRange(range, size);
+      if (asked === 'invalid') {
+        return new Response(null, {
+          status: 416,
+          headers: { ...headers, 'Content-Range': `bytes */${size}` },
+        });
+      }
+      const { start, end } = asked ?? { start: 0, end: size - 1 };
+      const now = new Date();
+      void utimes(file, now, now).catch(() => undefined);
+      // The stream closes the file when it ends or the request is dropped.
+      const body = Readable.toWeb(
+        handle.createReadStream({ start, end }),
+      ) as ReadableStream;
+      streaming = true;
+      return new Response(body, {
+        status: asked ? 206 : 200,
+        headers: {
+          ...headers,
+          'Content-Length': String(end - start + 1),
+          ...(asked && { 'Content-Range': `bytes ${start}-${end}/${size}` }),
+        },
+      });
+    } finally {
+      if (!streaming) await handle.close();
+    }
+  };
+
+  // ---- Serving ------------------------------------------------------------
+
   protocol.handle(ATTACHMENT_SCHEME, async (request) => {
     if (request.method !== 'GET') return refuse(405);
     const asked = parseAttachmentUrl(request.url);
     if (!asked) return refuse(404);
     const { id, variant } = asked;
-    // Only files Jira listed on an issue the app has stored, and only images.
+    // Only files Jira listed on an issue the app has stored, and only images
+    // and videos.
     const attachment = issueDetails.attachment(id);
-    if (!attachment || !isImage(attachment)) return refuse(404);
-    if (variant === 'full' && attachment.size > MAX_VIEWED_BYTES) {
-      return refuse(413);
+    if (!attachment || (!isImage(attachment) && !isVideo(attachment))) {
+      return refuse(404);
+    }
+    if (variant === 'full' && !viewerKind(attachment)) return refuse(413);
+    if (variant === 'full' && isVideo(attachment)) {
+      try {
+        // Twice: a cached file can be pruned between finding and opening it.
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const file = await videoFile(attachment);
+          if (!file) return refuse(404);
+          const served = await serveVideo(file, request.headers.get('Range'));
+          if (served) return served;
+        }
+        return refuse(404);
+      } catch (error) {
+        console.warn(
+          `Video ${id} could not be loaded: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return refuse(502);
+      }
     }
     let found: { type: ImageType; body: BodyInit } | null;
     try {
       found = await fromDisk(fileOf(id, variant));
       if (!found) {
-        const bytes = await fromJira(id, variant, attachment.size);
+        const bytes = await fromJira(attachment, variant);
         const type = bytes && sniff(bytes);
         found =
           bytes && type
@@ -318,7 +623,7 @@ export function registerAttachments(
     const next = `${cacheAttachments}:${keepDays}:${attachmentsMaxMB}`;
     if (next === limits) return;
     limits = next;
-    prune();
+    pruneSafely();
   };
   stores.subscribe((id) => {
     if (id === 'app.preferences') applyLimits();
@@ -354,14 +659,14 @@ export function registerAttachments(
     clearAll,
     async cache(id) {
       const attachment = issueDetails.attachment(id);
-      if (!attachment || !isImage(attachment) || !prefs().cacheAttachments) {
-        return false;
-      }
+      if (!attachment || !prefs().cacheAttachments) return false;
+      if (!isImage(attachment) && !isVideo(attachment)) return false;
+      // Videos download only when played.
       const variants: AttachmentVariant[] =
-        attachment.size > MAX_VIEWED_BYTES ? ['thumb'] : ['thumb', 'full'];
+        viewerKind(attachment) === 'image' ? ['thumb', 'full'] : ['thumb'];
       for (const variant of variants) {
         if (existsSync(fileOf(id, variant))) continue;
-        await fromJira(id, variant, attachment.size);
+        await fromJira(attachment, variant);
       }
       return true;
     },

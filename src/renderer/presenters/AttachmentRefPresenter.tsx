@@ -1,8 +1,14 @@
-import { AttachmentChip, AttachmentImage } from '../primitives';
+import {
+  AttachmentChip,
+  AttachmentImage,
+  AttachmentVideo,
+} from '../primitives';
 
 export type AttachmentRefView =
   /** An image the app shows: its thumbnail inline, or a chip in a sentence. */
   | { kind: 'image'; name: string; src: string; block: boolean }
+  /** A video the app plays: its poster inline, or a chip in a sentence. */
+  | { kind: 'video'; name: string; poster: string; block: boolean }
   /** Any other file: a chip that opens it in Jira. */
   | { kind: 'file'; name: string }
   /** A name the issue no longer lists. */
@@ -27,6 +33,21 @@ export function AttachmentRefPresenter({
           name={view.name}
           icon="image"
           title={`View ${view.name}`}
+          onOpen={onOpen}
+        />
+      );
+    case 'video':
+      return view.block ? (
+        <AttachmentVideo
+          name={view.name}
+          poster={view.poster}
+          onOpen={onOpen}
+        />
+      ) : (
+        <AttachmentChip
+          name={view.name}
+          icon="video"
+          title={`Play ${view.name}`}
           onOpen={onOpen}
         />
       );

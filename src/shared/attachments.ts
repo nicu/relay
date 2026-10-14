@@ -74,7 +74,7 @@ export const isVideo = (attachment: Pick<Attachment, 'mimeType'>) =>
 
 /**
  * Videos larger than this open in Jira instead of the viewer. Main downloads
- * the whole file before it plays.
+ * the whole file to disk while it plays (ranges come from Jira meanwhile).
  */
 export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 

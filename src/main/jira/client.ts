@@ -3,13 +3,17 @@ import { createClient, type ClientConfig } from 'jira.js/core';
 import { countingFetch } from './requests';
 
 /**
- * Jira Cloud REST v3, plus `sendRequest` for endpoints jira.js doesn't wrap
- * (the undocumented dev-status API, jira/development.ts).
+ * Jira Cloud REST v3, plus `sendRequest` for what jira.js doesn't wrap: the
+ * undocumented dev-status API (jira/development.ts), and attachment content
+ * with a `Range` header (features/attachments.ts). Auth, token refresh and
+ * retries stay jira.js's either way.
  */
 export type JiraClient = CloudClient & {
   sendRequest: <T>(options: {
     url: string;
     searchParams?: Record<string, unknown>;
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
   }) => Promise<T>;
 };
 

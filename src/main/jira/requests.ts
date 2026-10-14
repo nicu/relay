@@ -6,13 +6,13 @@ const scope = new AsyncLocalStorage<{ topic: string; count: number }>();
 /** A download whose body skips jira.js (takeBody). */
 const takers = new AsyncLocalStorage<{
   path: string;
-  take: (body: ReadableStream<Uint8Array>) => void;
+  take: (response: Response & { body: ReadableStream<Uint8Array> }) => void;
 }>();
 
 /**
  * `fetch` for the Jira clients: counts each request against the topic whose
  * work is running (async context), then sends it unchanged. Inside
- * `takeBody`, the asked-for file's body goes to its taker instead.
+ * `takeBody`, the asked-for file's response goes to its taker instead.
  */
 export const countingFetch = async (url: string, init: RequestInit) => {
   const current = scope.getStore();
@@ -28,7 +28,7 @@ export const countingFetch = async (url: string, init: RequestInit) => {
   ) {
     return response;
   }
-  taker.take(response.body);
+  taker.take(response as Response & { body: ReadableStream<Uint8Array> });
   return new Response(null, {
     status: response.status,
     statusText: response.statusText,
@@ -37,15 +37,16 @@ export const countingFetch = async (url: string, init: RequestInit) => {
 };
 
 /**
- * Runs `work`, a jira.js call that downloads a file, and hands the body of
- * the successful response whose path ends in `path` to `take` as a stream:
- * jira.js gets an empty body instead of reading a large file (a video) into
- * memory. jira.js still sends the request, so auth, token refresh and
- * retries are its own.
+ * Runs `work`, a jira.js call that downloads a file, and hands the
+ * successful (2xx) response whose path ends in `path` to `take`, its body
+ * unread, with its status and headers (a ranged download's 206 and
+ * Content-Range): jira.js gets an empty body instead of reading a large file
+ * (a video) into memory. jira.js still sends the request, so auth, token
+ * refresh and retries are its own.
  */
 export function takeBody<T>(
   path: string,
-  take: (body: ReadableStream<Uint8Array>) => void,
+  take: (response: Response & { body: ReadableStream<Uint8Array> }) => void,
   work: () => Promise<T>,
 ): Promise<T> {
   return takers.run({ path, take }, work);

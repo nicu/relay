@@ -72,7 +72,7 @@
   font-size: var(--text-control);
 }
 
-/* A video still downloading: laid out, not shown. */
+/* A video whose metadata is still loading: laid out, not shown. */
 .pending {
   position: absolute;
   visibility: hidden;

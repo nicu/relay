@@ -70,6 +70,15 @@ const PART = '.part';
 const TEMP_KEEP = 60 * 60 * 1000;
 
 /**
+ * Whether this session's Jira ignores `Range` on attachment content (answers
+ * a partial range with 200 and the whole file). Once seen, videos wait for
+ * their download again instead of asking Jira for ranges.
+ */
+let rangeIgnored = false;
+/** The first answer to a ranged request is logged, so Jira's behaviour shows in the terminal. */
+let rangeLogged = false;
+
+/**
  * Must run before the app is ready, once for every scheme: attachments and
  * avatars (features/avatars.ts) serve images to `<img>` like any secure
  * origin's, and nothing else (no fetch, no service workers). Attachments
@@ -145,6 +154,66 @@ export function parseRange(
   }
   return start < size ? { start, end } : 'invalid';
 }
+
+/** A `Content-Range: bytes a-b/size` answer; null for anything else. */
+export function parseContentRange(
+  header: string | null,
+): { start: number; end: number; size: number } | null {
+  const match = header && /^bytes (\d+)-(\d+)\/(\d+)$/.exec(header.trim());
+  if (!match) return null;
+  const [start, end, size] = match.slice(1).map(Number);
+  return start <= end && end < size ? { start, end, size } : null;
+}
+
+/** What a video is served as before its bytes are seen: QuickTime as MP4. */
+const typeOfLabel = (attachment: Attachment): VideoType =>
+  attachment.mimeType.toLowerCase() === 'video/webm'
+    ? 'video/webm'
+    : 'video/mp4';
+
+/** Headers for every video answer. `no-store`: Chromium's HTTP cache keeps no copy. */
+const videoHeaders = (type: VideoType) => ({
+  'Content-Type': type,
+  'Accept-Ranges': 'bytes',
+  'X-Content-Type-Options': 'nosniff',
+  'Cache-Control': 'no-store',
+});
+
+/**
+ * Re-streams `reader` (after the chunks already read from it, `head`),
+ * exactly `length` bytes: fewer or more is an error. Pulled, so it reads
+ * from Jira only as fast as the player takes it; cancelling it (the player
+ * dropped the request) cancels the download.
+ */
+const relay = (
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  head: Uint8Array[],
+  length: number,
+) => {
+  let sent = 0;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      let chunk = head.shift();
+      if (!chunk) {
+        const { done, value } = await reader.read();
+        if (done) {
+          if (sent < length) controller.error(new Error('range cut short'));
+          else controller.close();
+          return;
+        }
+        chunk = value;
+      }
+      sent += chunk.byteLength;
+      if (sent > length) {
+        controller.error(new Error('more than the range asked for'));
+        await reader.cancel().catch(() => undefined);
+        return;
+      }
+      controller.enqueue(chunk);
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
+};
 
 const refuse = (status: number) => new Response(null, { status });
 
@@ -443,8 +512,8 @@ export function registerAttachments(
     const taken: { body?: ReadableStream<Uint8Array> } = {};
     await takeBody(
       `/attachment/content/${id}`,
-      (body) => {
-        taken.body = body;
+      (response) => {
+        taken.body = response.body;
       },
       () =>
         client.issueAttachments.getAttachmentContent({ id, redirect: false }),
@@ -452,6 +521,40 @@ export function registerAttachments(
     if (!taken.body) return false;
     await save(taken.body, file);
     return true;
+  };
+
+  /**
+   * Bytes `start`-`end` of a file from Jira: the response, its body unread.
+   * jira.js's getAttachmentContent takes no headers, so this is the same
+   * request through the client's `sendRequest` with a `Range` header; auth,
+   * token refresh and retries stay jira.js's (`takeBody` only takes the
+   * body). Null offline or signed out.
+   */
+  const fetchRange = async (
+    id: string,
+    start: number,
+    end: number,
+    signal: AbortSignal,
+  ) => {
+    const client = jira.client();
+    if (!client || !net.isOnline()) return null;
+    const taken: {
+      response?: Response & { body: ReadableStream<Uint8Array> };
+    } = {};
+    await takeBody(
+      `/attachment/content/${id}`,
+      (response) => {
+        taken.response = response;
+      },
+      () =>
+        client.sendRequest<unknown>({
+          url: `/rest/api/3/attachment/content/${encodeURIComponent(id)}`,
+          searchParams: { redirect: false },
+          headers: { Range: `bytes=${start}-${end}` },
+          signal,
+        }),
+    );
+    return taken.response ?? null;
   };
 
   /** The video type of an open file, by its first bytes. */
@@ -463,6 +566,18 @@ export function registerAttachments(
 
   // One download per video at a time, however many requests ask for it.
   const videos = new Map<string, Promise<string | null>>();
+  // Videos whose bytes turned out not to be one we play, this session.
+  const notVideos = new Set<string>();
+  // What a video's first bytes said it is, this session.
+  const videoTypes = new Map<string, VideoType>();
+
+  /** The whole video, when it's on disk: cached or temporary. */
+  const videoOnDisk = (id: string) => {
+    const cached = fileOf(id, 'full');
+    if (existsSync(cached)) return cached;
+    const temp = path.join(tempDir, id);
+    return existsSync(temp) ? temp : null;
+  };
 
   /**
    * The whole video on disk, downloaded first when it isn't: the cache's
@@ -472,15 +587,15 @@ export function registerAttachments(
    */
   const videoFile = (attachment: Attachment): Promise<string | null> => {
     const { id, size } = attachment;
-    const cached = fileOf(id, 'full');
-    if (existsSync(cached)) return Promise.resolve(cached);
-    const temp = path.join(tempDir, id);
-    if (existsSync(temp)) return Promise.resolve(temp);
+    const onDisk = videoOnDisk(id);
+    if (onDisk) return Promise.resolve(onDisk);
     const pending = videos.get(id);
     if (pending) return pending;
     const { cacheAttachments, attachmentsMaxMB } = prefs();
     const file =
-      cacheAttachments && size <= (attachmentsMaxMB * MB) / 2 ? cached : temp;
+      cacheAttachments && size <= (attachmentsMaxMB * MB) / 2
+        ? fileOf(id, 'full')
+        : path.join(tempDir, id);
     const part = file + PART;
     const work = (async () => {
       try {
@@ -489,9 +604,11 @@ export function registerAttachments(
         const type = await videoTypeOf(handle).finally(() => handle.close());
         // Never keep (or serve) what isn't a video we play.
         if (!type) {
+          notVideos.add(id);
           await rm(part, { force: true });
           return null;
         }
+        videoTypes.set(id, type);
         await rename(part, file);
       } catch (error) {
         await rm(part, { force: true }).catch(() => undefined);
@@ -520,12 +637,7 @@ export function registerAttachments(
       const type = await videoTypeOf(handle);
       if (!type) return refuse(404);
       const { size } = await handle.stat();
-      const headers: Record<string, string> = {
-        'Content-Type': type,
-        'Accept-Ranges': 'bytes',
-        'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'no-store',
-      };
+      const headers = videoHeaders(type);
       const asked = parseRange(range, size);
       if (asked === 'invalid') {
         return new Response(null, {
@@ -554,6 +666,100 @@ export function registerAttachments(
     }
   };
 
+  /**
+   * The byte range the player asks for, straight from Jira while the whole
+   * file isn't on disk yet: streamed through, never held in memory. Jira's
+   * answer must be the range asked for (206 with a matching Content-Range,
+   * or 200 when the whole file was asked for) of a file the size Jira listed;
+   * anything else is null, and the caller waits for the download instead.
+   * A 200 to a partial range means Jira ignores `Range`: remembered for the
+   * session (`rangeIgnored`).
+   */
+  const proxyVideo = async (
+    attachment: Attachment,
+    range: string | null,
+    signal: AbortSignal,
+  ): Promise<Response | null> => {
+    const { id, size } = attachment;
+    const asked = parseRange(range, size);
+    if (asked === 'invalid') return null;
+    const { start, end } = asked ?? { start: 0, end: size - 1 };
+    let response: Awaited<ReturnType<typeof fetchRange>>;
+    try {
+      response = await fetchRange(id, start, end, signal);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      // Jira refused the range (416, an error page): the download may not.
+      console.warn(
+        `Video ${id}: range from Jira failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+    if (!response) return null;
+    const contentRange = response.headers.get('Content-Range');
+    const contentLength = response.headers.get('Content-Length');
+    if (!rangeLogged) {
+      rangeLogged = true;
+      console.debug(
+        `[jira] attachment range: asked bytes=${start}-${end} of ${size}, got ${response.status}, content-range ${contentRange ?? 'none'}, content-length ${contentLength ?? 'none'}`,
+      );
+    }
+    const whole = start === 0 && end === size - 1;
+    const got =
+      response.status === 206
+        ? parseContentRange(contentRange)
+        : response.status === 200 && whole
+          ? { start, end, size }
+          : null;
+    const length = end - start + 1;
+    const fits =
+      got !== null &&
+      got.start === start &&
+      got.end === end &&
+      got.size === size &&
+      (contentLength === null || Number(contentLength) === length);
+    if (!fits) {
+      if (response.status === 200 && !whole) rangeIgnored = true;
+      await response.body.cancel().catch(() => undefined);
+      return null;
+    }
+    const reader = response.body.getReader();
+    const head: Uint8Array[] = [];
+    let type = videoTypes.get(id) ?? typeOfLabel(attachment);
+    if (start === 0) {
+      // The file's first bytes: checked like a download's.
+      let read = 0;
+      while (read < Math.min(SNIFF_BYTES, length)) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        head.push(value);
+        read += value.byteLength;
+      }
+      const bytes = new Uint8Array(read);
+      let offset = 0;
+      for (const chunk of head) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      const sniffed = sniffVideo(bytes);
+      if (!sniffed) {
+        notVideos.add(id);
+        await reader.cancel().catch(() => undefined);
+        return refuse(404);
+      }
+      type = sniffed;
+      videoTypes.set(id, type);
+    }
+    return new Response(relay(reader, head, length), {
+      status: asked ? 206 : 200,
+      headers: {
+        ...videoHeaders(type),
+        'Content-Length': String(length),
+        ...(asked && { 'Content-Range': `bytes ${start}-${end}/${size}` }),
+      },
+    });
+  };
+
   // ---- Serving ------------------------------------------------------------
 
   protocol.handle(ATTACHMENT_SCHEME, async (request) => {
@@ -569,16 +775,31 @@ export function registerAttachments(
     }
     if (variant === 'full' && !viewerKind(attachment)) return refuse(413);
     if (variant === 'full' && isVideo(attachment)) {
+      if (notVideos.has(id)) return refuse(404);
+      const range = request.headers.get('Range');
       try {
+        // Not whole on disk yet: the range from Jira now, while the one
+        // download of the whole file runs for later requests.
+        if (!videoOnDisk(id) && !rangeIgnored) {
+          videoFile(attachment).catch((error: unknown) => {
+            console.warn(
+              `Video ${id} could not be downloaded: ${error instanceof Error ? error.message : String(error)}`,
+            );
+          });
+          const proxied = await proxyVideo(attachment, range, request.signal);
+          if (proxied) return proxied;
+        }
         // Twice: a cached file can be pruned between finding and opening it.
         for (let attempt = 0; attempt < 2; attempt++) {
           const file = await videoFile(attachment);
           if (!file) return refuse(404);
-          const served = await serveVideo(file, request.headers.get('Range'));
+          const served = await serveVideo(file, range);
           if (served) return served;
         }
         return refuse(404);
       } catch (error) {
+        // The player dropped the request (a seek): nothing went wrong.
+        if (request.signal.aborted) return refuse(502);
         console.warn(
           `Video ${id} could not be loaded: ${error instanceof Error ? error.message : String(error)}`,
         );

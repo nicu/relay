@@ -5,6 +5,7 @@ import {
   Icon,
   IssueTypeIcon,
   LinkTile,
+  Loader,
   PropDotMark,
   RailField,
   RailHint,
@@ -122,7 +123,11 @@ export function IssueDevelopmentPresenter({
     : [];
   return (
     <RailSection title="Development" actions={actions}>
-      {state === 'loading' && <RailHint>Loading from Jira…</RailHint>}
+      {state === 'loading' && (
+        <RailHint>
+          <Loader size="inline" label="Loading…" />
+        </RailHint>
+      )}
       {state === 'none' && <RailHint>{hint}</RailHint>}
       {state === 'ready' &&
         rows.map((row) => (

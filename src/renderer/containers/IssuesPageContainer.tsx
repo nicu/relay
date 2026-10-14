@@ -26,6 +26,8 @@ import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
 import { fetchProgress } from '../view/fetchEverything';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { Loader } from '../primitives';
 
 interface IssuesPageContainerProps {
   /** Which view this is (`my-work`); display options are per view. */
@@ -153,12 +155,14 @@ export function IssuesPageContainer({
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
 
+  const phase = useLoaderVisible(list.status === 'loading');
   let body;
-  if (list.status === 'loading') {
-    body = (
-      <MessagePresenter
-        title="Loading your issues…"
-        detail="Fetching them from Jira for the first time."
+  if (phase !== 'content') {
+    body = phase === 'loader' && (
+      <Loader
+        size="page"
+        label="Loading your issues"
+        detail="Fetching from Jira"
       />
     );
   } else if (list.status === 'error' && !list.data) {

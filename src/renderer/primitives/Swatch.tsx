@@ -1,11 +1,18 @@
-import type { EpicTone } from '../../shared/workflow';
+import type { EpicTone, GroupTone } from '../../shared/workflow';
 import styles from './Swatch.module.css';
 
-/** 8px rounded square marking an epic's identity colour (`none`: no epic). */
-export function Swatch({ tone }: { tone: EpicTone | 'none' }) {
+/**
+ * 8px rounded square: an epic's identity colour (`none`: no epic), or a
+ * status colour keying a `ProportionBar` (`track`: its empty part).
+ */
+export function Swatch({
+  tone,
+}: {
+  tone: EpicTone | GroupTone | 'none' | 'track';
+}) {
   return (
     <span
-      className={`${styles.swatch} ${styles[tone === 'none' ? 'none' : `epic${tone}`]}`}
+      className={`${styles.swatch} ${styles[typeof tone === 'number' ? `epic${tone}` : tone]}`}
       aria-hidden="true"
     />
   );

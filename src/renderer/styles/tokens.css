@@ -184,6 +184,10 @@
     calc(34px * var(--font-scale) + 4px * var(--density)),
     1px
   );
+  /* A virtual list in an outer scroller: the top a sticky bar above it covers
+     (the epic page's tabs). Its pinned group header sticks under it, and the
+     list's window starts below it. */
+  --virtual-sticky-top: 0px;
   --column-header-h: 38px;
   --column-min-w: 200px;
   --key-w: 70px;
@@ -366,6 +370,14 @@
   --issue-side-row-h: 27px;
   --link-icon: 18px;
   --rail-item-h: 30px;
+
+  /* The epic page (reference/epic): its type icon on a tinted tile, the
+     description's first lines, and how wide the progress bar grows. */
+  --epic-tile: 30px;
+  --epic-tile-tint: 18%;
+  --epic-title-lines: 2;
+  --epic-summary-lines: 3;
+  --epic-progress-w: 420px;
   /* Link tiles: the services' own colours, the same in both themes. */
   --brand-figma: #a259ff;
   --brand-atlassian: #2684ff;
@@ -433,7 +445,38 @@
   /* A resize handle's line waits this long under the pointer. */
   --dur-hover-delay: 80ms;
   --spin-period: 0.9s;
+  /* One sweep of a skeleton's shimmer. */
+  --skel-shimmer-period: 1.4s;
   --spin-period-reduced: 2.4s;
+
+  /*
+   * The loader (reference/loader): three rows growing in turn, page and
+   * panel sizes; three pulsing dots inline. Shown after a delay so fast
+   * loads never flash, then held a minimum (useLoaderVisible reads both).
+   */
+  --loader-dot-page: 9px;
+  --loader-gap-page: 9px;
+  --loader-bar-page: 7px;
+  --loader-bar-1-page: 84px;
+  --loader-bar-2-page: 60px;
+  --loader-bar-3-page: 72px;
+  --loader-dot-panel: 8px;
+  --loader-gap-panel: 6px;
+  --loader-bar-panel: 6px;
+  --loader-bar-1-panel: 64px;
+  --loader-bar-2-panel: 46px;
+  --loader-bar-3-panel: 56px;
+  --loader-dot-inline: 5px;
+  --loader-gap-inline: 4px;
+  --loader-loop: 1.8s;
+  --loader-step-2: 180ms;
+  --loader-step-3: 360ms;
+  --loader-loop-inline: 1.2s;
+  --loader-step-2-inline: 150ms;
+  --loader-step-3-inline: 300ms;
+  --loader-loop-reduced: 2.4s;
+  --loader-delay: 150ms;
+  --loader-min: 400ms;
 
   /* Title bar search field: its basis and its widest. */
   --titlebar-search-w: 220px;
@@ -488,6 +531,8 @@
   --sep: #161617;
   --line: #343437;
   --skel: #3c3c40;
+  /* The light that sweeps across a skeleton while it loads. */
+  --skel-hi: var(--widget-hi);
   --text: #e8e8ea;
   --muted: #a4a4aa;
   --faint: #8d8d94;
@@ -547,6 +592,7 @@
   --sep: #dcdce0;
   --line: #e9e9ec;
   --skel: #e9e9ec;
+  --skel-hi: var(--widget);
   --text: #1b1b1f;
   --muted: #56565e;
   --faint: #686870;

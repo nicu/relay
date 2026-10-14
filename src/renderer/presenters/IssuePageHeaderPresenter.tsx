@@ -19,8 +19,13 @@ interface IssuePageHeaderPresenterProps {
   /** The project's key, first; a click opens the project in the browser. */
   project: { key: string; onOpen: () => void };
   issueKey: string;
-  /** The issue's type ("Bug"), drawn as an icon before its key. */
-  type: { kind: IssueTypeKind; name: string };
+  /**
+   * The issue's type ("Bug"), drawn as an icon before its key; an epic's in
+   * its identity colour (`tone`).
+   */
+  type: { kind: IssueTypeKind; name: string; tone?: EpicTone };
+  /** The issue's name before its key (an epic's page: `⚡ Payments PAY-760`). */
+  name?: string;
   /** The key's link: menu, ⌘-click to the browser. */
   link: IssueLink;
   /** The epic it rolls up to; a link (to the epic's page) when `link` is set. */
@@ -28,6 +33,8 @@ interface IssuePageHeaderPresenterProps {
   /** A subtask's parent issue: a link to it. */
   parent?: { key: string; link: IssueLink };
   pinned: boolean;
+  /** The time tracker's button; an epic's page has none. */
+  timer?: boolean;
   shortcuts: {
     pin?: string;
     copyLink?: string;
@@ -46,10 +53,12 @@ export function IssuePageHeaderPresenter({
   project,
   issueKey,
   type,
+  name,
   link,
   epic,
   parent,
   pinned,
+  timer = true,
   shortcuts,
   onTogglePin,
   onCopyLink,
@@ -99,9 +108,29 @@ export function IssuePageHeaderPresenter({
           </Crumb>
         )}
         <Crumb>
+          {name && (
+            <span className={styles.epic}>
+              <IssueTypeIcon
+                kind={type.kind}
+                label={type.name}
+                tone={type.tone}
+              />
+              <Text variant="meta" truncate>
+                {name}
+              </Text>
+            </span>
+          )}
           <IssueLink
             issueKey={issueKey}
-            lead={<IssueTypeIcon kind={type.kind} label={type.name} />}
+            lead={
+              name ? undefined : (
+                <IssueTypeIcon
+                  kind={type.kind}
+                  label={type.name}
+                  tone={type.tone}
+                />
+              )
+            }
             {...link}
           />
         </Crumb>
@@ -116,12 +145,14 @@ export function IssuePageHeaderPresenter({
           pressed={pinned}
           onClick={onTogglePin}
         />
-        <ToolButton
-          size="header"
-          icon="play"
-          label="Start timer (coming soon)"
-          disabled
-        />
+        {timer && (
+          <ToolButton
+            size="header"
+            icon="play"
+            label="Start timer (coming soon)"
+            disabled
+          />
+        )}
         <ToolButton
           size="header"
           icon="link"

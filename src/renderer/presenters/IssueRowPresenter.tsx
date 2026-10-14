@@ -1,8 +1,10 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
   type IssueLinkActions,
+  Avatar,
   Label,
   ListRow,
+  PullRequestLink,
   StatusIcon,
   Text,
 } from '../primitives';
@@ -27,9 +29,17 @@ export interface IssueSummaryProps {
   keyLink?: IssueLinkActions & { href: string };
   /** The issue's type, drawn as an icon before the key. */
   type?: IssueTypeView;
+  /** Its pull request (`#1493`), when known. */
+  pullRequest?: string;
+  /** Story points, as written. */
+  points?: string;
+  assignee?: { name: string; avatarUrl?: string };
 }
 
-/** One issue as a list row: status, key, title, parent, epic, age. */
+/**
+ * One issue as a list row: status, key, title, parent, then the epic, PR,
+ * points, assignee and age it has.
+ */
 export function IssueRowPresenter({
   issueKey,
   title,
@@ -42,6 +52,9 @@ export function IssueRowPresenter({
   focused,
   keyLink,
   type,
+  pullRequest,
+  points,
+  assignee,
 }: IssueSummaryProps) {
   return (
     <ListRow selected={selected} focused={focused}>
@@ -67,6 +80,11 @@ export function IssueRowPresenter({
         <span className={styles.epic}>
           <Label tone={epic.tone}>{epic.name}</Label>
         </span>
+      )}
+      {pullRequest && <PullRequestLink label={pullRequest} focusable={false} />}
+      {points && <Label>{points}</Label>}
+      {assignee && (
+        <Avatar name={assignee.name} src={assignee.avatarUrl} size="sm" />
       )}
       {age && (
         <span className={styles.age}>

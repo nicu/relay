@@ -25,6 +25,7 @@ export {
 } from './issue-details';
 export { fetchIssueDevelopment } from './development';
 export {
+  fetchEpicChildren,
   jqlSyntaxError,
   lookupIssueKey,
   searchJiraText,
@@ -34,6 +35,7 @@ export { fetchInboxActivity, fetchInvolvedKeys } from './inbox';
 export {
   fetchCustomFields,
   findSprintField,
+  findStartDateField,
   findStoryPointsFields,
   findTestStepsField,
   type SiteField,

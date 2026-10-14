@@ -12,5 +12,8 @@
 }
 
 .age {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
   margin-left: auto;
 }

@@ -1,14 +1,18 @@
-import type { EpicTone } from '../../shared/workflow';
+import type { EpicTone, GroupTone } from '../../shared/workflow';
 import styles from './ProportionBar.module.css';
 
 export interface ProportionSegment {
   key: string;
-  tone: EpicTone | 'none';
+  /** An epic's identity colour, or a status colour. */
+  tone: EpicTone | GroupTone | 'none';
   /** Share of the whole bar, 0–1. */
   fraction: number;
 }
 
-/** A thin bar split into epic-coloured shares (logged time by epic). */
+/**
+ * A thin bar split into coloured shares: logged time by epic, an epic's
+ * progress by status. What the segments leave is the empty track.
+ */
 export function ProportionBar({
   segments,
   label,
@@ -22,7 +26,11 @@ export function ProportionBar({
         <span
           key={segment.key}
           className={
-            styles[segment.tone === 'none' ? 'none' : `epic${segment.tone}`]
+            styles[
+              typeof segment.tone === 'number'
+                ? `epic${segment.tone}`
+                : segment.tone
+            ]
           }
           style={{
             width: `${Math.max(0, Math.min(1, segment.fraction)) * 100}%`,

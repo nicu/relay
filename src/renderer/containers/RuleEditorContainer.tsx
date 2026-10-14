@@ -19,6 +19,8 @@ import { RuleEditorFooterPresenter } from '../presenters/RuleEditorFooterPresent
 import { RuleEditorHeaderPresenter } from '../presenters/RuleEditorHeaderPresenter';
 import { useRulesCursor } from '../hooks/useRulesCursor';
 import { RuleFormContainer } from './RuleFormContainer';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { Loader } from '../primitives';
 
 const SAVED_FLASH = 1500;
 
@@ -28,15 +30,15 @@ export function RuleEditorContainer() {
   const rules = useRules();
   const all = rules.data?.rules;
   const entry = all?.find((e) => e.rule.id === cursor.current);
+  const phase = useLoaderVisible(rules.status === 'loading');
+  if (phase !== 'content') {
+    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
+  }
   if (!all || !entry) {
     return (
       <MessagePresenter
-        title={rules.status === 'loading' ? 'Loading…' : 'No rule open'}
-        detail={
-          rules.status === 'loading'
-            ? undefined
-            : 'Pick a rule in the list, or start a new one.'
-        }
+        title="No rule open"
+        detail="Pick a rule in the list, or start a new one."
       />
     );
   }

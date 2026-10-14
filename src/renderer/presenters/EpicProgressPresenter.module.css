@@ -1,0 +1,23 @@
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-14);
+}
+
+.bar {
+  flex: 0 1 var(--epic-progress-w);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-14);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-5);
+}

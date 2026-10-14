@@ -313,6 +313,17 @@ const GLYPHS = {
     stroke: 2,
     body: <circle cx="12" cy="12" r="4.5" />,
   },
+  /** A release still in progress (hollow) or all done (filled). */
+  'diamond-hollow': {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M12 3 21 12 12 21 3 12Z" />,
+  },
+  'diamond-filled': {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M12 3 21 12 12 21 3 12Z" fill="currentColor" />,
+  },
   /** Read: a filled dot (marks it unread). */
   'dot-filled': {
     viewBox: '0 0 24 24',

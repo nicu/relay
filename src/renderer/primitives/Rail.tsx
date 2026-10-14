@@ -155,6 +155,19 @@ export function RailHint({ children }: { children: ReactNode }) {
   return <p className={styles.hint}>{children}</p>;
 }
 
+/** A release's diamond: filled once every issue in it is done. */
+export function ReleaseMark({ done }: { done: boolean }) {
+  return (
+    <span
+      className={done ? `${styles.release} ${styles.released}` : styles.release}
+      role="img"
+      aria-label={done ? 'All done' : 'In progress'}
+    >
+      <Icon name={done ? 'diamond-filled' : 'diamond-hollow'} size="sm" />
+    </span>
+  );
+}
+
 /** A pull request's state: open, changes requested, merged, … */
 export function StatePill({
   tone,

@@ -5,11 +5,13 @@ import {
   Icon,
   IssueTypeIcon,
   LinkTile,
+  Loader,
   PropDotMark,
   RailField,
   RailHint,
   RailItem,
   RailSection,
+  ReleaseMark,
   StatePill,
   StatusIcon,
   Text,
@@ -52,6 +54,45 @@ export function IssueFieldsPresenter({ fields }: { fields: FieldView[] }) {
   );
 }
 
+export interface ReleaseView {
+  name: string;
+  /** Every issue with this version is done. */
+  done: boolean;
+  /** `3/4`. */
+  progress: string;
+}
+
+/**
+ * Releases: the fix versions an epic's issues ship in, as a (virtual) list
+ * of `ReleaseRowPresenter`s.
+ */
+export function IssueReleasesPresenter({
+  count,
+  list,
+}: {
+  count: number;
+  list: ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <RailSection title="Releases" count={count}>
+      {list}
+    </RailSection>
+  );
+}
+
+/** One release: `◆ ONE 4.12   3/4`, the diamond filled once all are done. */
+export function ReleaseRowPresenter({ release }: { release: ReleaseView }) {
+  return (
+    <RailItem
+      lead={<ReleaseMark done={release.done} />}
+      label={release.name}
+      meta={release.progress}
+      metaMono
+    />
+  );
+}
+
 export interface DevRowView {
   id: string;
   kind: 'branch' | 'pull-request' | 'commits' | 'checks';
@@ -82,7 +123,11 @@ export function IssueDevelopmentPresenter({
     : [];
   return (
     <RailSection title="Development" actions={actions}>
-      {state === 'loading' && <RailHint>Loading from Jira…</RailHint>}
+      {state === 'loading' && (
+        <RailHint>
+          <Loader size="inline" label="Loading…" />
+        </RailHint>
+      )}
       {state === 'none' && <RailHint>{hint}</RailHint>}
       {state === 'ready' &&
         rows.map((row) => (

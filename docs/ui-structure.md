@@ -61,6 +61,7 @@ Every scrolling collection of rows uses the shared virtual components, never a p
 - `VirtualListContainer<T>`: windowed rows (fixed heights, or measured with `measure` for wrapping content like cards), one focusable viewport with `aria-activedescendant`, and desktop selection from `hooks/useListNavigation`: a focus cursor separate from the selection, an anchor for ranges, ↑↓ Home End PgUp PgDn (⌘↑↓ on macOS), Shift to extend, Mod+click / Ctrl+Space to toggle, Ctrl+arrows to move the cursor only (Windows, Linux), Mod+A, Esc, Enter / double-click to activate, type-to-find.
 - `VirtualTreeContainer<T>`: the same plus outline keys (→ expand / step in, ← collapse / step out, ⌥ for all levels), group rows that take focus but not selection, and sticky root headers. A grouped list is a two-level tree.
 - Selection is always controlled by the owning container (`selection` + `onSelectionChange`), so several lists can share one (the board's columns) and it survives switching views.
+- A list can scroll with its page instead of a box of its own (`outerScroll` on `VirtualListContainer`, `VirtualTreeContainer`, `IssueListContainer`): it sits in the nearest scrolling ancestor below other content, as tall as its rows. Its window is that scroller's viewport from the list's top (measured with `getBoundingClientRect` on every scroll, and again when the scroller or its children resize), less the top a sticky bar covers (`--virtual-sticky-top`, set by the layout; pinned group headers stick under it). Cursor scrolling keeps the cursor between that bar and the scroller's bottom.
 - Row heights in JS come from tokens through `useTokenPx`, never literals. Rows draw with `ListRow` / `Tile`, which show `selected` and `focused`.
 
 ## Issue links and context menus
@@ -75,6 +76,26 @@ Every scrolling collection of rows uses the shared virtual components, never a p
 - Issues drag (native drag and drop, its own data type): the top or bottom quarter of an issue row drops beside it (taking its group, or none), the middle into it (its group, or a new group of the two); a group row, Pinned (pins) or Open (out of any group) take it whole. Each drop is a `tabs.move` or `tabs.group`, so it undoes.
 - Tab and group menus come from `useTabs`, and every entry is a command with its shortcut. The group editor (name and colour) is the one popover; it opens beside the group's row.
 - An issue's page (`IssuePageContainer`): breadcrumb and actions over the issue panel's content in a centred column (`IssuePanelLayout` with `page`). The right panel is `IssueRailContainer`: Details, Development, Links (Open all, + adds a local link), Related. ⌘⌥\ hides it and its width is its own.
+- An epic's page (`EpicPageContainer`, visual spec `reference/epic/epic-page/`) is the same tab for an epic-type issue: opening its key, or the epic in a child's breadcrumb (the sidebar's **Epics** rows still show My work's issues in that epic). `EpicPageLayout` keeps the breadcrumb fixed over one scroll: the title (two lines at most, `--epic-title-lines`) and summary (the description's first paragraph), labels (`IssueLabelsPresenter`) and progress bar (`ProportionBar` and `Swatch` in status tones) scroll away, and the tab bar (`PanelTabs`, `flush`) sticks under the breadcrumb, as the issue page's does. Its tabs are view commands: **Issues** (`issues.showList`: `IssueListContainer` with `outerScroll`, in the page's scroll, grouped by `EPIC_COLUMNS`, which split Blocked out of In progress by status name), **Board** (`issues.showBoard`: `IssueBoardContainer`, `EPIC_BOARD_COLUMNS`; the tab is the scroll box's height, so once the head has scrolled away its columns scroll on their own). Rows and cards are My work's (`toViewItem`, `IssueRowPresenter`, `IssueCardPresenter`), plus the PR (`PullRequestLink`), points (`Label`) and assignee (`Avatar`) an epic's issues carry; keys, selection, ⌘K's selection commands and the row and card menus (`issueMenu`) work as in other issue lists. Its right panel is a switched panel (`EpicPanelContainer`): Epic, and the selected issue while the list or board has one (its selection is the issue cursor, `epicCursorView`). Its rail: Releases (its issues' fix versions in a `VirtualListContainer` of at most 8 rows, `RailListLayout`; the diamond fills once all are done), Details (Lead, Start, Target, Labels, each only with a value), Development, Links.
+
+## Switched side panels
+
+A right panel that shows one of a few panes behind pills in its header (the epic page's `■ Epic | ◐ KEY`) is configured by a list of panes, not built per view:
+
+- `panes`: `PanelTab`s (`value`, `label`, `lead` mark). Offer a pane only while it has something to show (the issue pane while something is selected), so the first pane keeps the row's shape.
+- `useSwitchedPane(ids, { preferred, reset })` says which pane shows: the one chosen lasts until `reset` changes (a new selection, even back to an earlier one), then `preferred`, else the first. Nothing is kept per selection.
+- `SwitchedPanelHeaderPresenter` draws the pills (`PanelTabs` `inline`) and the shown pane's actions (`DetailHeaderTool`s, then Open in browser) in a `HeaderBar`; `DetailPanelLayout` `bare` puts the shown pane's body under it. The header isn't keyed by the selection, so a new selection swaps only the body.
+- Bodies are existing panels: `IssueInspectorContainer` `bare` (My work's issue panel without its header), with the issue's actions from `useIssueTools`; the epic's `IssueRailContainer` sections.
+
+## Loading
+
+One mark for waiting, the `Loader` primitive (reference/loader), in three sizes:
+
+- `page` (the main area): three rows growing in turn, the middle dot in accent, a short label ("Loading issue"), and a quieter `detail` line only for slow, first-time fetches ("Fetching from Jira").
+- `panel` (the right panel): the same, smaller, "Loading…".
+- `inline` (a tab, a row, a button): three dots pulsing in turn in the text's colour, beside a short label.
+
+Every use goes through `useLoaderVisible(loading, subject?)`: `blank` for the first `--loader-delay` (150 ms), so fast loads never flash; then `loader`, held at least `--loader-min` (400 ms); then `content`. A `subject` keeps one loader across a remount while the same thing loads (the issue page becoming the epic page). Reduced motion: no growth, only a slow pulse. Never a full-screen overlay, and never a loader over content that can already be read: loaders stand in for data that isn't stored yet; refreshes stay quiet.
 
 ## Command palette
 

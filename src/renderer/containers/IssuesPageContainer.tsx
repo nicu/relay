@@ -26,20 +26,19 @@ import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
 import { fetchProgress } from '../view/fetchEverything';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { Loader } from '../primitives';
 
 interface IssuesPageContainerProps {
-  /** Which view this is (`needs-me`, `epic:ONE-12`); display options are per view. */
+  /** Which view this is (`my-work`); display options are per view. */
   viewId: string;
   title: string;
-  /** Only issues in this epic. */
-  epicKey?: string;
 }
 
 /** The user's assigned issues, as a grouped list or a board. */
 export function IssuesPageContainer({
   viewId,
   title,
-  epicKey,
 }: IssuesPageContainerProps) {
   const list = useIssueList('assigned');
   const now = useNow();
@@ -126,11 +125,9 @@ export function IssuesPageContainer({
   const issues = useMemo(
     () =>
       (list.data ?? []).filter(
-        (issue) =>
-          (!epicKey || issue.epic?.key === epicKey) &&
-          (display.showSubIssues || !issue.parent),
+        (issue) => display.showSubIssues || !issue.parent,
       ),
-    [list.data, epicKey, display.showSubIssues],
+    [list.data, display.showSubIssues],
   );
 
   // The command palette offers issue commands for the selected issues.
@@ -158,12 +155,14 @@ export function IssuesPageContainer({
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
 
+  const phase = useLoaderVisible(list.status === 'loading');
   let body;
-  if (list.status === 'loading') {
-    body = (
-      <MessagePresenter
-        title="Loading your issues…"
-        detail="Fetching them from Jira for the first time."
+  if (phase !== 'content') {
+    body = phase === 'loader' && (
+      <Loader
+        size="page"
+        label="Loading your issues"
+        detail="Fetching from Jira"
       />
     );
   } else if (list.status === 'error' && !list.data) {

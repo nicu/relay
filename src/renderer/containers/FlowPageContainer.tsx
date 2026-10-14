@@ -34,6 +34,8 @@ import {
   VirtualListContainer,
   type VirtualListHandle,
 } from './VirtualListContainer';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { Loader } from '../primitives';
 
 type Drop = { id: string; at: 'before' | 'after' } | null;
 
@@ -307,9 +309,10 @@ export function FlowPageContainer() {
     />
   );
 
+  const phase = useLoaderVisible(rules.status === 'loading');
   let list;
-  if (rules.status === 'loading') {
-    list = <MessagePresenter title="Loading…" />;
+  if (phase !== 'content') {
+    list = phase === 'loader' && <Loader size="page" label="Loading rules" />;
   } else if (rules.status === 'error' && !rules.data) {
     list = (
       <MessagePresenter

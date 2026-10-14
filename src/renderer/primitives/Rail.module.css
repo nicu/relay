@@ -206,3 +206,14 @@
   background: var(--widget-hi);
   color: var(--muted);
 }
+
+/* A glyph inside its own box: nothing sticks out to be clipped. */
+.release {
+  display: inline-flex;
+  flex: none;
+  color: var(--faint);
+}
+
+.released {
+  color: var(--ok);
+}

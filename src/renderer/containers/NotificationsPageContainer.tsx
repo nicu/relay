@@ -16,6 +16,8 @@ import { NotificationRowPresenter } from '../presenters/NotificationRowPresenter
 import { NotificationsHeaderPresenter } from '../presenters/NotificationsHeaderPresenter';
 import { VirtualListContainer } from './VirtualListContainer';
 import { issueTypeView } from '../view/issueShape';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { Loader } from '../primitives';
 
 type Row =
   | { kind: 'day'; id: string; title: string; count: number }
@@ -99,9 +101,12 @@ export function NotificationsPageContainer() {
     if (key) void runCommand('issue.peek', { key });
   };
 
+  const phase = useLoaderVisible(notifications.status === 'loading');
   let body;
-  if (notifications.status === 'loading') {
-    body = <MessagePresenter title="Loading…" />;
+  if (phase !== 'content') {
+    body = phase === 'loader' && (
+      <Loader size="page" label="Loading notifications" />
+    );
   } else if (notifications.status === 'error' && !notifications.data) {
     body = (
       <MessagePresenter

@@ -1,6 +1,7 @@
 import { app, net, powerMonitor } from 'electron';
 import { isApiError } from 'jira.js';
 import type { Issue } from '../../shared/data/models';
+import { epicList } from '../../shared/data/queries';
 import { issueUrl } from '../../shared/jira-connection';
 import { keepWindow } from '../../shared/settings';
 import { TOAST_MS } from '../../shared/undo';
@@ -38,11 +39,13 @@ import {
   chunk,
   fetchAssignedIssues,
   fetchCustomFields,
+  fetchEpicChildren,
   fetchIssueDetailsBatch,
   fetchIssueDevelopment,
   fetchRemoteLinks,
   fetchWeekWorklogs,
   findSprintField,
+  findStartDateField,
   findStoryPointsFields,
   findTestStepsField,
   isOfflineError,
@@ -108,6 +111,8 @@ export interface IssueData {
   sprintField(): string | null;
   /** The site's story points custom fields, once looked up. */
   storyPointFields(): string[];
+  /** The site's "Start date" custom field, once looked up. */
+  startDateField(): string | null;
   /** The Jira site's address (`https://…atlassian.net`), when connected. */
   siteUrl(): string | null;
   /**
@@ -132,6 +137,12 @@ export interface IssueData {
   ): Promise<number>;
   /** Stores an issue's remote links and development, unless read lately. */
   storeExtras(key: string, options?: { force?: boolean }): Promise<void>;
+  /**
+   * Keeps the issue lists of these epics only (open and recent tabs, the
+   * page shown, the sidebar's); the others go, with the issues no other
+   * list holds.
+   */
+  keepEpicLists(keys: readonly string[]): void;
 }
 
 /**
@@ -200,8 +211,10 @@ export function registerIssues(
   const sprintField = () => (siteFields ? findSprintField(siteFields) : null);
   const storyPointFields = () =>
     siteFields ? findStoryPointsFields(siteFields) : [];
+  const startDateField = () =>
+    siteFields ? findStartDateField(siteFields) : null;
   const extraIssueFields = () => [
-    ...[testStepsField(), sprintField()].filter(
+    ...[testStepsField(), sprintField(), startDateField()].filter(
       (field): field is string => field !== null,
     ),
     ...storyPointFields(),
@@ -374,6 +387,49 @@ export function registerIssues(
       ? [...detailTopics]
       : [],
   );
+
+  // One topic per epic (`list:epic:KEY`): all its issues, whoever they're
+  // assigned to, fetched when its page reads it and kept warm after that.
+  // Its query sums the issues' rows (status, points) and development, so it
+  // changes with every issue read and list sync.
+  const EPIC_PREFIX = `list:${epicList('')}`;
+  const epicTopics = new Set<Topic>();
+  sync.registerFamily(EPIC_PREFIX, (topic) => {
+    epicTopics.add(topic);
+    return async (stale) => {
+      const client = jira.client();
+      const key = topic.slice(EPIC_PREFIX.length);
+      if (!client || !ISSUE_KEY.test(key)) return;
+      await loadFields(client);
+      const rows = await fetchEpicChildren(client, key, extraIssueFields());
+      if (stale()) return;
+      issues.replaceList(epicList(key), rows);
+    };
+  });
+  sync.relate((topic) =>
+    topic.startsWith('issue:') ||
+    (topic.startsWith('list:') && !topic.startsWith(EPIC_PREFIX)) ||
+    topic === topics.inbox()
+      ? [...epicTopics]
+      : [],
+  );
+  // The children's rows show in My work and Needs me too.
+  sync.relate((topic) =>
+    topic.startsWith(EPIC_PREFIX) ? ISSUE_ROW_TOPICS : [],
+  );
+
+  const keepEpicLists = (keys: readonly string[]) => {
+    const kept = new Set(keys.map(epicList));
+    const gone = issues
+      .listNames(epicList(''))
+      .filter((list) => !kept.has(list));
+    for (const list of gone) {
+      issues.dropList(list);
+      // Opened again later, it's fetched anew rather than counted fresh.
+      syncState.forget(topics.list(list));
+    }
+    if (gone.length > 0) sync.changed(gone.map((list) => topics.list(list)));
+  };
 
   // Fetch Everything (features/offline.ts) drives these: every listed
   // issue's details in bulk, then each one's links and development.
@@ -649,6 +705,7 @@ export function registerIssues(
     testStepsField,
     sprintField,
     storyPointFields,
+    startDateField,
     siteUrl: () => settings.get('jira.site')?.url ?? null,
     extraIssueFields,
     loadFields: async () => {
@@ -659,5 +716,6 @@ export function registerIssues(
     customFields: () => siteFields ?? [],
     storeDetails,
     storeExtras,
+    keepEpicLists,
   };
 }

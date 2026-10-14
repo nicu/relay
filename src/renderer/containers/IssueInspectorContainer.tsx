@@ -1,8 +1,9 @@
 import { statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
-import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
-import { usePlatform } from '../hooks/usePlatform';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { Loader } from '../primitives';
+import { useIssueTools } from '../hooks/useIssueTools';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -10,24 +11,37 @@ import { issueTypeView } from '../view/issueShape';
 import { IssuePanelContainer } from './IssuePanelContainer';
 
 /**
- * The right panel on My work, epic pages and search: the open issue, with
- * only the actions that work today (open in a tab, copy link, open in Jira).
+ * The right panel on My work and search: the open issue, with only the
+ * actions that work today (`useIssueTools`). `bare` leaves out the header,
+ * for a switched panel that draws its own (the epic page's).
  */
 export function IssueInspectorContainer({
   issueKey,
+  bare,
 }: {
   issueKey: string | null;
+  bare?: boolean;
 }) {
   if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
-  return <IssueInspector key={issueKey} issueKey={issueKey} />;
+  return <IssueInspector key={issueKey} issueKey={issueKey} bare={bare} />;
 }
 
-function IssueInspector({ issueKey }: { issueKey: string }) {
+function IssueInspector({
+  issueKey,
+  bare,
+}: {
+  issueKey: string;
+  bare?: boolean;
+}) {
   const details = useIssueDetails(issueKey);
   const linkFor = useIssueLinks();
-  const { shortcutFor } = usePlatform();
+  const tools = useIssueTools(issueKey);
   const issue = details.data?.issue;
 
+  const phase = useLoaderVisible(details.status === 'loading');
+  if (phase !== 'content') {
+    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
+  }
   if (details.status === 'ready' && !details.data) {
     return (
       <MessagePresenter
@@ -42,31 +56,15 @@ function IssueInspector({ issueKey }: { issueKey: string }) {
       view="issue"
       issueKey={issueKey}
       header={
-        <InboxDetailHeaderPresenter
-          issueKey={issueKey}
-          status={issue ? statusView(issue.status) : undefined}
-          type={issueTypeView(issue?.type)}
-          keyLink={linkFor(issueKey)}
-          tools={[
-            {
-              icon: 'arrow-up-right',
-              label: 'Open in tab',
-              shortcut: shortcutFor('issue.openInTab'),
-              onClick: () => void runCommand('issue.open', { key: issueKey }),
-            },
-            {
-              icon: 'link',
-              label: 'Copy link',
-              shortcut: shortcutFor('issue.copyLink'),
-              onClick: () =>
-                void runCommand('issue.copyLink', { key: issueKey }),
-            },
-          ]}
-          onOpenInJira={() =>
-            void runCommand('issue.openInBrowser', { key: issueKey })
-          }
-          openInJiraShortcut={shortcutFor('issue.openInBrowser')}
-        />
+        !bare && (
+          <InboxDetailHeaderPresenter
+            issueKey={issueKey}
+            status={issue ? statusView(issue.status) : undefined}
+            type={issueTypeView(issue?.type)}
+            keyLink={linkFor(issueKey)}
+            {...tools}
+          />
+        )
       }
     />
   );

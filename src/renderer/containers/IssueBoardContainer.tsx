@@ -18,6 +18,8 @@ interface IssueBoardContainerProps {
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
   onActivate: (keys: string[]) => void;
+  /** Right-click, the Menu key or ⇧F10 on a card. */
+  onIssueMenu?: (key: string, at: { x: number; y: number } | undefined) => void;
 }
 
 /**
@@ -29,6 +31,7 @@ export function IssueBoardContainer({
   selection,
   onSelectionChange,
   onActivate,
+  onIssueMenu,
 }: IssueBoardContainerProps) {
   const { platform } = usePlatform();
   const handles = useRef<(VirtualListHandle | null)[]>([]);
@@ -108,6 +111,9 @@ export function IssueBoardContainer({
             selection={selection}
             onSelectionChange={onSelectionChange}
             onActivate={onActivate}
+            onItemContextMenu={
+              onIssueMenu && ((issue, at) => onIssueMenu(issue.issueKey, at))
+            }
             label={group.title}
             onKeyDown={onKeyDown(column)}
             renderItem={(issue, state) => (

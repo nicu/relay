@@ -57,6 +57,11 @@ export interface IssueColumn {
   tone: GroupTone;
   /** Issues whose status maps to one of these kinds land in this column. */
   kinds: StatusKind[];
+  /**
+   * Statuses named like this land here first, whatever their kind (the epic
+   * page's Blocked, out of In progress).
+   */
+  names?: RegExp;
 }
 
 export const DEFAULT_COLUMNS: IssueColumn[] = [
@@ -75,6 +80,46 @@ export const DEFAULT_COLUMNS: IssueColumn[] = [
   },
   { id: 'done', title: 'Done', tone: 'ok', kinds: ['ready'] },
 ];
+
+/**
+ * An epic's children by status (the epic page's groups and its progress
+ * bar): blocked ones split out of In progress, attention first.
+ */
+export const EPIC_COLUMNS: IssueColumn[] = [
+  {
+    id: 'blocked',
+    title: 'Blocked',
+    tone: 'bad',
+    kinds: [],
+    names: /\bblock|imped|on hold/i,
+  },
+  ...DEFAULT_COLUMNS.filter(
+    (column) => column.id !== 'todo' && column.id !== 'done',
+  ),
+  ...DEFAULT_COLUMNS.filter(
+    (column) => column.id === 'todo' || column.id === 'done',
+  ),
+];
+
+/** The epic page's board: work in flight first, blocked at the end. */
+export const EPIC_BOARD_COLUMNS: IssueColumn[] = [
+  ...EPIC_COLUMNS.slice(1),
+  EPIC_COLUMNS[0],
+];
+
+/** The column an issue's status lands in, if any. */
+export function columnOf(
+  status: IssueStatus,
+  columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
+): IssueColumn | undefined {
+  const named = columns.find(
+    (column) =>
+      status.category === 'indeterminate' && column.names?.test(status.name),
+  );
+  if (named) return named;
+  const kind = statusKind(status);
+  return columns.find((column) => column.kinds.includes(kind));
+}
 
 /** Epic colours only mark identity: a stable pick of the six epic swatches. */
 /** What an issue type is drawn as; site-specific types fall back to `other`. */
@@ -115,27 +160,27 @@ export type GroupMarker =
   | { kind: 'dot'; tone: GroupTone }
   | { kind: 'swatch'; tone: EpicTone };
 
-export interface IssueGroup {
+export interface IssueGroup<T extends Issue = Issue> {
   /** Unique across groupings (`status:todo`, `epic:ONE-12`), for collapse state. */
   id: string;
   title: string;
   marker: GroupMarker;
-  issues: Issue[];
+  issues: T[];
 }
 
 const NONE: GroupMarker = { kind: 'dot', tone: 'muted' };
 
 /** Groups keyed by a reference (epic, parent), busiest first, "No …" last. */
-function groupByRef(
-  issues: readonly Issue[],
+function groupByRef<T extends Issue>(
+  issues: readonly T[],
   prefix: string,
   refOf: (
-    issue: Issue,
+    issue: T,
   ) => { key: string; summary: string; marker: GroupMarker } | undefined,
   noneTitle: string,
-): IssueGroup[] {
-  const groups = new Map<string, IssueGroup>();
-  const rest: Issue[] = [];
+): IssueGroup<T>[] {
+  const groups = new Map<string, IssueGroup<T>>();
+  const rest: T[] = [];
   for (const issue of issues) {
     const ref = refOf(issue);
     if (!ref) {
@@ -170,25 +215,22 @@ function groupByRef(
 }
 
 /** Splits issues into groups per the view's grouping, keeping their order. */
-export function groupIssues(
-  issues: readonly Issue[],
+export function groupIssues<T extends Issue>(
+  issues: readonly T[],
   grouping: IssueGrouping,
   columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
-): IssueGroup[] {
+): IssueGroup<T>[] {
   switch (grouping) {
     case 'status': {
-      const groups: IssueGroup[] = columns.map((column) => ({
+      const groups: IssueGroup<T>[] = columns.map((column) => ({
         id: `status:${column.id}`,
         title: column.title,
         marker: { kind: 'dot', tone: column.tone },
         issues: [],
       }));
       for (const issue of issues) {
-        const kind = statusKind(issue.status);
-        const index = columns.findIndex((column) =>
-          column.kinds.includes(kind),
-        );
-        groups[Math.max(0, index)]?.issues.push(issue);
+        const column = columnOf(issue.status, columns);
+        groups[column ? columns.indexOf(column) : 0]?.issues.push(issue);
       }
       return groups;
     }

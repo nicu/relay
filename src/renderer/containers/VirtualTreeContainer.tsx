@@ -72,6 +72,8 @@ export interface VirtualTreeProps<T> {
   empty?: ReactNode;
   /** Pin the current root's row at the top while its children scroll. */
   stickyRoots?: boolean;
+  /** Scroll with the page around it (`VirtualListContainer`'s `outerScroll`). */
+  outerScroll?: boolean;
   handleRef?: Ref<VirtualListHandle>;
 }
 
@@ -140,6 +142,7 @@ export function VirtualTreeContainer<T>({
   renderItem,
   empty,
   stickyRoots,
+  outerScroll,
   handleRef,
 }: VirtualTreeProps<T>) {
   const flat = useMemo(() => flatten(roots, expanded), [roots, expanded]);
@@ -289,6 +292,7 @@ export function VirtualTreeContainer<T>({
       }}
       getSticky={getSticky}
       stickyInset={stickyInset}
+      outerScroll={outerScroll}
       handleRef={handleRef}
     />
   );

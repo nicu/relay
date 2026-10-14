@@ -10,6 +10,9 @@ export interface IssueCursor {
   key: string | null;
 }
 
+/** An epic page's list, as the cursor's `view` (in place or in its tab). */
+export const epicCursorView = (epicKey: string) => `epic:${epicKey}`;
+
 // One cursor per window.
 let cursor: IssueCursor = { view: null, key: null };
 const listeners = new Set<() => void>();

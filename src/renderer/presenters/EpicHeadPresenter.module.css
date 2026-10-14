@@ -1,0 +1,32 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-14);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  min-width: 0;
+}
+
+.name {
+  display: -webkit-box;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--epic-title-lines);
+  line-clamp: var(--epic-title-lines);
+}
+
+.summary {
+  display: -webkit-box;
+  max-width: var(--issue-page-w);
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--epic-summary-lines);
+  line-clamp: var(--epic-summary-lines);
+}

@@ -23,6 +23,8 @@ interface IssueListContainerProps {
   onActivate: (keys: string[]) => void;
   /** No group headers: the issues as one flat list. */
   flat?: boolean;
+  /** Scroll with the page around it (the epic page, whose header scrolls away). */
+  outerScroll?: boolean;
   /** Right-click, the Menu key or ⇧F10 on an issue row. */
   onIssueMenu?: (key: string, at: { x: number; y: number } | undefined) => void;
 }
@@ -36,6 +38,7 @@ export function IssueListContainer({
   onCollapsedChange,
   onActivate,
   flat,
+  outerScroll,
   onIssueMenu,
 }: IssueListContainerProps) {
   const rowHeight = useTokenPx('--list-row-h');
@@ -111,6 +114,7 @@ export function IssueListContainer({
       }
       label="Issues"
       stickyRoots={!flat}
+      outerScroll={outerScroll}
       empty={<MessagePresenter title="Nothing here" />}
       renderItem={(row, state) =>
         row.kind === 'group' ? (

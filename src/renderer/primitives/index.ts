@@ -31,6 +31,7 @@ export { Kbd } from './Kbd';
 export { KeyStrip } from './KeyStrip';
 export { Label } from './Label';
 export { ListRow, type RowLead } from './ListRow';
+export { Loader, type LoaderSize } from './Loader';
 export { MenuButton } from './MenuButton';
 export { isMenuKey, menuAnchor, type MenuPoint } from './menuAnchor';
 export { MonthCell } from './MonthCell';
@@ -102,6 +103,7 @@ export {
   RailHint,
   RailItem,
   RailSection,
+  ReleaseMark,
   StatePill,
   type LinkBrand,
   type RailAction,

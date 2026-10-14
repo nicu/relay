@@ -2,6 +2,8 @@
 // per the view's display options. Shared by every issue list view.
 
 import type { Issue } from '../../shared/data/models';
+import type { EpicChild } from '../../shared/data/queries';
+import { formatPoints } from '../../shared/epic';
 import { formatAge } from '../../shared/format';
 import type { IssueProperty } from '../../shared/issue-display';
 import {
@@ -36,6 +38,10 @@ export interface IssueViewItem {
   parentKey?: string;
   epic?: { name: string; tone: EpicTone };
   age?: string;
+  /** What an epic's issues also carry (the epic page): PR, points, assignee. */
+  pullRequest?: string;
+  points?: string;
+  assignee?: { name: string; avatarUrl?: string };
 }
 
 export interface IssueViewGroup {
@@ -45,12 +51,16 @@ export interface IssueViewGroup {
   issues: IssueViewItem[];
 }
 
-/** An issue as a row or card draws it, with only the `shown` properties. */
+/**
+ * An issue as a row or card draws it, with only the `shown` properties; an
+ * epic's issue adds its PR, points and assignee.
+ */
 export function toViewItem(
-  issue: Issue,
+  issue: Issue | EpicChild,
   now: number,
   shown: ReadonlySet<IssueProperty>,
 ): IssueViewItem {
+  const extra = 'fixVersions' in issue ? issue : undefined;
   return {
     issueKey: issue.key,
     type: issueTypeView(issue.type),
@@ -59,5 +69,9 @@ export function toViewItem(
     parentKey: shown.has('parent') ? issue.parent?.key : undefined,
     epic: shown.has('epic') && issue.epic ? epicView(issue.epic) : undefined,
     age: shown.has('updated') ? formatAge(issue.updatedAt, now) : undefined,
+    pullRequest: extra?.pullRequest,
+    points:
+      extra?.points === undefined ? undefined : formatPoints(extra.points),
+    assignee: extra?.assignee,
   };
 }

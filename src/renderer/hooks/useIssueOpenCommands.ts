@@ -37,15 +37,18 @@ export function useIssueOpenCommands({
 
   // An issue's page, in its tab. One the app doesn't hold is looked up in
   // Jira first (it joins Searched for); one Jira doesn't have opens there.
+  // The epic of an issue it holds is known to exist: its page fetches it.
   const showIssue = (key: string, groupId?: string) => {
     void runCommand('tabs.open', { key, groupId });
     navigation.go(issuePage(key));
   };
   useCommandHandler('issue.open', ({ key, groupId }) => {
+    const held = (i: Issue) => i.key === key || i.epic?.key === key;
     const known =
       tabs.issues[key] ||
-      assigned?.some((i) => i.key === key) ||
-      searched?.some((i) => i.key === key) ||
+      Object.values(tabs.issues).some((i) => i.epic?.key === key) ||
+      assigned?.some(held) ||
+      searched?.some(held) ||
       inboxItems?.some((i) => i.issue?.key === key);
     if (known) return showIssue(key, groupId);
     void readIssueDetails(key).then(async (details) => {

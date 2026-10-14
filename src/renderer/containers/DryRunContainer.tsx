@@ -40,13 +40,20 @@ import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
 import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { ToastPresenter } from '../presenters/ToastPresenter';
-import { ModalSheet, Swatch, ToneIcon, type IconName } from '../primitives';
+import {
+  ModalSheet,
+  Swatch,
+  ToneIcon,
+  type IconName,
+  Loader,
+} from '../primitives';
 import { DryRunDetailContainer } from './DryRunDetailContainer';
 import { applies, ruleOf } from '../../shared/rules/preview';
 import { itemJson, whyText } from '../view/dryRunShape';
 import { groupItems, itemKind, itemRow } from '../view/inboxShape';
 import type { VirtualListHandle } from './VirtualListContainer';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
 
 type Row =
   | {
@@ -572,9 +579,10 @@ export function DryRunContainer({
     />
   );
 
+  const phase = useLoaderVisible(run.status === 'loading');
   let list;
-  if (run.status === 'loading') {
-    list = <MessagePresenter title="Running rules…" />;
+  if (phase !== 'content') {
+    list = phase === 'loader' && <Loader size="page" label="Running rules" />;
   } else if (run.status === 'error') {
     list = (
       <MessagePresenter

@@ -72,6 +72,27 @@ export async function lookupIssueKey(
   }
 }
 
+/** At most this many issues in one epic: enough for any epic, and a stop. */
+const EPIC_MAX = 500;
+
+/**
+ * Every issue in an epic, whoever it's assigned to (the epic page):
+ * `parent = KEY`, which covers company- and team-managed epics on Jira
+ * Cloud alike. Oldest first, as the epic was planned.
+ */
+export async function fetchEpicChildren(
+  client: JiraClient,
+  key: string,
+  extraFields: string[] = [],
+): Promise<IssueRow[]> {
+  return searchJql(
+    client,
+    `parent = ${jqlString(key)} ORDER BY created ASC`,
+    EPIC_MAX,
+    extraFields,
+  );
+}
+
 /**
  * Issues whose text matches (`text ~`: summary, description, environment,
  * comments and text custom fields; not keys), newest first, every word as

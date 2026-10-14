@@ -27,3 +27,23 @@
 .epic6 {
   background: var(--epic-6);
 }
+
+/* Status colours: an epic's progress by status. */
+.ok {
+  background: var(--ok);
+}
+.rev {
+  background: var(--rev);
+}
+.info {
+  background: var(--info);
+}
+.bad {
+  background: var(--bad);
+}
+.sel {
+  background: var(--sel);
+}
+.muted {
+  background: var(--faint);
+}

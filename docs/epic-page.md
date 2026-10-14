@@ -1,11 +1,15 @@
 # Epic page
 
-An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Timeline, in both themes): its header, progress, its issues and a rail. Opened as a tab from the epic's key and from a child's breadcrumb; the sidebar's Epics rows keep their filter page for now.
+An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Timeline, in both themes): its header, progress, its issues and a rail. Opened as a tab from the epic's key and from a child's breadcrumb; a sidebar Epics row shows it in place (page `epic:KEY`, no tab), with the same rail.
 
 ## v1 (decided)
 
 - **Issues**: every issue in the epic, fetched from Jira (`parent = KEY`) and stored locally, so the page works offline once read. Not only the user's.
-- **Tabs**: Issues and Board (the existing grouped list and board, grouped by status kind), Activity (the epic's own).
+- **Tabs**: Issues and Board (the existing grouped list and board, grouped by status kind). No Activity tab: the epic's own history isn't read (users are rarely involved in epics), and the epic's issues' activity is planned below.
+- **Selected issue** (`reference/epic/sidebar/`, design B): selecting an issue in the list or board (click, J/K) shows it in the right panel as My work does, with `■ Epic | ◐ KEY` in the panel's header (a switched panel, docs/ui-structure.md) to switch to the epic's sections. Epic is always there; one issue tab, following the selection. Every new selection shows the issue; Epic lasts until the selection changes; no selection (Esc) leaves Epic alone. The header's actions are the shown pane's.
+- **First load**: the issue page's one loader (docs/ui-structure.md › Loading), whatever the issue's type: under the breadcrumb until the issue's own row is in and, for an epic, until its issues are in too (the epic page carries the same loader on, `useLoaderVisible` subject `issue:KEY`). Then the page renders whole. Not here and not coming (offline, not connected) or a failed fetch: `IssueUnavailablePresenter` in its place.
+- **Trial, may be reverted:** skeletons shimmer while loading (`Skeleton`, tokens `--skel-hi`, `--skel-shimmer-period`; off with reduced motion). To go back to static skeletons, `git revert 859cb0b` and delete this line.
+- **Scrolling**: the head (title, two lines at most; summary; labels; progress) scrolls away and the tab bar sticks under the breadcrumb. Issues scrolls with the page (the list stays virtual, `outerScroll`); the Board tab is the scroll box's height, its columns scroll on their own.
 - **Progress bar**: points per status kind (done, review, in progress, blocked, to do); issue counts when no issue has points.
 - **Rail**: Releases (each fix version of its issues, done / total), Details (Lead = the epic's assignee, Labels, Start = "Start date", Target = "Due date"), the epic's own Development and Links.
 - **Left out**: New issue and Write update (no Jira writes yet), Latest update, Team, Timeline, Overview.

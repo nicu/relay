@@ -1,5 +1,30 @@
 .line {
   height: var(--skeleton-h);
   border-radius: var(--radius-md);
-  background: var(--skel);
+  /* A light band sweeps across while it loads; sized to the bar itself, so
+     every width shimmers the same way. */
+  background: linear-gradient(
+      90deg,
+      var(--skel) 30%,
+      var(--skel-hi) 50%,
+      var(--skel) 70%
+    )
+    0 0 / 300% 100%;
+  animation: shimmer var(--skel-shimmer-period) linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    animation: none;
+    background: var(--skel);
+  }
 }

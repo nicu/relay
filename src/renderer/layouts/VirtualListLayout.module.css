@@ -7,6 +7,12 @@
   outline: none;
 }
 
+/* In an outer scroller: as tall as the rows, nothing scrolls here. */
+.outer {
+  flex: none;
+  overflow: visible;
+}
+
 .spacer {
   position: relative;
 }
@@ -24,7 +30,7 @@
 
 .stickyTrack {
   position: sticky;
-  top: 0;
+  top: var(--virtual-sticky-top);
   z-index: var(--z-sticky);
   height: 0;
 }

@@ -49,11 +49,12 @@ import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
 import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
-import { Swatch, ToneIcon, type IconName } from '../primitives';
+import { Swatch, ToneIcon, type IconName, Loader } from '../primitives';
 import { groupItems, itemKind, itemRow, untilText } from '../view/inboxShape';
 import { issueTypeView } from '../view/issueShape';
 import { snoozeMenu, snoozeTimes } from '../view/snoozeMenu';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
 
 type Row =
   | {
@@ -648,12 +649,14 @@ export function InboxPageContainer() {
       : `Snooze ${ids.length} items until`;
   };
 
+  const phase = useLoaderVisible(inbox.status === 'loading');
   let body;
-  if (inbox.status === 'loading') {
-    body = (
-      <MessagePresenter
-        title="Loading…"
-        detail="Reading recent activity from Jira."
+  if (phase !== 'content') {
+    body = phase === 'loader' && (
+      <Loader
+        size="page"
+        label="Loading Needs me"
+        detail="Fetching from Jira"
       />
     );
   } else if (inbox.status === 'error' && !inbox.data) {

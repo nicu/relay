@@ -52,13 +52,15 @@
 
 /* History | search | status. The outer columns always share what's left
    equally, so the search stays put however wide the status gets; too
-   narrow for that, they keep their content and the centring gives way. */
+   narrow for that, they keep their content and the centring gives way.
+   The search is the one track that gives: it shrinks to nothing before the
+   history, the status or the sidebar toggle is pushed under the captions. */
 .middle {
   display: grid;
   flex: 1;
   grid-template-columns:
     minmax(max-content, 1fr)
-    minmax(var(--titlebar-search-w), var(--titlebar-search-max-w))
+    minmax(0, var(--titlebar-search-max-w))
     minmax(max-content, 1fr);
   align-items: center;
   gap: var(--sp-8);
@@ -72,6 +74,7 @@
 
 .search {
   display: flex;
+  min-width: 0;
 }
 
 .status {

@@ -48,7 +48,7 @@ The test for placement: if it decides something, it is a container; if it positi
 
 Title bar behaviour differs per platform; `src/shared/window-frame.ts` defines the contract.
 
-- `captions: 'overlay'`: the OS paints window controls over our title bar (macOS traffic lights, Windows `titleBarOverlay`). Presenters render a ghost spacer; on macOS it is sized from `env(titlebar-area-x)` so it follows the real lights.
+- `captions: 'overlay'`: the OS paints window controls over our title bar (macOS traffic lights, Windows `titleBarOverlay`). Presenters render a ghost spacer; it is sized from the `env(titlebar-area-*)` variables so it follows the real controls (on macOS `titlebar-area-x`, on Windows the width right of `titlebar-area-x + titlebar-area-width`), never a fixed guess. In the title bar the search is the only track that shrinks, so the sidebar toggle and sync status always stay clear of the controls.
 - `captions: 'drawn'`: we paint them (GNOME header bar, or any frame previewed on another host).
 - `captions: 'frame'`: the OS draws a full frame (Linux native/KDE option); we render no controls.
 - Drag regions are set in `TitleBarLayout.module.css`; interactive elements inside it are `no-drag`.

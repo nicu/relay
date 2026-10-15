@@ -25,6 +25,8 @@
 .tabbed {
   display: flex;
   flex-direction: column;
+  /* The thread's virtual list scrolls with the panel, under the tabs. */
+  --virtual-sticky-top: var(--panel-tabs-h);
 }
 
 .body {
@@ -60,6 +62,7 @@
 
 .page .scroll > .tabbed {
   flex: none;
+  --virtual-sticky-top: var(--panel-tabs-line-h);
 }
 
 .dock {

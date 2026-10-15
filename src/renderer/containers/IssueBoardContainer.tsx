@@ -20,6 +20,11 @@ interface IssueBoardContainerProps {
   onActivate: (keys: string[]) => void;
   /** Right-click, the Menu key or ⇧F10 on a card. */
   onIssueMenu?: (key: string, at: { x: number; y: number } | undefined) => void;
+  /**
+   * The view's keys (`useIssueListKeys`), before the board's own, with the
+   * issue under the cursor; true when handled.
+   */
+  onKeyDown?: (event: KeyboardEvent, focused: string | undefined) => boolean;
 }
 
 /**
@@ -32,6 +37,7 @@ export function IssueBoardContainer({
   onSelectionChange,
   onActivate,
   onIssueMenu,
+  onKeyDown: onViewKeyDown,
 }: IssueBoardContainerProps) {
   const { platform } = usePlatform();
   const handles = useRef<(VirtualListHandle | null)[]>([]);
@@ -43,6 +49,8 @@ export function IssueBoardContainer({
 
   const onKeyDown =
     (column: number) => (event: KeyboardEvent, navigation: ListNavigation) => {
+      const focused = groups[column]?.issues[navigation.focusedIndex];
+      if (onViewKeyDown?.(event, focused?.issueKey)) return true;
       const mod = isModPress(event, platform);
       if (mod && !event.shiftKey && !event.altKey && event.key === 'a') {
         event.preventDefault();

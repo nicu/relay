@@ -30,3 +30,9 @@
   gap: var(--sp-1);
   margin-left: auto;
 }
+
+/* Labelled buttons and switches: the row's own spacing; they may shrink. */
+.controls {
+  flex: 0 1 auto;
+  gap: var(--sp-8);
+}

@@ -7,8 +7,8 @@ interface IssueThreadPresenterProps {
   state: 'loading' | 'unavailable' | 'ready';
   /** Why it's unavailable. */
   message?: string;
-  /** Newest first, already drawn (the New divider included). */
-  entries: ReactNode[];
+  /** The entries, newest first (a `ThreadListContainer`); none when empty. */
+  list?: ReactNode;
   /** Shown when there are none. */
   empty: string;
   /** Older entries left out: a line at the bottom that shows them. */
@@ -19,7 +19,7 @@ interface IssueThreadPresenterProps {
 export function IssueThreadPresenter({
   state,
   message,
-  entries,
+  list,
   empty,
   earlier,
 }: IssueThreadPresenterProps) {
@@ -34,10 +34,10 @@ export function IssueThreadPresenter({
   if (state === 'unavailable') {
     return <Text variant="detailMuted">{message}</Text>;
   }
-  if (entries.length === 0) return <Text variant="detailMuted">{empty}</Text>;
+  if (!list) return <Text variant="detailMuted">{empty}</Text>;
   return (
     <div className={styles.thread}>
-      {entries}
+      {list}
       {earlier && (
         <FoldButton expanded={false} onToggle={earlier.onShow}>
           {earlier.label}

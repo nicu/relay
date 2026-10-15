@@ -4,13 +4,16 @@ import { formatDayTitle } from '../../shared/format';
 import type { IssueProperty } from '../../shared/issue-display';
 import { useIssueList } from '../data/useIssueList';
 import { useMutation } from '../data/useMutation';
-import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
+import { useMenuButton } from '../hooks/useContextMenu';
+import { useIssueListKeys } from '../hooks/useIssueListKeys';
 import { useIssueSelection } from '../hooks/useIssueSelection';
 import { useNow } from '../hooks/useNow';
 import { openIssues } from '../hooks/openIssues';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { KeyedListLayout } from '../layouts/KeyedListLayout';
+import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueListContainer } from './IssueListContainer';
@@ -47,7 +50,6 @@ function groupByDay(issues: Issue[], now: number) {
 export function SearchedPageContainer() {
   const list = useIssueList('searched');
   const now = useNow();
-  const openMenu = useContextMenu();
   const moreMenu = useMenuButton();
   const remove = useMutation('issuesRemoveSearched');
   const clear = useMutation('issuesClearSearched');
@@ -55,7 +57,9 @@ export function SearchedPageContainer() {
     'jiraAssistant.searched.collapsed',
     [],
   );
-  const { selection, onSelectionChange } = useIssueSelection(VIEW_ID);
+  const { selection, onSelectionChange, open } = useIssueSelection(VIEW_ID);
+  // X, Space, ⌘↵, ⌘C and the row menu, as on every issue list.
+  const listKeys = useIssueListKeys({ selection, onSelectionChange, open });
 
   const issues = list.data ?? [];
   const selected = issues.filter((issue) => selection.has(issue.key));
@@ -82,21 +86,19 @@ export function SearchedPageContainer() {
     [issues, now],
   );
 
-  // Right-click acts on the selection when the row is in it, else on the row.
+  // The issue's entries, then Remove: on the selection when the row is in
+  // it, else on the row.
   const onIssueMenu = (key: string, at?: { x: number; y: number }) => {
     const keys = selection.has(key) ? [...selection] : [key];
-    void openMenu(
-      [
-        {
-          label:
-            keys.length === 1
-              ? 'Remove from Searched for'
-              : `Remove ${keys.length} Issues from Searched for`,
-          run: () => void remove.run({ keys }),
-        },
-      ],
-      at,
-    );
+    listKeys.onIssueMenu(key, at, [
+      {
+        label:
+          keys.length === 1
+            ? 'Remove from Searched for'
+            : `Remove ${keys.length} Issues from Searched for`,
+        run: () => void remove.run({ keys }),
+      },
+    ]);
   };
 
   // Enter / double-click: each issue's page, in a tab.
@@ -110,14 +112,20 @@ export function SearchedPageContainer() {
         tone="quiet"
       />
     ) : (
-      <IssueListContainer
-        groups={groups}
-        selection={selection}
-        onSelectionChange={onSelectionChange}
-        collapsed={collapsed}
-        onCollapsedChange={setCollapsed}
-        onActivate={onActivate}
-        onIssueMenu={onIssueMenu}
+      <KeyedListLayout
+        list={
+          <IssueListContainer
+            groups={groups}
+            selection={selection}
+            onSelectionChange={onSelectionChange}
+            collapsed={collapsed}
+            onCollapsedChange={setCollapsed}
+            onActivate={onActivate}
+            onIssueMenu={onIssueMenu}
+            onKeyDown={listKeys.onKeyDown}
+          />
+        }
+        keys={<KeyHintsPresenter hints={listKeys.hints} />}
       />
     );
 

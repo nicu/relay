@@ -16,3 +16,27 @@ export function openIssues(
     else void runCommand('issue.openInBrowser', { key });
   }
 }
+
+/**
+ * Copies these issues' keys or links, one per line: one issue through its
+ * own command (`issue.copyKey`, `issue.copyLink`), several as one text.
+ */
+export function copyIssues(
+  keys: readonly string[],
+  what: 'key' | 'link',
+  hrefOf: (key: string) => string,
+) {
+  const unique = [...new Set(keys)];
+  if (unique.length === 0) return;
+  if (unique.length === 1) {
+    const [key] = unique;
+    void runCommand(what === 'key' ? 'issue.copyKey' : 'issue.copyLink', {
+      key,
+    });
+    return;
+  }
+  const text = unique
+    .map((key) => (what === 'key' ? key : hrefOf(key)))
+    .join('\n');
+  void runCommand('app.copyText', { text });
+}

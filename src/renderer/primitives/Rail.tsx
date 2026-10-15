@@ -70,8 +70,10 @@ export function RailField({
 }
 
 /**
- * A clickable line in a section: a branch, a PR, a link, a related issue.
- * `lead` is its glyph; `meta` trails it, quiet.
+ * A line in a section: a release, a branch, a PR, a link, a related issue.
+ * `lead` is its glyph; `meta` trails it, quiet. Always a row of a virtual
+ * list (`RailListContainer`), which handles its click, Enter and menu;
+ * `focused` draws the list's cursor.
  */
 export function RailItem({
   lead,
@@ -83,8 +85,8 @@ export function RailItem({
   metaMono,
   pill,
   title,
-  onOpen,
-  onMenu,
+  interactive,
+  focused,
 }: {
   lead?: ReactNode;
   /** Before the label, quiet and mono (an issue key). */
@@ -98,36 +100,20 @@ export function RailItem({
   pill?: ReactNode;
   /** Tooltip (the URL). */
   title?: string;
-  onOpen?: () => void;
-  onMenu?: (at: { x: number; y: number } | undefined) => void;
+  /** It opens something: hover shows it. */
+  interactive?: boolean;
+  /** Its list's keyboard cursor is on it. */
+  focused?: boolean;
 }) {
+  const className = [
+    styles.item,
+    interactive && styles.interactive,
+    focused && styles.focused,
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <button
-      type="button"
-      className={styles.item}
-      title={title}
-      onClick={onOpen}
-      disabled={!onOpen}
-      onContextMenu={
-        onMenu &&
-        ((event) => {
-          event.preventDefault();
-          onMenu({ x: event.clientX, y: event.clientY });
-        })
-      }
-      onKeyDown={
-        onMenu &&
-        ((event) => {
-          if (
-            event.key === 'ContextMenu' ||
-            (event.shiftKey && event.key === 'F10')
-          ) {
-            event.preventDefault();
-            onMenu(undefined);
-          }
-        })
-      }
-    >
+    <div className={className} title={title}>
       {lead && <span className={styles.lead}>{lead}</span>}
       {prefix && (
         <span className={styles.prefix}>
@@ -146,7 +132,7 @@ export function RailItem({
           {meta}
         </span>
       )}
-    </button>
+    </div>
   );
 }
 

@@ -1,13 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Action } from '../../shared/rules/model';
-import {
-  Checkbox,
-  InlineInput,
-  PickerItem,
-  PickerList,
-  Segmented,
-  Text,
-} from '../primitives';
+import { Checkbox, InlineInput, Segmented, Text } from '../primitives';
 import styles from './RuleActionSettingsPresenter.module.css';
 
 const PLACEHOLDERS =
@@ -19,8 +12,8 @@ interface RuleActionSettingsPresenterProps {
   onChange: (action: Action, typing?: boolean) => void;
   /** Move to: the status picker. */
   statusPicker?: ReactNode;
-  /** Run rule: the other rules. */
-  rules: { id: string; name: string }[];
+  /** Run rule: the other rules to pick from (a `PickerListContainer`). */
+  rulePicker?: ReactNode;
 }
 
 function Field({
@@ -55,7 +48,7 @@ export function RuleActionSettingsPresenter({
   action,
   onChange,
   statusPicker,
-  rules,
+  rulePicker,
 }: RuleActionSettingsPresenterProps) {
   const askFirst =
     'askFirst' in action ? (
@@ -137,19 +130,7 @@ export function RuleActionSettingsPresenter({
         </Text>
       );
     case 'run_rule':
-      return (
-        <PickerList label="Rule to run">
-          {rules.map((rule) => (
-            <PickerItem
-              key={rule.id}
-              checked={action.rule === rule.id}
-              onToggle={() => onChange({ ...action, rule: rule.id })}
-            >
-              {rule.name}
-            </PickerItem>
-          ))}
-        </PickerList>
-      );
+      return rulePicker;
     case 'agent':
       return (
         <>

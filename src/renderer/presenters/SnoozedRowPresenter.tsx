@@ -1,13 +1,12 @@
 import {
   Button,
-  ListRow,
+  EntryRow,
   Text,
   ToneIcon,
   type IssueLinkActions,
 } from '../primitives';
 import type { IssueTypeView } from '../view/issueShape';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
-import styles from './InboxRowPresenter.module.css';
 
 interface SnoozedRowPresenterProps {
   issueKey: string;
@@ -18,6 +17,9 @@ interface SnoozedRowPresenterProps {
   keyLink?: IssueLinkActions & { href: string };
   /** The issue's type, drawn as an icon before the key. */
   type?: IssueTypeView;
+  /** Selected, and the keyboard cursor, in a list of its own. */
+  selected?: boolean;
+  focused?: boolean;
 }
 
 /** A snoozed entry: what it waits for, and a way to bring it back now. */
@@ -28,14 +30,17 @@ export function SnoozedRowPresenter({
   onWake,
   keyLink,
   type,
+  selected,
+  focused,
 }: SnoozedRowPresenterProps) {
   return (
-    <ListRow tone="entry" dim>
-      <span className={styles.icon}>
-        <ToneIcon name="clock" tone="faint" />
-      </span>
-      <span className={styles.body}>
-        <span className={styles.line}>
+    <EntryRow
+      dim
+      selected={selected}
+      focused={focused}
+      icon={<ToneIcon name="clock" tone="faint" />}
+      title={
+        <>
           <IssueKeyPresenter
             issueKey={issueKey}
             keyLink={keyLink}
@@ -44,19 +49,18 @@ export function SnoozedRowPresenter({
           <Text variant="entryTitle" truncate>
             {title}
           </Text>
+        </>
+      }
+      detail={
+        <Text variant="entryText" truncate>
+          {until}
+        </Text>
+      }
+      end={
+        <span onMouseDown={(event) => event.stopPropagation()}>
+          <Button onClick={onWake}>Bring back</Button>
         </span>
-        <span className={styles.line}>
-          <Text variant="entryText" truncate>
-            {until}
-          </Text>
-        </span>
-      </span>
-      <span
-        className={styles.end}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <Button onClick={onWake}>Bring back</Button>
-      </span>
-    </ListRow>
+      }
+    />
   );
 }

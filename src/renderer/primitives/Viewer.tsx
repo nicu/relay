@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type Ref } from 'react';
+import { holdFocus } from './focusReturn';
 import { Icon, type IconName } from './Icon';
 import styles from './Viewer.module.css';
 
@@ -71,11 +72,9 @@ export function Viewer({
 
   // Focus moves in, and back to what had it when the viewer closes.
   useEffect(() => {
-    const back = document.activeElement;
+    const back = holdFocus();
     ref.current?.focus();
-    return () => {
-      if (back instanceof HTMLElement && back.isConnected) back.focus();
-    };
+    return back;
   }, []);
 
   return (

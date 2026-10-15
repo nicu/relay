@@ -22,8 +22,6 @@ import {
 import type { IssueTypeView } from '../view/issueShape';
 import styles from './IssueRailPresenter.module.css';
 
-type At = { x: number; y: number } | undefined;
-
 export interface FieldView {
   label: string;
   value: string;
@@ -105,14 +103,17 @@ export interface DevRowView {
   onOpen?: () => void;
 }
 
-/** Development: branches, pull requests, commits and checks from Jira. */
+/**
+ * Development: branches, pull requests, commits and checks from Jira, as a
+ * (virtual) list of `DevRowPresenter`s, and how they were found.
+ */
 export function IssueDevelopmentPresenter({
-  rows,
+  list,
   state,
   hint,
   onOpenAll,
 }: {
-  rows: DevRowView[];
+  list: ReactNode;
   /**
    * `none`: Jira reports nothing; `blank` / `loader`: not fetched yet (the
    * loader's phase: nothing, then the loader).
@@ -132,34 +133,42 @@ export function IssueDevelopmentPresenter({
         </RailHint>
       )}
       {state === 'none' && <RailHint>{hint}</RailHint>}
-      {state === 'ready' &&
-        rows.map((row) => (
-          <RailItem
-            key={row.id}
-            lead={
-              row.kind === 'checks' ? (
-                <StatusIcon kind={row.ok ? 'ready' : 'failedQA'} />
-              ) : (
-                <Icon
-                  name={row.kind === 'commits' ? 'commit' : row.kind}
-                  size="header"
-                />
-              )
-            }
-            label={row.label}
-            mono={row.mono}
-            meta={row.meta}
-            metaMono={row.kind === 'commits'}
-            pill={
-              row.pill && (
-                <StatePill tone={row.pill.tone}>{row.pill.label}</StatePill>
-              )
-            }
-            onOpen={row.onOpen}
-          />
-        ))}
+      {state === 'ready' && list}
       {state === 'ready' && <RailHint>{hint}</RailHint>}
     </RailSection>
+  );
+}
+
+/** A branch, PR, the commits or the checks. */
+export function DevRowPresenter({
+  row,
+  focused,
+}: {
+  row: DevRowView;
+  focused?: boolean;
+}) {
+  return (
+    <RailItem
+      lead={
+        row.kind === 'checks' ? (
+          <StatusIcon kind={row.ok ? 'ready' : 'failedQA'} />
+        ) : (
+          <Icon
+            name={row.kind === 'commits' ? 'commit' : row.kind}
+            size="header"
+          />
+        )
+      }
+      label={row.label}
+      mono={row.mono}
+      meta={row.meta}
+      metaMono={row.kind === 'commits'}
+      pill={
+        row.pill && <StatePill tone={row.pill.tone}>{row.pill.label}</StatePill>
+      }
+      interactive={!!row.onOpen}
+      focused={focused}
+    />
   );
 }
 
@@ -172,25 +181,26 @@ export interface LinkView {
   letter: string;
 }
 
-/** Links: docs, designs and threads about the issue; "Open all" and add. */
+/**
+ * Links: docs, designs and threads about the issue, as a (virtual) list of
+ * `LinkRowPresenter`s; "Open all" and add.
+ */
 export function IssueLinksPresenter({
-  links,
+  count,
+  list,
   adder,
-  onOpen,
-  onMenu,
   onOpenAll,
   onAdd,
 }: {
-  links: LinkView[];
+  count: number;
+  list: ReactNode;
   /** The add-a-link field, while open. */
   adder?: ReactNode;
-  onOpen: (id: string) => void;
-  onMenu: (id: string, at: At) => void;
   onOpenAll: () => void;
   onAdd: () => void;
 }) {
   const actions: RailAction[] = [
-    ...(links.length > 0
+    ...(count > 0
       ? [
           {
             label: 'Open all',
@@ -202,20 +212,10 @@ export function IssueLinksPresenter({
     { label: 'Add link', icon: 'plus', onClick: onAdd },
   ];
   return (
-    <RailSection title="Links" count={links.length} actions={actions}>
-      {links.map((link) => (
-        <RailItem
-          key={link.id}
-          lead={<LinkTile brand={link.brand} letter={link.letter} />}
-          label={link.title}
-          meta={link.host}
-          title={link.url}
-          onOpen={() => onOpen(link.id)}
-          onMenu={(at) => onMenu(link.id, at)}
-        />
-      ))}
+    <RailSection title="Links" count={count} actions={actions}>
+      {list}
       {adder && <div className={styles.adder}>{adder}</div>}
-      {links.length === 0 && !adder && (
+      {count === 0 && !adder && (
         <RailHint>
           <Text variant="meta">
             Keep the docs, designs and threads for this issue here.
@@ -223,6 +223,26 @@ export function IssueLinksPresenter({
         </RailHint>
       )}
     </RailSection>
+  );
+}
+
+/** One link: its brand's tile, title and host; the URL as its tooltip. */
+export function LinkRowPresenter({
+  link,
+  focused,
+}: {
+  link: LinkView;
+  focused?: boolean;
+}) {
+  return (
+    <RailItem
+      lead={<LinkTile brand={link.brand} letter={link.letter} />}
+      label={link.title}
+      meta={link.host}
+      title={link.url}
+      interactive
+      focused={focused}
+    />
   );
 }
 
@@ -234,35 +254,46 @@ export interface RelatedView {
   relation: string;
 }
 
-/** Related: subtasks, the parent and linked issues. */
+/**
+ * Related: subtasks, the parent and linked issues, as a (virtual) list of
+ * `RelatedRowPresenter`s.
+ */
 export function IssueRelatedPresenter({
-  items,
-  onOpen,
-  onMenu,
+  count,
+  list,
 }: {
-  items: RelatedView[];
-  onOpen: (key: string) => void;
-  onMenu: (key: string, at: At) => void;
+  count: number;
+  list: ReactNode;
 }) {
-  if (items.length === 0) return null;
+  if (count === 0) return null;
   return (
-    <RailSection title="Related" count={items.length}>
-      {items.map((item) => (
-        <RailItem
-          key={`${item.relation}:${item.key}`}
-          lead={<StatusIcon kind={item.status} />}
-          prefix={item.key}
-          prefixLead={
-            item.type && (
-              <IssueTypeIcon kind={item.type.kind} label={item.type.name} />
-            )
-          }
-          label={item.summary}
-          meta={item.relation}
-          onOpen={() => onOpen(item.key)}
-          onMenu={(at) => onMenu(item.key, at)}
-        />
-      ))}
+    <RailSection title="Related" count={count}>
+      {list}
     </RailSection>
+  );
+}
+
+/** One related issue: status, type and key, summary, how it relates. */
+export function RelatedRowPresenter({
+  item,
+  focused,
+}: {
+  item: RelatedView;
+  focused?: boolean;
+}) {
+  return (
+    <RailItem
+      lead={<StatusIcon kind={item.status} />}
+      prefix={item.key}
+      prefixLead={
+        item.type && (
+          <IssueTypeIcon kind={item.type.kind} label={item.type.name} />
+        )
+      }
+      label={item.summary}
+      meta={item.relation}
+      interactive
+      focused={focused}
+    />
   );
 }

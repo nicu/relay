@@ -3,7 +3,9 @@ import styles from './PanelTabs.module.css';
 
 export interface PanelTab<V extends string> {
   value: V;
-  label: string;
+  /** Text, or an issue key in the key face (`Text` `issueKey`), which then
+   * takes the tab's colour. */
+  label: ReactNode;
   /** Shown quietly after the label. */
   count?: number;
   /** Something new by someone else: a small accent dot. */

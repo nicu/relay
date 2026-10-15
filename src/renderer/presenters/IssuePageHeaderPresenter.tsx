@@ -38,6 +38,7 @@ interface IssuePageHeaderPresenterProps {
   shortcuts: {
     pin?: string;
     copyLink?: string;
+    openInTab?: string;
     openInJira?: string;
   };
   onTogglePin: () => void;
@@ -45,6 +46,8 @@ interface IssuePageHeaderPresenterProps {
   onMore: () => void;
   moreOpen: boolean;
   moreRef?: React.Ref<HTMLButtonElement>;
+  /** A preview's page: keep it in a tab. */
+  onOpenInTab?: () => void;
   onOpenInJira: () => void;
 }
 
@@ -65,6 +68,7 @@ export function IssuePageHeaderPresenter({
   onMore,
   moreOpen,
   moreRef,
+  onOpenInTab,
   onOpenInJira,
 }: IssuePageHeaderPresenterProps) {
   return (
@@ -105,6 +109,15 @@ export function IssuePageHeaderPresenter({
             onClick={onMore}
           />
           <Divider vertical />
+          {onOpenInTab && (
+            <ToolButton
+              size="header"
+              icon="arrow-up-right"
+              label="Open in tab"
+              shortcut={shortcuts.openInTab}
+              onClick={onOpenInTab}
+            />
+          )}
           <ToolButton
             size="header"
             icon="external"

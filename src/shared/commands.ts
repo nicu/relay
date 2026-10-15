@@ -69,8 +69,12 @@ export interface CommandMap {
   // Issues
   /** The issue's Jira page, or with `commentId` that comment on it. */
   'issue.openInBrowser': Spec<{ key: string; commentId?: string }>;
-  /** Shows an issue's page, in its tab (opened if needed). */
-  'issue.open': Spec<{ key: string; groupId?: string }>;
+  /**
+   * Shows an issue's page, in its tab (opened if needed). With "Open issues
+   * in preview" on, an issue without a tab shows in the preview slot instead,
+   * unless `tab` (or a group) asks for a tab.
+   */
+  'issue.open': Spec<{ key: string; groupId?: string; tab?: boolean }>;
   /**
    * Shows an issue in a list's right panel without opening a tab: its Needs
    * me item, else My work's or Searched for's panel; else its page.
@@ -129,6 +133,8 @@ export interface CommandMap {
   'tabs.open': Spec<{ key: string; groupId?: string }>;
   /** Records an issue as just opened, for ⌘P's Recent. */
   'tabs.visit': Spec<{ key: string }>;
+  /** Puts an issue without a tab in the preview slot (`issues.preview`). */
+  'tabs.preview': Spec<{ key: string }>;
   'tabs.close': Spec<{ keys?: string[] } | undefined>;
   /** Closes every unpinned tab but this one. */
   'tabs.closeOthers': Spec<{ key?: string } | undefined>;
@@ -171,8 +177,11 @@ export interface CommandMap {
   'tabs.previous': Spec;
   /** Pins or unpins the shown issue (its page, or the one in the panel). */
   'tabs.togglePin': Spec;
-  /** Opens the issue in a list's panel (Needs me, My work…) in its tab. */
-  'issue.openInTab': Spec;
+  /**
+   * Opens an issue in its own tab: `key`, else the one shown (a preview, or
+   * the one in a list's panel: Needs me, My work…).
+   */
+  'issue.openInTab': Spec<{ key?: string } | undefined>;
   /** Unfolds the sidebar to show these tabs (after an undo brought them back). */
   'tabs.reveal': Spec<{ keys: string[] }>;
   /** Opens the group's name and colour editor. */
@@ -515,12 +524,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issue.open': {
     host: 'window',
     title: 'Open',
-    palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Open in tab',
-      keysOf: 'issue.openInTab',
-    },
+    // A preview with "Open issues in preview" on; `issue.openInTab` always
+    // makes a tab.
+    palette: { appliesTo: 'issue', single: true, title: 'Open' },
   },
   'issue.peek': {
     host: 'window',
@@ -529,6 +535,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'tabs.open': { host: 'main', title: 'Open in Tab' },
   'tabs.visit': { host: 'main', title: 'Record Opened Issue' },
+  'tabs.preview': { host: 'main', title: 'Preview Issue' },
   'tabs.close': { host: 'main', title: 'Close Tab' },
   'tabs.closeOthers': {
     host: 'main',

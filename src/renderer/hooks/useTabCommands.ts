@@ -8,7 +8,7 @@ import {
 } from '../../shared/tabs';
 import { runCommand, useCommandHandler } from './useCommands';
 import type { useNavigation } from './useNavigation';
-import { readStore } from './useStore';
+import { readStore, useStore } from './useStore';
 import { openIssueLinks } from './useTabs';
 
 /**
@@ -79,7 +79,11 @@ export function useTabCommands({
   // gone: its step just undoes where you are.
   useCommandHandler('nav.revisit', ({ page }) => {
     const key = issueOfPage(page);
-    if (key && !readStore('issues.tabs').tabs.some((t) => t.key === key)) {
+    if (
+      key &&
+      key !== readStore('issues.preview') &&
+      !readStore('issues.tabs').tabs.some((t) => t.key === key)
+    ) {
       return;
     }
     navigation.go(page);
@@ -105,4 +109,16 @@ export function useTabCommands({
       next ? issuePage(next) : undefined,
     );
   }, [tabs.tabs, activeIssue, remove]);
+
+  // A preview replaced or closed leaves the history like a closed tab; one
+  // kept in a tab stays.
+  const preview = useStore('issues.preview');
+  const previousPreview = useRef(preview);
+  useEffect(() => {
+    const before = previousPreview.current;
+    previousPreview.current = preview;
+    if (!before || before === preview) return;
+    if (tabs.tabs.some((tab) => tab.key === before)) return;
+    remove([issuePage(before)]);
+  }, [preview, tabs.tabs, remove]);
 }

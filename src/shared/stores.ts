@@ -35,6 +35,11 @@ export interface StoreMap {
   };
   /** Open issue tabs, their groups and pins, recent issues (shared/tabs.ts). */
   'issues.tabs': TabsView;
+  /**
+   * The issue in the preview slot (preference `issuePreview`): its page
+   * shows without a tab until "Open in tab"; the next preview replaces it.
+   */
+  'issues.preview': string | null;
   'week.display': WeekDisplay;
   'inbox.display': InboxDisplay;
   /** What Undo / Redo would do now (menus, ⌘K). */

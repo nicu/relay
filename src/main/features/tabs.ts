@@ -61,6 +61,9 @@ export function registerTabs(
 ) {
   const { commands, stores, settings } = context;
   let state = normalizeTabs(settings.get('issues.tabs'));
+  // The preview slot (preference `issuePreview`): an issue shown without a
+  // tab. In memory only; a tab for it (opened, pinned) empties it.
+  let preview: string | null = null;
   // The tab the main window shows (its page, `nav.shown`), for commands
   // without a key.
   let shown: string | null = null;
@@ -98,6 +101,7 @@ export function registerTabs(
     new Set([
       ...state.tabs.map((tab) => tab.key),
       ...state.recent.map((r) => r.key),
+      ...(preview ? [preview] : []),
       ...reachableEpics(),
     ]);
   const keepStored = () => {
@@ -120,12 +124,23 @@ export function registerTabs(
   });
 
   stores.define('issues.tabs', withIssues(state));
+  stores.define('issues.preview', preview);
+  const setPreview = (key: string | null) => {
+    if (key === preview) return;
+    preview = key;
+    keepStored();
+    stores.set('issues.preview', preview);
+  };
   const save = (next: TabsState) => {
     if (next === state) return;
     state = next;
     settings.set('issues.tabs', state);
     keepStored();
     stores.set('issues.tabs', withIssues(state));
+    // After the tabs: windows see the tab before the slot empties.
+    if (preview && state.tabs.some((tab) => tab.key === preview)) {
+      setPreview(null);
+    }
   };
 
   /**
@@ -187,6 +202,19 @@ export function registerTabs(
       (g) => g.id === (id ?? state.tabs.find((t) => t.key === shown)?.groupId),
     );
 
+  // "Open issues in preview" turned off: the preview shown becomes a tab.
+  stores.subscribe((id) => {
+    if (id !== 'app.preferences' || !preview) return;
+    if (stores.get('app.preferences').issuePreview) return;
+    save(
+      openTab(state, preview, {
+        newId: randomUUID,
+        epic: epicOf(issueOf(preview)),
+        groupByEpic: groupByEpicOn(),
+      }),
+    );
+  });
+
   // Turned on: tabs nobody placed by hand join their epic's group.
   let grouping = groupByEpicOn();
   stores.subscribe((id) => {
@@ -225,8 +253,20 @@ export function registerTabs(
     save(touchRecent(state, key, Date.now()));
   });
 
+  // Not an undo step: the next preview replaces it, "Open in tab" keeps it.
+  commands.handle('tabs.preview', ({ key }) => {
+    if (!state.tabs.some((tab) => tab.key === key)) setPreview(key);
+    save(touchRecent(state, key, Date.now()));
+  });
+
   commands.handle('tabs.close', (params, origin) => {
-    const keys = keysOr(params?.keys);
+    let keys = keysOr(params?.keys);
+    // Closing the preview empties its slot (⌘W on it); not an undo step.
+    if (preview && keys.includes(preview)) {
+      const closed = preview;
+      setPreview(null);
+      keys = keys.filter((key) => key !== closed);
+    }
     if (keys.length === 0) return;
     const what = tabsPhrase(keys);
     change(origin, { label: `Close ${what}`, done: `Closed ${what}` }, (s) =>

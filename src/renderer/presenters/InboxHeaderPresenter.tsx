@@ -6,7 +6,6 @@ import {
   Text,
   type SegmentedOption,
 } from '../primitives';
-import styles from './IssuesViewHeaderPresenter.module.css';
 
 export type InboxFilter = 'all' | 'unread';
 
@@ -54,56 +53,60 @@ export function InboxHeaderPresenter({
   onOpenMore,
 }: InboxHeaderPresenterProps) {
   return (
-    <HeaderBar>
+    <HeaderBar
+      controls
+      actions={
+        <>
+          <GhostButton
+            icon="clock"
+            label={`Snoozed ${snoozedCount}`}
+            iconOnly={compact}
+            pressed={showSnoozed}
+            onClick={onToggleSnoozed}
+          />
+          <GhostButton
+            icon="sliders"
+            label="Display"
+            iconOnly={compact}
+            popup="dialog"
+            pressed={displayOpen}
+            buttonRef={displayButtonRef}
+            onClick={onToggleDisplay}
+          />
+          <GhostButton
+            icon="more"
+            label="More inbox actions"
+            iconOnly
+            popup="menu"
+            pressed={moreOpen}
+            buttonRef={moreButtonRef}
+            onClick={onOpenMore}
+          />
+          {compact ? (
+            <GhostButton
+              icon="dot-filled"
+              label="Unread"
+              pressed={filter === 'unread'}
+              onClick={() =>
+                onFilterChange(filter === 'unread' ? 'all' : 'unread')
+              }
+            />
+          ) : (
+            <Segmented
+              variant="labels"
+              label="Filter"
+              options={FILTERS}
+              value={filter}
+              onChange={onFilterChange}
+            />
+          )}
+        </>
+      }
+    >
       <Text variant="viewTitle" as="h1">
         Needs me
       </Text>
       <Text variant="count">{count}</Text>
-      <span className={styles.actions}>
-        <GhostButton
-          icon="clock"
-          label={`Snoozed ${snoozedCount}`}
-          iconOnly={compact}
-          pressed={showSnoozed}
-          onClick={onToggleSnoozed}
-        />
-        <GhostButton
-          icon="sliders"
-          label="Display"
-          iconOnly={compact}
-          popup="dialog"
-          pressed={displayOpen}
-          buttonRef={displayButtonRef}
-          onClick={onToggleDisplay}
-        />
-        <GhostButton
-          icon="more"
-          label="More inbox actions"
-          iconOnly
-          popup="menu"
-          pressed={moreOpen}
-          buttonRef={moreButtonRef}
-          onClick={onOpenMore}
-        />
-        {compact ? (
-          <GhostButton
-            icon="dot-filled"
-            label="Unread"
-            pressed={filter === 'unread'}
-            onClick={() =>
-              onFilterChange(filter === 'unread' ? 'all' : 'unread')
-            }
-          />
-        ) : (
-          <Segmented
-            variant="labels"
-            label="Filter"
-            options={FILTERS}
-            value={filter}
-            onChange={onFilterChange}
-          />
-        )}
-      </span>
     </HeaderBar>
   );
 }

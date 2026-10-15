@@ -36,6 +36,7 @@ export { Kbd } from './Kbd';
 export { KeyStrip } from './KeyStrip';
 export { Label } from './Label';
 export { ListRow, type RowLead } from './ListRow';
+export { EntryRow } from './EntryRow';
 export { Loader, type LoaderSize } from './Loader';
 export { MenuButton } from './MenuButton';
 export { isMenuKey, menuAnchor, type MenuPoint } from './menuAnchor';

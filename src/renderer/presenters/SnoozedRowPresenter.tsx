@@ -1,13 +1,12 @@
 import {
   Button,
-  ListRow,
+  EntryRow,
   Text,
   ToneIcon,
   type IssueLinkActions,
 } from '../primitives';
 import type { IssueTypeView } from '../view/issueShape';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
-import styles from './InboxRowPresenter.module.css';
 
 interface SnoozedRowPresenterProps {
   issueKey: string;
@@ -30,12 +29,11 @@ export function SnoozedRowPresenter({
   type,
 }: SnoozedRowPresenterProps) {
   return (
-    <ListRow tone="entry" dim>
-      <span className={styles.icon}>
-        <ToneIcon name="clock" tone="faint" />
-      </span>
-      <span className={styles.body}>
-        <span className={styles.line}>
+    <EntryRow
+      dim
+      icon={<ToneIcon name="clock" tone="faint" />}
+      title={
+        <>
           <IssueKeyPresenter
             issueKey={issueKey}
             keyLink={keyLink}
@@ -44,19 +42,18 @@ export function SnoozedRowPresenter({
           <Text variant="entryTitle" truncate>
             {title}
           </Text>
+        </>
+      }
+      detail={
+        <Text variant="entryText" truncate>
+          {until}
+        </Text>
+      }
+      end={
+        <span onMouseDown={(event) => event.stopPropagation()}>
+          <Button onClick={onWake}>Bring back</Button>
         </span>
-        <span className={styles.line}>
-          <Text variant="entryText" truncate>
-            {until}
-          </Text>
-        </span>
-      </span>
-      <span
-        className={styles.end}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <Button onClick={onWake}>Bring back</Button>
-      </span>
-    </ListRow>
+      }
+    />
   );
 }

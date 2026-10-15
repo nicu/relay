@@ -6,7 +6,6 @@ import {
   Text,
   type SegmentedOption,
 } from '../primitives';
-import styles from './IssuesViewHeaderPresenter.module.css';
 
 export type IssuesViewMode = 'list' | 'board';
 
@@ -50,41 +49,45 @@ export function IssuesViewHeaderPresenter({
   status,
 }: IssuesViewHeaderPresenterProps) {
   return (
-    <HeaderBar>
+    <HeaderBar
+      controls
+      actions={
+        <>
+          {status && <Text variant="meta">{status}</Text>}
+          {onToggleDisplay && (
+            <GhostButton
+              icon="sliders"
+              label="Display"
+              popup="dialog"
+              pressed={!!displayOpen}
+              buttonRef={displayButtonRef}
+              onClick={onToggleDisplay}
+            />
+          )}
+          <GhostButton
+            icon="more"
+            label="More issue actions"
+            iconOnly
+            popup="menu"
+            pressed={moreOpen}
+            buttonRef={moreButtonRef}
+            onClick={onOpenMore}
+          />
+          {mode && onModeChange && (
+            <Segmented
+              options={MODES}
+              value={mode}
+              label="Layout"
+              onChange={onModeChange}
+            />
+          )}
+        </>
+      }
+    >
       <Text variant="viewTitle" as="h1">
         {title}
       </Text>
       {count !== undefined && <Text variant="count">{count}</Text>}
-      <span className={styles.actions}>
-        {status && <Text variant="meta">{status}</Text>}
-        {onToggleDisplay && (
-          <GhostButton
-            icon="sliders"
-            label="Display"
-            popup="dialog"
-            pressed={!!displayOpen}
-            buttonRef={displayButtonRef}
-            onClick={onToggleDisplay}
-          />
-        )}
-        <GhostButton
-          icon="more"
-          label="More issue actions"
-          iconOnly
-          popup="menu"
-          pressed={moreOpen}
-          buttonRef={moreButtonRef}
-          onClick={onOpenMore}
-        />
-        {mode && onModeChange && (
-          <Segmented
-            options={MODES}
-            value={mode}
-            label="Layout"
-            onChange={onModeChange}
-          />
-        )}
-      </span>
     </HeaderBar>
   );
 }

@@ -6,7 +6,6 @@ import {
   Text,
   type SegmentedOption,
 } from '../primitives';
-import styles from './RulesHeaderPresenter.module.css';
 
 export type RulesFilter = 'all' | 'needs_me' | 'hide' | 'act';
 
@@ -50,49 +49,53 @@ export function RulesHeaderPresenter({
   onOpenMore,
 }: RulesHeaderPresenterProps) {
   return (
-    <HeaderBar>
+    <HeaderBar
+      controls
+      actions={
+        <>
+          <GhostButton
+            icon="plus"
+            label="New rule"
+            iconOnly={compact}
+            onClick={onNewRule}
+          />
+          <GhostButton
+            icon="more"
+            label="Import and export"
+            iconOnly
+            popup="menu"
+            pressed={moreOpen}
+            buttonRef={moreButtonRef}
+            onClick={onOpenMore}
+          />
+          {compact ? (
+            <GhostButton
+              icon="sliders"
+              label={
+                RULES_FILTERS.find((option) => option.value === filter)
+                  ?.label ?? 'All'
+              }
+              popup="menu"
+              pressed={filterOpen}
+              buttonRef={filterButtonRef}
+              onClick={onOpenFilter}
+            />
+          ) : (
+            <Segmented
+              variant="labels"
+              label="Show rules"
+              options={RULES_FILTERS}
+              value={filter}
+              onChange={onFilterChange}
+            />
+          )}
+        </>
+      }
+    >
       <Text variant="viewTitle" as="h1">
         Flow
       </Text>
       <Text variant="count">{count}</Text>
-      <span className={styles.actions}>
-        <GhostButton
-          icon="plus"
-          label="New rule"
-          iconOnly={compact}
-          onClick={onNewRule}
-        />
-        <GhostButton
-          icon="more"
-          label="Import and export"
-          iconOnly
-          popup="menu"
-          pressed={moreOpen}
-          buttonRef={moreButtonRef}
-          onClick={onOpenMore}
-        />
-        {compact ? (
-          <GhostButton
-            icon="sliders"
-            label={
-              RULES_FILTERS.find((option) => option.value === filter)?.label ??
-              'All'
-            }
-            popup="menu"
-            pressed={filterOpen}
-            buttonRef={filterButtonRef}
-            onClick={onOpenFilter}
-          />
-        ) : (
-          <Segmented
-            variant="labels"
-            label="Show rules"
-            options={RULES_FILTERS}
-            value={filter}
-            onChange={onFilterChange}
-          />
-        )}
-      </span>
     </HeaderBar>
   );
 }

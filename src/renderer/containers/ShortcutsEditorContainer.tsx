@@ -5,8 +5,8 @@ import {
   bindingKeys,
   bindingLabel,
   bindingMatchesQuery,
-  INBOX_LIST_KEYS,
   isEditingBinding,
+  isViewKey,
   isWindowWide,
   KEYMAP,
   sameBinding,
@@ -29,8 +29,8 @@ import { Button, SearchField, SettingsEmpty, ToolButton } from '../primitives';
 
 /**
  * Where a binding works. `window`: anywhere in the window, so it needs Mod
- * (a stray letter must never run a command). `view`: only while the Needs me
- * list has focus, so bare letters are fine.
+ * (a stray letter must never run a command). `view`: only while a list
+ * (Needs me, an issue list or board) has focus, so bare letters are fine.
  */
 type Scope = 'window' | 'view';
 
@@ -56,7 +56,7 @@ function groups(): Group[] {
   const tabs: CommandId[] = [];
   for (const id of Object.keys(COMMANDS) as CommandId[]) {
     if (!bindable(id)) continue;
-    if (id.startsWith('inbox.')) lists.push(id);
+    if (id.startsWith('inbox.') || isViewKey(id)) lists.push(id);
     else if (id.startsWith('rules.')) rules.push(id);
     else if (id.startsWith('week.')) calendar.push(id);
     else if (id.startsWith('tabs.') || id.startsWith('issue.')) tabs.push(id);
@@ -66,7 +66,7 @@ function groups(): Group[] {
     { title: 'Everywhere', ids: everywhere },
     {
       title: 'Lists and Needs me',
-      note: 'Single keys work while the Needs me list has focus.',
+      note: 'They work while a list or board has focus: Needs me, My work, Searched for, an epic’s issues. Done, Snooze and the rest of Needs me’s only there.',
       ids: lists,
     },
     {
@@ -81,8 +81,7 @@ function groups(): Group[] {
 
 const GROUPS = groups();
 
-const scopeOf = (id: CommandId): Scope =>
-  INBOX_LIST_KEYS.includes(id) ? 'view' : 'window';
+const scopeOf = (id: CommandId): Scope => (isViewKey(id) ? 'view' : 'window');
 
 /** Row titles where the catalog's reads wrong out of its menu. */
 const LABELS: Partial<Record<CommandId, string>> = {
@@ -106,15 +105,12 @@ const RESERVED: { bindings: string[]; use: string }[] = [
     bindings: ['Mod+Q', 'Mod+Shift+W'],
     use: 'closing the window and quitting',
   },
-  { bindings: ['Mod+Enter'], use: 'opening an item in the browser' },
   {
     bindings: [
       'J',
       'K',
-      'X',
       'Shift+J',
       'Shift+K',
-      'Shift+X',
       'ArrowUp',
       'ArrowDown',
       'ArrowLeft',
@@ -126,7 +122,6 @@ const RESERVED: { bindings: string[]; use: string }[] = [
       'PageUp',
       'PageDown',
       'Enter',
-      'Space',
       'Shift+F10',
     ],
     use: 'moving and selecting in lists',
@@ -139,14 +134,14 @@ function problemWith(binding: string, id: CommandId, platform: Platform) {
   const reserved = RESERVED.find(({ bindings }) =>
     bindings.some((other) => sameBinding(other, binding)),
   );
-  if (reserved) return `${label} is used for ${reserved.use}.`;
+  // A command's own default may be recorded again (⌘C for Copy Key: a list
+  // key, so copying text works everywhere else).
+  const fallback = KEYMAP[id];
+  const own = !!fallback && sameBinding(fallback, binding);
+  if (reserved && !own) return `${label} is used for ${reserved.use}.`;
   // Caret and delete combos in text fields. A default that is one (⌘⌫ for
   // Delete Rule) may be recorded again; it only acts outside text fields.
-  const fallback = KEYMAP[id];
-  if (
-    isEditingBinding(binding) &&
-    !(fallback && sameBinding(fallback, binding))
-  ) {
+  if (isEditingBinding(binding) && !own) {
     return `${label} is used for moving the caret and deleting text.`;
   }
   const scope = scopeOf(id);

@@ -16,13 +16,9 @@ import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
 import { openIssues } from '../hooks/openIssues';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
-import { useContextMenu } from '../hooks/useContextMenu';
-import {
-  issueMenu,
-  useIssueEntries,
-  useIssueLinks,
-} from '../hooks/useIssueLinks';
-import { epicCursorView } from '../hooks/useIssueCursor';
+import { useIssueLinks } from '../hooks/useIssueLinks';
+import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
+import { useIssueListKeys } from '../hooks/useIssueListKeys';
 import { useIssueSelection } from '../hooks/useIssueSelection';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
@@ -32,6 +28,7 @@ import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { IssueTabsPresenter } from '../presenters/IssueTabsPresenter';
+import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { Loader, type PanelTab } from '../primitives';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
@@ -58,8 +55,6 @@ export function EpicPageContainer({
   const epic = useEpicPage(issueKey);
   const now = useNow();
   const linkFor = useIssueLinks();
-  const openMenu = useContextMenu();
-  const entriesFor = useIssueEntries();
   const [stored, setTab] = usePersistentState<EpicTab>(
     'jiraAssistant.epic.tab',
     'issues',
@@ -79,9 +74,23 @@ export function EpicPageContainer({
       undefined,
     );
   // The selected issue shows in the right panel (EpicPanelContainer).
-  const { selection, onSelectionChange } = useIssueSelection(
+  const { selection, onSelectionChange, open } = useIssueSelection(
     epicCursorView(issueKey),
   );
+  // X, Space, ⌘↵, ⌘C and the row and card menus, as on every issue list.
+  // Peek shows the issue in this page's right panel.
+  const [, setIssueCursor] = useIssueCursor();
+  const listKeys = useIssueListKeys({
+    selection,
+    onSelectionChange,
+    open,
+    peek: (key) => {
+      void runCommand('tabs.visit', { key });
+      setIssueCursor({ view: epicCursorView(issueKey), key });
+      void runCommand('view.showInspector', undefined);
+      void runCommand('epic.showIssuePanel', undefined);
+    },
+  });
 
   const children = useMemo(() => epic.data?.children ?? [], [epic.data]);
   const progress = epic.data?.progress;
@@ -114,10 +123,6 @@ export function EpicPageContainer({
       })),
     [children, tab, now],
   );
-
-  // A row's or card's menu: the issue's own entries, as on any issue key.
-  const onIssueMenu = (key: string, at?: { x: number; y: number }) =>
-    void openMenu(issueMenu(key, entriesFor(key), { peek: false }), at);
 
   const tabs: PanelTab<EpicTab>[] = [
     {
@@ -174,7 +179,8 @@ export function EpicPageContainer({
         selection={selection}
         onSelectionChange={onSelectionChange}
         onActivate={onActivate}
-        onIssueMenu={onIssueMenu}
+        onIssueMenu={listKeys.onIssueMenu}
+        onKeyDown={listKeys.onKeyDown}
       />
     );
   } else {
@@ -186,7 +192,8 @@ export function EpicPageContainer({
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
         onActivate={onActivate}
-        onIssueMenu={onIssueMenu}
+        onIssueMenu={listKeys.onIssueMenu}
+        onKeyDown={listKeys.onKeyDown}
         outerScroll
       />
     );
@@ -265,6 +272,7 @@ export function EpicPageContainer({
         />
       }
       body={body}
+      keys={children.length > 0 && <KeyHintsPresenter hints={listKeys.hints} />}
       fit={tab === 'board' ? 'fill' : 'flow'}
     />
   );

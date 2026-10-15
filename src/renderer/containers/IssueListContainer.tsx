@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type KeyboardEvent } from 'react';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
@@ -27,6 +27,11 @@ interface IssueListContainerProps {
   outerScroll?: boolean;
   /** Right-click, the Menu key or ⇧F10 on an issue row. */
   onIssueMenu?: (key: string, at: { x: number; y: number } | undefined) => void;
+  /**
+   * The view's keys (`useIssueListKeys`), before the list's own, with the
+   * issue under the cursor; true when handled.
+   */
+  onKeyDown?: (event: KeyboardEvent, focused: string | undefined) => boolean;
 }
 
 /** Issues as a grouped outline: collapsible groups with sticky headers. */
@@ -40,6 +45,7 @@ export function IssueListContainer({
   flat,
   outerScroll,
   onIssueMenu,
+  onKeyDown,
 }: IssueListContainerProps) {
   const rowHeight = useTokenPx('--list-row-h');
   const linkFor = useIssueLinks();
@@ -111,6 +117,14 @@ export function IssueListContainer({
         ((row, at) => {
           if (row.kind === 'issue') onIssueMenu(row.issue.issueKey, at);
         })
+      }
+      onKeyDown={
+        onKeyDown &&
+        ((event, row) =>
+          onKeyDown(
+            event,
+            row?.kind === 'issue' ? row.issue.issueKey : undefined,
+          ))
       }
       label="Issues"
       stickyRoots={!flat}

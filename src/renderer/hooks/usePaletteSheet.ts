@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { holdFocus } from '../primitives';
 
 /** A palette sheet's open state and the row the keyboard is on. */
 export interface PaletteSheet {
@@ -16,8 +17,9 @@ export interface PaletteSheet {
 interface OpenSheet {
   /** Closes it without moving focus: the sheet replacing it has it. */
   hide: () => void;
-  /** Where focus was before it opened, handed to the sheet replacing it. */
-  returnFocus: Element | null;
+  /** Gives focus back to where it was before it opened; handed to the sheet
+   * replacing it. */
+  returnFocus: (() => void) | null;
 }
 let openSheet: OpenSheet | null = null;
 
@@ -44,9 +46,7 @@ export function usePaletteSheet(): PaletteSheet {
 
   const show = () => {
     const other = openSheet !== self.current ? openSheet : null;
-    self.current.returnFocus = other
-      ? other.returnFocus
-      : document.activeElement;
+    self.current.returnFocus = other ? other.returnFocus : holdFocus();
     if (other) {
       other.returnFocus = null;
       other.hide();
@@ -60,7 +60,7 @@ export function usePaletteSheet(): PaletteSheet {
     if (openSheet === self.current) openSheet = null;
     const back = self.current.returnFocus;
     self.current.returnFocus = null;
-    if (back instanceof HTMLElement && back.isConnected) back.focus();
+    back?.();
   };
   return { open, show, close, activeId, setActiveId };
 }

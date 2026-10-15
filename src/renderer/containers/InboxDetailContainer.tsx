@@ -32,12 +32,14 @@ import {
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
 import { IssuePanelContainer } from './IssuePanelContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
-import { SnoozedListPresenter } from '../presenters/SnoozedListPresenter';
+import { SnoozedHeaderPresenter } from '../presenters/SnoozedHeaderPresenter';
+import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
+import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
+import { VirtualListContainer } from './VirtualListContainer';
 import { replacedLabel, requestText } from '../../shared/inbox-text';
 import { requestRules } from '../../shared/rules/normalize';
 import { cleanIpcError } from '../view/ipcError';
 import { itemRow, untilText } from '../view/inboxShape';
-import { issueTypeView } from '../view/issueShape';
 import { useStore } from '../hooks/useStore';
 import { useTokenPx } from '../hooks/useTokenPx';
 import {
@@ -176,6 +178,10 @@ export function InboxDetailContainer() {
   const [header, setHeader] = useState<HTMLDivElement | null>(null);
   const headerWidth = useElementWidth(header);
   const compactWidth = useTokenPx('--detail-compact-w');
+  const rowHeight = useTokenPx('--inbox-row-h');
+  const [snoozedSelection, setSnoozedSelection] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const compact = headerWidth > 0 && headerWidth < compactWidth;
   const markUnread = useMutation('inboxMarkUnread');
   const approveRequest = useMutation('mcpRequestApprove');
@@ -236,16 +242,36 @@ export function InboxDetailContainer() {
   if (!item) {
     if (items.length === 0 && snoozed.length > 0) {
       return (
-        <SnoozedListPresenter
-          items={snoozed.map((s) => ({
-            id: s.id,
-            issueKey: s.issue?.key ?? 'Worklog',
-            type: issueTypeView(s.issue?.type),
-            title: s.issue?.summary ?? s.check?.day ?? '',
-            until: untilText(s, prefs.timeFormat),
-          }))}
-          linkFor={linkFor}
-          onWake={(id) => void runCommand('inbox.wake', { ids: [id] })}
+        // What's snoozed and until when, as Needs me's own snoozed rows.
+        <DetailPanelLayout
+          bare
+          header={<SnoozedHeaderPresenter count={snoozed.length} />}
+          body={
+            <VirtualListContainer<InboxItem>
+              items={snoozed}
+              getKey={(s) => s.id}
+              estimateSize={() => rowHeight}
+              multiple={false}
+              selection={snoozedSelection}
+              onSelectionChange={setSnoozedSelection}
+              // Enter brings it back, as its button does.
+              onActivate={(ids) => void runCommand('inbox.wake', { ids })}
+              getLabel={(s) => itemRow(s, now).title}
+              label="Snoozed"
+              renderItem={(s, state) => (
+                <SnoozedRowPresenter
+                  issueKey={s.issue?.key ?? 'Worklog'}
+                  type={itemRow(s, now).type}
+                  title={itemRow(s, now).title}
+                  until={untilText(s, prefs.timeFormat)}
+                  selected={state.selected}
+                  focused={state.focused}
+                  onWake={() => void runCommand('inbox.wake', { ids: [s.id] })}
+                  keyLink={s.issue ? linkFor(s.issue.key) : undefined}
+                />
+              )}
+            />
+          }
         />
       );
     }

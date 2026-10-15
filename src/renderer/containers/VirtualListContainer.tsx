@@ -45,6 +45,11 @@ export interface VirtualListHandle {
   indexAtViewportOffset(offset: number): number;
   /** Viewport-relative top of a row, to line rows up across lists. */
   viewportOffsetOf(index: number): number;
+  /**
+   * Puts the cursor on a row (no selection change) and scrolls it to the
+   * top unless it's in view: an entry to read (the event Needs me opened).
+   */
+  reveal(index: number): void;
 }
 
 export interface VirtualListAria {
@@ -112,6 +117,9 @@ export interface VirtualListProps<T> {
   outerScroll?: boolean;
   handleRef?: Ref<VirtualListHandle>;
 }
+
+/** For lists that move a cursor but never select (threads, rail sections). */
+export const NO_SELECTION: ReadonlySet<string> = new Set();
 
 const toId = (key: string) => key.replace(/[^\w-]/g, '_');
 
@@ -186,9 +194,14 @@ export function VirtualListContainer<T>({
     },
   });
 
-  // Keep the cursor visible whenever it moves.
+  // Keep the cursor visible whenever it moves (`reveal` has scrolled already).
   const { focusedKey, focusedIndex } = navigation;
+  const revealing = useRef(false);
   useEffect(() => {
+    if (revealing.current) {
+      revealing.current = false;
+      return;
+    }
     if (focusedIndex >= 0) virtual.scrollIntoView(focusedIndex, stickyInset);
     // Only on cursor moves, not when data refreshes shift the rows.
   }, [focusedKey]);
@@ -204,8 +217,13 @@ export function VirtualListContainer<T>({
         virtual.indexAt(virtual.liveScrollTop() + offset),
       viewportOffsetOf: (index) =>
         virtual.offsetOf(index) - virtual.liveScrollTop(),
+      reveal: (index) => {
+        revealing.current = keys[index] !== navigation.focusedKey;
+        navigation.moveTo(index, 'move');
+        virtual.scrollIntoView(index, stickyInset, 'start');
+      },
     }),
-    [navigation, virtual],
+    [navigation, virtual, keys, stickyInset],
   );
 
   const handleKeyDown = (event: KeyboardEvent) => {

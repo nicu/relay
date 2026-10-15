@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import type { DiffRun } from '../../shared/text-diff';
 import {
   Avatar,
@@ -52,16 +52,15 @@ interface ThreadEntryPresenterProps {
   menuLabel: string;
   /** Its menu is open. */
   menuOpen?: boolean;
-  /** Right-click, ⇧F10 and the Menu key on the focused entry. */
-  menuTriggers: {
-    onContextMenu: (event: MouseEvent<HTMLElement>) => void;
-    onKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
-  };
+  /** Right-click (⇧F10 and the Menu key come from its list's cursor). */
+  onContextMenu: (event: MouseEvent<HTMLElement>) => void;
   /** The ⋯ button: open the menu under it. */
   onMenu: (at: MenuPoint) => void;
   linkFor: (key: string) => IssueLinkActions & { href: string };
-  /** The entry's element, to scroll to it. */
-  anchorRef?: Ref<HTMLDivElement>;
+  /** Its list's keyboard cursor is on it. */
+  focused?: boolean;
+  /** A hairline above it: an entry follows another. */
+  separated?: boolean;
 }
 
 /** One entry of a thread or of "What happened": who, what, when, what they wrote, and its menu. */
@@ -78,19 +77,21 @@ export function ThreadEntryPresenter({
   note,
   menuLabel,
   menuOpen,
-  menuTriggers,
+  onContextMenu,
   onMenu,
   linkFor,
-  anchorRef,
+  focused,
+  separated,
 }: ThreadEntryPresenterProps) {
   return (
     <EventBlock
-      blockRef={anchorRef}
+      focused={focused}
+      separated={separated}
       unread={unread}
       active={menuOpen}
       dim={dim}
       label={`${actor} ${text}, ${time}${note ? `, ${note}` : ''}`}
-      {...menuTriggers}
+      onContextMenu={onContextMenu}
       action={
         <MenuButton label={menuLabel} expanded={menuOpen} onMenu={onMenu} />
       }

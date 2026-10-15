@@ -1,4 +1,5 @@
 import { useEffect, type RefObject } from 'react';
+import { holdFocus } from '../primitives';
 
 /**
  * Moves focus to `target` on mount and gives it back to what had it on
@@ -7,10 +8,8 @@ import { useEffect, type RefObject } from 'react';
  */
 export function useReturnFocus(target?: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const back = document.activeElement;
+    const back = holdFocus();
     target?.current?.focus();
-    return () => {
-      if (back instanceof HTMLElement && back.isConnected) back.focus();
-    };
+    return back;
   }, [target]);
 }

@@ -13,7 +13,7 @@ An epic's own page (visual spec: `reference/epic/epic-page/`: Issues, Board, Tim
 - **Progress bar**: points per status kind (done, review, in progress, blocked, to do); issue counts when no issue has points.
 - **Rail**: Releases (each fix version of its issues, done / total), Details (Lead = the epic's assignee, Labels, Start = "Start date", Target = "Due date"), the epic's own Development and Links.
 - **Left out**: New issue and Write update (no Jira writes yet), Latest update, Team, Timeline, Overview.
-- It follows [CLAUDE.md › Reuse first](../CLAUDE.md): the same list, board, rows, rail sections, keys, commands and undo as My work.
+- It follows [CLAUDE.md › Reuse first](../CLAUDE.md): the same list, board, rows, rail sections, keys, commands and undo as My work. Its Issues and Board take every list's keys and key strip (`useIssueListKeys`); Space peeks in its own right panel. The panel is My work's detail width.
 
 ## Next (plan right after v1)
 

@@ -1,5 +1,5 @@
 import {
-  ListRow,
+  EntryRow,
   Text,
   ToneIcon,
   type IconName,
@@ -9,7 +9,6 @@ import {
 import { LinkedTextPresenter } from './LinkedTextPresenter';
 import type { IssueTypeView } from '../view/issueShape';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
-import styles from './InboxRowPresenter.module.css';
 
 type LinkFor = (key: string) => IssueLinkActions & { href: string };
 
@@ -62,8 +61,7 @@ export function InboxRowPresenter({
   leftOut,
 }: InboxRowProps) {
   return (
-    <ListRow
-      tone="entry"
+    <EntryRow
       selected={open}
       focused={focused}
       excluded={leftOut}
@@ -74,12 +72,9 @@ export function InboxRowPresenter({
         onToggleCheck,
         label: `Select ${issueKey}`,
       }}
-    >
-      <span className={styles.icon}>
-        <ToneIcon name={icon} tone={tone} size="row" />
-      </span>
-      <span className={styles.body}>
-        <span className={styles.line}>
+      icon={<ToneIcon name={icon} tone={tone} size="row" />}
+      title={
+        <>
           <IssueKeyPresenter
             issueKey={issueKey}
             keyLink={keyLink}
@@ -88,25 +83,23 @@ export function InboxRowPresenter({
           <Text variant={unread ? 'entryTitleUnread' : 'entryTitle'} truncate>
             {title}
           </Text>
-        </span>
-        <span className={styles.line}>
-          <Text variant="entryText" truncate>
-            {actor && <Text variant="entryActor">{actor} </Text>}
-            {linkFor ? (
-              <LinkedTextPresenter
-                text={text}
-                linkFor={linkFor}
-                variant="quiet"
-              />
-            ) : (
-              text
-            )}
-          </Text>
-        </span>
-      </span>
-      <span className={styles.end}>
-        <Text variant="entryAge">{age}</Text>
-      </span>
-    </ListRow>
+        </>
+      }
+      detail={
+        <Text variant="entryText" truncate>
+          {actor && <Text variant="entryActor">{actor} </Text>}
+          {linkFor ? (
+            <LinkedTextPresenter
+              text={text}
+              linkFor={linkFor}
+              variant="quiet"
+            />
+          ) : (
+            text
+          )}
+        </Text>
+      }
+      end={<Text variant="entryAge">{age}</Text>}
+    />
   );
 }

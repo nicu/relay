@@ -9,7 +9,6 @@ import {
   ToolButton,
   type SegmentedOption,
 } from '../primitives';
-import styles from './IssuesViewHeaderPresenter.module.css';
 
 export type DryRunFilter = 'all' | 'out';
 
@@ -60,7 +59,54 @@ export function DryRunHeaderPresenter({
   onClose,
 }: DryRunHeaderPresenterProps) {
   return (
-    <HeaderBar sheet>
+    <HeaderBar
+      sheet
+      controls
+      actions={
+        <>
+          <Button
+            variant="primary"
+            shortcut={applyShortcut}
+            disabled={applyDisabled}
+            onClick={onApply}
+          >
+            {applyLabel}
+          </Button>
+          <GhostButton
+            icon="sliders"
+            label="Display"
+            popup="menu"
+            pressed={displayOpen}
+            buttonRef={displayButtonRef}
+            onClick={onToggleDisplay}
+          />
+          <GhostButton
+            icon="more"
+            label="More dry run actions"
+            iconOnly
+            popup="menu"
+            pressed={moreOpen}
+            buttonRef={moreButtonRef}
+            onClick={onOpenMore}
+          />
+          <Segmented
+            variant="labels"
+            label="Filter"
+            options={FILTERS}
+            value={filter}
+            onChange={onFilterChange}
+          />
+          <Divider vertical />
+          <ToolButton
+            icon="close"
+            size="header"
+            label="Close dry run"
+            shortcut="Esc"
+            onClick={onClose}
+          />
+        </>
+      }
+    >
       <Text variant="viewTitle" as="h1">
         Dry run
       </Text>
@@ -68,48 +114,6 @@ export function DryRunHeaderPresenter({
       <Text variant="meta" truncate>
         {summary}
       </Text>
-      <span className={styles.actions}>
-        <Button
-          variant="primary"
-          shortcut={applyShortcut}
-          disabled={applyDisabled}
-          onClick={onApply}
-        >
-          {applyLabel}
-        </Button>
-        <GhostButton
-          icon="sliders"
-          label="Display"
-          popup="menu"
-          pressed={displayOpen}
-          buttonRef={displayButtonRef}
-          onClick={onToggleDisplay}
-        />
-        <GhostButton
-          icon="more"
-          label="More dry run actions"
-          iconOnly
-          popup="menu"
-          pressed={moreOpen}
-          buttonRef={moreButtonRef}
-          onClick={onOpenMore}
-        />
-        <Segmented
-          variant="labels"
-          label="Filter"
-          options={FILTERS}
-          value={filter}
-          onChange={onFilterChange}
-        />
-        <Divider vertical />
-        <ToolButton
-          icon="close"
-          size="header"
-          label="Close dry run"
-          shortcut="Esc"
-          onClick={onClose}
-        />
-      </span>
     </HeaderBar>
   );
 }

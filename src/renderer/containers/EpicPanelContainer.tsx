@@ -7,7 +7,7 @@ import { useIssueTools } from '../hooks/useIssueTools';
 import { useSwitchedPane } from '../hooks/useSwitchedPane';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { SwitchedPanelHeaderPresenter } from '../presenters/SwitchedPanelHeaderPresenter';
-import { StatusIcon, Swatch, type PanelTab } from '../primitives';
+import { StatusIcon, Swatch, Text, type PanelTab } from '../primitives';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 
 type EpicPane = 'epic' | 'issue';
@@ -38,7 +38,7 @@ export function EpicPanelContainer({
       ? [
           {
             value: 'issue' as const,
-            label: selected,
+            label: <Text variant="issueKey">{selected}</Text>,
             lead: child && <StatusIcon kind={statusKind(child.status)} />,
           },
         ]

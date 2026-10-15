@@ -5,14 +5,9 @@
   margin: 0 calc(-1 * var(--sp-16));
   padding: var(--event-pad-y) var(--sp-16);
   outline: none;
-  /* Off-screen entries skip layout and paint; the hint keeps the scrollbar steady. */
-  content-visibility: auto;
-  contain-intrinsic-size: auto var(--event-intrinsic-h);
-  /* Scrolled to, it lands under the sticky tab bar, not behind it. */
-  scroll-margin-top: var(--panel-tabs-h);
 }
 
-.event + .event {
+.separated {
   border-top: var(--hairline) solid var(--line);
 }
 
@@ -20,8 +15,7 @@
   box-shadow: inset var(--sel-bar) 0 0 var(--sel);
 }
 
-.active,
-.event:focus-visible {
+.active {
   background: var(--hover);
 }
 
@@ -42,7 +36,6 @@
 }
 
 .event:hover .action,
-.event:focus-visible .action,
 .active .action,
 .action:focus-within {
   opacity: 1;

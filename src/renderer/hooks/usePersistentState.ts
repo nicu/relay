@@ -9,23 +9,36 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
-/** useState that survives reloads; scoped to this window's renderer storage. */
+/**
+ * useState that survives reloads; scoped to this window's renderer storage.
+ * A new `key` reads that key's value (one width per panel variant).
+ */
 export function usePersistentState<T>(key: string, fallback: T) {
-  const [value, setValue] = useState<T>(() => read(key, fallback));
+  const [state, setState] = useState(() => ({
+    key,
+    value: read(key, fallback),
+  }));
+  let value = state.value;
+  if (state.key !== key) {
+    value = read(key, fallback);
+    setState({ key, value });
+  }
 
   const update = useCallback(
     (next: T | ((previous: T) => T)) => {
-      setValue((previous) => {
+      setState((previous) => {
+        // The render that changed the key has already read its value.
+        const current = previous.value;
         const resolved =
           typeof next === 'function'
-            ? (next as (previous: T) => T)(previous)
+            ? (next as (previous: T) => T)(current)
             : next;
         try {
           localStorage.setItem(key, JSON.stringify(resolved));
         } catch {
           // Storage unavailable: keep the in-memory value.
         }
-        return resolved;
+        return { key, value: resolved };
       });
     },
     [key],

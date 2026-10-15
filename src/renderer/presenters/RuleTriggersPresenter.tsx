@@ -1,20 +1,13 @@
-import { Chip, InlineInput, PickerItem, PickerList, Text } from '../primitives';
+import type { ReactNode } from 'react';
+import { Chip, InlineInput, Text } from '../primitives';
 import { DAY_NAMES } from '../../shared/calendar';
-import type { TriggerType } from '../../shared/rules/model';
 import styles from './RuleTriggersPresenter.module.css';
-
-const TRIGGERS: { type: TriggerType; label: string }[] = [
-  { type: 'change', label: 'On change' },
-  { type: 'sync', label: 'After sync' },
-  { type: 'demand', label: 'On demand' },
-  { type: 'schedule', label: 'Schedule…' },
-];
 
 const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 interface RuleTriggersPresenterProps {
-  on: TriggerType[];
-  onToggle: (type: TriggerType) => void;
+  /** The triggers to tick (a `PickerListContainer`). */
+  list: ReactNode;
   /** Set while Schedule is on. */
   schedule: { days: number[]; at: string } | null;
   onDayToggle: (day: number) => void;
@@ -23,25 +16,14 @@ interface RuleTriggersPresenterProps {
 
 /** When a rule runs: several triggers, and a days + time picker for Schedule. */
 export function RuleTriggersPresenter({
-  on,
-  onToggle,
+  list,
   schedule,
   onDayToggle,
   onTimeChange,
 }: RuleTriggersPresenterProps) {
   return (
     <>
-      <PickerList label="Runs">
-        {TRIGGERS.map((trigger) => (
-          <PickerItem
-            key={trigger.type}
-            checked={on.includes(trigger.type)}
-            onToggle={() => onToggle(trigger.type)}
-          >
-            {trigger.label}
-          </PickerItem>
-        ))}
-      </PickerList>
+      {list}
       {schedule && (
         <span className={styles.field}>
           <Text variant="sideHeading">Schedule</Text>

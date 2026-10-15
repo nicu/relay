@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode, type Ref } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { InboxEvent } from '../../shared/data/inbox';
 import type { IssueComment } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
@@ -11,12 +11,9 @@ import {
 } from '../../shared/inbox-text';
 import { diffWords, lineCount } from '../../shared/text-diff';
 import { runCommand } from '../hooks/useCommands';
-import {
-  menuTriggers,
-  useContextMenu,
-  type MenuEntry,
-} from '../hooks/useContextMenu';
-import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
+import { useActivityMenu } from '../hooks/useActivityMenu';
+import { menuTriggers, type MenuEntry } from '../hooks/useContextMenu';
+import { useIssueLinks } from '../hooks/useIssueLinks';
 import {
   ThreadEntryPresenter,
   type ThreadEntryBody,
@@ -61,8 +58,10 @@ interface ActivityEntryContainerProps {
   note?: string;
   /** More entries atop its menu (Needs me's). */
   extraMenu?: () => MenuEntry[];
-  /** The entry's element, to scroll to it. */
-  anchorRef?: Ref<HTMLDivElement>;
+  /** Its list's keyboard cursor is on it (the list has focus). */
+  focused?: boolean;
+  /** A hairline above it: an entry follows another. */
+  separated?: boolean;
 }
 
 /** The comment an entry is about, if any (an event's id is `c:<comment id>`). */
@@ -126,11 +125,11 @@ export function ActivityEntryContainer({
   dim,
   note,
   extraMenu,
-  anchorRef,
+  focused,
+  separated,
 }: ActivityEntryContainerProps) {
   const linkFor = useIssueLinks();
-  const entriesFor = useIssueEntries();
-  const openMenu = useContextMenu();
+  const activityMenu = useActivityMenu();
   const [menuOpen, setMenuOpen] = useState(false);
   const event = entry.kind === 'event' ? entry.event : undefined;
   const textChange = useMemo(() => {
@@ -139,18 +138,10 @@ export function ActivityEntryContainer({
   }, [event]);
 
   const showMenu = (at?: MenuPoint) => {
-    const extra = extraMenu?.() ?? [];
-    const issue = entriesFor(issueKey, { commentId: commentIdOf(entry) });
     setMenuOpen(true);
-    void openMenu(
-      [
-        ...extra,
-        ...(extra.length > 0 ? [{ separator: true } as const] : []),
-        issue.openInBrowser,
-        issue.copyLink,
-      ],
-      at,
-    ).finally(() => setMenuOpen(false));
+    void activityMenu(issueKey, commentIdOf(entry), extraMenu?.(), at).finally(
+      () => setMenuOpen(false),
+    );
   };
 
   const shared = {
@@ -158,10 +149,11 @@ export function ActivityEntryContainer({
     dim,
     note,
     menuOpen,
-    menuTriggers: menuTriggers(showMenu),
+    onContextMenu: menuTriggers(showMenu).onContextMenu,
     onMenu: showMenu,
     linkFor,
-    anchorRef,
+    focused,
+    separated,
   };
 
   if (entry.kind === 'comment') {

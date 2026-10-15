@@ -8,7 +8,12 @@ import {
 } from 'react';
 import type { InboxGrouping } from '../../shared/data/inbox';
 import { formatAge, plural } from '../../shared/format';
-import { bindingLabel, isModPress } from '../../shared/keymap';
+import {
+  bindingLabel,
+  isModPress,
+  LIST_KEYS,
+  viewCommandForKeyPress,
+} from '../../shared/keymap';
 import type { Rule } from '../../shared/rules/model';
 import type { PreviewItem } from '../../shared/rules/preview';
 import { TOAST_MS } from '../../shared/undo';
@@ -24,7 +29,7 @@ import { useReturnFocus } from '../hooks/useReturnFocus';
 import { useTicks } from '../hooks/useTicks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { DryRunLayout } from '../layouts/DryRunLayout';
-import { InboxListLayout } from '../layouts/InboxListLayout';
+import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { DryRunBulkBarPresenter } from '../presenters/DryRunBulkBarPresenter';
 import { DryRunStalePresenter } from '../presenters/DryRunStalePresenter';
 import {
@@ -94,7 +99,7 @@ export function DryRunContainer({
   const run = useDryRunPreview(request.ruleIds, request, request.draft);
   const readOnly = !!request.draft;
   const now = useNow();
-  const { platform } = usePlatform();
+  const { platform, keymap, shortcutFor } = usePlatform();
   const linkFor = useIssueLinks();
   const entriesFor = useIssueEntries();
   const openMenu = useContextMenu();
@@ -425,10 +430,26 @@ export function DryRunContainer({
   const onListKeyDown = (event: KeyboardEvent, focused: Row | undefined) => {
     const p = focused?.kind === 'item' ? focused.preview : undefined;
     const mod = isModPress(event, platform);
-    if (mod && !event.altKey && event.key.toLowerCase() === 'c') {
+    // X and ⌘C as on every list (the keymap's); ⇧⌘C copies the JSON here.
+    const listKey = viewCommandForKeyPress(event, platform, LIST_KEYS, keymap);
+    if (listKey === 'issue.copyKey') {
       event.preventDefault();
-      if (event.shiftKey) copyJson(p ?? openItem);
-      else copyKeys(picking ? pickedIds : p ? [p.item.id] : targets());
+      copyKeys(picking ? pickedIds : p ? [p.item.id] : targets());
+      return true;
+    }
+    if (listKey === 'list.toggleSelect' && p) {
+      event.preventDefault();
+      toggleCheck(p.item.id);
+      return true;
+    }
+    if (
+      mod &&
+      !event.altKey &&
+      event.shiftKey &&
+      event.key.toLowerCase() === 'c'
+    ) {
+      event.preventDefault();
+      copyJson(p ?? openItem);
       return true;
     }
     if (mod && !event.altKey && !event.shiftKey && event.key === 'a') {
@@ -447,11 +468,6 @@ export function DryRunContainer({
     if (event.key === 'Enter' && p) {
       event.preventDefault();
       openItemDetail(p.item.id);
-      return true;
-    }
-    if (event.key.toLowerCase() === 'x' && p) {
-      event.preventDefault();
-      toggleCheck(p.item.id);
       return true;
     }
     if (event.key === ' ') {
@@ -528,7 +544,14 @@ export function DryRunContainer({
   const mod = (key: string) => bindingLabel(`Mod+${key}`, platform);
   const hints = [
     { keys: ['J', 'K'], label: 'Move' },
-    { keys: ['X'], label: 'Select' },
+    ...(shortcutFor('list.toggleSelect')
+      ? [
+          {
+            keys: [shortcutFor('list.toggleSelect') as string],
+            label: 'Select',
+          },
+        ]
+      : []),
     { keys: ['Space'], label: 'Include / leave out' },
     { keys: ['↵'], label: 'Open' },
     ...(readOnly ? [] : [{ keys: [mod('Enter')], label: 'Apply' }]),
@@ -673,7 +696,7 @@ export function DryRunContainer({
       return !!p && canApply(p);
     }).length;
     list = (
-      <InboxListLayout
+      <KeyedListLayout
         list={tree}
         keys={<KeyHintsPresenter hints={hints} />}
         bulkBar={

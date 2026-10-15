@@ -1,9 +1,10 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { plural } from '../../shared/format';
 import { commentIdOf } from '../../shared/inbox-text';
 import type { PreviewItem } from '../../shared/rules/preview';
 import { epicView, statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
+import { useActivityMenu } from '../hooks/useActivityMenu';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
@@ -14,7 +15,8 @@ import { InboxDetailBodyPresenter } from '../presenters/InboxDetailBodyPresenter
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { FoldButton } from '../primitives';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
-import { eventRuns, type EventRun } from '../../shared/inbox-items';
+import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
+import { eventRuns } from '../../shared/inbox-items';
 import { applies, ruleOf } from '../../shared/rules/preview';
 import { itemJson, outcomeViews } from '../view/dryRunShape';
 import { itemKind, itemRow } from '../view/inboxShape';
@@ -52,6 +54,7 @@ export function DryRunDetailContainer({
   onEditRule: (id: string) => void;
 }) {
   const linkFor = useIssueLinks();
+  const activityMenu = useActivityMenu();
   // Comments draw as on the issue (Markdown); the event only has plain text.
   const comments = useIssueDetails(preview.item.issue?.key ?? '').data
     ?.comments;
@@ -88,7 +91,9 @@ export function DryRunDetailContainer({
     setUnfolded({ id: item.id, runs: next });
   };
 
-  const drawEvent = (index: number) => {
+  // What happened: a virtual list of the events, hidden runs folded into
+  // one row that opens in place.
+  const eventRow = (index: number, separated: boolean): ThreadRow => {
     const event = events[index];
     const hidden = event.level === 'hidden';
     const ruleId = event.ruleIds?.[0];
@@ -96,43 +101,50 @@ export function DryRunDetailContainer({
     const comment = commentId
       ? comments?.find((c) => c.id === commentId)
       : undefined;
-    return (
-      <ActivityEntryContainer
-        issueKey={issue?.key}
-        entry={{ kind: 'event', event, issueType: issue?.type, comment }}
-        now={now}
-        unread={index >= item.unreadFrom}
-        dim={hidden}
-        note={
-          hidden
-            ? ruleId
-              ? `Hidden by ${ruleNames[ruleId] ?? 'a rule'}`
-              : 'No rule matched'
-            : undefined
-        }
-      />
-    );
+    return {
+      id: event.id,
+      draw: (focused) => (
+        <ActivityEntryContainer
+          issueKey={issue?.key}
+          entry={{ kind: 'event', event, issueType: issue?.type, comment }}
+          now={now}
+          unread={index >= item.unreadFrom}
+          dim={hidden}
+          note={
+            hidden
+              ? ruleId
+                ? `Hidden by ${ruleNames[ruleId] ?? 'a rule'}`
+                : 'No rule matched'
+              : undefined
+          }
+          focused={focused}
+          separated={separated}
+        />
+      ),
+      menu: (at) => void activityMenu(issue?.key, commentId, [], at),
+    };
   };
-  const drawRun = (run: EventRun): ReactNode => {
+  const rows: ThreadRow[] = [];
+  for (const run of eventRuns(events, item.unreadFrom)) {
+    const after = rows.at(-1)?.menu !== undefined;
     if (run.kind === 'event') {
-      return (
-        <Fragment key={events[run.index].id}>{drawEvent(run.index)}</Fragment>
-      );
+      rows.push(eventRow(run.index, after));
+      continue;
     }
     const open = openRuns.has(run.id);
-    const count = run.indexes.length;
-    return (
-      <Fragment key={run.id}>
+    rows.push({
+      id: `fold:${run.id}`,
+      draw: () => (
         <FoldButton expanded={open} onToggle={() => toggleRun(run.id)}>
-          {plural(count, 'hidden change')}
+          {plural(run.indexes.length, 'hidden change')}
         </FoldButton>
-        {open &&
-          run.indexes.map((index) => (
-            <Fragment key={events[index].id}>{drawEvent(index)}</Fragment>
-          ))}
-      </Fragment>
-    );
-  };
+      ),
+      activate: () => toggleRun(run.id),
+    });
+    if (open) {
+      run.indexes.forEach((index, at) => rows.push(eventRow(index, at > 0)));
+    }
+  }
 
   const space = 'Space';
   return (
@@ -186,9 +198,13 @@ export function DryRunDetailContainer({
           }
           ask={item.ask ? { text: item.ask.text, note: askNote } : undefined}
           events={
-            events.length > 0
-              ? eventRuns(events, item.unreadFrom).map(drawRun)
-              : null
+            events.length > 0 && (
+              <ThreadListContainer
+                label="What happened"
+                rows={rows}
+                outerScroll
+              />
+            )
           }
           extra={<DryRunOutcomesPresenter outcomes={outcomeViews(preview)} />}
           actions={

@@ -124,7 +124,9 @@
 .issueKey {
   font-family: var(--font-mono);
   font-size: var(--text-small);
-  color: var(--faint);
+  /* Quiet in rows; a control that holds a key (a tab) sets `--key-ink` so
+     the key takes its colour. */
+  color: var(--key-ink, var(--faint));
   white-space: nowrap;
 }
 

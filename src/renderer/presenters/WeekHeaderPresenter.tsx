@@ -53,7 +53,30 @@ export function WeekHeaderPresenter({
   onToggleDisplay,
 }: WeekHeaderPresenterProps) {
   return (
-    <HeaderBar>
+    <HeaderBar
+      controls
+      actions={
+        <>
+          {showDisplay && (
+            <GhostButton
+              icon="sliders"
+              label="Display"
+              popup="dialog"
+              pressed={displayOpen}
+              buttonRef={displayButtonRef}
+              onClick={onToggleDisplay}
+            />
+          )}
+          <Segmented
+            variant="labels"
+            label="Range"
+            options={RANGES}
+            value={range}
+            onChange={onRangeChange}
+          />
+        </>
+      }
+    >
       <Text variant="viewTitle" as="h1">
         {title}
       </Text>
@@ -62,25 +85,6 @@ export function WeekHeaderPresenter({
         <ToolButton icon="back" label={previousLabel} onClick={onPrevious} />
         <GhostButton label="Today" onClick={onToday} />
         <ToolButton icon="forward" label={nextLabel} onClick={onNext} />
-      </span>
-      <span className={styles.actions}>
-        {showDisplay && (
-          <GhostButton
-            icon="sliders"
-            label="Display"
-            popup="dialog"
-            pressed={displayOpen}
-            buttonRef={displayButtonRef}
-            onClick={onToggleDisplay}
-          />
-        )}
-        <Segmented
-          variant="labels"
-          label="Range"
-          options={RANGES}
-          value={range}
-          onChange={onRangeChange}
-        />
       </span>
     </HeaderBar>
   );

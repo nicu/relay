@@ -41,7 +41,7 @@ Read [docs/commands.md](docs/commands.md) before adding a command, store, shortc
 - Writes apply locally first, queue in the outbox, and push to Jira when online.
 - React reads data only through dedicated data hooks in `src/renderer/data/` (`useIssue`, `useIssueComments`, ...), called from containers.
 
-Read [docs/data-layer.md](docs/data-layer.md) before touching SQLite, Jira calls, sync, IPC data channels, or data hooks.
+Read [docs/data-layer.md](docs/data-layer.md) before touching SQLite, Jira calls, sync, IPC data channels, or data hooks, and [docs/auth-broker.md](docs/auth-broker.md) before touching OAuth sign-in or `server/auth-broker/`.
 
 ## Rules: what reaches Needs me
 

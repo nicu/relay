@@ -1,0 +1,10 @@
+// Cloudflare Worker config for the token broker (docs/auth-broker.md).
+// Secrets are not here: set them with `npx wrangler secret put CLIENT_ID`
+// and `npx wrangler secret put CLIENT_SECRET`.
+{
+  "name": "jira-assistant-auth-broker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+}

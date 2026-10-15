@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issueOfPage } from '../../shared/tabs';
 import type { Rule } from '../../shared/rules/model';
-import { epicView } from '../../shared/workflow';
+import { epicView, issueTypeKind } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
 import { useCommandHandler } from '../hooks/useCommands';
@@ -105,12 +105,18 @@ export function WindowFrameContainer() {
       : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');
   const detailDefault = useTokenPx('--inspector-w-wide');
-  // An issue page's Details, Development, Links: narrower than a detail panel.
-  const widthKind = pageIssue ? 'issue' : inspectorVariant;
+  // An issue page's Details, Development, Links: narrower than a detail
+  // panel. An epic page's panel shows its selected issue as My work's does,
+  // so it shares the detail panel's width.
+  const epicPage =
+    epicKey !== null ||
+    (activeIssue !== null &&
+      issueTypeKind(tabs.view.issues[activeIssue]?.type) === 'epic');
+  const widthKind = pageIssue && !epicPage ? 'issue' : inspectorVariant;
   const inspectorWidth = useResizableWidth({
     key: `jiraAssistant.inspectorWidth.${widthKind}`,
     fallback:
-      inspectorVariant === 'detail' && !pageIssue
+      inspectorVariant === 'detail' && widthKind !== 'issue'
         ? detailDefault
         : inspectorDefault,
     min: useTokenPx('--inspector-min-w'),

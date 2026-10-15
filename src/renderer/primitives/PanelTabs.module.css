@@ -52,6 +52,8 @@
   color: var(--muted);
   font-size: var(--text-control);
   white-space: nowrap;
+  /* A key in a tab's label is the tab's colour. */
+  --key-ink: currentColor;
 }
 
 .tab:hover {

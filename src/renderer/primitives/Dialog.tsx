@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { holdFocus } from './focusReturn';
 import { Icon } from './Icon';
 import { Overlay } from './Overlay';
 import styles from './Dialog.module.css';
@@ -38,7 +39,7 @@ export function Dialog({
   dismiss.current = onDismiss;
 
   useEffect(() => {
-    const back = document.activeElement;
+    const back = holdFocus();
     // The first control in the body or footer; the header's × is skipped.
     ref.current
       ?.querySelector<HTMLElement>('button:not([data-close]), input')
@@ -54,7 +55,7 @@ export function Dialog({
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
-      if (back instanceof HTMLElement && back.isConnected) back.focus();
+      back();
     };
   }, []);
 

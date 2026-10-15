@@ -40,6 +40,7 @@ export { EntryRow } from './EntryRow';
 export { Loader, type LoaderSize } from './Loader';
 export { MenuButton } from './MenuButton';
 export { isMenuKey, menuAnchor, type MenuPoint } from './menuAnchor';
+export { holdFocus } from './focusReturn';
 export { MonthCell } from './MonthCell';
 export { NavHeading } from './NavHeading';
 export { NavRow } from './NavRow';

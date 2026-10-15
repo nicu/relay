@@ -74,29 +74,25 @@
   text-overflow: ellipsis;
 }
 
+/* Fills its virtual row; the list bleeds into the section's side padding
+   (`RailListLayout`), so the hover reaches past the text. */
 .item {
   display: flex;
   align-items: center;
   gap: var(--sp-8);
   min-width: 0;
-  min-height: var(--rail-item-h);
-  margin: 0 calc(-1 * var(--sp-6));
+  height: 100%;
   padding: 0 var(--sp-6);
-  border: 0;
   border-radius: var(--radius-lg);
-  background: transparent;
   color: var(--text);
   font-size: var(--text-control);
   text-align: left;
-}
-
-.item:hover:not(:disabled) {
-  background: var(--hover);
-}
-
-.item:disabled {
-  color: var(--text);
   cursor: default;
+}
+
+.interactive:hover,
+.focused {
+  background: var(--hover);
 }
 
 .lead {

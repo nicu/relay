@@ -54,8 +54,15 @@ export interface VirtualWindow {
   sizeOf: (index: number) => number;
   /** Index of the row at a content offset. */
   indexAt: (offset: number) => number;
-  /** Scrolls the least needed to show a row below an `inset` (sticky rows). */
-  scrollIntoView: (index: number, inset?: number) => void;
+  /**
+   * Scrolls the least needed to show a row below an `inset` (sticky rows).
+   * `start`: a row out of view goes to the top instead (an entry to read).
+   */
+  scrollIntoView: (
+    index: number,
+    inset?: number,
+    align?: 'nearest' | 'start',
+  ) => void;
 }
 
 /** The nearest ancestor that scrolls vertically. */
@@ -254,7 +261,7 @@ export function useVirtualWindow({
   }, [scrollRef, outerScroll]);
 
   const scrollIntoView = useCallback(
-    (index: number, inset = 0) => {
+    (index: number, inset = 0, align: 'nearest' | 'start' = 'nearest') => {
       const element = scrollRef.current;
       const { starts: s, sizes: z } = layout.current;
       if (!element || index < 0 || index >= s.length) return;
@@ -263,6 +270,14 @@ export function useVirtualWindow({
       const top = origin + s[index];
       const bottom = top + z[index];
       const size = scroller.clientHeight - covered;
+      if (align === 'start') {
+        // In view already when its top shows, with half of it above the end.
+        const shown =
+          top - inset >= scroller.scrollTop &&
+          top < scroller.scrollTop + size - z[index] / 2;
+        if (!shown) scroller.scrollTop = Math.max(0, top - inset);
+        return;
+      }
       if (top - inset < scroller.scrollTop) {
         scroller.scrollTop = Math.max(
           0,

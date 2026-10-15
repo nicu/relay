@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import styles from './EventBlock.module.css';
 
 interface EventBlockProps {
@@ -6,50 +6,46 @@ interface EventBlockProps {
   unread: boolean;
   /** Its menu is open: keep it highlighted. */
   active?: boolean;
+  /** Its list's keyboard cursor is on it: highlighted, its action shown. */
+  focused?: boolean;
+  /** A hairline above it: an entry follows another in its list. */
+  separated?: boolean;
   /** Drawn quieter (a hidden change). */
   dim?: boolean;
-  /** Shown on hover or keyboard focus (the ⋯ menu button). */
+  /** Shown on hover or with the cursor on it (the ⋯ menu button). */
   action?: ReactNode;
-  /** Accessible name when focused. */
+  /** Accessible name. */
   label?: string;
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
-  /** Focused: ⇧F10 and the Menu key open its menu. */
-  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
-  /** The block's element, to scroll to it. */
-  blockRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }
 
-/** One entry in "What happened": focusable, with an unread bar and a hover action. */
+/**
+ * One entry in a thread or "What happened", a row of a virtual list (which
+ * takes the focus and draws its cursor): an unread bar and a hover action.
+ */
 export function EventBlock({
   unread,
   active,
+  focused,
+  separated,
   dim,
   action,
   label,
   onContextMenu,
-  onKeyDown,
-  blockRef,
   children,
 }: EventBlockProps) {
   const className = [
     styles.event,
+    separated && styles.separated,
     unread && styles.unread,
-    active && styles.active,
+    (active || focused) && styles.active,
     dim && styles.dim,
   ]
     .filter(Boolean)
     .join(' ');
   return (
-    <div
-      ref={blockRef}
-      className={className}
-      tabIndex={0}
-      aria-label={label}
-      aria-haspopup="menu"
-      onContextMenu={onContextMenu}
-      onKeyDown={onKeyDown}
-    >
+    <div className={className} aria-label={label} onContextMenu={onContextMenu}>
       <div className={styles.content}>{children}</div>
       {action && <span className={styles.action}>{action}</span>}
     </div>

@@ -1,0 +1,108 @@
+import type { KeyboardEvent, MouseEvent } from 'react';
+import { useTokenPx } from '../hooks/useTokenPx';
+import { BoundedListLayout } from '../layouts/BoundedListLayout';
+import { PickerHeading, PickerItem } from '../primitives';
+import type { PickerGroupView } from '../presenters/RuleValuePickerPresenter';
+import { VirtualListContainer } from './VirtualListContainer';
+
+type PickerRow =
+  | { kind: 'heading'; id: string; label: string }
+  | {
+      kind: 'option';
+      id: string;
+      label: string;
+      checked: boolean;
+      meta?: string;
+    };
+
+/**
+ * A popover's checklist (a rule's statuses, people, the rule to run, when it
+ * runs) as a virtual list under optional headings, at most
+ * `--rule-picker-max-h` tall. A click, Space or Enter toggles the row under
+ * the cursor; the checked options are the list's selection.
+ */
+export function PickerListContainer({
+  label,
+  groups,
+  onToggle,
+}: {
+  label: string;
+  groups: readonly PickerGroupView[];
+  onToggle: (id: string) => void;
+}) {
+  const optionHeight = useTokenPx('--control-h');
+  const headingHeight = useTokenPx('--picker-heading-h');
+  const maxHeight = useTokenPx('--rule-picker-max-h');
+
+  const rows: PickerRow[] = groups.flatMap((group, index) =>
+    group.options.length === 0
+      ? []
+      : [
+          ...(group.heading
+            ? [
+                {
+                  kind: 'heading' as const,
+                  id: `heading:${index}`,
+                  label: group.heading,
+                },
+              ]
+            : []),
+          ...group.options.map((option) => ({
+            kind: 'option' as const,
+            ...option,
+          })),
+        ],
+  );
+  const sizeOf = (row: PickerRow) =>
+    row.kind === 'heading' ? headingHeight : optionHeight;
+  const height = rows.reduce((sum, row) => sum + sizeOf(row), 0);
+  const checked = new Set(
+    rows.flatMap((row) =>
+      row.kind === 'option' && row.checked ? [row.id] : [],
+    ),
+  );
+
+  if (rows.length === 0) return null;
+  return (
+    <BoundedListLayout height={Math.min(height, maxHeight)} bleed>
+      <VirtualListContainer<PickerRow>
+        items={rows}
+        getKey={(row) => row.id}
+        estimateSize={sizeOf}
+        isSelectable={(row) => row.kind === 'option'}
+        skipUnselectable
+        selection={checked}
+        // Toggled one at a time below, never replaced by a move.
+        onSelectionChange={() => undefined}
+        getLabel={(row) => row.label}
+        label={label}
+        onItemMouseDown={(row, _index, event: MouseEvent) => {
+          if (event.button !== 0 || row.kind !== 'option') return false;
+          onToggle(row.id);
+          return false;
+        }}
+        onKeyDown={(event: KeyboardEvent, navigation) => {
+          if (event.key !== ' ' && event.key !== 'Enter') return false;
+          const row = rows[navigation.focusedIndex];
+          if (row?.kind !== 'option') return false;
+          event.preventDefault();
+          onToggle(row.id);
+          return true;
+        }}
+        renderItem={(row, state) =>
+          row.kind === 'heading' ? (
+            <PickerHeading>{row.label}</PickerHeading>
+          ) : (
+            <PickerItem
+              checked={row.checked}
+              meta={row.meta}
+              focused={state.focused}
+            >
+              {row.label}
+            </PickerItem>
+          )
+        }
+      />
+    </BoundedListLayout>
+  );
+}

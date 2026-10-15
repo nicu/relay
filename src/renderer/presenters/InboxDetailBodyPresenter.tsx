@@ -26,7 +26,7 @@ interface InboxDetailBodyPresenterProps {
   rule?: { text: string; onEdit?: () => void };
   /** An ask: the Jira change a rule wants, and why the app can't make it. */
   ask?: { text: string; note: string };
-  /** "What happened" entries, oldest first, already drawn. */
+  /** "What happened", oldest first (a `ThreadListContainer`). */
   events: ReactNode;
   /** More sections after "What happened" (a dry run's why and what). */
   extra?: ReactNode;

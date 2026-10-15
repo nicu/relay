@@ -17,6 +17,9 @@ interface SnoozedRowPresenterProps {
   keyLink?: IssueLinkActions & { href: string };
   /** The issue's type, drawn as an icon before the key. */
   type?: IssueTypeView;
+  /** Selected, and the keyboard cursor, in a list of its own. */
+  selected?: boolean;
+  focused?: boolean;
 }
 
 /** A snoozed entry: what it waits for, and a way to bring it back now. */
@@ -27,10 +30,14 @@ export function SnoozedRowPresenter({
   onWake,
   keyLink,
   type,
+  selected,
+  focused,
 }: SnoozedRowPresenterProps) {
   return (
     <EntryRow
       dim
+      selected={selected}
+      focused={focused}
       icon={<ToneIcon name="clock" tone="faint" />}
       title={
         <>

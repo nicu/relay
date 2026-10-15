@@ -39,7 +39,12 @@ import { useTokenPx } from '../hooks/useTokenPx';
 import { InboxListLayout } from '../layouts/InboxListLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { BulkBarPresenter } from '../presenters/BulkBarPresenter';
-import { InboxEmptyPresenter } from '../presenters/InboxEmptyPresenter';
+import {
+  ClearedRowPresenter,
+  InboxEmptyPresenter,
+  type ClearedView,
+} from '../presenters/InboxEmptyPresenter';
+import { BoundedListLayout } from '../layouts/BoundedListLayout';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import {
   InboxHeaderPresenter,
@@ -54,7 +59,11 @@ import { groupItems, itemKind, itemRow, untilText } from '../view/inboxShape';
 import { issueTypeView } from '../view/issueShape';
 import { snoozeMenu, snoozeTimes } from '../view/snoozeMenu';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
+import { NO_SELECTION, VirtualListContainer } from './VirtualListContainer';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
+
+/** Cleared today shows this many rows; more scroll. */
+const CLEARED_ROWS = 8;
 
 type Row =
   | {
@@ -102,6 +111,7 @@ export function InboxPageContainer() {
   const displayMenu = useMenuButton();
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
+  const clearedRow = useTokenPx('--row-h');
   const compactWidth = useTokenPx('--inbox-compact-w');
   const viewRef = useRef<HTMLDivElement>(null);
   const viewWidth = useElementWidth(viewRef);
@@ -649,6 +659,9 @@ export function InboxPageContainer() {
       : `Snooze ${ids.length} items until`;
   };
 
+  const cleared: ClearedView[] = (inbox.data?.clearedToday ?? []).map(
+    (item) => ({ ...item, type: issueTypeView(item.type) }),
+  );
   const phase = useLoaderVisible(inbox.status === 'loading');
   let body;
   if (phase !== 'content') {
@@ -671,11 +684,27 @@ export function InboxPageContainer() {
     body = (
       <InboxEmptyPresenter
         snoozedCount={snoozed.length}
-        cleared={(inbox.data?.clearedToday ?? []).map((cleared) => ({
-          ...cleared,
-          type: issueTypeView(cleared.type),
-        }))}
-        linkFor={linkFor}
+        cleared={
+          cleared.length > 0 && (
+            <BoundedListLayout
+              height={Math.min(cleared.length, CLEARED_ROWS) * clearedRow}
+            >
+              <VirtualListContainer<ClearedView>
+                items={cleared}
+                getKey={(item) => item.id}
+                estimateSize={() => clearedRow}
+                isSelectable={() => false}
+                selection={NO_SELECTION}
+                onSelectionChange={() => undefined}
+                getLabel={(item) => item.label}
+                label="Cleared today"
+                renderItem={(item) => (
+                  <ClearedRowPresenter item={item} linkFor={linkFor} />
+                )}
+              />
+            </BoundedListLayout>
+          )
+        }
         onOpenMyWork={() => void runCommand('nav.open', { page: 'my-work' })}
       />
     );

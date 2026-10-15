@@ -23,26 +23,25 @@ import {
   IssueLinksPresenter,
   IssueRelatedPresenter,
   IssueReleasesPresenter,
+  DevRowPresenter,
+  LinkRowPresenter,
+  RelatedRowPresenter,
   ReleaseRowPresenter,
   type ReleaseView,
   type DevRowView,
   type FieldView,
   type LinkView,
+  type RelatedView,
 } from '../presenters/IssueRailPresenter';
 import { InlineInput, Loader, type LinkBrand } from '../primitives';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
-import { RailListLayout } from '../layouts/RailListLayout';
-import { useTokenPx } from '../hooks/useTokenPx';
 import { EpicPanelContainer } from './EpicPanelContainer';
-import { VirtualListContainer } from './VirtualListContainer';
+import { RailListContainer } from './RailListContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { issueTypeView } from '../view/issueShape';
 
 /** "Open all" opens at most this many links. */
 const MAX_OPEN = 12;
-/** Releases show this many rows; more scroll. */
-const RELEASE_ROWS = 8;
-const NO_SELECTION: ReadonlySet<string> = new Set();
 
 /** A link's service, for its tile: by host. */
 function brandOf(link: IssueWebLink): { brand: LinkBrand; letter: string } {
@@ -178,7 +177,6 @@ function EpicRail({
 }) {
   const epic = useEpicPage(issueKey);
   const now = useNow();
-  const rowHeight = useTokenPx('--rail-item-h');
   // While its issues load for the first time, as the page does.
   const phase = useLoaderVisible(epicIssuesLoading(epic));
   const day = (value: string) =>
@@ -219,23 +217,15 @@ function EpicRail({
         <IssueReleasesPresenter
           count={releases.length}
           list={
-            <RailListLayout
-              height={Math.min(releases.length, RELEASE_ROWS) * rowHeight}
-            >
-              <VirtualListContainer<ReleaseView>
-                items={releases}
-                getKey={(release) => release.name}
-                estimateSize={() => rowHeight}
-                isSelectable={() => false}
-                selection={NO_SELECTION}
-                onSelectionChange={() => undefined}
-                getLabel={(release) => release.name}
-                label="Releases"
-                renderItem={(release) => (
-                  <ReleaseRowPresenter release={release} />
-                )}
-              />
-            </RailListLayout>
+            <RailListContainer<ReleaseView>
+              items={releases}
+              getKey={(release) => release.name}
+              getLabel={(release) => release.name}
+              label="Releases"
+              renderItem={(release) => (
+                <ReleaseRowPresenter release={release} />
+              )}
+            />
           }
         />
       }
@@ -331,6 +321,14 @@ function RailSections({
     ...brandOf(link),
   }));
   const openUrl = (url: string) => void runCommand('app.openExternal', { url });
+  const devItems = dev ? devRows(dev, now) : [];
+  const relatedItems: RelatedView[] = data.related.map((r) => ({
+    key: r.key,
+    summary: r.summary,
+    status: statusKind(r.status),
+    type: issueTypeView(r.type),
+    relation: r.relation,
+  }));
 
   const submitLink = () => {
     const url = adding?.trim();
@@ -346,7 +344,18 @@ function RailSections({
       {fields.length > 0 && <IssueFieldsPresenter fields={fields} />}
       <IssueDevelopmentPresenter
         state={devState}
-        rows={dev ? devRows(dev, now) : []}
+        list={
+          <RailListContainer<DevRowView>
+            items={devItems}
+            getKey={(row) => row.id}
+            getLabel={(row) => row.label}
+            label="Development"
+            renderItem={(row, state) => (
+              <DevRowPresenter row={row} focused={state.focused} />
+            )}
+            onOpen={(row) => row.onOpen?.()}
+          />
+        }
         hint={
           dev
             ? `Found by the key ${issueKey} in branch names, PR titles and commit messages.`
@@ -355,38 +364,48 @@ function RailSections({
         onOpenAll={prUrl ? () => openUrl(prUrl) : undefined}
       />
       <IssueLinksPresenter
-        links={links}
-        onOpen={(id) => {
-          const link = links.find((l) => l.id === id);
-          if (link) openUrl(link.url);
-        }}
+        count={links.length}
+        list={
+          <RailListContainer<LinkView>
+            items={links}
+            getKey={(link) => link.id}
+            getLabel={(link) => link.title}
+            label="Links"
+            renderItem={(link, state) => (
+              <LinkRowPresenter link={link} focused={state.focused} />
+            )}
+            onOpen={(link) => openUrl(link.url)}
+            onMenu={(view, at) => {
+              const link = data.links.find((l) => l.id === view.id);
+              if (!link) return;
+              void openMenu(
+                [
+                  { label: 'Open in browser', run: () => openUrl(link.url) },
+                  {
+                    label: 'Copy link',
+                    run: () =>
+                      void runCommand('app.copyText', { text: link.url }),
+                  },
+                  ...(link.source === 'local'
+                    ? [
+                        { separator: true } as const,
+                        {
+                          label: 'Remove',
+                          run: () =>
+                            void removeLink.run({ key: issueKey, id: link.id }),
+                        },
+                      ]
+                    : []),
+                ],
+                at,
+              );
+            }}
+          />
+        }
         onOpenAll={() => {
           for (const link of links.slice(0, MAX_OPEN)) openUrl(link.url);
         }}
         onAdd={() => setAdding('')}
-        onMenu={(id, at) => {
-          const link = data.links.find((l) => l.id === id);
-          if (!link) return;
-          void openMenu(
-            [
-              { label: 'Open in browser', run: () => openUrl(link.url) },
-              {
-                label: 'Copy link',
-                run: () => void runCommand('app.copyText', { text: link.url }),
-              },
-              ...(link.source === 'local'
-                ? [
-                    { separator: true } as const,
-                    {
-                      label: 'Remove',
-                      run: () => void removeLink.run({ key: issueKey, id }),
-                    },
-                  ]
-                : []),
-            ],
-            at,
-          );
-        }}
         adder={
           adding !== null && (
             <InlineInput
@@ -406,21 +425,30 @@ function RailSections({
       />
       {related && (
         <IssueRelatedPresenter
-          items={data.related.map((r) => ({
-            key: r.key,
-            summary: r.summary,
-            status: statusKind(r.status),
-            type: issueTypeView(r.type),
-            relation: r.relation,
-          }))}
-          onOpen={(key) => void runCommand('issue.open', { key })}
-          onMenu={(key, at) =>
-            void openMenu(
-              issueMenu(key, entriesFor(key, { localKeys: false }), {
-                peek: false,
-              }),
-              at,
-            )
+          count={relatedItems.length}
+          list={
+            <RailListContainer<RelatedView>
+              items={relatedItems}
+              getKey={(item) => `${item.relation}:${item.key}`}
+              getLabel={(item) => item.key}
+              label="Related"
+              renderItem={(item, state) => (
+                <RelatedRowPresenter item={item} focused={state.focused} />
+              )}
+              onOpen={(item) =>
+                void runCommand('issue.open', { key: item.key })
+              }
+              onMenu={(item, at) =>
+                void openMenu(
+                  issueMenu(
+                    item.key,
+                    entriesFor(item.key, { localKeys: false }),
+                    { peek: false },
+                  ),
+                  at,
+                )
+              }
+            />
           }
         />
       )}

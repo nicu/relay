@@ -127,7 +127,7 @@ export {
 } from './FragRow';
 export { InlineInput } from './InlineInput';
 export { Notice } from './Notice';
-export { PickerHeading, PickerItem, PickerList } from './PickerItem';
+export { PickerHeading, PickerItem } from './PickerItem';
 export { Pressable } from './Pressable';
 export { RuleRow } from './RuleRow';
 export { RuleTag } from './RuleTag';

@@ -1,12 +1,5 @@
-import type { KeyboardEvent } from 'react';
-import {
-  Chip,
-  InlineInput,
-  PickerHeading,
-  PickerItem,
-  PickerList,
-  Text,
-} from '../primitives';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { Chip, InlineInput, Text } from '../primitives';
 import styles from './RuleValuePickerPresenter.module.css';
 
 export interface PickerOptionView {
@@ -22,9 +15,8 @@ export interface PickerGroupView {
 }
 
 interface RuleValuePickerPresenterProps {
-  label: string;
-  groups: PickerGroupView[];
-  onToggle: (id: string) => void;
+  /** The options (a `PickerListContainer`); none when there are none. */
+  list?: ReactNode;
   /** Typed values: free text chips, or an account to add. */
   input?: {
     value: string;
@@ -39,17 +31,14 @@ interface RuleValuePickerPresenterProps {
   empty?: string;
 }
 
-/** A popover picker: grouped options with check marks, and an optional text field. */
+/** A popover picker: an optional text field and chips, then the options. */
 export function RuleValuePickerPresenter({
-  label,
-  groups,
-  onToggle,
+  list,
   input,
   chips,
   onRemoveChip,
   empty,
 }: RuleValuePickerPresenterProps) {
-  const hasOptions = groups.some((group) => group.options.length > 0);
   const submit = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
@@ -80,33 +69,7 @@ export function RuleValuePickerPresenter({
           ))}
         </span>
       )}
-      {hasOptions ? (
-        <PickerList label={label}>
-          {groups.map((group, index) =>
-            group.options.length === 0 ? null : (
-              <span key={group.heading ?? index} className={styles.stack}>
-                {group.heading && (
-                  <PickerHeading>{group.heading}</PickerHeading>
-                )}
-                <span>
-                  {group.options.map((option) => (
-                    <PickerItem
-                      key={option.id}
-                      checked={option.checked}
-                      meta={option.meta}
-                      onToggle={() => onToggle(option.id)}
-                    >
-                      {option.label}
-                    </PickerItem>
-                  ))}
-                </span>
-              </span>
-            ),
-          )}
-        </PickerList>
-      ) : (
-        empty && <Text variant="detailMuted">{empty}</Text>
-      )}
+      {list ? list : empty && <Text variant="detailMuted">{empty}</Text>}
     </>
   );
 }

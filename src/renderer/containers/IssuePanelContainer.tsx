@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import {
   attachmentUrl,
   findAttachment,
@@ -17,6 +11,7 @@ import { commentIdOf } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
 import { epicView, priorityLevel, statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
+import { useActivityMenu } from '../hooks/useActivityMenu';
 import { runCommand } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -40,6 +35,7 @@ import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
 import { NewDivider, Text, type PanelTab } from '../primitives';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
+import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 import { IssueDescriptionPresenter } from '../presenters/IssueDescriptionPresenter';
 
 /** Entries a long Comments or Activity tab shows before "Show earlier". */
@@ -93,25 +89,6 @@ const commentOf = (event: InboxEvent | undefined) =>
     ? commentIdOf(event)
     : null;
 
-/** The nearest scrolling ancestor of an element. */
-function scrollerOf(element: HTMLElement) {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
-  }
-  return null;
-}
-
-/** Scrolls `element` to the top of its scroller, unless it's already in view. */
-function revealIfHidden(element: HTMLElement) {
-  const scroller = scrollerOf(element);
-  if (scroller) {
-    const view = scroller.getBoundingClientRect();
-    const box = element.getBoundingClientRect();
-    if (box.top >= view.top && box.top < view.bottom - box.height / 2) return;
-  }
-  element.scrollIntoView({ block: 'start' });
-}
-
 /**
  * One issue in the right panel: title, labels, why Needs me shows it, the
  * description, then tabs for the comment thread and the activity, over a
@@ -150,6 +127,7 @@ function IssueWithDetails({
   const details = useIssueDetails(issueKey);
   const now = useNow();
   const linkFor = useIssueLinks();
+  const activityMenu = useActivityMenu();
   const { platform } = usePlatform();
   const connection = useStore('jira.connection');
   const { keepDays } = useStore('app.preferences');
@@ -164,13 +142,6 @@ function IssueWithDetails({
   const [tab, setTab] = useState<IssueTab>(
     focusChange ? 'activity' : 'comments',
   );
-  const focusRef = useRef<HTMLDivElement>(null);
-  const focused = useRef(false);
-  useEffect(() => {
-    if (focused.current || !focusRef.current) return;
-    focused.current = true;
-    revealIfHidden(focusRef.current);
-  });
 
   const data = details.data ?? undefined;
   // Comments and changes after this are new; null: nothing is. Leaving the
@@ -239,44 +210,55 @@ function IssueWithDetails({
       );
     };
 
-  const drawComment = (comment: IssueComment) => (
-    <ActivityEntryContainer
-      key={comment.id}
-      issueKey={issueKey}
-      entry={{
-        kind: 'comment',
-        comment,
-        mine: isMine(comment),
-        renderAttachment: attachmentRenderer(comment.createdAt),
-      }}
-      now={now}
-      unread={commentIsNew(comment)}
-      anchorRef={comment.id === focusComment ? focusRef : undefined}
-    />
-  );
+  // Threads are virtual lists in the panel's scroll; entries after the
+  // first carry a hairline.
+  const commentRow = (comment: IssueComment, index: number): ThreadRow => ({
+    id: comment.id,
+    draw: (focused) => (
+      <ActivityEntryContainer
+        issueKey={issueKey}
+        entry={{
+          kind: 'comment',
+          comment,
+          mine: isMine(comment),
+          renderAttachment: attachmentRenderer(comment.createdAt),
+        }}
+        now={now}
+        unread={commentIsNew(comment)}
+        focused={focused}
+        separated={index > 0}
+      />
+    ),
+    menu: (at) => void activityMenu(issueKey, comment.id, [], at),
+  });
 
-  const drawEvent = (event: InboxEvent) => {
+  const eventRow = (event: InboxEvent, index: number): ThreadRow => {
     const commentId = commentIdOf(event);
     const comment = commentId
       ? comments.find((c) => c.id === commentId)
       : undefined;
-    return (
-      <ActivityEntryContainer
-        key={event.id}
-        issueKey={issueKey}
-        entry={{
-          kind: 'event',
-          event,
-          issueType: issue?.type,
-          comment,
-          renderAttachment: comment && attachmentRenderer(comment.createdAt),
-        }}
-        now={now}
-        unread={eventIsNew(event)}
-        extraMenu={eventMenu && (() => eventMenu(event))}
-        anchorRef={event.id === focusChange ? focusRef : undefined}
-      />
-    );
+    return {
+      id: event.id,
+      draw: (focused) => (
+        <ActivityEntryContainer
+          issueKey={issueKey}
+          entry={{
+            kind: 'event',
+            event,
+            issueType: issue?.type,
+            comment,
+            renderAttachment: comment && attachmentRenderer(comment.createdAt),
+          }}
+          now={now}
+          unread={eventIsNew(event)}
+          extraMenu={eventMenu && (() => eventMenu(event))}
+          focused={focused}
+          separated={index > 0}
+        />
+      ),
+      menu: (at) =>
+        void activityMenu(issueKey, commentId, eventMenu?.(event), at),
+    };
   };
 
   const tabs: PanelTab<IssueTab>[] = [];
@@ -327,14 +309,26 @@ function IssueWithDetails({
       firstNew,
       comments.findIndex((comment) => comment.id === focusComment),
     );
+    const rows: ThreadRow[] = [
+      ...(firstNew >= 0
+        ? [{ id: 'new', draw: () => <NewDivider count={newCount} /> }]
+        : []),
+      ...comments.slice(from).reverse().map(commentRow),
+    ];
     body = (
       <IssueThreadPresenter
         state={state}
         message={message}
-        entries={[
-          ...(firstNew >= 0 ? [<NewDivider key="new" count={newCount} />] : []),
-          ...comments.slice(from).reverse().map(drawComment),
-        ]}
+        list={
+          comments.length > 0 && (
+            <ThreadListContainer
+              label="Comments"
+              rows={rows}
+              reveal={focusComment}
+              outerScroll
+            />
+          )
+        }
         empty="No comments yet."
         earlier={earlier('comments', from, 'comment')}
       />
@@ -349,7 +343,16 @@ function IssueWithDetails({
     body = (
       <IssueThreadPresenter
         state={details.status === 'loading' ? 'loading' : 'ready'}
-        entries={activity.slice(from).reverse().map(drawEvent)}
+        list={
+          activity.length > 0 && (
+            <ThreadListContainer
+              label="Activity"
+              rows={activity.slice(from).reverse().map(eventRow)}
+              reveal={focusChange}
+              outerScroll
+            />
+          )
+        }
         empty={`No activity in the last ${keepDays} days.`}
         earlier={earlier('activity', from, 'change')}
       />

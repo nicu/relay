@@ -1,0 +1,69 @@
+import type { MouseEvent, ReactNode } from 'react';
+import { useTokenPx } from '../hooks/useTokenPx';
+import { BoundedListLayout } from '../layouts/BoundedListLayout';
+import type { MenuPoint } from '../primitives';
+import {
+  NO_SELECTION,
+  VirtualListContainer,
+  type VirtualListItemState,
+} from './VirtualListContainer';
+
+/** Rows a rail section shows before its list scrolls. */
+const RAIL_ROWS = 8;
+
+/**
+ * A rail section's items (Releases, Development, Links, Related) as a
+ * virtual list of at most `RAIL_ROWS` rows: a click or Enter opens one, a
+ * right-click, ⇧F10 or the Menu key its menu; a cursor, no selection.
+ */
+export function RailListContainer<T>({
+  items,
+  getKey,
+  getLabel,
+  label,
+  renderItem,
+  onOpen,
+  onMenu,
+}: {
+  items: readonly T[];
+  getKey: (item: T) => string;
+  /** Text for type-to-find. */
+  getLabel: (item: T) => string;
+  /** The list's accessible name (the section's title). */
+  label: string;
+  renderItem: (item: T, state: VirtualListItemState) => ReactNode;
+  /** Opens an item; none for items that only show (Releases). */
+  onOpen?: (item: T) => void;
+  onMenu?: (item: T, at: MenuPoint | undefined) => void;
+}) {
+  const rowHeight = useTokenPx('--rail-item-h');
+  if (items.length === 0) return null;
+  return (
+    <BoundedListLayout
+      height={Math.min(items.length, RAIL_ROWS) * rowHeight}
+      bleed
+    >
+      <VirtualListContainer<T>
+        items={items}
+        getKey={getKey}
+        estimateSize={() => rowHeight}
+        isSelectable={() => !!onOpen || !!onMenu}
+        multiple={false}
+        selection={NO_SELECTION}
+        onSelectionChange={() => undefined}
+        onActivate={(keys) => {
+          const item = items.find((one) => getKey(one) === keys[0]);
+          if (item) onOpen?.(item);
+        }}
+        onItemMouseDown={(item, _index, event: MouseEvent) => {
+          if (event.button === 0 && !event.shiftKey) onOpen?.(item);
+          return false;
+        }}
+        onItemContextMenu={onMenu}
+        getLabel={getLabel}
+        label={label}
+        renderItem={renderItem}
+      />
+    </BoundedListLayout>
+  );
+}

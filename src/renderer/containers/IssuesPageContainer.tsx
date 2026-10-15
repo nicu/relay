@@ -9,6 +9,7 @@ import {
 import { groupIssues } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useIssueListKeys } from '../hooks/useIssueListKeys';
 import { useIssueSelection } from '../hooks/useIssueSelection';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
@@ -17,6 +18,8 @@ import { useMenuButton } from '../hooks/useContextMenu';
 import { openIssues } from '../hooks/openIssues';
 import { useStore } from '../hooks/useStore';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { KeyedListLayout } from '../layouts/KeyedListLayout';
+import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import {
   IssuesViewHeaderPresenter,
   type IssuesViewMode,
@@ -50,7 +53,9 @@ export function IssuesPageContainer({
     'jiraAssistant.issues.collapsed',
     [],
   );
-  const { selection, onSelectionChange } = useIssueSelection(viewId);
+  const { selection, onSelectionChange, open } = useIssueSelection(viewId);
+  // X, Space, ⌘↵, ⌘C and the row menu, as on every issue list.
+  const listKeys = useIssueListKeys({ selection, onSelectionChange, open });
 
   const displayState = useStore('issues.display');
   const display = displayFor(displayState, viewId);
@@ -181,25 +186,34 @@ export function IssuesPageContainer({
         tone={list.error ? 'error' : 'quiet'}
       />
     );
-  } else if (mode === 'board') {
-    body = (
-      <IssueBoardContainer
-        groups={groups}
-        selection={selection}
-        onSelectionChange={onSelectionChange}
-        onActivate={onActivate}
-      />
-    );
   } else {
     body = (
-      <IssueListContainer
-        groups={groups}
-        selection={selection}
-        onSelectionChange={onSelectionChange}
-        collapsed={collapsed}
-        onCollapsedChange={setCollapsed}
-        onActivate={onActivate}
-        flat={display.grouping === 'none'}
+      <KeyedListLayout
+        list={
+          mode === 'board' ? (
+            <IssueBoardContainer
+              groups={groups}
+              selection={selection}
+              onSelectionChange={onSelectionChange}
+              onActivate={onActivate}
+              onIssueMenu={listKeys.onIssueMenu}
+              onKeyDown={listKeys.onKeyDown}
+            />
+          ) : (
+            <IssueListContainer
+              groups={groups}
+              selection={selection}
+              onSelectionChange={onSelectionChange}
+              collapsed={collapsed}
+              onCollapsedChange={setCollapsed}
+              onActivate={onActivate}
+              onIssueMenu={listKeys.onIssueMenu}
+              onKeyDown={listKeys.onKeyDown}
+              flat={display.grouping === 'none'}
+            />
+          )
+        }
+        keys={<KeyHintsPresenter hints={listKeys.hints} />}
       />
     );
   }

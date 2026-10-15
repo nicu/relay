@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { CommandId } from '../../shared/commands';
 import { issueUrl } from '../../shared/jira-connection';
-import { toAccelerator } from '../../shared/keymap';
+import { LIST_KEYS, toAccelerator } from '../../shared/keymap';
 import type { IssueLinkActions } from '../primitives';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
@@ -39,22 +39,18 @@ export interface IssueEntryOptions extends IssueLinkOptions {
   /** Entries about this comment of the issue: its link instead of the issue's. */
   commentId?: string | null;
   /**
-   * Show the keys a focused issue key or row answers to (Enter, ⌘C, …) where
-   * the keymap binds none; off for rows that don't handle them.
+   * Show the keys a focused issue row answers to (Enter, and the lists' keys:
+   * Space, ⌘↵, ⌘C, …); off for rows that don't handle them.
    */
   localKeys?: boolean;
 }
 
 /**
- * Keys a focused issue key or row answers to, shown when the keymap binds
- * nothing to the command.
+ * Keys a focused issue key or row answers to that the keymap doesn't hold
+ * (the lists' own are in it, `LIST_KEYS`).
  */
 const LOCAL_KEYS: Partial<Record<CommandId, string>> = {
   'issue.open': 'Enter',
-  'issue.openInBrowser': 'CmdOrCtrl+Enter',
-  'issue.peek': 'Space',
-  'issue.copyKey': 'CmdOrCtrl+C',
-  'issue.copyLink': 'Shift+CmdOrCtrl+C',
 };
 
 /**
@@ -69,6 +65,7 @@ export function useIssueEntries() {
       { commentId, peek, localKeys = true }: IssueEntryOptions = {},
     ): IssueEntries => {
       const accelerator = (id: CommandId) => {
+        if (!localKeys && LIST_KEYS.includes(id)) return undefined;
         const binding = keymap[id];
         if (binding) return toAccelerator(binding);
         return localKeys ? LOCAL_KEYS[id] : undefined;

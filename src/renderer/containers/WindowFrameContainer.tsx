@@ -140,6 +140,7 @@ export function WindowFrameContainer() {
     tabs: tabs.view,
     activeIssue,
     pageIssue,
+    pageEpic: epicPage ? pageIssue : null,
     issuesPage,
     assigned: assigned.data,
     searched: searched.data,

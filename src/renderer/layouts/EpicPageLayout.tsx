@@ -13,6 +13,8 @@ interface EpicPageLayoutProps {
   tabs: ReactNode;
   /** The open tab. */
   body: ReactNode;
+  /** The list's or board's key strip, under the scroll. */
+  keys?: ReactNode;
   /**
    * `flow`: the body is part of the page's scroll (a list with `outerScroll`);
    * `fill`: the
@@ -34,6 +36,7 @@ export function EpicPageLayout({
   progress,
   tabs,
   body,
+  keys,
   fit,
 }: EpicPageLayoutProps) {
   return (
@@ -54,6 +57,7 @@ export function EpicPageLayout({
           <div className={styles.body}>{body}</div>
         </section>
       </div>
+      {keys}
     </div>
   );
 }

@@ -204,6 +204,12 @@ export interface CommandMap {
   /** Undo / redo going back to where a step was made; a closed tab's page is skipped. */
   'nav.revisit': Spec<{ page: string }>;
   'view.showInspector': Spec;
+  /**
+   * A list's X: ticks or unticks the row under the cursor (Needs me), or
+   * adds it to or takes it out of the selection (issue lists and boards).
+   * From ⌘K, the open item.
+   */
+  'list.toggleSelect': Spec;
   // Needs me: act on the selected items.
   'inbox.done': Spec;
   'inbox.dismiss': Spec;
@@ -516,7 +522,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keysOf: 'issue.openInTab',
     },
   },
-  'issue.peek': { host: 'window', title: 'Peek' },
+  'issue.peek': {
+    host: 'window',
+    title: 'Peek',
+    palette: { appliesTo: 'issue', single: true, title: 'Peek' },
+  },
   'tabs.open': { host: 'main', title: 'Open in Tab' },
   'tabs.visit': { host: 'main', title: 'Record Opened Issue' },
   'tabs.close': { host: 'main', title: 'Close Tab' },
@@ -711,6 +721,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'nav.shown': { host: 'main', title: 'Page Shown' },
   'nav.revisit': { host: 'window', title: 'Go Back To' },
   'view.showInspector': { host: 'window', title: 'Show Right Panel' },
+  'list.toggleSelect': {
+    host: 'window',
+    title: 'Select / Deselect',
+    palette: { section: 'view', title: 'Select / Deselect Item' },
+  },
   'inbox.done': {
     host: 'window',
     title: 'Done',

@@ -4,7 +4,7 @@ import { useIssueCursor } from './useIssueCursor';
 /**
  * An issue list's selection, kept in step with the issue cursor: the open
  * issue (the right panel's) is the selected one; it survives leaving the page
- * and coming back, and `issue.open` can set it.
+ * and coming back, and `issue.open` can set it. `open` is that issue.
  */
 export function useIssueSelection(viewId: string) {
   const [cursor, setCursor] = useIssueCursor();
@@ -27,5 +27,6 @@ export function useIssueSelection(viewId: string) {
           : [...next][next.size - 1];
     setCursor({ view: viewId, key });
   };
-  return { selection, onSelectionChange };
+  const open = cursor.view === viewId ? cursor.key : null;
+  return { selection, onSelectionChange, open };
 }

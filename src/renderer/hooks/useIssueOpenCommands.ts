@@ -11,14 +11,16 @@ import type { useNavigation } from './useNavigation';
  * The window's handlers for opening an issue: `issue.open` (its tab),
  * `issue.peek` (a list's panel), `issue.openInTab` and `tabs.togglePin` on
  * the issue shown. `pageIssue` is the issue whose page shows (its tab, or an
- * epic's page in place); `issuesPage` says the page's right panel shows the
- * open issue; `showInspector` opens that panel.
+ * epic's page in place), `pageEpic` that issue when it is an epic;
+ * `issuesPage` says the page's right panel shows the open issue;
+ * `showInspector` opens that panel.
  */
 export function useIssueOpenCommands({
   navigation,
   tabs,
   activeIssue,
   pageIssue,
+  pageEpic,
   issuesPage,
   assigned,
   searched,
@@ -29,6 +31,7 @@ export function useIssueOpenCommands({
   tabs: TabsView;
   activeIssue: string | null;
   pageIssue: string | null;
+  pageEpic: string | null;
   issuesPage: boolean;
   assigned: Issue[] | undefined;
   searched: Issue[] | undefined;
@@ -88,14 +91,31 @@ export function useIssueOpenCommands({
     void runCommand('tabs.setPinned', { key, pinned: !pinned });
   });
 
-  // Peek: the issue panel on an issue list, else its Needs me item, else
-  // My work's or Searched for's panel; else its own page.
+  // Peek: the issue panel of the list on show (My work, Searched for, an
+  // epic's issues), else its Needs me item, else My work's or Searched for's
+  // panel; else its own page.
   useCommandHandler('issue.peek', ({ key }) => {
     void runCommand('tabs.visit', { key });
     const assignedIssue = assigned?.some((i) => i.key === key);
-    if (issuesPage && assignedIssue) {
+    const shownList =
+      navigation.activeId === 'my-work'
+        ? assigned
+        : navigation.activeId === 'searched'
+          ? searched
+          : undefined;
+    if (issuesPage && shownList?.some((i) => i.key === key)) {
       setIssueCursor({ view: navigation.activeId, key });
       showInspector();
+      return;
+    }
+    // An epic's page, its selected issue (⌘K's Peek): its right panel.
+    if (
+      pageEpic &&
+      issueCursor.view === epicCursorView(pageEpic) &&
+      issueCursor.key === key
+    ) {
+      showInspector();
+      void runCommand('epic.showIssuePanel', undefined);
       return;
     }
     const item = inboxItems?.find((i) => i.issue?.key === key);

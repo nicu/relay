@@ -10,7 +10,6 @@ import {
 import type { CommandId } from '../../shared/commands';
 import type { InboxGrouping, InboxItem } from '../../shared/data/inbox';
 import {
-  bindingLabel,
   INBOX_LIST_KEYS,
   isModPress,
   viewCommandForKeyPress,
@@ -28,6 +27,7 @@ import {
 import { useInboxCommands } from '../hooks/useInboxCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
+import { useListHints } from '../hooks/useListHints';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -36,7 +36,7 @@ import { useStore } from '../hooks/useStore';
 import { useTicks } from '../hooks/useTicks';
 import { useElementWidth } from '../hooks/useElementWidth';
 import { useTokenPx } from '../hooks/useTokenPx';
-import { InboxListLayout } from '../layouts/InboxListLayout';
+import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { BulkBarPresenter } from '../presenters/BulkBarPresenter';
 import {
@@ -96,7 +96,8 @@ type TargetCommand =
 export function InboxPageContainer() {
   const inbox = useInbox();
   const now = useNow();
-  const { platform, keymap, acceleratorFor, shortcutFor } = usePlatform();
+  const { platform, keymap, acceleratorFor } = usePlatform();
+  const { hint, hints } = useListHints();
   const display = useStore('inbox.display');
   const prefs = useStore('app.preferences');
   const [cursor, setCursor] = useInboxCursor();
@@ -471,7 +472,7 @@ export function InboxPageContainer() {
           { separator: true },
           {
             label: `Copy ${keysOf(ids).length} keys`,
-            accelerator: 'CmdOrCtrl+C',
+            accelerator: acceleratorFor('issue.copyKey'),
             enabled: keysOf(ids).length > 0,
             run: () => copy(ids, 'key'),
           },
@@ -511,23 +512,13 @@ export function InboxPageContainer() {
     extendFrom.current = null;
     const item = focused?.kind === 'item' ? focused.item : undefined;
     const mod = event.metaKey || event.ctrlKey;
-    if (mod && event.key === 'Enter') {
-      event.preventDefault();
-      openInBrowser(targets());
-      return true;
-    }
-    if (mod && !event.altKey && event.key.toLowerCase() === 'c') {
-      event.preventDefault();
-      const ids = picking ? picked : item ? [item.id] : targets();
-      copy(ids, event.shiftKey ? 'link' : 'key');
-      return true;
-    }
     if (mod && !event.altKey && !event.shiftKey && event.key === 'a') {
       event.preventDefault();
       setPicked(order, anchor);
       return true;
     }
-    // E, H, C, U, ⌥U, ⇧⌫: only while the list has focus, never window-wide.
+    // Every list's keys (X, Space, ⌘↵, ⌘C, ⇧⌘C) and Needs me's own (E, H,
+    // C, U, ⌥U, ⇧⌫): only while the list has focus, never window-wide.
     const command = viewCommandForKeyPress(
       event,
       platform,
@@ -536,7 +527,7 @@ export function InboxPageContainer() {
     );
     if (command) {
       event.preventDefault();
-      void runCommand(command, undefined);
+      runListKey(command, item);
       return true;
     }
     if (mod || event.altKey) return false;
@@ -559,19 +550,32 @@ export function InboxPageContainer() {
       openInApp(item.id);
       return true;
     }
-    if (event.key.toLowerCase() === 'x' && item) {
-      event.preventDefault();
-      toggleCheck(item.id);
-      return true;
-    }
-    if (event.key === ' ') {
-      event.preventDefault();
-      if (item) setCursor({ current: item.id });
-      void runCommand('view.showInspector', undefined);
-      return true;
-    }
     return false;
   };
+
+  // A list key on the row under the cursor (`item`), the ticked rows or the
+  // open item; Needs me's own commands read their targets themselves.
+  const runListKey = (command: CommandId, item: InboxItem | undefined) => {
+    if (command === 'list.toggleSelect') {
+      if (item) toggleCheck(item.id);
+    } else if (command === 'issue.peek') {
+      if (item) setCursor({ current: item.id });
+      void runCommand('view.showInspector', undefined);
+    } else if (command === 'issue.openInBrowser') {
+      openInBrowser(targets());
+    } else if (command === 'issue.copyKey' || command === 'issue.copyLink') {
+      const ids = picking ? picked : item ? [item.id] : targets();
+      copy(ids, command === 'issue.copyKey' ? 'key' : 'link');
+    } else {
+      void runCommand(command, undefined as never);
+    }
+  };
+  // ⌘K's Select / Deselect: the open item.
+  useCommandHandler(
+    'list.toggleSelect',
+    () => cursor.current && toggleCheck(cursor.current),
+    !!cursor.current,
+  );
 
   // Shift-click ticks a range, ⌘/Ctrl-click opens in the browser, and a
   // right-click leaves the open item alone (its menu names the row).
@@ -616,23 +620,14 @@ export function InboxPageContainer() {
     setCursor({ current: id, snoozeMenu: false });
   };
 
-  // What this list's keys do, in the user's bindings; unbound ones are left out.
-  const hint = (id: CommandId, label: string) => {
-    const keys = shortcutFor(id);
-    return keys ? [{ keys: [keys], label }] : [];
-  };
-  const keyHints = [
-    { keys: ['J', 'K'], label: 'Move' },
-    { keys: ['X'], label: 'Select' },
-    { keys: ['↵'], label: 'Open' },
-    { keys: [bindingLabel('Mod+Enter', platform)], label: 'In browser' },
+  // What this list's keys do, in the user's bindings: every list's, then
+  // Needs me's own.
+  const keyHints = hints([
     ...hint('inbox.toggleRead', 'Unread'),
     ...hint('inbox.done', 'Done'),
     ...hint('inbox.snooze', 'Snooze'),
     ...hint('inbox.markAllRead', 'All read'),
-    ...hint('view.focusSearch', 'Commands'),
-    { keys: ['⇧F10'], label: 'Menu' },
-  ];
+  ]);
 
   const header = (
     <InboxHeaderPresenter
@@ -796,7 +791,7 @@ export function InboxPageContainer() {
       (item) => cursor.picked.has(item.id) && item.unread,
     );
     body = (
-      <InboxListLayout
+      <KeyedListLayout
         list={list}
         keys={<KeyHintsPresenter hints={keyHints} />}
         bulkBar={

@@ -8,7 +8,8 @@
 // ⇧⌫, ...) are view keys: listed here so menus, tooltips and ⌘K show them,
 // but only the focused view that owns them acts on them
 // (`viewCommandForKeyPress`). A stray letter typed while no field has focus
-// must never change data.
+// must never change data. The lists' keys (`LIST_KEYS`) are view keys
+// whatever their modifiers: ⌘C copies the rows' keys only in a list.
 
 import type { CommandId } from './commands';
 import type { Platform } from './window-frame';
@@ -33,6 +34,13 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // An epic page's right panel, by its panes' order: Epic, then the issue.
   'epic.showEpicPanel': 'Mod+Alt+1',
   'epic.showIssuePanel': 'Mod+Alt+2',
+  // View keys of every list (Needs me, issue lists and boards), handled by
+  // the list with focus: the row under the cursor, or the selection.
+  'list.toggleSelect': 'X',
+  'issue.peek': 'Space',
+  'issue.openInBrowser': 'Mod+Enter',
+  'issue.copyKey': 'Mod+C',
+  'issue.copyLink': 'Mod+Shift+C',
   // View keys: the inbox list handles them while it has focus. They act on
   // its ticked rows, else the open item.
   'inbox.markAllRead': 'Alt+U',
@@ -49,11 +57,25 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
 };
 
 /**
- * The Needs me list's view keys: it runs these from its own key handler while
- * it has focus, so their bindings may be bare letters. Every other command's
- * binding needs Mod to do anything.
+ * Every list's view keys (Needs me, My work, Searched for, an epic's issues,
+ * as list or board): each runs them from its own key handler while it has
+ * focus, on the row under the cursor or its selection.
+ */
+export const LIST_KEYS: readonly CommandId[] = [
+  'list.toggleSelect',
+  'issue.peek',
+  'issue.openInBrowser',
+  'issue.copyKey',
+  'issue.copyLink',
+];
+
+/**
+ * The Needs me list's view keys: the lists' own, then its items'. It runs
+ * these from its own key handler while it has focus, so their bindings may
+ * be bare letters. Every other command's binding needs Mod to do anything.
  */
 export const INBOX_LIST_KEYS: readonly CommandId[] = [
+  ...LIST_KEYS,
   'inbox.done',
   'inbox.dismiss',
   'inbox.snooze',
@@ -216,6 +238,11 @@ export function isEditingBinding(binding: string) {
   return (mod || alt) && EDITING_KEYS.has(key);
 }
 
+/** Whether a command's keys only work in the view that owns them. */
+export function isViewKey(id: CommandId) {
+  return INBOX_LIST_KEYS.includes(id);
+}
+
 /**
  * Finds the window-wide command bound to a key press, if any: only bindings
  * with Mod, so they also apply while typing. View keys are left to the view.
@@ -229,6 +256,7 @@ export function commandForKeyPress(
 ) {
   for (const [id, binding] of Object.entries(keymap)) {
     if (!binding || !parse(binding).mod) continue;
+    if (isViewKey(id as CommandId)) continue;
     if (editing && isEditingBinding(binding)) continue;
     if (matchesBinding(binding, press, platform)) return id as CommandId;
   }

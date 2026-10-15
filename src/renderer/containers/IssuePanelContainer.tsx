@@ -444,12 +444,15 @@ function IssueWithDetails({
       }
       body={body}
       composer={
-        <IssueComposerPresenter
-          placeholder={placeholder}
-          actions={COMPOSER_ACTIONS[view]}
-          shortcut={bindingLabel('Mod+Enter', platform)}
-          disabledReason={COMPOSER_DISABLED}
-        />
+        // Under a thread only: not while it loads, can't load or isn't stored.
+        fetched && (
+          <IssueComposerPresenter
+            placeholder={placeholder}
+            actions={COMPOSER_ACTIONS[view]}
+            shortcut={bindingLabel('Mod+Enter', platform)}
+            disabledReason={COMPOSER_DISABLED}
+          />
+        )
       }
       viewer={
         viewing && (

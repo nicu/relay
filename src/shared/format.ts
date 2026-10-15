@@ -1,16 +1,30 @@
-const MINUTE = 60_000;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
 
-/** Compact age for lists and cards: `now`, `40m`, `2h`, `4d`, `3w`. */
+/**
+ * Compact age for lists and cards: `now`, `40m`, `2h`, `4d`, `3w`, `1mo`,
+ * `2y`. The units Jira's own "… ago" picks (react-intl's `selectUnit`), so
+ * both read alike: rounded, and past a few days by calendar: anything from
+ * an earlier month is months (29 Sep seen on 15 Oct: `1mo`, not `2w`), from
+ * an earlier year years; weeks only within the same month.
+ */
 export function formatAge(at: number, now: number) {
   const elapsed = Math.max(0, now - at);
-  if (elapsed < MINUTE) return 'now';
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)}m`;
-  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}h`;
-  if (elapsed < WEEK) return `${Math.floor(elapsed / DAY)}d`;
-  return `${Math.floor(elapsed / WEEK)}w`;
+  if (elapsed < 45 * SECOND) return 'now';
+  if (elapsed < 45 * MINUTE)
+    return `${Math.max(1, Math.round(elapsed / MINUTE))}m`;
+  if (elapsed < 22 * HOUR) return `${Math.round(elapsed / HOUR)}h`;
+  if (elapsed < 5 * DAY) return `${Math.max(1, Math.round(elapsed / DAY))}d`;
+  const then = new Date(at);
+  const today = new Date(now);
+  const years = today.getFullYear() - then.getFullYear();
+  if (years > 0) return `${years}y`;
+  const months = today.getMonth() - then.getMonth();
+  if (months > 0) return `${months}mo`;
+  return `${Math.max(1, Math.round(elapsed / WEEK))}w`;
 }
 
 /** File sizes: `820 B`, `14 KB`, `2.4 MB`. */

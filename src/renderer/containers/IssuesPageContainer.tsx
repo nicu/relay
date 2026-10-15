@@ -1,14 +1,9 @@
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
-import {
-  displayFor,
-  ISSUE_GROUPINGS,
-  ISSUE_PROPERTIES,
-  type IssueDisplay,
-} from '../../shared/issue-display';
 import { groupIssues } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useIssueDisplay } from '../hooks/useIssueDisplay';
 import { useIssueListKeys } from '../hooks/useIssueListKeys';
 import { useIssueSelection } from '../hooks/useIssueSelection';
 import { useNow } from '../hooks/useNow';
@@ -20,10 +15,8 @@ import { useStore } from '../hooks/useStore';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
-import {
-  IssuesViewHeaderPresenter,
-  type IssuesViewMode,
-} from '../presenters/IssuesViewHeaderPresenter';
+import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
+import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
@@ -57,17 +50,14 @@ export function IssuesPageContainer({
   // X, Space, ⌘↵, ⌘C and the row menu, as on every issue list.
   const listKeys = useIssueListKeys({ selection, onSelectionChange, open });
 
-  const displayState = useStore('issues.display');
-  const display = displayFor(displayState, viewId);
-  const displayMenu = useMenuButton();
+  const view = useIssueDisplay(viewId);
+  const { display } = view;
   const moreMenu = useMenuButton();
   const fetchAll = useStore('issues.fetchEverything');
   const progress = fetchProgress(fetchAll);
 
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
-  const setDisplay = (change: Partial<IssueDisplay>) =>
-    void runCommand('issues.setDisplay', { view: viewId, change });
 
   useCommandHandler('issues.openMoreMenu', () => {
     void moreMenu.show([
@@ -86,53 +76,15 @@ export function IssuesPageContainer({
     ]);
   });
 
-  useCommandHandler('issues.toggleDisplayOptions', () => {
-    void displayMenu.show([
-      { header: 'Grouping' },
-      ...ISSUE_GROUPINGS.map(({ value, label }) => ({
-        label,
-        checked: display.grouping === value,
-        run: () => setDisplay({ grouping: value }),
-      })),
-      { separator: true },
-      {
-        label: 'Show Sub-issues',
-        checked: display.showSubIssues,
-        run: () => setDisplay({ showSubIssues: !display.showSubIssues }),
-      },
-      { separator: true },
-      { header: 'Display properties' },
-      ...ISSUE_PROPERTIES.map(({ value, label }) => ({
-        label,
-        checked: display.properties.includes(value),
-        run: () =>
-          void runCommand('issues.setDisplay', {
-            view: viewId,
-            toggleProperty: value,
-          }),
-      })),
-      { separator: true },
-      {
-        label: 'Reset',
-        enabled: viewId in displayState.views,
-        run: () => void runCommand('issues.resetDisplay', { view: viewId }),
-      },
-      {
-        label: 'Set as Default',
-        enabled:
-          JSON.stringify(display) !== JSON.stringify(displayState.defaults),
-        run: () =>
-          void runCommand('issues.setDefaultDisplay', { view: viewId }),
-      },
-    ]);
-  });
-
+  const { sort } = view;
   const issues = useMemo(
     () =>
-      (list.data ?? []).filter(
-        (issue) => display.showSubIssues || !issue.parent,
+      sort(
+        (list.data ?? []).filter(
+          (issue) => display.showSubIssues || !issue.parent,
+        ),
       ),
-    [list.data, display.showSubIssues],
+    [list.data, display.showSubIssues, sort],
   );
 
   // The command palette offers issue commands for the selected issues.
@@ -231,11 +183,15 @@ export function IssuesPageContainer({
               undefined,
             )
           }
-          displayOpen={displayMenu.open}
-          displayButtonRef={displayMenu.buttonRef}
-          onToggleDisplay={() =>
-            void runCommand('issues.toggleDisplayOptions', undefined)
-          }
+          displayOpen={view.menuOpen}
+          displayButtonRef={view.menuButtonRef}
+          onToggleDisplay={view.toggleMenu}
+          sort={{
+            ordering: view.orderingLabel,
+            direction: display.direction,
+            shortcut: view.directionShortcut,
+            onToggle: view.toggleDirection,
+          }}
           moreOpen={moreMenu.open}
           moreButtonRef={moreMenu.buttonRef}
           onOpenMore={() => void runCommand('issues.openMoreMenu', undefined)}

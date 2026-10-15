@@ -50,14 +50,15 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
           )}
         </>
       }
-    >
-      <PanelTabs
-        label={label}
-        inline
-        tabs={panes}
-        value={shown}
-        onChange={onShow}
-      />
-    </HeaderBar>
+      tabs={
+        <PanelTabs
+          label={label}
+          inline
+          tabs={panes}
+          value={shown}
+          onChange={onShow}
+        />
+      }
+    />
   );
 }

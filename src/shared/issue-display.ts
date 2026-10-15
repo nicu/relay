@@ -1,14 +1,25 @@
-// How an issue view is displayed: grouping, sub-issues, visible properties.
-// Held in main (store `issues.display`), changed only by `issues.*Display`
+// How an issue view is displayed: grouping, ordering, sub-issues, visible
+// properties. Held in main (store `issues.display`), changed only by `issues.*Display`
 // commands. Each view (`needs-me`, `epic:ONE-12`) may override the default.
 
+import type { Issue } from './data/models';
+import { compareStatus, type StatusOrder } from './workflow';
+
 export type IssueGrouping = 'status' | 'epic' | 'parent' | 'none';
+
+/** What issues are sorted by, inside their groups. */
+export type IssueOrdering = 'updated' | 'created' | 'status' | 'key';
+
+/** `asc`: oldest, earliest in the workflow, lowest key first. */
+export type SortDirection = 'asc' | 'desc';
 
 /** Optional parts of a row or card. Key, status and title always show. */
 export type IssueProperty = 'epic' | 'parent' | 'updated';
 
 export interface IssueDisplay {
   grouping: IssueGrouping;
+  ordering: IssueOrdering;
+  direction: SortDirection;
   /** Subtasks appear alongside their parents' siblings. */
   showSubIssues: boolean;
   properties: IssueProperty[];
@@ -27,6 +38,13 @@ export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'none', label: 'None' },
 ];
 
+export const ISSUE_ORDERINGS: { value: IssueOrdering; label: string }[] = [
+  { value: 'updated', label: 'Updated' },
+  { value: 'created', label: 'Created' },
+  { value: 'status', label: 'Status' },
+  { value: 'key', label: 'Key' },
+];
+
 export const ISSUE_PROPERTIES: { value: IssueProperty; label: string }[] = [
   { value: 'epic', label: 'Epic' },
   { value: 'parent', label: 'Parent' },
@@ -35,6 +53,8 @@ export const ISSUE_PROPERTIES: { value: IssueProperty; label: string }[] = [
 
 export const BUILT_IN_DISPLAY: IssueDisplay = {
   grouping: 'status',
+  ordering: 'updated',
+  direction: 'desc',
   showSubIssues: true,
   properties: ['epic', 'parent', 'updated'],
 };
@@ -54,12 +74,46 @@ export function normalizeDisplay(value: unknown): IssueDisplay {
         input.properties?.includes(p),
       )
     : BUILT_IN_DISPLAY.properties;
+  const ordering = ISSUE_ORDERINGS.some((o) => o.value === input.ordering)
+    ? (input.ordering as IssueOrdering)
+    : BUILT_IN_DISPLAY.ordering;
+  const direction =
+    input.direction === 'asc' || input.direction === 'desc'
+      ? input.direction
+      : BUILT_IN_DISPLAY.direction;
   return {
     grouping,
+    ordering,
+    direction,
     showSubIssues:
       typeof input.showSubIssues === 'boolean'
         ? input.showSubIssues
         : BUILT_IN_DISPLAY.showSubIssues,
     properties,
   };
+}
+
+/**
+ * The issues in the view's ordering and direction (a stable sort, so ties
+ * keep Jira's order). `statuses`: the projects' workflow order, for Status.
+ */
+export function sortIssues<T extends Issue>(
+  issues: readonly T[],
+  { ordering, direction }: Pick<IssueDisplay, 'ordering' | 'direction'>,
+  statuses?: StatusOrder,
+): T[] {
+  const compare = (a: T, b: T): number => {
+    switch (ordering) {
+      case 'updated':
+        return a.updatedAt - b.updatedAt;
+      case 'created':
+        return a.createdAt - b.createdAt;
+      case 'status':
+        return compareStatus(a, b, statuses);
+      case 'key':
+        return a.key.localeCompare(b.key, undefined, { numeric: true });
+    }
+  };
+  const sign = direction === 'asc' ? 1 : -1;
+  return [...issues].sort((a, b) => sign * compare(a, b));
 }

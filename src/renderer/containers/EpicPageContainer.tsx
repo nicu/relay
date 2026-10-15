@@ -5,7 +5,6 @@ import { dayStart } from '../../shared/calendar';
 import { formatDayTitle, plural } from '../../shared/format';
 import { leadParagraph } from '../../shared/markdown';
 import {
-  EPIC_BOARD_COLUMNS,
   EPIC_COLUMNS,
   epicTone,
   groupIssues,
@@ -16,6 +15,7 @@ import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
 import { openIssues } from '../hooks/openIssues';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useIssueDisplay } from '../hooks/useIssueDisplay';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
 import { useIssueListKeys } from '../hooks/useIssueListKeys';
@@ -27,21 +27,21 @@ import { EpicPageLayout } from '../layouts/EpicPageLayout';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
-import { IssueTabsPresenter } from '../presenters/IssueTabsPresenter';
+import type { IssuePageHeaderView } from '../presenters/IssuePageHeaderPresenter';
 import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { Loader, type PanelTab } from '../primitives';
+import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
+import { Loader } from '../primitives';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
 
-type EpicTab = 'issues' | 'board';
-
 /**
  * An epic's own page, in its tab: the breadcrumb, title, summary, labels and
  * progress over its issues (all of them, from Jira) as a grouped list or a
- * board. Its Releases, Details, Development and Links
- * are the right panel (`IssueRailContainer`).
+ * board, switched, ordered and displayed from the header as My work's are
+ * (display options of the view `epic`, shared by every epic). Its Releases,
+ * Details, Development and Links are the right panel (`IssueRailContainer`).
  */
 export function EpicPageContainer({
   issueKey,
@@ -50,29 +50,25 @@ export function EpicPageContainer({
 }: {
   issueKey: string;
   details: IssueDetails;
-  header: ReactNode;
+  /** The issue page's header; given the view controls once they show. */
+  header: (view?: IssuePageHeaderView) => ReactNode;
 }) {
   const epic = useEpicPage(issueKey);
   const now = useNow();
   const linkFor = useIssueLinks();
-  const [stored, setTab] = usePersistentState<EpicTab>(
-    'jiraAssistant.epic.tab',
-    'issues',
+  const [mode, setMode] = usePersistentState<IssuesViewMode>(
+    'jiraAssistant.epic.mode',
+    'list',
   );
-  // A tab no longer offered (Activity) reads as Issues.
-  const tab: EpicTab = stored === 'board' ? 'board' : 'issues';
+  const view = useIssueDisplay('epic');
+  const { display, sort } = view;
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
     'jiraAssistant.epic.collapsed',
     [],
   );
-  // The tabs are the view commands, as My work's list and board are.
-  useCommandHandler('issues.showList', () => setTab('issues'));
-  useCommandHandler('issues.showBoard', () => setTab('board'));
-  const showTab = (next: EpicTab) =>
-    void runCommand(
-      next === 'issues' ? 'issues.showList' : 'issues.showBoard',
-      undefined,
-    );
+  // The header's list / board switch runs the view commands, as My work's.
+  useCommandHandler('issues.showList', () => setMode('list'));
+  useCommandHandler('issues.showBoard', () => setMode('board'));
   // The selected issue shows in the right panel (EpicPanelContainer).
   const { selection, onSelectionChange, open } = useIssueSelection(
     epicCursorView(issueKey),
@@ -92,7 +88,12 @@ export function EpicPageContainer({
     },
   });
 
-  const children = useMemo(() => epic.data?.children ?? [], [epic.data]);
+  // All its issues (the counts), and those shown, in the view's order.
+  const all = useMemo(() => epic.data?.children ?? [], [epic.data]);
+  const children = useMemo(
+    () => sort(all.filter((child) => display.showSubIssues || !child.parent)),
+    [all, sort, display.showSubIssues],
+  );
   const progress = epic.data?.progress;
   const { issue } = details;
 
@@ -110,40 +111,29 @@ export function EpicPageContainer({
         },
   );
 
-  // The shown tab's groups, by status in its columns.
-  const groups = useMemo<IssueViewGroup[]>(
-    () =>
-      groupIssues(
-        children,
-        'status',
-        tab === 'board' ? EPIC_BOARD_COLUMNS : EPIC_COLUMNS,
-      ).map((group) => ({
+  // Grouped as the view says; by status, in the epic's columns (Blocked
+  // split out), in workflow order.
+  const groups = useMemo<IssueViewGroup[]>(() => {
+    const shown = new Set(display.properties);
+    return groupIssues(children, display.grouping, EPIC_COLUMNS).map(
+      (group) => ({
         ...group,
-        issues: group.issues.map((child) => toViewItem(child, now, new Set())),
-      })),
-    [children, tab, now],
-  );
-
-  const tabs: PanelTab<EpicTab>[] = [
-    {
-      value: 'issues',
-      label: 'Issues',
-      count: epic.data ? children.length : undefined,
-    },
-    { value: 'board', label: 'Board' },
-  ];
+        issues: group.issues.map((child) => toViewItem(child, now, shown)),
+      }),
+    );
+  }, [children, display.grouping, display.properties, now]);
 
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
 
   // Its issues never fetched: the issue page's loader carries on while they
   // come (one loader, `issue:KEY`); else why they aren't here, in its place.
-  const never = epic.syncedAt === null && children.length === 0;
+  const never = epic.syncedAt === null && all.length === 0;
   const phase = useLoaderVisible(epicIssuesLoading(epic), `issue:${issueKey}`);
   if (phase !== 'content') {
     return (
       <>
-        {header}
+        {header()}
         {phase === 'loader' && (
           <Loader
             size="page"
@@ -157,14 +147,14 @@ export function EpicPageContainer({
   if (never) {
     return (
       <>
-        {header}
+        {header()}
         <IssueUnavailablePresenter issueKey={issueKey} error={epic.error} />
       </>
     );
   }
 
   let body: ReactNode;
-  if (children.length === 0) {
+  if (all.length === 0) {
     body = (
       <MessagePresenter
         title="No issues in this epic"
@@ -172,7 +162,7 @@ export function EpicPageContainer({
         tone={epic.error ? 'error' : 'quiet'}
       />
     );
-  } else if (tab === 'board') {
+  } else if (mode === 'board') {
     body = (
       <IssueBoardContainer
         groups={groups}
@@ -194,6 +184,7 @@ export function EpicPageContainer({
         onActivate={onActivate}
         onIssueMenu={listKeys.onIssueMenu}
         onKeyDown={listKeys.onKeyDown}
+        flat={display.grouping === 'none'}
         outerScroll
       />
     );
@@ -201,9 +192,9 @@ export function EpicPageContainer({
 
   // `10 issues · 27 pts`; points only when some issue has them.
   const size =
-    epic.data && children.length > 0
+    epic.data && all.length > 0
       ? [
-          plural(children.length, 'issue'),
+          plural(all.length, 'issue'),
           progress?.unit === 'points' && `${formatPoints(progress.total)} pts`,
         ]
           .filter(Boolean)
@@ -212,7 +203,23 @@ export function EpicPageContainer({
 
   return (
     <EpicPageLayout
-      header={header}
+      header={header({
+        displayOpen: view.menuOpen,
+        displayButtonRef: view.menuButtonRef,
+        onToggleDisplay: view.toggleMenu,
+        sort: {
+          ordering: view.orderingLabel,
+          direction: display.direction,
+          shortcut: view.directionShortcut,
+          onToggle: view.toggleDirection,
+        },
+        mode,
+        onModeChange: (next) =>
+          void runCommand(
+            next === 'list' ? 'issues.showList' : 'issues.showBoard',
+            undefined,
+          ),
+      })}
       head={
         <EpicHeadPresenter
           title={issue.summary || issueKey}
@@ -262,18 +269,9 @@ export function EpicPageContainer({
           />
         )
       }
-      tabs={
-        <IssueTabsPresenter<EpicTab>
-          tabs={tabs}
-          value={tab}
-          page
-          flush
-          onChange={showTab}
-        />
-      }
       body={body}
-      keys={children.length > 0 && <KeyHintsPresenter hints={listKeys.hints} />}
-      fit={tab === 'board' ? 'fill' : 'flow'}
+      keys={all.length > 0 && <KeyHintsPresenter hints={listKeys.hints} />}
+      fit={mode === 'board' ? 'fill' : 'flow'}
     />
   );
 }

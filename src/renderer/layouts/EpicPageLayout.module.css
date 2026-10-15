@@ -25,20 +25,13 @@
   padding: var(--sp-20) var(--panel-pad-x) 0;
 }
 
-/* The tab bar sticks inside this, so it holds the open tab too; a list in
-   it starts its window under the bar. */
-.tabbed {
-  --virtual-sticky-top: var(--panel-tabs-line-h);
+/* The issues, under the head; a list's pinned group headers stick at the
+   scroll's top. */
+.issues {
   display: flex;
   flex: none;
   flex-direction: column;
   margin-top: var(--sp-20);
-}
-
-/* The bar stays over the list's pinned group header as the next group
-   pushes it up. */
-.tabbed > :first-child {
-  z-index: var(--z-sticky-head);
 }
 
 /* Board: the scroll box's height, so its columns scroll on their own once

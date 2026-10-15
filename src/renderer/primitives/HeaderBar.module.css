@@ -22,17 +22,72 @@
   white-space: nowrap;
 }
 
-/* Tool buttons sit close together, at the row's end. */
+/* The title: its truncating text gives way first. */
+.lead {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+}
+
+/* The tabs keep their width while actions can still fold; then they
+   scroll sideways. */
+.tabs {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.squeezed .tabs {
+  flex-shrink: 1;
+}
+
+/* The trailing cluster, pushed to the end, the bar's height so the folded
+   strip opens under the bar. */
 .actions {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: stretch;
+  margin-left: auto;
+}
+
+/* Tool buttons sit close together. */
+.row {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--sp-1);
-  margin-left: auto;
 }
 
-/* Labelled buttons and switches: the row's own spacing; they may shrink. */
+/* Labelled buttons and switches: the row's own spacing. */
 .controls {
-  flex: 0 1 auto;
   gap: var(--sp-8);
+}
+
+.item {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+/* The folded actions, in a strip under the bar's end. */
+.tray {
+  position: absolute;
+  top: calc(100% + var(--sp-4));
+  right: 0;
+  z-index: var(--z-anchored);
+  padding: var(--sp-4);
+  border-radius: var(--radius-popover);
+  background: var(--pop);
+  box-shadow: var(--pop-shadow);
 }

@@ -2,7 +2,13 @@
 // groups, board columns). DEFAULT_COLUMNS stands in until the settings page
 // lets users define their own columns and flows with the same shape.
 
-import type { Issue, IssueRef, IssueStatus } from './data/models';
+import type {
+  Issue,
+  IssueRef,
+  IssueStatus,
+  StatusCategory,
+} from './data/models';
+import type { ProjectStatuses } from './data/rules';
 import type { IssueGrouping } from './issue-display';
 
 export type StatusKind =
@@ -82,8 +88,8 @@ export const DEFAULT_COLUMNS: IssueColumn[] = [
 ];
 
 /**
- * An epic's children by status (the epic page's groups and its progress
- * bar): blocked ones split out of In progress, attention first.
+ * An epic's children by status (the epic page's groups and board columns,
+ * its progress bar): blocked ones split out of To do and In progress.
  */
 export const EPIC_COLUMNS: IssueColumn[] = [
   {
@@ -93,19 +99,89 @@ export const EPIC_COLUMNS: IssueColumn[] = [
     kinds: [],
     names: /\b(block|imped|on hold)/i,
   },
-  ...DEFAULT_COLUMNS.filter(
-    (column) => column.id !== 'todo' && column.id !== 'done',
-  ),
-  ...DEFAULT_COLUMNS.filter(
-    (column) => column.id === 'todo' || column.id === 'done',
-  ),
+  ...DEFAULT_COLUMNS,
 ];
 
-/** The epic page's board: work in flight first, blocked at the end. */
-export const EPIC_BOARD_COLUMNS: IssueColumn[] = [
-  ...EPIC_COLUMNS.slice(1),
-  EPIC_COLUMNS[0],
+/**
+ * Jira's workflow order: its status categories (to do, in progress, done),
+ * then the app's kinds within In progress. Groups, columns and the Status
+ * ordering all follow it.
+ */
+const CATEGORY_ORDER: readonly StatusCategory[] = [
+  'new',
+  'indeterminate',
+  'done',
 ];
+const KIND_ORDER: readonly StatusKind[] = [
+  'todo',
+  'inProgress',
+  'changesRequested',
+  'inReview',
+  'inQA',
+  'failedQA',
+  'ready',
+];
+
+/**
+ * A column's place in the workflow: its earliest kind's. A column matched
+ * only by name (Blocked) is work started and stopped: after In progress.
+ */
+function columnRank(column: IssueColumn): number {
+  if (column.kinds.length === 0) return KIND_ORDER.indexOf('inProgress') + 0.5;
+  return Math.min(...column.kinds.map((kind) => KIND_ORDER.indexOf(kind)));
+}
+
+/** Columns in workflow order, To do first and Done last. */
+export function workflowColumns(
+  columns: readonly IssueColumn[],
+): IssueColumn[] {
+  return [...columns].sort((a, b) => columnRank(a) - columnRank(b));
+}
+
+/**
+ * Where each project's statuses sit in its workflow, as stored locally
+ * (`projectStatuses`, in Jira's order): `PROJECT/statusId` → position.
+ */
+export type StatusOrder = ReadonlyMap<string, number>;
+
+export function statusOrder(projects: readonly ProjectStatuses[]): StatusOrder {
+  const order = new Map<string, number>();
+  for (const project of projects) {
+    project.statuses.forEach((status, index) =>
+      order.set(`${project.projectKey}/${status.id}`, index),
+    );
+  }
+  return order;
+}
+
+/**
+ * Two issues' statuses in workflow order: category (to do, in progress,
+ * done), then the project's own order when stored, then the app's kinds,
+ * then name.
+ */
+export function compareStatus(
+  a: Pick<Issue, 'projectKey' | 'status'>,
+  b: Pick<Issue, 'projectKey' | 'status'>,
+  order?: StatusOrder,
+): number {
+  const category =
+    CATEGORY_ORDER.indexOf(a.status.category) -
+    CATEGORY_ORDER.indexOf(b.status.category);
+  if (category !== 0) return category;
+  const positionA = order?.get(`${a.projectKey}/${a.status.id}`);
+  const positionB = order?.get(`${b.projectKey}/${b.status.id}`);
+  if (
+    positionA !== undefined &&
+    positionB !== undefined &&
+    a.projectKey === b.projectKey
+  ) {
+    if (positionA !== positionB) return positionA - positionB;
+  }
+  const kind =
+    KIND_ORDER.indexOf(statusKind(a.status)) -
+    KIND_ORDER.indexOf(statusKind(b.status));
+  return kind || a.status.name.localeCompare(b.status.name);
+}
 
 /** The column an issue's status lands in, if any. */
 export function columnOf(
@@ -221,15 +297,17 @@ export function groupIssues<T extends Issue>(
 ): IssueGroup<T>[] {
   switch (grouping) {
     case 'status': {
-      const groups: IssueGroup<T>[] = columns.map((column) => ({
+      // Workflow order whatever order the columns were listed in.
+      const ordered = workflowColumns(columns);
+      const groups: IssueGroup<T>[] = ordered.map((column) => ({
         id: `status:${column.id}`,
         title: column.title,
         marker: { kind: 'dot', tone: column.tone },
         issues: [],
       }));
       for (const issue of issues) {
-        const column = columnOf(issue.status, columns);
-        groups[column ? columns.indexOf(column) : 0]?.issues.push(issue);
+        const column = columnOf(issue.status, ordered);
+        groups[column ? ordered.indexOf(column) : 0]?.issues.push(issue);
       }
       return groups;
     }

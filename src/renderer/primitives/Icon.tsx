@@ -71,6 +71,17 @@ const GLYPHS = {
     stroke: 2,
     body: <path d="M5 7h14M5 12h14M5 17h14" />,
   },
+  // Ordering: bars short to long (ascending) or long to short, with an arrow.
+  'sort-asc': {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M4 6h6M4 12h9M4 18h12M18 19V5m-3 3 3-3 3 3" />,
+  },
+  'sort-desc': {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M4 6h12M4 12h9M4 18h6M18 5v14m-3-3 3 3 3-3" />,
+  },
   'status-change': {
     viewBox: '0 0 24 24',
     stroke: 2,

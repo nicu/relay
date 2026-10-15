@@ -3,7 +3,13 @@
   align-self: stretch;
 }
 
+/* The overlay's real width (it varies with Windows release and scaling) is
+   whatever the free title-bar area, env(titlebar-area-*), leaves to the
+   right; without the variables, three caption buttons. */
 .ghost {
   flex: none;
-  width: calc(var(--caption-w) * 3);
+  width: calc(
+    100vw - env(titlebar-area-x, 0px) -
+      env(titlebar-area-width, calc(100vw - var(--caption-w) * 3))
+  );
 }

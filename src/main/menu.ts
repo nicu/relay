@@ -179,6 +179,7 @@ export function installAppMenu(
           item('issues.showList', undefined),
           item('issues.showBoard', undefined),
           item('issues.toggleDisplayOptions', undefined),
+          item('issues.toggleSortDirection', undefined),
           { type: 'separator' },
           item('week.showDay', undefined, { label: 'Calendar: Day' }),
           item('week.showWeek', undefined, { label: 'Calendar: Week' }),

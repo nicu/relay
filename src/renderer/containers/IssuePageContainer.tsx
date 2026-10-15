@@ -8,7 +8,10 @@ import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { usePlatform } from '../hooks/usePlatform';
 import { useTabs } from '../hooks/useTabs';
-import { IssuePageHeaderPresenter } from '../presenters/IssuePageHeaderPresenter';
+import {
+  IssuePageHeaderPresenter,
+  type IssuePageHeaderView,
+} from '../presenters/IssuePageHeaderPresenter';
 import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
 import { Loader } from '../primitives';
 import { EpicPageContainer } from './EpicPageContainer';
@@ -76,7 +79,8 @@ function IssuePage({ issueKey }: { issueKey: string }) {
     );
   }, [missing, lookup, issueKey]);
 
-  const header = (
+  // An epic's page adds its issues' view controls.
+  const headerFor = (view?: IssuePageHeaderView) => (
     <IssuePageHeaderPresenter
       project={{
         key: project,
@@ -132,8 +136,10 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       onOpenInJira={() =>
         void runCommand('issue.openInBrowser', { key: issueKey })
       }
+      view={view}
     />
   );
+  const header = headerFor();
 
   // Not stored yet: it's fetched from Jira and kept (an open tab's issue is
   // always stored), under the page loader, whatever its type; an epic's page
@@ -169,7 +175,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       <EpicPageContainer
         issueKey={issueKey}
         details={details.data}
-        header={header}
+        header={headerFor}
       />
     );
   }

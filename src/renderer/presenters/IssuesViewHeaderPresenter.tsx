@@ -1,18 +1,10 @@
-import type { Ref } from 'react';
+import type { ComponentProps, Ref } from 'react';
+import { GhostButton, HeaderBar, Text } from '../primitives';
+import { SortDirectionPresenter } from './SortDirectionPresenter';
 import {
-  GhostButton,
-  HeaderBar,
-  Segmented,
-  Text,
-  type SegmentedOption,
-} from '../primitives';
-
-export type IssuesViewMode = 'list' | 'board';
-
-const MODES: SegmentedOption<IssuesViewMode>[] = [
-  { value: 'list', icon: 'list', label: 'List' },
-  { value: 'board', icon: 'board', label: 'Board' },
-];
+  ViewModeSwitchPresenter,
+  type IssuesViewMode,
+} from './ViewModeSwitchPresenter';
 
 interface IssuesViewHeaderPresenterProps {
   title: string;
@@ -24,6 +16,8 @@ interface IssuesViewHeaderPresenterProps {
   displayOpen?: boolean;
   displayButtonRef?: Ref<HTMLButtonElement>;
   onToggleDisplay?: () => void;
+  /** The sort direction, beside Display. */
+  sort?: ComponentProps<typeof SortDirectionPresenter>;
   moreOpen: boolean;
   moreButtonRef?: Ref<HTMLButtonElement>;
   onOpenMore: () => void;
@@ -32,8 +26,9 @@ interface IssuesViewHeaderPresenterProps {
 }
 
 /**
- * `Title  count` on the left; status, Display, ⋯ and the list/board switch on
- * the right (Display and the switch only when the view has them).
+ * `Title  count` on the left; status, Display, sort direction, ⋯ and the
+ * list/board switch on the right (Display, sort and the switch only when the
+ * view has them).
  */
 export function IssuesViewHeaderPresenter({
   title,
@@ -43,6 +38,7 @@ export function IssuesViewHeaderPresenter({
   displayOpen,
   displayButtonRef,
   onToggleDisplay,
+  sort,
   moreOpen,
   moreButtonRef,
   onOpenMore,
@@ -64,6 +60,7 @@ export function IssuesViewHeaderPresenter({
               onClick={onToggleDisplay}
             />
           )}
+          {sort && <SortDirectionPresenter {...sort} />}
           <GhostButton
             icon="more"
             label="More issue actions"
@@ -74,12 +71,7 @@ export function IssuesViewHeaderPresenter({
             onClick={onOpenMore}
           />
           {mode && onModeChange && (
-            <Segmented
-              options={MODES}
-              value={mode}
-              label="Layout"
-              onChange={onModeChange}
-            />
+            <ViewModeSwitchPresenter mode={mode} onChange={onModeChange} />
           )}
         </>
       }

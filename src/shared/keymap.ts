@@ -34,6 +34,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // An epic page's right panel, by its panes' order: Epic, then the issue.
   'epic.showEpicPanel': 'Mod+Alt+1',
   'epic.showIssuePanel': 'Mod+Alt+2',
+  // An issue view's ordering, ascending or descending.
+  'issues.toggleSortDirection': 'Mod+Shift+O',
   // View keys of every list (Needs me, issue lists and boards), handled by
   // the list with focus: the row under the cursor, or the selection.
   'list.toggleSelect': 'X',

@@ -3,11 +3,13 @@
   align-items: center;
   gap: var(--sp-8);
   width: 100%;
+  min-width: 0;
   height: var(--field-h);
   padding: 0 var(--sp-10);
   border-radius: var(--radius-field);
   background: var(--inset);
   color: var(--muted);
+  overflow: hidden;
 }
 
 .input {

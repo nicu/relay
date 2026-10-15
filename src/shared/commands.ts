@@ -251,6 +251,11 @@ export interface CommandMap {
   /** An epic page's right panel: the issue selected in its list or board. */
   'epic.showIssuePanel': Spec;
   'issues.toggleDisplayOptions': Spec;
+  /**
+   * Flips the shown issue view's ordering between ascending and descending
+   * (its `direction` display option, so it's kept per view).
+   */
+  'issues.toggleSortDirection': Spec;
   /** The issue views' ⋯ menu (fetch all details, refresh). */
   'issues.openMoreMenu': Spec;
   'week.previous': Spec;
@@ -814,6 +819,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.toggleDisplayOptions': {
     host: 'window',
     title: 'Display Options…',
+    palette: { section: 'view' },
+  },
+  'issues.toggleSortDirection': {
+    host: 'window',
+    title: 'Reverse Sort Order',
     palette: { section: 'view' },
   },
   'week.previous': {

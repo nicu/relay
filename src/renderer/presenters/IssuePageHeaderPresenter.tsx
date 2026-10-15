@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode, Ref } from 'react';
 import type { EpicTone, IssueTypeKind } from '../../shared/workflow';
 import {
   Divider,
+  GhostButton,
   HeaderBar,
   Icon,
   IssueLink,
@@ -11,9 +12,24 @@ import {
   type IssueLinkActions,
   ToolButton,
 } from '../primitives';
+import { SortDirectionPresenter } from './SortDirectionPresenter';
+import {
+  ViewModeSwitchPresenter,
+  type IssuesViewMode,
+} from './ViewModeSwitchPresenter';
 import styles from './IssuePageHeaderPresenter.module.css';
 
 type IssueLink = IssueLinkActions & { href: string };
+
+/** An epic's page: its issues' view controls, as My work's header has them. */
+export interface IssuePageHeaderView {
+  displayOpen: boolean;
+  displayButtonRef?: Ref<HTMLButtonElement>;
+  onToggleDisplay: () => void;
+  sort: ComponentProps<typeof SortDirectionPresenter>;
+  mode: IssuesViewMode;
+  onModeChange: (mode: IssuesViewMode) => void;
+}
 
 interface IssuePageHeaderPresenterProps {
   /** The project's key, first; a click opens the project in the browser. */
@@ -46,9 +62,14 @@ interface IssuePageHeaderPresenterProps {
   moreOpen: boolean;
   moreRef?: React.Ref<HTMLButtonElement>;
   onOpenInJira: () => void;
+  /** Display, sort direction and the list/board switch, after a divider. */
+  view?: IssuePageHeaderView;
 }
 
-/** `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ▷ 🔗 ⋯ | ↗` atop an issue's page. */
+/**
+ * `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ▷ 🔗 ⋯ | ↗` atop an issue's
+ * page; an epic's adds `| Display ⇅ ☰▦` for its issues.
+ */
 export function IssuePageHeaderPresenter({
   project,
   issueKey,
@@ -66,6 +87,7 @@ export function IssuePageHeaderPresenter({
   moreOpen,
   moreRef,
   onOpenInJira,
+  view,
 }: IssuePageHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -112,6 +134,24 @@ export function IssuePageHeaderPresenter({
             shortcut={shortcuts.openInJira}
             onClick={onOpenInJira}
           />
+          {view && (
+            <>
+              <Divider vertical />
+              <GhostButton
+                icon="sliders"
+                label="Display"
+                popup="dialog"
+                pressed={view.displayOpen}
+                buttonRef={view.displayButtonRef}
+                onClick={view.onToggleDisplay}
+              />
+              <SortDirectionPresenter {...view.sort} />
+              <ViewModeSwitchPresenter
+                mode={view.mode}
+                onChange={view.onModeChange}
+              />
+            </>
+          )}
         </>
       }
     >

@@ -1,7 +1,11 @@
+/* Every line of a row is one line: text that isn't cut (`Text truncate`)
+   keeps its whole width and never wraps, and nothing spills past the row. */
 .row {
   display: flex;
   align-items: center;
   height: 100%;
+  overflow: hidden;
+  white-space: nowrap;
   border-bottom: var(--hairline) solid var(--line);
   color: var(--text);
   font-size: var(--text-base);

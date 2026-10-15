@@ -1,16 +1,19 @@
 import type { InboxItem } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
+import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issuePage, type TabsView } from '../../shared/tabs';
 import { readIssueDetails } from '../data/useIssueDetails';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
 import { epicCursorView, useIssueCursor } from './useIssueCursor';
 import type { useNavigation } from './useNavigation';
+import { useStore } from './useStore';
 
 /**
  * The window's handlers for opening an issue: `issue.open` (its tab),
  * `issue.peek` (a list's panel), `issue.openInTab` and `tabs.togglePin` on
- * the issue shown. `pageIssue` is the issue whose page shows (its tab, or an
+ * the issue shown. With "Open issues in preview" on, `issue.open` shows an
+ * issue without a tab in the preview slot; `issue.openInTab` makes the tab. `pageIssue` is the issue whose page shows (its tab, or an
  * epic's page in place), `pageEpic` that issue when it is an epic;
  * `issuesPage` says the page's right panel shows the open issue;
  * `showInspector` opens that panel.
@@ -40,15 +43,26 @@ export function useIssueOpenCommands({
 }) {
   const [inboxCursor, setInboxCursor] = useInboxCursor();
   const [issueCursor, setIssueCursor] = useIssueCursor();
+  const prefs =
+    (useStore('app.preferences') as Preferences | undefined) ??
+    DEFAULT_PREFERENCES;
+  const preview = useStore('issues.preview');
 
-  // An issue's page, in its tab. One the app doesn't hold is looked up in
-  // Jira first (it joins Searched for); one Jira doesn't have opens there.
-  // The epic of an issue it holds is known to exist: its page fetches it.
-  const showIssue = (key: string, groupId?: string) => {
-    void runCommand('tabs.open', { key, groupId });
-    navigation.go(issuePage(key));
-  };
-  useCommandHandler('issue.open', ({ key, groupId }) => {
+  // An issue's page, in its tab (or the preview slot). One the app doesn't
+  // hold is looked up in Jira first (it joins Searched for); one Jira
+  // doesn't have opens there. The epic of an issue it holds is known to
+  // exist: its page fetches it.
+  useCommandHandler('issue.open', ({ key, groupId, tab }) => {
+    const previewing =
+      prefs.issuePreview &&
+      !tab &&
+      !groupId &&
+      !tabs.tabs.some((t) => t.key === key);
+    const showIssue = (key: string, groupId?: string) => {
+      if (previewing) void runCommand('tabs.preview', { key });
+      else void runCommand('tabs.open', { key, groupId });
+      navigation.go(issuePage(key));
+    };
     const held = (i: Issue) => i.key === key || i.epic?.key === key;
     const known =
       tabs.issues[key] ||
@@ -80,9 +94,10 @@ export function useIssueOpenCommands({
       ? inboxItems?.find((i) => i.id === inboxCursor.current)?.issue?.key
       : null;
   };
-  useCommandHandler('issue.openInTab', () => {
-    const key = shownIssue();
-    if (key && key !== activeIssue) void runCommand('issue.open', { key });
+  useCommandHandler('issue.openInTab', (params) => {
+    const key = params?.key ?? shownIssue();
+    if (key && (key !== activeIssue || key === preview))
+      void runCommand('issue.open', { key, tab: true });
   });
   useCommandHandler('tabs.togglePin', () => {
     const key = shownIssue();

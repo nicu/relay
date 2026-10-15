@@ -7,6 +7,7 @@ import { useMenuButton } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
 import { useTabs } from '../hooks/useTabs';
 import {
   IssuePageHeaderPresenter,
@@ -30,7 +31,10 @@ export function IssuePageContainer({ issueKey }: { issueKey: string }) {
 function IssuePage({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
   const { view, tabEntries } = useTabs();
-  const { shortcutFor } = usePlatform();
+  const { shortcutFor, acceleratorFor } = usePlatform();
+  // In the preview slot ("Open issues in preview"): no tab yet.
+  const preview = useStore('issues.preview') === issueKey;
+  const openInTab = () => void runCommand('issue.openInTab', { key: issueKey });
   const more = useMenuButton();
   const issue = details.data?.issue;
   const epic = issue?.epic;
@@ -116,6 +120,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       shortcuts={{
         pin: shortcutFor('tabs.togglePin'),
         copyLink: shortcutFor('issue.copyLink'),
+        openInTab: shortcutFor('issue.openInTab'),
         openInJira: shortcutFor('issue.openInBrowser'),
       }}
       onTogglePin={() =>
@@ -126,6 +131,15 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       moreRef={more.buttonRef}
       onMore={() =>
         void more.show([
+          ...(preview
+            ? [
+                {
+                  label: 'Open in tab',
+                  accelerator: acceleratorFor('issue.openInTab'),
+                  run: openInTab,
+                },
+              ]
+            : []),
           {
             label: `Copy ${issueKey}`,
             run: () => void runCommand('issue.copyKey', { key: issueKey }),
@@ -133,6 +147,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
           ...tabEntries(issueKey).slice(1),
         ])
       }
+      onOpenInTab={preview ? openInTab : undefined}
       onOpenInJira={() =>
         void runCommand('issue.openInBrowser', { key: issueKey })
       }

@@ -379,7 +379,7 @@ export function InboxDetailContainer() {
             onDismiss: () => void runCommand('inbox.dismiss', undefined),
             onMore: more.length > 0 ? showMore : undefined,
             onOpenInTab: issue
-              ? () => void runCommand('issue.open', { key: issue.key })
+              ? () => void runCommand('issue.openInTab', { key: issue.key })
               : undefined,
             onOpenInJira: issue
               ? () => void runCommand('issue.openInBrowser', { key: issue.key })

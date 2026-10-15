@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import type { CommandId } from '../../shared/commands';
 import { issueUrl } from '../../shared/jira-connection';
 import { LIST_KEYS, toAccelerator } from '../../shared/keymap';
+import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import type { IssueLinkActions } from '../primitives';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
@@ -59,6 +60,9 @@ const LOCAL_KEYS: Partial<Record<CommandId, string>> = {
  */
 export function useIssueEntries() {
   const keymap = useEffectiveKeymap();
+  const prefs =
+    (useStore('app.preferences') as Preferences | undefined) ??
+    DEFAULT_PREFERENCES;
   return useCallback(
     (
       key: string | null | undefined,
@@ -82,10 +86,11 @@ export function useIssueEntries() {
         run: () => key && run(key),
       });
       return {
+        // Enter opens a tab, unless it previews ("Open issues in preview").
         openInTab: entry(
-          'issue.open',
+          prefs.issuePreview ? 'issue.openInTab' : 'issue.open',
           'Open in tab',
-          (key) => void runCommand('issue.open', { key }),
+          (key) => void runCommand('issue.openInTab', { key }),
         ),
         openInBrowser: entry(
           'issue.openInBrowser',
@@ -109,7 +114,7 @@ export function useIssueEntries() {
         ),
       };
     },
-    [keymap],
+    [keymap, prefs.issuePreview],
   );
 }
 

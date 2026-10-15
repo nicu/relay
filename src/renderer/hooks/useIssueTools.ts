@@ -13,7 +13,7 @@ export function useIssueTools(issueKey: string) {
       icon: 'arrow-up-right',
       label: 'Open in tab',
       shortcut: shortcutFor('issue.openInTab'),
-      onClick: () => void runCommand('issue.open', { key: issueKey }),
+      onClick: () => void runCommand('issue.openInTab', { key: issueKey }),
     },
     {
       icon: 'link',

@@ -33,6 +33,8 @@ export interface Preferences {
   projectPrefix: boolean;
   /** A new tab joins its epic's group, made on demand. */
   tabsGroupByEpic: boolean;
+  /** Opening an issue previews it in one slot, no tab, until "Open in tab". */
+  issuePreview: boolean;
   // Notifications
   notifications: boolean;
   sound: 'off' | 'subtle' | 'default';
@@ -91,6 +93,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sidebarCounts: true,
   projectPrefix: true,
   tabsGroupByEpic: true,
+  issuePreview: false,
   notifications: true,
   sound: 'subtle',
   quietHours: { enabled: false, start: '19:00', end: '08:30', weekends: true },
@@ -167,6 +170,7 @@ export function normalizePreferences(value: unknown): Preferences {
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
     sidebarCounts: bool(v.sidebarCounts, d.sidebarCounts),
     tabsGroupByEpic: bool(v.tabsGroupByEpic, d.tabsGroupByEpic),
+    issuePreview: bool(v.issuePreview, d.issuePreview),
     projectPrefix: bool(v.projectPrefix, d.projectPrefix),
     notifications: bool(v.notifications, d.notifications),
     sound: oneOf(v.sound, ['off', 'subtle', 'default'], d.sound),
@@ -505,6 +509,13 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'A new tab joins its epic’s group. Tabs you move yourself stay where you put them.',
             control: { type: 'toggle', pref: 'tabsGroupByEpic' },
+          },
+          {
+            id: 'appearance.issuePreview',
+            label: 'Open issues in preview',
+            description:
+              'An opened issue shows without a tab, and the next one takes its place. Open in tab keeps it.',
+            control: { type: 'toggle', pref: 'issuePreview' },
           },
           {
             id: 'appearance.projectPrefix',

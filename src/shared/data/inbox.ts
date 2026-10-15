@@ -3,6 +3,7 @@
 // with what happened (see inbox-text.ts). Assistants may add their own layer
 // on top, but never change these items.
 
+import type { Level } from '../rules/run';
 import type { IssueRef, IssueStatus } from './models';
 
 /** What another person did on an issue you're involved in. */
@@ -45,8 +46,21 @@ export interface InboxEvent {
   self?: boolean;
   /** Where rules put it; absent until the rules have seen it. */
   level?: 'needs_me' | 'hidden';
+  /** Hidden, and a rule made it clear its issue's item. */
+  clears?: boolean;
   /** The rules that decided the level (empty: no rule matched). */
   ruleIds?: string[];
+}
+
+/** A stored decision as an event carries it: clearing reads as hidden. */
+export function eventLevel(
+  decided: { level: Level; ruleIds: string[] } | undefined,
+): Pick<InboxEvent, 'level' | 'clears' | 'ruleIds'> {
+  const ruleIds = decided?.ruleIds ?? [];
+  if (decided?.level === 'needs_me') return { level: 'needs_me', ruleIds };
+  return decided?.level === 'clears'
+    ? { level: 'hidden', clears: true, ruleIds }
+    : { level: 'hidden', ruleIds };
 }
 
 /** Rules that put an item in the inbox without anyone acting. */

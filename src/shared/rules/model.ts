@@ -140,6 +140,11 @@ export type Action =
   // Level
   | { do: 'needs_me'; reason: string }
   | { do: 'hide' }
+  /**
+   * The event clears its issue's item: what came before it leaves Needs me,
+   * as Done would. Needs me wins over it (On change rules only).
+   */
+  | { do: 'clear' }
   // Side effects
   | { do: 'notify'; title: string; body?: string }
   | { do: 'snooze'; hours: number }
@@ -206,7 +211,7 @@ export function ruleKind(rule: Rule): RuleKind {
   const kinds = rule.then.map((action) => action.do);
   if (kinds.some((kind) => JIRA_ACTIONS.includes(kind))) return 'act';
   if (kinds.includes('needs_me')) return 'needs_me';
-  if (kinds.includes('hide')) return 'hide';
+  if (kinds.includes('hide') || kinds.includes('clear')) return 'hide';
   return 'other';
 }
 

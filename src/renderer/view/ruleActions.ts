@@ -10,6 +10,7 @@ export const ACTION_IDENTITY: Record<
 > = {
   needs_me: { icon: 'inbox', tone: 'needs' },
   hide: { icon: 'circle-slash', tone: 'hide' },
+  clear: { icon: 'inbox-clear', tone: 'hide' },
   notify: { icon: 'bell', tone: 'notify' },
   snooze: { icon: 'snooze', tone: 'flow' },
   mark_read: { icon: 'dot-hollow', tone: 'flow' },
@@ -24,7 +25,10 @@ export const ACTION_IDENTITY: Record<
 
 /** The `+ Add action` menu, grouped. */
 export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
-  { title: 'App', kinds: ['needs_me', 'hide', 'snooze', 'mark_read'] },
+  {
+    title: 'App',
+    kinds: ['needs_me', 'hide', 'clear', 'snooze', 'mark_read'],
+  },
   { title: 'Notify', kinds: ['notify'] },
   {
     title: 'Jira',

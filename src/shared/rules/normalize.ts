@@ -166,6 +166,7 @@ function action(value: unknown): Action | null {
     case 'needs_me':
       return { do: 'needs_me', reason: str(value.reason) };
     case 'hide':
+    case 'clear':
     case 'mark_read':
     case 'stop':
       return { do: value.do };

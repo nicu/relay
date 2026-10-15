@@ -122,6 +122,8 @@ export function defaultAction(kind: ActionKind): Action {
       return { do: 'needs_me', reason: '' };
     case 'hide':
       return { do: 'hide' };
+    case 'clear':
+      return { do: 'clear' };
     case 'notify':
       return { do: 'notify', title: '{key} {title}' };
     case 'snooze':

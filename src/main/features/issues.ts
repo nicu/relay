@@ -236,12 +236,19 @@ export function registerIssues(
       issues.replaceList('assigned', rows);
       issues.addToList('involved', rows);
     });
+    // The engine announces `assigned` itself; the involved list changed too.
+    sync.changed([topics.list('involved')]);
   });
 
-  // The Settings modal's live values; the fields picker needs the site's fields.
+  // The Settings modal's live values; the fields picker needs the site's
+  // fields. They live in memory only, so the topic is never fresh at launch,
+  // and a lookup that failed leaves it stale for the next read to retry.
+  syncState.forget(topics.settings());
   sync.register(topics.settings(), async () => {
     const client = jira.client();
-    if (client) await loadFields(client);
+    if (!client) return;
+    await loadFields(client);
+    if (!siteFields) throw new Error('Couldn’t read the site’s fields.');
   });
 
   // One topic per week of the user's worklogs, fetched when a window reads it.

@@ -4,6 +4,7 @@
 import { statSync } from 'node:fs';
 import { formatDuration } from '../../shared/calendar';
 import { epicProgress, epicReleases } from '../../shared/epic';
+import { eventLevel } from '../../shared/data/inbox';
 import { isNoiseChange } from '../../shared/inbox-text';
 import type {
   IssueDevelopment,
@@ -55,11 +56,6 @@ export function createQueries(deps: {
   notifications: NotificationRepository;
   /** The site's custom fields, once looked up. */
   customFields: () => SiteField[];
-  /**
-   * Looks the site's custom fields up, unless already known; a change of
-   * `settings` follows when they arrive.
-   */
-  loadFields: () => Promise<void>;
   /** The site's sprint custom field, once looked up. */
   sprintField: () => string | null;
   /** The site's story points custom fields, once looked up. */
@@ -92,11 +88,7 @@ export function createQueries(deps: {
         (event) =>
           event.issueKey === key && event.at >= since && !isNoiseChange(event),
       )
-      .map((event) => ({
-        ...event,
-        level: levels.get(event.id)?.level ?? 'hidden',
-        ruleIds: levels.get(event.id)?.ruleIds ?? [],
-      }));
+      .map((event) => ({ ...event, ...eventLevel(levels.get(event.id)) }));
   };
   // The issue page's links: added in the app, attached in Jira, and found in
   // the description and comments (not Jira's own pages or files).
@@ -224,9 +216,6 @@ export function createQueries(deps: {
     },
     settingsInfo: (params) => {
       const { about } = deps;
-      // In memory only, so not there after a restart while the topic still
-      // counts as fresh: Settings asks for them whenever it reads.
-      void deps.loadFields();
       const keys = new Map(
         issues.list('involved').map((issue) => [issue.key, issue.projectKey]),
       );

@@ -874,6 +874,8 @@ export function RuleFormContainer({
       if (index > 0) entries.push({ separator: true });
       entries.push({ header: group.title });
       for (const kind of group.kinds) {
+        // Only an event clears an item.
+        if (kind === 'clear' && !isEventRule(draftRef.current)) continue;
         entries.push({
           label:
             group.title === 'Jira'

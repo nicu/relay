@@ -20,7 +20,7 @@ Issues assigned to the user, open or done within _Keep history for_. A list to w
 _Avoid_: assigned (in UI text), my issues
 
 **Needs me**:
-What rules sent there from the involved issues, events and workdays. An item leaves only when the user clears it (Done, Not mine) or a rule does; it never expires.
+What rules sent there from the involved issues, events and workdays. An item leaves only when the user clears it (Done, Not mine) or a rule does (by default, the user's own change on the issue); it never expires. Pending MCP requests are the exception: they expire.
 _Avoid_: inbox (in UI text), my work
 
 **Keep history for**:

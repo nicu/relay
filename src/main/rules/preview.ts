@@ -83,11 +83,12 @@ export function wouldBeLevels(input: {
         ]),
       });
     } else {
+      // Hidden, or clearing its item: as the run decides.
       levels.set(event.id, {
         eventId: event.id,
-        level: 'hidden',
+        level: now.level,
         ruleIds: unique([
-          ...(before?.level === 'hidden' ? skipped : []),
+          ...(before?.level === now.level ? skipped : []),
           ...now.ruleIds,
         ]),
       });

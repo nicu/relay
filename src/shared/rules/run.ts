@@ -48,7 +48,11 @@ export interface RuleOutcome {
   actions: ActionOutcome[];
 }
 
-export type Level = 'needs_me' | 'hidden';
+/**
+ * Where an event lands: Needs me, hidden, or hidden and clearing its issue's
+ * item (what came before it leaves Needs me).
+ */
+export type Level = 'needs_me' | 'clears' | 'hidden';
 
 export interface SubjectResult {
   /** Issue key, or ISO day for day rules. */

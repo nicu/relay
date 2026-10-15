@@ -104,6 +104,12 @@ function placeholders(subject: Subject) {
   };
 }
 
+/** What an event's matching rules decided: Needs me, and clearing. */
+interface Levels {
+  needs: Set<string>;
+  clears: Set<string>;
+}
+
 interface SubjectRun {
   subject: Subject;
   /** For state rules: the subject was already held before this run. */
@@ -137,7 +143,7 @@ export function runRules(input: EngineInput): {
     rule: Rule,
     run: SubjectRun,
     outcome: RuleOutcome,
-    levels: Set<string>,
+    levels: Levels,
     depth: number,
   ): boolean => {
     const { subject } = run;
@@ -157,19 +163,32 @@ export function runRules(input: EngineInput): {
         });
       // Side effects of a state rule fire once, when it starts to hold.
       // `run_rule` passes the skip on to the rule it runs, so levels still apply.
-      const sideEffect = !['needs_me', 'hide', 'stop', 'run_rule'].includes(
-        action.do,
-      );
+      const sideEffect = ![
+        'needs_me',
+        'hide',
+        'clear',
+        'stop',
+        'run_rule',
+      ].includes(action.do);
       if (sideEffect && run.held) {
         out('skipped', 'Already held before this run');
         continue;
       }
       switch (action.do) {
         case 'needs_me':
-          levels.add(rule.id);
+          levels.needs.add(rule.id);
           out(doneStatus);
           break;
         case 'hide':
+          out(doneStatus);
+          break;
+        case 'clear':
+          // Only an event clears an item; a state can't.
+          if (run.subject.kind !== 'event') {
+            out('skipped', 'Only on changes');
+            break;
+          }
+          levels.clears.add(rule.id);
           out(doneStatus);
           break;
         case 'stop':
@@ -257,7 +276,7 @@ export function runRules(input: EngineInput): {
   const runRule = (
     rule: Rule,
     run: SubjectRun,
-    levels: Set<string>,
+    levels: Levels,
     depth: number,
   ): { matched: boolean; stop: boolean; outcome: RuleOutcome } => {
     const { matched, trace } = evaluate(rule, run.subject, ctx);
@@ -280,7 +299,7 @@ export function runRules(input: EngineInput): {
     onMatch?: (rule: Rule) => void,
   ) => {
     evaluated++;
-    const levels = new Set<string>();
+    const levels: Levels = { needs: new Set(), clears: new Set() };
     const matched: RuleOutcome[] = [];
     for (const rule of rules) {
       const run = { subject, held: held(rule) };
@@ -305,13 +324,24 @@ export function runRules(input: EngineInput): {
     for (const { event, issue } of input.events) {
       const subject: Subject = { kind: 'event', issue, event };
       const { levels, matched } = process(eventRules, subject, () => false);
-      const level: Level = levels.size > 0 ? 'needs_me' : 'hidden';
+      // Needs me wins over clearing, clearing over hiding.
+      const level: Level =
+        levels.needs.size > 0
+          ? 'needs_me'
+          : levels.clears.size > 0
+            ? 'clears'
+            : 'hidden';
       effects.push({
         kind: 'level',
         eventId: event.id,
         level,
-        // Rules that set Needs me, else the ones that matched (who hid it).
-        ruleIds: levels.size > 0 ? [...levels] : matched.map((m) => m.ruleId),
+        // Rules that set the level, else the ones that matched (who hid it).
+        ruleIds:
+          level === 'needs_me'
+            ? [...levels.needs]
+            : level === 'clears'
+              ? [...levels.clears]
+              : matched.map((m) => m.ruleId),
       });
       subjects.push({
         subject: issue.key,

@@ -34,7 +34,7 @@ Rule = When (triggers) → What happened (event conditions, On change only)
 - **Older rules** (one `if` list mixing both scopes) are split when read (`normalizeRule`): event rows and all-event groups move to _What happened_ with the old All / Any; the rest stays in _On issues where_. An On change rule left with no event rows gets _The change is Any change_, so it keeps matching what it did and now says so. (A mixed rule on _Any_ would read differently once split; it becomes All across the two blocks.)
 - **Statuses** are stored as `{ id, name }` and matched by id; an empty id matches by name. A renamed status shows a warning in the editor. On import: the id when it exists on this Jira site, else the name, else `unknown` and the rule turns off (name-only refs stay name-only). The status picker is one flat list, one row per name across every project's statuses (`GET /rest/api/3/project/{key}/statuses`, no admin needed), To do → In progress → Done. They are fetched for the projects in the issue lists (topic `statuses`), again whenever a list changes (new projects; ones read within the hour are skipped), and at launch when none are stored. A name that is one status saves its id; a name shared by several (team-managed projects) saves the name only, so it matches in every project. Changing a status value offers "Also change it in N other rules" (unchecked by default).
 - **Actions**:
-  - **Level**: `needs_me` (with a reason) or `hide`.
+  - **Level**: `needs_me` (with a reason), `hide`, or `clear` (On change rules only: the event clears its issue's item, as Done would, and is itself hidden; anything newer brings the item back).
   - **Side effects**: `notify`, `snooze`, `mark_read`, `run_rule`, `stop`.
   - **Jira**: `transition`, `comment`, `set_field`, `add_to_release`. Until Jira writes exist, each creates an **asks first** item in Needs me; Approve opens the issue in Jira, and the item clears itself once the issue reaches the target.
   - **Agent**: `agent`, skipped and logged while no model is configured.
@@ -51,17 +51,18 @@ Only rules that name no statuses ship with the app. They can be turned off and e
 3. Commented by someone else, on issues I'm assigned to or reported → Needs me
 4. Assigned to me by someone else → Needs me
 5. Linked issue changed status, by someone else, on issues I'm assigned to or reported → Needs me
-6. Status category In progress, assigned to me, no update for 3 days → Needs me (after sync)
-7. Working day with under 6h logged, last 5 working days → Needs me (day rule, after sync)
+6. My own change (not a linked issue's move) → Clear from Needs me
+7. Status category In progress, assigned to me, no update for 3 days → Needs me (after sync)
+8. Working day with under 6h logged, last 5 working days → Needs me (day rule, after sync)
 
-Each On change built-in is _What happened: The change is … · Changed by is not me_. Status changed, Commented and Linked issue moved add _On issues where: My role is Assignee, Reporter_, so watched-only issues stay hidden; Mentioned me and Assigned to me count wherever you're involved. Installs from before My role get that row on those three built-ins once, if their conditions are still as shipped (a rename, other actions or turning one off don't count; `upgradeBuiltIns`, recorded in the `rules.upgrades` setting). The user's own changes match none of these, so they are hidden; they still reset "since you last acted". Team workflows (statuses, testing instructions, handovers) are JSON files imported from Flow → Rules → ⋯, not built in.
+Each On change built-in is _What happened: The change is … · Changed by is not me_. Status changed, Commented and Linked issue moved add _On issues where: My role is Assignee, Reporter_, so watched-only issues stay hidden; Mentioned me and Assigned to me count wherever you're involved. Installs from before My role get that row on those three built-ins once, if their conditions are still as shipped (a rename, other actions or turning one off don't count; `upgradeBuiltIns`, recorded in the `rules.upgrades` setting). The user's own changes match none of these; _My own change clears the item_ clears the item instead, so acting on an issue (a comment, a status change) takes it out of Needs me until someone else does something. Turn it off to keep items until Done or Not mine. Installs from before it re-decide their stored own changes once with it (`upgradeBuiltIns`), so items they cleared stay cleared. Team workflows (statuses, testing instructions, handovers) are JSON files imported from Flow → Rules → ⋯, not built in.
 
 ## Engine (`src/main/rules/`)
 
 `runRules({ trigger, selection, rules?, dryRun })` returns a `RunResult` (JSON): per subject, the matched rules, each condition's ✓/✗ with the value seen, and each action with a status (`would_run`, `done`, `asks_first`, `skipped`, `failed`) and a reason.
 
 1. Every enabled rule whose trigger fits is evaluated, in list order.
-2. An event's **level** is Needs me if any matching rule says so, otherwise Hidden (no match means Hidden).
+2. An event's **level** is Needs me if any matching rule says so, else Clears if any says Clear from Needs me, otherwise Hidden (no match means Hidden). Needs me wins over clearing, clearing over hiding.
 3. **Side effects** of every matching rule run in list order, whatever the level: "notify me, but keep it out of the list" is valid. _Stop other rules_ skips the rules below it for that event only; other events on the same issue still meet every rule (a closed issue's status change can be hidden while an @mention on it still reaches Needs me, under Comments and mentions).
 4. Each event's level, and the rules that set it, are **stored when it arrives**. Changing rules (in the editor or the list) applies to events from then on; nothing already in Needs me moves. To apply the current rules to stored events now, run **Apply rules to existing events** (`rules.resort`: Flow → Rules → ⋯, or ⌘K). It re-decides every stored event's level, never re-runs side effects, never undoes Done or Dismiss, and is undoable (⌘Z restores the levels it changed). Dry run → Apply does the same for the items you keep, with a preview first.
 5. Every run is logged with what started it: `change`, `sync`, `schedule`, `catch-up`, `⌘K`.
@@ -76,11 +77,11 @@ Each On change built-in is _What happened: The change is … · Changed by is no
 
 - The list shows only issues with Needs me events, and state/day rule items.
 - The detail panel shows "Here because: _reason_" above the description; its Edit link opens that rule in Flow → Rules. Rules decide what reaches the list, not what the panel shows: every change is in the Activity tab.
-- **Not time-boxed**: an item stays until it is cleared (Done or Dismiss, through its signature), the user acts on the issue, or a rule clears it (a state rule stops holding, an ask resolves). It never expires.
+- **Not time-boxed**: an item stays until the user clears it (Done or Not mine, through its signature) or a rule does (an event a rule made clear it, by default the user's own change; a state rule stops holding; an ask resolves). It never expires. Pending MCP requests are the one exception: they expire after their time limit, so an old request is never approved by accident.
 
 ### Retention
 
-Stored events are pruned after each inbox sync, once rules have decided the new ones: events older than _Keep history for_ (`keepDays`, default 30) go, except those of issue items still in Needs me, live or snoozed (`openItemEvents`: the item's events since the user last acted on it, and a snoozed item's events since it was snoozed, which its wake condition reads). So only events of cleared items, hidden events outside an open item, and own (`self`) events older than an open item's thread are dropped; their levels go with them. The Activity tab and `issueActivity` still show the keep window only. Rule history (runs, hits, resolved asks, matches no longer holding) and notifications are pruned after the same window; none of them decides or explains an open item (its reason comes from the event's level and the rule).
+Stored events are pruned after each inbox sync, once rules have decided the new ones: events older than _Keep history for_ (`keepDays`, default 30) go, except those of issue items still in Needs me, live or snoozed (`openItemEvents`: the item's events since its last clearing event, and a snoozed item's events since it was snoozed, which its wake condition reads). So only events of cleared items, hidden events outside an open item, and clearing events older than an open item's thread are dropped; their levels go with them. The Activity tab and `issueActivity` still show the keep window only. Rule history (runs, hits, resolved asks, matches no longer holding) and notifications are pruned after the same window; none of them decides or explains an open item (its reason comes from the event's level and the rule).
 
 Needs me never expires, like an email inbox: an item stays until the user clears it. Nothing else removes it:
 

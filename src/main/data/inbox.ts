@@ -4,17 +4,18 @@
 // (docs/rules.md); this only arranges what they decided.
 
 import { dayStart, isoDate } from '../../shared/calendar';
-import type {
-  ClearedItem,
-  Inbox,
-  InboxCheck,
-  InboxEvent,
-  InboxEventType,
-  InboxGroup,
-  InboxIssue,
-  InboxItem,
-  InboxRule,
-  Snooze,
+import {
+  eventLevel,
+  type ClearedItem,
+  type Inbox,
+  type InboxCheck,
+  type InboxEvent,
+  type InboxEventType,
+  type InboxGroup,
+  type InboxIssue,
+  type InboxItem,
+  type InboxRule,
+  type Snooze,
 } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
 import { checkText, eventText } from '../../shared/inbox-text';
@@ -145,11 +146,9 @@ function eventsByIssue(
 ): Map<string, InboxEvent[]> {
   const byIssue = new Map<string, InboxEvent[]>();
   for (const stored of events) {
-    const level = levels.get(stored.id);
     const event: InboxEvent = {
       ...stored,
-      level: level?.level ?? 'hidden',
-      ruleIds: level?.ruleIds ?? [],
+      ...eventLevel(levels.get(stored.id)),
     };
     const list = byIssue.get(event.issueKey);
     if (list) list.push(event);
@@ -159,22 +158,19 @@ function eventsByIssue(
 }
 
 /**
- * One issue's item as its events give it: the events since the user last
- * acted on it, oldest first, and the Needs me ones among them.
+ * One issue's item as its events give it: the events since the last one a
+ * rule made clear it (the built-in: the user's own change) and since it was
+ * cleared, oldest first, and the Needs me ones among them.
  */
 function issueThread(
   list: InboxEvent[],
   state: ItemState | undefined,
 ): { shown: InboxEvent[]; needs: InboxEvent[] } {
-  // The user's own changes reset it, unless a rule wants them seen.
-  // A move the user made on a linked issue is not acting on this one.
-  const own = (e: InboxEvent) =>
-    !!e.self && e.type !== 'link' && e.level !== 'needs_me';
-  let ownLast = 0;
-  for (const e of list) if (own(e)) ownLast = Math.max(ownLast, e.at);
-  const floor = Math.max(ownLast, state?.clearedThrough ?? 0);
+  let clearedLast = 0;
+  for (const e of list) if (e.clears) clearedLast = Math.max(clearedLast, e.at);
+  const floor = Math.max(clearedLast, state?.clearedThrough ?? 0);
   const shown = list
-    .filter((e) => e.at > floor && !own(e))
+    .filter((e) => e.at > floor && !e.clears)
     .sort((a, b) => a.at - b.at);
   return { shown, needs: shown.filter((e) => e.level === 'needs_me') };
 }

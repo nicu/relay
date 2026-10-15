@@ -165,6 +165,8 @@ export function actionTokens(action: Action): RuleToken[] {
       ];
     case 'hide':
       return [{ text: 'Hide', kind: 'hide' }];
+    case 'clear':
+      return [{ text: 'Clear from Needs me', kind: 'hide' }];
     case 'notify':
       return [{ text: 'Notify', kind: 'notify' }];
     case 'snooze':
@@ -240,6 +242,8 @@ export function actionSummary(action: Action): string {
       return action.reason ? `“${action.reason}”` : 'No reason';
     case 'hide':
       return 'Kept in the activity log';
+    case 'clear':
+      return 'Earlier changes leave Needs me';
     case 'notify':
       return action.title || 'Notification';
     case 'snooze':
@@ -266,6 +270,7 @@ export function actionSummary(action: Action): string {
 export const ACTION_LABELS: Record<Action['do'], string> = {
   needs_me: 'Needs me',
   hide: 'Hide',
+  clear: 'Clear from Needs me',
   notify: 'Notify',
   snooze: 'Snooze',
   mark_read: 'Mark read',

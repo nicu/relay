@@ -88,6 +88,13 @@ export function RuleActionSettingsPresenter({
           Kept in the issue’s activity, never in the list or the badge.
         </Text>
       );
+    case 'clear':
+      return (
+        <Text variant="detailMuted">
+          The issue’s item leaves Needs me, as Done would; anything newer brings
+          it back. Needs me from another rule wins.
+        </Text>
+      );
     case 'notify':
       return (
         <>

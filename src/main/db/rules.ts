@@ -168,7 +168,10 @@ export function createRulesRepository(db: Database): RulesRepository {
           row.event_id,
           {
             eventId: row.event_id,
-            level: row.level === 'needs_me' ? 'needs_me' : 'hidden',
+            level:
+              row.level === 'needs_me' || row.level === 'clears'
+                ? row.level
+                : 'hidden',
             ruleIds: JSON.parse(row.rule_ids) as string[],
           },
         ]),

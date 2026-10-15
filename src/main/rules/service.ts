@@ -139,6 +139,27 @@ export function createRulesService(deps: RulesServiceDeps) {
       applied.add('roles');
     }
     if (changed) repo.replaceAll(list);
+    // The user's own change used to clear its item by itself; the
+    // ownChange built-in does it now. Stored own events are decided again,
+    // so items cleared that way stay cleared. Needs the account: retried at
+    // the next launch without one.
+    const me = deps.me();
+    if (!applied.has('ownChange') && me) {
+      const snap = snapshot();
+      const own = snap.all.filter((e) => e.self);
+      const decided = classifyEvents({
+        rules: repo.list(),
+        me,
+        now: now(),
+        events: subjectsOf(own, snap.facts),
+      });
+      const current = repo.levels();
+      const changes = [...decided]
+        .filter(([id, d]) => current.get(id)?.level !== d.level)
+        .map(([eventId, d]) => ({ eventId, ...d }));
+      if (changes.length > 0) repo.setLevels(changes, now());
+      applied.add('ownChange');
+    }
     return [...applied];
   };
 

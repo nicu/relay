@@ -100,6 +100,25 @@ export const BUILT_IN_RULES: Rule[] = [
     options: DEFAULT_OPTIONS,
   },
   {
+    id: 'builtin-own-change',
+    builtIn: 'ownChange',
+    name: 'My own change clears the item',
+    enabled: true,
+    subject: 'issue',
+    on: [{ type: 'change' }],
+    // A move the user made on a linked issue is not acting on this one.
+    event: {
+      match: 'all',
+      conditions: [
+        { field: 'change', op: 'isNot', value: ['link'] },
+        { field: 'changedBy', op: 'is', value: [ME] },
+      ],
+    },
+    if: NONE,
+    then: [{ do: 'clear' }],
+    options: DEFAULT_OPTIONS,
+  },
+  {
     id: 'builtin-stale',
     builtIn: 'stale',
     name: 'In progress with no update for 3 days',

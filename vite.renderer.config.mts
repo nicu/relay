@@ -3,22 +3,19 @@ import react from '@vitejs/plugin-react';
 
 /**
  * The renderer's Content Security Policy: our own bundle only, no remote
- * scripts, frames or connections. Images come from the bundle, attachments
- * (`jira-attachment:`, served by main) and Jira's avatar hosts; videos from
- * attachments only. Dev adds
- * what Vite's HMR needs: its inline preamble and websocket.
+ * scripts, frames or connections. Images come from the bundle and from main:
+ * attachments (`jira-attachment:`) and avatars (`jira-avatar:`, which main
+ * fetches from Jira's avatar hosts and caches). A scheme missing here is
+ * blocked in the renderer before main ever sees the request. Videos come
+ * from attachments only. Dev adds what Vite's HMR needs: its inline preamble
+ * and websocket.
  */
 function contentSecurityPolicy(dev: boolean) {
   return [
     "default-src 'self'",
     `script-src 'self'${dev ? " 'unsafe-inline'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
-    [
-      "img-src 'self' data: jira-attachment:",
-      // Avatars: Atlassian's, Gravatar's, and Gravatar's fallback images.
-      'https://*.atl-paas.net https://*.atlassian.net',
-      'https://secure.gravatar.com https://*.wp.com',
-    ].join(' '),
+    "img-src 'self' data: jira-attachment: jira-avatar:",
     "font-src 'self' data:",
     `connect-src 'self'${dev ? ' ws://localhost:* http://localhost:*' : ''}`,
     'media-src jira-attachment:',

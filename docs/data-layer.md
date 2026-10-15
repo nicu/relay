@@ -105,7 +105,8 @@ One main process, one database connection, many renderers. Every renderer is a c
 
 ### Avatars (`src/main/features/avatars.ts`)
 
-- People's pictures load through `jira-avatar://img/<url, base64url>` (`shared/avatars.ts`). Not used for display yet: images loaded through the scheme in the app didn't show, so the `Avatar` primitive loads Jira's URLs directly again until that's found. Main serves them from the account folder's `avatars` (named by the URL's SHA-256), else downloads them without credentials and caches them. Only Atlassian's and Gravatar's https hosts (`isAvatarHost`), also after redirects; only PNG, JPEG, GIF and WebP up to 1 MB, checked by their bytes. Anything else shows initials.
+- People's pictures load through `jira-avatar://img/<url, base64url>` (`shared/avatars.ts`): the `Avatar` primitive turns every Jira avatar URL into one, so they show offline. Main serves them from the account folder's `avatars` (named by the URL's SHA-256), else downloads them without credentials and caches them. Only Atlassian's and Gravatar's https hosts (`isAvatarHost`, Gravatar's `d=` fallback too, since Electron's fetch hides redirects); only PNG, JPEG, GIF and WebP up to 1 MB, checked by their bytes. Anything else shows initials.
+- The renderer's CSP (`vite.renderer.config.mts`) lists the scheme in `img-src`, like `jira-attachment:`: a scheme missing there is blocked in the renderer and main never sees the request, which is why avatars once didn't show through it.
 - A folder of its own: outside the attachment cache's size and age limits and its on/off setting. Clear data's "Images and avatars" empties both.
 
 ### Issue page: details, related, links, development

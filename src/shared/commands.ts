@@ -265,6 +265,11 @@ export interface CommandMap {
    * (its `direction` display option, so it's kept per view).
    */
   'issues.toggleSortDirection': Spec;
+  /**
+   * Flips an issue's Comments and Activity between newest and oldest first
+   * (preference `threadOldestFirst`, for every issue).
+   */
+  'issue.toggleThreadOrder': Spec;
   /** The issue views' ⋯ menu (fetch all details, refresh). */
   'issues.openMoreMenu': Spec;
   'week.previous': Spec;
@@ -821,6 +826,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Selected Issue',
     palette: { section: 'view', title: 'Show Selected Issue in Side Panel' },
+  },
+  'issue.toggleThreadOrder': {
+    host: 'main',
+    title: 'Reverse Comments and Activity Order',
+    palette: { section: 'view' },
   },
   'issues.openMoreMenu': { host: 'window', title: 'More Issue Actions…' },
   'issues.toggleDisplayOptions': {

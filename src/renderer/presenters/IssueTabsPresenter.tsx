@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { PanelTabs, type PanelTab } from '../primitives';
 
 export type IssueTab = 'comments' | 'activity';
@@ -12,6 +13,7 @@ export function IssueTabsPresenter<V extends string = IssueTab>({
   value,
   page,
   flush,
+  end,
   onChange,
 }: {
   tabs: readonly PanelTab<V>[];
@@ -19,6 +21,8 @@ export function IssueTabsPresenter<V extends string = IssueTab>({
   page?: boolean;
   /** No bleed into side padding (the epic page). */
   flush?: boolean;
+  /** Controls at the bar's far end (the thread's sort order). */
+  end?: ReactNode;
   onChange: (tab: V) => void;
 }) {
   return (
@@ -28,6 +32,7 @@ export function IssueTabsPresenter<V extends string = IssueTab>({
       value={value}
       variant={page ? 'underline' : 'segmented'}
       flush={flush}
+      end={end}
       onChange={onChange}
     />
   );

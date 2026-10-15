@@ -32,6 +32,7 @@ import {
   type IssueTab,
 } from '../presenters/IssueTabsPresenter';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
+import { SortDirectionPresenter } from '../presenters/SortDirectionPresenter';
 import { NewDivider, Text, type PanelTab } from '../primitives';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
@@ -128,9 +129,9 @@ function IssueWithDetails({
   const now = useNow();
   const linkFor = useIssueLinks();
   const activityMenu = useActivityMenu();
-  const { platform } = usePlatform();
+  const { platform, shortcutFor } = usePlatform();
   const connection = useStore('jira.connection');
-  const { keepDays } = useStore('app.preferences');
+  const { keepDays, threadOldestFirst } = useStore('app.preferences');
   const myId =
     connection?.status === 'connected' ? connection.account.id : undefined;
   // Long threads show the newest entries; `issue:tab` keys the ones expanded.
@@ -284,7 +285,7 @@ function IssueWithDetails({
   /**
    * Where a long thread starts: the newest RECENT entries, reaching back to
    * the first new one (and the one the item is about) so they're shown.
-   * Threads show newest first, as Jira does.
+   * Threads show newest first, as Jira does, unless `threadOldestFirst`.
    */
   const startOf = (which: IssueTab, length: number, ...keep: number[]) => {
     if (length <= RECENT || shownAll.has(`${issueKey}:${which}`)) return 0;
@@ -299,6 +300,21 @@ function IssueWithDetails({
         }
       : undefined;
 
+  /** A thread's shown entries in the chosen order, the New line before the first new one. */
+  const ordered = <T,>(
+    entries: T[],
+    isNew: (entry: T) => boolean,
+    row: (entry: T, index: number) => ThreadRow,
+    newLine?: ThreadRow,
+  ): ThreadRow[] => {
+    const inOrder = threadOldestFirst ? entries : [...entries].reverse();
+    const rows = inOrder.map(row);
+    if (!newLine) return rows;
+    // Newest first, the new ones are on top; oldest first, they end the list.
+    const at = threadOldestFirst ? inOrder.findIndex(isNew) : 0;
+    return at < 0 ? rows : [...rows.slice(0, at), newLine, ...rows.slice(at)];
+  };
+
   let body: ReactNode;
   if (!hasDetails) {
     body = null;
@@ -309,12 +325,14 @@ function IssueWithDetails({
       firstNew,
       comments.findIndex((comment) => comment.id === focusComment),
     );
-    const rows: ThreadRow[] = [
-      ...(firstNew >= 0
-        ? [{ id: 'new', draw: () => <NewDivider count={newCount} /> }]
-        : []),
-      ...comments.slice(from).reverse().map(commentRow),
-    ];
+    const rows = ordered(
+      comments.slice(from),
+      commentIsNew,
+      commentRow,
+      firstNew >= 0
+        ? { id: 'new', draw: () => <NewDivider count={newCount} /> }
+        : undefined,
+    );
     body = (
       <IssueThreadPresenter
         state={state}
@@ -331,6 +349,7 @@ function IssueWithDetails({
         }
         empty="No comments yet."
         earlier={earlier('comments', from, 'comment')}
+        oldestFirst={threadOldestFirst}
       />
     );
   } else {
@@ -347,7 +366,7 @@ function IssueWithDetails({
           activity.length > 0 && (
             <ThreadListContainer
               label="Activity"
-              rows={activity.slice(from).reverse().map(eventRow)}
+              rows={ordered(activity.slice(from), eventIsNew, eventRow)}
               reveal={focusChange}
               outerScroll
             />
@@ -355,6 +374,7 @@ function IssueWithDetails({
         }
         empty={`No activity in the last ${keepDays} days.`}
         earlier={earlier('activity', from, 'change')}
+        oldestFirst={threadOldestFirst}
       />
     );
   }
@@ -439,6 +459,16 @@ function IssueWithDetails({
             value={shown}
             page={page}
             onChange={setTab}
+            end={
+              <SortDirectionPresenter
+                ordering="Date"
+                direction={threadOldestFirst ? 'asc' : 'desc'}
+                shortcut={shortcutFor('issue.toggleThreadOrder')}
+                onToggle={() =>
+                  void runCommand('issue.toggleThreadOrder', undefined)
+                }
+              />
+            }
           />
         )
       }

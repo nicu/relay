@@ -7,12 +7,16 @@ interface IssueThreadPresenterProps {
   state: 'loading' | 'unavailable' | 'ready';
   /** Why it's unavailable. */
   message?: string;
-  /** The entries, newest first (a `ThreadListContainer`); none when empty. */
+  /** The entries (a `ThreadListContainer`); none when empty. */
   list?: ReactNode;
   /** Shown when there are none. */
   empty: string;
-  /** Older entries left out: a line at the bottom that shows them. */
+  /**
+   * Older entries left out: a line that shows them, at the bottom (newest
+   * first) or the top (`oldestFirst`).
+   */
   earlier?: { label: string; onShow: () => void };
+  oldestFirst?: boolean;
 }
 
 /** A tab's list of comments or events, or why there's nothing to show. */
@@ -22,6 +26,7 @@ export function IssueThreadPresenter({
   list,
   empty,
   earlier,
+  oldestFirst,
 }: IssueThreadPresenterProps) {
   if (state === 'loading') {
     return (
@@ -35,14 +40,16 @@ export function IssueThreadPresenter({
     return <Text variant="detailMuted">{message}</Text>;
   }
   if (!list) return <Text variant="detailMuted">{empty}</Text>;
+  const fold = earlier && (
+    <FoldButton expanded={false} onToggle={earlier.onShow}>
+      {earlier.label}
+    </FoldButton>
+  );
   return (
     <div className={styles.thread}>
+      {oldestFirst && fold}
       {list}
-      {earlier && (
-        <FoldButton expanded={false} onToggle={earlier.onShow}>
-          {earlier.label}
-        </FoldButton>
-      )}
+      {!oldestFirst && fold}
     </div>
   );
 }

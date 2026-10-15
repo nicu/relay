@@ -14,6 +14,23 @@
   background: var(--side);
 }
 
+/* The tabs keep the bar's alignment and spacing; controls sit at its end. */
+.tabs {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: inherit;
+  gap: inherit;
+  min-width: 0;
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: center;
+}
+
 /* Underlined: full-bleed on the page's own background, tabs aligned with
    the column's text. */
 .line {

@@ -36,6 +36,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'epic.showIssuePanel': 'Mod+Alt+2',
   // An issue view's ordering, ascending or descending.
   'issues.toggleSortDirection': 'Mod+Shift+O',
+  // An issue's Comments and Activity, newest or oldest first.
+  'issue.toggleThreadOrder': 'Mod+Alt+O',
   // View keys of every list (Needs me, issue lists and boards), handled by
   // the list with focus: the row under the cursor, or the selection.
   'list.toggleSelect': 'X',

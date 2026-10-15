@@ -35,6 +35,8 @@ export interface Preferences {
   tabsGroupByEpic: boolean;
   /** Opening an issue previews it in one slot, no tab, until "Open in tab". */
   issuePreview: boolean;
+  /** Comments and Activity run oldest first (newest first by default, as Jira). */
+  threadOldestFirst: boolean;
   // Notifications
   notifications: boolean;
   sound: 'off' | 'subtle' | 'default';
@@ -94,6 +96,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   projectPrefix: true,
   tabsGroupByEpic: true,
   issuePreview: false,
+  threadOldestFirst: false,
   notifications: true,
   sound: 'subtle',
   quietHours: { enabled: false, start: '19:00', end: '08:30', weekends: true },
@@ -171,6 +174,7 @@ export function normalizePreferences(value: unknown): Preferences {
     sidebarCounts: bool(v.sidebarCounts, d.sidebarCounts),
     tabsGroupByEpic: bool(v.tabsGroupByEpic, d.tabsGroupByEpic),
     issuePreview: bool(v.issuePreview, d.issuePreview),
+    threadOldestFirst: bool(v.threadOldestFirst, d.threadOldestFirst),
     projectPrefix: bool(v.projectPrefix, d.projectPrefix),
     notifications: bool(v.notifications, d.notifications),
     sound: oneOf(v.sound, ['off', 'subtle', 'default'], d.sound),

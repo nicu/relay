@@ -31,6 +31,8 @@ interface PanelTabsProps<V extends string> {
    * out of it.
    */
   flush?: boolean;
+  /** Controls at the bar's far end (a thread's sort order). */
+  end?: ReactNode;
   onChange: (value: V) => void;
 }
 
@@ -45,6 +47,7 @@ export function PanelTabs<V extends string>({
   variant = 'segmented',
   flush,
   inline,
+  end,
   onChange,
 }: PanelTabsProps<V>) {
   const bar = [
@@ -56,27 +59,30 @@ export function PanelTabs<V extends string>({
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={bar} role="tablist" aria-label={label}>
-      {tabs.map((tab) => {
-        const on = tab.value === value;
-        return (
-          <button
-            key={tab.value}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            className={on ? `${styles.tab} ${styles.on}` : styles.tab}
-            onClick={() => onChange(tab.value)}
-          >
-            {tab.lead}
-            {tab.label}
-            {tab.count !== undefined && (
-              <span className={styles.count}>{tab.count}</span>
-            )}
-            {tab.dot && <span className={styles.dot} aria-label="New" />}
-          </button>
-        );
-      })}
+    <div className={bar}>
+      <div className={styles.tabs} role="tablist" aria-label={label}>
+        {tabs.map((tab) => {
+          const on = tab.value === value;
+          return (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              className={on ? `${styles.tab} ${styles.on}` : styles.tab}
+              onClick={() => onChange(tab.value)}
+            >
+              {tab.lead}
+              {tab.label}
+              {tab.count !== undefined && (
+                <span className={styles.count}>{tab.count}</span>
+              )}
+              {tab.dot && <span className={styles.dot} aria-label="New" />}
+            </button>
+          );
+        })}
+      </div>
+      {end && <div className={styles.end}>{end}</div>}
     </div>
   );
 }

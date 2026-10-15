@@ -96,6 +96,15 @@ export function registerSettings(
     save(normalize({ ...stores.get('app.preferences'), [key]: value }));
   });
 
+  commands.handle('issue.toggleThreadOrder', () =>
+    save(
+      normalize({
+        ...stores.get('app.preferences'),
+        threadOldestFirst: !stores.get('app.preferences').threadOldestFirst,
+      }),
+    ),
+  );
+
   commands.handle('settings.reset', async () => {
     save(DEFAULT_PREFERENCES);
     await commands.run('app.setTheme', { theme: 'system' });

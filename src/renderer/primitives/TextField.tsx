@@ -4,7 +4,7 @@ interface TextFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: 'text' | 'password';
+  type?: 'text' | 'password' | 'date' | 'time';
   placeholder?: string;
   /** Monospace value, for ids, keys and tokens. */
   mono?: boolean;

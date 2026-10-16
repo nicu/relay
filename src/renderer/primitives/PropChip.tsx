@@ -34,6 +34,7 @@ export function PropChip({
   avatar,
   title,
   mark,
+  onClick,
   children,
 }: {
   dot?: PropDot;
@@ -43,13 +44,29 @@ export function PropChip({
   title?: string;
   /** A mark after the value (a change not in Jira yet: `SyncMark`). */
   mark?: ReactNode;
+  /** Set when the value can change here: a button with a hover. */
+  onClick?: () => void;
   children: ReactNode;
 }) {
-  return (
-    <span className={styles.chip} title={title}>
+  const content = (
+    <>
       {avatar ?? (dot && <span className={`${styles.dot} ${dotClass(dot)}`} />)}
       <span className={styles.text}>{children}</span>
       {mark}
+    </>
+  );
+  return onClick ? (
+    <button
+      type="button"
+      className={`${styles.chip} ${styles.pressable}`}
+      title={title}
+      onClick={onClick}
+    >
+      {content}
+    </button>
+  ) : (
+    <span className={styles.chip} title={title}>
+      {content}
     </span>
   );
 }

@@ -56,15 +56,32 @@ export function RailSection({
 /** `Status   ● Changes requested`: a field's label and value. */
 export function RailField({
   label,
+  title,
+  onClick,
   children,
 }: {
   label: string;
+  /** The value's tooltip when it is a button ("Change status"). */
+  title?: string;
+  /** Set when the value can change here: a button with a hover. */
+  onClick?: () => void;
   children: ReactNode;
 }) {
   return (
     <div className={styles.field}>
       <span className={styles.fieldLabel}>{label}</span>
-      <span className={styles.fieldValue}>{children}</span>
+      {onClick ? (
+        <button
+          type="button"
+          className={`${styles.fieldValue} ${styles.fieldButton}`}
+          title={title}
+          onClick={onClick}
+        >
+          {children}
+        </button>
+      ) : (
+        <span className={styles.fieldValue}>{children}</span>
+      )}
     </div>
   );
 }

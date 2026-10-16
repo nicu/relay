@@ -51,6 +51,16 @@ export interface WorklogRepository {
   /** Makes these rows the week's whole content. */
   replaceWeek(week: string, rows: WorklogRow[]): void;
   clear(): void;
+  /** One stored worklog as a row, whatever its week. */
+  row(id: string): WorklogRow | null;
+  /** Adds or replaces one worklog (the outbox's local writes). */
+  put(row: WorklogRow): void;
+  remove(id: string): void;
+  /**
+   * Called inside the transaction of every write from Jira (the week
+   * replaced), so the outbox can put its pending changes back over it.
+   */
+  onSynced(listener: (week: string) => void): void;
 }
 
 export function createWorklogRepository(db: Database): WorklogRepository {
@@ -73,6 +83,12 @@ export function createWorklogRepository(db: Database): WorklogRepository {
        .join(', ')}`,
   );
 
+  const selectOne = db.prepare(
+    `SELECT ${COLUMNS.join(', ')} FROM worklogs WHERE id = ?`,
+  );
+  const removeOne = db.prepare('DELETE FROM worklogs WHERE id = ?');
+  const listeners: ((week: string) => void)[] = [];
+
   return {
     week(week) {
       return (
@@ -88,10 +104,23 @@ export function createWorklogRepository(db: Database): WorklogRepository {
       transaction(db, () => {
         removeWeek.run(week);
         for (const row of rows) upsert.run({ ...row });
+        for (const listener of listeners) listener(week);
       });
     },
     clear() {
       db.exec('DELETE FROM worklogs');
+    },
+    row(id) {
+      return (selectOne.get(id) as WorklogRow | undefined) ?? null;
+    },
+    put(row) {
+      upsert.run({ ...row });
+    },
+    remove(id) {
+      removeOne.run(id);
+    },
+    onSynced(listener) {
+      listeners.push(listener);
     },
   };
 }

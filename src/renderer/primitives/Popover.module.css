@@ -8,6 +8,8 @@
   background: var(--pop);
   box-shadow: var(--pop-shadow);
   color: var(--text);
+  /* Anchored in a one-line strip (the title bar), its text still wraps. */
+  white-space: normal;
 }
 
 .wide {

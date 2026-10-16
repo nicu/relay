@@ -19,6 +19,7 @@ import {
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { MoreLinkPresenter } from '../presenters/MoreLinkPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
+import { syncMarkView } from '../view/syncStatus';
 import { issueTypeView } from '../view/issueShape';
 
 const weekdayName = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
@@ -157,6 +158,7 @@ export function MonthCalendarContainer({
               compact
               selected={selection.has(worklog.id)}
               focused={grid.active && focusedKey === worklog.id}
+              mark={syncMarkView('worklog', worklog)}
             />
           ),
         };

@@ -9,6 +9,7 @@ import { isNoiseChange } from '../../shared/inbox-text';
 import type {
   Issue,
   IssueDevelopment,
+  Worklog,
   RelatedIssue,
   Snapshot,
   StatusCategory,
@@ -48,7 +49,7 @@ export function createQueries(deps: {
   search: SearchRepository;
   issueDetails: IssueDetailsRepository;
   /** Changes not in Jira yet: the pending and failed markers rows carry. */
-  outbox: Pick<Outbox, 'markers' | 'issuePending'>;
+  outbox: Pick<Outbox, 'markers' | 'issuePending' | 'worklogMarkers'>;
   issueLinks: IssueLinkRepository;
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
@@ -103,6 +104,19 @@ export function createQueries(deps: {
         .filter((project) => project.projectKey === issue.projectKey)
         .flatMap((project) => project.statuses);
     return choices.filter((status) => status.id !== issue.status.id);
+  };
+  // An issue's worklogs (everyone's), with the markers of the user's waiting ones.
+  const worklogsOf = (key: string) => {
+    const markers = deps.outbox.worklogMarkers();
+    return deps.issueDetails
+      .worklogs(key)
+      .map((worklog) => ({ ...worklog, ...markers.get(worklog.id) }));
+  };
+  // Worklogs with a change not in Jira carry its markers.
+  const withWorklogMarkers = (list: Worklog[]) => {
+    const markers = deps.outbox.worklogMarkers();
+    if (markers.size === 0) return list;
+    return list.map((worklog) => ({ ...worklog, ...markers.get(worklog.id) }));
   };
   // Issues with a status or assignee change not in Jira carry its markers.
   const withPending = (list: Issue[]) => {
@@ -175,7 +189,7 @@ export function createQueries(deps: {
         .lastSyncedAt,
     }),
     worklogs: (params) => ({
-      data: worklogs.week(params.week),
+      data: withWorklogMarkers(worklogs.week(params.week)),
       syncedAt: syncState.get(QUERY_TOPICS.worklogs(params)).lastSyncedAt,
     }),
     rules: (params) => {
@@ -211,6 +225,7 @@ export function createQueries(deps: {
               description,
               comments: commentsOf(params.key),
               attachments: deps.issueDetails.attachments(params.key),
+              worklogs: worklogsOf(params.key),
               activity: activityOf(params.key),
               detailsSyncedAt: details?.syncedAt ?? null,
               assignee: assigneeOf(fields.assignee, deps.me()),

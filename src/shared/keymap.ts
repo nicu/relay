@@ -53,6 +53,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'inbox.snooze': 'H',
   'inbox.comment': 'C',
   'inbox.toggleRead': 'U',
+  // The Week page's worklogs: handled by its calendar while it has focus.
+  'worklog.delete': 'Backspace',
   // Flow → Rules: handled by the rules page while it is open.
   'rules.dryRunAll': 'Mod+R',
   'rules.save': 'Mod+S',

@@ -3,8 +3,9 @@ import type {
   IssueCommentRow,
   IssueDetailsRow,
   IssueRemoteLinkRow,
+  IssueWorklogRow,
 } from '../db/issue-details';
-import { adfMarkdown } from './adf';
+import { adfMarkdown, adfText } from './adf';
 import type { JiraClient } from './client';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
@@ -30,7 +31,7 @@ export interface CommentDto {
 }
 
 /** The fields an issue's details are read with. */
-const DETAIL_FIELDS = ['description', 'comment', 'attachment'];
+const DETAIL_FIELDS = ['description', 'comment', 'attachment', 'worklog'];
 
 /**
  * What opening an issue reads: its details plus its own fields, so the row
@@ -123,6 +124,75 @@ export function isTruncated(page: CommentPageDto | undefined) {
   return (page?.total ?? returned) > returned;
 }
 
+/** Stops a runaway worklog list from paging forever. */
+const MAX_WORKLOGS = 1000;
+
+/** The `worklog` field as issue reads return it inline. */
+interface WorklogPageDto {
+  worklogs?: WorklogDto[];
+  total?: number;
+}
+
+interface WorklogDto {
+  id?: string;
+  author?: {
+    accountId?: string;
+    displayName?: string;
+    avatarUrls?: Record<string, string>;
+  };
+  started?: string | Date;
+  timeSpentSeconds?: number;
+  comment?: unknown;
+}
+
+export function toIssueWorklogRow(
+  issueKey: string,
+  dto: WorklogDto,
+): IssueWorklogRow | null {
+  const started = time(dto.started);
+  if (!dto.id || !started) return null;
+  return {
+    id: dto.id,
+    issue_key: issueKey,
+    author_id: dto.author?.accountId ?? null,
+    author_name: dto.author?.displayName ?? dto.author?.accountId ?? null,
+    author_avatar: dto.author?.avatarUrls?.['48x48'] ?? null,
+    started_at: started,
+    seconds: dto.timeSpentSeconds ?? 0,
+    comment: adfText(dto.comment) || null,
+  };
+}
+
+/**
+ * Every worklog of the issue from its inline page: the inline ones, plus the
+ * rest (`GET /issue/{key}/worklog`, 100 a page) only when it was truncated.
+ */
+async function allWorklogs(
+  client: JiraClient,
+  key: string,
+  page: WorklogPageDto | undefined,
+  fileAs = key,
+): Promise<IssueWorklogRow[]> {
+  let dtos = page?.worklogs ?? [];
+  if ((page?.total ?? dtos.length) > dtos.length) {
+    dtos = [];
+    for (let startAt = 0; startAt < MAX_WORKLOGS; ) {
+      const next = await client.issueWorklogs.getIssueWorklog({
+        issueIdOrKey: key,
+        startAt,
+        maxResults: PAGE_SIZE,
+      });
+      const batch = (next.worklogs ?? []) as WorklogDto[];
+      dtos.push(...batch);
+      startAt += batch.length;
+      if (batch.length === 0 || startAt >= (next.total ?? startAt)) break;
+    }
+  }
+  return dtos
+    .map((dto) => toIssueWorklogRow(fileAs, dto))
+    .filter((row): row is IssueWorklogRow => row !== null);
+}
+
 /** The comments after the first `startAt`, oldest first, up to the cap. */
 async function fetchCommentsFrom(
   client: JiraClient,
@@ -183,17 +253,16 @@ export async function fetchIssueDetails(
   const fields = fieldsOf(issue);
   // A moved issue answers under its new key; the thread is filed under the
   // key it was asked for, which is what the reader asked about.
-  const comments = await completeThread(
-    client,
-    issue.key ?? key,
-    fields.comment,
-    key,
-  );
+  const [comments, worklogs] = await Promise.all([
+    completeThread(client, issue.key ?? key, fields.comment, key),
+    allWorklogs(client, issue.key ?? key, fields.worklog, key),
+  ]);
   return {
     key,
     description_md: adfMarkdown(fields.description ?? null),
     comments,
     attachments: attachmentRows(key, fields.attachment),
+    worklogs,
     issue: issueRowOf(issue),
   };
 }
@@ -240,7 +309,14 @@ export async function fetchIssueDetailsBatch(
         results.set(
           key,
           issue
-            ? detailsFromIssue(key, issue, await threadOf(client, key, issue))
+            ? detailsFromIssue(
+                key,
+                issue,
+                ...(await Promise.all([
+                  threadOf(client, key, issue),
+                  allWorklogs(client, key, fieldsOf(issue).worklog),
+                ])),
+              )
             : await fetchIssueDetails(client, key, extraFields),
         );
       } catch (error) {
@@ -259,6 +335,7 @@ function fieldsOf(issue: { fields?: unknown }) {
     description?: unknown;
     comment?: CommentPageDto;
     attachment?: unknown;
+    worklog?: WorklogPageDto;
   };
 }
 
@@ -271,6 +348,7 @@ export function detailsFromIssue(
   key: string,
   issue: BulkIssueDto,
   comments: IssueCommentRow[],
+  worklogs?: IssueWorklogRow[],
 ): IssueDetailsRow {
   const fields = fieldsOf(issue);
   return {
@@ -278,6 +356,7 @@ export function detailsFromIssue(
     description_md: adfMarkdown(fields.description ?? null),
     comments,
     attachments: attachmentRows(key, fields.attachment),
+    worklogs,
     issue: issueRowOf(issue),
   };
 }

@@ -5,7 +5,10 @@ export type OutboxKind =
   | 'comment.add'
   | 'comment.delete'
   | 'transition'
-  | 'assign';
+  | 'assign'
+  | 'worklog.add'
+  | 'worklog.edit'
+  | 'worklog.delete';
 
 /**
  * `queued`: waiting to be pushed (offline, backing off, or next in line);

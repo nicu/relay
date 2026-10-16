@@ -11,6 +11,7 @@ import type {
   IssueDevelopment,
   IssueSearchResult,
   IssueStatus,
+  IssueWorklog,
   IssueWebLink,
   RelatedIssue,
   Worklog,
@@ -108,6 +109,8 @@ export interface IssueDetails {
   comments: IssueComment[];
   /** Oldest first; empty until fetched. Rich text refers to them by name. */
   attachments: Attachment[];
+  /** Everyone's time on the issue, by start; empty until fetched. */
+  worklogs: IssueWorklog[];
   /** Stored events (Keep history for), oldest first, with levels. */
   activity: InboxEvent[];
   /** When description and comments were last fetched. */

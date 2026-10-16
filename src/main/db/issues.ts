@@ -251,6 +251,9 @@ export function createIssueRepository(db: Database): IssueRepository {
     const keys = rows.map((row) => row.key);
     for (const listener of listeners) listener(keys);
   };
+  const pruneWorklogs = db.prepare(
+    'DELETE FROM issue_worklogs WHERE issue_key NOT IN (SELECT key FROM issues)',
+  );
   const pruneTransitions = db.prepare(
     'DELETE FROM issue_transitions WHERE key NOT IN (SELECT key FROM issues)',
   );
@@ -262,6 +265,7 @@ export function createIssueRepository(db: Database): IssueRepository {
       pruneRemoteLinks.run();
       pruneDevelopment.run();
       pruneTransitions.run();
+      pruneWorklogs.run();
     },
   };
 

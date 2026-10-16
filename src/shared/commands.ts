@@ -8,7 +8,7 @@ import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { Rule } from './rules/model';
-import type { Issue } from './data/models';
+import type { Issue, Worklog } from './data/models';
 import type { Place } from './place';
 import type { McpClientAccess, McpClientKind } from './mcp';
 import type { DryRunPreview } from './rules/preview';
@@ -101,6 +101,12 @@ export interface CommandMap {
   'issue.changeStatus': Spec<{ key: string }>;
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
   'issue.changeAssignee': Spec<{ key: string }>;
+  /** Log time on an issue: a dialog for how long, when, and a comment. */
+  'worklog.log': Spec<{ key: string }>;
+  /** The same dialog over one of the user's worklogs. */
+  'worklog.edit': Spec<{ worklog: Worklog }>;
+  /** Deletes worklogs (the Week page's selection, ⌫). */
+  'worklog.delete': Spec<{ ids: string[] }>;
   'issue.assignToMe': Spec<{ key: string }>;
   'issue.unassign': Spec<{ key: string }>;
 
@@ -719,6 +725,18 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'transition move',
     },
   },
+  'worklog.log': {
+    host: 'window',
+    title: 'Log Time…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Log time on {key}…',
+      keywords: 'worklog timesheet hours',
+    },
+  },
+  'worklog.edit': { host: 'window', title: 'Edit Worklog…' },
+  'worklog.delete': { host: 'window', title: 'Delete Worklog' },
   'issue.changeAssignee': {
     host: 'window',
     title: 'Change Assignee…',

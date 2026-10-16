@@ -1,5 +1,12 @@
 import type { EpicTone } from '../../shared/workflow';
-import { IssueTypeIcon, Swatch, Text, WorklogBlock } from '../primitives';
+import {
+  IssueTypeIcon,
+  Swatch,
+  SyncMark,
+  Text,
+  WorklogBlock,
+  type SyncMarkView,
+} from '../primitives';
 import type { IssueTypeView } from '../view/issueShape';
 import styles from './WorklogBlockPresenter.module.css';
 
@@ -14,6 +21,8 @@ interface WorklogBlockPresenterProps {
   compact: boolean;
   selected: boolean;
   focused: boolean;
+  /** Not in Jira yet, or refused. */
+  mark?: SyncMarkView;
 }
 
 /** A worklog on the calendar: key, issue title and duration. */
@@ -26,7 +35,9 @@ export function WorklogBlockPresenter({
   compact,
   selected,
   focused,
+  mark,
 }: WorklogBlockPresenterProps) {
+  const syncMark = mark && <SyncMark {...mark} size="xs" />;
   const typeIcon = type && <IssueTypeIcon kind={type.kind} label={type.name} />;
   return (
     <WorklogBlock
@@ -50,6 +61,7 @@ export function WorklogBlockPresenter({
             </Text>
           </span>
           <span className={styles.end}>
+            {syncMark}
             <Text variant="blockMeta">{duration}</Text>
           </span>
         </span>
@@ -59,6 +71,7 @@ export function WorklogBlockPresenter({
             {epicTone && <Swatch tone={epicTone} />}
             {typeIcon}
             <Text variant="blockKey">{issueKey}</Text>
+            {syncMark}
           </span>
           <Text variant="blockTitle" truncate>
             {title}

@@ -8,6 +8,7 @@ import { createMutations, type Mutations } from '../data/mutations';
 import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
 import { createIssueMutations } from '../data/issue-mutations';
+import { createWorklogMutations } from '../data/worklog-mutations';
 import type { Outbox } from '../sync/outbox';
 import { createInboxRepository, type InboxRepository } from '../db/inbox';
 import {
@@ -321,6 +322,13 @@ export function registerInbox(
         ];
         return known.find((status) => status.id === statusId) ?? null;
       },
+    }),
+    ...createWorklogMutations({
+      issues,
+      worklogs,
+      issueDetails: data.issueDetails,
+      outbox,
+      me: () => settings.get('jira.account') ?? null,
     }),
     ...createMcpMutations({
       mutations: () => mutations,

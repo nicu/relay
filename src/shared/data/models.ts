@@ -125,8 +125,19 @@ export interface IssueDevelopment {
   syncedAt: number;
 }
 
+/** Anyone's time on one issue (its Worklogs tab). */
+export interface IssueWorklog extends SyncMarkers {
+  id: string;
+  author?: { id: string; name: string; avatarUrl?: string };
+  /** Epoch milliseconds. */
+  startedAt: number;
+  seconds: number;
+  /** Plain text. */
+  comment?: string;
+}
+
 /** Time the user logged on an issue. */
-export interface Worklog {
+export interface Worklog extends SyncMarkers {
   id: string;
   issueKey: string;
   issueSummary: string;

@@ -17,6 +17,8 @@ interface IssueThreadPresenterProps {
    */
   earlier?: { label: string; onShow: () => void };
   oldestFirst?: boolean;
+  /** A line above the entries (the Worklogs tab's total). */
+  summary?: string;
 }
 
 /** A tab's list of comments or events, or why there's nothing to show. */
@@ -27,6 +29,7 @@ export function IssueThreadPresenter({
   empty,
   earlier,
   oldestFirst,
+  summary,
 }: IssueThreadPresenterProps) {
   if (state === 'loading') {
     return (
@@ -47,6 +50,11 @@ export function IssueThreadPresenter({
   );
   return (
     <div className={styles.thread}>
+      {summary && (
+        <span className={styles.summary}>
+          <Text variant="detailMuted">{summary}</Text>
+        </span>
+      )}
       {oldestFirst && fold}
       {list}
       {!oldestFirst && fold}

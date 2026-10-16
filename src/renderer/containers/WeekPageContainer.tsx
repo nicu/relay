@@ -121,11 +121,14 @@ export function WeekPageContainer() {
         },
   );
 
+  // One worklog opens to edit (double-click, Enter); several, their issues.
   const onActivate = (chosen: Worklog[]) =>
-    openIssues(
-      chosen.map((w) => w.issueKey),
-      'browser',
-    );
+    chosen.length === 1
+      ? void runCommand('worklog.edit', { worklog: chosen[0] })
+      : openIssues(
+          chosen.map((w) => w.issueKey),
+          'browser',
+        );
 
   const title =
     cursor.range === 'month'

@@ -20,6 +20,7 @@ import {
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
 import { issueTypeView } from '../view/issueShape';
+import { syncMarkView } from '../view/syncStatus';
 
 export interface CalendarDay {
   date: string;
@@ -191,6 +192,7 @@ export function WeekCalendarContainer({
             compact={blockHeight < compactBelow}
             selected={selection.has(worklog.id)}
             focused={grid.active && focusedKey === worklog.id}
+            mark={syncMarkView('worklog', worklog)}
           />
         ),
       };

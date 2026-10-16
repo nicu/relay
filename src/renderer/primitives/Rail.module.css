@@ -74,6 +74,21 @@
   text-overflow: ellipsis;
 }
 
+/* A value that opens its menu: the same text, a hover around it. */
+.fieldButton {
+  margin: 0 calc(-1 * var(--sp-6));
+  padding: var(--sp-2) var(--sp-6);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.fieldButton:hover {
+  background: var(--widget);
+}
+
 /* Fills its virtual row; the list bleeds into the section's side padding
    (`RailListLayout`), so the hover reaches past the text. */
 .item {

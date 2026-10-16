@@ -82,34 +82,32 @@ export function outboxHeading(
   state: SyncState,
   outbox: OutboxStatus,
 ): { icon: IconName; title: string; sentence: string } {
-  const waiting = outbox.entries.length;
   const failed = outbox.entries.filter((e) => e.state === 'failed').length;
-  const changes = plural(waiting, 'change');
   if (failed) {
     return {
       icon: 'refused',
       title: 'Not saved',
-      sentence: `Jira refused ${plural(failed, 'change')}. Hover one to see why, then retry or discard it.`,
+      sentence: 'Hover a change for why Jira refused it.',
     };
   }
   if (outbox.paused) {
     return {
       icon: 'offline',
       title: 'Signed out',
-      sentence: `${changes} ${waiting === 1 ? 'is' : 'are'} saved on this computer and go to Jira once you sign in again.`,
+      sentence: 'Sends once you sign in again.',
     };
   }
   if (state === 'offline') {
     return {
       icon: 'offline',
       title: 'Offline',
-      sentence: `${changes} ${waiting === 1 ? 'is' : 'are'} saved on this computer and go to Jira on their own when you are back online.`,
+      sentence: 'Sends when you’re back online.',
     };
   }
   return {
     icon: 'syncing',
     title: 'Sending',
-    sentence: `${changes} ${waiting === 1 ? 'is' : 'are'} on the way to Jira.`,
+    sentence: 'Sending to Jira now.',
   };
 }
 

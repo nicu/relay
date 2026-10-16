@@ -7,7 +7,6 @@ import {
   LinkTile,
   Loader,
   PropDotMark,
-  Pressable,
   RailField,
   RailHint,
   RailItem,
@@ -61,18 +60,13 @@ export function IssueFieldsPresenter({ fields }: { fields: FieldView[] }) {
   return (
     <RailSection title="Details">
       {fields.map((field) => (
-        <RailField key={field.label} label={field.label}>
-          {field.onChange ? (
-            <Pressable
-              className={styles.fieldValue}
-              title={`Change ${field.label.toLowerCase()}`}
-              onClick={field.onChange}
-            >
-              <FieldValue field={field} />
-            </Pressable>
-          ) : (
-            <FieldValue field={field} />
-          )}
+        <RailField
+          key={field.label}
+          label={field.label}
+          title={field.onChange && `Change ${field.label.toLowerCase()}`}
+          onClick={field.onChange}
+        >
+          <FieldValue field={field} />
         </RailField>
       ))}
     </RailSection>

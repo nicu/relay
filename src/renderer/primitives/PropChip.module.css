@@ -13,6 +13,18 @@
   white-space: nowrap;
 }
 
+.pressable {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-small);
+}
+
+.pressable:hover {
+  background: var(--widget);
+  color: var(--text);
+}
+
 .text {
   overflow: hidden;
   text-overflow: ellipsis;

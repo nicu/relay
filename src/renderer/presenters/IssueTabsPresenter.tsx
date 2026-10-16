@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { PanelTabs, type PanelTab } from '../primitives';
 
-export type IssueTab = 'comments' | 'activity';
+export type IssueTab = 'comments' | 'activity' | 'worklogs';
 
 /**
  * `Comments 5 · Activity 3 ●` between the description and the tab: pills in

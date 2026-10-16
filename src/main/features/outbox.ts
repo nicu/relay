@@ -37,6 +37,7 @@ export function registerOutbox(
     outbox: createOutboxRepository(db),
     issueDetails: data.issueDetails,
     issues,
+    worklogs: data.worklogs,
     client: () => jira.client(),
     online: () => net.isOnline(),
     settled: (key) => sync.settled(topics.issue(key)),
@@ -49,8 +50,8 @@ export function registerOutbox(
       );
       await data.storeExtras(key, { force: true });
     },
-    changed: (keys) => {
-      sync.changed(keys.map((key) => topics.issue(key)));
+    changed: (keys, touched = []) => {
+      sync.changed([...keys.map((key) => topics.issue(key)), ...touched]);
       publish();
     },
     isOfflineError,

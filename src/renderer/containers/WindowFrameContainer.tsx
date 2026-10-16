@@ -5,6 +5,7 @@ import type { Rule } from '../../shared/rules/model';
 import { epicView, issueTypeKind } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
+import { useMutation } from '../data/useMutation';
 import { useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
@@ -30,6 +31,7 @@ import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ResizeHandle, Text } from '../primitives';
 import { FlowPageContainer } from './FlowPageContainer';
 import { GroupEditorContainer } from './GroupEditorContainer';
+import { LogTimeContainer, type LogTimeRequest } from './LogTimeContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
@@ -68,6 +70,13 @@ export function WindowFrameContainer() {
   useRememberSelection(prefs.openTo === 'last');
   const [settings, setSettings] = useState<SettingsRequest | null>(null);
   const [ruleDraft, setRuleDraft] = useState<Rule | null>(null);
+  const [logTime, setLogTime] = useState<LogTimeRequest | null>(null);
+  const deleteWorklog = useMutation('worklogDelete');
+  useCommandHandler('worklog.log', ({ key }) => setLogTime({ key }));
+  useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
+  useCommandHandler('worklog.delete', ({ ids }) => {
+    for (const id of ids) void deleteWorklog.run({ id });
+  });
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
   const tabs = useTabs();
   const controls = useWindowControls();
@@ -303,6 +312,9 @@ export function WindowFrameContainer() {
           )
         }
       />
+      {logTime && (
+        <LogTimeContainer request={logTime} onClose={() => setLogTime(null)} />
+      )}
       {ruleDraft && (
         <RuleFromEventContainer
           initial={ruleDraft}

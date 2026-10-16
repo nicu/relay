@@ -88,6 +88,22 @@ export interface MutationMap {
   issueTransition: Spec<{ key: string; statusId: string }>;
   /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
   issueAssign: Spec<{ key: string; accountId: string | null }>;
+  /** Logs time on an issue (start epoch ms, seconds, comment), through the outbox. */
+  worklogAdd: Spec<{
+    key: string;
+    startedAt: number;
+    seconds: number;
+    comment?: string;
+  }>;
+  /** Changes one of the user's worklogs, through the outbox. */
+  worklogEdit: Spec<{
+    id: string;
+    startedAt: number;
+    seconds: number;
+    comment?: string;
+  }>;
+  /** Deletes one of the user's worklogs, through the outbox. */
+  worklogDelete: Spec<{ id: string }>;
   /** Runs an MCP client's waiting write as the user's action. */
   mcpRequestApprove: Spec<{ id: string }>;
   /** Discards an MCP client's waiting write. */
@@ -126,6 +142,10 @@ export const MUTATION_TOPICS: {
   issueCommentAdd: ({ key }) => [topics.issue(key)],
   issueTransition: ({ key }) => [topics.issue(key)],
   issueAssign: ({ key }) => [topics.issue(key)],
+  // Their weeks are announced by the outbox, which knows the rows.
+  worklogAdd: [],
+  worklogEdit: [],
+  worklogDelete: [],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
 };

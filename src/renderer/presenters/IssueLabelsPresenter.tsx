@@ -1,8 +1,6 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
-import type { ReactNode } from 'react';
 import {
   Avatar,
-  Pressable,
   PropChip,
   SyncMark,
   type PriorityLevel,
@@ -37,16 +35,6 @@ interface IssueLabelsPresenterProps {
 const syncMark = (view?: SyncMarkView) =>
   view && <SyncMark state={view.state} title={view.title} size="xs" />;
 
-/** A chip that opens something when it can; a plain chip otherwise. */
-const pressable = (chip: ReactNode, title: string, onClick?: () => void) =>
-  onClick ? (
-    <Pressable title={title} onClick={onClick}>
-      {chip}
-    </Pressable>
-  ) : (
-    chip
-  );
-
 /** The chips under an issue's title; the ones without a value are left out. */
 export function IssueLabelsPresenter({
   status,
@@ -78,48 +66,44 @@ export function IssueLabelsPresenter({
   const assigneeName = assignee?.isMe ? 'You' : assignee?.name;
   return (
     <div className={styles.labels}>
-      {status &&
-        pressable(
+      {status && (
+        <PropChip
+          dot={{ status: status.kind }}
+          title={onStatus ? 'Change status' : 'Status'}
+          mark={syncMark(statusSync)}
+          onClick={onStatus}
+        >
+          {status.name}
+        </PropChip>
+      )}
+      {assignee && assigneeName ? (
+        <PropChip
+          avatar={
+            <Avatar name={assignee.name} src={assignee.avatarUrl} size="xs" />
+          }
+          title={
+            onAssignee
+              ? `Change ${assigneeRole.toLowerCase()}`
+              : assignee.isMe
+                ? `${assigneeRole}: ${assignee.name}`
+                : assigneeRole
+          }
+          mark={syncMark(assigneeSync)}
+          onClick={onAssignee}
+        >
+          {assigneeName}
+        </PropChip>
+      ) : (
+        onAssignee && (
           <PropChip
-            dot={{ status: status.kind }}
-            title="Status"
-            mark={syncMark(statusSync)}
+            title={`Change ${assigneeRole.toLowerCase()}`}
+            mark={syncMark(assigneeSync)}
+            onClick={onAssignee}
           >
-            {status.name}
-          </PropChip>,
-          'Change status',
-          onStatus,
-        )}
-      {assignee && assigneeName
-        ? pressable(
-            <PropChip
-              avatar={
-                <Avatar
-                  name={assignee.name}
-                  src={assignee.avatarUrl}
-                  size="xs"
-                />
-              }
-              title={
-                assignee.isMe
-                  ? `${assigneeRole}: ${assignee.name}`
-                  : assigneeRole
-              }
-              mark={syncMark(assigneeSync)}
-            >
-              {assigneeName}
-            </PropChip>,
-            `Change ${assigneeRole.toLowerCase()}`,
-            onAssignee,
-          )
-        : onAssignee &&
-          pressable(
-            <PropChip title={assigneeRole} mark={syncMark(assigneeSync)}>
-              Unassigned
-            </PropChip>,
-            `Change ${assigneeRole.toLowerCase()}`,
-            onAssignee,
-          )}
+            Unassigned
+          </PropChip>
+        )
+      )}
       {priority && (
         <PropChip
           dot={priority.level ? { priority: priority.level } : undefined}

@@ -6,6 +6,7 @@ import {
 } from '../../shared/attachments';
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
 import type { Attachment, IssueComment } from '../../shared/data/models';
+import { formatDuration } from '../../shared/calendar';
 import { formatAge, formatBytes, plural } from '../../shared/format';
 import { commentIdOf } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
@@ -39,6 +40,7 @@ import { NewDivider, Text, type PanelTab } from '../primitives';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
+import { WorklogEntryContainer } from './WorklogEntryContainer';
 import { IssueDescriptionPresenter } from '../presenters/IssueDescriptionPresenter';
 
 /** Entries a long Comments or Activity tab shows before "Show earlier". */
@@ -59,10 +61,7 @@ const COMPOSER_ACTIONS: Record<
   { label: string; disabledReason?: string }[]
 > = {
   'needs-me': [{ label: CHANGE_STATUS }, { label: SNOOZE }],
-  issue: [
-    { label: CHANGE_STATUS },
-    { label: LOG_TIME, disabledReason: 'Arrives with time writes to Jira.' },
-  ],
+  issue: [{ label: CHANGE_STATUS }, { label: LOG_TIME }],
 };
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
@@ -189,6 +188,7 @@ function IssueWithDetails({
     seenAt !== null && !event.self && event.at > seenAt;
 
   const comments = fetched && data ? data.comments : [];
+  const worklogs = fetched && data ? data.worklogs : [];
   const activity = data?.activity ?? [];
   const firstNew = comments.findIndex(commentIsNew);
   const firstNewEvent = activity.findIndex(eventIsNew);
@@ -299,6 +299,11 @@ function IssueWithDetails({
         count: activity.length,
         dot: activity.some(eventIsNew),
       },
+      {
+        value: 'worklogs',
+        label: 'Worklogs',
+        count: fetched ? worklogs.length : undefined,
+      },
     );
   }
   const shown = tabs.some((t) => t.value === tab)
@@ -372,6 +377,51 @@ function IssueWithDetails({
         }
         empty="No comments yet."
         earlier={earlier('comments', from, 'comment')}
+        oldestFirst={threadOldestFirst}
+      />
+    );
+  } else if (shown === 'worklogs') {
+    const from = startOf('worklogs', worklogs.length);
+    const total = worklogs.reduce((sum, w) => sum + w.seconds, 0);
+    const yours = worklogs
+      .filter((w) => !!myId && w.author?.id === myId)
+      .reduce((sum, w) => sum + w.seconds, 0);
+    body = (
+      <IssueThreadPresenter
+        state={state}
+        message={message}
+        summary={
+          worklogs.length > 0
+            ? `${formatDuration(total)} logged${yours && yours !== total ? ` · ${formatDuration(yours)} by you` : ''}`
+            : undefined
+        }
+        list={
+          worklogs.length > 0 && (
+            <ThreadListContainer
+              label="Worklogs"
+              rows={ordered(
+                worklogs.slice(from),
+                () => false,
+                (worklog, index): ThreadRow => ({
+                  id: worklog.id,
+                  draw: (focused) => (
+                    <WorklogEntryContainer
+                      issueKey={issueKey}
+                      issueSummary={issue?.summary ?? issueKey}
+                      worklog={worklog}
+                      mine={!!myId && worklog.author?.id === myId}
+                      focused={focused}
+                      separated={index > 0}
+                    />
+                  ),
+                }),
+              )}
+              outerScroll
+            />
+          )
+        }
+        empty="No time logged yet."
+        earlier={earlier('worklogs', from, 'worklog')}
         oldestFirst={threadOldestFirst}
       />
     );
@@ -523,6 +573,8 @@ function IssueWithDetails({
             onAction={(label) => {
               if (label === CHANGE_STATUS)
                 void runCommand('issue.changeStatus', { key: issueKey });
+              else if (label === LOG_TIME)
+                void runCommand('worklog.log', { key: issueKey });
               else if (label === SNOOZE)
                 void runCommand('inbox.snooze', undefined);
             }}

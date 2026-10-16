@@ -152,6 +152,21 @@ export function dayStart(value: string) {
 }
 
 /** `1h 05m`, `45m`, `6h`. */
+/**
+ * Time typed by a person, in seconds: `1h 30m`, `1h30`, `90m`, `1.5h`,
+ * `1:30`, or bare minutes (`45`). Null when it can't be read.
+ */
+export function parseDuration(text: string): number | null {
+  const value = text.trim().toLowerCase();
+  if (!value) return null;
+  const clock = /^(\d+):([0-5]\d)$/.exec(value);
+  if (clock) return (Number(clock[1]) * 60 + Number(clock[2])) * 60;
+  if (/^\d+(\.\d+)?$/.test(value)) return Math.round(Number(value) * 60);
+  const parts = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+)\s*m?)?$/.exec(value);
+  if (!parts || (!parts[1] && !parts[2])) return null;
+  return Math.round(Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60);
+}
+
 export function formatDuration(seconds: number) {
   const minutes = Math.round(seconds / 60);
   const hours = Math.floor(minutes / 60);

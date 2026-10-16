@@ -13,16 +13,28 @@ import type {
 } from '../../shared/data/outbox';
 import type { Issue, IssueStatus } from '../../shared/data/models';
 import type { JiraAccount } from '../../shared/jira-connection';
+import { formatDuration, isoDate, startOfWeek } from '../../shared/calendar';
+import { topics, type Topic } from '../../shared/data/topics';
 import { transaction, type Database } from '../db/database';
 import type {
   IssueCommentRow,
   IssueDetailsRepository,
+  IssueWorklogRow,
 } from '../db/issue-details';
 import type { IssueRepository, IssueRow } from '../db/issues';
 import type { NewOutboxOp, OutboxOp, OutboxRepository } from '../db/outbox';
+import type { WorklogRepository, WorklogRow } from '../db/worklogs';
 import type { JiraClient } from '../jira/client';
 import { addComment, deleteComment, recentComments } from '../jira/comments';
 import { assignIssue, transitionTo } from '../jira/transitions';
+import {
+  addWorklog,
+  deleteWorklog,
+  updateWorklog,
+  worklogsSince,
+  type WorklogFields,
+} from '../jira/worklog-writes';
+import type { WorklogDto } from '../jira/worklogs';
 import { mapLimit } from '../jira/worklogs';
 
 /** Issues pushed at once. */
@@ -103,6 +115,34 @@ const setAssignee = (
       : null;
   });
 
+/** A worklog the app is logging: what its local row shows until Jira has it. */
+export interface WorklogAddPayload extends WorklogFields {
+  issueSummary: string;
+  epic: { key: string; summary: string } | null;
+  /** Who logs it: the user, as the issue's Worklogs tab shows them. */
+  author?: JiraAccount | null;
+}
+
+/**
+ * A deleted worklog as stored before: its Week row and its issue's row
+ * (either may be absent: a week never synced, details never read).
+ */
+export interface WorklogDeleteBase {
+  row: WorklogRow | null;
+  issueRow: IssueWorklogRow | null;
+}
+
+/** Two worklog values are the same change. */
+const sameFields = (a: WorklogFields, b: WorklogFields | null) =>
+  !!b &&
+  a.startedAt === b.startedAt &&
+  a.seconds === b.seconds &&
+  (a.comment?.trim() || null) === (b.comment?.trim() || null);
+
+/** The week (local Monday) a worklog started in, which keeps its row. */
+export const worklogWeek = (startedAt: number) =>
+  startOfWeek(isoDate(new Date(startedAt)));
+
 /** A comment's first words, on one line, for the list of changes. */
 const excerpt = (text: string, max = 48) => {
   const line = text.replace(/\s+/g, ' ').trim();
@@ -120,14 +160,18 @@ interface Deps {
   outbox: OutboxRepository;
   issueDetails: IssueDetailsRepository;
   issues: IssueRepository;
+  worklogs: WorklogRepository;
   client: () => JiraClient | null | undefined;
   online: () => boolean;
   /** Resolves once the issue's refresh in flight, if any, has settled. */
   settled: (key: string) => Promise<void>;
   /** Reads the issue from Jira again, whatever its freshness. */
   refresh: (key: string) => Promise<void>;
-  /** These issues' rows or ops changed (local writes, pushes, failures). */
-  changed: (keys: string[]) => void;
+  /**
+   * These issues' rows or ops changed (local writes, pushes, failures), and
+   * any other topics they touch (a worklog's weeks).
+   */
+  changed: (keys: string[], topics?: Topic[]) => void;
   isOfflineError: (error: unknown) => boolean;
   /** The signed-in user's account id ("Assigned to you"). */
   me: () => string | null;
@@ -141,6 +185,8 @@ interface KindImpl {
   apply(op: OutboxOp): void;
   /** Puts back what `apply` changed (discard, cancel). */
   revert(op: OutboxOp): void;
+  /** Topics besides the issue's that it changes (a worklog's weeks). */
+  topics?(op: Pick<OutboxOp, 'payload' | 'base'>): Topic[];
   /** Sends it; on success, settles the local rows with Jira's answer. */
   push(client: JiraClient, op: OutboxOp): Promise<void>;
   /**
@@ -183,7 +229,7 @@ export class Outbox {
     this.now = deps.now ?? Date.now;
     // The app quit mid-request: those may be in Jira already.
     for (const id of deps.outbox.resetPushing()) this.uncertain.add(id);
-    const { issueDetails, issues, outbox } = deps;
+    const { issueDetails, issues, outbox, worklogs } = deps;
 
     // The comment the app shows until Jira has it.
     const localComment = (op: OutboxOp): IssueCommentRow => {
@@ -208,6 +254,99 @@ export class Outbox {
         outbox.remove(op.id);
         outbox.retarget(op.issueKey, op.target, row.id);
         this.reapply([op.issueKey]);
+      });
+
+    // A worklog's local row, and its fields changed in place.
+    const localWorklog = (op: OutboxOp): WorklogRow => {
+      const payload = op.payload as WorklogAddPayload;
+      return {
+        id: op.target,
+        week: worklogWeek(payload.startedAt),
+        issue_key: op.issueKey,
+        issue_summary: payload.issueSummary,
+        epic_key: payload.epic?.key ?? null,
+        epic_summary: payload.epic?.summary ?? null,
+        started_at: payload.startedAt,
+        seconds: payload.seconds,
+        comment: payload.comment?.trim() || null,
+        raw: '{}',
+      };
+    };
+    // The same worklog on the issue's Worklogs tab.
+    const localIssueWorklog = (op: OutboxOp): IssueWorklogRow => {
+      const payload = op.payload as WorklogAddPayload;
+      return {
+        id: op.target,
+        issue_key: op.issueKey,
+        author_id: payload.author?.id ?? null,
+        author_name: payload.author?.name ?? null,
+        author_avatar: payload.author?.avatarUrl ?? null,
+        started_at: payload.startedAt,
+        seconds: payload.seconds,
+        comment: payload.comment?.trim() || null,
+      };
+    };
+    const putWorklog = (op: OutboxOp) => {
+      worklogs.put(localWorklog(op));
+      issueDetails.putWorklog(localIssueWorklog(op));
+    };
+    const removeWorklog = (id: string) => {
+      worklogs.remove(id);
+      issueDetails.removeWorklog(id);
+    };
+    const editWorklog = (id: string, fields: WorklogFields) => {
+      const comment = fields.comment?.trim() || null;
+      const row = worklogs.row(id);
+      if (row) {
+        worklogs.put({
+          ...row,
+          week: worklogWeek(fields.startedAt),
+          started_at: fields.startedAt,
+          seconds: fields.seconds,
+          comment,
+        });
+      }
+      const issueRow = issueDetails.worklogRow(id);
+      if (issueRow) {
+        issueDetails.putWorklog({
+          ...issueRow,
+          started_at: fields.startedAt,
+          seconds: fields.seconds,
+          comment,
+        });
+      }
+    };
+    const weekTopics = (fields: unknown) => {
+      const at = (fields as { startedAt?: number } | null)?.startedAt;
+      return at === undefined ? [] : [topics.worklogs(worklogWeek(at))];
+    };
+    // Jira has it: its row (by Jira's id) replaces the local one.
+    const settleWorklog = (op: OutboxOp, dto: WorklogDto) =>
+      transaction(deps.db, () => {
+        if (!dto.id)
+          throw new Error('Jira took the worklog but returned no id.');
+        const local = localWorklog(op);
+        const started = dto.started ? new Date(dto.started).getTime() : NaN;
+        const startedAt = Number.isNaN(started) ? local.started_at : started;
+        const seconds = dto.timeSpentSeconds ?? local.seconds;
+        removeWorklog(op.target);
+        worklogs.put({
+          ...local,
+          id: dto.id,
+          started_at: startedAt,
+          seconds,
+          raw: JSON.stringify(dto),
+        });
+        issueDetails.putWorklog({
+          ...localIssueWorklog(op),
+          id: dto.id,
+          started_at: startedAt,
+          seconds,
+        });
+        outbox.mapId(op.target, dto.id);
+        outbox.remove(op.id);
+        outbox.retarget(op.issueKey, op.target, dto.id);
+        this.reapplyWorklogs();
       });
 
     this.kinds = {
@@ -269,6 +408,74 @@ export class Outbox {
           outbox.remove(op.id);
         },
       },
+      'worklog.add': {
+        label: (op) =>
+          `Logged ${formatDuration((op.payload as WorklogAddPayload).seconds)}`,
+        topics: (op) => weekTopics(op.payload),
+        apply: (op) => putWorklog(op),
+        revert: (op) => removeWorklog(op.target),
+        push: async (client, op) => {
+          const payload = op.payload as WorklogAddPayload;
+          const dto = await addWorklog(client, op.issueKey, payload);
+          settleWorklog(op, dto);
+        },
+        adopt: async (client, op) => {
+          const payload = op.payload as WorklogAddPayload;
+          const me = deps.me();
+          const found = (
+            await worklogsSince(client, op.issueKey, payload.startedAt - 60_000)
+          ).find(
+            (dto) =>
+              (!me || dto.author?.accountId === me) &&
+              dto.timeSpentSeconds === payload.seconds &&
+              Math.abs(
+                new Date(dto.started ?? 0).getTime() - payload.startedAt,
+              ) < 60_000,
+          );
+          if (found) settleWorklog(op, found);
+          return !!found;
+        },
+      },
+      'worklog.edit': {
+        label: (op) =>
+          `Worklog changed to ${formatDuration((op.payload as WorklogFields).seconds)}`,
+        topics: (op) => [...weekTopics(op.payload), ...weekTopics(op.base)],
+        apply: (op) => editWorklog(op.target, op.payload as WorklogFields),
+        revert: (op) =>
+          op.base && editWorklog(op.target, op.base as WorklogFields),
+        push: async (client, op) => {
+          await updateWorklog(
+            client,
+            op.issueKey,
+            op.target,
+            op.payload as WorklogFields,
+          );
+          outbox.remove(op.id);
+        },
+      },
+      'worklog.delete': {
+        label: () => 'Worklog deleted',
+        topics: (op) => {
+          const row = (op.base as WorklogDeleteBase | null)?.row;
+          return row ? [topics.worklogs(row.week)] : [];
+        },
+        apply: (op) => removeWorklog(op.target),
+        revert: (op) => {
+          const base = op.base as WorklogDeleteBase | null;
+          if (base?.row) worklogs.put({ ...base.row, id: op.target });
+          if (base?.issueRow)
+            issueDetails.putWorklog({ ...base.issueRow, id: op.target });
+        },
+        push: async (client, op) => {
+          try {
+            await deleteWorklog(client, op.issueKey, op.target);
+          } catch (error) {
+            // Already gone is what we wanted.
+            if (!(isApiError(error) && error.status === 404)) throw error;
+          }
+          outbox.remove(op.id);
+        },
+      },
       'comment.delete': {
         label: () => 'Comment deleted',
         apply: (op) => issueDetails.removeComment(op.target),
@@ -291,6 +498,7 @@ export class Outbox {
     // Every write from Jira: put pending changes back over it.
     issueDetails.onSynced((keys) => this.reapply(keys));
     issues.onSynced((keys) => this.reapply(keys));
+    worklogs.onSynced(() => this.reapplyWorklogs());
   }
 
   /**
@@ -336,18 +544,61 @@ export class Outbox {
           return waiting.id;
         }
       }
-      // A deleted comment's row, for discard to put back.
+      // A worklog Jira doesn't have yet takes an edit in its own new value,
+      // and a delete drops it; a waiting edit takes a later one.
+      if (op.kind === 'worklog.edit' || op.kind === 'worklog.delete') {
+        const waiting = this.deps.outbox
+          .byIssues([op.issueKey])
+          .filter(
+            (queued) =>
+              queued.target === op.target &&
+              (queued.state === 'queued' || queued.state === 'failed'),
+          );
+        const add = waiting.find((queued) => queued.kind === 'worklog.add');
+        const edit = waiting.find((queued) => queued.kind === 'worklog.edit');
+        if (add && op.kind === 'worklog.delete') {
+          for (const queued of waiting.reverse()) this.cancelOp(queued);
+          return null;
+        }
+        const merge = op.kind === 'worklog.edit' ? (add ?? edit) : undefined;
+        if (merge) {
+          const fields = op.payload as WorklogFields;
+          if (
+            merge === edit &&
+            sameFields(fields, edit.base as WorklogFields)
+          ) {
+            this.cancelOp(edit);
+            return null;
+          }
+          this.deps.outbox.setPayload(merge.id, {
+            ...(merge.payload as object),
+            ...fields,
+          });
+          this.deps.outbox.setState(merge.id, 'queued');
+          const merged = this.deps.outbox.get(merge.id);
+          if (merged) this.kinds[merged.kind].apply(merged);
+          return merge.id;
+        }
+      }
+      // A deleted comment's or worklog's row, for discard to put back.
       const base =
-        op.kind === 'comment.delete' && op.base === null
-          ? this.deps.issueDetails.commentRow(op.target)
-          : op.base;
+        op.base !== null
+          ? op.base
+          : op.kind === 'comment.delete'
+            ? this.deps.issueDetails.commentRow(op.target)
+            : op.kind === 'worklog.delete'
+              ? ({
+                  row: this.deps.worklogs.row(op.target),
+                  issueRow: this.deps.issueDetails.worklogRow(op.target),
+                } satisfies WorklogDeleteBase)
+              : null;
       const full = { ...op, base, createdAt: op.createdAt ?? this.now() };
       const id = this.deps.outbox.add(full);
       const stored = this.deps.outbox.get(id);
       if (stored) this.kinds[stored.kind].apply(stored);
       return id;
     });
-    this.deps.changed([op.issueKey]);
+    this.deps.changed([op.issueKey], this.topicsOf(op));
     this.kick();
     return id;
   }
@@ -360,7 +611,7 @@ export class Outbox {
     const op = this.deps.outbox.get(id);
     if (!op || op.state === 'pushing') return false;
     transaction(this.deps.db, () => this.cancelOp(op));
-    this.deps.changed([op.issueKey]);
+    this.deps.changed([op.issueKey], this.topicsOf(op));
     return true;
   }
 
@@ -393,6 +644,18 @@ export class Outbox {
     for (const op of ops) this.kinds[op.kind].apply(op);
   }
 
+  /** Puts pending worklog changes back over the worklogs Jira sent. */
+  private reapplyWorklogs() {
+    for (const op of this.deps.outbox.all()) {
+      if (op.kind.startsWith('worklog.')) this.kinds[op.kind].apply(op);
+    }
+  }
+
+  /** The topics besides their issues' that these ops touch. */
+  private topicsOf(...ops: Pick<OutboxOp, 'kind' | 'payload' | 'base'>[]) {
+    return ops.flatMap((op) => this.kinds[op.kind].topics?.(op) ?? []);
+  }
+
   /** Discards a change: Jira never gets it, and the issue is read again. */
   discard(id: number) {
     const op = this.deps.outbox.get(id);
@@ -414,7 +677,7 @@ export class Outbox {
       for (const later of dependent.reverse()) this.cancelOp(later);
       this.cancelOp(op);
     });
-    this.deps.changed([op.issueKey]);
+    this.deps.changed([op.issueKey], this.topicsOf(op, ...dependent));
     if (this.deps.online()) void this.deps.refresh(op.issueKey).catch(() => {});
   }
 
@@ -423,20 +686,22 @@ export class Outbox {
     const op = this.deps.outbox.get(id);
     if (!op || op.state === 'pushing') return;
     this.deps.outbox.setState(id, 'queued');
-    this.deps.changed([op.issueKey]);
+    this.deps.changed([op.issueKey], this.topicsOf(op));
     this.kick();
   }
 
   /** Tries every waiting or failed change again now. */
   retryAll() {
     const keys = new Set<string>();
+    const touched: OutboxOp[] = [];
     for (const op of this.deps.outbox.all()) {
       if (op.state === 'pushing') continue;
       this.deps.outbox.setState(op.id, 'queued');
       keys.add(op.issueKey);
+      touched.push(op);
     }
     this.paused = false;
-    if (keys.size) this.deps.changed([...keys]);
+    if (keys.size) this.deps.changed([...keys], this.topicsOf(...touched));
     this.kick();
   }
 
@@ -471,6 +736,20 @@ export class Outbox {
       const failed = op.state === 'failed' || op.state === 'conflict';
       const marker = markers.get(op.target) ?? {};
       if (failed) marker.syncError ??= op.error ?? 'Jira refused this change.';
+      else marker.pending = true;
+      markers.set(op.target, marker);
+    }
+    return markers;
+  }
+
+  /** Markers of every worklog with a change waiting, by its id. */
+  worklogMarkers(): Map<string, SyncMarkers> {
+    const markers = new Map<string, SyncMarkers>();
+    for (const op of this.deps.outbox.all()) {
+      if (!op.kind.startsWith('worklog.')) continue;
+      const marker = markers.get(op.target) ?? {};
+      if (op.state === 'failed' || op.state === 'conflict')
+        marker.syncError ??= op.error ?? 'Jira refused this change.';
       else marker.pending = true;
       markers.set(op.target, marker);
     }
@@ -568,7 +847,8 @@ export class Outbox {
       if (!op || op.state !== 'queued') break;
       if (!urgent && op.nextAt > this.now()) break;
       this.deps.outbox.setState(op.id, 'pushing', { attempt: true });
-      this.deps.changed([key]);
+      const touched = this.topicsOf(op);
+      this.deps.changed([key], touched);
       const kind = this.kinds[op.kind];
       try {
         const adopted =
@@ -578,10 +858,10 @@ export class Outbox {
         if (!adopted) await kind.push(client, op);
         this.uncertain.delete(op.id);
         pushed = true;
-        this.deps.changed([key]);
+        this.deps.changed([key], touched);
       } catch (error) {
         this.failed(op, error);
-        this.deps.changed([key]);
+        this.deps.changed([key], touched);
         break;
       }
     }

@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Worklog } from '../../shared/data/models';
+import { viewCommandForKeyPress } from '../../shared/keymap';
+import { runCommand } from './useCommands';
 import { useListNavigation } from './useListNavigation';
 import { usePlatform } from './usePlatform';
 
@@ -35,7 +37,7 @@ export function useWorklogGridNavigation({
   /** Where ← → measure from when no worklog has the cursor. */
   fallbackStart?: number;
 }) {
-  const { platform } = usePlatform();
+  const { platform, keymap } = usePlatform();
   const [active, setActive] = useState(false);
   const gridId = useId();
 
@@ -77,6 +79,18 @@ export function useWorklogGridNavigation({
   }, [focusedKey]);
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // ⌫ (the keymap's `worklog.delete`): the selection, else the cursor's.
+    if (viewCommandForKeyPress(event, platform, ['worklog.delete'], keymap)) {
+      const focused = ordered[navigation.focusedIndex]?.worklog.id;
+      const ids =
+        selection.size > 0 ? [...selection] : focused ? [focused] : [];
+      if (ids.length > 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        void runCommand('worklog.delete', { ids });
+        return;
+      }
+    }
     if (
       (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
       !event.metaKey &&

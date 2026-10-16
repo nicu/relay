@@ -3,6 +3,7 @@ import type {
   IssueComment,
   IssueDevelopment,
   IssueStatus,
+  IssueWorklog,
 } from '../../shared/data/models';
 import { transaction, type Database } from './database';
 import type { IssueRow } from './issues';
@@ -70,12 +71,51 @@ export interface IssueCommentRow {
   updated_at: number;
 }
 
+/** One `issue_worklogs` row: anyone's time on the issue. */
+export interface IssueWorklogRow {
+  id: string;
+  issue_key: string;
+  author_id: string | null;
+  author_name: string | null;
+  author_avatar: string | null;
+  started_at: number;
+  seconds: number;
+  comment: string | null;
+}
+
+const WORKLOG_COLUMNS = [
+  'id',
+  'issue_key',
+  'author_id',
+  'author_name',
+  'author_avatar',
+  'started_at',
+  'seconds',
+  'comment',
+] as const satisfies readonly (keyof IssueWorklogRow)[];
+
+const toIssueWorklog = (row: IssueWorklogRow): IssueWorklog => ({
+  id: row.id,
+  author: row.author_id
+    ? {
+        id: row.author_id,
+        name: row.author_name ?? row.author_id,
+        avatarUrl: row.author_avatar ?? undefined,
+      }
+    : undefined,
+  startedAt: row.started_at,
+  seconds: row.seconds,
+  comment: row.comment ?? undefined,
+});
+
 /** What sync stores for one issue: its description, whole thread and attachments. */
 export interface IssueDetailsRow {
   key: string;
   description_md: string;
   comments: IssueCommentRow[];
   attachments: IssueAttachmentRow[];
+  /** Everyone's worklogs; absent: not read this time, the stored ones stay. */
+  worklogs?: IssueWorklogRow[];
   /**
    * The issue's own row from the same read (status, assignee, …), for the
    * caller to refresh through the issues repository; not stored here.
@@ -153,6 +193,13 @@ export interface IssueDetailsRepository {
    * data); links the user added stay.
    */
   clear(): void;
+  /** The issue's worklogs (everyone's), by start. */
+  worklogs(key: string): IssueWorklog[];
+  /** One stored issue worklog as a row. */
+  worklogRow(id: string): IssueWorklogRow | null;
+  /** Adds or replaces one issue worklog (the outbox's local writes). */
+  putWorklog(row: IssueWorklogRow): void;
+  removeWorklog(id: string): void;
   /** One stored comment as a row, wherever it is. */
   commentRow(id: string): IssueCommentRow | null;
   /** Adds or replaces one comment (the outbox's local writes). */
@@ -248,6 +295,25 @@ export function createIssueDetailsRepository(
        json = excluded.json, synced_at = excluded.synced_at`,
   );
 
+  const selectWorklogs = db.prepare(
+    `SELECT ${WORKLOG_COLUMNS.join(', ')} FROM issue_worklogs
+      WHERE issue_key = ? ORDER BY started_at, id`,
+  );
+  const selectWorklog = db.prepare(
+    `SELECT ${WORKLOG_COLUMNS.join(', ')} FROM issue_worklogs WHERE id = ?`,
+  );
+  const removeWorklogs = db.prepare(
+    'DELETE FROM issue_worklogs WHERE issue_key = ?',
+  );
+  const deleteWorklog = db.prepare('DELETE FROM issue_worklogs WHERE id = ?');
+  // A worklog id is global in Jira; the upsert re-files a moved issue's.
+  const upsertWorklog = db.prepare(
+    `INSERT INTO issue_worklogs (${WORKLOG_COLUMNS.join(', ')})
+     VALUES (${WORKLOG_COLUMNS.map((column) => `:${column}`).join(', ')})
+     ON CONFLICT (id) DO UPDATE SET ${WORKLOG_COLUMNS.filter((c) => c !== 'id')
+       .map((column) => `${column} = excluded.${column}`)
+       .join(', ')}`,
+  );
   const selectComment = db.prepare(
     `SELECT ${COMMENT_COLUMNS.join(', ')} FROM issue_comments WHERE id = ?`,
   );
@@ -264,6 +330,10 @@ export function createIssueDetailsRepository(
     for (const comment of row.comments) upsertComment.run({ ...comment });
     removeAttachments.run(row.key);
     for (const file of row.attachments) upsertAttachment.run({ ...file });
+    if (row.worklogs) {
+      removeWorklogs.run(row.key);
+      for (const worklog of row.worklogs) upsertWorklog.run({ ...worklog });
+    }
   };
 
   return {
@@ -382,9 +452,24 @@ export function createIssueDetailsRepository(
         db.exec('DELETE FROM issue_remote_links');
         db.exec('DELETE FROM issue_development');
         db.exec('DELETE FROM issue_transitions');
+        db.exec('DELETE FROM issue_worklogs');
         db.exec('DELETE FROM issue_details');
         synced();
       });
+    },
+    worklogs(key) {
+      return (selectWorklogs.all(key) as unknown as IssueWorklogRow[]).map(
+        toIssueWorklog,
+      );
+    },
+    worklogRow(id) {
+      return (selectWorklog.get(id) as IssueWorklogRow | undefined) ?? null;
+    },
+    putWorklog(row) {
+      upsertWorklog.run({ ...row });
+    },
+    removeWorklog(id) {
+      deleteWorklog.run(id);
     },
     commentRow(id) {
       return (selectComment.get(id) as IssueCommentRow | undefined) ?? null;

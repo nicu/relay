@@ -4,10 +4,11 @@ import { Button, Composer } from '../primitives';
 interface IssueComposerPresenterProps {
   /** "Reply to Ana…", "Comment on ONE-2318…". */
   placeholder: string;
-  /** Secondary buttons: "Change status…", "Snooze…", "Log time…". */
-  actions: string[];
-  /** Set while the secondary buttons can't run yet: disabled, with this tooltip. */
-  actionsDisabledReason?: string;
+  /**
+   * Secondary buttons: "Change status…", "Snooze…", "Log time…"; one that
+   * can't run yet is disabled, with why as its tooltip.
+   */
+  actions: { label: string; disabledReason?: string }[];
   /** The Comment button's shortcut label (`⌘↵`). */
   shortcut?: string;
   /** Set while commenting isn't possible: everything disabled, with this tooltip. */
@@ -24,7 +25,6 @@ interface IssueComposerPresenterProps {
 export function IssueComposerPresenter({
   placeholder,
   actions,
-  actionsDisabledReason,
   shortcut,
   disabledReason,
   value,
@@ -45,13 +45,13 @@ export function IssueComposerPresenter({
       onChange={onChange}
       onSubmit={empty ? undefined : onComment}
       inputRef={inputRef}
-      actions={actions.map((label) => (
+      actions={actions.map(({ label, disabledReason: why }) => (
         <Button
           key={label}
           size="xs"
           variant="flat"
-          disabled={disabled || !!actionsDisabledReason}
-          title={disabledReason ?? actionsDisabledReason}
+          disabled={disabled || !!why}
+          title={disabledReason ?? why}
           onClick={() => onAction?.(label)}
         >
           {label}

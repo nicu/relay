@@ -7,6 +7,7 @@ import {
   LinkTile,
   Loader,
   PropDotMark,
+  Pressable,
   RailField,
   RailHint,
   RailItem,
@@ -14,10 +15,12 @@ import {
   ReleaseMark,
   StatePill,
   StatusIcon,
+  SyncMark,
   Text,
   type LinkBrand,
   type PropDot,
   type RailAction,
+  type SyncMarkView,
 } from '../primitives';
 import type { IssueTypeView } from '../view/issueShape';
 import styles from './IssueRailPresenter.module.css';
@@ -28,6 +31,29 @@ export interface FieldView {
   dot?: PropDot;
   /** A person: their avatar before the name. */
   person?: { name: string; avatarUrl?: string };
+  /** A change to it not in Jira yet, or refused. */
+  mark?: SyncMarkView;
+  /** Set where it can change here (status, assignee): the value opens its menu. */
+  onChange?: () => void;
+}
+
+/** A field's value: its avatar or dot, the text, and its sync mark. */
+function FieldValue({ field }: { field: FieldView }) {
+  return (
+    <>
+      {field.person ? (
+        <Avatar
+          name={field.person.name}
+          src={field.person.avatarUrl}
+          size="xs"
+        />
+      ) : (
+        field.dot && <PropDotMark dot={field.dot} />
+      )}
+      {field.value}
+      {field.mark && <SyncMark {...field.mark} size="xs" />}
+    </>
+  );
 }
 
 /** Details: the issue's fields, label and value. */
@@ -36,16 +62,17 @@ export function IssueFieldsPresenter({ fields }: { fields: FieldView[] }) {
     <RailSection title="Details">
       {fields.map((field) => (
         <RailField key={field.label} label={field.label}>
-          {field.person ? (
-            <Avatar
-              name={field.person.name}
-              src={field.person.avatarUrl}
-              size="xs"
-            />
+          {field.onChange ? (
+            <Pressable
+              className={styles.fieldValue}
+              title={`Change ${field.label.toLowerCase()}`}
+              onClick={field.onChange}
+            >
+              <FieldValue field={field} />
+            </Pressable>
           ) : (
-            field.dot && <PropDotMark dot={field.dot} />
+            <FieldValue field={field} />
           )}
-          {field.value}
         </RailField>
       ))}
     </RailSection>

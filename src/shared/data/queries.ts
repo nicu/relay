@@ -2,6 +2,7 @@
 // Main implements every entry (src/main/data); renderers call them by name
 // through data hooks, MCP tools through the same implementations.
 
+import type { SyncMarkers } from './outbox';
 import type { Inbox, InboxEvent } from './inbox';
 import type {
   Attachment,
@@ -9,6 +10,7 @@ import type {
   IssueComment,
   IssueDevelopment,
   IssueSearchResult,
+  IssueStatus,
   IssueWebLink,
   RelatedIssue,
   Worklog,
@@ -143,6 +145,14 @@ export interface IssueDetails {
    * current open: comments after it are new. Null: never opened.
    */
   seenAt: number | null;
+  /**
+   * What the status picker offers: the statuses the issue's workflow leads
+   * to from its status, as last read; else (never read, or a move still
+   * waiting) its project's statuses. The current one is left out.
+   */
+  statusChoices: IssueStatus[];
+  /** A status or assignee change not in Jira yet, or refused. */
+  pending: { status?: SyncMarkers; assignee?: SyncMarkers };
 }
 
 /** An issue in an epic, with what the epic page shows and sums. */

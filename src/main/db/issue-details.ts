@@ -2,6 +2,7 @@ import type {
   Attachment,
   IssueComment,
   IssueDevelopment,
+  IssueStatus,
 } from '../../shared/data/models';
 import { transaction, type Database } from './database';
 import type { IssueRow } from './issues';
@@ -53,6 +54,8 @@ export interface IssueExtras {
   remoteLinks?: IssueRemoteLinkRow[];
   /** Null: Jira reports no development information. */
   development?: IssueDevelopment | null;
+  /** The statuses the issue can move to from its current one. */
+  transitions?: IssueStatus[];
 }
 
 /** One `issue_comments` row as sync writes it. */
@@ -122,6 +125,11 @@ export interface IssueDetailsRepository {
   development(key: string): IssueDevelopment | null;
   /** `development` for several issues in one read; unread ones are absent. */
   developments(keys: string[]): Map<string, IssueDevelopment>;
+  /**
+   * The statuses the issue could move to when last read, or null if never
+   * (the status picker then offers the project's statuses).
+   */
+  transitions(key: string): IssueStatus[] | null;
   /** When the development information was last read, or null if never. */
   developmentSyncedAt(key: string): number | null;
   /** Stores what the refresh read besides the details; absent parts stay. */
@@ -219,6 +227,14 @@ export function createIssueDetailsRepository(
      ON CONFLICT (id) DO UPDATE SET issue_key = excluded.issue_key,
        url = excluded.url, title = excluded.title, position = excluded.position`,
   );
+  const selectTransitions = db.prepare(
+    'SELECT json FROM issue_transitions WHERE key = ?',
+  );
+  const upsertTransitions = db.prepare(
+    `INSERT INTO issue_transitions (key, json, synced_at) VALUES (?, ?, ?)
+     ON CONFLICT (key) DO UPDATE SET
+       json = excluded.json, synced_at = excluded.synced_at`,
+  );
   const selectDevelopment = db.prepare(
     'SELECT json, synced_at FROM issue_development WHERE key = ?',
   );
@@ -301,6 +317,15 @@ export function createIssueDetailsRepository(
       }
       return found;
     },
+    transitions(key) {
+      const row = selectTransitions.get(key) as { json: string } | undefined;
+      if (!row) return null;
+      try {
+        return JSON.parse(row.json) as IssueStatus[];
+      } catch {
+        return null;
+      }
+    },
     developmentSyncedAt(key) {
       const row = selectDevelopment.get(key) as
         | { synced_at: number }
@@ -313,6 +338,13 @@ export function createIssueDetailsRepository(
           removeRemoteLinks.run(key);
           for (const link of extras.remoteLinks)
             upsertRemoteLink.run({ ...link });
+        }
+        if (extras.transitions) {
+          upsertTransitions.run(
+            key,
+            JSON.stringify(extras.transitions),
+            syncedAt,
+          );
         }
         if (extras.development !== undefined) {
           upsertDevelopment.run(
@@ -349,6 +381,7 @@ export function createIssueDetailsRepository(
         db.exec('DELETE FROM issue_attachments');
         db.exec('DELETE FROM issue_remote_links');
         db.exec('DELETE FROM issue_development');
+        db.exec('DELETE FROM issue_transitions');
         db.exec('DELETE FROM issue_details');
         synced();
       });

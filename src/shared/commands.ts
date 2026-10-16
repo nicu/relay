@@ -9,6 +9,7 @@ import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { Rule } from './rules/model';
 import type { Issue } from './data/models';
+import type { Place } from './place';
 import type { McpClientAccess, McpClientKind } from './mcp';
 import type { DryRunPreview } from './rules/preview';
 import type { RunResult } from './rules/run';
@@ -96,6 +97,12 @@ export interface CommandMap {
   'issue.refresh': Spec<{ key: string }, boolean>;
   /** Puts the cursor in the issue's comment box, where the issue is shown. */
   'issue.comment': Spec<{ key: string }>;
+  /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
+  'issue.changeStatus': Spec<{ key: string }>;
+  /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
+  'issue.changeAssignee': Spec<{ key: string }>;
+  'issue.assignToMe': Spec<{ key: string }>;
+  'issue.unassign': Spec<{ key: string }>;
 
   // Changes not in Jira yet (docs/data-layer.md › Outbox)
   /** Sends a change Jira refused (or one waiting) again now. */
@@ -227,6 +234,8 @@ export interface CommandMap {
    * returns to it, tab commands without a key act on its tab.
    */
   'nav.shown': Spec<{ page: string }>;
+  /** What is open on the page (the Needs me item, a list's issue), kept for the next launch. */
+  'nav.rememberSelection': Spec<Omit<Place, 'page'>>;
   /** Undo / redo going back to where a step was made; a closed tab's page is skipped. */
   'nav.revisit': Spec<{ page: string }>;
   'view.showInspector': Spec;
@@ -700,6 +709,35 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Comment',
     palette: { appliesTo: 'issue', single: true, title: 'Comment on {key}' },
   },
+  'issue.changeStatus': {
+    host: 'window',
+    title: 'Change Status…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change status of {key}…',
+      keywords: 'transition move',
+    },
+  },
+  'issue.changeAssignee': {
+    host: 'window',
+    title: 'Change Assignee…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change assignee of {key}…',
+    },
+  },
+  'issue.assignToMe': {
+    host: 'window',
+    title: 'Assign to Me',
+    palette: { appliesTo: 'issue', title: 'Assign {key} to me' },
+  },
+  'issue.unassign': {
+    host: 'window',
+    title: 'Unassign',
+    palette: { appliesTo: 'issue', title: 'Unassign {key}' },
+  },
   'outbox.retry': { host: 'main', title: 'Retry' },
   'outbox.retryAll': {
     host: 'main',
@@ -771,6 +809,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'nav.shown': { host: 'main', title: 'Page Shown' },
+  'nav.rememberSelection': { host: 'main', title: 'Remember Selection' },
   'nav.revisit': { host: 'window', title: 'Go Back To' },
   'view.showInspector': { host: 'window', title: 'Show Right Panel' },
   'list.toggleSelect': {

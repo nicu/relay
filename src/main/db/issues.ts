@@ -143,6 +143,15 @@ export interface IssueRepository {
    * `keep` lists and their issues (Searched for, Needs me's).
    */
   clear(options?: { keep?: IssueListView[] }): void;
+  /** One stored row as sync wrote it (or the outbox changed it). */
+  row(key: string): IssueRow | null;
+  /** Writes one row as given (the outbox's local writes). */
+  putRow(row: IssueRow): void;
+  /**
+   * Called inside the transaction of every row write from Jira, with the
+   * issues written, so the outbox can put its pending changes back over them.
+   */
+  onSynced(listener: (keys: string[]) => void): void;
 }
 
 export function createIssueRepository(db: Database): IssueRepository {
@@ -236,6 +245,15 @@ export function createIssueRepository(db: Database): IssueRepository {
   const pruneDevelopment = db.prepare(
     'DELETE FROM issue_development WHERE key NOT IN (SELECT key FROM issues)',
   );
+  const listeners: ((keys: string[]) => void)[] = [];
+  const synced = (rows: IssueRow[]) => {
+    if (rows.length === 0) return;
+    const keys = rows.map((row) => row.key);
+    for (const listener of listeners) listener(keys);
+  };
+  const pruneTransitions = db.prepare(
+    'DELETE FROM issue_transitions WHERE key NOT IN (SELECT key FROM issues)',
+  );
   const pruneOrphans = {
     run() {
       pruneIssues.run();
@@ -243,6 +261,7 @@ export function createIssueRepository(db: Database): IssueRepository {
       pruneComments.run();
       pruneRemoteLinks.run();
       pruneDevelopment.run();
+      pruneTransitions.run();
     },
   };
 
@@ -260,6 +279,7 @@ export function createIssueRepository(db: Database): IssueRepository {
         clearList.run(view);
         rows.forEach((row, position) => addToList.run(view, row.key, position));
         pruneOrphans.run();
+        synced(rows);
       });
     },
     addToList(view, rows) {
@@ -268,6 +288,7 @@ export function createIssueRepository(db: Database): IssueRepository {
           upsert.run({ ...row });
           joinList.run(view, row.key);
         }
+        synced(rows);
       });
     },
     prependToList(view, rows, cap) {
@@ -282,12 +303,14 @@ export function createIssueRepository(db: Database): IssueRepository {
           .slice(0, cap)
           .forEach((key, position) => addToList.run(view, key, position));
         pruneOrphans.run();
+        synced(rows);
       });
     },
     addAt(view, row, at) {
       transaction(db, () => {
         upsert.run({ ...row });
         putAt.run(view, row.key, at);
+        synced([row]);
       });
     },
     touch(view, key, at) {
@@ -344,12 +367,23 @@ export function createIssueRepository(db: Database): IssueRepository {
     refreshRows(rows) {
       transaction(db, () => {
         for (const row of rows) updateRow.run({ ...row });
+        synced(rows);
       });
     },
     upsertRows(rows) {
       transaction(db, () => {
         for (const row of rows) upsert.run({ ...row });
+        synced(rows);
       });
+    },
+    row(key) {
+      return (selectByKey.get(key) as IssueRow | undefined) ?? null;
+    },
+    putRow(row) {
+      upsert.run({ ...row });
+    },
+    onSynced(listener) {
+      listeners.push(listener);
     },
     byKeys(keys) {
       const found = new Map<string, Issue>();

@@ -62,7 +62,13 @@ export function registerSettings(
 ): SettingsFeature {
   const { commands, stores, settings } = context;
 
-  stores.define('app.preferences', normalize(settings.get('app.preferences')));
+  const loaded = normalize(settings.get('app.preferences'));
+  // "Where you left off" became the default after Needs me was: installs
+  // that never recorded a place yet (never chose otherwise since) move to it.
+  if (!settings.get('app.place') && loaded.openTo === 'needs-me') {
+    loaded.openTo = 'last';
+  }
+  stores.define('app.preferences', loaded);
   const save = (prefs: Preferences) => {
     settings.set('app.preferences', prefs);
     stores.set('app.preferences', prefs);

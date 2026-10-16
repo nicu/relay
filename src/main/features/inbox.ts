@@ -310,6 +310,17 @@ export function registerInbox(
       issueLinks: data.issueLinks,
       outbox,
       me: () => settings.get('jira.account') ?? null,
+      statusOf: (key, statusId) => {
+        const projectKey = issues.byKeys([key]).get(key)?.projectKey;
+        const known = [
+          ...(data.issueDetails.transitions(key) ?? []),
+          ...statuses
+            .all()
+            .filter((project) => project.projectKey === projectKey)
+            .flatMap((project) => project.statuses),
+        ];
+        return known.find((status) => status.id === statusId) ?? null;
+      },
     }),
     ...createMcpMutations({
       mutations: () => mutations,

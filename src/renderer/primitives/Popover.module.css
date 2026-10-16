@@ -10,11 +10,25 @@
   color: var(--text);
 }
 
+.wide {
+  width: var(--outbox-w);
+}
+
 .below {
   position: absolute;
   top: calc(100% + var(--sp-4));
   left: 0;
   z-index: var(--z-anchored);
+}
+
+.end {
+  right: 0;
+  left: auto;
+}
+
+.flush {
+  display: flex;
+  flex-direction: column;
 }
 
 .body {

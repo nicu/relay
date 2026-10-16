@@ -215,11 +215,17 @@ export function InboxPageContainer() {
     [roots, collapsed],
   );
 
-  // Start on the first item.
+  // Start on the first item, or where the last launch left off while that
+  // item is still here (checked once, when the list first has items).
+  const checkedStart = useRef(false);
   useEffect(() => {
-    if (cursor.current === null && order.length > 0) {
-      setCursor({ current: order[0] });
-    }
+    if (order.length === 0) return;
+    const gone =
+      !checkedStart.current &&
+      cursor.current !== null &&
+      !all.some((item) => item.id === cursor.current);
+    checkedStart.current = true;
+    if (cursor.current === null || gone) setCursor({ current: order[0] });
   }, [cursor.current, order.join()]);
   const currentItem = all.find((item) => item.id === cursor.current);
   // Arriving at an item marks it read; marking it unread while on it sticks.

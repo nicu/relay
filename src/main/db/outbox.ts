@@ -83,6 +83,8 @@ export interface OutboxRepository {
   /** Ops left `pushing` (the app quit mid-request) go back to `queued`; returns their ids. */
   resetPushing(): number[];
   remove(id: number): void;
+  /** Replaces a queued op's new value (a later change merged into it). */
+  setPayload(id: number, payload: unknown): void;
   /** Points later ops at Jira's id once a row the app made was pushed. */
   retarget(issueKey: string, from: string, to: string): void;
   /** Remembers what Jira called a row the app made. */
@@ -114,6 +116,9 @@ export function createOutboxRepository(db: Database): OutboxRepository {
     "UPDATE outbox SET state = 'queued' WHERE state = 'pushing'",
   );
   const remove = db.prepare('DELETE FROM outbox WHERE id = ?');
+  const updatePayload = db.prepare(
+    'UPDATE outbox SET payload = ? WHERE id = ?',
+  );
   const retarget = db.prepare(
     'UPDATE outbox SET target = ? WHERE issue_key = ? AND target = ?',
   );
@@ -173,6 +178,9 @@ export function createOutboxRepository(db: Database): OutboxRepository {
     },
     remove(id) {
       remove.run(id);
+    },
+    setPayload(id, payload) {
+      updatePayload.run(JSON.stringify(payload ?? null), id);
     },
     retarget(issueKey, from, to) {
       retarget.run(to, issueKey, from);

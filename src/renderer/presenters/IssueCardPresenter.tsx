@@ -1,4 +1,4 @@
-import { Avatar, Label, StatusIcon, Text, Tile } from '../primitives';
+import { Avatar, Label, StatusIcon, SyncMark, Text, Tile } from '../primitives';
 import type { IssueSummaryProps } from './IssueRowPresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueCardPresenter.module.css';
@@ -17,6 +17,8 @@ export function IssueCardPresenter({
   type,
   points,
   assignee,
+  statusMark,
+  assigneeMark,
 }: IssueSummaryProps) {
   return (
     <Tile selected={selected} focused={focused}>
@@ -24,15 +26,21 @@ export function IssueCardPresenter({
         <StatusIcon kind={status} />
         <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
         {parentKey && <Text variant="count">› {parentKey}</Text>}
+        {statusMark && (
+          <span className={styles.mark}>
+            <SyncMark {...statusMark} />
+          </span>
+        )}
       </span>
       <Text variant="cardTitle">{title}</Text>
-      {(epic || age || points || assignee) && (
+      {(epic || age || points || assignee || assigneeMark) && (
         <span className={styles.bottom}>
           {epic && <Label tone={epic.tone}>{epic.name}</Label>}
           {points && <Label>{points}</Label>}
-          {(age || assignee) && (
+          {(age || assignee || assigneeMark) && (
             <span className={styles.age}>
               {age && <Text variant="age">{age}</Text>}
+              {assigneeMark && <SyncMark {...assigneeMark} />}
               {assignee && (
                 <Avatar
                   name={assignee.name}

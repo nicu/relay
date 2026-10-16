@@ -77,6 +77,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'week.toggleDisplayOptions': 'sliders',
   'issues.refresh': 'status-change',
   'issue.refresh': 'status-change',
+  'issue.changeStatus': 'status-change',
   'issues.fetchEverything': 'sync',
   'app.setTheme': 'system',
   'app.undo': 'back',

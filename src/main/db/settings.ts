@@ -2,6 +2,7 @@ import type { WeekDisplay } from '../../shared/calendar';
 import type { InboxDisplay } from '../../shared/data/inbox';
 import type { IssueDisplayState } from '../../shared/issue-display';
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
+import type { Place } from '../../shared/place';
 import type { Preferences } from '../../shared/settings';
 import type { TabsState } from '../../shared/tabs';
 import type { ThemePreference } from '../../shared/window-frame';
@@ -17,6 +18,8 @@ export interface SettingsMap {
   'jira.account': JiraAccount;
   'issues.display': IssueDisplayState;
   'issues.tabs': TabsState;
+  /** Where the main window was: page, open item (shared/place.ts). */
+  'app.place': Place;
   'week.display': WeekDisplay;
   'inbox.display': InboxDisplay;
   /** Upgrades to the built-in rules already applied (rules/service.ts). */

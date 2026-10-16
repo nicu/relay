@@ -6,6 +6,7 @@ import {
   type MenuItemConstructorOptions,
 } from 'electron';
 import type { AppContext } from '../core/context';
+import { normalizePlace } from '../../shared/place';
 
 /** App-level commands: windows, theme, links, clipboard. */
 export function registerAppFeature({
@@ -28,7 +29,20 @@ export function registerAppFeature({
     });
   });
   stores.define('app.page', null);
-  commands.handle('nav.shown', ({ page }) => stores.set('app.page', page));
+  // Where the main window was, per account: the next launch reopens there.
+  const place = normalizePlace(settings.get('app.place'));
+  stores.define('app.place', place);
+  const remember = (next: Partial<NonNullable<typeof place>>) => {
+    const current = stores.get('app.place') ?? { page: 'needs-me' };
+    const merged = { ...current, ...next };
+    settings.set('app.place', merged);
+    stores.set('app.place', merged);
+  };
+  commands.handle('nav.shown', ({ page }) => {
+    stores.set('app.page', page);
+    if (stores.get('app.place')?.page !== page) remember({ page });
+  });
+  commands.handle('nav.rememberSelection', (selection) => remember(selection));
 
   commands.handle('app.setTheme', ({ theme }) => {
     settings.set('app.theme', theme);

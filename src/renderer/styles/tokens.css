@@ -208,6 +208,12 @@
   --switch-knob: 12px;
   --segment-label-h: 26px;
   --popover-w: 300px;
+  /* Changes not in Jira: the title bar's status and its list. */
+  --status-button-h: 24px;
+  --count-pill-h: 16px;
+  --outbox-w: 360px;
+  --change-row-h: 34px;
+  --outbox-key-w: 58px;
 
   /* Week calendar */
   --hour-h: 84px;

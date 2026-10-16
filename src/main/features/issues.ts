@@ -57,6 +57,7 @@ import {
   type SiteField,
 } from '../jira';
 import { countRequests } from '../jira/requests';
+import { fetchTransitions } from '../jira/transitions';
 import { FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
@@ -324,14 +325,18 @@ export function registerIssues(
     key: string,
     id: string | undefined,
   ): Promise<IssueExtras> => {
-    const [remoteLinks, development] = await Promise.all([
+    const [remoteLinks, development, transitions] = await Promise.all([
       fetchRemoteLinks(client, key).catch((error: unknown) => {
         console.warn(`[jira] ${key}: remote links not read`, error);
         return undefined;
       }),
       id ? readDevelopment(client, key, id) : undefined,
+      fetchTransitions(client, key).catch((error: unknown) => {
+        console.warn(`[jira] ${key}: transitions not read`, error);
+        return undefined;
+      }),
     ]);
-    return { remoteLinks, development };
+    return { remoteLinks, development, transitions };
   };
 
   // One topic per issue, fetched when a window or MCP reads it and kept warm

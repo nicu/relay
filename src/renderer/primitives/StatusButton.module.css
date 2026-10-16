@@ -1,0 +1,82 @@
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  height: var(--status-button-h);
+  padding: 0 var(--sp-8);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.pressable:hover,
+.pressed {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.strong {
+  color: var(--text);
+}
+
+.fail,
+.fail:hover {
+  color: var(--bad);
+}
+
+.lead {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.spin {
+  animation: spin 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Every label in one cell: the widest sets the width. */
+.labels {
+  display: grid;
+}
+
+.labels > * {
+  grid-area: 1 / 1;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.count {
+  min-width: var(--count-pill-h);
+  height: var(--count-pill-h);
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-round);
+  background: var(--inset);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+  line-height: var(--count-pill-h);
+  text-align: center;
+}
+
+.fail .count {
+  background: var(--bad-soft);
+  color: var(--bad);
+}

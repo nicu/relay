@@ -9,6 +9,50 @@ interface Glyph {
 }
 
 const GLYPHS = {
+  // A change not in Jira yet: a dashed ring around an up-arrow.
+  outbox: {
+    viewBox: '0 0 24 24',
+    stroke: 2.1,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="9" strokeDasharray="2.6 2.6" />
+        <path d="M12 16.5V8M8.5 11.5 12 8l3.5 3.5" />
+      </>
+    ),
+  },
+  // Jira refused it.
+  refused: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7.5v5.5M12 16.5h.01" />
+      </>
+    ),
+  },
+  offline: {
+    viewBox: '0 0 24 24',
+    stroke: 1.9,
+    body: (
+      <>
+        <path d="m3 3 18 18" />
+        <path d="M7.5 7.6A5.5 5.5 0 0 0 7 18.5h10.5M16.7 11.2A4 4 0 0 1 20.6 16" />
+        <path d="M10.3 5.4A6 6 0 0 1 17.6 9.4" />
+      </>
+    ),
+  },
+  // Sending changes to Jira (spins in the title bar).
+  syncing: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <path d="M20 11a8 8 0 0 0-14.3-4.6L4 8M4 13a8 8 0 0 0 14.3 4.6L20 16" />
+        <path d="M4 4v4h4M20 20v-4h-4" />
+      </>
+    ),
+  },
   menu: {
     viewBox: '0 0 24 24',
     stroke: 1.8,

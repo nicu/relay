@@ -4,16 +4,24 @@
 // snapshot the list entries they take out and put them back on undo. Links
 // added in the app are local only too: undo removes or puts back the row.
 // Comments go to Jira through the outbox: undo cancels the queued op, or
-// deletes the comment once Jira has it.
+// deletes the comment once Jira has it. A status or assignee change is undone
+// by queueing the value it replaced, which merges into the op while it waits
+// and follows it to Jira once pushed.
 
 import { randomUUID } from 'node:crypto';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
+import type { IssueStatus } from '../../shared/data/models';
 import type { JiraAccount } from '../../shared/jira-connection';
 import type { IssueLinkRepository, LocalLinkRow } from '../db/issue-links';
 import type { IssueRepository } from '../db/issues';
 import { adfMarkdown } from '../jira/adf';
 import { markdownAdf } from '../jira/markdown-adf';
-import type { CommentAddPayload, Outbox } from '../sync/outbox';
+import type {
+  AssignPayload,
+  CommentAddPayload,
+  Outbox,
+  TransitionPayload,
+} from '../sync/outbox';
 import { urlTitle, webUrl } from './links';
 import type { MutationImpl } from './mutations';
 import { revertOutboxWrite, type UndoPlan } from './undo';
@@ -33,6 +41,8 @@ export function createIssueMutations(deps: {
   outbox: Outbox;
   /** The signed-in user, the author of what they write. */
   me: () => JiraAccount | null;
+  /** A status the issue can be in, by id (its transitions, its project's). */
+  statusOf: (key: string, statusId: string) => IssueStatus | null;
   now?: () => number;
   newId?: () => string;
 }): IssueMutations {
@@ -79,6 +89,77 @@ export function createIssueMutations(deps: {
       base: null,
       origin: 'app',
     });
+
+  // The issue's status and assignee as stored now, for undo to put back.
+  const currentStatus = (key: string): TransitionPayload | null => {
+    const row = deps.issues.row(key);
+    return row
+      ? {
+          id: row.status_id,
+          name: row.status_name,
+          category: row.status_category,
+        }
+      : null;
+  };
+  const currentAssignee = (key: string): AssignPayload => {
+    const found = deps.issues.withRaw(key);
+    const fields = (found?.raw as { fields?: { assignee?: unknown } } | null)
+      ?.fields;
+    const person = fields?.assignee as
+      | {
+          accountId?: string;
+          displayName?: string;
+          avatarUrls?: Record<string, string>;
+        }
+      | null
+      | undefined;
+    return person?.accountId
+      ? {
+          id: person.accountId,
+          name: person.displayName ?? person.accountId,
+          avatarUrl: person.avatarUrls?.['48x48'],
+        }
+      : null;
+  };
+  const queueStatus = (key: string, status: TransitionPayload) =>
+    deps.outbox.enqueue({
+      issueKey: key,
+      kind: 'transition',
+      target: 'status',
+      payload: status,
+      base: currentStatus(key),
+      origin: 'app',
+    });
+  const queueAssignee = (key: string, person: AssignPayload) =>
+    deps.outbox.enqueue({
+      issueKey: key,
+      kind: 'assign',
+      target: 'assignee',
+      payload: person,
+      base: currentAssignee(key),
+      origin: 'app',
+    });
+  const transition = ({ key, statusId }: MutationParams<'issueTransition'>) => {
+    const issueKey = key.trim().toUpperCase();
+    if (!deps.issues.row(issueKey))
+      throw new Error(`${issueKey} isn’t stored.`);
+    const status = deps.statusOf(issueKey, statusId);
+    if (!status) throw new Error('That status isn’t known for this issue.');
+    return { issueKey, status };
+  };
+  const assignee = ({ key, accountId }: MutationParams<'issueAssign'>) => {
+    const issueKey = key.trim().toUpperCase();
+    if (!deps.issues.row(issueKey))
+      throw new Error(`${issueKey} isn’t stored.`);
+    const me = deps.me();
+    const person: AssignPayload =
+      accountId === null
+        ? null
+        : me?.id === accountId
+          ? me
+          : { id: accountId, name: accountId };
+    return { issueKey, person };
+  };
 
   const remove = (keys: string[]) =>
     deps.issues.removeFromList('searched', keys);
@@ -170,6 +251,53 @@ export function createIssueMutations(deps: {
           apply: () => {
             op = queueComment(comment);
           },
+        };
+      },
+    },
+    issueTransition: {
+      run: (params) => {
+        const { issueKey, status } = transition(params);
+        queueStatus(issueKey, status);
+      },
+      undoable: (params) => {
+        const { issueKey, status } = transition(params);
+        if (currentStatus(issueKey)?.id === status.id) return null;
+        return {
+          label: `Move ${issueKey} to ${status.name}`,
+          done: `Moved ${issueKey} to ${status.name}`,
+          capture: () => {
+            const before = currentStatus(issueKey);
+            return () => {
+              if (before) queueStatus(issueKey, before);
+            };
+          },
+          apply: () => void queueStatus(issueKey, status),
+        };
+      },
+    },
+    issueAssign: {
+      run: (params) => {
+        const { issueKey, person } = assignee(params);
+        queueAssignee(issueKey, person);
+      },
+      undoable: (params) => {
+        const { issueKey, person } = assignee(params);
+        if ((currentAssignee(issueKey)?.id ?? null) === (person?.id ?? null))
+          return null;
+        const [label, done] = person
+          ? [
+              `Assign ${issueKey} to ${person.name}`,
+              `Assigned ${issueKey} to ${person.name}`,
+            ]
+          : [`Unassign ${issueKey}`, `Unassigned ${issueKey}`];
+        return {
+          label,
+          done,
+          capture: () => {
+            const before = currentAssignee(issueKey);
+            return () => void queueAssignee(issueKey, before);
+          },
+          apply: () => void queueAssignee(issueKey, person),
         };
       },
     },

@@ -6,19 +6,30 @@ interface PopoverProps {
   /** A strip on the footer tone under the body (Reset · Set as default). */
   footer?: ReactNode;
   popoverRef?: Ref<HTMLDivElement>;
+  /** The body without padding: its rows run edge to edge. */
+  flush?: boolean;
+  /** Wider than a picker (the list of changes not in Jira). */
+  wide?: boolean;
   children: ReactNode;
 }
 
 /** Floating panel on the pop surface, with a soft shadow and hairline. */
-export function Popover({ label, footer, popoverRef, children }: PopoverProps) {
+export function Popover({
+  label,
+  footer,
+  popoverRef,
+  flush,
+  wide,
+  children,
+}: PopoverProps) {
   return (
     <div
       ref={popoverRef}
-      className={styles.popover}
+      className={wide ? `${styles.popover} ${styles.wide}` : styles.popover}
       role="dialog"
       aria-label={label}
     >
-      <div className={styles.body}>{children}</div>
+      <div className={flush ? styles.flush : styles.body}>{children}</div>
       {footer && <div className={styles.footer}>{footer}</div>}
     </div>
   );
@@ -29,6 +40,21 @@ export function Popover({ label, footer, popoverRef, children }: PopoverProps) {
  * that follows. The anchor is the nearest positioned ancestor (a row's
  * wrapper with `position: relative`).
  */
-export function PopoverBelow({ children }: { children: ReactNode }) {
-  return <div className={styles.below}>{children}</div>;
+export function PopoverBelow({
+  align = 'start',
+  children,
+}: {
+  /** `end`: right-aligned with the anchor (one at the window's right edge). */
+  align?: 'start' | 'end';
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={
+        align === 'end' ? `${styles.below} ${styles.end}` : styles.below
+      }
+    >
+      {children}
+    </div>
+  );
 }

@@ -35,3 +35,8 @@ export function useIssueCursor() {
   const value = useSyncExternalStore(subscribe, () => cursor);
   return [value, set] as const;
 }
+
+/** Changes the cursor outside a component (restoring it at launch). */
+export function setIssueCursor(next: IssueCursor) {
+  set(next);
+}

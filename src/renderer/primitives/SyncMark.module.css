@@ -1,0 +1,12 @@
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--faint);
+  line-height: 0;
+}
+
+.failed {
+  color: var(--bad);
+}

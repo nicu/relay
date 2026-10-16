@@ -7,6 +7,7 @@ import { epicProgress, epicReleases } from '../../shared/epic';
 import { eventLevel } from '../../shared/data/inbox';
 import { isNoiseChange } from '../../shared/inbox-text';
 import type {
+  Issue,
   IssueDevelopment,
   RelatedIssue,
   Snapshot,
@@ -47,7 +48,7 @@ export function createQueries(deps: {
   search: SearchRepository;
   issueDetails: IssueDetailsRepository;
   /** Changes not in Jira yet: the pending and failed markers rows carry. */
-  outbox: Pick<Outbox, 'markers'>;
+  outbox: Pick<Outbox, 'markers' | 'issuePending'>;
   issueLinks: IssueLinkRepository;
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
@@ -89,6 +90,38 @@ export function createQueries(deps: {
       .comments(key)
       .map((comment) => ({ ...comment, ...markers.get(comment.id) }));
   };
+  // The status picker's choices: the workflow's from here when read and no
+  // move is waiting (they'd be from the old status), else the project's.
+  const statusChoicesOf = (issue: Issue, waiting: boolean) => {
+    const transitions = waiting
+      ? null
+      : deps.issueDetails.transitions(issue.key);
+    const choices =
+      transitions ??
+      deps.statuses
+        .all()
+        .filter((project) => project.projectKey === issue.projectKey)
+        .flatMap((project) => project.statuses);
+    return choices.filter((status) => status.id !== issue.status.id);
+  };
+  // Issues with a status or assignee change not in Jira carry its markers.
+  const withPending = (list: Issue[]) => {
+    const pending = deps.outbox.issuePending();
+    if (pending.size === 0) return list;
+    return list.map((issue) =>
+      pending.has(issue.key)
+        ? { ...issue, pending: pending.get(issue.key) }
+        : issue,
+    );
+  };
+  const issueSync = (issue: Issue) => {
+    const markers = deps.outbox.markers(issue.key);
+    const status = markers.get('status');
+    return {
+      statusChoices: statusChoicesOf(issue, !!status),
+      pending: { status, assignee: markers.get('assignee') },
+    };
+  };
   const activityOf = (key: string) => {
     const levels = deps.rules.levels();
     const since = Date.now() - deps.keepFor();
@@ -126,7 +159,7 @@ export function createQueries(deps: {
   };
   return {
     issueList: (params) => ({
-      data: issues.list(params.view),
+      data: withPending(issues.list(params.view)),
       syncedAt: syncState.get(QUERY_TOPICS.issueList(params)).lastSyncedAt,
     }),
     inbox: (params) => {
@@ -193,6 +226,7 @@ export function createQueries(deps: {
               links: linksOf(params.key, description),
               development: deps.issueDetails.development(params.key),
               seenAt: found.seenAt,
+              ...issueSync(found.issue),
             }
           : null,
         syncedAt: synced(QUERY_TOPICS.issueDetails(params)),
@@ -205,10 +239,12 @@ export function createQueries(deps: {
       const developments = deps.issueDetails.developments(
         rows.map((row) => row.issue.key),
       );
+      const pending = deps.outbox.issuePending();
       const children = rows.map(({ issue, raw }): EpicChild => {
         const fields = rawFields(raw);
         return {
           ...issue,
+          pending: pending.get(issue.key),
           points: pointsOf(fields, pointFields),
           assignee: assigneeOf(fields.assignee, me),
           fixVersions: namesOf(fields.fixVersions),

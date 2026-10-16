@@ -1,7 +1,8 @@
 // The write registry: each mutation's params and the topics it changes. Main
 // implements every entry (src/main/data/mutations.ts); renderers call them by
 // name through write hooks. Inbox mutations are local-only state: they never
-// reach Jira. Jira writes (`issueCommentAdd`) go through the outbox. Which writes are undoable, and how, is
+// reach Jira. Jira writes (`issueCommentAdd`, `issueTransition`,
+// `issueAssign`) go through the outbox. Which writes are undoable, and how, is
 // decided in main (docs/data-layer.md › Undo).
 
 import type { SnoozeCondition } from './inbox';
@@ -83,6 +84,10 @@ export interface MutationMap {
   issueLinkRemove: Spec<{ key: string; id: string }>;
   /** Comments on an issue (Markdown), through the outbox. */
   issueCommentAdd: Spec<{ key: string; body: string }>;
+  /** Moves an issue to a status (by id), through the outbox. */
+  issueTransition: Spec<{ key: string; statusId: string }>;
+  /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
+  issueAssign: Spec<{ key: string; accountId: string | null }>;
   /** Runs an MCP client's waiting write as the user's action. */
   mcpRequestApprove: Spec<{ id: string }>;
   /** Discards an MCP client's waiting write. */
@@ -119,6 +124,8 @@ export const MUTATION_TOPICS: {
   issueLinkAdd: ({ key }) => [topics.issue(key)],
   issueLinkRemove: ({ key }) => [topics.issue(key)],
   issueCommentAdd: ({ key }) => [topics.issue(key)],
+  issueTransition: ({ key }) => [topics.issue(key)],
+  issueAssign: ({ key }) => [topics.issue(key)],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
 };

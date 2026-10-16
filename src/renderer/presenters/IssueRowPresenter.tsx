@@ -6,7 +6,9 @@ import {
   ListRow,
   PullRequestLink,
   StatusIcon,
+  SyncMark,
   Text,
+  type SyncMarkView,
 } from '../primitives';
 import type { IssueTypeView } from '../view/issueShape';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
@@ -34,6 +36,9 @@ export interface IssueSummaryProps {
   /** Story points, as written. */
   points?: string;
   assignee?: { name: string; avatarUrl?: string };
+  /** A status or assignee change not in Jira yet: marked where that shows. */
+  statusMark?: SyncMarkView;
+  assigneeMark?: SyncMarkView;
 }
 
 /**
@@ -55,6 +60,8 @@ export function IssueRowPresenter({
   pullRequest,
   points,
   assignee,
+  statusMark,
+  assigneeMark,
 }: IssueSummaryProps) {
   return (
     <ListRow selected={selected} focused={focused}>
@@ -69,6 +76,7 @@ export function IssueRowPresenter({
       >
         <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
       </span>
+      {statusMark && <SyncMark {...statusMark} />}
       <span className={styles.title}>
         <Text variant="rowTitle" truncate>
           {title}
@@ -83,6 +91,7 @@ export function IssueRowPresenter({
       )}
       {pullRequest && <PullRequestLink label={pullRequest} focusable={false} />}
       {points && <Label>{points}</Label>}
+      {assigneeMark && <SyncMark {...assigneeMark} />}
       {assignee && (
         <Avatar name={assignee.name} src={assignee.avatarUrl} size="sm" />
       )}

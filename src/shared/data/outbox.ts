@@ -1,7 +1,11 @@
 // Changes made in the app that Jira hasn't taken yet, as main reports them to
 // every window (the `outbox` store). See docs/data-layer.md › Outbox.
 
-export type OutboxKind = 'comment.add' | 'comment.delete';
+export type OutboxKind =
+  | 'comment.add'
+  | 'comment.delete'
+  | 'transition'
+  | 'assign';
 
 /**
  * `queued`: waiting to be pushed (offline, backing off, or next in line);

@@ -4,6 +4,11 @@
   gap: var(--sp-6);
 }
 
+.mark {
+  display: inline-flex;
+  margin-left: auto;
+}
+
 .bottom {
   display: flex;
   align-items: center;

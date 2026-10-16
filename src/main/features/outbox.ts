@@ -36,15 +36,25 @@ export function registerOutbox(
     db,
     outbox: createOutboxRepository(db),
     issueDetails: data.issueDetails,
+    issues,
     client: () => jira.client(),
     online: () => net.isOnline(),
     settled: (key) => sync.settled(topics.issue(key)),
-    refresh: (key) => sync.refresh(topics.issue(key), { force: true }),
+    // Whatever its freshness: the push changed it (status, transitions).
+    refresh: async (key) => {
+      await data.storeDetails(
+        [key],
+        () => undefined,
+        () => false,
+      );
+      await data.storeExtras(key, { force: true });
+    },
     changed: (keys) => {
       sync.changed(keys.map((key) => topics.issue(key)));
       publish();
     },
     isOfflineError,
+    me: () => settings.get('jira.account')?.id ?? null,
   });
 
   // The issues it touches stay stored until their changes are in Jira.
@@ -70,7 +80,8 @@ export function registerOutbox(
       (e) => e.state === 'failed' && !failed.has(e.id),
     );
     failed = now;
-    if (fresh) toast(`Jira didn’t take it: ${fresh.label}`);
+    if (fresh)
+      toast(`Jira refused a change on ${fresh.issueKey}: ${fresh.label}`);
   };
   stores.define('outbox', outbox.status());
   failed = new Set(

@@ -1,47 +1,50 @@
-import { Dot, Pressable, Text, ToolButton, type DotTone } from '../primitives';
+import type { ReactNode } from 'react';
+import {
+  Dot,
+  Icon,
+  PopoverBelow,
+  StatusButton,
+  ToolButton,
+  type DotTone,
+  type IconName,
+} from '../primitives';
 import styles from './SyncStatusPresenter.module.css';
 
-interface SyncStatusPresenterProps {
-  tone: DotTone;
+/** What the status shows: a dot (Synced) or an icon (Syncing, Offline, Not saved). */
+export interface SyncStatusView {
+  lead: { dot: DotTone } | { icon: IconName; spin?: boolean };
   label: string;
+  /** Changes waiting, or refused. */
+  count?: number;
+  tone?: 'normal' | 'strong' | 'fail';
+  /** The tooltip: what it means now. */
+  detail?: string;
+}
+
+interface SyncStatusPresenterProps {
+  status: SyncStatusView;
   /**
    * Every label it can show: all take the same place, so the status is as
    * wide as the longest and never shifts what's beside it.
    */
   labels: readonly string[];
-  /** The tooltip: what it's doing ("Fetching everything · images 12 / 85"). */
-  detail?: string;
-  /** A long run that can stop: a ⊘ button slides in before the dot. */
+  /** A long run that can stop: a ⊘ button slides in before the status. */
   cancel?: { label: string; onCancel: () => void };
-  /** Set when the status opens more (changes not in Jira yet): it's a button. */
+  /** Set when there are changes to list: the status opens them. */
   onOpen?: () => void;
+  /** The list of changes, open under the status. */
+  popover?: ReactNode;
 }
 
-/** `● Synced` in the title bar; `⊘ ● Syncing…` while a long run can stop. */
+/** `● Synced` in the title bar; `Offline 4` opens the changes not in Jira. */
 export function SyncStatusPresenter({
-  tone,
-  label,
+  status,
   labels,
-  detail,
   cancel,
   onOpen,
+  popover,
 }: SyncStatusPresenterProps) {
-  const content = (
-    <>
-      <Dot tone={tone} />
-      <span className={styles.labels}>
-        {labels.map((text) => (
-          <span
-            key={text}
-            className={text === label ? undefined : styles.hidden}
-            aria-hidden={text === label ? undefined : true}
-          >
-            <Text variant="status">{text}</Text>
-          </span>
-        ))}
-      </span>
-    </>
-  );
+  const { lead } = status;
   return (
     <span className={styles.status}>
       {cancel && (
@@ -53,15 +56,24 @@ export function SyncStatusPresenter({
           onClick={cancel.onCancel}
         />
       )}
-      {onOpen ? (
-        <Pressable className={styles.label} title={detail} onClick={onOpen}>
-          {content}
-        </Pressable>
-      ) : (
-        <span className={styles.label} role="status" title={detail}>
-          {content}
-        </span>
-      )}
+      <StatusButton
+        lead={
+          'dot' in lead ? (
+            <Dot tone={lead.dot} />
+          ) : (
+            <Icon name={lead.icon} size="sm" />
+          )
+        }
+        spin={'icon' in lead && lead.spin}
+        label={status.label}
+        labels={labels}
+        count={status.count}
+        tone={status.tone}
+        title={status.detail}
+        pressed={!!popover}
+        onClick={onOpen}
+      />
+      {popover && <PopoverBelow align="end">{popover}</PopoverBelow>}
     </span>
   );
 }

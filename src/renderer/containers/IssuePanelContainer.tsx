@@ -28,6 +28,7 @@ import {
 import { IssueAttachmentsPresenter } from '../presenters/IssueAttachmentsPresenter';
 import { IssueComposerPresenter } from '../presenters/IssueComposerPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
+import { syncMarkView } from '../view/syncStatus';
 import {
   IssueTabsPresenter,
   type IssueTab,
@@ -49,11 +50,19 @@ const RECENT = 50;
  */
 export type IssuePanelView = 'needs-me' | 'issue';
 
-const ACTIONS_DISABLED = 'Arrives with status and time writes to Jira.';
+const CHANGE_STATUS = 'Change status…';
+const SNOOZE = 'Snooze…';
+const LOG_TIME = 'Log time…';
 
-const COMPOSER_ACTIONS: Record<IssuePanelView, string[]> = {
-  'needs-me': ['Change status…', 'Snooze…'],
-  issue: ['Change status…', 'Log time…'],
+const COMPOSER_ACTIONS: Record<
+  IssuePanelView,
+  { label: string; disabledReason?: string }[]
+> = {
+  'needs-me': [{ label: CHANGE_STATUS }, { label: SNOOZE }],
+  issue: [
+    { label: CHANGE_STATUS },
+    { label: LOG_TIME, disabledReason: 'Arrives with time writes to Jira.' },
+  ],
 };
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
@@ -422,6 +431,19 @@ function IssueWithDetails({
             }
             epic={epic ? epicView(epic) : undefined}
             sprint={data?.sprint}
+            onStatus={
+              data
+                ? () => void runCommand('issue.changeStatus', { key: issueKey })
+                : undefined
+            }
+            onAssignee={
+              data
+                ? () =>
+                    void runCommand('issue.changeAssignee', { key: issueKey })
+                : undefined
+            }
+            statusSync={syncMarkView('status', data?.pending.status)}
+            assigneeSync={syncMarkView('assignee', data?.pending.assignee)}
           />
         )
       }
@@ -493,12 +515,17 @@ function IssueWithDetails({
           <IssueComposerPresenter
             placeholder={placeholder}
             actions={COMPOSER_ACTIONS[view]}
-            actionsDisabledReason={ACTIONS_DISABLED}
             shortcut={bindingLabel('Mod+Enter', platform)}
             value={text}
             onChange={(value) => setDraft({ key: issueKey, text: value })}
             inputRef={composer}
             onComment={sendComment}
+            onAction={(label) => {
+              if (label === CHANGE_STATUS)
+                void runCommand('issue.changeStatus', { key: issueKey });
+              else if (label === SNOOZE)
+                void runCommand('inbox.snooze', undefined);
+            }}
           />
         )
       }

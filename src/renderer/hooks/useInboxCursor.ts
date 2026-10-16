@@ -44,3 +44,8 @@ export function useInboxCursor() {
   const value = useSyncExternalStore(subscribe, () => cursor);
   return [value, set] as const;
 }
+
+/** Changes the cursor outside a component (restoring it at launch). */
+export function setInboxCursor(next: Partial<InboxCursor>) {
+  set(next);
+}

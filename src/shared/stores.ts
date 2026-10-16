@@ -7,6 +7,7 @@ import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
 import type { McpStatus } from './mcp';
+import type { Place } from './place';
 import type { OutboxStatus } from './data/outbox';
 import type { Preferences } from './settings';
 import type { TabsView } from './tabs';
@@ -17,6 +18,11 @@ export interface StoreMap {
   'app.theme': ThemePreference;
   /** The page the main window shows (`nav.shown`): `needs-me`, `issue:ONE-12`… */
   'app.page': string | null;
+  /**
+   * Where the main window was when last shown, as stored for this account:
+   * the window reopens there ("Open to: Where you left off").
+   */
+  'app.place': Place | null;
   /** Every setting the Settings modal changes (docs/settings.md). */
   'app.preferences': Preferences;
   /** The MCP server: listening, port, clients (docs/mcp-server.md). */

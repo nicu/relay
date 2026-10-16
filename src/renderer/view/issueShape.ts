@@ -3,6 +3,8 @@
 
 import type { Issue } from '../../shared/data/models';
 import type { EpicChild } from '../../shared/data/queries';
+import type { SyncMarkView } from '../primitives';
+import { syncMarkView } from './syncStatus';
 import { formatPoints } from '../../shared/epic';
 import { formatAge } from '../../shared/format';
 import type { IssueProperty } from '../../shared/issue-display';
@@ -42,6 +44,9 @@ export interface IssueViewItem {
   pullRequest?: string;
   points?: string;
   assignee?: { name: string; avatarUrl?: string };
+  /** A status or assignee change not in Jira yet, or refused. */
+  statusMark?: SyncMarkView;
+  assigneeMark?: SyncMarkView;
 }
 
 export interface IssueViewGroup {
@@ -73,5 +78,7 @@ export function toViewItem(
     points:
       extra?.points === undefined ? undefined : formatPoints(extra.points),
     assignee: extra?.assignee,
+    statusMark: syncMarkView('status', issue.pending?.status),
+    assigneeMark: syncMarkView('assignee', issue.pending?.assignee),
   };
 }

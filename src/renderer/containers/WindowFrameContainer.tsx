@@ -8,10 +8,12 @@ import { useIssueList } from '../data/useIssueList';
 import { useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
+import { useIssueWriteCommands } from '../hooks/useIssueWriteCommands';
 import { useIssueCursor } from '../hooks/useIssueCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
-import { useStore } from '../hooks/useStore';
+import { readStore, useStore } from '../hooks/useStore';
+import { useRememberSelection } from '../hooks/useRememberSelection';
 import { useResizableWidth } from '../hooks/useResizableWidth';
 import { useRuleCommands } from '../hooks/useRuleCommands';
 import { useTabCommands } from '../hooks/useTabCommands';
@@ -57,8 +59,13 @@ export function WindowFrameContainer() {
   const prefs =
     (useStore('app.preferences') as Preferences | undefined) ??
     DEFAULT_PREFERENCES;
-  // Read once: the window opens on the "Open to" page.
-  const navigation = useNavigation(prefs.openTo);
+  // Read once: the window opens on the "Open to" page, or where it was.
+  const navigation = useNavigation(
+    prefs.openTo === 'last'
+      ? (readStore('app.place')?.page ?? 'needs-me')
+      : prefs.openTo,
+  );
+  useRememberSelection(prefs.openTo === 'last');
   const [settings, setSettings] = useState<SettingsRequest | null>(null);
   const [ruleDraft, setRuleDraft] = useState<Rule | null>(null);
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
@@ -135,6 +142,7 @@ export function WindowFrameContainer() {
   useCommandHandler('view.showInspector', () => setInspectorOpen(true));
   useCommandHandler('nav.open', ({ page }) => navigation.go(page));
   const showInspector = () => setInspectorOpen(true);
+  useIssueWriteCommands();
   useIssueOpenCommands({
     navigation,
     tabs: tabs.view,

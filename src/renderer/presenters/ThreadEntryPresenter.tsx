@@ -38,6 +38,8 @@ interface ThreadEntryPresenterProps {
   text: string;
   /** "2h", "Mon". */
   time: string;
+  /** Before the time: a change not in Jira yet (`SyncMark`). */
+  mark?: ReactNode;
   edited?: boolean;
   /** A text change's size after `text`: "+1 −1", "+38 lines". */
   count?: { added?: number; removed?: number; unit?: 'line' };
@@ -69,6 +71,7 @@ export function ThreadEntryPresenter({
   avatarUrl,
   text,
   time,
+  mark,
   edited,
   count,
   body,
@@ -113,6 +116,7 @@ export function ThreadEntryPresenter({
               )}
             </span>
             <span className={styles.time}>
+              {mark}
               <Text variant="age">{edited ? `${time} · edited` : time}</Text>
             </span>
           </span>

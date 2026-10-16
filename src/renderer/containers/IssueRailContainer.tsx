@@ -39,6 +39,7 @@ import { EpicPanelContainer } from './EpicPanelContainer';
 import { RailListContainer } from './RailListContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { issueTypeView } from '../view/issueShape';
+import { syncMarkView } from '../view/syncStatus';
 
 /** "Open all" opens at most this many links. */
 const MAX_OPEN = 12;
@@ -189,6 +190,7 @@ function EpicRail({
             label: 'Lead',
             value: data.assignee.isMe ? 'You' : data.assignee.name,
             person: data.assignee,
+            mark: syncMarkView('lead', data.pending.assignee),
           },
         ]
       : []),
@@ -243,14 +245,21 @@ function issueFields(data: IssueDetails): FieldView[] {
       label: 'Status',
       value: issue.status.name,
       dot: { status: statusKind(issue.status) },
+      mark: syncMarkView('status', data.pending.status),
+      onChange: () => void runCommand('issue.changeStatus', { key: issue.key }),
     },
-    data.assignee
-      ? {
-          label: 'Assignee',
-          value: data.assignee.isMe ? 'You' : data.assignee.name,
-          person: data.assignee,
-        }
-      : { label: 'Assignee', value: 'Unassigned' },
+    {
+      label: 'Assignee',
+      ...(data.assignee
+        ? {
+            value: data.assignee.isMe ? 'You' : data.assignee.name,
+            person: data.assignee,
+          }
+        : { value: 'Unassigned' }),
+      mark: syncMarkView('assignee', data.pending.assignee),
+      onChange: () =>
+        void runCommand('issue.changeAssignee', { key: issue.key }),
+    },
     ...(data.reporter
       ? [
           {

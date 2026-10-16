@@ -35,6 +35,8 @@ export interface Issue {
   updatedAt: number;
   /** Searched for only: when it was found or last opened. */
   openedAt?: number;
+  /** Its status or assignee changed in the app and isn't in Jira yet, or was refused. */
+  pending?: { status?: SyncMarkers; assignee?: SyncMarkers };
 }
 
 /** A run of an excerpt; `hit` marks the words the search matched. */

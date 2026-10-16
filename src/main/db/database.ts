@@ -15,6 +15,7 @@ import searched from './migrations/0013_searched.sql?raw';
 import issueSeen from './migrations/0014_issue_seen.sql?raw';
 import issueLinks from './migrations/0015_issue_links.sql?raw';
 import outbox from './migrations/0016_outbox.sql?raw';
+import issueTransitions from './migrations/0017_issue_transitions.sql?raw';
 
 // Applied in order; PRAGMA user_version records how many have run.
 // A shipped migration is never edited: append a new one.
@@ -35,6 +36,7 @@ const MIGRATIONS = [
   issueSeen,
   issueLinks,
   outbox,
+  issueTransitions,
 ];
 
 export type Database = DatabaseSync;

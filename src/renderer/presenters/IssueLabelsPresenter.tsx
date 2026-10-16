@@ -1,5 +1,13 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
-import { Avatar, PropChip, type PriorityLevel } from '../primitives';
+import type { ReactNode } from 'react';
+import {
+  Avatar,
+  Pressable,
+  PropChip,
+  SyncMark,
+  type PriorityLevel,
+  type SyncMarkView,
+} from '../primitives';
 import styles from './IssueLabelsPresenter.module.css';
 
 interface IssueLabelsPresenterProps {
@@ -17,7 +25,27 @@ interface IssueLabelsPresenterProps {
   fixVersions?: string[];
   /** How big it is (`10 issues · 27 pts`, an epic's). */
   size?: string;
+  /** Set where the status can change: the chip opens the status menu. */
+  onStatus?: () => void;
+  /** Set where the assignee can change: the chip (or "Unassigned") opens its menu. */
+  onAssignee?: () => void;
+  /** A status or assignee change not in Jira yet, or refused (and why). */
+  statusSync?: SyncMarkView;
+  assigneeSync?: SyncMarkView;
 }
+
+const syncMark = (view?: SyncMarkView) =>
+  view && <SyncMark state={view.state} title={view.title} size="xs" />;
+
+/** A chip that opens something when it can; a plain chip otherwise. */
+const pressable = (chip: ReactNode, title: string, onClick?: () => void) =>
+  onClick ? (
+    <Pressable title={title} onClick={onClick}>
+      {chip}
+    </Pressable>
+  ) : (
+    chip
+  );
 
 /** The chips under an issue's title; the ones without a value are left out. */
 export function IssueLabelsPresenter({
@@ -30,10 +58,15 @@ export function IssueLabelsPresenter({
   target,
   fixVersions = [],
   size,
+  onStatus,
+  onAssignee,
+  statusSync,
+  assigneeSync,
 }: IssueLabelsPresenterProps) {
   if (
     !status &&
     !assignee &&
+    !onAssignee &&
     !priority &&
     !epic &&
     !sprint &&
@@ -45,23 +78,48 @@ export function IssueLabelsPresenter({
   const assigneeName = assignee?.isMe ? 'You' : assignee?.name;
   return (
     <div className={styles.labels}>
-      {status && (
-        <PropChip dot={{ status: status.kind }} title="Status">
-          {status.name}
-        </PropChip>
-      )}
-      {assignee && assigneeName && (
-        <PropChip
-          avatar={
-            <Avatar name={assignee.name} src={assignee.avatarUrl} size="xs" />
-          }
-          title={
-            assignee.isMe ? `${assigneeRole}: ${assignee.name}` : assigneeRole
-          }
-        >
-          {assigneeName}
-        </PropChip>
-      )}
+      {status &&
+        pressable(
+          <PropChip
+            dot={{ status: status.kind }}
+            title="Status"
+            mark={syncMark(statusSync)}
+          >
+            {status.name}
+          </PropChip>,
+          'Change status',
+          onStatus,
+        )}
+      {assignee && assigneeName
+        ? pressable(
+            <PropChip
+              avatar={
+                <Avatar
+                  name={assignee.name}
+                  src={assignee.avatarUrl}
+                  size="xs"
+                />
+              }
+              title={
+                assignee.isMe
+                  ? `${assigneeRole}: ${assignee.name}`
+                  : assigneeRole
+              }
+              mark={syncMark(assigneeSync)}
+            >
+              {assigneeName}
+            </PropChip>,
+            `Change ${assigneeRole.toLowerCase()}`,
+            onAssignee,
+          )
+        : onAssignee &&
+          pressable(
+            <PropChip title={assigneeRole} mark={syncMark(assigneeSync)}>
+              Unassigned
+            </PropChip>,
+            `Change ${assigneeRole.toLowerCase()}`,
+            onAssignee,
+          )}
       {priority && (
         <PropChip
           dot={priority.level ? { priority: priority.level } : undefined}

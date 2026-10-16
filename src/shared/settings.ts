@@ -17,7 +17,8 @@ export interface TimeRange {
 export interface Preferences {
   // General
   openAtLogin: boolean;
-  openTo: 'needs-me' | 'my-work' | 'week' | 'flow';
+  /** `last`: where the window was when the app last closed. */
+  openTo: 'last' | 'needs-me' | 'my-work' | 'week' | 'flow';
   showInMenuBar: boolean;
   dockBadge: 'needs_me' | 'unread' | 'off';
   /** 0 = Sunday … 6 = Saturday. */
@@ -82,7 +83,7 @@ export const keepWindow = (prefs: Pick<Preferences, 'keepDays'>) =>
 /** Today's behaviour: a fresh install changes nothing. */
 export const DEFAULT_PREFERENCES: Preferences = {
   openAtLogin: false,
-  openTo: 'needs-me',
+  openTo: 'last',
   showInMenuBar: false,
   dockBadge: 'needs_me',
   weekStartsOn: 1,
@@ -161,7 +162,11 @@ export function normalizePreferences(value: unknown): Preferences {
   }
   return {
     openAtLogin: bool(v.openAtLogin, d.openAtLogin),
-    openTo: oneOf(v.openTo, ['needs-me', 'my-work', 'week', 'flow'], d.openTo),
+    openTo: oneOf(
+      v.openTo,
+      ['last', 'needs-me', 'my-work', 'week', 'flow'],
+      d.openTo,
+    ),
     showInMenuBar: bool(v.showInMenuBar, d.showInMenuBar),
     dockBadge: oneOf(v.dockBadge, ['needs_me', 'unread', 'off'], d.dockBadge),
     weekStartsOn: oneOf(v.weekStartsOn, [0, 1, 2, 3, 4, 5, 6], d.weekStartsOn),
@@ -361,6 +366,7 @@ export const SETTINGS: SettingsSection[] = [
               type: 'select',
               pref: 'openTo',
               options: [
+                { label: 'Where you left off', value: 'last' },
                 { label: 'Needs me', value: 'needs-me' },
                 { label: 'My work', value: 'my-work' },
                 { label: 'Week', value: 'week' },

@@ -3,3 +3,11 @@
   flex-direction: column;
   padding-top: var(--sp-4);
 }
+
+/* A Details value that opens its menu: laid out like the plain one. */
+.fieldValue {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+}

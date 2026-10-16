@@ -33,6 +33,7 @@ export function PropChip({
   dot,
   avatar,
   title,
+  mark,
   children,
 }: {
   dot?: PropDot;
@@ -40,12 +41,15 @@ export function PropChip({
   avatar?: ReactNode;
   /** Tooltip ("Assignee", "Priority"). */
   title?: string;
+  /** A mark after the value (a change not in Jira yet: `SyncMark`). */
+  mark?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <span className={styles.chip} title={title}>
       {avatar ?? (dot && <span className={`${styles.dot} ${dotClass(dot)}`} />)}
       <span className={styles.text}>{children}</span>
+      {mark}
     </span>
   );
 }

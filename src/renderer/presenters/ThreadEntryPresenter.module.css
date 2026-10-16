@@ -24,5 +24,8 @@
 }
 
 .time {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: var(--sp-5);
 }

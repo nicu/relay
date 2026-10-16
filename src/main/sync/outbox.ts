@@ -11,15 +11,18 @@ import type {
   OutboxStatus,
   SyncMarkers,
 } from '../../shared/data/outbox';
+import type { Issue, IssueStatus } from '../../shared/data/models';
 import type { JiraAccount } from '../../shared/jira-connection';
 import { transaction, type Database } from '../db/database';
 import type {
   IssueCommentRow,
   IssueDetailsRepository,
 } from '../db/issue-details';
+import type { IssueRepository, IssueRow } from '../db/issues';
 import type { NewOutboxOp, OutboxOp, OutboxRepository } from '../db/outbox';
 import type { JiraClient } from '../jira/client';
 import { addComment, deleteComment, recentComments } from '../jira/comments';
+import { assignIssue, transitionTo } from '../jira/transitions';
 import { mapLimit } from '../jira/worklogs';
 
 /** Issues pushed at once. */
@@ -29,6 +32,82 @@ const BACKOFF_FIRST = 15_000;
 const BACKOFF_MAX = 30 * 60_000;
 /** A comment found in Jira this long before its op was made can't be it. */
 const CLOCK_SKEW = 5 * 60_000;
+
+/** A `transition` op's payload and base: the status, as the row stores it. */
+export type TransitionPayload = IssueStatus;
+
+/** An `assign` op's payload and base: the assignee, or null for nobody. */
+export type AssignPayload = JiraAccount | null;
+
+/** Ops whose later change replaces the earlier one while it waits. */
+const MERGED: ReadonlySet<OutboxKind> = new Set(['transition', 'assign']);
+
+/** Two values of a merged op are the same change. */
+const sameValue = (kind: OutboxKind, a: unknown, b: unknown) =>
+  kind === 'transition'
+    ? (a as TransitionPayload | null)?.id ===
+      (b as TransitionPayload | null)?.id
+    : ((a as AssignPayload)?.id ?? null) === ((b as AssignPayload)?.id ?? null);
+
+/** Rewrites one issue's row and its raw payload's `fields`. */
+function patchRow(
+  issues: IssueRepository,
+  key: string,
+  change: (row: IssueRow, fields: Record<string, unknown>) => void,
+) {
+  const row = issues.row(key);
+  if (!row) return;
+  let raw: { fields?: Record<string, unknown> } = {};
+  try {
+    raw = JSON.parse(row.raw) as typeof raw;
+  } catch {
+    // Unreadable: the columns still change.
+  }
+  const fields = { ...raw.fields };
+  const next = { ...row };
+  change(next, fields);
+  issues.putRow({ ...next, raw: JSON.stringify({ ...raw, fields }) });
+}
+
+const setStatus = (
+  issues: IssueRepository,
+  key: string,
+  status: TransitionPayload | null,
+) =>
+  status &&
+  patchRow(issues, key, (row, fields) => {
+    row.status_id = status.id;
+    row.status_name = status.name;
+    row.status_category = status.category;
+    fields.status = {
+      ...(fields.status as object | undefined),
+      id: status.id,
+      name: status.name,
+      statusCategory: { key: status.category },
+    };
+  });
+
+const setAssignee = (
+  issues: IssueRepository,
+  key: string,
+  person: AssignPayload,
+) =>
+  patchRow(issues, key, (row, fields) => {
+    row.assignee_id = person?.id ?? null;
+    fields.assignee = person
+      ? {
+          accountId: person.id,
+          displayName: person.name,
+          avatarUrls: person.avatarUrl ? { '48x48': person.avatarUrl } : {},
+        }
+      : null;
+  });
+
+/** A comment's first words, on one line, for the list of changes. */
+const excerpt = (text: string, max = 48) => {
+  const line = text.replace(/\s+/g, ' ').trim();
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+};
 
 /** A comment the app is adding: what its local row shows until Jira has it. */
 export interface CommentAddPayload {
@@ -40,6 +119,7 @@ interface Deps {
   db: Database;
   outbox: OutboxRepository;
   issueDetails: IssueDetailsRepository;
+  issues: IssueRepository;
   client: () => JiraClient | null | undefined;
   online: () => boolean;
   /** Resolves once the issue's refresh in flight, if any, has settled. */
@@ -49,6 +129,8 @@ interface Deps {
   /** These issues' rows or ops changed (local writes, pushes, failures). */
   changed: (keys: string[]) => void;
   isOfflineError: (error: unknown) => boolean;
+  /** The signed-in user's account id ("Assigned to you"). */
+  me: () => string | null;
   now?: () => number;
 }
 
@@ -101,7 +183,7 @@ export class Outbox {
     this.now = deps.now ?? Date.now;
     // The app quit mid-request: those may be in Jira already.
     for (const id of deps.outbox.resetPushing()) this.uncertain.add(id);
-    const { issueDetails, outbox } = deps;
+    const { issueDetails, issues, outbox } = deps;
 
     // The comment the app shows until Jira has it.
     const localComment = (op: OutboxOp): IssueCommentRow => {
@@ -130,7 +212,8 @@ export class Outbox {
 
     this.kinds = {
       'comment.add': {
-        label: (op) => `Comment on ${op.issueKey}`,
+        label: (op) =>
+          `Comment: “${excerpt((op.payload as CommentAddPayload).body)}”`,
         apply: (op) => issueDetails.putComment(localComment(op)),
         revert: (op) => issueDetails.removeComment(op.target),
         push: async (client, op) => {
@@ -149,8 +232,45 @@ export class Outbox {
           return !!found;
         },
       },
+      transition: {
+        label: (op) => {
+          const from = (op.base as TransitionPayload | null)?.name;
+          const to = (op.payload as TransitionPayload).name;
+          return from ? `${from} → ${to}` : `Moved to ${to}`;
+        },
+        apply: (op) =>
+          setStatus(issues, op.issueKey, op.payload as TransitionPayload),
+        revert: (op) =>
+          setStatus(issues, op.issueKey, op.base as TransitionPayload | null),
+        push: async (client, op) => {
+          await transitionTo(
+            client,
+            op.issueKey,
+            op.payload as TransitionPayload,
+          );
+          outbox.remove(op.id);
+        },
+      },
+      assign: {
+        label: (op) => {
+          const person = op.payload as AssignPayload;
+          if (!person) return 'Unassigned';
+          return person.id === deps.me()
+            ? 'Assigned to you'
+            : `Assigned to ${person.name}`;
+        },
+        apply: (op) =>
+          setAssignee(issues, op.issueKey, op.payload as AssignPayload),
+        revert: (op) =>
+          setAssignee(issues, op.issueKey, op.base as AssignPayload),
+        push: async (client, op) => {
+          const person = op.payload as AssignPayload;
+          await assignIssue(client, op.issueKey, person?.id ?? null);
+          outbox.remove(op.id);
+        },
+      },
       'comment.delete': {
-        label: (op) => `Delete comment on ${op.issueKey}`,
+        label: () => 'Comment deleted',
         apply: (op) => issueDetails.removeComment(op.target),
         revert: (op) => {
           const row = op.base as IssueCommentRow | null;
@@ -170,6 +290,7 @@ export class Outbox {
 
     // Every write from Jira: put pending changes back over it.
     issueDetails.onSynced((keys) => this.reapply(keys));
+    issues.onSynced((keys) => this.reapply(keys));
   }
 
   /**
@@ -191,6 +312,28 @@ export class Outbox {
         if (add) {
           this.cancelOp(add);
           return null;
+        }
+      }
+      // A status or assignee still waiting takes the new value instead; back
+      // where Jira has it, the change is dropped.
+      if (MERGED.has(op.kind)) {
+        const waiting = this.deps.outbox
+          .byIssues([op.issueKey])
+          .find(
+            (queued) =>
+              queued.kind === op.kind &&
+              (queued.state === 'queued' || queued.state === 'failed'),
+          );
+        if (waiting) {
+          if (sameValue(op.kind, op.payload, waiting.base)) {
+            this.cancelOp(waiting);
+            return null;
+          }
+          this.deps.outbox.setPayload(waiting.id, op.payload);
+          this.deps.outbox.setState(waiting.id, 'queued');
+          const merged = this.deps.outbox.get(waiting.id);
+          if (merged) this.kinds[merged.kind].apply(merged);
+          return waiting.id;
         }
       }
       // A deleted comment's row, for discard to put back.
@@ -332,6 +475,22 @@ export class Outbox {
       markers.set(op.target, marker);
     }
     return markers;
+  }
+
+  /** Status and assignee markers of every issue with such a change waiting. */
+  issuePending(): Map<string, NonNullable<Issue['pending']>> {
+    const pending = new Map<string, NonNullable<Issue['pending']>>();
+    for (const op of this.deps.outbox.all()) {
+      if (op.kind !== 'transition' && op.kind !== 'assign') continue;
+      const field = op.kind === 'transition' ? 'status' : 'assignee';
+      const failed = op.state === 'failed' || op.state === 'conflict';
+      const entry = pending.get(op.issueKey) ?? {};
+      entry[field] = failed
+        ? { syncError: op.error ?? 'Jira refused this change.' }
+        : { pending: true };
+      pending.set(op.issueKey, entry);
+    }
+    return pending;
   }
 
   /** Issues with waiting changes: kept stored whatever the lists let go. */

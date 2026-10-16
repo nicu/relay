@@ -101,6 +101,10 @@ export interface CommandMap {
   'issue.changeStatus': Spec<{ key: string }>;
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
   'issue.changeAssignee': Spec<{ key: string }>;
+  /** Opens one of the user's comments for editing, where it is shown. */
+  'comment.edit': Spec<{ key: string; id: string }>;
+  /** Deletes a comment (undoable). */
+  'comment.delete': Spec<{ key: string; id: string }>;
   /** Puts the cursor in the issue's title, where the issue is shown. */
   'issue.rename': Spec<{ key: string }>;
   /** Opens the issue's description for editing, where the issue is shown. */
@@ -741,6 +745,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'transition move',
     },
   },
+  'comment.edit': { host: 'window', title: 'Edit Comment' },
+  'comment.delete': { host: 'window', title: 'Delete Comment' },
   'issue.rename': {
     host: 'window',
     title: 'Rename…',

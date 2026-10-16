@@ -1,5 +1,6 @@
 import { readIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
+import { setCommentEditing } from './useCommentEditing';
 import { useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { useStore } from './useStore';
@@ -32,6 +33,11 @@ export function useIssueWriteCommands() {
     });
   });
   const setField = useMutation('issueSetField');
+  const deleteComment = useMutation('issueCommentDelete');
+  useCommandHandler('comment.edit', ({ id }) => setCommentEditing(id));
+  useCommandHandler('comment.delete', ({ key, id }) => {
+    void deleteComment.run({ key, id });
+  });
   useCommandHandler('issue.changePriority', ({ key }) => {
     void readIssueDetails(key).then((details) => {
       if (!details) return;

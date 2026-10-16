@@ -25,7 +25,12 @@ import type { IssueRepository, IssueRow } from '../db/issues';
 import type { NewOutboxOp, OutboxOp, OutboxRepository } from '../db/outbox';
 import type { WorklogRepository, WorklogRow } from '../db/worklogs';
 import type { JiraClient } from '../jira/client';
-import { addComment, deleteComment, recentComments } from '../jira/comments';
+import {
+  addComment,
+  deleteComment,
+  recentComments,
+  updateComment,
+} from '../jira/comments';
 import {
   editField,
   readField,
@@ -297,6 +302,17 @@ export class Outbox {
         updated_at: op.createdAt,
       };
     };
+    // A comment's text changed in place (`at`: when, for its "edited").
+    const setCommentBody = (id: string, body: string, at?: number) => {
+      const row = issueDetails.commentRow(id);
+      if (row) {
+        issueDetails.putComment({
+          ...row,
+          body_md: body,
+          updated_at: at ?? row.updated_at,
+        });
+      }
+    };
     // Jira has it: its row replaces the local one, and later ops follow it.
     const settleComment = (op: OutboxOp, row: IssueCommentRow) =>
       transaction(deps.db, () => {
@@ -477,6 +493,25 @@ export class Outbox {
           return !!found;
         },
       },
+      'comment.edit': {
+        label: (op) =>
+          `Comment edited: “${excerpt((op.payload as { body: string }).body)}”`,
+        apply: (op) =>
+          setCommentBody(
+            op.target,
+            (op.payload as { body: string }).body,
+            op.createdAt,
+          ),
+        revert: (op) => {
+          const base = op.base as { body: string } | null;
+          if (base) setCommentBody(op.target, base.body);
+        },
+        push: async (client, op) => {
+          const { body } = op.payload as { body: string };
+          await updateComment(client, op.issueKey, op.target, body);
+          outbox.remove(op.id);
+        },
+      },
       transition: {
         label: (op) => {
           const from = (op.base as TransitionPayload | null)?.name;
@@ -614,18 +649,46 @@ export class Outbox {
    */
   enqueue(op: Omit<NewOutboxOp, 'createdAt'> & { createdAt?: number }) {
     const id = transaction(this.deps.db, () => {
-      if (op.kind === 'comment.delete') {
-        const add = this.deps.outbox
+      if (op.kind === 'comment.delete' || op.kind === 'comment.edit') {
+        const waiting = this.deps.outbox
           .byIssues([op.issueKey])
-          .find(
+          .filter(
             (queued) =>
-              queued.kind === 'comment.add' &&
               queued.target === op.target &&
-              queued.state !== 'pushing',
+              (queued.state === 'queued' || queued.state === 'failed'),
           );
-        if (add) {
-          this.cancelOp(add);
-          return null;
+        const add = waiting.find((queued) => queued.kind === 'comment.add');
+        const edit = waiting.find((queued) => queued.kind === 'comment.edit');
+        // Deleting a comment Jira doesn't have yet drops it, edits and all;
+        // a waiting edit is moot once it's deleted.
+        if (op.kind === 'comment.delete') {
+          if (add) {
+            for (const queued of waiting.reverse()) this.cancelOp(queued);
+            return null;
+          }
+          if (edit) this.cancelOp(edit);
+        } else {
+          const body = (op.payload as { body: string }).body;
+          // An edit of a comment not yet in Jira is its new text; a waiting
+          // edit takes the newer one, and goes when back at the original.
+          const merge = add ?? edit;
+          if (merge) {
+            if (
+              merge === edit &&
+              (edit.base as { body: string } | null)?.body === body
+            ) {
+              this.cancelOp(edit);
+              return null;
+            }
+            this.deps.outbox.setPayload(merge.id, {
+              ...(merge.payload as object),
+              body,
+            });
+            this.deps.outbox.setState(merge.id, 'queued');
+            const merged = this.deps.outbox.get(merge.id);
+            if (merged) this.kinds[merged.kind].apply(merged);
+            return merge.id;
+          }
         }
       }
       // A status or assignee still waiting takes the new value instead; back
@@ -693,12 +756,17 @@ export class Outbox {
           ? op.base
           : op.kind === 'comment.delete'
             ? this.deps.issueDetails.commentRow(op.target)
-            : op.kind === 'worklog.delete'
-              ? ({
-                  row: this.deps.worklogs.row(op.target),
-                  issueRow: this.deps.issueDetails.worklogRow(op.target),
-                } satisfies WorklogDeleteBase)
-              : null;
+            : op.kind === 'comment.edit'
+              ? {
+                  body:
+                    this.deps.issueDetails.commentRow(op.target)?.body_md ?? '',
+                }
+              : op.kind === 'worklog.delete'
+                ? ({
+                    row: this.deps.worklogs.row(op.target),
+                    issueRow: this.deps.issueDetails.worklogRow(op.target),
+                  } satisfies WorklogDeleteBase)
+                : null;
       const full = { ...op, base, createdAt: op.createdAt ?? this.now() };
       const id = this.deps.outbox.add(full);
       const stored = this.deps.outbox.get(id);

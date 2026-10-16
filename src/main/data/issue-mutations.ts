@@ -55,7 +55,7 @@ export function createIssueMutations(deps: {
   priorities: () => PriorityRef[];
   /** The story points field the issue uses, once the site's are known. */
   pointsField: (key: string) => string | null;
-  issueDetails: Pick<IssueDetailsRepository, 'details'>;
+  issueDetails: Pick<IssueDetailsRepository, 'details' | 'commentRow'>;
   now?: () => number;
   newId?: () => string;
 }): IssueMutations {
@@ -276,6 +276,37 @@ export function createIssueMutations(deps: {
     };
   };
 
+  // A stored comment, and its text as Jira will keep it.
+  const storedComment = (key: string, id: string) => {
+    const row = deps.issueDetails.commentRow(id);
+    if (!row || row.issue_key !== key.trim().toUpperCase())
+      throw new Error('That comment isn’t stored.');
+    return row;
+  };
+  const commentText = (body: string) => {
+    const text = adfMarkdown(markdownAdf(body.trim()));
+    if (!text) throw new Error('A comment needs some text.');
+    return text;
+  };
+  const queueCommentEdit = (issueKey: string, id: string, body: string) =>
+    deps.outbox.enqueue({
+      issueKey,
+      kind: 'comment.edit',
+      target: id,
+      payload: { body },
+      base: null,
+      origin: 'app',
+    });
+  const queueCommentDelete = (issueKey: string, id: string) =>
+    deps.outbox.enqueue({
+      issueKey,
+      kind: 'comment.delete',
+      target: id,
+      payload: null,
+      base: null,
+      origin: 'app',
+    });
+
   const remove = (keys: string[]) =>
     deps.issues.removeFromList('searched', keys);
   const removal = (
@@ -365,6 +396,54 @@ export function createIssueMutations(deps: {
             }),
           apply: () => {
             op = queueComment(comment);
+          },
+        };
+      },
+    },
+    issueCommentEdit: {
+      run: ({ key, id, body }) => {
+        const row = storedComment(key, id);
+        queueCommentEdit(row.issue_key, id, commentText(body));
+      },
+      undoable: ({ key, id, body }) => {
+        const row = storedComment(key, id);
+        const text = commentText(body);
+        if (text === row.body_md) return null;
+        return {
+          label: `Edit comment on ${row.issue_key}`,
+          done: `Edited comment on ${row.issue_key}`,
+          capture: () => {
+            const before = storedComment(key, id).body_md;
+            return () => void queueCommentEdit(row.issue_key, id, before);
+          },
+          apply: () => void queueCommentEdit(row.issue_key, id, text),
+        };
+      },
+    },
+    issueCommentDelete: {
+      run: ({ key, id }) => {
+        const row = storedComment(key, id);
+        queueCommentDelete(row.issue_key, id);
+      },
+      undoable: ({ key, id }) => {
+        const row = storedComment(key, id);
+        let op: number | null = null;
+        return {
+          label: `Delete comment on ${row.issue_key}`,
+          done: `Deleted comment on ${row.issue_key}`,
+          capture: () =>
+            revertOutboxWrite(() => undefined, {
+              cancelPending: () => op !== null && deps.outbox.cancel(op),
+              // Gone from Jira: post the same text again (a new comment).
+              queueInverse: () =>
+                void queueComment({
+                  issueKey: row.issue_key,
+                  target: `local:${newId()}`,
+                  payload: { body: row.body_md, author: deps.me() },
+                }),
+            }),
+          apply: () => {
+            op = queueCommentDelete(row.issue_key, id);
           },
         };
       },

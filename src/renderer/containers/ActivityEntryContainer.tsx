@@ -1,4 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { bindingLabel } from '../../shared/keymap';
+import { useMutation } from '../data/useMutation';
+import {
+  setCommentEditing,
+  useCommentEditing,
+} from '../hooks/useCommentEditing';
+import { usePlatform } from '../hooks/usePlatform';
+import { TextEditPresenter } from '../presenters/TextEditPresenter';
 import type { InboxEvent } from '../../shared/data/inbox';
 import type { IssueComment } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
@@ -148,11 +156,44 @@ export function ActivityEntryContainer({
     return change ? { ...change, ...textChangeView(change) } : null;
   }, [event]);
 
+  // One of your comments: Edit and Delete atop its menu, and its editor.
+  const ownComment =
+    entry.kind === 'comment' && entry.mine && issueKey ? entry.comment : null;
+  const editing = useCommentEditing() === ownComment?.id && !!ownComment;
+  const [draft, setDraft] = useState<string | null>(null);
+  const editComment = useMutation('issueCommentEdit');
+  const { platform } = usePlatform();
+  const ownEntries = (): MenuEntry[] =>
+    ownComment && issueKey
+      ? [
+          {
+            label: 'Edit Comment',
+            run: () =>
+              void runCommand('comment.edit', {
+                key: issueKey,
+                id: ownComment.id,
+              }),
+          },
+          {
+            label: 'Delete Comment',
+            run: () =>
+              void runCommand('comment.delete', {
+                key: issueKey,
+                id: ownComment.id,
+              }),
+          },
+          { separator: true },
+        ]
+      : [];
+
   const showMenu = (at?: MenuPoint) => {
     setMenuOpen(true);
-    void activityMenu(issueKey, commentIdOf(entry), extraMenu?.(), at).finally(
-      () => setMenuOpen(false),
-    );
+    void activityMenu(
+      issueKey,
+      commentIdOf(entry),
+      [...ownEntries(), ...(extraMenu?.() ?? [])],
+      at,
+    ).finally(() => setMenuOpen(false));
   };
 
   const shared = {
@@ -172,6 +213,28 @@ export function ActivityEntryContainer({
     return (
       <ThreadEntryPresenter
         {...shared}
+        editor={
+          editing && issueKey ? (
+            <TextEditPresenter
+              label="Comment"
+              value={draft ?? comment.body}
+              saveShortcut={bindingLabel('Mod+Enter', platform)}
+              onChange={setDraft}
+              onSave={() => {
+                setCommentEditing(null);
+                const body = draft ?? comment.body;
+                setDraft(null);
+                if (body.trim() && body !== comment.body) {
+                  void editComment.run({ key: issueKey, id: comment.id, body });
+                }
+              }}
+              onCancel={() => {
+                setDraft(null);
+                setCommentEditing(null);
+              }}
+            />
+          ) : undefined
+        }
         actor={entry.mine ? 'You' : (comment.author?.name ?? 'Someone')}
         avatarUrl={comment.author?.avatarUrl}
         text="commented"

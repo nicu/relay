@@ -94,6 +94,10 @@ export interface MutationMap {
   issueLinkRemove: Spec<{ key: string; id: string }>;
   /** Comments on an issue (Markdown), through the outbox. */
   issueCommentAdd: Spec<{ key: string; body: string }>;
+  /** Changes a comment's text (Markdown), through the outbox. */
+  issueCommentEdit: Spec<{ key: string; id: string; body: string }>;
+  /** Deletes a comment, through the outbox. */
+  issueCommentDelete: Spec<{ key: string; id: string }>;
   /** Moves an issue to a status (by id), through the outbox. */
   issueTransition: Spec<{ key: string; statusId: string }>;
   /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
@@ -160,6 +164,8 @@ export const MUTATION_TOPICS: {
   issueLinkAdd: ({ key }) => [topics.issue(key)],
   issueLinkRemove: ({ key }) => [topics.issue(key)],
   issueCommentAdd: ({ key }) => [topics.issue(key)],
+  issueCommentEdit: ({ key }) => [topics.issue(key)],
+  issueCommentDelete: ({ key }) => [topics.issue(key)],
   issueTransition: ({ key }) => [topics.issue(key)],
   issueAssign: ({ key }) => [topics.issue(key)],
   issueSetField: ({ key }) => [topics.issue(key)],

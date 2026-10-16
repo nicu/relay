@@ -20,12 +20,6 @@
   gap: var(--sp-8);
 }
 
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--sp-6);
-}
-
 .skeleton {
   display: flex;
   flex-direction: column;

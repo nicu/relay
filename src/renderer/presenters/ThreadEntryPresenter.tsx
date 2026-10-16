@@ -44,6 +44,8 @@ interface ThreadEntryPresenterProps {
   /** A text change's size after `text`: "+1 −1", "+38 lines". */
   count?: { added?: number; removed?: number; unit?: 'line' };
   body?: ThreadEntryBody;
+  /** Being edited (one of your comments): the editor in place of the body. */
+  editor?: ReactNode;
   /** New since the user last looked: an accent bar. */
   unread?: boolean;
   /** A hidden change: drawn quieter, with why it was hidden in `note`. */
@@ -75,6 +77,7 @@ export function ThreadEntryPresenter({
   edited,
   count,
   body,
+  editor,
   unread = false,
   dim,
   note,
@@ -121,7 +124,9 @@ export function ThreadEntryPresenter({
             </span>
           </span>
           {note && <Text variant="age">{note}</Text>}
-          {body?.kind === 'markdown' &&
+          {editor}
+          {!editor &&
+            body?.kind === 'markdown' &&
             (body.text ? (
               <MarkdownPresenter
                 text={body.text}

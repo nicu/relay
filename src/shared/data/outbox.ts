@@ -3,6 +3,7 @@
 
 export type OutboxKind =
   | 'comment.add'
+  | 'comment.edit'
   | 'comment.delete'
   | 'transition'
   | 'assign'

@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react';
 import {
-  Button,
   GhostButton,
   Note,
   Skeleton,
   SyncMark,
   Text,
-  TextEditor,
   type IssueLinkActions,
   type SyncMarkView,
 } from '../primitives';
 import { MarkdownPresenter } from './MarkdownPresenter';
+import { TextEditPresenter } from './TextEditPresenter';
 import styles from './IssueDescriptionPresenter.module.css';
 
 interface IssueDescriptionPresenterProps {
@@ -69,27 +68,15 @@ export function IssueDescriptionPresenter({
               {editing.loses.join(', ')}. Edit in Jira to keep them.
             </Note>
           )}
-          <TextEditor
+          <TextEditPresenter
             label="Description"
             value={editing.value}
             placeholder="Markdown: **bold**, lists, `code`, [links](https://…)"
+            saveShortcut={editing.saveShortcut}
             onChange={editing.onChange}
             onSave={editing.onSave}
             onCancel={editing.onCancel}
           />
-          <span className={styles.actions}>
-            <Button size="xs" variant="flat" onClick={editing.onCancel}>
-              Cancel
-            </Button>
-            <Button
-              size="xs"
-              variant="primary"
-              shortcut={editing.saveShortcut}
-              onClick={editing.onSave}
-            >
-              Save
-            </Button>
-          </span>
         </div>
       ) : state === 'loading' ? (
         <div className={styles.skeleton}>

@@ -23,6 +23,20 @@ export async function addComment(
   return row;
 }
 
+/** Replaces a comment's body (Markdown → ADF). */
+export async function updateComment(
+  client: JiraClient,
+  key: string,
+  id: string,
+  body: string,
+): Promise<void> {
+  await client.issueComments.updateComment({
+    issueIdOrKey: key,
+    id,
+    body: { body: markdownAdf(body) },
+  } as never);
+}
+
 export async function deleteComment(
   client: JiraClient,
   key: string,

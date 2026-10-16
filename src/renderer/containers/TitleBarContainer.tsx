@@ -122,6 +122,9 @@ export function TitleBarContainer({
                   }}
                   onRetry={(id) => void runCommand('outbox.retry', { id })}
                   onDiscard={(id) => void runCommand('outbox.discard', { id })}
+                  onKeepMine={(id) =>
+                    void runCommand('outbox.keepMine', { id })
+                  }
                   onTryNow={() => void runCommand('outbox.retryAll', undefined)}
                 />
               )

@@ -19,6 +19,8 @@ export interface OutboxOp {
   error: string | null;
   origin: OutboxOrigin;
   createdAt: number;
+  /** Jira's value when the op was found in conflict. */
+  theirs: unknown;
 }
 
 export type NewOutboxOp = Pick<
@@ -39,6 +41,7 @@ interface Row {
   error: string | null;
   origin: string;
   created_at: number;
+  theirs: string | null;
 }
 
 const parse = (json: string): unknown => {
@@ -62,6 +65,7 @@ const toOp = (row: Row): OutboxOp => ({
   error: row.error,
   origin: row.origin as OutboxOrigin,
   createdAt: row.created_at,
+  theirs: row.theirs === null ? undefined : parse(row.theirs),
 });
 
 export interface OutboxRepository {
@@ -85,6 +89,10 @@ export interface OutboxRepository {
   remove(id: number): void;
   /** Replaces a queued op's new value (a later change merged into it). */
   setPayload(id: number, payload: unknown): void;
+  /** Marks an op in conflict, with Jira's value then. */
+  setConflict(id: number, theirs: unknown, error: string): void;
+  /** Keep mine: Jira's value becomes the base, and it goes again. */
+  keepMine(id: number): void;
   /** Points later ops at Jira's id once a row the app made was pushed. */
   retarget(issueKey: string, from: string, to: string): void;
   /** Remembers what Jira called a row the app made. */
@@ -116,6 +124,13 @@ export function createOutboxRepository(db: Database): OutboxRepository {
     "UPDATE outbox SET state = 'queued' WHERE state = 'pushing'",
   );
   const remove = db.prepare('DELETE FROM outbox WHERE id = ?');
+  const conflict = db.prepare(
+    "UPDATE outbox SET state = 'conflict', theirs = ?, error = ? WHERE id = ?",
+  );
+  const keepMine = db.prepare(
+    `UPDATE outbox SET base = COALESCE(theirs, base), theirs = NULL,
+       state = 'queued', error = NULL, next_at = 0 WHERE id = ?`,
+  );
   const updatePayload = db.prepare(
     'UPDATE outbox SET payload = ? WHERE id = ?',
   );
@@ -178,6 +193,12 @@ export function createOutboxRepository(db: Database): OutboxRepository {
     },
     remove(id) {
       remove.run(id);
+    },
+    setConflict(id, theirs, error) {
+      conflict.run(JSON.stringify(theirs ?? null), error, id);
+    },
+    keepMine(id) {
+      keepMine.run(id);
     },
     setPayload(id, payload) {
       updatePayload.run(JSON.stringify(payload ?? null), id);

@@ -311,6 +311,9 @@ export function registerInbox(
       issueLinks: data.issueLinks,
       outbox,
       me: () => settings.get('jira.account') ?? null,
+      priorities: data.priorities,
+      pointsField: data.pointsField,
+      issueDetails: data.issueDetails,
       statusOf: (key, statusId) => {
         const projectKey = issues.byKeys([key]).get(key)?.projectKey;
         const known = [

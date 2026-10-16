@@ -3,12 +3,18 @@ import { runCommand } from './useCommands';
 import { usePlatform } from './usePlatform';
 
 /**
- * An issue's actions in a side panel's header, those that work today: open
- * in a tab, copy link, then open in Jira after a divider.
+ * An issue's actions in a side panel's header, those that work today: log
+ * time, open in a tab, copy link, then open in Jira after a divider.
  */
 export function useIssueTools(issueKey: string) {
   const { shortcutFor } = usePlatform();
   const tools: DetailHeaderTool[] = [
+    {
+      icon: 'clock',
+      label: 'Log time',
+      shortcut: shortcutFor('worklog.log'),
+      onClick: () => void runCommand('worklog.log', { key: issueKey }),
+    },
     {
       icon: 'arrow-up-right',
       label: 'Open in tab',

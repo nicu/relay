@@ -75,10 +75,13 @@ export function registerOutbox(
     stores.set('outbox', status);
     keep();
     const now = new Set(
-      status.entries.filter((e) => e.state === 'failed').map((e) => e.id),
+      status.entries
+        .filter((e) => e.state === 'failed' || e.state === 'conflict')
+        .map((e) => e.id),
     );
     const fresh = status.entries.find(
-      (e) => e.state === 'failed' && !failed.has(e.id),
+      (e) =>
+        (e.state === 'failed' || e.state === 'conflict') && !failed.has(e.id),
     );
     failed = now;
     if (fresh)
@@ -88,13 +91,14 @@ export function registerOutbox(
   failed = new Set(
     outbox
       .status()
-      .entries.filter((e) => e.state === 'failed')
+      .entries.filter((e) => e.state === 'failed' || e.state === 'conflict')
       .map((e) => e.id),
   );
   keep();
 
   commands.handle('outbox.retry', ({ id }) => outbox.retry(id));
   commands.handle('outbox.retryAll', () => outbox.retryAll());
+  commands.handle('outbox.keepMine', ({ id }) => outbox.keepMine(id));
   commands.handle('outbox.discard', ({ id }) => outbox.discard(id));
 
   // Push on (re)connect, on focus and back online; backoff has its own timer.

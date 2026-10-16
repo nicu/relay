@@ -419,6 +419,10 @@
   --rule-drop-line: 2px;
   --rule-editor-w: 340px;
   --rule-name-h: 26px;
+  /* An issue page's title, edited in place. */
+  --page-title-h: 34px;
+  /* The description's editor, before it grows with its text. */
+  --editor-min-h: 140px;
   --rule-input-h: 26px;
   --rule-day-w: 30px;
   --rule-picker-max-h: 280px;

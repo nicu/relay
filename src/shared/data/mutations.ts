@@ -9,6 +9,16 @@ import type { SnoozeCondition } from './inbox';
 import type { Rule, StatusRef } from '../rules/model';
 import { topics, type Topic } from './topics';
 
+/** The fields the app edits (issueSetField). */
+export type EditableField =
+  | 'summary'
+  | 'description'
+  | 'labels'
+  | 'duedate'
+  | 'priority'
+  | 'points'
+  | 'epic';
+
 interface Spec<P> {
   params: P;
 }
@@ -88,6 +98,16 @@ export interface MutationMap {
   issueTransition: Spec<{ key: string; statusId: string }>;
   /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
   issueAssign: Spec<{ key: string; accountId: string | null }>;
+  /**
+   * Changes one of an issue's fields, through the outbox: the title, the
+   * description (Markdown), labels, the due date (`YYYY-MM-DD`), the priority
+   * (by id), the story points, or the epic (by key); null clears it.
+   */
+  issueSetField: Spec<{
+    key: string;
+    field: EditableField;
+    value: string | string[] | number | null;
+  }>;
   /** Logs time on an issue (start epoch ms, seconds, comment), through the outbox. */
   worklogAdd: Spec<{
     key: string;
@@ -142,6 +162,7 @@ export const MUTATION_TOPICS: {
   issueCommentAdd: ({ key }) => [topics.issue(key)],
   issueTransition: ({ key }) => [topics.issue(key)],
   issueAssign: ({ key }) => [topics.issue(key)],
+  issueSetField: ({ key }) => [topics.issue(key)],
   // Their weeks are announced by the outbox, which knows the rows.
   worklogAdd: [],
   worklogEdit: [],

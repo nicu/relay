@@ -18,6 +18,8 @@ export interface OutboxRowView {
   /** "10:44". */
   time: string;
   failed: boolean;
+  /** Changed in Jira since it was made here: the user picks a side. */
+  conflict?: boolean;
   /** Why Jira refused it, or that it waits. */
   title: string;
 }
@@ -36,6 +38,7 @@ export function OutboxPopoverPresenter({
   onOpen,
   onRetry,
   onDiscard,
+  onKeepMine,
   onTryNow,
 }: {
   icon: IconName;
@@ -48,6 +51,8 @@ export function OutboxPopoverPresenter({
   onOpen: (issueKey: string) => void;
   onRetry: (id: number) => void;
   onDiscard: (id: number) => void;
+  /** Conflict: send it over what Jira has now. */
+  onKeepMine: (id: number) => void;
   onTryNow: () => void;
 }) {
   return (
@@ -91,12 +96,19 @@ export function OutboxPopoverPresenter({
           time={row.time}
           title={row.title}
           onOpen={() => onOpen(row.issueKey)}
-          actions={[
-            ...(row.failed
-              ? [{ label: 'Retry', onClick: () => onRetry(row.id) }]
-              : []),
-            { label: 'Discard', onClick: () => onDiscard(row.id) },
-          ]}
+          actions={
+            row.conflict
+              ? [
+                  { label: 'Keep mine', onClick: () => onKeepMine(row.id) },
+                  { label: 'Keep theirs', onClick: () => onDiscard(row.id) },
+                ]
+              : [
+                  ...(row.failed
+                    ? [{ label: 'Retry', onClick: () => onRetry(row.id) }]
+                    : []),
+                  { label: 'Discard', onClick: () => onDiscard(row.id) },
+                ]
+          }
         />
       ))}
     </Popover>

@@ -112,6 +112,8 @@ const toIssueWorklog = (row: IssueWorklogRow): IssueWorklog => ({
 export interface IssueDetailsRow {
   key: string;
   description_md: string;
+  /** What the description holds that an edit here would drop (JSON list). */
+  description_lossy?: string | null;
   comments: IssueCommentRow[];
   attachments: IssueAttachmentRow[];
   /** Everyone's worklogs; absent: not read this time, the stored ones stay. */
@@ -151,8 +153,15 @@ function toComment(row: IssueCommentRow): IssueComment {
 }
 
 export interface IssueDetailsRepository {
-  /** The stored description and when it was fetched, or null if never. */
-  details(key: string): { description: string; syncedAt: number } | null;
+  /**
+   * The stored description, what an edit here would drop from it, and when
+   * it was fetched; null if never.
+   */
+  details(
+    key: string,
+  ): { description: string; loses: string[]; syncedAt: number } | null;
+  /** Changes the stored description (the outbox's local writes). */
+  setDescription(key: string, markdown: string): void;
   /** The issue's comments, oldest first. */
   comments(key: string): IssueComment[];
   /** The issue's attachments, oldest first. */
@@ -217,16 +226,22 @@ export function createIssueDetailsRepository(
   db: Database,
 ): IssueDetailsRepository {
   const selectDetails = db.prepare(
-    'SELECT description_md, synced_at FROM issue_details WHERE key = ?',
+    'SELECT description_md, description_lossy, synced_at FROM issue_details WHERE key = ?',
   );
   const selectComments = db.prepare(
     `SELECT ${COMMENT_COLUMNS.join(', ')} FROM issue_comments
       WHERE issue_key = ? ORDER BY created_at, id`,
   );
   const upsertDetails = db.prepare(
-    `INSERT INTO issue_details (key, description_md, synced_at) VALUES (?, ?, ?)
+    `INSERT INTO issue_details (key, description_md, description_lossy, synced_at)
+     VALUES (?, ?, ?, ?)
      ON CONFLICT (key) DO UPDATE SET
-       description_md = excluded.description_md, synced_at = excluded.synced_at`,
+       description_md = excluded.description_md,
+       description_lossy = excluded.description_lossy,
+       synced_at = excluded.synced_at`,
+  );
+  const updateDescription = db.prepare(
+    'UPDATE issue_details SET description_md = ? WHERE key = ?',
   );
   const removeComments = db.prepare(
     'DELETE FROM issue_comments WHERE issue_key = ?',
@@ -325,7 +340,12 @@ export function createIssueDetailsRepository(
   };
 
   const write = (row: IssueDetailsRow, syncedAt: number) => {
-    upsertDetails.run(row.key, row.description_md, syncedAt);
+    upsertDetails.run(
+      row.key,
+      row.description_md,
+      row.description_lossy ?? null,
+      syncedAt,
+    );
     removeComments.run(row.key);
     for (const comment of row.comments) upsertComment.run({ ...comment });
     removeAttachments.run(row.key);
@@ -339,11 +359,24 @@ export function createIssueDetailsRepository(
   return {
     details(key) {
       const row = selectDetails.get(key) as
-        | { description_md: string; synced_at: number }
+        | {
+            description_md: string;
+            description_lossy: string | null;
+            synced_at: number;
+          }
         | undefined;
-      return row
-        ? { description: row.description_md, syncedAt: row.synced_at }
-        : null;
+      if (!row) return null;
+      let loses: string[] = [];
+      try {
+        loses = JSON.parse(row.description_lossy ?? '[]') as string[];
+      } catch {
+        // Unreadable: as if it kept everything.
+      }
+      return {
+        description: row.description_md,
+        loses,
+        syncedAt: row.synced_at,
+      };
     },
     comments(key) {
       return (selectComments.all(key) as unknown as IssueCommentRow[]).map(
@@ -456,6 +489,9 @@ export function createIssueDetailsRepository(
         db.exec('DELETE FROM issue_details');
         synced();
       });
+    },
+    setDescription(key, markdown) {
+      updateDescription.run(markdown, key);
     },
     worklogs(key) {
       return (selectWorklogs.all(key) as unknown as IssueWorklogRow[]).map(

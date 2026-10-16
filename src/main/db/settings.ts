@@ -7,6 +7,7 @@ import type { Preferences } from '../../shared/settings';
 import type { TabsState } from '../../shared/tabs';
 import type { ThemePreference } from '../../shared/window-frame';
 import type { HeldNotification } from '../rules/hold';
+import type { PriorityRef } from '../jira/issue-edits';
 import type { Database } from './database';
 
 /** Every non-secret setting the app persists, with its type. */
@@ -16,6 +17,8 @@ export interface SettingsMap {
   'jira.email': string;
   'jira.site': JiraSite;
   'jira.account': JiraAccount;
+  /** The site's priorities, for the priority menu offline (jira/issue-edits.ts). */
+  'jira.priorities': PriorityRef[];
   'issues.display': IssueDisplayState;
   'issues.tabs': TabsState;
   /** Where the main window was: page, open item (shared/place.ts). */

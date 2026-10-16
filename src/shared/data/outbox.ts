@@ -8,7 +8,8 @@ export type OutboxKind =
   | 'assign'
   | 'worklog.add'
   | 'worklog.edit'
-  | 'worklog.delete';
+  | 'worklog.delete'
+  | 'field';
 
 /**
  * `queued`: waiting to be pushed (offline, backing off, or next in line);

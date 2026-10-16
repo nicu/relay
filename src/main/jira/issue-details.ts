@@ -5,7 +5,7 @@ import type {
   IssueRemoteLinkRow,
   IssueWorklogRow,
 } from '../db/issue-details';
-import { adfMarkdown, adfText } from './adf';
+import { adfLoses, adfMarkdown, adfText } from './adf';
 import type { JiraClient } from './client';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
@@ -123,6 +123,12 @@ export function isTruncated(page: CommentPageDto | undefined) {
   const returned = page?.comments?.length ?? 0;
   return (page?.total ?? returned) > returned;
 }
+
+/** What an edit here would drop from the description, as stored (JSON). */
+const lossyOf = (description: unknown) => {
+  const lost = adfLoses(description);
+  return lost.length ? JSON.stringify(lost) : null;
+};
 
 /** Stops a runaway worklog list from paging forever. */
 const MAX_WORKLOGS = 1000;
@@ -260,6 +266,7 @@ export async function fetchIssueDetails(
   return {
     key,
     description_md: adfMarkdown(fields.description ?? null),
+    description_lossy: lossyOf(fields.description),
     comments,
     attachments: attachmentRows(key, fields.attachment),
     worklogs,
@@ -354,6 +361,7 @@ export function detailsFromIssue(
   return {
     key,
     description_md: adfMarkdown(fields.description ?? null),
+    description_lossy: lossyOf(fields.description),
     comments,
     attachments: attachmentRows(key, fields.attachment),
     worklogs,

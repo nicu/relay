@@ -130,7 +130,7 @@ export function useIssueOpenCommands({
       issueCursor.key === key
     ) {
       showInspector();
-      void runCommand('epic.showIssuePanel', undefined);
+      void runCommand('panel.showIssue', undefined);
       return;
     }
     const item = inboxItems?.find((i) => i.issue?.key === key);

@@ -10,7 +10,7 @@ import { useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
 import { useIssueWriteCommands } from '../hooks/useIssueWriteCommands';
-import { useIssueCursor } from '../hooks/useIssueCursor';
+import { useIssueCursor, WEEK_CURSOR_VIEW } from '../hooks/useIssueCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { readStore, useStore } from '../hooks/useStore';
@@ -49,7 +49,7 @@ import { SidebarContainer } from './SidebarContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
-import { WeekSummaryContainer } from './WeekSummaryContainer';
+import { WeekPanelContainer } from './WeekPanelContainer';
 
 // Named gaps: filled by real screens and the Inspector/Assistant later.
 const MAIN_PLACEHOLDER = [0.62, 0.78, 0.54, 0.7];
@@ -72,7 +72,6 @@ export function WindowFrameContainer() {
   const [ruleDraft, setRuleDraft] = useState<Rule | null>(null);
   const [logTime, setLogTime] = useState<LogTimeRequest | null>(null);
   const deleteWorklog = useMutation('worklogDelete');
-  useCommandHandler('worklog.log', ({ key }) => setLogTime({ key }));
   useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
   useCommandHandler('worklog.delete', ({ ids }) => {
     for (const id of ids) void deleteWorklog.run({ id });
@@ -91,6 +90,22 @@ export function WindowFrameContainer() {
   const searched = useIssueList('searched');
   const inbox = useInbox();
   const [inboxCursor] = useInboxCursor();
+  // Log time on the issue asked for, else the one the window shows: its
+  // page, the list's or Week's panel, or Needs me's open item.
+  useCommandHandler('worklog.log', (params) => {
+    const shownIssue =
+      pageIssue ??
+      (issueCursor.view === navigation.activeId ||
+      (navigation.activeId === 'week' && issueCursor.view === WEEK_CURSOR_VIEW)
+        ? issueCursor.key
+        : null) ??
+      (navigation.activeId === 'needs-me'
+        ? inbox.data?.items.find((item) => item.id === inboxCursor.current)
+            ?.issue?.key
+        : undefined);
+    const key = params?.key ?? shownIssue;
+    if (key) setLogTime({ key });
+  });
   const [issueCursor] = useIssueCursor();
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
     'jiraAssistant.sidebar',
@@ -115,8 +130,12 @@ export function WindowFrameContainer() {
     navigation.activeId === 'my-work' || navigation.activeId === 'searched';
 
   // The right panel: dragged from its left edge, one width per variant.
+  // The Week page's shows the selected worklog's issue as My work's does.
   const inspectorVariant =
-    navigation.activeId === 'needs-me' || issuesPage || pageIssue
+    navigation.activeId === 'needs-me' ||
+    issuesPage ||
+    pageIssue ||
+    navigation.activeId === 'week'
       ? 'detail'
       : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');
@@ -301,7 +320,7 @@ export function WindowFrameContainer() {
               }
             />
           ) : navigation.activeId === 'week' ? (
-            <WeekSummaryContainer />
+            <WeekPanelContainer />
           ) : navigation.activeId === 'flow' ? (
             <RuleEditorContainer />
           ) : (

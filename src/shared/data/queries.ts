@@ -2,6 +2,7 @@
 // Main implements every entry (src/main/data); renderers call them by name
 // through data hooks, MCP tools through the same implementations.
 
+import type { EditableField } from './mutations';
 import type { SyncMarkers } from './outbox';
 import type { Inbox, InboxEvent } from './inbox';
 import type {
@@ -154,8 +155,23 @@ export interface IssueDetails {
    * waiting) its project's statuses. The current one is left out.
    */
   statusChoices: IssueStatus[];
-  /** A status or assignee change not in Jira yet, or refused. */
-  pending: { status?: SyncMarkers; assignee?: SyncMarkers };
+  /** A status, assignee or field change not in Jira yet, or refused. */
+  pending: {
+    status?: SyncMarkers;
+    assignee?: SyncMarkers;
+    fields: Partial<Record<EditableField, SyncMarkers>>;
+  };
+  /** What the description holds that editing it here would drop (panels, mentions…). */
+  descriptionLoses: string[];
+  /** The priority field's choices (the site's, kept for offline). */
+  priorityChoices: { id: string; name: string }[];
+  /**
+   * The epics it can be put in: the project's epics the app knows; empty
+   * for a subtask or an epic, which can't.
+   */
+  epicChoices: { key: string; summary: string }[];
+  /** Story points; null when the site's points field isn't known (yet). */
+  points: { value: number | null } | null;
 }
 
 /** An issue in an epic, with what the epic page shows and sums. */

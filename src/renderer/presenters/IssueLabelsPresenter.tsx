@@ -27,9 +27,15 @@ interface IssueLabelsPresenterProps {
   onStatus?: () => void;
   /** Set where the assignee can change: the chip (or "Unassigned") opens its menu. */
   onAssignee?: () => void;
-  /** A status or assignee change not in Jira yet, or refused (and why). */
+  /** Set where the priority can change: the chip opens the priority menu. */
+  onPriority?: () => void;
+  /** Set where the epic can change: the chip opens the epic menu. */
+  onEpic?: () => void;
+  /** A change not in Jira yet, or refused (and why). */
   statusSync?: SyncMarkView;
   assigneeSync?: SyncMarkView;
+  prioritySync?: SyncMarkView;
+  epicSync?: SyncMarkView;
 }
 
 const syncMark = (view?: SyncMarkView) =>
@@ -50,6 +56,10 @@ export function IssueLabelsPresenter({
   onAssignee,
   statusSync,
   assigneeSync,
+  onPriority,
+  onEpic,
+  prioritySync,
+  epicSync,
 }: IssueLabelsPresenterProps) {
   if (
     !status &&
@@ -107,13 +117,20 @@ export function IssueLabelsPresenter({
       {priority && (
         <PropChip
           dot={priority.level ? { priority: priority.level } : undefined}
-          title="Priority"
+          title={onPriority ? 'Change priority' : 'Priority'}
+          mark={syncMark(prioritySync)}
+          onClick={onPriority}
         >
           {priority.name}
         </PropChip>
       )}
       {epic && (
-        <PropChip dot={{ epic: epic.tone }} title="Epic">
+        <PropChip
+          dot={{ epic: epic.tone }}
+          title={onEpic ? 'Change epic' : 'Epic'}
+          mark={syncMark(epicSync)}
+          onClick={onEpic}
+        >
           {epic.name}
         </PropChip>
       )}

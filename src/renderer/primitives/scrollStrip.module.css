@@ -1,0 +1,54 @@
+/*
+ * A row with more than fits (key hints, an issue's tabs): it scrolls
+ * sideways without a scrollbar, and the side with more fades out. The fades
+ * follow the scroll (a scroll-driven animation), so a row that fits shows
+ * none. Its children keep their width. `composes: scroll from …`.
+ */
+.scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--strip-fade-start)),
+    linear-gradient(to left, transparent, #000 var(--strip-fade-end));
+  mask-composite: intersect;
+  animation: strip-fade linear both;
+  animation-timeline: scroll(self inline);
+}
+
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll > * {
+  flex: none;
+}
+
+@property --strip-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --strip-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes strip-fade {
+  from {
+    --strip-fade-start: 0px;
+    --strip-fade-end: var(--strip-fade);
+  }
+  10% {
+    --strip-fade-start: var(--strip-fade);
+  }
+  90% {
+    --strip-fade-end: var(--strip-fade);
+  }
+  to {
+    --strip-fade-start: var(--strip-fade);
+    --strip-fade-end: 0px;
+  }
+}

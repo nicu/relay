@@ -14,8 +14,11 @@
   background: var(--side);
 }
 
-/* The tabs keep the bar's alignment and spacing; controls sit at its end. */
+/* The tabs keep the bar's alignment and spacing; controls sit at its end.
+   Too narrow for them all: they scroll sideways, fading at the edges. */
 .tabs {
+  /* Too many for the width: scroll sideways, fading at the edges. */
+  composes: scroll from './scrollStrip.module.css';
   display: flex;
   flex: 1;
   align-self: stretch;

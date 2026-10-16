@@ -1,0 +1,25 @@
+.editor {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--editor-min-h);
+  padding: var(--sp-8) var(--sp-10);
+  border: 0;
+  border-radius: var(--radius-field);
+  background: var(--inset);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-control);
+  line-height: 1.55;
+  field-sizing: content;
+  resize: vertical;
+  outline: none;
+  user-select: text;
+}
+
+.editor:focus {
+  box-shadow: var(--frag-line);
+}
+
+.editor::placeholder {
+  color: var(--faint);
+}

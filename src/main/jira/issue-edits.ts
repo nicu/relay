@@ -1,0 +1,134 @@
+// Field edits, for the outbox (sync/outbox.ts): values in the app's shapes
+// (Markdown, `{ id, name }`), turned into Jira's here and read back the same
+// way for the conflict check.
+
+import { adfMarkdown } from './adf';
+import type { JiraClient } from './client';
+import { markdownAdf } from './markdown-adf';
+
+/** A priority as the app keeps it. */
+export interface PriorityRef {
+  id: string;
+  name: string;
+}
+
+/** An epic (the `parent` field of a story, task or bug). */
+export interface EpicRef {
+  key: string;
+  summary: string;
+}
+
+/**
+ * A field's value as the app keeps it: text (summary, the description as
+ * Markdown), labels, a day (`YYYY-MM-DD`), a priority, a number (story
+ * points), or nothing.
+ */
+export type FieldValue =
+  | string
+  | string[]
+  | number
+  | PriorityRef
+  | EpicRef
+  | null;
+
+/** The value as Jira takes it in `PUT /issue/{key}` `fields`. */
+function toJira(field: string, value: FieldValue): unknown {
+  if (field === 'description') {
+    return typeof value === 'string' && value.trim()
+      ? markdownAdf(value)
+      : null;
+  }
+  if (field === 'priority') {
+    return value && typeof value === 'object' && 'id' in value
+      ? { id: value.id }
+      : null;
+  }
+  if (field === 'parent') {
+    return value && typeof value === 'object' && 'key' in value
+      ? { key: value.key }
+      : null;
+  }
+  return value;
+}
+
+/** Jira's value, in the app's shape. */
+export function fromJira(field: string, value: unknown): FieldValue {
+  if (value === null || value === undefined) return null;
+  if (field === 'description') return adfMarkdown(value);
+  if (field === 'priority') {
+    const priority = value as { id?: string; name?: string };
+    return priority.id
+      ? { id: priority.id, name: priority.name ?? priority.id }
+      : null;
+  }
+  if (field === 'parent') {
+    const parent = value as { key?: string; fields?: { summary?: string } };
+    return parent.key
+      ? { key: parent.key, summary: parent.fields?.summary ?? parent.key }
+      : null;
+  }
+  if (field === 'labels') {
+    return Array.isArray(value)
+      ? value.filter((label): label is string => typeof label === 'string')
+      : [];
+  }
+  if (typeof value === 'number' || typeof value === 'string') return value;
+  return null;
+}
+
+/** Two values of a field are the same (labels in any order, priorities by id). */
+export function sameFieldValue(
+  field: string,
+  a: FieldValue | undefined,
+  b: FieldValue | undefined,
+) {
+  const norm = (value: FieldValue | undefined): unknown => {
+    if (value === undefined || value === null || value === '') return null;
+    if (Array.isArray(value)) return value.length ? [...value].sort() : null;
+    if (typeof value === 'object') return 'id' in value ? value.id : value.key;
+    if (field === 'description' && typeof value === 'string')
+      return value.trim();
+    return value;
+  };
+  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+}
+
+/** The field's value in Jira now. */
+export async function readField(
+  client: JiraClient,
+  key: string,
+  field: string,
+): Promise<FieldValue> {
+  const issue = await client.issues.getIssue({
+    issueIdOrKey: key,
+    fields: [field],
+  });
+  const fields = (issue.fields ?? {}) as Record<string, unknown>;
+  return fromJira(field, fields[field]);
+}
+
+export async function editField(
+  client: JiraClient,
+  key: string,
+  field: string,
+  value: FieldValue,
+): Promise<void> {
+  await client.issues.editIssue({
+    issueIdOrKey: key,
+    fields: { [field]: toJira(field, value) },
+  } as never);
+}
+
+/** The site's priorities, in Jira's order (for the priority menu). */
+export async function fetchPriorities(
+  client: JiraClient,
+): Promise<PriorityRef[]> {
+  const page = await client.issuePriorities.searchPriorities({
+    maxResults: 100,
+  });
+  return (page.values ?? []).flatMap((priority) =>
+    priority.id
+      ? [{ id: priority.id, name: priority.name ?? priority.id }]
+      : [],
+  );
+}

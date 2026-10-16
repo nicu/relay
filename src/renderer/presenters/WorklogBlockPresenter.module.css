@@ -26,3 +26,43 @@
   gap: var(--sp-4);
   margin-left: auto;
 }
+
+.swatch,
+.type {
+  display: inline-flex;
+  flex: none;
+}
+
+/* A tall block's title: two lines at most, ending in "…". */
+.clamped {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.clamped > * {
+  white-space: normal;
+}
+
+/* Narrower lanes keep what the worklog is (its title) and how long: the key
+   goes first, then the type icon, then the epic swatch. Titles end in "…";
+   the duration always shows. */
+@container (max-width: 180px) {
+  .dropKey {
+    display: none;
+  }
+}
+
+@container (max-width: 130px) {
+  .type {
+    display: none;
+  }
+}
+
+@container (max-width: 90px) {
+  .swatch {
+    display: none;
+  }
+}

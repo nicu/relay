@@ -12,7 +12,15 @@ import { randomUUID } from 'node:crypto';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import type { IssueStatus } from '../../shared/data/models';
 import type { JiraAccount } from '../../shared/jira-connection';
+import type { EditableField } from '../../shared/data/mutations';
+import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueLinkRepository, LocalLinkRow } from '../db/issue-links';
+import {
+  fromJira,
+  sameFieldValue,
+  type FieldValue,
+  type PriorityRef,
+} from '../jira/issue-edits';
 import type { IssueRepository } from '../db/issues';
 import { adfMarkdown } from '../jira/adf';
 import { markdownAdf } from '../jira/markdown-adf';
@@ -43,6 +51,11 @@ export function createIssueMutations(deps: {
   me: () => JiraAccount | null;
   /** A status the issue can be in, by id (its transitions, its project's). */
   statusOf: (key: string, statusId: string) => IssueStatus | null;
+  /** The site's priorities (the priority field's choices). */
+  priorities: () => PriorityRef[];
+  /** The story points field the issue uses, once the site's are known. */
+  pointsField: (key: string) => string | null;
+  issueDetails: Pick<IssueDetailsRepository, 'details'>;
   now?: () => number;
   newId?: () => string;
 }): IssueMutations {
@@ -161,6 +174,108 @@ export function createIssueMutations(deps: {
     return { issueKey, person };
   };
 
+  // A field's Jira id (story points: the site's field) and its value now,
+  // as stored, in the app's shape.
+  const fieldId = (key: string, field: EditableField) => {
+    if (field === 'epic') return 'parent';
+    if (field !== 'points') return field;
+    const id = deps.pointsField(key);
+    if (!id) throw new Error('Story points aren’t known for this site yet.');
+    return id;
+  };
+  const currentField = (key: string, id: string): FieldValue => {
+    if (id === 'description') {
+      return deps.issueDetails.details(key)?.description ?? null;
+    }
+    const raw = deps.issues.withRaw(key)?.raw as
+      | { fields?: Record<string, unknown> }
+      | undefined;
+    return fromJira(id, raw?.fields?.[id]);
+  };
+  /** The typed value checked and shaped as the field keeps it. */
+  const fieldValue = (
+    field: EditableField,
+    value: MutationParams<'issueSetField'>['value'],
+  ): FieldValue => {
+    switch (field) {
+      case 'summary': {
+        const text = String(value ?? '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!text) throw new Error('A title can’t be empty.');
+        return text.slice(0, 255);
+      }
+      case 'description':
+        return adfMarkdown(markdownAdf(String(value ?? '').trim()));
+      case 'labels': {
+        // Jira's labels have no spaces: commas and spaces both separate.
+        const list = (
+          Array.isArray(value) ? value : String(value ?? '').split(/[\s,]+/)
+        )
+          .map((label) => label.trim())
+          .filter(Boolean);
+        return [...new Set(list)];
+      }
+      case 'duedate': {
+        if (value === null || value === '') return null;
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+          throw new Error('A due date is a day: YYYY-MM-DD.');
+        return value;
+      }
+      case 'priority': {
+        if (value === null || value === '') return null;
+        const found = deps.priorities().find((p) => p.id === String(value));
+        if (!found) throw new Error('That priority isn’t known for this site.');
+        return found;
+      }
+      case 'epic': {
+        if (value === null || value === '') return null;
+        const key = String(value).trim().toUpperCase();
+        const epic = deps.issues.byKeys([key]).get(key);
+        return { key, summary: epic?.summary ?? key };
+      }
+      case 'points': {
+        if (value === null || value === '') return null;
+        const points = Number(value);
+        if (!Number.isFinite(points) || points < 0)
+          throw new Error('Story points are a number, 0 or more.');
+        return points;
+      }
+    }
+  };
+  const queueField = (key: string, id: string, value: FieldValue) =>
+    deps.outbox.enqueue({
+      issueKey: key,
+      kind: 'field',
+      target: id,
+      payload: value,
+      base: currentField(key, id),
+      origin: 'app',
+    });
+  const FIELD_NAMES: Record<EditableField, string> = {
+    summary: 'title',
+    description: 'description',
+    labels: 'labels',
+    duedate: 'due date',
+    priority: 'priority',
+    points: 'story points',
+    epic: 'epic',
+  };
+  const fieldEdit = (params: MutationParams<'issueSetField'>) => {
+    const key = params.key.trim().toUpperCase();
+    const issue = deps.issues.byKeys([key]).get(key);
+    if (!issue) throw new Error(`${key} isn’t stored.`);
+    if (params.field === 'epic' && (issue.parent || issue.type === 'Epic')) {
+      throw new Error(`${key} can’t be put in an epic.`);
+    }
+    return {
+      key,
+      id: fieldId(key, params.field),
+      value: fieldValue(params.field, params.value),
+      name: FIELD_NAMES[params.field],
+    };
+  };
+
   const remove = (keys: string[]) =>
     deps.issues.removeFromList('searched', keys);
   const removal = (
@@ -251,6 +366,25 @@ export function createIssueMutations(deps: {
           apply: () => {
             op = queueComment(comment);
           },
+        };
+      },
+    },
+    issueSetField: {
+      run: (params) => {
+        const { key, id, value } = fieldEdit(params);
+        queueField(key, id, value);
+      },
+      undoable: (params) => {
+        const { key, id, value, name } = fieldEdit(params);
+        if (sameFieldValue(id, currentField(key, id), value)) return null;
+        return {
+          label: `Change the ${name} of ${key}`,
+          done: `Changed the ${name} of ${key}`,
+          capture: () => {
+            const before = currentField(key, id);
+            return () => void queueField(key, id, before);
+          },
+          apply: () => void queueField(key, id, value),
         };
       },
     },

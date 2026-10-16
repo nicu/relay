@@ -1,4 +1,6 @@
 .strip {
+  /* Too many for the width: scroll sideways, fading at the edges. */
+  composes: scroll from './scrollStrip.module.css';
   display: flex;
   flex: none;
   align-items: center;
@@ -8,59 +10,7 @@
   border-top: var(--hairline) solid var(--line);
   color: var(--faint);
   font-size: var(--text-small);
-  /* Too many hints for the width: scroll sideways, without a scrollbar. */
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
   white-space: nowrap;
-}
-
-/* Scrolled: the side with more hints fades out. The fades follow the scroll
-   (a scroll-driven animation), so a strip that fits shows none. */
-.strip {
-  mask-image:
-    linear-gradient(to right, transparent, #000 var(--strip-fade-start)),
-    linear-gradient(to left, transparent, #000 var(--strip-fade-end));
-  mask-composite: intersect;
-  animation: strip-fade linear both;
-  animation-timeline: scroll(self inline);
-}
-
-@property --strip-fade-start {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --strip-fade-end {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@keyframes strip-fade {
-  from {
-    --strip-fade-start: 0px;
-    --strip-fade-end: var(--strip-fade);
-  }
-  10% {
-    --strip-fade-start: var(--strip-fade);
-  }
-  90% {
-    --strip-fade-end: var(--strip-fade);
-  }
-  to {
-    --strip-fade-start: var(--strip-fade);
-    --strip-fade-end: 0px;
-  }
-}
-
-.strip::-webkit-scrollbar {
-  display: none;
-}
-
-.strip > * {
-  flex: none;
 }
 
 .palette {

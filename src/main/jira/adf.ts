@@ -413,3 +413,50 @@ export function adfMarkdown(node: unknown): string {
   const out = node.type === 'doc' ? blocks(children(node)) : block(node);
   return out.replace(/\n{3,}/g, '\n\n').trim();
 }
+
+/** What a node or mark is called when an edit would drop it. */
+const LOST: Record<string, string> = {
+  mention: 'mentions',
+  panel: 'panels',
+  expand: 'expands',
+  nestedExpand: 'expands',
+  status: 'status lozenges',
+  date: 'dates',
+  inlineCard: 'smart links',
+  blockCard: 'smart links',
+  embedCard: 'smart links',
+  media: 'images and files',
+  mediaInline: 'images and files',
+  mediaSingle: 'images and files',
+  mediaGroup: 'images and files',
+  decisionList: 'decisions',
+  layoutSection: 'layouts',
+  extension: 'macros',
+  bodiedExtension: 'macros',
+  inlineExtension: 'macros',
+  textColor: 'text colours',
+  backgroundColor: 'text colours',
+  underline: 'underlines',
+  subsup: 'sub- and superscripts',
+  alignment: 'alignment',
+  indentation: 'indentation',
+};
+
+/**
+ * What a document holds that the app's Markdown can't write back (panels,
+ * mentions, files…): editing it here would drop them. Empty when an edit
+ * keeps everything.
+ */
+export function adfLoses(node: unknown): string[] {
+  const lost = new Set<string>();
+  const walk = (value: unknown) => {
+    if (!isNode(value)) return;
+    if (value.type && LOST[value.type]) lost.add(LOST[value.type]);
+    for (const mark of value.marks ?? []) {
+      if (mark.type && LOST[mark.type]) lost.add(LOST[mark.type]);
+    }
+    for (const child of children(value)) walk(child);
+  };
+  walk(node);
+  return [...lost];
+}

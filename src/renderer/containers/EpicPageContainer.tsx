@@ -84,7 +84,7 @@ export function EpicPageContainer({
       void runCommand('tabs.visit', { key });
       setIssueCursor({ view: epicCursorView(issueKey), key });
       void runCommand('view.showInspector', undefined);
-      void runCommand('epic.showIssuePanel', undefined);
+      void runCommand('panel.showIssue', undefined);
     },
   });
 

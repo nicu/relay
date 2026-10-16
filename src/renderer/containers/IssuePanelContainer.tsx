@@ -29,6 +29,7 @@ import {
 import { IssueAttachmentsPresenter } from '../presenters/IssueAttachmentsPresenter';
 import { IssueComposerPresenter } from '../presenters/IssueComposerPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
+import { IssueTitlePresenter } from '../presenters/IssueTitlePresenter';
 import { syncMarkView } from '../view/syncStatus';
 import {
   IssueTabsPresenter,
@@ -52,16 +53,16 @@ const RECENT = 50;
  */
 export type IssuePanelView = 'needs-me' | 'issue';
 
-const CHANGE_STATUS = 'Change status…';
 const SNOOZE = 'Snooze…';
-const LOG_TIME = 'Log time…';
 
+// The composer's own buttons; status and time live in the labels and the
+// header, so only Needs me's Snooze is here.
 const COMPOSER_ACTIONS: Record<
   IssuePanelView,
   { label: string; disabledReason?: string }[]
 > = {
-  'needs-me': [{ label: CHANGE_STATUS }, { label: SNOOZE }],
-  issue: [{ label: CHANGE_STATUS }, { label: LOG_TIME }],
+  'needs-me': [{ label: SNOOZE }],
+  issue: [],
 };
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
@@ -162,6 +163,17 @@ function IssueWithDetails({
     setDraft({ key: issueKey, text: '' });
     void addComment.run({ key: issueKey, body: text });
   };
+  // The title, edited in place; the description, while it's being edited.
+  const setField = useMutation('issueSetField');
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const titleInput = useRef<HTMLInputElement>(null);
+  const [descriptionDraft, setDescriptionDraft] = useState<string | null>(null);
+  useCommandHandler('issue.rename', ({ key }) => {
+    if (key === issueKey) titleInput.current?.focus();
+  });
+  useCommandHandler('issue.editDescription', ({ key }) => {
+    if (key === issueKey) setDescriptionDraft(details.data?.description ?? '');
+  });
   useCommandHandler('issue.comment', ({ key }) => {
     if (key === issueKey) composer.current?.focus();
   });
@@ -465,9 +477,27 @@ function IssueWithDetails({
       page={page}
       header={header}
       title={
-        <Text variant={page ? 'page' : 'subtitle'} as={page ? 'h1' : 'h2'}>
-          {title ?? issue?.summary ?? issueKey ?? ''}
-        </Text>
+        <IssueTitlePresenter
+          text={title ?? titleDraft ?? issue?.summary ?? issueKey ?? ''}
+          page={page}
+          // Needs me titles some items its own way; those aren't the summary.
+          editable={!title && !!data}
+          mark={syncMarkView('title', data?.pending.fields.summary)}
+          inputRef={titleInput}
+          onChange={setTitleDraft}
+          onCommit={() => {
+            const next = titleDraft?.trim();
+            setTitleDraft(null);
+            if (next && next !== issue?.summary) {
+              void setField.run({
+                key: issueKey,
+                field: 'summary',
+                value: next,
+              });
+            }
+          }}
+          onCancel={() => setTitleDraft(null)}
+        />
       }
       labels={
         issue && (
@@ -492,6 +522,22 @@ function IssueWithDetails({
                     void runCommand('issue.changeAssignee', { key: issueKey })
                 : undefined
             }
+            onPriority={
+              data && data.priorityChoices.length > 0
+                ? () =>
+                    void runCommand('issue.changePriority', { key: issueKey })
+                : undefined
+            }
+            onEpic={
+              data && data.epicChoices.length > 0
+                ? () => void runCommand('issue.changeEpic', { key: issueKey })
+                : undefined
+            }
+            prioritySync={syncMarkView(
+              'priority',
+              data?.pending.fields.priority,
+            )}
+            epicSync={syncMarkView('epic', data?.pending.fields.epic)}
             statusSync={syncMarkView('status', data?.pending.status)}
             assigneeSync={syncMarkView('assignee', data?.pending.assignee)}
           />
@@ -507,6 +553,35 @@ function IssueWithDetails({
             linkFor={linkFor}
             onOpenUrl={openUrl}
             renderAttachment={attachmentRenderer()}
+            onEdit={
+              fetched
+                ? () =>
+                    void runCommand('issue.editDescription', { key: issueKey })
+                : undefined
+            }
+            mark={syncMarkView('description', data?.pending.fields.description)}
+            editing={
+              descriptionDraft === null
+                ? undefined
+                : {
+                    value: descriptionDraft,
+                    loses: data?.descriptionLoses ?? [],
+                    saveShortcut: bindingLabel('Mod+Enter', platform),
+                    onChange: setDescriptionDraft,
+                    onSave: () => {
+                      const next = descriptionDraft;
+                      setDescriptionDraft(null);
+                      if (next.trim() !== (data?.description ?? '').trim()) {
+                        void setField.run({
+                          key: issueKey,
+                          field: 'description',
+                          value: next,
+                        });
+                      }
+                    },
+                    onCancel: () => setDescriptionDraft(null),
+                  }
+            }
           />
         )
       }
@@ -571,12 +646,7 @@ function IssueWithDetails({
             inputRef={composer}
             onComment={sendComment}
             onAction={(label) => {
-              if (label === CHANGE_STATUS)
-                void runCommand('issue.changeStatus', { key: issueKey });
-              else if (label === LOG_TIME)
-                void runCommand('worklog.log', { key: issueKey });
-              else if (label === SNOOZE)
-                void runCommand('inbox.snooze', undefined);
+              if (label === SNOOZE) void runCommand('inbox.snooze', undefined);
             }}
           />
         )

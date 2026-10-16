@@ -5,6 +5,8 @@
   height: 100%;
   padding: var(--sp-5) var(--sp-8);
   overflow: hidden;
+  /* Its content fits itself to the block's width (side-by-side lanes). */
+  container-type: inline-size;
   border-radius: var(--radius-block);
   color: var(--text);
   font-size: var(--text-small);

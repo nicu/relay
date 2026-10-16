@@ -18,6 +18,27 @@
   background: var(--hover);
 }
 
+.pageTitle {
+  width: 100%;
+  min-width: 0;
+  height: var(--page-title-h);
+  margin: 0 calc(-1 * var(--sp-6));
+  padding: 0 var(--sp-6);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-page);
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.01em;
+}
+
+.pageTitle:hover {
+  background: var(--hover);
+}
+
+.pageTitle:focus,
 .title:focus {
   outline: none;
   background: var(--region);

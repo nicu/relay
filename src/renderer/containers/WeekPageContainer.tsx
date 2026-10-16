@@ -19,6 +19,7 @@ import { usePaletteContext } from '../hooks/usePaletteContext';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
 import { useWeekCursor } from '../hooks/useWeekCursor';
+import { useIssueCursor, WEEK_CURSOR_VIEW } from '../hooks/useIssueCursor';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
@@ -64,7 +65,17 @@ export function WeekPageContainer() {
   const { all, dates, shown, logged } = worklogs;
   const now = useNow();
   const today = isoDate(new Date(now));
-  const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
+  const [selection, setSelectionState] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+  // One worklog selected: its issue shows in the right panel, as on an
+  // epic's page; none or several: the week's summary.
+  const [, setIssueCursor] = useIssueCursor();
+  const setSelection = (next: ReadonlySet<string>) => {
+    setSelectionState(next);
+    const only = next.size === 1 ? all.find((w) => next.has(w.id)) : undefined;
+    setIssueCursor({ view: WEEK_CURSOR_VIEW, key: only?.issueKey ?? null });
+  };
   const display = useStore('week.display');
   const displayMenu = useMenuButton();
   useCommandHandler('week.toggleDisplayOptions', () => {

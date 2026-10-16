@@ -58,6 +58,7 @@ import {
 } from '../jira';
 import { countRequests } from '../jira/requests';
 import { fetchTransitions } from '../jira/transitions';
+import { fetchPriorities, type PriorityRef } from '../jira/issue-edits';
 import { FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
@@ -127,6 +128,13 @@ export interface IssueData {
   me(): string | null;
   /** The site's custom fields, once looked up (empty until then). */
   customFields(): SiteField[];
+  /** The site's priorities, as last looked up (kept for offline). */
+  priorities(): PriorityRef[];
+  /**
+   * The story points field an issue uses: one its payload has, else the
+   * site's first; null until the site's fields are looked up.
+   */
+  pointsField(key: string): string | null;
   /**
    * Stores these issues' details (bulk fetch, 100 a call), reporting how many
    * were done after each call, until `stop`; returns how many were stored.
@@ -195,8 +203,15 @@ export function registerIssues(
   let loadingFields: Promise<void> | undefined;
   const loadFields = (client: JiraClient) => {
     if (siteFields) return Promise.resolve();
-    loadingFields ??= fetchCustomFields(client)
-      .then((fields) => {
+    loadingFields ??= Promise.all([
+      fetchCustomFields(client),
+      // The priority menu's choices, kept for offline; a failure keeps the
+      // stored ones.
+      fetchPriorities(client)
+        .then((list) => settings.set('jira.priorities', list))
+        .catch(() => undefined),
+    ])
+      .then(([fields]) => {
         siteFields = fields;
         sync.changed([topics.settings()]);
       })
@@ -735,6 +750,18 @@ export function registerIssues(
     },
     me: () => settings.get('jira.account')?.id ?? null,
     customFields: () => siteFields ?? [],
+    priorities: () => settings.get('jira.priorities') ?? [],
+    pointsField: (key) => {
+      const candidates = storyPointFields();
+      const raw = issues.withRaw(key)?.raw as
+        | { fields?: Record<string, unknown> }
+        | undefined;
+      return (
+        candidates.find((field) => raw?.fields && field in raw.fields) ??
+        candidates[0] ??
+        null
+      );
+    },
     storeDetails,
     storeExtras,
     keepEpicLists,

@@ -39,6 +39,8 @@ import type { SiteField } from '../jira';
 import type { BuiltInbox } from './inbox';
 import { mergeLinks, textLinks } from './links';
 import type { Outbox } from '../sync/outbox';
+import type { EditableField } from '../../shared/data/mutations';
+import type { SyncMarkers } from '../../shared/data/outbox';
 
 export type Queries = {
   [Q in QueryName]: (params: QueryParams<Q>) => Snapshot<QueryResult<Q>>;
@@ -63,6 +65,10 @@ export function createQueries(deps: {
   customFields: () => SiteField[];
   /** The site's sprint custom field, once looked up. */
   sprintField: () => string | null;
+  /** The site's priorities (kept for offline). */
+  priorities: () => { id: string; name: string }[];
+  /** The story points field an issue uses, once the site's are known. */
+  pointsField: (key: string) => string | null;
   /** The site's story points custom fields, once looked up. */
   storyPointFields: () => string[];
   /** The site's "Start date" custom field, once looked up. */
@@ -131,9 +137,30 @@ export function createQueries(deps: {
   const issueSync = (issue: Issue) => {
     const markers = deps.outbox.markers(issue.key);
     const status = markers.get('status');
+    const pointsField = deps.pointsField(issue.key);
+    const fields: Partial<Record<EditableField, SyncMarkers>> = {};
+    for (const field of [
+      'summary',
+      'description',
+      'labels',
+      'duedate',
+      'priority',
+    ] as const) {
+      const marker = markers.get(field);
+      if (marker) fields[field] = marker;
+    }
+    const points = pointsField ? markers.get(pointsField) : undefined;
+    if (points) fields.points = points;
+    const epic = markers.get('parent');
+    if (epic) fields.epic = epic;
     return {
       statusChoices: statusChoicesOf(issue, !!status),
-      pending: { status, assignee: markers.get('assignee') },
+      pending: { status, assignee: markers.get('assignee'), fields },
+      priorityChoices: deps.priorities(),
+      epicChoices:
+        issue.parent || issue.type === 'Epic'
+          ? []
+          : issues.epicsOf(issue.projectKey),
     };
   };
   const activityOf = (key: string) => {
@@ -241,6 +268,18 @@ export function createQueries(deps: {
               links: linksOf(params.key, description),
               development: deps.issueDetails.development(params.key),
               seenAt: found.seenAt,
+              descriptionLoses: details?.loses ?? [],
+              points: (() => {
+                const field = deps.pointsField(params.key);
+                if (!field) return null;
+                const value = fields[field];
+                return {
+                  value:
+                    typeof value === 'number' && Number.isFinite(value)
+                      ? value
+                      : null,
+                };
+              })(),
               ...issueSync(found.issue),
             }
           : null,

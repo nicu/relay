@@ -53,11 +53,14 @@ interface IssuePageHeaderPresenterProps {
   timer?: boolean;
   shortcuts: {
     pin?: string;
+    logTime?: string;
     copyLink?: string;
     openInTab?: string;
     openInJira?: string;
   };
   onTogglePin: () => void;
+  /** Log time on the issue (an epic's page has none). */
+  onLogTime?: () => void;
   onCopyLink: () => void;
   onMore: () => void;
   moreOpen: boolean;
@@ -85,6 +88,7 @@ export function IssuePageHeaderPresenter({
   timer = true,
   shortcuts,
   onTogglePin,
+  onLogTime,
   onCopyLink,
   onMore,
   moreOpen,
@@ -106,6 +110,15 @@ export function IssuePageHeaderPresenter({
             pressed={pinned}
             onClick={onTogglePin}
           />
+          {onLogTime && (
+            <ToolButton
+              size="header"
+              icon="clock"
+              label="Log time"
+              shortcut={shortcuts.logTime}
+              onClick={onLogTime}
+            />
+          )}
           {timer && (
             <ToolButton
               size="header"

@@ -26,6 +26,12 @@ import type { NewOutboxOp, OutboxOp, OutboxRepository } from '../db/outbox';
 import type { WorklogRepository, WorklogRow } from '../db/worklogs';
 import type { JiraClient } from '../jira/client';
 import { addComment, deleteComment, recentComments } from '../jira/comments';
+import {
+  editField,
+  readField,
+  sameFieldValue,
+  type FieldValue,
+} from '../jira/issue-edits';
 import { assignIssue, transitionTo } from '../jira/transitions';
 import {
   addWorklog,
@@ -52,14 +58,21 @@ export type TransitionPayload = IssueStatus;
 export type AssignPayload = JiraAccount | null;
 
 /** Ops whose later change replaces the earlier one while it waits. */
-const MERGED: ReadonlySet<OutboxKind> = new Set(['transition', 'assign']);
+const MERGED: ReadonlySet<OutboxKind> = new Set([
+  'transition',
+  'assign',
+  'field',
+]);
 
 /** Two values of a merged op are the same change. */
-const sameValue = (kind: OutboxKind, a: unknown, b: unknown) =>
-  kind === 'transition'
-    ? (a as TransitionPayload | null)?.id ===
-      (b as TransitionPayload | null)?.id
-    : ((a as AssignPayload)?.id ?? null) === ((b as AssignPayload)?.id ?? null);
+const sameValue = (kind: OutboxKind, target: string, a: unknown, b: unknown) =>
+  kind === 'field'
+    ? sameFieldValue(target, a as FieldValue, b as FieldValue)
+    : kind === 'transition'
+      ? (a as TransitionPayload | null)?.id ===
+        (b as TransitionPayload | null)?.id
+      : ((a as AssignPayload)?.id ?? null) ===
+        ((b as AssignPayload)?.id ?? null);
 
 /** Rewrites one issue's row and its raw payload's `fields`. */
 function patchRow(
@@ -142,6 +155,45 @@ const sameFields = (a: WorklogFields, b: WorklogFields | null) =>
 /** The week (local Monday) a worklog started in, which keeps its row. */
 export const worklogWeek = (startedAt: number) =>
   startOfWeek(isoDate(new Date(startedAt)));
+
+/** Jira's value moved since the op was made: the user decides. */
+class FieldConflict extends Error {
+  constructor(readonly theirs: FieldValue) {
+    super('Changed in Jira since you edited it.');
+  }
+}
+
+/** What a field edit says in the list of changes. */
+function fieldLabel(field: string, value: FieldValue) {
+  const text = (v: FieldValue) =>
+    v === null || v === ''
+      ? 'none'
+      : Array.isArray(v)
+        ? v.join(', ') || 'none'
+        : typeof v === 'object'
+          ? 'name' in v
+            ? v.name
+            : v.summary
+          : String(v);
+  switch (field) {
+    case 'summary':
+      return `Title: “${excerpt(String(value ?? ''))}”`;
+    case 'description':
+      return 'Description edited';
+    case 'labels':
+      return `Labels: ${text(value)}`;
+    case 'duedate':
+      return value ? `Due ${value}` : 'Due date removed';
+    case 'priority':
+      return `Priority: ${text(value)}`;
+    case 'parent':
+      return value && typeof value === 'object' && 'summary' in value
+        ? `Epic: ${value.summary}`
+        : 'Epic removed';
+    default:
+      return `Points: ${text(value)}`;
+  }
+}
 
 /** A comment's first words, on one line, for the list of changes. */
 const excerpt = (text: string, max = 48) => {
@@ -349,7 +401,61 @@ export class Outbox {
         this.reapplyWorklogs();
       });
 
+    // A field's value in the local rows: the summary column, the stored
+    // description, or the issue's raw fields.
+    const setField = (key: string, field: string, value: FieldValue) => {
+      if (field === 'description') {
+        issueDetails.setDescription(
+          key,
+          typeof value === 'string' ? value : '',
+        );
+        return;
+      }
+      patchRow(issues, key, (row, fields) => {
+        if (field === 'summary') row.summary = String(value ?? '');
+        if (field === 'parent') {
+          // Only epics are offered as a parent here.
+          const epic =
+            value && typeof value === 'object' && 'key' in value ? value : null;
+          row.epic_key = epic?.key ?? null;
+          row.epic_summary = epic?.summary ?? null;
+          fields.parent = epic
+            ? {
+                key: epic.key,
+                fields: {
+                  summary: epic.summary,
+                  issuetype: { name: 'Epic', hierarchyLevel: 1 },
+                },
+              }
+            : null;
+          return;
+        }
+        fields[field] =
+          field === 'priority' && value && typeof value === 'object'
+            ? { ...(fields.priority as object | undefined), ...value }
+            : value;
+      });
+    };
+
     this.kinds = {
+      field: {
+        label: (op) => fieldLabel(op.target, op.payload as FieldValue),
+        apply: (op) =>
+          setField(op.issueKey, op.target, op.payload as FieldValue),
+        revert: (op) => setField(op.issueKey, op.target, op.base as FieldValue),
+        push: async (client, op) => {
+          const mine = op.payload as FieldValue;
+          const theirs = await readField(client, op.issueKey, op.target);
+          if (!sameFieldValue(op.target, theirs, mine)) {
+            // Someone else changed it since: never overwrite unasked.
+            if (!sameFieldValue(op.target, theirs, op.base as FieldValue)) {
+              throw new FieldConflict(theirs);
+            }
+            await editField(client, op.issueKey, op.target, mine);
+          }
+          outbox.remove(op.id);
+        },
+      },
       'comment.add': {
         label: (op) =>
           `Comment: “${excerpt((op.payload as CommentAddPayload).body)}”`,
@@ -530,10 +636,11 @@ export class Outbox {
           .find(
             (queued) =>
               queued.kind === op.kind &&
+              queued.target === op.target &&
               (queued.state === 'queued' || queued.state === 'failed'),
           );
         if (waiting) {
-          if (sameValue(op.kind, op.payload, waiting.base)) {
+          if (sameValue(op.kind, op.target, op.payload, waiting.base)) {
             this.cancelOp(waiting);
             return null;
           }
@@ -686,6 +793,15 @@ export class Outbox {
     const op = this.deps.outbox.get(id);
     if (!op || op.state === 'pushing') return;
     this.deps.outbox.setState(id, 'queued');
+    this.deps.changed([op.issueKey], this.topicsOf(op));
+    this.kick();
+  }
+
+  /** Pushes an op in conflict over Jira's value. */
+  keepMine(id: number) {
+    const op = this.deps.outbox.get(id);
+    if (!op || op.state !== 'conflict') return;
+    this.deps.outbox.keepMine(id);
     this.deps.changed([op.issueKey], this.topicsOf(op));
     this.kick();
   }
@@ -874,6 +990,10 @@ export class Outbox {
 
   /** Sorts a failed attempt: try later, wait for sign-in, or ask the user. */
   private failed(op: OutboxOp, error: unknown) {
+    if (error instanceof FieldConflict) {
+      this.deps.outbox.setConflict(op.id, error.theirs, error.message);
+      return;
+    }
     const later = (uncertain: boolean, wait?: number) => {
       if (uncertain) this.uncertain.add(op.id);
       const backoff = Math.min(

@@ -29,11 +29,14 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'issue.openInTab': 'Mod+T',
+  // The issue the window shows (its page, or the open panel's).
+  'worklog.log': 'Mod+Shift+L',
   // ⌘D in the design, which Flow → Rules uses for Duplicate; to be decided.
   'tabs.togglePin': 'Mod+Shift+D',
-  // An epic page's right panel, by its panes' order: Epic, then the issue.
-  'epic.showEpicPanel': 'Mod+Alt+1',
-  'epic.showIssuePanel': 'Mod+Alt+2',
+  // A page's right panel (an epic's, the Week's), by its panes' order: the
+  // page's own, then the selected issue.
+  'panel.showPage': 'Mod+Alt+1',
+  'panel.showIssue': 'Mod+Alt+2',
   // An issue view's ordering, ascending or descending.
   'issues.toggleSortDirection': 'Mod+Shift+O',
   // An issue's Comments and Activity, newest or oldest first.

@@ -31,6 +31,44 @@ export function useIssueWriteCommands() {
       ]);
     });
   });
+  const setField = useMutation('issueSetField');
+  useCommandHandler('issue.changePriority', ({ key }) => {
+    void readIssueDetails(key).then((details) => {
+      if (!details) return;
+      void openMenu([
+        { header: `Priority of ${key}` },
+        ...details.priorityChoices.map((priority) => ({
+          label: priority.name,
+          checked: priority.name === details.priority,
+          run: () =>
+            void setField.run({ key, field: 'priority', value: priority.id }),
+        })),
+        ...(details.priorityChoices.length === 0
+          ? [{ header: 'Priorities load once Jira is reachable' }]
+          : []),
+      ]);
+    });
+  });
+  useCommandHandler('issue.changeEpic', ({ key }) => {
+    void readIssueDetails(key).then((details) => {
+      if (!details || details.epicChoices.length === 0) return;
+      const current = details.issue.epic?.key;
+      void openMenu([
+        { header: `Epic of ${key}` },
+        ...details.epicChoices.map((epic) => ({
+          label: epic.summary,
+          checked: epic.key === current,
+          run: () => void setField.run({ key, field: 'epic', value: epic.key }),
+        })),
+        { separator: true },
+        {
+          label: 'No Epic',
+          enabled: !!current,
+          run: () => void setField.run({ key, field: 'epic', value: null }),
+        },
+      ]);
+    });
+  });
   useCommandHandler('issue.changeAssignee', ({ key }) => {
     void readIssueDetails(key).then((details) => {
       if (!details) return;

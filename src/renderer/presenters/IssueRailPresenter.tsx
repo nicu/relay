@@ -3,6 +3,7 @@ import type { StatusKind } from '../../shared/workflow';
 import {
   Avatar,
   Icon,
+  InlineInput,
   IssueTypeIcon,
   LinkTile,
   Loader,
@@ -34,6 +35,15 @@ export interface FieldView {
   mark?: SyncMarkView;
   /** Set where it can change here (status, assignee): the value opens its menu. */
   onChange?: () => void;
+  /** Being edited in place (labels, a date, points): the field instead of the value. */
+  editing?: {
+    value: string;
+    type: 'text' | 'date' | 'number';
+    placeholder?: string;
+    onChange: (value: string) => void;
+    onCommit: () => void;
+    onCancel: () => void;
+  };
 }
 
 /** A field's value: its avatar or dot, the text, and its sync mark. */
@@ -55,6 +65,37 @@ function FieldValue({ field }: { field: FieldView }) {
   );
 }
 
+/** A field edited in place: Enter saves, Esc puts it back, leaving saves. */
+function FieldEditor({
+  field,
+  editing,
+}: {
+  field: string;
+  editing: NonNullable<FieldView['editing']>;
+}) {
+  return (
+    <InlineInput
+      label={field}
+      value={editing.value}
+      type={editing.type}
+      placeholder={editing.placeholder}
+      autoFocus
+      onChange={editing.onChange}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          editing.onCommit();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          editing.onCancel();
+        }
+      }}
+      onBlur={editing.onCommit}
+    />
+  );
+}
+
 /** Details: the issue's fields, label and value. */
 export function IssueFieldsPresenter({ fields }: { fields: FieldView[] }) {
   return (
@@ -63,10 +104,18 @@ export function IssueFieldsPresenter({ fields }: { fields: FieldView[] }) {
         <RailField
           key={field.label}
           label={field.label}
-          title={field.onChange && `Change ${field.label.toLowerCase()}`}
-          onClick={field.onChange}
+          title={
+            field.onChange && !field.editing
+              ? `Change ${field.label.toLowerCase()}`
+              : undefined
+          }
+          onClick={field.editing ? undefined : field.onChange}
         >
-          <FieldValue field={field} />
+          {field.editing ? (
+            <FieldEditor field={field.label} editing={field.editing} />
+          ) : (
+            <FieldValue field={field} />
+          )}
         </RailField>
       ))}
     </RailSection>

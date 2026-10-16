@@ -38,7 +38,17 @@ export function WorklogBlockPresenter({
   mark,
 }: WorklogBlockPresenterProps) {
   const syncMark = mark && <SyncMark {...mark} size="xs" />;
-  const typeIcon = type && <IssueTypeIcon kind={type.kind} label={type.name} />;
+  // Each in its own box, so a narrow block can drop it.
+  const swatch = epicTone && (
+    <span className={styles.swatch}>
+      <Swatch tone={epicTone} />
+    </span>
+  );
+  const typeIcon = type && (
+    <span className={styles.type}>
+      <IssueTypeIcon kind={type.kind} label={type.name} />
+    </span>
+  );
   return (
     <WorklogBlock
       tone={epicTone}
@@ -48,9 +58,9 @@ export function WorklogBlockPresenter({
     >
       {compact ? (
         <span className={styles.line}>
-          {epicTone && <Swatch tone={epicTone} />}
+          {swatch}
           {typeIcon}
-          <span className={styles.key}>
+          <span className={`${styles.key} ${styles.dropKey}`}>
             <Text variant="blockKey" truncate>
               {issueKey}
             </Text>
@@ -68,14 +78,18 @@ export function WorklogBlockPresenter({
       ) : (
         <>
           <span className={styles.line}>
-            {epicTone && <Swatch tone={epicTone} />}
+            {swatch}
             {typeIcon}
-            <Text variant="blockKey">{issueKey}</Text>
+            <span className={`${styles.key} ${styles.dropKey}`}>
+              <Text variant="blockKey" truncate>
+                {issueKey}
+              </Text>
+            </span>
             {syncMark}
           </span>
-          <Text variant="blockTitle" truncate>
-            {title}
-          </Text>
+          <span className={styles.clamped}>
+            <Text variant="blockTitle">{title}</Text>
+          </span>
           <Text variant="blockMeta">{duration}</Text>
         </>
       )}

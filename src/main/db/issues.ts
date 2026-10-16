@@ -143,6 +143,11 @@ export interface IssueRepository {
    * `keep` lists and their issues (Searched for, Needs me's).
    */
   clear(options?: { keep?: IssueListView[] }): void;
+  /**
+   * The epics known in a project: stored epics, and those stored issues
+   * belong to; by name.
+   */
+  epicsOf(projectKey: string): { key: string; summary: string }[];
   /** One stored row as sync wrote it (or the outbox changed it). */
   row(key: string): IssueRow | null;
   /** Writes one row as given (the outbox's local writes). */
@@ -244,6 +249,15 @@ export function createIssueRepository(db: Database): IssueRepository {
   );
   const pruneDevelopment = db.prepare(
     'DELETE FROM issue_development WHERE key NOT IN (SELECT key FROM issues)',
+  );
+  const selectEpics = db.prepare(
+    `SELECT key, MAX(summary) AS summary FROM (
+       SELECT key, summary FROM issues
+        WHERE project_key = :project AND issue_type = 'Epic'
+       UNION ALL
+       SELECT epic_key AS key, epic_summary AS summary FROM issues
+        WHERE project_key = :project AND epic_key IS NOT NULL
+     ) GROUP BY key ORDER BY summary COLLATE NOCASE`,
   );
   const listeners: ((keys: string[]) => void)[] = [];
   const synced = (rows: IssueRow[]) => {
@@ -379,6 +393,12 @@ export function createIssueRepository(db: Database): IssueRepository {
         for (const row of rows) upsert.run({ ...row });
         synced(rows);
       });
+    },
+    epicsOf(projectKey) {
+      return selectEpics.all({ project: projectKey }) as unknown as {
+        key: string;
+        summary: string;
+      }[];
     },
     row(key) {
       return (selectByKey.get(key) as IssueRow | undefined) ?? null;

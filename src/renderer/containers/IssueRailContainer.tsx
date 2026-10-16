@@ -141,9 +141,40 @@ export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
   return <IssueRail key={issueKey} issueKey={issueKey} />;
 }
 
+/** A Details field being edited in place, and what's typed so far. */
+interface FieldEdit {
+  field: 'labels' | 'duedate' | 'points';
+  value: string;
+}
+
 function IssueRail({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
   const data = details.data;
+  const setField = useMutation('issueSetField');
+  const [edit, setEdit] = useState<FieldEdit | null>(null);
+  const editor: FieldEditor = {
+    edit,
+    start: (field, value) => setEdit({ field, value }),
+    change: (value) => setEdit((current) => current && { ...current, value }),
+    cancel: () => setEdit(null),
+    commit: () => {
+      if (!edit) return;
+      setEdit(null);
+      const value = edit.value.trim();
+      void setField.run({
+        key: issueKey,
+        field: edit.field,
+        value:
+          edit.field === 'labels'
+            ? value
+            : value === ''
+              ? null
+              : edit.field === 'points'
+                ? Number(value)
+                : value,
+      });
+    },
+  };
   const phase = useLoaderVisible(
     !data && (details.status === 'loading' || details.refreshing),
   );
@@ -162,7 +193,7 @@ function IssueRail({ issueKey }: { issueKey: string }) {
     <RailSections
       issueKey={issueKey}
       data={data}
-      fields={issueFields(data)}
+      fields={issueFields(data, editor)}
       related
     />
   );
@@ -235,8 +266,41 @@ function EpicRail({
   );
 }
 
+interface FieldEditor {
+  edit: FieldEdit | null;
+  start: (field: FieldEdit['field'], value: string) => void;
+  change: (value: string) => void;
+  commit: () => void;
+  cancel: () => void;
+}
+
+/** A Details row edited in place: its value, or the field while it's edited. */
+function editable(
+  editor: FieldEditor,
+  field: FieldEdit['field'],
+  current: string,
+  type: 'text' | 'date' | 'number',
+  placeholder?: string,
+): Pick<FieldView, 'onChange' | 'editing'> {
+  return {
+    onChange: () => editor.start(field, current),
+    editing:
+      editor.edit?.field === field
+        ? {
+            value: editor.edit.value,
+            type,
+            placeholder,
+            onChange: editor.change,
+            onCommit: editor.commit,
+            onCancel: editor.cancel,
+          }
+        : undefined,
+  };
+}
+
 /** An issue's Details: status, people, priority, type, epic, sprint… */
-function issueFields(data: IssueDetails): FieldView[] {
+function issueFields(data: IssueDetails, editor: FieldEditor): FieldView[] {
+  const changed = data.pending.fields;
   const { issue } = data;
   const priority = data.priority ? priorityLevel(data.priority) : undefined;
   const epic = issue.epic && epicView(issue.epic);
@@ -269,24 +333,69 @@ function issueFields(data: IssueDetails): FieldView[] {
           },
         ]
       : []),
-    ...(data.priority
+    {
+      label: 'Priority',
+      value: data.priority ?? 'None',
+      dot: priority ? { priority } : undefined,
+      mark: syncMarkView('priority', changed.priority),
+      onChange: () =>
+        void runCommand('issue.changePriority', { key: issue.key }),
+    },
+    { label: 'Type', value: issue.type },
+    ...(epic || data.epicChoices.length > 0
       ? [
           {
-            label: 'Priority',
-            value: data.priority,
-            dot: priority ? { priority } : undefined,
+            label: 'Epic',
+            value: epic ? epic.name : 'None',
+            dot: epic ? { epic: epic.tone } : undefined,
+            mark: syncMarkView('epic', changed.epic),
+            onChange:
+              data.epicChoices.length > 0
+                ? () => void runCommand('issue.changeEpic', { key: issue.key })
+                : undefined,
           },
         ]
-      : []),
-    { label: 'Type', value: issue.type },
-    ...(epic
-      ? [{ label: 'Epic', value: epic.name, dot: { epic: epic.tone } }]
       : []),
     ...(data.sprint ? [{ label: 'Sprint', value: data.sprint }] : []),
     ...(data.fixVersions.length > 0
       ? [{ label: 'Fix version', value: data.fixVersions.join(', ') }]
       : []),
-    ...(data.estimate ? [{ label: 'Estimate', value: data.estimate }] : []),
+    ...(data.points
+      ? [
+          {
+            label: 'Points',
+            value:
+              data.points.value === null ? 'None' : String(data.points.value),
+            mark: syncMarkView('story points', changed.points),
+            ...editable(
+              editor,
+              'points',
+              data.points.value === null ? '' : String(data.points.value),
+              'number',
+            ),
+          },
+        ]
+      : data.estimate
+        ? [{ label: 'Estimate', value: data.estimate }]
+        : []),
+    {
+      label: 'Labels',
+      value: data.labels.length > 0 ? data.labels.join(', ') : 'None',
+      mark: syncMarkView('labels', changed.labels),
+      ...editable(
+        editor,
+        'labels',
+        data.labels.join(' '),
+        'text',
+        'frontend api-v2',
+      ),
+    },
+    {
+      label: 'Due',
+      value: data.dueDate ?? 'None',
+      mark: syncMarkView('due date', changed.duedate),
+      ...editable(editor, 'duedate', data.dueDate ?? '', 'date'),
+    },
   ];
 }
 

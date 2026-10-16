@@ -101,8 +101,19 @@ export interface CommandMap {
   'issue.changeStatus': Spec<{ key: string }>;
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
   'issue.changeAssignee': Spec<{ key: string }>;
-  /** Log time on an issue: a dialog for how long, when, and a comment. */
-  'worklog.log': Spec<{ key: string }>;
+  /** Puts the cursor in the issue's title, where the issue is shown. */
+  'issue.rename': Spec<{ key: string }>;
+  /** Opens the issue's description for editing, where the issue is shown. */
+  'issue.editDescription': Spec<{ key: string }>;
+  /** The site's priorities, as a menu; the pick goes to Jira. */
+  'issue.changePriority': Spec<{ key: string }>;
+  /** The project's known epics (and No epic), as a menu; the pick goes to Jira. */
+  'issue.changeEpic': Spec<{ key: string }>;
+  /**
+   * Log time on an issue: a dialog for how long, when, and a comment.
+   * Without a key: the issue the window shows (its page, or a panel's).
+   */
+  'worklog.log': Spec<{ key: string } | undefined>;
   /** The same dialog over one of the user's worklogs. */
   'worklog.edit': Spec<{ worklog: Worklog }>;
   /** Deletes worklogs (the Week page's selection, ⌫). */
@@ -115,6 +126,8 @@ export interface CommandMap {
   'outbox.retry': Spec<{ id: number }>;
   /** Sends every change not in Jira yet now, and resumes pushing. */
   'outbox.retryAll': Spec;
+  /** A change in conflict goes to Jira over what's there now. */
+  'outbox.keepMine': Spec<{ id: number }>;
   /** Drops a change Jira hasn't taken and reads the issue again. */
   'outbox.discard': Spec<{ id: number }>;
   /** The title bar's list of changes not in Jira yet, each with its actions. */
@@ -287,10 +300,13 @@ export interface CommandMap {
   'issues.showList': Spec;
   /** An issue view as a board (an epic page: its Board tab). */
   'issues.showBoard': Spec;
-  /** An epic page's right panel: the epic's own (Releases, Details…). */
-  'epic.showEpicPanel': Spec;
-  /** An epic page's right panel: the issue selected in its list or board. */
-  'epic.showIssuePanel': Spec;
+  /**
+   * A page's right panel (an epic's, the Week's): the page's own pane
+   * (the epic's Releases and Details, the week's summary).
+   */
+  'panel.showPage': Spec;
+  /** A page's right panel: the issue selected on the page. */
+  'panel.showIssue': Spec;
   'issues.toggleDisplayOptions': Spec;
   /**
    * Flips the shown issue view's ordering between ascending and descending
@@ -725,6 +741,45 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'transition move',
     },
   },
+  'issue.rename': {
+    host: 'window',
+    title: 'Rename…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Rename {key}…',
+      keywords: 'title summary',
+    },
+  },
+  'issue.editDescription': {
+    host: 'window',
+    title: 'Edit Description',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Edit description of {key}',
+    },
+  },
+  'issue.changePriority': {
+    host: 'window',
+    title: 'Change Priority…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change priority of {key}…',
+    },
+  },
+  'issue.changeEpic': {
+    host: 'window',
+    title: 'Change Epic…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change epic of {key}…',
+      keywords: 'parent move',
+    },
+  },
+  'outbox.keepMine': { host: 'main', title: 'Keep Mine' },
   'worklog.log': {
     host: 'window',
     title: 'Log Time…',
@@ -909,12 +964,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'As Board',
     palette: { section: 'view', title: 'Show as Board' },
   },
-  'epic.showEpicPanel': {
+  'panel.showPage': {
     host: 'window',
-    title: 'Epic',
-    palette: { section: 'view', title: 'Show Epic in Side Panel' },
+    title: 'Page',
+    palette: { section: 'view', title: 'Show Page in Side Panel' },
   },
-  'epic.showIssuePanel': {
+  'panel.showIssue': {
     host: 'window',
     title: 'Selected Issue',
     palette: { section: 'view', title: 'Show Selected Issue in Side Panel' },

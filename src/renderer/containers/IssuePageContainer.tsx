@@ -117,8 +117,14 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         }
       }
       pinned={pinned}
+      onLogTime={
+        isEpic
+          ? undefined
+          : () => void runCommand('worklog.log', { key: issueKey })
+      }
       shortcuts={{
         pin: shortcutFor('tabs.togglePin'),
+        logTime: shortcutFor('worklog.log'),
         copyLink: shortcutFor('issue.copyLink'),
         openInTab: shortcutFor('issue.openInTab'),
         openInJira: shortcutFor('issue.openInBrowser'),

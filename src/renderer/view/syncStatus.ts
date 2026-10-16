@@ -27,7 +27,9 @@ export function syncStatusView(
   outbox: OutboxStatus,
 ): SyncStatusView {
   const waiting = outbox.entries.length;
-  const failed = outbox.entries.filter((e) => e.state === 'failed').length;
+  const failed = outbox.entries.filter(
+    (e) => e.state === 'failed' || e.state === 'conflict',
+  ).length;
   if (failed) {
     return {
       lead: { icon: 'refused' },
@@ -82,12 +84,16 @@ export function outboxHeading(
   state: SyncState,
   outbox: OutboxStatus,
 ): { icon: IconName; title: string; sentence: string } {
-  const failed = outbox.entries.filter((e) => e.state === 'failed').length;
+  const failed = outbox.entries.filter(
+    (e) => e.state === 'failed' || e.state === 'conflict',
+  ).length;
   if (failed) {
     return {
       icon: 'refused',
       title: 'Not saved',
-      sentence: 'Hover a change for why Jira refused it.',
+      sentence: outbox.entries.some((e) => e.state === 'conflict')
+        ? 'Changed in Jira since you edited it: keep yours or theirs.'
+        : 'Hover a change for why Jira refused it.',
     };
   }
   if (outbox.paused) {
@@ -123,11 +129,15 @@ export function outboxRows(
       text: entry.label,
       time: formatClock(entry.createdAt, timeFormat),
       failed,
-      title: failed
-        ? `Jira refused it: ${entry.error ?? 'no reason given'}`
-        : entry.error
-          ? `Not in Jira yet. Last try: ${entry.error}`
-          : 'Not in Jira yet',
+      conflict: entry.state === 'conflict',
+      title:
+        entry.state === 'conflict'
+          ? `${entry.error ?? 'Changed in Jira since.'} Keep yours, or Jira’s?`
+          : failed
+            ? `Jira refused it: ${entry.error ?? 'no reason given'}`
+            : entry.error
+              ? `Not in Jira yet. Last try: ${entry.error}`
+              : 'Not in Jira yet',
     };
   });
 }

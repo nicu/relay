@@ -7,13 +7,21 @@ interface InlineInputProps {
   onChange: (value: string) => void;
   /**
    * `title`: a heading edited in place. `name`: a smaller name edited in
-   * place (a settings client). `field`: a 26px input on a well. `control`:
+   * place (a settings client). `pageTitle`: an issue page's title, edited
+   * in place. `field`: a 26px input on a well. `control`:
    * a 28px, 240px-wide monospace settings field; `number` the same, narrow
    * with tabular figures (the caller parses). `time`: a native `HH:MM` field
    * drawn like a raised settings control.
    */
-  variant?: 'title' | 'name' | 'field' | 'control' | 'number' | 'time';
-  type?: 'text' | 'number' | 'time';
+  variant?:
+    | 'title'
+    | 'pageTitle'
+    | 'name'
+    | 'field'
+    | 'control'
+    | 'number'
+    | 'time';
+  type?: 'text' | 'number' | 'time' | 'date';
   /** On-screen keyboard and the range announced (`number`). */
   inputMode?: 'numeric';
   min?: number;

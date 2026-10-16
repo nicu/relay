@@ -1,3 +1,4 @@
+import { isEditable } from '../hooks/useKeymap';
 import {
   useCallback,
   useEffect,
@@ -227,6 +228,10 @@ export function VirtualListContainer<T>({
   );
 
   const handleKeyDown = (event: KeyboardEvent) => {
+    // Typing in a field inside a row (a comment being edited): the field's
+    // keys, not the list's (Space, arrows, Enter).
+    if (event.target !== event.currentTarget && isEditable(event.target))
+      return;
     if (onKeyDown?.(event, navigation)) return;
     const index = navigation.focusedIndex;
     if (

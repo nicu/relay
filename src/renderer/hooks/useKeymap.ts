@@ -5,7 +5,7 @@ import { runCommand } from './useCommands';
 import { useEffectiveKeymap } from './usePlatform';
 
 /** A text field, or anything else the caret types into. */
-function isEditable(target: EventTarget | null) {
+export function isEditable(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   if (target instanceof HTMLTextAreaElement) return !target.readOnly;

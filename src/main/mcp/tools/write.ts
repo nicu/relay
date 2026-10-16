@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { SnoozeCondition } from '../../../shared/data/inbox';
 import type { McpWriteCall } from '../../db/mcp-requests';
 import type { McpCaller, McpToolDef } from '../types';
-import { ok, read, runNow, tool, type McpToolDeps } from './shared';
+import { dateTime, ok, read, runNow, tool, type McpToolDeps } from './shared';
 
 const ids = z
   .array(z.string().min(1))
@@ -142,12 +142,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
         }
         let at: number | undefined;
         if (until) {
-          at = Date.parse(until);
-          if (Number.isNaN(at)) {
-            throw new Error(
-              `“${until}” isn't a date-time; use ISO 8601, e.g. 2026-10-12T09:00:00+02:00.`,
-            );
-          }
+          at = dateTime(until);
           if (at <= (deps.now ?? Date.now)())
             throw new Error('`until` is in the past; pick a later time.');
         }

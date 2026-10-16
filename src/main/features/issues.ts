@@ -61,6 +61,7 @@ import { countRequests } from '../jira/requests';
 import { fetchTransitions } from '../jira/transitions';
 import { fetchPriorities, type PriorityRef } from '../jira/issue-edits';
 import { fetchIssueTypes } from '../jira/issue-create';
+import { fetchOpenSprints, openSprints, type SprintRef } from '../jira/sprints';
 import { FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
@@ -132,6 +133,8 @@ export interface IssueData {
   customFields(): SiteField[];
   /** The site's priorities, as last looked up (kept for offline). */
   priorities(): PriorityRef[];
+  /** A project's open sprints, as last looked up and on stored issues. */
+  sprints(projectKey: string): SprintRef[];
   /**
    * The story points field an issue uses: one its payload has, else the
    * site's first; null until the site's fields are looked up.
@@ -621,6 +624,57 @@ export function registerIssues(
     };
   });
 
+  // The sprint menu's choices: a project's open sprints as last looked up
+  // (kept for offline), and those its stored issues are in.
+  const sprintsOf = (projectKey: string): SprintRef[] => {
+    const field = sprintField();
+    const kept = settings.get('jira.sprints')?.[projectKey] ?? [];
+    return openSprints([
+      ...kept.map((sprint) => ({
+        id: sprint.sprintId,
+        name: sprint.name,
+        state: sprint.state,
+      })),
+      ...(field ? issues.sprintsOf(projectKey, field) : []),
+    ]);
+  };
+  const refreshSprints = async (projectKey: string) => {
+    const client = jira.client();
+    const field = sprintField();
+    if (!client || !field || !net.isOnline()) return;
+    try {
+      const fetched = await fetchOpenSprints(client, projectKey, field);
+      settings.set('jira.sprints', {
+        ...settings.get('jira.sprints'),
+        [projectKey]: fetched,
+      });
+    } catch (error) {
+      if (!isOfflineError(error)) console.warn('[jira] sprints', error);
+    }
+  };
+  // Looked up from Jira when there are none kept yet; else the kept ones
+  // answer at once and the lookup refreshes them for next time.
+  commands.handle('issues.sprintChoices', async ({ key }) => {
+    const issue = issues.byKeys([key]).get(key);
+    if (!issue) return { sprints: [] };
+    if (settings.get('jira.sprints')?.[issue.projectKey])
+      void refreshSprints(issue.projectKey);
+    else await refreshSprints(issue.projectKey);
+    return {
+      sprints: sprintsOf(issue.projectKey).flatMap((sprint) =>
+        sprint.sprintId === null
+          ? []
+          : [
+              {
+                id: sprint.sprintId,
+                name: sprint.name,
+                active: sprint.state === 'active',
+              },
+            ],
+      ),
+    };
+  });
+
   // People to `@` mention: those the app holds first (offline too), then
   // Jira's user search; people (not apps), each once.
   const people = createPeopleRepository(db);
@@ -820,6 +874,7 @@ export function registerIssues(
     me: () => settings.get('jira.account')?.id ?? null,
     customFields: () => siteFields ?? [],
     priorities: () => settings.get('jira.priorities') ?? [],
+    sprints: sprintsOf,
     pointsField: (key) => {
       const candidates = storyPointFields();
       const raw = issues.withRaw(key)?.raw as

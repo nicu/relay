@@ -123,6 +123,16 @@ export interface CommandMap {
       epics: { key: string; summary: string }[];
     }
   >;
+  /**
+   * The sprints an issue can move to: its project's open sprints (active
+   * first), from Jira when reachable, else as last looked up.
+   */
+  'issues.sprintChoices': Spec<
+    { key: string },
+    { sprints: { id: number; name: string; active: boolean }[] }
+  >;
+  /** Opens the sprint menu of an issue (its sprints, and the backlog). */
+  'issue.changeSprint': Spec<{ key: string }>;
   /** Opens the New issue form; `projectKey` and `epicKey` preset it. */
   'issue.create': Spec<{ projectKey?: string; epicKey?: string } | undefined>;
   /** An issue created in the app got its Jira key: its tabs follow it. */
@@ -774,6 +784,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'people.search': { host: 'main', title: 'Find People' },
   'tabs.renameIssue': { host: 'main', title: 'Rename Issue Tab' },
   'issues.createOptions': { host: 'main', title: 'New Issue Options' },
+  'issues.sprintChoices': { host: 'main', title: 'Sprint Choices' },
   'issue.create': {
     host: 'window',
     title: 'New Issue…',
@@ -817,6 +828,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       single: true,
       title: 'Change epic of {key}…',
       keywords: 'parent move',
+    },
+  },
+  'issue.changeSprint': {
+    host: 'window',
+    title: 'Change Sprint…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Move {key} to a sprint…',
+      keywords: 'sprint backlog iteration',
     },
   },
   'outbox.keepMine': { host: 'main', title: 'Keep Mine' },

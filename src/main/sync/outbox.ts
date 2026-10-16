@@ -41,10 +41,12 @@ import {
 } from '../jira/comments';
 import {
   editField,
+  isSprintValue,
   readField,
   sameFieldValue,
   type FieldValue,
 } from '../jira/issue-edits';
+import { withSprint } from '../jira/sprints';
 import { assignIssue, transitionTo } from '../jira/transitions';
 import { createIssue, findCreated } from '../jira/issue-create';
 import {
@@ -208,6 +210,10 @@ function fieldLabel(field: string, value: FieldValue) {
         ? `Epic: ${value.summary}`
         : 'Epic removed';
     default:
+      if (isSprintValue(value))
+        return value.sprintId === null
+          ? 'Moved to the backlog'
+          : `Sprint: ${value.name}`;
       return `Points: ${text(value)}`;
   }
 }
@@ -530,6 +536,10 @@ export class Outbox {
                 },
               }
             : null;
+          return;
+        }
+        if (isSprintValue(value)) {
+          fields[field] = withSprint(fields[field], value);
           return;
         }
         fields[field] =

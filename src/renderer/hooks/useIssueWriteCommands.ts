@@ -1,7 +1,7 @@
 import { readIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { setCommentEditing } from './useCommentEditing';
-import { useCommandHandler } from './useCommands';
+import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { useStore } from './useStore';
 
@@ -71,6 +71,39 @@ export function useIssueWriteCommands() {
           label: 'No Epic',
           enabled: !!current,
           run: () => void setField.run({ key, field: 'epic', value: null }),
+        },
+      ]);
+    });
+  });
+  // The project's open sprints (active first), then the backlog.
+  useCommandHandler('issue.changeSprint', ({ key }) => {
+    void Promise.all([
+      readIssueDetails(key),
+      runCommand('issues.sprintChoices', { key }),
+    ]).then(([details, choices]) => {
+      if (!details?.canSprint) return;
+      const sprints = choices?.sprints ?? [];
+      void openMenu([
+        { header: `Sprint of ${key}` },
+        ...sprints.map((sprint) => ({
+          label: sprint.active ? `${sprint.name} (active)` : sprint.name,
+          checked: sprint.name === details.sprint,
+          run: () =>
+            void setField.run({ key, field: 'sprint', value: sprint.id }),
+        })),
+        ...(sprints.length === 0
+          ? [
+              {
+                header:
+                  'No open sprints known; they load once Jira is reachable',
+              },
+            ]
+          : []),
+        { separator: true },
+        {
+          label: 'Backlog',
+          enabled: !!details.sprint,
+          run: () => void setField.run({ key, field: 'sprint', value: null }),
         },
       ]);
     });

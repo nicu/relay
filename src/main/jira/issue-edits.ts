@@ -6,6 +6,7 @@ import type { AdfDoc } from '../../shared/rich-text';
 import { adfMarkdown } from './adf';
 import type { JiraClient } from './client';
 import { markdownAdf } from '../../shared/markdown-adf';
+import { isSprintList, openSprintOf, type SprintRef } from './sprints';
 
 /** A priority as the app keeps it. */
 export interface PriorityRef {
@@ -22,7 +23,7 @@ export interface EpicRef {
 /**
  * A field's value as the app keeps it: text (summary, the description as
  * Markdown), labels, a day (`YYYY-MM-DD`), a priority, a number (story
- * points), or nothing.
+ * points), an epic, a sprint (the site's sprint field), or nothing.
  */
 export type FieldValue =
   | string
@@ -30,8 +31,13 @@ export type FieldValue =
   | number
   | PriorityRef
   | EpicRef
+  | SprintRef
   | AdfDoc
   | null;
+
+/** True for a sprint field's value (any field id: the site's own). */
+export const isSprintValue = (value: FieldValue): value is SprintRef =>
+  !!value && typeof value === 'object' && 'sprintId' in value;
 
 /** The value as Jira takes it in `PUT /issue/{key}` `fields`. */
 function toJira(field: string, value: FieldValue): unknown {
@@ -41,6 +47,7 @@ function toJira(field: string, value: FieldValue): unknown {
       ? markdownAdf(value)
       : null;
   }
+  if (isSprintValue(value)) return value.sprintId;
   if (field === 'priority') {
     return value && typeof value === 'object' && 'id' in value
       ? { id: value.id }
@@ -73,6 +80,10 @@ export function fromJira(field: string, value: unknown): FieldValue {
       ? { key: parent.key, summary: parent.fields?.summary ?? parent.key }
       : null;
   }
+  // The sprint field: its open sprint, or none (the backlog).
+  if (isSprintList(value)) {
+    return openSprintOf(value) ?? { sprintId: null, name: '' };
+  }
   if (field === 'labels') {
     return Array.isArray(value)
       ? value.filter((label): label is string => typeof label === 'string')
@@ -90,6 +101,7 @@ export function sameFieldValue(
 ) {
   const norm = (value: FieldValue | undefined): unknown => {
     if (value === undefined || value === null || value === '') return null;
+    if (isSprintValue(value)) return value.sprintId;
     if (Array.isArray(value)) return value.length ? [...value].sort() : null;
     // Rich text compares by what it says (Jira adds ids and attributes).
     if (field === 'description')

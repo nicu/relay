@@ -576,6 +576,12 @@ function IssueWithDetails({
                 ? () => void runCommand('issue.changeEpic', { key: issueKey })
                 : undefined
             }
+            onSprint={
+              data?.canSprint
+                ? () => void runCommand('issue.changeSprint', { key: issueKey })
+                : undefined
+            }
+            sprintSync={syncMarkView('sprint', data?.pending.fields.sprint)}
             prioritySync={syncMarkView(
               'priority',
               data?.pending.fields.priority,

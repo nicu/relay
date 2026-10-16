@@ -31,11 +31,14 @@ interface IssueLabelsPresenterProps {
   onPriority?: () => void;
   /** Set where the epic can change: the chip opens the epic menu. */
   onEpic?: () => void;
+  /** Set where the sprint can change: the chip opens the sprint menu. */
+  onSprint?: () => void;
   /** A change not in Jira yet, or refused (and why). */
   statusSync?: SyncMarkView;
   assigneeSync?: SyncMarkView;
   prioritySync?: SyncMarkView;
   epicSync?: SyncMarkView;
+  sprintSync?: SyncMarkView;
 }
 
 const syncMark = (view?: SyncMarkView) =>
@@ -58,8 +61,10 @@ export function IssueLabelsPresenter({
   assigneeSync,
   onPriority,
   onEpic,
+  onSprint,
   prioritySync,
   epicSync,
+  sprintSync,
 }: IssueLabelsPresenterProps) {
   if (
     !status &&
@@ -134,7 +139,15 @@ export function IssueLabelsPresenter({
           {epic.name}
         </PropChip>
       )}
-      {sprint && <PropChip title="Sprint">{sprint}</PropChip>}
+      {sprint && (
+        <PropChip
+          title={onSprint ? 'Change sprint' : 'Sprint'}
+          mark={syncMark(sprintSync)}
+          onClick={onSprint}
+        >
+          {sprint}
+        </PropChip>
+      )}
       {target && (
         <PropChip dot={{ plain: true }} title="Due date">
           Target {target}

@@ -356,7 +356,18 @@ function issueFields(data: IssueDetails, editor: FieldEditor): FieldView[] {
           },
         ]
       : []),
-    ...(data.sprint ? [{ label: 'Sprint', value: data.sprint }] : []),
+    ...(data.sprint || data.canSprint
+      ? [
+          {
+            label: 'Sprint',
+            value: data.sprint ?? 'Backlog',
+            mark: syncMarkView('sprint', changed.sprint),
+            onChange: data.canSprint
+              ? () => void runCommand('issue.changeSprint', { key: issue.key })
+              : undefined,
+          },
+        ]
+      : []),
     ...(data.fixVersions.length > 0
       ? [{ label: 'Fix version', value: data.fixVersions.join(', ') }]
       : []),

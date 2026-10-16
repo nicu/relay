@@ -133,7 +133,9 @@ Every change meant for Jira (a status, a field, an assignee, a comment, a worklo
 | 401                        | the whole outbox pauses until the connection is signed in again            |
 | 400, 403, 404, 409         | `failed` with Jira's `errorMessages`; the issue's later ops wait behind it |
 
-**Field edits** (`issueSetField`, `jira/issue-edits.ts`): one `field` op per Jira field, its `target` the field id (`summary`, `description`, `labels`, `duedate`, `priority`, or the site's story points field). Values are in the app's shapes (the description as Markdown, a priority as `{ id, name }`, labels as a list, a day as `YYYY-MM-DD`, points as a number, `null` to clear) and become Jira's at push time. Applied locally to the summary column, the stored description, or the issue's raw fields. The site's priorities are read with its custom fields once per connection and kept per account (`jira.priorities`), so the priority menu works offline; points need the site's fields, looked up once online.
+**Field edits** (`issueSetField`, `jira/issue-edits.ts`): one `field` op per Jira field, its `target` the field id (`summary`, `description`, `labels`, `duedate`, `priority`, `parent` (the epic), or the site's story points or sprint field). Values are in the app's shapes (the description as Markdown, a priority as `{ id, name }`, an epic as `{ key, summary }`, a sprint as `{ sprintId, name, state }` with `sprintId` null for the backlog, labels as a list, a day as `YYYY-MM-DD`, points as a number, `null` to clear) and become Jira's at push time (a sprint: its id, or `null`). Applied locally to the summary column, the stored description, or the issue's raw fields. The site's priorities are read with its custom fields once per connection and kept per account (`jira.priorities`), so the priority menu works offline; points and sprints need the site's fields, looked up once online.
+
+**Sprints** (`issue.changeSprint`: the sprint chip, the Details row, ⌘K): the menu offers the project's open sprints, active first, and Backlog. They come from `issues.sprintChoices`: the project's scrum boards' active and future sprints (Jira Software's `GET /rest/agile/1.0/board?projectKeyOrId=…` and `/board/{id}/sprint`), or, when those are refused (an OAuth sign-in has no Agile scopes), the open sprints the project's issues are in (JQL `sprint in (openSprints(), futureSprints())`). They're kept per project (`jira.sprints`) for offline, together with the open sprints stored issues are in; when some are kept the menu opens with them and the lookup refreshes them for next time. Locally the move replaces the issue's open sprint in its sprint field and keeps the closed ones, as Jira does; the chip shows the open sprint only (none: the backlog). Subtasks follow their parent and epics aren't planned, so neither offers it.
 
 **Conflicts**: before a `field` op is pushed, the field is read from Jira (`GET /issue/{key}?fields=…`). Already at the new value: done. Still at `base`: pushed. Anything else (someone changed it since): the op becomes `conflict` with Jira's value kept in `theirs` (`0019_field_edits.sql`), and isn't pushed. The changes list offers Keep mine (`outbox.keepMine`: `theirs` becomes the `base`, and it goes again) and Keep theirs (discard). Adds, transitions and assignments don't conflict. Conflicts count as Not saved in the title bar.
 
@@ -162,20 +164,21 @@ Every change meant for Jira (a status, a field, an assignee, a comment, a worklo
 
 **Requests**
 
-| kind                | endpoint                                                                                                          |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `transition`        | `GET` then `POST /issue/{key}/transitions`                                                                        |
-| `field`             | `PUT /issue/{key}` (`fields`)                                                                                     |
-| `assign`            | `PUT /issue/{key}/assignee`                                                                                       |
-| `comment.add`       | `POST /issue/{key}/comment`                                                                                       |
-| `comment.edit`      | `PUT /issue/{key}/comment/{id}`                                                                                   |
-| `comment.delete`    | `DELETE /issue/{key}/comment/{id}`                                                                                |
-| `worklog.add`       | `POST /issue/{key}/worklog`                                                                                       |
-| `worklog.edit`      | `PUT /issue/{key}/worklog/{id}`                                                                                   |
-| `worklog.delete`    | `DELETE /issue/{key}/worklog/{id}`                                                                                |
-| `attachment.add`    | `POST /issue/{key}/attachments`; when text showing it is sent, `GET /attachment/content/{id}` (its redirect only) |
-| `attachment.delete` | `DELETE /attachment/{id}`                                                                                         |
-| `issue.create`      | `POST /issue`; the form's types: `GET /issue/createmeta/{project}/issuetypes`                                     |
+| kind                | endpoint                                                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transition`        | `GET` then `POST /issue/{key}/transitions`                                                                                                                |
+| `field`             | `PUT /issue/{key}` (`fields`)                                                                                                                             |
+| `assign`            | `PUT /issue/{key}/assignee`                                                                                                                               |
+| `comment.add`       | `POST /issue/{key}/comment`                                                                                                                               |
+| `comment.edit`      | `PUT /issue/{key}/comment/{id}`                                                                                                                           |
+| `comment.delete`    | `DELETE /issue/{key}/comment/{id}`                                                                                                                        |
+| `worklog.add`       | `POST /issue/{key}/worklog`                                                                                                                               |
+| `worklog.edit`      | `PUT /issue/{key}/worklog/{id}`                                                                                                                           |
+| `worklog.delete`    | `DELETE /issue/{key}/worklog/{id}`                                                                                                                        |
+| `attachment.add`    | `POST /issue/{key}/attachments`; when text showing it is sent, `GET /attachment/content/{id}` (its redirect only)                                         |
+| `attachment.delete` | `DELETE /attachment/{id}`                                                                                                                                 |
+| sprint choices      | `GET /rest/agile/1.0/board?projectKeyOrId={project}&type=scrum`, `GET /rest/agile/1.0/board/{id}/sprint?state=active,future`; refused: `POST /search/jql` |
+| `issue.create`      | `POST /issue`; the form's types: `GET /issue/createmeta/{project}/issuetypes`                                                                             |
 
 ### Attachments (`src/main/features/attachments.ts`)
 

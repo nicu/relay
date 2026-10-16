@@ -28,6 +28,7 @@ import type { AdfDoc } from '../../shared/rich-text';
 import { isLocalAttachment } from '../../shared/attachments';
 import { isNewIssueKey } from '../../shared/new-issue';
 import type { PendingFileStore } from '../sync/pending-files';
+import type { SprintRef } from '../jira/sprints';
 import type {
   IssueCreatePayload,
   AttachmentAddPayload,
@@ -76,6 +77,10 @@ export function createIssueMutations(deps: {
   priorities: () => PriorityRef[];
   /** The story points field the issue uses, once the site's are known. */
   pointsField: (key: string) => string | null;
+  /** The site's sprint field, once known. */
+  sprintField: () => string | null;
+  /** A project's open sprints (the sprint field's choices). */
+  sprints: (projectKey: string) => SprintRef[];
   issueDetails: Pick<IssueDetailsRepository, 'details' | 'commentRow'>;
   /** Files added in the app, kept on disk until uploaded. */
   files: Pick<PendingFileStore, 'save'>;
@@ -212,6 +217,12 @@ export function createIssueMutations(deps: {
   // as stored, in the app's shape.
   const fieldId = (key: string, field: EditableField) => {
     if (field === 'epic') return 'parent';
+    if (field === 'sprint') {
+      const id = deps.sprintField();
+      if (!id)
+        throw new Error('The sprint field isn’t known for this site yet.');
+      return id;
+    }
     if (field !== 'points') return field;
     const id = deps.pointsField(key);
     if (!id) throw new Error('Story points aren’t known for this site yet.');
@@ -233,10 +244,20 @@ export function createIssueMutations(deps: {
   };
   /** The typed value checked and shaped as the field keeps it. */
   const fieldValue = (
+    key: string,
     field: EditableField,
     value: MutationParams<'issueSetField'>['value'],
   ): FieldValue => {
     switch (field) {
+      case 'sprint': {
+        if (value === null || value === '') return { sprintId: null, name: '' };
+        const project = deps.issues.byKeys([key]).get(key)?.projectKey ?? '';
+        const found = deps
+          .sprints(project)
+          .find((sprint) => sprint.sprintId === Number(value));
+        if (!found) throw new Error('That sprint isn’t open in this project.');
+        return found;
+      }
       case 'summary': {
         const text = String(value ?? '')
           .replace(/\s+/g, ' ')
@@ -305,6 +326,7 @@ export function createIssueMutations(deps: {
     priority: 'priority',
     points: 'story points',
     epic: 'epic',
+    sprint: 'sprint',
   };
   const fieldEdit = (params: MutationParams<'issueSetField'>) => {
     const key = params.key.trim().toUpperCase();
@@ -313,10 +335,14 @@ export function createIssueMutations(deps: {
     if (params.field === 'epic' && (issue.parent || issue.type === 'Epic')) {
       throw new Error(`${key} can’t be put in an epic.`);
     }
+    if (params.field === 'sprint' && (issue.parent || issue.type === 'Epic')) {
+      // A subtask goes with its parent; an epic isn't planned in sprints.
+      throw new Error(`${key} can’t be put in a sprint.`);
+    }
     return {
       key,
       id: fieldId(key, params.field),
-      value: fieldValue(params.field, params.value),
+      value: fieldValue(key, params.field, params.value),
       name: FIELD_NAMES[params.field],
     };
   };

@@ -18,7 +18,8 @@ export type EditableField =
   | 'duedate'
   | 'priority'
   | 'points'
-  | 'epic';
+  | 'epic'
+  | 'sprint';
 
 interface Spec<P> {
   params: P;
@@ -132,7 +133,8 @@ export interface MutationMap {
   /**
    * Changes one of an issue's fields, through the outbox: the title, the
    * description (Markdown), labels, the due date (`YYYY-MM-DD`), the priority
-   * (by id), the story points, or the epic (by key); null clears it.
+   * (by id), the story points, the epic (by key), or the sprint (by id;
+   * null: the backlog); null clears it.
    */
   issueSetField: Spec<{
     key: string;

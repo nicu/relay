@@ -1,6 +1,7 @@
 // Query implementations, by registry name. Shared by ipc/data (renderers) and,
 // later, mcp/ (LLM apps): neither writes SQL or calls Jira itself.
 
+import { openSprintOf } from '../jira/sprints';
 import { statSync } from 'node:fs';
 import { formatDuration } from '../../shared/calendar';
 import { epicProgress, epicReleases } from '../../shared/epic';
@@ -153,6 +154,9 @@ export function createQueries(deps: {
     if (points) fields.points = points;
     const epic = markers.get('parent');
     if (epic) fields.epic = epic;
+    const sprintField = deps.sprintField();
+    const sprint = sprintField ? markers.get(sprintField) : undefined;
+    if (sprint) fields.sprint = sprint;
     return {
       statusChoices: statusChoicesOf(issue, !!status),
       pending: { status, assignee: markers.get('assignee'), fields },
@@ -161,6 +165,7 @@ export function createQueries(deps: {
         issue.parent || issue.type === 'Epic'
           ? []
           : issues.epicsOf(issue.projectKey),
+      canSprint: !!sprintField && !issue.parent && issue.type !== 'Epic',
     };
   };
   const activityOf = (key: string) => {
@@ -490,32 +495,9 @@ function relatedOf(fields: Fields): RelatedIssue[] {
   return related;
 }
 
-/** The active sprint's name, else the latest one's. */
+/** The open sprint's name (active, else future); none: the backlog. */
 function sprintOf(fields: Fields, field: string | null): string | undefined {
-  const value = field ? fields[field] : undefined;
-  const sprints = (Array.isArray(value) ? value : []).filter(
-    (sprint): sprint is Fields =>
-      isObject(sprint) && typeof sprint.name === 'string',
-  );
-  const active = sprints.find(
-    (sprint) => String(sprint.state).toLowerCase() === 'active',
-  );
-  if (active) return active.name as string;
-  const time = (sprint: Fields) => {
-    const at = Date.parse(String(sprint.startDate ?? ''));
-    return Number.isNaN(at) ? -Infinity : at;
-  };
-  const latest = sprints.reduce<Fields | undefined>(
-    (best, sprint) =>
-      !best ||
-      time(sprint) > time(best) ||
-      (time(sprint) === time(best) &&
-        Number(sprint.id ?? 0) > Number(best.id ?? 0))
-        ? sprint
-        : best,
-    undefined,
-  );
-  return latest?.name as string | undefined;
+  return (field && openSprintOf(fields[field])?.name) || undefined;
 }
 
 /** Runs a query by name with its params. */

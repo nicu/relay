@@ -119,7 +119,7 @@ export interface IssueDetails {
   /** The panel's labels besides status and epic. */
   assignee?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
   priority?: string;
-  /** The active (else latest) sprint's name. */
+  /** The open sprint's name (active, else future); none: the backlog. */
   sprint?: string;
   reporter?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
   /** Fix version names. */
@@ -170,6 +170,11 @@ export interface IssueDetails {
    * for a subtask or an epic, which can't.
    */
   epicChoices: { key: string; summary: string }[];
+  /**
+   * The sprint can change: the site's sprint field is known, and it isn't a
+   * subtask (which goes with its parent) or an epic.
+   */
+  canSprint: boolean;
   /** Story points; null when the site's points field isn't known (yet). */
   points: { value: number | null } | null;
 }

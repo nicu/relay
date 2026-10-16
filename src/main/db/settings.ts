@@ -8,6 +8,7 @@ import type { TabsState } from '../../shared/tabs';
 import type { ThemePreference } from '../../shared/window-frame';
 import type { HeldNotification } from '../rules/hold';
 import type { PriorityRef } from '../jira/issue-edits';
+import type { SprintRef } from '../jira/sprints';
 import type { IssueTypeRef } from '../jira/issue-create';
 import type { Database } from './database';
 
@@ -22,6 +23,8 @@ export interface SettingsMap {
   'jira.priorities': PriorityRef[];
   /** Each project's issue types for new issues, for the form offline. */
   'jira.issueTypes': Record<string, IssueTypeRef[]>;
+  /** Each project's open sprints, for the sprint menu offline. */
+  'jira.sprints': Record<string, SprintRef[]>;
   'issues.display': IssueDisplayState;
   'issues.tabs': TabsState;
   /** Where the main window was: page, open item (shared/place.ts). */

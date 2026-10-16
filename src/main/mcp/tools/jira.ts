@@ -52,6 +52,7 @@ const FIELDS = [
   'priority',
   'points',
   'epic',
+  'sprint',
 ] as const satisfies readonly EditableField[];
 
 /** `“first words…”` for a summary. */
@@ -164,16 +165,31 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
         return issue.points?.value ?? null;
       case 'epic':
         return issue.issue.epic ?? null;
+      case 'sprint':
+        return issue.sprint ?? null;
     }
   };
 
-  /** Priority and epic by name or id; the rest as given. */
+  /** Priority, epic and sprint by name or id; the rest as given. */
   const fieldValue = (
     issue: IssueDetails,
     field: EditableField,
     value: string | string[] | number | null,
+    sprints: { id: number; name: string }[] = [],
   ) => {
     if (value === null || value === '') return null;
+    if (field === 'sprint') {
+      const wanted = String(value).trim();
+      const found = sprints.find(
+        (s) => String(s.id) === wanted || same(s.name, wanted),
+      );
+      if (!found) {
+        throw new Error(
+          `No open sprint “${wanted}” for ${issue.issue.key}. Its sprints: ${sprints.map((s) => `${s.id} ${s.name}`).join(', ') || 'none known'}.`,
+        );
+      }
+      return { value: found.id, shown: found.name };
+    }
     if (field === 'priority') {
       const wanted = String(value);
       const found = issue.priorityChoices.find(
@@ -223,6 +239,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
     priority: 'priority',
     points: 'story points',
     epic: 'epic',
+    sprint: 'sprint',
   };
 
   return [
@@ -358,7 +375,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       name: 'set_field',
       mode: 'write',
       description:
-        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number) or `epic` (key or name, from `epicChoices`). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval.",
+        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval.",
       input: {
         key: issueKey,
         field: z.enum(FIELDS).describe('Which field.'),
@@ -366,10 +383,20 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
           .union([z.string(), z.array(z.string()), z.number(), z.null()])
           .describe('The new value, or null to clear it.'),
       },
-      run: ({ key, field, value }, caller) => {
+      run: async ({ key, field, value }, caller) => {
         const issue = details(key);
         const { key: upper } = issue.issue;
-        const resolved = fieldValue(issue, field, value);
+        const sprints =
+          field === 'sprint' && value !== null
+            ? ((
+                await deps.commands.run(
+                  'issues.sprintChoices',
+                  { key: upper },
+                  null,
+                )
+              )?.sprints ?? [])
+            : [];
+        const resolved = fieldValue(issue, field, value, sprints);
         const name = FIELD_NAMES[field];
         return write(
           caller,

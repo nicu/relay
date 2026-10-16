@@ -99,6 +99,18 @@ export interface MutationMap {
   issueCommentEdit: Spec<{ key: string; id: string; body: string | AdfDoc }>;
   /** Deletes a comment, through the outbox. */
   issueCommentDelete: Spec<{ key: string; id: string }>;
+  /**
+   * Attaches a file to an issue, through the outbox: shown at once (from
+   * disk), uploaded when online. `id` is the caller's `local:<uuid>`, so
+   * rich text can refer to the file before Jira has it.
+   */
+  issueAttachmentAdd: Spec<{
+    key: string;
+    id: string;
+    name: string;
+    type: string;
+    data: Uint8Array;
+  }>;
   /** Moves an issue to a status (by id), through the outbox. */
   issueTransition: Spec<{ key: string; statusId: string }>;
   /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
@@ -167,6 +179,7 @@ export const MUTATION_TOPICS: {
   issueCommentAdd: ({ key }) => [topics.issue(key)],
   issueCommentEdit: ({ key }) => [topics.issue(key)],
   issueCommentDelete: ({ key }) => [topics.issue(key)],
+  issueAttachmentAdd: ({ key }) => [topics.issue(key)],
   issueTransition: ({ key }) => [topics.issue(key)],
   issueAssign: ({ key }) => [topics.issue(key)],
   issueSetField: ({ key }) => [topics.issue(key)],

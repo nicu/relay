@@ -18,7 +18,9 @@ import {
   isEmptyAdf,
   type RichNode,
 } from '../../shared/rich-text';
+import { useAttachFiles } from '../data/useAttachFiles';
 import { useMentions } from '../hooks/useMentions';
+import { richImageOf } from '../view/richImages';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { useActivityMenu } from '../hooks/useActivityMenu';
@@ -174,6 +176,7 @@ function IssueWithDetails({
   const draftAdf = draft?.key === issueKey ? editorToAdf(draft.doc) : null;
   const composer = useRef<RichTextEditorHandle>(null);
   const mentions = useMentions();
+  const attachFiles = useAttachFiles(issueKey);
   const addComment = useMutation('issueCommentAdd');
   const sendComment = () => {
     if (!draftAdf || isEmptyAdf(draftAdf)) return;
@@ -297,6 +300,7 @@ function IssueWithDetails({
           comment,
           mine: isMine(comment),
           renderAttachment: attachmentRenderer(comment.createdAt),
+          imageOf: richImageOf(attachments, comment.createdAt),
         }}
         now={now}
         unread={commentIsNew(comment)}
@@ -613,6 +617,8 @@ function IssueWithDetails({
                         onSubmit={saveDescription}
                         onCancel={() => setDescriptionDraft(null)}
                         {...mentions}
+                        onFiles={attachFiles}
+                        imageOf={richImageOf(attachments)}
                       />
                     ),
                     saveShortcut: bindingLabel('Mod+Enter', platform),
@@ -691,6 +697,8 @@ function IssueWithDetails({
                 onChange={(doc) => setDraft({ key: issueKey, doc })}
                 onSubmit={sendComment}
                 {...mentions}
+                onFiles={attachFiles}
+                imageOf={richImageOf(attachments)}
               />
             }
             empty={!draftAdf || isEmptyAdf(draftAdf)}

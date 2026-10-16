@@ -18,10 +18,17 @@ import { topics, type Topic } from '../../shared/data/topics';
 import type { AdfDoc } from '../../shared/rich-text';
 import { transaction, type Database } from '../db/database';
 import type {
+  IssueAttachmentRow,
   IssueCommentRow,
   IssueDetailsRepository,
   IssueWorklogRow,
 } from '../db/issue-details';
+import {
+  attachmentMediaId,
+  deleteAttachment,
+  uploadAttachment,
+} from '../jira/attachment-writes';
+import { toAttachmentRow, type AttachmentDto } from '../jira/issue-details';
 import type { IssueRepository, IssueRow } from '../db/issues';
 import type { NewOutboxOp, OutboxOp, OutboxRepository } from '../db/outbox';
 import type { WorklogRepository, WorklogRow } from '../db/worklogs';
@@ -256,7 +263,35 @@ interface Deps {
   isOfflineError: (error: unknown) => boolean;
   /** The signed-in user's account id ("Assigned to you"). */
   me: () => string | null;
+  /** The Jira site's address, for links to uploaded files. */
+  siteUrl: () => string | null;
+  /** Files added in the app, on disk until uploaded (by their local id). */
+  files: PendingFiles;
   now?: () => number;
+}
+
+/** A node of Jira's rich text, as resolveMedia walks it. */
+interface AdfNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: AdfNode[];
+  marks?: unknown[];
+  text?: string;
+}
+
+/** A file added in the app, kept on disk until Jira has it. */
+export interface PendingFiles {
+  read(localId: string): Uint8Array | null;
+  /** Uploaded: an image moves into the attachment cache as Jira's id. */
+  settle(localId: string, jiraId: string, image: boolean): void;
+}
+
+/** An `attachment.add` op's payload: the file as the Attachments list shows it. */
+export interface AttachmentAddPayload {
+  name: string;
+  type: string;
+  size: number;
+  author: JiraAccount | null;
 }
 
 /** What one kind of op does locally, and how it reaches Jira. */
@@ -488,7 +523,150 @@ export class Outbox {
       });
     };
 
+    // A file added in the app, as the Attachments list shows it.
+    const localAttachment = (op: OutboxOp): IssueAttachmentRow => {
+      const payload = op.payload as AttachmentAddPayload;
+      return {
+        id: op.target,
+        issue_key: op.issueKey,
+        filename: payload.name,
+        mime_type: payload.type,
+        size: payload.size,
+        author: payload.author?.name ?? null,
+        created_at: op.createdAt,
+      };
+    };
+    const settleAttachment = (op: OutboxOp, dto: AttachmentDto) => {
+      const row = toAttachmentRow(op.issueKey, dto);
+      if (!row) throw new Error('Jira took the file but returned no id.');
+      transaction(deps.db, () => {
+        issueDetails.removeAttachment(op.target);
+        issueDetails.putAttachment(row);
+        outbox.mapId(op.target, row.id);
+        outbox.remove(op.id);
+        outbox.retarget(op.issueKey, op.target, row.id);
+        this.reapply([op.issueKey]);
+      });
+      deps.files.settle(op.target, row.id, row.mime_type.startsWith('image/'));
+    };
+
+    /**
+     * Rich text that shows a file added in the app (a media node naming its
+     * local id): at push time the file is in Jira (its op went first), so
+     * the node takes the file's media id; failing that, a link to the file.
+     */
+    const resolveMedia = async <T>(client: JiraClient, doc: T): Promise<T> => {
+      if (!doc || typeof doc !== 'object') return doc;
+      const site = deps.siteUrl();
+      const fix = async (node: AdfNode): Promise<AdfNode[]> => {
+        const media = (
+          node.type === 'mediaSingle' || node.type === 'mediaGroup'
+            ? (node.content ?? [])
+            : []
+        ).find((child) => String(child.attrs?.id ?? '').startsWith('local:'));
+        if (media) {
+          const local = String(media.attrs?.id);
+          const name = String(media.attrs?.alt ?? 'file');
+          const jiraId = outbox.jiraId(local);
+          const mediaId = jiraId
+            ? await attachmentMediaId(client, jiraId).catch(() => null)
+            : null;
+          if (mediaId) {
+            return [
+              {
+                ...node,
+                content: (node.content ?? []).map((child) =>
+                  child === media
+                    ? {
+                        ...child,
+                        attrs: { ...child.attrs, id: mediaId, collection: '' },
+                      }
+                    : child,
+                ),
+              },
+            ];
+          }
+          const href =
+            jiraId && site
+              ? `${site}/secure/attachment/${jiraId}/${encodeURIComponent(name)}`
+              : null;
+          return [
+            {
+              type: 'paragraph',
+              content: [
+                {
+                  type: 'text',
+                  text: name,
+                  ...(href
+                    ? { marks: [{ type: 'link', attrs: { href } }] }
+                    : {}),
+                },
+              ],
+            },
+          ];
+        }
+        if (!node.content) return [node];
+        const content: AdfNode[] = [];
+        for (const child of node.content) content.push(...(await fix(child)));
+        return [{ ...node, content }];
+      };
+      return (await fix(doc as unknown as AdfNode))[0] as unknown as T;
+    };
+
     this.kinds = {
+      'attachment.add': {
+        label: (op) => `File: ${(op.payload as AttachmentAddPayload).name}`,
+        apply: (op) => issueDetails.putAttachment(localAttachment(op)),
+        revert: (op) => issueDetails.removeAttachment(op.target),
+        push: async (client, op) => {
+          const payload = op.payload as AttachmentAddPayload;
+          const bytes = deps.files.read(op.target);
+          if (!bytes)
+            throw new Error('The file is no longer on this computer.');
+          const dto = await uploadAttachment(client, op.issueKey, {
+            name: payload.name,
+            type: payload.type,
+            bytes,
+          });
+          settleAttachment(op, dto);
+        },
+        adopt: async (client, op) => {
+          const payload = op.payload as AttachmentAddPayload;
+          const issue = await client.issues.getIssue({
+            issueIdOrKey: op.issueKey,
+            fields: ['attachment'],
+          });
+          const files =
+            (issue.fields as { attachment?: AttachmentDto[] } | undefined)
+              ?.attachment ?? [];
+          const found = files.find(
+            (file) =>
+              file.filename === payload.name &&
+              file.size === payload.size &&
+              new Date(file.created ?? 0).getTime() >=
+                op.createdAt - CLOCK_SKEW,
+          );
+          if (found) settleAttachment(op, found);
+          return !!found;
+        },
+      },
+      'attachment.delete': {
+        label: (op) =>
+          `File removed: ${(op.base as IssueAttachmentRow | null)?.filename ?? ''}`,
+        apply: (op) => issueDetails.removeAttachment(op.target),
+        revert: (op) => {
+          const row = op.base as IssueAttachmentRow | null;
+          if (row) issueDetails.putAttachment({ ...row, id: op.target });
+        },
+        push: async (client, op) => {
+          try {
+            await deleteAttachment(client, op.target);
+          } catch (error) {
+            if (!(isApiError(error) && error.status === 404)) throw error;
+          }
+          outbox.remove(op.id);
+        },
+      },
       field: {
         label: (op) => fieldLabel(op.target, op.payload as FieldValue),
         apply: (op) =>
@@ -502,7 +680,14 @@ export class Outbox {
             if (!sameFieldValue(op.target, theirs, op.base as FieldValue)) {
               throw new FieldConflict(theirs);
             }
-            await editField(client, op.issueKey, op.target, mine);
+            await editField(
+              client,
+              op.issueKey,
+              op.target,
+              op.target === 'description'
+                ? await resolveMedia(client, mine)
+                : mine,
+            );
           }
           outbox.remove(op.id);
         },
@@ -514,7 +699,14 @@ export class Outbox {
         revert: (op) => issueDetails.removeComment(op.target),
         push: async (client, op) => {
           const { body, adf } = op.payload as CommentAddPayload;
-          settleComment(op, await addComment(client, op.issueKey, adf ?? body));
+          settleComment(
+            op,
+            await addComment(
+              client,
+              op.issueKey,
+              adf ? await resolveMedia(client, adf) : body,
+            ),
+          );
         },
         adopt: async (client, op) => {
           const { body, author } = op.payload as CommentAddPayload;
@@ -543,7 +735,12 @@ export class Outbox {
         },
         push: async (client, op) => {
           const { body, adf } = op.payload as CommentEditPayload;
-          await updateComment(client, op.issueKey, op.target, adf ?? body);
+          await updateComment(
+            client,
+            op.issueKey,
+            op.target,
+            adf ? await resolveMedia(client, adf) : body,
+          );
           outbox.remove(op.id);
         },
       },
@@ -684,6 +881,21 @@ export class Outbox {
    */
   enqueue(op: Omit<NewOutboxOp, 'createdAt'> & { createdAt?: number }) {
     const id = transaction(this.deps.db, () => {
+      // Removing a file Jira doesn't have yet just drops it.
+      if (op.kind === 'attachment.delete') {
+        const add = this.deps.outbox
+          .byIssues([op.issueKey])
+          .find(
+            (queued) =>
+              queued.kind === 'attachment.add' &&
+              queued.target === op.target &&
+              queued.state !== 'pushing',
+          );
+        if (add) {
+          this.cancelOp(add);
+          return null;
+        }
+      }
       if (op.kind === 'comment.delete' || op.kind === 'comment.edit') {
         const waiting = this.deps.outbox
           .byIssues([op.issueKey])
@@ -793,14 +1005,16 @@ export class Outbox {
           ? op.base
           : op.kind === 'comment.delete'
             ? this.deps.issueDetails.commentRow(op.target)
-            : op.kind === 'comment.edit'
-              ? commentText(this.deps.issueDetails.commentRow(op.target))
-              : op.kind === 'worklog.delete'
-                ? ({
-                    row: this.deps.worklogs.row(op.target),
-                    issueRow: this.deps.issueDetails.worklogRow(op.target),
-                  } satisfies WorklogDeleteBase)
-                : null;
+            : op.kind === 'attachment.delete'
+              ? this.deps.issueDetails.attachmentRow(op.target)
+              : op.kind === 'comment.edit'
+                ? commentText(this.deps.issueDetails.commentRow(op.target))
+                : op.kind === 'worklog.delete'
+                  ? ({
+                      row: this.deps.worklogs.row(op.target),
+                      issueRow: this.deps.issueDetails.worklogRow(op.target),
+                    } satisfies WorklogDeleteBase)
+                  : null;
       const full = { ...op, base, createdAt: op.createdAt ?? this.now() };
       const id = this.deps.outbox.add(full);
       const stored = this.deps.outbox.get(id);
@@ -939,6 +1153,7 @@ export class Outbox {
       id: op.id,
       issueKey: op.issueKey,
       kind: op.kind,
+      target: op.target,
       label: this.kinds[op.kind].label(op),
       state: op.state,
       error: op.error ?? undefined,

@@ -10,6 +10,7 @@ import { createRuleMutations } from '../data/rule-mutations';
 import { createIssueMutations } from '../data/issue-mutations';
 import { createWorklogMutations } from '../data/worklog-mutations';
 import type { Outbox } from '../sync/outbox';
+import type { PendingFileStore } from '../sync/pending-files';
 import { createInboxRepository, type InboxRepository } from '../db/inbox';
 import {
   createMcpRequestRepository,
@@ -76,6 +77,7 @@ export function registerInbox(
   jira: JiraService,
   data: IssueData,
   outbox: Outbox,
+  files: PendingFileStore,
 ): InboxFeature {
   const { db, settings, stores, commands } = context;
   const { issues, worklogs, syncState, sync } = data;
@@ -311,6 +313,7 @@ export function registerInbox(
       issueLinks: data.issueLinks,
       outbox,
       me: () => settings.get('jira.account') ?? null,
+      files,
       priorities: data.priorities,
       pointsField: data.pointsField,
       issueDetails: data.issueDetails,

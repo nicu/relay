@@ -25,7 +25,10 @@ import type { IssueRepository } from '../db/issues';
 import { adfMarkdown } from '../jira/adf';
 import { markdownAdf } from '../../shared/markdown-adf';
 import type { AdfDoc } from '../../shared/rich-text';
+import { isLocalAttachment } from '../../shared/attachments';
+import type { PendingFileStore } from '../sync/pending-files';
 import type {
+  AttachmentAddPayload,
   AssignPayload,
   CommentAddPayload,
   CommentEditPayload,
@@ -51,6 +54,9 @@ const parseAdf = (json: string | null | undefined): AdfDoc | undefined => {
   }
 };
 
+/** The largest file attached from the app. */
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+
 /** Longest title kept for a link the user added. */
 const LINK_TITLE_MAX = 200;
 
@@ -67,6 +73,8 @@ export function createIssueMutations(deps: {
   /** The story points field the issue uses, once the site's are known. */
   pointsField: (key: string) => string | null;
   issueDetails: Pick<IssueDetailsRepository, 'details' | 'commentRow'>;
+  /** Files added in the app, kept on disk until uploaded. */
+  files: Pick<PendingFileStore, 'save'>;
   now?: () => number;
   newId?: () => string;
 }): IssueMutations {
@@ -344,6 +352,33 @@ export function createIssueMutations(deps: {
       origin: 'app',
     });
 
+  // A file added in the app: on disk under its local id, then queued.
+  const newAttachment = (params: MutationParams<'issueAttachmentAdd'>) => {
+    if (!isLocalAttachment(params.id)) throw new Error('Not a local file id.');
+    if (params.data.byteLength === 0) throw new Error('The file is empty.');
+    if (params.data.byteLength > MAX_UPLOAD_BYTES)
+      throw new Error('Files up to 100 MB can be attached here.');
+    const name = params.name.trim().replace(/[\\/]/g, '_') || 'file';
+    const payload: AttachmentAddPayload = {
+      name,
+      type: params.type || 'application/octet-stream',
+      size: params.data.byteLength,
+      author: deps.me(),
+    };
+    return {
+      issueKey: params.key.trim().toUpperCase(),
+      target: params.id,
+      payload,
+    };
+  };
+  const queueAttachment = (file: ReturnType<typeof newAttachment>) =>
+    deps.outbox.enqueue({
+      ...file,
+      kind: 'attachment.add',
+      base: null,
+      origin: 'app',
+    });
+
   const remove = (keys: string[]) =>
     deps.issues.removeFromList('searched', keys);
   const removal = (
@@ -433,6 +468,40 @@ export function createIssueMutations(deps: {
             }),
           apply: () => {
             op = queueComment(comment);
+          },
+        };
+      },
+    },
+    issueAttachmentAdd: {
+      run: (params) => {
+        const file = newAttachment(params);
+        deps.files.save(file.target, params.data);
+        queueAttachment(file);
+      },
+      undoable: (params) => {
+        const file = newAttachment(params);
+        // On disk once: redo uploads the same file again.
+        deps.files.save(file.target, params.data);
+        let op: number | null = null;
+        return {
+          label: `Attach ${file.payload.name} to ${file.issueKey}`,
+          done: `Attached ${file.payload.name} to ${file.issueKey}`,
+          capture: () =>
+            revertOutboxWrite(() => undefined, {
+              cancelPending: () => op !== null && deps.outbox.cancel(op),
+              // Jira has it: remove it there too.
+              queueInverse: () =>
+                void deps.outbox.enqueue({
+                  issueKey: file.issueKey,
+                  kind: 'attachment.delete',
+                  target: deps.outbox.jiraId(file.target) ?? file.target,
+                  payload: null,
+                  base: null,
+                  origin: 'app',
+                }),
+            }),
+          apply: () => {
+            op = queueAttachment(file);
           },
         };
       },

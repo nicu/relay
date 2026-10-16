@@ -429,6 +429,8 @@
   --editor-min-h: 140px;
   /* The composer's editor before it scrolls. */
   --composer-input-max-h: 220px;
+  /* An image in rich text being edited. */
+  --rich-image-max-h: 320px;
   --rule-input-h: 26px;
   --rule-day-w: 30px;
   --rule-picker-max-h: 280px;

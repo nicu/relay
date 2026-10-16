@@ -7,6 +7,7 @@ import {
   isEmptyAdf,
   type RichNode,
 } from '../../shared/rich-text';
+import { useAttachFiles } from '../data/useAttachFiles';
 import { useMentions } from '../hooks/useMentions';
 import { useMutation } from '../data/useMutation';
 import {
@@ -50,6 +51,8 @@ export type ActivityEntry =
       mine?: boolean;
       /** Draws a file the comment embeds. */
       renderAttachment?: (name: string, block: boolean) => ReactNode;
+      /** An embedded image's address, for the editor (`richImageOf`). */
+      imageOf?: (adf: RichNode) => string | null;
     }
   | {
       kind: 'event';
@@ -170,6 +173,7 @@ export function ActivityEntryContainer({
   const editing = useCommentEditing() === ownComment?.id && !!ownComment;
   const [draft, setDraft] = useState<RichNode | null>(null);
   const mentions = useMentions();
+  const attachFiles = useAttachFiles(issueKey ?? '');
   const editComment = useMutation('issueCommentEdit');
   const { platform } = usePlatform();
   const ownEntries = (): MenuEntry[] =>
@@ -252,6 +256,8 @@ export function ActivityEntryContainer({
                   onSubmit={() => saveEdit(comment.id)}
                   onCancel={cancelEdit}
                   {...mentions}
+                  onFiles={issueKey ? attachFiles : undefined}
+                  imageOf={entry.imageOf}
                 />
               }
               saveShortcut={bindingLabel('Mod+Enter', platform)}

@@ -37,6 +37,7 @@ import { keepWindow } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import { takeBody } from '../jira/requests';
+import type { PendingFileStore } from '../sync/pending-files';
 import type { JiraService } from './jira-connection';
 
 export interface AttachmentsFeature {
@@ -245,9 +246,12 @@ export function registerAttachments(
     jira,
     issueDetails,
     changed,
+    pendingFiles,
   }: {
     jira: JiraService;
     issueDetails: IssueDetailsRepository;
+    /** Files added in the app, served from disk until uploaded. */
+    pendingFiles: Pick<PendingFileStore, 'pathOf'>;
     /** Announces changed topics (sync.changed): the Settings cache size. */
     changed: (topics: Topic[]) => void;
   },
@@ -893,8 +897,10 @@ export function registerAttachments(
     }
     let found: { type: ImageType; body: BodyInit } | null;
     try {
-      found = await fromDisk(fileOf(id, variant));
-      if (!found) {
+      // A file added in the app: from disk only (Jira doesn't have it yet).
+      const pending = pendingFiles.pathOf(id);
+      found = await fromDisk(pending ?? fileOf(id, variant));
+      if (!found && !pending) {
         const bytes = await fromJira(attachment, variant);
         const type = bytes && sniff(bytes);
         found =

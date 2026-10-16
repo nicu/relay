@@ -18,12 +18,19 @@ export type AttachmentVariant = 'thumb' | 'full';
 export const attachmentUrl = (id: string, variant: AttachmentVariant) =>
   `${ATTACHMENT_SCHEME}://${ATTACHMENT_HOST}/${id}/${variant}`;
 
+/**
+ * A file added in the app that Jira doesn't have yet (`local:<uuid>`): it
+ * shows from disk until uploaded (docs/data-layer.md › Outbox).
+ */
+export const LOCAL_ATTACHMENT = /^local:[0-9a-f-]{36}$/;
+export const isLocalAttachment = (id: string) => LOCAL_ATTACHMENT.test(id);
+
 /** The id and variant an attachment URL asks for; null for anything else. */
 export function parseAttachmentUrl(
   url: string,
 ): { id: string; variant: AttachmentVariant } | null {
   const match = new RegExp(
-    `^${ATTACHMENT_SCHEME}://${ATTACHMENT_HOST}/(\\d+)/(thumb|full)$`,
+    `^${ATTACHMENT_SCHEME}://${ATTACHMENT_HOST}/(\\d+|local:[0-9a-f-]{36})/(thumb|full)$`,
   ).exec(url);
   return match
     ? { id: match[1], variant: match[2] as AttachmentVariant }

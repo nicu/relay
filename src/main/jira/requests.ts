@@ -9,6 +9,12 @@ const takers = new AsyncLocalStorage<{
   take: (response: Response & { body: ReadableStream<Uint8Array> }) => void;
 }>();
 
+/** A request whose redirect is read instead of followed (watchRedirect). */
+const redirects = new AsyncLocalStorage<{
+  path: string;
+  seen: (location: string | null) => void;
+}>();
+
 /**
  * `fetch` for the Jira clients: counts each request against the topic whose
  * work is running (async context), then sends it unchanged. Inside
@@ -17,6 +23,17 @@ const takers = new AsyncLocalStorage<{
 export const countingFetch = async (url: string, init: RequestInit) => {
   const current = scope.getStore();
   if (current) current.count++;
+  const watcher = redirects.getStore();
+  if (watcher && new URL(url).pathname.endsWith(watcher.path)) {
+    const answer = await fetch(url, { ...init, redirect: 'manual' });
+    if (answer.status >= 300 && answer.status < 400) {
+      watcher.seen(answer.headers.get('Location'));
+      // jira.js gets an empty success; the caller has what it asked for.
+      return new Response(new Uint8Array(0), { status: 200 });
+    }
+    watcher.seen(null);
+    return answer;
+  }
   const response = await fetch(url, init);
   const taker = takers.getStore();
   // Only the file's own URL: the same client also refreshes its token.
@@ -68,4 +85,22 @@ export async function countRequests<T>(
       console.debug(`[jira] ${topic}: ${current.count} request(s)`);
     }
   }
+}
+
+/**
+ * Runs `work`, a jira.js call, and gives back where Jira redirected the
+ * request whose path ends in `path`, without following it (an attachment's
+ * content redirects to the media store, whose URL names the file's media
+ * id). Null when it wasn't redirected.
+ */
+export async function watchRedirect(
+  path: string,
+  work: () => Promise<unknown>,
+): Promise<string | null> {
+  let location: string | null = null;
+  await redirects.run(
+    { path, seen: (seen) => (location = seen) },
+    work,
+  );
+  return location;
 }

@@ -10,7 +10,9 @@ export type OutboxKind =
   | 'worklog.add'
   | 'worklog.edit'
   | 'worklog.delete'
-  | 'field';
+  | 'field'
+  | 'attachment.add'
+  | 'attachment.delete';
 
 /**
  * `queued`: waiting to be pushed (offline, backing off, or next in line);
@@ -27,6 +29,8 @@ export interface OutboxEntry {
   id: number;
   issueKey: string;
   kind: OutboxKind;
+  /** What it changes (a comment's or file's id, a field). */
+  target: string;
   /** "Comment on ONE-12". */
   label: string;
   state: OutboxState;

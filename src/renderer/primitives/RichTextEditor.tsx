@@ -45,23 +45,42 @@ export interface RichTextEditorHandle {
 
 // ADF the editor has no node for, carried through whole as a chip, so
 // editing never drops it (shared/rich-text.ts).
-const AdfBlock = Node.create({
+const AdfBlock = Node.create<{
+  imageOf: (adf: RichNode) => string | null;
+}>({
   name: ADF_BLOCK,
   group: 'block',
   atom: true,
   selectable: true,
+  addOptions: () => ({ imageOf: () => null }),
   addAttributes: () => ({ adf: { default: null }, label: { default: '' } }),
   parseHTML: () => [{ tag: 'div[data-adf-block]' }],
-  renderHTML: ({ node, HTMLAttributes }) => [
-    'div',
-    mergeAttributes(HTMLAttributes, {
-      'data-adf-block': '',
-      class: styles.chipBlock,
-      contenteditable: 'false',
-      title: 'Kept as it is in Jira',
-    }),
-    String(node.attrs.label),
-  ],
+  renderHTML({ node, HTMLAttributes }) {
+    // An image Jira or the app has: drawn as it reads; anything else a chip.
+    const adf = node.attrs.adf as RichNode | null;
+    const src = adf ? this.options.imageOf(adf) : null;
+    if (src) {
+      return [
+        'div',
+        mergeAttributes(HTMLAttributes, {
+          'data-adf-block': '',
+          class: styles.image,
+          contenteditable: 'false',
+        }),
+        ['img', { src, alt: String(node.attrs.label), draggable: 'false' }],
+      ];
+    }
+    return [
+      'div',
+      mergeAttributes(HTMLAttributes, {
+        'data-adf-block': '',
+        class: styles.chipBlock,
+        contenteditable: 'false',
+        title: 'Kept as it is in Jira',
+      }),
+      String(node.attrs.label),
+    ];
+  },
 });
 
 const AdfInline = Node.create({
@@ -114,6 +133,8 @@ export function RichTextEditor({
   onCancel,
   searchMentions,
   renderMentions,
+  onFiles,
+  imageOf,
 }: {
   label: string;
   /** The document it starts with (Tiptap JSON). */
@@ -129,11 +150,32 @@ export function RichTextEditor({
   onCancel?: () => void;
   searchMentions?: (query: string) => Promise<MentionCandidate[]>;
   renderMentions?: (list: MentionListState) => ReactNode;
+  /**
+   * Files pasted or dropped in: what to insert for them (an image or a
+   * file reference), at the caret or where they were dropped.
+   */
+  onFiles?: (files: File[]) => Promise<RichNode[]>;
+  /** An image's address for a media block (`richImageOf`); none: a chip. */
+  imageOf?: (adf: RichNode) => string | null;
 }) {
   const [mentionList, setMentionList] = useState<MentionListState | null>(null);
   // Handlers change every render; the editor is made once.
-  const latest = useRef({ onChange, onSubmit, onCancel, searchMentions });
-  latest.current = { onChange, onSubmit, onCancel, searchMentions };
+  const latest = useRef({
+    onChange,
+    onSubmit,
+    onCancel,
+    searchMentions,
+    onFiles,
+    imageOf,
+  });
+  latest.current = {
+    onChange,
+    onSubmit,
+    onCancel,
+    searchMentions,
+    onFiles,
+    imageOf,
+  };
   const listRef = useRef<MentionListState | null>(null);
   listRef.current = mentionList;
   // The list starts at the `@`, moved left if it would leave the window.
@@ -165,7 +207,9 @@ export function RichTextEditor({
       TaskList,
       TaskItem.configure({ nested: true }),
       Placeholder.configure({ placeholder: placeholder ?? '' }),
-      AdfBlock,
+      AdfBlock.configure({
+        imageOf: (adf) => latest.current.imageOf?.(adf) ?? null,
+      }),
       AdfInline,
       AdfMark,
       Mention.configure({
@@ -253,6 +297,35 @@ export function RichTextEditor({
     ],
     editorProps: {
       attributes: { 'aria-label': label, class: styles.content },
+      handlePaste: (_view, event) => {
+        const files = [...(event.clipboardData?.files ?? [])];
+        const take = latest.current.onFiles;
+        if (files.length === 0 || !take) return false;
+        event.preventDefault();
+        void take(files).then((nodes) => {
+          if (nodes.length)
+            liveEditor.current?.commands.insertContent(nodes as JSONContent[]);
+        });
+        return true;
+      },
+      handleDrop: (view, event, _slice, moved) => {
+        const files = [...(event.dataTransfer?.files ?? [])];
+        const take = latest.current.onFiles;
+        if (moved || files.length === 0 || !take) return false;
+        event.preventDefault();
+        const at = view.posAtCoords({
+          left: event.clientX,
+          top: event.clientY,
+        });
+        void take(files).then((nodes) => {
+          if (!nodes.length) return;
+          const target = liveEditor.current;
+          if (at)
+            target?.commands.insertContentAt(at.pos, nodes as JSONContent[]);
+          else target?.commands.insertContent(nodes as JSONContent[]);
+        });
+        return true;
+      },
       handleKeyDown: (_view, event) => {
         if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
           event.preventDefault();
@@ -270,6 +343,10 @@ export function RichTextEditor({
     onUpdate: ({ editor: ed }) =>
       latest.current.onChange(ed.getJSON() as RichNode),
   });
+
+  // The editor, for handlers made with it (a paste resolves later).
+  const liveEditor = useRef<Editor | null>(null);
+  liveEditor.current = editor;
 
   useEffect(() => {
     editor?.setEditable(!disabled);

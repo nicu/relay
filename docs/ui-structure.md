@@ -78,7 +78,7 @@ Every scrolling collection of rows uses the shared virtual components, never a p
 
 ## Rich text editing
 
-`RichTextEditor` (primitive) is Tiptap's editor with the app's tokens: the composer's box, a comment edited in place, the description. It takes Tiptap JSON and hands it back on change; ⌘↵ submits, Esc cancels. Inside it, ⌘Z and ⇧⌘Z are the editor's own history (the app's undo sees a contenteditable as text, as with inputs), and view keys stay quiet. Its content is styled like `Prose`, so editing looks like reading. Containers convert with `shared/rich-text.ts` (ADF ↔ Tiptap). The `@` mention list is a presenter (`MentionListPresenter`) over the existing person row and avatar; the container supplies the candidates.
+`RichTextEditor` (primitive) is Tiptap's editor with the app's tokens: the composer's box, a comment edited in place, the description. It takes Tiptap JSON and hands it back on change; ⌘↵ submits, Esc cancels. Inside it, ⌘Z and ⇧⌘Z are the editor's own history (the app's undo sees a contenteditable as text, as with inputs), and view keys stay quiet. Its content is styled like `Prose`, so editing looks like reading. An image in the text (an ADF `mediaSingle`) is drawn from the attachment scheme (`imageOf`, `view/richImages.ts`: a file added in the app by its local id, Jira's by file name among the issue's attachments); other carried-through nodes are chips. Containers convert with `shared/rich-text.ts` (ADF ↔ Tiptap). The `@` mention list is a presenter (`MentionListPresenter`) over the existing person row and avatar; the container supplies the candidates.
 
 ## Header bars
 

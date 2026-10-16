@@ -25,6 +25,7 @@ import { registerJiraConnection } from './main/features/jira-connection';
 import { registerMcp } from './main/features/mcp';
 import { registerOffline } from './main/features/offline';
 import { registerOutbox } from './main/features/outbox';
+import { createPendingFiles } from './main/sync/pending-files';
 import { registerRules } from './main/features/rules';
 import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerTabs } from './main/features/tabs';
@@ -125,15 +126,20 @@ function startApp() {
     const preferences = registerSettings(context, { dbFile });
     const jira = registerJiraConnection(context);
     const data = registerIssues(context, jira);
+    // Files added in the app, on disk until Jira has them.
+    const pendingFiles = createPendingFiles(
+      path.join(accounts.dataDir, 'attachments'),
+    );
     const attachments = registerAttachments(context, {
       jira,
       issueDetails: data.issueDetails,
       changed: (changed) => data.sync.changed(changed),
+      pendingFiles,
     });
     const avatars = registerAvatars(context);
     registerOffline(context, { jira, data, attachments, avatars });
-    const outbox = registerOutbox(context, jira, data);
-    const inbox = registerInbox(context, jira, data, outbox);
+    const outbox = registerOutbox(context, jira, data, pendingFiles);
+    const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
     registerRules(context, jira, data, inbox);
     registerWeek(context);
     const undo = registerUndo(context, data.sync);

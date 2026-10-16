@@ -5,6 +5,7 @@ import type { AppContext } from '../core/context';
 import { createOutboxRepository } from '../db/outbox';
 import { isOfflineError } from '../jira';
 import { Outbox } from '../sync/outbox';
+import type { PendingFileStore } from '../sync/pending-files';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 
@@ -17,6 +18,7 @@ export function registerOutbox(
   context: AppContext,
   jira: JiraService,
   data: IssueData,
+  files: PendingFileStore,
 ): Outbox {
   const { commands, stores, settings, db } = context;
   const { sync, issues } = data;
@@ -56,6 +58,8 @@ export function registerOutbox(
     },
     isOfflineError,
     me: () => settings.get('jira.account')?.id ?? null,
+    siteUrl: () => settings.get('jira.site')?.url ?? null,
+    files,
   });
 
   // The issues it touches stay stored until their changes are in Jira.
@@ -74,6 +78,15 @@ export function registerOutbox(
     const status = outbox.status();
     stores.set('outbox', status);
     keep();
+  // Files whose op is gone (sent, discarded) don't wait on disk.
+  files.sweep(
+    new Set(
+      outbox
+        .status()
+        .entries.filter((entry) => entry.kind === 'attachment.add')
+        .map((entry) => entry.target),
+    ),
+  );
     const now = new Set(
       status.entries
         .filter((e) => e.state === 'failed' || e.state === 'conflict')

@@ -228,6 +228,11 @@ export interface IssueDetailsRepository {
   /** Adds or replaces one issue worklog (the outbox's local writes). */
   putWorklog(row: IssueWorklogRow): void;
   removeWorklog(id: string): void;
+  /** One stored attachment as a row. */
+  attachmentRow(id: string): IssueAttachmentRow | null;
+  /** Adds or replaces one attachment (the outbox's local writes). */
+  putAttachment(row: IssueAttachmentRow): void;
+  removeAttachment(id: string): void;
   /** One stored comment as a row, wherever it is. */
   commentRow(id: string): IssueCommentRow | null;
   /** Adds or replaces one comment (the outbox's local writes). */
@@ -349,6 +354,9 @@ export function createIssueDetailsRepository(
      ON CONFLICT (id) DO UPDATE SET ${WORKLOG_COLUMNS.filter((c) => c !== 'id')
        .map((column) => `${column} = excluded.${column}`)
        .join(', ')}`,
+  );
+  const deleteAttachment = db.prepare(
+    'DELETE FROM issue_attachments WHERE id = ?',
   );
   const selectComment = db.prepare(
     `SELECT ${COMMENT_COLUMNS.join(', ')} FROM issue_comments WHERE id = ?`,
@@ -529,6 +537,15 @@ export function createIssueDetailsRepository(
     },
     removeWorklog(id) {
       deleteWorklog.run(id);
+    },
+    attachmentRow(id) {
+      return (selectAttachment.get(id) as IssueAttachmentRow | undefined) ?? null;
+    },
+    putAttachment(row) {
+      upsertAttachment.run({ ...row });
+    },
+    removeAttachment(id) {
+      deleteAttachment.run(id);
     },
     commentRow(id) {
       return (selectComment.get(id) as IssueCommentRow | undefined) ?? null;

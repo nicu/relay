@@ -43,3 +43,8 @@ export function useIssueCursor() {
 export function setIssueCursor(next: IssueCursor) {
   set(next);
 }
+
+/** The cursor now, outside a component (an effect following a renamed issue). */
+export function readIssueCursor(): IssueCursor {
+  return cursor;
+}

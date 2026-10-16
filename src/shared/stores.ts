@@ -53,6 +53,11 @@ export interface StoreMap {
   'app.undo': UndoState;
   /** The transient message at the bottom of the window, if any. */
   'app.toast': Toast | null;
+  /**
+   * The last issue created in the app that got its Jira key: windows move
+   * pages and selections from the temporary key to it.
+   */
+  'issues.renamed': { from: string; to: string } | null;
   /** Changes made in the app that Jira hasn't taken yet (docs/data-layer.md › Outbox). */
   outbox: OutboxStatus;
 }

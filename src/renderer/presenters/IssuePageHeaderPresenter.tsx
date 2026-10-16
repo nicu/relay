@@ -29,6 +29,9 @@ export interface IssuePageHeaderView {
   sort: ComponentProps<typeof SortDirectionPresenter>;
   mode: IssuesViewMode;
   onModeChange: (mode: IssuesViewMode) => void;
+  /** New issue in this epic. */
+  onNewIssue?: () => void;
+  newIssueShortcut?: string;
 }
 
 interface IssuePageHeaderPresenterProps {
@@ -163,6 +166,14 @@ export function IssuePageHeaderPresenter({
           {view && (
             <>
               <Divider vertical />
+              {view.onNewIssue && (
+                <GhostButton
+                  icon="plus"
+                  label="New issue"
+                  shortcut={view.newIssueShortcut}
+                  onClick={view.onNewIssue}
+                />
+              )}
               <GhostButton
                 icon="sliders"
                 label="Display"

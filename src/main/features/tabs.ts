@@ -259,6 +259,21 @@ export function registerTabs(
     save(touchRecent(state, key, Date.now()));
   });
 
+  // An issue created in the app got its Jira key: its tab, recent entry
+  // and preview move to it (not an undo step).
+  commands.handle('tabs.renameIssue', ({ from, to }) => {
+    const rename = (key: string) => (key === from ? to : key);
+    if (preview === from) setPreview(to);
+    save({
+      ...state,
+      tabs: state.tabs.map((tab) => ({ ...tab, key: rename(tab.key) })),
+      recent: state.recent.map((entry) => ({
+        ...entry,
+        key: rename(entry.key),
+      })),
+    });
+  });
+
   commands.handle('tabs.close', (params, origin) => {
     let keys = keysOr(params?.keys);
     // Closing the preview empties its slot (⌘W on it); not an undo step.

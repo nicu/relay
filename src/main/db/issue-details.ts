@@ -179,6 +179,11 @@ export interface IssueDetailsRepository {
     adf: unknown;
     syncedAt: number;
   } | null;
+  /**
+   * Stores an issue created in the app's description as its details (its
+   * thread empty), unless they're stored; not a sync write.
+   */
+  ensure(key: string, markdown: string, adf: unknown, at: number): void;
   /** Changes the stored description (the outbox's local writes). */
   setDescription(key: string, markdown: string, adf?: unknown): void;
   /** The issue's comments, oldest first. */
@@ -517,6 +522,16 @@ export function createIssueDetailsRepository(
         synced();
       });
     },
+    ensure(key, markdown, adf, at) {
+      if (selectDetails.get(key)) return;
+      upsertDetails.run(
+        key,
+        markdown,
+        null,
+        adf === undefined || adf === null ? null : JSON.stringify(adf),
+        at,
+      );
+    },
     setDescription(key, markdown, adf) {
       updateDescription.run(
         markdown,
@@ -539,7 +554,9 @@ export function createIssueDetailsRepository(
       deleteWorklog.run(id);
     },
     attachmentRow(id) {
-      return (selectAttachment.get(id) as IssueAttachmentRow | undefined) ?? null;
+      return (
+        (selectAttachment.get(id) as IssueAttachmentRow | undefined) ?? null
+      );
     },
     putAttachment(row) {
       upsertAttachment.run({ ...row });

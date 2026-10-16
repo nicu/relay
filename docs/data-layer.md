@@ -97,18 +97,18 @@ Every change meant for Jira (a status, a field, an assignee, a comment, a worklo
 
 **An op** (`outbox` row):
 
-| column                         | meaning                                                                                                                           |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                           | increasing integer; the push order                                                                                                |
-| `issue_key`                    | the issue it changes; ops push in order per issue                                                                                 |
-| `kind`                         | `transition`, `field`, `assign`, `comment.add`, `comment.edit`, `comment.delete`, `worklog.add`, `worklog.edit`, `worklog.delete` |
-| `target`                       | what it changes within the issue: a field id, a comment or worklog id (`local:<uuid>` until Jira gives one)                       |
-| `payload`                      | the new value, as JSON, in the app's shapes (Markdown, status id), never Jira's                                                   |
-| `base`                         | the value before the write, as JSON: for conflict checks, undo's inverse and discard                                              |
-| `state`                        | `queued`, `pushing`, `failed` or `conflict`                                                                                       |
-| `attempts`, `next_at`, `error` | retry bookkeeping and the last error, worded for the user                                                                         |
-| `origin`                       | `app`, `mcp` or `rule`                                                                                                            |
-| `created_at`                   | epoch ms                                                                                                                          |
+| column                         | meaning                                                                                                                                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                           | increasing integer; the push order                                                                                                                                                       |
+| `issue_key`                    | the issue it changes; ops push in order per issue                                                                                                                                        |
+| `kind`                         | `issue.create`, `transition`, `field`, `assign`, `comment.add`, `comment.edit`, `comment.delete`, `worklog.add`, `worklog.edit`, `worklog.delete`, `attachment.add`, `attachment.delete` |
+| `target`                       | what it changes within the issue: a field id, a comment or worklog id (`local:<uuid>` until Jira gives one)                                                                              |
+| `payload`                      | the new value, as JSON, in the app's shapes (Markdown, status id), never Jira's                                                                                                          |
+| `base`                         | the value before the write, as JSON: for conflict checks, undo's inverse and discard                                                                                                     |
+| `state`                        | `queued`, `pushing`, `failed` or `conflict`                                                                                                                                              |
+| `attempts`, `next_at`, `error` | retry bookkeeping and the last error, worded for the user                                                                                                                                |
+| `origin`                       | `app`, `mcp` or `rule`                                                                                                                                                                   |
+| `created_at`                   | epoch ms                                                                                                                                                                                 |
 
 **Local apply and reapply**
 
@@ -137,6 +137,8 @@ Every change meant for Jira (a status, a field, an assignee, a comment, a worklo
 
 **Conflicts**: before a `field` op is pushed, the field is read from Jira (`GET /issue/{key}?fields=…`). Already at the new value: done. Still at `base`: pushed. Anything else (someone changed it since): the op becomes `conflict` with Jira's value kept in `theirs` (`0019_field_edits.sql`), and isn't pushed. The changes list offers Keep mine (`outbox.keepMine`: `theirs` becomes the `base`, and it goes again) and Keep theirs (discard). Adds, transitions and assignments don't conflict. Conflicts count as Not saved in the title bar.
 
+**New issues** (`issueCreate`, `issue.create` op; the New issue form, `issue.create` command, ⌘N, the New issue button in My work's and an epic's header): created at once under a temporary key the caller makes (`NEW-` and 8 upper-case hex, `shared/new-issue.ts`; never a Jira key, so no sync asks Jira for it, and shown as "New"). The op writes the issue's row (its project's first To do status, the user as reporter and, ticked, assignee), its description as details, and puts it in My work when it's yours and in its epic's list; list syncs put it back until Jira has it. Its own later changes (a comment, a status) queue under the temporary key, behind it. When Jira creates it (`POST /issue`: project, type, summary, description, assignee, `parent` for the epic), everything under the temporary key moves to Jira's in one transaction (`IssueRepository.rename`: the row, lists, details, comments, attachments, worklogs, links, seen; the ops' issue and target), the tabs follow (`tabs.renameIssue`), windows move its page and selection (the `issues.renamed` store), and the issue is read from Jira. A create whose answer was lost is found by its title among the user's issues created in the last day. The form's issue types come from Jira's create metadata per project (`issues.createOptions`, kept per account in `jira.issueTypes` for offline; else the types stored issues have). Not undoable once in Jira; while it waits, Discard drops it.
+
 **Retry and discard** (`outbox.retry`, `outbox.retryAll`, `outbox.discard`): retry puts a `failed` op back to `queued` now. Discard deletes the op and restores its `base` locally, then refreshes the issue; the issue's later ops that depended on it (an edit of a discarded comment) go with it.
 
 **Undo**: a Jira-writing mutation's `capture()` returns `revertOutboxWrite`. `cancelPending` deletes the op while it is `queued` or `failed`; once pushed, `queueInverse` queues the opposite op: the field back to `base`, the added comment or worklog deleted. Status and assignee changes (`issueTransition`, `issueAssign`) instead queue the value they replaced: it merges into the op while that waits (dropping it when back at `base`), else follows it to Jira; a status move back may fail, and shows like any failed op. Worklogs (`worklogAdd`, `worklogEdit`, `worklogDelete`, `data/worklog-mutations.ts`): a new one is cancelled or deleted, an edit queues the values it replaced, a delete is cancelled or, once pushed, logs the same time again as a new worklog. Comments: an edit (`issueCommentEdit`, from your comment's menu: Edit Comment, `comment.edit`, edited in place in the thread) queues the text it replaced; a delete (`issueCommentDelete`, `comment.delete`) is cancelled, or once Jira deleted it, posts the same text again as a new comment.
@@ -160,17 +162,20 @@ Every change meant for Jira (a status, a field, an assignee, a comment, a worklo
 
 **Requests**
 
-| kind             | endpoint                                   |
-| ---------------- | ------------------------------------------ |
-| `transition`     | `GET` then `POST /issue/{key}/transitions` |
-| `field`          | `PUT /issue/{key}` (`fields`)              |
-| `assign`         | `PUT /issue/{key}/assignee`                |
-| `comment.add`    | `POST /issue/{key}/comment`                |
-| `comment.edit`   | `PUT /issue/{key}/comment/{id}`            |
-| `comment.delete` | `DELETE /issue/{key}/comment/{id}`         |
-| `worklog.add`    | `POST /issue/{key}/worklog`                |
-| `worklog.edit`   | `PUT /issue/{key}/worklog/{id}`            |
-| `worklog.delete` | `DELETE /issue/{key}/worklog/{id}`         |
+| kind                | endpoint                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `transition`        | `GET` then `POST /issue/{key}/transitions`                                                                        |
+| `field`             | `PUT /issue/{key}` (`fields`)                                                                                     |
+| `assign`            | `PUT /issue/{key}/assignee`                                                                                       |
+| `comment.add`       | `POST /issue/{key}/comment`                                                                                       |
+| `comment.edit`      | `PUT /issue/{key}/comment/{id}`                                                                                   |
+| `comment.delete`    | `DELETE /issue/{key}/comment/{id}`                                                                                |
+| `worklog.add`       | `POST /issue/{key}/worklog`                                                                                       |
+| `worklog.edit`      | `PUT /issue/{key}/worklog/{id}`                                                                                   |
+| `worklog.delete`    | `DELETE /issue/{key}/worklog/{id}`                                                                                |
+| `attachment.add`    | `POST /issue/{key}/attachments`; when text showing it is sent, `GET /attachment/content/{id}` (its redirect only) |
+| `attachment.delete` | `DELETE /attachment/{id}`                                                                                         |
+| `issue.create`      | `POST /issue`; the form's types: `GET /issue/createmeta/{project}/issuetypes`                                     |
 
 ### Attachments (`src/main/features/attachments.ts`)
 

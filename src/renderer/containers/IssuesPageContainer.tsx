@@ -1,3 +1,4 @@
+import { usePlatform } from '../hooks/usePlatform';
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
 import { groupIssues } from '../../shared/workflow';
@@ -36,6 +37,7 @@ export function IssuesPageContainer({
   viewId,
   title,
 }: IssuesPageContainerProps) {
+  const { shortcutFor } = usePlatform();
   const list = useIssueList('assigned');
   const now = useNow();
   const [mode, setMode] = usePersistentState<IssuesViewMode>(
@@ -186,6 +188,8 @@ export function IssuesPageContainer({
           displayOpen={view.menuOpen}
           displayButtonRef={view.menuButtonRef}
           onToggleDisplay={view.toggleMenu}
+          onNewIssue={() => void runCommand('issue.create', undefined)}
+          newIssueShortcut={shortcutFor('issue.create')}
           sort={{
             ordering: view.orderingLabel,
             direction: display.direction,

@@ -98,9 +98,6 @@ export async function watchRedirect(
   work: () => Promise<unknown>,
 ): Promise<string | null> {
   let location: string | null = null;
-  await redirects.run(
-    { path, seen: (seen) => (location = seen) },
-    work,
-  );
+  await redirects.run({ path, seen: (seen) => (location = seen) }, work);
   return location;
 }

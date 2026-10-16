@@ -315,6 +315,16 @@ export function registerInbox(
       me: () => settings.get('jira.account') ?? null,
       files,
       priorities: data.priorities,
+      // The project's first To do status, else Jira's usual first.
+      firstStatus: (projectKey) =>
+        statuses
+          .all()
+          .find((project) => project.projectKey === projectKey)
+          ?.statuses.find((status) => status.category === 'new') ?? {
+          id: '',
+          name: 'To Do',
+          category: 'new',
+        },
       pointsField: data.pointsField,
       issueDetails: data.issueDetails,
       statusOf: (key, statusId) => {

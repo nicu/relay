@@ -109,6 +109,24 @@ export interface CommandMap {
     { query: string; limit?: number },
     { id: string; name: string; avatarUrl?: string }[]
   >;
+  /**
+   * What the New issue form offers: the projects the app knows (the most
+   * used first), and for `projectKey` (default: the first) its issue types
+   * and epics. Online, the types come from Jira and are kept for offline.
+   */
+  'issues.createOptions': Spec<
+    { projectKey?: string } | undefined,
+    {
+      projects: string[];
+      projectKey: string | null;
+      types: { id: string; name: string }[];
+      epics: { key: string; summary: string }[];
+    }
+  >;
+  /** Opens the New issue form; `projectKey` and `epicKey` preset it. */
+  'issue.create': Spec<{ projectKey?: string; epicKey?: string } | undefined>;
+  /** An issue created in the app got its Jira key: its tabs follow it. */
+  'tabs.renameIssue': Spec<{ from: string; to: string }>;
   /** Opens one of the user's comments for editing, where it is shown. */
   'comment.edit': Spec<{ key: string; id: string }>;
   /** Deletes a comment (undoable). */
@@ -754,6 +772,13 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'people.search': { host: 'main', title: 'Find People' },
+  'tabs.renameIssue': { host: 'main', title: 'Rename Issue Tab' },
+  'issues.createOptions': { host: 'main', title: 'New Issue Options' },
+  'issue.create': {
+    host: 'window',
+    title: 'New Issue…',
+    palette: { section: 'app', keywords: 'create add ticket task story bug' },
+  },
   'comment.edit': { host: 'window', title: 'Edit Comment' },
   'comment.delete': { host: 'window', title: 'Delete Comment' },
   'issue.rename': {

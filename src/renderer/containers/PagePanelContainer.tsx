@@ -1,3 +1,4 @@
+import { shownKey } from '../../shared/new-issue';
 import type { ReactNode } from 'react';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueTools } from '../hooks/useIssueTools';
@@ -45,7 +46,7 @@ export function PagePanelContainer({
       ? [
           {
             value: 'issue' as const,
-            label: <Text variant="issueKey">{selected}</Text>,
+            label: <Text variant="issueKey">{shownKey(selected)}</Text>,
             lead: selectedLead,
           },
         ]

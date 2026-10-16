@@ -60,6 +60,10 @@ export function registerOutbox(
     me: () => settings.get('jira.account')?.id ?? null,
     siteUrl: () => settings.get('jira.site')?.url ?? null,
     files,
+    renamed: (from, to) => {
+      void commands.run('tabs.renameIssue', { from, to });
+      stores.set('issues.renamed', { from, to });
+    },
   });
 
   // The issues it touches stay stored until their changes are in Jira.
@@ -78,15 +82,15 @@ export function registerOutbox(
     const status = outbox.status();
     stores.set('outbox', status);
     keep();
-  // Files whose op is gone (sent, discarded) don't wait on disk.
-  files.sweep(
-    new Set(
-      outbox
-        .status()
-        .entries.filter((entry) => entry.kind === 'attachment.add')
-        .map((entry) => entry.target),
-    ),
-  );
+    // Files whose op is gone (sent, discarded) don't wait on disk.
+    files.sweep(
+      new Set(
+        outbox
+          .status()
+          .entries.filter((entry) => entry.kind === 'attachment.add')
+          .map((entry) => entry.target),
+      ),
+    );
     const now = new Set(
       status.entries
         .filter((e) => e.state === 'failed' || e.state === 'conflict')
@@ -101,6 +105,7 @@ export function registerOutbox(
       toast(`Jira refused a change on ${fresh.issueKey}: ${fresh.label}`);
   };
   stores.define('outbox', outbox.status());
+  stores.define('issues.renamed', null);
   failed = new Set(
     outbox
       .status()

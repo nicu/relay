@@ -148,6 +148,19 @@ export interface IssueRepository {
    * belong to; by name.
    */
   epicsOf(projectKey: string): { key: string; summary: string }[];
+  /**
+   * An issue created in the app got its Jira key (and id): its row and
+   * everything filed under the temporary key move to the real one.
+   */
+  rename(from: string, to: string, id: string): void;
+  /** Puts an issue in a list (its row stored), not as a sync does. */
+  joinList(view: IssueListView, key: string): void;
+  /** Forgets one issue and what's filed under its key (a create discarded). */
+  forget(key: string): void;
+  /** Projects of stored issues, the most issues first. */
+  projectKeys(): string[];
+  /** Issue types seen on a project's stored issues (id, name), by name. */
+  typesOf(projectKey: string): { id: string; name: string }[];
   /** One stored row as sync wrote it (or the outbox changed it). */
   row(key: string): IssueRow | null;
   /** Writes one row as given (the outbox's local writes). */
@@ -158,6 +171,19 @@ export interface IssueRepository {
    */
   onSynced(listener: (keys: string[]) => void): void;
 }
+
+/** Everything filed under an issue's key, moved by `rename` (to, from). */
+const RENAMES = [
+  'UPDATE issue_lists SET issue_key = ? WHERE issue_key = ?',
+  'UPDATE issue_details SET key = ? WHERE key = ?',
+  'UPDATE issue_comments SET issue_key = ? WHERE issue_key = ?',
+  'UPDATE issue_attachments SET issue_key = ? WHERE issue_key = ?',
+  'UPDATE issue_worklogs SET issue_key = ? WHERE issue_key = ?',
+  'UPDATE worklogs SET issue_key = ? WHERE issue_key = ?',
+  'UPDATE issue_local_links SET issue_key = ? WHERE issue_key = ?',
+  'UPDATE issue_seen SET key = ? WHERE key = ?',
+  'UPDATE issue_transitions SET key = ? WHERE key = ?',
+];
 
 export function createIssueRepository(db: Database): IssueRepository {
   // Timed lists (`at` set) newest first; the others in position order.
@@ -260,8 +286,9 @@ export function createIssueRepository(db: Database): IssueRepository {
      ) GROUP BY key ORDER BY summary COLLATE NOCASE`,
   );
   const listeners: ((keys: string[]) => void)[] = [];
+  // Every list write, even of none (a list Jira emptied): what the app holds
+  // and Jira doesn't yet must go back in.
   const synced = (rows: IssueRow[]) => {
-    if (rows.length === 0) return;
     const keys = rows.map((row) => row.key);
     for (const listener of listeners) listener(keys);
   };
@@ -399,6 +426,48 @@ export function createIssueRepository(db: Database): IssueRepository {
         key: string;
         summary: string;
       }[];
+    },
+    rename(from, to, id) {
+      transaction(db, () => {
+        const row = selectByKey.get(from) as IssueRow | undefined;
+        if (!row) return;
+        upsert.run({ ...row, key: to, id });
+        for (const sql of RENAMES) db.prepare(sql).run(to, from);
+        db.prepare('DELETE FROM issues WHERE key = ?').run(from);
+      });
+    },
+    joinList(view, key) {
+      joinList.run(view, key);
+    },
+    forget(key) {
+      transaction(db, () => {
+        db.prepare('DELETE FROM issues WHERE key = ?').run(key);
+        db.prepare('DELETE FROM issue_details WHERE key = ?').run(key);
+        db.prepare('DELETE FROM issue_seen WHERE key = ?').run(key);
+      });
+    },
+    projectKeys() {
+      return (
+        db
+          .prepare(
+            `SELECT project_key FROM issues GROUP BY project_key
+              ORDER BY COUNT(*) DESC, project_key`,
+          )
+          .all() as { project_key: string }[]
+      ).map((row) => row.project_key);
+    },
+    typesOf(projectKey) {
+      return db
+        .prepare(
+          `SELECT json_extract(raw, '$.fields.issuetype.id') AS id,
+                  MAX(issue_type) AS name
+             FROM issues
+            WHERE project_key = ?
+              AND json_extract(raw, '$.fields.issuetype.id') IS NOT NULL
+              AND json_extract(raw, '$.fields.issuetype.subtask') IS NOT 1
+            GROUP BY json_extract(raw, '$.fields.issuetype.id') ORDER BY name`,
+        )
+        .all(projectKey) as { id: string; name: string }[];
     },
     row(key) {
       return (selectByKey.get(key) as IssueRow | undefined) ?? null;

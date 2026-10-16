@@ -1,3 +1,4 @@
+import { shownKey } from '../../shared/new-issue';
 import {
   useState,
   type KeyboardEvent,
@@ -101,7 +102,7 @@ export function IssueLink({
       }}
     >
       {lead}
-      {children ?? issueKey}
+      {children ?? shownKey(issueKey)}
     </span>
   );
 }

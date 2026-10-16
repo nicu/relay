@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
-import { issueOfPage } from '../../shared/tabs';
+import { issueOfPage, issuePage } from '../../shared/tabs';
 import type { Rule } from '../../shared/rules/model';
 import { epicView, issueTypeKind } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
@@ -10,7 +10,13 @@ import { useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
 import { useIssueWriteCommands } from '../hooks/useIssueWriteCommands';
-import { useIssueCursor, WEEK_CURSOR_VIEW } from '../hooks/useIssueCursor';
+import {
+  readIssueCursor,
+  setIssueCursor,
+  useIssueCursor,
+  WEEK_CURSOR_VIEW,
+} from '../hooks/useIssueCursor';
+import { isNewIssueKey } from '../../shared/new-issue';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { readStore, useStore } from '../hooks/useStore';
@@ -32,6 +38,7 @@ import { ResizeHandle, Text } from '../primitives';
 import { FlowPageContainer } from './FlowPageContainer';
 import { GroupEditorContainer } from './GroupEditorContainer';
 import { LogTimeContainer, type LogTimeRequest } from './LogTimeContainer';
+import { NewIssueContainer, type NewIssueRequest } from './NewIssueContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
@@ -71,6 +78,17 @@ export function WindowFrameContainer() {
   const [settings, setSettings] = useState<SettingsRequest | null>(null);
   const [ruleDraft, setRuleDraft] = useState<Rule | null>(null);
   const [logTime, setLogTime] = useState<LogTimeRequest | null>(null);
+  const [newIssue, setNewIssue] = useState<NewIssueRequest | null>(null);
+  // An issue created in the app got its Jira key: its page and selection
+  // follow (its tab moves in main).
+  const renamed = useStore('issues.renamed');
+  useEffect(() => {
+    if (!renamed) return;
+    navigation.rename(issuePage(renamed.from), issuePage(renamed.to));
+    const cursor = readIssueCursor();
+    if (cursor.key === renamed.from)
+      setIssueCursor({ ...cursor, key: renamed.to });
+  }, [renamed]);
   const deleteWorklog = useMutation('worklogDelete');
   useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
   useCommandHandler('worklog.delete', ({ ids }) => {
@@ -86,6 +104,19 @@ export function WindowFrameContainer() {
     ? navigation.activeId.slice(EPIC_PREFIX.length)
     : null;
   const pageIssue = activeIssue ?? epicKey;
+  // New issue: in the page's project (an issue's key names it) and, on an
+  // epic's page, in that epic.
+  useCommandHandler('issue.create', (params) => {
+    const shown =
+      pageIssue ??
+      (issueCursor.view === navigation.activeId ? issueCursor.key : null);
+    const project =
+      shown && !isNewIssueKey(shown) ? shown.split('-')[0] : undefined;
+    setNewIssue({
+      projectKey: params?.projectKey ?? project,
+      epicKey: params?.epicKey ?? epicKey ?? undefined,
+    });
+  });
   const assigned = useIssueList('assigned');
   const searched = useIssueList('searched');
   const inbox = useInbox();
@@ -331,6 +362,12 @@ export function WindowFrameContainer() {
           )
         }
       />
+      {newIssue && (
+        <NewIssueContainer
+          request={newIssue}
+          onClose={() => setNewIssue(null)}
+        />
+      )}
       {logTime && (
         <LogTimeContainer request={logTime} onClose={() => setLogTime(null)} />
       )}

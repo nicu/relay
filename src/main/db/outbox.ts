@@ -93,6 +93,8 @@ export interface OutboxRepository {
   setConflict(id: number, theirs: unknown, error: string): void;
   /** Keep mine: Jira's value becomes the base, and it goes again. */
   keepMine(id: number): void;
+  /** An issue created in the app got its key: its ops follow it. */
+  renameIssue(from: string, to: string): void;
   /** Points later ops at Jira's id once a row the app made was pushed. */
   retarget(issueKey: string, from: string, to: string): void;
   /** Remembers what Jira called a row the app made. */
@@ -202,6 +204,13 @@ export function createOutboxRepository(db: Database): OutboxRepository {
     },
     setPayload(id, payload) {
       updatePayload.run(JSON.stringify(payload ?? null), id);
+    },
+    renameIssue(from, to) {
+      db.prepare('UPDATE outbox SET issue_key = ? WHERE issue_key = ?').run(
+        to,
+        from,
+      );
+      db.prepare('UPDATE outbox SET target = ? WHERE target = ?').run(to, from);
     },
     retarget(issueKey, from, to) {
       retarget.run(to, issueKey, from);

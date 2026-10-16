@@ -46,6 +46,7 @@ import {
   type FieldValue,
 } from '../jira/issue-edits';
 import { assignIssue, transitionTo } from '../jira/transitions';
+import { createIssue, findCreated } from '../jira/issue-create';
 import {
   addWorklog,
   deleteWorklog,
@@ -267,6 +268,8 @@ interface Deps {
   siteUrl: () => string | null;
   /** Files added in the app, on disk until uploaded (by their local id). */
   files: PendingFiles;
+  /** An issue created in the app got its Jira key (tabs, pages follow it). */
+  renamed?: (from: string, to: string) => void;
   now?: () => number;
 }
 
@@ -284,6 +287,19 @@ export interface PendingFiles {
   read(localId: string): Uint8Array | null;
   /** Uploaded: an image moves into the attachment cache as Jira's id. */
   settle(localId: string, jiraId: string, image: boolean): void;
+}
+
+/** An `issue.create` op's payload: the issue as the app shows it until Jira has it. */
+export interface IssueCreatePayload {
+  projectKey: string;
+  type: { id: string; name: string };
+  /** Its first status (the project's first To do), until Jira says. */
+  status: IssueStatus;
+  summary: string;
+  description: AdfDoc | null;
+  assignee: JiraAccount | null;
+  reporter: JiraAccount | null;
+  epic: { key: string; summary: string } | null;
 }
 
 /** An `attachment.add` op's payload: the file as the Attachments list shows it. */
@@ -613,7 +629,126 @@ export class Outbox {
       return (await fix(doc as unknown as AdfNode))[0] as unknown as T;
     };
 
+    // An issue created in the app: its row, details and lists, as Jira would
+    // have them, until Jira does.
+    const localIssue = (op: OutboxOp) => {
+      const p = op.payload as IssueCreatePayload;
+      const person = (who: JiraAccount | null) =>
+        who && {
+          accountId: who.id,
+          displayName: who.name,
+          avatarUrls: who.avatarUrl ? { '48x48': who.avatarUrl } : {},
+        };
+      issues.putRow({
+        key: op.target,
+        id: op.target,
+        project_key: p.projectKey,
+        summary: p.summary,
+        status_id: p.status.id,
+        status_name: p.status.name,
+        status_category: p.status.category,
+        issue_type: p.type.name,
+        parent_key: null,
+        parent_summary: null,
+        epic_key: p.epic?.key ?? null,
+        epic_summary: p.epic?.summary ?? null,
+        assignee_id: p.assignee?.id ?? null,
+        created_at: op.createdAt,
+        updated_at: op.createdAt,
+        raw: JSON.stringify({
+          key: op.target,
+          fields: {
+            summary: p.summary,
+            project: { key: p.projectKey },
+            issuetype: p.type,
+            status: {
+              id: p.status.id,
+              name: p.status.name,
+              statusCategory: { key: p.status.category },
+            },
+            assignee: person(p.assignee),
+            reporter: person(p.reporter),
+            ...(p.epic
+              ? {
+                  parent: {
+                    key: p.epic.key,
+                    fields: {
+                      summary: p.epic.summary,
+                      issuetype: { name: 'Epic', hierarchyLevel: 1 },
+                    },
+                  },
+                }
+              : {}),
+          },
+        }),
+      });
+      issueDetails.ensure(
+        op.target,
+        p.description ? adfMarkdown(p.description) : '',
+        p.description,
+        op.createdAt,
+      );
+      // Where Jira would list it: My work when it's yours, its epic's page.
+      if (p.assignee && p.assignee.id === deps.me()) {
+        issues.joinList('assigned', op.target);
+        issues.joinList('involved', op.target);
+      }
+      if (p.epic) issues.joinList(`epic:${p.epic.key}`, op.target);
+    };
+    // Jira has it: everything under the temporary key moves to Jira's.
+    const settleIssue = (
+      op: OutboxOp,
+      created: { id: string; key: string },
+    ) => {
+      transaction(deps.db, () => {
+        outbox.remove(op.id);
+        issues.rename(op.target, created.key, created.id);
+        outbox.renameIssue(op.target, created.key);
+        outbox.mapId(op.target, created.key);
+      });
+      deps.renamed?.(op.target, created.key);
+      this.deps.changed([created.key]);
+      // Its own waiting changes now go under the real key; and Jira's view
+      // of it (status, key, created) is read.
+      void this.deps.refresh(created.key).catch(() => undefined);
+      queueMicrotask(() => this.kick());
+    };
+
     this.kinds = {
+      'issue.create': {
+        label: (op) =>
+          `New issue: “${excerpt((op.payload as IssueCreatePayload).summary)}”`,
+        apply: (op) => localIssue(op),
+        revert: (op) => issues.forget(op.target),
+        push: async (client, op) => {
+          const p = op.payload as IssueCreatePayload;
+          const description = p.description
+            ? await resolveMedia(client, p.description)
+            : null;
+          settleIssue(
+            op,
+            await createIssue(client, {
+              projectKey: p.projectKey,
+              typeId: p.type.id,
+              summary: p.summary,
+              description,
+              assigneeId: p.assignee?.id,
+              epicKey: p.epic?.key,
+            }),
+          );
+        },
+        adopt: async (client, op) => {
+          const p = op.payload as IssueCreatePayload;
+          const found = await findCreated(
+            client,
+            p.projectKey,
+            p.summary,
+            op.createdAt - CLOCK_SKEW,
+          );
+          if (found) settleIssue(op, { id: found.id, key: found.key });
+          return !!found;
+        },
+      },
       'attachment.add': {
         label: (op) => `File: ${(op.payload as AttachmentAddPayload).name}`,
         apply: (op) => issueDetails.putAttachment(localAttachment(op)),
@@ -870,7 +1005,13 @@ export class Outbox {
 
     // Every write from Jira: put pending changes back over it.
     issueDetails.onSynced((keys) => this.reapply(keys));
-    issues.onSynced((keys) => this.reapply(keys));
+    issues.onSynced((keys) => {
+      this.reapply(keys);
+      // A list replaced from Jira leaves out the issues it doesn't have yet.
+      for (const op of this.deps.outbox.all()) {
+        if (op.kind === 'issue.create') this.kinds[op.kind].apply(op);
+      }
+    });
     worklogs.onSynced(() => this.reapplyWorklogs());
   }
 

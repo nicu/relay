@@ -12,7 +12,8 @@ export type OutboxKind =
   | 'worklog.delete'
   | 'field'
   | 'attachment.add'
-  | 'attachment.delete';
+  | 'attachment.delete'
+  | 'issue.create';
 
 /**
  * `queued`: waiting to be pushed (offline, backing off, or next in line);

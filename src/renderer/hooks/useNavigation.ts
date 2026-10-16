@@ -70,6 +70,14 @@ export function useNavigation(initialId: string = NAV_ITEMS[0].id) {
     });
   }, []);
 
+  /** A page's id changed (a new issue got its Jira key): the history follows. */
+  const rename = useCallback((from: string, to: string) => {
+    setHistory(({ stack, index }) => ({
+      stack: stack.map((id) => (id === from ? to : id)),
+      index,
+    }));
+  }, []);
+
   const forward = useCallback(() => {
     setHistory((current) => ({
       ...current,
@@ -86,6 +94,7 @@ export function useNavigation(initialId: string = NAV_ITEMS[0].id) {
     back,
     forward,
     remove,
+    rename,
     canGoBack: history.index > 0,
     canGoForward: history.index < history.stack.length - 1,
   };

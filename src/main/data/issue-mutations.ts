@@ -26,8 +26,10 @@ import { adfMarkdown } from '../jira/adf';
 import { markdownAdf } from '../../shared/markdown-adf';
 import type { AdfDoc } from '../../shared/rich-text';
 import { isLocalAttachment } from '../../shared/attachments';
+import { isNewIssueKey } from '../../shared/new-issue';
 import type { PendingFileStore } from '../sync/pending-files';
 import type {
+  IssueCreatePayload,
   AttachmentAddPayload,
   AssignPayload,
   CommentAddPayload,
@@ -68,6 +70,8 @@ export function createIssueMutations(deps: {
   me: () => JiraAccount | null;
   /** A status the issue can be in, by id (its transitions, its project's). */
   statusOf: (key: string, statusId: string) => IssueStatus | null;
+  /** A project's first status (its first To do), for an issue just created. */
+  firstStatus: (projectKey: string) => IssueStatus;
   /** The site's priorities (the priority field's choices). */
   priorities: () => PriorityRef[];
   /** The story points field the issue uses, once the site's are known. */
@@ -470,6 +474,45 @@ export function createIssueMutations(deps: {
             op = queueComment(comment);
           },
         };
+      },
+    },
+    // Not undoable: once Jira has it, an issue isn't taken back from here.
+    // While it waits, the list of changes can discard it.
+    issueCreate: {
+      run: (params) => {
+        if (!isNewIssueKey(params.key)) throw new Error('Not a new issue key.');
+        const summary = params.summary.replace(/\s+/g, ' ').trim();
+        if (!summary) throw new Error('A new issue needs a title.');
+        const projectKey = params.projectKey.trim().toUpperCase();
+        const description =
+          params.description === undefined || params.description === null
+            ? null
+            : (richText(params.description)?.adf ?? null);
+        const epicKey = params.epicKey?.trim().toUpperCase() || null;
+        const epic = epicKey
+          ? deps.issues.byKeys([epicKey]).get(epicKey)
+          : null;
+        const me = deps.me();
+        const payload: IssueCreatePayload = {
+          projectKey,
+          type: params.type,
+          status: deps.firstStatus(projectKey),
+          summary: summary.slice(0, 255),
+          description,
+          assignee: params.assignToMe ? me : null,
+          reporter: me,
+          epic: epicKey
+            ? { key: epicKey, summary: epic?.summary ?? epicKey }
+            : null,
+        };
+        deps.outbox.enqueue({
+          issueKey: params.key,
+          kind: 'issue.create',
+          target: params.key,
+          payload,
+          base: null,
+          origin: 'app',
+        });
       },
     },
     issueAttachmentAdd: {

@@ -1,3 +1,4 @@
+import { shownKey } from '../../shared/new-issue';
 import {
   IssueLink,
   IssueTypeIcon,
@@ -26,7 +27,7 @@ export function IssueKeyPresenter({
       {keyLink ? (
         <IssueLink issueKey={issueKey} focusable={false} {...keyLink} />
       ) : (
-        issueKey
+        shownKey(issueKey)
       )}
     </Text>
   );

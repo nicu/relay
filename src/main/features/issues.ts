@@ -60,6 +60,7 @@ import {
 import { countRequests } from '../jira/requests';
 import { fetchTransitions } from '../jira/transitions';
 import { fetchPriorities, type PriorityRef } from '../jira/issue-edits';
+import { fetchIssueTypes } from '../jira/issue-create';
 import { FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
@@ -588,6 +589,37 @@ export function registerIssues(
       return keys.flatMap((key) => found.get(key) ?? []);
     },
   );
+
+  // The New issue form's choices. Issue types come from Jira when it's
+  // reachable (kept per project for offline), else the kept ones, else
+  // those seen on stored issues.
+  commands.handle('issues.createOptions', async (params) => {
+    const projects = issues.projectKeys();
+    const projectKey = params?.projectKey ?? projects[0] ?? null;
+    if (!projectKey) return { projects, projectKey, types: [], epics: [] };
+    const kept = settings.get('jira.issueTypes') ?? {};
+    let types: { id: string; name: string }[] =
+      kept[projectKey]?.filter((type) => !type.subtask) ?? [];
+    const client = jira.client();
+    if (client && net.isOnline()) {
+      try {
+        const fetched = await fetchIssueTypes(client, projectKey);
+        settings.set('jira.issueTypes', { ...kept, [projectKey]: fetched });
+        types = fetched.filter((type) => !type.subtask);
+      } catch (error) {
+        if (!isOfflineError(error)) console.warn('[jira] issue types', error);
+      }
+    }
+    if (types.length === 0) types = issues.typesOf(projectKey);
+    return {
+      projects: projects.includes(projectKey)
+        ? projects
+        : [projectKey, ...projects],
+      projectKey,
+      types: types.map(({ id, name }) => ({ id, name })),
+      epics: issues.epicsOf(projectKey),
+    };
+  });
 
   // People to `@` mention: those the app holds first (offline too), then
   // Jira's user search; people (not apps), each once.

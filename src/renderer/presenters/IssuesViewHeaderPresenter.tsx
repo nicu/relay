@@ -18,6 +18,9 @@ interface IssuesViewHeaderPresenterProps {
   onToggleDisplay?: () => void;
   /** The sort direction, beside Display. */
   sort?: ComponentProps<typeof SortDirectionPresenter>;
+  /** New issue (⌘N), first among the actions; none where there's no project to create in. */
+  onNewIssue?: () => void;
+  newIssueShortcut?: string;
   moreOpen: boolean;
   moreButtonRef?: Ref<HTMLButtonElement>;
   onOpenMore: () => void;
@@ -43,6 +46,8 @@ export function IssuesViewHeaderPresenter({
   moreButtonRef,
   onOpenMore,
   status,
+  onNewIssue,
+  newIssueShortcut,
 }: IssuesViewHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -50,6 +55,14 @@ export function IssuesViewHeaderPresenter({
       actions={
         <>
           {status && <Text variant="meta">{status}</Text>}
+          {onNewIssue && (
+            <GhostButton
+              icon="plus"
+              label="New issue"
+              shortcut={newIssueShortcut}
+              onClick={onNewIssue}
+            />
+          )}
           {onToggleDisplay && (
             <GhostButton
               icon="sliders"

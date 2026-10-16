@@ -1,3 +1,4 @@
+import { usePlatform } from '../hooks/usePlatform';
 import { useMemo, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { formatPoints } from '../../shared/epic';
@@ -53,6 +54,7 @@ export function EpicPageContainer({
   /** The issue page's header; given the view controls once they show. */
   header: (view?: IssuePageHeaderView) => ReactNode;
 }) {
+  const { shortcutFor } = usePlatform();
   const epic = useEpicPage(issueKey);
   const now = useNow();
   const linkFor = useIssueLinks();
@@ -207,6 +209,9 @@ export function EpicPageContainer({
         displayOpen: view.menuOpen,
         displayButtonRef: view.menuButtonRef,
         onToggleDisplay: view.toggleMenu,
+        onNewIssue: () =>
+          void runCommand('issue.create', { epicKey: issueKey }),
+        newIssueShortcut: shortcutFor('issue.create'),
         sort: {
           ordering: view.orderingLabel,
           direction: display.direction,

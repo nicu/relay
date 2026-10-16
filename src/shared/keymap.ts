@@ -29,6 +29,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'issue.openInTab': 'Mod+T',
+  'issue.create': 'Mod+N',
   // The issue the window shows (its page, or the open panel's).
   'worklog.log': 'Mod+Shift+L',
   // ⌘D in the design, which Flow → Rules uses for Duplicate; to be decided.

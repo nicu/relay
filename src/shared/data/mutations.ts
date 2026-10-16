@@ -95,6 +95,20 @@ export interface MutationMap {
   issueLinkRemove: Spec<{ key: string; id: string }>;
   /** Comments on an issue (rich text: ADF, or Markdown), through the outbox. */
   issueCommentAdd: Spec<{ key: string; body: string | AdfDoc }>;
+  /**
+   * Creates an issue, through the outbox: shown at once under `key`, the
+   * caller's temporary key (`NEW-…`, shared/new-issue.ts), which becomes
+   * Jira's when it's created.
+   */
+  issueCreate: Spec<{
+    key: string;
+    projectKey: string;
+    type: { id: string; name: string };
+    summary: string;
+    description?: string | AdfDoc | null;
+    assignToMe?: boolean;
+    epicKey?: string | null;
+  }>;
   /** Changes a comment's text (ADF, or Markdown), through the outbox. */
   issueCommentEdit: Spec<{ key: string; id: string; body: string | AdfDoc }>;
   /** Deletes a comment, through the outbox. */
@@ -178,6 +192,11 @@ export const MUTATION_TOPICS: {
   issueLinkRemove: ({ key }) => [topics.issue(key)],
   issueCommentAdd: ({ key }) => [topics.issue(key)],
   issueCommentEdit: ({ key }) => [topics.issue(key)],
+  issueCreate: ({ key, epicKey }) => [
+    topics.issue(key),
+    topics.list('assigned'),
+    ...(epicKey ? [topics.list(`epic:${epicKey}`)] : []),
+  ],
   issueCommentDelete: ({ key }) => [topics.issue(key)],
   issueAttachmentAdd: ({ key }) => [topics.issue(key)],
   issueTransition: ({ key }) => [topics.issue(key)],

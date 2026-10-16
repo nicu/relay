@@ -185,6 +185,11 @@
   margin-top: var(--sp-4);
 }
 
+/* Over the `@`: the same gap, above it. */
+.mentions.over {
+  margin-top: calc(var(--sp-4) * -1);
+}
+
 /* An image in the text, as it reads: the thumbnail, at most the column's
    width and the viewer's thumbnail height. */
 .image {

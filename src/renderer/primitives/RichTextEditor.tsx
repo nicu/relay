@@ -13,6 +13,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ADF_BLOCK,
   ADF_INLINE,
@@ -179,22 +180,35 @@ export function RichTextEditor({
   };
   const listRef = useRef<MentionListState | null>(null);
   listRef.current = mentionList;
-  // The list starts at the `@`, moved left if it would leave the window.
+  // The list sits under the `@` (over it when there's no room below, as in
+  // the composer docked at the window's foot), moved left if it would leave
+  // the window. It's drawn on the body: a row or a scroller around the
+  // editor would clip it or move it.
   const listBox = useRef<HTMLDivElement>(null);
-  const [listLeft, setListLeft] = useState<number | null>(null);
+  const [listAt, setListAt] = useState<{
+    left: number;
+    top: number;
+    over: boolean;
+  } | null>(null);
   useLayoutEffect(() => {
     const box = listBox.current;
     if (!mentionList || !box) return;
     const margin = 8;
-    setListLeft(
-      Math.max(
+    const below = mentionList.at.bottom;
+    const above = mentionList.at.top - box.offsetHeight;
+    const over =
+      below + box.offsetHeight + margin > window.innerHeight && above > margin;
+    setListAt({
+      left: Math.max(
         margin,
         Math.min(
           mentionList.at.left,
           window.innerWidth - box.offsetWidth - margin,
         ),
       ),
-    );
+      top: over ? above : below,
+      over,
+    });
   }, [mentionList]);
 
   const editor = useEditor({
@@ -372,18 +386,25 @@ export function RichTextEditor({
       }
     >
       <EditorContent editor={editor} />
-      {mentionList && renderMentions && (
-        <div
-          ref={listBox}
-          className={styles.mentions}
-          style={{
-            left: listLeft ?? mentionList.at.left,
-            top: mentionList.at.bottom,
-          }}
-        >
-          {renderMentions(mentionList)}
-        </div>
-      )}
+      {mentionList &&
+        renderMentions &&
+        createPortal(
+          <div
+            ref={listBox}
+            className={
+              listAt?.over
+                ? `${styles.mentions} ${styles.over}`
+                : styles.mentions
+            }
+            style={{
+              left: listAt?.left ?? mentionList.at.left,
+              top: listAt?.top ?? mentionList.at.bottom,
+            }}
+          >
+            {renderMentions(mentionList)}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -679,6 +679,9 @@ export function registerIssues(
     if (connected) void sync.refreshAll();
   };
   app.on('browser-window-focus', refreshIfConnected);
+  // Back online: whatever went stale meanwhile (topics read offline are).
+  sync.onOnline(refreshIfConnected);
+  commands.handle('app.wentOnline', () => sync.wentOnline());
 
   // Background refresh, every Settings → "Sync every" minutes.
   let every = stores.get('app.preferences').syncEveryMinutes;

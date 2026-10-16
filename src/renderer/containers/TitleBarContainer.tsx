@@ -1,6 +1,9 @@
 import appIcon from '../../../assets/icons/icon-small.svg';
+import type { OutboxStatus } from '../../shared/data/outbox';
+import { plural } from '../../shared/format';
 import { useSyncStatus, type SyncSummary } from '../data/useSyncStatus';
-import { runCommand } from '../hooks/useCommands';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useWindowControls } from '../hooks/useWindowControls';
@@ -25,7 +28,51 @@ const SYNC_LABELS: Record<
   error: { tone: 'bad', label: 'Sync failed' },
 };
 
-const SYNC_LABEL_TEXTS = Object.values(SYNC_LABELS).map(({ label }) => label);
+/** Changes made in the app that Jira hasn't taken: waiting, or refused. */
+const OUTBOX_LABELS = {
+  pending: { tone: 'info', label: 'Not in Jira yet' },
+  failed: { tone: 'bad', label: 'Not in Jira' },
+} as const satisfies Record<string, { tone: DotTone; label: string }>;
+
+const SYNC_LABEL_TEXTS = [
+  ...Object.values(SYNC_LABELS),
+  ...Object.values(OUTBOX_LABELS),
+].map(({ label }) => label);
+
+/** The list behind the title bar's status: each change and what to do with it. */
+function outboxMenu({ entries, paused }: OutboxStatus): MenuEntry[] {
+  return [
+    ...(paused ? [{ header: 'Waiting for you to sign in to Jira' }] : []),
+    ...entries.flatMap((entry): MenuEntry[] => [
+      {
+        header: entry.error
+          ? `${entry.label}: ${entry.error}`
+          : entry.state === 'pushing'
+            ? `${entry.label}: sending…`
+            : entry.label,
+      },
+      {
+        label: 'Retry Now',
+        enabled: entry.state !== 'pushing',
+        run: () => void runCommand('outbox.retry', { id: entry.id }),
+      },
+      {
+        label: 'Discard',
+        enabled: entry.state !== 'pushing',
+        run: () => void runCommand('outbox.discard', { id: entry.id }),
+      },
+      {
+        label: `Open ${entry.issueKey}`,
+        run: () => void runCommand('issue.open', { key: entry.issueKey }),
+      },
+      { separator: true },
+    ]),
+    {
+      label: 'Send All to Jira Now',
+      run: () => void runCommand('outbox.retryAll', undefined),
+    },
+  ];
+}
 
 interface TitleBarContainerProps {
   sidebarMode: SidebarMode;
@@ -45,7 +92,33 @@ export function TitleBarContainer({
   const syncState = useSyncStatus().state;
   // Fetch Everything reads as syncing, and can stop from here.
   const fetchAll = useStore('issues.fetchEverything');
-  const sync = SYNC_LABELS[fetchAll.running ? 'syncing' : syncState];
+  const outbox = useStore('outbox');
+  const failed = outbox.entries.filter((e) => e.state === 'failed').length;
+  const waiting = outbox.entries.length;
+  const sync =
+    fetchAll.running || (syncState === 'syncing' && !failed)
+      ? SYNC_LABELS.syncing
+      : failed
+        ? OUTBOX_LABELS.failed
+        : waiting
+          ? OUTBOX_LABELS.pending
+          : SYNC_LABELS[syncState];
+  const outboxDetail = waiting
+    ? [
+        `${plural(waiting, 'change')} not in Jira yet`,
+        failed ? `${failed} refused` : '',
+        outbox.paused ? 'waiting for sign-in' : '',
+        syncState === 'offline' ? 'offline' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : undefined;
+  const openMenu = useContextMenu();
+  useCommandHandler(
+    'outbox.showChanges',
+    () => void openMenu(outboxMenu(outbox)),
+    waiting > 0,
+  );
 
   // macOS: traffic lights sit over the sidebar column (hidden in fullscreen).
   // Windows / GNOME: app mark + ≡ menu on the left, window buttons on the right.
@@ -96,6 +169,11 @@ export function TitleBarContainer({
             detail={
               fetchAll.running
                 ? `Fetching everything · ${fetchProgress(fetchAll).toLowerCase()}`
+                : outboxDetail
+            }
+            onOpen={
+              waiting
+                ? () => void runCommand('outbox.showChanges', undefined)
                 : undefined
             }
             cancel={

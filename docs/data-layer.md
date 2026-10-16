@@ -66,9 +66,9 @@ One main process, one database connection, many renderers. Every renderer is a c
 
 - **Refresh**: a request to make a topic fresh. Deduplicated per topic while in flight; skipped when offline or still within the topic's freshness window. Incremental where Jira allows it (JQL `updated >= last_synced_at`). Writes land in one transaction, then `data:changed` is broadcast.
 - **Background schedule**: refreshes the working set (Needs me, open sprint, recently viewed issues) on an interval and on `online` / window focus.
-- **Outbox**: every mutation is written to the local tables and appended to `outbox` in one transaction, so the UI updates instantly and offline. A worker drains the outbox FIFO per issue while online. On success it applies Jira's response and deletes the row. On a retryable failure it backs off. On a permanent failure it marks the row `failed` with the error, broadcasts, and the UI offers retry or discard; discard re-fetches the issue from Jira.
-- **Conflicts**: a refresh never overwrites a field that has a pending outbox write; Jira wins for everything else.
-- **Connectivity**: `net.isOnline()` plus request outcomes; broadcast as `net:status`.
+- **Outbox**: every Jira write is applied to the local tables and queued in `outbox` in one transaction, then pushed in the background (see Outbox below).
+- **Conflicts**: a refresh never overwrites a field that has a pending outbox write (the write is re-applied over Jira's copy); Jira wins for everything else.
+- **Connectivity**: `net.isOnline()` plus request outcomes; broadcast as `net:status`. Main has no event for the connection coming back, so each window reports its `online` event as `app.wentOnline` (`useOnlineSignal`); main then refreshes stale topics and pushes the outbox (`SyncEngine.onOnline`). With no window open, the next scheduled sync catches up, and its changes start the outbox.
 - **Fetch Everything** (`issues.fetchEverything`, `features/offline.ts`): readies every issue rules look at (`RULE_SCOPE`: the involved list, which holds My work, and Needs me's issues) for offline, like downloading an offline map. Manual: My work's ⋯ menu or ⌘K. Three phases, progress in the `issues.fetchEverything` store: details and comment threads in bulk (`storeDetails`), then each issue's remote links and development (`storeExtras`, skipped while fresh), then each image attachment's thumbnail and full file into the attachment cache (`AttachmentsFeature.cache`, skipped when already on disk), then the avatars of the people on them (assignee, reporter, commenters, the user; `AvatarsFeature.cache`). While it runs the title bar reads Syncing… with a stop button (`issues.cancelFetchEverything`, which stops after the request in flight). One issue is read again on demand with `issue.refresh { key }` (⌘K: Refresh issue KEY from Jira), whatever its freshness. Four per-issue reads at a time; one failure skips that item only. It stops at the next step on disconnect. Images follow the Data settings: none with the cache off, and the size limit and _Keep history for_ still prune them.
 - **Issue sets** (`shared/involvement.ts`, the one place their JQL lives):
   - **My work** (`list:assigned`): assignee is me, open or done within _Keep history for_.
@@ -90,6 +90,77 @@ One main process, one database connection, many renderers. Every renderer is a c
   | `issues.textSearch`      | one JQL search, `text ~ "…"`, 8 results by default                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
   | `issues.lookup`          | one JQL search, `key = "…"`, 1 result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
   | `statuses`               | `GET /project/{key}/statuses` per project, only for projects new or read over an hour ago (no single-call endpoint keeps per-project scope without admin rights)                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+
+### Outbox (`src/main/sync/outbox.ts`, `src/main/db/outbox.ts`)
+
+Every change meant for Jira (a status, a field, an assignee, a comment, a worklog) is a mutation like any other: it changes the local rows and queues an **op** in the `outbox` table in one transaction, so every window shows it at once, online or not. A worker pushes ops to Jira in the background; nothing in the renderer waits for Jira.
+
+**An op** (`outbox` row):
+
+| column                         | meaning                                                                                                                           |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                           | increasing integer; the push order                                                                                                |
+| `issue_key`                    | the issue it changes; ops push in order per issue                                                                                 |
+| `kind`                         | `transition`, `field`, `assign`, `comment.add`, `comment.edit`, `comment.delete`, `worklog.add`, `worklog.edit`, `worklog.delete` |
+| `target`                       | what it changes within the issue: a field id, a comment or worklog id (`local:<uuid>` until Jira gives one)                       |
+| `payload`                      | the new value, as JSON, in the app's shapes (Markdown, status id), never Jira's                                                   |
+| `base`                         | the value before the write, as JSON: for conflict checks, undo's inverse and discard                                              |
+| `state`                        | `queued`, `pushing`, `failed` or `conflict`                                                                                       |
+| `attempts`, `next_at`, `error` | retry bookkeeping and the last error, worded for the user                                                                         |
+| `origin`                       | `app`, `mcp` or `rule`                                                                                                            |
+| `created_at`                   | epoch ms                                                                                                                          |
+
+**Local apply and reapply**
+
+- One function per kind, `applyLocal(op)`, writes the op's effect into the Jira-copy rows (`issues`, its `raw`, `issue_details`, `issue_comments`, `worklogs`). The mutation calls it; so does every sync write.
+- Any sync write that touches an issue with ops calls `outbox.reapply(keys)` in the same transaction: Jira's fresh copy lands, then the issue's pending ops are replayed over it. Queries, search, the inbox and rule facts never need to know about the outbox.
+- Rows an op created locally (a comment, a worklog) carry the `local:` id until the push returns Jira's; the op's `target` and every later op on it are renamed in the same transaction.
+
+**Coalescing**: an op that is still `queued` absorbs a later one on the same target. Field edits keep the earliest `base` and the latest value, and are dropped when the value is back at `base`; an edit or delete of a comment or worklog not yet pushed folds into its `add` (a deleted one drops it); transitions keep the last target status.
+
+**Pushing**
+
+- The worker wakes on enqueue, on `app.wentOnline`, on window focus and on sign-in; online and focus also push ops that are backing off. A backed-off op sets a timer for when it is due. Nothing polls while offline.
+- Per issue, before pushing: refresh `issue:KEY` (forced), then compare each op's `base` with Jira's current value. After the last op: refresh `issue:KEY` again so the row shows what Jira derived (resolution, `updated`).
+- An op is marked `pushing` before its request. An op found `pushing` at startup, or whose request timed out, may already be in Jira (Jira has no idempotency keys): before sending it again, the worker looks for it (a comment or worklog by the user with the same body, created after the op) and adopts what it finds.
+- `transition` resolves the target status against `GET /issue/{key}/transitions` at push time; a status the issue already has counts as done. The transitions are cached per issue when it is read, for the status picker offline (else the project's statuses, marked as maybe not allowed).
+
+| Jira's answer              | what happens                                                               |
+| -------------------------- | -------------------------------------------------------------------------- |
+| 2xx                        | Jira's response is applied (ids, timestamps), the op is deleted            |
+| offline, network, 5xx, 429 | back off (`next_at`, honouring `Retry-After`), stay `queued`               |
+| 401                        | the whole outbox pauses until the connection is signed in again            |
+| 400, 403, 404, 409         | `failed` with Jira's `errorMessages`; the issue's later ops wait behind it |
+
+**Conflicts**: a `field` op whose `base` no longer matches Jira's value (someone else changed it since) becomes `conflict` and is not pushed. The UI shows theirs and mine; keep mine pushes it with Jira's value as the new `base`, keep theirs discards it. Adds and transitions don't conflict.
+
+**Retry and discard** (`outbox.retry`, `outbox.retryAll`, `outbox.discard`): retry puts a `failed` op back to `queued` now. Discard deletes the op and restores its `base` locally, then refreshes the issue; the issue's later ops that depended on it (an edit of a discarded comment) go with it.
+
+**Undo**: a Jira-writing mutation's `capture()` returns `revertOutboxWrite`. `cancelPending` deletes the op while it is `queued` or `failed`; once pushed, `queueInverse` queues the opposite op: the field back to `base`, the added comment or worklog deleted, the status back (which may fail, and shows like any failed op).
+
+**Shown to the user**
+
+- Entities carry `pending: true` while an op on them is queued or pushing, and `syncError` while one failed or conflicts (`Issue` per field, `pendingFields`).
+- The `outbox` store (owned by main) holds the ops' count and failures. The title bar's sync status shows "N changes not in Jira" with a popover listing them, each with Retry, Discard and Open in Jira. A new failure raises a toast.
+- The inbox counts an op as the user's own activity at once (a local `self` event, replaced by Jira's when the inbox sync reads it), so _My own change clears the item_ works offline.
+
+**Keeping ops**: issues with ops are in the prune keep-set like open tabs. Clear data never clears the outbox; signing out keeps it with the account's folder; "Sign out and remove all data" says how many changes would be lost first.
+
+**Text**: comments and descriptions are written as Markdown and converted to ADF at push time (`jira/markdown-adf.ts`), the inverse of `adfMarkdown`. A mention is `@[Name](accountId)` in Markdown and an ADF `mention` node in Jira.
+
+**Requests**
+
+| kind             | endpoint                                   |
+| ---------------- | ------------------------------------------ |
+| `transition`     | `GET` then `POST /issue/{key}/transitions` |
+| `field`          | `PUT /issue/{key}` (`fields`)              |
+| `assign`         | `PUT /issue/{key}/assignee`                |
+| `comment.add`    | `POST /issue/{key}/comment`                |
+| `comment.edit`   | `PUT /issue/{key}/comment/{id}`            |
+| `comment.delete` | `DELETE /issue/{key}/comment/{id}`         |
+| `worklog.add`    | `POST /issue/{key}/worklog`                |
+| `worklog.edit`   | `PUT /issue/{key}/worklog/{id}`            |
+| `worklog.delete` | `DELETE /issue/{key}/worklog/{id}`         |
 
 ### Attachments (`src/main/features/attachments.ts`)
 
@@ -159,7 +230,7 @@ The undo stack and its commands are described in [commands.md](commands.md#undo-
 
 ### Per-window cache
 
-TanStack Query (`@tanstack/react-query`) is the in-memory cache; the query key is the topic. Freshness belongs to the main process, so queries use `staleTime: Infinity` and are invalidated only by `data:changed`. A single listener (in `data/client.ts`) subscribes once per window and invalidates the matching keys. Refetching then reads SQLite through IPC, which is cheap.
+TanStack Query (`@tanstack/react-query`) is the in-memory cache; the query key is the topic. Freshness belongs to the main process, so queries use `staleTime: Infinity` and are invalidated only by `data:changed`. They read SQLite, never the network, so they use `networkMode: 'always'`: the default pauses every query while Chromium reports offline, which hides local writes made offline. A single listener (in `data/client.ts`) subscribes once per window and invalidates the matching keys. Refetching then reads SQLite through IPC, which is cheap.
 
 ### Data hooks
 

@@ -7,8 +7,8 @@ import react from '@vitejs/plugin-react';
  * attachments (`jira-attachment:`) and avatars (`jira-avatar:`, which main
  * fetches from Jira's avatar hosts and caches). A scheme missing here is
  * blocked in the renderer before main ever sees the request. Videos come
- * from attachments only. Dev adds what Vite's HMR needs: its inline preamble
- * and websocket.
+ * from attachments only. Dev adds what Vite's HMR needs: its inline preamble,
+ * websocket, and the blob worker that pings for the server after a disconnect.
  */
 function contentSecurityPolicy(dev: boolean) {
   return [
@@ -21,7 +21,7 @@ function contentSecurityPolicy(dev: boolean) {
     'media-src jira-attachment:',
     "object-src 'none'",
     "frame-src 'none'",
-    "worker-src 'none'",
+    `worker-src ${dev ? 'blob:' : "'none'"}`,
     "base-uri 'none'",
     "form-action 'none'",
   ].join('; ');

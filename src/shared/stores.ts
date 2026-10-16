@@ -7,6 +7,7 @@ import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
 import type { McpStatus } from './mcp';
+import type { OutboxStatus } from './data/outbox';
 import type { Preferences } from './settings';
 import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
@@ -46,6 +47,8 @@ export interface StoreMap {
   'app.undo': UndoState;
   /** The transient message at the bottom of the window, if any. */
   'app.toast': Toast | null;
+  /** Changes made in the app that Jira hasn't taken yet (docs/data-layer.md › Outbox). */
+  outbox: OutboxStatus;
 }
 
 export type StoreId = keyof StoreMap;

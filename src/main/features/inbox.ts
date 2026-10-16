@@ -8,6 +8,7 @@ import { createMutations, type Mutations } from '../data/mutations';
 import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
 import { createIssueMutations } from '../data/issue-mutations';
+import type { Outbox } from '../sync/outbox';
 import { createInboxRepository, type InboxRepository } from '../db/inbox';
 import {
   createMcpRequestRepository,
@@ -73,6 +74,7 @@ export function registerInbox(
   context: AppContext,
   jira: JiraService,
   data: IssueData,
+  outbox: Outbox,
 ): InboxFeature {
   const { db, settings, stores, commands } = context;
   const { issues, worklogs, syncState, sync } = data;
@@ -303,7 +305,12 @@ export function registerInbox(
   const mutations: Mutations = {
     ...createMutations({ inbox, current }),
     ...createRuleMutations({ rules, statuses, service: rulesService }),
-    ...createIssueMutations({ issues, issueLinks: data.issueLinks }),
+    ...createIssueMutations({
+      issues,
+      issueLinks: data.issueLinks,
+      outbox,
+      me: () => settings.get('jira.account') ?? null,
+    }),
     ...createMcpMutations({
       mutations: () => mutations,
       commands,

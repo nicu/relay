@@ -36,6 +36,7 @@ import type { ClearDataTarget } from '../../shared/settings';
 import type { SiteField } from '../jira';
 import type { BuiltInbox } from './inbox';
 import { mergeLinks, textLinks } from './links';
+import type { Outbox } from '../sync/outbox';
 
 export type Queries = {
   [Q in QueryName]: (params: QueryParams<Q>) => Snapshot<QueryResult<Q>>;
@@ -45,6 +46,8 @@ export function createQueries(deps: {
   issues: IssueRepository;
   search: SearchRepository;
   issueDetails: IssueDetailsRepository;
+  /** Changes not in Jira yet: the pending and failed markers rows carry. */
+  outbox: Pick<Outbox, 'markers'>;
   issueLinks: IssueLinkRepository;
   worklogs: WorklogRepository;
   syncState: SyncStateRepository;
@@ -79,6 +82,13 @@ export function createQueries(deps: {
     syncState.get(topic).lastSyncedAt;
   // Stored events on one issue within the keep window, with their levels.
   // Older ones kept for open Needs me items stay out, as before.
+  // Comments with their sync markers: a comment not in Jira yet, or refused.
+  const commentsOf = (key: string) => {
+    const markers = deps.outbox.markers(key);
+    return deps.issueDetails
+      .comments(key)
+      .map((comment) => ({ ...comment, ...markers.get(comment.id) }));
+  };
   const activityOf = (key: string) => {
     const levels = deps.rules.levels();
     const since = Date.now() - deps.keepFor();
@@ -166,7 +176,7 @@ export function createQueries(deps: {
           ? {
               issue: found.issue,
               description,
-              comments: deps.issueDetails.comments(params.key),
+              comments: commentsOf(params.key),
               attachments: deps.issueDetails.attachments(params.key),
               activity: activityOf(params.key),
               detailsSyncedAt: details?.syncedAt ?? null,

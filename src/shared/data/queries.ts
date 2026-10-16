@@ -37,6 +37,8 @@ export type IssueListView =
    * involved set and the keep window let go, since Needs me never expires.
    */
   | 'needs-me'
+  /** Issues with changes not in Jira yet: kept stored until they're pushed. */
+  | 'outbox'
   /**
    * Every issue in one epic (`epic:ONE-12`), whoever it's assigned to:
    * fetched when the epic's page reads it, kept while the epic is an open

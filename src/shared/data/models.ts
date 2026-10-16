@@ -1,6 +1,8 @@
 // Renderer-facing entity types. Main maps Jira DTOs and SQLite rows into these;
 // Jira-specific shapes (ADF, field ids) never reach this file.
 
+import type { SyncMarkers } from './outbox';
+
 export type StatusCategory = 'new' | 'indeterminate' | 'done';
 
 export interface IssueStatus {
@@ -51,7 +53,7 @@ export interface IssueSearchResult extends Issue {
 }
 
 /** A comment on an issue; body as Markdown. */
-export interface IssueComment {
+export interface IssueComment extends SyncMarkers {
   id: string;
   author?: { id: string; name: string; avatarUrl?: string };
   body: string;

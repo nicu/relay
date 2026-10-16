@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   attachmentUrl,
   findAttachment,
@@ -11,8 +11,9 @@ import { commentIdOf } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
 import { epicView, priorityLevel, statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
+import { useMutation } from '../data/useMutation';
 import { useActivityMenu } from '../hooks/useActivityMenu';
-import { runCommand } from '../hooks/useCommands';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useIssueSeen } from '../hooks/useIssueSeen';
@@ -48,8 +49,7 @@ const RECENT = 50;
  */
 export type IssuePanelView = 'needs-me' | 'issue';
 
-const COMPOSER_DISABLED =
-  'Commenting from the app arrives with Jira write support.';
+const ACTIONS_DISABLED = 'Arrives with status and time writes to Jira.';
 
 const COMPOSER_ACTIONS: Record<IssuePanelView, string[]> = {
   'needs-me': ['Change status…', 'Snooze…'],
@@ -143,6 +143,20 @@ function IssueWithDetails({
   const [tab, setTab] = useState<IssueTab>(
     focusChange ? 'activity' : 'comments',
   );
+
+  // The comment being written: kept per issue while the panel shows it.
+  const [draft, setDraft] = useState({ key: issueKey, text: '' });
+  const text = draft.key === issueKey ? draft.text : '';
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const addComment = useMutation('issueCommentAdd');
+  const sendComment = () => {
+    if (!text.trim()) return;
+    setDraft({ key: issueKey, text: '' });
+    void addComment.run({ key: issueKey, body: text });
+  };
+  useCommandHandler('issue.comment', ({ key }) => {
+    if (key === issueKey) composer.current?.focus();
+  });
 
   const data = details.data ?? undefined;
   // Comments and changes after this are new; null: nothing is. Leaving the
@@ -479,8 +493,12 @@ function IssueWithDetails({
           <IssueComposerPresenter
             placeholder={placeholder}
             actions={COMPOSER_ACTIONS[view]}
+            actionsDisabledReason={ACTIONS_DISABLED}
             shortcut={bindingLabel('Mod+Enter', platform)}
-            disabledReason={COMPOSER_DISABLED}
+            value={text}
+            onChange={(value) => setDraft({ key: issueKey, text: value })}
+            inputRef={composer}
+            onComment={sendComment}
           />
         )
       }

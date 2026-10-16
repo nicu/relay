@@ -11,6 +11,9 @@ export const queryClient = new QueryClient({
       staleTime: Infinity,
       retry: false,
       refetchOnWindowFocus: false,
+      // Reads go to main's SQLite, never the network: offline they still run
+      // (the default pauses them while Chromium reports no connection).
+      networkMode: 'always',
     },
   },
 });

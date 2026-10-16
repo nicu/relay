@@ -1,0 +1,188 @@
+import type {
+  OutboxKind,
+  OutboxOrigin,
+  OutboxState,
+} from '../../shared/data/outbox';
+import { transaction, type Database } from './database';
+
+/** One `outbox` row, with its JSON columns parsed. */
+export interface OutboxOp {
+  id: number;
+  issueKey: string;
+  kind: OutboxKind;
+  target: string;
+  payload: unknown;
+  base: unknown;
+  state: OutboxState;
+  attempts: number;
+  nextAt: number;
+  error: string | null;
+  origin: OutboxOrigin;
+  createdAt: number;
+}
+
+export type NewOutboxOp = Pick<
+  OutboxOp,
+  'issueKey' | 'kind' | 'target' | 'payload' | 'base' | 'origin' | 'createdAt'
+>;
+
+interface Row {
+  id: number;
+  issue_key: string;
+  kind: string;
+  target: string;
+  payload: string;
+  base: string;
+  state: string;
+  attempts: number;
+  next_at: number;
+  error: string | null;
+  origin: string;
+  created_at: number;
+}
+
+const parse = (json: string): unknown => {
+  try {
+    return JSON.parse(json) as unknown;
+  } catch {
+    return null;
+  }
+};
+
+const toOp = (row: Row): OutboxOp => ({
+  id: row.id,
+  issueKey: row.issue_key,
+  kind: row.kind as OutboxKind,
+  target: row.target,
+  payload: parse(row.payload),
+  base: parse(row.base),
+  state: row.state as OutboxState,
+  attempts: row.attempts,
+  nextAt: row.next_at,
+  error: row.error,
+  origin: row.origin as OutboxOrigin,
+  createdAt: row.created_at,
+});
+
+export interface OutboxRepository {
+  /** Queues an op; returns its id. */
+  add(op: NewOutboxOp): number;
+  get(id: number): OutboxOp | null;
+  /** Every op, in push order. */
+  all(): OutboxOp[];
+  /** One issue's ops (or several issues'), in push order. */
+  byIssues(keys: string[]): OutboxOp[];
+  /** Issues with any op. */
+  issueKeys(): string[];
+  /** Records a push attempt's outcome. */
+  setState(
+    id: number,
+    state: OutboxState,
+    options?: { error?: string | null; nextAt?: number; attempt?: boolean },
+  ): void;
+  /** Ops left `pushing` (the app quit mid-request) go back to `queued`; returns their ids. */
+  resetPushing(): number[];
+  remove(id: number): void;
+  /** Points later ops at Jira's id once a row the app made was pushed. */
+  retarget(issueKey: string, from: string, to: string): void;
+  /** Remembers what Jira called a row the app made. */
+  mapId(localId: string, jiraId: string): void;
+  /** Jira's id for a row the app made, once pushed. */
+  jiraId(localId: string): string | null;
+}
+
+export function createOutboxRepository(db: Database): OutboxRepository {
+  const insert = db.prepare(
+    `INSERT INTO outbox (issue_key, kind, target, payload, base, origin, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const selectOne = db.prepare('SELECT * FROM outbox WHERE id = ?');
+  const selectAll = db.prepare('SELECT * FROM outbox ORDER BY id');
+  const selectIssues = db.prepare(
+    `SELECT * FROM outbox WHERE issue_key IN (SELECT value FROM json_each(?))
+      ORDER BY id`,
+  );
+  const selectKeys = db.prepare('SELECT DISTINCT issue_key FROM outbox');
+  const update = db.prepare(
+    `UPDATE outbox SET state = :state, error = :error, next_at = :next_at,
+       attempts = attempts + :attempt WHERE id = :id`,
+  );
+  const selectPushing = db.prepare(
+    "SELECT id FROM outbox WHERE state = 'pushing'",
+  );
+  const unpush = db.prepare(
+    "UPDATE outbox SET state = 'queued' WHERE state = 'pushing'",
+  );
+  const remove = db.prepare('DELETE FROM outbox WHERE id = ?');
+  const retarget = db.prepare(
+    'UPDATE outbox SET target = ? WHERE issue_key = ? AND target = ?',
+  );
+  const upsertId = db.prepare(
+    `INSERT INTO outbox_ids (local_id, jira_id) VALUES (?, ?)
+     ON CONFLICT (local_id) DO UPDATE SET jira_id = excluded.jira_id`,
+  );
+  const selectId = db.prepare(
+    'SELECT jira_id FROM outbox_ids WHERE local_id = ?',
+  );
+
+  return {
+    add(op) {
+      const result = insert.run(
+        op.issueKey,
+        op.kind,
+        op.target,
+        JSON.stringify(op.payload ?? null),
+        JSON.stringify(op.base ?? null),
+        op.origin,
+        op.createdAt,
+      );
+      return Number(result.lastInsertRowid);
+    },
+    get(id) {
+      const row = selectOne.get(id) as Row | undefined;
+      return row ? toOp(row) : null;
+    },
+    all() {
+      return (selectAll.all() as unknown as Row[]).map(toOp);
+    },
+    byIssues(keys) {
+      return (selectIssues.all(JSON.stringify(keys)) as unknown as Row[]).map(
+        toOp,
+      );
+    },
+    issueKeys() {
+      return (selectKeys.all() as { issue_key: string }[]).map(
+        (row) => row.issue_key,
+      );
+    },
+    setState(id, state, { error = null, nextAt = 0, attempt = false } = {}) {
+      update.run({
+        id,
+        state,
+        error,
+        next_at: nextAt,
+        attempt: attempt ? 1 : 0,
+      });
+    },
+    resetPushing() {
+      return transaction(db, () => {
+        const ids = (selectPushing.all() as { id: number }[]).map((r) => r.id);
+        unpush.run();
+        return ids;
+      });
+    },
+    remove(id) {
+      remove.run(id);
+    },
+    retarget(issueKey, from, to) {
+      retarget.run(to, issueKey, from);
+    },
+    mapId(localId, jiraId) {
+      upsertId.run(localId, jiraId);
+    },
+    jiraId(localId) {
+      const row = selectId.get(localId) as { jira_id: string } | undefined;
+      return row?.jira_id ?? null;
+    },
+  };
+}

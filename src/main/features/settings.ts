@@ -158,6 +158,8 @@ export function registerSettings(
           // Needs me never expires: its issues stay unless it's cleared too.
           data.issues.clear({
             keep: [
+              // Changes not in Jira yet are the user's own: never cleared.
+              'outbox' as const,
               ...(what.has('searched') ? [] : ['searched' as const]),
               ...(what.has('needsMe') ? [] : ['needs-me' as const]),
             ],

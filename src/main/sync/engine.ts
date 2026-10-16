@@ -41,6 +41,7 @@ export class SyncEngine {
   private statuses = new Map<Topic, TopicSyncStatus>();
   /** Bumped by `reset`; fetches begun under an older one are discarded. */
   private generation = 0;
+  private onlineListeners = new Set<() => void>();
 
   constructor(
     private readonly syncState: SyncStateRepository,
@@ -110,6 +111,19 @@ export class SyncEngine {
     const list = [...all];
     broadcastChanged(list);
     for (const listener of this.listeners) listener(list);
+  }
+
+  /** Called when the connection comes back (`wentOnline`). */
+  onOnline(listener: () => void) {
+    this.onlineListeners.add(listener);
+    return () => {
+      this.onlineListeners.delete(listener);
+    };
+  }
+
+  /** The connection came back (a window's `online` event, `app.wentOnline`). */
+  wentOnline() {
+    for (const listener of this.onlineListeners) listener();
   }
 
   /** Notes that a window read this topic, then refreshes it if stale. */

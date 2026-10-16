@@ -3,14 +3,20 @@
 // window shows it (topics `[]`). Searched for's removals are undoable: they
 // snapshot the list entries they take out and put them back on undo. Links
 // added in the app are local only too: undo removes or puts back the row.
+// Comments go to Jira through the outbox: undo cancels the queued op, or
+// deletes the comment once Jira has it.
 
 import { randomUUID } from 'node:crypto';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
+import type { JiraAccount } from '../../shared/jira-connection';
 import type { IssueLinkRepository, LocalLinkRow } from '../db/issue-links';
 import type { IssueRepository } from '../db/issues';
+import { adfMarkdown } from '../jira/adf';
+import { markdownAdf } from '../jira/markdown-adf';
+import type { CommentAddPayload, Outbox } from '../sync/outbox';
 import { urlTitle, webUrl } from './links';
 import type { MutationImpl } from './mutations';
-import type { UndoPlan } from './undo';
+import { revertOutboxWrite, type UndoPlan } from './undo';
 
 export type IssueMutations = {
   [M in Extract<MutationName, `issue${string}`>]: MutationImpl<
@@ -24,6 +30,9 @@ const LINK_TITLE_MAX = 200;
 export function createIssueMutations(deps: {
   issues: IssueRepository;
   issueLinks: IssueLinkRepository;
+  outbox: Outbox;
+  /** The signed-in user, the author of what they write. */
+  me: () => JiraAccount | null;
   now?: () => number;
   newId?: () => string;
 }): IssueMutations {
@@ -51,6 +60,26 @@ export function createIssueMutations(deps: {
     const row = deps.issueLinks.get(id.replace(/^local:/, ''));
     return row && row.issue_key === key.trim().toUpperCase() ? row : null;
   };
+  // A comment as Jira will store it: the text read back through ADF, so the
+  // local row reads like the one Jira returns (and the outbox can find it).
+  const newComment = ({ key, body }: MutationParams<'issueCommentAdd'>) => {
+    const text = adfMarkdown(markdownAdf(body.trim()));
+    if (!text) throw new Error('A comment needs some text.');
+    const payload: CommentAddPayload = { body: text, author: deps.me() };
+    return {
+      issueKey: key.trim().toUpperCase(),
+      target: `local:${newId()}`,
+      payload,
+    };
+  };
+  const queueComment = (comment: ReturnType<typeof newComment>) =>
+    deps.outbox.enqueue({
+      ...comment,
+      kind: 'comment.add',
+      base: null,
+      origin: 'app',
+    });
+
   const remove = (keys: string[]) =>
     deps.issues.removeFromList('searched', keys);
   const removal = (
@@ -109,6 +138,38 @@ export function createIssueMutations(deps: {
           done: `Removed link from ${row.issue_key}`,
           capture: () => () => deps.issueLinks.put(row),
           apply: () => deps.issueLinks.remove(row.id),
+        };
+      },
+    },
+    issueCommentAdd: {
+      run: (params) => void queueComment(newComment(params)),
+      undoable: (params) => {
+        // Made once, so redo posts the same local comment again.
+        const comment = newComment(params);
+        let op: number | null = null;
+        return {
+          label: `Comment on ${comment.issueKey}`,
+          done: `Commented on ${comment.issueKey}`,
+          capture: () =>
+            revertOutboxWrite(() => undefined, {
+              cancelPending: () => op !== null && deps.outbox.cancel(op),
+              // Jira has it (or is taking it): delete it there too. A delete
+              // queued behind a push in flight follows Jira's id once known.
+              queueInverse: () => {
+                const id = deps.outbox.jiraId(comment.target) ?? comment.target;
+                deps.outbox.enqueue({
+                  issueKey: comment.issueKey,
+                  kind: 'comment.delete',
+                  target: id,
+                  payload: null,
+                  base: null,
+                  origin: 'app',
+                });
+              },
+            }),
+          apply: () => {
+            op = queueComment(comment);
+          },
         };
       },
     },

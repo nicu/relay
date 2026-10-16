@@ -384,7 +384,7 @@ export function InboxPageContainer() {
   });
   useCommandHandler('inbox.comment', () => {
     const key = currentItem?.issue?.key;
-    if (key) void runCommand('issue.openInBrowser', { key });
+    if (key) void runCommand('issue.comment', { key });
   });
   useCommandHandler('inbox.toggleDisplayOptions', () => {
     const group = (grouping: InboxGrouping, label: string) => ({

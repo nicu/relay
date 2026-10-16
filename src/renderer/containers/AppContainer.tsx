@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { useKeymap } from '../hooks/useKeymap';
 import { useMouseNavigation } from '../hooks/useMouseNavigation';
+import { useOnlineSignal } from '../hooks/useOnlineSignal';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTheme } from '../hooks/useTheme';
@@ -18,6 +19,7 @@ export function AppContainer() {
   useTheme();
   useKeymap(platform);
   useMouseNavigation();
+  useOnlineSignal();
 
   // tokens.css scales text and rows from these attributes (docs/settings.md).
   const { density, fontSize } = useStore('app.preferences');

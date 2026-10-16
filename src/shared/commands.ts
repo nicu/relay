@@ -50,6 +50,11 @@ export interface CommandMap {
   /** Re-applies the last undone app action; `app` as for `app.undo`. */
   'app.redo': Spec<{ app?: boolean } | undefined>;
   /** Shows a native context menu; resolves with the chosen item's id, or null. */
+  /**
+   * A window saw the connection come back (its `online` event; main has no
+   * event of its own): refresh what went stale, send waiting changes.
+   */
+  'app.wentOnline': Spec;
   'app.showContextMenu': Spec<
     { items: ContextMenuItem[]; x?: number; y?: number },
     string | null
@@ -89,6 +94,18 @@ export interface CommandMap {
    * development. False when Jira didn't return it.
    */
   'issue.refresh': Spec<{ key: string }, boolean>;
+  /** Puts the cursor in the issue's comment box, where the issue is shown. */
+  'issue.comment': Spec<{ key: string }>;
+
+  // Changes not in Jira yet (docs/data-layer.md › Outbox)
+  /** Sends a change Jira refused (or one waiting) again now. */
+  'outbox.retry': Spec<{ id: number }>;
+  /** Sends every change not in Jira yet now, and resumes pushing. */
+  'outbox.retryAll': Spec;
+  /** Drops a change Jira hasn't taken and reads the issue again. */
+  'outbox.discard': Spec<{ id: number }>;
+  /** The title bar's list of changes not in Jira yet, each with its actions. */
+  'outbox.showChanges': Spec;
   /**
    * Everything an issue page shows, ready for offline: details and comment
    * threads, links and development, attachment images (default: every issue
@@ -519,6 +536,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'app.showContextMenu': { host: 'main', title: 'Context Menu' },
+  'app.wentOnline': { host: 'main', title: 'Back Online' },
 
   'jira.createToken': { host: 'main', title: 'Create API Token…' },
   'jira.enterToken': { host: 'main', title: 'Enter API Token…' },
@@ -677,6 +695,23 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'fetch sync reload',
     },
   },
+  'issue.comment': {
+    host: 'window',
+    title: 'Comment',
+    palette: { appliesTo: 'issue', single: true, title: 'Comment on {key}' },
+  },
+  'outbox.retry': { host: 'main', title: 'Retry' },
+  'outbox.retryAll': {
+    host: 'main',
+    title: 'Send Changes to Jira Now',
+    palette: { section: 'app', keywords: 'outbox retry push sync pending' },
+  },
+  'outbox.discard': { host: 'main', title: 'Discard Change' },
+  'outbox.showChanges': {
+    host: 'window',
+    title: 'Changes Not in Jira…',
+    palette: { section: 'app', keywords: 'outbox pending unsynced failed' },
+  },
   'issues.fetchEverything': {
     host: 'main',
     title: 'Fetch Everything',
@@ -768,7 +803,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'inbox.reveal': { host: 'window', title: 'Show in Needs Me' },
   'inbox.comment': {
     host: 'window',
-    title: 'Comment in Jira',
+    title: 'Comment',
     palette: { appliesTo: 'inboxItem', single: true, title: 'Comment' },
   },
   'inbox.toggleRead': {

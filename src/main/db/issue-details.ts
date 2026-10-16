@@ -145,6 +145,17 @@ export interface IssueDetailsRepository {
    * data); links the user added stay.
    */
   clear(): void;
+  /** One stored comment as a row, wherever it is. */
+  commentRow(id: string): IssueCommentRow | null;
+  /** Adds or replaces one comment (the outbox's local writes). */
+  putComment(row: IssueCommentRow): void;
+  removeComment(id: string): void;
+  /**
+   * Called inside the transaction of every write from Jira (the issues it
+   * touched; none given: all of them), so the outbox can put its pending
+   * changes back over Jira's copy.
+   */
+  onSynced(listener: (keys?: string[]) => void): void;
 }
 
 export function createIssueDetailsRepository(
@@ -221,14 +232,22 @@ export function createIssueDetailsRepository(
        json = excluded.json, synced_at = excluded.synced_at`,
   );
 
-  const replace = (row: IssueDetailsRow, syncedAt: number) => {
-    transaction(db, () => {
-      upsertDetails.run(row.key, row.description_md, syncedAt);
-      removeComments.run(row.key);
-      for (const comment of row.comments) upsertComment.run({ ...comment });
-      removeAttachments.run(row.key);
-      for (const file of row.attachments) upsertAttachment.run({ ...file });
-    });
+  const selectComment = db.prepare(
+    `SELECT ${COMMENT_COLUMNS.join(', ')} FROM issue_comments WHERE id = ?`,
+  );
+  const deleteComment = db.prepare('DELETE FROM issue_comments WHERE id = ?');
+
+  const listeners: ((keys?: string[]) => void)[] = [];
+  const synced = (keys?: string[]) => {
+    for (const listener of listeners) listener(keys);
+  };
+
+  const write = (row: IssueDetailsRow, syncedAt: number) => {
+    upsertDetails.run(row.key, row.description_md, syncedAt);
+    removeComments.run(row.key);
+    for (const comment of row.comments) upsertComment.run({ ...comment });
+    removeAttachments.run(row.key);
+    for (const file of row.attachments) upsertAttachment.run({ ...file });
   };
 
   return {
@@ -304,10 +323,16 @@ export function createIssueDetailsRepository(
         }
       });
     },
-    replace,
+    replace(row, syncedAt) {
+      transaction(db, () => {
+        write(row, syncedAt);
+        synced([row.key]);
+      });
+    },
     replaceMany(rows, syncedAt) {
       transaction(db, () => {
-        for (const row of rows) replace(row, syncedAt);
+        for (const row of rows) write(row, syncedAt);
+        synced(rows.map((row) => row.key));
       });
     },
     mergeComments(key, comments, complete) {
@@ -315,6 +340,7 @@ export function createIssueDetailsRepository(
       transaction(db, () => {
         if (complete) removeComments.run(key);
         for (const comment of comments) upsertComment.run({ ...comment });
+        synced([key]);
       });
     },
     clear() {
@@ -324,7 +350,20 @@ export function createIssueDetailsRepository(
         db.exec('DELETE FROM issue_remote_links');
         db.exec('DELETE FROM issue_development');
         db.exec('DELETE FROM issue_details');
+        synced();
       });
+    },
+    commentRow(id) {
+      return (selectComment.get(id) as IssueCommentRow | undefined) ?? null;
+    },
+    putComment(row) {
+      upsertComment.run({ ...row });
+    },
+    removeComment(id) {
+      deleteComment.run(id);
+    },
+    onSynced(listener) {
+      listeners.push(listener);
     },
   };
 }

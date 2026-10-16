@@ -24,6 +24,7 @@ import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
 import { registerMcp } from './main/features/mcp';
 import { registerOffline } from './main/features/offline';
+import { registerOutbox } from './main/features/outbox';
 import { registerRules } from './main/features/rules';
 import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerTabs } from './main/features/tabs';
@@ -131,13 +132,15 @@ function startApp() {
     });
     const avatars = registerAvatars(context);
     registerOffline(context, { jira, data, attachments, avatars });
-    const inbox = registerInbox(context, jira, data);
+    const outbox = registerOutbox(context, jira, data);
+    const inbox = registerInbox(context, jira, data, outbox);
     registerRules(context, jira, data, inbox);
     registerWeek(context);
     const undo = registerUndo(context, data.sync);
     registerTabs(context, data, undo.record);
     const queries = createQueries({
       ...data,
+      outbox,
       inbox: inbox.current,
       inboxEvents: inbox.inbox,
       rules: inbox.rules,

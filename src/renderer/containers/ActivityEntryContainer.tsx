@@ -82,6 +82,14 @@ const commentBody = (
     renderAttachment,
   }) as const;
 
+/** A comment the app made that Jira doesn't have yet, or refused. */
+const syncNote = (comment: IssueComment) =>
+  comment.syncError
+    ? `Not in Jira: ${comment.syncError}`
+    : comment.pending
+      ? 'Not in Jira yet'
+      : undefined;
+
 const isEdited = (comment: IssueComment) =>
   comment.updatedAt - comment.createdAt >= EDITED_AFTER;
 
@@ -166,6 +174,7 @@ export function ActivityEntryContainer({
         text="commented"
         time={formatAge(comment.createdAt, now)}
         edited={isEdited(comment)}
+        note={syncNote(comment) ?? note}
         body={commentBody(comment, entry.renderAttachment)}
         menuLabel="Comment options"
       />

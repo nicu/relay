@@ -94,6 +94,7 @@ const commentBody = (
   ({
     kind: 'markdown',
     text: comment.body,
+    adf: comment.adf,
     onOpenUrl: openUrl,
     renderAttachment,
   }) as const;

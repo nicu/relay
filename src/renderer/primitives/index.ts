@@ -60,6 +60,7 @@ export {
 export { Popover, PopoverBelow } from './Popover';
 export {
   Prose,
+  ProseChip,
   ProseCode,
   ProseCodeBlock,
   ProseDel,
@@ -68,11 +69,14 @@ export {
   ProseItem,
   ProseLink,
   ProseList,
+  ProseMention,
   ProseParagraph,
   ProseQuote,
   ProseRule,
   ProseStrong,
   ProseTable,
+  ProseUnderline,
+  proseMentionClass,
 } from './Prose';
 export {
   PropChip,

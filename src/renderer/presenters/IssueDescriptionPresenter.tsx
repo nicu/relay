@@ -7,7 +7,8 @@ import {
   type IssueLinkActions,
   type SyncMarkView,
 } from '../primitives';
-import { MarkdownPresenter } from './MarkdownPresenter';
+import type { RenderAttachment } from './MarkdownPresenter';
+import { RichTextPresenter } from './RichTextPresenter';
 import { TextEditPresenter } from './TextEditPresenter';
 import styles from './IssueDescriptionPresenter.module.css';
 
@@ -18,9 +19,11 @@ interface IssueDescriptionPresenterProps {
   message?: string;
   /** Markdown; '' when the issue has none. */
   text: string;
+  /** Jira's ADF, when it was stored: drawn in place of the Markdown. */
+  adf?: unknown;
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
-  renderAttachment?: (name: string, block: boolean) => ReactNode;
+  renderAttachment?: RenderAttachment;
   /** Set when it can be edited here: an Edit button by the heading. */
   onEdit?: () => void;
   /** A description change not in Jira yet, or refused. */
@@ -34,11 +37,12 @@ interface IssueDescriptionPresenterProps {
   };
 }
 
-/** "Description" and the issue's rendered Markdown, in full. */
+/** "Description" and the issue's rich text, in full. */
 export function IssueDescriptionPresenter({
   state,
   message,
   text,
+  adf,
   linkFor,
   onOpenUrl,
   renderAttachment,
@@ -73,7 +77,8 @@ export function IssueDescriptionPresenter({
       ) : state === 'unavailable' ? (
         <Text variant="detailMuted">{message}</Text>
       ) : text ? (
-        <MarkdownPresenter
+        <RichTextPresenter
+          adf={adf}
           text={text}
           linkFor={linkFor}
           onOpenUrl={onOpenUrl}

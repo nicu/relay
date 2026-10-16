@@ -593,6 +593,7 @@ function IssueWithDetails({
             state={state}
             message={message}
             text={data?.description ?? ''}
+            adf={data?.descriptionAdf}
             linkFor={linkFor}
             onOpenUrl={openUrl}
             renderAttachment={attachmentRenderer()}

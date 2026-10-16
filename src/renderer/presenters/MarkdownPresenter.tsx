@@ -29,6 +29,51 @@ import { LinkedTextPresenter } from './LinkedTextPresenter';
 /** A link straight to an issue (`…/browse/ONE-12`), drawn as its key. */
 const BROWSE = /\/browse\/([A-Z][A-Z0-9_]*-\d+)\/?(?:[?#].*)?$/;
 
+/** Draws an embedded file, named by its file name. */
+export type RenderAttachment = (name: string, block: boolean) => ReactNode;
+
+/** An embedded file: drawn by the caller, else a quiet chip. */
+export function embeddedFile(
+  name: string,
+  block: boolean,
+  renderAttachment?: RenderAttachment,
+): ReactNode {
+  return renderAttachment ? (
+    renderAttachment(name, block)
+  ) : (
+    <AttachmentChip name={name} icon="paperclip" title={name} />
+  );
+}
+
+/**
+ * A link in rich text: a link to an issue is drawn as its key; a safe web
+ * link opens outside the app; any other is just its text.
+ */
+export function RichLinkPresenter({
+  href,
+  linkFor,
+  onOpenUrl,
+  children,
+}: {
+  href: string;
+  linkFor: (key: string) => IssueLinkActions & { href: string };
+  onOpenUrl: (url: string) => void;
+  children: ReactNode;
+}) {
+  const issueKey = BROWSE.exec(href)?.[1];
+  if (issueKey) {
+    return (
+      <IssueLink issueKey={issueKey} variant="inline" {...linkFor(issueKey)} />
+    );
+  }
+  if (!isSafeUrl(href)) return <>{children}</>;
+  return (
+    <ProseLink url={href} onOpen={() => onOpenUrl(href)}>
+      {children}
+    </ProseLink>
+  );
+}
+
 interface MarkdownPresenterProps {
   /** Markdown as main writes it from Jira's rich text. */
   text: string;
@@ -36,7 +81,7 @@ interface MarkdownPresenterProps {
   /** Opens a web link outside the app. */
   onOpenUrl: (url: string) => void;
   /** Draws an embedded file, named by its file name; a quiet chip without it. */
-  renderAttachment?: (name: string, block: boolean) => ReactNode;
+  renderAttachment?: RenderAttachment;
   boxed?: boolean;
 }
 
@@ -77,40 +122,20 @@ export function MarkdownPresenter({
         case 'attachment':
           return (
             <Fragment key={index}>
-              {renderAttachment ? (
-                renderAttachment(node.name, node.block)
-              ) : (
-                <AttachmentChip
-                  name={node.name}
-                  icon="paperclip"
-                  title={node.name}
-                />
-              )}
+              {embeddedFile(node.name, node.block, renderAttachment)}
             </Fragment>
           );
-        case 'link': {
-          const issueKey = BROWSE.exec(node.href)?.[1];
-          if (issueKey) {
-            return (
-              <IssueLink
-                key={index}
-                issueKey={issueKey}
-                variant="inline"
-                {...linkFor(issueKey)}
-              />
-            );
-          }
-          if (!isSafeUrl(node.href)) return inline(node.children);
+        case 'link':
           return (
-            <ProseLink
+            <RichLinkPresenter
               key={index}
-              url={node.href}
-              onOpen={() => onOpenUrl(node.href)}
+              href={node.href}
+              linkFor={linkFor}
+              onOpenUrl={onOpenUrl}
             >
               {inline(node.children)}
-            </ProseLink>
+            </RichLinkPresenter>
           );
-        }
       }
     });
 

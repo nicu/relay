@@ -163,13 +163,6 @@
   text-decoration: none;
 }
 
-.mention {
-  padding: 0 var(--sp-3);
-  border-radius: var(--radius-kbd);
-  background: color-mix(in srgb, var(--sel) 16%, transparent);
-  color: var(--sel-ink);
-}
-
 /* What the editor carries through untouched (a panel, a file, a status). */
 .chip,
 .chipBlock {

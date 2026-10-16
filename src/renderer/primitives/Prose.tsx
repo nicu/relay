@@ -113,8 +113,43 @@ export function ProseStrong({ children }: { children: ReactNode }) {
   return <strong className={styles.strong}>{children}</strong>;
 }
 
+export function ProseUnderline({ children }: { children: ReactNode }) {
+  return <u className={styles.underline}>{children}</u>;
+}
+
 export function ProseEm({ children }: { children: ReactNode }) {
   return <em>{children}</em>;
+}
+
+/** A person `@`-mentioned: their name on a tint, as in the editor. */
+export function ProseMention({ children }: { children: ReactNode }) {
+  return <span className={styles.mention}>{children}</span>;
+}
+
+/** The mention's class, for the editor's own mention nodes. */
+export const proseMentionClass = styles.mention;
+
+/**
+ * A small inline token from Jira's rich text (a status lozenge, a date):
+ * quiet, or tinted by a status tone.
+ */
+export function ProseChip({
+  tone,
+  title,
+  children,
+}: {
+  tone?: 'ok' | 'turn' | 'bad' | 'rev' | 'info';
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      className={`${styles.chip} ${tone ? styles[tone] : ''}`}
+      title={title}
+    >
+      {children}
+    </span>
+  );
 }
 
 export function ProseDel({ children }: { children: ReactNode }) {

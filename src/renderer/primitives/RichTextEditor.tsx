@@ -19,6 +19,7 @@ import {
   ADF_MARK,
   type RichNode,
 } from '../../shared/rich-text';
+import { proseMentionClass } from './Prose';
 import styles from './RichTextEditor.module.css';
 
 /** Someone `@` can mention. */
@@ -213,7 +214,7 @@ export function RichTextEditor({
       AdfInline,
       AdfMark,
       Mention.configure({
-        HTMLAttributes: { class: styles.mention },
+        HTMLAttributes: { class: proseMentionClass },
         renderText: ({ node }) => `@${String(node.attrs.label ?? '')}`,
         renderHTML: ({ node, options }) => [
           'span',

@@ -13,20 +13,23 @@ import {
   type MenuPoint,
 } from '../primitives';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
-import { MarkdownPresenter } from './MarkdownPresenter';
+import type { RenderAttachment } from './MarkdownPresenter';
+import { RichTextPresenter } from './RichTextPresenter';
 import styles from './ThreadEntryPresenter.module.css';
 
 /**
- * What the entry quotes: a stored comment's Markdown, plain text, or a
- * field's text with its word diff.
+ * What the entry quotes: a stored comment's rich text (its ADF, else its
+ * Markdown), plain text, or a field's text with its word diff.
  */
 export type ThreadEntryBody =
   | {
       kind: 'markdown';
       text: string;
+      /** Jira's ADF, when it was stored with the comment. */
+      adf?: unknown;
       onOpenUrl: (url: string) => void;
       /** Draws a file the comment embeds. */
-      renderAttachment?: (name: string, block: boolean) => ReactNode;
+      renderAttachment?: RenderAttachment;
     }
   | { kind: 'text'; text: string }
   | { kind: 'diff'; runs: DiffRun[] };
@@ -128,7 +131,8 @@ export function ThreadEntryPresenter({
           {!editor &&
             body?.kind === 'markdown' &&
             (body.text ? (
-              <MarkdownPresenter
+              <RichTextPresenter
+                adf={body.adf}
                 text={body.text}
                 linkFor={linkFor}
                 onOpenUrl={body.onOpenUrl}

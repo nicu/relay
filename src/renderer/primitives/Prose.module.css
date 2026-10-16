@@ -137,6 +137,56 @@
   color: var(--muted);
 }
 
+.underline {
+  text-decoration-color: var(--muted);
+  text-underline-offset: 2px;
+}
+
+.mention {
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-kbd);
+  background: color-mix(in srgb, var(--sel) 16%, transparent);
+  color: var(--sel-ink);
+}
+
+/* A status lozenge or a date; a tone tints it. */
+.chip {
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-kbd);
+  background: var(--widget);
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.ok,
+.turn,
+.bad,
+.rev,
+.info {
+  color: var(--text);
+}
+
+.ok {
+  background: color-mix(in srgb, var(--ok) 20%, transparent);
+}
+
+.turn {
+  background: color-mix(in srgb, var(--turn) 20%, transparent);
+}
+
+.bad {
+  background: color-mix(in srgb, var(--bad) 20%, transparent);
+}
+
+.rev {
+  background: color-mix(in srgb, var(--rev) 20%, transparent);
+}
+
+.info {
+  background: color-mix(in srgb, var(--info) 20%, transparent);
+}
+
 .link {
   color: var(--sel-ink);
   text-decoration: none;

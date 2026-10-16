@@ -1,37 +1,26 @@
-import { Button, TextEditor } from '../primitives';
+import type { ReactNode } from 'react';
+import { Button } from '../primitives';
 import styles from './TextEditPresenter.module.css';
 
 /**
- * Markdown edited in place (a description, a comment): the editor over
- * Cancel and Save. ⌘↵ saves, Esc cancels.
+ * Rich text edited in place (a description, a comment): the editor over
+ * Cancel and Save. ⌘↵ saves, Esc cancels (the editor's own keys).
  */
 export function TextEditPresenter({
-  label,
-  value,
-  placeholder,
+  editor,
   saveShortcut,
-  onChange,
   onSave,
   onCancel,
 }: {
-  label: string;
-  value: string;
-  placeholder?: string;
+  /** A `RichTextEditor`. */
+  editor: ReactNode;
   saveShortcut?: string;
-  onChange: (value: string) => void;
   onSave: () => void;
   onCancel: () => void;
 }) {
   return (
     <div className={styles.edit}>
-      <TextEditor
-        label={label}
-        value={value}
-        placeholder={placeholder}
-        onChange={onChange}
-        onSave={onSave}
-        onCancel={onCancel}
-      />
+      {editor}
       <span className={styles.actions}>
         <Button size="xs" variant="flat" onClick={onCancel}>
           Cancel

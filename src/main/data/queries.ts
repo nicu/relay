@@ -268,7 +268,7 @@ export function createQueries(deps: {
               links: linksOf(params.key, description),
               development: deps.issueDetails.development(params.key),
               seenAt: found.seenAt,
-              descriptionLoses: details?.loses ?? [],
+              descriptionAdf: details?.adf ?? null,
               points: (() => {
                 const field = deps.pointsField(params.key);
                 if (!field) return null;

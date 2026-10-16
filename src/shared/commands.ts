@@ -101,6 +101,14 @@ export interface CommandMap {
   'issue.changeStatus': Spec<{ key: string }>;
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
   'issue.changeAssignee': Spec<{ key: string }>;
+  /**
+   * People to mention whose name contains `query`: those the app holds,
+   * then Jira's user search when online (at most `limit`, default 8).
+   */
+  'people.search': Spec<
+    { query: string; limit?: number },
+    { id: string; name: string; avatarUrl?: string }[]
+  >;
   /** Opens one of the user's comments for editing, where it is shown. */
   'comment.edit': Spec<{ key: string; id: string }>;
   /** Deletes a comment (undoable). */
@@ -745,6 +753,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'transition move',
     },
   },
+  'people.search': { host: 'main', title: 'Find People' },
   'comment.edit': { host: 'window', title: 'Edit Comment' },
   'comment.delete': { host: 'window', title: 'Delete Comment' },
   'issue.rename': {

@@ -4,20 +4,25 @@
 import type { IssueCommentRow } from '../db/issue-details';
 import type { JiraClient } from './client';
 import { toCommentRow, type CommentDto } from './issue-details';
-import { markdownAdf } from './markdown-adf';
+import { markdownAdf } from '../../shared/markdown-adf';
+import type { AdfDoc } from '../../shared/rich-text';
 
 /** How many of the newest comments are searched for one the app may have posted. */
 const RECENT = 50;
 
+/** Rich text as Jira takes it: ADF as is, Markdown converted. */
+const asAdf = (body: string | AdfDoc) =>
+  typeof body === 'string' ? markdownAdf(body) : body;
+
 export async function addComment(
   client: JiraClient,
   key: string,
-  body: string,
+  body: string | AdfDoc,
 ): Promise<IssueCommentRow> {
   const dto = (await client.issueComments.addComment({
     issueIdOrKey: key,
-    body: markdownAdf(body),
-  })) as CommentDto;
+    body: asAdf(body),
+  } as never)) as CommentDto;
   const row = toCommentRow(key, dto);
   if (!row) throw new Error('Jira took the comment but returned no id.');
   return row;
@@ -28,12 +33,12 @@ export async function updateComment(
   client: JiraClient,
   key: string,
   id: string,
-  body: string,
+  body: string | AdfDoc,
 ): Promise<void> {
   await client.issueComments.updateComment({
     issueIdOrKey: key,
     id,
-    body: { body: markdownAdf(body) },
+    body: { body: asAdf(body) },
   } as never);
 }
 

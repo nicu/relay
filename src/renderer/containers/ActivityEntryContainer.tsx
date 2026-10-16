@@ -1,5 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { bindingLabel } from '../../shared/keymap';
+import { markdownAdf } from '../../shared/markdown-adf';
+import {
+  adfToEditor,
+  editorToAdf,
+  isEmptyAdf,
+  type RichNode,
+} from '../../shared/rich-text';
+import { useMentions } from '../hooks/useMentions';
 import { useMutation } from '../data/useMutation';
 import {
   setCommentEditing,
@@ -26,7 +34,7 @@ import {
   ThreadEntryPresenter,
   type ThreadEntryBody,
 } from '../presenters/ThreadEntryPresenter';
-import { SyncMark, type MenuPoint } from '../primitives';
+import { RichTextEditor, SyncMark, type MenuPoint } from '../primitives';
 
 /** A comment counts as edited when it changed a minute or more after posting. */
 const EDITED_AFTER = 60_000;
@@ -160,7 +168,8 @@ export function ActivityEntryContainer({
   const ownComment =
     entry.kind === 'comment' && entry.mine && issueKey ? entry.comment : null;
   const editing = useCommentEditing() === ownComment?.id && !!ownComment;
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<RichNode | null>(null);
+  const mentions = useMentions();
   const editComment = useMutation('issueCommentEdit');
   const { platform } = usePlatform();
   const ownEntries = (): MenuEntry[] =>
@@ -185,6 +194,20 @@ export function ActivityEntryContainer({
           { separator: true },
         ]
       : [];
+
+  // Unchanged (no draft) saves nothing; an emptied comment isn't saved.
+  const saveEdit = (id: string) => {
+    setCommentEditing(null);
+    const adf = draft && editorToAdf(draft);
+    setDraft(null);
+    if (adf && !isEmptyAdf(adf) && issueKey) {
+      void editComment.run({ key: issueKey, id, body: adf });
+    }
+  };
+  const cancelEdit = () => {
+    setDraft(null);
+    setCommentEditing(null);
+  };
 
   const showMenu = (at?: MenuPoint) => {
     setMenuOpen(true);
@@ -216,22 +239,24 @@ export function ActivityEntryContainer({
         editor={
           editing && issueKey ? (
             <TextEditPresenter
-              label="Comment"
-              value={draft ?? comment.body}
+              editor={
+                <RichTextEditor
+                  label="Comment"
+                  // Jira's rich text; one read before it was kept, from
+                  // its Markdown.
+                  initial={adfToEditor(
+                    comment.adf ?? markdownAdf(comment.body),
+                  )}
+                  autoFocus
+                  onChange={setDraft}
+                  onSubmit={() => saveEdit(comment.id)}
+                  onCancel={cancelEdit}
+                  {...mentions}
+                />
+              }
               saveShortcut={bindingLabel('Mod+Enter', platform)}
-              onChange={setDraft}
-              onSave={() => {
-                setCommentEditing(null);
-                const body = draft ?? comment.body;
-                setDraft(null);
-                if (body.trim() && body !== comment.body) {
-                  void editComment.run({ key: issueKey, id: comment.id, body });
-                }
-              }}
-              onCancel={() => {
-                setDraft(null);
-                setCommentEditing(null);
-              }}
+              onSave={() => saveEdit(comment.id)}
+              onCancel={cancelEdit}
             />
           ) : undefined
         }

@@ -5,7 +5,7 @@ import type {
   IssueRemoteLinkRow,
   IssueWorklogRow,
 } from '../db/issue-details';
-import { adfLoses, adfMarkdown, adfText } from './adf';
+import { adfMarkdown, adfText } from './adf';
 import type { JiraClient } from './client';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
@@ -87,6 +87,7 @@ export function toCommentRow(
     author_name: author?.displayName ?? author?.accountId ?? null,
     author_avatar: author?.avatarUrls?.['48x48'] ?? null,
     body_md: adfMarkdown(comment.body),
+    body_adf: comment.body ? JSON.stringify(comment.body) : null,
     created_at: created,
     updated_at: time(comment.updated) || created,
   };
@@ -123,12 +124,6 @@ export function isTruncated(page: CommentPageDto | undefined) {
   const returned = page?.comments?.length ?? 0;
   return (page?.total ?? returned) > returned;
 }
-
-/** What an edit here would drop from the description, as stored (JSON). */
-const lossyOf = (description: unknown) => {
-  const lost = adfLoses(description);
-  return lost.length ? JSON.stringify(lost) : null;
-};
 
 /** Stops a runaway worklog list from paging forever. */
 const MAX_WORKLOGS = 1000;
@@ -266,7 +261,9 @@ export async function fetchIssueDetails(
   return {
     key,
     description_md: adfMarkdown(fields.description ?? null),
-    description_lossy: lossyOf(fields.description),
+    description_adf: fields.description
+      ? JSON.stringify(fields.description)
+      : null,
     comments,
     attachments: attachmentRows(key, fields.attachment),
     worklogs,
@@ -361,7 +358,9 @@ export function detailsFromIssue(
   return {
     key,
     description_md: adfMarkdown(fields.description ?? null),
-    description_lossy: lossyOf(fields.description),
+    description_adf: fields.description
+      ? JSON.stringify(fields.description)
+      : null,
     comments,
     attachments: attachmentRows(key, fields.attachment),
     worklogs,

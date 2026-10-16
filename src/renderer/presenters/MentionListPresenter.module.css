@@ -1,0 +1,22 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-4);
+}
+
+.row {
+  display: block;
+  width: 100%;
+  height: var(--mention-row-h);
+  text-align: left;
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -15,24 +15,9 @@
 }
 
 .input {
-  height: var(--composer-input-h);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-control);
-  outline: none;
-  resize: none;
-  user-select: text;
-}
-
-.input::placeholder {
-  color: var(--faint);
-}
-
-.disabled .input {
-  cursor: default;
+  /* Grows with what's written, up to a few lines, then scrolls. */
+  max-height: var(--composer-input-max-h);
+  overflow-y: auto;
 }
 
 .row {

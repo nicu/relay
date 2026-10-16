@@ -15,6 +15,7 @@ import type { Issue, IssueStatus } from '../../shared/data/models';
 import type { JiraAccount } from '../../shared/jira-connection';
 import { formatDuration, isoDate, startOfWeek } from '../../shared/calendar';
 import { topics, type Topic } from '../../shared/data/topics';
+import type { AdfDoc } from '../../shared/rich-text';
 import { transaction, type Database } from '../db/database';
 import type {
   IssueCommentRow,
@@ -47,6 +48,7 @@ import {
 } from '../jira/worklog-writes';
 import type { WorklogDto } from '../jira/worklogs';
 import { mapLimit } from '../jira/worklogs';
+import { adfMarkdown } from '../jira/adf';
 
 /** Issues pushed at once. */
 const CONCURRENCY = 4;
@@ -178,7 +180,9 @@ function fieldLabel(field: string, value: FieldValue) {
         : typeof v === 'object'
           ? 'name' in v
             ? v.name
-            : v.summary
+            : 'summary' in v
+              ? v.summary
+              : 'text'
           : String(v);
   switch (field) {
     case 'summary':
@@ -200,6 +204,17 @@ function fieldLabel(field: string, value: FieldValue) {
   }
 }
 
+/** A stored comment's text, as an edit's `base`. */
+function commentText(row: IssueCommentRow | null): CommentEditPayload {
+  let adf: AdfDoc | undefined;
+  try {
+    adf = row?.body_adf ? (JSON.parse(row.body_adf) as AdfDoc) : undefined;
+  } catch {
+    adf = undefined;
+  }
+  return { body: row?.body_md ?? '', adf };
+}
+
 /** A comment's first words, on one line, for the list of changes. */
 const excerpt = (text: string, max = 48) => {
   const line = text.replace(/\s+/g, ' ').trim();
@@ -208,8 +223,17 @@ const excerpt = (text: string, max = 48) => {
 
 /** A comment the app is adding: what its local row shows until Jira has it. */
 export interface CommentAddPayload {
+  /** As Markdown, for the local row (and finding it again in Jira). */
   body: string;
+  /** As Jira takes it; absent on ops made before rich text was kept. */
+  adf?: AdfDoc;
   author: JiraAccount | null;
+}
+
+/** A comment edit's new text (and, as `base`, the text it replaced). */
+export interface CommentEditPayload {
+  body: string;
+  adf?: AdfDoc;
 }
 
 interface Deps {
@@ -298,17 +322,23 @@ export class Outbox {
         author_name: payload.author?.name ?? null,
         author_avatar: payload.author?.avatarUrl ?? null,
         body_md: payload.body,
+        body_adf: payload.adf ? JSON.stringify(payload.adf) : null,
         created_at: op.createdAt,
         updated_at: op.createdAt,
       };
     };
     // A comment's text changed in place (`at`: when, for its "edited").
-    const setCommentBody = (id: string, body: string, at?: number) => {
+    const setCommentBody = (
+      id: string,
+      text: CommentEditPayload,
+      at?: number,
+    ) => {
       const row = issueDetails.commentRow(id);
       if (row) {
         issueDetails.putComment({
           ...row,
-          body_md: body,
+          body_md: text.body,
+          body_adf: text.adf ? JSON.stringify(text.adf) : null,
           updated_at: at ?? row.updated_at,
         });
       }
@@ -421,9 +451,14 @@ export class Outbox {
     // description, or the issue's raw fields.
     const setField = (key: string, field: string, value: FieldValue) => {
       if (field === 'description') {
+        const adf =
+          value && typeof value === 'object' && 'type' in value
+            ? value
+            : undefined;
         issueDetails.setDescription(
           key,
-          typeof value === 'string' ? value : '',
+          adf ? adfMarkdown(adf) : typeof value === 'string' ? value : '',
+          adf,
         );
         return;
       }
@@ -478,8 +513,8 @@ export class Outbox {
         apply: (op) => issueDetails.putComment(localComment(op)),
         revert: (op) => issueDetails.removeComment(op.target),
         push: async (client, op) => {
-          const { body } = op.payload as CommentAddPayload;
-          settleComment(op, await addComment(client, op.issueKey, body));
+          const { body, adf } = op.payload as CommentAddPayload;
+          settleComment(op, await addComment(client, op.issueKey, adf ?? body));
         },
         adopt: async (client, op) => {
           const { body, author } = op.payload as CommentAddPayload;
@@ -499,16 +534,16 @@ export class Outbox {
         apply: (op) =>
           setCommentBody(
             op.target,
-            (op.payload as { body: string }).body,
+            op.payload as CommentEditPayload,
             op.createdAt,
           ),
         revert: (op) => {
-          const base = op.base as { body: string } | null;
-          if (base) setCommentBody(op.target, base.body);
+          const base = op.base as CommentEditPayload | null;
+          if (base) setCommentBody(op.target, base);
         },
         push: async (client, op) => {
-          const { body } = op.payload as { body: string };
-          await updateComment(client, op.issueKey, op.target, body);
+          const { body, adf } = op.payload as CommentEditPayload;
+          await updateComment(client, op.issueKey, op.target, adf ?? body);
           outbox.remove(op.id);
         },
       },
@@ -668,7 +703,8 @@ export class Outbox {
           }
           if (edit) this.cancelOp(edit);
         } else {
-          const body = (op.payload as { body: string }).body;
+          const text = op.payload as CommentEditPayload;
+          const body = text.body;
           // An edit of a comment not yet in Jira is its new text; a waiting
           // edit takes the newer one, and goes when back at the original.
           const merge = add ?? edit;
@@ -683,6 +719,7 @@ export class Outbox {
             this.deps.outbox.setPayload(merge.id, {
               ...(merge.payload as object),
               body,
+              adf: text.adf,
             });
             this.deps.outbox.setState(merge.id, 'queued');
             const merged = this.deps.outbox.get(merge.id);
@@ -757,10 +794,7 @@ export class Outbox {
           : op.kind === 'comment.delete'
             ? this.deps.issueDetails.commentRow(op.target)
             : op.kind === 'comment.edit'
-              ? {
-                  body:
-                    this.deps.issueDetails.commentRow(op.target)?.body_md ?? '',
-                }
+              ? commentText(this.deps.issueDetails.commentRow(op.target))
               : op.kind === 'worklog.delete'
                 ? ({
                     row: this.deps.worklogs.row(op.target),

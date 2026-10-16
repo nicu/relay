@@ -12,6 +12,12 @@
   white-space: normal;
 }
 
+.fit {
+  width: max-content;
+  min-width: var(--popover-fit-min-w);
+  max-width: var(--popover-fit-max-w);
+}
+
 .wide {
   width: var(--outbox-w);
 }

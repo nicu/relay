@@ -161,8 +161,8 @@ export interface IssueDetails {
     assignee?: SyncMarkers;
     fields: Partial<Record<EditableField, SyncMarkers>>;
   };
-  /** What the description holds that editing it here would drop (panels, mentions…). */
-  descriptionLoses: string[];
+  /** Jira's rich text for the description (ADF), for the editor; null until read. */
+  descriptionAdf: unknown;
   /** The priority field's choices (the site's, kept for offline). */
   priorityChoices: { id: string; name: string }[];
   /**

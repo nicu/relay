@@ -59,6 +59,8 @@ export interface IssueComment extends SyncMarkers {
   id: string;
   author?: { id: string; name: string; avatarUrl?: string };
   body: string;
+  /** Jira's rich text (ADF), for the editor; absent until read again. */
+  adf?: unknown;
   /** Epoch milliseconds. */
   createdAt: number;
   updatedAt: number;

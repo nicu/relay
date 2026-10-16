@@ -24,6 +24,7 @@ import {
   type IssueLinkRepository,
 } from '../db/issue-links';
 import { createIssueRepository, type IssueRepository } from '../db/issues';
+import { createPeopleRepository } from '../db/people';
 import { createSearchRepository, type SearchRepository } from '../db/search';
 import {
   createSyncStateRepository,
@@ -587,6 +588,42 @@ export function registerIssues(
       return keys.flatMap((key) => found.get(key) ?? []);
     },
   );
+
+  // People to `@` mention: those the app holds first (offline too), then
+  // Jira's user search; people (not apps), each once.
+  const people = createPeopleRepository(db);
+  commands.handle('people.search', async ({ query, limit = 8 }) => {
+    const found = people.search(query, limit);
+    const client = jira.client();
+    if (found.length >= limit || !client || !net.isOnline()) return found;
+    try {
+      const users = (await client.userSearch.findUsers({
+        query,
+        maxResults: limit,
+      })) as {
+        accountId?: string;
+        accountType?: string;
+        displayName?: string;
+        active?: boolean;
+        avatarUrls?: Record<string, string>;
+      }[];
+      const seen = new Set(found.map((person) => person.id));
+      for (const user of users) {
+        if (!user.accountId || seen.has(user.accountId)) continue;
+        if (user.accountType && user.accountType !== 'atlassian') continue;
+        if (user.active === false) continue;
+        found.push({
+          id: user.accountId,
+          name: user.displayName ?? user.accountId,
+          avatarUrl: user.avatarUrls?.['48x48'],
+        });
+        seen.add(user.accountId);
+      }
+    } catch (error) {
+      if (!isOfflineError(error)) console.warn('[jira] user search', error);
+    }
+    return found.slice(0, limit);
+  });
 
   commands.handle('issues.lookup', async ({ key: typed }) => {
     const client = jira.client();

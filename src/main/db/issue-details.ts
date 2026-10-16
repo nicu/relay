@@ -67,6 +67,8 @@ export interface IssueCommentRow {
   author_name: string | null;
   author_avatar: string | null;
   body_md: string;
+  /** Jira's ADF (JSON), when read since rich text is kept. */
+  body_adf?: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -114,6 +116,8 @@ export interface IssueDetailsRow {
   description_md: string;
   /** What the description holds that an edit here would drop (JSON list). */
   description_lossy?: string | null;
+  /** Jira's ADF for the description (JSON). */
+  description_adf?: string | null;
   comments: IssueCommentRow[];
   attachments: IssueAttachmentRow[];
   /** Everyone's worklogs; absent: not read this time, the stored ones stay. */
@@ -132,9 +136,20 @@ const COMMENT_COLUMNS = [
   'author_name',
   'author_avatar',
   'body_md',
+  'body_adf',
   'created_at',
   'updated_at',
 ] as const satisfies readonly (keyof IssueCommentRow)[];
+
+/** A stored ADF document, or undefined when none was kept (or unreadable). */
+function parseAdf(json: string | null | undefined): unknown {
+  if (!json) return undefined;
+  try {
+    return JSON.parse(json) as unknown;
+  } catch {
+    return undefined;
+  }
+}
 
 function toComment(row: IssueCommentRow): IssueComment {
   return {
@@ -147,6 +162,7 @@ function toComment(row: IssueCommentRow): IssueComment {
         }
       : undefined,
     body: row.body_md,
+    adf: parseAdf(row.body_adf),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -157,11 +173,14 @@ export interface IssueDetailsRepository {
    * The stored description, what an edit here would drop from it, and when
    * it was fetched; null if never.
    */
-  details(
-    key: string,
-  ): { description: string; loses: string[]; syncedAt: number } | null;
+  details(key: string): {
+    description: string;
+    /** Jira's ADF for it, when kept. */
+    adf: unknown;
+    syncedAt: number;
+  } | null;
   /** Changes the stored description (the outbox's local writes). */
-  setDescription(key: string, markdown: string): void;
+  setDescription(key: string, markdown: string, adf?: unknown): void;
   /** The issue's comments, oldest first. */
   comments(key: string): IssueComment[];
   /** The issue's attachments, oldest first. */
@@ -226,22 +245,24 @@ export function createIssueDetailsRepository(
   db: Database,
 ): IssueDetailsRepository {
   const selectDetails = db.prepare(
-    'SELECT description_md, description_lossy, synced_at FROM issue_details WHERE key = ?',
+    'SELECT description_md, description_lossy, description_adf, synced_at FROM issue_details WHERE key = ?',
   );
   const selectComments = db.prepare(
     `SELECT ${COMMENT_COLUMNS.join(', ')} FROM issue_comments
       WHERE issue_key = ? ORDER BY created_at, id`,
   );
   const upsertDetails = db.prepare(
-    `INSERT INTO issue_details (key, description_md, description_lossy, synced_at)
-     VALUES (?, ?, ?, ?)
+    `INSERT INTO issue_details
+       (key, description_md, description_lossy, description_adf, synced_at)
+     VALUES (?, ?, ?, ?, ?)
      ON CONFLICT (key) DO UPDATE SET
        description_md = excluded.description_md,
        description_lossy = excluded.description_lossy,
+       description_adf = excluded.description_adf,
        synced_at = excluded.synced_at`,
   );
   const updateDescription = db.prepare(
-    'UPDATE issue_details SET description_md = ? WHERE key = ?',
+    'UPDATE issue_details SET description_md = ?, description_adf = ? WHERE key = ?',
   );
   const removeComments = db.prepare(
     'DELETE FROM issue_comments WHERE issue_key = ?',
@@ -344,10 +365,12 @@ export function createIssueDetailsRepository(
       row.key,
       row.description_md,
       row.description_lossy ?? null,
+      row.description_adf ?? null,
       syncedAt,
     );
     removeComments.run(row.key);
-    for (const comment of row.comments) upsertComment.run({ ...comment });
+    for (const comment of row.comments)
+      upsertComment.run({ body_adf: null, ...comment });
     removeAttachments.run(row.key);
     for (const file of row.attachments) upsertAttachment.run({ ...file });
     if (row.worklogs) {
@@ -362,19 +385,14 @@ export function createIssueDetailsRepository(
         | {
             description_md: string;
             description_lossy: string | null;
+            description_adf: string | null;
             synced_at: number;
           }
         | undefined;
       if (!row) return null;
-      let loses: string[] = [];
-      try {
-        loses = JSON.parse(row.description_lossy ?? '[]') as string[];
-      } catch {
-        // Unreadable: as if it kept everything.
-      }
       return {
         description: row.description_md,
-        loses,
+        adf: parseAdf(row.description_adf),
         syncedAt: row.synced_at,
       };
     },
@@ -474,7 +492,8 @@ export function createIssueDetailsRepository(
       if (!selectDetails.get(key)) return;
       transaction(db, () => {
         if (complete) removeComments.run(key);
-        for (const comment of comments) upsertComment.run({ ...comment });
+        for (const comment of comments)
+          upsertComment.run({ body_adf: null, ...comment });
         synced([key]);
       });
     },
@@ -490,8 +509,12 @@ export function createIssueDetailsRepository(
         synced();
       });
     },
-    setDescription(key, markdown) {
-      updateDescription.run(markdown, key);
+    setDescription(key, markdown, adf) {
+      updateDescription.run(
+        markdown,
+        adf === undefined ? null : JSON.stringify(adf),
+        key,
+      );
     },
     worklogs(key) {
       return (selectWorklogs.all(key) as unknown as IssueWorklogRow[]).map(
@@ -511,7 +534,7 @@ export function createIssueDetailsRepository(
       return (selectComment.get(id) as IssueCommentRow | undefined) ?? null;
     },
     putComment(row) {
-      upsertComment.run({ ...row });
+      upsertComment.run({ body_adf: null, ...row });
     },
     removeComment(id) {
       deleteComment.run(id);

@@ -11,6 +11,14 @@ import { formatAge, formatBytes, plural } from '../../shared/format';
 import { commentIdOf } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
 import { epicView, priorityLevel, statusView } from '../../shared/workflow';
+import { markdownAdf } from '../../shared/markdown-adf';
+import {
+  adfToEditor,
+  editorToAdf,
+  isEmptyAdf,
+  type RichNode,
+} from '../../shared/rich-text';
+import { useMentions } from '../hooks/useMentions';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { useActivityMenu } from '../hooks/useActivityMenu';
@@ -37,7 +45,13 @@ import {
 } from '../presenters/IssueTabsPresenter';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
 import { SortDirectionPresenter } from '../presenters/SortDirectionPresenter';
-import { NewDivider, Text, type PanelTab } from '../primitives';
+import {
+  NewDivider,
+  RichTextEditor,
+  Text,
+  type PanelTab,
+  type RichTextEditorHandle,
+} from '../primitives';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
@@ -153,27 +167,52 @@ function IssueWithDetails({
     focusChange ? 'activity' : 'comments',
   );
 
-  // The comment being written: kept per issue while the panel shows it.
-  const [draft, setDraft] = useState({ key: issueKey, text: '' });
-  const text = draft.key === issueKey ? draft.text : '';
-  const composer = useRef<HTMLTextAreaElement>(null);
+  // The comment being written (rich text): kept per issue while shown.
+  const [draft, setDraft] = useState<{ key: string; doc: RichNode } | null>(
+    null,
+  );
+  const draftAdf = draft?.key === issueKey ? editorToAdf(draft.doc) : null;
+  const composer = useRef<RichTextEditorHandle>(null);
+  const mentions = useMentions();
   const addComment = useMutation('issueCommentAdd');
   const sendComment = () => {
-    if (!text.trim()) return;
-    setDraft({ key: issueKey, text: '' });
-    void addComment.run({ key: issueKey, body: text });
+    if (!draftAdf || isEmptyAdf(draftAdf)) return;
+    setDraft(null);
+    composer.current?.setContent(adfToEditor(null));
+    void addComment.run({ key: issueKey, body: draftAdf });
   };
   // The title, edited in place; the description, while it's being edited.
   const setField = useMutation('issueSetField');
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const titleInput = useRef<HTMLInputElement>(null);
-  const [descriptionDraft, setDescriptionDraft] = useState<string | null>(null);
+  const [descriptionDraft, setDescriptionDraft] = useState<RichNode | null>(
+    null,
+  );
   useCommandHandler('issue.rename', ({ key }) => {
     if (key === issueKey) titleInput.current?.focus();
   });
   useCommandHandler('issue.editDescription', ({ key }) => {
-    if (key === issueKey) setDescriptionDraft(details.data?.description ?? '');
+    if (key !== issueKey) return;
+    const data = details.data;
+    // Jira's own rich text; one read before it was kept, from its Markdown.
+    setDescriptionDraft(
+      adfToEditor(
+        data?.descriptionAdf ??
+          (data?.description ? markdownAdf(data.description) : null),
+      ),
+    );
   });
+  // Unchanged text changes nothing (the mutation checks against Jira's).
+  const saveDescription = () => {
+    if (!descriptionDraft) return;
+    const adf = editorToAdf(descriptionDraft);
+    setDescriptionDraft(null);
+    void setField.run({
+      key: issueKey,
+      field: 'description',
+      value: isEmptyAdf(adf) ? null : adf,
+    });
+  };
   useCommandHandler('issue.comment', ({ key }) => {
     if (key === issueKey) composer.current?.focus();
   });
@@ -564,21 +603,20 @@ function IssueWithDetails({
               descriptionDraft === null
                 ? undefined
                 : {
-                    value: descriptionDraft,
-                    loses: data?.descriptionLoses ?? [],
+                    editor: (
+                      <RichTextEditor
+                        label="Description"
+                        initial={descriptionDraft}
+                        placeholder="Describe the issue. Type @ to mention someone."
+                        autoFocus
+                        onChange={setDescriptionDraft}
+                        onSubmit={saveDescription}
+                        onCancel={() => setDescriptionDraft(null)}
+                        {...mentions}
+                      />
+                    ),
                     saveShortcut: bindingLabel('Mod+Enter', platform),
-                    onChange: setDescriptionDraft,
-                    onSave: () => {
-                      const next = descriptionDraft;
-                      setDescriptionDraft(null);
-                      if (next.trim() !== (data?.description ?? '').trim()) {
-                        void setField.run({
-                          key: issueKey,
-                          field: 'description',
-                          value: next,
-                        });
-                      }
-                    },
+                    onSave: saveDescription,
                     onCancel: () => setDescriptionDraft(null),
                   }
             }
@@ -638,12 +676,24 @@ function IssueWithDetails({
         // Under a thread only: not while it loads, can't load or isn't stored.
         fetched && (
           <IssueComposerPresenter
-            placeholder={placeholder}
             actions={COMPOSER_ACTIONS[view]}
             shortcut={bindingLabel('Mod+Enter', platform)}
-            value={text}
-            onChange={(value) => setDraft({ key: issueKey, text: value })}
-            inputRef={composer}
+            editor={
+              <RichTextEditor
+                key={issueKey}
+                label="Comment"
+                variant="composer"
+                initial={
+                  draft?.key === issueKey ? draft.doc : adfToEditor(null)
+                }
+                placeholder={placeholder}
+                editorRef={composer}
+                onChange={(doc) => setDraft({ key: issueKey, doc })}
+                onSubmit={sendComment}
+                {...mentions}
+              />
+            }
+            empty={!draftAdf || isEmptyAdf(draftAdf)}
             onComment={sendComment}
             onAction={(label) => {
               if (label === SNOOZE) void runCommand('inbox.snooze', undefined);

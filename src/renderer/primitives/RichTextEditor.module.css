@@ -1,0 +1,193 @@
+/* The editor's text looks like Prose (rendered Markdown): editing looks
+   like reading. ProseMirror draws plain elements, so they're styled here. */
+.editor {
+  position: relative;
+  min-width: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-control);
+  line-height: var(--leading);
+}
+
+.well {
+  padding: var(--sp-8) var(--sp-10);
+  border-radius: var(--radius-field);
+  background: var(--inset);
+}
+
+.well:focus-within {
+  box-shadow: var(--frag-line);
+}
+
+.composer {
+  min-height: var(--composer-input-h);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--prose-gap);
+  min-height: inherit;
+  outline: none;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.well .content {
+  min-height: var(--editor-min-h);
+}
+
+.content :global(p) {
+  margin: 0;
+}
+
+/* The placeholder on the empty first line. */
+.content :global(p.is-editor-empty:first-child)::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+.content :global(h1),
+.content :global(h2),
+.content :global(h3),
+.content :global(h4),
+.content :global(h5),
+.content :global(h6) {
+  margin: var(--sp-4) 0 0;
+  font-size: var(--text-control);
+  font-weight: var(--weight-strong);
+}
+
+.content :global(h1),
+.content :global(h2) {
+  font-size: var(--text-heading);
+}
+
+.content :global(ul),
+.content :global(ol) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+  padding-left: var(--prose-indent);
+}
+
+.content :global(li)::marker {
+  color: var(--muted);
+}
+
+.content :global(ul[data-type='taskList']) {
+  padding-left: 0;
+  list-style: none;
+}
+
+.content :global(ul[data-type='taskList'] li) {
+  display: flex;
+  gap: var(--sp-6);
+}
+
+.content :global(ul[data-type='taskList'] li > label) {
+  flex: none;
+  margin-top: calc((1em * var(--leading) - var(--icon-sm)) / 2);
+}
+
+.content :global(ul[data-type='taskList'] li > div) {
+  flex: 1;
+  min-width: 0;
+}
+
+.content :global(input[type='checkbox']) {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin: 0;
+  accent-color: var(--sel);
+}
+
+.content :global(blockquote) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--prose-gap);
+  margin: 0;
+  padding-left: var(--sp-10);
+  box-shadow: inset var(--prose-quote-rule) 0 0 var(--line);
+  color: var(--muted);
+}
+
+.content :global(hr) {
+  width: 100%;
+  height: var(--hairline);
+  margin: var(--sp-4) 0;
+  border: 0;
+  background: var(--line);
+}
+
+.content :global(pre) {
+  margin: 0;
+  padding: var(--prose-code-pad);
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--inset);
+  box-shadow: 0 0 0 var(--hairline) var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.content :global(code) {
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-kbd);
+  background: var(--inset);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+
+.content :global(pre code) {
+  padding: 0;
+  background: transparent;
+}
+
+.content :global(strong) {
+  font-weight: var(--weight-strong);
+}
+
+.content :global(s) {
+  color: var(--muted);
+}
+
+.content :global(a) {
+  color: var(--sel-ink);
+  text-decoration: none;
+}
+
+.mention {
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-kbd);
+  background: color-mix(in srgb, var(--sel) 16%, transparent);
+  color: var(--sel-ink);
+}
+
+/* What the editor carries through untouched (a panel, a file, a status). */
+.chip,
+.chipBlock {
+  padding: 0 var(--sp-4);
+  border-radius: var(--radius-kbd);
+  background: var(--widget);
+  color: var(--muted);
+  font-size: var(--text-small);
+  user-select: none;
+}
+
+.chipBlock {
+  align-self: flex-start;
+  padding: var(--sp-2) var(--sp-6);
+}
+
+.mentions {
+  position: fixed;
+  z-index: var(--z-anchored);
+  margin-top: var(--sp-4);
+}

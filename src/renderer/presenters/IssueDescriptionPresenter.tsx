@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import {
   GhostButton,
-  Note,
   Skeleton,
   SyncMark,
   Text,
@@ -26,12 +25,10 @@ interface IssueDescriptionPresenterProps {
   onEdit?: () => void;
   /** A description change not in Jira yet, or refused. */
   mark?: SyncMarkView;
-  /** Being edited: the Markdown, and what saving would drop from Jira's. */
+  /** Being edited: the editor (a `RichTextEditor`), and Save / Cancel. */
   editing?: {
-    value: string;
-    loses: string[];
+    editor: ReactNode;
     saveShortcut?: string;
-    onChange: (value: string) => void;
     onSave: () => void;
     onCancel: () => void;
   };
@@ -61,23 +58,12 @@ export function IssueDescriptionPresenter({
         )}
       </span>
       {editing ? (
-        <div className={styles.editing}>
-          {editing.loses.length > 0 && (
-            <Note icon="refused">
-              Saving here drops what the app can’t write back:{' '}
-              {editing.loses.join(', ')}. Edit in Jira to keep them.
-            </Note>
-          )}
-          <TextEditPresenter
-            label="Description"
-            value={editing.value}
-            placeholder="Markdown: **bold**, lists, `code`, [links](https://…)"
-            saveShortcut={editing.saveShortcut}
-            onChange={editing.onChange}
-            onSave={editing.onSave}
-            onCancel={editing.onCancel}
-          />
-        </div>
+        <TextEditPresenter
+          editor={editing.editor}
+          saveShortcut={editing.saveShortcut}
+          onSave={editing.onSave}
+          onCancel={editing.onCancel}
+        />
       ) : state === 'loading' ? (
         <div className={styles.skeleton}>
           <Skeleton width={0.9} />

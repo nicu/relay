@@ -18,6 +18,7 @@ import outbox from './migrations/0016_outbox.sql?raw';
 import issueTransitions from './migrations/0017_issue_transitions.sql?raw';
 import issueWorklogs from './migrations/0018_issue_worklogs.sql?raw';
 import fieldEdits from './migrations/0019_field_edits.sql?raw';
+import richText from './migrations/0020_rich_text.sql?raw';
 
 // Applied in order; PRAGMA user_version records how many have run.
 // A shipped migration is never edited: append a new one.
@@ -41,6 +42,7 @@ const MIGRATIONS = [
   issueTransitions,
   issueWorklogs,
   fieldEdits,
+  richText,
 ];
 
 export type Database = DatabaseSync;

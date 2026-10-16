@@ -10,6 +10,8 @@ interface PopoverProps {
   flush?: boolean;
   /** Wider than a picker (the list of changes not in Jira). */
   wide?: boolean;
+  /** As wide as its content, within bounds (a short list of names). */
+  fit?: boolean;
   children: ReactNode;
 }
 
@@ -20,12 +22,15 @@ export function Popover({
   popoverRef,
   flush,
   wide,
+  fit,
   children,
 }: PopoverProps) {
   return (
     <div
       ref={popoverRef}
-      className={wide ? `${styles.popover} ${styles.wide}` : styles.popover}
+      className={[styles.popover, wide && styles.wide, fit && styles.fit]
+        .filter(Boolean)
+        .join(' ')}
       role="dialog"
       aria-label={label}
     >

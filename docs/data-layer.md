@@ -150,7 +150,12 @@ Every change meant for Jira (a status, a field, an assignee, a comment, a worklo
 
 **Keeping ops**: issues with ops are in the prune keep-set like open tabs. Clear data never clears the outbox; signing out keeps it with the account's folder; "Sign out and remove all data" says how many changes would be lost first.
 
-**Text**: comments and descriptions are written as Markdown and converted to ADF at push time (`jira/markdown-adf.ts`), the inverse of `adfMarkdown`. A mention is `@[Name](accountId)` in Markdown and an ADF `mention` node in Jira. Some ADF has no Markdown form (panels, mentions, files, smart links, colours…): `adfLoses` lists what a description holds of it when it is read (`issue_details.description_lossy`), and the description editor says what saving would drop, pointing to Jira to keep it.
+**Rich text** (comments and descriptions): Jira's ADF is the source of truth and the app edits it directly, with Tiptap (ProseMirror, whose document model ADF is built on).
+
+- **Stored**: every read keeps Jira's ADF beside the Markdown (`issue_details.description_adf`, `issue_comments.body_adf`, `0020_rich_text.sql`). The Markdown (`adfMarkdown`) stays what lists, search, link extraction, attachments and the read-only display use.
+- **Edited**: the editor loads the ADF, converted to Tiptap's JSON (`shared/rich-text.ts`: mostly renames, `strong` ↔ `bold`, `em` ↔ `italic`, `rule` ↔ `horizontalRule`, task states ↔ `checked`, a mention's `text` ↔ `label`), and saves ADF converted back. ADF with no Tiptap node (panels, media, smart links, status, dates, emoji, expands, macros…) is carried through untouched as an atom (`adfBlock`, `adfInline`) the editor shows as a chip, so editing never drops it.
+- **Sent**: ops carry the ADF (`comment.add`, `comment.edit`, the description's `field` op) and the Markdown derived from it for the local rows; the ADF goes to Jira as is. Mutations also take Markdown (MCP, older callers), converted with `markdownAdf`.
+- **Mentions**: `@` in the editor suggests people: those the app holds (assignees, reporters, commenters, worklog authors), then a Jira user search when online. A pick is an ADF `mention` (`{ id: accountId, text: '@Name' }`).
 
 **Requests**
 

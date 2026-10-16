@@ -11,9 +11,12 @@ export function PickerItem({
   checked,
   meta,
   focused,
+  mark = true,
   children,
 }: {
   checked: boolean;
+  /** Keeps the check mark's column; false for lists that never check (people to mention). */
+  mark?: boolean;
   /** Quiet text on the right. */
   meta?: string;
   focused?: boolean;
@@ -21,9 +24,11 @@ export function PickerItem({
 }) {
   return (
     <div className={focused ? `${styles.item} ${styles.focused}` : styles.item}>
-      <span className={styles.mark}>
-        {checked && <Icon name="check" size="xs" />}
-      </span>
+      {mark && (
+        <span className={styles.mark}>
+          {checked && <Icon name="check" size="xs" />}
+        </span>
+      )}
       <span className={styles.label}>{children}</span>
       {meta && <span className={styles.meta}>{meta}</span>}
     </div>

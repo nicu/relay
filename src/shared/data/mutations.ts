@@ -5,6 +5,7 @@
 // `issueAssign`) go through the outbox. Which writes are undoable, and how, is
 // decided in main (docs/data-layer.md › Undo).
 
+import type { AdfDoc } from '../rich-text';
 import type { SnoozeCondition } from './inbox';
 import type { Rule, StatusRef } from '../rules/model';
 import { topics, type Topic } from './topics';
@@ -92,10 +93,10 @@ export interface MutationMap {
   issueLinkAdd: Spec<{ key: string; url: string; title?: string }>;
   /** Removes a link added in the app (`id` as listed, `local:…`, or bare). */
   issueLinkRemove: Spec<{ key: string; id: string }>;
-  /** Comments on an issue (Markdown), through the outbox. */
-  issueCommentAdd: Spec<{ key: string; body: string }>;
-  /** Changes a comment's text (Markdown), through the outbox. */
-  issueCommentEdit: Spec<{ key: string; id: string; body: string }>;
+  /** Comments on an issue (rich text: ADF, or Markdown), through the outbox. */
+  issueCommentAdd: Spec<{ key: string; body: string | AdfDoc }>;
+  /** Changes a comment's text (ADF, or Markdown), through the outbox. */
+  issueCommentEdit: Spec<{ key: string; id: string; body: string | AdfDoc }>;
   /** Deletes a comment, through the outbox. */
   issueCommentDelete: Spec<{ key: string; id: string }>;
   /** Moves an issue to a status (by id), through the outbox. */
@@ -110,7 +111,7 @@ export interface MutationMap {
   issueSetField: Spec<{
     key: string;
     field: EditableField;
-    value: string | string[] | number | null;
+    value: string | string[] | number | AdfDoc | null;
   }>;
   /** Logs time on an issue (start epoch ms, seconds, comment), through the outbox. */
   worklogAdd: Spec<{

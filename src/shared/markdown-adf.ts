@@ -8,7 +8,7 @@ import {
   type MdBlock,
   type MdInline,
   type MdItem,
-} from '../../shared/markdown';
+} from './markdown';
 
 interface AdfMark {
   type: string;

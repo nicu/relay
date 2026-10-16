@@ -2,7 +2,7 @@
 // started at a local time, with a plain-text comment.
 
 import type { JiraClient } from './client';
-import { markdownAdf } from './markdown-adf';
+import { markdownAdf } from '../../shared/markdown-adf';
 import type { WorklogDto } from './worklogs';
 
 /** What a worklog says, as the app keeps it. */

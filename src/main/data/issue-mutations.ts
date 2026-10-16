@@ -23,10 +23,12 @@ import {
 } from '../jira/issue-edits';
 import type { IssueRepository } from '../db/issues';
 import { adfMarkdown } from '../jira/adf';
-import { markdownAdf } from '../jira/markdown-adf';
+import { markdownAdf } from '../../shared/markdown-adf';
+import type { AdfDoc } from '../../shared/rich-text';
 import type {
   AssignPayload,
   CommentAddPayload,
+  CommentEditPayload,
   Outbox,
   TransitionPayload,
 } from '../sync/outbox';
@@ -38,6 +40,15 @@ export type IssueMutations = {
   [M in Extract<MutationName, `issue${string}`>]: MutationImpl<
     MutationParams<M>
   >;
+};
+
+/** A stored ADF document (JSON), or undefined. */
+const parseAdf = (json: string | null | undefined): AdfDoc | undefined => {
+  try {
+    return json ? (JSON.parse(json) as AdfDoc) : undefined;
+  } catch {
+    return undefined;
+  }
 };
 
 /** Longest title kept for a link the user added. */
@@ -85,10 +96,21 @@ export function createIssueMutations(deps: {
   };
   // A comment as Jira will store it: the text read back through ADF, so the
   // local row reads like the one Jira returns (and the outbox can find it).
+  /**
+   * Rich text as the outbox carries it: Jira's ADF (Markdown converted),
+   * and the Markdown the local rows show. Null when it says nothing.
+   */
+  const richText = (body: string | AdfDoc) => {
+    const adf = typeof body === 'string' ? markdownAdf(body.trim()) : body;
+    const markdown = adfMarkdown(adf);
+    return markdown || adf.content.some((node) => node.type !== 'paragraph')
+      ? { body: markdown, adf }
+      : null;
+  };
   const newComment = ({ key, body }: MutationParams<'issueCommentAdd'>) => {
-    const text = adfMarkdown(markdownAdf(body.trim()));
+    const text = richText(body);
     if (!text) throw new Error('A comment needs some text.');
-    const payload: CommentAddPayload = { body: text, author: deps.me() };
+    const payload: CommentAddPayload = { ...text, author: deps.me() };
     return {
       issueKey: key.trim().toUpperCase(),
       target: `local:${newId()}`,
@@ -185,7 +207,12 @@ export function createIssueMutations(deps: {
   };
   const currentField = (key: string, id: string): FieldValue => {
     if (id === 'description') {
-      return deps.issueDetails.details(key)?.description ?? null;
+      const details = deps.issueDetails.details(key);
+      if (!details) return null;
+      return (
+        (details.adf as AdfDoc | undefined) ??
+        (details.description ? markdownAdf(details.description) : null)
+      );
     }
     const raw = deps.issues.withRaw(key)?.raw as
       | { fields?: Record<string, unknown> }
@@ -205,8 +232,14 @@ export function createIssueMutations(deps: {
         if (!text) throw new Error('A title can’t be empty.');
         return text.slice(0, 255);
       }
-      case 'description':
-        return adfMarkdown(markdownAdf(String(value ?? '').trim()));
+      case 'description': {
+        if (value === null) return null;
+        const text =
+          typeof value === 'object' && !Array.isArray(value)
+            ? richText(value)
+            : richText(String(value));
+        return text?.adf ?? null;
+      }
       case 'labels': {
         // Jira's labels have no spaces: commas and spaces both separate.
         const list = (
@@ -283,17 +316,21 @@ export function createIssueMutations(deps: {
       throw new Error('That comment isn’t stored.');
     return row;
   };
-  const commentText = (body: string) => {
-    const text = adfMarkdown(markdownAdf(body.trim()));
+  const commentText = (body: string | AdfDoc) => {
+    const text = richText(body);
     if (!text) throw new Error('A comment needs some text.');
     return text;
   };
-  const queueCommentEdit = (issueKey: string, id: string, body: string) =>
+  const queueCommentEdit = (
+    issueKey: string,
+    id: string,
+    text: CommentEditPayload,
+  ) =>
     deps.outbox.enqueue({
       issueKey,
       kind: 'comment.edit',
       target: id,
-      payload: { body },
+      payload: text,
       base: null,
       origin: 'app',
     });
@@ -408,12 +445,16 @@ export function createIssueMutations(deps: {
       undoable: ({ key, id, body }) => {
         const row = storedComment(key, id);
         const text = commentText(body);
-        if (text === row.body_md) return null;
+        if (text.body === row.body_md) return null;
         return {
           label: `Edit comment on ${row.issue_key}`,
           done: `Edited comment on ${row.issue_key}`,
           capture: () => {
-            const before = storedComment(key, id).body_md;
+            const now = storedComment(key, id);
+            const before: CommentEditPayload = {
+              body: now.body_md,
+              adf: parseAdf(now.body_adf),
+            };
             return () => void queueCommentEdit(row.issue_key, id, before);
           },
           apply: () => void queueCommentEdit(row.issue_key, id, text),
@@ -439,7 +480,11 @@ export function createIssueMutations(deps: {
                 void queueComment({
                   issueKey: row.issue_key,
                   target: `local:${newId()}`,
-                  payload: { body: row.body_md, author: deps.me() },
+                  payload: {
+                    body: row.body_md,
+                    adf: parseAdf(row.body_adf),
+                    author: deps.me(),
+                  },
                 }),
             }),
           apply: () => {

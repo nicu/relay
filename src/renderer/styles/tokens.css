@@ -208,6 +208,10 @@
   --switch-knob: 12px;
   --segment-label-h: 26px;
   --popover-w: 300px;
+  /* A popover as wide as its content (the @ list), within these. */
+  --popover-fit-min-w: 160px;
+  --popover-fit-max-w: 280px;
+  --mention-row-h: 30px;
   /* Changes not in Jira: the title bar's status and its list. */
   --status-button-h: 24px;
   --count-pill-h: 16px;
@@ -423,6 +427,8 @@
   --page-title-h: 34px;
   /* The description's editor, before it grows with its text. */
   --editor-min-h: 140px;
+  /* The composer's editor before it scrolls. */
+  --composer-input-max-h: 220px;
   --rule-input-h: 26px;
   --rule-day-w: 30px;
   --rule-picker-max-h: 280px;

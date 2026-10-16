@@ -1,0 +1,333 @@
+// Jira's rich text (ADF) ↔ the editor's (Tiptap JSON). Both are ProseMirror
+// documents, so this is mostly renaming. What the editor has no node for
+// (panels, media, smart links, status, dates, emoji, tables, macros…) is
+// carried through whole as an atom with a label, so editing never drops it.
+// See docs/data-layer.md › Rich text.
+
+/** A node of either document (`JSONContent` in Tiptap). */
+export interface RichNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: RichNode[];
+  marks?: RichMark[];
+  text?: string;
+}
+
+export interface RichMark {
+  type: string;
+  attrs?: Record<string, unknown>;
+}
+
+/** An ADF document, as Jira takes it. */
+export interface AdfDoc {
+  type: 'doc';
+  version: 1;
+  content: RichNode[];
+}
+
+/** The editor's node types for ADF it carries through untouched. */
+export const ADF_BLOCK = 'adfBlock';
+export const ADF_INLINE = 'adfInline';
+/** And for marks it has none of (text colour, sub/superscript…). */
+export const ADF_MARK = 'adfMark';
+
+/** ADF and editor names that differ; the rest are the same. */
+const NODE_TO_EDITOR: Record<string, string> = { rule: 'horizontalRule' };
+const NODE_TO_ADF: Record<string, string> = { horizontalRule: 'rule' };
+const MARK_TO_EDITOR: Record<string, string> = {
+  strong: 'bold',
+  em: 'italic',
+};
+const MARK_TO_ADF: Record<string, string> = { bold: 'strong', italic: 'em' };
+
+/** Nodes the editor has (by their ADF name). */
+const KNOWN_BLOCKS = new Set([
+  'paragraph',
+  'heading',
+  'bulletList',
+  'orderedList',
+  'listItem',
+  'blockquote',
+  'codeBlock',
+  'rule',
+  'taskList',
+  'taskItem',
+]);
+const KNOWN_INLINE = new Set(['text', 'hardBreak', 'mention']);
+const KNOWN_MARKS = new Set([
+  'strong',
+  'em',
+  'strike',
+  'code',
+  'link',
+  'underline',
+]);
+
+/** ADF's inline node types: carried as inline atoms, the rest as blocks. */
+const ADF_INLINE_TYPES = new Set([
+  'emoji',
+  'inlineCard',
+  'status',
+  'date',
+  'mediaInline',
+  'placeholder',
+  'inlineExtension',
+]);
+
+const str = (value: unknown) =>
+  typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+
+/** What a carried-through node is called on its chip. */
+function chipLabel(node: RichNode): string {
+  const attrs = node.attrs ?? {};
+  switch (node.type) {
+    case 'panel':
+      return `${str(attrs.panelType) || 'Info'} panel`;
+    case 'mediaSingle':
+    case 'mediaGroup':
+    case 'media':
+    case 'mediaInline': {
+      const media = node.type.startsWith('media') && node.content?.[0];
+      const name =
+        str(attrs.alt) ||
+        (media ? str(media.attrs?.alt) || str(media.attrs?.__fileName) : '');
+      return name ? `File: ${name}` : 'File';
+    }
+    case 'inlineCard':
+    case 'blockCard':
+    case 'embedCard':
+      return str(attrs.url) || 'Link';
+    case 'status':
+      return str(attrs.text).toUpperCase() || 'Status';
+    case 'date': {
+      const at = Number(attrs.timestamp);
+      return Number.isFinite(at) && at > 0
+        ? new Date(at).toISOString().slice(0, 10)
+        : 'Date';
+    }
+    case 'emoji':
+      return str(attrs.text) || str(attrs.shortName) || 'Emoji';
+    case 'table':
+      return 'Table';
+    case 'expand':
+    case 'nestedExpand':
+      return str(attrs.title) ? `Expand: ${str(attrs.title)}` : 'Expand';
+    case 'decisionList':
+      return 'Decisions';
+    case 'layoutSection':
+      return 'Layout';
+    default:
+      return node.type;
+  }
+}
+
+function marksToEditor(marks: RichMark[] | undefined): RichMark[] | undefined {
+  if (!marks?.length) return undefined;
+  return marks.map((mark) => {
+    if (!KNOWN_MARKS.has(mark.type)) {
+      return { type: ADF_MARK, attrs: { mark } };
+    }
+    const type = MARK_TO_EDITOR[mark.type] ?? mark.type;
+    return mark.type === 'link'
+      ? { type, attrs: { href: str(mark.attrs?.href) } }
+      : { type };
+  });
+}
+
+function marksToAdf(marks: RichMark[] | undefined): RichMark[] | undefined {
+  if (!marks?.length) return undefined;
+  return marks.map((mark) => {
+    if (mark.type === ADF_MARK) return mark.attrs?.mark as RichMark;
+    const type = MARK_TO_ADF[mark.type] ?? mark.type;
+    return mark.type === 'link'
+      ? { type, attrs: { href: str(mark.attrs?.href) } }
+      : { type };
+  });
+}
+
+function nodeToEditor(node: RichNode): RichNode {
+  const known = KNOWN_BLOCKS.has(node.type) || KNOWN_INLINE.has(node.type);
+  if (!known) {
+    const inline = ADF_INLINE_TYPES.has(node.type);
+    return {
+      type: inline ? ADF_INLINE : ADF_BLOCK,
+      attrs: { adf: node, label: chipLabel(node) },
+    };
+  }
+  const content = node.content?.map(nodeToEditor);
+  switch (node.type) {
+    case 'text':
+      return {
+        type: 'text',
+        text: node.text ?? '',
+        marks: marksToEditor(node.marks),
+      };
+    case 'mention':
+      return {
+        type: 'mention',
+        attrs: {
+          id: str(node.attrs?.id),
+          label: str(node.attrs?.text).replace(/^@/, ''),
+        },
+      };
+    case 'orderedList':
+      return {
+        type: 'orderedList',
+        attrs: { start: Number(node.attrs?.order) || 1 },
+        content,
+      };
+    case 'taskItem': {
+      // ADF's task item holds inline content; the editor's holds blocks.
+      const inline = (content ?? []).every(
+        (child) =>
+          child.type === 'text' ||
+          child.type === 'hardBreak' ||
+          child.type === 'mention' ||
+          child.type === ADF_INLINE,
+      );
+      return {
+        type: 'taskItem',
+        attrs: { checked: node.attrs?.state === 'DONE' },
+        content: inline ? [{ type: 'paragraph', content }] : content,
+      };
+    }
+    default:
+      return {
+        type: NODE_TO_EDITOR[node.type] ?? node.type,
+        ...(node.attrs ? { attrs: { ...node.attrs } } : {}),
+        ...(content ? { content } : {}),
+      };
+  }
+}
+
+const localId = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : String(Math.random()).slice(2);
+
+function nodeToAdf(node: RichNode): RichNode[] {
+  if (node.type === ADF_BLOCK || node.type === ADF_INLINE) {
+    const adf = node.attrs?.adf as RichNode | undefined;
+    return adf ? [adf] : [];
+  }
+  const content = node.content?.flatMap(nodeToAdf);
+  switch (node.type) {
+    case 'text':
+      return node.text
+        ? [
+            {
+              type: 'text',
+              text: node.text,
+              ...(node.marks?.length ? { marks: marksToAdf(node.marks) } : {}),
+            },
+          ]
+        : [];
+    case 'mention': {
+      const label = str(node.attrs?.label);
+      return [
+        {
+          type: 'mention',
+          attrs: { id: str(node.attrs?.id), text: `@${label}` },
+        },
+      ];
+    }
+    case 'orderedList':
+      return [
+        {
+          type: 'orderedList',
+          attrs: { order: Number(node.attrs?.start) || 1 },
+          content: content ?? [],
+        },
+      ];
+    case 'taskList':
+      return [
+        {
+          type: 'taskList',
+          attrs: { localId: localId() },
+          content: content ?? [],
+        },
+      ];
+    case 'taskItem': {
+      // Back to inline content: the item's paragraphs, joined by breaks.
+      const inline: RichNode[] = [];
+      for (const child of content ?? []) {
+        if (child.type !== 'paragraph') continue;
+        if (inline.length) inline.push({ type: 'hardBreak' });
+        inline.push(...(child.content ?? []));
+      }
+      return [
+        {
+          type: 'taskItem',
+          attrs: {
+            localId: localId(),
+            state: node.attrs?.checked ? 'DONE' : 'TODO',
+          },
+          content: inline,
+        },
+      ];
+    }
+    case 'codeBlock': {
+      const language = str(node.attrs?.language);
+      return [
+        {
+          type: 'codeBlock',
+          ...(language ? { attrs: { language } } : {}),
+          content: content ?? [],
+        },
+      ];
+    }
+    case 'heading':
+      return [
+        {
+          type: 'heading',
+          attrs: { level: Number(node.attrs?.level) || 1 },
+          content: content ?? [],
+        },
+      ];
+    default: {
+      const type = NODE_TO_ADF[node.type] ?? node.type;
+      return [
+        {
+          type,
+          ...(content
+            ? { content }
+            : type === 'rule' || type === 'hardBreak'
+              ? {}
+              : { content: [] }),
+        },
+      ];
+    }
+  }
+}
+
+const isNode = (value: unknown): value is RichNode =>
+  !!value &&
+  typeof value === 'object' &&
+  typeof (value as RichNode).type === 'string';
+
+/** Jira's ADF → the editor's document. Anything else is an empty one. */
+export function adfToEditor(adf: unknown): RichNode {
+  const content =
+    isNode(adf) && adf.type === 'doc' ? (adf.content ?? []).filter(isNode) : [];
+  return {
+    type: 'doc',
+    content: content.length
+      ? content.map(nodeToEditor)
+      : [{ type: 'paragraph' }],
+  };
+}
+
+/** The editor's document → Jira's ADF. Empty paragraphs at the ends go. */
+export function editorToAdf(doc: RichNode): AdfDoc {
+  const content = (doc.content ?? []).flatMap(nodeToAdf);
+  const blank = (node: RichNode) =>
+    node.type === 'paragraph' && !node.content?.length;
+  while (content.length && blank(content[content.length - 1])) content.pop();
+  while (content.length && blank(content[0])) content.shift();
+  return { type: 'doc', version: 1, content };
+}
+
+/** True when the document has nothing in it (no text, no atoms). */
+export function isEmptyAdf(adf: AdfDoc) {
+  return adf.content.length === 0;
+}

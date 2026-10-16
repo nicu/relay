@@ -2,9 +2,10 @@
 // (Markdown, `{ id, name }`), turned into Jira's here and read back the same
 // way for the conflict check.
 
+import type { AdfDoc } from '../../shared/rich-text';
 import { adfMarkdown } from './adf';
 import type { JiraClient } from './client';
-import { markdownAdf } from './markdown-adf';
+import { markdownAdf } from '../../shared/markdown-adf';
 
 /** A priority as the app keeps it. */
 export interface PriorityRef {
@@ -29,11 +30,13 @@ export type FieldValue =
   | number
   | PriorityRef
   | EpicRef
+  | AdfDoc
   | null;
 
 /** The value as Jira takes it in `PUT /issue/{key}` `fields`. */
 function toJira(field: string, value: FieldValue): unknown {
   if (field === 'description') {
+    if (value && typeof value === 'object' && 'type' in value) return value;
     return typeof value === 'string' && value.trim()
       ? markdownAdf(value)
       : null;
@@ -54,7 +57,10 @@ function toJira(field: string, value: FieldValue): unknown {
 /** Jira's value, in the app's shape. */
 export function fromJira(field: string, value: unknown): FieldValue {
   if (value === null || value === undefined) return null;
-  if (field === 'description') return adfMarkdown(value);
+  // The description as Jira has it (ADF); a v2 plain string as one paragraph.
+  if (field === 'description') {
+    return typeof value === 'string' ? markdownAdf(value) : (value as AdfDoc);
+  }
   if (field === 'priority') {
     const priority = value as { id?: string; name?: string };
     return priority.id
@@ -85,9 +91,13 @@ export function sameFieldValue(
   const norm = (value: FieldValue | undefined): unknown => {
     if (value === undefined || value === null || value === '') return null;
     if (Array.isArray(value)) return value.length ? [...value].sort() : null;
-    if (typeof value === 'object') return 'id' in value ? value.id : value.key;
-    if (field === 'description' && typeof value === 'string')
-      return value.trim();
+    // Rich text compares by what it says (Jira adds ids and attributes).
+    if (field === 'description')
+      return (
+        (typeof value === 'string' ? value : adfMarkdown(value)).trim() || null
+      );
+    if (typeof value === 'object')
+      return 'id' in value ? value.id : 'key' in value ? value.key : null;
     return value;
   };
   return JSON.stringify(norm(a)) === JSON.stringify(norm(b));

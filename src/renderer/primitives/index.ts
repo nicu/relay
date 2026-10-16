@@ -93,7 +93,12 @@ export { Surface, type SurfaceEdge, type SurfaceTone } from './Surface';
 export { Swatch } from './Swatch';
 export { Switch } from './Switch';
 export { SyncMark, type SyncMarkView } from './SyncMark';
-export { TextEditor } from './TextEditor';
+export {
+  RichTextEditor,
+  type MentionCandidate,
+  type MentionListState,
+  type RichTextEditorHandle,
+} from './RichTextEditor';
 export { StatusButton } from './StatusButton';
 export { ChangeRow } from './ChangeRow';
 export { Text, type TextVariant } from './Text';

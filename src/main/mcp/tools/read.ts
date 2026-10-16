@@ -8,7 +8,17 @@ import { MCP_REQUEST_TTL } from '../../../shared/mcp';
 import { topics } from '../../../shared/data/topics';
 import { runQuery } from '../../data/queries';
 import type { McpToolDef } from '../types';
-import { fail, ok, read, tool, type McpToolDeps } from './shared';
+import {
+  fail,
+  isJiraWrite,
+  issueKey,
+  JIRA_SYNC,
+  notStored,
+  ok,
+  read,
+  tool,
+  type McpToolDeps,
+} from './shared';
 
 /** How long get_issue waits for a first fetch of the description and comments. */
 const FIRST_FETCH_WAIT = 8_000;
@@ -130,16 +140,12 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       mode: 'read',
       description:
         "One issue in full: its fields (reporter, fix versions, estimate), the description and comments as Markdown, related issues (parent, subtasks, issue links), web links, Jira's Development info (branches, pull requests, commits, builds; null when none), and recent activity (30 days) with each event's level (`needs_me` or `hidden`) and the rules that decided it. The issue must be stored locally: find keys with search_issues, list_issues or jql_search first.",
-      input: {
-        key: z.string().min(1).describe('Issue key, e.g. ONE-12.'),
-      },
+      input: { key: issueKey },
       run: async ({ key }) => {
         const upper = key.trim().toUpperCase();
         // Checked before `read`, whose background refresh would fetch any key.
         if (!runQuery(deps.queries, 'issueDetails', { key: upper }).data) {
-          return fail(
-            `${upper} isn't stored locally. Use search_issues, or jql_search with \`key = ${upper}\` to fetch it from Jira, then try again.`,
-          );
+          return fail(notStored(upper));
         }
         let snapshot = read(deps, 'issueDetails', { key: upper });
         // Description and comments are fetched on first read: wait briefly.
@@ -292,6 +298,9 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
         } = request;
         return ok({
           ...shown,
+          ...(request.status === 'approved' && isJiraWrite(request.call)
+            ? { jira: JIRA_SYNC }
+            : {}),
           expiresAt: request.createdAt + MCP_REQUEST_TTL,
           syncedAt: now(),
         });

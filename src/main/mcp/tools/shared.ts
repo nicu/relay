@@ -4,6 +4,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { z, type ZodRawShape } from 'zod';
+import type { MutationName } from '../../../shared/data/mutations';
 import type { Mutations } from '../../data/mutations';
 import { runQuery, type Queries } from '../../data/queries';
 import { performMcpCall } from '../../data/mcp-mutations';
@@ -101,6 +102,43 @@ export function read<Q extends QueryName>(
   void deps.sync.read(QUERY_TOPICS[query](params)).catch(() => undefined);
   return runQuery(deps.queries, query, params);
 }
+
+export const issueKey = z.string().min(1).describe('Issue key, e.g. ONE-12.');
+
+/** Why a tool can't work on an issue the app hasn't stored. */
+export const notStored = (key: string) =>
+  `${key} isn't stored locally. Use search_issues, or jql_search with \`key = ${key}\` to fetch it from Jira, then try again.`;
+
+/** An ISO 8601 date-time as epoch ms; throws a sentence otherwise. */
+export function dateTime(text: string) {
+  const at = Date.parse(text);
+  if (Number.isNaN(at)) {
+    throw new Error(
+      `“${text}” isn't a date-time; use ISO 8601, e.g. 2026-10-12T09:00:00+02:00.`,
+    );
+  }
+  return at;
+}
+
+/** The mutations that change Jira: they apply locally and go through the outbox. */
+const JIRA_MUTATIONS = new Set<MutationName>([
+  'issueCommentAdd',
+  'issueCommentEdit',
+  'issueCommentDelete',
+  'issueTransition',
+  'issueAssign',
+  'issueSetField',
+  'worklogAdd',
+  'worklogEdit',
+  'worklogDelete',
+]);
+
+export const isJiraWrite = (call: McpWriteCall) =>
+  'mutation' in call && JIRA_MUTATIONS.has(call.mutation);
+
+/** What a done Jira write adds to its result. */
+export const JIRA_SYNC =
+  "Changed in the app now; it syncs to Jira in the background, and waits there while Jira can't be reached. get_issue shows it with `pending` until Jira has it, or a `syncError` if Jira refused it.";
 
 /** Every rule, in list order. */
 export const allRules = (deps: McpToolDeps): Rule[] =>

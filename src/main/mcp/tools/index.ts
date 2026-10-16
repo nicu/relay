@@ -3,6 +3,7 @@
 // calls them through `McpToolset` (../types.ts).
 
 import type { McpToolset } from '../types';
+import { jiraTools } from './jira';
 import { readTools } from './read';
 import { ruleTools } from './rules';
 import type { McpToolDeps } from './shared';
@@ -21,6 +22,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
   const tools = [
     ...readTools(deps),
     ...writeTools(deps),
+    ...jiraTools(deps),
     ...ruleTools(deps),
     ...tabTools(deps),
   ];

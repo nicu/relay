@@ -390,6 +390,20 @@
   --epic-title-lines: 2;
   --epic-summary-lines: 3;
   --epic-progress-w: 420px;
+  /* The epic page's Timeline: the burn-up's height, its lines (solid done,
+     dashed scope, dotted projection, dashed target), the Gantt's issue column
+     and bars, and today's mark. */
+  --burnup-h: 120px;
+  --chart-stroke: 2px;
+  --chart-stroke-thin: 1.5px;
+  --chart-dash: 4 4;
+  --chart-dot: 2 4;
+  --chart-marker-dash: 3 3;
+  --chart-faded: 0.6;
+  --timeline-label-w: 260px;
+  --timeline-bar-h: 16px;
+  --timeline-bar-pad: 6px;
+  --timeline-today-w: 2px;
   /* Link tiles: the services' own colours, the same in both themes. */
   --brand-figma: #a259ff;
   --brand-atlassian: #2684ff;

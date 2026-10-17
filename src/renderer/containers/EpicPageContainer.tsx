@@ -2,8 +2,9 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useMemo, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { formatPoints } from '../../shared/epic';
+import { epicTimeline } from '../../shared/epic-timeline';
 import { dayStart } from '../../shared/calendar';
-import { formatDayTitle, plural } from '../../shared/format';
+import { formatDayMonth, formatDayTitle, plural } from '../../shared/format';
 import { leadParagraph } from '../../shared/markdown';
 import {
   EPIC_COLUMNS,
@@ -16,6 +17,7 @@ import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
 import { openIssues } from '../hooks/openIssues';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
@@ -25,12 +27,18 @@ import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { EpicPageLayout } from '../layouts/EpicPageLayout';
+import { EpicTimelineLayout } from '../layouts/EpicTimelineLayout';
+import { EpicBurnupPresenter } from '../presenters/EpicBurnupPresenter';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import type { IssuePageHeaderView } from '../presenters/IssuePageHeaderPresenter';
 import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
+import {
+  TimelineHeadPresenter,
+  TimelineRowPresenter,
+} from '../presenters/TimelineRowPresenter';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { Loader } from '../primitives';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
@@ -39,8 +47,8 @@ import { IssueListContainer } from './IssueListContainer';
 
 /**
  * An epic's own page, in its tab: the breadcrumb, title, summary, labels and
- * progress over its issues (all of them, from Jira) as a grouped list or a
- * board, switched, ordered and displayed from the header as My work's are
+ * progress over its issues (all of them, from Jira) as a grouped list, a
+ * board or a timeline (burn-up and Gantt), switched, ordered and displayed from the header as My work's are
  * (display options of the view `epic`, shared by every epic). Its Releases,
  * Details, Development and Links are the right panel (`IssueRailContainer`).
  */
@@ -71,6 +79,8 @@ export function EpicPageContainer({
   // The header's list / board switch runs the view commands, as My work's.
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
+  useCommandHandler('issues.showTimeline', () => setMode('timeline'));
+  const { weekStartsOn } = useCalendarPrefs();
   // The selected issue shows in the right panel (EpicPanelContainer).
   const { selection, onSelectionChange, open } = useIssueSelection(
     epicCursorView(issueKey),
@@ -125,6 +135,19 @@ export function EpicPageContainer({
     );
   }, [children, display.grouping, display.properties, now]);
 
+  // The Timeline: every issue's weeks, with the epic's due date as target.
+  const timeline = useMemo(
+    () =>
+      mode === 'timeline'
+        ? epicTimeline(all, {
+            now,
+            target: details.dueDate,
+            weekStartsOn,
+          })
+        : null,
+    [mode, all, now, details.dueDate, weekStartsOn],
+  );
+
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
 
@@ -162,6 +185,119 @@ export function EpicPageContainer({
         title="No issues in this epic"
         detail={epic.error ?? 'Issues added to it in Jira show up here.'}
         tone={epic.error ? 'error' : 'quiet'}
+      />
+    );
+  } else if (timeline) {
+    const unit = (amount: number) =>
+      timeline.unit === 'points'
+        ? `${formatPoints(amount)} pts`
+        : plural(amount, 'issue');
+    const inProgress =
+      progress?.buckets.find((part) => part.bucket === 'inProgress')?.amount ??
+      0;
+    const pace = timeline.pace;
+    body = (
+      <EpicTimelineLayout
+        chart={
+          <EpicBurnupPresenter
+            summary={[
+              `${unit(timeline.scopeNow)} scope`,
+              `${formatPoints(timeline.doneNow)} done`,
+              inProgress > 0 && `${formatPoints(inProgress)} in progress`,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            label={`Burn-up: ${formatPoints(timeline.doneNow)} of ${unit(timeline.scopeNow)} done`}
+            lines={[
+              {
+                key: 'scope',
+                tone: 'muted',
+                style: 'dashed',
+                points: timeline.scope,
+              },
+              {
+                key: 'done',
+                tone: 'sel',
+                style: 'solid',
+                points: timeline.done,
+              },
+              {
+                key: 'pace',
+                tone: 'sel',
+                style: 'dotted',
+                points: timeline.projection,
+              },
+            ]}
+            markers={[
+              { key: 'today', x: timeline.today, tone: 'sel' },
+              ...(timeline.target
+                ? [
+                    {
+                      key: 'target',
+                      x: timeline.target.x,
+                      tone: 'bad' as const,
+                      dashed: true,
+                    },
+                  ]
+                : []),
+            ]}
+            legend={[
+              { key: 'done', tone: 'sel', label: 'Done' },
+              { key: 'scope', tone: 'muted', label: 'Scope' },
+              ...(timeline.target
+                ? [
+                    {
+                      key: 'target',
+                      tone: 'bad' as const,
+                      label: `Target ${formatDayMonth(dayStart(timeline.target.day))}`,
+                    },
+                  ]
+                : []),
+            ]}
+            pace={
+              pace?.kind === 'at'
+                ? `At this pace: ${formatDayTitle(dayStart(pace.day), now, { otherYear: true })}`
+                : pace?.kind === 'stalled'
+                  ? 'At this pace: nothing done in the last 4 weeks'
+                  : pace?.kind === 'done'
+                    ? 'All done'
+                    : undefined
+            }
+          />
+        }
+        head={
+          <TimelineHeadPresenter
+            weeks={timeline.weeks.map((week) =>
+              week.labelled ? formatDayMonth(dayStart(week.day)) : undefined,
+            )}
+          />
+        }
+        rows={
+          <IssueListContainer
+            groups={groups}
+            selection={selection}
+            onSelectionChange={onSelectionChange}
+            collapsed={collapsed}
+            onCollapsedChange={setCollapsed}
+            onActivate={onActivate}
+            onIssueMenu={listKeys.onIssueMenu}
+            onKeyDown={listKeys.onKeyDown}
+            flat={display.grouping === 'none'}
+            outerScroll
+            renderIssue={(item, state) => (
+              <TimelineRowPresenter
+                issueKey={item.issueKey}
+                title={item.title}
+                keyLink={linkFor(item.issueKey)}
+                weeks={timeline.weeks.length}
+                today={timeline.today}
+                bar={timeline.bars[item.issueKey]}
+                selected={state.selected}
+                focused={state.focused}
+              />
+            )}
+          />
+        }
       />
     );
   } else if (mode === 'board') {
@@ -221,7 +357,11 @@ export function EpicPageContainer({
         mode,
         onModeChange: (next) =>
           void runCommand(
-            next === 'list' ? 'issues.showList' : 'issues.showBoard',
+            next === 'list'
+              ? 'issues.showList'
+              : next === 'board'
+                ? 'issues.showBoard'
+                : 'issues.showTimeline',
             undefined,
           ),
       })}

@@ -1,0 +1,23 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-4) var(--sp-12);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-14);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+
+.pace {
+  margin-left: auto;
+}

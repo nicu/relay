@@ -1,0 +1,46 @@
+.track {
+  position: relative;
+  display: grid;
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.week {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  border-left: var(--hairline) solid var(--line);
+}
+
+.head .week {
+  padding: 0 var(--sp-10);
+  color: var(--faint);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--timeline-today-w);
+  background: var(--sel);
+}
+
+/* The colour comes from tones.module.css. */
+.bar {
+  position: absolute;
+  top: 50%;
+  height: var(--timeline-bar-h);
+  padding: 0 var(--timeline-bar-pad);
+  overflow: hidden;
+  transform: translateY(-50%);
+  border-radius: var(--radius-md);
+  color: var(--on-status);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  line-height: var(--timeline-bar-h);
+  white-space: nowrap;
+}

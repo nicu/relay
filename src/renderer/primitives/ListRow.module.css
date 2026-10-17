@@ -16,6 +16,14 @@
   padding: 0 var(--sp-16) 0 var(--sp-20);
 }
 
+.head {
+  gap: var(--sp-10);
+  padding: 0 var(--sp-16) 0 var(--sp-20);
+  background: var(--area);
+  color: var(--faint);
+  font-size: var(--text-small);
+}
+
 .item:hover {
   background: var(--hover);
 }

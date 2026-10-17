@@ -185,6 +185,7 @@ export function IssuePageHeaderPresenter({
               <SortDirectionPresenter {...view.sort} />
               <ViewModeSwitchPresenter
                 mode={view.mode}
+                timeline
                 onChange={view.onModeChange}
               />
             </>

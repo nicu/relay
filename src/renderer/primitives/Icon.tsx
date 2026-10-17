@@ -115,6 +115,12 @@ const GLYPHS = {
     stroke: 2,
     body: <path d="M5 7h14M5 12h14M5 17h14" />,
   },
+  // Gantt bars, staggered.
+  timeline: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M4 7h9M8 12h10M12 17h8" />,
+  },
   // Ordering: bars short to long (ascending) or long to short, with an arrow.
   'sort-asc': {
     viewBox: '0 0 24 24',

@@ -62,8 +62,9 @@ export {
   PaletteHeading,
   PaletteInput,
   PaletteItem,
+  PaletteSeparator,
 } from './Palette';
-export { Popover, PopoverBelow } from './Popover';
+export { Popover } from './Popover';
 export {
   Prose,
   ProseChip,
@@ -176,3 +177,5 @@ export {
 } from './Outcome';
 export { ChipFaces, FilterChip } from './FilterChip';
 export { FilterBar, FilterCount, FilterSeparator } from './FilterBar';
+export { Floating, floatingLayerOf, type FloatingAnchor } from './Floating';
+export { MenuEmpty, MenuSurface } from './Menu';

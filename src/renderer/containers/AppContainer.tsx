@@ -6,6 +6,7 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { CommandPaletteContainer } from './CommandPaletteContainer';
+import { MenuHostContainer } from './MenuHostContainer';
 import { SetupContainer } from './SetupContainer';
 import { WindowFrameContainer } from './WindowFrameContainer';
 
@@ -29,11 +30,18 @@ export function AppContainer() {
     root.dataset.fontSize = String(fontSize);
   }, [density, fontSize]);
 
-  if (kind === 'setup') return <SetupContainer />;
+  if (kind === 'setup')
+    return (
+      <>
+        <SetupContainer />
+        <MenuHostContainer />
+      </>
+    );
   return (
     <>
       <WindowFrameContainer />
       <CommandPaletteContainer />
+      <MenuHostContainer />
     </>
   );
 }

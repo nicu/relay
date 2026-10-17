@@ -1,4 +1,4 @@
-// Snooze menus: the default times with their labels, and the native menu
+// Snooze menus: the default times with their labels, and the menu
 // built from them.
 
 import {

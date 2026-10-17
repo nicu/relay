@@ -50,10 +50,15 @@ export function TitleBarContainer({
   const [open, setOpen] = useState(false);
   const shown = open && waiting > 0;
   const popoverRef = useRef<HTMLDivElement>(null);
-  useDismiss(shown, [popoverRef], () => setOpen(false));
+  const statusRef = useRef<HTMLSpanElement>(null);
+  const [statusAt, setStatusAt] = useState<HTMLSpanElement | null>(null);
+  useDismiss(shown, [popoverRef, statusRef], () => setOpen(false));
   useCommandHandler(
     'outbox.showChanges',
-    () => setOpen((was) => !was),
+    () => {
+      setStatusAt(statusRef.current);
+      setOpen((was) => !was);
+    },
     waiting > 0,
   );
   const heading = outboxHeading(syncState, outbox);
@@ -110,10 +115,16 @@ export function TitleBarContainer({
                 : status
             }
             labels={SYNC_STATUS_LABELS}
+            anchorRef={statusRef}
             popover={
               shown && (
                 <OutboxPopoverPresenter
                   {...heading}
+                  anchor={
+                    statusAt
+                      ? { element: statusAt, align: 'end' }
+                      : { x: 0, y: 0 }
+                  }
                   rows={outboxRows(outbox, timeFormat)}
                   popoverRef={popoverRef}
                   onOpen={(key) => {

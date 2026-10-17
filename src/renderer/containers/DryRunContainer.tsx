@@ -51,6 +51,7 @@ import {
   ToneIcon,
   type IconName,
   Loader,
+  floatingLayerOf,
 } from '../primitives';
 import { DryRunDetailContainer } from './DryRunDetailContainer';
 import { applies, ruleOf } from '../../shared/rules/preview';
@@ -519,6 +520,8 @@ export function DryRunContainer({
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       const sheet = sheetRef.current;
+      // A menu or popover over it has the keys.
+      if (floatingLayerOf(event.target)) return;
       if (!sheet || sheet.contains(event.target as Node)) return;
       event.preventDefault();
       event.stopPropagation();

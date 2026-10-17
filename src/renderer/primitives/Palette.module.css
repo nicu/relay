@@ -1,10 +1,4 @@
 .dialog {
-  /* Centred by auto margins, not translate(-50%): a half-pixel offset blurs
-     the text. */
-  top: var(--palette-top);
-  right: 0;
-  left: 0;
-  margin-inline: auto;
   display: flex;
   flex-direction: column;
   width: var(--palette-w);
@@ -99,6 +93,65 @@
 
 .item.active {
   background: var(--palette-active);
+}
+
+/* A menu's row: shorter, in the controls' size. */
+/* A menu's row looks like a native menu's: short, the controls' text, the
+   row under the pointer or the keys filled with the accent. */
+.item.menuItem {
+  gap: var(--sp-6);
+  height: var(--menu-item-h);
+  padding: 0 var(--sp-8);
+  border-radius: var(--radius-menu-item);
+  font-size: var(--text-control);
+}
+
+.item.menuItem:hover {
+  background: transparent;
+}
+
+.item.menuItem.active {
+  background: var(--sel);
+  color: var(--on-sel);
+}
+
+.item.menuItem.active :where(.lead, .key, .meta, .check, .shortcut) {
+  color: var(--on-sel);
+}
+
+.shortcut {
+  padding-left: var(--sp-12);
+  color: var(--faint);
+  font-size: var(--text-control);
+  white-space: nowrap;
+}
+
+.item.disabled {
+  color: var(--faint);
+}
+
+.item.disabled:hover,
+.item.disabled.active {
+  background: transparent;
+  color: var(--faint);
+}
+
+.check {
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  width: var(--icon-sm);
+  color: var(--sel-ink);
+}
+
+.menuHeading {
+  padding: var(--sp-4) var(--sp-8) var(--sp-2);
+}
+
+.separator {
+  height: var(--hairline);
+  margin: var(--sp-4) var(--sp-8);
+  background: var(--line);
 }
 
 /* A row with an excerpt: two lines. */

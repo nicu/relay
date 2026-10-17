@@ -1,6 +1,5 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
-  Avatar,
   Icon,
   IssueTypeIcon,
   PaletteHeading,
@@ -18,8 +17,6 @@ export interface PaletteListRowView {
   icon?: IconName;
   /** Issue rows show their status glyph instead of an icon. */
   status?: StatusKind;
-  /** People rows show their avatar instead of an icon. */
-  person?: { name: string; avatarUrl?: string };
   issueKey?: string;
   /** The issue's type, drawn as an icon before the key. */
   type?: IssueTypeView;
@@ -80,12 +77,6 @@ export function PaletteListPresenter({
               lead={
                 row.status ? (
                   <StatusIcon kind={row.status} />
-                ) : row.person ? (
-                  <Avatar
-                    name={row.person.name}
-                    src={row.person.avatarUrl}
-                    size="sm"
-                  />
                 ) : row.icon ? (
                   <Icon name={row.icon} size="lg" />
                 ) : undefined

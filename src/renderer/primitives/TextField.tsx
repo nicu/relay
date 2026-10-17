@@ -32,6 +32,8 @@ export function TextField({
         value={value}
         placeholder={placeholder}
         autoFocus={autoFocus}
+        // A floating panel focuses it once it's open (`Floating`).
+        data-autofocus={autoFocus || undefined}
         autoComplete={autoComplete}
         spellCheck={false}
         onChange={(event) => onChange(event.target.value)}

@@ -1,0 +1,39 @@
+/* The top-layer popover itself: no look of its own, nothing in the way. A
+   sheet's covers the window with its scrim. */
+.layer {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  pointer-events: none;
+}
+
+.scrim {
+  background: var(--scrim);
+  pointer-events: auto;
+}
+
+/* The panel: placed by script (left, top, and max-height when short of
+   room); its content scrolls inside it. */
+.panel {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  pointer-events: auto;
+}
+
+/* Near the top of the window, centred by auto margins (a translate's
+   half pixel blurs text): the palette's place. */
+.sheet {
+  top: var(--palette-top);
+  right: 0;
+  left: 0;
+  margin-inline: auto;
+}

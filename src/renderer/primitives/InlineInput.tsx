@@ -61,6 +61,8 @@ export function InlineInput({
       value={value}
       placeholder={placeholder}
       autoFocus={autoFocus}
+      // A floating panel focuses it once it's open (`Floating`).
+      data-autofocus={autoFocus || undefined}
       spellCheck={false}
       autoComplete="off"
       onChange={(event) => onChange(event.target.value)}

@@ -3,7 +3,6 @@ import type { TabGroupColor } from '../../shared/tabs';
 import { runCommand } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
 import { useTabs } from '../hooks/useTabs';
-import { FloatingLayout } from '../layouts/FloatingLayout';
 import { GroupEditorPresenter } from '../presenters/GroupEditorPresenter';
 
 /** Gap between the group's row and the editor. */
@@ -46,16 +45,16 @@ export function GroupEditorContainer({
   // Closed or gone from under the editor.
   if (!group || !at) return null;
   return (
-    <FloatingLayout x={at.x} y={at.y} floatingRef={ref}>
-      <GroupEditorPresenter
-        name={name}
-        tone={group.color}
-        onNameChange={setName}
-        onToneChange={(color: TabGroupColor) =>
-          void runCommand('tabs.updateGroup', { id: groupId, color })
-        }
-        onDone={save}
-      />
-    </FloatingLayout>
+    <GroupEditorPresenter
+      anchor={at}
+      popoverRef={ref}
+      name={name}
+      tone={group.color}
+      onNameChange={setName}
+      onToneChange={(color: TabGroupColor) =>
+        void runCommand('tabs.updateGroup', { id: groupId, color })
+      }
+      onDone={save}
+    />
   );
 }

@@ -50,16 +50,11 @@ export interface CommandMap {
   'app.undo': Spec<{ app?: boolean } | undefined>;
   /** Re-applies the last undone app action; `app` as for `app.undo`. */
   'app.redo': Spec<{ app?: boolean } | undefined>;
-  /** Shows a native context menu; resolves with the chosen item's id, or null. */
   /**
    * A window saw the connection come back (its `online` event; main has no
    * event of its own): refresh what went stale, send waiting changes.
    */
   'app.wentOnline': Spec;
-  'app.showContextMenu': Spec<
-    { items: ContextMenuItem[]; x?: number; y?: number },
-    string | null
-  >;
 
   // Jira connection
   'jira.createToken': Spec;
@@ -506,19 +501,6 @@ export interface RulesImportPreview {
   entries: RulesImportEntry[];
 }
 
-/** An entry in a native context menu. Headers show as a disabled first line. */
-export type ContextMenuItem =
-  | {
-      id: string;
-      label: string;
-      accelerator?: string;
-      enabled?: boolean;
-      /** Set to draw a checkmark slot: on (true) or empty (false). */
-      checked?: boolean;
-    }
-  | { type: 'separator' }
-  | { type: 'header'; label: string };
-
 export type CommandId = keyof CommandMap;
 export type CommandParams<K extends CommandId> = CommandMap[K]['params'];
 export type CommandResult<K extends CommandId> = CommandMap[K]['result'];
@@ -628,7 +610,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       entries: [{ title: 'Redo', params: { app: true } }],
     },
   },
-  'app.showContextMenu': { host: 'main', title: 'Context Menu' },
   'app.wentOnline': { host: 'main', title: 'Back Online' },
 
   'jira.createToken': { host: 'main', title: 'Create API Token…' },

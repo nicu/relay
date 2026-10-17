@@ -1,4 +1,4 @@
-// Where a native menu opens from an element. Shared by the primitives that
+// Where a menu opens from an element. Shared by the primitives that
 // drop menus and by `hooks/useContextMenu`.
 
 /** A point in window coordinates. */

@@ -6,13 +6,15 @@ import type {
 } from 'react';
 import { Icon } from './Icon';
 import { Kbd } from './Kbd';
-import { Overlay } from './Overlay';
+import { Floating } from './Floating';
 import { KeyStrip } from './KeyStrip';
 import styles from './Palette.module.css';
 
 /**
  * The command palette's sheet: a translucent, blurred panel near the top of
- * the window over a scrim. A press on the scrim dismisses it.
+ * the window over a scrim, in the window's top layer (`Floating`), so it's
+ * over every dialog and sheet. A press on the scrim, or the window losing
+ * focus, dismisses it.
  */
 export function PaletteDialog({
   label,
@@ -24,14 +26,14 @@ export function PaletteDialog({
   children: ReactNode;
 }) {
   return (
-    <Overlay
-      level="dialog"
+    <Floating
+      anchor="sheet"
       label={label}
       className={styles.dialog}
       onDismiss={onDismiss}
     >
       {children}
-    </Overlay>
+    </Floating>
   );
 }
 
@@ -90,26 +92,48 @@ export function PaletteInput({
         onKeyDown={onKeyDown}
         spellCheck={false}
         autoFocus
+        data-autofocus
       />
     </div>
   );
 }
 
-/** A section heading in the palette list. */
-export function PaletteHeading({ children }: { children: ReactNode }) {
+/** A section heading in the palette list (or a menu's, `menu`). */
+export function PaletteHeading({
+  menu,
+  children,
+}: {
+  menu?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className={styles.heading} role="presentation">
+    <div
+      className={
+        menu ? `${styles.heading} ${styles.menuHeading}` : styles.heading
+      }
+      role="presentation"
+    >
       {children}
     </div>
   );
 }
 
+/** A hairline between a menu's groups. */
+export function PaletteSeparator() {
+  return <div className={styles.separator} role="separator" />;
+}
+
 /**
  * One palette row: lead glyph, key, label (with the matched run), meta, keys;
- * with an excerpt, a second line of where else it matched.
+ * with an excerpt, a second line of where else it matched. `menu`: a menu's
+ * shorter row, with a check mark's column when `checked` is set (true or
+ * false); `disabled` rows are dimmed and can't run.
  */
 export function PaletteItem({
   id,
+  menu,
+  checked,
+  disabled,
   lead,
   issueKey,
   keyLead,
@@ -125,6 +149,9 @@ export function PaletteItem({
   onSelect,
 }: {
   id: string;
+  menu?: boolean;
+  checked?: boolean;
+  disabled?: boolean;
   lead?: ReactNode;
   issueKey?: string;
   /** Drawn right before `issueKey` (the issue type's icon). */
@@ -171,20 +198,29 @@ export function PaletteItem({
   );
   const classes = [
     styles.item,
+    menu && styles.menuItem,
     excerpt && styles.tall,
     active && styles.active,
+    disabled && styles.disabled,
   ].filter(Boolean);
   return (
     <div
       id={id}
-      role="option"
+      role={checked === undefined ? 'option' : 'menuitemcheckbox'}
       aria-selected={active}
+      aria-checked={checked}
+      aria-disabled={disabled || undefined}
       className={classes.join(' ')}
       onMouseMove={onPointerMove}
       // Keep focus in the input; the click runs the row.
       onMouseDown={onMouseDown}
-      onClick={onSelect}
+      onClick={disabled ? undefined : onSelect}
     >
+      {checked !== undefined && (
+        <span className={styles.check}>
+          {checked && <Icon name="check" size="xs" />}
+        </span>
+      )}
       {lead && <span className={styles.lead}>{lead}</span>}
       {excerpt ? (
         <span className={styles.body}>
@@ -217,11 +253,19 @@ export function PaletteItem({
             </span>
           )}
           {meta && <span className={styles.meta}>{meta}</span>}
-          {keys.map((key, index) => (
-            <Kbd key={index} variant="cap">
-              {key}
-            </Kbd>
-          ))}
+          {menu
+            ? // A menu's shortcut reads as text, as a native menu's does:
+              // `⇧⌘C`, or `Ctrl+Shift+C` where keys are words.
+              keys.length > 0 && (
+                <span className={styles.shortcut}>
+                  {keys.join(keys.some((key) => key.length > 1) ? '+' : '')}
+                </span>
+              )
+            : keys.map((key, index) => (
+                <Kbd key={index} variant="cap">
+                  {key}
+                </Kbd>
+              ))}
         </span>
       )}
     </div>

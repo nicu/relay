@@ -4,7 +4,7 @@ import type { Attachment } from '../../shared/data/models';
 import { formatAge, formatBytes } from '../../shared/format';
 import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
-import { Viewer } from '../primitives';
+import { floatingLayerOf, Viewer } from '../primitives';
 
 /**
  * An issue's images and videos, one at a time over the window: ← and → step
@@ -47,6 +47,8 @@ export function AttachmentViewerContainer({
     const onKeyDown = (event: KeyboardEvent) => {
       // ⌘ / Ctrl shortcuts (quit, copy, close window) still work.
       if (event.metaKey || event.ctrlKey) return;
+      // A menu or popover over it has the keys.
+      if (floatingLayerOf(event.target)) return;
       const { key } = event;
       if (key === 'Tab' || key === 'Enter') return;
       // Space presses a focused button; anywhere else it plays and pauses.

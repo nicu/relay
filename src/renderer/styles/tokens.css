@@ -208,6 +208,16 @@
   --switch-knob: 12px;
   --segment-label-h: 26px;
   --popover-w: 300px;
+  /* Menus (in-app, in the top layer), sized like native ones: as wide as
+     their rows within bounds, short rows, a thin inset, small radii; the
+     search field over a long one. */
+  --menu-min-w: 160px;
+  --menu-max-w: 320px;
+  --menu-item-h: 22px;
+  --menu-pad: 5px;
+  --radius-menu: 8px;
+  --radius-menu-item: 4px;
+  --menu-search-h: 30px;
   /* A popover as wide as its content (the @ list), within these. */
   --popover-fit-min-w: 160px;
   --popover-fit-max-w: 280px;

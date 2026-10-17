@@ -22,27 +22,19 @@
   width: var(--outbox-w);
 }
 
-.below {
-  position: absolute;
-  top: calc(100% + var(--sp-4));
-  left: 0;
-  z-index: var(--z-anchored);
-}
-
-.end {
-  right: 0;
-  left: auto;
-}
-
 .flush {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .body {
   display: flex;
   flex-direction: column;
   gap: var(--sp-12);
+  min-height: 0;
+  overflow-y: auto;
   padding: var(--sp-14) var(--sp-14) var(--sp-16);
 }
 

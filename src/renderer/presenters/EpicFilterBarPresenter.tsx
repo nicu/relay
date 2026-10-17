@@ -8,7 +8,6 @@ import {
   GhostButton,
   Icon,
 } from '../primitives';
-import styles from './EpicFilterBarPresenter.module.css';
 
 interface EpicFilterBarPresenterProps {
   /** The people chosen; none: every issue shows (`Assignee is anyone`). */
@@ -43,42 +42,38 @@ export function EpicFilterBarPresenter({
 }: EpicFilterBarPresenterProps) {
   return (
     <FilterBar label="Filter issues">
-      <span className={styles.anchor}>
-        <FilterChip
-          icon={<Icon name="person" size="sm" />}
-          field="Assignee"
-          op={filter ? filter.op : 'is'}
-          value={
-            filter ? (
-              <>
-                <ChipFaces>
-                  {filter.faces.map((face) => (
-                    <Avatar
-                      key={face.id}
-                      name={face.name}
-                      src={face.avatarUrl}
-                      size="xs"
-                    />
-                  ))}
-                </ChipFaces>
-                {filter.names}
-              </>
-            ) : (
-              'anyone'
-            )
-          }
-          valueLabel={
-            chooseShortcut
-              ? `Choose people (${chooseShortcut})`
-              : 'Choose people'
-          }
-          valueRef={chooseRef}
-          onValue={onChoose}
-          removeLabel="Remove filter"
-          onRemove={filter ? onClear : undefined}
-        />
-        {popover && <span className={styles.popover}>{popover}</span>}
-      </span>
+      <FilterChip
+        icon={<Icon name="person" size="sm" />}
+        field="Assignee"
+        op={filter ? filter.op : 'is'}
+        value={
+          filter ? (
+            <>
+              <ChipFaces>
+                {filter.faces.map((face) => (
+                  <Avatar
+                    key={face.id}
+                    name={face.name}
+                    src={face.avatarUrl}
+                    size="xs"
+                  />
+                ))}
+              </ChipFaces>
+              {filter.names}
+            </>
+          ) : (
+            'anyone'
+          )
+        }
+        valueLabel={
+          chooseShortcut ? `Choose people (${chooseShortcut})` : 'Choose people'
+        }
+        valueRef={chooseRef}
+        onValue={onChoose}
+        removeLabel="Remove filter"
+        onRemove={filter ? onClear : undefined}
+      />
+      {popover}
       {filter && <GhostButton label="Clear" onClick={onClear} />}
       <FilterCount>{count}</FilterCount>
     </FilterBar>

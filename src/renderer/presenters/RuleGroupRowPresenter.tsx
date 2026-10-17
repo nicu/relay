@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { FragPart, FragRemove, FragRow, PopoverBelow } from '../primitives';
+import { FragPart, FragRemove, FragRow } from '../primitives';
 import styles from './RuleGroupRowPresenter.module.css';
 
 /** A group as one row: `Any of ⌄ | Assignee is me · Reporter is me ×`. */
@@ -35,7 +35,7 @@ export function RuleGroupRowPresenter({
         </FragPart>
         <FragRemove label="Remove group" onClick={onRemove} />
       </FragRow>
-      {popover && <PopoverBelow>{popover}</PopoverBelow>}
+      {popover}
     </div>
   );
 }

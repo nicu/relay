@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import { Button } from '../primitives';
 
-/** A one-of setting: shows the current choice and drops a native menu. */
+/** A one-of setting: shows the current choice and drops a menu. */
 export function SettingsSelectPresenter({
   label,
   value,

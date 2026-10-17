@@ -46,7 +46,6 @@ import { IssuePageContainer } from './IssuePageContainer';
 import { IssueRailContainer } from './IssueRailContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { NotificationsPageContainer } from './NotificationsPageContainer';
-import { PersonPickerContainer } from './PersonPickerContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
@@ -379,7 +378,6 @@ export function WindowFrameContainer() {
         />
       )}
       <QuickOpenContainer />
-      <PersonPickerContainer />
       {editingGroup && (
         <GroupEditorContainer
           groupId={editingGroup}

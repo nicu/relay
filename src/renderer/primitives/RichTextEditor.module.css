@@ -179,12 +179,6 @@
   padding: var(--sp-2) var(--sp-6);
 }
 
-.mentions {
-  position: fixed;
-  z-index: var(--z-anchored);
-  margin-top: var(--sp-4);
-}
-
 /* Over the `@`: the same gap, above it. */
 .mentions.over {
   margin-top: calc(var(--sp-4) * -1);

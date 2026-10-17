@@ -3,7 +3,6 @@ import {
   FragPart,
   FragRemove,
   FragRow,
-  PopoverBelow,
   RuleActionIcon,
   type IconName,
   type RuleActionTone,
@@ -66,7 +65,7 @@ export function RuleActionRowPresenter({
         </FragPart>
         <FragRemove label={`Remove ${label}`} onClick={onRemove} />
       </FragRow>
-      {popover && <PopoverBelow>{popover}</PopoverBelow>}
+      {popover}
     </div>
   );
 }

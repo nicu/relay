@@ -1,10 +1,4 @@
-import {
-  app,
-  clipboard,
-  Menu,
-  shell,
-  type MenuItemConstructorOptions,
-} from 'electron';
+import { app, clipboard, shell } from 'electron';
 import type { AppContext } from '../core/context';
 import { normalizePlace } from '../../shared/place';
 
@@ -55,42 +49,6 @@ export function registerAppFeature({
       throw new Error(`Refusing to open ${protocol} URL.`);
     }
     await shell.openExternal(url);
-  });
-
-  // Native menus look like the OS and handle the keyboard themselves.
-  commands.handle('app.showContextMenu', ({ items, x, y }, { window }) => {
-    return new Promise<string | null>((resolve) => {
-      let settled = false;
-      const settle = (id: string | null) => {
-        if (settled) return;
-        settled = true;
-        resolve(id);
-      };
-      const template: MenuItemConstructorOptions[] = items.map((item) => {
-        if ('type' in item) {
-          return item.type === 'separator'
-            ? { type: 'separator' }
-            : { label: item.label, enabled: false };
-        }
-        return {
-          label: item.label,
-          accelerator: item.accelerator,
-          registerAccelerator: false,
-          enabled: item.enabled ?? true,
-          ...(item.checked === undefined
-            ? {}
-            : { type: 'checkbox' as const, checked: item.checked }),
-          click: () => settle(item.id),
-        };
-      });
-      Menu.buildFromTemplate(template).popup({
-        window: window ?? undefined,
-        x: x === undefined ? undefined : Math.round(x),
-        y: y === undefined ? undefined : Math.round(y),
-        // On some platforms the menu closes before the click is delivered.
-        callback: () => setTimeout(() => settle(null), 100),
-      });
-    });
   });
 
   commands.handle('app.copyText', ({ text }) => {

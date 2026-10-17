@@ -1,8 +1,19 @@
 import type { ReactNode, Ref } from 'react';
+import { Floating, type FloatingAnchor } from './Floating';
 import styles from './Popover.module.css';
 
 interface PopoverProps {
   label: string;
+  /**
+   * Where it floats, in the window's top layer (`Floating`): under an
+   * element or at a point, kept inside the window.
+   */
+  anchor: FloatingAnchor;
+  /**
+   * A press outside or the window losing focus; none when the caller
+   * dismisses it itself (`useDismiss`).
+   */
+  onDismiss?: () => void;
   /** A strip on the footer tone under the body (Reset · Set as default). */
   footer?: ReactNode;
   popoverRef?: Ref<HTMLDivElement>;
@@ -15,9 +26,13 @@ interface PopoverProps {
   children: ReactNode;
 }
 
+const stay = () => undefined;
+
 /** Floating panel on the pop surface, with a soft shadow and hairline. */
 export function Popover({
   label,
+  anchor,
+  onDismiss = stay,
   footer,
   popoverRef,
   flush,
@@ -26,40 +41,17 @@ export function Popover({
   children,
 }: PopoverProps) {
   return (
-    <div
-      ref={popoverRef}
+    <Floating
+      anchor={anchor}
+      label={label}
+      panelRef={popoverRef}
       className={[styles.popover, wide && styles.wide, fit && styles.fit]
         .filter(Boolean)
         .join(' ')}
-      role="dialog"
-      aria-label={label}
+      onDismiss={onDismiss}
     >
       <div className={flush ? styles.flush : styles.body}>{children}</div>
       {footer && <div className={styles.footer}>{footer}</div>}
-    </div>
-  );
-}
-
-/**
- * Places a popover just under its anchor, left-aligned, over the content
- * that follows. The anchor is the nearest positioned ancestor (a row's
- * wrapper with `position: relative`).
- */
-export function PopoverBelow({
-  align = 'start',
-  children,
-}: {
-  /** `end`: right-aligned with the anchor (one at the window's right edge). */
-  align?: 'start' | 'end';
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={
-        align === 'end' ? `${styles.below} ${styles.end}` : styles.below
-      }
-    >
-      {children}
-    </div>
+    </Floating>
   );
 }

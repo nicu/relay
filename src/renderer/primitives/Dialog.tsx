@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { holdFocus } from './focusReturn';
 import { Icon } from './Icon';
+import { floatingLayerOf } from './Floating';
 import { Overlay } from './Overlay';
 import styles from './Dialog.module.css';
 
@@ -46,7 +47,8 @@ export function Dialog({
       ?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      // A popover open inside the dialog (a picker) closes first.
+      // A float over the dialog (a menu, a picker) closes first.
+      if (floatingLayerOf(event.target)) return;
       if (ref.current?.querySelector('[role="dialog"]')) return;
       event.preventDefault();
       event.stopPropagation();

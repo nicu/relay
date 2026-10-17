@@ -15,7 +15,7 @@ export interface IssueLinkActions {
   onOpenExternal: () => void;
   /**
    * Right-click, the Menu key or ⇧F10; `at` is set for the keyboard. Return
-   * the promise of the native menu so the link keeps its ring while it's open.
+   * the promise of the menu so the link keeps its ring while it's open.
    */
   onMenu: (at?: { x: number; y: number }) => void | Promise<unknown>;
 }

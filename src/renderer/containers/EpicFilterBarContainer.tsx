@@ -39,9 +39,12 @@ export function EpicFilterBarContainer({
   const [search, setSearch] = useState('');
   const popRef = useRef<HTMLDivElement>(null);
   const chooseRef = useRef<HTMLButtonElement>(null);
+  // The checklist floats under what opened it (the chip's value).
+  const [chooser, setChooser] = useState<HTMLElement | null>(null);
 
   const show = () => {
     setSearch('');
+    setChooser(chooseRef.current);
     setOpen(true);
   };
   useCommandHandler('epic.choosePeople', () =>
@@ -63,6 +66,7 @@ export function EpicFilterBarContainer({
 
   const popover = open && (
     <Popover
+      anchor={chooser ? { element: chooser } : { x: 0, y: 0 }}
       label="Filter by person"
       popoverRef={popRef}
       footer={

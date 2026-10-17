@@ -6,7 +6,6 @@ import {
   FragRemove,
   FragRow,
   Notice,
-  PopoverBelow,
 } from '../primitives';
 import styles from './RuleConditionRowPresenter.module.css';
 
@@ -113,7 +112,7 @@ export function RuleConditionRowPresenter({
         </Notice>
       ))}
       {below}
-      {popover && <PopoverBelow>{popover}</PopoverBelow>}
+      {popover}
     </div>
   );
 }

@@ -1,0 +1,81 @@
+import type { KeyboardEventHandler, ReactNode, Ref } from 'react';
+import { Floating, type FloatingAnchor } from './Floating';
+import styles from './Menu.module.css';
+
+/**
+ * A menu's panel in the window's top layer (`Floating`): the popover's
+ * look, a search field on top when it has one, then its rows, which scroll
+ * when they don't fit. The keyboard goes to `onKeyDown` (the field's, or
+ * the list's when there's no field).
+ */
+export function MenuSurface({
+  anchor,
+  label,
+  search,
+  listId,
+  activeId,
+  listRef,
+  onKeyDown,
+  onDismiss,
+  children,
+}: {
+  anchor: FloatingAnchor;
+  label: string;
+  /** A field that filters the rows (long menus: people, versions). */
+  search?: {
+    value: string;
+    placeholder: string;
+    onChange: (value: string) => void;
+  };
+  listId: string;
+  activeId?: string;
+  listRef?: Ref<HTMLDivElement>;
+  onKeyDown: KeyboardEventHandler<HTMLElement>;
+  onDismiss: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Floating
+      anchor={anchor}
+      label={label}
+      className={styles.menu}
+      onDismiss={onDismiss}
+    >
+      {search && (
+        <input
+          type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls={listId}
+          aria-activedescendant={activeId}
+          aria-label={search.placeholder}
+          className={styles.search}
+          placeholder={search.placeholder}
+          value={search.value}
+          spellCheck={false}
+          autoFocus
+          data-autofocus
+          onChange={(event) => search.onChange(event.target.value)}
+          onKeyDown={onKeyDown}
+        />
+      )}
+      <div
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        aria-label={label}
+        aria-activedescendant={search ? undefined : activeId}
+        tabIndex={search ? undefined : -1}
+        className={styles.list}
+        onKeyDown={search ? undefined : onKeyDown}
+      >
+        {children}
+      </div>
+    </Floating>
+  );
+}
+
+/** What a menu says when its field matches nothing. */
+export function MenuEmpty({ children }: { children: ReactNode }) {
+  return <div className={styles.empty}>{children}</div>;
+}

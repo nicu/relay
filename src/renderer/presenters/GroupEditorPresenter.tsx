@@ -1,5 +1,11 @@
+import type { Ref } from 'react';
 import type { EpicTone } from '../../shared/workflow';
-import { ColorDot, Popover, TextField } from '../primitives';
+import {
+  ColorDot,
+  Popover,
+  TextField,
+  type FloatingAnchor,
+} from '../primitives';
 import styles from './GroupEditorPresenter.module.css';
 
 const TONES: { tone: EpicTone; label: string }[] = [
@@ -13,12 +19,17 @@ const TONES: { tone: EpicTone; label: string }[] = [
 
 /** A tab group's name and colour (reference A2's group menu). */
 export function GroupEditorPresenter({
+  anchor,
+  popoverRef,
   name,
   tone,
   onNameChange,
   onToneChange,
   onDone,
 }: {
+  /** Beside the group's tab row. */
+  anchor: FloatingAnchor;
+  popoverRef?: Ref<HTMLDivElement>;
   name: string;
   tone: EpicTone;
   onNameChange: (name: string) => void;
@@ -27,7 +38,7 @@ export function GroupEditorPresenter({
   onDone: () => void;
 }) {
   return (
-    <Popover label="Tab group">
+    <Popover label="Tab group" anchor={anchor} popoverRef={popoverRef}>
       <div
         className={styles.editor}
         onKeyDown={(event) => {

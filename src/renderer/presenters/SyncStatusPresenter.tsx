@@ -1,8 +1,7 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   Dot,
   Icon,
-  PopoverBelow,
   StatusButton,
   ToolButton,
   type DotTone,
@@ -32,8 +31,9 @@ interface SyncStatusPresenterProps {
   cancel?: { label: string; onCancel: () => void };
   /** Set when there are changes to list: the status opens them. */
   onOpen?: () => void;
-  /** The list of changes, open under the status. */
+  /** The list of changes, floating under the status (anchored on `anchorRef`). */
   popover?: ReactNode;
+  anchorRef?: Ref<HTMLSpanElement>;
 }
 
 /** `● Synced` in the title bar; `Offline 4` opens the changes not in Jira. */
@@ -43,10 +43,11 @@ export function SyncStatusPresenter({
   cancel,
   onOpen,
   popover,
+  anchorRef,
 }: SyncStatusPresenterProps) {
   const { lead } = status;
   return (
-    <span className={styles.status}>
+    <span ref={anchorRef} className={styles.status}>
       {cancel && (
         <ToolButton
           size="sm"
@@ -73,7 +74,7 @@ export function SyncStatusPresenter({
         pressed={!!popover}
         onClick={onOpen}
       />
-      {popover && <PopoverBelow align="end">{popover}</PopoverBelow>}
+      {popover}
     </span>
   );
 }

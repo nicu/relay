@@ -232,6 +232,9 @@ export function RuleFormContainer({
   const [pop, setPop] = useState<Pop | null>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const anchorRef = useRef<HTMLElement | null>(null);
+  // Where the open popover floats: under the part that opened it.
+  const [popAnchor, setPopAnchor] = useState<HTMLElement | null>(null);
+  const floatAt = popAnchor ? { element: popAnchor } : { x: 0, y: 0 };
   const [pickerText, setPickerText] = useState('');
   const [groupValue, setGroupValue] = useState<number | null>(null);
   const [replacement, setReplacement] = useState<Replacement | null>(null);
@@ -268,6 +271,7 @@ export function RuleFormContainer({
     if (replacement?.checked) closePop();
     setReplacement(null);
     anchorRef.current = event.currentTarget;
+    setPopAnchor(event.currentTarget);
     setPickerText('');
     setGroupValue(null);
     if (next.kind === 'value') {
@@ -735,6 +739,7 @@ export function RuleFormContainer({
             popover={
               open && (
                 <Popover
+                  anchor={floatAt}
                   label={condition.match === 'any' ? 'Any of' : 'All of'}
                   popoverRef={popRef}
                 >
@@ -796,6 +801,7 @@ export function RuleFormContainer({
           popover={
             open && (
               <Popover
+                anchor={floatAt}
                 label={FIELDS[condition.field].label}
                 popoverRef={popRef}
                 footer={replacementFooter || undefined}
@@ -1003,6 +1009,7 @@ export function RuleFormContainer({
         popover={
           open && (
             <Popover
+              anchor={floatAt}
               label={ACTION_LABELS[action.do]}
               popoverRef={popRef}
               footer={replacementFooter || undefined}
@@ -1065,7 +1072,7 @@ export function RuleFormContainer({
           onSubjectChange={setSubject}
           popover={
             pop?.kind === 'when' && (
-              <Popover label="Runs" popoverRef={popRef}>
+              <Popover anchor={floatAt} label="Runs" popoverRef={popRef}>
                 <RuleTriggersPresenter
                   list={
                     <PickerListContainer

@@ -368,6 +368,23 @@ export function toAccelerator(binding: string) {
     .join('+');
 }
 
+/** An Electron accelerator back as a binding (`CmdOrCtrl+Shift+C` → `Mod+Shift+C`). */
+export function fromAccelerator(accelerator: string) {
+  const parts = accelerator.split('+');
+  const key = parts.pop() || '+';
+  const named = Object.entries(ACCELERATOR_KEYS).find(
+    ([, name]) => name.toLowerCase() === key.toLowerCase(),
+  )?.[0];
+  return [
+    ...parts.map((part) =>
+      /^(CmdOrCtrl|CommandOrControl|Cmd|Command|Ctrl|Control)$/i.test(part)
+        ? 'Mod'
+        : part,
+    ),
+    named ?? key,
+  ].join('+');
+}
+
 /** Named keys: macOS glyph, then the label elsewhere. */
 const KEY_GLYPHS: Record<string, [string, string]> = {
   backspace: ['⌫', 'Backspace'],

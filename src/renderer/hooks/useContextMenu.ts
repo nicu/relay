@@ -1,11 +1,12 @@
-import { useCallback, useRef, useState } from 'react';
-import type { ContextMenuItem } from '../../shared/commands';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { isMenuKey, menuAnchor } from '../primitives/menuAnchor';
-import { runCommand } from './useCommands';
+import { closeMenu, lastPointer, requestMenu } from './menuHost';
 
 /**
  * A menu entry with what it does; `header` and `separator` entries do nothing.
- * `checked` draws a checkmark slot (options and toggles).
+ * `checked` draws a checkmark slot (options and toggles). Rows draw like the
+ * command palette's: a `lead` (a status, a face, a priority dot), an issue
+ * key, a quiet `meta`, and the shortcut (`accelerator`, Electron's syntax).
  */
 export type MenuEntry =
   | {
@@ -13,60 +14,74 @@ export type MenuEntry =
       accelerator?: string;
       enabled?: boolean;
       checked?: boolean;
+      lead?: ReactNode;
+      issueKey?: string;
+      /** Before `issueKey`: the issue type's icon. */
+      keyLead?: ReactNode;
+      meta?: string;
       run: () => void;
     }
   | { separator: true }
   | { header: string };
 
+/** How a menu opens beyond its entries. */
+export interface MenuOptions {
+  /** A field over the rows that filters them (long lists): its placeholder. */
+  search?: string;
+  /**
+   * The rows for what's typed in the field, in place of filtering the
+   * entries (people from Jira); the entries show while it's empty.
+   */
+  find?: (query: string) => Promise<MenuEntry[]>;
+  /** What assistive tech calls it; the first header, else "Menu". */
+  label?: string;
+}
+
 /**
- * Opens a native context menu (via the `app.showContextMenu` command) and runs
- * the chosen entry. `at` is in window coordinates; omit it to open at the pointer.
+ * Opens a menu in the window's top layer (`MenuHostContainer`) and runs the
+ * chosen entry once it has closed. `at` is in window coordinates, or the
+ * element to drop it from; omit it to open at the pointer. Resolves when
+ * it closes.
  */
 export function useContextMenu() {
   return useCallback(
-    async (entries: MenuEntry[], at?: { x: number; y: number }) => {
-      const runs = new Map<string, () => void>();
-      const items: ContextMenuItem[] = entries.map((entry, index) => {
-        if ('separator' in entry) return { type: 'separator' };
-        if ('header' in entry) return { type: 'header', label: entry.header };
-        const id = String(index);
-        runs.set(id, entry.run);
-        return {
-          id,
-          label: entry.label,
-          accelerator: entry.accelerator,
-          enabled: entry.enabled,
-          checked: entry.checked,
-        };
-      });
-      const chosen = await runCommand('app.showContextMenu', {
-        items,
-        x: at?.x,
-        y: at?.y,
-      });
-      if (chosen) runs.get(chosen)?.();
-    },
+    (
+      entries: MenuEntry[],
+      at?: { x: number; y: number } | Element,
+      options?: MenuOptions,
+    ) =>
+      requestMenu(
+        entries,
+        at instanceof Element ? { element: at } : (at ?? lastPointer()),
+        options,
+      ),
     [],
   );
 }
 
 /**
- * A button that drops a native menu under itself: put `buttonRef` on the
- * button, call `show(entries)` from its click, and draw it pressed while
- * `open`.
+ * A button that drops a menu under itself: put `buttonRef` on the button,
+ * call `show(entries)` from its click, and draw it pressed while `open`.
  */
 export function useMenuButton<T extends HTMLElement = HTMLButtonElement>() {
   const openMenu = useContextMenu();
   const [open, setOpen] = useState(false);
+  const openRef = useRef(false);
   const buttonRef = useRef<T>(null);
   const show = useCallback(
-    (entries: MenuEntry[]) => {
+    (entries: MenuEntry[], options?: MenuOptions) => {
+      // A second click on the button closes its menu, as a native one does.
+      if (openRef.current) {
+        closeMenu();
+        return Promise.resolve();
+      }
       const element = buttonRef.current;
+      openRef.current = true;
       setOpen(true);
-      return openMenu(
-        entries,
-        element ? menuAnchor(element) : undefined,
-      ).finally(() => setOpen(false));
+      return openMenu(entries, element ?? undefined, options).finally(() => {
+        openRef.current = false;
+        setOpen(false);
+      });
     },
     [openMenu],
   );

@@ -7,6 +7,7 @@ import {
   SyncMark,
   Text,
   type IconName,
+  type FloatingAnchor,
 } from '../primitives';
 import styles from './OutboxPopoverPresenter.module.css';
 
@@ -29,6 +30,7 @@ export interface OutboxRowView {
  * means, each change (open it, retry it, discard it), and Try now.
  */
 export function OutboxPopoverPresenter({
+  anchor,
   icon,
   title,
   meta,
@@ -47,6 +49,8 @@ export function OutboxPopoverPresenter({
   meta?: string;
   sentence: string;
   rows: OutboxRowView[];
+  /** Under the title bar's status, right-aligned with it. */
+  anchor: FloatingAnchor;
   popoverRef?: Ref<HTMLDivElement>;
   onOpen: (issueKey: string) => void;
   onRetry: (id: number) => void;
@@ -57,6 +61,7 @@ export function OutboxPopoverPresenter({
 }) {
   return (
     <Popover
+      anchor={anchor}
       label="Changes not in Jira"
       popoverRef={popoverRef}
       flush

@@ -7,7 +7,7 @@ const ACCESS: { value: McpClientAccess; label: string }[] = [
   { value: 'read-write', label: 'Read & write' },
 ];
 
-/** What one MCP client may do: a native menu of Read only and Read & write. */
+/** What one MCP client may do: a menu of Read only and Read & write. */
 export function SettingsMcpClientAccessContainer({
   id,
   label,

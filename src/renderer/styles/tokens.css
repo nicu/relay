@@ -386,6 +386,8 @@
   --issue-page-pad-x: 40px;
   --issue-page-pad-y: 28px;
   --issue-side-label-w: 88px;
+  /* A breadcrumb name at its narrowest: a letter and "…". */
+  --crumb-name-min: 2.4em;
   --issue-side-row-h: 27px;
   --link-icon: 18px;
   --rail-item-h: 30px;

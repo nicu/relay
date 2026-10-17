@@ -28,9 +28,9 @@ import styles from './HeaderBar.module.css';
  * `controls` labelled buttons and switches spaced like the row's items.
  *
  * When the actions don't fit beside the title (its truncating text at its
- * shortest) and the tabs, they fold from the first one into a single ⋯ at
- * the end, which shows the folded ones in a strip under it; they come back one at a
- * time as space allows. Each child of `actions` (fragments are opened) folds
+ * shortest) and the tabs, they fold from the first one into a single » at
+ * the end (not ⋯, an item's own menu), which shows the folded ones in a
+ * strip under it; they come back one at a time as space allows. Each child of `actions` (fragments are opened) folds
  * as one.
  */
 export function HeaderBar({
@@ -105,7 +105,7 @@ export function HeaderBar({
               <span ref={fold.moreRef} className={styles.item}>
                 <ToolButton
                   size="header"
-                  icon="more"
+                  icon="overflow"
                   label={`${folded.length} more`}
                   popup
                   expanded={fold.open}

@@ -256,6 +256,12 @@ const GLYPHS = {
       </>
     ),
   },
+  /** A toolbar's overflow: the actions that didn't fit (»). */
+  overflow: {
+    viewBox: '0 0 24 24',
+    stroke: 2.2,
+    body: <path d="m6 6 6 6-6 6M13 6l6 6-6 6" />,
+  },
   chevron: {
     viewBox: '0 0 24 24',
     stroke: 2.4,

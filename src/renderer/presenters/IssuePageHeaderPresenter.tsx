@@ -203,60 +203,63 @@ export function IssuePageHeaderPresenter({
         </Pressable>
         {epic && (
           <Crumb>
-            {epic.link ? (
-              <IssueLink
-                issueKey={epic.key}
-                face="text"
-                lead={
-                  <IssueTypeIcon kind="epic" label="Epic" tone={epic.tone} />
-                }
-                {...epic.link}
-              >
+            <span className={styles.fixed}>
+              <IssueTypeIcon kind="epic" label="Epic" tone={epic.tone} />
+            </span>
+            <span className={styles.name}>
+              {epic.link ? (
+                <IssueLink issueKey={epic.key} face="text" {...epic.link}>
+                  <Text variant="meta" truncate>
+                    {epic.name}
+                  </Text>
+                </IssueLink>
+              ) : (
                 <Text variant="meta" truncate>
                   {epic.name}
                 </Text>
-              </IssueLink>
-            ) : (
-              <span className={styles.epic}>
-                <IssueTypeIcon kind="epic" label="Epic" tone={epic.tone} />
-                <Text variant="meta" truncate>
-                  {epic.name}
-                </Text>
-              </span>
-            )}
+              )}
+            </span>
           </Crumb>
         )}
         {parent && (
           <Crumb>
-            <IssueLink issueKey={parent.key} {...parent.link} />
+            <span className={styles.fixed}>
+              <IssueLink issueKey={parent.key} {...parent.link} />
+            </span>
           </Crumb>
         )}
         <Crumb>
           {name && (
-            <span className={styles.epic}>
-              <IssueTypeIcon
-                kind={type.kind}
-                label={type.name}
-                tone={type.tone}
-              />
-              <Text variant="meta" truncate>
-                {name}
-              </Text>
-            </span>
-          )}
-          <IssueLink
-            issueKey={issueKey}
-            lead={
-              name ? undefined : (
+            <>
+              <span className={styles.fixed}>
                 <IssueTypeIcon
                   kind={type.kind}
                   label={type.name}
                   tone={type.tone}
                 />
-              )
-            }
-            {...link}
-          />
+              </span>
+              <span className={styles.name}>
+                <Text variant="meta" truncate>
+                  {name}
+                </Text>
+              </span>
+            </>
+          )}
+          <span className={styles.fixed}>
+            <IssueLink
+              issueKey={issueKey}
+              lead={
+                name ? undefined : (
+                  <IssueTypeIcon
+                    kind={type.kind}
+                    label={type.name}
+                    tone={type.tone}
+                  />
+                )
+              }
+              {...link}
+            />
+          </span>
         </Crumb>
       </nav>
     </HeaderBar>

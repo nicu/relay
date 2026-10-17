@@ -7,16 +7,23 @@
 
 .project {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--sp-6);
-  min-width: 0;
 }
 
-.epic {
+/* Names give way, down to a letter and "…" (never a sliver of one); keys,
+   type icons and chevrons never do. */
+.name {
   display: inline-flex;
-  align-items: center;
-  gap: var(--sp-6);
-  min-width: 0;
+  flex: 0 1 auto;
+  min-width: var(--crumb-name-min);
+  overflow: hidden;
+}
+
+.fixed {
+  display: inline-flex;
+  flex: none;
 }
 
 .chevron {

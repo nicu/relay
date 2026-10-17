@@ -36,8 +36,26 @@ export interface VirtualListItemState {
 }
 
 /** Imperative access for parents that coordinate several lists (a board). */
+/**
+ * Scrolls the nearest sideways scroller (a board) so `element` (a column)
+ * is in view; up and down stay as they are.
+ */
+function revealSideways(element: HTMLElement) {
+  for (let box = element.parentElement; box; box = box.parentElement) {
+    if (box.scrollWidth <= box.clientWidth) continue;
+    const overflow = getComputedStyle(box).overflowX;
+    if (overflow !== 'auto' && overflow !== 'scroll') continue;
+    const area = box.getBoundingClientRect();
+    const own = element.getBoundingClientRect();
+    if (own.left < area.left) box.scrollLeft -= area.left - own.left;
+    else if (own.right > area.right)
+      box.scrollLeft += Math.min(own.right - area.right, own.left - area.left);
+    return;
+  }
+}
+
 export interface VirtualListHandle {
-  /** Gives the list keyboard focus. */
+  /** Gives the list keyboard focus, and brings it into view sideways. */
   focus(): void;
   /** Moves the cursor to a row, changing the selection per `mode`. */
   moveTo(index: number, mode?: SelectMode): void;
@@ -210,7 +228,12 @@ export function VirtualListContainer<T>({
   useImperativeHandle(
     handleRef,
     () => ({
-      focus: () => scrollRef.current?.focus({ preventScroll: true }),
+      focus: () => {
+        const element = scrollRef.current;
+        if (!element) return;
+        element.focus({ preventScroll: true });
+        revealSideways(element);
+      },
       moveTo: (index, mode = 'select') => navigation.moveTo(index, mode),
       focusedIndex: () => navigation.focusedIndex,
       // From the scroller's live position: two quick pages in a row.

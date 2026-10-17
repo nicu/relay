@@ -1,7 +1,7 @@
 // Query implementations, by registry name. Shared by ipc/data (renderers) and,
 // later, mcp/ (LLM apps): neither writes SQL or calls Jira itself.
 
-import { openSprintOf } from '../jira/sprints';
+import { openSprintDatesOf, openSprintOf } from '../jira/sprints';
 import { statSync } from 'node:fs';
 import { formatDuration } from '../../shared/calendar';
 import { epicProgress, epicReleases } from '../../shared/epic';
@@ -293,6 +293,7 @@ export function createQueries(deps: {
     },
     epicPage: (params) => {
       const pointFields = deps.storyPointFields();
+      const sprintField = deps.sprintField();
       const me = deps.me();
       const rows = issues.listWithRaw(epicList(params.key));
       const developments = deps.issueDetails.developments(
@@ -308,6 +309,10 @@ export function createQueries(deps: {
           assignee: assigneeOf(fields.assignee, me),
           fixVersions: namesOf(fields.fixVersions),
           pullRequest: pullRequestOf(developments.get(issue.key) ?? null),
+          resolvedAt: timeOf(fields.resolutiondate),
+          startDate: dayOf(fields[deps.startDateField() ?? '']),
+          dueDate: dayOf(fields.duedate),
+          sprint: sprintField ? openSprintDatesOf(fields[sprintField]) : {},
         };
       });
       return {
@@ -387,6 +392,12 @@ const stringsOf = (value: unknown): string[] =>
   );
 
 /** A date field's day (`2026-11-14`), from a date or a date-time value. */
+/** A Jira date-time as epoch ms. */
+const timeOf = (value: unknown): number | undefined => {
+  const at = typeof value === 'string' ? Date.parse(value) : NaN;
+  return Number.isFinite(at) ? at : undefined;
+};
+
 const dayOf = (value: unknown): string | undefined =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)
     ? value.slice(0, 10)

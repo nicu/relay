@@ -67,6 +67,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'view.toggleInspector': 'sidebar-right',
   'issues.showList': 'list',
   'issues.showBoard': 'board',
+  'issues.showTimeline': 'timeline',
   'issues.toggleDisplayOptions': 'sliders',
   'inbox.toggleDisplayOptions': 'sliders',
   'inbox.markAllRead': 'dot-hollow',

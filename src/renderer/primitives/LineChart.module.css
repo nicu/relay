@@ -1,0 +1,55 @@
+.chart {
+  display: block;
+  width: 100%;
+  height: var(--burnup-h);
+}
+
+.line,
+.marker {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sel {
+  stroke: var(--sel);
+}
+
+.muted {
+  stroke: var(--faint);
+}
+
+.bad {
+  stroke: var(--bad);
+}
+
+.solid {
+  stroke-width: var(--chart-stroke);
+}
+
+.dashed {
+  stroke-width: var(--chart-stroke-thin);
+  stroke-dasharray: var(--chart-dash);
+}
+
+.dotted {
+  stroke-width: var(--chart-stroke-thin);
+  stroke-dasharray: var(--chart-dot);
+  opacity: var(--chart-faded);
+}
+
+.marker {
+  stroke-width: var(--hairline);
+}
+
+.faded {
+  opacity: var(--chart-faded);
+}
+
+.dashedMarker {
+  stroke-dasharray: var(--chart-marker-dash);
+}

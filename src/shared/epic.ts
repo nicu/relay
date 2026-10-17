@@ -39,15 +39,21 @@ export interface EpicRelease {
   total: number;
 }
 
+/** Story points when any issue has them, else issue counts. */
+export const epicUnit = (children: readonly EpicChild[]) =>
+  children.some((child) => child.points !== undefined) ? 'points' : 'issues';
+
+/** What one issue adds to a total in that unit. */
+export const epicAmount = (child: EpicChild, unit: EpicProgress['unit']) =>
+  unit === 'points' ? (child.points ?? 0) : 1;
+
 /** Points per status, or counts when no issue has points. */
 export function epicProgress(children: readonly EpicChild[]): EpicProgress {
-  const unit = children.some((child) => child.points !== undefined)
-    ? 'points'
-    : 'issues';
+  const unit = epicUnit(children);
   const amounts = new Map<string, number>();
   for (const child of children) {
     const column = columnOf(child.status, EPIC_COLUMNS)?.id ?? 'todo';
-    const amount = unit === 'points' ? (child.points ?? 0) : 1;
+    const amount = epicAmount(child, unit);
     amounts.set(column, (amounts.get(column) ?? 0) + amount);
   }
   const total = [...amounts.values()].reduce((sum, n) => sum + n, 0);

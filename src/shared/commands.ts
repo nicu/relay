@@ -340,6 +340,8 @@ export interface CommandMap {
   'issues.showList': Spec;
   /** An issue view as a board (an epic page: its Board tab). */
   'issues.showBoard': Spec;
+  /** An epic page's issues on a timeline: burn-up and Gantt. */
+  'issues.showTimeline': Spec;
   /**
    * A page's right panel (an epic's, the Week's): the page's own pane
    * (the epic's Releases and Details, the week's summary).
@@ -1024,6 +1026,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'As Board',
     palette: { section: 'view', title: 'Show as Board' },
+  },
+  'issues.showTimeline': {
+    host: 'window',
+    title: 'As Timeline',
+    palette: { section: 'view', title: 'Show as Timeline' },
   },
   'panel.showPage': {
     host: 'window',

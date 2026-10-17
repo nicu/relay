@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent } from 'react';
+import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
@@ -32,6 +32,11 @@ interface IssueListContainerProps {
    * issue under the cursor; true when handled.
    */
   onKeyDown?: (event: KeyboardEvent, focused: string | undefined) => boolean;
+  /** Draws each issue's row in place of the list's (an epic's Gantt). */
+  renderIssue?: (
+    issue: IssueViewItem,
+    state: { selected: boolean; focused: boolean },
+  ) => ReactNode;
 }
 
 /** Issues as a grouped outline: collapsible groups with sticky headers. */
@@ -46,6 +51,7 @@ export function IssueListContainer({
   outerScroll,
   onIssueMenu,
   onKeyDown,
+  renderIssue,
 }: IssueListContainerProps) {
   const rowHeight = useTokenPx('--list-row-h');
   const linkFor = useIssueLinks();
@@ -139,6 +145,8 @@ export function IssueListContainer({
             expanded={state.expanded}
             focused={state.focused}
           />
+        ) : renderIssue ? (
+          renderIssue(row.issue, state)
         ) : (
           <IssueRowPresenter
             {...row.issue}

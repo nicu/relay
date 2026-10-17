@@ -56,6 +56,22 @@ export function openSprintOf(value: unknown): SprintRef | null {
   );
 }
 
+/** The open sprint's start and end days (YYYY-MM-DD), as far as Jira set them. */
+export function openSprintDatesOf(value: unknown): {
+  start?: string;
+  end?: string;
+} {
+  const open = openSprintOf(value);
+  const found = (Array.isArray(value) ? value : []).find(
+    (item) => isObject(item) && Number(item.id) === open?.sprintId,
+  ) as Fields | undefined;
+  const day = (date: unknown) =>
+    typeof date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(date)
+      ? date.slice(0, 10)
+      : undefined;
+  return { start: day(found?.startDate), end: day(found?.endDate) };
+}
+
 /**
  * The sprint field's value with the issue moved to `to` (none: the
  * backlog): the closed sprints it was in stay, as Jira keeps them.

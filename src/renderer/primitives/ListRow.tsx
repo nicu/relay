@@ -22,8 +22,10 @@ interface ListRowProps {
   /**
    * `item`: a 38px issue row. `group`: a 34px group header on the region tone.
    * `entry`: a two-line inbox entry, top-aligned, with a selection bar.
+   * `head`: column titles over `item` rows, aligned with them, on the area
+   * tone.
    */
-  tone?: 'item' | 'group' | 'entry';
+  tone?: 'item' | 'group' | 'entry' | 'head';
   /** Drawn quieter (snoozed entries). */
   dim?: boolean;
   /** Left out of an action (a dry run row): everything but the lead fades. */

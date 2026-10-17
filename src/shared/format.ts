@@ -112,6 +112,16 @@ const dayYearFormat = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
 });
 
+const dayMonthFormat = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+});
+
+/** A day as `5 Oct`, without its weekday (a timeline's weeks). */
+export function formatDayMonth(at: number | Date) {
+  return dayMonthFormat.format(at);
+}
+
 /** A day as `Mon, 5 Oct`; with `year`, `Mon, 5 Oct 2025`. */
 export function formatDay(at: number | Date, options: { year?: boolean } = {}) {
   return (options.year ? dayYearFormat : dayFormat).format(at);

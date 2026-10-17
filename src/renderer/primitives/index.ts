@@ -36,6 +36,12 @@ export { Kbd } from './Kbd';
 export { KeyStrip } from './KeyStrip';
 export { Label } from './Label';
 export { ListRow, type RowLead } from './ListRow';
+export {
+  LineChart,
+  type ChartLine,
+  type ChartMarker,
+  type LinePoint,
+} from './LineChart';
 export { EntryRow } from './EntryRow';
 export { Loader, type LoaderSize } from './Loader';
 export { MenuButton } from './MenuButton';
@@ -108,6 +114,7 @@ export { ChangeRow } from './ChangeRow';
 export { Text, type TextVariant } from './Text';
 export { TextField } from './TextField';
 export { Tile } from './Tile';
+export { TimelineBar, TimelineTrack } from './TimelineTrack';
 export { TimeColumn } from './TimeColumn';
 export { Toast } from './Toast';
 export { ToneIcon, type IconTone } from './ToneIcon';

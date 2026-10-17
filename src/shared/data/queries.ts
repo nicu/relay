@@ -189,6 +189,13 @@ export interface EpicChild extends Issue {
   fixVersions: string[];
   /** Its open (else first) pull request (`#1493`), once its development was read. */
   pullRequest?: string;
+  /** When Jira resolved it (epoch ms), for the Timeline's burn-up. */
+  resolvedAt?: number;
+  /** Jira's "Start date" and "Due date" (YYYY-MM-DD), for the Gantt. */
+  startDate?: string;
+  dueDate?: string;
+  /** Its open sprint's start and end days, as far as Jira set them. */
+  sprint?: { start?: string; end?: string };
 }
 
 export interface EpicPage {

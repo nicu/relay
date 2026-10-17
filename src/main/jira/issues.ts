@@ -24,8 +24,9 @@ export const ISSUE_FIELDS = [
   'issuelinks',
   'subtasks',
   'timeoriginalestimate',
-  // Kept in `raw` for the epic page's Target.
+  // Kept in `raw` for the epic page's Target and Timeline.
   'duedate',
+  'resolutiondate',
 ];
 
 const PAGE_SIZE = 100;

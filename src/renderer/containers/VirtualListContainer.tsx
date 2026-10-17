@@ -251,11 +251,15 @@ export function VirtualListContainer<T>({
     if (navigation.onKeyDown(event)) event.stopPropagation();
   };
 
-  // Tabbing in puts the cursor on the selection (or the first row).
+  // Tabbing in puts the cursor on the selection (or the first row). When
+  // the selection is elsewhere (another column of a board), no row gets
+  // the cursor, so one card isn't marked beside the selected one; the
+  // arrows start from the first row.
   const handleFocus = useCallback(() => {
     setActive(true);
     if (navigation.focusedIndex >= 0 || keys.length === 0) return;
     const selected = keys.findIndex((key) => selection.has(key));
+    if (selected < 0 && selection.size > 0) return;
     navigation.moveTo(Math.max(0, selected), 'move');
   }, [navigation, keys, selection]);
 
@@ -264,10 +268,14 @@ export function VirtualListContainer<T>({
     navigation.onPointerDown(index, event);
   };
 
+  // The cursor shows while the list has focus, unless the selection is all
+  // in another list (a board's other column): then only the selection does.
+  const selectionHere =
+    selection.size === 0 || keys.some((key) => selection.has(key));
   const stateOf = (index: number): VirtualListItemState => ({
     index,
     selected: selection.has(keys[index]),
-    focused: active && index === focusedIndex,
+    focused: active && selectionHere && index === focusedIndex,
     active,
   });
 

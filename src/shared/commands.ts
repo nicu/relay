@@ -354,6 +354,14 @@ export interface CommandMap {
   'issues.showBoard': Spec;
   /** An epic page's issues on a timeline: burn-up and Gantt. */
   'issues.showTimeline': Spec;
+  /** Opens the epic page's people list, to filter its issues by assignee. */
+  'epic.choosePeople': Spec;
+  /** Filters the epic page to your issues, or back to everyone's. */
+  'epic.onlyMine': Spec;
+  /** Shows every issue of the epic again. */
+  'epic.clearPeople': Spec;
+  /** Adds someone (an account id, or `none`: unassigned) to the epic's filter, or takes them out. */
+  'epic.togglePerson': Spec<{ id: string }>;
   /**
    * A page's right panel (an epic's, the Week's): the page's own pane
    * (the epic's Releases and Details, the week's summary).
@@ -1065,6 +1073,34 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'As Timeline',
     palette: { section: 'view', title: 'Show as Timeline' },
   },
+  'epic.choosePeople': {
+    host: 'window',
+    title: 'Filter by Person…',
+    palette: {
+      section: 'view',
+      title: 'Filter Epic by Person…',
+      keywords: 'assignee people team who',
+    },
+  },
+  'epic.onlyMine': {
+    host: 'window',
+    title: 'Only Mine',
+    palette: {
+      section: 'view',
+      title: 'Show Only My Issues in Epic',
+      keywords: 'filter assignee me',
+    },
+  },
+  'epic.clearPeople': {
+    host: 'window',
+    title: 'Clear Filter',
+    palette: {
+      section: 'view',
+      title: 'Show Everyone’s Issues in Epic',
+      keywords: 'filter clear assignee people',
+    },
+  },
+  'epic.togglePerson': { host: 'window', title: 'Filter by Person' },
   'panel.showPage': {
     host: 'window',
     title: 'Page',

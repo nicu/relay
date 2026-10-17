@@ -1,0 +1,24 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  height: var(--filter-bar-h);
+  padding: 0 var(--panel-pad-x);
+  border-bottom: var(--hairline) solid var(--line);
+  background: var(--area);
+  color: var(--muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.count {
+  margin-left: auto;
+  color: var(--faint);
+}
+
+.separator {
+  width: var(--hairline);
+  height: var(--icon-md);
+  margin: 0 var(--sp-4);
+  background: var(--line);
+}

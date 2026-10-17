@@ -7,6 +7,8 @@ export interface PickerOptionView {
   label: string;
   checked: boolean;
   meta?: string;
+  /** People's options show their face. */
+  person?: { name: string; avatarUrl?: string };
 }
 
 export interface PickerGroupView {

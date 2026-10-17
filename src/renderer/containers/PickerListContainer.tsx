@@ -1,7 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { BoundedListLayout } from '../layouts/BoundedListLayout';
-import { PickerHeading, PickerItem } from '../primitives';
+import { Avatar, PickerHeading, PickerItem } from '../primitives';
 import type { PickerGroupView } from '../presenters/RuleValuePickerPresenter';
 import { VirtualListContainer } from './VirtualListContainer';
 
@@ -13,6 +13,7 @@ type PickerRow =
       label: string;
       checked: boolean;
       meta?: string;
+      person?: { name: string; avatarUrl?: string };
     };
 
 /**
@@ -97,6 +98,15 @@ export function PickerListContainer({
               checked={row.checked}
               meta={row.meta}
               focused={state.focused}
+              lead={
+                row.person && (
+                  <Avatar
+                    name={row.person.name}
+                    src={row.person.avatarUrl}
+                    size="sm"
+                  />
+                )
+              }
             >
               {row.label}
             </PickerItem>

@@ -174,3 +174,5 @@ export {
   OutcomeStatus,
   SeenValue,
 } from './Outcome';
+export { ChipFaces, FilterChip } from './FilterChip';
+export { FilterBar, FilterCount, FilterSeparator } from './FilterBar';

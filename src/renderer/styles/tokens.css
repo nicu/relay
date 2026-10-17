@@ -252,6 +252,13 @@
   --inspector-w-wide: 380px;
   --avatar-sm: 20px;
   --text-avatar-sm: round(calc(9.5px * var(--font-scale)), 0.5px);
+  /* Faces in the epic's filter chip (reference/epic-redesign): they
+     overlap by a little, each ringed in the page's colour. */
+  --face-overlap: 3px;
+  --face-ring-chip: 1.5px;
+  /* The epic's filter bar over its issues, and its filter chip. */
+  --filter-bar-h: 38px;
+  --filter-chip-h: 24px;
   --keys-h: 30px;
   /* How far a key strip's hidden side fades out while it scrolls. */
   --strip-fade: 24px;

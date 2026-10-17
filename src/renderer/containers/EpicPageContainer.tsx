@@ -2,6 +2,7 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useMemo, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { formatPoints } from '../../shared/epic';
+import { byPeople, epicPeople } from '../../shared/epic-people';
 import { epicTimeline } from '../../shared/epic-timeline';
 import { dayStart } from '../../shared/calendar';
 import { formatDayMonth, formatDayTitle, plural } from '../../shared/format';
@@ -18,6 +19,7 @@ import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresent
 import { openIssues } from '../hooks/openIssues';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { useEpicPeopleFilter } from '../hooks/useEpicPeopleFilter';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
@@ -42,6 +44,7 @@ import {
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { Loader } from '../primitives';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
+import { EpicFilterBarContainer } from './EpicFilterBarContainer';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
 
@@ -100,11 +103,19 @@ export function EpicPageContainer({
     },
   });
 
-  // All its issues (the counts), and those shown, in the view's order.
+  // All its issues (the counts), the people's whose issues show (the
+  // filter bar), and those shown, in the view's order.
   const all = useMemo(() => epic.data?.children ?? [], [epic.data]);
+  const people = useEpicPeopleFilter(issueKey);
+  const everyone = useMemo(() => epicPeople(all), [all]);
+  const theirs = useMemo(
+    () => byPeople(all, people.chosen),
+    [all, people.chosen],
+  );
   const children = useMemo(
-    () => sort(all.filter((child) => display.showSubIssues || !child.parent)),
-    [all, sort, display.showSubIssues],
+    () =>
+      sort(theirs.filter((child) => display.showSubIssues || !child.parent)),
+    [theirs, sort, display.showSubIssues],
   );
   const progress = epic.data?.progress;
   const { issue } = details;
@@ -139,13 +150,13 @@ export function EpicPageContainer({
   const timeline = useMemo(
     () =>
       mode === 'timeline'
-        ? epicTimeline(all, {
+        ? epicTimeline(theirs, {
             now,
             target: details.dueDate,
             weekStartsOn,
           })
         : null,
-    [mode, all, now, details.dueDate, weekStartsOn],
+    [mode, theirs, now, details.dueDate, weekStartsOn],
   );
 
   // Enter / double-click: each issue's page, in a tab.
@@ -185,6 +196,14 @@ export function EpicPageContainer({
         title="No issues in this epic"
         detail={epic.error ?? 'Issues added to it in Jira show up here.'}
         tone={epic.error ? 'error' : 'quiet'}
+      />
+    );
+  } else if (theirs.length === 0) {
+    body = (
+      <MessagePresenter
+        title="No issues for these people"
+        detail="Choose someone else, or clear the filter."
+        tone="quiet"
       />
     );
   } else if (timeline) {
@@ -411,6 +430,18 @@ export function EpicPageContainer({
                 index === 0 && progress.unit === 'points' ? ' pts' : ''
               }`,
             }))}
+          />
+        )
+      }
+      toolbar={
+        all.length > 0 && (
+          <EpicFilterBarContainer
+            people={everyone}
+            chosen={people.chosen}
+            total={all.length}
+            shown={theirs.length}
+            onToggle={people.toggle}
+            onClear={people.clear}
           />
         )
       }

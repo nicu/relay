@@ -1,0 +1,12 @@
+/* The people popover hangs under the `+N` pill, over the issues. */
+.anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + var(--sp-6));
+  left: 0;
+  z-index: var(--z-anchored);
+}

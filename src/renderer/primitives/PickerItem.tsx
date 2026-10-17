@@ -12,9 +12,12 @@ export function PickerItem({
   meta,
   focused,
   mark = true,
+  lead,
   children,
 }: {
   checked: boolean;
+  /** Before the label: a person's face. */
+  lead?: ReactNode;
   /** Keeps the check mark's column; false for lists that never check (people to mention). */
   mark?: boolean;
   /** Quiet text on the right. */
@@ -29,6 +32,7 @@ export function PickerItem({
           {checked && <Icon name="check" size="xs" />}
         </span>
       )}
+      {lead}
       <span className={styles.label}>{children}</span>
       {meta && <span className={styles.meta}>{meta}</span>}
     </div>

@@ -9,6 +9,8 @@ interface EpicPageLayoutProps {
   /** Status, lead, target, versions, size. */
   labels?: ReactNode;
   progress?: ReactNode;
+  /** Over the issues, sticking at the top once the head scrolls away. */
+  toolbar?: ReactNode;
   /** The issues, as a list or a board (switched from the header). */
   body: ReactNode;
   /** The list's or board's key strip, under the scroll. */
@@ -31,6 +33,7 @@ export function EpicPageLayout({
   head,
   labels,
   progress,
+  toolbar,
   body,
   keys,
   fit,
@@ -49,6 +52,7 @@ export function EpicPageLayout({
             fit === 'fill' ? `${styles.issues} ${styles.fill}` : styles.issues
           }
         >
+          {toolbar && <div className={styles.toolbar}>{toolbar}</div>}
           <div className={styles.body}>{body}</div>
         </section>
       </div>

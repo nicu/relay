@@ -240,6 +240,11 @@ const GLYPHS = {
     stroke: 2.6,
     body: <path d="M6 12h.01M12 12h.01M18 12h.01" />,
   },
+  filter: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: <path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" />,
+  },
   sliders: {
     viewBox: '0 0 24 24',
     stroke: 1.8,

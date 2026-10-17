@@ -181,12 +181,14 @@ class FieldConflict extends Error {
 }
 
 /** What a field edit says in the list of changes. */
-function fieldLabel(field: string, value: FieldValue) {
+function fieldLabel(field: string, value: FieldValue, custom: string | null) {
   const text = (v: FieldValue) =>
     v === null || v === ''
       ? 'none'
       : Array.isArray(v)
-        ? v.join(', ') || 'none'
+        ? v
+            .map((item) => (typeof item === 'string' ? item : item.name))
+            .join(', ') || 'none'
         : typeof v === 'object'
           ? 'name' in v
             ? v.name
@@ -209,12 +211,16 @@ function fieldLabel(field: string, value: FieldValue) {
       return value && typeof value === 'object' && 'summary' in value
         ? `Epic: ${value.summary}`
         : 'Epic removed';
+    case 'reporter':
+      return `Reporter: ${text(value)}`;
+    case 'fixVersions':
+      return `Fix versions: ${text(value)}`;
     default:
       if (isSprintValue(value))
         return value.sprintId === null
           ? 'Moved to the backlog'
           : `Sprint: ${value.name}`;
-      return `Points: ${text(value)}`;
+      return `${custom ?? field}: ${text(value)}`;
   }
 }
 
@@ -276,6 +282,8 @@ interface Deps {
   files: PendingFiles;
   /** An issue created in the app got its Jira key (tabs, pages follow it). */
   renamed?: (from: string, to: string) => void;
+  /** What a custom field is called in the list of changes ("Points"). */
+  fieldName?: (id: string) => string | null;
   now?: () => number;
 }
 
@@ -521,6 +529,28 @@ export class Outbox {
       }
       patchRow(issues, key, (row, fields) => {
         if (field === 'summary') row.summary = String(value ?? '');
+        if (field === 'reporter') {
+          fields.reporter =
+            value && typeof value === 'object' && 'accountId' in value
+              ? {
+                  accountId: value.accountId,
+                  displayName: value.name,
+                  avatarUrls: value.avatarUrl
+                    ? { '48x48': value.avatarUrl }
+                    : undefined,
+                }
+              : null;
+          return;
+        }
+        if (field === 'fixVersions') {
+          fields.fixVersions = (Array.isArray(value) ? value : []).flatMap(
+            (item) =>
+              typeof item === 'object'
+                ? [{ id: item.versionId, name: item.name }]
+                : [],
+          );
+          return;
+        }
         if (field === 'parent') {
           // Only epics are offered as a parent here.
           const epic =
@@ -813,7 +843,12 @@ export class Outbox {
         },
       },
       field: {
-        label: (op) => fieldLabel(op.target, op.payload as FieldValue),
+        label: (op) =>
+          fieldLabel(
+            op.target,
+            op.payload as FieldValue,
+            deps.fieldName?.(op.target) ?? null,
+          ),
         apply: (op) =>
           setField(op.issueKey, op.target, op.payload as FieldValue),
         revert: (op) => setField(op.issueKey, op.target, op.base as FieldValue),

@@ -20,10 +20,24 @@ export interface EpicRef {
   summary: string;
 }
 
+/** A person in a people field (the reporter). */
+export interface PersonRef {
+  accountId: string;
+  name: string;
+  avatarUrl?: string;
+}
+
+/** A project version (a fix version). */
+export interface VersionRef {
+  versionId: string;
+  name: string;
+}
+
 /**
  * A field's value as the app keeps it: text (summary, the description as
  * Markdown), labels, a day (`YYYY-MM-DD`), a priority, a number (story
- * points), an epic, a sprint (the site's sprint field), or nothing.
+ * points), an epic, a sprint (the site's sprint field), a person, fix
+ * versions, or nothing.
  */
 export type FieldValue =
   | string
@@ -32,8 +46,21 @@ export type FieldValue =
   | PriorityRef
   | EpicRef
   | SprintRef
+  | PersonRef
+  | VersionRef[]
   | AdfDoc
   | null;
+
+const isPerson = (value: FieldValue): value is PersonRef =>
+  !!value && typeof value === 'object' && 'accountId' in value;
+
+const versionsOf = (value: FieldValue): VersionRef[] =>
+  Array.isArray(value)
+    ? value.filter(
+        (item): item is VersionRef =>
+          typeof item === 'object' && 'versionId' in item,
+      )
+    : [];
 
 /** True for a sprint field's value (any field id: the site's own). */
 export const isSprintValue = (value: FieldValue): value is SprintRef =>
@@ -48,6 +75,10 @@ function toJira(field: string, value: FieldValue): unknown {
       : null;
   }
   if (isSprintValue(value)) return value.sprintId;
+  if (field === 'reporter')
+    return isPerson(value) ? { accountId: value.accountId } : null;
+  if (field === 'fixVersions')
+    return versionsOf(value).map((v) => ({ id: v.versionId }));
   if (field === 'priority') {
     return value && typeof value === 'object' && 'id' in value
       ? { id: value.id }
@@ -84,6 +115,28 @@ export function fromJira(field: string, value: unknown): FieldValue {
   if (isSprintList(value)) {
     return openSprintOf(value) ?? { sprintId: null, name: '' };
   }
+  if (field === 'reporter') {
+    const person = value as {
+      accountId?: string;
+      displayName?: string;
+      avatarUrls?: Record<string, string>;
+    };
+    return person.accountId
+      ? {
+          accountId: person.accountId,
+          name: person.displayName ?? person.accountId,
+          avatarUrl: person.avatarUrls?.['48x48'],
+        }
+      : null;
+  }
+  if (field === 'fixVersions') {
+    return (Array.isArray(value) ? value : []).flatMap((item) => {
+      const version = item as { id?: string; name?: string };
+      return version.id
+        ? [{ versionId: version.id, name: version.name ?? version.id }]
+        : [];
+    });
+  }
   if (field === 'labels') {
     return Array.isArray(value)
       ? value.filter((label): label is string => typeof label === 'string')
@@ -102,6 +155,11 @@ export function sameFieldValue(
   const norm = (value: FieldValue | undefined): unknown => {
     if (value === undefined || value === null || value === '') return null;
     if (isSprintValue(value)) return value.sprintId;
+    if (isPerson(value)) return value.accountId;
+    if (field === 'fixVersions') {
+      const ids = versionsOf(value).map((v) => v.versionId);
+      return ids.length ? ids.sort() : null;
+    }
     if (Array.isArray(value)) return value.length ? [...value].sort() : null;
     // Rich text compares by what it says (Jira adds ids and attributes).
     if (field === 'description')
@@ -151,6 +209,21 @@ export async function fetchPriorities(
   return (page.values ?? []).flatMap((priority) =>
     priority.id
       ? [{ id: priority.id, name: priority.name ?? priority.id }]
+      : [],
+  );
+}
+
+/** A project's versions not yet released, in Jira's order. */
+export async function fetchOpenVersions(
+  client: JiraClient,
+  projectKey: string,
+): Promise<VersionRef[]> {
+  const versions = await client.projectVersions.getProjectVersions({
+    projectIdOrKey: projectKey,
+  });
+  return versions.flatMap((version) =>
+    version.id && !version.released && !version.archived
+      ? [{ versionId: version.id, name: version.name ?? version.id }]
       : [],
   );
 }

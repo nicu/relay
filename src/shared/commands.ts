@@ -133,6 +133,18 @@ export interface CommandMap {
   >;
   /** Opens the sprint menu of an issue (its sprints, and the backlog). */
   'issue.changeSprint': Spec<{ key: string }>;
+  /**
+   * The versions an issue's fix versions can be: its project's unreleased
+   * versions, from Jira when reachable, else as last looked up.
+   */
+  'issues.versionChoices': Spec<
+    { key: string },
+    { versions: { id: string; name: string }[] }
+  >;
+  /** Opens the fix versions menu of an issue (a checklist). */
+  'issue.changeFixVersions': Spec<{ key: string }>;
+  /** Opens the people picker for an issue's reporter. */
+  'issue.changeReporter': Spec<{ key: string }>;
   /** Opens the New issue form; `projectKey` and `epicKey` preset it. */
   'issue.create': Spec<{ projectKey?: string; epicKey?: string } | undefined>;
   /** An issue created in the app got its Jira key: its tabs follow it. */
@@ -785,6 +797,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'tabs.renameIssue': { host: 'main', title: 'Rename Issue Tab' },
   'issues.createOptions': { host: 'main', title: 'New Issue Options' },
   'issues.sprintChoices': { host: 'main', title: 'Sprint Choices' },
+  'issues.versionChoices': { host: 'main', title: 'Version Choices' },
   'issue.create': {
     host: 'window',
     title: 'New Issue…',
@@ -838,6 +851,26 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       single: true,
       title: 'Move {key} to a sprint…',
       keywords: 'sprint backlog iteration',
+    },
+  },
+  'issue.changeFixVersions': {
+    host: 'window',
+    title: 'Change Fix Versions…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change fix versions of {key}…',
+      keywords: 'release version',
+    },
+  },
+  'issue.changeReporter': {
+    host: 'window',
+    title: 'Change Reporter…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change reporter of {key}…',
+      keywords: 'person creator',
     },
   },
   'outbox.keepMine': { host: 'main', title: 'Keep Mine' },

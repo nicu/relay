@@ -161,8 +161,11 @@ export interface IssueRepository {
   projectKeys(): string[];
   /** Issue types seen on a project's stored issues (id, name), by name. */
   typesOf(projectKey: string): { id: string; name: string }[];
-  /** The sprints a project's stored issues are in (the sprint field's items). */
-  sprintsOf(projectKey: string, field: string): unknown[];
+  /**
+   * The items of a list field on a project's stored issues, each once (the
+   * sprints they're in, their fix versions).
+   */
+  itemsOf(projectKey: string, field: string): unknown[];
   /** One stored row as sync wrote it (or the outbox changed it). */
   row(key: string): IssueRow | null;
   /** Writes one row as given (the outbox's local writes). */
@@ -471,14 +474,14 @@ export function createIssueRepository(db: Database): IssueRepository {
         )
         .all(projectKey) as { id: string; name: string }[];
     },
-    sprintsOf(projectKey, field) {
+    itemsOf(projectKey, field) {
       if (!/^[\w.]+$/.test(field)) return [];
       return (
         db
           .prepare(
-            `SELECT DISTINCT sprint.value AS value
-               FROM issues, json_each(issues.raw, '$.fields.${field}') AS sprint
-              WHERE issues.project_key = ? AND sprint.type = 'object'`,
+            `SELECT DISTINCT item.value AS value
+               FROM issues, json_each(issues.raw, '$.fields.${field}') AS item
+              WHERE issues.project_key = ? AND item.type = 'object'`,
           )
           .all(projectKey) as { value: string }[]
       ).map((row) => JSON.parse(row.value) as unknown);

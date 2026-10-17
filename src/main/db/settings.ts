@@ -8,7 +8,9 @@ import type { TabsState } from '../../shared/tabs';
 import type { ThemePreference } from '../../shared/window-frame';
 import type { HeldNotification } from '../rules/hold';
 import type { PriorityRef } from '../jira/issue-edits';
+import type { SiteField } from '../jira/fields';
 import type { SprintRef } from '../jira/sprints';
+import type { VersionRef } from '../jira/issue-edits';
 import type { IssueTypeRef } from '../jira/issue-create';
 import type { Database } from './database';
 
@@ -23,6 +25,13 @@ export interface SettingsMap {
   'jira.priorities': PriorityRef[];
   /** Each project's issue types for new issues, for the form offline. */
   'jira.issueTypes': Record<string, IssueTypeRef[]>;
+  /**
+   * The site's custom fields (story points, sprint, start date, test
+   * steps are found among them by name), read again once per run.
+   */
+  'jira.fields': SiteField[];
+  /** Each project's unreleased versions, for the fix versions menu offline. */
+  'jira.versions': Record<string, VersionRef[]>;
   /** Each project's open sprints, for the sprint menu offline. */
   'jira.sprints': Record<string, SprintRef[]>;
   'issues.display': IssueDisplayState;

@@ -29,6 +29,7 @@ import { isLocalAttachment } from '../../shared/attachments';
 import { isNewIssueKey } from '../../shared/new-issue';
 import type { PendingFileStore } from '../sync/pending-files';
 import type { SprintRef } from '../jira/sprints';
+import type { VersionRef } from '../jira/issue-edits';
 import type {
   IssueCreatePayload,
   AttachmentAddPayload,
@@ -81,6 +82,10 @@ export function createIssueMutations(deps: {
   sprintField: () => string | null;
   /** A project's open sprints (the sprint field's choices). */
   sprints: (projectKey: string) => SprintRef[];
+  /** The site's "Start date" field, once known. */
+  startDateField: () => string | null;
+  /** A project's versions the app knows (fix versions' names). */
+  versions: (projectKey: string) => VersionRef[];
   issueDetails: Pick<IssueDetailsRepository, 'details' | 'commentRow'>;
   /** Files added in the app, kept on disk until uploaded. */
   files: Pick<PendingFileStore, 'save'>;
@@ -223,6 +228,11 @@ export function createIssueMutations(deps: {
         throw new Error('The sprint field isn’t known for this site yet.');
       return id;
     }
+    if (field === 'startDate') {
+      const id = deps.startDateField();
+      if (!id) throw new Error('This site has no Start date field.');
+      return id;
+    }
     if (field !== 'points') return field;
     const id = deps.pointsField(key);
     if (!id) throw new Error('Story points aren’t known for this site yet.');
@@ -268,7 +278,7 @@ export function createIssueMutations(deps: {
       case 'description': {
         if (value === null) return null;
         const text =
-          typeof value === 'object' && !Array.isArray(value)
+          typeof value === 'object' && !Array.isArray(value) && 'type' in value
             ? richText(value)
             : richText(String(value));
         return text?.adf ?? null;
@@ -282,11 +292,34 @@ export function createIssueMutations(deps: {
           .filter(Boolean);
         return [...new Set(list)];
       }
-      case 'duedate': {
+      case 'duedate':
+      case 'startDate': {
         if (value === null || value === '') return null;
         if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value))
-          throw new Error('A due date is a day: YYYY-MM-DD.');
+          throw new Error('A date is a day: YYYY-MM-DD.');
         return value;
+      }
+      case 'reporter': {
+        if (value === null || value === '') return null;
+        if (typeof value === 'object' && 'id' in value && 'name' in value)
+          return {
+            accountId: value.id,
+            name: value.name,
+            avatarUrl: value.avatarUrl,
+          };
+        const id = String(value).trim();
+        const me = deps.me();
+        return { accountId: id, name: me?.id === id ? me.name : id };
+      }
+      case 'fixVersions': {
+        if (value === null || value === '') return [];
+        const project = deps.issues.byKeys([key]).get(key)?.projectKey ?? '';
+        const known = deps.versions(project);
+        const ids = Array.isArray(value) ? value : [String(value)];
+        return [...new Set(ids)].map((id) => ({
+          versionId: id,
+          name: known.find((v) => v.versionId === id)?.name ?? id,
+        }));
       }
       case 'priority': {
         if (value === null || value === '') return null;
@@ -327,6 +360,9 @@ export function createIssueMutations(deps: {
     points: 'story points',
     epic: 'epic',
     sprint: 'sprint',
+    startDate: 'start date',
+    reporter: 'reporter',
+    fixVersions: 'fix versions',
   };
   const fieldEdit = (params: MutationParams<'issueSetField'>) => {
     const key = params.key.trim().toUpperCase();

@@ -59,6 +59,7 @@ export function registerOutbox(
     isOfflineError,
     me: () => settings.get('jira.account')?.id ?? null,
     siteUrl: () => settings.get('jira.site')?.url ?? null,
+    fieldName: data.fieldName,
     files,
     renamed: (from, to) => {
       void commands.run('tabs.renameIssue', { from, to });

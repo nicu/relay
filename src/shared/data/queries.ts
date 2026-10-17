@@ -175,6 +175,8 @@ export interface IssueDetails {
    * subtask (which goes with its parent) or an epic.
    */
   canSprint: boolean;
+  /** The site has a "Start date" field (it can be set). */
+  hasStartDate: boolean;
   /** Story points; null when the site's points field isn't known (yet). */
   points: { value: number | null } | null;
 }

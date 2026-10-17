@@ -19,7 +19,10 @@ export type EditableField =
   | 'priority'
   | 'points'
   | 'epic'
-  | 'sprint';
+  | 'sprint'
+  | 'startDate'
+  | 'reporter'
+  | 'fixVersions';
 
 interface Spec<P> {
   params: P;
@@ -133,13 +136,21 @@ export interface MutationMap {
   /**
    * Changes one of an issue's fields, through the outbox: the title, the
    * description (Markdown), labels, the due date (`YYYY-MM-DD`), the priority
-   * (by id), the story points, the epic (by key), or the sprint (by id;
-   * null: the backlog); null clears it.
+   * (by id), the story points, the epic (by key), the sprint (by id;
+   * null: the backlog), the start date (`YYYY-MM-DD`), the reporter (an
+   * account id, or the person) or the fix versions (version ids); null
+   * clears it.
    */
   issueSetField: Spec<{
     key: string;
     field: EditableField;
-    value: string | string[] | number | AdfDoc | null;
+    value:
+      | string
+      | string[]
+      | number
+      | AdfDoc
+      | { id: string; name: string; avatarUrl?: string }
+      | null;
   }>;
   /** Logs time on an issue (start epoch ms, seconds, comment), through the outbox. */
   worklogAdd: Spec<{

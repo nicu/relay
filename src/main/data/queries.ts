@@ -146,6 +146,8 @@ export function createQueries(deps: {
       'labels',
       'duedate',
       'priority',
+      'reporter',
+      'fixVersions',
     ] as const) {
       const marker = markers.get(field);
       if (marker) fields[field] = marker;
@@ -157,6 +159,9 @@ export function createQueries(deps: {
     const sprintField = deps.sprintField();
     const sprint = sprintField ? markers.get(sprintField) : undefined;
     if (sprint) fields.sprint = sprint;
+    const startField = deps.startDateField();
+    const start = startField ? markers.get(startField) : undefined;
+    if (start) fields.startDate = start;
     return {
       statusChoices: statusChoicesOf(issue, !!status),
       pending: { status, assignee: markers.get('assignee'), fields },
@@ -166,6 +171,7 @@ export function createQueries(deps: {
           ? []
           : issues.epicsOf(issue.projectKey),
       canSprint: !!sprintField && !issue.parent && issue.type !== 'Epic',
+      hasStartDate: !!startField,
     };
   };
   const activityOf = (key: string) => {

@@ -62,6 +62,7 @@ import { fetchTransitions } from '../jira/transitions';
 import { fetchPriorities, type PriorityRef } from '../jira/issue-edits';
 import { fetchIssueTypes } from '../jira/issue-create';
 import { fetchOpenSprints, openSprints, type SprintRef } from '../jira/sprints';
+import { fetchOpenVersions, type VersionRef } from '../jira/issue-edits';
 import { FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
@@ -135,6 +136,10 @@ export interface IssueData {
   priorities(): PriorityRef[];
   /** A project's open sprints, as last looked up and on stored issues. */
   sprints(projectKey: string): SprintRef[];
+  /** A project's unreleased versions as last looked up, and those on stored issues. */
+  versions(projectKey: string): VersionRef[];
+  /** What a custom field is called in the list of changes ("Points"). */
+  fieldName(id: string): string | null;
   /**
    * The story points field an issue uses: one its payload has, else the
    * site's first; null until the site's fields are looked up.
@@ -201,13 +206,15 @@ export function registerIssues(
     }, TOAST_MS);
   };
 
-  // The site's custom fields: looked up once per connection, in memory
-  // only. Settings shows their names (the testing instructions picker), so
+  // The site's custom fields: kept (`jira.fields`) so points, sprint and
+  // start date work offline from the start, and read again once per run.
+  // Settings shows their names (the testing instructions picker), so
   // it hears when they arrive, whichever sync looked them up.
-  let siteFields: SiteField[] | undefined;
+  let siteFields: SiteField[] | undefined = settings.get('jira.fields');
+  let fieldsRead = false;
   let loadingFields: Promise<void> | undefined;
   const loadFields = (client: JiraClient) => {
-    if (siteFields) return Promise.resolve();
+    if (fieldsRead) return Promise.resolve();
     loadingFields ??= Promise.all([
       fetchCustomFields(client),
       // The priority menu's choices, kept for offline; a failure keeps the
@@ -218,6 +225,8 @@ export function registerIssues(
     ])
       .then(([fields]) => {
         siteFields = fields;
+        fieldsRead = true;
+        settings.set('jira.fields', fields);
         sync.changed([topics.settings()]);
       })
       .catch(() => undefined)
@@ -635,7 +644,7 @@ export function registerIssues(
         name: sprint.name,
         state: sprint.state,
       })),
-      ...(field ? issues.sprintsOf(projectKey, field) : []),
+      ...(field ? issues.itemsOf(projectKey, field) : []),
     ]);
   };
   const refreshSprints = async (projectKey: string) => {
@@ -675,13 +684,55 @@ export function registerIssues(
     };
   });
 
+  // The fix versions menu's choices: a project's unreleased versions as
+  // last looked up (kept for offline), then any its stored issues have.
+  const versionsOf = (projectKey: string): VersionRef[] => {
+    const kept = settings.get('jira.versions')?.[projectKey] ?? [];
+    const seen = new Set(kept.map((v) => v.versionId));
+    const stored = issues.itemsOf(projectKey, 'fixVersions').flatMap((item) => {
+      const version = item as { id?: string; name?: string };
+      if (!version.id || seen.has(version.id)) return [];
+      seen.add(version.id);
+      return [{ versionId: version.id, name: version.name ?? version.id }];
+    });
+    return [...kept, ...stored];
+  };
+  const refreshVersions = async (projectKey: string) => {
+    const client = jira.client();
+    if (!client || !net.isOnline()) return;
+    try {
+      const fetched = await fetchOpenVersions(client, projectKey);
+      settings.set('jira.versions', {
+        ...settings.get('jira.versions'),
+        [projectKey]: fetched,
+      });
+    } catch (error) {
+      if (!isOfflineError(error)) console.warn('[jira] versions', error);
+    }
+  };
+  // Like the sprints: looked up when none are kept, else refreshed behind.
+  commands.handle('issues.versionChoices', async ({ key }) => {
+    const issue = issues.byKeys([key]).get(key);
+    if (!issue) return { versions: [] };
+    if (settings.get('jira.versions')?.[issue.projectKey])
+      void refreshVersions(issue.projectKey);
+    else await refreshVersions(issue.projectKey);
+    return {
+      versions: versionsOf(issue.projectKey).map((v) => ({
+        id: v.versionId,
+        name: v.name,
+      })),
+    };
+  });
+
   // People to `@` mention: those the app holds first (offline too), then
   // Jira's user search; people (not apps), each once.
   const people = createPeopleRepository(db);
   commands.handle('people.search', async ({ query, limit = 8 }) => {
     const found = people.search(query, limit);
     const client = jira.client();
-    if (found.length >= limit || !client || !net.isOnline()) return found;
+    if (found.length >= limit || !query.trim() || !client || !net.isOnline())
+      return found;
     try {
       const users = (await client.userSearch.findUsers({
         query,
@@ -875,6 +926,15 @@ export function registerIssues(
     customFields: () => siteFields ?? [],
     priorities: () => settings.get('jira.priorities') ?? [],
     sprints: sprintsOf,
+    versions: versionsOf,
+    fieldName: (id) =>
+      id === startDateField()
+        ? 'Start date'
+        : storyPointFields().includes(id)
+          ? 'Points'
+          : id === sprintField()
+            ? 'Sprint'
+            : (siteFields?.find((field) => field.id === id)?.name ?? null),
     pointsField: (key) => {
       const candidates = storyPointFields();
       const raw = issues.withRaw(key)?.raw as

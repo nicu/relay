@@ -263,7 +263,7 @@ export function EpicPageContainer({
                 tone: part.tone,
                 fraction: part.amount / progress.total,
               }))}
-            legend={progress.buckets.map((part, index) => ({
+            legend={progress.legend.map((part, index) => ({
               key: part.bucket,
               tone: part.bucket === 'todo' ? 'track' : part.tone,
               // `Done 5 pts · Review 3`: the unit once, on the first.

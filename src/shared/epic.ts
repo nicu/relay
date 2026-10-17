@@ -3,12 +3,17 @@
 // main computes it with the page's query and MCP could too.
 
 import type { EpicChild } from './data/queries';
-import { columnOf, EPIC_COLUMNS, type GroupTone } from './workflow';
+import {
+  columnOf,
+  EPIC_COLUMNS,
+  workflowColumns,
+  type GroupTone,
+} from './workflow';
 
 /** The progress bar's parts, as the legend reads them. */
 export type EpicBucket = 'done' | 'review' | 'inProgress' | 'blocked' | 'todo';
 
-/** Legend order, each with the epic column it sums and its words. */
+/** The bar's order, each with the epic column it sums and its words. */
 const BUCKETS: { bucket: EpicBucket; column: string; label: string }[] = [
   { bucket: 'done', column: 'done', label: 'Done' },
   { bucket: 'review', column: 'in-review', label: 'Review' },
@@ -23,13 +28,17 @@ export interface EpicProgress {
   total: number;
   /** Done's share of the total, 0–1 (0 when there's nothing). */
   done: number;
-  /** Every bucket in legend order, empty ones too. */
-  buckets: {
-    bucket: EpicBucket;
-    label: string;
-    tone: GroupTone;
-    amount: number;
-  }[];
+  /** Every bucket in the bar's order (Done first), empty ones too. */
+  buckets: EpicProgressBucket[];
+  /** The same, in the board's column order (workflow order). */
+  legend: EpicProgressBucket[];
+}
+
+export interface EpicProgressBucket {
+  bucket: EpicBucket;
+  label: string;
+  tone: GroupTone;
+  amount: number;
 }
 
 export interface EpicRelease {
@@ -51,16 +60,21 @@ export function epicProgress(children: readonly EpicChild[]): EpicProgress {
     amounts.set(column, (amounts.get(column) ?? 0) + amount);
   }
   const total = [...amounts.values()].reduce((sum, n) => sum + n, 0);
+  const buckets = BUCKETS.map(({ bucket, column, label }) => ({
+    bucket,
+    column,
+    label,
+    tone: EPIC_COLUMNS.find((c) => c.id === column)?.tone ?? 'muted',
+    amount: amounts.get(column) ?? 0,
+  }));
   return {
     unit,
     total,
     done: total > 0 ? (amounts.get('done') ?? 0) / total : 0,
-    buckets: BUCKETS.map(({ bucket, column, label }) => ({
-      bucket,
-      label,
-      tone: EPIC_COLUMNS.find((c) => c.id === column)?.tone ?? 'muted',
-      amount: amounts.get(column) ?? 0,
-    })),
+    buckets,
+    legend: workflowColumns(EPIC_COLUMNS).flatMap(
+      (column) => buckets.find((b) => b.column === column.id) ?? [],
+    ),
   };
 }
 

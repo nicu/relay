@@ -53,6 +53,9 @@ const FIELDS = [
   'points',
   'epic',
   'sprint',
+  'startDate',
+  'reporter',
+  'fixVersions',
 ] as const satisfies readonly EditableField[];
 
 /** `“first words…”` for a summary. */
@@ -167,6 +170,12 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
         return issue.issue.epic ?? null;
       case 'sprint':
         return issue.sprint ?? null;
+      case 'startDate':
+        return issue.startDate ?? null;
+      case 'reporter':
+        return issue.reporter ?? null;
+      case 'fixVersions':
+        return issue.fixVersions;
     }
   };
 
@@ -176,8 +185,26 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
     field: EditableField,
     value: string | string[] | number | null,
     sprints: { id: number; name: string }[] = [],
+    versions: { id: string; name: string }[] = [],
   ) => {
     if (value === null || value === '') return null;
+    if (field === 'fixVersions') {
+      const wanted = (Array.isArray(value) ? value : String(value).split(','))
+        .map((v) => String(v).trim())
+        .filter(Boolean);
+      const found = wanted.map((w) => {
+        const version = versions.find((v) => v.id === w || same(v.name, w));
+        if (!version)
+          throw new Error(
+            `No version “${w}” for ${issue.issue.key}. Its versions: ${versions.map((v) => v.name).join(', ') || 'none known'}.`,
+          );
+        return version;
+      });
+      return {
+        value: found.map((v) => v.id),
+        shown: found.map((v) => v.name).join(', ') || 'none',
+      };
+    }
     if (field === 'sprint') {
       const wanted = String(value).trim();
       const found = sprints.find(
@@ -240,6 +267,9 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
     points: 'story points',
     epic: 'epic',
     sprint: 'sprint',
+    startDate: 'start date',
+    reporter: 'reporter',
+    fixVersions: 'fix versions',
   };
 
   return [
@@ -375,7 +405,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       name: 'set_field',
       mode: 'write',
       description:
-        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval.",
+        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog), `startDate` (YYYY-MM-DD), `reporter` (an account id, from find_people) or `fixVersions` (a list of the project's version names or ids; replaces them). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval.",
       input: {
         key: issueKey,
         field: z.enum(FIELDS).describe('Which field.'),
@@ -396,7 +426,17 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
                 )
               )?.sprints ?? [])
             : [];
-        const resolved = fieldValue(issue, field, value, sprints);
+        const versions =
+          field === 'fixVersions' && value !== null
+            ? ((
+                await deps.commands.run(
+                  'issues.versionChoices',
+                  { key: upper },
+                  null,
+                )
+              )?.versions ?? [])
+            : [];
+        const resolved = fieldValue(issue, field, value, sprints, versions);
         const name = FIELD_NAMES[field];
         return write(
           caller,

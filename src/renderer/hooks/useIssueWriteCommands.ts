@@ -108,19 +108,43 @@ export function useIssueWriteCommands() {
       ]);
     });
   });
-  useCommandHandler('issue.changeAssignee', ({ key }) => {
-    void readIssueDetails(key).then((details) => {
+  // The project's versions as a checklist (unreleased ones, and any its
+  // issues have): a pick adds or removes one.
+  useCommandHandler('issue.changeFixVersions', ({ key }) => {
+    void Promise.all([
+      readIssueDetails(key),
+      runCommand('issues.versionChoices', { key }),
+    ]).then(([details, choices]) => {
       if (!details) return;
+      const known = choices?.versions ?? [];
+      const current = details.fixVersions.flatMap(
+        (name) => known.find((v) => v.name === name) ?? [],
+      );
+      const ids = current.map((v) => v.id);
+      const toggle = (id: string) =>
+        void setField.run({
+          key,
+          field: 'fixVersions',
+          value: ids.includes(id)
+            ? ids.filter((other) => other !== id)
+            : [...ids, id],
+        });
       void openMenu([
+        { header: `Fix versions of ${key}` },
+        ...known.map((version) => ({
+          label: version.name,
+          checked: ids.includes(version.id),
+          run: () => toggle(version.id),
+        })),
+        ...(known.length === 0
+          ? [{ header: 'No versions known; they load once Jira is reachable' }]
+          : []),
+        { separator: true },
         {
-          label: 'Assign to Me',
-          enabled: !!me && !details.assignee?.isMe,
-          run: () => void (me && assign.run({ key, accountId: me.id })),
-        },
-        {
-          label: 'Unassign',
-          enabled: !!details.assignee,
-          run: () => void assign.run({ key, accountId: null }),
+          label: 'None',
+          enabled: ids.length > 0,
+          run: () =>
+            void setField.run({ key, field: 'fixVersions', value: [] }),
         },
       ]);
     });

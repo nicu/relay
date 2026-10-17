@@ -146,6 +146,15 @@ export function registerJiraConnection(context: AppContext): JiraService {
     client = null;
     secrets.delete('jira.apiToken');
     settings.delete('jira.account');
+    // What was kept of the site's setup: another site has its own.
+    for (const kept of [
+      'jira.fields',
+      'jira.priorities',
+      'jira.issueTypes',
+      'jira.sprints',
+      'jira.versions',
+    ] as const)
+      settings.delete(kept);
     // Site and email stay as the form's defaults for reconnecting.
     set({ status: 'start' });
     windows.open('setup');

@@ -328,6 +328,8 @@ export function registerInbox(
       pointsField: data.pointsField,
       sprintField: data.sprintField,
       sprints: data.sprints,
+      startDateField: data.startDateField,
+      versions: data.versions,
       issueDetails: data.issueDetails,
       statusOf: (key, statusId) => {
         const projectKey = issues.byKeys([key]).get(key)?.projectKey;

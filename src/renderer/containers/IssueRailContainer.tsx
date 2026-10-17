@@ -143,16 +143,15 @@ export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
 
 /** A Details field being edited in place, and what's typed so far. */
 interface FieldEdit {
-  field: 'labels' | 'duedate' | 'points';
+  field: 'labels' | 'duedate' | 'startDate' | 'points';
   value: string;
 }
 
-function IssueRail({ issueKey }: { issueKey: string }) {
-  const details = useIssueDetails(issueKey);
-  const data = details.data;
+/** The Details row edited in place (one at a time), committed through `issueSetField`. */
+function useFieldEditor(issueKey: string): FieldEditor {
   const setField = useMutation('issueSetField');
   const [edit, setEdit] = useState<FieldEdit | null>(null);
-  const editor: FieldEditor = {
+  return {
     edit,
     start: (field, value) => setEdit({ field, value }),
     change: (value) => setEdit((current) => current && { ...current, value }),
@@ -175,6 +174,12 @@ function IssueRail({ issueKey }: { issueKey: string }) {
       });
     },
   };
+}
+
+function IssueRail({ issueKey }: { issueKey: string }) {
+  const details = useIssueDetails(issueKey);
+  const data = details.data;
+  const editor = useFieldEditor(issueKey);
   const phase = useLoaderVisible(
     !data && (details.status === 'loading' || details.refreshing),
   );
@@ -209,27 +214,49 @@ function EpicRail({
 }) {
   const epic = useEpicPage(issueKey);
   const now = useNow();
+  const editor = useFieldEditor(issueKey);
   // While its issues load for the first time, as the page does.
   const phase = useLoaderVisible(epicIssuesLoading(epic));
   const day = (value: string) =>
     formatDayTitle(dayStart(value), now, { otherYear: true });
-  // Only the fields with a value.
+  const changed = data.pending.fields;
   const fields: FieldView[] = [
-    ...(data.assignee
-      ? [
-          {
-            label: 'Lead',
+    {
+      label: 'Lead',
+      ...(data.assignee
+        ? {
             value: data.assignee.isMe ? 'You' : data.assignee.name,
             person: data.assignee,
-            mark: syncMarkView('lead', data.pending.assignee),
+          }
+        : { value: 'None' }),
+      mark: syncMarkView('lead', data.pending.assignee),
+      onChange: () =>
+        void runCommand('issue.changeAssignee', { key: issueKey }),
+    },
+    ...(data.hasStartDate || data.startDate
+      ? [
+          {
+            label: 'Start',
+            value: data.startDate ? day(data.startDate) : 'None',
+            mark: syncMarkView('start date', changed.startDate),
+            ...(data.hasStartDate
+              ? editable(editor, 'startDate', data.startDate ?? '', 'date')
+              : {}),
           },
         ]
       : []),
-    ...(data.startDate ? [{ label: 'Start', value: day(data.startDate) }] : []),
-    ...(data.dueDate ? [{ label: 'Target', value: day(data.dueDate) }] : []),
-    ...(data.labels.length > 0
-      ? [{ label: 'Labels', value: data.labels.join(', ') }]
-      : []),
+    {
+      label: 'Target',
+      value: data.dueDate ? day(data.dueDate) : 'None',
+      mark: syncMarkView('target', changed.duedate),
+      ...editable(editor, 'duedate', data.dueDate ?? '', 'date'),
+    },
+    {
+      label: 'Labels',
+      value: data.labels.length > 0 ? data.labels.join(', ') : 'None',
+      mark: syncMarkView('labels', changed.labels),
+      ...editable(editor, 'labels', data.labels.join(' '), 'text'),
+    },
   ];
   const releases: ReleaseView[] = (epic.data?.releases ?? []).map(
     (release) => ({
@@ -324,15 +351,18 @@ function issueFields(data: IssueDetails, editor: FieldEditor): FieldView[] {
       onChange: () =>
         void runCommand('issue.changeAssignee', { key: issue.key }),
     },
-    ...(data.reporter
-      ? [
-          {
-            label: 'Reporter',
+    {
+      label: 'Reporter',
+      ...(data.reporter
+        ? {
             value: data.reporter.isMe ? 'You' : data.reporter.name,
             person: data.reporter,
-          },
-        ]
-      : []),
+          }
+        : { value: 'None' }),
+      mark: syncMarkView('reporter', changed.reporter),
+      onChange: () =>
+        void runCommand('issue.changeReporter', { key: issue.key }),
+    },
     {
       label: 'Priority',
       value: data.priority ?? 'None',
@@ -368,9 +398,13 @@ function issueFields(data: IssueDetails, editor: FieldEditor): FieldView[] {
           },
         ]
       : []),
-    ...(data.fixVersions.length > 0
-      ? [{ label: 'Fix version', value: data.fixVersions.join(', ') }]
-      : []),
+    {
+      label: 'Fix version',
+      value: data.fixVersions.length > 0 ? data.fixVersions.join(', ') : 'None',
+      mark: syncMarkView('fix versions', changed.fixVersions),
+      onChange: () =>
+        void runCommand('issue.changeFixVersions', { key: issue.key }),
+    },
     ...(data.points
       ? [
           {
@@ -401,6 +435,18 @@ function issueFields(data: IssueDetails, editor: FieldEditor): FieldView[] {
         'frontend api-v2',
       ),
     },
+    ...(data.hasStartDate || data.startDate
+      ? [
+          {
+            label: 'Start',
+            value: data.startDate ?? 'None',
+            mark: syncMarkView('start date', changed.startDate),
+            ...(data.hasStartDate
+              ? editable(editor, 'startDate', data.startDate ?? '', 'date')
+              : {}),
+          },
+        ]
+      : []),
     {
       label: 'Due',
       value: data.dueDate ?? 'None',

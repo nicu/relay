@@ -39,8 +39,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // ⌘N: the page's New (an issue, or a rule on Flow).
   'issue.create': 'Mod+N',
   'rules.new': 'Mod+N',
-  // ⌘R: the page's run again (My work's refresh, Flow's dry run).
-  'issues.refresh': 'Mod+R',
+  // ⌘R: run again: what's shown, read again from Jira (Flow: its dry run).
+  'view.refresh': 'Mod+R',
   'rules.dryRunAll': 'Mod+R',
   // ⌘F: filter or find in the view.
   'epic.choosePeople': 'Mod+F',
@@ -101,7 +101,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
  */
 export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['issue.create', 'rules.new'],
-  ['issues.refresh', 'rules.dryRunAll'],
+  ['view.refresh', 'rules.dryRunAll'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */

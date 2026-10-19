@@ -59,9 +59,9 @@ export function IssuesPageContainer({
       label: 'Sync',
       submenu: () => [
         {
-          label: COMMANDS['issues.refresh'].title,
-          accelerator: acceleratorFor('issues.refresh'),
-          run: () => void runCommand('issues.refresh', undefined),
+          label: COMMANDS['view.refresh'].title,
+          accelerator: acceleratorFor('view.refresh'),
+          run: () => void runCommand('view.refresh', undefined),
         },
         {
           label: fetchAll.running

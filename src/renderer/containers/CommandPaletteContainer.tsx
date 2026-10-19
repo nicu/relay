@@ -135,6 +135,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'inbox.toggleSnoozed': 'clock',
   'week.toggleDisplayOptions': 'sliders',
   'issues.refresh': 'status-change',
+  'view.refresh': 'sync',
   'issue.refresh': 'status-change',
   'issue.changeStatus': 'status-change',
   'issues.fetchEverything': 'sync',

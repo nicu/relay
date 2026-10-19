@@ -194,6 +194,7 @@ export function installAppMenu(
           item('issues.showTimeline', undefined),
           item('issues.toggleDisplayOptions', undefined),
           item('issues.toggleSortDirection', undefined),
+          item('view.refresh', undefined, { enabled: connected }),
           item('issues.refresh', undefined, { enabled: connected }),
           { type: 'separator' },
           item('week.showDay', undefined, { label: 'Timesheet: Day' }),

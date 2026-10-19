@@ -9,6 +9,7 @@ import { useMutation } from '../data/useMutation';
 import { useCommandHandler } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
+import { useViewRefresh } from '../hooks/useViewRefresh';
 import { useIssueWriteCommands } from '../hooks/useIssueWriteCommands';
 import {
   readIssueCursor,
@@ -212,6 +213,7 @@ export function WindowFrameContainer() {
   useCommandHandler('nav.notifications', () => navigation.go('notifications'));
   const showInspector = () => setInspectorOpen(true);
   useIssueWriteCommands();
+  useViewRefresh();
   useIssueOpenCommands({
     navigation,
     tabs: tabs.view,

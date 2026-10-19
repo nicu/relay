@@ -93,6 +93,11 @@ export interface CommandMap {
   'issue.copyLink': Spec<{ key: string; commentId?: string }>;
   'issues.refresh': Spec;
   /**
+   * ⌘R: reads again from Jira everything the window shows now (the page's
+   * list, the epic, the open issue, its comments, the inbox, worklogs).
+   */
+  'view.refresh': Spec;
+  /**
    * Reads one issue again from Jira now: details, comments, links,
    * development. False when Jira didn't return it.
    */
@@ -793,10 +798,19 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.lookup': { host: 'main', title: 'Look Up Issue in Jira' },
   'issues.refresh': {
     host: 'main',
-    title: 'Refresh',
+    title: 'Refresh Everything',
     palette: {
       section: 'app',
-      title: 'Refresh from Jira',
+      title: 'Refresh Everything from Jira',
+      keywords: 'fetch sync reload all',
+    },
+  },
+  'view.refresh': {
+    host: 'window',
+    title: 'Refresh',
+    palette: {
+      section: 'view',
+      title: 'Refresh What’s Shown from Jira',
       keywords: 'fetch sync reload',
     },
   },

@@ -228,6 +228,8 @@ All data channels are typed in `src/shared/data/` and nowhere else:
 | `sync:status`  | broadcast | `{ topic, state: 'idle' \| 'syncing' \| 'error', lastSyncedAt, error? }`                   |
 | `net:status`   | broadcast | `{ online: boolean }`                                                                      |
 
+**⌘R** (`view.refresh`, a window command, `useViewRefresh`): every topic an active read in the window depends on (react-query's active queries, keyed by topic) is force-refreshed through `data:refresh`. So it reads again what's shown: the page's list, the epic and its issues, the open issue and its thread, the inbox, the Timesheet's worklogs. `issues.refresh` (⌘K's Refresh Everything) still sweeps every topic.
+
 Broadcasts go to every `webContents` (all windows and the menu bar popover), so all views stay in step without coordinating with each other.
 
 ### Undo (`src/main/data/undo.ts`)

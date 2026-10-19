@@ -38,8 +38,23 @@
   background: var(--hover);
 }
 
-.pageTitle:focus,
-.title:focus {
+/* Not editing: the text, cut with an ellipsis, in the input's box. */
+.text {
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.text:focus-visible {
+  outline: none;
+  box-shadow: var(--frag-line);
+}
+
+.pageTitle:focus:not(.text),
+.title:focus:not(.text) {
   outline: none;
   background: var(--region);
   box-shadow: var(--frag-line);

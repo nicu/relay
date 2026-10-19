@@ -187,12 +187,12 @@ function IssueWithDetails({
   // The title, edited in place; the description, while it's being edited.
   const setField = useMutation('issueSetField');
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
-  const titleInput = useRef<HTMLInputElement>(null);
+  const [editingTitle, setEditingTitle] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState<RichNode | null>(
     null,
   );
   useCommandHandler('issue.rename', ({ key }) => {
-    if (key === issueKey) titleInput.current?.focus();
+    if (key === issueKey) setEditingTitle(true);
   });
   useCommandHandler('issue.editDescription', ({ key }) => {
     if (key !== issueKey) return;
@@ -526,11 +526,13 @@ function IssueWithDetails({
           // Inbox titles some items its own way; those aren't the summary.
           editable={!title && !!data}
           mark={syncMarkView('title', data?.pending.fields.summary)}
-          inputRef={titleInput}
+          editing={editingTitle}
+          onEdit={() => setEditingTitle(true)}
           onChange={setTitleDraft}
           onCommit={() => {
             const next = titleDraft?.trim();
             setTitleDraft(null);
+            setEditingTitle(false);
             if (next && next !== issue?.summary) {
               void setField.run({
                 key: issueKey,
@@ -539,7 +541,10 @@ function IssueWithDetails({
               });
             }
           }}
-          onCancel={() => setTitleDraft(null)}
+          onCancel={() => {
+            setTitleDraft(null);
+            setEditingTitle(false);
+          }}
         />
       }
       labels={

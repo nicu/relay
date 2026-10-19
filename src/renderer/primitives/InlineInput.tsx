@@ -1,4 +1,5 @@
 import type { KeyboardEvent, Ref } from 'react';
+import { showCutText } from './Text';
 import styles from './InlineInput.module.css';
 
 interface InlineInputProps {
@@ -69,5 +70,33 @@ export function InlineInput({
       onKeyDown={onKeyDown}
       onBlur={onBlur}
     />
+  );
+}
+
+/**
+ * What a `title` or `pageTitle` input edits, until it's clicked: the same
+ * box and type, one line cut with an ellipsis (hover shows it all).
+ */
+export function InlineInputText({
+  label,
+  value,
+  variant,
+  onEdit,
+}: {
+  label: string;
+  value: string;
+  variant: 'title' | 'pageTitle';
+  onEdit: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${styles[variant]} ${styles.text}`}
+      aria-label={`${label}: ${value}`}
+      onMouseEnter={showCutText}
+      onClick={onEdit}
+    >
+      {value}
+    </button>
   );
 }

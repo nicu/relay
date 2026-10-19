@@ -68,7 +68,7 @@ export function Text({
 }
 
 /** A truncated text's tooltip: the whole text, only while it's cut. */
-function showCutText(event: MouseEvent<HTMLElement>) {
+export function showCutText(event: MouseEvent<HTMLElement>) {
   const element = event.currentTarget;
   if (element.scrollWidth > element.clientWidth) {
     element.title = element.textContent ?? '';

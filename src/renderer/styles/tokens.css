@@ -780,8 +780,10 @@
 
 /*
  * Accents (preference accent, data-accent on <html>): every variant replaces
- * the same tokens, per theme. Indigo is the default above. A light accent
- * (mint) takes dark green text on its fills, not white.
+ * the same tokens, per theme, and moves the rest of the palette (epics,
+ * review, avatars) away from colours that clash with it. Indigo is the
+ * default above. A light accent (mint) takes dark green text on its fills,
+ * not white.
  */
 :root[data-accent='mint'] {
   --sel: #9fe8c4;
@@ -792,6 +794,17 @@
   --on-sel-line: rgba(12, 42, 29, 0.25);
   --turn: #8fdfb8;
   --preview-accent: #9fe8c4;
+  /* The rest of the palette leaves purple behind: epics (Week's blocks,
+     swatches, tab groups) trade pink, violet and periwinkle for coral,
+     sage and ocean, still six apart; review turns cyan-blue; initials
+     avatars go green. */
+  --epic-1: #e0877a;
+  --epic-3: #9cc06a;
+  --epic-5: #4fa3c7;
+  --rev: #5fb3d6;
+  --rev-soft: rgba(95, 179, 214, 0.15);
+  --avatar-from: #4fb08a;
+  --avatar-to: #2f7d62;
 }
 
 :root[data-theme='paper'][data-accent='mint'] {
@@ -802,4 +815,6 @@
   --on-sel: #0c2a1d;
   --on-sel-line: rgba(12, 42, 29, 0.25);
   --turn: #1b7a50;
+  --rev: #2b7fa6;
+  --rev-soft: rgba(43, 127, 166, 0.1);
 }

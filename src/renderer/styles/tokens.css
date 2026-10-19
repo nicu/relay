@@ -2,7 +2,8 @@
  * JiraAssistant design tokens — "Graphite & Paper" (indigo).
  * Every visual value used by primitives comes from here. One accent, and
  * colour means one thing:
- *   indigo (sel)  selected, primary action, unread, your turn, changes requested
+ *   accent (sel)  selected, primary action, unread, your turn, changes requested
+ *                 (indigo by default; another with the accent preference, below)
  *   yellow (info) in progress, in QA
  *   violet (rev)  in review, waiting on others, drafts
  *   green (ok)    ready, done
@@ -775,4 +776,30 @@
   --shortcut-ring: 2px;
   --shortcut-cap-bg: var(--inset);
   --shortcut-cap-edge: inset 0 -1px 0 var(--wline);
+}
+
+/*
+ * Accents (preference accent, data-accent on <html>): every variant replaces
+ * the same tokens, per theme. Indigo is the default above. A light accent
+ * (mint) takes dark green text on its fills, not white.
+ */
+:root[data-accent='mint'] {
+  --sel: #9fe8c4;
+  --sel-ink: #8fdfb8;
+  --sel-soft: rgba(159, 232, 196, 0.16);
+  --today-tint: rgba(159, 232, 196, 0.06);
+  --on-sel: #0c2a1d;
+  --on-sel-line: rgba(12, 42, 29, 0.25);
+  --turn: #8fdfb8;
+  --preview-accent: #9fe8c4;
+}
+
+:root[data-theme='paper'][data-accent='mint'] {
+  --sel: #8ee3b9;
+  --sel-ink: #1b7a50;
+  --sel-soft: rgba(80, 200, 140, 0.16);
+  --today-tint: rgba(80, 200, 140, 0.07);
+  --on-sel: #0c2a1d;
+  --on-sel-line: rgba(12, 42, 29, 0.25);
+  --turn: #1b7a50;
 }

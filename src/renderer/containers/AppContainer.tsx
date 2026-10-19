@@ -23,12 +23,13 @@ export function AppContainer() {
   useOnlineSignal();
 
   // tokens.css scales text and rows from these attributes (docs/settings.md).
-  const { density, fontSize } = useStore('app.preferences');
+  const { density, fontSize, accent } = useStore('app.preferences');
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.density = density;
     root.dataset.fontSize = String(fontSize);
-  }, [density, fontSize]);
+    root.dataset.accent = accent;
+  }, [density, fontSize, accent]);
 
   if (kind === 'setup')
     return (

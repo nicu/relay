@@ -126,6 +126,7 @@
 
 .tone_needs {
   background: var(--sel);
+  color: var(--on-sel);
 }
 
 .tone_hide {

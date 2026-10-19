@@ -21,7 +21,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - Startup: open at login; open to (Where you left off, the default: the page and what was open on it, the Needs me item or a list's issue; or Needs me, My work, Week, Flow); show in menu bar (coming soon); dock badge (Needs me / unread / off).
   - Region: week starts on; time format (24h / 12h); working hours.
   - Updates: auto-update and version check (coming soon).
-- **Appearance**: theme cards (System, Graphite, Paper); density (compact / comfortable); font size (12 / 13 / 14); show epics in the sidebar; show counts in the sidebar; group tabs by epic; open issues in preview (one slot, no tab until Open in tab; off by default); project prefix on keys (coming soon).
+- **Appearance**: theme cards (System, Graphite, Paper); accent (Indigo / Mint: `data-accent` on `<html>`, each a block of the accent tokens per theme at the end of `tokens.css`; a new accent is one more block and one more option); density (compact / comfortable); font size (12 / 13 / 14); show epics in the sidebar; show counts in the sidebar; group tabs by epic; open issues in preview (one slot, no tab until Open in tab; off by default); project prefix on keys (coming soon).
 - **Notifications**:
   - Desktop notifications on/off; sound (off / subtle / default).
   - Quiet hours (a time range, optionally all weekend): notifications wait and arrive as one summary when they end.

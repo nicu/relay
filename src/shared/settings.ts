@@ -14,6 +14,10 @@ export interface TimeRange {
   end: ClockTime;
 }
 
+/** The accent colours there are (tokens.css › Accents). */
+export const ACCENTS = ['indigo', 'mint'] as const;
+export type Accent = (typeof ACCENTS)[number];
+
 export interface Preferences {
   // General
   openAtLogin: boolean;
@@ -27,6 +31,8 @@ export interface Preferences {
   workingHours: TimeRange;
   autoUpdate: boolean;
   // Appearance
+  /** The accent colour (selection, primary actions): `ACCENTS`. */
+  accent: Accent;
   density: 'compact' | 'comfortable';
   fontSize: 12 | 13 | 14;
   sidebarEpics: boolean;
@@ -90,6 +96,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   timeFormat: '24h',
   workingHours: { start: '09:00', end: '18:00' },
   autoUpdate: true,
+  accent: 'indigo',
   density: 'compact',
   fontSize: 13,
   sidebarEpics: true,
@@ -173,6 +180,7 @@ export function normalizePreferences(value: unknown): Preferences {
     timeFormat: oneOf(v.timeFormat, ['24h', '12h'], d.timeFormat),
     workingHours: range(v.workingHours, d.workingHours),
     autoUpdate: bool(v.autoUpdate, d.autoUpdate),
+    accent: oneOf(v.accent, ACCENTS, d.accent),
     density: oneOf(v.density, ['compact', 'comfortable'], d.density),
     fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
@@ -472,6 +480,19 @@ export const SETTINGS: SettingsSection[] = [
             paletteLabel: 'Theme',
             label: 'Theme',
             control: { type: 'themes' },
+          },
+          {
+            id: 'appearance.accent',
+            label: 'Accent',
+            description: 'Selection, primary buttons and highlights.',
+            control: {
+              type: 'segmented',
+              pref: 'accent',
+              options: [
+                { label: 'Indigo', value: 'indigo' },
+                { label: 'Mint', value: 'mint' },
+              ],
+            },
           },
         ],
       },

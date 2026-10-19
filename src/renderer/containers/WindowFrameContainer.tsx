@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issueOfPage, issuePage } from '../../shared/tabs';
 import type { Rule } from '../../shared/rules/model';
@@ -82,12 +82,16 @@ export function WindowFrameContainer() {
   // An issue created in the app got its Jira key: its page and selection
   // follow (its tab moves in main).
   const renamed = useStore('issues.renamed');
+  // Those before this window opened aren't its to apply.
+  const renamedSeen = useRef(renamed.seq);
   useEffect(() => {
-    if (!renamed) return;
-    navigation.rename(issuePage(renamed.from), issuePage(renamed.to));
-    const cursor = readIssueCursor();
-    if (cursor.key === renamed.from)
-      setIssueCursor({ ...cursor, key: renamed.to });
+    for (const { seq, from, to } of renamed.recent) {
+      if (seq <= renamedSeen.current) continue;
+      navigation.rename(issuePage(from), issuePage(to));
+      const cursor = readIssueCursor();
+      if (cursor.key === from) setIssueCursor({ ...cursor, key: to });
+    }
+    renamedSeen.current = renamed.seq;
   }, [renamed]);
   const deleteWorklog = useMutation('worklogDelete');
   useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));

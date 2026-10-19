@@ -54,10 +54,15 @@ export interface StoreMap {
   /** The transient message at the bottom of the window, if any. */
   'app.toast': Toast | null;
   /**
-   * The last issue created in the app that got its Jira key: windows move
-   * pages and selections from the temporary key to it.
+   * Issues created in the app that got their Jira key, the latest few,
+   * numbered: each window moves pages and selections from the temporary key
+   * for those it hasn't applied yet (a window opened later skips them). A
+   * list, so two quick renames never merge into one notice.
    */
-  'issues.renamed': { from: string; to: string } | null;
+  'issues.renamed': {
+    seq: number;
+    recent: { seq: number; from: string; to: string }[];
+  };
   /** Changes made in the app that Jira hasn't taken yet (docs/data-layer.md › Outbox). */
   outbox: OutboxStatus;
 }

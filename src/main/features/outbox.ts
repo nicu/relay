@@ -9,6 +9,9 @@ import type { PendingFileStore } from '../sync/pending-files';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 
+/** Renames `issues.renamed` keeps for windows to catch up on. */
+const RECENT_RENAMES = 20;
+
 /**
  * Changes on their way to Jira (docs/data-layer.md › Outbox): the outbox and
  * its worker, the `outbox` store every window reads, the `outbox.*`
@@ -63,7 +66,12 @@ export function registerOutbox(
     files,
     renamed: (from, to) => {
       void commands.run('tabs.renameIssue', { from, to });
-      stores.set('issues.renamed', { from, to });
+      const now = stores.get('issues.renamed');
+      const seq = now.seq + 1;
+      stores.set('issues.renamed', {
+        seq,
+        recent: [...now.recent, { seq, from, to }].slice(-RECENT_RENAMES),
+      });
     },
   });
 
@@ -106,7 +114,7 @@ export function registerOutbox(
       toast(`Jira refused a change on ${fresh.issueKey}: ${fresh.label}`);
   };
   stores.define('outbox', outbox.status());
-  stores.define('issues.renamed', null);
+  stores.define('issues.renamed', { seq: 0, recent: [] });
   failed = new Set(
     outbox
       .status()

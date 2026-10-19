@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createLocalStore, useLocalStore } from './localStore';
 
 /**
  * The issue open in an issue list's right panel (My work, an epic page),
@@ -17,26 +17,17 @@ export const WEEK_CURSOR_VIEW = 'week';
 export const epicCursorView = (epicKey: string) => `epic:${epicKey}`;
 
 // One cursor per window.
-let cursor: IssueCursor = { view: null, key: null };
-const listeners = new Set<() => void>();
+const cursor = createLocalStore<IssueCursor>({ view: null, key: null });
 
 function set(next: IssueCursor) {
-  if (next.view === cursor.view && next.key === cursor.key) return;
-  cursor = next;
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  const now = cursor.get();
+  if (next.view === now.view && next.key === now.key) return;
+  cursor.set(next);
 }
 
 /** Which issue the issue lists' panel shows, and a way to change it. */
 export function useIssueCursor() {
-  const value = useSyncExternalStore(subscribe, () => cursor);
-  return [value, set] as const;
+  return [useLocalStore(cursor), set] as const;
 }
 
 /** Changes the cursor outside a component (restoring it at launch). */
@@ -46,5 +37,5 @@ export function setIssueCursor(next: IssueCursor) {
 
 /** The cursor now, outside a component (an effect following a renamed issue). */
 export function readIssueCursor(): IssueCursor {
-  return cursor;
+  return cursor.get();
 }

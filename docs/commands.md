@@ -29,6 +29,7 @@ Nothing in the app is wired point to point. Every action is a **command** with a
 - **Catalog**: `src/shared/stores.ts` maps each store id to its value type.
 - Main owns every value (`StoreHub` in `src/main/core/stores.ts`). A feature defines its stores at startup and changes them with `stores.set(id, value)`; each change is broadcast to every window and to main-side listeners (the menu rebuilds this way).
 - Renderers read with `useStore(id)`: the first read is synchronous, so the first render is already correct, and later changes re-render. Renderers never write a store; they run a command whose handler does.
+- State one window keeps for itself (a page's cursor, the open menu, a comment being edited, rule drafts) isn't a store: it's a `createLocalStore` value (`hooks/localStore.ts`), read with `useLocalStore` and set from anywhere in that window. It never goes through main.
 - **Where the main window was**: `nav.shown` also records the page in the `app.place` setting (per account, so another account's issue never comes back), and `nav.rememberSelection` what is open on it: the Needs me item and a list's issue (`useRememberSelection`, once the cursor rests). With "Open to: Where you left off" the window starts there and puts the cursors back; Needs me falls back to its first item if that one has gone.
 - Stores hold small live state (connection status, theme, mode switches). Entity data (issues, comments, worklogs) belongs to the data layer in [data-layer.md](data-layer.md), not to stores.
 

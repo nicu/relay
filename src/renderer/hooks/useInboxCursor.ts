@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createLocalStore, useLocalStore } from './localStore';
 
 /**
  * Three separate things, the way Linear does it:
@@ -19,30 +19,20 @@ export interface InboxCursor {
 }
 
 // One cursor per window, shared by the inbox list and its detail panel.
-let cursor: InboxCursor = {
+const cursor = createLocalStore<InboxCursor>({
   current: null,
   picked: new Set(),
   anchor: null,
   snoozeMenu: false,
-};
-const listeners = new Set<() => void>();
+});
 
 function set(next: Partial<InboxCursor>) {
-  cursor = { ...cursor, ...next };
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  cursor.set({ ...cursor.get(), ...next });
 }
 
 /** Which inbox item is open and which are ticked, and a way to change it. */
 export function useInboxCursor() {
-  const value = useSyncExternalStore(subscribe, () => cursor);
-  return [value, set] as const;
+  return [useLocalStore(cursor), set] as const;
 }
 
 /** Changes the cursor outside a component (restoring it at launch). */

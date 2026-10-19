@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react';
 import { isoDate, type CalendarRange } from '../../shared/calendar';
+import { createLocalStore, useLocalStore } from './localStore';
 
 export interface WeekCursor {
   range: CalendarRange;
@@ -19,11 +19,13 @@ function readRange(): CalendarRange {
 }
 
 // One cursor per window, shared by the Week page and its summary panel.
-let cursor: WeekCursor = { range: readRange(), date: isoDate(new Date()) };
-const listeners = new Set<() => void>();
+const cursor = createLocalStore<WeekCursor>({
+  range: readRange(),
+  date: isoDate(new Date()),
+});
 
 function set(next: Partial<WeekCursor>) {
-  cursor = { ...cursor, ...next };
+  cursor.set({ ...cursor.get(), ...next });
   if (next.range) {
     try {
       localStorage.setItem(RANGE_KEY, next.range);
@@ -31,18 +33,9 @@ function set(next: Partial<WeekCursor>) {
       // Storage unavailable: keep it for this session only.
     }
   }
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
 }
 
 /** Which day or week the Week page shows, and a way to move it. */
 export function useWeekCursor() {
-  const value = useSyncExternalStore(subscribe, () => cursor);
-  return [value, set] as const;
+  return [useLocalStore(cursor), set] as const;
 }

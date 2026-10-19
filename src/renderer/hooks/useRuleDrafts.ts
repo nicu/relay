@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createLocalStore, useLocalStore } from './localStore';
 import type { Rule } from '../../shared/rules/model';
 
 // Unsaved edits to rules, per rule id, kept in this window until Save or
@@ -16,18 +16,9 @@ interface Drafts {
 }
 
 const drafts = new Map<string, Drafts>();
-const listeners = new Set<() => void>();
-let version = 0;
-
-function changed() {
-  version++;
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+// Bumped on every change: the drafts themselves change in place.
+const version = createLocalStore(0);
+const changed = () => version.set(version.get() + 1);
 
 const entry = (id: string) => {
   let found = drafts.get(id);
@@ -97,5 +88,5 @@ export function decidingDraft(saved: Rule): Rule | undefined {
 
 /** Re-renders when any draft changes. */
 export function useRuleDrafts() {
-  useSyncExternalStore(subscribe, () => version);
+  useLocalStore(version);
 }

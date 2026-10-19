@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createLocalStore, useLocalStore } from './localStore';
 import { holdFocus, type FloatingAnchor } from '../primitives';
 import type { MenuEntry, MenuOptions } from './useContextMenu';
 
@@ -15,10 +15,8 @@ export interface MenuRequest {
   close: (chosen?: () => void) => void;
 }
 
-let current: MenuRequest | null = null;
+const open = createLocalStore<MenuRequest | null>(null);
 let nextId = 1;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((listener) => listener());
 
 /**
  * Opens a menu (one at a time: a new one closes the open one). Resolves
@@ -29,7 +27,7 @@ export function requestMenu(
   anchor: FloatingAnchor,
   options: MenuOptions = {},
 ): Promise<void> {
-  current?.close();
+  open.get()?.close();
   const returnFocus = holdFocus();
   return new Promise((resolve) => {
     const request: MenuRequest = {
@@ -38,32 +36,25 @@ export function requestMenu(
       anchor,
       options,
       close: (chosen) => {
-        if (current !== request) return;
-        current = null;
-        emit();
+        if (open.get() !== request) return;
+        open.set(null);
         returnFocus();
         chosen?.();
         resolve();
       },
     };
-    current = request;
-    emit();
+    open.set(request);
   });
 }
 
 /** Closes the open menu, if any, choosing nothing. */
 export function closeMenu() {
-  current?.close();
+  open.get()?.close();
 }
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
 
 /** The open menu, for the window's `MenuHostContainer`. */
 export function useMenuRequest() {
-  return useSyncExternalStore(subscribe, () => current);
+  return useLocalStore(open);
 }
 
 // Where the pointer last pressed: a menu opened without a place opens there,

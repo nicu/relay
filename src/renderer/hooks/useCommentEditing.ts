@@ -1,24 +1,14 @@
-import { useSyncExternalStore } from 'react';
+import { createLocalStore, useLocalStore } from './localStore';
 
 // The comment being edited in this window (`comment.edit`), if any: its
 // thread entry draws the editor in place of its text.
-let editing: string | null = null;
-const listeners = new Set<() => void>();
+const editing = createLocalStore<string | null>(null);
 
 export function setCommentEditing(id: string | null) {
-  if (id === editing) return;
-  editing = id;
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  editing.set(id);
 }
 
 /** The id of the comment being edited, or null. */
 export function useCommentEditing() {
-  return useSyncExternalStore(subscribe, () => editing);
+  return useLocalStore(editing);
 }

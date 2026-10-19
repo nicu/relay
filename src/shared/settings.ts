@@ -56,8 +56,8 @@ export interface Preferences {
   syncOnWake: boolean;
   /**
    * How long anything is kept around, in days: done issues in My work and
-   * the involved set, activity, rule history, notifications, Searched for
-   * and unviewed images. Never Inbox: its items stay until cleared.
+   * the involved set, activity, rule history, notifications, issues looked
+   * up in Jira and unviewed images. Never Inbox: its items stay until cleared.
    */
   keepDays: 7 | 14 | 30 | 90;
   // Workflow & rules
@@ -377,7 +377,7 @@ export const SETTINGS: SettingsSection[] = [
                 { label: 'Where you left off', value: 'last' },
                 { label: 'Inbox', value: 'needs-me' },
                 { label: 'My work', value: 'my-work' },
-                { label: 'Week', value: 'week' },
+                { label: 'Timesheet', value: 'week' },
                 { label: 'Flow', value: 'flow' },
               ],
             },

@@ -83,13 +83,9 @@ export interface MutationMap {
   rulesResort: Spec<Record<string, never>>;
   /**
    * Records that the user opened an issue now (local only, never undoable);
-   * an issue in Searched for stays another month from now.
+   * an issue looked up in Jira stays stored another month from now.
    */
   issueMarkSeen: Spec<{ key: string }>;
-  /** Takes issues out of Searched for (local only). */
-  issuesRemoveSearched: Spec<{ keys: string[] }>;
-  /** Empties Searched for (local only). */
-  issuesClearSearched: Spec<Record<string, never>>;
   /**
    * Adds a web link to an issue (local only, never sent to Jira). `url` must
    * be http(s); `title` defaults to the URL's host and path.
@@ -199,8 +195,6 @@ export const MUTATION_TOPICS: {
   ruleReplaceStatus: [topics.rules(), topics.inbox()],
   rulesResort: [topics.rules(), topics.inbox()],
   issueMarkSeen: [],
-  issuesRemoveSearched: [topics.list('searched')],
-  issuesClearSearched: [topics.list('searched')],
   issueLinkAdd: ({ key }) => [topics.issue(key)],
   issueLinkRemove: ({ key }) => [topics.issue(key)],
   issueCommentAdd: ({ key }) => [topics.issue(key)],

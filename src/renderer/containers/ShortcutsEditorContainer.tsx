@@ -66,7 +66,7 @@ function groups(): Group[] {
     { title: 'Everywhere', ids: everywhere },
     {
       title: 'Lists and Inbox',
-      note: 'They work while a list or board has focus: Inbox, My work, Searched for, an epic’s issues. Done, Snooze and the rest of Inbox’s only there.',
+      note: 'They work while a list or board has focus: Inbox, My work, an epic’s issues. Done, Snooze and the rest of Inbox’s only there.',
       ids: lists,
     },
     {

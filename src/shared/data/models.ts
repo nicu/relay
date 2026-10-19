@@ -33,7 +33,7 @@ export interface Issue {
   /** Epoch milliseconds. */
   createdAt: number;
   updatedAt: number;
-  /** Searched for only: when it was found or last opened. */
+  /** Looked-up issues only: when it was found or last opened. */
   openedAt?: number;
   /** Its status or assignee changed in the app and isn't in Jira yet, or was refused. */
   pending?: { status?: SyncMarkers; assignee?: SyncMarkers };

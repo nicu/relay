@@ -69,7 +69,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
 };
 
 /**
- * Every list's view keys (Inbox, My work, Searched for, an epic's issues,
+ * Every list's view keys (Inbox, My work, an epic's issues,
  * as list or board): each runs them from its own key handler while it has
  * focus, on the row under the cursor or its selection.
  */

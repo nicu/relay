@@ -13,7 +13,7 @@ export function WeekPanelContainer() {
   return (
     <PagePanelContainer
       page={{
-        label: 'Week',
+        label: 'Timesheet',
         lead: <Icon name="calendar" size="sm" />,
         body: <WeekSummaryContainer />,
         padded: true,

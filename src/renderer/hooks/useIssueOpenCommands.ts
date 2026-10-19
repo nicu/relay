@@ -26,7 +26,6 @@ export function useIssueOpenCommands({
   pageEpic,
   issuesPage,
   assigned,
-  searched,
   inboxItems,
   showInspector,
 }: {
@@ -37,7 +36,6 @@ export function useIssueOpenCommands({
   pageEpic: string | null;
   issuesPage: boolean;
   assigned: Issue[] | undefined;
-  searched: Issue[] | undefined;
   inboxItems: InboxItem[] | undefined;
   showInspector: () => void;
 }) {
@@ -49,7 +47,7 @@ export function useIssueOpenCommands({
   const preview = useStore('issues.preview');
 
   // An issue's page, in its tab (or the preview slot). One the app doesn't
-  // hold is looked up in Jira first (it joins Searched for); one Jira
+  // hold is looked up in Jira first (and kept a while); one Jira
   // doesn't have opens there. The epic of an issue it holds is known to
   // exist: its page fetches it.
   useCommandHandler('issue.open', ({ key, groupId, tab }) => {
@@ -68,7 +66,6 @@ export function useIssueOpenCommands({
       tabs.issues[key] ||
       Object.values(tabs.issues).some((i) => i.epic?.key === key) ||
       assigned?.some(held) ||
-      searched?.some(held) ||
       inboxItems?.some((i) => i.issue?.key === key);
     if (known) return showIssue(key, groupId);
     void readIssueDetails(key).then(async (details) => {
@@ -106,18 +103,12 @@ export function useIssueOpenCommands({
     void runCommand('tabs.setPinned', { key, pinned: !pinned });
   });
 
-  // Peek: the issue panel of the list on show (My work, Searched for, an
-  // epic's issues), else its Inbox item, else My work's or Searched for's
-  // panel; else its own page.
+  // Peek: the issue panel of the list on show (My work, an epic's issues),
+  // else its Inbox item, else My work's panel; else its own page.
   useCommandHandler('issue.peek', ({ key }) => {
     void runCommand('tabs.visit', { key });
     const assignedIssue = assigned?.some((i) => i.key === key);
-    const shownList =
-      navigation.activeId === 'my-work'
-        ? assigned
-        : navigation.activeId === 'searched'
-          ? searched
-          : undefined;
+    const shownList = navigation.activeId === 'my-work' ? assigned : undefined;
     if (issuesPage && shownList?.some((i) => i.key === key)) {
       setIssueCursor({ view: navigation.activeId, key });
       showInspector();
@@ -143,12 +134,6 @@ export function useIssueOpenCommands({
     if (assignedIssue) {
       navigation.go('my-work');
       setIssueCursor({ view: 'my-work', key });
-      showInspector();
-      return;
-    }
-    if (searched?.some((i) => i.key === key)) {
-      navigation.go('searched');
-      setIssueCursor({ view: 'searched', key });
       showInspector();
       return;
     }

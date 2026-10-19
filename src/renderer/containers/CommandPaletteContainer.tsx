@@ -370,7 +370,7 @@ export function CommandPaletteContainer() {
 
   const flat = sections.flatMap((section) => section.rows as Row[]);
 
-  // Found: Searched for, with the issue open; otherwise the row says why.
+  // Found: the issue opens; otherwise the row says why.
   const runLookup = async (typed: string) => {
     const key = typed.toUpperCase();
     setLookup({ query: typed, state: 'running', key });

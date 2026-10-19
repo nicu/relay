@@ -18,7 +18,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
 ## Pages
 
 - **General**:
-  - Startup: open at login; open to (Where you left off, the default: the page and what was open on it, the Inbox item or a list's issue; or Inbox, My work, Week, Flow); show in menu bar (coming soon); dock badge (Inbox / unread / off).
+  - Startup: open at login; open to (Where you left off, the default: the page and what was open on it, the Inbox item or a list's issue; or Inbox, My work, Timesheet, Flow); show in menu bar (coming soon); dock badge (Inbox / unread / off).
   - Region: week starts on; time format (24h / 12h); working hours.
   - Updates: auto-update and version check (coming soon).
 - **Appearance**: theme cards (System, Graphite, Paper); accent (Indigo / Mint: `data-accent` on `<html>`, each a block of the accent tokens per theme at the end of `tokens.css`; a new accent is one more block and one more option); density (compact / comfortable); font size (12 / 13 / 14); show epics in the sidebar; show counts in the sidebar; group tabs by epic; open issues in preview (one slot, no tab until Open in tab; off by default); project prefix on keys (coming soon).

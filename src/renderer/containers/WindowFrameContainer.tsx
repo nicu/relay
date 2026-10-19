@@ -50,7 +50,6 @@ import { QuickOpenContainer } from './QuickOpenContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
 import { ruleFromEvent } from '../../shared/rules/factory';
-import { SearchedPageContainer } from './SearchedPageContainer';
 import { SettingsContainer, type SettingsRequest } from './SettingsContainer';
 import { SidebarContainer } from './SidebarContainer';
 import { TitleBarContainer } from './TitleBarContainer';
@@ -122,7 +121,6 @@ export function WindowFrameContainer() {
     });
   });
   const assigned = useIssueList('assigned');
-  const searched = useIssueList('searched');
   const inbox = useInbox();
   const [inboxCursor] = useInboxCursor();
   // Log time on the issue asked for, else the one the window shows: its
@@ -161,8 +159,7 @@ export function WindowFrameContainer() {
   });
 
   // Pages whose right panel shows the open issue.
-  const issuesPage =
-    navigation.activeId === 'my-work' || navigation.activeId === 'searched';
+  const issuesPage = navigation.activeId === 'my-work';
 
   // The right panel: dragged from its left edge, one width per variant.
   // Every page with a panel of its own (an item, the Week's issue, Flow's
@@ -217,7 +214,6 @@ export function WindowFrameContainer() {
     pageEpic: epicPage ? pageIssue : null,
     issuesPage,
     assigned: assigned.data,
-    searched: searched.data,
     inboxItems: inbox.data?.items,
     showInspector,
   });
@@ -282,8 +278,6 @@ export function WindowFrameContainer() {
     main = (
       <IssuesPageContainer key="my-work" viewId="my-work" title="My work" />
     );
-  } else if (navigation.activeId === 'searched') {
-    main = <SearchedPageContainer />;
   } else if (navigation.activeId === 'week') {
     main = <WeekPageContainer />;
   } else if (navigation.activeId === 'flow') {

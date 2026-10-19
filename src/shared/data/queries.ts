@@ -27,7 +27,7 @@ import { topics, type Topic } from './topics';
  * The app's issue lists (shared/involvement.ts names the sets): My work
  * (`assigned`), everything you're involved in (`involved`, which holds My
  * work), the latest `issues.jqlSearch` results, and issues looked up in Jira
- * from ⌘K (`issues.lookup`, the Searched for page).
+ * from ⌘K (`issues.lookup`), kept a while.
  */
 export type IssueListView =
   | 'assigned'

@@ -84,8 +84,8 @@ export interface CommandMap {
    */
   'issue.open': Spec<{ key: string; groupId?: string; tab?: boolean }>;
   /**
-   * Shows an issue in a list's right panel without opening a tab: its Needs
-   * me item, else My work's or Searched for's panel; else its page.
+   * Shows an issue in a list's right panel without opening a tab: its Inbox
+   * item, else My work's panel; else its page.
    */
   'issue.peek': Spec<{ key: string }>;
   'issue.copyKey': Spec<{ key: string }>;
@@ -217,7 +217,7 @@ export interface CommandMap {
   'issues.jqlSearch': Spec<{ jql: string; limit?: number }, Issue[]>;
   /**
    * Online only: looks up one issue by key in Jira (⌘K's "Look up … in
-   * Jira") and keeps it in Searched for; `found: false` when Jira has no
+   * Jira") and keeps it a while; `found: false` when Jira has no
    * such issue or the user can't see it.
    */
   'issues.lookup': Spec<{ key: string }, { found: boolean; key: string }>;
@@ -991,7 +991,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       entries: [
         { title: 'Inbox', params: { page: 'needs-me' } },
         { title: 'My work', params: { page: 'my-work' } },
-        { title: 'Week', params: { page: 'week' } },
+        { title: 'Timesheet', params: { page: 'week' } },
         { title: 'Flow › Rules', params: { page: 'flow' } },
         { title: 'Notification history', params: { page: 'notifications' } },
       ],

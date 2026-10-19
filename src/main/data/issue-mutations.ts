@@ -1,7 +1,6 @@
 // Issue mutations that change local state only. `issueMarkSeen` records when
 // the user last opened an issue in the app; it's never undoable and no other
-// window shows it (topics `[]`). Searched for's removals are undoable: they
-// snapshot the list entries they take out and put them back on undo. Links
+// window shows it (topics `[]`). Links
 // added in the app are local only too: undo removes or puts back the row.
 // Comments go to Jira through the outbox: undo cancels the queued op, or
 // deletes the comment once Jira has it. A status or assignee change is undone
@@ -41,7 +40,7 @@ import type {
 } from '../sync/outbox';
 import { urlTitle, webUrl } from './links';
 import type { MutationImpl } from './mutations';
-import { revertOutboxWrite, type UndoPlan } from './undo';
+import { revertOutboxWrite } from './undo';
 
 export type IssueMutations = {
   [M in Extract<MutationName, `issue${string}`>]: MutationImpl<
@@ -445,36 +444,12 @@ export function createIssueMutations(deps: {
       origin: 'app',
     });
 
-  const remove = (keys: string[]) =>
-    deps.issues.removeFromList('searched', keys);
-  const removal = (
-    keys: string[] | undefined,
-    phrase: (what: string) => [label: string, done: string],
-  ): UndoPlan | null => {
-    const entries = deps.issues.entries('searched', keys);
-    if (entries.length === 0) return null;
-    const what =
-      entries.length === 1 ? entries[0].key : `${entries.length} issues`;
-    const [label, done] = phrase(what);
-    const taken = entries.map((entry) => entry.key);
-    return {
-      label,
-      done,
-      capture: () => {
-        const before = deps.issues.entries('searched', taken);
-        return () => deps.issues.restore('searched', before);
-      },
-      apply: () => remove(taken),
-    };
-  };
-
   return {
     issueMarkSeen: {
       run: ({ key }) => {
         const at = now();
         deps.issues.markSeen(key, at);
-        // Opening keeps a Searched for issue another month (not broadcast:
-        // the list reorders next time it's read, not under the user).
+        // Opening keeps a looked-up issue stored another month.
         deps.issues.touch('searched', key, at);
       },
     },
@@ -732,23 +707,6 @@ export function createIssueMutations(deps: {
           apply: () => void queueAssignee(issueKey, person),
         };
       },
-    },
-    issuesRemoveSearched: {
-      run: ({ keys }) => remove(keys),
-      undoable: ({ keys }) =>
-        removal(keys, (what) => [
-          `Remove ${what} from Searched for`,
-          `Removed ${what} from Searched for`,
-        ]),
-    },
-    issuesClearSearched: {
-      run: () =>
-        remove(deps.issues.entries('searched').map((entry) => entry.key)),
-      undoable: () =>
-        removal(undefined, () => [
-          'Clear Searched for',
-          'Cleared Searched for',
-        ]),
     },
   };
 }

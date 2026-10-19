@@ -66,7 +66,7 @@ import { fetchOpenVersions, type VersionRef } from '../jira/issue-edits';
 import { FRESH_FOR, SyncEngine } from '../sync/engine';
 import type { JiraService } from './jira-connection';
 
-/** Searched for keeps at most this many issues (each for the keep window after it was last opened). */
+/** Looked-up issues: keeps at most this many issues (each for the keep window after it was last opened). */
 const SEARCHED_CAP = 200;
 /** The lists and views that show an issue's own fields. */
 const ISSUE_ROW_TOPICS: Topic[] = [
@@ -192,7 +192,7 @@ export function registerIssues(
   // Opening an issue refreshes its own row, which lists and Inbox show.
   sync.relate((topic) => (topic.startsWith('issue:') ? ISSUE_ROW_TOPICS : []));
 
-  // Searched for: the keep window after each issue was last opened, at most 200.
+  // Looked-up issues: the keep window after each issue was last opened, at most 200.
   const keptSince = (now: number) =>
     now - keepWindow(stores.get('app.preferences'));
   issues.expire('searched', keptSince(Date.now()), SEARCHED_CAP);
@@ -404,7 +404,7 @@ export function registerIssues(
       try {
         row = await queueDetails(key);
       } catch (error) {
-        // Gone from Jira, or out of reach: Searched for keeps it as last
+        // Gone from Jira, or out of reach: the stored copy stays as last
         // stored until the user removes it; say why it didn't update.
         if (
           isApiError(error) &&

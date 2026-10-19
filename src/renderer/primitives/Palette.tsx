@@ -39,15 +39,16 @@ export function PaletteDialog({
 
 /** What the palette acts on: a key and a title, or a count. */
 export function PaletteChip({
-  issueKey,
+  lead,
   children,
 }: {
-  issueKey?: string;
+  /** The issue it acts on, drawn as rows draw keys (`IssueKeyPresenter`). */
+  lead?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <span className={styles.chip}>
-      {issueKey && <span className={styles.chipKey}>{issueKey}</span>}
+      {lead}
       <span className={styles.chipText}>{children}</span>
     </span>
   );
@@ -124,6 +125,39 @@ export function PaletteSeparator() {
 }
 
 /**
+ * A label in runs: the path before its last `›` (`Settings ›`) dimmed, the
+ * matched part in the accent.
+ */
+function labelRuns(label: string, match?: [number, number]) {
+  const cut = label.lastIndexOf(' › ');
+  const pathEnd = cut < 0 ? 0 : cut + 3;
+  const edges = [...new Set([0, pathEnd, ...(match ?? []), label.length])].sort(
+    (a, b) => a - b,
+  );
+  return edges.slice(0, -1).map((start, index) => {
+    const end = edges[index + 1];
+    if (start === end) return null;
+    const text = label.slice(start, end);
+    const hit = !!match && start >= match[0] && end <= match[1];
+    const path = end <= pathEnd;
+    return hit ? (
+      <mark
+        key={start}
+        className={path ? `${styles.mark} ${styles.path}` : styles.mark}
+      >
+        {text}
+      </mark>
+    ) : path ? (
+      <span key={start} className={styles.path}>
+        {text}
+      </span>
+    ) : (
+      text
+    );
+  });
+}
+
+/**
  * One palette row: lead glyph, key, label (with the matched run), meta, keys;
  * with an excerpt, a second line of where else it matched. `menu`: a menu's
  * shorter row, with a check mark's column when `checked` is set (true or
@@ -181,19 +215,7 @@ export function PaletteItem({
           <span className={styles.key}>{issueKey}</span>
         </span>
       )}
-      <span className={styles.label}>
-        {match ? (
-          <>
-            {label.slice(0, match[0])}
-            <mark className={styles.mark}>
-              {label.slice(match[0], match[1])}
-            </mark>
-            {label.slice(match[1])}
-          </>
-        ) : (
-          label
-        )}
-      </span>
+      <span className={styles.label}>{labelRuns(label, match)}</span>
     </>
   );
   const classes = [

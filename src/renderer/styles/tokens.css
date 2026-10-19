@@ -213,11 +213,17 @@
      search field over a long one. */
   --menu-min-w: 160px;
   --menu-max-w: 320px;
-  --menu-item-h: 22px;
   --menu-pad: 5px;
   --radius-menu: 8px;
-  --radius-menu-item: 4px;
   --menu-search-h: 30px;
+  /* Every row of a list you pick from (menus, pickers, the @ list, ⌘K, ⌘P):
+     one text size, inset and radius, and the accent under the pointer or
+     the keys. Menus' and pickers' rows are `row-h` tall; the palettes',
+     which carry keys and more, `palette-item-h`. */
+  --text-row: var(--text-control);
+  --row-h: 26px;
+  --row-pad-x: var(--sp-8);
+  --radius-row: var(--radius-md);
   /* A popover as wide as its content (the @ list), within these. */
   --popover-fit-min-w: 160px;
   --popover-fit-max-w: 280px;
@@ -371,7 +377,7 @@
   --palette-w: 640px;
   --palette-top: 96px;
   --palette-input-h: 52px;
-  --palette-item-h: 36px;
+  --palette-item-h: 32px;
   --palette-list-max-h: 404px;
   --palette-footer-h: 34px;
   --palette-chip-max-w: 340px;
@@ -379,7 +385,6 @@
   --palette-aside-max-w: 200px;
   --palette-blur: blur(28px) saturate(170%);
   --radius-palette: 12px;
-  --radius-palette-item: 7px;
   --text-palette-input: round(calc(16px * var(--font-scale)), 0.5px);
   --key-cap: 18px;
 
@@ -621,8 +626,8 @@
     0 0 0 1px rgba(255, 255, 255, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 64px rgba(0, 0, 0, 0.5);
   --palette-line: rgba(255, 255, 255, 0.07);
-  --palette-hover: rgba(255, 255, 255, 0.05);
-  --palette-active: rgba(255, 255, 255, 0.08);
+  --row-active: var(--sel);
+  --on-row-active: var(--on-sel);
   --palette-chip: rgba(255, 255, 255, 0.08);
   --key-cap-bg: rgba(255, 255, 255, 0.07);
   --rule-tok: var(--widget);
@@ -680,8 +685,8 @@
     0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8),
     0 24px 64px rgba(0, 0, 0, 0.18);
   --palette-line: rgba(0, 0, 0, 0.07);
-  --palette-hover: rgba(0, 0, 0, 0.04);
-  --palette-active: rgba(0, 0, 0, 0.06);
+  --row-active: var(--sel);
+  --on-row-active: var(--on-sel);
   --palette-chip: rgba(0, 0, 0, 0.06);
   --key-cap-bg: rgba(0, 0, 0, 0.06);
   --rule-tok: var(--inset);

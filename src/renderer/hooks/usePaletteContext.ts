@@ -10,8 +10,9 @@ export interface PaletteSelection {
   kinds: SelectionKind[];
   /** How many items are selected (the chip reads `N selected` above one). */
   count: number;
-  /** One item: its Jira key, if it has one, and its title. */
+  /** One item: its Jira key, if it has one, its issue type, and its title. */
   key?: string;
+  type?: string;
   title?: string;
   /** What `issue` commands run on, once each. */
   issueKeys: string[];

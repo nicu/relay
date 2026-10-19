@@ -46,6 +46,60 @@ const HINTS = [
 ];
 
 const ICONS: Partial<Record<CommandId, IconName>> = {
+  'settings.open': 'gear',
+  'issue.peek': 'sidebar-right',
+  'tabs.open': 'plus',
+  'issue.openInTab': 'plus',
+  'tabs.setPinned': 'star',
+  'tabs.ungroup': 'minus',
+  'tabs.dissolveGroup': 'minus',
+  'tabs.closeGroup': 'close',
+  'tabs.toggleGroupByEpic': 'list',
+  'tabs.reveal': 'list',
+  'tabs.newInGroup': 'plus',
+  'tabs.openGroupLinks': 'external',
+  'tabs.move': 'grip',
+  'issue.openLinks': 'external',
+  'issue.addLink': 'link',
+  'issues.jqlSearch': 'search',
+  'issue.comment': 'comment',
+  'comment.edit': 'pencil',
+  'issue.editDescription': 'pencil',
+  'issue.changePriority': 'sliders',
+  'issue.changeEpic': 'branch',
+  'issue.changeSprint': 'clock',
+  'issue.changeFixVersions': 'release',
+  'issue.changeReporter': 'person',
+  'issue.assignToMe': 'person',
+  'issue.unassign': 'person',
+  'outbox.retry': 'sync',
+  'outbox.discard': 'close',
+  'outbox.keepMine': 'check',
+  'worklog.edit': 'clock',
+  'week.setDisplay': 'sliders',
+  'week.previous': 'back',
+  'week.next': 'forward',
+  'week.today': 'calendar',
+  'week.showDay': 'calendar',
+  'week.showWeek': 'calendar',
+  'week.showMonth': 'calendar',
+  'inbox.snoozeWith': 'snooze',
+  'inbox.wake': 'bell',
+  'inbox.openMoreMenu': 'more',
+  'epic.choosePeople': 'person',
+  'epic.onlyMine': 'person',
+  'epic.clearPeople': 'filter',
+  'panel.showIssue': 'sidebar-right',
+  'issue.toggleThreadOrder': 'sort-desc',
+  'issues.openMoreMenu': 'more',
+  'issues.toggleSortDirection': 'sort-desc',
+  'attachments.clearAll': 'database',
+  'rules.readImport': 'file',
+  'rules.edit': 'rule',
+  'rules.resort': 'rule',
+  'rules.save': 'check',
+  'rules.restore': 'back',
+  'view.focusSearch': 'search',
   'inbox.done': 'check-circle',
   'inbox.dismiss': 'circle-slash',
   'inbox.snooze': 'snooze',
@@ -409,7 +463,11 @@ export function CommandPaletteContainer() {
   const chip = selection
     ? selection.count > 1
       ? { text: `${selection.count} selected` }
-      : { issueKey: selection.key, text: selection.title ?? '' }
+      : {
+          issueKey: selection.key,
+          type: selection.type ? issueTypeView(selection.type) : undefined,
+          text: selection.title ?? '',
+        }
     : undefined;
 
   return (

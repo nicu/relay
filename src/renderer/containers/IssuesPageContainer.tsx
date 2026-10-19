@@ -98,6 +98,7 @@ export function IssuesPageContainer({
           kinds: ['issue'],
           count: selected.length,
           key: selected[0].key,
+          type: selected[0].type,
           title: selected[0].summary,
           issueKeys: selected.map((issue) => issue.key),
         },

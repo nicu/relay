@@ -152,11 +152,23 @@ export function Floating({
       dismiss.current();
     };
     const onBlur = () => dismiss.current();
+    // Nothing under it scrolls while it's open, as with a native menu: it
+    // would slide away from what the float belongs to. Its own rows scroll.
+    const onScrollGesture = (event: Event) => {
+      if (panel.current?.contains(event.target as Node)) return;
+      if (floatingLayerOf(event.target)) return;
+      event.preventDefault();
+    };
+    const blocking = { capture: true, passive: false } as const;
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('blur', onBlur);
+    window.addEventListener('wheel', onScrollGesture, blocking);
+    window.addEventListener('touchmove', onScrollGesture, blocking);
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('blur', onBlur);
+      window.removeEventListener('wheel', onScrollGesture, blocking);
+      window.removeEventListener('touchmove', onScrollGesture, blocking);
     };
   }, []);
 

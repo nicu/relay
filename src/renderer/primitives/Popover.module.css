@@ -5,9 +5,12 @@
   max-width: calc(100vw - var(--gutter));
   overflow: hidden;
   border-radius: var(--radius-popover);
-  background: var(--pop);
-  box-shadow: var(--pop-shadow);
+  /* Frosted glass, as the palette's sheet and menus. */
+  background: var(--palette-bg);
+  box-shadow: var(--palette-shadow);
   color: var(--text);
+  -webkit-backdrop-filter: var(--palette-blur);
+  backdrop-filter: var(--palette-blur);
   /* Anchored in a one-line strip (the title bar), its text still wraps. */
   white-space: normal;
 }
@@ -27,6 +30,7 @@
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .body {
@@ -35,6 +39,7 @@
   gap: var(--sp-12);
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--sp-14) var(--sp-14) var(--sp-16);
 }
 
@@ -45,5 +50,6 @@
   gap: var(--sp-8);
   padding: var(--sp-8) var(--sp-10);
   border-top: var(--hairline) solid var(--line);
-  background: var(--pop-foot);
+  /* A tint over the glass, not a fill. */
+  background: color-mix(in srgb, var(--pop-foot) 55%, transparent);
 }

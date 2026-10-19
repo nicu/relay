@@ -29,13 +29,6 @@
   white-space: nowrap;
 }
 
-.chipKey {
-  flex: none;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-micro);
-}
-
 .chipText {
   min-width: 0;
   overflow: hidden;
@@ -78,51 +71,49 @@
 .item {
   display: flex;
   align-items: center;
-  gap: var(--sp-10);
+  gap: var(--sp-8);
   height: var(--palette-item-h);
-  padding: 0 var(--sp-10);
-  border-radius: var(--radius-palette-item);
+  padding: 0 var(--row-pad-x);
+  border-radius: var(--radius-row);
   color: var(--text);
-  font-size: var(--text-lead);
+  font-size: var(--text-row);
   cursor: default;
 }
 
-.item:hover {
-  background: var(--palette-hover);
-}
-
+/* The row under the pointer or the keys: the accent, as every menu and
+   picker draws it (PickerItem). The pointer moves the active row, so there's
+   no separate hover. */
 .item.active {
-  background: var(--palette-active);
+  background: var(--row-active);
+  color: var(--on-row-active);
 }
 
-/* A menu's row: shorter, in the controls' size. */
-/* A menu's row looks like a native menu's: short, the controls' text, the
-   row under the pointer or the keys filled with the accent. */
+.item.active
+  :where(
+    .lead,
+    .key,
+    .meta,
+    .check,
+    .shortcut,
+    .aside,
+    .excerpt,
+    .excerptLabel,
+    .mark,
+    .path
+  ) {
+  color: var(--on-row-active);
+}
+
+/* A menu's row: as tall as a picker's. */
 .item.menuItem {
   gap: var(--sp-6);
-  height: var(--menu-item-h);
-  padding: 0 var(--sp-8);
-  border-radius: var(--radius-menu-item);
-  font-size: var(--text-control);
-}
-
-.item.menuItem:hover {
-  background: transparent;
-}
-
-.item.menuItem.active {
-  background: var(--sel);
-  color: var(--on-sel);
-}
-
-.item.menuItem.active :where(.lead, .key, .meta, .check, .shortcut) {
-  color: var(--on-sel);
+  height: var(--row-h);
 }
 
 .shortcut {
   padding-left: var(--sp-12);
   color: var(--faint);
-  font-size: var(--text-control);
+  font-size: var(--text-row);
   white-space: nowrap;
 }
 
@@ -130,7 +121,6 @@
   color: var(--faint);
 }
 
-.item.disabled:hover,
 .item.disabled.active {
   background: transparent;
   color: var(--faint);
@@ -213,6 +203,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A label's path (`Settings ›`): quieter than what it leads to. */
+.path {
+  color: var(--muted);
 }
 
 .mark {

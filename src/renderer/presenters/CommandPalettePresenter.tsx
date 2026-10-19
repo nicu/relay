@@ -5,6 +5,8 @@ import {
   PaletteFooter,
   PaletteInput,
 } from '../primitives';
+import type { IssueTypeView } from '../view/issueShape';
+import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './CommandPalettePresenter.module.css';
 import {
   PaletteListPresenter,
@@ -23,7 +25,7 @@ export type PaletteSectionView = PaletteListSectionView<PaletteRowView>;
 
 interface CommandPalettePresenterProps {
   /** What the selection commands act on; none once removed. */
-  chip?: { issueKey?: string; text: string };
+  chip?: { issueKey?: string; type?: IssueTypeView; text: string };
   query: string;
   placeholder: string;
   inputRef?: Ref<HTMLInputElement>;
@@ -58,7 +60,15 @@ export function CommandPalettePresenter({
     <PaletteDialog label="Command menu" onDismiss={onDismiss}>
       {chip && (
         <div className={styles.context}>
-          <PaletteChip issueKey={chip.issueKey}>{chip.text}</PaletteChip>
+          <PaletteChip
+            lead={
+              chip.issueKey && (
+                <IssueKeyPresenter issueKey={chip.issueKey} type={chip.type} />
+              )
+            }
+          >
+            {chip.text}
+          </PaletteChip>
         </div>
       )}
       <PaletteInput

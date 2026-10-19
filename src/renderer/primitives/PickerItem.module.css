@@ -14,16 +14,23 @@
   align-items: center;
   gap: var(--sp-8);
   height: 100%;
-  padding: 0 var(--sp-8);
-  border-radius: var(--radius-md);
+  padding: 0 var(--row-pad-x);
+  border-radius: var(--radius-row);
   color: var(--text);
-  font-size: var(--text-control);
+  font-size: var(--text-row);
   text-align: left;
 }
 
+/* The row under the pointer or the keys: the accent, as menus and the
+   palettes draw theirs. */
 .item:hover,
 .focused {
-  background: var(--hover);
+  background: var(--row-active);
+  color: var(--on-row-active);
+}
+
+:is(.item:hover, .focused) :where(.mark, .meta) {
+  color: var(--on-row-active);
 }
 
 .mark {
@@ -44,5 +51,5 @@
 
 .meta {
   color: var(--faint);
-  font-size: var(--text-small);
+  font-size: var(--text-row);
 }

@@ -23,6 +23,8 @@
    room); its content scrolls inside it. */
 .panel {
   position: fixed;
+  /* Its rows stop at their ends, never scrolling what's under it. */
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   min-height: 0;

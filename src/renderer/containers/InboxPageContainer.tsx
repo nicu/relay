@@ -277,6 +277,7 @@ export function InboxPageContainer() {
             : ['inboxItem'],
           count: paletteItems.length,
           key: paletteItems[0].issue?.key,
+          type: paletteItems[0].issue?.type,
           title: itemRow(paletteItems[0], now).title,
           issueKeys: paletteKeys,
         },

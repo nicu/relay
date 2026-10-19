@@ -127,6 +127,7 @@ export function WeekPageContainer() {
           kinds: ['issue'],
           count: picked.length,
           key: picked[0].issueKey,
+          type: picked[0].issueType,
           title: picked[0].issueSummary,
           issueKeys: [...new Set(picked.map((w) => w.issueKey))],
         },

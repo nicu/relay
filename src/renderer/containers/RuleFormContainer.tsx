@@ -3,7 +3,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ComponentProps,
   type DragEvent,
   type MouseEvent,
   type ReactNode,
@@ -66,12 +65,10 @@ import { RuleEditorSectionPresenter } from '../presenters/RuleEditorSectionPrese
 import { RuleGroupRowPresenter } from '../presenters/RuleGroupRowPresenter';
 import { RuleOptionsPresenter } from '../presenters/RuleOptionsPresenter';
 import { RuleTriggersPresenter } from '../presenters/RuleTriggersPresenter';
-import {
-  RuleValuePickerPresenter,
-  type PickerGroupView,
-} from '../presenters/RuleValuePickerPresenter';
+import { type PickerGroupView } from '../presenters/RuleValuePickerPresenter';
 import { RuleWhenPresenter } from '../presenters/RuleWhenPresenter';
 import { PickerListContainer } from './PickerListContainer';
+import { ValuePickerContainer } from './ValuePickerContainer';
 import {
   Checkbox,
   GhostButton,
@@ -90,34 +87,6 @@ const TRIGGERS: { type: TriggerType; label: string }[] = [
   { type: 'demand', label: 'On demand' },
   { type: 'schedule', label: 'Schedule…' },
 ];
-
-/** The rule editor's value picker, its options a virtual checklist. */
-function ValuePicker({
-  label,
-  groups,
-  onToggle,
-  ...picker
-}: Omit<ComponentProps<typeof RuleValuePickerPresenter>, 'list'> & {
-  label: string;
-  groups: PickerGroupView[];
-  onToggle: (id: string) => void;
-}) {
-  const any = groups.some((group) => group.options.length > 0);
-  return (
-    <RuleValuePickerPresenter
-      {...picker}
-      list={
-        any && (
-          <PickerListContainer
-            label={label}
-            groups={groups}
-            onToggle={onToggle}
-          />
-        )
-      }
-    />
-  );
-}
 
 const MATCHES: { value: Match; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -466,7 +435,7 @@ export function RuleFormContainer({
     if (kind === 'status') {
       const chosen = list as StatusRef[];
       return (
-        <ValuePicker
+        <ValuePickerContainer
           label={FIELDS[row.field].label}
           groups={statusGroups(chosen)}
           empty={
@@ -513,7 +482,7 @@ export function RuleFormContainer({
         setRow(path, { ...row, value: [...chosen, { id: text, name: text }] });
       };
       return (
-        <ValuePicker
+        <ValuePickerContainer
           label={FIELDS[row.field].label}
           groups={[
             {
@@ -548,7 +517,7 @@ export function RuleFormContainer({
             : CATEGORY_LABELS;
       const chosen = list as string[];
       return (
-        <ValuePicker
+        <ValuePickerContainer
           label={FIELDS[row.field].label}
           groups={[
             {
@@ -582,7 +551,7 @@ export function RuleFormContainer({
       }
     };
     return (
-      <ValuePicker
+      <ValuePickerContainer
         label={FIELDS[row.field].label}
         groups={[]}
         input={{
@@ -954,7 +923,7 @@ export function RuleFormContainer({
       setActions(then, typing);
     };
     const statusPicker = action.do === 'transition' && (
-      <ValuePicker
+      <ValuePickerContainer
         label="Move to"
         groups={statusGroups(action.to ? [action.to] : [])}
         empty="No statuses yet; they’re loading from Jira."

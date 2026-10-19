@@ -129,6 +129,8 @@ export interface VirtualListProps<T> {
   ) => { index: number; offset: number } | null;
   /** Height kept clear at the top when scrolling the cursor into view. */
   stickyInset?: number;
+  /** Takes focus when the float it's in opens (a picker's list). */
+  autoFocus?: boolean;
   /**
    * Scroll with the nearest scrolling ancestor (a page whose header scrolls
    * away above the list) instead of a box of its own.
@@ -175,6 +177,7 @@ export function VirtualListContainer<T>({
   onItemMouseDown,
   getSticky,
   stickyInset = 0,
+  autoFocus,
   outerScroll,
   handleRef,
 }: VirtualListProps<T>) {
@@ -274,6 +277,21 @@ export function VirtualListContainer<T>({
     if (navigation.onKeyDown(event)) event.stopPropagation();
   };
 
+  // A picker's list that appears inside an open float (a value picker in
+  // a condition group) takes the keys, unless a field there has them; one
+  // opening with its float is focused by the float (`Floating`).
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (!autoFocus || !element) return;
+    const layer = element.closest('[popover]');
+    if (!layer?.matches(':popover-open')) return;
+    const focused = document.activeElement;
+    if (focused && layer.contains(focused) && isEditable(focused)) return;
+    element.focus({ preventScroll: true });
+    // Once, as it appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Tabbing in puts the cursor on the selection (or the first row). When
   // the selection is elsewhere (another column of a board), no row gets
   // the cursor, so one card isn't marked beside the selected one; the
@@ -355,6 +373,7 @@ export function VirtualListContainer<T>({
       onKeyDown={handleKeyDown}
       onFocus={handleFocus}
       onBlur={() => setActive(false)}
+      autoFocus={autoFocus}
     />
   );
 }

@@ -11,9 +11,14 @@
 
 .item {
   display: flex;
+  box-sizing: border-box;
   align-items: center;
   gap: var(--sp-8);
   height: 100%;
+  /* A clear edge: fills stop a hair short, so two chosen or lit rows in a
+     row never merge into one block. */
+  border: var(--hairline) solid transparent;
+  background-clip: padding-box;
   padding: 0 var(--row-pad-x);
   border-radius: var(--radius-row);
   color: var(--text);
@@ -23,14 +28,14 @@
 
 /* A chosen row: a neutral tint (the accent marks the cursor). */
 .chosen {
-  background: var(--row-chosen);
+  background-color: var(--row-chosen);
 }
 
 /* The row under the pointer or the keys: the accent, as menus and the
    palettes draw theirs. */
 .item:hover,
 .focused {
-  background: var(--row-active);
+  background-color: var(--row-active);
   color: var(--on-row-active);
 }
 

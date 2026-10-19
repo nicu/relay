@@ -6,9 +6,8 @@ import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
 import { usePlatform } from '../hooks/usePlatform';
 import { EpicFilterBarPresenter } from '../presenters/EpicFilterBarPresenter';
-import { RuleValuePickerPresenter } from '../presenters/RuleValuePickerPresenter';
 import { GhostButton, Kbd, Popover, Text } from '../primitives';
-import { PickerListContainer } from './PickerListContainer';
+import { ValuePickerContainer } from './ValuePickerContainer';
 
 /** Names spelled out in the filter chip; the rest are `+N`. */
 const MAX_NAMES = 2;
@@ -93,36 +92,30 @@ export function EpicFilterBarContainer({
         </>
       }
     >
-      <RuleValuePickerPresenter
+      <ValuePickerContainer
+        label="People"
         input={{
           value: search,
           placeholder: 'Filter people…',
           onChange: setSearch,
           onSubmit: () => listed[0] && onToggle(listed[0].id),
         }}
-        list={
-          listed.length > 0 && (
-            <PickerListContainer
-              label="People"
-              groups={[
-                {
-                  heading: 'With issues in this epic',
-                  options: listed.map((person) => ({
-                    id: person.id,
-                    label: nameOf(person),
-                    checked: on.has(person.id),
-                    meta: String(person.count),
-                    person:
-                      person.id === UNASSIGNED
-                        ? undefined
-                        : { name: person.name, avatarUrl: person.avatarUrl },
-                  })),
-                },
-              ]}
-              onToggle={onToggle}
-            />
-          )
-        }
+        groups={[
+          {
+            heading: 'With issues in this epic',
+            options: listed.map((person) => ({
+              id: person.id,
+              label: nameOf(person),
+              checked: on.has(person.id),
+              meta: String(person.count),
+              person:
+                person.id === UNASSIGNED
+                  ? undefined
+                  : { name: person.name, avatarUrl: person.avatarUrl },
+            })),
+          },
+        ]}
+        onToggle={onToggle}
         empty="Nobody by that name."
       />
     </Popover>

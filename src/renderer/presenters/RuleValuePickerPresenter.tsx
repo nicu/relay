@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Chip, InlineInput, Text } from '../primitives';
 import styles from './RuleValuePickerPresenter.module.css';
 
@@ -25,6 +25,9 @@ interface RuleValuePickerPresenterProps {
     placeholder: string;
     onChange: (value: string) => void;
     onSubmit: () => void;
+    inputRef?: Ref<HTMLInputElement>;
+    /** ↑ or ↓: the keys go to the list under it. */
+    onArrow?: () => void;
   };
   /** Free-text values already chosen; a click removes one. */
   chips?: { id: string; label: string }[];
@@ -42,6 +45,14 @@ export function RuleValuePickerPresenter({
   empty,
 }: RuleValuePickerPresenterProps) {
   const submit = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (
+      (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+      input?.onArrow
+    ) {
+      event.preventDefault();
+      input.onArrow();
+      return;
+    }
     if (event.key !== 'Enter') return;
     event.preventDefault();
     input?.onSubmit();
@@ -54,6 +65,7 @@ export function RuleValuePickerPresenter({
           placeholder={input.placeholder}
           value={input.value}
           autoFocus
+          inputRef={input.inputRef}
           onChange={input.onChange}
           onKeyDown={submit}
         />

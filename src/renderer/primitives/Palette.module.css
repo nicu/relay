@@ -70,9 +70,14 @@
 
 .item {
   display: flex;
+  box-sizing: border-box;
   align-items: center;
   gap: var(--sp-8);
   height: var(--palette-item-h);
+  /* A clear edge: fills stop a hair short, so two chosen or lit rows in a
+     row never merge into one block. */
+  border: var(--hairline) solid transparent;
+  background-clip: padding-box;
   padding: 0 var(--row-pad-x);
   border-radius: var(--radius-row);
   color: var(--text);
@@ -84,7 +89,7 @@
    picker draws it (PickerItem). The pointer moves the active row, so there's
    no separate hover. */
 .item.active {
-  background: var(--row-active);
+  background-color: var(--row-active);
   color: var(--on-row-active);
 }
 
@@ -107,7 +112,7 @@
 
 /* A chosen row (checked): a neutral tint; the accent marks the cursor. */
 .item.chosen:not(.active) {
-  background: var(--row-chosen);
+  background-color: var(--row-chosen);
 }
 
 /* A menu's row: as tall as a picker's. */
@@ -133,7 +138,7 @@
 }
 
 .item.disabled.active {
-  background: transparent;
+  background-color: transparent;
   color: var(--faint);
 }
 

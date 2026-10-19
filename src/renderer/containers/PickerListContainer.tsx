@@ -1,9 +1,12 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent, Ref } from 'react';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { BoundedListLayout } from '../layouts/BoundedListLayout';
 import { Avatar, PickerHeading, PickerItem } from '../primitives';
 import type { PickerGroupView } from '../presenters/RuleValuePickerPresenter';
-import { VirtualListContainer } from './VirtualListContainer';
+import {
+  VirtualListContainer,
+  type VirtualListHandle,
+} from './VirtualListContainer';
 
 type PickerRow =
   | { kind: 'heading'; id: string; label: string }
@@ -26,10 +29,15 @@ export function PickerListContainer({
   label,
   groups,
   onToggle,
+  handleRef,
+  onTypeKey,
 }: {
   label: string;
   groups: readonly PickerGroupView[];
   onToggle: (id: string) => void;
+  handleRef?: Ref<VirtualListHandle>;
+  /** A letter typed in the list: the field over it takes it. */
+  onTypeKey?: () => void;
 }) {
   const optionHeight = useTokenPx('--palette-item-h');
   const headingHeight = useTokenPx('--picker-heading-h');
@@ -77,12 +85,28 @@ export function PickerListContainer({
         onSelectionChange={() => undefined}
         getLabel={(row) => row.label}
         label={label}
+        // The keys move in it as soon as its popover opens; a field over it
+        // (the people filter's) comes first and hands them over on ↑ ↓.
+        autoFocus
+        handleRef={handleRef}
         onItemMouseDown={(row, _index, event: MouseEvent) => {
           if (event.button !== 0 || row.kind !== 'option') return false;
           onToggle(row.id);
           return false;
         }}
         onKeyDown={(event: KeyboardEvent, navigation) => {
+          if (
+            onTypeKey &&
+            event.key.length === 1 &&
+            event.key !== ' ' &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.altKey
+          ) {
+            // Focus moves first, so the letter lands in the field.
+            onTypeKey();
+            return true;
+          }
           if (event.key !== ' ' && event.key !== 'Enter') return false;
           const row = rows[navigation.focusedIndex];
           if (row?.kind !== 'option') return false;

@@ -50,6 +50,8 @@ interface VirtualListLayoutProps {
   onKeyDown: KeyboardEventHandler;
   onFocus: FocusEventHandler;
   onBlur: FocusEventHandler;
+  /** Takes focus when the float it's in opens (`Floating`, a picker's list). */
+  autoFocus?: boolean;
 }
 
 /**
@@ -57,6 +59,7 @@ interface VirtualListLayoutProps {
  * the viewport exist in the DOM, the spacer keeps the full scroll height.
  */
 export function VirtualListLayout({
+  autoFocus,
   scrollRef,
   role,
   label,
@@ -83,6 +86,7 @@ export function VirtualListLayout({
       aria-multiselectable={multiselectable}
       aria-activedescendant={activeDescendant}
       tabIndex={0}
+      data-autofocus={autoFocus || undefined}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}

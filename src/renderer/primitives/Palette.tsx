@@ -166,6 +166,7 @@ function labelRuns(label: string, match?: [number, number]) {
 export function PaletteItem({
   id,
   menu,
+  submenu,
   checked,
   disabled,
   lead,
@@ -184,6 +185,8 @@ export function PaletteItem({
 }: {
   id: string;
   menu?: boolean;
+  /** Opens a submenu: a chevron at the end. */
+  submenu?: boolean;
   checked?: boolean;
   disabled?: boolean;
   lead?: ReactNode;
@@ -263,7 +266,7 @@ export function PaletteItem({
       ) : (
         title
       )}
-      {(meta || aside || mark || keys.length > 0) && (
+      {(meta || aside || mark || keys.length > 0 || submenu) && (
         <span className={styles.trailing}>
           {aside && <span className={styles.aside}>{aside}</span>}
           {mark === 'open' && (
@@ -288,6 +291,11 @@ export function PaletteItem({
                   {key}
                 </Kbd>
               ))}
+          {submenu && (
+            <span className={styles.submenu}>
+              <Icon name="chevron" size="xs" />
+            </span>
+          )}
         </span>
       )}
     </div>

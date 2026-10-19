@@ -43,3 +43,9 @@ button {
   outline: var(--focus-ring) solid var(--sel);
   outline-offset: var(--focus-offset-inset);
 }
+
+/* While a menu, popover or palette is open (Floating), the title bar can't
+   move the window: a press there closes the float, as with a native menu. */
+:root[data-floating] * {
+  -webkit-app-region: no-drag !important;
+}

@@ -7,6 +7,7 @@ import type { IssueLinkActions } from '../primitives';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useEffectiveKeymap } from './usePlatform';
+import { useIssueFieldMenus } from './useIssueFieldMenus';
 import { useStore } from './useStore';
 
 export interface IssueLinkTarget extends IssueLinkActions {
@@ -118,14 +119,19 @@ export function useIssueEntries() {
   );
 }
 
-/** An issue key's whole menu: its header, the ways to open it, then copying. */
+/**
+ * An issue key's whole menu: its header, its fields' submenus (Status ▸,
+ * Priority ▸, … when given), the ways to open it, then copying.
+ */
 export function issueMenu(
   key: string,
   entries: IssueEntries,
-  { peek = true }: { peek?: boolean } = {},
+  { peek = true, fields = [] }: { peek?: boolean; fields?: MenuEntry[] } = {},
 ): MenuEntry[] {
   return [
     { header: key },
+    ...fields,
+    ...(fields.length ? [{ separator: true } as const] : []),
     entries.openInTab,
     entries.openInBrowser,
     ...(peek ? [entries.peek] : []),
@@ -143,6 +149,7 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
   const connection = useStore('jira.connection');
   const openMenu = useContextMenu();
   const entriesFor = useIssueEntries();
+  const { fieldEntries } = useIssueFieldMenus();
   const site = connection.status === 'connected' ? connection.site.url : '';
 
   return useCallback(
@@ -150,8 +157,16 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
       href: issueUrl(site, key),
       onOpen: () => void runCommand('issue.open', { key }),
       onOpenExternal: () => void runCommand('issue.openInBrowser', { key }),
-      onMenu: (at) => openMenu(issueMenu(key, entriesFor(key, { peek })), at),
+      onMenu: (at) =>
+        openMenu(
+          issueMenu(key, entriesFor(key, { peek }), {
+            fields: fieldEntries(key),
+          }),
+          at,
+        ),
     }),
+    // The field menus are built when the menu opens, from fresh mutations.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [site, openMenu, entriesFor, peek],
   );
 }

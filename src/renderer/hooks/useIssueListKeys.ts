@@ -3,6 +3,7 @@ import { LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
 import { copyIssues, openIssues } from './openIssues';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
+import { useIssueFieldMenus } from './useIssueFieldMenus';
 import { issueMenu, useIssueEntries, useIssueLinks } from './useIssueLinks';
 import { useListHints } from './useListHints';
 import { usePlatform } from './usePlatform';
@@ -30,6 +31,7 @@ export function useIssueListKeys({
   const { platform, keymap } = usePlatform();
   const linkFor = useIssueLinks();
   const entriesFor = useIssueEntries();
+  const { fieldEntries } = useIssueFieldMenus();
   const openMenu = useContextMenu();
   const { hint, hints } = useListHints();
 
@@ -79,7 +81,9 @@ export function useIssueListKeys({
   ) =>
     void openMenu(
       [
-        ...issueMenu(key, entriesFor(key, { peek })),
+        ...issueMenu(key, entriesFor(key, { peek }), {
+          fields: fieldEntries(key),
+        }),
         ...(extra.length > 0 ? [{ separator: true } as const, ...extra] : []),
       ],
       at,

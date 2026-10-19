@@ -17,18 +17,33 @@ import {
   PaletteHeading,
   PaletteItem,
   PaletteSeparator,
+  type FloatingAnchor,
 } from '../primitives';
 
 /** A menu's `find` runs once typing pauses this long. */
 const FIND_DELAY = 150;
 /** How far Page Up / Page Down move. */
 const PAGE = 8;
-/** Typed letters jump together while they come this close together. */
-const TYPE_AHEAD_MS = 600;
+/** The pointer resting on a row this long opens (or closes) its submenu. */
+const HOVER_DELAY = 120;
+/** Rows a search shows at most. */
+const MAX_FOUND = 50;
 
 type Item = Extract<MenuEntry, { run: () => void }>;
 const isItem = (entry: MenuEntry): entry is Item => 'run' in entry;
 const enabled = (entry: MenuEntry) => isItem(entry) && entry.enabled !== false;
+
+/** A menu level: the root, or a submenu beside its row. */
+interface Level {
+  entries: MenuEntry[];
+  anchor: FloatingAnchor;
+  label: string;
+  /** Its row in the level before it (submenus). */
+  from?: Item;
+  /** Always has its field (people): the placeholder. */
+  search?: string;
+  find?: (query: string) => Promise<MenuEntry[]>;
+}
 
 /**
  * The window's menus (`useContextMenu`, `useMenuButton`): the one open, in
@@ -39,94 +54,240 @@ export function MenuHostContainer() {
   return request ? <MenuContainer key={request.id} request={request} /> : null;
 }
 
+const headerOf = (entries: MenuEntry[]) =>
+  entries.find((entry): entry is { header: string } => 'header' in entry)
+    ?.header;
+
 /**
- * One open menu: its rows drawn as the palette's, the keyboard's (↑ ↓, Home,
- * End, Page Up/Down, ↵ or Space to run, Esc or Tab to close, letters to jump
- * to a row, or to filter it when it has a field), and the pointer's. The
- * chosen entry runs after it closes and focus is back where it was.
+ * One open menu and its open submenus, each beside its row. The chosen entry
+ * runs after the whole menu closes and focus is back where it was.
  */
 function MenuContainer({ request }: { request: MenuRequest }) {
+  const [levels, setLevels] = useState<Level[]>(() => [
+    {
+      entries: request.entries,
+      anchor: request.anchor,
+      label: request.options.label ?? headerOf(request.entries) ?? 'Menu',
+      search: request.options.search,
+      find: request.options.find,
+    },
+  ]);
+  // Submenus loaded once, for opening and for searches reaching into them.
+  const loaded = useRef(new Map<Item, Promise<MenuEntry[]>>());
+  const load = (item: Item) => {
+    let found = loaded.current.get(item);
+    if (!found) {
+      found = Promise.resolve(item.submenu?.() ?? []).catch(() => []);
+      loaded.current.set(item, found);
+    }
+    return found;
+  };
+
+  const close = (chosen?: () => void) => request.close(chosen);
+  const openSub = (depth: number, item: Item, row: Element) => {
+    if (levels[depth + 1]?.from === item) return;
+    void load(item).then((entries) =>
+      setLevels((current) =>
+        current.length > depth && current[depth]
+          ? [
+              ...current.slice(0, depth + 1),
+              {
+                entries,
+                anchor: { element: row, side: true },
+                label: item.label,
+                from: item,
+                find: item.find,
+              },
+            ]
+          : current,
+      ),
+    );
+  };
+  const closeFrom = (depth: number) =>
+    setLevels((current) =>
+      current.length > depth ? current.slice(0, depth) : current,
+    );
+
+  return (
+    <>
+      {levels.map((level, depth) => (
+        <MenuLevel
+          key={depth}
+          level={level}
+          top={depth === levels.length - 1}
+          open={levels[depth + 1]?.from}
+          load={load}
+          onOpenSub={(item, row) => openSub(depth, item, row)}
+          onCloseSubs={() => closeFrom(depth + 1)}
+          onBack={depth > 0 ? () => closeFrom(depth) : undefined}
+          onRun={(run) => close(run)}
+          onDismiss={() => (depth === 0 ? close() : closeFrom(depth))}
+        />
+      ))}
+    </>
+  );
+}
+
+/** A search result: an entry, with the submenus it's in before its label. */
+interface Found {
+  entry: Item;
+  path: string;
+}
+
+/**
+ * Its rows, in their order (with every submenu's rows when searching); a
+ * search reaches `depth` submenus down.
+ */
+async function search(
+  entries: MenuEntry[],
+  needle: string,
+  load: (item: Item) => Promise<MenuEntry[]>,
+  path = '',
+  depth = 2,
+): Promise<Found[]> {
+  const found: Found[] = [];
+  for (const entry of entries) {
+    if (!isItem(entry)) continue;
+    if (entry.label.toLowerCase().includes(needle)) found.push({ entry, path });
+    if (entry.submenu && depth > 0) {
+      found.push(
+        ...(await search(
+          await load(entry),
+          needle,
+          load,
+          `${path}${entry.label} › `,
+          depth - 1,
+        )),
+      );
+    }
+  }
+  return found;
+}
+
+/**
+ * One level: its rows drawn as the palette's; the keyboard's (↑ ↓, Home, End,
+ * Page Up/Down, ↵ or Space to run, → to open a submenu and ← to leave it, Esc
+ * to close, Tab to close all) and the pointer's (hover opens a submenu).
+ * Typing filters it: a field appears, and rows come from it and its
+ * submenus (`Status › Todo`), or from `find` when it has one.
+ */
+function MenuLevel({
+  level,
+  top,
+  open,
+  load,
+  onOpenSub,
+  onCloseSubs,
+  onBack,
+  onRun,
+  onDismiss,
+}: {
+  level: Level;
+  /** The level with the keys (the last opened). */
+  top: boolean;
+  /** Its row whose submenu is open. */
+  open?: Item;
+  load: (item: Item) => Promise<MenuEntry[]>;
+  onOpenSub: (item: Item, row: Element) => void;
+  onCloseSubs: () => void;
+  onBack?: () => void;
+  onRun: (run: () => void) => void;
+  onDismiss: () => void;
+}) {
   const { platform } = usePlatform();
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
-  const searching = request.options.search !== undefined;
   const needle = query.trim().toLowerCase();
+  const searching = level.search !== undefined || query !== '';
 
-  // What's typed finds rows (`find`, once typing pauses), or filters the
-  // entries to those whose label matches: no headers then.
-  const find = request.options.find;
-  const [found, setFound] = useState<{ query: string; entries: MenuEntry[] }>();
+  // What's typed: `find`'s rows once typing pauses, else this level's and
+  // its submenus' rows that match, with their paths.
+  const [found, setFound] = useState<{ needle: string; rows: Found[] }>();
   useEffect(() => {
-    if (!find || !needle) return;
+    if (!needle) return;
     let current = true;
-    const timer = setTimeout(() => {
-      find(needle)
-        .then((entries) => {
-          if (current) setFound({ query: needle, entries });
-        })
-        .catch(() => {
-          if (current) setFound({ query: needle, entries: [] });
-        });
-    }, FIND_DELAY);
+    const run = async () => {
+      const rows = level.find
+        ? (await level.find(needle)).flatMap((entry) =>
+            isItem(entry) ? [{ entry, path: '' }] : [],
+          )
+        : await search(level.entries, needle, load);
+      if (current) setFound({ needle, rows: rows.slice(0, MAX_FOUND) });
+    };
+    const timer = setTimeout(
+      () => void run().catch(() => current && setFound({ needle, rows: [] })),
+      level.find ? FIND_DELAY : 0,
+    );
     return () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [find, needle]);
-  const entries = !needle
-    ? request.entries
-    : find
-      ? found?.query === needle
-        ? found.entries
-        : (found?.entries ?? [])
-      : request.entries.filter(
-          (entry) =>
-            isItem(entry) && entry.label.toLowerCase().includes(needle),
-        );
-  const first = entries.findIndex(enabled);
-  const [active, setActive] = useState(first);
-  const at = enabled(entries[active] ?? { separator: true }) ? active : first;
+  }, [needle, level, load]);
 
-  // Focus moves in (the field, or the list); the host gives it back.
+  const rows: { entry: MenuEntry; path: string }[] = needle
+    ? found?.needle === needle
+      ? found.rows
+      : (found?.rows ?? [])
+    : level.entries.map((entry) => ({ entry, path: '' }));
+  const first = rows.findIndex((row) => enabled(row.entry));
+  const [active, setActive] = useState(first);
+  const at = enabled(rows[active]?.entry ?? { separator: true })
+    ? active
+    : first;
+  const rowId = (index: number) => `${listId}-${index}`;
+
+  // The top level has the keys: its field when it has one, else its list.
   useLayoutEffect(() => {
-    if (!searching) listRef.current?.focus({ preventScroll: true });
-  }, [searching]);
-  const close = (chosen?: () => void) => request.close(chosen);
+    if (top && !searching) listRef.current?.focus({ preventScroll: true });
+  }, [top, searching]);
 
   useEffect(() => {
-    document
-      .getElementById(`${listId}-${at}`)
-      ?.scrollIntoView({ block: 'nearest' });
-  }, [listId, at]);
+    document.getElementById(rowId(at))?.scrollIntoView({ block: 'nearest' });
+  }, [at]);
 
-  // The next row that can run that way; none past the ends (no wrapping).
+  // The pointer resting on a row opens its submenu, or closes another's.
+  const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(hover.current), []);
+  const onRest = (index: number) => {
+    clearTimeout(hover.current);
+    const entry = rows[index]?.entry;
+    hover.current = setTimeout(() => {
+      if (entry && isItem(entry) && entry.submenu && entry.enabled !== false) {
+        const row = document.getElementById(rowId(index));
+        if (row) onOpenSub(entry, row);
+      } else if (open) onCloseSubs();
+    }, HOVER_DELAY);
+  };
+
   const step = (from: number, by: number) => {
-    for (
-      let index = from + by;
-      index >= 0 && index < entries.length;
-      index += by
-    )
-      if (enabled(entries[index])) return index;
+    for (let index = from + by; index >= 0 && index < rows.length; index += by)
+      if (enabled(rows[index].entry)) return index;
     return from;
   };
   const edge = (from: 'start' | 'end') => {
-    const order = entries.map((_, index) => index);
+    const order = rows.map((_, index) => index);
     if (from === 'end') order.reverse();
-    return order.find((index) => enabled(entries[index])) ?? -1;
+    return order.find((index) => enabled(rows[index].entry)) ?? -1;
   };
-  const run = (index: number) => {
-    const entry = entries[index];
-    if (entry && isItem(entry) && entry.enabled !== false) close(entry.run);
+  const choose = (index: number) => {
+    const entry = rows[index]?.entry;
+    if (!entry || !isItem(entry) || entry.enabled === false) return;
+    if (entry.submenu) {
+      const row = document.getElementById(rowId(index));
+      if (row) onOpenSub(entry, row);
+      return;
+    }
+    onRun(entry.run);
   };
 
-  const typed = useRef({ text: '', at: 0 });
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const key = event.key;
     const handled = () => {
       event.preventDefault();
       event.stopPropagation();
     };
+    const entry = rows[at]?.entry;
     if (key === 'ArrowDown' || key === 'ArrowUp') {
       handled();
       setActive(step(at, key === 'ArrowDown' ? 1 : -1));
@@ -141,59 +302,59 @@ function MenuContainer({ request }: { request: MenuRequest }) {
       setActive(index);
     } else if (key === 'Enter' || (key === ' ' && !searching)) {
       handled();
-      run(at);
-    } else if (key === 'Escape' || key === 'Tab') {
+      choose(at);
+    } else if (
+      key === 'ArrowRight' &&
+      entry &&
+      isItem(entry) &&
+      entry.submenu &&
+      // In a field, → moves the caret unless it's at the end.
+      (!searching ||
+        (event.target as HTMLInputElement).selectionStart === query.length)
+    ) {
       handled();
-      close();
+      choose(at);
+    } else if (key === 'ArrowLeft' && onBack && (!searching || query === '')) {
+      handled();
+      onBack();
+    } else if (key === 'Escape') {
+      handled();
+      // A search clears first; then the level closes.
+      if (query) setQuery('');
+      else if (onBack) onBack();
+      else onDismiss();
+    } else if (key === 'Tab') {
+      handled();
+      onRun(() => undefined);
     } else if (
       !searching &&
       key.length === 1 &&
+      key !== ' ' &&
       !event.metaKey &&
       !event.ctrlKey &&
       !event.altKey
     ) {
-      // Letters jump to the next row starting with what's typed.
+      // Typing starts a search: the field appears with what's typed.
       handled();
-      const now = Date.now();
-      const text =
-        now - typed.current.at < TYPE_AHEAD_MS
-          ? typed.current.text + key.toLowerCase()
-          : key.toLowerCase();
-      typed.current = { text, at: now };
-      const order = entries.map(
-        (_, index) => (at + 1 + index) % entries.length,
-      );
-      const found = order.find((index) => {
-        const entry = entries[index];
-        return (
-          enabled(entry) &&
-          isItem(entry) &&
-          entry.label.toLowerCase().startsWith(text)
-        );
-      });
-      if (found !== undefined) setActive(found);
+      onCloseSubs();
+      setQuery(key);
+      setActive(0);
     }
   };
 
-  const label =
-    request.options.label ??
-    request.entries.find(
-      (entry): entry is { header: string } => 'header' in entry,
-    )?.header ??
-    'Menu';
-  const checks = request.entries.some(
+  const checks = level.entries.some(
     (entry) => isItem(entry) && entry.checked !== undefined,
   );
 
   return (
     <MenuSurface
-      anchor={request.anchor}
-      label={label}
+      anchor={level.anchor}
+      label={level.label}
       search={
         searching
           ? {
               value: query,
-              placeholder: request.options.search ?? '',
+              placeholder: level.search ?? 'Search…',
               onChange: (value) => {
                 setQuery(value);
                 setActive(0);
@@ -202,19 +363,23 @@ function MenuContainer({ request }: { request: MenuRequest }) {
           : undefined
       }
       listId={listId}
-      activeId={at >= 0 ? `${listId}-${at}` : undefined}
+      activeId={at >= 0 ? rowId(at) : undefined}
       listRef={listRef}
       onKeyDown={onKeyDown}
-      onDismiss={() => close()}
+      onDismiss={onDismiss}
     >
-      {entries.length === 0 && (
+      {rows.length === 0 && (
         <MenuEmpty>
-          {find && found?.query !== needle ? 'Searching…' : 'Nothing matches.'}
+          {!needle
+            ? 'Nothing to pick here.'
+            : found?.needle !== needle
+              ? 'Searching…'
+              : 'Nothing matches.'}
         </MenuEmpty>
       )}
-      {entries.map((entry, index) => {
+      {rows.map(({ entry, path }, index) => {
         if ('separator' in entry)
-          return index > 0 && index < entries.length - 1 ? (
+          return index > 0 && index < rows.length - 1 ? (
             <PaletteSeparator key={index} />
           ) : null;
         if ('header' in entry)
@@ -223,29 +388,34 @@ function MenuContainer({ request }: { request: MenuRequest }) {
               {entry.header}
             </PaletteHeading>
           );
+        const label = `${path}${entry.label}`;
         return (
           <PaletteItem
             key={index}
-            id={`${listId}-${index}`}
+            id={rowId(index)}
             menu
-            checked={checks ? !!entry.checked : undefined}
+            submenu={!!entry.submenu}
+            checked={checks && !path ? !!entry.checked : undefined}
             disabled={entry.enabled === false}
             lead={entry.lead}
             issueKey={entry.issueKey}
             keyLead={entry.keyLead}
-            label={entry.label}
-            match={needle ? matchIn(entry.label, needle) : undefined}
+            label={label}
+            match={needle ? matchIn(label, needle) : undefined}
             meta={entry.meta}
             keys={
               entry.accelerator
                 ? bindingKeys(fromAccelerator(entry.accelerator), platform)
                 : []
             }
-            active={index === at}
+            active={index === at || entry === open}
             onPointerMove={() => {
-              if (index !== at && entry.enabled !== false) setActive(index);
+              if (index !== at && entry.enabled !== false) {
+                setActive(index);
+                onRest(index);
+              }
             }}
-            onSelect={() => run(index)}
+            onSelect={() => choose(index)}
           />
         );
       })}

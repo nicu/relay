@@ -19,6 +19,13 @@ export type MenuEntry =
       /** Before `issueKey`: the issue type's icon. */
       keyLead?: ReactNode;
       meta?: string;
+      /**
+       * Its own menu, opened beside it (hover, → or ↵); loaded when it
+       * opens, or when a search reaches into it. `run` then does nothing.
+       */
+      submenu?: () => Promise<MenuEntry[]> | MenuEntry[];
+      /** A submenu's search beyond its rows (people in Jira). */
+      find?: (query: string) => Promise<MenuEntry[]>;
       run: () => void;
     }
   | { separator: true }
@@ -38,6 +45,9 @@ export interface MenuOptions {
 }
 
 /**
+ * Any menu filters as you type: a field appears and finds rows in it and in
+ * its submenus (`Status › Todo`).
+ *
  * Opens a menu in the window's top layer (`MenuHostContainer`) and runs the
  * chosen entry once it has closed. `at` is in window coordinates, or the
  * element to drop it from; omit it to open at the pointer. Resolves when

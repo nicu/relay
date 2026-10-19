@@ -9,8 +9,12 @@ import styles from './Floating.module.css';
 
 /** Where a floating panel goes. */
 export type FloatingAnchor =
-  /** Under an element (a menu button, a chip), measured live; over it when there's no room below. */
-  | { element: Element; align?: 'start' | 'end' }
+  /**
+   * Under an element (a menu button, a chip), measured live; over it when
+   * there's no room below. `side`: beside it instead, to its right (left
+   * when there's no room), top-aligned (a submenu by its row).
+   */
+  | { element: Element; align?: 'start' | 'end'; side?: boolean }
   /**
    * At a point in window coordinates (a context menu at the pointer);
    * `top`: where it ends above, when it opens upwards (a caret's line).
@@ -28,9 +32,16 @@ export function floatingLayerOf(target: EventTarget | null): Element | null {
   return target instanceof Element ? target.closest('[popover]') : null;
 }
 
+/** How many floats are open (`data-floating` on the root while any is). */
+let floating = 0;
+
 /** Space between the panel and its anchor, and kept from the window's edges. */
 const GAP = 4;
 const EDGE = 8;
+/** A submenu overlaps its parent menu's edge by a little, as native ones do. */
+const SIDE_GAP = -2;
+/** And lifts by the menu's inset, so its first row lines up with its parent row. */
+const SIDE_LIFT = 5;
 
 /**
  * A panel in the window's top layer (an HTML popover): above everything,
@@ -65,10 +76,14 @@ export function Floating({
   const anchorRef = useRef(anchor);
   anchorRef.current = anchor;
 
-  // Into the top layer while mounted.
+  // Into the top layer while mounted. Meanwhile the window's drag regions
+  // (the title bar) take clicks like the rest of the page, so a press there
+  // dismisses it instead of moving the window, as with a native menu.
   useLayoutEffect(() => {
     const element = layer.current;
     if (!element) return;
+    floating += 1;
+    document.documentElement.dataset.floating = '';
     element.showPopover();
     // Its content mounted while it was hidden, so a field that asked for
     // focus didn't get it: it gets it now.
@@ -77,6 +92,8 @@ export function Floating({
       ?.focus({ preventScroll: true });
     return () => {
       if (element.matches(':popover-open')) element.hidePopover();
+      floating -= 1;
+      if (floating === 0) delete document.documentElement.dataset.floating;
     };
   }, []);
 
@@ -102,6 +119,21 @@ export function Floating({
           return;
         }
         const rect = at.element.getBoundingClientRect();
+        if (at.side) {
+          // Beside the row, its first row level with it; flipped left, then
+          // slid up, when the window ends.
+          const right = rect.right + SIDE_GAP;
+          left =
+            right + width <= room.w - EDGE
+              ? right
+              : rect.left - SIDE_GAP - width;
+          const top = Math.min(rect.top - SIDE_LIFT, room.h - EDGE - height);
+          element.style.left = `${Math.max(EDGE, Math.min(left, room.w - EDGE - width))}px`;
+          element.style.top = `${Math.max(EDGE, top)}px`;
+          if (height > room.h - 2 * EDGE)
+            element.style.maxHeight = `${room.h - 2 * EDGE}px`;
+          return;
+        }
         left = at.align === 'end' ? rect.right - width : rect.left;
         below = rect.bottom + GAP;
         above = rect.top - GAP;

@@ -3,7 +3,7 @@ import { ListRow } from './ListRow';
 import styles from './EntryRow.module.css';
 
 /**
- * A two-line entry (Needs me, Snoozed): a `ListRow` `entry` with its mark
+ * A two-line entry (Inbox, Snoozed): a `ListRow` `entry` with its mark
  * centred on the first line, a title line, a detail line, and a trailing
  * column (the age, a button).
  */

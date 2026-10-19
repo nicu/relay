@@ -26,7 +26,7 @@ export function useDataQuery<Q extends QueryName>(
   const sync = useSyncStatus(topic);
   const result = useQuery({
     queryKey: [topic, query, params],
-    queryFn: () => window.jiraAssistant.data.read(query, params),
+    queryFn: () => window.relay.data.read(query, params),
   });
 
   const snapshot = result.data;
@@ -64,7 +64,7 @@ export function useDataQueries<Q extends QueryName>(
   const results = useQueries({
     queries: paramsList.map((params, index) => ({
       queryKey: [topics[index], query, params],
-      queryFn: () => window.jiraAssistant.data.read(query, params),
+      queryFn: () => window.relay.data.read(query, params),
     })),
   });
 

@@ -21,7 +21,7 @@ export type EmptyPanelKind = keyof typeof COPY;
 /**
  * The right panel with nothing open (reference/empty-state): a drawing,
  * what's missing and what picking something shows, centred in the panel.
- * On issue lists (`issue`) or Needs me (`item`, or `caught-up` when the
+ * On issue lists (`issue`) or Inbox (`item`, or `caught-up` when the
  * inbox is empty).
  */
 export function EmptyPanelPresenter({ kind }: { kind: EmptyPanelKind }) {

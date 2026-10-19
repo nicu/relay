@@ -153,13 +153,13 @@ function requestNote(clientLabel: string) {
 
 function askNote(target: string | undefined) {
   const base =
-    'JiraAssistant can’t change Jira yet: approve opens the issue so you can do it.';
+    'Relay can’t change Jira yet: approve opens the issue so you can do it.';
   return target
     ? `${base} This clears itself once the issue reaches ${target}.`
     : base;
 }
 
-/** The right panel on Needs me: the selected item, what happened, what to do. */
+/** The right panel on Inbox: the selected item, what happened, what to do. */
 export function InboxDetailContainer() {
   const inbox = useInbox();
   const now = useNow();
@@ -242,7 +242,7 @@ export function InboxDetailContainer() {
   if (!item) {
     if (items.length === 0 && snoozed.length > 0) {
       return (
-        // What's snoozed and until when, as Needs me's own snoozed rows.
+        // What's snoozed and until when, as Inbox's own snoozed rows.
         <DetailPanelLayout
           bare
           header={<SnoozedHeaderPresenter count={snoozed.length} />}
@@ -341,7 +341,7 @@ export function InboxDetailContainer() {
     ...own,
   ];
   const showMore = () => void moreMenu.show(more);
-  // Atop an Activity change's menu: what Needs me can do from that change.
+  // Atop an Activity change's menu: what Inbox can do from that change.
   const eventMenu = (event: InboxEvent): MenuEntry[] => [
     {
       label: 'Mark unread from here',

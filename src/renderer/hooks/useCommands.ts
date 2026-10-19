@@ -16,7 +16,7 @@ function dispatchLocal(id: CommandId, params: unknown) {
 }
 
 // Main sends window-hosted commands here when they come from a menu item.
-window.jiraAssistant.commands.onDispatch(dispatchLocal);
+window.relay.commands.onDispatch(dispatchLocal);
 
 /**
  * Runs any command by id, wherever its handler lives: window-hosted commands
@@ -30,7 +30,7 @@ export function runCommand<K extends CommandId>(
     dispatchLocal(id, params);
     return Promise.resolve(undefined);
   }
-  return window.jiraAssistant.commands.run(id, params);
+  return window.relay.commands.run(id, params);
 }
 
 /**

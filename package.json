@@ -1,6 +1,6 @@
 {
-  "name": "jira-assistant",
-  "productName": "JiraAssistant",
+  "name": "relay",
+  "productName": "Relay",
   "version": "1.0.0",
   "private": true,
   "description": "Desktop assistant for managing Jira issues",
@@ -19,9 +19,10 @@
     "lint": "oxlint && oxfmt --check",
     "lint:fix": "oxlint --fix && oxfmt --write",
     "typecheck": "tsc --noEmit",
-    "start:windows": "JIRA_ASSISTANT_PLATFORM=windows electron-forge start",
-    "start:linux": "JIRA_ASSISTANT_PLATFORM=linux electron-forge start",
-    "start:linux-native": "JIRA_ASSISTANT_PLATFORM=linux JIRA_ASSISTANT_NATIVE_FRAME=1 electron-forge start"
+    "icons": "electron scripts/build-icons.mjs",
+    "start:windows": "RELAY_PLATFORM=windows electron-forge start",
+    "start:linux": "RELAY_PLATFORM=linux electron-forge start",
+    "start:linux-native": "RELAY_PLATFORM=linux RELAY_NATIVE_FRAME=1 electron-forge start"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",

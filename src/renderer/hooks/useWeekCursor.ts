@@ -7,7 +7,7 @@ export interface WeekCursor {
   date: string;
 }
 
-const RANGE_KEY = 'jiraAssistant.week.range';
+const RANGE_KEY = 'relay.week.range';
 
 function readRange(): CalendarRange {
   try {

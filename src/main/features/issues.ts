@@ -181,7 +181,7 @@ export function registerIssues(
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError);
   // Issue search reads every stored issue, description and comment: the
-  // lists bring issues in, opening one its details, Needs me new comments.
+  // lists bring issues in, opening one its details, Inbox new comments.
   sync.relate((topic) =>
     topic.startsWith('list:') ||
     topic.startsWith('issue:') ||
@@ -189,7 +189,7 @@ export function registerIssues(
       ? [topics.search()]
       : [],
   );
-  // Opening an issue refreshes its own row, which lists and Needs me show.
+  // Opening an issue refreshes its own row, which lists and Inbox show.
   sync.relate((topic) => (topic.startsWith('issue:') ? ISSUE_ROW_TOPICS : []));
 
   // Searched for: the keep window after each issue was last opened, at most 200.
@@ -459,7 +459,7 @@ export function registerIssues(
       ? [...epicTopics]
       : [];
   });
-  // The children's rows show in My work and Needs me too.
+  // The children's rows show in My work and Inbox too.
   sync.relate((topic) =>
     topic.startsWith(EPIC_PREFIX) ? ISSUE_ROW_TOPICS : [],
   );

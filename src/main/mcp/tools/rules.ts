@@ -33,7 +33,7 @@ const ruleIds = z
 export function ruleTools(deps: McpToolDeps): McpToolDef[] {
   const needsConnection = <T>(value: T | undefined): T => {
     if (value === undefined || value === null)
-      throw new Error('Connect JiraAssistant to Jira to run rules.');
+      throw new Error('Connect Relay to Jira to run rules.');
     return value;
   };
 
@@ -121,7 +121,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_run',
       mode: 'read',
       description:
-        "Runs rules on demand and returns the engine's result per subject: which rules matched, each condition's trace and what each action did or would do. A dry run by default (nothing changes). `dryRun: false` really applies the actions; that's a write and may wait for the user's approval. Use rules_preview instead to see the result as Needs me items.",
+        "Runs rules on demand and returns the engine's result per subject: which rules matched, each condition's trace and what each action did or would do. A dry run by default (nothing changes). `dryRun: false` really applies the actions; that's a write and may wait for the user's approval. Use rules_preview instead to see the result as Inbox items.",
       input: {
         ruleIds: ruleIds
           .optional()
@@ -167,7 +167,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_preview',
       mode: 'read',
       description:
-        'A dry run shown as Needs me would look: the items the rules would add (`enters`), take out (`leaves`) or ask about (`asks`), compared with now, each with the rules that matched. Nothing changes. To make some of these changes, pass their `item.id`s to rules_apply_preview with the same `ruleIds`.',
+        'A dry run shown as Inbox would look: the items the rules would add (`enters`), take out (`leaves`) or ask about (`asks`), compared with now, each with the rules that matched. Nothing changes. To make some of these changes, pass their `item.id`s to rules_apply_preview with the same `ruleIds`.',
       input: {
         ruleIds: ruleIds
           .optional()
@@ -356,7 +356,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_resort',
       mode: 'write',
       description:
-        'Re-decides the events already stored with the current rules, so Needs me reflects rule changes made since (normally they apply to new events only). No notifications or Jira changes. May wait for approval.',
+        'Re-decides the events already stored with the current rules, so Inbox reflects rule changes made since (normally they apply to new events only). No notifications or Jira changes. May wait for approval.',
       input: {},
       run: (_args, caller) =>
         writeOrAsk(deps, caller, {

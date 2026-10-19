@@ -2,7 +2,7 @@
 // (docs/rules.md → Scope):
 // - My work: assigned to the user, open or done within the keep window.
 // - Involved: any role (assignee, reporter, watcher), the same window. What
-//   rules look at; only a rule sends any of it to Needs me.
+//   rules look at; only a rule sends any of it to Inbox.
 
 export type Role = 'assignee' | 'reporter' | 'watcher';
 

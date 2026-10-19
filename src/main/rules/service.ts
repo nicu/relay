@@ -454,7 +454,7 @@ export function createRulesService(deps: RulesServiceDeps) {
     return { changes };
   };
 
-  /** What Needs me is built from now (features/inbox `current`). */
+  /** What Inbox is built from now (features/inbox `current`). */
   const inboxInputs = (): InboxInputs => {
     const events = inbox.events();
     const matches = repo.matches().filter((m) => m.active);
@@ -991,7 +991,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       }
     },
 
-    /** Rules.preview: what a dry run would change in Needs me. Null when not connected. */
+    /** Rules.preview: what a dry run would change in Inbox. Null when not connected. */
     /** `draft`: an unsaved rule (Rule from an event), previewed alone. */
     preview(ruleIds?: string[], draft?: Rule): DryRunPreview | null {
       const plan = previewPlan(ruleIds, draft);

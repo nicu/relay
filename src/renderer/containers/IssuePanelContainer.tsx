@@ -64,7 +64,7 @@ import { IssueDescriptionPresenter } from '../presenters/IssueDescriptionPresent
 const RECENT = 50;
 
 /**
- * Which panel this is: Needs me's item, or any other issue (My work, an epic,
+ * Which panel this is: Inbox's item, or any other issue (My work, an epic,
  * search results, the issue page).
  */
 export type IssuePanelView = 'needs-me' | 'issue';
@@ -72,7 +72,7 @@ export type IssuePanelView = 'needs-me' | 'issue';
 const SNOOZE = 'Snooze…';
 
 // The composer's own buttons; status and time live in the labels and the
-// header, so only Needs me's Snooze is here.
+// header, so only Inbox's Snooze is here.
 const COMPOSER_ACTIONS: Record<
   IssuePanelView,
   { label: string; disabledReason?: string }[]
@@ -96,12 +96,12 @@ interface IssuePanelContainerProps {
   header: ReactNode;
   /** Defaults to the issue's summary. */
   title?: string;
-  /** Why Needs me shows it, and the item's own actions; above the description. */
+  /** Why Inbox shows it, and the item's own actions; above the description. */
   reason?: ReactNode;
-  /** More entries atop an Activity change's menu (Needs me's). */
+  /** More entries atop an Activity change's menu (Inbox's). */
   eventMenu?: (event: InboxEvent) => MenuEntry[];
   /**
-   * What put the item in Needs me: the panel opens at it, a comment on the
+   * What put the item in Inbox: the panel opens at it, a comment on the
    * Comments tab, any other change on Activity.
    */
   focusEvent?: InboxEvent;
@@ -116,7 +116,7 @@ const commentOf = (event: InboxEvent | undefined) =>
     : null;
 
 /**
- * One issue in the right panel: title, labels, why Needs me shows it, the
+ * One issue in the right panel: title, labels, why Inbox shows it, the
  * description, then tabs for the comment thread and the activity, over a
  * composer. Without an issue (a worklog check), just the title and the reason.
  */
@@ -161,7 +161,7 @@ function IssueWithDetails({
     connection?.status === 'connected' ? connection.account.id : undefined;
   // Long threads show the newest entries; `issue:tab` keys the ones expanded.
   const [shownAll, setShownAll] = useState<Set<string>>(() => new Set());
-  // An issue opens at the top, on Comments; a Needs me item at what put it
+  // An issue opens at the top, on Comments; a Inbox item at what put it
   // there, once that has drawn (scrolled only if it's out of view).
   const focusComment = commentOf(focusEvent);
   const focusChange = focusEvent && !focusComment ? focusEvent.id : null;
@@ -523,7 +523,7 @@ function IssueWithDetails({
         <IssueTitlePresenter
           text={title ?? titleDraft ?? issue?.summary ?? issueKey ?? ''}
           page={page}
-          // Needs me titles some items its own way; those aren't the summary.
+          // Inbox titles some items its own way; those aren't the summary.
           editable={!title && !!data}
           mark={syncMarkView('title', data?.pending.fields.summary)}
           inputRef={titleInput}

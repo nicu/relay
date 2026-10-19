@@ -12,7 +12,7 @@ export function useIssueDetails(key: string): ReadResult<IssueDetails | null> {
 
 /** One issue in full, read once (outside a component: a menu action). */
 export async function readIssueDetails(key: string) {
-  const snapshot = await window.jiraAssistant.data.read('issueDetails', {
+  const snapshot = await window.relay.data.read('issueDetails', {
     key,
   });
   return snapshot.data;

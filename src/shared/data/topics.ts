@@ -19,7 +19,7 @@ export const topics = {
   list: (view: IssueListView): Topic => `list:${view}`,
   /** The user's worklogs in the week starting on `week` (a Monday, YYYY-MM-DD). */
   worklogs: (week: string): Topic => `worklogs:${week}`,
-  /** The Needs me inbox: events on involved issues and checks. */
+  /** The inbox: events on involved issues and checks. */
   inbox: (): Topic => 'inbox',
   /** Searches over every local issue; changes with any issue list. */
   search: (): Topic => 'search',

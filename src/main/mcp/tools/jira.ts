@@ -82,7 +82,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
   const me = () => {
     const connection = deps.stores.get('jira.connection');
     if (connection.status !== 'connected')
-      throw new Error('Connect JiraAssistant to Jira first.');
+      throw new Error('Connect Relay to Jira first.');
     return connection.account;
   };
 

@@ -5,7 +5,7 @@ import type { DropZone, SidebarRow } from '../presenters/SidebarRowPresenter';
 import { runCommand } from './useCommands';
 
 /** A dragged tab or group, in the drag's data: its own type, so nothing else drops. */
-const DRAG_TYPE = 'application/x-jira-assistant-tab';
+const DRAG_TYPE = 'application/x-relay-tab';
 /** The top and bottom quarter of a row drop beside it; the middle, into it. */
 const EDGE = 0.25;
 

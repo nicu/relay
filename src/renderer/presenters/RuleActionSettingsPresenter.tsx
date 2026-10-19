@@ -84,8 +84,8 @@ export function RuleActionSettingsPresenter({
     case 'clear':
       return (
         <Text variant="detailMuted">
-          The issue’s item leaves Needs me, as Done would; anything newer brings
-          it back. Needs me from another rule wins.
+          The issue’s item leaves Inbox, as Done would; anything newer brings it
+          back. Inbox from another rule wins.
         </Text>
       );
     case 'notify':

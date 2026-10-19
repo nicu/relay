@@ -12,7 +12,7 @@ export function RulesFooterPresenter({
   return (
     <KeyStrip>
       <span className={styles.text}>
-        Every matching rule runs, top to bottom. Needs me wins over Hide.
+        Every matching rule runs, top to bottom. Inbox wins over Hide.
       </span>
       <span className={styles.action}>
         <Button variant="flat" shortcut={shortcut} onClick={onDryRunAll}>

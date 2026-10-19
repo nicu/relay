@@ -1,4 +1,4 @@
-// OAuth 2.0 (3LO) token broker for JiraAssistant (docs/auth-broker.md).
+// OAuth 2.0 (3LO) token broker for Relay (docs/auth-broker.md).
 // Atlassian has no public-client/PKCE flow, so the code exchange and every
 // refresh need the client secret. This Worker holds it and does only those two
 // calls; it stores nothing and never logs bodies (they carry tokens).

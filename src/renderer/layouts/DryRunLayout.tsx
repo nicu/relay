@@ -4,7 +4,7 @@ import styles from './DryRunLayout.module.css';
 
 /**
  * The dry run sheet's inside:  ┌ header ─────────────────────┐
- *                              │ list (Needs me's) │ tabs    │
+ *                              │ list (Inbox's) │ tabs    │
  *                              │                   │ detail  │
  *                              └───────────────────┴─────────┘
  * `notice` sits above the list; `toast` floats over its bottom.

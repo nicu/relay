@@ -1,4 +1,4 @@
-// The Needs me inbox: deterministic events from Jira plus rule-based checks.
+// The inbox: deterministic events from Jira plus rule-based checks.
 // Nothing here is summarised or judged; every line is a fixed sentence filled
 // with what happened (see inbox-text.ts). Assistants may add their own layer
 // on top, but never change these items.
@@ -94,7 +94,7 @@ export const INBOX_GROUPS: InboxGroup[] = [
   'check',
 ];
 
-/** The rule that put an item in Needs me. */
+/** The rule that put an item in Inbox. */
 export interface InboxRule {
   id: string;
   name: string;
@@ -142,7 +142,7 @@ export interface InboxItem {
   /** The event the row shows: the most significant, newest of its kind. */
   headline?: InboxEvent;
   /**
-   * Every event since you last acted on the issue, oldest first, Needs me
+   * Every event since you last acted on the issue, oldest first, Inbox
    * and hidden ones alike (`level`).
    */
   events: InboxEvent[];

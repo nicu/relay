@@ -13,7 +13,7 @@ import {
 /** A fresh rule id. */
 export const newRuleId = () => `rule-${crypto.randomUUID()}`;
 
-/** An empty rule that sends to Needs me, its "what happened" left to pick. */
+/** An empty rule that sends to Inbox, its "what happened" left to pick. */
 export function blankRule(): Rule {
   return {
     id: newRuleId(),
@@ -37,7 +37,7 @@ export function blankRule(): Rule {
  * pre-filled from one event. What happened says what kind of change it was
  * (and between which statuses, or in which field) and who made it; On issues
  * where keeps it to the issue's project. Stop other rules, at the top of the
- * list, keeps the rules below (Needs me wins over Hide) from showing it.
+ * list, keeps the rules below (Inbox wins over Hide) from showing it.
  */
 export function ruleFromEvent(event: InboxEvent): Rule {
   const rows: ConditionRow[] = [];

@@ -63,7 +63,7 @@ export function registerSettings(
   const { commands, stores, settings } = context;
 
   const loaded = normalize(settings.get('app.preferences'));
-  // "Where you left off" became the default after Needs me was: installs
+  // "Where you left off" became the default after Inbox was: installs
   // that never recorded a place yet (never chose otherwise since) move to it.
   if (!settings.get('app.place') && loaded.openTo === 'needs-me') {
     loaded.openTo = 'last';
@@ -161,7 +161,7 @@ export function registerSettings(
         ]);
 
         if (what.has('issues')) {
-          // Needs me never expires: its issues stay unless it's cleared too.
+          // Inbox never expires: its issues stay unless it's cleared too.
           data.issues.clear({
             keep: [
               // Changes not in Jira yet are the user's own: never cleared.
@@ -183,11 +183,11 @@ export function registerSettings(
         if (what.has('seen')) data.issues.clearSeen();
         if (what.has('needsMe')) {
           // Events (and their rule decisions), read/done/snooze marks and
-          // state rules' items: Needs me is rebuilt from Jira.
+          // state rules' items: Inbox is rebuilt from Jira.
           inbox.inbox.clear();
           inbox.rules.clearMatches();
         } else if (what.has('activity')) {
-          // Open items keep their events: Needs me doesn't expire.
+          // Open items keep their events: Inbox doesn't expire.
           inbox.forgetClosedEvents();
         }
         if (what.has('history')) {

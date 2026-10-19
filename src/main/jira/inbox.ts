@@ -203,7 +203,7 @@ export async function issueComments(
  * status changes on the issues they link to. The user's own changes come back
  * marked `self`; rules decide what any of it means.
  *
- * `rebuild` (a sync from scratch): Needs me doesn't expire, so every
+ * `rebuild` (a sync from scratch): Inbox doesn't expire, so every
  * unresolved involved issue is read whatever its age, with its whole
  * history; resolved ones only from `since`.
  */

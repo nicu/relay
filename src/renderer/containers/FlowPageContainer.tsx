@@ -61,7 +61,7 @@ export function FlowPageContainer() {
   const rules = useRules();
   const [cursor] = useRulesCursor();
   const [filter, setFilter] = usePersistentState<RulesFilter>(
-    'jiraAssistant.rules.filter',
+    'relay.rules.filter',
     'all',
   );
   const rowHeight = useTokenPx('--rule-row-min-h');

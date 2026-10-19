@@ -16,7 +16,7 @@ export function useAttachFiles(issueKey: string) {
       // Only a file the app kept goes into the text: a reference to one it
       // couldn't keep would never reach Jira.
       try {
-        await window.jiraAssistant.data.mutate('issueAttachmentAdd', {
+        await window.relay.data.mutate('issueAttachmentAdd', {
           key: issueKey,
           id,
           name: file.name || 'pasted-image.png',

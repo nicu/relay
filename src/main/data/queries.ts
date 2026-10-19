@@ -90,7 +90,7 @@ export function createQueries(deps: {
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
     syncState.get(topic).lastSyncedAt;
   // Stored events on one issue within the keep window, with their levels.
-  // Older ones kept for open Needs me items stay out, as before.
+  // Older ones kept for open Inbox items stay out, as before.
   // Comments with their sync markers: a comment not in Jira yet, or refused.
   const commentsOf = (key: string) => {
     const markers = deps.outbox.markers(key);

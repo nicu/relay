@@ -1,4 +1,4 @@
-// The pure parts of a dry run shown as Needs me (docs/rules.md → Dry run):
+// The pure parts of a dry run shown as Inbox (docs/rules.md → Dry run):
 // what the stored levels, matches and asks would become, and how the inbox
 // they give differs from today's. The service gathers the inputs.
 
@@ -50,7 +50,7 @@ const same = (a: Decision, b: Decision) =>
  * run's rules left out (null: no other rule, everything hidden). An event
  * changes only when the run's rules are involved: they decided its stored
  * level, or they make `full` differ from `without`. Otherwise it keeps its
- * stored level. Needs me set by rules that don't run (off, broken, deleted)
+ * stored level. Inbox set by rules that don't run (off, broken, deleted)
  * stays.
  */
 export function wouldBeLevels(input: {
@@ -150,7 +150,7 @@ export interface PreviewDiffEntry {
 }
 
 /**
- * What would change in Needs me: items that would enter (asks apart) and
+ * What would change in Inbox: items that would enter (asks apart) and
  * items that would leave. Snoozed items count as present on both sides.
  */
 export function diffInboxes(

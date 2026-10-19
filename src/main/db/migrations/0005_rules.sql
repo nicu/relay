@@ -1,4 +1,4 @@
--- Rules decide what reaches Needs me (docs/rules.md). Local only: never
+-- Rules decide what reaches Inbox (docs/rules.md). Local only: never
 -- synced from Jira, exported and imported as JSON.
 CREATE TABLE rules (
   id         TEXT PRIMARY KEY,
@@ -52,7 +52,7 @@ CREATE TABLE rule_hits (
 
 CREATE INDEX rule_hits_rule ON rule_hits (rule_id, at);
 
--- Jira actions waiting for the user: shown in Needs me until the issue
+-- Jira actions waiting for the user: shown in Inbox until the issue
 -- reaches the target or the user clears them.
 CREATE TABLE rule_asks (
   id          TEXT PRIMARY KEY,

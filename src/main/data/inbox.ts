@@ -1,4 +1,4 @@
-// Builds the Needs me inbox from stored events and their levels, rule
+// Builds the inbox from stored events and their levels, rule
 // matches, Jira asks and local item state. Pure and deterministic: the same
 // inputs always give the same list. Rules decide what is in it
 // (docs/rules.md); this only arranges what they decided.
@@ -110,7 +110,7 @@ function snoozeActive(
   };
 }
 
-/** The rule as an item shows it: its Needs me reason, else its name. */
+/** The rule as an item shows it: its Inbox reason, else its name. */
 function inboxRule(rule: Rule | undefined): InboxRule | undefined {
   if (!rule) return undefined;
   const needs = rule.then.find((a) => a.do === 'needs_me');
@@ -160,7 +160,7 @@ function eventsByIssue(
 /**
  * One issue's item as its events give it: the events since the last one a
  * rule made clear it (the built-in: the user's own change) and since it was
- * cleared, oldest first, and the Needs me ones among them.
+ * cleared, oldest first, and the Inbox ones among them.
  */
 function issueThread(
   list: InboxEvent[],
@@ -177,7 +177,7 @@ function issueThread(
 
 /**
  * Events that must outlive the keep window: those of issue items still in
- * Needs me, live or snoozed. Needs me is not time-boxed, so an item only
+ * Inbox, live or snoozed. Inbox is not time-boxed, so an item only
  * leaves when cleared (through its signature) or the user acts on the issue;
  * pruning must never decide that. A snoozed item also keeps every event since
  * it was snoozed, which its wake condition reads.
@@ -250,7 +250,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     else items.push(placed);
   };
 
-  // Event items: one per issue with a Needs me event since the user last
+  // Event items: one per issue with a Inbox event since the user last
   // acted on it. Hidden events ride along for the activity view.
   for (const [key, list] of eventsByIssue(events, levels)) {
     const issue = issues.get(key);

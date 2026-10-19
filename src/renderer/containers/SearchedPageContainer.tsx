@@ -54,7 +54,7 @@ export function SearchedPageContainer() {
   const remove = useMutation('issuesRemoveSearched');
   const clear = useMutation('issuesClearSearched');
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
-    'jiraAssistant.searched.collapsed',
+    'relay.searched.collapsed',
     [],
   );
   const { selection, onSelectionChange, open } = useIssueSelection(VIEW_ID);

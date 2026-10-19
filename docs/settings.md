@@ -18,7 +18,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
 ## Pages
 
 - **General**:
-  - Startup: open at login; open to (Where you left off, the default: the page and what was open on it, the Needs me item or a list's issue; or Needs me, My work, Week, Flow); show in menu bar (coming soon); dock badge (Needs me / unread / off).
+  - Startup: open at login; open to (Where you left off, the default: the page and what was open on it, the Inbox item or a list's issue; or Inbox, My work, Week, Flow); show in menu bar (coming soon); dock badge (Inbox / unread / off).
   - Region: week starts on; time format (24h / 12h); working hours.
   - Updates: auto-update and version check (coming soon).
 - **Appearance**: theme cards (System, Graphite, Paper); accent (Indigo / Mint: `data-accent` on `<html>`, each a block of the accent tokens per theme at the end of `tokens.css`; a new accent is one more block and one more option); density (compact / comfortable); font size (12 / 13 / 14); show epics in the sidebar; show counts in the sidebar; group tabs by epic; open issues in preview (one slot, no tab until Open in tab; off by default); project prefix on keys (coming soon).
@@ -30,13 +30,13 @@ One modal over the current screen in the main window (visual spec: `reference/se
 - **Keyboard shortcuts**: the real keymap, grouped. Click a shortcut to record a new one; Esc cancels, Backspace clears, and "Reset" restores the default. A clash with another command is shown and must be resolved. Overrides are a preference, and menus, tooltips and ⌘K follow them. A search on top filters by command name or by keys typed as text (`cmd k`, `⇧⌘K`, `ctrl+shift+p`); its keyboard toggle (Record keys) takes a key press instead and shows only the command it runs. Esc clears the search or leaves Record keys.
 - **Account & sync**:
   - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
-  - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, projects (read-only: the involved issues'), keep history for (7 / 14 / 30 / 90 days; the one window for everything kept, never Needs me's items: docs/data-layer.md › Issue sets), last sync + Sync now.
+  - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, projects (read-only: the involved issues'), keep history for (7 / 14 / 30 / 90 days; the one window for everything kept, never Inbox's items: docs/data-layer.md › Issue sets), last sync + Sync now.
 - **Workflow & rules**:
   - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (Asking before Jira changes is per rule. Rule changes apply to new events; Flow → Rules → ⋯ → Apply rules to existing events applies them to stored ones.)
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).
   - Import… / Export….
 - **Model, MCP & integrations**: shown, all coming soon.
-- **Data & privacy**: local database size + Show in Finder; Clear data… (a checklist like a browser's "Clear site data": copies of Jira data — issues, descriptions and comments, attachment images, worklogs, activity history — are ticked and download again; your own data — Searched issues, "New" markers, Needs me with its marks, run history (rule runs and notifications), and rules (reset to defaults: the user's go, the built-in set comes back) — is unticked; settings and the connection always stay; `CLEAR_DATA` in shared/settings.ts, `settings.clearData`); crash reports (coming soon); reset all settings (keeps the Jira connection and rules); sign out and remove all data.
+- **Data & privacy**: local database size + Show in Finder; Clear data… (a checklist like a browser's "Clear site data": copies of Jira data — issues, descriptions and comments, attachment images, worklogs, activity history — are ticked and download again; your own data — Searched issues, "New" markers, Inbox with its marks, run history (rule runs and notifications), and rules (reset to defaults: the user's go, the built-in set comes back) — is unticked; settings and the connection always stay; `CLEAR_DATA` in shared/settings.ts, `settings.clearData`); crash reports (coming soon); reset all settings (keeps the Jira connection and rules); sign out and remove all data.
 - **About**: version and build date; logs (Show in Finder); release notes and licenses (coming soon).
 
 ## Opening it

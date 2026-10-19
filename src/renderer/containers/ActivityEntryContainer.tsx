@@ -42,7 +42,7 @@ const EDITED_AFTER = 60_000;
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
 
-/** A stored comment (Comments), or a change from Jira's history or Needs me. */
+/** A stored comment (Comments), or a change from Jira's history or Inbox. */
 export type ActivityEntry =
   | {
       kind: 'comment';
@@ -75,7 +75,7 @@ interface ActivityEntryContainerProps {
   /** A hidden change, with why in `note`. */
   dim?: boolean;
   note?: string;
-  /** More entries atop its menu (Needs me's). */
+  /** More entries atop its menu (Inbox's). */
   extraMenu?: () => MenuEntry[];
   /** Its list's keyboard cursor is on it (the list has focus). */
   focused?: boolean;

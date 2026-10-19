@@ -126,7 +126,7 @@ export function WindowFrameContainer() {
   const inbox = useInbox();
   const [inboxCursor] = useInboxCursor();
   // Log time on the issue asked for, else the one the window shows: its
-  // page, the list's or Week's panel, or Needs me's open item.
+  // page, the list's or Week's panel, or Inbox's open item.
   useCommandHandler('worklog.log', (params) => {
     const shownIssue =
       pageIssue ??
@@ -143,17 +143,17 @@ export function WindowFrameContainer() {
   });
   const [issueCursor] = useIssueCursor();
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(
-    'jiraAssistant.sidebar',
+    'relay.sidebar',
     'full',
   );
   const [inspectorOpen, setInspectorOpen] = usePersistentState(
-    'jiraAssistant.inspector',
+    'relay.inspector',
     true,
   );
 
   // The sidebar: dragged from its right edge, full mode only.
   const sidebarWidth = useResizableWidth({
-    key: 'jiraAssistant.sidebarWidth',
+    key: 'relay.sidebarWidth',
     fallback: useTokenPx('--sidebar-w'),
     min: useTokenPx('--sidebar-min-w'),
     max: useTokenPx('--sidebar-max-w'),
@@ -184,7 +184,7 @@ export function WindowFrameContainer() {
       issueTypeKind(tabs.view.issues[activeIssue]?.type) === 'epic');
   const widthKind = pageIssue && !epicPage ? 'issue' : inspectorVariant;
   const inspectorWidth = useResizableWidth({
-    key: `jiraAssistant.inspectorWidth.${widthKind}`,
+    key: `relay.inspectorWidth.${widthKind}`,
     fallback:
       inspectorVariant === 'detail' && widthKind !== 'issue'
         ? detailDefault
@@ -244,7 +244,7 @@ export function WindowFrameContainer() {
     [assigned.data],
   );
 
-  // Needs me counts what needs you; My work, everything open on your plate.
+  // Inbox counts what needs you; My work, everything open on your plate.
   const navItems = navigation.items.map((item) =>
     item.id === 'needs-me'
       ? { ...item, badge: inbox.data?.items.length ?? 0 }

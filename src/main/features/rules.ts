@@ -80,7 +80,7 @@ export function registerRules(
     notification.on('click', () => {
       windows.open('main');
       if (single?.issueKey) {
-        // Its Needs me item, where the change is.
+        // Its Inbox item, where the change is.
         void commands.run('issue.peek', { key: single.issueKey });
       } else {
         void commands.run('nav.open', { page: 'notifications' });
@@ -236,7 +236,7 @@ export function registerRules(
     const name =
       chosen.length === 1
         ? `${chosen[0].name.replace(/[^\w -]+/g, '').trim() || 'rule'}.json`
-        : 'jira-assistant-rules.json';
+        : 'relay-rules.json';
     const options = {
       defaultPath: name,
       filters: [{ name: 'Rules', extensions: ['json'] }],

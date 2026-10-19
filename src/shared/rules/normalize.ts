@@ -256,7 +256,8 @@ export function normalizeRule(value: unknown): Rule | null {
 
 /** The file Export writes and Import reads. */
 export interface RulesFile {
-  app: 'jira-assistant';
+  /** `jira-assistant` in files exported before the app was Relay. */
+  app: 'relay';
   kind: 'rules';
   version: 1;
   exportedAt: string;
@@ -265,7 +266,7 @@ export interface RulesFile {
 
 export function toRulesFile(rules: Rule[], now = new Date()): RulesFile {
   return {
-    app: 'jira-assistant',
+    app: 'relay',
     kind: 'rules',
     version: 1,
     exportedAt: now.toISOString(),

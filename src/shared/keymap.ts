@@ -44,7 +44,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issues.toggleSortDirection': 'Mod+Shift+O',
   // An issue's Comments and Activity, newest or oldest first.
   'issue.toggleThreadOrder': 'Mod+Alt+O',
-  // View keys of every list (Needs me, issue lists and boards), handled by
+  // View keys of every list (Inbox, issue lists and boards), handled by
   // the list with focus: the row under the cursor, or the selection.
   'list.toggleSelect': 'X',
   'issue.peek': 'Space',
@@ -69,7 +69,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
 };
 
 /**
- * Every list's view keys (Needs me, My work, Searched for, an epic's issues,
+ * Every list's view keys (Inbox, My work, Searched for, an epic's issues,
  * as list or board): each runs them from its own key handler while it has
  * focus, on the row under the cursor or its selection.
  */
@@ -82,7 +82,7 @@ export const LIST_KEYS: readonly CommandId[] = [
 ];
 
 /**
- * The Needs me list's view keys: the lists' own, then its items'. It runs
+ * The Inbox list's view keys: the lists' own, then its items'. It runs
  * these from its own key handler while it has focus, so their bindings may
  * be bare letters. Every other command's binding needs Mod to do anything.
  */

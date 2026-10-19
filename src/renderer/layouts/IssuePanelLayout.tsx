@@ -7,7 +7,7 @@ interface IssuePanelLayoutProps {
   title: ReactNode;
   /** Status, assignee, priority, epic and sprint chips. */
   labels?: ReactNode;
-  /** Why the issue is here (Needs me), above the description. */
+  /** Why the issue is here (Inbox), above the description. */
   reason?: ReactNode;
   description?: ReactNode;
   /** The issue's files, under the description. */

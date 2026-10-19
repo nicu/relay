@@ -275,7 +275,7 @@ export interface CommandMap {
   'tabs.togglePin': Spec;
   /**
    * Opens an issue in its own tab: `key`, else the one shown (a preview, or
-   * the one in a list's panel: Needs me, My work…).
+   * the one in a list's panel: Inbox, My work…).
    */
   'issue.openInTab': Spec<{ key?: string } | undefined>;
   /** Unfolds the sidebar to show these tabs (after an undo brought them back). */
@@ -306,18 +306,18 @@ export interface CommandMap {
    * returns to it, tab commands without a key act on its tab.
    */
   'nav.shown': Spec<{ page: string }>;
-  /** What is open on the page (the Needs me item, a list's issue), kept for the next launch. */
+  /** What is open on the page (the Inbox item, a list's issue), kept for the next launch. */
   'nav.rememberSelection': Spec<Omit<Place, 'page'>>;
   /** Undo / redo going back to where a step was made; a closed tab's page is skipped. */
   'nav.revisit': Spec<{ page: string }>;
   'view.showInspector': Spec;
   /**
-   * A list's X: ticks or unticks the row under the cursor (Needs me), or
+   * A list's X: ticks or unticks the row under the cursor (Inbox), or
    * adds it to or takes it out of the selection (issue lists and boards).
    * From ⌘K, the open item.
    */
   'list.toggleSelect': Spec;
-  // Needs me: act on the selected items.
+  // Inbox: act on the selected items.
   'inbox.done': Spec;
   'inbox.dismiss': Spec;
   'inbox.snooze': Spec;
@@ -339,7 +339,7 @@ export interface CommandMap {
   /** Marks the selected items read, or unread if they all are read. */
   'inbox.toggleRead': Spec;
   'inbox.toggleDisplayOptions': Spec;
-  // Needs me: act on every listed item (the ⋯ menu).
+  // Inbox: act on every listed item (the ⋯ menu).
   'inbox.openMoreMenu': Spec;
   'inbox.markAllRead': Spec;
   'inbox.markAllUnread': Spec;
@@ -419,7 +419,7 @@ export interface CommandMap {
    */
   'rules.resort': Spec;
   /**
-   * Main: a dry run shown as Needs me would look (all enabled rules, or the
+   * Main: a dry run shown as Inbox would look (all enabled rules, or the
    * given ones, or an unsaved `draft` alone, over every synced issue).
    * Nothing changes.
    */
@@ -459,7 +459,7 @@ export interface CommandMap {
   'settings.reset': Spec;
   /**
    * Clears what was picked in Settings › Data › Clear data: Jira copies are
-   * downloaded again; the user's own data (Needs me, seen marks…) is gone.
+   * downloaded again; the user's own data (Inbox, seen marks…) is gone.
    */
   'settings.clearData': Spec<{ targets: ClearDataTarget[] }>;
   /** Signs out and deletes all local data, rules and settings. */
@@ -526,7 +526,7 @@ export type SelectionKind = 'inboxItem' | 'issue' | 'rule';
 export const PALETTE_SECTIONS = {
   go: 'Go to',
   view: 'View',
-  inbox: 'Needs me',
+  inbox: 'Inbox',
   tabs: 'Tabs',
   calendar: 'Calendar',
   rules: 'Rules',
@@ -582,7 +582,7 @@ const SETTINGS_ENTRIES: PaletteSpec<'settings.open'>['entries'] = [
 ];
 
 export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
-  'app.openMainWindow': { host: 'main', title: 'Open JiraAssistant' },
+  'app.openMainWindow': { host: 'main', title: 'Open Relay' },
   'app.openSetupWindow': { host: 'main', title: 'Connect to Jira…' },
   'app.openExternal': { host: 'main', title: 'Open in Browser' },
   'app.copyText': { host: 'main', title: 'Copy' },
@@ -937,7 +937,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Set Display Options as Default',
   },
   'week.setDisplay': { host: 'main', title: 'Calendar Display Options' },
-  'inbox.setDisplay': { host: 'main', title: 'Needs Me Display Options' },
+  'inbox.setDisplay': { host: 'main', title: 'Inbox Display Options' },
   'issues.textSearch': { host: 'main', title: 'Search Jira' },
 
   'view.toggleSidebar': {
@@ -967,7 +967,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: {
       section: 'go',
       entries: [
-        { title: 'Needs me', params: { page: 'needs-me' } },
+        { title: 'Inbox', params: { page: 'needs-me' } },
         { title: 'My work', params: { page: 'my-work' } },
         { title: 'Week', params: { page: 'week' } },
         { title: 'Flow › Rules', params: { page: 'flow' } },
@@ -1006,7 +1006,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { appliesTo: 'inboxItem', single: true },
   },
   'inbox.wake': { host: 'window', title: 'Bring Back' },
-  'inbox.reveal': { host: 'window', title: 'Show in Needs Me' },
+  'inbox.reveal': { host: 'window', title: 'Show in Inbox' },
   'inbox.comment': {
     host: 'window',
     title: 'Comment',
@@ -1019,10 +1019,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'inbox.toggleDisplayOptions': {
     host: 'window',
-    title: 'Needs Me Display Options…',
+    title: 'Inbox Display Options…',
     palette: { section: 'inbox', title: 'Display Options…' },
   },
-  'inbox.openMoreMenu': { host: 'window', title: 'More Needs Me Actions…' },
+  'inbox.openMoreMenu': { host: 'window', title: 'More Inbox Actions…' },
   'inbox.markAllRead': {
     host: 'window',
     title: 'Mark All as Read',

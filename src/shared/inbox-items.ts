@@ -1,4 +1,4 @@
-// Pure helpers over Needs me items: a day rule's day, grouping per the
+// Pure helpers over Inbox items: a day rule's day, grouping per the
 // display options, and an issue's events folded into runs.
 
 import {
@@ -69,7 +69,7 @@ export function groupInboxItems(
 }
 
 /**
- * "What happened" in runs: each Needs me event on its own, consecutive hidden
+ * "What happened" in runs: each Inbox event on its own, consecutive hidden
  * ones folded together. A run never spans the first unread event, so the New
  * divider always sits between runs.
  */

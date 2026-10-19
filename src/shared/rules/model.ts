@@ -1,4 +1,4 @@
-// Rules: plain data that decides what reaches Needs me (docs/rules.md).
+// Rules: plain data that decides what reaches Inbox (docs/rules.md).
 // Shared by main (the engine, storage, import/export) and the renderer (the
 // editor). Nothing here runs a rule; it only describes one.
 
@@ -141,8 +141,8 @@ export type Action =
   | { do: 'needs_me'; reason: string }
   | { do: 'hide' }
   /**
-   * The event clears its issue's item: what came before it leaves Needs me,
-   * as Done would. Needs me wins over it (On change rules only).
+   * The event clears its issue's item: what came before it leaves Inbox,
+   * as Done would. Inbox wins over it (On change rules only).
    */
   | { do: 'clear' }
   // Side effects

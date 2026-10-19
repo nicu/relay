@@ -1,6 +1,6 @@
 # Rules
 
-Needs me exists to hide what doesn't need you. Rules decide what does: every event from Jira, every issue's state and every workday is checked against them, and only what a rule sends to **Needs me** shows in the list. Everything else is **Hidden**: kept, visible in an issue's activity, never in the list or the badge.
+Inbox exists to hide what doesn't need you. Rules decide what does: every event from Jira, every issue's state and every workday is checked against them, and only what a rule sends to **Inbox** shows in the list. Everything else is **Hidden**: kept, visible in an issue's activity, never in the list or the badge.
 
 Rules are plain data evaluated locally and deterministically. No model is needed to run them; "ask the agent" is one action type, skipped and logged when no model is configured.
 
@@ -28,7 +28,7 @@ Rule = When (triggers) → What happened (event conditions, On change only)
   - The rule matches an event when _What happened_ matches **and** _On issues where_ matches (or is empty). Each block has its own All / Any.
   - Example: "Assignee is me" under _On issues where_ with _What happened: Any change_ is every change on your issues. "Assigned to me" is _What happened: The change is Assigned to me_ (or _New assignee · me_), with no issue rows.
   - Rules without On change have one block, **If**, which must have at least one row (a rule with no conditions never matches).
-- **Scope**: the involved set, always all three roles: issues where the user is assignee, reporter or watcher, open or done within _Keep history for_ (`shared/involvement.ts`; docs/data-layer.md › Issue sets), plus the issues of Needs me's items, which stay in scope whatever else lets go. What reaches Needs me from it is only what rules say: there is no setting for watched issues; _My role_ narrows a rule instead. My work (assigned to me) is a separate list and never decides Needs me.
+- **Scope**: the involved set, always all three roles: issues where the user is assignee, reporter or watcher, open or done within _Keep history for_ (`shared/involvement.ts`; docs/data-layer.md › Issue sets), plus the issues of Inbox's items, which stay in scope whatever else lets go. What reaches Inbox from it is only what rules say: there is no setting for watched issues; _My role_ narrows a rule instead. My work (assigned to me) is a separate list and never decides Inbox.
 - **Older rules** with _I'm watching_ (yes / no) read as _My role is (not) Watcher_ (`normalizeRule`).
 - **Conditions**: one row each (`field · operator · value`), or a group (`all | any` of rows, one level deep), in either block.
 - **Older rules** (one `if` list mixing both scopes) are split when read (`normalizeRule`): event rows and all-event groups move to _What happened_ with the old All / Any; the rest stays in _On issues where_. An On change rule left with no event rows gets _The change is Any change_, so it keeps matching what it did and now says so. (A mixed rule on _Any_ would read differently once split; it becomes All across the two blocks.)
@@ -36,7 +36,7 @@ Rule = When (triggers) → What happened (event conditions, On change only)
 - **Actions**:
   - **Level**: `needs_me` (with a reason), `hide`, or `clear` (On change rules only: the event clears its issue's item, as Done would, and is itself hidden; anything newer brings the item back).
   - **Side effects**: `notify`, `snooze`, `mark_read`, `run_rule`, `stop`.
-  - **Jira**: `transition`, `comment`, `set_field`, `add_to_release`. Until Jira writes exist, each creates an **asks first** item in Needs me; Approve opens the issue in Jira, and the item clears itself once the issue reaches the target.
+  - **Jira**: `transition`, `comment`, `set_field`, `add_to_release`. Until Jira writes exist, each creates an **asks first** item in Inbox; Approve opens the issue in Jira, and the item clears itself once the issue reaches the target.
   - **Agent**: `agent`, skipped and logged while no model is configured.
 - **Options**: ask before changing Jira (enabled only when the rule has a Jira action), stop other rules on match, also apply to existing events (saving or creating the rule re-decides stored events, as Apply rules to existing events does, in the same undo step). A rule's actions run once per event it matches, never more.
 - A rule with _On change_ among its triggers is an event rule: it only ever looks at events, through the two blocks above. Rules without it look at state.
@@ -46,46 +46,46 @@ Rule = When (triggers) → What happened (event conditions, On change only)
 
 Only rules that name no statuses ship with the app. They can be turned off and edited, not deleted; Reset to default restores one.
 
-1. Status changed by someone else, on issues I'm assigned to or reported → Needs me
-2. Mentioned me → Needs me
-3. Commented by someone else, on issues I'm assigned to or reported → Needs me
-4. Assigned to me by someone else → Needs me
-5. Linked issue changed status, by someone else, on issues I'm assigned to or reported → Needs me
-6. My own change (not a linked issue's move) → Clear from Needs me
-7. Status category In progress, assigned to me, no update for 3 days → Needs me (after sync)
-8. Working day with under 6h logged, last 5 working days → Needs me (day rule, after sync)
+1. Status changed by someone else, on issues I'm assigned to or reported → Inbox
+2. Mentioned me → Inbox
+3. Commented by someone else, on issues I'm assigned to or reported → Inbox
+4. Assigned to me by someone else → Inbox
+5. Linked issue changed status, by someone else, on issues I'm assigned to or reported → Inbox
+6. My own change (not a linked issue's move) → Clear from Inbox
+7. Status category In progress, assigned to me, no update for 3 days → Inbox (after sync)
+8. Working day with under 6h logged, last 5 working days → Inbox (day rule, after sync)
 
-Each On change built-in is _What happened: The change is … · Changed by is not me_. Status changed, Commented and Linked issue moved add _On issues where: My role is Assignee, Reporter_, so watched-only issues stay hidden; Mentioned me and Assigned to me count wherever you're involved. Installs from before My role get that row on those three built-ins once, if their conditions are still as shipped (a rename, other actions or turning one off don't count; `upgradeBuiltIns`, recorded in the `rules.upgrades` setting). The user's own changes match none of these; _My own change clears the item_ clears the item instead, so acting on an issue (a comment, a status change) takes it out of Needs me until someone else does something. Turn it off to keep items until Done or Not mine. Installs from before it re-decide their stored own changes once with it (`upgradeBuiltIns`), so items they cleared stay cleared. Team workflows (statuses, testing instructions, handovers) are JSON files imported from Flow → Rules → ⋯, not built in.
+Each On change built-in is _What happened: The change is … · Changed by is not me_. Status changed, Commented and Linked issue moved add _On issues where: My role is Assignee, Reporter_, so watched-only issues stay hidden; Mentioned me and Assigned to me count wherever you're involved. Installs from before My role get that row on those three built-ins once, if their conditions are still as shipped (a rename, other actions or turning one off don't count; `upgradeBuiltIns`, recorded in the `rules.upgrades` setting). The user's own changes match none of these; _My own change clears the item_ clears the item instead, so acting on an issue (a comment, a status change) takes it out of Inbox until someone else does something. Turn it off to keep items until Done or Not mine. Installs from before it re-decide their stored own changes once with it (`upgradeBuiltIns`), so items they cleared stay cleared. Team workflows (statuses, testing instructions, handovers) are JSON files imported from Flow → Rules → ⋯, not built in.
 
 ## Engine (`src/main/rules/`)
 
 `runRules({ trigger, selection, rules?, dryRun })` returns a `RunResult` (JSON): per subject, the matched rules, each condition's ✓/✗ with the value seen, and each action with a status (`would_run`, `done`, `asks_first`, `skipped`, `failed`) and a reason.
 
 1. Every enabled rule whose trigger fits is evaluated, in list order.
-2. An event's **level** is Needs me if any matching rule says so, else Clears if any says Clear from Needs me, otherwise Hidden (no match means Hidden). Needs me wins over clearing, clearing over hiding.
-3. **Side effects** of every matching rule run in list order, whatever the level: "notify me, but keep it out of the list" is valid. _Stop other rules_ skips the rules below it for that event only; other events on the same issue still meet every rule (a closed issue's status change can be hidden while an @mention on it still reaches Needs me, under Comments and mentions).
-4. Each event's level, and the rules that set it, are **stored when it arrives**. Changing rules (in the editor or the list) applies to events from then on; nothing already in Needs me moves. To apply the current rules to stored events now, run **Apply rules to existing events** (`rules.resort`: Flow → Rules → ⋯, or ⌘K). It re-decides every stored event's level, never re-runs side effects, never undoes Done or Dismiss, and is undoable (⌘Z restores the levels it changed). Dry run → Apply does the same for the items you keep, with a preview first.
+2. An event's **level** is Inbox if any matching rule says so, else Clears if any says Clear from Inbox, otherwise Hidden (no match means Hidden). Inbox wins over clearing, clearing over hiding.
+3. **Side effects** of every matching rule run in list order, whatever the level: "notify me, but keep it out of the list" is valid. _Stop other rules_ skips the rules below it for that event only; other events on the same issue still meet every rule (a closed issue's status change can be hidden while an @mention on it still reaches Inbox, under Comments and mentions).
+4. Each event's level, and the rules that set it, are **stored when it arrives**. Changing rules (in the editor or the list) applies to events from then on; nothing already in Inbox moves. To apply the current rules to stored events now, run **Apply rules to existing events** (`rules.resort`: Flow → Rules → ⋯, or ⌘K). It re-decides every stored event's level, never re-runs side effects, never undoes Done or Dismiss, and is undoable (⌘Z restores the levels it changed). Dry run → Apply does the same for the items you keep, with a preview first.
 5. Every run is logged with what started it: `change`, `sync`, `schedule`, `catch-up`, `⌘K`.
 
 **Hooks**: new events from a sync run `change`; a finished sync runs `sync`; the in-app scheduler runs `schedule` (missed runs while the app was closed merge into one catch-up run at launch); ⌘K runs `demand`.
 
-**State and day rules** give one Needs me item per rule and subject (`rule:<ruleId>:<subject>`), separate from the issue's event item. Cleared, it comes back when its condition goes false and then true again (for a day, when another day qualifies).
+**State and day rules** give one Inbox item per rule and subject (`rule:<ruleId>:<subject>`), separate from the issue's event item. Cleared, it comes back when its condition goes false and then true again (for a day, when another day qualifies).
 
 **Testing instructions unfilled** = the field was never edited since creation (changelog), or its text equals the template, learned as the most common value across the user's issues.
 
-## Needs me
+## Inbox
 
-- The list shows only issues with Needs me events, and state/day rule items.
+- The list shows only issues with Inbox events, and state/day rule items.
 - The detail panel shows "Here because: _reason_" above the description; its Edit link opens that rule in Flow → Rules. Rules decide what reaches the list, not what the panel shows: every change is in the Activity tab.
 - **Not time-boxed**: an item stays until the user clears it (Done or Not mine, through its signature) or a rule does (an event a rule made clear it, by default the user's own change; a state rule stops holding; an ask resolves). It never expires. Pending MCP requests are the one exception: they expire after their time limit, so an old request is never approved by accident.
 
 ### Retention
 
-Stored events are pruned after each inbox sync, once rules have decided the new ones: events older than _Keep history for_ (`keepDays`, default 30) go, except those of issue items still in Needs me, live or snoozed (`openItemEvents`: the item's events since its last clearing event, and a snoozed item's events since it was snoozed, which its wake condition reads). So only events of cleared items, hidden events outside an open item, and clearing events older than an open item's thread are dropped; their levels go with them. The Activity tab and `issueActivity` still show the keep window only. Rule history (runs, hits, resolved asks, matches no longer holding) and notifications are pruned after the same window; none of them decides or explains an open item (its reason comes from the event's level and the rule).
+Stored events are pruned after each inbox sync, once rules have decided the new ones: events older than _Keep history for_ (`keepDays`, default 30) go, except those of issue items still in Inbox, live or snoozed (`openItemEvents`: the item's events since its last clearing event, and a snoozed item's events since it was snoozed, which its wake condition reads). So only events of cleared items, hidden events outside an open item, and clearing events older than an open item's thread are dropped; their levels go with them. The Activity tab and `issueActivity` still show the keep window only. Rule history (runs, hits, resolved asks, matches no longer holding) and notifications are pruned after the same window; none of them decides or explains an open item (its reason comes from the event's level and the rule).
 
-Needs me never expires, like an email inbox: an item stays until the user clears it. Nothing else removes it:
+Inbox never expires, like an email inbox: an item stays until the user clears it. Nothing else removes it:
 
-- **Clear data** keeps it unless "Needs me" is ticked: "Activity history" drops only events outside open items (`forgetClosedEvents`), and item states (read, done, snoozed) stay.
+- **Clear data** keeps it unless "Inbox" is ticked: "Activity history" drops only events outside open items (`forgetClosedEvents`), and item states (read, done, snoozed) stay.
 - **Signing out** forgets nothing: each account keeps its own folder (docs/data-layer.md › Accounts), and re-entering a token or signing back in finds everything as it was.
 - **Its issues stay stored**: the `needs-me` list holds every live or snoozed item's issue, so neither the involved set letting go of an issue (unassigned, unwatched, done long ago) nor the keep window removes its row, and rules still see it.
 - **A sync from scratch** (first setup, a new account, after Clear data, or a longer _Keep history for_) is a rebuild: every unresolved involved issue is read whatever its age, with its whole history, plus resolved issues changed within the keep window with that window's events (`fetchInboxActivity` with `rebuild`). Later syncs are incremental.
@@ -96,25 +96,25 @@ At most one desktop notification per sync. One event: its notification opens tha
 
 ## UI: Flow → Rules
 
-- A flat, ordered list (order matters only for side effects and _Stop_), with a filter: All / Needs me / Hide / Act for me. Each row: on/off switch, the rule as a sentence, when it runs, and its match count within _Keep history for_ (a number; the tooltip says what it counts; empty at 0). Drag to reorder.
+- A flat, ordered list (order matters only for side effects and _Stop_), with a filter: All / Inbox / Hide / Act for me. Each row: on/off switch, the rule as a sentence, when it runs, and its match count within _Keep history for_ (a number; the tooltip says what it counts; empty at 0). Drag to reorder.
 - The right panel is the editor: name, When, then for On change rules **What happened** and **On issues where** (for other rules one **If**), each with All / Any on its heading, one segmented row per condition and groups as one row with a popover; then Then (one segmented row per action), Options, then Delete … Dry run (Restore and Save ⌘S while edited). What a rule matched is checked with Dry run, not listed in the editor. Edits stay unsaved until Save; ⌘Z steps through them.
 - ⋯ → Apply rules to existing events, Import (preview: new / replaces / unchanged, per-rule checkbox) and Export.
 - Keyboard: J/K, Space toggles, ↵ edits, ⌘R dry run, ⌘D duplicate, ⌘⌫ delete. ⌘K: run, dry run, edit, toggle, import, export.
 
 ## Dry run
 
-A modal over Flow → Rules that looks like Needs me (visual spec: `reference/dry-run/`), built from the same pieces: list rows, group headers, the detail panel, the key-hint footer. It shows only what would change against Needs me now.
+A modal over Flow → Rules that looks like Inbox (visual spec: `reference/dry-run/`), built from the same pieces: list rows, group headers, the detail panel, the key-hint footer. It shows only what would change against Inbox now.
 
 - **What runs**: ⌘R on the list runs every enabled rule; the editor's Dry run runs that rule. Always over every synced issue, no scope picker.
-- **How**: main (`rules.preview`) runs the engine as a dry run, builds the inbox it would give with the same builder Needs me uses, and compares it with today's. Items that would enter Needs me are grouped exactly as Needs me groups them; items that would leave are in a final "Leaves Needs me" group; new Jira asks are in "Asks first".
-- **Detail**: the Needs me detail panel, plus "Why it matched" (each condition ✓/✗ with the value seen, under _What happened_ and _On issues where_ for On change rules) and "What it would do" (each action and its status), and a JSON tab with the engine's result.
+- **How**: main (`rules.preview`) runs the engine as a dry run, builds the inbox it would give with the same builder Inbox uses, and compares it with today's. Items that would enter Inbox are grouped exactly as Inbox groups them; items that would leave are in a final "Leaves Inbox" group; new Jira asks are in "Asks first".
+- **Detail**: the Inbox detail panel, plus "Why it matched" (each condition ✓/✗ with the value seen, under _What happened_ and _On issues where_ for On change rules) and "What it would do" (each action and its status), and a JSON tab with the engine's result.
 - **Apply**: every row is included until left out (Space). "Apply N changes" (⌘↵) or "Apply to KEY" runs `rules.applyPreview` on a fresh preview with the same rules and makes only the kept items' changes: event levels, state-rule matches, asks. Past events never notify again. Apply and Leave out act on this run only; they never create or change rules.
 
 ### Planned redesign (decided, not built; a designer is redoing the screen)
 
-- The list shows only the issues that change, laid out like Needs me (its sections), each marked **New**, **Removed** or **Moved** (to another section). The All / Left out filter goes; the right panel stays.
+- The list shows only the issues that change, laid out like Inbox (its sections), each marked **New**, **Removed** or **Moved** (to another section). The All / Left out filter goes; the right panel stays.
 - The per-issue Apply / Leave out buttons go.
-- An issue that stays but whose events change (some hidden or shown) is marked **Changed**, with the reason Needs me would show: the first rule that matches. Today such a rule reads "Nothing would change", the same as a rule that matched nothing.
+- An issue that stays but whose events change (some hidden or shown) is marked **Changed**, with the reason Inbox would show: the first rule that matches. Today such a rule reads "Nothing would change", the same as a rule that matched nothing.
 
 ## Rule from an event
 
@@ -122,8 +122,8 @@ Gmail's "Filter messages like this" for Jira changes: from one event, make a rul
 
 **Where it starts**
 
-- An event's menu in the Needs me detail: **Hide changes like this…**.
-- A Needs me row's menu, and ⌘K on the open item: the same, for the item's latest event.
+- An event's menu in the Inbox detail: **Hide changes like this…**.
+- A Inbox row's menu, and ⌘K on the open item: the same, for the item's latest event.
 - One command, `rules.fromEvent { itemId, eventId? }` (window; the item's latest event when `eventId` is absent), so every trigger runs it by id.
 
 **The modal** (`RuleFromEventContainer`)
@@ -145,7 +145,7 @@ Gmail's "Filter messages like this" for Jira changes: from one event, make a rul
   - field: The change is Other field change · **Field is _name_** (event field `field`, text).
   - Then Changed by is _actor_, when someone else made it.
 - On issues where: Project is _KEY_.
-- Then: **Hide**. Options: **Stop other rules on match**. Needs me wins over Hide, so without it a built-in such as "Status changed by someone else → Needs me" would still send the event to Needs me; at the top of the list with Stop, the rules below don't run for it.
+- Then: **Hide**. Options: **Stop other rules on match**. Inbox wins over Hide, so without it a built-in such as "Status changed by someone else → Inbox" would still send the event to Inbox; at the top of the list with Stop, the rules below don't run for it.
 
 ## Not yet
 

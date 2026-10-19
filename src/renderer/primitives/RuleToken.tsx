@@ -38,7 +38,7 @@ export function RuleSentence({
 
 /**
  * One piece of a rule sentence. Words are plain muted text; values and
- * statuses are chips; Needs me is the accent chip, Hide a faint outline;
+ * statuses are chips; Inbox is the accent chip, Hide a faint outline;
  * notify, agent and Jira actions are neutral chips with a coloured icon.
  */
 export function RuleToken({

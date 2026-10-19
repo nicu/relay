@@ -18,7 +18,7 @@ export const queryClient = new QueryClient({
   },
 });
 
-window.jiraAssistant.data.onChanged((topics) => {
+window.relay.data.onChanged((topics) => {
   for (const topic of topics) {
     void queryClient.invalidateQueries({ queryKey: [topic] });
   }

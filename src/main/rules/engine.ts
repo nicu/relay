@@ -104,7 +104,7 @@ function placeholders(subject: Subject) {
   };
 }
 
-/** What an event's matching rules decided: Needs me, and clearing. */
+/** What an event's matching rules decided: Inbox, and clearing. */
 interface Levels {
   needs: Set<string>;
   clears: Set<string>;
@@ -262,7 +262,7 @@ export function runRules(input: EngineInput): {
             apply({ kind: 'ask', ask });
             out(
               'asks_first',
-              'Waits for you in Needs me; Jira changes aren’t made by the app yet',
+              'Waits for you in Inbox; Jira changes aren’t made by the app yet',
             );
           }
       }
@@ -324,7 +324,7 @@ export function runRules(input: EngineInput): {
     for (const { event, issue } of input.events) {
       const subject: Subject = { kind: 'event', issue, event };
       const { levels, matched } = process(eventRules, subject, () => false);
-      // Needs me wins over clearing, clearing over hiding.
+      // Inbox wins over clearing, clearing over hiding.
       const level: Level =
         levels.needs.size > 0
           ? 'needs_me'

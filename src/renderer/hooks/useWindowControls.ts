@@ -9,7 +9,7 @@ const INITIAL: WindowState = {
 
 export function useWindowControls() {
   const [state, setState] = useState<WindowState>(INITIAL);
-  const api = window.jiraAssistant.window;
+  const api = window.relay.window;
 
   useEffect(() => {
     let active = true;

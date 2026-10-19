@@ -28,7 +28,7 @@ export function useTheme() {
     const root = document.documentElement;
     root.dataset.theme = theme;
     const css = getComputedStyle(root);
-    window.jiraAssistant.window.setChrome({
+    window.relay.window.setChrome({
       themeSource: THEME_SOURCE[preference],
       surface: css.getPropertyValue('--side').trim(),
       symbol: css.getPropertyValue('--text').trim(),

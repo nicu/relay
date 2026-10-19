@@ -33,8 +33,8 @@ interface InboxHeaderPresenterProps {
 }
 
 /**
- * `Needs me 9` … `Snoozed 2` `Display` `⋯` `All | Unread`; when compact,
- * `Needs me 9` … `⏰` `⚙` `⋯` `• Unread`. The filter sits right-most so it
+ * `Inbox 9` … `Snoozed 2` `Display` `⋯` `All | Unread`; when compact,
+ * `Inbox 9` … `⏰` `⚙` `⋯` `• Unread`. The filter sits right-most so it
  * stays put while the buttons before it change width.
  */
 export function InboxHeaderPresenter({
@@ -104,7 +104,7 @@ export function InboxHeaderPresenter({
       }
     >
       <Text variant="viewTitle" as="h1">
-        Needs me
+        Inbox
       </Text>
       <Text variant="count">{count}</Text>
     </HeaderBar>

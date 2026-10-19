@@ -61,7 +61,7 @@ export interface RulesRepository {
 
   /** Drops logs older than `before`. */
   prune(before: number): void;
-  /** Forgets state rules' matches: their Needs me items (Clear data › Needs me). */
+  /** Forgets state rules' matches: their Inbox items (Clear data › Inbox). */
   clearMatches(): void;
   clear(): void;
 }

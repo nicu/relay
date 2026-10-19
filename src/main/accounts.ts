@@ -3,11 +3,33 @@
 // nothing and signing back in finds everything as it was. `accounts.json` in
 // userData says which folder is whose and which one is open.
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 
 const FILE = 'accounts.json';
-export const DB_FILE = 'jira-assistant.db';
+export const DB_FILE = 'relay.db';
+/** The database's name before the app was Relay. */
+const LEGACY_DB_FILE = 'jira-assistant.db';
+
+/** A folder's database file, renamed from its old name the first time. */
+function dbIn(dir: string) {
+  const file = path.join(dir, DB_FILE);
+  const legacy = path.join(dir, LEGACY_DB_FILE);
+  if (!existsSync(file) && existsSync(legacy)) {
+    for (const suffix of ['', '-wal', '-shm']) {
+      if (existsSync(legacy + suffix))
+        renameSync(legacy + suffix, file + suffix);
+    }
+  }
+  return file;
+}
 
 interface AccountsFile {
   /** The account whose folder is open; null until one is known. */
@@ -81,7 +103,7 @@ export function openAccounts(userData: string): Accounts {
 
   const accounts: Accounts = {
     dataDir,
-    dbFile: path.join(dataDir, DB_FILE),
+    dbFile: dbIn(dataDir),
     claim(owner) {
       if (state.current) return;
       state = { current: owner, dirs: { ...state.dirs, [owner]: openDir } };
@@ -99,7 +121,7 @@ export function openAccounts(userData: string): Accounts {
       return {
         here: false,
         dataDir: absolute(dir),
-        dbFile: path.join(absolute(dir), DB_FILE),
+        dbFile: dbIn(absolute(dir)),
       };
     },
     select(owner) {

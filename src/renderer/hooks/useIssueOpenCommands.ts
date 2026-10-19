@@ -107,7 +107,7 @@ export function useIssueOpenCommands({
   });
 
   // Peek: the issue panel of the list on show (My work, Searched for, an
-  // epic's issues), else its Needs me item, else My work's or Searched for's
+  // epic's issues), else its Inbox item, else My work's or Searched for's
   // panel; else its own page.
   useCommandHandler('issue.peek', ({ key }) => {
     void runCommand('tabs.visit', { key });

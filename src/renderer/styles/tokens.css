@@ -1,5 +1,5 @@
 /*
- * JiraAssistant design tokens — "Graphite & Paper" (indigo).
+ * Relay design tokens — "Graphite & Paper" (indigo).
  * Every visual value used by primitives comes from here. One accent, and
  * colour means one thing:
  *   accent (sel)  selected, primary action, unread, your turn, changes requested
@@ -251,7 +251,7 @@
   --bar-h: 6px;
   --summary-target-gap: 6px;
 
-  /* Needs me inbox */
+  /* Inbox */
   --inbox-row-h: round(
     calc(54px * var(--font-scale) + 8px * var(--density)),
     1px
@@ -444,7 +444,7 @@
   );
   /* Narrower than this, the header's filter folds into a menu. */
   --rules-compact-w: 480px;
-  /* Below this, Needs me's Snoozed and Display buttons show only their icons. */
+  /* Below this, Inbox's Snoozed and Display buttons show only their icons. */
   --inbox-compact-w: 600px;
   /* Narrower than this, a detail header's secondary buttons move into ⋯. */
   --detail-compact-w: 440px;
@@ -752,7 +752,7 @@
   --settings-input-bg: var(--region);
 }
 
-/* Dry run (reference/dry-run): Needs me's list and detail in a sheet over
+/* Dry run (reference/dry-run): Inbox's list and detail in a sheet over
    Flow → Rules. The sheet shares the Settings sheet's scrim and shadow. */
 :root {
   --sheet-header-h: 48px;

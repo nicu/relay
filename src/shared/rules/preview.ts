@@ -1,5 +1,5 @@
-// A dry run, shown as Needs me would look: the items the rules would add to
-// or take out of Needs me compared with now, each with why it matched and
+// A dry run, shown as Inbox would look: the items the rules would add to
+// or take out of Inbox compared with now, each with why it matched and
 // what it would do. Apply makes only the changes the user kept.
 
 import type { InboxItem } from '../data/inbox';
@@ -7,16 +7,16 @@ import type { RuleOutcome, RunResult } from './run';
 
 /** What happens to an item if the preview is applied. */
 export type PreviewChange =
-  /** Not in Needs me now; would be. */
+  /** Not in Inbox now; would be. */
   | 'enters'
-  /** In Needs me now; would leave it (its events would be hidden). */
+  /** In Inbox now; would leave it (its events would be hidden). */
   | 'leaves'
   /** A Jira change a rule wants, new. */
   | 'asks';
 
 export interface PreviewItem {
   /**
-   * The item as Needs me would show it (for `leaves`: as it shows now). An
+   * The item as Inbox would show it (for `leaves`: as it shows now). An
    * ask's id is its `stableAskId`, the same on every run.
    */
   item: InboxItem;
@@ -69,7 +69,7 @@ export function outcomesOf(preview: PreviewItem): RuleOutcome[] {
  * How many changes applying this item makes. An ask is one: it creates the
  * ask. An `issue:` or `rule:` item makes only its own changes (levels,
  * matches), never the asks its rules would raise: those are their own ask
- * items. Leaving Needs me is one even when no rule matches any more.
+ * items. Leaving Inbox is one even when no rule matches any more.
  */
 export function changeCount(preview: PreviewItem) {
   if (preview.change === 'asks') return 1;

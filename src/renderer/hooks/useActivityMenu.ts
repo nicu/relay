@@ -4,7 +4,7 @@ import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useIssueEntries } from './useIssueLinks';
 
 /**
- * Opens a thread entry's menu: the caller's entries (Needs me's), then
+ * Opens a thread entry's menu: the caller's entries (Inbox's), then
  * opening it in the browser and copying its link (to the comment, when it is
  * one). The same menu from a right-click, its ⋯ and ⇧F10 on the list's
  * cursor.

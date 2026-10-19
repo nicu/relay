@@ -162,7 +162,7 @@ export function requireRules(rules: Rule[], ids: string[]) {
 }
 
 const READ_ONLY =
-  'This client is read-only in JiraAssistant. The user can allow writes in Settings › MCP & integrations: the server set to Read & write, and this client too.';
+  'This client is read-only in Relay. The user can allow writes in Settings › MCP & integrations: the server set to Read & write, and this client too.';
 
 /**
  * Whether this caller may write: the server read-write now (the preference
@@ -179,7 +179,7 @@ export function requireWriteMode(deps: McpToolDeps, caller: McpCaller) {
 
 /**
  * A write in the approval set: with "Ask before write tools" on, it is stored
- * as a request (an "Asks first" item in Needs me) and the tool returns at
+ * as a request (an "Asks first" item in Inbox) and the tool returns at
  * once; otherwise it runs now. Either way, the same call.
  */
 export async function writeOrAsk(
@@ -205,7 +205,7 @@ export async function writeOrAsk(
   return ok({
     status: 'pending',
     requestId: request.id,
-    message: `Nothing changed yet: ${input.summary} waits for the user's approval in Needs me. Check it with get_request { "id": "${request.id}" }; it expires after 24 hours if nobody decides.`,
+    message: `Nothing changed yet: ${input.summary} waits for the user's approval in Inbox. Check it with get_request { "id": "${request.id}" }; it expires after 24 hours if nobody decides.`,
   });
 }
 

@@ -1,7 +1,7 @@
 // The stdio bridge (docs/mcp-server.md) for clients that only start local
 // processes (Claude Desktop): newline-delimited JSON-RPC on stdin, proxied to
 // the app's HTTP endpoint, answers on stdout. Plain Node: it runs both inside
-// the app binary (`JiraAssistant --mcp-bridge`) and as the dev script.
+// the app binary (`Relay --mcp-bridge`) and as the dev script.
 
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -13,10 +13,10 @@ export const BRIDGE_FLAG = '--mcp-bridge';
 /** Main writes `{ port }` here while the server listens. */
 export const PORT_FILE = 'mcp.json';
 
-const NOT_RUNNING = 'Open JiraAssistant to use its tools.';
+const NOT_RUNNING = 'Open Relay to use its tools.';
 
 /** Where Electron puts `userData` for this app name on each OS. */
-export function resolveUserData(appName = 'JiraAssistant') {
+export function resolveUserData(appName = 'Relay') {
   const home = homedir();
   switch (process.platform) {
     case 'darwin':
@@ -98,7 +98,7 @@ export function runMcpBridge(options: {
       fail(
         message,
         -32001,
-        'JIRA_ASSISTANT_MCP_TOKEN is not set. Copy the config again from JiraAssistant › Settings › MCP & integrations.',
+        'RELAY_MCP_TOKEN is not set. Copy the config again from Relay › Settings › MCP & integrations.',
       );
       return;
     }
@@ -128,13 +128,13 @@ export function runMcpBridge(options: {
       return fail(
         message,
         -32001,
-        'JiraAssistant refused the token. Copy the config again from Settings › MCP & integrations.',
+        'Relay refused the token. Copy the config again from Settings › MCP & integrations.',
       );
     }
     const text = await response.text();
     if (!text.trim()) {
       if (!response.ok)
-        fail(message, -32603, `JiraAssistant answered ${response.status}.`);
+        fail(message, -32603, `Relay answered ${response.status}.`);
       return;
     }
     const type = response.headers.get('content-type') ?? '';
@@ -146,11 +146,7 @@ export function runMcpBridge(options: {
         const parsed: unknown = JSON.parse(text);
         replies = Array.isArray(parsed) ? parsed : [parsed];
       } catch {
-        return fail(
-          message,
-          -32603,
-          `JiraAssistant answered ${response.status}.`,
-        );
+        return fail(message, -32603, `Relay answered ${response.status}.`);
       }
     }
     for (const reply of replies) {
@@ -193,7 +189,7 @@ export function runMcpBridge(options: {
       forward(message)
         .catch((error: unknown) => {
           warn(error instanceof Error ? error.message : String(error));
-          fail(message, -32603, 'The bridge could not reach JiraAssistant.');
+          fail(message, -32603, 'The bridge could not reach Relay.');
         })
         .finally(() => {
           pending--;

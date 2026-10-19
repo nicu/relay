@@ -5,7 +5,7 @@
 export interface Place {
   /** `needs-me`, `my-work`, `issue:ONE-12`, `epic:ONE-5`… */
   page: string;
-  /** The Needs me item open in its panel. */
+  /** The Inbox item open in its panel. */
   inboxItem?: string | null;
   /** The issue open in an issue list's panel, and the list (`view`) it was opened on. */
   issue?: { view: string | null; key: string | null } | null;

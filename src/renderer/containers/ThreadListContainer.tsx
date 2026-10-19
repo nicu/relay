@@ -23,7 +23,7 @@ export interface ThreadRow {
  * run's What happened) as a virtual list: rows measured as they draw, a
  * cursor but no selection, the entry's menu from the keyboard. `outerScroll`
  * when it sits in a panel or page that scrolls as a whole. `reveal` scrolls
- * a row into view once, when it is there (the event Needs me opened at).
+ * a row into view once, when it is there (the event Inbox opened at).
  */
 export function ThreadListContainer({
   label,

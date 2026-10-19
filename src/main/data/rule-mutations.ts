@@ -1,5 +1,5 @@
 // Rule mutations, by registry name. Rules are local data: no outbox. Rule
-// changes apply to events from now on; nothing already in Needs me moves.
+// changes apply to events from now on; nothing already in Inbox moves.
 // List changes (create, toggle, delete, reorder, duplicate, import, reset,
 // replace status) are undoable by restoring the whole list; editor autosaves
 // are not. `rulesResort` (Apply rules to existing events) is undoable by

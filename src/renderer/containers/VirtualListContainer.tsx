@@ -66,7 +66,7 @@ export interface VirtualListHandle {
   viewportOffsetOf(index: number): number;
   /**
    * Puts the cursor on a row (no selection change) and scrolls it to the
-   * top unless it's in view: an entry to read (the event Needs me opened).
+   * top unless it's in view: an entry to read (the event Inbox opened).
    */
   reveal(index: number): void;
 }

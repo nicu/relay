@@ -158,7 +158,7 @@ export function actionTokens(action: Action): RuleToken[] {
   switch (action.do) {
     case 'needs_me':
       return [
-        { text: 'Needs me', kind: 'needs' },
+        { text: 'Inbox', kind: 'needs' },
         ...(action.reason
           ? [{ text: `“${action.reason}”`, kind: 'word' } as RuleToken]
           : []),
@@ -166,7 +166,7 @@ export function actionTokens(action: Action): RuleToken[] {
     case 'hide':
       return [{ text: 'Hide', kind: 'hide' }];
     case 'clear':
-      return [{ text: 'Clear from Needs me', kind: 'hide' }];
+      return [{ text: 'Clear from Inbox', kind: 'hide' }];
     case 'notify':
       return [{ text: 'Notify', kind: 'notify' }];
     case 'snooze':
@@ -190,7 +190,7 @@ export function actionTokens(action: Action): RuleToken[] {
   }
 }
 
-/** The list row's sentence: "When it is a Status change and changed by is not me → Needs me". */
+/** The list row's sentence: "When it is a Status change and changed by is not me → Inbox". */
 export function ruleSentence(rule: Rule): RuleToken[] {
   const tokens: RuleToken[] = [];
   const word = (text: string) => tokens.push({ text, kind: 'word' });
@@ -243,7 +243,7 @@ export function actionSummary(action: Action): string {
     case 'hide':
       return 'Kept in the activity log';
     case 'clear':
-      return 'Earlier changes leave Needs me';
+      return 'Earlier changes leave Inbox';
     case 'notify':
       return action.title || 'Notification';
     case 'snooze':
@@ -268,9 +268,9 @@ export function actionSummary(action: Action): string {
 }
 
 export const ACTION_LABELS: Record<Action['do'], string> = {
-  needs_me: 'Needs me',
+  needs_me: 'Inbox',
   hide: 'Hide',
-  clear: 'Clear from Needs me',
+  clear: 'Clear from Inbox',
   notify: 'Notify',
   snooze: 'Snooze',
   mark_read: 'Mark read',
@@ -299,7 +299,7 @@ export function fillPlaceholders(
   );
 }
 
-/** What a Jira action asks the user to do, for its Needs me item. */
+/** What a Jira action asks the user to do, for its Inbox item. */
 export function askText(action: Action): string {
   switch (action.do) {
     case 'transition':

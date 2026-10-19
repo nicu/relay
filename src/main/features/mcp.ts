@@ -248,7 +248,7 @@ export function registerMcp(
   commands.handle('mcp.removeClient', ({ id }) => {
     clients.remove(id);
     publish();
-    // Its requests can't be checked any more; they leave Needs me.
+    // Its requests can't be checked any more; they leave Inbox.
     if (requests.denyClient(id, Date.now()) > 0) changed([topics.inbox()]);
   });
 

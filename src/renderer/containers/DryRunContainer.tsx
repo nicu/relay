@@ -86,7 +86,7 @@ export interface DryRunRequest {
 }
 
 /**
- * The dry run: Needs me as the rules would make it, in a sheet over Flow →
+ * The dry run: Inbox as the rules would make it, in a sheet over Flow →
  * Rules. Every row starts included; Space leaves it out. Apply makes only the
  * included items' changes (`rules.applyPreview`), then runs again.
  */
@@ -109,7 +109,7 @@ export function DryRunContainer({
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
   const [grouping, setGrouping] = usePersistentState<InboxGrouping>(
-    'jiraAssistant.dryRun.grouping',
+    'relay.dryRun.grouping',
     'type',
   );
   const [filter, setFilter] = useState<DryRunFilter>('all');
@@ -144,7 +144,7 @@ export function DryRunContainer({
     setCurrent((id) => (id && byId.has(id) ? id : null));
   }, [byId]);
 
-  // Needs me's grouping for what would enter it; asks and leavers after.
+  // Inbox's grouping for what would enter it; asks and leavers after.
   const roots = useMemo<TreeNode<Row>[]>(() => {
     const node = (p: PreviewItem): TreeNode<Row> => ({
       key: p.item.id,
@@ -173,7 +173,7 @@ export function DryRunContainer({
           }));
     const tail: [string, string, IconName, PreviewItem[]][] = [
       ['asks', 'Asks first', 'check-circle', of('asks')],
-      ['leaves', 'Leaves Needs me', 'inbox-clear', of('leaves')],
+      ['leaves', 'Leaves Inbox', 'inbox-clear', of('leaves')],
     ];
     for (const [id, title, icon, items] of tail) {
       if (items.length === 0) continue;
@@ -198,7 +198,7 @@ export function DryRunContainer({
   const open =
     current && order.includes(current) ? current : (order[0] ?? null);
   const openItem = open ? byId.get(open) : undefined;
-  // Ticking (X, the checkbox, Shift-click, ⌘A), as in Needs me.
+  // Ticking (X, the checkbox, Shift-click, ⌘A), as in Inbox.
   const {
     ids: pickedIds,
     picking,
@@ -621,7 +621,7 @@ export function DryRunContainer({
     list = (
       <MessagePresenter
         title="Nothing would change."
-        detail="Needs me already matches your rules."
+        detail="Inbox already matches your rules."
       />
     );
   } else {

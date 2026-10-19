@@ -37,8 +37,8 @@ export type IssueListView =
   /** Open tabs and recent issues (shared/tabs.ts): kept stored while listed. */
   | 'tabs'
   /**
-   * Issues of Needs me's items: kept stored while listed, whatever the
-   * involved set and the keep window let go, since Needs me never expires.
+   * Issues of Inbox's items: kept stored while listed, whatever the
+   * involved set and the keep window let go, since Inbox never expires.
    */
   | 'needs-me'
   /** Issues with changes not in Jira yet: kept stored until they're pushed. */
@@ -53,7 +53,7 @@ export type IssueListView =
 /** The list of an epic's issues. */
 export const epicList = (key: string): IssueListView => `epic:${key}`;
 
-/** What rules look at: the involved set, and Needs me's own issues. */
+/** What rules look at: the involved set, and Inbox's own issues. */
 export const RULE_SCOPE: IssueListView[] = ['involved', 'needs-me'];
 
 interface Spec<P, R> {
@@ -66,7 +66,7 @@ export interface QueryMap {
   issueList: Spec<{ view: IssueListView }, Issue[]>;
   /** The user's worklogs in one week (Monday, YYYY-MM-DD), by start time. */
   worklogs: Spec<{ week: string }, Worklog[]>;
-  /** The Needs me inbox, as of now. */
+  /** The inbox, as of now. */
   inbox: Spec<Record<string, never>, Inbox>;
   /**
    * Full-text search of stored issues: every word of `text` in the key,

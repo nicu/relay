@@ -1,4 +1,4 @@
-// Triage tools: Needs me's read, done, not mine, snooze and wake. They run
+// Triage tools: Inbox's read, done, not mine, snooze and wake. They run
 // directly (no approval) and are never recorded for undo.
 
 import { z } from 'zod';
@@ -10,18 +10,16 @@ import { dateTime, ok, read, runNow, tool, type McpToolDeps } from './shared';
 const ids = z
   .array(z.string().min(1))
   .min(1)
-  .describe(
-    'Needs me item ids, as get_needs_me returns them (`issue:ONE-12`, ...).',
-  );
+  .describe('Inbox item ids, as get_inbox returns them (`issue:ONE-12`, ...).');
 
 export function writeTools(deps: McpToolDeps): McpToolDef[] {
-  /** The ids that are in Needs me (listed or snoozed); throws when none are. */
+  /** The ids that are in Inbox (listed or snoozed); throws when none are. */
   const known = (wanted: string[]) => {
     // Approval requests are the user's to decide; a client can't clear them.
     const requests = wanted.filter((id) => id.startsWith('request:'));
     if (requests.length) {
       throw new Error(
-        `${requests.join(', ')} ${requests.length === 1 ? 'is an approval request' : 'are approval requests'}; only the user can approve or deny ${requests.length === 1 ? 'it' : 'them'} in Needs me. Check one with get_request.`,
+        `${requests.join(', ')} ${requests.length === 1 ? 'is an approval request' : 'are approval requests'}; only the user can approve or deny ${requests.length === 1 ? 'it' : 'them'} in Inbox. Check one with get_request.`,
       );
     }
     const { items, snoozed } = read(deps, 'inbox', {}).data;
@@ -30,7 +28,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     const missing = wanted.filter((id) => !present.has(id));
     if (found.length === 0) {
       throw new Error(
-        `None of these are in Needs me: ${missing.join(', ')}. Item ids come from get_needs_me; an item that was cleared is gone until something new happens on it.`,
+        `None of these are in Inbox: ${missing.join(', ')}. Item ids come from get_inbox; an item that was cleared is gone until something new happens on it.`,
       );
     }
     return { found, missing };
@@ -57,7 +55,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'inbox_mark_read',
       mode: 'write',
       description:
-        'Marks Needs me items read up to their newest event. They stay in Needs me.',
+        'Marks Inbox items read up to their newest event. They stay in Inbox.',
       input: { ids },
       run: ({ ids }, caller) =>
         triage(
@@ -70,7 +68,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'inbox_mark_unread',
       mode: 'write',
-      description: 'Marks Needs me items unread again, from their first event.',
+      description: 'Marks Inbox items unread again, from their first event.',
       input: { ids },
       run: ({ ids }, caller) =>
         triage(
@@ -84,7 +82,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'inbox_done',
       mode: 'write',
       description:
-        "Marks Needs me items done: they leave Needs me until something new happens on them. Use inbox_dismiss instead when the item isn't the user's to handle.",
+        "Marks Inbox items done: they leave Inbox until something new happens on them. Use inbox_dismiss instead when the item isn't the user's to handle.",
       input: { ids },
       run: ({ ids }, caller) =>
         triage(
@@ -101,7 +99,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'inbox_dismiss',
       mode: 'write',
       description:
-        'Dismisses Needs me items as "not mine": they leave Needs me until something new happens on them, logged as dismissed rather than done.',
+        'Dismisses Inbox items as "not mine": they leave Inbox until something new happens on them, logged as dismissed rather than done.',
       input: { ids },
       run: ({ ids }, caller) =>
         triage(
@@ -118,7 +116,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'inbox_snooze',
       mode: 'write',
       description:
-        'Hides Needs me items until a time, until something happens on the issue, or both (whichever comes first). They show under `snoozed` in get_needs_me meanwhile; inbox_wake brings them back early.',
+        'Hides Inbox items until a time, until something happens on the issue, or both (whichever comes first). They show under `snoozed` in get_inbox meanwhile; inbox_wake brings them back early.',
       input: {
         ids,
         until: z
@@ -163,7 +161,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'inbox_wake',
       mode: 'write',
-      description: 'Brings snoozed Needs me items back now.',
+      description: 'Brings snoozed Inbox items back now.',
       input: { ids },
       run: ({ ids }, caller) =>
         triage(

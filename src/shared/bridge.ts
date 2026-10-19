@@ -1,4 +1,4 @@
-// What the preload script exposes to every renderer as `window.jiraAssistant`.
+// What the preload script exposes to every renderer as `window.relay`.
 
 import type { CommandId, CommandParams, CommandResult } from './commands';
 import type { Snapshot } from './data/models';

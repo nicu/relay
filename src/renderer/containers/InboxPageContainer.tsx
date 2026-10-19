@@ -85,7 +85,7 @@ type TargetCommand =
   | 'inbox.toggleRead';
 
 /**
- * Needs me: what other people did on your issues, and your checks, until you
+ * Inbox: what other people did on your issues, and your checks, until you
  * deal with it. Deterministic: every row is a fixed sentence about an event.
  *
  * Selection works like Linear: the keyboard cursor, the open item (`current`,
@@ -102,7 +102,7 @@ export function InboxPageContainer() {
   const prefs = useStore('app.preferences');
   const [cursor, setCursor] = useInboxCursor();
   const [filter, setFilter] = usePersistentState<InboxFilter>(
-    'jiraAssistant.inbox.filter',
+    'relay.inbox.filter',
     'all',
   );
   const [showSnoozed, setShowSnoozed] = useState(false);
@@ -138,7 +138,7 @@ export function InboxPageContainer() {
   const groups = groupItems(items, display.grouping);
   // Folded groups, by id (clicking a group header folds it), as in My work.
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
-    'jiraAssistant.inbox.collapsed',
+    'relay.inbox.collapsed',
     [],
   );
   // Visible order: for ranges, ⌘A, and moving on after an item leaves.
@@ -524,7 +524,7 @@ export function InboxPageContainer() {
       setPicked(order, anchor);
       return true;
     }
-    // Every list's keys (X, Space, ⌘↵, ⌘C, ⇧⌘C) and Needs me's own (E, H,
+    // Every list's keys (X, Space, ⌘↵, ⌘C, ⇧⌘C) and Inbox's own (E, H,
     // C, U, ⌥U, ⇧⌫): only while the list has focus, never window-wide.
     const command = viewCommandForKeyPress(
       event,
@@ -561,7 +561,7 @@ export function InboxPageContainer() {
   };
 
   // A list key on the row under the cursor (`item`), the ticked rows or the
-  // open item; Needs me's own commands read their targets themselves.
+  // open item; Inbox's own commands read their targets themselves.
   const runListKey = (command: CommandId, item: InboxItem | undefined) => {
     if (command === 'list.toggleSelect') {
       if (item) toggleCheck(item.id);
@@ -628,7 +628,7 @@ export function InboxPageContainer() {
   };
 
   // What this list's keys do, in the user's bindings: every list's, then
-  // Needs me's own.
+  // Inbox's own.
   const keyHints = hints([
     ...hint('inbox.toggleRead', 'Unread'),
     ...hint('inbox.done', 'Done'),
@@ -668,16 +668,12 @@ export function InboxPageContainer() {
   let body;
   if (phase !== 'content') {
     body = phase === 'loader' && (
-      <Loader
-        size="page"
-        label="Loading Needs me"
-        detail="Fetching from Jira"
-      />
+      <Loader size="page" label="Loading Inbox" detail="Fetching from Jira" />
     );
   } else if (inbox.status === 'error' && !inbox.data) {
     body = (
       <MessagePresenter
-        title="Couldn’t load Needs me"
+        title="Couldn’t load Inbox"
         detail={inbox.error}
         tone="error"
       />
@@ -735,7 +731,7 @@ export function InboxPageContainer() {
         }
         onSelectionChange={onSelectionChange}
         onActivate={(ids) => ids[0] && openInApp(ids[0])}
-        label="Needs me"
+        label="Inbox"
         stickyRoots={display.grouping !== 'none'}
         empty={<MessagePresenter title="No unread items" />}
         renderItem={(row, state) => {

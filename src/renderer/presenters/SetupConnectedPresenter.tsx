@@ -56,7 +56,7 @@ export function SetupConnectedPresenter({
       </div>
       <div className={styles.actions}>
         <Button variant="primary" size="md" onClick={onOpen}>
-          Open JiraAssistant
+          Open Relay
         </Button>
       </div>
     </div>

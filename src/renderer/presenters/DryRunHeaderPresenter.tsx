@@ -39,7 +39,7 @@ interface DryRunHeaderPresenterProps {
 
 /**
  * `Dry run 12  All rules · 38 checked · just now ……… Apply 11 changes ⌘↵
- * Display ⋯ All | Left out | ×`, Needs me's header controls on a sheet.
+ * Display ⋯ All | Left out | ×`, Inbox's header controls on a sheet.
  */
 export function DryRunHeaderPresenter({
   count,

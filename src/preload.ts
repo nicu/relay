@@ -58,4 +58,4 @@ const bridge: AppBridge = {
   },
 };
 
-contextBridge.exposeInMainWorld('jiraAssistant', bridge);
+contextBridge.exposeInMainWorld('relay', bridge);

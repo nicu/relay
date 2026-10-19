@@ -79,17 +79,17 @@ export function mcpConfigSnippet(input: {
   const url = `http://127.0.0.1:${input.port}/mcp`;
   switch (input.kind) {
     case 'claude-code':
-      return `claude mcp add --transport http jira-assistant ${url} --header "Authorization: Bearer ${input.token}"`;
+      return `claude mcp add --transport http relay ${url} --header "Authorization: Bearer ${input.token}"`;
     case 'claude-desktop':
       return JSON.stringify(
         {
           mcpServers: {
-            'jira-assistant': {
-              command: input.bridge?.command ?? 'JiraAssistant',
+            relay: {
+              command: input.bridge?.command ?? 'Relay',
               args: input.bridge?.args ?? [],
               env: {
                 ...input.bridge?.env,
-                JIRA_ASSISTANT_MCP_TOKEN: input.token,
+                RELAY_MCP_TOKEN: input.token,
               },
             },
           },
@@ -102,7 +102,7 @@ export function mcpConfigSnippet(input: {
       return JSON.stringify(
         {
           mcpServers: {
-            'jira-assistant': {
+            relay: {
               url,
               headers: { Authorization: `Bearer ${input.token}` },
             },

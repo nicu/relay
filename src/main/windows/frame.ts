@@ -37,8 +37,8 @@ function parsePlatform(value: string | undefined): Platform | undefined {
 export type FramePreview = Platform | 'linux-native';
 
 function previewFromEnv(): FramePreview | undefined {
-  const platform = parsePlatform(process.env.JIRA_ASSISTANT_PLATFORM);
-  if (platform === 'linux' && process.env.JIRA_ASSISTANT_NATIVE_FRAME === '1') {
+  const platform = parsePlatform(process.env.RELAY_PLATFORM);
+  if (platform === 'linux' && process.env.RELAY_NATIVE_FRAME === '1') {
     return 'linux-native';
   }
   return platform;
@@ -46,7 +46,7 @@ function previewFromEnv(): FramePreview | undefined {
 
 /**
  * Resolves which platform frame to render. Without a preview it follows
- * JIRA_ASSISTANT_PLATFORM=macos|windows|linux (and JIRA_ASSISTANT_NATIVE_FRAME=1
+ * RELAY_PLATFORM=macos|windows|linux (and RELAY_NATIVE_FRAME=1
  * for the Linux OS frame), falling back to the host platform.
  */
 export function resolveWindowFrame(

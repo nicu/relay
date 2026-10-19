@@ -60,8 +60,8 @@ export function SetupConnectPresenter({
       <div className={styles.footnote}>
         <Text variant="meta" as="p">
           {onConnect
-            ? 'You sign in on Atlassian’s site. Jira Assistant only gets the access you approve there.'
-            : "The token acts as you, with your Jira access. JiraAssistant keeps it in your system's password store and can be disconnected anytime."}
+            ? 'You sign in on Atlassian’s site. Relay only gets the access you approve there.'
+            : "The token acts as you, with your Jira access. Relay keeps it in your system's password store and can be disconnected anytime."}
         </Text>
       </div>
     </div>

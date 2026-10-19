@@ -1,4 +1,4 @@
-# JiraAssistant
+# Relay
 
 Electron + Vite + React + TypeScript desktop app for managing Jira issues: offline-first, local SQLite, Jira Cloud REST v3.
 
@@ -20,7 +20,7 @@ Layout comes from structure (grid tracks, flex, stacking alternatives in one cel
 ## Reuse first: new screens behave like the existing ones
 
 - Before adding anything, find the piece that already does it (primitive, presenter, container, hook, data shape, token, helper) and use it or extend it minimally. A near-duplicate (a second tag, chip, group header, person shape, list) is a bug.
-- A new page works like My work and Needs me: every list of rows uses the shared virtual components; every action is a command with a palette entry and shortcut; data changes go through `useMutation` and undo; keyboard navigation, key hints and context menus are the same; view state persists through the same mechanisms.
+- A new page works like My work and Inbox: every list of rows uses the shared virtual components; every action is a command with a palette entry and shortcut; data changes go through `useMutation` and undo; keyboard navigation, key hints and context menus are the same; view state persists through the same mechanisms.
 - When delegating to an agent, put this section in its brief with the closest existing feature to copy.
 
 Read [docs/epic-page.md](docs/epic-page.md) before touching the epic page or planning its next parts.
@@ -43,9 +43,9 @@ Read [docs/commands.md](docs/commands.md) before adding a command, store, shortc
 
 Read [docs/data-layer.md](docs/data-layer.md) before touching SQLite, Jira calls, sync, IPC data channels, or data hooks, and [docs/auth-broker.md](docs/auth-broker.md) before touching OAuth sign-in or `server/auth-broker/`.
 
-## Rules: what reaches Needs me
+## Rules: what reaches Inbox
 
-- Every Jira event, issue state and workday is checked against user rules (`src/shared/rules/`, engine in `src/main/rules/`). Only what a rule sends to Needs me shows in the list; everything else is hidden, not deleted.
+- Every Jira event, issue state and workday is checked against user rules (`src/shared/rules/`, engine in `src/main/rules/`). Only what a rule sends to Inbox shows in the list; everything else is hidden, not deleted.
 - One deterministic engine with dry run and apply, used on change, after sync, on schedule and on demand.
 
 Read [docs/rules.md](docs/rules.md) before touching rules, the inbox's levels, notifications, or Flow → Rules.

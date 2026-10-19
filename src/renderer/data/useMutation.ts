@@ -22,7 +22,7 @@ export function useMutation<M extends MutationName>(
       setPending(true);
       setError(undefined);
       try {
-        await window.jiraAssistant.data.mutate(mutation, params, { undoable });
+        await window.relay.data.mutate(mutation, params, { undoable });
       } catch (thrown) {
         setError(thrown instanceof Error ? thrown.message : String(thrown));
       } finally {

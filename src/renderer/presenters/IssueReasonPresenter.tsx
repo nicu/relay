@@ -20,7 +20,7 @@ interface IssueReasonPresenterProps {
 }
 
 /**
- * Why a Needs me item is here, and the item's own actions (approve, log time)
+ * Why a Inbox item is here, and the item's own actions (approve, log time)
  * when it has any. Sits above the description; the changes are in Activity.
  */
 export function IssueReasonPresenter({

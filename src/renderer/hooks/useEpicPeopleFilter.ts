@@ -9,7 +9,7 @@ import { usePersistentState } from './usePersistentState';
  */
 export function useEpicPeopleFilter(epicKey: string) {
   const [byEpic, setByEpic] = usePersistentState<Record<string, string[]>>(
-    'jiraAssistant.epic.people',
+    'relay.epic.people',
     {},
   );
   const chosen = byEpic[epicKey] ?? [];

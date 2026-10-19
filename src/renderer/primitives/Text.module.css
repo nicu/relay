@@ -210,7 +210,7 @@
   color: var(--muted);
 }
 
-/* An entry's age in its right column (Needs me rows). */
+/* An entry's age in its right column (Inbox rows). */
 .entryAge {
   font-size: var(--text-small);
   line-height: var(--inbox-meta-lh);

@@ -6,7 +6,7 @@ import type { StoreId, StoreMap } from '../../shared/stores';
 const values = new Map<StoreId, unknown>();
 const listeners = new Map<StoreId, Set<() => void>>();
 
-window.jiraAssistant.stores.onChange((id, value) => {
+window.relay.stores.onChange((id, value) => {
   values.set(id, value);
   for (const listener of listeners.get(id) ?? []) listener();
 });
@@ -17,7 +17,7 @@ export function readStore<K extends StoreId>(id: K): StoreMap[K] {
 }
 
 function read<K extends StoreId>(id: K): StoreMap[K] {
-  if (!values.has(id)) values.set(id, window.jiraAssistant.stores.get(id));
+  if (!values.has(id)) values.set(id, window.relay.stores.get(id));
   return values.get(id) as StoreMap[K];
 }
 

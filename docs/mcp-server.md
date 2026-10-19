@@ -20,7 +20,7 @@ The app exposes its data and actions to LLM apps (Claude Code, Claude Desktop, C
 ## Transport
 
 - Streamable HTTP via `@modelcontextprotocol/sdk` (`StreamableHTTPServerTransport`, stateless: a fresh transport per request, no session ids), on a Node `http` server bound to `127.0.0.1` only. The default port is `47824` (`47823` is the OAuth callback), and it can be changed in Settings.
-- **stdio bridge** (`mcp-bridge`): for clients that only start local processes (Claude Desktop). A small script shipped unpacked with the app, run by the app's own binary with `ELECTRON_RUN_AS_NODE=1`. It proxies stdio to the HTTP endpoint. Its config entry carries the client's token, and it reads the port from a file in `userData` that main writes when the server starts. When the app isn't running, every call fails with "Open JiraAssistant to use its tools."
+- **stdio bridge** (`mcp-bridge`): for clients that only start local processes (Claude Desktop). A small script shipped unpacked with the app, run by the app's own binary with `ELECTRON_RUN_AS_NODE=1`. It proxies stdio to the HTTP endpoint. Its config entry carries the client's token, and it reads the port from a file in `userData` that main writes when the server starts. When the app isn't running, every call fails with "Open Relay to use its tools."
 
 ## Clients and security
 
@@ -51,7 +51,7 @@ Preferences in `app.preferences` (Settings rows, changed with `settings.set`, ne
 - `mcpAllowJql` gates `jql_search`, which queries Jira with the user's account beyond what the app has stored. Off, the tool isn't listed and refuses if called; `search_issues` covers the stored issues.
 - Main publishes the store `mcp.status`: `{ listening, port, error?, clients[] }`.
 - **Approval**: with `mcpAskBeforeWrite` on, writes that change what the user will see later go through approval: rule edits, import, re-sort, applying a dry run, and every Jira write.
-  - The tool doesn't run. It creates a **request**: an "Asks first" item in Needs me naming the client and a readable summary ("Claude Code wants to turn off rule “Blocked”").
+  - The tool doesn't run. It creates a **request**: an "Asks first" item in Inbox naming the client and a readable summary ("Claude Code wants to turn off rule “Blocked”").
   - The tool returns at once with `{ status: 'pending', requestId }`, and `get_request { id }` reports `pending`, `approved` (with the result), `denied` or `expired` (after 24 hours).
   - **Approve** runs the stored call as a user action (undoable); **Deny** discards it.
   - Triage (read, done, dismiss, snooze, wake) runs directly.
@@ -68,7 +68,7 @@ Jira writes run the same mutations as the app (docs/data-layer.md › Outbox): t
 | `search_issues`                                                                                                                                             | read       | query `searchIssues`                  | full text, local; `match` excerpt for description or comment hits                                                                               |
 | `jql_search`                                                                                                                                                | read       | command `issues.jqlSearch`            | only when `mcpAllowJql` is on; online only; results are stored; offline error suggests `search_issues`                                          |
 | `get_issue`                                                                                                                                                 | read       | query `issueDetails`                  | fields, description, comments, recent activity with levels                                                                                      |
-| `get_needs_me`                                                                                                                                              | read       | query `inbox`                         | items, snoozed, cleared today                                                                                                                   |
+| `get_inbox`                                                                                                                                                 | read       | query `inbox`                         | items, snoozed, cleared today                                                                                                                   |
 | `get_worklogs`                                                                                                                                              | read       | query `worklogs`                      | one week                                                                                                                                        |
 | `get_notifications`                                                                                                                                         | read       | query `notifications`                 |                                                                                                                                                 |
 | `get_sync_status`                                                                                                                                           | read       | sync state                            | online, per-topic `lastSyncedAt`                                                                                                                |
@@ -91,7 +91,7 @@ Jira writes run the same mutations as the app (docs/data-layer.md › Outbox): t
 
 ## Issue details (data layer)
 
-The topic `issue:KEY` stores the description and the full comment thread, fetched when an issue is opened (or asked for) and kept in SQLite. ADF is converted to Markdown at the mapper. The query is `issueDetails { key }`. The Needs me detail panel shows the description and comments; a full issue panel elsewhere gets its own design round.
+The topic `issue:KEY` stores the description and the full comment thread, fetched when an issue is opened (or asked for) and kept in SQLite. ADF is converted to Markdown at the mapper. The query is `issueDetails { key }`. The Inbox detail panel shows the description and comments; a full issue panel elsewhere gets its own design round.
 
 ## Settings
 
@@ -100,7 +100,7 @@ Settings › MCP & integrations:
 - **MCP server**: mode, port, "Ask before write tools", listening status.
 - **Clients**: one row per client with its label, reported name and version, and last used; Copy config, Regenerate and Remove per client; **Add client**.
 - **Config snippets**:
-  - Claude Code: `claude mcp add --transport http jira-assistant http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`
+  - Claude Code: `claude mcp add --transport http relay http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`
   - Cursor and other HTTP clients: `{ "url": "http://127.0.0.1:<port>/mcp", "headers": { "Authorization": "Bearer <token>" } }`
   - Claude Desktop: a `command` entry running the bridge with the token in its env.
 

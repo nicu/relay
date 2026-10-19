@@ -30,7 +30,7 @@ import { Button, SearchField, SettingsEmpty, ToolButton } from '../primitives';
 /**
  * Where a binding works. `window`: anywhere in the window, so it needs Mod
  * (a stray letter must never run a command). `view`: only while a list
- * (Needs me, an issue list or board) has focus, so bare letters are fine.
+ * (Inbox, an issue list or board) has focus, so bare letters are fine.
  */
 type Scope = 'window' | 'view';
 
@@ -65,8 +65,8 @@ function groups(): Group[] {
   return [
     { title: 'Everywhere', ids: everywhere },
     {
-      title: 'Lists and Needs me',
-      note: 'They work while a list or board has focus: Needs me, My work, Searched for, an epic’s issues. Done, Snooze and the rest of Needs me’s only there.',
+      title: 'Lists and Inbox',
+      note: 'They work while a list or board has focus: Inbox, My work, Searched for, an epic’s issues. Done, Snooze and the rest of Inbox’s only there.',
       ids: lists,
     },
     {
@@ -147,7 +147,7 @@ function problemWith(binding: string, id: CommandId, platform: Platform) {
   const scope = scopeOf(id);
   if (scope === 'window' && !isWindowWide(binding)) {
     const mod = platform === 'macos' ? '⌘' : 'Ctrl';
-    return `Add ${mod}: shortcuts that work everywhere need it, so typing never runs a command. Single keys only work in Lists and Needs me.`;
+    return `Add ${mod}: shortcuts that work everywhere need it, so typing never runs a command. Single keys only work in Lists and Inbox.`;
   }
   return undefined;
 }

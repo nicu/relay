@@ -105,7 +105,7 @@ export function SidebarContainer({
   const headingHeight = useTokenPx('--side-heading-h');
   const railHeadingHeight = useTokenPx('--side-heading-h-rail');
   const [folded, setFolded] = usePersistentState<SidebarSection[]>(
-    'jiraAssistant.sidebarFolded',
+    'relay.sidebarFolded',
     [],
   );
   // After an undo: unfold the sections and groups holding the tabs it

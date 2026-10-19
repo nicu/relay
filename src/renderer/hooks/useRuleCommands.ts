@@ -22,7 +22,7 @@ export function useRuleCommands({
 }) {
   const [inboxCursor] = useInboxCursor();
 
-  // Opens Flow → Rules on a rule, from anywhere (Needs me's "Edit rule").
+  // Opens Flow → Rules on a rule, from anywhere (Inbox's "Edit rule").
   useCommandHandler('rules.edit', ({ id }) => {
     navigation.go('flow');
     selectRule(id);

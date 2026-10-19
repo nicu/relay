@@ -27,7 +27,7 @@ export function usePlatform(): WindowFrameInfo & {
   /** The same shortcut as a menu accelerator (`CmdOrCtrl+K`), if it has one. */
   acceleratorFor: (id: CommandId) => string | undefined;
 } {
-  const frame = window.jiraAssistant.frame;
+  const frame = window.relay.frame;
   const keymap = useEffectiveKeymap();
   return {
     ...frame,

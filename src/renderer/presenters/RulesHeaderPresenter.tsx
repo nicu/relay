@@ -11,7 +11,7 @@ export type RulesFilter = 'all' | 'needs_me' | 'hide' | 'act';
 
 export const RULES_FILTERS: SegmentedOption<RulesFilter>[] = [
   { value: 'all', label: 'All' },
-  { value: 'needs_me', label: 'Needs me' },
+  { value: 'needs_me', label: 'Inbox' },
   { value: 'hide', label: 'Hide' },
   { value: 'act', label: 'Act for me' },
 ];
@@ -32,7 +32,7 @@ interface RulesHeaderPresenterProps {
 }
 
 /**
- * `Flow 12` … `+ New rule` `⋯` `All | Needs me | Hide | Act for me`; when
+ * `Flow 12` … `+ New rule` `⋯` `All | Inbox | Hide | Act for me`; when
  * compact, `Flow 12` … `+` `⋯` `⚙ All`.
  */
 export function RulesHeaderPresenter({

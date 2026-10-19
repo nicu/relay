@@ -82,7 +82,7 @@ export class WindowManager {
 
   private create(kind: WindowKind, bounds?: Electron.Rectangle) {
     const win = new BrowserWindow({
-      title: 'JiraAssistant',
+      title: 'Relay',
       show: false,
       ...KIND_OPTIONS[kind],
       ...bounds,

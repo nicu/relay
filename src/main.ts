@@ -32,23 +32,25 @@ import { registerTabs } from './main/features/tabs';
 import { registerUndo } from './main/features/undo';
 import { registerWeek } from './main/features/week';
 import { installAppMenu } from './main/menu';
+import { APP_NAME, moveLegacyUserData } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
 import { registerWindowIpc } from './main/windows/ipc';
 import { WindowManager } from './main/windows/manager';
 
-// `JiraAssistant --mcp-bridge`: the MCP stdio bridge for Claude Desktop
+// `Relay --mcp-bridge`: the MCP stdio bridge for Claude Desktop
 // (docs/mcp-server.md). Packaged builds disable the RunAsNode fuse, so the
 // bridge runs inside the app binary instead of under ELECTRON_RUN_AS_NODE. It
 // opens no window, takes no lock and touches no data: it proxies stdin to the
 // running app's HTTP endpoint and exits when stdin closes.
 if (process.argv.includes(BRIDGE_FLAG)) {
-  app.setName('JiraAssistant');
+  app.setName(APP_NAME);
   app.dock?.hide();
   runMcpBridge({
     userData: app.getPath('userData'),
-    token: process.env.JIRA_ASSISTANT_MCP_TOKEN,
+    // The old name's variable, for clients set up before the rename.
+    token: process.env.RELAY_MCP_TOKEN ?? process.env.JIRA_ASSISTANT_MCP_TOKEN,
     exit: (code) => app.exit(code),
   });
 } else {
@@ -61,8 +63,10 @@ function startApp() {
     app.quit();
   }
 
-  // Set before the menu is built: "About / Hide / Quit JiraAssistant" read it.
-  app.setName('JiraAssistant');
+  // Set before the menu is built: "About / Hide / Quit Relay" read it. The
+  // data kept under the old name moves first, before anything reads it.
+  app.setName(APP_NAME);
+  moveLegacyUserData(app.getPath('appData'));
 
   // Custom schemes must be declared before the app is ready.
   registerImageSchemes();

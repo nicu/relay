@@ -10,7 +10,7 @@ import { usePlatform } from './usePlatform';
 
 /**
  * The keys, key strip and row menu of an issue list or board (My work,
- * Searched for, an epic's Issues and Board), the same as Needs me's where
+ * Searched for, an epic's Issues and Board), the same as Inbox's where
  * they apply: X adds the row under the cursor to the selection or takes it
  * out, Space peeks at it, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
  * copy its keys or links. The bindings are the keymap's `LIST_KEYS`.

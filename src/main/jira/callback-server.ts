@@ -51,7 +51,7 @@ export async function listenForCallback(options: {
         .end(PAGE(title, body));
 
     if (params.get('state') !== options.state) {
-      reply(400, 'Sign-in link expired', 'Start again from JiraAssistant.');
+      reply(400, 'Sign-in link expired', 'Start again from Relay.');
       rejectCode(
         new JiraAuthError(
           'state-mismatch',
@@ -65,7 +65,7 @@ export async function listenForCallback(options: {
       reply(
         200,
         'Sign-in cancelled',
-        'You can close this tab and return to JiraAssistant.',
+        'You can close this tab and return to Relay.',
       );
       rejectCode(
         error === 'access_denied'
@@ -91,7 +91,7 @@ export async function listenForCallback(options: {
     reply(
       200,
       "You're connected",
-      'You can close this tab and return to JiraAssistant.',
+      'You can close this tab and return to Relay.',
     );
     resolveCode(value);
   });

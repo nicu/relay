@@ -11,8 +11,8 @@ function update(status: TopicSyncStatus) {
   for (const listener of listeners) listener();
 }
 
-window.jiraAssistant.data.onSyncStatus(update);
-void window.jiraAssistant.data.syncStatus().then((all) => all.forEach(update));
+window.relay.data.onSyncStatus(update);
+void window.relay.data.syncStatus().then((all) => all.forEach(update));
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

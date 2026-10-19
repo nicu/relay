@@ -49,8 +49,8 @@ export interface RuleOutcome {
 }
 
 /**
- * Where an event lands: Needs me, hidden, or hidden and clearing its issue's
- * item (what came before it leaves Needs me).
+ * Where an event lands: Inbox, hidden, or hidden and clearing its issue's
+ * item (what came before it leaves Inbox).
  */
 export type Level = 'needs_me' | 'clears' | 'hidden';
 

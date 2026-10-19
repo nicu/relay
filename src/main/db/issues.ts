@@ -140,7 +140,7 @@ export interface IssueRepository {
   clearSeen(): void;
   /**
    * Forgets the issues and their lists, with their details, except the
-   * `keep` lists and their issues (Searched for, Needs me's).
+   * `keep` lists and their issues (Searched for, Inbox's).
    */
   clear(options?: { keep?: IssueListView[] }): void;
   /**

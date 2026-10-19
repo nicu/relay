@@ -41,11 +41,11 @@ export function IssuesPageContainer({
   const list = useIssueList('assigned');
   const now = useNow();
   const [mode, setMode] = usePersistentState<IssuesViewMode>(
-    'jiraAssistant.issues.mode',
+    'relay.issues.mode',
     'list',
   );
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
-    'jiraAssistant.issues.collapsed',
+    'relay.issues.collapsed',
     [],
   );
   const { selection, onSelectionChange, open } = useIssueSelection(viewId);

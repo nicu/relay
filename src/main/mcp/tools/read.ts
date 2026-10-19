@@ -1,4 +1,4 @@
-// Read tools: issues, Needs me, worklogs, notifications, sync, settings and
+// Read tools: issues, Inbox, worklogs, notifications, sync, settings and
 // approval requests. They answer from SQLite at once (working offline) and
 // refresh stale topics in the background; every result carries `syncedAt`.
 
@@ -35,7 +35,7 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       name: 'list_issues',
       mode: 'read',
       description:
-        "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (My work: assigned to the user, open or recently done) or `involved` (assigned, reported or watched; what rules look at to decide Needs me, which get_needs_me lists). Works offline. Use search_issues to find an issue by key or words, jql_search for anything else in Jira.",
+        "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (My work: assigned to the user, open or recently done) or `involved` (assigned, reported or watched; what rules look at to decide Inbox, which get_inbox lists). Works offline. Use search_issues to find an issue by key or words, jql_search for anything else in Jira.",
       input: {
         view: z
           .enum(['assigned', 'involved'])
@@ -94,7 +94,7 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       // It reaches past what the app stores, so the user opts in.
       available: {
         now: () => deps.stores.get('app.preferences').mcpAllowJql,
-        off: 'Jira searches are off in JiraAssistant. The user can allow them in Settings › MCP & integrations (Allow Jira searches); meanwhile search_issues searches the issues stored locally.',
+        off: 'Jira searches are off in Relay. The user can allow them in Settings › MCP & integrations (Allow Jira searches); meanwhile search_issues searches the issues stored locally.',
       },
       description:
         'Runs a JQL query on Jira and returns the matching issues (they are also stored locally, so get_issue works on them afterwards). Needs a connection; offline it fails, and search_issues is the local alternative.',
@@ -173,10 +173,10 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
     }),
 
     tool({
-      name: 'get_needs_me',
+      name: 'get_inbox',
       mode: 'read',
       description:
-        "The user's Needs me inbox, as the app shows it: `items` (what needs the user now, newest first), `snoozed`, and `clearedToday`. Each item has an `id` (`issue:ONE-12`, `rule:<ruleId>:<subject>`, `ask:…`, `request:<id>`) that the inbox_* tools take, its group, issue, headline event, the rule that put it there, and whether it's unread. `ruleNames` maps rule ids to names.",
+        "The user's inbox, as the app shows it: `items` (what needs the user now, newest first), `snoozed`, and `clearedToday`. Each item has an `id` (`issue:ONE-12`, `rule:<ruleId>:<subject>`, `ask:…`, `request:<id>`) that the inbox_* tools take, its group, issue, headline event, the rule that put it there, and whether it's unread. `ruleNames` maps rule ids to names.",
       input: {},
       run: () => {
         const { data, syncedAt } = read(deps, 'inbox', {});
@@ -243,7 +243,7 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       name: 'refresh',
       mode: 'read',
       description:
-        "Asks the app to re-sync its lists, Needs me and this week's worklogs from Jira now, and waits for it. Reads already refresh stale data on their own; use this only when the user expects something that just changed in Jira.",
+        "Asks the app to re-sync its lists, Inbox and this week's worklogs from Jira now, and waits for it. Reads already refresh stale data on their own; use this only when the user expects something that just changed in Jira.",
       input: {},
       run: async () => {
         if (!online()) {

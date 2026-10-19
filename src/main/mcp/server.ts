@@ -197,8 +197,8 @@ export function startMcpHttpServer(
 
     const server = new McpServer(
       {
-        name: 'jira-assistant',
-        title: 'JiraAssistant',
+        name: 'relay',
+        title: 'Relay',
         version: options.version,
       },
       { capabilities: { tools: {} } },

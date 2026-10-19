@@ -24,11 +24,11 @@ import { itemKind, itemRow } from '../view/inboxShape';
 const KIND_LABELS = {
   enters: undefined,
   asks: 'Asks first',
-  leaves: 'Leaves Needs me',
+  leaves: 'Leaves Inbox',
 } as const;
 
 /**
- * The dry run's detail panel: Needs me's header and body for the open item,
+ * The dry run's detail panel: Inbox's header and body for the open item,
  * then why it matched and what it would do; or its JSON.
  */
 export function DryRunDetailContainer({
@@ -236,4 +236,4 @@ export function DryRunDetailContainer({
 }
 
 const askNote =
-  'Applying keeps this ask in Needs me; the Jira change waits for your approval.';
+  'Applying keeps this ask in Inbox; the Jira change waits for your approval.';

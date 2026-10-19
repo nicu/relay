@@ -4,7 +4,7 @@ import type { NavListItem } from '../presenters/NavListPresenter';
 // The fixed destinations. Other pages (an epic: `epic:ONE-12`) are reached by
 // id; containers add counts.
 const NAV_ITEMS: NavListItem[] = [
-  { id: 'needs-me', label: 'Needs me', icon: 'inbox' },
+  { id: 'needs-me', label: 'Inbox', icon: 'inbox' },
   { id: 'my-work', label: 'My work', icon: 'my-work' },
   { id: 'searched', label: 'Searched for', icon: 'search' },
   { id: 'week', label: 'Week', icon: 'calendar' },
@@ -21,7 +21,7 @@ interface History {
 
 /**
  * In-window navigation with back/forward history, starting on `initialId`
- * (the "Open to" setting) or Needs me.
+ * (the "Open to" setting) or Inbox.
  */
 export function useNavigation(initialId: string = NAV_ITEMS[0].id) {
   const [history, setHistory] = useState<History>(() => ({

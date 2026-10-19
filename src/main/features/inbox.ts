@@ -60,15 +60,15 @@ export interface InboxFeature {
    */
   syncQuietly(): void;
   /**
-   * Drops every stored event except those of items still in Needs me (Clear
-   * cache). Needs me is the user's inbox, not a cache: an open item keeps
+   * Drops every stored event except those of items still in Inbox (Clear
+   * cache). Inbox is the user's inbox, not a cache: an open item keeps
    * its events and their rule decisions, however old, until it's cleared.
    */
   forgetClosedEvents(): void;
 }
 
 /**
- * The Needs me inbox: syncs activity on involved issues, runs the rules over
+ * The inbox: syncs activity on involved issues, runs the rules over
  * it (docs/rules.md), builds the inbox from what they decided and local
  * state, and keeps the dock badge to its count.
  */
@@ -86,7 +86,7 @@ export function registerInbox(
   const statuses = createStatusRepository(db);
   const notifications = createNotificationRepository(db);
   const inboxTopic = topics.inbox();
-  // An expired request leaves Needs me, so windows hear about it. Deferred:
+  // An expired request leaves Inbox, so windows hear about it. Deferred:
   // expiry can happen inside a read.
   const requests = createMcpRequestRepository(db, {
     onExpire: () => queueMicrotask(() => sync.changed([inboxTopic])),
@@ -223,7 +223,7 @@ export function registerInbox(
         : [],
   );
 
-  // Needs me never expires: its items' issues stay stored (a list of their
+  // Inbox never expires: its items' issues stay stored (a list of their
   // own) whatever the other lists let go, and rules keep seeing them.
   let held: string | undefined;
   const holdItemIssues = (built: BuiltInbox) => {
@@ -239,7 +239,7 @@ export function registerInbox(
     issues.keep('needs-me', keys);
   };
 
-  // Dock / taskbar badge: Needs me items (all, or only unread, per
+  // Dock / taskbar badge: Inbox items (all, or only unread, per
   // Settings → Dock badge), never all open issues.
   let visible = '';
   const refreshBadge = () => {

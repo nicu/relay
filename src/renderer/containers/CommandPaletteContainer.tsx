@@ -189,7 +189,7 @@ export function CommandPaletteContainer() {
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState<PaletteSelection | null>(null);
   const [recent, setRecent] = usePersistentState<string[]>(
-    'jiraAssistant.palette.recent',
+    'relay.palette.recent',
     [],
   );
   const search = useIssueSearch(open ? query : '');

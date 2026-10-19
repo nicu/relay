@@ -8,7 +8,7 @@ import { readStore } from './useStore';
 const SETTLE = 400;
 
 /**
- * Keeps what is open (the Needs me item, a list's issue) for the next launch,
+ * Keeps what is open (the Inbox item, a list's issue) for the next launch,
  * and with `restore` puts back what was open last time, once per window.
  * Mount once, in the main window.
  */

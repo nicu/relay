@@ -27,9 +27,9 @@ function keepInPackage(file: string) {
 const config: ForgeConfig = {
   packagerConfig: {
     asar: true,
-    name: 'JiraAssistant',
-    executableName: 'JiraAssistant',
-    appBundleId: 'com.nicuciocan.jiraassistant',
+    name: 'Relay',
+    executableName: 'Relay',
+    appBundleId: 'com.nicuciocan.relay',
     // Electron Packager appends .icns (macOS) or .ico (Windows).
     icon: 'assets/icons/icon',
     ignore: (file) => !keepInPackage(file),
@@ -37,7 +37,7 @@ const config: ForgeConfig = {
   rebuildConfig: {},
   makers: [
     new MakerSquirrel({
-      name: 'JiraAssistant',
+      name: 'Relay',
       setupIcon: 'assets/icons/icon.ico',
     }),
     new MakerZIP({}, ['darwin']),
@@ -65,7 +65,7 @@ const config: ForgeConfig = {
         {
           // The MCP stdio bridge, run by dev builds with ELECTRON_RUN_AS_NODE.
           // Packaged builds keep the RunAsNode fuse off and run the same code
-          // as `JiraAssistant --mcp-bridge` (src/main.ts), so this file only
+          // as `Relay --mcp-bridge` (src/main.ts), so this file only
           // ships inside .vite/ like the rest of the bundle.
           entry: 'src/mcp-bridge.ts',
           config: 'vite.mcp-bridge.config.mts',

@@ -70,13 +70,13 @@ export function EpicPageContainer({
   const now = useNow();
   const linkFor = useIssueLinks();
   const [mode, setMode] = usePersistentState<IssuesViewMode>(
-    'jiraAssistant.epic.mode',
+    'relay.epic.mode',
     'list',
   );
   const view = useIssueDisplay('epic');
   const { display, sort } = view;
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
-    'jiraAssistant.epic.collapsed',
+    'relay.epic.collapsed',
     [],
   );
   // The header's list / board switch runs the view commands, as My work's.

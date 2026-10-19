@@ -57,7 +57,7 @@ export interface Preferences {
   /**
    * How long anything is kept around, in days: done issues in My work and
    * the involved set, activity, rule history, notifications, Searched for
-   * and unviewed images. Never Needs me: its items stay until cleared.
+   * and unviewed images. Never Inbox: its items stay until cleared.
    */
   keepDays: 7 | 14 | 30 | 90;
   // Workflow & rules
@@ -82,7 +82,7 @@ export interface Preferences {
 
 export type PreferenceKey = keyof Preferences;
 
-/** The keep window in ms: what's older is let go (never Needs me's items). */
+/** The keep window in ms: what's older is let go (never Inbox's items). */
 export const keepWindow = (prefs: Pick<Preferences, 'keepDays'>) =>
   prefs.keepDays * DAY_MS;
 
@@ -355,7 +355,7 @@ export const SETTINGS: SettingsSection[] = [
   {
     id: 'general',
     title: 'General',
-    description: 'How Jira Assistant starts and behaves on your computer.',
+    description: 'How Relay starts and behaves on your computer.',
     groups: [
       {
         title: 'Startup',
@@ -375,7 +375,7 @@ export const SETTINGS: SettingsSection[] = [
               pref: 'openTo',
               options: [
                 { label: 'Where you left off', value: 'last' },
-                { label: 'Needs me', value: 'needs-me' },
+                { label: 'Inbox', value: 'needs-me' },
                 { label: 'My work', value: 'my-work' },
                 { label: 'Week', value: 'week' },
                 { label: 'Flow', value: 'flow' },
@@ -385,7 +385,7 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'general.showInMenuBar',
             label: 'Show in menu bar',
-            description: 'A tray icon with the Needs me count.',
+            description: 'A tray icon with the Inbox count.',
             control: { type: 'toggle', pref: 'showInMenuBar' },
             available: false,
           },
@@ -397,7 +397,7 @@ export const SETTINGS: SettingsSection[] = [
               type: 'select',
               pref: 'dockBadge',
               options: [
-                { label: 'Needs me only', value: 'needs_me' },
+                { label: 'Inbox only', value: 'needs_me' },
                 { label: 'Unread only', value: 'unread' },
                 { label: 'Off', value: 'off' },
               ],
@@ -609,7 +609,7 @@ export const SETTINGS: SettingsSection[] = [
             id: 'notifications.rules',
             label: 'Notification rules',
             description:
-              'What reaches Needs me and what notifies lives in Flow → Rules.',
+              'What reaches Inbox and what notifies lives in Flow → Rules.',
             control: { type: 'link', label: 'Open rules', page: 'flow' },
           },
         ],
@@ -683,7 +683,7 @@ export const SETTINGS: SettingsSection[] = [
             id: 'jira.keepDays',
             label: 'Keep history for',
             description:
-              'Done issues, activity, rule runs and unviewed images. Needs me items stay until you clear them.',
+              'Done issues, activity, rule runs and unviewed images. Inbox items stay until you clear them.',
             control: {
               type: 'select',
               pref: 'keepDays',
@@ -792,7 +792,7 @@ export const SETTINGS: SettingsSection[] = [
     id: 'integrations',
     title: 'MCP & integrations',
     description:
-      'Let other tools use Jira Assistant, and connect the tools it reads from.',
+      'Let other tools use Relay, and connect the tools it reads from.',
     groups: [
       {
         title: 'MCP server',
@@ -802,7 +802,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Local MCP server',
             paletteLabel: 'MCP server',
             description:
-              'Agents like Claude Code and Claude Desktop can read issues, triage Needs me and work with rules.',
+              'Agents like Claude Code and Claude Desktop can read issues, triage Inbox and work with rules.',
             control: {
               type: 'segmented',
               pref: 'mcpMode',
@@ -823,7 +823,7 @@ export const SETTINGS: SettingsSection[] = [
             id: 'integrations.mcpAskBeforeWrite',
             label: 'Ask before write tools',
             description:
-              'Rule changes from MCP wait in Needs me for your OK. Triage runs directly.',
+              'Rule changes from MCP wait in Inbox for your OK. Triage runs directly.',
             control: { type: 'toggle', pref: 'mcpAskBeforeWrite' },
           },
           {
@@ -982,14 +982,14 @@ export const SETTINGS: SettingsSection[] = [
   {
     id: 'about',
     title: 'About',
-    description: 'Jira Assistant',
+    description: 'Relay',
     groups: [
       {
         title: '',
         rows: [
           {
             id: 'about.version',
-            paletteLabel: 'About Jira Assistant',
+            paletteLabel: 'About Relay',
             label: 'Version',
             control: { type: 'value', detail: 'version' },
           },
@@ -1097,12 +1097,12 @@ export const CLEAR_DATA: ClearDataChoice[] = [
   {
     id: 'activity',
     label: 'Activity history',
-    description: 'Changes and comments outside Needs me.',
+    description: 'Changes and comments outside Inbox.',
     kind: 'jira',
   },
   {
     id: 'needsMe',
-    label: 'Needs me marks',
+    label: 'Inbox marks',
     description: 'Read, done and snoozed.',
     kind: 'yours',
   },

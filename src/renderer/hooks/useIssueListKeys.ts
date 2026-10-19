@@ -1,3 +1,4 @@
+import type { CommandId } from '../../shared/commands';
 import type { KeyboardEvent } from 'react';
 import { LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
 import { copyIssues, openIssues } from './openIssues';
@@ -8,11 +9,23 @@ import { issueMenu, useIssueEntries, useIssueLinks } from './useIssueLinks';
 import { useListHints } from './useListHints';
 import { usePlatform } from './usePlatform';
 
+/** S, A, P: the row's status, assignee, priority menu. */
+const FIELD_KEYS: readonly CommandId[] = [
+  'issue.changeStatus',
+  'issue.changeAssignee',
+  'issue.changePriority',
+];
+type FieldKey =
+  | 'issue.changeStatus'
+  | 'issue.changeAssignee'
+  | 'issue.changePriority';
+
 /**
  * The keys, key strip and row menu of an issue list or board (My work,
  * an epic's Issues and Board), the same as Inbox's where
  * they apply: X adds the row under the cursor to the selection or takes it
- * out, Space peeks at it, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
+ * out, Space peeks at it, S / A / P change its status, assignee or
+ * priority, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
  * copy its keys or links. The bindings are the keymap's `LIST_KEYS`.
  * `open` is the issue the right panel shows (⌘K's Select / Deselect);
  * `peek` shows an issue in it, `issue.peek` unless the view has its own.
@@ -54,7 +67,8 @@ export function useIssueListKeys({
   const onKeyDown = (event: KeyboardEvent, focused: string | undefined) => {
     const id = viewCommandForKeyPress(event, platform, LIST_KEYS, keymap);
     if (!id) return false;
-    const onRow = id === 'list.toggleSelect' || id === 'issue.peek';
+    const field = FIELD_KEYS.includes(id);
+    const onRow = id === 'list.toggleSelect' || id === 'issue.peek' || field;
     const keys = targets(focused);
     if (onRow ? !focused : keys.length === 0) return false;
     event.preventDefault();
@@ -63,6 +77,8 @@ export function useIssueListKeys({
       if (focused) toggle(focused);
     } else if (id === 'issue.peek') {
       if (focused) peek(focused);
+    } else if (field) {
+      if (focused) void runCommand(id as FieldKey, { key: focused });
     } else if (id === 'issue.openInBrowser') {
       openIssues(keys, 'browser');
     } else if (id === 'issue.copyKey') {

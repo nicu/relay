@@ -22,7 +22,7 @@ const DAY_HOURS = 8;
 
 const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
 
-/** The side panel on the Week page: time logged in view, by epic. */
+/** The side panel on the Timesheet: time logged in view, by epic. */
 export function WeekSummaryContainer() {
   const [cursor] = useWeekCursor();
   const now = useNow();

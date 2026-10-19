@@ -6,6 +6,7 @@ interface HistoryNavPresenterProps {
   canGoForward: boolean;
   onBack: () => void;
   onForward: () => void;
+  shortcuts: { back?: string; forward?: string };
 }
 
 export function HistoryNavPresenter({
@@ -13,18 +14,21 @@ export function HistoryNavPresenter({
   canGoForward,
   onBack,
   onForward,
+  shortcuts,
 }: HistoryNavPresenterProps) {
   return (
     <div className={styles.history}>
       <ToolButton
         icon="back"
         label="Back"
+        shortcut={shortcuts.back}
         onClick={onBack}
         disabled={!canGoBack}
       />
       <ToolButton
         icon="forward"
         label="Forward"
+        shortcut={shortcuts.forward}
         onClick={onForward}
         disabled={!canGoForward}
       />

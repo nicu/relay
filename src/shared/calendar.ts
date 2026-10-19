@@ -1,4 +1,4 @@
-// Calendar arithmetic for the Week view, in local time. Dates travel as
+// Calendar arithmetic for the Timesheet, in local time. Dates travel as
 // `YYYY-MM-DD` strings (topic keys, params); times as epoch milliseconds.
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -18,10 +18,10 @@ export const DAY_NAMES = [
 /** `DAY_NAMES` in three letters: Sun, Mon, … */
 export const SHORT_DAY_NAMES = DAY_NAMES.map((name) => name.slice(0, 3));
 
-/** What the Week page shows: one day, the week around it, or its month. */
+/** What the Timesheet shows: one day, the week around it, or its month. */
 export type CalendarRange = 'day' | 'week' | 'month';
 
-/** How the Week page draws worklogs. Store `week.display`. */
+/** How the Timesheet draws worklogs. Store `week.display`. */
 export interface WeekDisplay {
   /**
    * Ignore start times: each day's worklogs, in start order, follow one

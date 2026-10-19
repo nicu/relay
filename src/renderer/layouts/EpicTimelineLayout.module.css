@@ -5,7 +5,7 @@
 }
 
 .chart {
-  padding: 0 var(--panel-pad-x);
+  padding: 0 var(--list-pad-r) 0 var(--list-pad-l);
 }
 
 .gantt {

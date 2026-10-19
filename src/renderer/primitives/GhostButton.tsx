@@ -12,7 +12,7 @@ interface GhostButtonProps {
   /** Set when the button opens a popup. */
   popup?: 'dialog' | 'menu';
   buttonRef?: Ref<HTMLButtonElement>;
-  /** Shown after the name in an icon-only button's tooltip. */
+  /** Shown after the name in the tooltip. */
   shortcut?: string;
   onClick?: () => void;
 }
@@ -40,11 +40,12 @@ export function GhostButton({
         .filter(Boolean)
         .join(' ')}
       aria-label={iconOnly ? label : undefined}
-      title={
-        iconOnly ? (shortcut ? `${label}  ${shortcut}` : label) : undefined
-      }
+      title={shortcut ? `${label}  ${shortcut}` : iconOnly ? label : undefined}
+      data-shortcut={shortcut}
+      data-icon={icon}
       aria-haspopup={popup}
       aria-expanded={popup ? !!pressed : undefined}
+      aria-pressed={popup ? undefined : pressed}
       onClick={onClick}
     >
       {icon && <Icon name={icon} size="sm" />}

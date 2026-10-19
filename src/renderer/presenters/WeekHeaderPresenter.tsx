@@ -18,7 +18,6 @@ const RANGES: SegmentedOption<CalendarRange>[] = [
 
 interface WeekHeaderPresenterProps {
   title: string;
-  logged: string;
   range: CalendarRange;
   previousLabel: string;
   nextLabel: string;
@@ -34,12 +33,13 @@ interface WeekHeaderPresenterProps {
 }
 
 /**
- * `Week of 5 Oct  25h 20m logged  ‹ Today ›` … `Display` `Day | Week`. The
- * range sits right-most so it stays put when Display comes and goes.
+ * `Today ‹ ›  Week of 5 Oct` … `Display` `Day | Week | Month`. The stepper
+ * leads, so it stays put whatever the title's length; the range sits
+ * right-most so it stays put when Display comes and goes. The time logged
+ * is the side panel's.
  */
 export function WeekHeaderPresenter({
   title,
-  logged,
   range,
   previousLabel,
   nextLabel,
@@ -61,14 +61,13 @@ export function WeekHeaderPresenter({
             <GhostButton
               icon="sliders"
               label="Display"
-              popup="dialog"
+              popup="menu"
               pressed={displayOpen}
               buttonRef={displayButtonRef}
               onClick={onToggleDisplay}
             />
           )}
           <Segmented
-            variant="labels"
             label="Range"
             options={RANGES}
             value={range}
@@ -77,15 +76,14 @@ export function WeekHeaderPresenter({
         </>
       }
     >
+      <span className={styles.stepper}>
+        <GhostButton label="Today" onClick={onToday} />
+        <ToolButton icon="back" label={previousLabel} onClick={onPrevious} />
+        <ToolButton icon="forward" label={nextLabel} onClick={onNext} />
+      </span>
       <Text variant="viewTitle" as="h1">
         {title}
       </Text>
-      <Text variant="total">{logged} logged</Text>
-      <span className={styles.stepper}>
-        <ToolButton icon="back" label={previousLabel} onClick={onPrevious} />
-        <GhostButton label="Today" onClick={onToday} />
-        <ToolButton icon="forward" label={nextLabel} onClick={onNext} />
-      </span>
     </HeaderBar>
   );
 }

@@ -1,3 +1,4 @@
+import { COMMANDS } from '../../shared/commands';
 import {
   useCallback,
   useEffect,
@@ -34,7 +35,6 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTicks } from '../hooks/useTicks';
-import { useElementWidth } from '../hooks/useElementWidth';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
@@ -51,7 +51,7 @@ import {
   type InboxFilter,
 } from '../presenters/InboxHeaderPresenter';
 import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
-import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
+import { KeyHintsContainer } from './KeyHintsContainer';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
 import { Swatch, ToneIcon, type IconName, Loader } from '../primitives';
@@ -96,7 +96,7 @@ type TargetCommand =
 export function InboxPageContainer() {
   const inbox = useInbox();
   const now = useNow();
-  const { platform, keymap, acceleratorFor } = usePlatform();
+  const { platform, keymap, acceleratorFor, shortcutFor } = usePlatform();
   const { hint, hints } = useListHints();
   const display = useStore('inbox.display');
   const prefs = useStore('app.preferences');
@@ -106,16 +106,14 @@ export function InboxPageContainer() {
     'all',
   );
   const [showSnoozed, setShowSnoozed] = useState(false);
-  const more = useInboxCommands({
+  const inboxActions = useInboxCommands({
     onToggleSnoozed: () => setShowSnoozed((value) => !value),
   });
   const displayMenu = useMenuButton();
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
   const clearedRow = useTokenPx('--row-h');
-  const compactWidth = useTokenPx('--inbox-compact-w');
   const viewRef = useRef<HTMLDivElement>(null);
-  const viewWidth = useElementWidth(viewRef);
   const markRead = useMutation('inboxMarkRead');
   // Opening an item reads it; that is not an action to undo.
   const markSeen = useMutation('inboxMarkRead', { undoable: false });
@@ -400,10 +398,24 @@ export function InboxPageContainer() {
       run: () => void runCommand('inbox.setDisplay', { change: { grouping } }),
     });
     void displayMenu.show([
-      { header: 'Grouping' },
-      group('type', 'Type'),
-      group('epic', 'Epic'),
-      group('none', 'None'),
+      {
+        label: 'Grouping',
+        meta: { type: 'Type', epic: 'Epic', none: 'None' }[display.grouping],
+        submenu: () => [
+          group('type', 'Type'),
+          group('epic', 'Epic'),
+          group('none', 'None'),
+        ],
+        run: () => {},
+      },
+      { separator: true },
+      {
+        label: COMMANDS['inbox.toggleSnoozed'].title,
+        checked: showSnoozed,
+        accelerator: acceleratorFor('inbox.toggleSnoozed'),
+        run: () => void runCommand('inbox.toggleSnoozed', undefined),
+      },
+      ...inboxActions,
       { separator: true },
       {
         label: 'Edit Rules…',
@@ -454,21 +466,25 @@ export function InboxPageContainer() {
     const issue = entriesFor(key);
     const readEntry = {
       label: anyUnread ? 'Mark as read' : 'Mark as unread',
-      accelerator: 'U',
+      accelerator: acceleratorFor('inbox.toggleRead'),
       run: () => runOn(ids, 'inbox.toggleRead'),
     };
     const actions = [
       {
         label: 'Snooze…',
-        accelerator: 'H',
+        accelerator: acceleratorFor('inbox.snooze'),
         run: () => runOn(ids, 'inbox.snooze'),
       },
       {
         label: 'Done',
-        accelerator: 'E',
+        accelerator: acceleratorFor('inbox.done'),
         run: () => runOn(ids, 'inbox.done'),
       },
-      { label: 'Not mine', run: () => runOn(ids, 'inbox.dismiss') },
+      {
+        label: 'Not mine',
+        accelerator: acceleratorFor('inbox.dismiss'),
+        run: () => runOn(ids, 'inbox.dismiss'),
+      },
     ];
     if (many) {
       void openMenu(
@@ -524,8 +540,8 @@ export function InboxPageContainer() {
       setPicked(order, anchor);
       return true;
     }
-    // Every list's keys (X, Space, ⌘↵, ⌘C, ⇧⌘C) and Inbox's own (E, H,
-    // C, U, ⌥U, ⇧⌫): only while the list has focus, never window-wide.
+    // Every list's keys (X, Space, S, A, P, ⌘↵, ⌘C, ⇧⌘C) and Inbox's own
+    // (D, Z, N, C, U, ⇧U, ⇧⌫): only while the list has focus.
     const command = viewCommandForKeyPress(
       event,
       platform,
@@ -570,6 +586,13 @@ export function InboxPageContainer() {
       void runCommand('view.showInspector', undefined);
     } else if (command === 'issue.openInBrowser') {
       openInBrowser(targets());
+    } else if (
+      command === 'issue.changeStatus' ||
+      command === 'issue.changeAssignee' ||
+      command === 'issue.changePriority'
+    ) {
+      const key = item?.issue?.key;
+      if (key) void runCommand(command, { key });
     } else if (command === 'issue.copyKey' || command === 'issue.copyLink') {
       const ids = picking ? picked : item ? [item.id] : targets();
       copy(ids, command === 'issue.copyKey' ? 'key' : 'link');
@@ -641,16 +664,11 @@ export function InboxPageContainer() {
       count={all.length}
       filter={filter}
       onFilterChange={setFilter}
-      snoozedCount={snoozed.length}
-      showSnoozed={showSnoozed}
-      onToggleSnoozed={() => setShowSnoozed((value) => !value)}
       displayOpen={displayMenu.open}
       displayButtonRef={displayMenu.buttonRef}
       onToggleDisplay={() =>
         void runCommand('inbox.toggleDisplayOptions', undefined)
       }
-      compact={viewWidth > 0 && viewWidth < compactWidth}
-      {...more}
     />
   );
 
@@ -796,7 +814,7 @@ export function InboxPageContainer() {
     body = (
       <KeyedListLayout
         list={list}
-        keys={<KeyHintsPresenter hints={keyHints} />}
+        keys={<KeyHintsContainer hints={keyHints} />}
         bulkBar={
           picking && (
             <BulkBarPresenter
@@ -809,6 +827,12 @@ export function InboxPageContainer() {
               onDone={() => runOn(picked, 'inbox.done')}
               onDismiss={() => runOn(picked, 'inbox.dismiss')}
               onClear={stopPicking}
+              shortcuts={{
+                toggleRead: shortcutFor('inbox.toggleRead'),
+                snooze: shortcutFor('inbox.snooze'),
+                done: shortcutFor('inbox.done'),
+                dismiss: shortcutFor('inbox.dismiss'),
+              }}
             />
           )
         }

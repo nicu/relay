@@ -141,7 +141,6 @@ export function RuleActionSettingsPresenter({
             onChange={(prompt) => onChange({ ...action, prompt }, true)}
           />
           <Segmented
-            variant="labels"
             fill
             label="Output"
             options={[

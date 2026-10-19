@@ -4,7 +4,7 @@ import { PagePanelContainer } from './PagePanelContainer';
 import { WeekSummaryContainer } from './WeekSummaryContainer';
 
 /**
- * The Week page's right panel: `Week` (time logged in view, by epic) and,
+ * The Timesheet's right panel: `Week` (time logged in view, by epic) and,
  * while one worklog is selected, its issue.
  */
 export function WeekPanelContainer() {

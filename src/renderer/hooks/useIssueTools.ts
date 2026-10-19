@@ -1,35 +1,38 @@
-import type { DetailHeaderTool } from '../presenters/InboxDetailHeaderPresenter';
+import {
+  LEAVE,
+  type DetailHeaderLeave,
+  type DetailHeaderTool,
+} from '../presenters/InboxDetailHeaderPresenter';
 import { runCommand } from './useCommands';
 import { usePlatform } from './usePlatform';
 
 /**
- * An issue's actions in a side panel's header, those that work today: log
- * time, open in a tab, copy link, then open in Jira after a divider.
+ * An issue's buttons in a side panel's header: Log time and Copy link, then
+ * the way out (Open in tab, Open in browser).
  */
-export function useIssueTools(issueKey: string) {
+export function useIssueTools(
+  issueKey: string,
+): { tools: DetailHeaderTool[] } & DetailHeaderLeave {
   const { shortcutFor } = usePlatform();
-  const tools: DetailHeaderTool[] = [
-    {
-      icon: 'clock',
-      label: 'Log time',
-      shortcut: shortcutFor('worklog.log'),
-      onClick: () => void runCommand('worklog.log', { key: issueKey }),
-    },
-    {
-      icon: 'arrow-up-right',
-      label: 'Open in tab',
-      shortcut: shortcutFor('issue.openInTab'),
-      onClick: () => void runCommand('issue.openInTab', { key: issueKey }),
-    },
-    {
-      icon: 'link',
-      label: 'Copy link',
-      shortcut: shortcutFor('issue.copyLink'),
-      onClick: () => void runCommand('issue.copyLink', { key: issueKey }),
-    },
-  ];
   return {
-    tools,
+    tools: [
+      {
+        icon: 'clock',
+        label: 'Log time',
+        shortcut: shortcutFor('worklog.log'),
+        onClick: () => void runCommand('worklog.log', { key: issueKey }),
+      },
+      {
+        // With the way out: the first to fold.
+        priority: LEAVE,
+        icon: 'link',
+        label: 'Copy link',
+        shortcut: shortcutFor('issue.copyLink'),
+        onClick: () => void runCommand('issue.copyLink', { key: issueKey }),
+      },
+    ],
+    onOpenInTab: () => void runCommand('issue.openInTab', { key: issueKey }),
+    openInTabShortcut: shortcutFor('issue.openInTab'),
     onOpenInJira: () =>
       void runCommand('issue.openInBrowser', { key: issueKey }),
     openInJiraShortcut: shortcutFor('issue.openInBrowser'),

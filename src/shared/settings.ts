@@ -42,6 +42,8 @@ export interface Preferences {
   tabsGroupByEpic: boolean;
   /** Opening an issue previews it in one slot, no tab, until "Open in tab". */
   issuePreview: boolean;
+  /** The bar of key hints under lists and boards. */
+  keyHints: boolean;
   /** Comments and Activity run oldest first (newest first by default, as Jira). */
   threadOldestFirst: boolean;
   // Notifications
@@ -104,6 +106,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   projectPrefix: true,
   tabsGroupByEpic: true,
   issuePreview: false,
+  keyHints: true,
   threadOldestFirst: false,
   notifications: true,
   sound: 'subtle',
@@ -187,6 +190,7 @@ export function normalizePreferences(value: unknown): Preferences {
     sidebarCounts: bool(v.sidebarCounts, d.sidebarCounts),
     tabsGroupByEpic: bool(v.tabsGroupByEpic, d.tabsGroupByEpic),
     issuePreview: bool(v.issuePreview, d.issuePreview),
+    keyHints: bool(v.keyHints, d.keyHints),
     threadOldestFirst: bool(v.threadOldestFirst, d.threadOldestFirst),
     projectPrefix: bool(v.projectPrefix, d.projectPrefix),
     notifications: bool(v.notifications, d.notifications),
@@ -411,7 +415,7 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'general.weekStartsOn',
             label: 'Week starts on',
-            description: 'Used by Week and worklog totals.',
+            description: 'Used by the Timesheet and worklog totals.',
             control: {
               type: 'select',
               pref: 'weekStartsOn',
@@ -624,6 +628,12 @@ export const SETTINGS: SettingsSection[] = [
       {
         title: '',
         rows: [
+          {
+            id: 'keyboard.keyHints',
+            label: 'Show key hints',
+            description: 'The bar of keys under lists and boards.',
+            control: { type: 'toggle', pref: 'keyHints' },
+          },
           {
             id: 'keyboard.shortcuts',
             paletteLabel: 'Keyboard shortcuts',

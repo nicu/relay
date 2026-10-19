@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   addDays,
   addMonths,
-  formatDuration,
   isoDate,
   parseIsoDate,
   startOfWeekOn,
@@ -62,7 +61,7 @@ export function WeekPageContainer() {
   const { weekStartsOn, timeFormat, workStart } = useCalendarPrefs();
   const week = startOfWeekOn(cursor.date, weekStartsOn);
   const worklogs = useWorklogsInView(cursor.range, cursor.date, weekStartsOn);
-  const { all, dates, shown, logged } = worklogs;
+  const { all, dates, shown } = worklogs;
   const now = useNow();
   const today = isoDate(new Date(now));
   const [selection, setSelectionState] = useState<ReadonlySet<string>>(
@@ -186,7 +185,6 @@ export function WeekPageContainer() {
       header={
         <WeekHeaderPresenter
           title={title}
-          logged={worklogs.status === 'loading' ? '…' : formatDuration(logged)}
           range={cursor.range}
           previousLabel={STEP_LABELS[cursor.range][0]}
           nextLabel={STEP_LABELS[cursor.range][1]}

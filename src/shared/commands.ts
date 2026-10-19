@@ -189,7 +189,7 @@ export interface CommandMap {
   'worklog.log': Spec<{ key: string } | undefined>;
   /** The same dialog over one of the user's worklogs. */
   'worklog.edit': Spec<{ worklog: Worklog }>;
-  /** Deletes worklogs (the Week page's selection, ⌫). */
+  /** Deletes worklogs (the Timesheet's selection, ⌫). */
   'worklog.delete': Spec<{ ids: string[] }>;
   'issue.assignToMe': Spec<{ key: string }>;
   'issue.unassign': Spec<{ key: string }>;
@@ -234,7 +234,7 @@ export interface CommandMap {
   'issues.setDefaultDisplay': Spec<{ view: string }>;
   /** Changes some of the inbox's display options. */
   'inbox.setDisplay': Spec<{ change: Partial<InboxDisplay> }>;
-  /** Changes some of the Week page's display options. */
+  /** Changes some of the Timesheet's display options. */
   'week.setDisplay': Spec<{ change: Partial<WeekDisplay> }>;
   /**
    * Online only: Jira's free-text search (summary, description, comments;
@@ -316,11 +316,24 @@ export interface CommandMap {
   // Window UI
   'view.toggleSidebar': Spec;
   'view.toggleInspector': Spec;
+  /** Shows or hides the key hints under lists (preference `keyHints`). */
+  'view.toggleKeyHints': Spec;
   'view.focusSearch': Spec;
   'nav.back': Spec;
   'nav.forward': Spec;
   /** Shows a page by id (`needs-me`, `my-work`, `week`, `epic:ONE-12`). */
   'nav.open': Spec<{ page: string }>;
+  /** The pages, each its own command so each has a shortcut (⌘1–⌘5). */
+  'nav.inbox': Spec;
+  'nav.myWork': Spec;
+  'nav.timesheet': Spec;
+  'nav.flow': Spec;
+  'nav.notifications': Spec;
+  /**
+   * A list key pressed outside a list (⌘↵, ⇧⌘C): runs it on the issue the
+   * window shows, its page's or its open panel's.
+   */
+  'issue.runOnShown': Spec<{ id: 'issue.openInBrowser' | 'issue.copyLink' }>;
   /**
    * The main window tells main which page it shows (store `app.page`): undo
    * returns to it, tab commands without a key act on its tab.
@@ -360,7 +373,6 @@ export interface CommandMap {
   'inbox.toggleRead': Spec;
   'inbox.toggleDisplayOptions': Spec;
   // Inbox: act on every listed item (the ⋯ menu).
-  'inbox.openMoreMenu': Spec;
   'inbox.markAllRead': Spec;
   'inbox.markAllUnread': Spec;
   /** Marks every read item done. */
@@ -384,7 +396,7 @@ export interface CommandMap {
   /** Adds someone (an account id, or `none`: unassigned) to the epic's filter, or takes them out. */
   'epic.togglePerson': Spec<{ id: string }>;
   /**
-   * A page's right panel (an epic's, the Week's): the page's own pane
+   * A page's right panel (an epic's, the Timesheet's): the page's own pane
    * (the epic's Releases and Details, the week's summary).
    */
   'panel.showPage': Spec;
@@ -402,7 +414,6 @@ export interface CommandMap {
    */
   'issue.toggleThreadOrder': Spec;
   /** The issue views' ⋯ menu (fetch all details, refresh). */
-  'issues.openMoreMenu': Spec;
   'week.previous': Spec;
   'week.next': Spec;
   'week.today': Spec;
@@ -972,6 +983,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Toggle Right Panel',
     palette: { section: 'view' },
   },
+  'view.toggleKeyHints': {
+    host: 'main',
+    title: 'Show Key Hints',
+    palette: { section: 'view', title: 'Key Hints: On / Off' },
+  },
   'view.focusSearch': { host: 'window', title: 'Search or Run Command' },
   'nav.back': {
     host: 'window',
@@ -983,20 +999,33 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Forward',
     palette: { section: 'go' },
   },
-  'nav.open': {
+  'nav.open': { host: 'window', title: 'Go To' },
+  'nav.inbox': {
     host: 'window',
-    title: 'Go To',
-    palette: {
-      section: 'go',
-      entries: [
-        { title: 'Inbox', params: { page: 'needs-me' } },
-        { title: 'My work', params: { page: 'my-work' } },
-        { title: 'Timesheet', params: { page: 'week' } },
-        { title: 'Flow › Rules', params: { page: 'flow' } },
-        { title: 'Notification history', params: { page: 'notifications' } },
-      ],
-    },
+    title: 'Inbox',
+    palette: { section: 'go' },
   },
+  'nav.myWork': {
+    host: 'window',
+    title: 'My Work',
+    palette: { section: 'go' },
+  },
+  'nav.timesheet': {
+    host: 'window',
+    title: 'Timesheet',
+    palette: { section: 'go' },
+  },
+  'nav.flow': {
+    host: 'window',
+    title: 'Flow',
+    palette: { section: 'go', title: 'Flow › Rules' },
+  },
+  'nav.notifications': {
+    host: 'window',
+    title: 'Notifications',
+    palette: { section: 'go', title: 'Notification history' },
+  },
+  'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },
   'nav.rememberSelection': { host: 'main', title: 'Remember Selection' },
   'nav.revisit': { host: 'window', title: 'Go Back To' },
@@ -1044,7 +1073,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Inbox Display Options…',
     palette: { section: 'inbox', title: 'Display Options…' },
   },
-  'inbox.openMoreMenu': { host: 'window', title: 'More Inbox Actions…' },
   'inbox.markAllRead': {
     host: 'window',
     title: 'Mark All as Read',
@@ -1128,7 +1156,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Reverse Comments and Activity Order',
     palette: { section: 'view' },
   },
-  'issues.openMoreMenu': { host: 'window', title: 'More Issue Actions…' },
   'issues.toggleDisplayOptions': {
     host: 'window',
     title: 'Display Options…',

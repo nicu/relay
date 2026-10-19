@@ -10,12 +10,11 @@ import { useIssueSelection } from '../hooks/useIssueSelection';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
-import { useMenuButton } from '../hooks/useContextMenu';
 import { openIssues } from '../hooks/openIssues';
 import { useStore } from '../hooks/useStore';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
-import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
+import { KeyHintsContainer } from './KeyHintsContainer';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -37,7 +36,7 @@ export function IssuesPageContainer({
   viewId,
   title,
 }: IssuesPageContainerProps) {
-  const { shortcutFor } = usePlatform();
+  const { shortcutFor, acceleratorFor } = usePlatform();
   const list = useIssueList('assigned');
   const now = useNow();
   const [mode, setMode] = usePersistentState<IssuesViewMode>(
@@ -52,31 +51,33 @@ export function IssuesPageContainer({
   // X, Space, ⌘↵, ⌘C and the row menu, as on every issue list.
   const listKeys = useIssueListKeys({ selection, onSelectionChange, open });
 
-  const view = useIssueDisplay(viewId);
-  const { display } = view;
-  const moreMenu = useMenuButton();
   const fetchAll = useStore('issues.fetchEverything');
   const progress = fetchProgress(fetchAll);
+  // Display › Sync: the list's refreshes.
+  const view = useIssueDisplay(viewId, () => [
+    {
+      label: 'Sync',
+      submenu: () => [
+        {
+          label: COMMANDS['issues.refresh'].title,
+          accelerator: acceleratorFor('issues.refresh'),
+          run: () => void runCommand('issues.refresh', undefined),
+        },
+        {
+          label: fetchAll.running
+            ? `Fetching Everything… ${progress}`
+            : COMMANDS['issues.fetchEverything'].title,
+          enabled: !fetchAll.running,
+          run: () => void runCommand('issues.fetchEverything', undefined),
+        },
+      ],
+      run: () => {},
+    },
+  ]);
+  const { display } = view;
 
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
-
-  useCommandHandler('issues.openMoreMenu', () => {
-    void moreMenu.show([
-      {
-        label: fetchAll.running
-          ? `Fetching Everything… ${progress}`
-          : COMMANDS['issues.fetchEverything'].title,
-        enabled: !fetchAll.running,
-        run: () => void runCommand('issues.fetchEverything', undefined),
-      },
-      { separator: true },
-      {
-        label: COMMANDS['issues.refresh'].title,
-        run: () => void runCommand('issues.refresh', undefined),
-      },
-    ]);
-  });
 
   const { sort } = view;
   const issues = useMemo(
@@ -168,7 +169,7 @@ export function IssuesPageContainer({
             />
           )
         }
-        keys={<KeyHintsPresenter hints={listKeys.hints} />}
+        keys={<KeyHintsContainer hints={listKeys.hints} />}
       />
     );
   }
@@ -179,27 +180,29 @@ export function IssuesPageContainer({
         <IssuesViewHeaderPresenter
           title={title}
           count={list.data ? issues.length : undefined}
-          mode={mode}
-          onModeChange={(next) =>
-            void runCommand(
-              next === 'list' ? 'issues.showList' : 'issues.showBoard',
-              undefined,
-            )
-          }
-          displayOpen={view.menuOpen}
-          displayButtonRef={view.menuButtonRef}
-          onToggleDisplay={view.toggleMenu}
-          onNewIssue={() => void runCommand('issue.create', undefined)}
-          newIssueShortcut={shortcutFor('issue.create')}
-          sort={{
-            ordering: view.orderingLabel,
-            direction: display.direction,
-            shortcut: view.directionShortcut,
-            onToggle: view.toggleDirection,
+          controls={{
+            onNewIssue: () => void runCommand('issue.create', undefined),
+            newIssueShortcut: shortcutFor('issue.create'),
+            display: {
+              open: view.menuOpen,
+              buttonRef: view.menuButtonRef,
+              onToggle: view.toggleMenu,
+            },
+            sort: {
+              ordering: view.orderingLabel,
+              direction: display.direction,
+              shortcut: view.directionShortcut,
+              onToggle: view.toggleDirection,
+            },
+            layout: {
+              mode,
+              onChange: (next) =>
+                void runCommand(
+                  next === 'list' ? 'issues.showList' : 'issues.showBoard',
+                  undefined,
+                ),
+            },
           }}
-          moreOpen={moreMenu.open}
-          moreButtonRef={moreMenu.buttonRef}
-          onOpenMore={() => void runCommand('issues.openMoreMenu', undefined)}
           status={
             fetchAll.running
               ? `Fetching everything · ${progress.toLowerCase()}`

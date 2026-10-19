@@ -6,7 +6,7 @@
   align-items: center;
   gap: var(--sp-14);
   height: var(--keys-h);
-  padding: 0 var(--sp-20);
+  padding: 0 var(--list-pad-r) 0 var(--list-pad-l);
   border-top: var(--hairline) solid var(--line);
   color: var(--faint);
   font-size: var(--text-small);

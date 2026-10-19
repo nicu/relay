@@ -64,6 +64,8 @@ export function ToolButton({
       aria-label={label}
       aria-pressed={pressed}
       title={shortcut ? `${label}  ${shortcut}` : label}
+      data-shortcut={shortcut}
+      data-icon={icon}
       onClick={onClick}
       disabled={disabled}
     >

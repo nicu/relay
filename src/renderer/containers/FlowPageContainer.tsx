@@ -1,3 +1,4 @@
+import { COMMANDS, type CommandId } from '../../shared/commands';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { RulesImportPreview } from '../../shared/commands';
 import type { RuleEntry } from '../../shared/data/rules';
@@ -8,7 +9,6 @@ import { useRules } from '../data/useRules';
 import { decidingDraft } from '../hooks/useRuleDrafts';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
-import { useElementWidth } from '../hooks/useElementWidth';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
@@ -19,7 +19,6 @@ import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { RuleRowPresenter } from '../presenters/RuleRowPresenter';
 import { RulesFooterPresenter } from '../presenters/RulesFooterPresenter';
 import {
-  RULES_FILTERS,
   RulesHeaderPresenter,
   type RulesFilter,
 } from '../presenters/RulesHeaderPresenter';
@@ -65,10 +64,7 @@ export function FlowPageContainer() {
     'all',
   );
   const rowHeight = useTokenPx('--rule-row-min-h');
-  const compactWidth = useTokenPx('--rules-compact-w');
   const pageRef = useRef<HTMLDivElement>(null);
-  const pageWidth = useElementWidth(pageRef);
-  const filterMenu = useMenuButton();
   const openMenu = useContextMenu();
   const add = useMutation('ruleCreate');
   const toggle = useMutation('ruleToggle');
@@ -82,7 +78,7 @@ export function FlowPageContainer() {
   const [dryRun, setDryRun] = useState<DryRunRequest | null>(null);
   const [importing, setImporting] = useState<ImportState | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Rule | null>(null);
-  const moreMenu = useMenuButton();
+  const rulesMenu = useMenuButton();
 
   const all = useMemo(() => rules.data?.rules ?? [], [rules.data]);
   const shown = useMemo(
@@ -199,35 +195,29 @@ export function FlowPageContainer() {
     if (current) void runCommand('rules.export', { ids: [current.rule.id] });
   });
 
-  const openMore = () =>
-    void moreMenu.show([
-      {
-        label: 'Apply rules to existing events',
-        run: () => void runCommand('rules.resort', undefined),
-      },
+  // The header's Rules menu: what acts on all of them.
+  const entry = (id: CommandId, label = COMMANDS[id].title) => ({
+    label,
+    accelerator: acceleratorFor(id),
+    run: () => void runCommand(id, undefined as never),
+  });
+  const openRulesMenu = () =>
+    void rulesMenu.show([
+      entry('rules.resort'),
       { separator: true },
-      { label: 'Import rules…', run: () => void startImport() },
+      entry('rules.import'),
       {
-        label: 'Export all rules…',
-        run: () => void runCommand('rules.export', undefined),
-      },
-      {
-        label: 'Export this rule…',
-        enabled: !!current,
-        run: () =>
-          current &&
-          void runCommand('rules.export', { ids: [current.rule.id] }),
+        label: 'Export',
+        submenu: () => [
+          entry('rules.export', 'All Rules…'),
+          {
+            ...entry('rules.exportSelected', 'This Rule…'),
+            enabled: !!current,
+          },
+        ],
+        run: () => {},
       },
     ]);
-
-  const openFilter = () =>
-    void filterMenu.show(
-      RULES_FILTERS.map(({ value, label }) => ({
-        label,
-        checked: filter === value,
-        run: () => setFilter(value),
-      })),
-    );
 
   const rowMenu = (entry: RuleEntry, at?: { x: number; y: number }) => {
     selectRule(entry.rule.id);
@@ -298,14 +288,11 @@ export function FlowPageContainer() {
       count={all.length}
       filter={filter}
       onFilterChange={setFilter}
-      compact={pageWidth > 0 && pageWidth < compactWidth}
-      filterOpen={filterMenu.open}
-      filterButtonRef={filterMenu.buttonRef}
-      onOpenFilter={openFilter}
       onNewRule={() => void runCommand('rules.new', undefined)}
-      moreOpen={moreMenu.open}
-      moreButtonRef={moreMenu.buttonRef}
-      onOpenMore={openMore}
+      newRuleShortcut={shortcutFor('rules.new')}
+      rulesOpen={rulesMenu.open}
+      rulesButtonRef={rulesMenu.buttonRef}
+      onOpenRules={openRulesMenu}
     />
   );
 

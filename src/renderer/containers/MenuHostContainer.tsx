@@ -25,7 +25,7 @@ import {
 const FIND_DELAY = 150;
 /** How far Page Up / Page Down move. */
 const PAGE = 8;
-/** The pointer resting on a row this long opens (or closes) its submenu. */
+/** Heading sideways while a submenu is open, a row swaps it after this long. */
 const HOVER_DELAY = 120;
 /** Rows a search shows at most. */
 const MAX_FOUND = 50;
@@ -44,6 +44,8 @@ interface Level {
   /** Always has its field (people): the placeholder. */
   search?: string;
   find?: (query: string) => Promise<MenuEntry[]>;
+  /** Opened from the keyboard (→, ↵): its first row starts lit. */
+  lit?: boolean;
 }
 
 /**
@@ -105,7 +107,7 @@ function MenuContainer({ request }: { request: MenuRequest }) {
   };
 
   const close = (chosen?: () => void) => request.close(chosen);
-  const openSub = (depth: number, item: Item, row: Element) => {
+  const openSub = (depth: number, item: Item, row: Element, lit = false) => {
     if (levels[depth + 1]?.from === item) return;
     void load(item).then((entries) =>
       setLevels((current) =>
@@ -118,6 +120,7 @@ function MenuContainer({ request }: { request: MenuRequest }) {
                 label: item.label,
                 from: item,
                 find: item.find,
+                lit,
               },
             ]
           : current,
@@ -133,12 +136,12 @@ function MenuContainer({ request }: { request: MenuRequest }) {
     <>
       {levels.map((level, depth) => (
         <MenuLevel
-          key={depth}
+          key={`${depth}:${level.label}`}
           level={level}
           top={depth === levels.length - 1}
           open={levels[depth + 1]?.from}
           load={load}
-          onOpenSub={(item, row) => openSub(depth, item, row)}
+          onOpenSub={(item, row, lit) => openSub(depth, item, row, lit)}
           onCloseSubs={() => closeFrom(depth + 1)}
           onBack={depth > 0 ? () => closeFrom(depth) : undefined}
           onRun={(run) => close(run)}
@@ -209,7 +212,7 @@ function MenuLevel({
   /** Its row whose submenu is open. */
   open?: Item;
   load: (item: Item) => Promise<MenuEntry[]>;
-  onOpenSub: (item: Item, row: Element) => void;
+  onOpenSub: (item: Item, row: Element, lit?: boolean) => void;
   onCloseSubs: () => void;
   onBack?: () => void;
   onRun: (run: () => void) => void;
@@ -252,10 +255,15 @@ function MenuLevel({
       : (found?.rows ?? [])
     : level.entries.map((entry) => ({ entry, path: '' }));
   const first = rows.findIndex((row) => enabled(row.entry));
-  const [active, setActive] = useState(first);
-  const at = enabled(rows[active]?.entry ?? { separator: true })
-    ? active
-    : first;
+  // Nothing lit until ↓ / ↑ or the pointer picks a row (a submenu opened
+  // from the keyboard starts on its first).
+  const [active, setActive] = useState(level.lit ? first : -1);
+  const at =
+    active < 0
+      ? -1
+      : enabled(rows[active]?.entry ?? { separator: true })
+        ? active
+        : first;
   const rowId = (index: number) => `${listId}-${index}`;
 
   // The top level has the keys: its field when it has one, else its list.
@@ -267,18 +275,40 @@ function MenuLevel({
     document.getElementById(rowId(at))?.scrollIntoView({ block: 'nearest' });
   }, [at]);
 
-  // The pointer resting on a row opens its submenu, or closes another's.
+  // A row's submenu opens as soon as the pointer is on it, and another
+  // row swaps or closes the open one at once, unless the pointer is
+  // heading sideways (towards the open submenu, crossing rows on the way):
+  // then it waits a moment, and keeps waiting while the pointer moves on.
   const hover = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(hover.current), []);
+  const heading = useRef(false);
+  useEffect(() => {
+    let last: { x: number; y: number } | null = null;
+    const onMove = (event: MouseEvent) => {
+      if (last) {
+        const dx = Math.abs(event.clientX - last.x);
+        const dy = Math.abs(event.clientY - last.y);
+        heading.current = dx > dy;
+      }
+      last = { x: event.clientX, y: event.clientY };
+    };
+    window.addEventListener('mousemove', onMove, true);
+    return () => {
+      window.removeEventListener('mousemove', onMove, true);
+      clearTimeout(hover.current);
+    };
+  }, []);
   const onRest = (index: number) => {
     clearTimeout(hover.current);
     const entry = rows[index]?.entry;
-    hover.current = setTimeout(() => {
+    const change = () => {
       if (entry && isItem(entry) && entry.submenu && entry.enabled !== false) {
         const row = document.getElementById(rowId(index));
         if (row) onOpenSub(entry, row);
       } else if (open) onCloseSubs();
-    }, HOVER_DELAY);
+    };
+    if (open && heading.current)
+      hover.current = setTimeout(change, HOVER_DELAY);
+    else change();
   };
 
   const step = (from: number, by: number) => {
@@ -291,12 +321,13 @@ function MenuLevel({
     if (from === 'end') order.reverse();
     return order.find((index) => enabled(rows[index].entry)) ?? -1;
   };
-  const choose = (index: number) => {
+  // `lit`: from the keyboard, so the submenu starts on its first row.
+  const choose = (index: number, lit = false) => {
     const entry = rows[index]?.entry;
     if (!entry || !isItem(entry) || entry.enabled === false) return;
     if (entry.submenu) {
       const row = document.getElementById(rowId(index));
-      if (row) onOpenSub(entry, row);
+      if (row) onOpenSub(entry, row, lit);
       return;
     }
     onRun(entry.run);
@@ -311,7 +342,9 @@ function MenuLevel({
     const entry = rows[at]?.entry;
     if (key === 'ArrowDown' || key === 'ArrowUp') {
       handled();
-      setActive(step(at, key === 'ArrowDown' ? 1 : -1));
+      // From nothing lit: ↓ the first row, ↑ the last.
+      if (at < 0) setActive(edge(key === 'ArrowDown' ? 'start' : 'end'));
+      else setActive(step(at, key === 'ArrowDown' ? 1 : -1));
     } else if (key === 'Home' || key === 'End') {
       handled();
       setActive(edge(key === 'Home' ? 'start' : 'end'));
@@ -323,7 +356,7 @@ function MenuLevel({
       setActive(index);
     } else if (key === 'Enter' || (key === ' ' && !searching)) {
       handled();
-      choose(at);
+      choose(at, true);
     } else if (
       key === 'ArrowRight' &&
       entry &&
@@ -334,7 +367,7 @@ function MenuLevel({
         (event.target as HTMLInputElement).selectionStart === query.length)
     ) {
       handled();
-      choose(at);
+      choose(at, true);
     } else if (key === 'ArrowLeft' && onBack && (!searching || query === '')) {
       handled();
       onBack();
@@ -431,8 +464,13 @@ function MenuLevel({
             }
             active={index === at || entry === open}
             onPointerMove={() => {
-              if (index !== at && entry.enabled !== false) {
+              if (entry.enabled === false) return;
+              // The row the menu opened on (already lit) still opens its
+              // submenu once the pointer is on it.
+              if (index !== at) {
                 setActive(index);
+                onRest(index);
+              } else if (entry.submenu && entry !== open) {
                 onRest(index);
               }
             }}

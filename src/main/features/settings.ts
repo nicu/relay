@@ -102,6 +102,15 @@ export function registerSettings(
     save(normalize({ ...stores.get('app.preferences'), [key]: value }));
   });
 
+  commands.handle('view.toggleKeyHints', () =>
+    save(
+      normalize({
+        ...stores.get('app.preferences'),
+        keyHints: !stores.get('app.preferences').keyHints,
+      }),
+    ),
+  );
+
   commands.handle('issue.toggleThreadOrder', () =>
     save(
       normalize({

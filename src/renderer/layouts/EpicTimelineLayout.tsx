@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import styles from './EpicTimelineLayout.module.css';
 
 /**
- * An epic's Timeline, in its page's scroll: the burn-up in the page's
- * gutters, then the Gantt's column titles over its rows.
+ * An epic's Timeline, in its page's scroll: the burn-up in the list's
+ * gutters, as wide as the list, then the Gantt's column titles over its rows.
  */
 export function EpicTimelineLayout({
   chart,

@@ -27,14 +27,15 @@ import { useTabCommands } from '../hooks/useTabCommands';
 import { useTabs } from '../hooks/useTabs';
 import { useWindowControls } from '../hooks/useWindowControls';
 import { useTokenPx } from '../hooks/useTokenPx';
-import { PageLayout } from '../layouts/PageLayout';
+import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
+import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
 import {
   WindowFrameLayout,
   type SidebarMode,
 } from '../layouts/WindowFrameLayout';
 import type { EpicNavItem } from '../presenters/EpicNavPresenter';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
-import { ResizeHandle, Text } from '../primitives';
+import { ResizeHandle } from '../primitives';
 import { FlowPageContainer } from './FlowPageContainer';
 import { GroupEditorContainer } from './GroupEditorContainer';
 import { LogTimeContainer, type LogTimeRequest } from './LogTimeContainer';
@@ -162,7 +163,7 @@ export function WindowFrameContainer() {
   const issuesPage = navigation.activeId === 'my-work';
 
   // The right panel: dragged from its left edge, one width per variant.
-  // Every page with a panel of its own (an item, the Week's issue, Flow's
+  // Every page with a panel of its own (an item, the Timesheet's issue, Flow's
   // rule editor) shows it edge to edge, as My work's; only placeholders sit
   // in the inset frame.
   const inspectorVariant =
@@ -204,6 +205,11 @@ export function WindowFrameContainer() {
   );
   useCommandHandler('view.showInspector', () => setInspectorOpen(true));
   useCommandHandler('nav.open', ({ page }) => navigation.go(page));
+  useCommandHandler('nav.inbox', () => navigation.go('needs-me'));
+  useCommandHandler('nav.myWork', () => navigation.go('my-work'));
+  useCommandHandler('nav.timesheet', () => navigation.go('week'));
+  useCommandHandler('nav.flow', () => navigation.go('flow'));
+  useCommandHandler('nav.notifications', () => navigation.go('notifications'));
   const showInspector = () => setInspectorOpen(true);
   useIssueWriteCommands();
   useIssueOpenCommands({
@@ -288,11 +294,9 @@ export function WindowFrameContainer() {
     main = <IssuePageContainer issueKey={pageIssue} />;
   } else {
     main = (
-      <PageLayout
+      <IssuesViewLayout
         header={
-          <Text variant="title" as="h1">
-            {navigation.active?.label ?? ''}
-          </Text>
+          <IssuesViewHeaderPresenter title={navigation.active?.label ?? ''} />
         }
         body={<PlaceholderPresenter lines={MAIN_PLACEHOLDER} />}
       />

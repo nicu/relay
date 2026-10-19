@@ -60,6 +60,15 @@
   background: transparent;
 }
 
+/* Inline, the pills sit in a track like Segmented's (Inbox's `All | Unread`). */
+.inline .tabs {
+  flex: none;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+  border-radius: var(--radius-lg);
+  background: var(--inset);
+}
+
 .tab {
   display: inline-flex;
   align-items: center;
@@ -88,6 +97,21 @@
 .on {
   background: var(--widget);
   color: var(--text);
+}
+
+.inline .tab {
+  height: var(--segment-label-h);
+  border-radius: var(--radius-md);
+}
+
+.inline .tab:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.inline .on {
+  background: var(--widget);
+  box-shadow: 0 0 0 0.5px var(--wline);
 }
 
 .line .tab {

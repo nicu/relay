@@ -42,7 +42,7 @@ import {
 } from '../presenters/DryRunTabsPresenter';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
-import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
+import { KeyHintsContainer } from './KeyHintsContainer';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { ToastPresenter } from '../presenters/ToastPresenter';
 import {
@@ -105,7 +105,6 @@ export function DryRunContainer({
   const entriesFor = useIssueEntries();
   const openMenu = useContextMenu();
   const displayMenu = useMenuButton();
-  const moreMenu = useMenuButton();
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
   const [grouping, setGrouping] = usePersistentState<InboxGrouping>(
@@ -385,7 +384,7 @@ export function DryRunContainer({
         issue.copyKey,
         {
           label: 'Copy JSON',
-          accelerator: 'Shift+CmdOrCtrl+C',
+          accelerator: 'Alt+CmdOrCtrl+C',
           run: () => copyJson(p),
         },
       ],
@@ -400,15 +399,23 @@ export function DryRunContainer({
       run: () => setGrouping(value),
     });
     void displayMenu.show([
-      { header: 'Grouping' },
-      option('type', 'Type'),
-      option('epic', 'Epic'),
-      option('none', 'None'),
-    ]);
-  };
-  const showMore = () =>
-    void moreMenu.show([
-      { label: 'Run again', accelerator: 'CmdOrCtrl+R', run: run.rerun },
+      {
+        label: 'Grouping',
+        meta: { type: 'Type', epic: 'Epic', none: 'None' }[grouping],
+        submenu: () => [
+          option('type', 'Type'),
+          option('epic', 'Epic'),
+          option('none', 'None'),
+        ],
+        run: () => {},
+      },
+      { separator: true },
+      {
+        label: 'Include Everything',
+        enabled: leftOut.size > 0,
+        run: () => setLeftOut(new Set()),
+      },
+      { label: 'Run Again', accelerator: 'CmdOrCtrl+R', run: run.rerun },
       {
         label: 'Copy JSON',
         enabled: !!preview,
@@ -418,14 +425,8 @@ export function DryRunContainer({
             text: JSON.stringify(preview.result, null, 2),
           }),
       },
-      { separator: true },
-      {
-        label: 'Include everything',
-        enabled: leftOut.size > 0,
-        run: () => setLeftOut(new Set()),
-      },
     ]);
-
+  };
   // ── Keys ─────────────────────────────────────────────────────────────
 
   const onListKeyDown = (event: KeyboardEvent, focused: Row | undefined) => {
@@ -443,12 +444,8 @@ export function DryRunContainer({
       toggleCheck(p.item.id);
       return true;
     }
-    if (
-      mod &&
-      !event.altKey &&
-      event.shiftKey &&
-      event.key.toLowerCase() === 'c'
-    ) {
+    // ⌥⌘C: ⇧⌘C stays Copy link, as in every list.
+    if (mod && event.altKey && !event.shiftKey && event.code === 'KeyC') {
       event.preventDefault();
       copyJson(p ?? openItem);
       return true;
@@ -596,9 +593,6 @@ export function DryRunContainer({
       displayOpen={displayMenu.open}
       displayButtonRef={displayMenu.buttonRef}
       onToggleDisplay={showDisplay}
-      moreOpen={moreMenu.open}
-      moreButtonRef={moreMenu.buttonRef}
-      onOpenMore={showMore}
       filter={filter}
       onFilterChange={setFilter}
       onClose={onClose}
@@ -701,7 +695,7 @@ export function DryRunContainer({
     list = (
       <KeyedListLayout
         list={tree}
-        keys={<KeyHintsPresenter hints={hints} />}
+        keys={<KeyHintsContainer hints={hints} />}
         bulkBar={
           picking && (
             <DryRunBulkBarPresenter

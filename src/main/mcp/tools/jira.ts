@@ -553,7 +553,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       name: 'log_work',
       mode: 'write',
       description:
-        "Logs time on an issue as the user (1 minute to 24 hours), starting now unless `startedAt` says when. Shows in the app (the Week page, the issue's worklogs) at once and syncs to Jira in the background. May wait for approval.",
+        "Logs time on an issue as the user (1 minute to 24 hours), starting now unless `startedAt` says when. Shows in the app (the Timesheet, the issue's worklogs) at once and syncs to Jira in the background. May wait for approval.",
       input: {
         key: issueKey,
         duration,

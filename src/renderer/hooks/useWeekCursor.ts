@@ -18,7 +18,7 @@ function readRange(): CalendarRange {
   }
 }
 
-// One cursor per window, shared by the Week page and its summary panel.
+// One cursor per window, shared by the Timesheet and its summary panel.
 const cursor = createLocalStore<WeekCursor>({
   range: readRange(),
   date: isoDate(new Date()),
@@ -35,7 +35,7 @@ function set(next: Partial<WeekCursor>) {
   }
 }
 
-/** Which day or week the Week page shows, and a way to move it. */
+/** Which day or week the Timesheet shows, and a way to move it. */
 export function useWeekCursor() {
   return [useLocalStore(cursor), set] as const;
 }

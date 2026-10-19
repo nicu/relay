@@ -11,7 +11,7 @@ import { IssueInspectorContainer } from './IssueInspectorContainer';
 type Pane = 'page' | 'issue';
 
 /**
- * A page's right panel (an epic's, the Week's): the page's own pane and,
+ * A page's right panel (an epic's, the Timesheet's): the page's own pane and,
  * while an issue is selected on the page, that issue as My work's panel
  * shows it. The header stays put; only the body swaps. Every new selection
  * shows the issue; the page's pane lasts until the selection changes.

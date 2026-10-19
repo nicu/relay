@@ -1,8 +1,7 @@
-import type { ComponentProps, ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 import type { EpicTone, IssueTypeKind } from '../../shared/workflow';
 import {
   Divider,
-  GhostButton,
   HeaderBar,
   Icon,
   IssueLink,
@@ -12,27 +11,13 @@ import {
   type IssueLinkActions,
   ToolButton,
 } from '../primitives';
-import { SortDirectionPresenter } from './SortDirectionPresenter';
 import {
-  ViewModeSwitchPresenter,
-  type IssuesViewMode,
-} from './ViewModeSwitchPresenter';
+  IssueViewControlsPresenter,
+  type IssueViewControls,
+} from './IssueViewControlsPresenter';
 import styles from './IssuePageHeaderPresenter.module.css';
 
 type IssueLink = IssueLinkActions & { href: string };
-
-/** An epic's page: its issues' view controls, as My work's header has them. */
-export interface IssuePageHeaderView {
-  displayOpen: boolean;
-  displayButtonRef?: Ref<HTMLButtonElement>;
-  onToggleDisplay: () => void;
-  sort: ComponentProps<typeof SortDirectionPresenter>;
-  mode: IssuesViewMode;
-  onModeChange: (mode: IssuesViewMode) => void;
-  /** New issue in this epic. */
-  onNewIssue?: () => void;
-  newIssueShortcut?: string;
-}
 
 interface IssuePageHeaderPresenterProps {
   /** The project's key, first; a click opens the project in the browser. */
@@ -65,19 +50,18 @@ interface IssuePageHeaderPresenterProps {
   /** Log time on the issue (an epic's page has none). */
   onLogTime?: () => void;
   onCopyLink: () => void;
-  onMore: () => void;
-  moreOpen: boolean;
-  moreRef?: React.Ref<HTMLButtonElement>;
   /** A preview's page: keep it in a tab. */
   onOpenInTab?: () => void;
   onOpenInJira: () => void;
-  /** Display, sort direction and the list/board switch, after a divider. */
-  view?: IssuePageHeaderView;
+  /** An epic's page: New issue and the layout switch, last. */
+  controls?: IssueViewControls;
 }
 
 /**
- * `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ▷ 🔗 ⋯ | ↗` atop an issue's
- * page; an epic's adds `| Display ⇅ ☰▦` for its issues.
+ * `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ◷ ▷ 🔗 | ↗ ⧉` atop an
+ * issue's page; an epic's adds `| + New issue ☰ ▦ ⌇` (its Display and sort
+ * are in its filter bar, by the list). The
+ * key's menu has the rest (Copy key, the tab's actions).
  */
 export function IssuePageHeaderPresenter({
   project,
@@ -93,12 +77,9 @@ export function IssuePageHeaderPresenter({
   onTogglePin,
   onLogTime,
   onCopyLink,
-  onMore,
-  moreOpen,
-  moreRef,
   onOpenInTab,
   onOpenInJira,
-  view,
+  controls,
 }: IssuePageHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -137,15 +118,6 @@ export function IssuePageHeaderPresenter({
             shortcut={shortcuts.copyLink}
             onClick={onCopyLink}
           />
-          <ToolButton
-            size="header"
-            icon="more"
-            label="More"
-            popup
-            expanded={moreOpen}
-            buttonRef={moreRef}
-            onClick={onMore}
-          />
           <Divider vertical />
           {onOpenInTab && (
             <ToolButton
@@ -163,31 +135,11 @@ export function IssuePageHeaderPresenter({
             shortcut={shortcuts.openInJira}
             onClick={onOpenInJira}
           />
-          {view && (
+          {controls && (
             <>
               <Divider vertical />
-              {view.onNewIssue && (
-                <GhostButton
-                  icon="plus"
-                  label="New issue"
-                  shortcut={view.newIssueShortcut}
-                  onClick={view.onNewIssue}
-                />
-              )}
-              <GhostButton
-                icon="sliders"
-                label="Display"
-                popup="dialog"
-                pressed={view.displayOpen}
-                buttonRef={view.displayButtonRef}
-                onClick={view.onToggleDisplay}
-              />
-              <SortDirectionPresenter {...view.sort} />
-              <ViewModeSwitchPresenter
-                mode={view.mode}
-                timeline
-                onChange={view.onModeChange}
-              />
+              {/* Called, not mounted: its buttons fold one by one. */}
+              {IssueViewControlsPresenter(controls)}
             </>
           )}
         </>

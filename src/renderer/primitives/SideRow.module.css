@@ -71,8 +71,9 @@
   font-size: var(--text-control);
 }
 
+/* A group's issue: its lead lines up with the group's name. */
 .nested {
-  padding-left: calc(var(--sp-8) + var(--sp-18));
+  padding-left: calc(var(--sp-8) + var(--icon-md) + var(--sp-9));
 }
 
 .badge {
@@ -121,15 +122,14 @@
   background: var(--on-sel-line);
 }
 
+/* A chevron in the lead's slot, so a heading's or group's name lines up
+   with the rows' content after their lead. */
 .fold {
   display: inline-flex;
   flex: none;
+  justify-content: center;
+  width: var(--icon-md);
   color: var(--faint);
-}
-
-.group {
-  gap: var(--sp-6);
-  padding-left: var(--sp-4);
 }
 
 .group .label {
@@ -150,13 +150,12 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: var(--sp-2);
   min-width: 0;
   height: var(--side-heading-box-h);
-  /* The chevron hangs left of the rows' edge, so titles line up with them;
-     a little room inside keeps the focus ring off the chevron. */
-  margin-left: calc(-1 * (var(--sp-6) + var(--sp-4)));
-  padding: 0 var(--sp-8) 0 var(--sp-4);
+  /* The rows' box and padding: the focus ring is the rows' own, never
+     past the sidebar's edge. */
+  gap: var(--sp-9);
+  padding: 0 var(--sp-8);
   border-radius: var(--radius-md);
 }
 
@@ -170,12 +169,6 @@
 
 .heading.focused .headingBox {
   box-shadow: inset 0 0 0 var(--hairline) var(--sel);
-}
-
-.heading .fold {
-  display: inline-flex;
-  justify-content: center;
-  width: var(--sp-12);
 }
 
 .headingLabel {

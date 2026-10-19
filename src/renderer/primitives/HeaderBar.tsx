@@ -1,21 +1,47 @@
 import {
   Children,
   cloneElement,
+  createContext,
   Fragment,
   isValidElement,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useReducer,
   useRef,
   useState,
-  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
   type Ref,
 } from 'react';
+import { Icon, type IconName } from './Icon';
 import { ToolButton } from './ToolButton';
 import styles from './HeaderBar.module.css';
+
+/** A row of the overflow menu, as the window's menu host draws it. */
+export type HeaderMenuEntry =
+  | {
+      label: string;
+      /** The button's icon, before the label. */
+      lead?: ReactNode;
+      checked?: boolean;
+      enabled?: boolean;
+      /** The shortcut, shown at the row's end. */
+      meta?: string;
+      submenu?: () => HeaderMenuEntry[];
+      run: () => void;
+    }
+  | { separator: true };
+
+/**
+ * Opens a header's overflow menu under its ⋯; resolves once it has closed.
+ * The app gives it the window's menu host.
+ */
+export const HeaderMenuContext = createContext<{
+  open: (entries: HeaderMenuEntry[], at: Element) => Promise<void>;
+  close: () => void;
+}>({ open: async () => {}, close: () => {} });
 
 /**
  * A view's 40px header strip with a hairline under it. `dense`: the detail
@@ -28,10 +54,13 @@ import styles from './HeaderBar.module.css';
  * `controls` labelled buttons and switches spaced like the row's items.
  *
  * When the actions don't fit beside the title (its truncating text at its
- * shortest) and the tabs, they fold from the first one into a single » at
- * the end (not ⋯, an item's own menu), which shows the folded ones in a
- * strip under it; they come back one at a time as space allows. Each child of `actions` (fragments are opened) folds
- * as one.
+ * shortest) and the tabs, they fold from the first one into a ⋯ at the
+ * end, whose menu has a row for each folded button (a switch becomes a
+ * submenu of checked rows, a toggle a checked row); they come back one at
+ * a time as space allows. Each child of `actions` (fragments are opened)
+ * folds as one, a `HeaderItem` too, whose `priority` says which fold first
+ * (else the first ones). Folded ones stay mounted, out of sight, so their rows
+ * press the real buttons.
  */
 export function HeaderBar({
   dense,
@@ -52,10 +81,14 @@ export function HeaderBar({
   children?: ReactNode;
 }) {
   const items = foldable(actions);
-  const fold = useFold(
-    items.map((item) => String(item.key)),
-    Boolean(tabs),
-  );
+  // Lowest priority folds first; among equals, the first in the row.
+  const order = items
+    .map((item, index) => ({ item, index }))
+    .sort(
+      (a, b) => priorityOf(a.item) - priorityOf(b.item) || a.index - b.index,
+    )
+    .map(({ item }) => String(item.key));
+  const fold = useFold(order, Boolean(tabs));
   const ownRef = useCallback(
     (element: HTMLDivElement | null) => {
       fold.barRef.current = element;
@@ -75,8 +108,9 @@ export function HeaderBar({
   const rowClass = [styles.row, controls && styles.controls]
     .filter(Boolean)
     .join(' ');
-  const folded = items.slice(0, fold.count);
-  const shown = items.slice(fold.count);
+  const foldedKeys = new Set(order.slice(0, fold.count));
+  const folded = items.filter((item) => foldedKeys.has(String(item.key)));
+  const shown = items.filter((item) => !foldedKeys.has(String(item.key)));
   return (
     <div ref={ownRef} className={className}>
       {children && (
@@ -95,8 +129,16 @@ export function HeaderBar({
             {shown.map((item) => (
               <span
                 key={item.key}
-                className={styles.item}
+                className={
+                  fold.back.has(String(item.key))
+                    ? `${styles.item} ${styles.back}`
+                    : styles.item
+                }
                 data-fold={String(item.key)}
+                onAnimationEnd={(event) => {
+                  if (event.target === event.currentTarget)
+                    fold.back.delete(String(item.key));
+                }}
               >
                 {item}
               </span>
@@ -105,26 +147,28 @@ export function HeaderBar({
               <span ref={fold.moreRef} className={styles.item}>
                 <ToolButton
                   size="header"
-                  icon="overflow"
-                  label={`${folded.length} more`}
+                  icon="more"
+                  label="More"
                   popup
                   expanded={fold.open}
                   buttonRef={fold.moreButtonRef}
-                  onClick={fold.toggle}
+                  onClick={fold.openMenu}
                 />
               </span>
             )}
           </div>
-          {fold.open && folded.length > 0 && (
+          {folded.length > 0 && (
             <div
-              ref={fold.trayRef}
-              className={`${rowClass} ${styles.tray}`}
-              role="toolbar"
-              aria-label="More"
-              onKeyDown={fold.onTrayKeyDown}
+              ref={fold.stashRef}
+              className={`${rowClass} ${styles.stash}`}
+              aria-hidden
             >
               {folded.map((item) => (
-                <span key={item.key} className={styles.item}>
+                <span
+                  key={item.key}
+                  className={styles.item}
+                  data-fold={String(item.key)}
+                >
                   {item}
                 </span>
               ))}
@@ -135,6 +179,83 @@ export function HeaderBar({
     </div>
   );
 }
+
+/** A folded item's menu rows, read from what it draws (`data-icon`, too). */
+function entriesOf(item: HTMLElement): HeaderMenuEntry[] {
+  const nameOf = (element: HTMLElement) =>
+    element.getAttribute('aria-label') || element.textContent?.trim() || '';
+  const leadOf = (element: HTMLElement) => {
+    const icon = element.dataset.icon as IconName | undefined;
+    return icon ? <Icon name={icon} size="sm" /> : undefined;
+  };
+  const group = item.querySelector<HTMLElement>(
+    '[role="radiogroup"], [role="tablist"]',
+  );
+  if (group) {
+    const options = [
+      ...group.querySelectorAll<HTMLElement>('[role="radio"], [role="tab"]'),
+    ];
+    return [
+      {
+        label: group.getAttribute('aria-label') ?? 'Show',
+        submenu: () =>
+          options.map((option) => ({
+            label: nameOf(option),
+            lead: leadOf(option),
+            checked:
+              option.getAttribute('aria-checked') === 'true' ||
+              option.getAttribute('aria-selected') === 'true',
+            run: () => option.click(),
+          })),
+        run: () => {},
+      },
+    ];
+  }
+  const buttons = [...item.querySelectorAll<HTMLButtonElement>('button')];
+  if (buttons.length === 0) {
+    return item.querySelector('[role="separator"]')
+      ? [{ separator: true }]
+      : [];
+  }
+  return buttons.map((button) => {
+    const pressed = button.getAttribute('aria-pressed');
+    return {
+      label: nameOf(button),
+      lead: leadOf(button),
+      enabled: !button.disabled,
+      checked: pressed === null ? undefined : pressed === 'true',
+      meta: button.dataset.shortcut,
+      run: () => button.click(),
+    };
+  });
+}
+
+/** No separator first, last or twice in a row. */
+function tidy(entries: HeaderMenuEntry[]): HeaderMenuEntry[] {
+  return entries.filter(
+    (entry, index) =>
+      !('separator' in entry) ||
+      (index > 0 &&
+        index < entries.length - 1 &&
+        !('separator' in entries[index + 1])),
+  );
+}
+
+/**
+ * One item of a header's actions, folding as one, with how long it stays:
+ * lower `priority` folds into the ⋯ first (default 0, then by position).
+ */
+export function HeaderItem({
+  children,
+}: {
+  priority: number;
+  children: ReactNode;
+}) {
+  return <>{children}</>;
+}
+
+const priorityOf = (item: ReactElement) =>
+  item.type === HeaderItem ? (item.props as { priority: number }).priority : 0;
 
 /** The actions as separate items: fragments opened, nothing empty. */
 function foldable(node: ReactNode, prefix = ''): ReactElement[] {
@@ -172,7 +293,8 @@ function useFold(keys: string[], hasTabs: boolean) {
   const rowRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLSpanElement>(null);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
-  const trayRef = useRef<HTMLDivElement>(null);
+  const stashRef = useRef<HTMLDivElement>(null);
+  const headerMenu = useContext(HeaderMenuContext);
   const widths = useRef(new Map<string, number>());
   const moreWidth = useRef(0);
   const [count, setCount] = useState(0);
@@ -191,7 +313,7 @@ function useFold(keys: string[], hasTabs: boolean) {
       if (squeezed) setSqueezed(false);
       return;
     }
-    for (const element of row.querySelectorAll<HTMLElement>('[data-fold]')) {
+    for (const element of bar.querySelectorAll<HTMLElement>('[data-fold]')) {
       widths.current.set(element.dataset.fold ?? '', element.offsetWidth);
     }
     if (moreRef.current) moreWidth.current = moreRef.current.offsetWidth;
@@ -243,28 +365,34 @@ function useFold(keys: string[], hasTabs: boolean) {
     return () => observer.disconnect();
   }, [hasTabs, hasActions]);
 
-  // The strip closes once nothing is folded, on Esc and on a click outside.
-  const close = useCallback(() => setOpen(false), []);
+  // What comes back from the ⋯ slides in, until its animation ends (not on
+  // the first measure: nothing was folded before it).
+  const folded = keys.slice(0, shownCount);
+  const lastFolded = useRef<string[]>([]);
+  const back = useRef(new Set<string>()).current;
+  for (const key of lastFolded.current) {
+    if (!folded.includes(key)) back.add(key);
+  }
+  for (const key of folded) back.delete(key);
   useEffect(() => {
-    if (shownCount === 0) close();
-  }, [shownCount, close]);
-  useEffect(() => {
-    if (!open) return;
-    trayRef.current?.querySelector<HTMLElement>('button, [tabindex]')?.focus();
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (
-        trayRef.current?.contains(target) ||
-        moreRef.current?.contains(target)
-      ) {
-        return;
-      }
-      close();
-    };
-    document.addEventListener('pointerdown', onPointerDown, true);
-    return () =>
-      document.removeEventListener('pointerdown', onPointerDown, true);
-  }, [open, close]);
+    lastFolded.current = folded;
+  });
+
+  // A second press on the ⋯ closes its menu, as a native one does.
+  const openMenu = () => {
+    if (open) {
+      headerMenu.close();
+      return;
+    }
+    const stash = stashRef.current;
+    const button = moreButtonRef.current;
+    if (!stash || !button) return;
+    const entries = tidy(
+      [...stash.children].flatMap((item) => entriesOf(item as HTMLElement)),
+    );
+    setOpen(true);
+    void headerMenu.open(entries, button).finally(() => setOpen(false));
+  };
 
   return {
     barRef,
@@ -273,16 +401,11 @@ function useFold(keys: string[], hasTabs: boolean) {
     rowRef,
     moreRef,
     moreButtonRef,
-    trayRef,
+    stashRef,
     count: shownCount,
     squeezed,
     open,
-    toggle: () => setOpen((value) => !value),
-    onTrayKeyDown: (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      close();
-      moreButtonRef.current?.focus();
-    },
+    back,
+    openMenu,
   };
 }

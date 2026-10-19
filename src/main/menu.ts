@@ -72,6 +72,24 @@ export function installAppMenu(
     };
   };
 
+  // Open in browser and Copy link on the issue the window shows, with the
+  // list keys' accelerators.
+  const shown = (id: 'issue.openInBrowser' | 'issue.copyLink') => {
+    const binding = keymap[id];
+    return item(
+      'issue.runOnShown',
+      { id },
+      {
+        label: COMMANDS[id].title,
+        accelerator: binding ? toAccelerator(binding) : undefined,
+      },
+    );
+  };
+  const inbox = (id: CommandId) =>
+    item(id, undefined as never, {
+      enabled: stores.get('app.page') === 'needs-me',
+    });
+
   // Settings… opens a modal in the main window (a window-hosted command), so
   // it needs that window even when none is focused or none exists yet (a
   // background login start): open it first, and wait for a new one to load.
@@ -119,7 +137,6 @@ export function installAppMenu(
             ? item('jira.disconnect', undefined)
             : item('app.openSetupWindow', undefined),
           { type: 'separator' },
-          item('view.quickOpen', undefined),
           item('tabs.closeActive', undefined),
           // ⌘W closes the tab (the window when no tab shows), so the window
           // gets ⇧⌘W.
@@ -166,27 +183,28 @@ export function installAppMenu(
         submenu: [
           item('view.toggleSidebar', undefined),
           item('view.toggleInspector', undefined),
+          item('view.toggleKeyHints', undefined, {
+            type: 'checkbox',
+            checked: stores.get('app.preferences').keyHints,
+          }),
           item('view.focusSearch', undefined),
-          { type: 'separator' },
-          item('nav.back', undefined),
-          item('nav.forward', undefined),
-          { type: 'separator' },
-          item('tabs.next', undefined),
-          item('tabs.previous', undefined),
-          item('issue.openInTab', undefined),
-          item('tabs.togglePin', undefined),
           { type: 'separator' },
           item('issues.showList', undefined),
           item('issues.showBoard', undefined),
+          item('issues.showTimeline', undefined),
           item('issues.toggleDisplayOptions', undefined),
           item('issues.toggleSortDirection', undefined),
-          { type: 'separator' },
-          item('week.showDay', undefined, { label: 'Calendar: Day' }),
-          item('week.showWeek', undefined, { label: 'Calendar: Week' }),
-          item('week.showMonth', undefined, { label: 'Calendar: Month' }),
-          item('week.today', undefined, { label: 'Calendar: Today' }),
-          item('week.toggleDisplayOptions', undefined),
           item('issues.refresh', undefined, { enabled: connected }),
+          { type: 'separator' },
+          item('week.showDay', undefined, { label: 'Timesheet: Day' }),
+          item('week.showWeek', undefined, { label: 'Timesheet: Week' }),
+          item('week.showMonth', undefined, { label: 'Timesheet: Month' }),
+          item('week.today', undefined, { label: 'Timesheet: Today' }),
+          item('week.previous', undefined, { label: 'Timesheet: Previous' }),
+          item('week.next', undefined, { label: 'Timesheet: Next' }),
+          item('week.toggleDisplayOptions', undefined, {
+            label: 'Timesheet Display Options…',
+          }),
           { type: 'separator' },
           {
             label: 'Theme',
@@ -203,7 +221,8 @@ export function installAppMenu(
             ),
           },
           { type: 'separator' },
-          { role: 'reload' },
+          // ⌘R is the page's run again (Refresh, Dry run).
+          { role: 'reload', accelerator: 'Shift+CmdOrCtrl+R' },
           { role: 'toggleDevTools' },
           { type: 'separator' },
           { role: 'resetZoom' },
@@ -211,6 +230,53 @@ export function installAppMenu(
           { role: 'zoomOut' },
           { type: 'separator' },
           { role: 'togglefullscreen' },
+        ],
+      },
+      {
+        label: 'Go',
+        submenu: [
+          item('nav.inbox', undefined),
+          item('nav.myWork', undefined),
+          item('nav.timesheet', undefined),
+          item('nav.flow', undefined),
+          item('nav.notifications', undefined),
+          { type: 'separator' },
+          item('view.quickOpen', undefined),
+          { type: 'separator' },
+          item('nav.back', undefined),
+          item('nav.forward', undefined),
+          { type: 'separator' },
+          item('tabs.next', undefined),
+          item('tabs.previous', undefined),
+        ],
+      },
+      {
+        // The issue the window shows: its page, or the open panel's.
+        label: 'Issue',
+        submenu: [
+          item('issue.create', undefined),
+          { type: 'separator' },
+          item('issue.openInTab', undefined),
+          shown('issue.openInBrowser'),
+          shown('issue.copyLink'),
+          item('tabs.togglePin', undefined),
+          { type: 'separator' },
+          item('worklog.log', undefined),
+          item('issue.toggleThreadOrder', undefined),
+        ],
+      },
+      {
+        // The open item, or the ticked ones; only while Inbox shows.
+        label: 'Inbox',
+        submenu: [
+          inbox('inbox.toggleRead'),
+          inbox('inbox.snooze'),
+          inbox('inbox.done'),
+          inbox('inbox.dismiss'),
+          { type: 'separator' },
+          inbox('inbox.markAllRead'),
+          inbox('inbox.clearRead'),
+          inbox('inbox.toggleSnoozed'),
         ],
       },
       ...(options.develop
@@ -246,6 +312,7 @@ export function installAppMenu(
       id === 'jira.connection' ||
       id === 'app.theme' ||
       id === 'app.undo' ||
+      id === 'app.page' ||
       id === 'app.preferences'
     ) {
       build();

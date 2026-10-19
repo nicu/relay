@@ -85,13 +85,11 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'week.showMonth': 'calendar',
   'inbox.snoozeWith': 'snooze',
   'inbox.wake': 'bell',
-  'inbox.openMoreMenu': 'more',
   'epic.choosePeople': 'person',
   'epic.onlyMine': 'person',
   'epic.clearPeople': 'filter',
   'panel.showIssue': 'sidebar-right',
   'issue.toggleThreadOrder': 'sort-desc',
-  'issues.openMoreMenu': 'more',
   'issues.toggleSortDirection': 'sort-desc',
   'attachments.clearAll': 'database',
   'rules.readImport': 'file',
@@ -117,8 +115,14 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issue.copyLink': 'link',
   'nav.back': 'back',
   'nav.forward': 'forward',
+  'nav.inbox': 'inbox',
+  'nav.myWork': 'my-work',
+  'nav.timesheet': 'calendar',
+  'nav.flow': 'flow',
+  'nav.notifications': 'bell',
   'view.toggleSidebar': 'sidebar-left',
   'view.toggleInspector': 'sidebar-right',
+  'view.toggleKeyHints': 'keyboard',
   'issues.showList': 'list',
   'issues.showBoard': 'board',
   'issues.showTimeline': 'timeline',
@@ -146,13 +150,6 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'rules.duplicate': 'rule',
   'rules.delete': 'close',
   'rules.exportSelected': 'flow',
-};
-const PAGE_ICONS: Record<string, IconName> = {
-  'needs-me': 'inbox',
-  'my-work': 'my-work',
-  week: 'calendar',
-  flow: 'flow',
-  notifications: 'bell',
 };
 
 interface Row extends PaletteRowView {
@@ -263,14 +260,13 @@ export function CommandPaletteContainer() {
       ).map((entry) => (undoLabel ? { ...entry, title: undoLabel } : entry));
       const several = entries.length > 1;
       entries.forEach((entry, index) => {
-        const page = (entry.params as { page?: string } | undefined)?.page;
         rows.push({
           id: several ? `palette:${id}#${index}` : `palette:${id}`,
           section,
           context: palette.keywords
             ? `${PALETTE_SECTIONS[section]} ${palette.keywords}`
             : PALETTE_SECTIONS[section],
-          icon: (page && PAGE_ICONS[page]) || ICONS[id] || 'chevron',
+          icon: ICONS[id] || 'chevron',
           label: entry.title,
           keys: several ? [] : keys,
           global: true,

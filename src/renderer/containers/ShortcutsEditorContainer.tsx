@@ -9,7 +9,9 @@ import {
   isViewKey,
   isWindowWide,
   KEYMAP,
+  mayShareKey,
   sameBinding,
+  WEEK_KEYS,
   withShortcut,
   type KeyPress,
   type ShortcutOverrides,
@@ -56,9 +58,9 @@ function groups(): Group[] {
   const tabs: CommandId[] = [];
   for (const id of Object.keys(COMMANDS) as CommandId[]) {
     if (!bindable(id)) continue;
-    if (id.startsWith('inbox.') || isViewKey(id)) lists.push(id);
+    if (id.startsWith('week.') || WEEK_KEYS.includes(id)) calendar.push(id);
     else if (id.startsWith('rules.')) rules.push(id);
-    else if (id.startsWith('week.')) calendar.push(id);
+    else if (id.startsWith('inbox.') || isViewKey(id)) lists.push(id);
     else if (id.startsWith('tabs.') || id.startsWith('issue.')) tabs.push(id);
     else everywhere.push(id);
   }
@@ -66,7 +68,7 @@ function groups(): Group[] {
     { title: 'Everywhere', ids: everywhere },
     {
       title: 'Lists and Inbox',
-      note: 'They work while a list or board has focus: Inbox, My work, an epic’s issues. Done, Snooze and the rest of Inbox’s only there.',
+      note: 'They work while a list or board has focus: Inbox, My work, an epic’s issues. Done, Snooze and the rest of Inbox’s only there. ⌘↵ and ⇧⌘C also work on the issue shown.',
       ids: lists,
     },
     {
@@ -75,13 +77,21 @@ function groups(): Group[] {
       ids: tabs,
     },
     { title: 'Rules', note: 'On the Flow → Rules page.', ids: rules },
-    { title: 'Calendar', note: 'On the Week page.', ids: calendar },
+    {
+      title: 'Timesheet',
+      note: 'While the Timesheet’s calendar has focus.',
+      ids: calendar,
+    },
   ];
 }
 
 const GROUPS = groups();
 
 const scopeOf = (id: CommandId): Scope => (isViewKey(id) ? 'view' : 'window');
+
+/** Where a key acts: window-wide, in a list, or in the Timesheet. */
+const keyScope = (id: CommandId) =>
+  WEEK_KEYS.includes(id) ? 'week' : isViewKey(id) ? 'list' : 'window';
 
 /** Row titles where the catalog's reads wrong out of its menu. */
 const LABELS: Partial<Record<CommandId, string>> = {
@@ -204,10 +214,18 @@ export function ShortcutsEditorContainer() {
   const save = (next: ShortcutOverrides) =>
     void runCommand('settings.set', { key: 'shortcuts', value: next });
 
+  // Keys clash within one scope (window-wide, a list's, the Timesheet's),
+  // unless the commands share them on purpose (⌘N, ⌘R).
   const clashFor = (id: CommandId, binding: string) =>
     (Object.keys(keymap) as CommandId[]).find((other) => {
       const theirs = keymap[other];
-      return other !== id && !!theirs && sameBinding(theirs, binding);
+      return (
+        other !== id &&
+        !!theirs &&
+        sameBinding(theirs, binding) &&
+        keyScope(other) === keyScope(id) &&
+        !mayShareKey(id, other)
+      );
     });
 
   /** Saves a binding unless it clashes; then asks first. */

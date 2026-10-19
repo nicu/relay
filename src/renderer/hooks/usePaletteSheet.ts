@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { closeMenu } from './menuHost';
 import { holdFocus } from '../primitives';
 
 /** A palette sheet's open state and the row the keyboard is on. */
@@ -45,6 +46,9 @@ export function usePaletteSheet(): PaletteSheet {
   );
 
   const show = () => {
+    // An open menu closes first, giving focus back, so the palette returns
+    // it to where it was before the menu.
+    closeMenu();
     const other = openSheet !== self.current ? openSheet : null;
     self.current.returnFocus = other ? other.returnFocus : holdFocus();
     if (other) {

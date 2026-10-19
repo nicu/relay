@@ -10,7 +10,7 @@ export interface IssueCursor {
   key: string | null;
 }
 
-/** The Week page's worklogs, as the cursor's `view`: the selected one's issue. */
+/** The Timesheet's worklogs, as the cursor's `view`: the selected one's issue. */
 export const WEEK_CURSOR_VIEW = 'week';
 
 /** An epic page's list, as the cursor's `view` (in place or in its tab). */

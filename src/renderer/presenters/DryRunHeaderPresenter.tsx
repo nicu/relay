@@ -29,17 +29,14 @@ interface DryRunHeaderPresenterProps {
   displayOpen: boolean;
   displayButtonRef?: Ref<HTMLButtonElement>;
   onToggleDisplay: () => void;
-  moreOpen: boolean;
-  moreButtonRef?: Ref<HTMLButtonElement>;
-  onOpenMore: () => void;
   filter: DryRunFilter;
   onFilterChange: (filter: DryRunFilter) => void;
   onClose: () => void;
 }
 
 /**
- * `Dry run 12  All rules · 38 checked · just now ……… Apply 11 changes ⌘↵
- * Display ⋯ All | Left out | ×`, Inbox's header controls on a sheet.
+ * `Dry run 12  All rules · 38 checked · just now ……… Display
+ * Apply 11 changes ⌘↵  All | Left out | ×`: the switch last before Close.
  */
 export function DryRunHeaderPresenter({
   count,
@@ -51,9 +48,6 @@ export function DryRunHeaderPresenter({
   displayOpen,
   displayButtonRef,
   onToggleDisplay,
-  moreOpen,
-  moreButtonRef,
-  onOpenMore,
   filter,
   onFilterChange,
   onClose,
@@ -64,14 +58,6 @@ export function DryRunHeaderPresenter({
       controls
       actions={
         <>
-          <Button
-            variant="primary"
-            shortcut={applyShortcut}
-            disabled={applyDisabled}
-            onClick={onApply}
-          >
-            {applyLabel}
-          </Button>
           <GhostButton
             icon="sliders"
             label="Display"
@@ -80,17 +66,15 @@ export function DryRunHeaderPresenter({
             buttonRef={displayButtonRef}
             onClick={onToggleDisplay}
           />
-          <GhostButton
-            icon="more"
-            label="More dry run actions"
-            iconOnly
-            popup="menu"
-            pressed={moreOpen}
-            buttonRef={moreButtonRef}
-            onClick={onOpenMore}
-          />
+          <Button
+            variant="primary"
+            shortcut={applyShortcut}
+            disabled={applyDisabled}
+            onClick={onApply}
+          >
+            {applyLabel}
+          </Button>
           <Segmented
-            variant="labels"
             label="Filter"
             options={FILTERS}
             value={filter}

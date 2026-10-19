@@ -4,7 +4,7 @@
   align-items: center;
   gap: var(--sp-8);
   height: var(--view-header-h);
-  padding: 0 var(--sp-12) 0 var(--sp-20);
+  padding: 0 var(--sp-12) 0 var(--list-pad-l);
   border-bottom: var(--hairline) solid var(--line);
   /* A narrow view shortens its buttons; titles never wrap. */
   white-space: nowrap;
@@ -50,8 +50,7 @@
   flex-shrink: 1;
 }
 
-/* The trailing cluster, pushed to the end, the bar's height so the folded
-   strip opens under the bar. */
+/* The trailing cluster, pushed to the end. */
 .actions {
   position: relative;
   display: flex;
@@ -80,14 +79,31 @@
   align-items: center;
 }
 
-/* The folded actions, in a strip under the bar's end. */
-.tray {
+/* The folded actions: mounted out of sight at the ⋯, so their menu rows
+   press them and what they open drops from there. */
+.stash {
   position: absolute;
-  top: calc(100% + var(--sp-4));
+  top: 0;
   right: 0;
-  z-index: var(--z-anchored);
-  padding: var(--sp-4);
-  border-radius: var(--radius-popover);
-  background: var(--pop);
-  box-shadow: var(--pop-shadow);
+  bottom: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Back from the ⋯: slides in. */
+.back {
+  animation: back var(--dur-base) ease-out;
+}
+
+@keyframes back {
+  from {
+    opacity: 0;
+    transform: translateX(var(--sp-6));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back {
+    animation: none;
+  }
 }

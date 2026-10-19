@@ -20,9 +20,16 @@ interface BulkBarPresenterProps {
   onDone: () => void;
   onDismiss: () => void;
   onClear: () => void;
+  /** Each action's key, from the keymap (`U`, `Z`, `D`, `N`). */
+  shortcuts: {
+    toggleRead?: string;
+    snooze?: string;
+    done?: string;
+    dismiss?: string;
+  };
 }
 
-/** `3 selected | Mark read U · Snooze H · Done E · Not mine | ✕ Esc`. */
+/** `3 selected | Mark read U · Snooze Z · Done D · Not mine N | ✕ Esc`. */
 export function BulkBarPresenter({
   count,
   anyUnread,
@@ -33,6 +40,7 @@ export function BulkBarPresenter({
   onDone,
   onDismiss,
   onClear,
+  shortcuts,
 }: BulkBarPresenterProps) {
   return (
     <FloatingBar label="Selected items">
@@ -41,14 +49,14 @@ export function BulkBarPresenter({
       <FloatingBarButton
         label={anyUnread ? 'Mark read' : 'Mark unread'}
         icon={anyUnread ? 'dot-hollow' : 'dot-filled'}
-        shortcut="U"
+        shortcut={shortcuts.toggleRead}
         onClick={onToggleRead}
       />
       <span ref={snoozeRef} className={styles.anchor}>
         <FloatingBarButton
           label="Snooze"
           icon="snooze"
-          shortcut="H"
+          shortcut={shortcuts.snooze}
           pressed={!!snoozeOpen}
           onClick={onSnooze}
         />
@@ -56,12 +64,13 @@ export function BulkBarPresenter({
       <FloatingBarButton
         label="Done"
         icon="check-circle"
-        shortcut="E"
+        shortcut={shortcuts.done}
         onClick={onDone}
       />
       <FloatingBarButton
         label="Not mine"
         icon="circle-slash"
+        shortcut={shortcuts.dismiss}
         onClick={onDismiss}
       />
       <FloatingBarDivider />

@@ -38,7 +38,6 @@ export function RuleWhenPresenter({
         {popover}
       </div>
       <Segmented
-        variant="labels"
         fill
         label="Looks at"
         options={SUBJECTS}

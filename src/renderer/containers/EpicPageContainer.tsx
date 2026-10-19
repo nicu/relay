@@ -34,8 +34,7 @@ import { EpicBurnupPresenter } from '../presenters/EpicBurnupPresenter';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
-import type { IssuePageHeaderView } from '../presenters/IssuePageHeaderPresenter';
-import { KeyHintsPresenter } from '../presenters/KeyHintsPresenter';
+import { KeyHintsContainer } from './KeyHintsContainer';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import {
   TimelineHeadPresenter,
@@ -44,6 +43,7 @@ import {
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { Loader } from '../primitives';
 import { toViewItem, type IssueViewGroup } from '../view/issueShape';
+import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { EpicFilterBarContainer } from './EpicFilterBarContainer';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
@@ -62,8 +62,8 @@ export function EpicPageContainer({
 }: {
   issueKey: string;
   details: IssueDetails;
-  /** The issue page's header; given the view controls once they show. */
-  header: (view?: IssuePageHeaderView) => ReactNode;
+  /** The issue page's header; given New issue and the layout switch. */
+  header: (controls?: IssueViewControls) => ReactNode;
 }) {
   const { shortcutFor } = usePlatform();
   const epic = useEpicPage(issueKey);
@@ -362,28 +362,22 @@ export function EpicPageContainer({
   return (
     <EpicPageLayout
       header={header({
-        displayOpen: view.menuOpen,
-        displayButtonRef: view.menuButtonRef,
-        onToggleDisplay: view.toggleMenu,
         onNewIssue: () =>
           void runCommand('issue.create', { epicKey: issueKey }),
         newIssueShortcut: shortcutFor('issue.create'),
-        sort: {
-          ordering: view.orderingLabel,
-          direction: display.direction,
-          shortcut: view.directionShortcut,
-          onToggle: view.toggleDirection,
+        layout: {
+          mode,
+          timeline: true,
+          onChange: (next) =>
+            void runCommand(
+              next === 'list'
+                ? 'issues.showList'
+                : next === 'board'
+                  ? 'issues.showBoard'
+                  : 'issues.showTimeline',
+              undefined,
+            ),
         },
-        mode,
-        onModeChange: (next) =>
-          void runCommand(
-            next === 'list'
-              ? 'issues.showList'
-              : next === 'board'
-                ? 'issues.showBoard'
-                : 'issues.showTimeline',
-            undefined,
-          ),
       })}
       head={
         <EpicHeadPresenter
@@ -435,19 +429,30 @@ export function EpicPageContainer({
         )
       }
       toolbar={
-        all.length > 0 && (
-          <EpicFilterBarContainer
-            people={everyone}
-            chosen={people.chosen}
-            total={all.length}
-            shown={theirs.length}
-            onToggle={people.toggle}
-            onClear={people.clear}
-          />
-        )
+        <EpicFilterBarContainer
+          people={everyone}
+          chosen={people.chosen}
+          total={all.length}
+          shown={theirs.length}
+          onToggle={people.toggle}
+          onClear={people.clear}
+          controls={{
+            display: {
+              open: view.menuOpen,
+              buttonRef: view.menuButtonRef,
+              onToggle: view.toggleMenu,
+            },
+            sort: {
+              ordering: view.orderingLabel,
+              direction: display.direction,
+              shortcut: view.directionShortcut,
+              onToggle: view.toggleDirection,
+            },
+          }}
+        />
       }
       body={body}
-      keys={all.length > 0 && <KeyHintsPresenter hints={listKeys.hints} />}
+      keys={all.length > 0 && <KeyHintsContainer hints={listKeys.hints} />}
       fit={mode === 'board' ? 'fill' : 'flow'}
     />
   );

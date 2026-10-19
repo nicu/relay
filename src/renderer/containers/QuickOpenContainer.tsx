@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
-import { bindingKeys, isModPress, matchesBinding } from '../../shared/keymap';
+import {
+  bindingKeys,
+  matchesBinding,
+  type KeyPress,
+} from '../../shared/keymap';
 import { matchIn } from '../../shared/text-match';
 import { epicView, statusKind } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
@@ -188,16 +192,24 @@ export function QuickOpenContainer() {
     }
   };
 
+  // The app's own keys for these: Open in browser (⌘↵), Open in tab (⌘T,
+  // in the background here), Pin.
   const pinBinding = keymap['tabs.togglePin'];
+  const browserBinding = keymap['issue.openInBrowser'];
+  const tabBinding = keymap['issue.openInTab'];
+  const pressed = (binding: string | undefined, event: KeyPress) =>
+    !!binding && matchesBinding(binding, event, platform);
   const { active, onKeyDown } = usePaletteRows(sheet, flat, {
     onEnter: (row, event) => {
-      const mod = isModPress(event, platform);
-      openRow(row, event.altKey ? 'jira' : mod ? 'background' : 'show');
+      openRow(row, pressed(browserBinding, event) ? 'jira' : 'show');
     },
     onKey: (event, row) => {
-      if (!pinBinding || !matchesBinding(pinBinding, event, platform)) {
-        return false;
+      if (pressed(tabBinding, event)) {
+        event.preventDefault();
+        if (row) openRow(row, 'background');
+        return true;
       }
+      if (!pressed(pinBinding, event)) return false;
       event.preventDefault();
       if (row) {
         void runCommand('tabs.setPinned', {
@@ -215,9 +227,13 @@ export function QuickOpenContainer() {
   const hints = [
     { keys: ['↑', '↓'], label: 'Move' },
     { keys: ['↵'], label: 'Open' },
-    { keys: caps('Mod+Enter'), label: 'Background tab' },
+    ...(tabBinding
+      ? [{ keys: caps(tabBinding), label: 'Background tab' }]
+      : []),
     ...(pinBinding ? [{ keys: caps(pinBinding), label: 'Pin' }] : []),
-    { keys: caps('Alt+Enter'), label: 'Open in browser' },
+    ...(browserBinding
+      ? [{ keys: caps(browserBinding), label: 'Open in browser' }]
+      : []),
   ];
 
   return (

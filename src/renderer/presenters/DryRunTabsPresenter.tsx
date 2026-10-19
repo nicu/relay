@@ -17,13 +17,7 @@ export function DryRunTabsPresenter({
 }) {
   return (
     <HeaderBar dense>
-      <Segmented
-        variant="labels"
-        label="Show"
-        options={TABS}
-        value={tab}
-        onChange={onChange}
-      />
+      <Segmented label="Show" options={TABS} value={tab} onChange={onChange} />
     </HeaderBar>
   );
 }

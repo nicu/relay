@@ -1,15 +1,22 @@
 import {
-  Divider,
   HeaderBar,
+  HeaderItem,
   PanelTabs,
   ToolButton,
   type PanelTab,
 } from '../primitives';
-import type { DetailHeaderTool } from './InboxDetailHeaderPresenter';
+import {
+  DetailHeaderLeaveButtons,
+  LEAVE,
+  TOOL,
+  type DetailHeaderLeave,
+  type DetailHeaderTool,
+} from './InboxDetailHeaderPresenter';
 
 /**
  * A switched side panel's header: its panes as pills (`■ Epic | ◐ PAY-776`),
- * then the shown pane's actions and, after a divider, Open in browser.
+ * then the shown pane's tools and, after a divider, Open in tab and Open in
+ * browser.
  */
 export function SwitchedPanelHeaderPresenter<V extends string>({
   label,
@@ -17,37 +24,28 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
   shown,
   onShow,
   tools,
-  onOpenInJira,
-  openInJiraShortcut,
-}: {
+  ...leave
+}: DetailHeaderLeave & {
   /** The switch's accessible name. */
   label: string;
   panes: readonly PanelTab<V>[];
   shown: V;
   onShow: (pane: V) => void;
   tools: DetailHeaderTool[];
-  onOpenInJira?: () => void;
-  openInJiraShortcut?: string;
 }) {
   return (
     <HeaderBar
       dense
       actions={
         <>
-          {tools.map((tool) => (
-            <ToolButton key={tool.label} size="header" {...tool} />
+          {tools.map(({ priority = TOOL, ...tool }) => (
+            <HeaderItem key={tool.label} priority={priority}>
+              <ToolButton size="header" {...tool} />
+            </HeaderItem>
           ))}
-          {onOpenInJira && (
-            <>
-              <Divider vertical />
-              <ToolButton
-                icon="external"
-                label="Open in browser"
-                shortcut={openInJiraShortcut}
-                onClick={onOpenInJira}
-              />
-            </>
-          )}
+          <HeaderItem priority={LEAVE}>
+            <DetailHeaderLeaveButtons {...leave} />
+          </HeaderItem>
         </>
       }
       tabs={

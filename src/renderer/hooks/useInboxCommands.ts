@@ -1,13 +1,14 @@
-import { COMMANDS, type CommandId } from '../../shared/commands';
+import type { CommandId } from '../../shared/commands';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from './useCommands';
-import { useMenuButton, type MenuEntry } from './useContextMenu';
+import type { MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 
 /**
- * The inbox-wide commands (the header's ⋯ menu, ⌥U, ⇧⌫), handled while the
- * inbox is mounted. Returns the ⋯ button's props for `InboxHeaderPresenter`.
- * `onToggleSnoozed` shows or hides the Snoozed section, which the page owns.
+ * The inbox-wide commands (⇧U, ⇧⌫, the Display menu's Mark All and Clear),
+ * handled while the inbox is mounted. Returns those two submenus for the
+ * Display menu. `onToggleSnoozed` shows or hides the Snoozed section, which
+ * the page owns.
  */
 export function useInboxCommands({
   onToggleSnoozed,
@@ -16,7 +17,6 @@ export function useInboxCommands({
 }) {
   const markAll = useMutation('inboxMarkAll');
   const clearAll = useMutation('inboxClearAll');
-  const moreMenu = useMenuButton();
   const { acceleratorFor } = usePlatform();
 
   useCommandHandler('inbox.markAllRead', () => {
@@ -33,29 +33,27 @@ export function useInboxCommands({
   });
   useCommandHandler('inbox.toggleSnoozed', onToggleSnoozed);
 
-  useCommandHandler('inbox.openMoreMenu', () => {
-    const entry = (id: CommandId): MenuEntry => {
-      return {
-        label: COMMANDS[id].title,
-        accelerator: acceleratorFor(id),
-        run: () => void runCommand(id, undefined as never),
-      };
-    };
-    // Under the button, like the Display menu.
-    void moreMenu.show([
-      entry('inbox.markAllRead'),
-      entry('inbox.markAllUnread'),
-      { separator: true },
-      entry('inbox.clearRead'),
-      entry('inbox.clearAll'),
-      { separator: true },
-      entry('inbox.toggleSnoozed'),
-    ]);
+  const entry = (id: CommandId, label: string): MenuEntry => ({
+    label,
+    accelerator: acceleratorFor(id),
+    run: () => void runCommand(id, undefined as never),
   });
-
-  return {
-    moreOpen: moreMenu.open,
-    moreButtonRef: moreMenu.buttonRef,
-    onOpenMore: () => void runCommand('inbox.openMoreMenu', undefined),
-  };
+  return [
+    {
+      label: 'Mark All',
+      submenu: () => [
+        entry('inbox.markAllRead', 'Read'),
+        entry('inbox.markAllUnread', 'Unread'),
+      ],
+      run: () => {},
+    },
+    {
+      label: 'Clear',
+      submenu: () => [
+        entry('inbox.clearRead', 'All Read'),
+        entry('inbox.clearAll', 'All'),
+      ],
+      run: () => {},
+    },
+  ] satisfies MenuEntry[];
 }

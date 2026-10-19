@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { commandForKeyPress } from '../../shared/keymap';
+import type { CommandId } from '../../shared/commands';
+import { commandsForKeyPress, SHOWN_ISSUE_KEYS } from '../../shared/keymap';
 import type { Platform } from '../../shared/window-frame';
-import { runCommand } from './useCommands';
+import { closeMenu } from './menuHost';
+import { pickRunnable, runCommand } from './useCommands';
 import { useEffectiveKeymap } from './usePlatform';
 
 /** A text field, or anything else the caret types into. */
@@ -38,15 +40,26 @@ export function useKeymap(platform: Platform) {
       // A focused view already handled it (type-to-find, its own ⌘C, a
       // shortcut being recorded).
       if (event.defaultPrevented) return;
-      const id = commandForKeyPress(
+      const ids = commandsForKeyPress(
         event,
         platform,
         keymap.current,
         isEditable(event.target),
       );
-      if (!id) return;
+      if (ids.length === 0) return;
       event.preventDefault();
-      void runCommand(id, undefined as never);
+      // A shortcut acts on the window, not the open menu: it closes first.
+      closeMenu();
+      // A list key outside its list: the issue the window shows.
+      if (SHOWN_ISSUE_KEYS.includes(ids[0])) {
+        void runCommand('issue.runOnShown', {
+          id: ids[0] as 'issue.openInBrowser' | 'issue.copyLink',
+        });
+        return;
+      }
+      // A shared key (⌘N, ⌘R): the page's own.
+      const id: CommandId | undefined = pickRunnable(ids);
+      if (id) void runCommand(id, undefined as never);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

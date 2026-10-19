@@ -1,7 +1,7 @@
 import { normalizeWeekDisplay } from '../../shared/calendar';
 import type { AppContext } from '../core/context';
 
-/** The Week page's display options: the `week.display` store and its command. */
+/** The Timesheet's display options: the `week.display` store and its command. */
 export function registerWeek({ commands, stores, settings }: AppContext) {
   stores.define(
     'week.display',

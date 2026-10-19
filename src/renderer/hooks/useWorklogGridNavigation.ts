@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Worklog } from '../../shared/data/models';
-import { viewCommandForKeyPress } from '../../shared/keymap';
+import { viewCommandForKeyPress, WEEK_KEYS } from '../../shared/keymap';
 import { runCommand } from './useCommands';
 import { useListNavigation } from './useListNavigation';
 import { usePlatform } from './usePlatform';
@@ -90,6 +90,19 @@ export function useWorklogGridNavigation({
         void runCommand('worklog.delete', { ids });
         return;
       }
+    }
+    // The page's own keys: ⌥← ⌥→ step, T today, D W M the range.
+    const pageKey = viewCommandForKeyPress(
+      event,
+      platform,
+      WEEK_KEYS.filter((id) => id !== 'worklog.delete'),
+      keymap,
+    );
+    if (pageKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      void runCommand(pageKey, undefined as never);
+      return;
     }
     if (
       (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&

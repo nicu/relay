@@ -6,6 +6,7 @@ import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
 import { usePlatform } from '../hooks/usePlatform';
 import { EpicFilterBarPresenter } from '../presenters/EpicFilterBarPresenter';
+import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { GhostButton, Kbd, Popover, Text } from '../primitives';
 import { ValuePickerContainer } from './ValuePickerContainer';
 
@@ -14,8 +15,9 @@ const MAX_NAMES = 2;
 
 /**
  * The bar over an epic's issues: the assignee filter (`is anyone` when
- * nobody is chosen), whose value opens the epic's people in a checklist with their issue counts (F), Clear,
- * and how many issues show.
+ * nobody is chosen), whose value opens the epic's people in a checklist
+ * with their issue counts, Clear, how many issues show, then the list's
+ * Display and sort direction.
  */
 export function EpicFilterBarContainer({
   people,
@@ -24,6 +26,7 @@ export function EpicFilterBarContainer({
   shown,
   onToggle,
   onClear,
+  controls,
 }: {
   /** The epic's people, you first, Unassigned last (`epicPeople`). */
   people: EpicPerson[];
@@ -33,6 +36,8 @@ export function EpicFilterBarContainer({
   shown: number;
   onToggle: (id: string) => void;
   onClear: () => void;
+  /** The list's Display and sort direction, at the bar's end. */
+  controls: IssueViewControls;
 }) {
   const { shortcutFor, keymap, platform } = usePlatform();
   const [open, setOpen] = useState(false);
@@ -123,6 +128,7 @@ export function EpicFilterBarContainer({
 
   return (
     <EpicFilterBarPresenter
+      controls={controls}
       filter={
         picked.length > 0
           ? {

@@ -164,7 +164,6 @@ export function SettingsRowContainer({
     case 'segmented':
       return plain(
         <Segmented
-          variant="labels"
           label={row.label}
           options={control.options.map((option) => ({
             value: String(option.value),

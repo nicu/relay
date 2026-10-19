@@ -20,33 +20,24 @@ interface RulesHeaderPresenterProps {
   count: number;
   filter: RulesFilter;
   onFilterChange: (filter: RulesFilter) => void;
-  /** Narrow list: New rule shows only its icon and the filter is a menu. */
-  compact: boolean;
-  filterOpen: boolean;
-  filterButtonRef: Ref<HTMLButtonElement>;
-  onOpenFilter: () => void;
   onNewRule: () => void;
-  moreOpen: boolean;
-  moreButtonRef: Ref<HTMLButtonElement>;
-  onOpenMore: () => void;
+  newRuleShortcut?: string;
+  /** The Rules menu: apply to existing events, import, export. */
+  rulesOpen: boolean;
+  rulesButtonRef: Ref<HTMLButtonElement>;
+  onOpenRules: () => void;
 }
 
-/**
- * `Flow 12` … `+ New rule` `⋯` `All | Inbox | Hide | Act for me`; when
- * compact, `Flow 12` … `+` `⋯` `⚙ All`.
- */
+/** `Flow 12` … `+ New rule` `Rules` `All | Inbox | Hide | Act for me`. */
 export function RulesHeaderPresenter({
   count,
   filter,
   onFilterChange,
-  compact,
-  filterOpen,
-  filterButtonRef,
-  onOpenFilter,
   onNewRule,
-  moreOpen,
-  moreButtonRef,
-  onOpenMore,
+  newRuleShortcut,
+  rulesOpen,
+  rulesButtonRef,
+  onOpenRules,
 }: RulesHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -56,39 +47,23 @@ export function RulesHeaderPresenter({
           <GhostButton
             icon="plus"
             label="New rule"
-            iconOnly={compact}
+            shortcut={newRuleShortcut}
             onClick={onNewRule}
           />
           <GhostButton
-            icon="more"
-            label="Import and export"
-            iconOnly
+            icon="sliders"
+            label="Rules"
             popup="menu"
-            pressed={moreOpen}
-            buttonRef={moreButtonRef}
-            onClick={onOpenMore}
+            pressed={rulesOpen}
+            buttonRef={rulesButtonRef}
+            onClick={onOpenRules}
           />
-          {compact ? (
-            <GhostButton
-              icon="sliders"
-              label={
-                RULES_FILTERS.find((option) => option.value === filter)
-                  ?.label ?? 'All'
-              }
-              popup="menu"
-              pressed={filterOpen}
-              buttonRef={filterButtonRef}
-              onClick={onOpenFilter}
-            />
-          ) : (
-            <Segmented
-              variant="labels"
-              label="Show rules"
-              options={RULES_FILTERS}
-              value={filter}
-              onChange={onFilterChange}
-            />
-          )}
+          <Segmented
+            label="Show rules"
+            options={RULES_FILTERS}
+            value={filter}
+            onChange={onFilterChange}
+          />
         </>
       }
     >

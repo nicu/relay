@@ -86,6 +86,7 @@ export function TitleBarContainer({
           side="left"
           label={sidebarMode === 'rail' ? 'Show sidebar' : 'Hide sidebar'}
           open={sidebarMode === 'full'}
+          shortcut={shortcutFor('view.toggleSidebar')}
           onToggle={() => runCommand('view.toggleSidebar', undefined)}
         />
       }
@@ -95,6 +96,10 @@ export function TitleBarContainer({
           canGoForward={canGoForward}
           onBack={() => runCommand('nav.back', undefined)}
           onForward={() => runCommand('nav.forward', undefined)}
+          shortcuts={{
+            back: shortcutFor('nav.back'),
+            forward: shortcutFor('nav.forward'),
+          }}
         />
       }
       search={
@@ -162,6 +167,7 @@ export function TitleBarContainer({
             side="right"
             label="Toggle right panel"
             open={inspectorOpen}
+            shortcut={shortcutFor('view.toggleInspector')}
             onToggle={() => runCommand('view.toggleInspector', undefined)}
           />
         </>

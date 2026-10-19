@@ -52,7 +52,7 @@ export function createWorklogMutations(deps: {
     return { startedAt, seconds: whole, comment: comment?.trim() || null };
   };
   /**
-   * A stored worklog, from the Week page's rows or its issue's Worklogs
+   * A stored worklog, from the Timesheet's rows or its issue's Worklogs
    * tab, whichever has it: its issue, values, and what a new one copies.
    */
   const stored = (id: string) => {

@@ -8,6 +8,10 @@ import {
   GhostButton,
   Icon,
 } from '../primitives';
+import {
+  IssueViewControlsPresenter,
+  type IssueViewControls,
+} from './IssueViewControlsPresenter';
 
 interface EpicFilterBarPresenterProps {
   /** The people chosen; none: every issue shows (`Assignee is anyone`). */
@@ -24,6 +28,8 @@ interface EpicFilterBarPresenterProps {
   onClear: () => void;
   /** `5 of 10 issues` while filtering, else `10 issues`. */
   count: string;
+  /** The list's Display and sort direction, last, beside the list. */
+  controls: IssueViewControls;
 }
 
 /**
@@ -39,6 +45,7 @@ export function EpicFilterBarPresenter({
   popover,
   onClear,
   count,
+  controls,
 }: EpicFilterBarPresenterProps) {
   return (
     <FilterBar label="Filter issues">
@@ -76,6 +83,7 @@ export function EpicFilterBarPresenter({
       {popover}
       {filter && <GhostButton label="Clear" onClick={onClear} />}
       <FilterCount>{count}</FilterCount>
+      <IssueViewControlsPresenter {...controls} />
     </FilterBar>
   );
 }

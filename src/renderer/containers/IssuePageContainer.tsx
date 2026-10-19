@@ -3,18 +3,15 @@ import { epicTone, epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useSyncStatus } from '../data/useSyncStatus';
 import { runCommand } from '../hooks/useCommands';
-import { useMenuButton } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTabs } from '../hooks/useTabs';
-import {
-  IssuePageHeaderPresenter,
-  type IssuePageHeaderView,
-} from '../presenters/IssuePageHeaderPresenter';
+import { IssuePageHeaderPresenter } from '../presenters/IssuePageHeaderPresenter';
 import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
 import { Loader } from '../primitives';
+import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { EpicPageContainer } from './EpicPageContainer';
 import { IssuePanelContainer } from './IssuePanelContainer';
 
@@ -30,12 +27,11 @@ export function IssuePageContainer({ issueKey }: { issueKey: string }) {
 
 function IssuePage({ issueKey }: { issueKey: string }) {
   const details = useIssueDetails(issueKey);
-  const { view, tabEntries } = useTabs();
-  const { shortcutFor, acceleratorFor } = usePlatform();
+  const { view } = useTabs();
+  const { shortcutFor } = usePlatform();
   // In the preview slot ("Open issues in preview"): no tab yet.
   const preview = useStore('issues.preview') === issueKey;
   const openInTab = () => void runCommand('issue.openInTab', { key: issueKey });
-  const more = useMenuButton();
   const issue = details.data?.issue;
   const epic = issue?.epic;
   const project = issue?.projectKey ?? issueKey.split('-')[0];
@@ -83,9 +79,10 @@ function IssuePage({ issueKey }: { issueKey: string }) {
     );
   }, [missing, lookup, issueKey]);
 
-  // An epic's page adds its issues' view controls.
-  const headerFor = (view?: IssuePageHeaderView) => (
+  // An epic's page adds New issue and its layout switch.
+  const headerFor = (controls?: IssueViewControls) => (
     <IssuePageHeaderPresenter
+      controls={controls}
       project={{
         key: project,
         onOpen: () => {
@@ -133,34 +130,12 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         void runCommand('tabs.setPinned', { key: issueKey, pinned: !pinned })
       }
       onCopyLink={() => void runCommand('issue.copyLink', { key: issueKey })}
-      moreOpen={more.open}
-      moreRef={more.buttonRef}
-      onMore={() =>
-        void more.show([
-          ...(preview
-            ? [
-                {
-                  label: 'Open in tab',
-                  accelerator: acceleratorFor('issue.openInTab'),
-                  run: openInTab,
-                },
-              ]
-            : []),
-          {
-            label: `Copy ${issueKey}`,
-            run: () => void runCommand('issue.copyKey', { key: issueKey }),
-          },
-          ...tabEntries(issueKey).slice(1),
-        ])
-      }
       onOpenInTab={preview ? openInTab : undefined}
       onOpenInJira={() =>
         void runCommand('issue.openInBrowser', { key: issueKey })
       }
-      view={view}
     />
   );
-  const header = headerFor();
 
   // Not stored yet: it's fetched from Jira and kept (an open tab's issue is
   // always stored), under the page loader, whatever its type; an epic's page
@@ -171,7 +146,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   if (!details.data && failed) {
     return (
       <>
-        {header}
+        {headerFor()}
         <IssueUnavailablePresenter issueKey={issueKey} error={failed} />
       </>
     );
@@ -179,7 +154,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   if (!details.data || phase !== 'content') {
     return (
       <>
-        {header}
+        {headerFor()}
         {phase === 'loader' && (
           <Loader
             size="page"
@@ -206,7 +181,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       view="issue"
       page
       issueKey={issueKey}
-      header={header}
+      header={headerFor()}
     />
   );
 }

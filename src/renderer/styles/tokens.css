@@ -197,7 +197,6 @@
   --age-w: 34px;
   --label-h: 20px;
   --segment-w: 26px;
-  --segment-h: 22px;
   --status-icon: 14px;
   --epic-swatch: 8px;
   --radius-tile: 7px;
@@ -223,6 +222,10 @@
   --text-row: var(--text-control);
   --row-h: 32px;
   --row-pad-x: var(--sp-8);
+  /* A list's gutters, edge to edge: its rows, its bars (a filter bar, a
+     chart over it) and the header over it all start and end here. */
+  --list-pad-l: var(--sp-20);
+  --list-pad-r: var(--sp-16);
   --radius-row: 6px;
   /* A popover as wide as its content (the @ list), within these. */
   --popover-fit-min-w: 160px;
@@ -441,12 +444,6 @@
     calc(44px * var(--font-scale) + 8px * var(--density)),
     1px
   );
-  /* Narrower than this, the header's filter folds into a menu. */
-  --rules-compact-w: 480px;
-  /* Below this, Inbox's Snoozed and Display buttons show only their icons. */
-  --inbox-compact-w: 600px;
-  /* Narrower than this, a detail header's secondary buttons move into ⋯. */
-  --detail-compact-w: 440px;
   /* A sentence keeps this much room; the tags wrap under it first. */
   --rule-sentence-min-w: 200px;
   --rule-tok-h: 20px;

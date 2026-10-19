@@ -1,14 +1,23 @@
 import { useLayoutEffect } from 'react';
+import { closeMenu, requestMenu } from '../hooks/menuHost';
 import { useKeymap } from '../hooks/useKeymap';
 import { useMouseNavigation } from '../hooks/useMouseNavigation';
 import { useOnlineSignal } from '../hooks/useOnlineSignal';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTheme } from '../hooks/useTheme';
+import { HeaderMenuContext } from '../primitives';
 import { CommandPaletteContainer } from './CommandPaletteContainer';
 import { MenuHostContainer } from './MenuHostContainer';
 import { SetupContainer } from './SetupContainer';
 import { WindowFrameContainer } from './WindowFrameContainer';
+
+// A header's ⋯ opens its folded actions in the window's menu host.
+const headerMenu = {
+  open: (entries: Parameters<typeof requestMenu>[0], at: Element) =>
+    requestMenu(entries, { element: at }),
+  close: closeMenu,
+};
 
 /**
  * Root of every window: theme, density and font size, keyboard shortcuts
@@ -39,10 +48,10 @@ export function AppContainer() {
       </>
     );
   return (
-    <>
+    <HeaderMenuContext.Provider value={headerMenu}>
       <WindowFrameContainer />
       <CommandPaletteContainer />
       <MenuHostContainer />
-    </>
+    </HeaderMenuContext.Provider>
   );
 }

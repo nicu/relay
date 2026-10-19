@@ -6,7 +6,6 @@ import type {
   SnoozeCondition,
 } from '../../shared/data/inbox';
 import { plural } from '../../shared/format';
-import { bindingLabel } from '../../shared/keymap';
 import { CHECK_RULES, snoozeText } from '../../shared/inbox-text';
 import { ruleSentence } from '../../shared/rules/text';
 import { statusView } from '../../shared/workflow';
@@ -16,11 +15,10 @@ import { runCommand } from '../hooks/useCommands';
 import {
   menuAnchor,
   useContextMenu,
-  useMenuButton,
   type MenuEntry,
 } from '../hooks/useContextMenu';
-import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
-import { useElementWidth } from '../hooks/useElementWidth';
+import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useIssueTools } from '../hooks/useIssueTools';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
@@ -164,25 +162,18 @@ export function InboxDetailContainer() {
   const inbox = useInbox();
   const now = useNow();
   const prefs = useStore('app.preferences');
-  const { platform, shortcutFor, acceleratorFor } = usePlatform();
+  const { shortcutFor } = usePlatform();
   const [cursor, setCursor] = useInboxCursor();
   const snoozeRef = useRef<HTMLSpanElement>(null);
   const snoozeShown = useRef(false);
 
   const linkFor = useIssueLinks();
-  const entriesFor = useIssueEntries();
+
   const openMenu = useContextMenu();
-  const moreMenu = useMenuButton<HTMLSpanElement>();
-  // A narrow panel moves the header's secondary buttons into ⋯. A callback
-  // ref: the header remounts with each item.
-  const [header, setHeader] = useState<HTMLDivElement | null>(null);
-  const headerWidth = useElementWidth(header);
-  const compactWidth = useTokenPx('--detail-compact-w');
   const rowHeight = useTokenPx('--inbox-row-h');
   const [snoozedSelection, setSnoozedSelection] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
-  const compact = headerWidth > 0 && headerWidth < compactWidth;
   const markUnread = useMutation('inboxMarkUnread');
   const approveRequest = useMutation('mcpRequestApprove');
   const denyRequest = useMutation('mcpRequestDeny');
@@ -209,6 +200,8 @@ export function InboxDetailContainer() {
   const item =
     items.find((i) => i.id === cursor.current) ??
     snoozed.find((i) => i.id === cursor.current);
+  // The item's issue's Log time, Copy link and way out, after the triage.
+  const tools = useIssueTools(item?.issue?.key ?? '');
 
   // H or the Snooze button: the native snooze menu, under the button. Ticked
   // rows are what H snoozes; conditions only when that is this one item.
@@ -308,39 +301,6 @@ export function InboxDetailContainer() {
     />
   ) : undefined;
 
-  // ⋯ in the header: the item's actions that have no button, after the
-  // buttons a compact header leaves out.
-  const issueEntries = entriesFor(issue?.key, { localKeys: false });
-  const hidden: MenuEntry[] = compact
-    ? [
-        {
-          label: item.unread ? 'Mark read' : 'Mark unread',
-          accelerator: acceleratorFor('inbox.toggleRead'),
-          run: () => void runCommand('inbox.toggleRead', undefined),
-        },
-        ...(issue ? [issueEntries.openInTab, issueEntries.openInBrowser] : []),
-      ]
-    : [];
-  const own: MenuEntry[] = issue
-    ? [
-        {
-          label: 'Hide changes like this…',
-          enabled: item.events.length > 0,
-          run: () => void runCommand('rules.fromEvent', { itemId: item.id }),
-        },
-        { separator: true },
-        issueEntries.copyKey,
-        issueEntries.copyLink,
-      ]
-    : [];
-  const more: MenuEntry[] = [
-    ...hidden,
-    ...(hidden.length > 0 && own.length > 0
-      ? [{ separator: true as const }]
-      : []),
-    ...own,
-  ];
-  const showMore = () => void moreMenu.show(more);
   // Atop an Activity change's menu: what Inbox can do from that change.
   const eventMenu = (event: InboxEvent): MenuEntry[] => [
     {
@@ -352,9 +312,6 @@ export function InboxDetailContainer() {
       run: () => void runCommand('rules.fromEvent', { itemId: item.id, event }),
     },
   ];
-
-  const shortcut = (id: Parameters<typeof shortcutFor>[0], fallback: string) =>
-    shortcutFor(id) ?? bindingLabel(fallback, platform);
 
   // Keyed by item so each one opens scrolled to the top.
   return (
@@ -377,28 +334,20 @@ export function InboxDetailContainer() {
             onSnooze: () => void runCommand('inbox.snooze', undefined),
             onDone: () => void runCommand('inbox.done', undefined),
             onDismiss: () => void runCommand('inbox.dismiss', undefined),
-            onMore: more.length > 0 ? showMore : undefined,
-            onOpenInTab: issue
-              ? () => void runCommand('issue.openInTab', { key: issue.key })
-              : undefined,
-            onOpenInJira: issue
-              ? () => void runCommand('issue.openInBrowser', { key: issue.key })
-              : undefined,
+            onHideLikeThis:
+              issue && item.events.length > 0
+                ? () => void runCommand('rules.fromEvent', { itemId: item.id })
+                : undefined,
             shortcuts: {
               toggleRead: shortcutFor('inbox.toggleRead'),
               snooze: shortcutFor('inbox.snooze'),
               done: shortcutFor('inbox.done'),
               dismiss: shortcutFor('inbox.dismiss'),
-              openInTab: shortcutFor('issue.openInTab'),
-              openInJira: shortcut('issue.openInBrowser', 'Mod+Enter'),
             },
           }}
+          {...(issue ? tools : {})}
           snoozeRef={snoozeRef}
           snoozeOpen={cursor.snoozeMenu}
-          moreRef={moreMenu.buttonRef}
-          moreOpen={moreMenu.open}
-          compact={compact}
-          headerRef={setHeader}
         />
       }
       eventMenu={eventMenu}

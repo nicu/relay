@@ -3,7 +3,7 @@ import styles from './FilterBar.module.css';
 
 /**
  * The strip over a page's issues (the epic's people and the filter in
- * force), with a hairline under it, on the page's colour so what scrolls
+ * force), in the list's gutters, with a hairline under it, on the page's colour so what scrolls
  * under it stays hidden while it sticks.
  */
 export function FilterBar({

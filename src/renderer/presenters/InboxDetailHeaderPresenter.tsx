@@ -3,6 +3,7 @@ import type { StatusKind } from '../../shared/workflow';
 import {
   Divider,
   HeaderBar,
+  HeaderItem,
   IssueLink,
   IssueTypeIcon,
   StatusIcon,
@@ -22,23 +23,30 @@ export interface InboxDetailHeaderActions {
   onSnooze: () => void;
   onDone: () => void;
   onDismiss: () => void;
-  /** The item's other actions, in a menu under the ⋯ button. */
-  onMore?: () => void;
-  /** Opens the item's issue on its own page, in a tab. */
-  onOpenInTab?: () => void;
-  onOpenInJira?: () => void;
+  /** Starts a rule that hides changes like the item's. */
+  onHideLikeThis?: () => void;
   shortcuts: {
     toggleRead?: string;
     snooze?: string;
     done?: string;
     dismiss?: string;
-    openInTab?: string;
-    openInJira?: string;
   };
 }
 
-/** A header button other views put in place of the inbox actions. */
+/**
+ * Which buttons stay longest as the header narrows (lower folds into its
+ * ⋯ first): Done and Not mine, then read and Snooze, then the issue's
+ * tools, and the way out (Copy link, Open in tab, Open in browser) first.
+ */
+export const LEAVE = 0;
+export const TOOL = 1;
+const TRIAGE = 2;
+const DECIDE = 3;
+
+/** A header button: an issue's Log time, Copy link. */
 export interface DetailHeaderTool {
+  /** How long it stays as the header narrows (`LEAVE`: folds first). */
+  priority?: number;
   icon: IconName;
   label: string;
   shortcut?: string;
@@ -47,40 +55,34 @@ export interface DetailHeaderTool {
   onClick: () => void;
 }
 
-interface InboxDetailHeaderPresenterProps {
+/** Open in tab and Open in browser, after a divider at the row's end. */
+export interface DetailHeaderLeave {
+  onOpenInTab?: () => void;
+  openInTabShortcut?: string;
+  onOpenInJira?: () => void;
+  openInJiraShortcut?: string;
+}
+
+interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
   issueKey: string;
   status?: { kind: StatusKind; name: string };
   /** The issue's type, drawn as an icon before the key. */
   type?: IssueTypeView;
   keyLink?: IssueLinkActions & { href: string };
-  /** The inbox item's actions; `tools` replaces them (a dry run's). */
+  /** The inbox item's triage, first. */
   actions?: InboxDetailHeaderActions;
+  /** The issue's own buttons, after the triage. */
   tools?: DetailHeaderTool[];
-  /** Opens the issue in Jira, after a divider. Defaults to `actions`'. */
-  onOpenInJira?: () => void;
-  openInJiraShortcut?: string;
   /** The snooze menu is showing: the button reads as pressed. */
   snoozeOpen?: boolean;
   /** Wraps the Snooze button; the menu opens under it. */
   snoozeRef?: Ref<HTMLSpanElement>;
-  /** The ⋯ menu is showing. */
-  moreOpen?: boolean;
-  /** Wraps the ⋯ button; its menu opens under it. */
-  moreRef?: Ref<HTMLSpanElement>;
-  /**
-   * Too narrow for every button: Mark read, Open in tab and Open in browser
-   * leave the row (the container lists them under ⋯ instead), and so does
-   * the status name (the labels under the title still show it).
-   */
-  compact?: boolean;
-  /** The header row, for the container to measure. */
-  headerRef?: Ref<HTMLDivElement>;
 }
 
 /**
- * `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⋯ | ↗` atop the detail panel;
- * compact, `● ONE-2318 ……… ◷ ✓ ⊘ ⋯`. The buttons always fit: past that,
- * the key itself shortens.
+ * `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⌁ 🔗 | ↗ ⧉` atop a side
+ * panel: the item's triage (Inbox), the issue's tools, then the way out.
+ * What doesn't fit folds into the bar's ⋯.
  */
 export function InboxDetailHeaderPresenter({
   issueKey,
@@ -89,37 +91,18 @@ export function InboxDetailHeaderPresenter({
   keyLink,
   actions,
   tools,
-  onOpenInJira = actions?.onOpenInJira,
-  openInJiraShortcut = actions?.shortcuts.openInJira,
   snoozeOpen,
   snoozeRef,
-  moreOpen,
-  moreRef,
-  compact,
-  headerRef,
+  ...leave
 }: InboxDetailHeaderPresenterProps) {
-  const openInJira = !compact && onOpenInJira;
   return (
     <HeaderBar
       dense
-      barRef={headerRef}
       actions={
         <>
-          {tools?.map((tool) => (
-            <ToolButton
-              key={tool.label}
-              size="header"
-              icon={tool.icon}
-              label={tool.label}
-              shortcut={tool.shortcut}
-              pressed={tool.pressed}
-              disabled={tool.disabled}
-              onClick={tool.onClick}
-            />
-          ))}
-          {!tools && actions && (
+          {actions && (
             <>
-              {!compact && (
+              <HeaderItem priority={TRIAGE}>
                 <ToolButton
                   size="header"
                   icon={actions.unread ? 'dot-hollow' : 'dot-filled'}
@@ -127,69 +110,58 @@ export function InboxDetailHeaderPresenter({
                   shortcut={actions.shortcuts.toggleRead}
                   onClick={actions.onToggleRead}
                 />
-              )}
-              <span ref={snoozeRef} className={styles.anchor}>
-                <ToolButton
-                  size="header"
-                  icon="snooze"
-                  label="Snooze"
-                  shortcut={actions.shortcuts.snooze}
-                  popup
-                  expanded={!!snoozeOpen}
-                  onClick={actions.onSnooze}
-                />
-              </span>
-              <ToolButton
-                size="header"
-                icon="check-circle"
-                label="Done"
-                shortcut={actions.shortcuts.done}
-                onClick={actions.onDone}
-              />
-              <ToolButton
-                size="header"
-                icon="circle-slash"
-                label="Not mine"
-                shortcut={actions.shortcuts.dismiss}
-                onClick={actions.onDismiss}
-              />
-              {actions.onMore && (
-                <span ref={moreRef} className={styles.anchor}>
+              </HeaderItem>
+              <HeaderItem priority={TRIAGE}>
+                <span ref={snoozeRef} className={styles.anchor}>
                   <ToolButton
                     size="header"
-                    icon="more"
-                    label="More actions"
+                    icon="snooze"
+                    label="Snooze"
+                    shortcut={actions.shortcuts.snooze}
                     popup
-                    expanded={!!moreOpen}
-                    onClick={actions.onMore}
+                    expanded={!!snoozeOpen}
+                    onClick={actions.onSnooze}
                   />
                 </span>
+              </HeaderItem>
+              <HeaderItem priority={DECIDE}>
+                <ToolButton
+                  size="header"
+                  icon="check-circle"
+                  label="Done"
+                  shortcut={actions.shortcuts.done}
+                  onClick={actions.onDone}
+                />
+              </HeaderItem>
+              <HeaderItem priority={DECIDE}>
+                <ToolButton
+                  size="header"
+                  icon="circle-slash"
+                  label="Not mine"
+                  shortcut={actions.shortcuts.dismiss}
+                  onClick={actions.onDismiss}
+                />
+              </HeaderItem>
+              {actions.onHideLikeThis && (
+                <HeaderItem priority={TOOL}>
+                  <ToolButton
+                    size="header"
+                    icon="rule"
+                    label="Hide changes like this…"
+                    onClick={actions.onHideLikeThis}
+                  />
+                </HeaderItem>
               )}
             </>
           )}
-          {!compact && actions?.onOpenInTab && (
-            <>
-              <Divider vertical />
-              <ToolButton
-                size="header"
-                icon="arrow-up-right"
-                label="Open in tab"
-                shortcut={actions.shortcuts.openInTab}
-                onClick={actions.onOpenInTab}
-              />
-            </>
-          )}
-          {openInJira && (
-            <>
-              {!actions?.onOpenInTab && <Divider vertical />}
-              <ToolButton
-                icon="external"
-                label="Open in browser"
-                shortcut={openInJiraShortcut}
-                onClick={openInJira}
-              />
-            </>
-          )}
+          {tools?.map(({ priority = TOOL, ...tool }) => (
+            <HeaderItem key={tool.label} priority={priority}>
+              <ToolButton size="header" {...tool} />
+            </HeaderItem>
+          ))}
+          <HeaderItem priority={LEAVE}>
+            <DetailHeaderLeaveButtons {...leave} />
+          </HeaderItem>
         </>
       }
     >
@@ -200,11 +172,44 @@ export function InboxDetailHeaderPresenter({
           {keyLink ? <IssueLink issueKey={issueKey} {...keyLink} /> : issueKey}
         </Text>
       </span>
-      {status && !compact && (
+      {status && (
         <span className={styles.status}>
           <Text variant="meta">{status.name}</Text>
         </span>
       )}
     </HeaderBar>
+  );
+}
+
+/** `| ↗ ⧉`: Open in tab, Open in browser, after a divider. */
+export function DetailHeaderLeaveButtons({
+  onOpenInTab,
+  openInTabShortcut,
+  onOpenInJira,
+  openInJiraShortcut,
+}: DetailHeaderLeave) {
+  if (!onOpenInTab && !onOpenInJira) return null;
+  return (
+    <>
+      <Divider vertical />
+      {onOpenInTab && (
+        <ToolButton
+          size="header"
+          icon="arrow-up-right"
+          label="Open in tab"
+          shortcut={openInTabShortcut}
+          onClick={onOpenInTab}
+        />
+      )}
+      {onOpenInJira && (
+        <ToolButton
+          size="header"
+          icon="external"
+          label="Open in browser"
+          shortcut={openInJiraShortcut}
+          onClick={onOpenInJira}
+        />
+      )}
+    </>
   );
 }

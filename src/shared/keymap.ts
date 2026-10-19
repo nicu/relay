@@ -4,7 +4,7 @@
 // Binding syntax: modifiers joined with `+`, then the key, e.g. `Mod+Alt+\`.
 // `Mod` is ⌘ on macOS and Ctrl elsewhere.
 //
-// Only bindings with Mod are window-wide. Bindings without it (E, H, ⌥U,
+// Only bindings with Mod are window-wide. Bindings without it (D, Z, ⇧U,
 // ⇧⌫, ...) are view keys: listed here so menus, tooltips and ⌘K show them,
 // but only the focused view that owns them acts on them
 // (`viewCommandForKeyPress`). A stray letter typed while no field has focus
@@ -20,53 +20,94 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'app.redo': 'Mod+Shift+Z',
   'view.toggleSidebar': 'Mod+\\',
   'view.toggleInspector': 'Mod+Alt+\\',
+  'view.toggleKeyHints': 'Mod+/',
   'view.focusSearch': 'Mod+K',
   'settings.open': 'Mod+,',
   'nav.back': 'Mod+[',
   'nav.forward': 'Mod+]',
+  // The pages, in the sidebar's order.
+  'nav.inbox': 'Mod+1',
+  'nav.myWork': 'Mod+2',
+  'nav.timesheet': 'Mod+3',
+  'nav.flow': 'Mod+4',
+  'nav.notifications': 'Mod+5',
   'view.quickOpen': 'Mod+P',
   'tabs.closeActive': 'Mod+W',
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'issue.openInTab': 'Mod+T',
+  // ⌘N: the page's New (an issue, or a rule on Flow).
   'issue.create': 'Mod+N',
-  'epic.choosePeople': 'F',
+  'rules.new': 'Mod+N',
+  // ⌘R: the page's run again (My work's refresh, Flow's dry run).
+  'issues.refresh': 'Mod+R',
+  'rules.dryRunAll': 'Mod+R',
+  // ⌘F: filter or find in the view.
+  'epic.choosePeople': 'Mod+F',
   'epic.onlyMine': 'Alt+M',
   // The issue the window shows (its page, or the open panel's).
   'worklog.log': 'Mod+Shift+L',
-  // ⌘D in the design, which Flow → Rules uses for Duplicate; to be decided.
-  'tabs.togglePin': 'Mod+Shift+D',
-  // A page's right panel (an epic's, the Week's), by its panes' order: the
-  // page's own, then the selected issue.
+  'tabs.togglePin': 'Mod+Alt+P',
+  // A page's right panel (an epic's, the Timesheet's), by its panes'
+  // order: the page's own, then the selected issue.
   'panel.showPage': 'Mod+Alt+1',
   'panel.showIssue': 'Mod+Alt+2',
+  // An issue list's layout, by the view's name.
+  'issues.showList': 'Mod+Alt+L',
+  'issues.showBoard': 'Mod+Alt+B',
+  'issues.showTimeline': 'Mod+Alt+T',
   // An issue view's ordering, ascending or descending.
   'issues.toggleSortDirection': 'Mod+Shift+O',
   // An issue's Comments and Activity, newest or oldest first.
   'issue.toggleThreadOrder': 'Mod+Alt+O',
   // View keys of every list (Inbox, issue lists and boards), handled by
-  // the list with focus: the row under the cursor, or the selection.
+  // the list with focus: the row under the cursor, or the selection. Open
+  // in browser and Copy link also work on the issue the window shows.
   'list.toggleSelect': 'X',
   'issue.peek': 'Space',
   'issue.openInBrowser': 'Mod+Enter',
   'issue.copyKey': 'Mod+C',
   'issue.copyLink': 'Mod+Shift+C',
+  // A row's fields, by their letter.
+  'issue.changeStatus': 'S',
+  'issue.changeAssignee': 'A',
+  'issue.changePriority': 'P',
   // View keys: the inbox list handles them while it has focus. They act on
-  // its ticked rows, else the open item.
-  'inbox.markAllRead': 'Alt+U',
+  // its ticked rows, else the open item. ⇧ is the same on all of them.
+  'inbox.markAllRead': 'Shift+U',
   'inbox.clearRead': 'Shift+Backspace',
-  'inbox.done': 'E',
-  'inbox.snooze': 'H',
+  'inbox.done': 'D',
+  'inbox.snooze': 'Z',
+  'inbox.dismiss': 'N',
   'inbox.comment': 'C',
   'inbox.toggleRead': 'U',
-  // The Week page's worklogs: handled by its calendar while it has focus.
+  // View keys of the Timesheet: handled by its calendar while it has focus.
   'worklog.delete': 'Backspace',
+  'week.previous': 'Alt+ArrowLeft',
+  'week.next': 'Alt+ArrowRight',
+  'week.today': 'T',
+  'week.showDay': 'D',
+  'week.showWeek': 'W',
+  'week.showMonth': 'M',
   // Flow → Rules: handled by the rules page while it is open.
-  'rules.dryRunAll': 'Mod+R',
   'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
   'rules.delete': 'Mod+Backspace',
 };
+
+/**
+ * Commands that share a binding on purpose: each works on its own page, so
+ * a press runs the one the shown page handles (`commandsForKeyPress`).
+ */
+export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
+  ['issue.create', 'rules.new'],
+  ['issues.refresh', 'rules.dryRunAll'],
+];
+
+/** Whether two commands may share a binding (`SHARED_KEYS`). */
+export function mayShareKey(a: CommandId, b: CommandId) {
+  return SHARED_KEYS.some((group) => group.includes(a) && group.includes(b));
+}
 
 /**
  * Every list's view keys (Inbox, My work, an epic's issues,
@@ -78,6 +119,18 @@ export const LIST_KEYS: readonly CommandId[] = [
   'issue.peek',
   'issue.openInBrowser',
   'issue.copyKey',
+  'issue.copyLink',
+  'issue.changeStatus',
+  'issue.changeAssignee',
+  'issue.changePriority',
+];
+
+/**
+ * List keys that also work window-wide on the issue the window shows (its
+ * page, or the open panel's). ⌘C stays the list's: elsewhere it copies text.
+ */
+export const SHOWN_ISSUE_KEYS: readonly CommandId[] = [
+  'issue.openInBrowser',
   'issue.copyLink',
 ];
 
@@ -98,6 +151,17 @@ export const INBOX_LIST_KEYS: readonly CommandId[] = [
   'inbox.clearRead',
   'inbox.clearAll',
   'inbox.toggleSnoozed',
+];
+
+/** The Timesheet calendar's view keys, while it has focus. */
+export const WEEK_KEYS: readonly CommandId[] = [
+  'worklog.delete',
+  'week.previous',
+  'week.next',
+  'week.today',
+  'week.showDay',
+  'week.showWeek',
+  'week.showMonth',
 ];
 
 /** Overrides on top of KEYMAP: a binding, or null to unbind. */
@@ -252,31 +316,38 @@ export function isEditingBinding(binding: string) {
 
 /** Whether a command's keys only work in the view that owns them. */
 export function isViewKey(id: CommandId) {
-  return INBOX_LIST_KEYS.includes(id);
+  return (
+    (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
+    WEEK_KEYS.includes(id)
+  );
 }
 
 /**
- * Finds the window-wide command bound to a key press, if any: only bindings
- * with Mod, so they also apply while typing. View keys are left to the view.
- * While typing (`editing`), text-editing combos are left to the field.
+ * The window-wide commands bound to a key press, in keymap order: only
+ * bindings with Mod, so they also apply while typing. View keys are left to
+ * the view. While typing (`editing`), text-editing combos are left to the
+ * field. More than one only for `SHARED_KEYS`: the window runs the one the
+ * shown page handles.
  */
-export function commandForKeyPress(
+export function commandsForKeyPress(
   press: KeyPress,
   platform: Platform,
   keymap: Keymap,
   editing = false,
-) {
+): CommandId[] {
+  const found: CommandId[] = [];
   for (const [id, binding] of Object.entries(keymap)) {
     if (!binding || !parse(binding).mod) continue;
     if (isViewKey(id as CommandId)) continue;
     if (editing && isEditingBinding(binding)) continue;
-    if (matchesBinding(binding, press, platform)) return id as CommandId;
+    if (matchesBinding(binding, press, platform)) found.push(id as CommandId);
   }
+  if (found.length > 0) return found;
   for (const { id, binding, platforms } of EXTRA_KEYS) {
     if (!platforms.includes(platform)) continue;
-    if (matchesBinding(binding, press, platform)) return id;
+    if (matchesBinding(binding, press, platform)) return [id];
   }
-  return undefined;
+  return [];
 }
 
 /** For a focused view: which of its own commands a key press runs, if any. */

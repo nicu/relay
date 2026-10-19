@@ -791,7 +791,6 @@ export function RuleFormContainer({
         title={title}
         accessory={
           <Segmented
-            variant="labels"
             label="Match"
             options={MATCHES}
             value={draft[block].match}

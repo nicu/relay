@@ -19,6 +19,8 @@ export interface SettingsMap {
   'app.theme': ThemePreference;
   'app.preferences': Preferences;
   'jira.email': string;
+  /** How the app signs in: the browser (OAuth) or an API token (absent: token). */
+  'jira.auth': 'oauth' | 'token';
   'jira.site': JiraSite;
   'jira.account': JiraAccount;
   /** The site's priorities, for the priority menu offline (jira/issue-edits.ts). */

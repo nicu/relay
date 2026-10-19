@@ -5,7 +5,11 @@ import { Entry } from '@napi-rs/keyring';
 const SERVICE = 'JiraAssistant';
 
 /** The Jira API token, and one token per MCP client (docs/mcp-server.md). */
-export type SecretName = 'jira.apiToken' | `mcp.client.${string}`;
+export type SecretName =
+  | 'jira.apiToken'
+  /** OAuth sign-in: the current refresh token (rotated on every refresh). */
+  | 'jira.refreshToken'
+  | `mcp.client.${string}`;
 
 export interface Secrets {
   get(name: SecretName): string | null;

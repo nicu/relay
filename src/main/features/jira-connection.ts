@@ -6,13 +6,19 @@ import type { AppContext } from '../core/context';
 import { openDatabase } from '../db/database';
 import { createSettings } from '../db/settings';
 import {
+  createOAuthClient,
+  createOAuthSession,
   createTokenClient,
   fetchConnectionSummary,
   normalizeSiteUrl,
+  oauthConfigured,
+  startSignIn,
   toJiraAuthError,
   verifyApiToken,
   type JiraClient,
+  type SignIn,
 } from '../jira';
+import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
 
 /** What other main-process modules (sync, MCP) use to reach Jira. */
 export interface JiraService {
@@ -22,8 +28,10 @@ export interface JiraService {
 
 /**
  * Owns the connection to Jira: the `jira.connection` store and every `jira.*`
- * command. Authenticates with the user's own Atlassian API token, kept in the
- * OS secret store; site, email and account go to settings.
+ * command. Signs in through the browser (OAuth, through the token broker:
+ * the refresh token in the OS secret store, rotated on every refresh), or
+ * with the user's own Atlassian API token (also in the secret store). Site,
+ * email, account and which of the two go to settings (`jira.auth`).
  */
 export function registerJiraConnection(context: AppContext): JiraService {
   const { commands, stores, settings, secrets, windows, accounts } = context;
@@ -33,13 +41,44 @@ export function registerJiraConnection(context: AppContext): JiraService {
   let attempt = 0;
 
   const set = (state: JiraConnection) => stores.set('jira.connection', state);
+  const start = (error?: string): JiraConnection => ({
+    status: 'start',
+    browser: oauthConfigured(),
+    error,
+  });
+
+  // A refresh token refused later (revoked, or unused too long): the data
+  // stays, and the setup window asks to connect again.
+  const expired = () => {
+    attempt++;
+    client = null;
+    secrets.delete('jira.refreshToken');
+    set(start('Your Jira sign-in expired. Connect again.'));
+    windows.open('setup');
+  };
+  const oauthClient = (cloudId: string, refreshToken: string) =>
+    createOAuthClient(
+      cloudId,
+      createOAuthSession({
+        refreshToken,
+        onRefreshToken: (next) => secrets.set('jira.refreshToken', next),
+        onExpired: expired,
+      }),
+    );
 
   function initialState(): JiraConnection {
     const site = settings.get('jira.site');
     const account = settings.get('jira.account');
+    if (!site || !account) return start();
+    if (settings.get('jira.auth') === 'oauth') {
+      const refreshToken = secrets.get('jira.refreshToken');
+      if (!refreshToken || !site.cloudId) return start();
+      client = oauthClient(site.cloudId, refreshToken);
+      return { status: 'connected', site, account };
+    }
     const email = settings.get('jira.email');
     const apiToken = secrets.get('jira.apiToken');
-    if (!site || !account || !email || !apiToken) return { status: 'start' };
+    if (!email || !apiToken) return start();
     client = createTokenClient({ siteUrl: site.url, email, apiToken });
     return { status: 'connected', site, account };
   }
@@ -65,7 +104,108 @@ export function registerJiraConnection(context: AppContext): JiraService {
 
   commands.handle('jira.backToStart', () => {
     attempt++;
-    set({ status: 'start' });
+    set(start());
+  });
+
+  /**
+   * Signed in (either way): settings for this account, or, when another
+   * account's data is open, its own folder and a relaunch into it
+   * (src/main/accounts.ts). False when the app is relaunching.
+   */
+  const adopt = (
+    found: { site: JiraSite; account: JiraAccount },
+    keep: (target: ReturnType<typeof createSettings>) => void,
+  ) => {
+    const owner = ownerKey(found.site.url, found.account.id);
+    const where = accounts.prepare(owner);
+    if (!where.here) {
+      const other = openDatabase(where.dbFile);
+      const otherSettings = createSettings(other);
+      keep(otherSettings);
+      otherSettings.set('jira.site', found.site);
+      otherSettings.set('jira.account', found.account);
+      other.close();
+      accounts.select(owner);
+      app.relaunch();
+      app.exit(0);
+      return false;
+    }
+    keep(settings);
+    settings.set('jira.site', found.site);
+    settings.set('jira.account', found.account);
+    return true;
+  };
+
+  const connected = async (
+    current: number,
+    found: { site: JiraSite; account: JiraAccount; client: JiraClient },
+  ) => {
+    client = found.client;
+    const state: JiraConnection = {
+      status: 'connected',
+      site: found.site,
+      account: found.account,
+    };
+    set(state);
+    try {
+      const summary = await fetchConnectionSummary(found.client);
+      if (current === attempt) set({ ...state, summary });
+    } catch {
+      // The summary is informational; the connection itself succeeded.
+    }
+  };
+
+  // The browser sign-in: Atlassian's consent page, then back on the
+  // loopback callback, the code exchanged through the broker.
+  let signIn: SignIn | null = null;
+  const stopSignIn = () => {
+    signIn?.cancel();
+    signIn = null;
+  };
+  commands.handle('jira.signIn', async () => {
+    stopSignIn();
+    const current = ++attempt;
+    if (!oauthConfigured()) {
+      set(start('Browser sign-in isn’t set up in this build.'));
+      return;
+    }
+    try {
+      signIn = await startSignIn({
+        onApproved: () => {
+          if (current === attempt) set({ status: 'verifying' });
+        },
+        onRefreshToken: (next) => secrets.set('jira.refreshToken', next),
+      });
+      set({ status: 'browser' });
+      await commands.run('app.openExternal', { url: signIn.url });
+      const result = await signIn.result;
+      signIn = null;
+      if (current !== attempt) return;
+      secrets.set('jira.refreshToken', result.refreshToken);
+      if (
+        !adopt(result, (target) => {
+          target.set('jira.auth', 'oauth');
+          target.delete('jira.email');
+        })
+      )
+        return;
+      // The client from sign-in keeps refreshing; later ones come from here.
+      client = oauthClient(result.site.cloudId ?? '', result.refreshToken);
+      await connected(current, { ...result, client });
+    } catch (thrown) {
+      signIn = null;
+      if (current !== attempt) return;
+      const error = toJiraAuthError(thrown);
+      set(start(error.code === 'cancelled' ? undefined : error.message));
+    }
+  });
+  commands.handle('jira.reopenBrowser', async () => {
+    if (signIn) await commands.run('app.openExternal', { url: signIn.url });
+  });
+  commands.handle('jira.cancelSignIn', () => {
+    attempt++;
+    stopSignIn();
+    set(start());
   });
 
   commands.handle(
@@ -94,42 +234,15 @@ export function registerJiraConnection(context: AppContext): JiraService {
         });
         if (current !== attempt) return;
 
-        // Another account's data is open: this one gets its own folder,
-        // and the app relaunches into it (src/main/accounts.ts).
-        const owner = ownerKey(result.site.url, result.account.id);
-        const where = accounts.prepare(owner);
-        if (!where.here) {
-          const other = openDatabase(where.dbFile);
-          const otherSettings = createSettings(other);
-          otherSettings.set('jira.email', entered.email);
-          otherSettings.set('jira.site', result.site);
-          otherSettings.set('jira.account', result.account);
-          other.close();
-          secrets.set('jira.apiToken', apiToken.trim());
-          accounts.select(owner);
-          app.relaunch();
-          app.exit(0);
-          return;
-        }
-
         secrets.set('jira.apiToken', apiToken.trim());
-        settings.set('jira.email', entered.email);
-        settings.set('jira.site', result.site);
-        settings.set('jira.account', result.account);
-        client = result.client;
-
-        const connected: JiraConnection = {
-          status: 'connected',
-          site: result.site,
-          account: result.account,
-        };
-        set(connected);
-        try {
-          const summary = await fetchConnectionSummary(result.client);
-          if (current === attempt) set({ ...connected, summary });
-        } catch {
-          // The summary is informational; the connection itself succeeded.
-        }
+        if (
+          !adopt(result, (target) => {
+            target.set('jira.auth', 'token');
+            target.set('jira.email', entered.email);
+          })
+        )
+          return;
+        await connected(current, result);
       } catch (thrown) {
         if (current !== attempt) return;
         set({
@@ -143,9 +256,12 @@ export function registerJiraConnection(context: AppContext): JiraService {
 
   commands.handle('jira.disconnect', () => {
     attempt++;
+    stopSignIn();
     client = null;
     secrets.delete('jira.apiToken');
+    secrets.delete('jira.refreshToken');
     settings.delete('jira.account');
+    settings.delete('jira.auth');
     // What was kept of the site's setup: another site has its own.
     for (const kept of [
       'jira.fields',
@@ -156,7 +272,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
     ] as const)
       settings.delete(kept);
     // Site and email stay as the form's defaults for reconnecting.
-    set({ status: 'start' });
+    set(start());
     windows.open('setup');
     windows.close('main');
   });

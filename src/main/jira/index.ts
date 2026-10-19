@@ -8,11 +8,7 @@ export {
   verifyApiToken,
   type ApiTokenCredentials,
 } from './api-token';
-export {
-  createJiraClient,
-  type JiraClient,
-  type JiraCredentials,
-} from './client';
+export { type JiraClient } from './client';
 export { fetchConnectionSummary } from './summary';
 export { fetchAssignedIssues, isOfflineError } from './issues';
 export { fetchWeekWorklogs } from './worklogs';
@@ -46,11 +42,15 @@ export {
   toJiraAuthError,
   type JiraAuthErrorCode,
 } from './errors';
-// OAuth browser sign-in, for the upcoming token broker.
+// OAuth browser sign-in and sessions, through the token broker.
 export {
+  createOAuthClient,
+  createOAuthSession,
   startSignIn,
   JIRA_CALLBACK_URL,
   JIRA_SCOPES,
+  type OAuthSession,
   type SignIn,
   type SignInResult,
 } from './sign-in';
+export { oauthConfigured } from './oauth-config';

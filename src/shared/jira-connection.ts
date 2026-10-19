@@ -28,11 +28,16 @@ export interface JiraTokenDraft {
 }
 
 export type JiraConnection =
-  /** Not connected; offer to create or enter an API token. */
-  | { status: 'start' }
+  /**
+   * Not connected: sign in through the browser (`browser`: this build can),
+   * or with an API token. `error`: why the last sign-in didn't work.
+   */
+  | { status: 'start'; browser: boolean; error?: string }
+  /** Waiting for the user to approve the app in the browser. */
+  | { status: 'browser' }
   /** Entering site, email and API token. */
   | { status: 'token-entry'; draft?: JiraTokenDraft; error?: string }
-  /** Checking the token with Atlassian. */
+  /** Checking the token, or finishing the browser sign-in, with Atlassian. */
   | { status: 'verifying' }
   | {
       status: 'connected';

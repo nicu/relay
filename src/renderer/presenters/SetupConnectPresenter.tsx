@@ -3,15 +3,24 @@ import styles from './SetupConnectPresenter.module.css';
 
 interface SetupConnectPresenterProps {
   iconSrc: string;
+  /** Set when this build signs in through the browser: the main way. */
+  onConnect?: () => void;
   onCreateToken: () => void;
   onEnterToken: () => void;
+  /** Why the last sign-in didn't work. */
+  error?: string;
 }
 
-/** Step 1: explain the API token and send the user to create one. */
+/**
+ * Step 1: sign in with the Atlassian account in the browser (the API token
+ * is the other way); without browser sign-in, create or enter a token.
+ */
 export function SetupConnectPresenter({
   iconSrc,
+  onConnect,
   onCreateToken,
   onEnterToken,
+  error,
 }: SetupConnectPresenterProps) {
   return (
     <div className={styles.step}>
@@ -21,22 +30,38 @@ export function SetupConnectPresenter({
           Connect to Jira
         </Text>
         <Text variant="lead" as="p">
-          Create an API token on your Atlassian account in the browser, then
-          paste it here.
+          {onConnect
+            ? "Sign in with your Atlassian account in the browser. You'll come straight back here when it's done."
+            : 'Create an API token on your Atlassian account in the browser, then paste it here.'}
         </Text>
       </div>
+      {error && <Text variant="error">{error}</Text>}
       <div className={styles.actions}>
-        <Button variant="primary" size="md" onClick={onCreateToken}>
-          Create an API token
-        </Button>
-        <Button variant="flat" size="md" onClick={onEnterToken}>
-          I have a token
-        </Button>
+        {onConnect ? (
+          <>
+            <Button variant="primary" size="md" onClick={onConnect}>
+              Connect
+            </Button>
+            <Button variant="flat" size="md" onClick={onEnterToken}>
+              Use an API token
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="primary" size="md" onClick={onCreateToken}>
+              Create an API token
+            </Button>
+            <Button variant="flat" size="md" onClick={onEnterToken}>
+              I have a token
+            </Button>
+          </>
+        )}
       </div>
       <div className={styles.footnote}>
         <Text variant="meta" as="p">
-          The token acts as you, with your Jira access. JiraAssistant keeps it
-          in your system's password store and can be disconnected anytime.
+          {onConnect
+            ? 'You sign in on Atlassian’s site. Jira Assistant only gets the access you approve there.'
+            : "The token acts as you, with your Jira access. JiraAssistant keeps it in your system's password store and can be disconnected anytime."}
         </Text>
       </div>
     </div>

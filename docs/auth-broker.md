@@ -23,6 +23,10 @@ From `server/auth-broker/`:
 5. Check: `curl -i -X POST <url>/refresh -d '{}'` returns `400`; a `GET` returns `405`.
 6. Rate limiting: Cloudflare's rate-limiting binding on the Worker, or a WAF rate-limiting rule on a custom domain.
 
+## 3. The app
+
+In `src/main/jira/oauth-config.ts`, set `OAUTH_CLIENT_ID` (the Atlassian app's Client ID) and `AUTH_BROKER_URL` (the Worker's URL, no trailing slash). Neither is a secret. Until both are set, setup offers the API token only.
+
 ## Rotating the secret
 
 1. Generate a new secret in the Atlassian console.

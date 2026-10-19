@@ -51,8 +51,25 @@ export function SetupContainer() {
         return (
           <SetupConnectPresenter
             iconSrc={appIcon}
+            onConnect={
+              connection.browser
+                ? () => runCommand('jira.signIn', undefined)
+                : undefined
+            }
             onCreateToken={() => runCommand('jira.createToken', undefined)}
             onEnterToken={() => runCommand('jira.enterToken', undefined)}
+            error={connection.error}
+          />
+        );
+      case 'browser':
+        return (
+          <SetupWaitingPresenter
+            title="Continue in your browser"
+            lead="Approve Jira Assistant on Atlassian's page. The browser sends you back here automatically."
+            actions={{
+              onReopen: () => runCommand('jira.reopenBrowser', undefined),
+              onCancel: () => runCommand('jira.cancelSignIn', undefined),
+            }}
           />
         );
       case 'token-entry':
@@ -84,7 +101,7 @@ export function SetupContainer() {
         return (
           <SetupWaitingPresenter
             title="Connecting"
-            lead="Checking your token with Atlassian."
+            lead="Finishing up with Atlassian."
           />
         );
       case 'connected': {

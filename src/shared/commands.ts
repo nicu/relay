@@ -57,6 +57,12 @@ export interface CommandMap {
   'app.wentOnline': Spec;
 
   // Jira connection
+  /** Signs in through the browser (OAuth): opens Atlassian's consent page. */
+  'jira.signIn': Spec;
+  /** Opens the consent page of the sign-in in progress again. */
+  'jira.reopenBrowser': Spec;
+  /** Stops waiting for the browser. */
+  'jira.cancelSignIn': Spec;
   'jira.createToken': Spec;
   'jira.enterToken': Spec;
   'jira.connectWithToken': Spec<{
@@ -612,6 +618,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'app.wentOnline': { host: 'main', title: 'Back Online' },
 
+  'jira.signIn': { host: 'main', title: 'Connect' },
+  'jira.reopenBrowser': { host: 'main', title: 'Open Browser Again' },
+  'jira.cancelSignIn': { host: 'main', title: 'Cancel' },
   'jira.createToken': { host: 'main', title: 'Create API Token…' },
   'jira.enterToken': { host: 'main', title: 'Enter API Token…' },
   'jira.connectWithToken': { host: 'main', title: 'Connect' },

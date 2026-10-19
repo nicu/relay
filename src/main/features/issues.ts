@@ -343,12 +343,17 @@ export function registerIssues(
 
   // What an issue page shows besides the details: its remote links and the
   // Development panel (only with the issue's id). Either may fail without
-  // failing the refresh: it's logged, and the stored value stays.
+  // failing the refresh: it's logged, and the stored value stays. The
+  // Development panel's source (Jira's internal dev-status API) answers only
+  // an API token: with the browser sign-in no OAuth scope opens it, so it
+  // isn't asked.
   const readDevelopment = (client: JiraClient, key: string, id: string) =>
-    fetchIssueDevelopment(client, id).catch((error: unknown) => {
-      console.warn(`[jira] ${key}: development not read`, error);
-      return undefined;
-    });
+    settings.get('jira.auth') === 'oauth'
+      ? Promise.resolve(undefined)
+      : fetchIssueDevelopment(client, id).catch((error: unknown) => {
+          console.warn(`[jira] ${key}: development not read`, error);
+          return undefined;
+        });
   const readExtras = async (
     client: JiraClient,
     key: string,

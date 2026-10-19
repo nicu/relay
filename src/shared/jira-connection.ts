@@ -43,6 +43,8 @@ export type JiraConnection =
       status: 'connected';
       account: JiraAccount;
       site: JiraSite;
+      /** How it signed in: the browser (OAuth) or an API token. */
+      via: 'oauth' | 'token';
       /** Filled right after connecting; absent on later launches until loaded. */
       summary?: JiraConnectionSummary;
     };

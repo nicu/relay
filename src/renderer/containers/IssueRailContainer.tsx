@@ -17,6 +17,7 @@ import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
+import { useStore } from '../hooks/useStore';
 import {
   IssueDevelopmentPresenter,
   IssueFieldsPresenter,
@@ -482,6 +483,10 @@ function RailSections({
   useCommandHandler('issue.addLink', () => setAdding(''));
 
   const dev = data.development;
+  const connection = useStore('jira.connection');
+  // The browser sign-in can't read Jira's development info (main skips it).
+  const browserSignIn =
+    connection.status === 'connected' && connection.via === 'oauth';
   const fetched = data.detailsSyncedAt !== null;
   // Not fetched yet: blank, then the loader (held its minimum).
   const devPhase = useLoaderVisible(!dev && !fetched);
@@ -534,7 +539,9 @@ function RailSections({
         hint={
           dev
             ? `Found by the key ${issueKey} in branch names, PR titles and commit messages.`
-            : `Nothing from GitHub or Bitbucket yet. Jira links a branch, commit or PR when ${issueKey} is in its name.`
+            : browserSignIn
+              ? 'Jira shares development info only when signed in with an API token.'
+              : `Nothing from GitHub or Bitbucket yet. Jira links a branch, commit or PR when ${issueKey} is in its name.`
         }
         onOpenAll={prUrl ? () => openUrl(prUrl) : undefined}
       />

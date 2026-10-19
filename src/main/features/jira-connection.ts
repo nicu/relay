@@ -74,13 +74,13 @@ export function registerJiraConnection(context: AppContext): JiraService {
       const refreshToken = secrets.get('jira.refreshToken');
       if (!refreshToken || !site.cloudId) return start();
       client = oauthClient(site.cloudId, refreshToken);
-      return { status: 'connected', site, account };
+      return { status: 'connected', site, account, via: 'oauth' };
     }
     const email = settings.get('jira.email');
     const apiToken = secrets.get('jira.apiToken');
     if (!email || !apiToken) return start();
     client = createTokenClient({ siteUrl: site.url, email, apiToken });
-    return { status: 'connected', site, account };
+    return { status: 'connected', site, account, via: 'token' };
   }
 
   stores.define('jira.connection', initialState());
@@ -139,12 +139,14 @@ export function registerJiraConnection(context: AppContext): JiraService {
   const connected = async (
     current: number,
     found: { site: JiraSite; account: JiraAccount; client: JiraClient },
+    via: 'oauth' | 'token',
   ) => {
     client = found.client;
     const state: JiraConnection = {
       status: 'connected',
       site: found.site,
       account: found.account,
+      via,
     };
     set(state);
     try {
@@ -191,7 +193,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
         return;
       // The client from sign-in keeps refreshing; later ones come from here.
       client = oauthClient(result.site.cloudId ?? '', result.refreshToken);
-      await connected(current, { ...result, client });
+      await connected(current, { ...result, client }, 'oauth');
     } catch (thrown) {
       signIn = null;
       if (current !== attempt) return;
@@ -242,7 +244,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
           })
         )
           return;
-        await connected(current, result);
+        await connected(current, result, 'token');
       } catch (thrown) {
         if (current !== attempt) return;
         set({

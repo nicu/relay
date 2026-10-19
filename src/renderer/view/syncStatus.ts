@@ -93,7 +93,7 @@ export function outboxHeading(
       title: 'Not saved',
       sentence: outbox.entries.some((e) => e.state === 'conflict')
         ? 'Changed in Jira since you edited it: keep yours or theirs.'
-        : 'Hover a change for why Jira refused it.',
+        : 'Jira refused these. Open one to change it, or discard it.',
     };
   }
   if (outbox.paused) {
@@ -130,6 +130,9 @@ export function outboxRows(
       time: formatClock(entry.createdAt, timeFormat),
       failed,
       conflict: entry.state === 'conflict',
+      // Refused: Jira's reason under it (a conflict's says what to choose).
+      reason: failed ? (entry.error ?? 'Jira gave no reason.') : undefined,
+      copyText: entry.copyText,
       title:
         entry.state === 'conflict'
           ? `${entry.error ?? 'Changed in Jira since.'} Keep yours, or Jira’s?`

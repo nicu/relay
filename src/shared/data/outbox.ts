@@ -37,6 +37,8 @@ export interface OutboxEntry {
   state: OutboxState;
   /** Why Jira refused it, worded for the user. */
   error?: string;
+  /** The text it carries (a comment's, a worklog's), to copy before discarding. */
+  copyText?: string;
   /** Epoch ms. */
   createdAt: number;
 }

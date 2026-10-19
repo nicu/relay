@@ -37,6 +37,12 @@ export interface FieldMenu {
 const dot = (of: PropDot) => createElement(PropDotMark, { dot: of });
 const icon = (name: IconName) => createElement(Icon, { name, size: 'sm' });
 const nothing = () => undefined;
+/** A quiet row that says something (none to pick, offline): not a choice. */
+const note = (label: string): MenuEntry => ({
+  label,
+  enabled: false,
+  run: nothing,
+});
 
 /**
  * An issue's field menus (status, priority, assignee, …): the same rows for
@@ -50,39 +56,74 @@ export function useIssueFieldMenus() {
   const connection = useStore('jira.connection');
   const me = connection?.status === 'connected' ? connection.account : null;
 
-  // The statuses it can move to, grouped like the board's columns (Blocked
-  // split out) in workflow order; the current one checked in its group.
+  // Where it can move: Jira's transitions for it (read now when not known
+  // or stale), grouped like the board's columns (Blocked split out), in the
+  // project's workflow order, the status it's in checked in its group.
+  // Never guessed: while a status change waits for Jira, or when Jira can't
+  // be asked, the menu says so instead.
   const status = async (key: string): Promise<FieldMenu | null> => {
-    const details = await readIssueDetails(key);
-    if (!details) return null;
+    const [details, choices] = await Promise.all([
+      readIssueDetails(key),
+      runCommand('issues.transitions', { key }),
+    ]);
+    if (!details || !choices) return null;
     const current = details.issue.status;
-    const row = (to: IssueStatus, now: boolean): MenuEntry => ({
-      label: to.name,
-      lead: createElement(StatusIcon, { kind: statusKind(to) }),
-      checked: now,
-      run: now ? nothing : () => void transition.run({ key, statusId: to.id }),
-    });
-    const all = [current, ...details.statusChoices];
-    const entries = workflowColumns(EPIC_COLUMNS).flatMap((column) => {
-      const here = all.filter(
-        (to) => (columnOf(to, EPIC_COLUMNS) ?? EPIC_COLUMNS[0]) === column,
-      );
-      return here.length
-        ? [
-            { header: column.title },
-            ...here.map((to) => row(to, to.id === current.id)),
-          ]
-        : [];
-    });
-    return { entries, options: { label: `Move ${key} to` } };
+    const row = (to: IssueStatus): MenuEntry => {
+      const now = to.id === current.id;
+      return {
+        label: to.name,
+        lead: createElement(StatusIcon, { kind: statusKind(to) }),
+        checked: now,
+        run: now
+          ? nothing
+          : () => void transition.run({ key, statusId: to.id }),
+      };
+    };
+    const entries: MenuEntry[] =
+      choices.state === 'ready'
+        ? workflowColumns(EPIC_COLUMNS).flatMap((column) => {
+            const here = choices.moves.filter(
+              (to) =>
+                (columnOf(to, EPIC_COLUMNS) ?? EPIC_COLUMNS[0]) === column,
+            );
+            return here.length
+              ? [{ header: column.title }, ...here.map(row)]
+              : [];
+          })
+        : [
+            row(current),
+            { separator: true },
+            note(
+              choices.state === 'waiting'
+                ? 'Waiting for Jira to take the last change…'
+                : choices.state === 'offline'
+                  ? 'Offline: Jira says where it can move once connected'
+                  : 'Couldn’t ask Jira where it can move',
+            ),
+          ];
+    return {
+      entries,
+      options: {
+        label: `Move ${key} to`,
+        // Once the waiting change lands (or is refused): the real moves.
+        reload:
+          choices.state === 'ready'
+            ? undefined
+            : async () => (await status(key))?.entries ?? null,
+      },
+    };
   };
 
   const priority = async (key: string): Promise<FieldMenu | null> => {
-    const details = await readIssueDetails(key);
+    const [details, choices] = await Promise.all([
+      readIssueDetails(key),
+      runCommand('issues.priorities', undefined),
+    ]);
     if (!details) return null;
+    const list = choices ?? details.priorityChoices;
     return {
       entries: [
-        ...details.priorityChoices.map((choice) => {
+        ...list.map((choice) => {
           const level = priorityLevel(choice.name);
           return {
             label: choice.name,
@@ -92,8 +133,14 @@ export function useIssueFieldMenus() {
               void setField.run({ key, field: 'priority', value: choice.id }),
           };
         }),
-        ...(details.priorityChoices.length === 0
-          ? [{ header: 'Priorities load once Jira is reachable' }]
+        ...(list.length === 0
+          ? [
+              note(
+                navigator.onLine
+                  ? 'Couldn’t read the site’s priorities'
+                  : 'Priorities load once you’re online',
+              ),
+            ]
           : []),
       ],
       options: { label: `Priority of ${key}` },
@@ -117,8 +164,10 @@ export function useIssueFieldMenus() {
         { separator: true },
         {
           label: 'No Epic',
-          enabled: !!current,
-          run: () => void setField.run({ key, field: 'epic', value: null }),
+          checked: !current,
+          run: current
+            ? () => void setField.run({ key, field: 'epic', value: null })
+            : nothing,
         },
       ],
       options: { label: `Epic of ${key}` },
@@ -143,17 +192,20 @@ export function useIssueFieldMenus() {
         })),
         ...(sprints.length === 0
           ? [
-              {
-                header:
-                  'No open sprints known; they load once Jira is reachable',
-              },
+              note(
+                navigator.onLine
+                  ? 'No open sprints in this project'
+                  : 'Sprints load once you’re online',
+              ),
             ]
           : []),
         { separator: true },
         {
           label: 'Backlog',
-          enabled: !!details.sprint,
-          run: () => void setField.run({ key, field: 'sprint', value: null }),
+          checked: !details.sprint,
+          run: details.sprint
+            ? () => void setField.run({ key, field: 'sprint', value: null })
+            : nothing,
         },
       ],
       options: { label: `Sprint of ${key}` },
@@ -188,14 +240,23 @@ export function useIssueFieldMenus() {
           run: () => toggle(version.id),
         })),
         ...(known.length === 0
-          ? [{ header: 'No versions known; they load once Jira is reachable' }]
+          ? [
+              note(
+                navigator.onLine
+                  ? 'No unreleased versions in this project'
+                  : 'Versions load once you’re online',
+              ),
+            ]
           : []),
         { separator: true },
         {
           label: 'None',
-          enabled: ids.length > 0,
-          run: () =>
-            void setField.run({ key, field: 'fixVersions', value: [] }),
+          checked: ids.length === 0,
+          run:
+            ids.length > 0
+              ? () =>
+                  void setField.run({ key, field: 'fixVersions', value: [] })
+              : nothing,
         },
       ],
       options: { label: `Fix versions of ${key}` },

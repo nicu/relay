@@ -131,7 +131,7 @@ export function TitleBarContainer({
                     setOpen(false);
                     void runCommand('issue.open', { key });
                   }}
-                  onRetry={(id) => void runCommand('outbox.retry', { id })}
+                  onCopy={(text) => void runCommand('app.copyText', { text })}
                   onDiscard={(id) => void runCommand('outbox.discard', { id })}
                   onKeepMine={(id) =>
                     void runCommand('outbox.keepMine', { id })

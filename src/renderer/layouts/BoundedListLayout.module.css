@@ -5,6 +5,8 @@
   min-height: 0;
 }
 
+/* Out to the popover's edge but for the menus' inset (`--menu-pad`): its
+   rows line up with a menu's. */
 .bleed {
-  margin: 0 calc(-1 * var(--sp-6));
+  margin: 0 calc(var(--menu-pad) - var(--sp-14));
 }

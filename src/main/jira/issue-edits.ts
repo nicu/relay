@@ -2,6 +2,7 @@
 // (Markdown, `{ id, name }`), turned into Jira's here and read back the same
 // way for the conflict check.
 
+import { isApiError } from 'jira.js';
 import type { AdfDoc } from '../../shared/rich-text';
 import { adfMarkdown } from './adf';
 import type { JiraClient } from './client';
@@ -199,18 +200,32 @@ export async function editField(
   } as never);
 }
 
-/** The site's priorities, in Jira's order (for the priority menu). */
+/**
+ * The site's priorities, in Jira's order (for the priority menu): the
+ * priority search, else (a sign-in it refuses) Jira's plain list.
+ */
 export async function fetchPriorities(
   client: JiraClient,
 ): Promise<PriorityRef[]> {
-  const page = await client.issuePriorities.searchPriorities({
-    maxResults: 100,
-  });
-  return (page.values ?? []).flatMap((priority) =>
-    priority.id
-      ? [{ id: priority.id, name: priority.name ?? priority.id }]
-      : [],
-  );
+  const refs = (list: { id?: string; name?: string }[] | undefined) =>
+    (list ?? []).flatMap((priority) =>
+      priority.id
+        ? [{ id: priority.id, name: priority.name ?? priority.id }]
+        : [],
+    );
+  try {
+    const page = await client.issuePriorities.searchPriorities({
+      maxResults: 100,
+    });
+    return refs(page.values);
+  } catch (error) {
+    if (!isApiError(error) || error.status >= 500) throw error;
+    return refs(
+      await client.sendRequest<{ id?: string; name?: string }[]>({
+        url: '/rest/api/3/priority',
+      }),
+    );
+  }
 }
 
 /** A project's versions not yet released, in Jira's order. */

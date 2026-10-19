@@ -148,13 +148,13 @@
   color: var(--text);
 }
 
-/* As a picker's heading (PickerItem's): its row's height, the label at
-   the bottom. */
+/* As a picker's heading (PickerItem's): its row's height, the label low
+   in it, so it reads with the rows under it, not the ones above. */
 .menuHeading {
   display: flex;
   align-items: flex-end;
   height: var(--picker-heading-h);
-  padding: 0 var(--row-pad-x) var(--sp-8);
+  padding: 0 var(--row-pad-x) var(--sp-3);
 }
 
 .separator {

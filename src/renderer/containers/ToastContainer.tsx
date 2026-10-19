@@ -15,10 +15,18 @@ export function ToastContainer() {
       key={toast.id}
       message={toast.message}
       actionLabel={action?.label}
-      shortcut={action && shortcutFor(action.command)}
-      // The app action even if a text field has focus.
+      shortcut={
+        action && !('params' in action)
+          ? shortcutFor(action.command)
+          : undefined
+      }
+      // Undo and Redo: the app's, even if a text field has focus.
       onAction={
-        action && (() => void runCommand(action.command, { app: true }))
+        action &&
+        (() =>
+          void ('params' in action
+            ? runCommand(action.command, action.params)
+            : runCommand(action.command, { app: true })))
       }
     />
   );

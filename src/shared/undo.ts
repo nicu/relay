@@ -16,10 +16,10 @@ export interface Toast {
   /** Changes with every toast, so a repeat of the same text restarts it. */
   id: number;
   message: string;
-  action?: {
-    label: string;
-    command: Extract<CommandId, 'app.undo' | 'app.redo'>;
-  };
+  /** Undo / Redo, or what to do about it (a refused move: Change status…). */
+  action?:
+    | { label: string; command: Extract<CommandId, 'app.undo' | 'app.redo'> }
+    | { label: string; command: 'issue.changeStatus'; params: { key: string } };
 }
 
 /** How long a toast stays up. */

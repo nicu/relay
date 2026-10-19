@@ -11,6 +11,7 @@ export function ChangeRow({
   text,
   time,
   title,
+  detail,
   actions,
   onOpen,
 }: {
@@ -20,7 +21,9 @@ export function ChangeRow({
   time: string;
   /** The whole change, or why Jira refused it. */
   title?: string;
-  /** Text buttons shown on hover (Retry, Discard). */
+  /** A second line under it: why Jira refused it. */
+  detail?: string;
+  /** Text buttons shown on hover (Copy text, Discard). */
   actions: { label: string; onClick: () => void }[];
   /** Opens the issue. */
   onOpen: () => void;
@@ -28,10 +31,13 @@ export function ChangeRow({
   return (
     <div className={styles.row} title={title}>
       <button type="button" className={styles.open} onClick={onOpen}>
-        {mark}
-        <span className={styles.key}>{issueKey}</span>
-        <span className={styles.text}>{text}</span>
-        <span className={styles.time}>{time}</span>
+        <span className={styles.line}>
+          {mark}
+          <span className={styles.key}>{issueKey}</span>
+          <span className={styles.text}>{text}</span>
+          <span className={styles.time}>{time}</span>
+        </span>
+        {detail && <span className={styles.detail}>{detail}</span>}
       </button>
       <span className={styles.actions}>
         {actions.map((action) => (

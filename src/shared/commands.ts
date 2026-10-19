@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import type { IssueStatus } from './data/models';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
@@ -128,6 +129,25 @@ export interface CommandMap {
    * The sprints an issue can move to: its project's open sprints (active
    * first), from Jira when reachable, else as last looked up.
    */
+  /**
+   * Where an issue can move from its status, for the status menu: Jira's
+   * transitions for it, as read (fresh) or read now. `waiting`: a status
+   * change of it isn't in Jira yet, so where it leads isn't known; `offline`
+   * / `failed`: never read and Jira can't be asked now.
+   */
+  'issues.transitions': Spec<
+    { key: string },
+    {
+      state: 'ready' | 'waiting' | 'offline' | 'failed';
+      /**
+       * The statuses it can move to and the one it's in, in the project's
+       * workflow order; empty unless `ready`.
+       */
+      moves: IssueStatus[];
+    }
+  >;
+  /** The site's priorities: kept, else read from Jira now. */
+  'issues.priorities': Spec<undefined, { id: string; name: string }[]>;
   'issues.sprintChoices': Spec<
     { key: string },
     { sprints: { id: number; name: string; active: boolean }[] }
@@ -797,6 +817,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'tabs.renameIssue': { host: 'main', title: 'Rename Issue Tab' },
   'issues.createOptions': { host: 'main', title: 'New Issue Options' },
   'issues.sprintChoices': { host: 'main', title: 'Sprint Choices' },
+  'issues.priorities': { host: 'main', title: 'Priorities' },
+  'issues.transitions': { host: 'main', title: 'Status Choices' },
   'issues.versionChoices': { host: 'main', title: 'Version Choices' },
   'issue.create': {
     host: 'window',

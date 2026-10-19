@@ -40,6 +40,11 @@ export interface MenuOptions {
    * entries (people from Jira); the entries show while it's empty.
    */
   find?: (query: string) => Promise<MenuEntry[]>;
+  /**
+   * Its rows again, while it's open, whenever the changes waiting for Jira
+   * move on (the status menu: "Waiting for Jira…", then the real moves).
+   */
+  reload?: () => Promise<MenuEntry[] | null>;
   /** What assistive tech calls it; the first header, else "Menu". */
   label?: string;
 }

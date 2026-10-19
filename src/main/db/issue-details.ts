@@ -5,6 +5,7 @@ import type {
   IssueStatus,
   IssueWorklog,
 } from '../../shared/data/models';
+import type { TransitionSet } from '../jira/transitions';
 import { transaction, type Database } from './database';
 import type { IssueRow } from './issues';
 
@@ -55,8 +56,8 @@ export interface IssueExtras {
   remoteLinks?: IssueRemoteLinkRow[];
   /** Null: Jira reports no development information. */
   development?: IssueDevelopment | null;
-  /** The statuses the issue can move to from its current one. */
-  transitions?: IssueStatus[];
+  /** The moves the issue has from its status (and that status). */
+  transitions?: TransitionSet;
 }
 
 /** One `issue_comments` row as sync writes it. */
@@ -203,6 +204,8 @@ export interface IssueDetailsRepository {
    * (the status picker then offers the project's statuses).
    */
   transitions(key: string): IssueStatus[] | null;
+  /** The moves as read, with the status they're from and when; null: never read. */
+  transitionSet(key: string): (TransitionSet & { syncedAt: number }) | null;
   /** When the development information was last read, or null if never. */
   developmentSyncedAt(key: string): number | null;
   /** Stores what the refresh read besides the details; absent parts stay. */
@@ -321,8 +324,22 @@ export function createIssueDetailsRepository(
        url = excluded.url, title = excluded.title, position = excluded.position`,
   );
   const selectTransitions = db.prepare(
-    'SELECT json FROM issue_transitions WHERE key = ?',
+    'SELECT json, synced_at FROM issue_transitions WHERE key = ?',
   );
+  // Rows written before moves kept their transition and origin were a plain
+  // list of statuses: those read as not read yet.
+  const readSet = (key: string) => {
+    const row = selectTransitions.get(key) as
+      | { json: string; synced_at: number }
+      | undefined;
+    if (!row) return null;
+    try {
+      const set = JSON.parse(row.json) as TransitionSet | unknown[];
+      return Array.isArray(set) ? null : { ...set, syncedAt: row.synced_at };
+    } catch {
+      return null;
+    }
+  };
   const upsertTransitions = db.prepare(
     `INSERT INTO issue_transitions (key, json, synced_at) VALUES (?, ?, ?)
      ON CONFLICT (key) DO UPDATE SET
@@ -452,14 +469,9 @@ export function createIssueDetailsRepository(
       return found;
     },
     transitions(key) {
-      const row = selectTransitions.get(key) as { json: string } | undefined;
-      if (!row) return null;
-      try {
-        return JSON.parse(row.json) as IssueStatus[];
-      } catch {
-        return null;
-      }
+      return readSet(key)?.moves.map((move) => move.to) ?? null;
     },
+    transitionSet: readSet,
     developmentSyncedAt(key) {
       const row = selectDevelopment.get(key) as
         | { synced_at: number }

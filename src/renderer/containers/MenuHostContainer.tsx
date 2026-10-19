@@ -11,6 +11,7 @@ import { matchIn } from '../../shared/text-match';
 import { type MenuRequest, useMenuRequest } from '../hooks/menuHost';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
 import {
   MenuEmpty,
   MenuSurface,
@@ -72,6 +73,26 @@ function MenuContainer({ request }: { request: MenuRequest }) {
       find: request.options.find,
     },
   ]);
+  // A live menu's rows again when the outbox moves on (a change landed, or
+  // was refused); the first value is the one it opened with.
+  const outbox = useStore('outbox');
+  const seenOutbox = useRef(outbox);
+  useEffect(() => {
+    const reload = request.options.reload;
+    if (!reload || seenOutbox.current === outbox) return;
+    seenOutbox.current = outbox;
+    let current = true;
+    void reload().then((entries) => {
+      if (!current || !entries) return;
+      setLevels((levels) =>
+        levels[0] ? [{ ...levels[0], entries }, ...levels.slice(1)] : levels,
+      );
+    });
+    return () => {
+      current = false;
+    };
+  }, [outbox, request.options.reload]);
+
   // Submenus loaded once, for opening and for searches reaching into them.
   const loaded = useRef(new Map<Item, Promise<MenuEntry[]>>());
   const load = (item: Item) => {

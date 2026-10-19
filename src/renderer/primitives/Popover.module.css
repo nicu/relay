@@ -7,7 +7,7 @@
   border-radius: var(--radius-popover);
   /* Frosted glass, as the palette's sheet and menus. */
   background: var(--palette-bg);
-  box-shadow: var(--palette-shadow);
+  box-shadow: var(--float-shadow);
   color: var(--text);
   -webkit-backdrop-filter: var(--palette-blur);
   backdrop-filter: var(--palette-blur);

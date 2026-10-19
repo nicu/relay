@@ -201,7 +201,7 @@
   --status-icon: 14px;
   --epic-swatch: 8px;
   --radius-tile: 7px;
-  --radius-popover: 9px;
+  --radius-popover: var(--radius-menu);
   --ghost-h: 24px;
   --chip-h: 22px;
   --switch-w: 26px;
@@ -214,8 +214,8 @@
      search field over a long one. */
   --menu-min-w: 160px;
   --menu-max-w: 320px;
-  --menu-pad: var(--sp-8);
-  --radius-menu: 8px;
+  --menu-pad: var(--sp-6);
+  --radius-menu: 10px;
   /* Every row of a list you pick from (menus, pickers, the @ list, ⌘K, ⌘P):
      one text size, inset and radius, and the accent under the pointer or
      the keys. One height for all (`row-h`; the palettes' `palette-item-h`
@@ -223,7 +223,7 @@
   --text-row: var(--text-control);
   --row-h: 32px;
   --row-pad-x: var(--sp-8);
-  --radius-row: var(--radius-md);
+  --radius-row: 6px;
   /* A popover as wide as its content (the @ list), within these. */
   --popover-fit-min-w: 160px;
   --popover-fit-max-w: 280px;
@@ -233,7 +233,6 @@
   --count-pill-h: 16px;
   --outbox-w: 360px;
   --change-row-h: 34px;
-  --outbox-key-w: 58px;
 
   /* Week calendar */
   --hour-h: 84px;
@@ -625,6 +624,10 @@
   --palette-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 64px rgba(0, 0, 0, 0.5);
+  /* Menus and popovers: the palette's ring and depth, without its top
+     highlight (on a small panel the two read as a double line). */
+  --float-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.45);
   --palette-line: rgba(255, 255, 255, 0.07);
   --row-active: var(--sel);
   --on-row-active: var(--on-sel);
@@ -686,6 +689,8 @@
   --palette-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8),
     0 24px 64px rgba(0, 0, 0, 0.18);
+  --float-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.16);
   --palette-line: rgba(0, 0, 0, 0.07);
   --row-active: var(--sel);
   --on-row-active: var(--on-sel);

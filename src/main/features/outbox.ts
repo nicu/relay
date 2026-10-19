@@ -2,8 +2,11 @@ import { app, net } from 'electron';
 import { topics } from '../../shared/data/topics';
 import { TOAST_MS } from '../../shared/undo';
 import type { AppContext } from '../core/context';
+import type { IssueStatus } from '../../shared/data/models';
 import { createOutboxRepository } from '../db/outbox';
+import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
+import { fetchTransitions } from '../jira/transitions';
 import { Outbox } from '../sync/outbox';
 import type { PendingFileStore } from '../sync/pending-files';
 import type { IssueData } from './issues';
@@ -11,6 +14,12 @@ import type { JiraService } from './jira-connection';
 
 /** Renames `issues.renamed` keeps for windows to catch up on. */
 const RECENT_RENAMES = 20;
+
+/** A refused move's toast stays longer: it carries Jira's reason. */
+const REFUSED_TOAST_MS = 10_000;
+
+/** Transitions read this recently are used as they are for the menu. */
+const TRANSITIONS_FRESH = 5 * 60_000;
 
 /**
  * Changes on their way to Jira (docs/data-layer.md › Outbox): the outbox and
@@ -64,6 +73,25 @@ export function registerOutbox(
     siteUrl: () => settings.get('jira.site')?.url ?? null,
     fieldName: data.fieldName,
     files,
+    // Undone already: say so, and offer the moves Jira allows.
+    moveRefused: (op, reason) => {
+      const to =
+        (op.payload as { name?: string } | null)?.name ?? 'that status';
+      const back = (op.base as { name?: string } | null)?.name;
+      const id = Date.now();
+      stores.set('app.toast', {
+        id,
+        message: `Jira didn’t move ${op.issueKey} to ${to}${back ? `; it’s back in ${back}` : ''}. ${reason}`,
+        action: {
+          label: 'Change status…',
+          command: 'issue.changeStatus',
+          params: { key: op.issueKey },
+        },
+      });
+      setTimeout(() => {
+        if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
+      }, REFUSED_TOAST_MS);
+    },
     renamed: (from, to) => {
       void commands.run('tabs.renameIssue', { from, to });
       const now = stores.get('issues.renamed');
@@ -141,6 +169,61 @@ export function registerOutbox(
     if (stores.get('outbox').entries.length > 0) outbox.kick();
   });
   if (settings.get('jira.account')) outbox.kick();
+
+  // The status menu's moves (`issues.transitions`): the issue's own, as read
+  // for its status within TRANSITIONS_FRESH, else read now; none guessed.
+  const statuses = createStatusRepository(db);
+  const workflowOrder = (projectKey: string) => {
+    const order = new Map<string, number>();
+    statuses
+      .all()
+      .find((project) => project.projectKey === projectKey)
+      ?.statuses.forEach((status, index) => order.set(status.id, index));
+    return (a: IssueStatus, b: IssueStatus) =>
+      (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size);
+  };
+  commands.handle('issues.transitions', async ({ key }) => {
+    const issue = issues.byKeys([key]).get(key);
+    if (!issue) return { state: 'failed', moves: [] };
+    const waiting = outbox
+      .status()
+      .entries.some(
+        (entry) =>
+          entry.issueKey === key &&
+          entry.kind === 'transition' &&
+          entry.state !== 'failed',
+      );
+    if (waiting) return { state: 'waiting', moves: [] };
+    // With the status it's in, so the menu shows it in its place, checked.
+    const ordered = (moves: IssueStatus[]) =>
+      [
+        issue.status,
+        ...moves.filter((status) => status.id !== issue.status.id),
+      ].sort(workflowOrder(issue.projectKey));
+    const stored = data.issueDetails.transitionSet(key);
+    const forNow = stored?.from === issue.status.id ? stored : null;
+    if (forNow && Date.now() - forNow.syncedAt < TRANSITIONS_FRESH)
+      return { state: 'ready', moves: ordered(forNow.moves.map((m) => m.to)) };
+    const client = jira.client();
+    if (client && net.isOnline()) {
+      try {
+        const read = await fetchTransitions(client, key);
+        data.issueDetails.replaceExtras(key, { transitions: read }, Date.now());
+        if (read.from === issue.status.id || !read.from)
+          return {
+            state: 'ready',
+            moves: ordered(read.moves.map((m) => m.to)),
+          };
+      } catch (error) {
+        if (!isOfflineError(error))
+          console.warn(`[jira] ${key}: transitions not read`, error);
+      }
+    }
+    // Read before, for the status it's in: better than nothing.
+    if (forNow)
+      return { state: 'ready', moves: ordered(forNow.moves.map((m) => m.to)) };
+    return { state: net.isOnline() ? 'failed' : 'offline', moves: [] };
+  });
 
   return outbox;
 }

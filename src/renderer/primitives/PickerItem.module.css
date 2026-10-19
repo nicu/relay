@@ -1,9 +1,9 @@
-/* Its row's height; the label sits at the bottom, over the options. */
+/* Its row's height; the label sits low, close to the options under it. */
 .heading {
   display: flex;
   align-items: flex-end;
   height: var(--picker-heading-h);
-  padding: 0 var(--sp-8) var(--sp-8);
+  padding: 0 var(--row-pad-x) var(--sp-3);
   color: var(--faint);
   font-size: var(--text-micro);
   font-weight: var(--weight-strong);

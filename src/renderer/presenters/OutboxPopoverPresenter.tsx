@@ -23,6 +23,10 @@ export interface OutboxRowView {
   conflict?: boolean;
   /** Why Jira refused it, or that it waits. */
   title: string;
+  /** Refused: Jira's reason, shown under it. */
+  reason?: string;
+  /** The words it carries (a comment's): Copy text keeps them. */
+  copyText?: string;
 }
 
 /**
@@ -38,7 +42,7 @@ export function OutboxPopoverPresenter({
   rows,
   popoverRef,
   onOpen,
-  onRetry,
+  onCopy,
   onDiscard,
   onKeepMine,
   onTryNow,
@@ -53,7 +57,8 @@ export function OutboxPopoverPresenter({
   anchor: FloatingAnchor;
   popoverRef?: Ref<HTMLDivElement>;
   onOpen: (issueKey: string) => void;
-  onRetry: (id: number) => void;
+  /** Copies a refused change's text (a comment) before it's discarded. */
+  onCopy: (text: string) => void;
   onDiscard: (id: number) => void;
   /** Conflict: send it over what Jira has now. */
   onKeepMine: (id: number) => void;
@@ -100,7 +105,10 @@ export function OutboxPopoverPresenter({
           text={row.text}
           time={row.time}
           title={row.title}
+          detail={row.conflict ? undefined : row.reason}
           onOpen={() => onOpen(row.issueKey)}
+          // Refused: sending it again as it is can't work, so no Retry; the
+          // issue opens to change it, its text can be kept, or it goes.
           actions={
             row.conflict
               ? [
@@ -108,8 +116,13 @@ export function OutboxPopoverPresenter({
                   { label: 'Keep theirs', onClick: () => onDiscard(row.id) },
                 ]
               : [
-                  ...(row.failed
-                    ? [{ label: 'Retry', onClick: () => onRetry(row.id) }]
+                  ...(row.failed && row.copyText
+                    ? [
+                        {
+                          label: 'Copy text',
+                          onClick: () => onCopy(row.copyText ?? ''),
+                        },
+                      ]
                     : []),
                   { label: 'Discard', onClick: () => onDiscard(row.id) },
                 ]

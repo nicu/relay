@@ -46,8 +46,13 @@ import {
   sameFieldValue,
   type FieldValue,
 } from '../jira/issue-edits';
+import { jiraMessage } from '../jira/errors';
 import { withSprint } from '../jira/sprints';
-import { assignIssue, transitionTo } from '../jira/transitions';
+import {
+  assignIssue,
+  TransitionRefused,
+  transitionTo,
+} from '../jira/transitions';
 import { createIssue, findCreated } from '../jira/issue-create';
 import {
   addWorklog,
@@ -282,6 +287,11 @@ interface Deps {
   files: PendingFiles;
   /** An issue created in the app got its Jira key (tabs, pages follow it). */
   renamed?: (from: string, to: string) => void;
+  /**
+   * A status move Jira won't make: it was undone (the issue is back where it
+   * was); says so, with Jira's reason.
+   */
+  moveRefused?: (op: OutboxOp, reason: string) => void;
   /** What a custom field is called in the list of changes ("Points"). */
   fieldName?: (id: string) => string | null;
   now?: () => number;
@@ -342,22 +352,16 @@ interface KindImpl {
   adopt?(client: JiraClient, op: OutboxOp): Promise<boolean>;
 }
 
-/** The user-facing reason Jira refused a write. */
-function jiraMessage(error: unknown): string {
-  if (isApiError(error)) {
-    const body = error.body as
-      | { errorMessages?: unknown; errors?: Record<string, unknown> }
-      | undefined;
-    const messages = [
-      ...(Array.isArray(body?.errorMessages) ? body.errorMessages : []),
-      ...Object.values(body?.errors ?? {}),
-    ].filter((m): m is string => typeof m === 'string' && m.trim() !== '');
-    if (messages.length) return messages.join(' ');
-    if (error.status === 403) return 'Jira says you aren’t allowed to do this.';
-    if (error.status === 404) return 'Jira can’t find the issue any more.';
-    return `Jira refused it (${error.status}).`;
-  }
-  return error instanceof Error ? error.message : String(error);
+/** The words a change carries that a discard would lose. */
+function copyTextOf(op: OutboxOp): string | undefined {
+  const payload = op.payload as { body?: unknown; comment?: unknown } | null;
+  const text =
+    op.kind === 'comment.add' || op.kind === 'comment.edit'
+      ? payload?.body
+      : op.kind === 'worklog.add' || op.kind === 'worklog.edit'
+        ? payload?.comment
+        : undefined;
+  return typeof text === 'string' && text.trim() ? text : undefined;
 }
 
 export class Outbox {
@@ -935,11 +939,15 @@ export class Outbox {
         revert: (op) =>
           setStatus(issues, op.issueKey, op.base as TransitionPayload | null),
         push: async (client, op) => {
-          await transitionTo(
-            client,
-            op.issueKey,
-            op.payload as TransitionPayload,
-          );
+          // The transition read for the status it leaves: one request.
+          const to = op.payload as TransitionPayload;
+          const from = (op.base as TransitionPayload | null)?.id;
+          const set = issueDetails.transitionSet(op.issueKey);
+          const known =
+            from && set?.from === from
+              ? set.moves.find((move) => move.to.id === to.id)?.transitionId
+              : undefined;
+          await transitionTo(client, op.issueKey, to, known);
           outbox.remove(op.id);
         },
       },
@@ -1343,6 +1351,7 @@ export class Outbox {
       label: this.kinds[op.kind].label(op),
       state: op.state,
       error: op.error ?? undefined,
+      copyText: copyTextOf(op),
       createdAt: op.createdAt,
     }));
     return { entries, paused: this.paused };
@@ -1520,5 +1529,11 @@ export class Outbox {
       if (error.status >= 500) return later(true);
     }
     this.deps.outbox.setState(op.id, 'failed', { error: jiraMessage(error) });
+    // A move the workflow won't make can't succeed later: it's undone, and
+    // said why, instead of waiting in Not saved for a retry that can't work.
+    if (op.kind === 'transition' && error instanceof TransitionRefused) {
+      this.discard(op.id);
+      this.deps.moveRefused?.(op, error.message);
+    }
   }
 }

@@ -1,7 +1,7 @@
 .row {
   display: flex;
   align-items: center;
-  height: var(--change-row-h);
+  min-height: var(--change-row-h);
   padding: 0 var(--sp-14);
   border-top: var(--hairline) solid var(--line);
   font-size: var(--text-control);
@@ -14,11 +14,12 @@
 .open {
   display: flex;
   flex: 1;
-  align-items: center;
-  gap: var(--sp-9);
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-2);
   min-width: 0;
-  height: 100%;
-  padding: 0;
+  min-height: var(--change-row-h);
+  padding: var(--sp-6) 0;
   border: 0;
   background: transparent;
   color: var(--text);
@@ -26,9 +27,18 @@
   text-align: left;
 }
 
+/* The change: its mark, key, what changed and when, on one line. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-9);
+  min-width: 0;
+}
+
+/* The key stays whole on one line; what changed gives way. */
 .key {
   flex: none;
-  width: var(--outbox-key-w);
+  white-space: nowrap;
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: var(--text-micro);
@@ -74,4 +84,12 @@
 
 .action:hover {
   color: var(--text);
+}
+
+/* Why Jira refused it, under the change, lined up with the key. */
+.detail {
+  padding-left: calc(var(--icon-sm) + var(--sp-9));
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: var(--leading);
 }

@@ -1,4 +1,4 @@
-import { isNetworkError, isOAuthError } from 'jira.js';
+import { isApiError, isNetworkError, isOAuthError } from 'jira.js';
 
 export type JiraAuthErrorCode =
   /** API token: the email/token pair was rejected. */
@@ -76,4 +76,22 @@ export function toJiraAuthError(error: unknown): JiraAuthError {
       cause: error,
     },
   );
+}
+
+/** The user-facing reason Jira refused a write. */
+export function jiraMessage(error: unknown): string {
+  if (isApiError(error)) {
+    const body = error.body as
+      | { errorMessages?: unknown; errors?: Record<string, unknown> }
+      | undefined;
+    const messages = [
+      ...(Array.isArray(body?.errorMessages) ? body.errorMessages : []),
+      ...Object.values(body?.errors ?? {}),
+    ].filter((m): m is string => typeof m === 'string' && m.trim() !== '');
+    if (messages.length) return messages.join(' ');
+    if (error.status === 403) return 'Jira says you aren’t allowed to do this.';
+    if (error.status === 404) return 'Jira can’t find the issue any more.';
+    return `Jira refused it (${error.status}).`;
+  }
+  return error instanceof Error ? error.message : String(error);
 }

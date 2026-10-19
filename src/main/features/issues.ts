@@ -221,7 +221,10 @@ export function registerIssues(
       // stored ones.
       fetchPriorities(client)
         .then((list) => settings.set('jira.priorities', list))
-        .catch(() => undefined),
+        .catch((error: unknown) => {
+          if (!isOfflineError(error))
+            console.warn('[jira] priorities not read', error);
+        }),
     ])
       .then(([fields]) => {
         siteFields = fields;
@@ -606,6 +609,23 @@ export function registerIssues(
       return keys.flatMap((key) => found.get(key) ?? []);
     },
   );
+
+  // The priority menu's choices: kept, else read now (none were read at
+  // connect, or that failed).
+  commands.handle('issues.priorities', async () => {
+    const kept = settings.get('jira.priorities') ?? [];
+    const client = jira.client();
+    if (kept.length > 0 || !client || !net.isOnline()) return kept;
+    try {
+      const list = await fetchPriorities(client);
+      settings.set('jira.priorities', list);
+      return list;
+    } catch (error) {
+      if (!isOfflineError(error))
+        console.warn('[jira] priorities not read', error);
+      return kept;
+    }
+  });
 
   // The New issue form's choices. Issue types come from Jira when it's
   // reachable (kept per project for offline), else the kept ones, else

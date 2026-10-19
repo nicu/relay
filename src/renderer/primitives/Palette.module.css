@@ -105,6 +105,11 @@
   color: var(--on-row-active);
 }
 
+/* A chosen row (checked): a neutral tint; the accent marks the cursor. */
+.item.chosen:not(.active) {
+  background: var(--row-chosen);
+}
+
 /* A menu's row: as tall as a picker's. */
 .item.menuItem {
   gap: var(--sp-6);
@@ -135,13 +140,16 @@
 .check {
   display: inline-flex;
   flex: none;
-  justify-content: center;
-  width: var(--icon-sm);
-  color: var(--sel-ink);
+  color: var(--text);
 }
 
+/* As a picker's heading (PickerItem's): its row's height, the label at
+   the bottom. */
 .menuHeading {
-  padding: var(--sp-4) var(--sp-8) var(--sp-2);
+  display: flex;
+  align-items: flex-end;
+  height: var(--picker-heading-h);
+  padding: 0 var(--row-pad-x) var(--sp-8);
 }
 
 .separator {

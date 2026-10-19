@@ -21,6 +21,11 @@
   text-align: left;
 }
 
+/* A chosen row: a neutral tint (the accent marks the cursor). */
+.chosen {
+  background: var(--row-chosen);
+}
+
 /* The row under the pointer or the keys: the accent, as menus and the
    palettes draw theirs. */
 .item:hover,
@@ -37,8 +42,7 @@
   display: inline-flex;
   flex: none;
   justify-content: center;
-  width: var(--icon-sm);
-  color: var(--sel-ink);
+  color: var(--text);
 }
 
 .label {

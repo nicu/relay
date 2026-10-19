@@ -42,22 +42,24 @@ export function MenuSurface({
       onDismiss={onDismiss}
     >
       {search && (
-        <input
-          type="text"
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={listId}
-          aria-activedescendant={activeId}
-          aria-label={search.placeholder}
-          className={styles.search}
-          placeholder={search.placeholder}
-          value={search.value}
-          spellCheck={false}
-          autoFocus
-          data-autofocus
-          onChange={(event) => search.onChange(event.target.value)}
-          onKeyDown={onKeyDown}
-        />
+        <div className={styles.searchRow}>
+          <input
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={listId}
+            aria-activedescendant={activeId}
+            aria-label={search.placeholder}
+            className={styles.search}
+            placeholder={search.placeholder}
+            value={search.value}
+            spellCheck={false}
+            autoFocus
+            data-autofocus
+            onChange={(event) => search.onChange(event.target.value)}
+            onKeyDown={onKeyDown}
+          />
+        </div>
       )}
       <div
         ref={listRef}

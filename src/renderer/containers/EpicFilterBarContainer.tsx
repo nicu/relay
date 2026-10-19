@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { UNASSIGNED, type EpicPerson } from '../../shared/epic-people';
 import { plural } from '../../shared/format';
-import { useCommandHandler } from '../hooks/useCommands';
+import { matchesBinding } from '../../shared/keymap';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
 import { usePlatform } from '../hooks/usePlatform';
 import { EpicFilterBarPresenter } from '../presenters/EpicFilterBarPresenter';
@@ -34,7 +35,7 @@ export function EpicFilterBarContainer({
   onToggle: (id: string) => void;
   onClear: () => void;
 }) {
-  const { shortcutFor } = usePlatform();
+  const { shortcutFor, keymap, platform } = usePlatform();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const popRef = useRef<HTMLDivElement>(null);
@@ -50,6 +51,20 @@ export function EpicFilterBarContainer({
   useCommandHandler('epic.choosePeople', () =>
     open ? setOpen(false) : show(),
   );
+  // ⌥M while the list is open: its field would type `µ` (a field keeps
+  // keys without ⌘), so the list takes it first.
+  useEffect(() => {
+    const binding = keymap['epic.onlyMine'];
+    if (!open || !binding) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!matchesBinding(binding, event, platform)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      void runCommand('epic.onlyMine', undefined);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [open, keymap, platform]);
   useDismiss(open, [popRef, chooseRef], (reason) => {
     setOpen(false);
     if (reason === 'escape') chooseRef.current?.focus();

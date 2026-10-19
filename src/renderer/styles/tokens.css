@@ -214,15 +214,14 @@
      search field over a long one. */
   --menu-min-w: 160px;
   --menu-max-w: 320px;
-  --menu-pad: 5px;
+  --menu-pad: var(--sp-8);
   --radius-menu: 8px;
-  --menu-search-h: 30px;
   /* Every row of a list you pick from (menus, pickers, the @ list, ⌘K, ⌘P):
      one text size, inset and radius, and the accent under the pointer or
-     the keys. Menus' and pickers' rows are `row-h` tall; the palettes',
-     which carry keys and more, `palette-item-h`. */
+     the keys. One height for all (`row-h`; the palettes' `palette-item-h`
+     is the same). */
   --text-row: var(--text-control);
-  --row-h: 26px;
+  --row-h: 32px;
   --row-pad-x: var(--sp-8);
   --radius-row: var(--radius-md);
   /* A popover as wide as its content (the @ list), within these. */
@@ -378,7 +377,7 @@
   --palette-w: 640px;
   --palette-top: 96px;
   --palette-input-h: 52px;
-  --palette-item-h: 32px;
+  --palette-item-h: var(--row-h);
   --palette-list-max-h: 404px;
   --palette-footer-h: 34px;
   --palette-chip-max-w: 340px;
@@ -629,6 +628,8 @@
   --palette-line: rgba(255, 255, 255, 0.07);
   --row-active: var(--sel);
   --on-row-active: var(--on-sel);
+  /* A chosen row (checked) that isn't under the pointer: a neutral tint. */
+  --row-chosen: rgba(255, 255, 255, 0.08);
   --palette-chip: rgba(255, 255, 255, 0.08);
   --key-cap-bg: rgba(255, 255, 255, 0.07);
   --rule-tok: var(--widget);
@@ -688,6 +689,7 @@
   --palette-line: rgba(0, 0, 0, 0.07);
   --row-active: var(--sel);
   --on-row-active: var(--on-sel);
+  --row-chosen: rgba(0, 0, 0, 0.05);
   --palette-chip: rgba(0, 0, 0, 0.06);
   --key-cap-bg: rgba(0, 0, 0, 0.06);
   --rule-tok: var(--inset);

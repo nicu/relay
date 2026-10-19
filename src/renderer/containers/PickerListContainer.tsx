@@ -31,7 +31,7 @@ export function PickerListContainer({
   groups: readonly PickerGroupView[];
   onToggle: (id: string) => void;
 }) {
-  const optionHeight = useTokenPx('--row-h');
+  const optionHeight = useTokenPx('--palette-item-h');
   const headingHeight = useTokenPx('--picker-heading-h');
   const maxHeight = useTokenPx('--rule-picker-max-h');
 

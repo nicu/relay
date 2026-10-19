@@ -225,7 +225,7 @@ export function useIssueFieldMenus() {
       lead: createElement(Avatar, {
         name: person.name,
         src: person.avatarUrl,
-        size: 'xs',
+        size: 'sm',
       }),
       checked: person.id === current,
       run: () => pick(person),

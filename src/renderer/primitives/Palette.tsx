@@ -160,8 +160,8 @@ function labelRuns(label: string, match?: [number, number]) {
 /**
  * One palette row: lead glyph, key, label (with the matched run), meta, keys;
  * with an excerpt, a second line of where else it matched. `menu`: a menu's
- * shorter row, with a check mark's column when `checked` is set (true or
- * false); `disabled` rows are dimmed and can't run.
+ * row; `checked`: a chosen one, tinted, its check mark at the end (as a
+ * picker's, `PickerItem`); `disabled` rows are dimmed and can't run.
  */
 export function PaletteItem({
   id,
@@ -224,6 +224,7 @@ export function PaletteItem({
   const classes = [
     styles.item,
     menu && styles.menuItem,
+    checked && styles.chosen,
     excerpt && styles.tall,
     active && styles.active,
     disabled && styles.disabled,
@@ -241,11 +242,6 @@ export function PaletteItem({
       onMouseDown={onMouseDown}
       onClick={disabled ? undefined : onSelect}
     >
-      {checked !== undefined && (
-        <span className={styles.check}>
-          {checked && <Icon name="check" size="xs" />}
-        </span>
-      )}
       {lead && <span className={styles.lead}>{lead}</span>}
       {excerpt ? (
         <span className={styles.body}>
@@ -266,8 +262,13 @@ export function PaletteItem({
       ) : (
         title
       )}
-      {(meta || aside || mark || keys.length > 0 || submenu) && (
+      {(meta || aside || mark || keys.length > 0 || submenu || checked) && (
         <span className={styles.trailing}>
+          {checked && (
+            <span className={styles.check}>
+              <Icon name="check" size="sm" />
+            </span>
+          )}
           {aside && <span className={styles.aside}>{aside}</span>}
           {mark === 'open' && (
             <span className={styles.openMark} aria-label="Open" />

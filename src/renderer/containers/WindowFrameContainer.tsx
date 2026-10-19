@@ -165,12 +165,15 @@ export function WindowFrameContainer() {
     navigation.activeId === 'my-work' || navigation.activeId === 'searched';
 
   // The right panel: dragged from its left edge, one width per variant.
-  // The Week page's shows the selected worklog's issue as My work's does.
+  // Every page with a panel of its own (an item, the Week's issue, Flow's
+  // rule editor) shows it edge to edge, as My work's; only placeholders sit
+  // in the inset frame.
   const inspectorVariant =
     navigation.activeId === 'needs-me' ||
     issuesPage ||
     pageIssue ||
-    navigation.activeId === 'week'
+    navigation.activeId === 'week' ||
+    navigation.activeId === 'flow'
       ? 'detail'
       : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');

@@ -13,7 +13,7 @@ import {
   useRuleDrafts,
 } from '../hooks/useRuleDrafts';
 import { usePlatform } from '../hooks/usePlatform';
-import { RuleEditorLayout } from '../layouts/RuleEditorLayout';
+import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { RuleEditorFooterPresenter } from '../presenters/RuleEditorFooterPresenter';
 import { RuleEditorHeaderPresenter } from '../presenters/RuleEditorHeaderPresenter';
@@ -112,7 +112,8 @@ function RuleEditor({
     }
   };
   return (
-    <RuleEditorLayout
+    <DetailPanelLayout
+      name="rule-editor"
       onKeyDown={onKeyDown}
       header={<RuleEditorHeaderPresenter saved={saved} />}
       body={

@@ -3,7 +3,7 @@
   flex: none;
   align-items: center;
   gap: var(--sp-8);
-  padding: var(--sp-8) var(--sp-12);
+  padding: var(--sp-8) var(--panel-pad-x);
 }
 
 .start {

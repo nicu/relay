@@ -49,7 +49,7 @@ const matchesFilter = (rule: Rule, filter: RulesFilter) =>
 
 /** Where focus is in the editor panel, ⌘R dry-runs the open rule. */
 const editorHasFocus = () =>
-  !!document.activeElement?.closest('[data-rule-editor]');
+  !!document.activeElement?.closest('[data-panel="rule-editor"]');
 
 /**
  * Flow → Rules: the ordered rule list with its filter, ⋯ import

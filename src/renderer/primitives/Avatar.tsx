@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { avatarUrl } from '../../shared/avatars';
+import { Icon } from './Icon';
 import styles from './Avatar.module.css';
 
 interface AvatarProps {
@@ -7,6 +8,8 @@ interface AvatarProps {
   src?: string;
   /** `md`: 44px profile avatar. `sm`: 20px, beside a line of text. `xs`: 14px, in a chip. */
   size?: 'xs' | 'sm' | 'md';
+  /** Nobody (Unassigned): a quiet ring with a person, the same size. */
+  empty?: boolean;
 }
 
 function initials(name: string) {
@@ -22,11 +25,18 @@ function initials(name: string) {
  * Round avatar; falls back to initials when the image is missing or offline.
  * Jira avatars load through main's avatar cache, so they show offline too.
  */
-export function Avatar({ name, src, size = 'md' }: AvatarProps) {
+export function Avatar({ name, src, size = 'md', empty }: AvatarProps) {
   // The source that failed: a new one gets its own try.
   const [failedSrc, setFailedSrc] = useState<string>();
   const sized =
     size === 'md' ? styles.avatar : `${styles.avatar} ${styles[size]}`;
+  if (empty) {
+    return (
+      <span className={`${sized} ${styles.empty}`} role="img" aria-label={name}>
+        <Icon name="person" size="sm" />
+      </span>
+    );
+  }
   if (src && src !== failedSrc) {
     return (
       <img

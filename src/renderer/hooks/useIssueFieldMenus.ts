@@ -298,7 +298,11 @@ export function useIssueFieldMenus() {
           ? [
               {
                 label: 'Unassigned',
-                lead: icon('person'),
+                lead: createElement(Avatar, {
+                  name: 'Unassigned',
+                  size: 'sm',
+                  empty: true,
+                }),
                 checked: current === null,
                 run: () => pick(null),
               },

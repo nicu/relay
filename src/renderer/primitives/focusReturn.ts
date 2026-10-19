@@ -12,6 +12,8 @@ export function holdFocus(): () => void {
   const visible = back instanceof HTMLElement && back.matches(':focus-visible');
   return () => {
     if (back instanceof HTMLElement && back.isConnected)
-      back.focus({ focusVisible: visible });
+      // It was where it is: giving focus back never scrolls the view (a
+      // board card under a page's head would pull the head out of sight).
+      back.focus({ focusVisible: visible, preventScroll: true });
   };
 }

@@ -115,7 +115,7 @@ export function EpicFilterBarContainer({
               meta: String(person.count),
               person:
                 person.id === UNASSIGNED
-                  ? undefined
+                  ? { name: nameOf(person), empty: true }
                   : { name: person.name, avatarUrl: person.avatarUrl },
             })),
           },

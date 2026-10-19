@@ -16,7 +16,8 @@ type PickerRow =
       label: string;
       checked: boolean;
       meta?: string;
-      person?: { name: string; avatarUrl?: string };
+      /** Its avatar; `empty` for nobody (Unassigned), the same size. */
+      person?: { name: string; avatarUrl?: string; empty?: boolean };
     };
 
 /**
@@ -127,6 +128,7 @@ export function PickerListContainer({
                   <Avatar
                     name={row.person.name}
                     src={row.person.avatarUrl}
+                    empty={row.person.empty}
                     size="sm"
                   />
                 )

@@ -412,6 +412,10 @@ export interface CommandMap {
    * (its `direction` display option, so it's kept per view).
    */
   'issues.toggleSortDirection': Spec;
+  /** An epic's Timeline: zoom the Gantt in, out, or back to fit the width. */
+  'timeline.zoomIn': Spec;
+  'timeline.zoomOut': Spec;
+  'timeline.zoomFit': Spec;
   /**
    * Flips an issue's Comments and Activity between newest and oldest first
    * (preference `threadOldestFirst`, for every issue).
@@ -1167,6 +1171,21 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.toggleDisplayOptions': {
     host: 'window',
     title: 'View Options…',
+    palette: { section: 'view' },
+  },
+  'timeline.zoomIn': {
+    host: 'window',
+    title: 'Zoom In on Timeline',
+    palette: { section: 'view' },
+  },
+  'timeline.zoomOut': {
+    host: 'window',
+    title: 'Zoom Out on Timeline',
+    palette: { section: 'view' },
+  },
+  'timeline.zoomFit': {
+    host: 'window',
+    title: 'Fit Timeline to Width',
     palette: { section: 'view' },
   },
   'issues.toggleSortDirection': {

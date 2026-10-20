@@ -1,5 +1,5 @@
 import { usePlatform } from '../hooks/usePlatform';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { formatPoints } from '../../shared/epic';
 import { byPeople, epicPeople } from '../../shared/epic-people';
@@ -25,6 +25,7 @@ import { openIssues } from '../hooks/openIssues';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useEpicPeopleFilter } from '../hooks/useEpicPeopleFilter';
+import { useTimelineViewport } from '../hooks/useTimelineViewport';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
@@ -161,6 +162,10 @@ export function EpicPageContainer({
     [mode, theirs, now, details.dueDate, weekStartsOn],
   );
 
+  // The Gantt's zoom and sideways scroll (pinch, ⌘-scroll, ⌥⌘= ⌥⌘− ⌥⌘0).
+  const [gantt, setGantt] = useState<HTMLDivElement | null>(null);
+  useTimelineViewport(timeline ? gantt : null, timeline?.weeks.length ?? 0);
+
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
 
@@ -226,6 +231,7 @@ export function EpicPageContainer({
           : 'their';
     body = (
       <EpicTimelineLayout
+        ganttRef={setGantt}
         chart={
           <EpicBurnupPresenter
             summary={[

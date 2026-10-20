@@ -3,6 +3,12 @@
   height: var(--column-header-h);
 }
 
+/* The header's row spans the width, so its columns line up with the rows'. */
+.head > * {
+  flex: 1;
+  min-width: 0;
+}
+
 /* The issue column: as wide on every row and over them. */
 .label {
   display: flex;

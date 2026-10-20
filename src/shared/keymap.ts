@@ -55,6 +55,10 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issues.showList': 'Mod+Alt+L',
   'issues.showBoard': 'Mod+Alt+B',
   'issues.showTimeline': 'Mod+Alt+T',
+  // The Timeline's Gantt: ⌘= / ⌘− zoom the window, so ⌥ zooms the chart.
+  'timeline.zoomIn': 'Mod+Alt+=',
+  'timeline.zoomOut': 'Mod+Alt+-',
+  'timeline.zoomFit': 'Mod+Alt+0',
   // An issue view's ordering, ascending or descending.
   'issues.toggleSortDirection': 'Mod+Shift+O',
   // An issue's Comments and Activity, newest or oldest first.

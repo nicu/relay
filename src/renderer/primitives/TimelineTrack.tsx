@@ -9,9 +9,12 @@ const percent = (fraction: number) =>
 /**
  * A row's weeks, side by side with a hairline before each: the Gantt's
  * header (with `labels`) and each issue's track (with today and its bar as
- * children). Fills its slot. The header shows only the labels that fit: a
- * label every so many weeks, each at least `--timeline-label-gap` apart,
- * running on over the blank weeks after it.
+ * children). Fills its slot. The weeks sit on a lane as wide as
+ * `--timeline-lane-w` (the track's width by default), moved sideways by
+ * `--timeline-shift`: set on an ancestor, they zoom and scroll every row
+ * at once (`useTimelineViewport`). The header shows only the labels that
+ * fit: a label every so many weeks, each at least `--timeline-label-gap`
+ * apart, running on over the blank weeks after it.
  */
 export function TimelineTrack({
   weeks,
@@ -26,29 +29,34 @@ export function TimelineTrack({
   today?: number;
   children?: ReactNode;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const every = useLabelStep(ref, weeks, !!labels);
+  const lane = useRef<HTMLDivElement>(null);
+  const every = useLabelStep(lane, weeks, !!labels);
   return (
     <div
-      ref={ref}
       className={labels ? `${styles.track} ${styles.head}` : styles.track}
-      style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}
+      data-timeline-track
     >
-      {Array.from({ length: weeks }, (_, index) => (
-        <span key={index} className={styles.week}>
-          {index % every === 0 && labels?.[index] && (
-            <span className={styles.label}>{labels[index]}</span>
-          )}
-        </span>
-      ))}
-      {children}
-      {today !== undefined && (
-        <span
-          className={styles.today}
-          style={{ left: percent(today) }}
-          aria-hidden="true"
-        />
-      )}
+      <div
+        ref={lane}
+        className={styles.lane}
+        style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}
+      >
+        {Array.from({ length: weeks }, (_, index) => (
+          <span key={index} className={styles.week}>
+            {index % every === 0 && labels?.[index] && (
+              <span className={styles.label}>{labels[index]}</span>
+            )}
+          </span>
+        ))}
+        {children}
+        {today !== undefined && (
+          <span
+            className={styles.today}
+            style={{ left: percent(today) }}
+            aria-hidden="true"
+          />
+        )}
+      </div>
     </div>
   );
 }

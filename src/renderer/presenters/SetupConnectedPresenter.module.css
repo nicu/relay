@@ -28,14 +28,3 @@
   flex-direction: column;
   min-width: 0;
 }
-
-.facts {
-  display: grid;
-  grid-template-columns: var(--facts-label-w) minmax(0, 1fr);
-  gap: var(--sp-10);
-  margin: 0;
-}
-
-.facts dd {
-  margin: 0;
-}

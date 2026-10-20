@@ -1,5 +1,6 @@
 import type { RuleToken as RuleTokenData } from '../../shared/rules/text';
 import {
+  Facts,
   FoldButton,
   Notice,
   Prose,
@@ -40,26 +41,14 @@ export function McpRequestPresenter({
 }: McpRequestPresenterProps) {
   return (
     <div className={styles.request}>
-      <dl className={styles.facts}>
-        <dt>
-          <Text variant="meta">Client</Text>
-        </dt>
-        <dd>
-          <Text variant="body">{clientLabel}</Text>
-        </dd>
-        <dt>
-          <Text variant="meta">Tool</Text>
-        </dt>
-        <dd>
-          <Text variant="mono">{tool}</Text>
-        </dd>
-        <dt>
-          <Text variant="meta">Summary</Text>
-        </dt>
-        <dd>
-          <Text variant="body">{summary}</Text>
-        </dd>
-      </dl>
+      <Facts
+        small
+        items={[
+          { label: 'Client', value: <Text variant="body">{clientLabel}</Text> },
+          { label: 'Tool', value: <Text variant="mono">{tool}</Text> },
+          { label: 'Summary', value: <Text variant="body">{summary}</Text> },
+        ]}
+      />
       {replaces.length > 0 && (
         <Notice icon="warning" tone="warning">
           Replaces: {replaces.join(', ')}

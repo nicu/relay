@@ -1,21 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PreferenceKey } from '../../shared/settings';
-import { runCommand } from '../hooks/useCommands';
 import { InlineInput } from '../primitives';
 
 const SAVE_AFTER_MS = 500;
 
-/** A text preference, saved a moment after typing stops (and on blur). */
+/** A text setting, saved a moment after typing stops (and on blur). */
 export function SettingsTextContainer({
   label,
-  pref,
   value,
   placeholder,
+  onSave,
 }: {
   label: string;
-  pref: PreferenceKey;
   value: string;
   placeholder?: string;
+  onSave: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -24,7 +22,7 @@ export function SettingsTextContainer({
   const save = () => {
     clearTimeout(timer.current);
     if (pending.current === undefined) return;
-    void runCommand('settings.set', { key: pref, value: pending.current });
+    onSave(pending.current);
     pending.current = undefined;
   };
   const latestSave = useRef(save);

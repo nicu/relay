@@ -36,6 +36,7 @@ import { APP_NAME, moveLegacyUserData } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
+import { registerAssistant } from './main/features/assistant';
 import { registerWindowIpc } from './main/windows/ipc';
 import { WindowManager } from './main/windows/manager';
 
@@ -173,6 +174,12 @@ function startApp() {
         ),
     });
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
+    registerAssistant(context, {
+      queries,
+      mutations: inbox.mutations,
+      record: undo.record,
+      changed: (changed) => data.sync.changed(changed),
+    });
     const mcp = registerMcp(context, {
       toolset: createMcpToolset({
         queries,

@@ -4,7 +4,8 @@ import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { EMPTY_TABS, type TabsView } from '../../shared/tabs';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
-import { useIssueEntries } from './useIssueLinks';
+import { useIssueFieldMenus } from './useIssueFieldMenus';
+import { issueMenu, useIssueEntries } from './useIssueLinks';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
 
@@ -41,65 +42,70 @@ export function useTabs() {
   const openMenu = useContextMenu();
   const { acceleratorFor } = usePlatform();
   const entriesFor = useIssueEntries();
+  const { fieldEntries } = useIssueFieldMenus();
 
   const tabEntries = useCallback(
     (key: string): MenuEntry[] => {
       const tab = view.tabs.find((t) => t.key === key);
       const groups = view.groups.filter((g) => g.id !== tab?.groupId);
       const issue = entriesFor(key, { localKeys: false });
-      return [
-        { header: key },
-        issue.openInBrowser,
-        issue.copyLink,
-        { separator: true },
-        {
-          label: tab?.pinned ? 'Unpin' : 'Pin',
-          accelerator: acceleratorFor('tabs.togglePin'),
-          run: () =>
-            void runCommand('tabs.setPinned', { key, pinned: !tab?.pinned }),
-        },
-        {
-          label: 'Add to new group',
-          accelerator: acceleratorFor('tabs.group'),
-          run: () => void runCommand('tabs.group', { keys: [key] }),
-        },
-        ...groups.map(
-          (group): MenuEntry => ({
-            label: `Add to “${group.name}”`,
+      // The issue's menu, its tab's own entries after it.
+      return issueMenu(key, issue, {
+        fields: fieldEntries(key),
+        actions: [
+          {
+            label: tab?.pinned ? 'Unpin' : 'Pin',
+            accelerator: acceleratorFor('tabs.togglePin'),
             run: () =>
-              void runCommand('tabs.group', { keys: [key], groupId: group.id }),
-          }),
-        ),
-        ...(tab?.groupId
-          ? [
-              {
-                label: 'Remove from group',
-                accelerator: acceleratorFor('tabs.ungroup'),
-                run: () => void runCommand('tabs.ungroup', { keys: [key] }),
-              },
-            ]
-          : []),
-        { separator: true },
-        {
-          label: 'Close',
-          accelerator: acceleratorFor('tabs.closeActive'),
-          run: () => void runCommand('tabs.close', { keys: [key] }),
-        },
-        {
-          label: 'Close other tabs',
-          accelerator: acceleratorFor('tabs.closeOthers'),
-          enabled: view.tabs.some((t) => !t.pinned && t.key !== key),
-          run: () => void runCommand('tabs.closeOthers', { key }),
-        },
-        {
-          label: 'Close all tabs',
-          accelerator: acceleratorFor('tabs.closeAll'),
-          enabled: view.tabs.some((t) => !t.pinned),
-          run: () => void runCommand('tabs.closeAll', undefined),
-        },
-      ];
+              void runCommand('tabs.setPinned', { key, pinned: !tab?.pinned }),
+          },
+          {
+            label: 'Add to new group',
+            accelerator: acceleratorFor('tabs.group'),
+            run: () => void runCommand('tabs.group', { keys: [key] }),
+          },
+          ...groups.map(
+            (group): MenuEntry => ({
+              label: `Add to “${group.name}”`,
+              run: () =>
+                void runCommand('tabs.group', {
+                  keys: [key],
+                  groupId: group.id,
+                }),
+            }),
+          ),
+          ...(tab?.groupId
+            ? [
+                {
+                  label: 'Remove from group',
+                  accelerator: acceleratorFor('tabs.ungroup'),
+                  run: () => void runCommand('tabs.ungroup', { keys: [key] }),
+                },
+              ]
+            : []),
+        ],
+        trailing: [
+          {
+            label: 'Close',
+            accelerator: acceleratorFor('tabs.closeActive'),
+            run: () => void runCommand('tabs.close', { keys: [key] }),
+          },
+          {
+            label: 'Close other tabs',
+            accelerator: acceleratorFor('tabs.closeOthers'),
+            enabled: view.tabs.some((t) => !t.pinned && t.key !== key),
+            run: () => void runCommand('tabs.closeOthers', { key }),
+          },
+          {
+            label: 'Close all tabs',
+            accelerator: acceleratorFor('tabs.closeAll'),
+            enabled: view.tabs.some((t) => !t.pinned),
+            run: () => void runCommand('tabs.closeAll', undefined),
+          },
+        ],
+      });
     },
-    [view, acceleratorFor, entriesFor],
+    [view, acceleratorFor, entriesFor, fieldEntries],
   );
 
   const tabMenu = useCallback(

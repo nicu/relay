@@ -4,20 +4,6 @@
   gap: var(--sp-8);
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: baseline;
-  gap: var(--sp-4) var(--sp-12);
-  margin: 0;
-}
-
-.facts dd {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .details {
   display: flex;
   flex-direction: column;

@@ -20,12 +20,14 @@ export function useActivityMenu() {
       at?: MenuPoint,
     ) => {
       const issue = entriesFor(issueKey, { commentId });
+      // The shared entries first, in the order every issue menu keeps,
+      // then the entry's own (docs/ui-structure.md › Menus).
       return openMenu(
         [
-          ...extra,
-          ...(extra.length > 0 ? [{ separator: true } as const] : []),
           issue.openInBrowser,
+          { separator: true },
           issue.copyLink,
+          ...(extra.length > 0 ? [{ separator: true } as const, ...extra] : []),
         ],
         at,
       );

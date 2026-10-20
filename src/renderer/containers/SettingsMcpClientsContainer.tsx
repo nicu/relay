@@ -3,7 +3,7 @@ import { MCP_CLIENT_KINDS, type McpClient } from '../../shared/mcp';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
-import { SettingsMcpClientsPresenter } from '../presenters/SettingsMcpClientsPresenter';
+import { SettingsListPresenter } from '../presenters/SettingsListPresenter';
 import { SettingsMcpClientAccessContainer } from './SettingsMcpClientAccessContainer';
 import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer';
 import type { SettingsConfirm } from './SettingsConfirmContainer';
@@ -33,50 +33,64 @@ export function SettingsMcpClientsContainer({
   const menu = useMenuButton();
 
   return (
-    <SettingsMcpClientsPresenter
+    <SettingsListPresenter
       empty="No clients yet. Add one, then paste its config into the client."
-      clients={clients.map((client) => ({
+      items={clients.map((client) => ({
         id: client.id,
         name: (
           <SettingsMcpClientNameContainer id={client.id} label={client.label} />
         ),
         meta: meta(client, now),
-        access: (
+        controls: (
           <SettingsMcpClientAccessContainer
             id={client.id}
             label={client.label}
             access={client.access}
           />
         ),
-        onCopy: () => void runCommand('mcp.copyConfig', { id: client.id }),
-        onRegenerate: () =>
-          onConfirm({
-            title: `Regenerate the token for “${client.label}”?`,
-            detail:
-              'The current token stops working at once. The new config is copied; paste it into the client.',
-            confirmLabel: 'Regenerate',
-            command: 'mcp.regenerateToken',
-            params: { id: client.id },
-          }),
-        onRemove: () =>
-          onConfirm({
-            title: `Remove “${client.label}”?`,
-            detail: 'Its token stops working at once.',
-            confirmLabel: 'Remove',
-            command: 'mcp.removeClient',
-            params: { id: client.id },
-          }),
+        actions: [
+          {
+            label: 'Copy config',
+            onClick: () => void runCommand('mcp.copyConfig', { id: client.id }),
+          },
+          {
+            label: 'Regenerate',
+            onClick: () =>
+              onConfirm({
+                title: `Regenerate the token for “${client.label}”?`,
+                detail:
+                  'The current token stops working at once. The new config is copied; paste it into the client.',
+                confirmLabel: 'Regenerate',
+                command: 'mcp.regenerateToken',
+                params: { id: client.id },
+              }),
+          },
+          {
+            label: 'Remove',
+            danger: true,
+            onClick: () =>
+              onConfirm({
+                title: `Remove “${client.label}”?`,
+                detail: 'Its token stops working at once.',
+                confirmLabel: 'Remove',
+                command: 'mcp.removeClient',
+                params: { id: client.id },
+              }),
+          },
+        ],
       }))}
-      addOpen={menu.open}
-      addRef={menu.buttonRef}
-      onAdd={() =>
-        void menu.show(
-          MCP_CLIENT_KINDS.map((entry) => ({
-            label: entry.label,
-            run: () => void runCommand('mcp.addClient', { kind: entry.kind }),
-          })),
-        )
-      }
+      add={{
+        label: 'Add client',
+        open: menu.open,
+        buttonRef: menu.buttonRef,
+        onClick: () =>
+          void menu.show(
+            MCP_CLIENT_KINDS.map((entry) => ({
+              label: entry.label,
+              run: () => void runCommand('mcp.addClient', { kind: entry.kind }),
+            })),
+          ),
+      }}
     />
   );
 }

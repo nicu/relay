@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useIssueFieldMenus } from '../hooks/useIssueFieldMenus';
 import type { IssueDevelopment, IssueWebLink } from '../../shared/data/models';
 import type { IssueDetails } from '../../shared/data/queries';
 import { dayStart } from '../../shared/calendar';
@@ -477,6 +478,7 @@ function RailSections({
   const now = useNow();
   const openMenu = useContextMenu();
   const entriesFor = useIssueEntries();
+  const { fieldEntries } = useIssueFieldMenus();
   const addLink = useMutation('issueLinkAdd');
   const removeLink = useMutation('issueLinkRemove');
   const [adding, setAdding] = useState<string | null>(null);
@@ -625,7 +627,7 @@ function RailSections({
                   issueMenu(
                     item.key,
                     entriesFor(item.key, { localKeys: false }),
-                    { peek: false },
+                    { fields: fieldEntries(item.key) },
                   ),
                   at,
                 )

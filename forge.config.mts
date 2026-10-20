@@ -12,16 +12,45 @@ import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-nati
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
 // The Vite plugin bundles everything into .vite/, except modules Vite must
-// leave external (native addons). Those, and only those, ship from node_modules.
-const RUNTIME_MODULES = ['@napi-rs/keyring'];
+// leave external: native addons, and the Assistant worker's modules that load
+// files beside their own code (the ripgrep binary, .wasm files). Those, and
+// only those, ship from node_modules.
+const RUNTIME_MODULES = [
+  '@napi-rs/keyring',
+  '@vscode/ripgrep',
+  'web-tree-sitter',
+  'tree-sitter-wasms',
+];
+
+// The grammars the Assistant's outlines use; the package holds dozens more.
+const GRAMMARS = ['typescript', 'tsx', 'c_sharp'];
 
 function keepInPackage(file: string) {
   if (!file) return true;
   if (file.startsWith('/.vite') || file === '/package.json') return true;
-  if (file === '/node_modules' || file === '/node_modules/@napi-rs')
+  if (file === '/node_modules') return true;
+  // Scope folders that hold one (@napi-rs, @vscode).
+  if (
+    RUNTIME_MODULES.some(
+      (name) => file === `/node_modules/${name.split('/')[0]}`,
+    )
+  )
     return true;
+  if (file.startsWith('/node_modules/tree-sitter-wasms/')) {
+    const rest = file.slice('/node_modules/tree-sitter-wasms/'.length);
+    return (
+      rest === 'package.json' ||
+      rest === 'out' ||
+      GRAMMARS.some((name) => rest === `out/tree-sitter-${name}.wasm`)
+    );
+  }
+  // web-tree-sitter's debug build and source maps aren't needed.
+  if (file.startsWith('/node_modules/web-tree-sitter/')) {
+    return !file.endsWith('.map') && !file.includes('/debug');
+  }
   // The keyring loads its prebuilt binary from a sibling platform package
-  // (@napi-rs/keyring-darwin-arm64, ...).
+  // (@napi-rs/keyring-darwin-arm64, ...); ripgrep likewise
+  // (@vscode/ripgrep-darwin-arm64, ...).
   return RUNTIME_MODULES.some((name) =>
     file.startsWith(`/node_modules/${name}`),
   );
@@ -29,7 +58,13 @@ function keepInPackage(file: string) {
 
 const config: ForgeConfig = {
   packagerConfig: {
-    asar: true,
+    asar: {
+      // Executables and the files .wasm loaders read can't run from inside
+      // the archive: ripgrep's binary, tree-sitter's runtime and grammars.
+      // AutoUnpackNativesPlugin adds native addons to this.
+      unpack:
+        '**/node_modules/{@vscode/ripgrep-*/bin/**,web-tree-sitter/*.wasm,tree-sitter-wasms/out/*.wasm}',
+    },
     name: 'Relay',
     executableName: 'Relay',
     appBundleId: 'com.nicuciocan.relay',
@@ -93,6 +128,13 @@ const config: ForgeConfig = {
           // ships inside .vite/ like the rest of the bundle.
           entry: 'src/mcp-bridge.ts',
           config: 'vite.mcp-bridge.config.mts',
+          target: 'main',
+        },
+        {
+          // The Assistant's utility process, forked by the main process
+          // (src/main/assistant/runner.ts) as .vite/build/assistant-worker.cjs.
+          entry: 'src/main/assistant/worker.ts',
+          config: 'vite.assistant-worker.config.mts',
           target: 'main',
         },
       ],

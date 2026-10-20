@@ -5,15 +5,16 @@ One modal over the current screen in the main window (visual spec: `reference/se
 ## Registry (`src/shared/settings.ts`)
 
 - **Sections** in nav order, grouped: App (General, Appearance, Notifications, Keyboard shortcuts) · Jira (Account & sync, Workflow & rules) · Assistant (Model, MCP & integrations) · Data (Data & privacy, About).
-- **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`), its options, and either a preference key (a stored value) or a command id (a button runs it).
-- **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, Model, MCP server, GitHub, crash reports, release notes, licenses.
+- **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`, `assistant`, `repos`), its options, and either a preference key (a stored value) or a command id (a button runs it).
+- **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, GitHub, crash reports, release notes, licenses.
 - Search matches label, description, group and section names; results are grouped by section with a breadcrumb, and the nav shows hit counts.
 
 ## Values
 
 - **Preferences** live in one main-owned store, `app.preferences` (`Preferences` in `src/shared/settings.ts`), persisted in the `settings` table as one JSON value and normalised on read. Renderers read it with `useStore`; every change goes through the command `settings.set { key, value }`. Defaults keep today's behaviour.
 - The theme keeps its own store (`app.theme`, command `app.setTheme`); its row points there.
-- Main applies each preference where it matters: login item, sync interval, sync on wake, the involved-issues query, the rules engine, notifications, the dock badge, calendars, the keymap.
+- Main applies each preference where it matters: login item, sync interval, sync on wake, the involved-issues query, the rules engine, notifications, the dock badge, calendars, the keymap, the Assistant.
+- Secrets never go in preferences: the model's API key is in the keychain (`assistant.apiKey`), written by `assistant.setApiKey` and never read back by a renderer.
 
 ## Pages
 
@@ -35,7 +36,12 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (Asking before Jira changes is per rule. Rule changes apply to new events; Flow → Rules → ⋯ → Apply rules to existing events applies them to stored ones.)
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).
   - Import… / Export….
-- **Model, MCP & integrations**: shown, all coming soon.
+- **Model** (the Assistant, docs/assistant.md; preference `assistant`):
+  - Provider: Off (the Assistant doesn't run; its draft entries say to choose a model) or OpenAI-compatible (any server with that API, local or remote).
+  - Connection: endpoint URL; model (picked from the endpoint's list once a test has listed it, typed otherwise); API key (write-only: typed, saved to the keychain on Enter or blur, then shown only as "Stored in the keychain", with Remove); status with Test (`assistant.testConnection`: `GET {endpoint}/models`, Connected with the number of models, or why not, such as "Can't reach … Is the server running?"). The page tests once when shown while the Assistant is on, and again after the key changes; a new endpoint clears the last result.
+  - What leaves this computer: nothing while off or when the endpoint is local (localhost, 127.x); otherwise the issue and excerpts of its linked repository go to the endpoint when the Assistant runs.
+  - Repositories (preference `repos`, Jira project key → folder): one row per project with its folder and state (Git repository, Not a git repository, Folder missing; `assistant.repoStatus`), Change… (`assistant.pickRepo`, a folder dialog) and Remove (`assistant.removeRepo`). Link a repository… offers the projects of the stored issues, or Other project… to type a key, then asks for the folder.
+- **MCP & integrations**: the local MCP server (mode, status, ask before write tools, Jira searches, port), its clients, GitHub (coming soon).
 - **Data & privacy**: local database size + Show in Finder; Clear data… (a checklist like a browser's "Clear site data": copies of Jira data — issues, descriptions and comments, attachment images, worklogs, activity history — are ticked and download again; your own data — Searched issues, "New" markers, Inbox with its marks, run history (rule runs and notifications), and rules (reset to defaults: the user's go, the built-in set comes back) — is unticked; settings and the connection always stay; `CLEAR_DATA` in shared/settings.ts, `settings.clearData`); crash reports (coming soon); reset all settings (keeps the Jira connection and rules); sign out and remove all data.
 - **About**: version and build date; logs (Show in Finder); release notes and licenses (coming soon).
 
@@ -52,8 +58,8 @@ Esc or the × button closes it; ⌘F focuses its search.
 
 ## Drawing it
 
-Settings uses the general primitives: `ModalSheet size="settings"` (under `SettingsSheet`, which adds the ×), `NavRow` with `hits` and `dimmed`, `Card variant="list"`, `Button size="control"` (`raised`, `raisedDanger`, `pick`), `InlineInput` (`control`, `number`, `time`, `name`) and `Text` (`status`, `detailMuted`, `detailFaint`). `primitives/Settings.tsx` holds only what exists nowhere else: the page title, group title, rows and blocks (search highlight, Coming soon, flash), theme cards, the account's identity and "Connected", and the empty search.
+Lists a setting holds (MCP clients, repositories) share `SettingsListPresenter`: a row per item with its actions, then an add button. Live states (the MCP server, Test connection) share `SettingsStatusPresenter`. Settings uses the general primitives: `ModalSheet size="settings"` (under `SettingsSheet`, which adds the ×), `NavRow` with `hits` and `dimmed`, `Card variant="list"`, `Button size="control"` (`raised`, `raisedDanger`, `pick`), `InlineInput` (`control`, `number`, `time`, `name`) and `Text` (`status`, `detailMuted`, `detailFaint`). `primitives/Settings.tsx` holds only what exists nowhere else: the page title, group title, rows and blocks (search highlight, Coming soon, flash), theme cards, the account's identity and "Connected", and the empty search.
 
 ## Not yet
 
-Every row marked coming soon, and settings for the assistant and MCP until those features exist.
+Every row marked coming soon.

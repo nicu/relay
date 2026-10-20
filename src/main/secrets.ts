@@ -10,7 +10,9 @@ export type SecretName =
   | 'jira.apiToken'
   /** OAuth sign-in: the current refresh token (rotated on every refresh). */
   | 'jira.refreshToken'
-  | `mcp.client.${string}`;
+  | `mcp.client.${string}`
+  /** The Assistant's model endpoint key, when it needs one. */
+  | 'assistant.apiKey';
 
 export interface Secrets {
   get(name: SecretName): string | null;

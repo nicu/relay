@@ -1,4 +1,12 @@
-import { Avatar, Button, Card, Divider, StatusPill, Text } from '../primitives';
+import {
+  Avatar,
+  Button,
+  Card,
+  Divider,
+  Facts,
+  StatusPill,
+  Text,
+} from '../primitives';
 import styles from './SetupConnectedPresenter.module.css';
 
 interface SetupConnectedPresenterProps {
@@ -32,26 +40,20 @@ export function SetupConnectedPresenter({
             </div>
           </div>
           <Divider />
-          <dl className={styles.facts}>
-            <dt>
-              <Text variant="detailMuted">Site</Text>
-            </dt>
-            <dd>
-              <Text variant="mono">{site}</Text>
-            </dd>
-            <dt>
-              <Text variant="detailMuted">Projects</Text>
-            </dt>
-            <dd>
-              <Text variant="detail">{projects}</Text>
-            </dd>
-            <dt>
-              <Text variant="detailMuted">Assigned to you</Text>
-            </dt>
-            <dd>
-              <Text variant="detail">{assigned}</Text>
-            </dd>
-          </dl>
+          <Facts
+            wide
+            items={[
+              { label: 'Site', value: <Text variant="mono">{site}</Text> },
+              {
+                label: 'Projects',
+                value: <Text variant="detail">{projects}</Text>,
+              },
+              {
+                label: 'Assigned to you',
+                value: <Text variant="detail">{assigned}</Text>,
+              },
+            ]}
+          />
         </Card>
       </div>
       <div className={styles.actions}>

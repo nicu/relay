@@ -1,7 +1,7 @@
 import { useMutation } from '../data/useMutation';
 import { menuOrigin } from './menuHost';
 import { setCommentEditing } from './useCommentEditing';
-import { useCommandHandler } from './useCommands';
+import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { type FieldMenu, useIssueFieldMenus } from './useIssueFieldMenus';
 import { useStore } from './useStore';
@@ -55,5 +55,11 @@ export function useIssueWriteCommands() {
   );
   useCommandHandler('issue.unassign', ({ key }) => {
     void assign.run({ key, accountId: null });
+  });
+  // The run shows in the issue's thread, wherever the issue is shown. Not
+  // set up yet (no model, no repository), the run fails at once and its card
+  // says what to set, with a way to Settings.
+  useCommandHandler('issue.draftTestInstructions', ({ key }) => {
+    void runCommand('assistant.run', { key, job: 'testInstructions' });
   });
 }

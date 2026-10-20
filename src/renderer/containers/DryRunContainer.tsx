@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import { useIssueFieldMenus } from '../hooks/useIssueFieldMenus';
 import type { InboxGrouping } from '../../shared/data/inbox';
 import { formatAge, plural } from '../../shared/format';
 import {
@@ -21,7 +22,11 @@ import type { EpicTone } from '../../shared/workflow';
 import { useDryRunPreview } from '../data/useDryRunPreview';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
-import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
+import {
+  issueMenu,
+  useIssueEntries,
+  useIssueLinks,
+} from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
@@ -103,6 +108,7 @@ export function DryRunContainer({
   const { platform, keymap, shortcutFor } = usePlatform();
   const linkFor = useIssueLinks();
   const entriesFor = useIssueEntries();
+  const { fieldEntries } = useIssueFieldMenus();
   const openMenu = useContextMenu();
   const displayMenu = useMenuButton();
   const rowHeight = useTokenPx('--inbox-row-h');
@@ -346,48 +352,59 @@ export function DryRunContainer({
     const rule = ruleOf(p);
     const included = isIn(id);
     void openMenu(
-      [
-        { header: key ?? 'Worklog' },
-        { label: 'Open', accelerator: 'Enter', run: () => openItemDetail(id) },
-        // ⌘Enter applies here.
-        { ...issue.openInBrowser, accelerator: undefined },
-        { separator: true },
+      issueMenu(
+        key ?? 'Worklog',
+        // ⌘Enter applies here; Peek (Enter) opens the item's detail.
         {
-          label: included ? 'Leave out' : 'Include',
-          accelerator: 'Space',
-          run: () => setIncluded([id], !included),
+          ...issue,
+          openInBrowser: { ...issue.openInBrowser, accelerator: undefined },
+          peek: {
+            ...issue.peek,
+            accelerator: 'Enter',
+            run: () => openItemDetail(id),
+          },
         },
         {
-          label: 'Apply to this issue',
-          enabled: !blocked && canApply(p),
-          run: () => apply([id]),
+          fields: key ? fieldEntries(key) : [],
+          actions: [
+            {
+              label: included ? 'Leave out' : 'Include',
+              accelerator: 'Space',
+              run: () => setIncluded([id], !included),
+            },
+            {
+              label: 'Apply to this issue',
+              enabled: !blocked && canApply(p),
+              run: () => apply([id]),
+            },
+            ...(rule
+              ? [
+                  {
+                    label: `Edit rule “${rule.name}”`,
+                    run: () => editRule(rule.id),
+                  },
+                  {
+                    label: 'Leave out everything from this rule',
+                    run: () =>
+                      setIncluded(
+                        all
+                          .filter((other) => ruleOf(other)?.id === rule.id)
+                          .map((other) => other.item.id),
+                        false,
+                      ),
+                  },
+                ]
+              : []),
+          ],
+          copy: [
+            {
+              label: 'Copy JSON',
+              accelerator: 'Alt+CmdOrCtrl+C',
+              run: () => copyJson(p),
+            },
+          ],
         },
-        ...(rule
-          ? [
-              {
-                label: `Edit rule “${rule.name}”`,
-                run: () => editRule(rule.id),
-              },
-              {
-                label: 'Leave out everything from this rule',
-                run: () =>
-                  setIncluded(
-                    all
-                      .filter((other) => ruleOf(other)?.id === rule.id)
-                      .map((other) => other.item.id),
-                    false,
-                  ),
-              },
-            ]
-          : []),
-        { separator: true },
-        issue.copyKey,
-        {
-          label: 'Copy JSON',
-          accelerator: 'Alt+CmdOrCtrl+C',
-          run: () => copyJson(p),
-        },
-      ],
+      ),
       at,
     );
   };

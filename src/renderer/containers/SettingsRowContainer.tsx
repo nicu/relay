@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
-import type { CommandId } from '../../shared/commands';
+import type { CommandId, CommandResult } from '../../shared/commands';
+import {
+  isLocalEndpoint,
+  type AssistantSettings,
+} from '../../shared/assistant';
 import type {
+  AssistantPart,
   PreferenceKey,
   Preferences,
   SettingDetail,
@@ -16,14 +21,16 @@ import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
 import { SettingsAccountPresenter } from '../presenters/SettingsAccountPresenter';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
-import { SettingsMcpStatusPresenter } from '../presenters/SettingsMcpStatusPresenter';
 import { SettingsQuietHoursPresenter } from '../presenters/SettingsQuietHoursPresenter';
 import { SettingsSchedulePresenter } from '../presenters/SettingsSchedulePresenter';
+import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
 import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
 import { SettingsTimeRangePresenter } from '../presenters/SettingsTimeRangePresenter';
 import { Segmented, SettingsBlock, SettingsRow, Switch } from '../primitives';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
+import { SettingsReposContainer } from './SettingsReposContainer';
+import { SettingsSecretContainer } from './SettingsSecretContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 import type { SettingsConfirm } from './SettingsConfirmContainer';
 import { SettingsTextContainer } from './SettingsTextContainer';
@@ -85,6 +92,40 @@ function mcpStatusLine(status: McpStatus, mode: Preferences['mcpMode']) {
   return { tone: 'muted' as const, text: 'Starting…' };
 }
 
+/** Test connection, as the Model page shows it (kept by the modal). */
+export interface ModelTest {
+  testing: boolean;
+  result?: CommandResult<'assistant.testConnection'>;
+  /** Why the test itself couldn't run (no result, so whether a key is stored is unknown). */
+  error?: string;
+}
+
+const PROVIDERS: { value: AssistantSettings['provider']; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'openai-compatible', label: 'OpenAI-compatible' },
+];
+
+/** Test connection's line: a dot and a word, the detail below the label. */
+function modelTestLine(test: ModelTest) {
+  if (test.testing) return { tone: 'muted' as const, text: 'Testing…' };
+  if (test.error) {
+    return { tone: 'bad' as const, text: 'Failed', detail: test.error };
+  }
+  const result = test.result;
+  if (!result) return { tone: 'muted' as const, text: 'Not tested' };
+  if (!result.ok) {
+    return { tone: 'bad' as const, text: 'Failed', detail: result.error };
+  }
+  const count = result.models?.length ?? 0;
+  return {
+    tone: 'ok' as const,
+    text: 'Connected',
+    detail: count
+      ? `${plural(count, 'model')} available.`
+      : 'No models listed.',
+  };
+}
+
 const setPref = <K extends PreferenceKey>(key: K, value: Preferences[K]) =>
   runCommand('settings.set', { key, value });
 
@@ -103,6 +144,8 @@ export function SettingsRowContainer({
   flash,
   searching,
   weekStartsOn,
+  modelTest,
+  onTestModel,
   onConfirm,
   onShowSection,
   onClose,
@@ -116,6 +159,8 @@ export function SettingsRowContainer({
   /** In search results: big editors show as a link to their section. */
   searching: boolean;
   weekStartsOn: number;
+  modelTest: ModelTest;
+  onTestModel: () => void;
   onConfirm: (confirm: SettingsConfirm) => void;
   onShowSection: (section: string) => void;
   onClose: () => void;
@@ -311,8 +356,10 @@ export function SettingsRowContainer({
       return plain(
         <SettingsTextContainer
           label={row.label}
-          pref={control.pref}
           value={typeof value === 'string' ? value : ''}
+          onSave={(next) =>
+            void runCommand('settings.set', { key: control.pref, value: next })
+          }
           placeholder={
             (control.pref === 'testTemplate' && info?.testTemplate) ||
             control.placeholder
@@ -337,7 +384,7 @@ export function SettingsRowContainer({
     case 'mcp-status': {
       const line = mcpStatusLine(mcpStatus, prefs.mcpMode);
       return plain(
-        <SettingsMcpStatusPresenter tone={line.tone} text={line.text} />,
+        <SettingsStatusPresenter tone={line.tone} text={line.text} />,
       );
     }
 
@@ -436,5 +483,113 @@ export function SettingsRowContainer({
           value={detailText(control.detail, info, now)}
         />,
       );
+
+    case 'assistant':
+      return assistantRow(control.part);
+
+    case 'repos':
+      return (
+        <SettingsBlock rowId={row.id} flash={flash}>
+          <SettingsReposContainer
+            repos={prefs.repos}
+            projects={info?.projects ?? []}
+            onConfirm={onConfirm}
+          />
+        </SettingsBlock>
+      );
+  }
+
+  function assistantRow(part: AssistantPart) {
+    const assistant = prefs.assistant;
+    const setAssistant = (change: Partial<AssistantSettings>) =>
+      void setPref('assistant', { ...assistant, ...change });
+    const result = modelTest.result;
+
+    switch (part) {
+      case 'provider':
+        return plain(
+          <Segmented
+            label={row.label}
+            options={PROVIDERS}
+            value={assistant.provider}
+            onChange={(value) =>
+              setAssistant({
+                provider: value as AssistantSettings['provider'],
+              })
+            }
+          />,
+        );
+
+      case 'baseUrl':
+        return plain(
+          <SettingsTextContainer
+            label={row.label}
+            value={assistant.baseUrl}
+            placeholder="http://host:port/v1"
+            onSave={(baseUrl) => setAssistant({ baseUrl })}
+          />,
+        );
+
+      case 'model': {
+        const models = result?.models ?? [];
+        if (models.length === 0) {
+          return plain(
+            <SettingsTextContainer
+              label={row.label}
+              value={assistant.model}
+              placeholder="Model name"
+              onSave={(model) => setAssistant({ model })}
+            />,
+            'The name the endpoint knows it by. Test the connection to pick from a list.',
+          );
+        }
+        const listed = models.includes(assistant.model) || !assistant.model;
+        return plain(
+          <SettingsSelectContainer
+            label={row.label}
+            options={[...(listed ? [] : [assistant.model]), ...models].map(
+              (model) => ({ value: model, label: model }),
+            )}
+            value={assistant.model}
+            shown={assistant.model || 'Choose a model'}
+            onSelect={(model) => setAssistant({ model })}
+          />,
+          listed ? undefined : 'Not listed by the endpoint.',
+        );
+      }
+
+      case 'apiKey':
+        return plain(
+          <SettingsSecretContainer
+            label={row.label}
+            hasKey={result?.hasKey}
+            onSaved={onTestModel}
+          />,
+          'Kept in the keychain and never shown again. Local servers need none.',
+        );
+
+      case 'status': {
+        const line = modelTestLine(modelTest);
+        return plain(
+          <>
+            <SettingsStatusPresenter tone={line.tone} text={line.text} />
+            <SettingsActionsPresenter
+              actions={[{ label: 'Test', onClick: onTestModel }]}
+            />
+          </>,
+          line.detail,
+        );
+      }
+
+      case 'privacy':
+        return plain(
+          undefined,
+          assistant.provider === 'off'
+            ? 'Nothing: the assistant is off.'
+            : isLocalEndpoint(assistant.baseUrl)
+              ? 'Nothing: the endpoint is on this computer, so issues and code stay here.'
+              : 'The issue and excerpts of its linked repository go to the endpoint above when you run the assistant.',
+        );
+    }
   }
 }

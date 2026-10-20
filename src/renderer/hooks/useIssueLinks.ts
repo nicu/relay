@@ -35,6 +35,8 @@ export interface IssueEntries {
   copyKey: MenuAction;
   /** "Copy link to comment" for a comment. */
   copyLink: MenuAction;
+  /** The Assistant's draft of test instructions for it. */
+  draftTests: MenuAction;
 }
 
 export interface IssueEntryOptions extends IssueLinkOptions {
@@ -113,6 +115,11 @@ export function useIssueEntries() {
           (key) =>
             void runCommand('issue.copyLink', { key, commentId: comment }),
         ),
+        draftTests: entry(
+          'issue.draftTestInstructions',
+          'Draft test instructions',
+          (key) => void runCommand('issue.draftTestInstructions', { key }),
+        ),
       };
     },
     [keymap, prefs.issuePreview],
@@ -120,24 +127,47 @@ export function useIssueEntries() {
 }
 
 /**
- * An issue key's whole menu: its header, its fields' submenus (Status ▸,
- * Priority ▸, … when given), the ways to open it, then copying.
+ * What a surface adds to an issue's menu. Every menu about one issue starts
+ * with the same block (header, fields, open, copy, the Assistant), so each
+ * of those entries is in the same place everywhere (docs/ui-structure.md ›
+ * Menus); the surface's own entries come after it.
+ */
+export interface IssueMenuParts {
+  /** Its fields' submenus (Status ▸, Priority ▸, …), right after the header. */
+  fields?: MenuEntry[];
+  /** More to copy, after the key and link (a dry run's JSON). */
+  copy?: MenuEntry[];
+  /** The surface's actions (triage, include, pin, group…), after the block. */
+  actions?: MenuEntry[];
+  /** The surface's last section (a tab's Close…). */
+  trailing?: MenuEntry[];
+}
+
+/**
+ * An issue's whole menu: header · fields · Open in tab, Open in browser,
+ * Peek · Copy key, Copy link · Draft test instructions, the same everywhere,
+ * then the surface's actions and its last section. A surface changes what an
+ * entry does (Inbox's Peek opens its item), never where it is.
  */
 export function issueMenu(
   key: string,
   entries: IssueEntries,
-  { peek = true, fields = [] }: { peek?: boolean; fields?: MenuEntry[] } = {},
+  { fields = [], copy = [], actions = [], trailing = [] }: IssueMenuParts = {},
 ): MenuEntry[] {
+  const sections = [
+    fields,
+    [entries.openInTab, entries.openInBrowser, entries.peek],
+    [entries.copyKey, entries.copyLink, ...copy],
+    [entries.draftTests],
+    actions,
+    trailing,
+  ].filter((part) => part.length > 0);
   return [
     { header: key },
-    ...fields,
-    ...(fields.length ? [{ separator: true } as const] : []),
-    entries.openInTab,
-    entries.openInBrowser,
-    ...(peek ? [entries.peek] : []),
-    { separator: true },
-    entries.copyKey,
-    entries.copyLink,
+    ...sections.flatMap((part, index) => [
+      ...(index > 0 ? [{ separator: true } as const] : []),
+      ...part,
+    ]),
   ];
 }
 

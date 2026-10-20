@@ -1,4 +1,5 @@
 import { COMMANDS } from '../../shared/commands';
+import { useIssueFieldMenus } from '../hooks/useIssueFieldMenus';
 import {
   useCallback,
   useEffect,
@@ -27,7 +28,11 @@ import {
 } from '../hooks/useContextMenu';
 import { useInboxCommands } from '../hooks/useInboxCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
-import { useIssueEntries, useIssueLinks } from '../hooks/useIssueLinks';
+import {
+  issueMenu,
+  useIssueEntries,
+  useIssueLinks,
+} from '../hooks/useIssueLinks';
 import { useListHints } from '../hooks/useListHints';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
@@ -163,6 +168,7 @@ export function InboxPageContainer() {
   );
   const linkFor = useIssueLinks({ peek });
   const entriesFor = useIssueEntries();
+  const { fieldEntries } = useIssueFieldMenus();
 
   const roots = useMemo<TreeNode<Row>[]>(() => {
     const itemNode = (item: InboxItem): TreeNode<Row> => ({
@@ -505,28 +511,35 @@ export function InboxPageContainer() {
       return;
     }
     void openMenu(
-      [
-        { header: key ?? 'Worklog' },
+      issueMenu(
+        key ?? 'Worklog',
+        // Peek opens the item here (Enter, Space); ⌘T its tab.
         {
-          label: 'Open',
-          accelerator: 'Enter',
-          run: () => openInApp(item.id),
+          ...issue,
+          openInTab: {
+            ...issue.openInTab,
+            accelerator: acceleratorFor('issue.openInTab'),
+          },
+          peek: {
+            ...issue.peek,
+            accelerator: 'Enter',
+            run: () => openInApp(item.id),
+          },
         },
-        // Enter opens the item here; ⌘T its tab.
-        { ...issue.openInTab, accelerator: acceleratorFor('issue.openInTab') },
-        issue.openInBrowser,
-        { separator: true },
-        readEntry,
-        ...actions,
         {
-          label: 'Hide changes like this…',
-          enabled: item.events.length > 0,
-          run: () => void runCommand('rules.fromEvent', { itemId: item.id }),
+          fields: key ? fieldEntries(key) : [],
+          actions: [
+            readEntry,
+            ...actions,
+            {
+              label: 'Hide changes like this…',
+              enabled: item.events.length > 0,
+              run: () =>
+                void runCommand('rules.fromEvent', { itemId: item.id }),
+            },
+          ],
         },
-        { separator: true },
-        issue.copyKey,
-        issue.copyLink,
-      ],
+      ),
       at,
     );
   };

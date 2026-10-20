@@ -82,6 +82,17 @@ export function formatClockTime(value: string, format: TimeFormat) {
   return formatClock(date, format);
 }
 
+/**
+ * A short span with seconds: "8s", "1m 05s" (a run's time so far). Worklog
+ * durations, in minutes, are `formatDuration` (calendar.ts).
+ */
+export function formatElapsed(ms: number) {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}m ${String(seconds % 60).padStart(2, '0')}s`;
+}
+
 /** `3 rules`, `1 rule`; `many` for irregular plurals (`2 matches`). */
 export function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;

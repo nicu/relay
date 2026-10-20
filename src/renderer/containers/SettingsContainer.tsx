@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_PREFERENCES,
   SETTINGS,
@@ -13,6 +13,7 @@ import { plural } from '../../shared/format';
 import { bindingLabel, isModPress } from '../../shared/keymap';
 import { matchIn } from '../../shared/text-match';
 import { useSettingsInfo } from '../data/useSettingsInfo';
+import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { useReturnFocus } from '../hooks/useReturnFocus';
@@ -37,7 +38,7 @@ import {
 } from '../primitives';
 import { ShortcutsEditorContainer } from './ShortcutsEditorContainer';
 import type { SettingsConfirm } from './SettingsConfirmContainer';
-import { SettingsRowContainer } from './SettingsRowContainer';
+import { SettingsRowContainer, type ModelTest } from './SettingsRowContainer';
 
 /** What `settings.open` asked for; a new object each time it runs. */
 export interface SettingsRequest {
@@ -99,6 +100,36 @@ export function SettingsContainer({
   const contentRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  // Test connection, shared by the Model page's rows (its models, the key);
+  // a result for another endpoint than the current one is stale.
+  const baseUrl = prefs.assistant.baseUrl;
+  const [test, setTest] = useState<ModelTest & { url?: string }>({
+    testing: false,
+  });
+  const testRun = useRef(0);
+  const testModel = useCallback(() => {
+    const run = ++testRun.current;
+    setTest((last) => ({ ...last, testing: true }));
+    void runCommand('assistant.testConnection', undefined).then(
+      (result) => {
+        if (run === testRun.current) {
+          setTest({ testing: false, result, url: baseUrl });
+        }
+      },
+      (error: unknown) => {
+        if (run === testRun.current) {
+          setTest({
+            testing: false,
+            error: error instanceof Error ? error.message : String(error),
+            url: baseUrl,
+          });
+        }
+      },
+    );
+  }, [baseUrl]);
+  const modelTest: ModelTest =
+    test.testing || test.url === baseUrl ? test : { testing: false };
+
   // Each `settings.open` (also while open) moves to its section and row.
   if (request !== seen) {
     setSeen(request);
@@ -110,6 +141,16 @@ export function SettingsContainer({
   useEffect(() => {
     lastSection = section;
   }, [section]);
+
+  // The Model page tests its endpoint once when shown, if the assistant is on.
+  const assistantOn = prefs.assistant.provider !== 'off';
+  const modelShown = section === 'model' && query.trim() === '';
+  const tested = useRef(false);
+  useEffect(() => {
+    if (!modelShown || !assistantOn || tested.current) return;
+    tested.current = true;
+    testModel();
+  }, [modelShown, assistantOn, testModel]);
 
   // Focus moves into the sheet and comes back where it was on close.
   useReturnFocus(searchRef);
@@ -183,6 +224,8 @@ export function SettingsContainer({
       flash={flash === row.id}
       searching={searching}
       weekStartsOn={prefs.weekStartsOn}
+      modelTest={modelTest}
+      onTestModel={testModel}
       onConfirm={setConfirm}
       onShowSection={showSection}
       onClose={onClose}

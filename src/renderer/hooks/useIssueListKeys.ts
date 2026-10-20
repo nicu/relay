@@ -89,19 +89,17 @@ export function useIssueListKeys({
     return true;
   };
 
-  /** A row's or card's menu: the issue's own entries, then the view's. */
+  /** A row's or card's menu: the issue's own, the view's as its actions. */
   const onIssueMenu = (
     key: string,
     at: { x: number; y: number } | undefined,
     extra: MenuEntry[] = [],
   ) =>
     void openMenu(
-      [
-        ...issueMenu(key, entriesFor(key, { peek }), {
-          fields: fieldEntries(key),
-        }),
-        ...(extra.length > 0 ? [{ separator: true } as const, ...extra] : []),
-      ],
+      issueMenu(key, entriesFor(key, { peek }), {
+        fields: fieldEntries(key),
+        actions: extra,
+      }),
       at,
     );
 

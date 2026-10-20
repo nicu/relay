@@ -57,6 +57,12 @@ Read [docs/rules.md](docs/rules.md) before touching rules, the inbox's levels, n
 
 Read [docs/mcp-server.md](docs/mcp-server.md) before touching MCP tools, its transport or auth, its settings UI, or the stdio bridge.
 
+## Assistant: drafts from the issue and its code
+
+- Main runs a model (OpenAI-compatible, local by default) in a utility process with read-only, repo-confined code tools; drafts reach Jira only when the user posts them.
+
+Read [docs/assistant.md](docs/assistant.md) before touching the Assistant, its worker or code tools, the Model settings, linked repositories, or the suggestion card.
+
 ## Checks
 
 Run `npm run typecheck` and `npm run lint` after every change.

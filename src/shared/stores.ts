@@ -2,6 +2,7 @@
 // window. Read it with `useStore(id)`; change it only through commands.
 // See docs/commands.md.
 
+import type { AssistantRun } from './assistant';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
@@ -65,6 +66,8 @@ export interface StoreMap {
   };
   /** Changes made in the app that Jira hasn't taken yet (docs/data-layer.md › Outbox). */
   outbox: OutboxStatus;
+  /** The Assistant's runs this session, by id: in progress, done (with the draft) or failed. */
+  'assistant.runs': Record<string, AssistantRun>;
 }
 
 export type StoreId = keyof StoreMap;

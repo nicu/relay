@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import type { AssistantJob, RepoStatus } from './assistant';
 import type { IssueStatus } from './data/models';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
@@ -102,6 +103,37 @@ export interface CommandMap {
    * development. False when Jira didn't return it.
    */
   'issue.refresh': Spec<{ key: string }, boolean>;
+
+  // Assistant (docs/assistant.md)
+  /** Drafts test instructions for an issue from its linked repo (window: starts the run, shows it). */
+  'issue.draftTestInstructions': Spec<{ key: string }>;
+  /** Starts a run in main; returns its id. Progress and the draft arrive in store `assistant.runs`. */
+  'assistant.run': Spec<{ key: string; job: AssistantJob }, { runId: string }>;
+  'assistant.cancel': Spec<{ runId: string }>;
+  /** Forgets a finished run (its draft discarded). */
+  'assistant.dismiss': Spec<{ runId: string }>;
+  /**
+   * Posts a finished run's draft as a comment on its issue (outbox) and
+   * forgets the run. From a window it's one undo step: undo takes the
+   * comment back and brings the draft back.
+   */
+  'assistant.post': Spec<{ runId: string }>;
+  /** Posts the issue's Assistant draft (window: where the draft is shown; runs `assistant.post`). */
+  'assistant.postDraft': Spec<{ key: string }>;
+  /** Puts the issue's Assistant draft in its comment composer to edit, and forgets the run. */
+  'assistant.editDraft': Spec<{ key: string }>;
+  /** Asks for a folder and links it to the project (preference `repos`). */
+  'assistant.pickRepo': Spec<{ project: string }>;
+  'assistant.removeRepo': Spec<{ project: string }>;
+  /** Each linked folder's state now. */
+  'assistant.repoStatus': Spec<undefined, Record<string, RepoStatus>>;
+  /** Reaches the model endpoint; lists its models when it can, and says whether a key is stored. */
+  'assistant.testConnection': Spec<
+    undefined,
+    { ok: boolean; models?: string[]; error?: string; hasKey: boolean }
+  >;
+  /** Stores (or with null, clears) the endpoint's API key in the keychain. */
+  'assistant.setApiKey': Spec<{ key: string | null }>;
   /** Puts the cursor in the issue's comment box, where the issue is shown. */
   'issue.comment': Spec<{ key: string }>;
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
@@ -817,6 +849,45 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'fetch sync reload',
     },
   },
+  'issue.draftTestInstructions': {
+    host: 'window',
+    title: 'Draft Test Instructions',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Draft test instructions for {key}',
+      keywords: 'assistant ai qa testing',
+    },
+  },
+  'assistant.run': { host: 'main', title: 'Run Assistant' },
+  'assistant.cancel': { host: 'main', title: 'Stop Assistant' },
+  'assistant.dismiss': { host: 'main', title: 'Discard Draft' },
+  'assistant.post': { host: 'main', title: 'Post Draft as Comment' },
+  'assistant.postDraft': {
+    host: 'window',
+    title: 'Post Draft as Comment',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Post the Assistant’s draft on {key} as a comment',
+      keywords: 'assistant ai suggestion send',
+    },
+  },
+  'assistant.editDraft': {
+    host: 'window',
+    title: 'Edit Draft',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Edit the Assistant’s draft for {key}',
+      keywords: 'assistant ai suggestion composer',
+    },
+  },
+  'assistant.pickRepo': { host: 'main', title: 'Link Repository…' },
+  'assistant.removeRepo': { host: 'main', title: 'Unlink Repository' },
+  'assistant.repoStatus': { host: 'main', title: 'Check Repositories' },
+  'assistant.testConnection': { host: 'main', title: 'Test Model Connection' },
+  'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
   'issue.refresh': {
     host: 'main',
     title: 'Refresh Issues from Jira',

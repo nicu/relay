@@ -4,7 +4,7 @@
   gap: var(--sp-12);
 }
 
-.client {
+.item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -26,4 +26,6 @@
 
 .add {
   display: flex;
+  align-items: center;
+  gap: var(--sp-8);
 }

@@ -1,0 +1,79 @@
+import type { ReactNode, Ref } from 'react';
+import { Button, Text } from '../primitives';
+import type { SettingsAction } from './SettingsActionsPresenter';
+import styles from './SettingsListPresenter.module.css';
+
+export interface SettingsListItem {
+  id: string;
+  /** The name: text, or a container that edits it in place. */
+  name: ReactNode;
+  /** "Claude Code 1.0.4 · last used 2 minutes ago". */
+  meta: string;
+  /** Controls before the buttons (an access picker). */
+  controls?: ReactNode;
+  actions: SettingsAction[];
+}
+
+/**
+ * Things a setting holds (MCP clients, linked repositories): one row each
+ * with its actions, then the add button, or what replaces it while adding.
+ */
+export function SettingsListPresenter({
+  items,
+  empty,
+  add,
+  adding,
+}: {
+  items: SettingsListItem[];
+  empty: string;
+  add: {
+    label: string;
+    open: boolean;
+    buttonRef: Ref<HTMLButtonElement>;
+    onClick: () => void;
+  };
+  /** Shown instead of the add button (a field for a name). */
+  adding?: ReactNode;
+}) {
+  return (
+    <div className={styles.list}>
+      {items.length === 0 && <Text variant="detailMuted">{empty}</Text>}
+      {items.map((item) => (
+        <div key={item.id} className={styles.item}>
+          <span className={styles.who}>
+            {item.name}
+            <Text variant="status" truncate>
+              {item.meta}
+            </Text>
+          </span>
+          <span className={styles.actions}>
+            {item.controls}
+            {item.actions.map((action) => (
+              <Button
+                key={action.label}
+                size="control"
+                variant={action.danger ? 'raisedDanger' : 'raised'}
+                onClick={action.onClick}
+              >
+                {action.label}
+              </Button>
+            ))}
+          </span>
+        </div>
+      ))}
+      <span className={styles.add}>
+        {adding ?? (
+          <Button
+            size="control"
+            variant="pick"
+            buttonRef={add.buttonRef}
+            expanded={add.open}
+            onClick={add.onClick}
+          >
+            {add.label}
+          </Button>
+        )}
+      </span>
+    </div>
+  );
+}

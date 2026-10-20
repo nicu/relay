@@ -3,6 +3,11 @@
 // registry; main owns the values (store `app.preferences`) and changes them
 // only through `settings.set`.
 
+import {
+  DEFAULT_ASSISTANT,
+  type AssistantSettings,
+  type RepoMap,
+} from './assistant';
 import { DAY_MS, DAY_NAMES } from './calendar';
 import type { CommandId } from './commands';
 
@@ -87,6 +92,10 @@ export interface Preferences {
   mcpAskBeforeWrite: boolean;
   /** `jql_search`: clients may query Jira itself, beyond what the app has stored. */
   mcpAllowJql: boolean;
+  // Assistant (docs/assistant.md); an API key is in the keychain, not here.
+  assistant: AssistantSettings;
+  /** Jira project key → the folder holding its code. */
+  repos: RepoMap;
 }
 
 export type PreferenceKey = keyof Preferences;
@@ -133,6 +142,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpPort: 47824,
   mcpAskBeforeWrite: true,
   mcpAllowJql: false,
+  assistant: DEFAULT_ASSISTANT,
+  repos: {},
 };
 
 const isTime = (value: unknown): value is ClockTime =>
@@ -150,6 +161,33 @@ function range(value: unknown, fallback: TimeRange): TimeRange {
     start: isTime(v.start) ? v.start : fallback.start,
     end: isTime(v.end) ? v.end : fallback.end,
   };
+}
+
+/** A Jira project key: `PAY`, `ONE2`. */
+export const isProjectKey = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Z][A-Z0-9_]*$/.test(value);
+
+function assistant(value: unknown): AssistantSettings {
+  const v = (value ?? {}) as Partial<Record<keyof AssistantSettings, unknown>>;
+  const d = DEFAULT_ASSISTANT;
+  return {
+    provider: oneOf(v.provider, ['off', 'openai-compatible'], d.provider),
+    baseUrl:
+      typeof v.baseUrl === 'string' && v.baseUrl.trim()
+        ? v.baseUrl.trim()
+        : d.baseUrl,
+    model: typeof v.model === 'string' ? v.model.trim() : d.model,
+  };
+}
+
+function repos(value: unknown): RepoMap {
+  if (!value || typeof value !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      ([project, folder]) =>
+        isProjectKey(project) && typeof folder === 'string' && folder !== '',
+    ),
+  );
 }
 
 const days = (value: unknown, fallback: number[]) =>
@@ -253,6 +291,8 @@ export function normalizePreferences(value: unknown): Preferences {
         : d.mcpPort,
     mcpAskBeforeWrite: bool(v.mcpAskBeforeWrite, d.mcpAskBeforeWrite),
     mcpAllowJql: bool(v.mcpAllowJql, d.mcpAllowJql),
+    assistant: assistant(v.assistant),
+    repos: repos(v.repos),
   };
 }
 
@@ -318,7 +358,23 @@ export type SettingControl =
   /** Navigates somewhere (a page id for `nav.open`). */
   | { type: 'link'; label: string; page: string }
   /** Read-only text, from a live value. */
-  | { type: 'value'; detail: SettingDetail };
+  | { type: 'value'; detail: SettingDetail }
+  /**
+   * One part of the Assistant's model (preference `assistant`, the
+   * keychain's API key, `assistant.testConnection`).
+   */
+  | { type: 'assistant'; part: AssistantPart }
+  /** Linked repositories (preference `repos`): one row each, and Link. */
+  | { type: 'repos' };
+
+/** What an `assistant` row shows or edits. */
+export type AssistantPart =
+  | 'provider'
+  | 'baseUrl'
+  | 'model'
+  | 'apiKey'
+  | 'status'
+  | 'privacy';
 
 /** Live values the modal reads from the `settingsInfo` query. */
 export type SettingDetail =
@@ -802,18 +858,61 @@ export const SETTINGS: SettingsSection[] = [
         title: 'Assistant',
         rows: [
           {
-            id: 'model.enabled',
-            label: 'Use an assistant',
+            id: 'model.provider',
+            label: 'Provider',
+            paletteLabel: 'Assistant provider',
             description:
-              'Off hides the Assistant tab, suggestions and agent actions.',
-            control: { type: 'value', detail: 'none' },
-            available: false,
+              'Any server with an OpenAI-compatible API, on this computer or remote. Off turns the Assistant off.',
+            control: { type: 'assistant', part: 'provider' },
+          },
+        ],
+      },
+      {
+        title: 'Connection',
+        rows: [
+          {
+            id: 'model.baseUrl',
+            label: 'Endpoint',
+            paletteLabel: 'Model endpoint',
+            description:
+              'The server’s OpenAI-compatible base URL, usually ending in /v1.',
+            control: { type: 'assistant', part: 'baseUrl' },
           },
           {
-            id: 'model.provider',
-            label: 'Provider and model',
-            control: { type: 'value', detail: 'none' },
-            available: false,
+            id: 'model.model',
+            label: 'Model',
+            paletteLabel: 'Model name',
+            control: { type: 'assistant', part: 'model' },
+          },
+          {
+            id: 'model.apiKey',
+            label: 'API key',
+            paletteLabel: 'Model API key',
+            control: { type: 'assistant', part: 'apiKey' },
+          },
+          {
+            id: 'model.status',
+            label: 'Status',
+            paletteLabel: 'Test model connection',
+            control: { type: 'assistant', part: 'status' },
+          },
+          {
+            id: 'model.privacy',
+            label: 'What leaves this computer',
+            control: { type: 'assistant', part: 'privacy' },
+          },
+        ],
+      },
+      {
+        title: 'Repositories',
+        rows: [
+          {
+            id: 'model.repos',
+            label: 'Repositories',
+            paletteLabel: 'Linked repositories',
+            description:
+              'A folder of code per Jira project. The assistant reads it, never changes it.',
+            control: { type: 'repos' },
           },
         ],
       },

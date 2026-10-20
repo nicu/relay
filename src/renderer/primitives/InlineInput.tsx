@@ -22,7 +22,7 @@ interface InlineInputProps {
     | 'control'
     | 'number'
     | 'time';
-  type?: 'text' | 'number' | 'time' | 'date';
+  type?: 'text' | 'number' | 'time' | 'date' | 'password';
   /** On-screen keyboard and the range announced (`number`). */
   inputMode?: 'numeric';
   min?: number;

@@ -1,4 +1,11 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { latestRunFor } from '../../shared/assistant';
 import {
   attachmentUrl,
   findAttachment,
@@ -24,6 +31,7 @@ import { richImageOf } from '../view/richImages';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { useActivityMenu } from '../hooks/useActivityMenu';
+import { useAssistantDraftCommands } from '../hooks/useAssistantDraftCommands';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -55,6 +63,8 @@ import {
   type RichTextEditorHandle,
 } from '../primitives';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import { AssistantDraftContainer } from './AssistantDraftContainer';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 import { WorklogEntryContainer } from './WorklogEntryContainer';
@@ -220,6 +230,20 @@ function IssueWithDetails({
     if (key === issueKey) composer.current?.focus();
   });
 
+  // The Assistant's newest run for it, on its own tab, which a new run
+  // brings forward. Another issue shown in this panel isn't
+  // a new run: its run is only noted.
+  const run = latestRunFor(useStore('assistant.runs'), issueKey);
+  const runId = run?.id;
+  const shownRun = useRef({ issueKey, runId });
+  useEffect(() => {
+    const seen = shownRun.current;
+    if (runId && seen.issueKey === issueKey && runId !== seen.runId) {
+      setTab('assistant');
+    }
+    shownRun.current = { issueKey, runId };
+  }, [issueKey, runId]);
+
   const data = details.data ?? undefined;
   // Comments and changes after this are new; null: nothing is. Leaving the
   // issue marks it seen.
@@ -228,6 +252,16 @@ function IssueWithDetails({
   // Not stored locally: no description or thread to show.
   const hasDetails = !(details.status === 'ready' && !data);
   const fetched = data?.detailsSyncedAt != null;
+  // A draft into the composer, to edit before sending: once it has loaded.
+  const editDraft = fetched
+    ? (doc: RichNode) => {
+        setDraft({ key: issueKey, doc });
+        setTab('comments');
+        composer.current?.setContent(doc);
+        composer.current?.focus();
+      }
+    : undefined;
+  useAssistantDraftCommands(issueKey, run, editDraft);
   const waiting = details.status === 'loading' || details.refreshing;
   const state = fetched ? 'ready' : waiting ? 'loading' : 'unavailable';
   const message = details.error
@@ -359,6 +393,12 @@ function IssueWithDetails({
         label: 'Worklogs',
         count: fetched ? worklogs.length : undefined,
       },
+      {
+        value: 'assistant',
+        label: 'Assistant',
+        // Working on a draft for it.
+        dot: run?.state === 'running',
+      },
     );
   }
   const shown = tabs.some((t) => t.value === tab)
@@ -416,7 +456,7 @@ function IssueWithDetails({
         ? { id: 'new', draw: () => <NewDivider count={newCount} /> }
         : undefined,
     );
-    body = (
+    const thread = (
       <IssueThreadPresenter
         state={state}
         message={message}
@@ -433,6 +473,25 @@ function IssueWithDetails({
         empty="No comments yet."
         earlier={earlier('comments', from, 'comment')}
         oldestFirst={threadOldestFirst}
+      />
+    );
+    body = thread;
+  } else if (shown === 'assistant') {
+    body = run ? (
+      <AssistantDraftContainer
+        issueKey={issueKey}
+        run={run}
+        canEdit={!!editDraft}
+      />
+    ) : (
+      <MessagePresenter
+        title="No draft yet"
+        detail="The Assistant reads this issue and its linked code, then drafts for you to review. Nothing reaches Jira until you post it."
+        action={{
+          label: 'Draft test instructions',
+          onClick: () =>
+            void runCommand('issue.draftTestInstructions', { key: issueKey }),
+        }}
       />
     );
   } else if (shown === 'worklogs') {

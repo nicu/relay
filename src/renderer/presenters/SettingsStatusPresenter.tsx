@@ -1,8 +1,8 @@
 import { Dot, Text, type DotTone } from '../primitives';
-import styles from './SettingsMcpStatusPresenter.module.css';
+import styles from './SettingsStatusPresenter.module.css';
 
-/** The MCP server's state: a dot and one line ("Listening on 127.0.0.1:47824"). */
-export function SettingsMcpStatusPresenter({
+/** A live state: a dot and one line ("Listening on 127.0.0.1:47824", "Connected"). */
+export function SettingsStatusPresenter({
   tone,
   text,
 }: {

@@ -976,14 +976,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'main',
     title: 'Stop Fetching Everything',
   },
-  'issues.setDisplay': { host: 'main', title: 'Display Options' },
-  'issues.resetDisplay': { host: 'main', title: 'Reset Display Options' },
+  'issues.setDisplay': { host: 'main', title: 'View Options' },
+  'issues.resetDisplay': { host: 'main', title: 'Reset View Options' },
   'issues.setDefaultDisplay': {
     host: 'main',
-    title: 'Set Display Options as Default',
+    title: 'Set View Options as Default',
   },
-  'week.setDisplay': { host: 'main', title: 'Calendar Display Options' },
-  'inbox.setDisplay': { host: 'main', title: 'Inbox Display Options' },
+  'week.setDisplay': { host: 'main', title: 'Timesheet View Options' },
+  'inbox.setDisplay': { host: 'main', title: 'Inbox View Options' },
   'issues.textSearch': { host: 'main', title: 'Search Jira' },
 
   'view.toggleSidebar': {
@@ -1078,8 +1078,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'inbox.toggleDisplayOptions': {
     host: 'window',
-    title: 'Inbox Display Options…',
-    palette: { section: 'inbox', title: 'Display Options…' },
+    title: 'Inbox View Options…',
+    palette: { section: 'inbox', title: 'View Options…' },
   },
   'inbox.markAllRead': {
     host: 'window',
@@ -1166,7 +1166,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'issues.toggleDisplayOptions': {
     host: 'window',
-    title: 'Display Options…',
+    title: 'View Options…',
     palette: { section: 'view' },
   },
   'issues.toggleSortDirection': {
@@ -1206,7 +1206,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'week.toggleDisplayOptions': {
     host: 'window',
-    title: 'Calendar Display Options…',
+    title: 'Timesheet View Options…',
     palette: { section: 'calendar' },
   },
 

@@ -1,4 +1,4 @@
-// How an issue view is displayed: grouping, ordering, sub-issues, visible
+// How an issue view is shown (its View menu): grouping, ordering, visible
 // properties. Held in main (store `issues.display`), changed only by `issues.*Display`
 // commands. Each view (`needs-me`, `epic:ONE-12`) may override the default.
 
@@ -20,8 +20,6 @@ export interface IssueDisplay {
   grouping: IssueGrouping;
   ordering: IssueOrdering;
   direction: SortDirection;
-  /** Subtasks appear alongside their parents' siblings. */
-  showSubIssues: boolean;
   properties: IssueProperty[];
 }
 
@@ -55,7 +53,6 @@ export const BUILT_IN_DISPLAY: IssueDisplay = {
   grouping: 'status',
   ordering: 'updated',
   direction: 'desc',
-  showSubIssues: true,
   properties: ['epic', 'parent', 'updated'],
 };
 
@@ -85,10 +82,6 @@ export function normalizeDisplay(value: unknown): IssueDisplay {
     grouping,
     ordering,
     direction,
-    showSubIssues:
-      typeof input.showSubIssues === 'boolean'
-        ? input.showSubIssues
-        : BUILT_IN_DISPLAY.showSubIssues,
     properties,
   };
 }

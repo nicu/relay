@@ -53,15 +53,15 @@ interface IssuePageHeaderPresenterProps {
   /** A preview's page: keep it in a tab. */
   onOpenInTab?: () => void;
   onOpenInJira: () => void;
-  /** An epic's page: New issue and the layout switch, last. */
+  /** An epic's page: New issue, last. */
   controls?: IssueViewControls;
 }
 
 /**
  * `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ◷ ▷ 🔗 | ↗ ⧉` atop an
- * issue's page; an epic's adds `| + New issue ☰ ▦ ⌇` (its Display and sort
- * are in its filter bar, by the list). The
- * key's menu has the rest (Copy key, the tab's actions).
+ * issue's page; an epic's adds `| + New issue` (its Display, sort and
+ * layout switch are in its filter bar, by the list). The key's menu has
+ * the rest (Copy key, the tab's actions).
  */
 export function IssuePageHeaderPresenter({
   project,

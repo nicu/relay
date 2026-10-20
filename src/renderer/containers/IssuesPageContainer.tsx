@@ -80,15 +80,7 @@ export function IssuesPageContainer({
   useCommandHandler('issues.showBoard', () => setMode('board'));
 
   const { sort } = view;
-  const issues = useMemo(
-    () =>
-      sort(
-        (list.data ?? []).filter(
-          (issue) => display.showSubIssues || !issue.parent,
-        ),
-      ),
-    [list.data, display.showSubIssues, sort],
-  );
+  const issues = useMemo(() => sort(list.data ?? []), [list.data, sort]);
 
   // The command palette offers issue commands for the selected issues.
   const selected = issues.filter((issue) => selection.has(issue.key));
@@ -187,12 +179,6 @@ export function IssuesPageContainer({
               open: view.menuOpen,
               buttonRef: view.menuButtonRef,
               onToggle: view.toggleMenu,
-            },
-            sort: {
-              ordering: view.orderingLabel,
-              direction: display.direction,
-              shortcut: view.directionShortcut,
-              onToggle: view.toggleDirection,
             },
             layout: {
               mode,

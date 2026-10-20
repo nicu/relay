@@ -32,7 +32,8 @@ interface CommandPalettePresenterProps {
   listId: string;
   sections: PaletteSectionView[];
   activeId?: string;
-  hints: { keys: string[]; label: string }[];
+  /** The key bar; none while key hints are hidden (⌘/). */
+  hints?: { keys: string[]; label: string }[];
   onQueryChange: (query: string) => void;
   onKeyDown: KeyboardEventHandler<HTMLInputElement>;
   onHover: (id: string) => void;
@@ -89,7 +90,7 @@ export function CommandPalettePresenter({
         onHover={onHover}
         onRun={onRun}
       />
-      <PaletteFooter hints={hints} />
+      {hints && <PaletteFooter hints={hints} />}
     </PaletteDialog>
   );
 }

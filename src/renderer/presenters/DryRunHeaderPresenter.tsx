@@ -35,7 +35,7 @@ interface DryRunHeaderPresenterProps {
 }
 
 /**
- * `Dry run 12  All rules · 38 checked · just now ……… Display
+ * `Dry run 12  All rules · 38 checked · just now ……… View
  * Apply 11 changes ⌘↵  All | Left out | ×`: the switch last before Close.
  */
 export function DryRunHeaderPresenter({
@@ -60,7 +60,7 @@ export function DryRunHeaderPresenter({
         <>
           <GhostButton
             icon="sliders"
-            label="Display"
+            label="View"
             popup="menu"
             pressed={displayOpen}
             buttonRef={displayButtonRef}

@@ -204,7 +204,7 @@ export function installAppMenu(
           item('week.previous', undefined, { label: 'Timesheet: Previous' }),
           item('week.next', undefined, { label: 'Timesheet: Next' }),
           item('week.toggleDisplayOptions', undefined, {
-            label: 'Timesheet Display Options…',
+            label: 'Timesheet View Options…',
           }),
           { type: 'separator' },
           {

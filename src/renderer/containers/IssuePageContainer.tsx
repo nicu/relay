@@ -79,7 +79,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
     );
   }, [missing, lookup, issueKey]);
 
-  // An epic's page adds New issue and its layout switch.
+  // An epic's page adds New issue.
   const headerFor = (controls?: IssueViewControls) => (
     <IssuePageHeaderPresenter
       controls={controls}

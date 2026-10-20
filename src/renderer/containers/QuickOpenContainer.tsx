@@ -44,6 +44,8 @@ interface Row extends QuickOpenRowView {
  * jumps to that issue in your project (2318 → ONE-2318).
  */
 export function QuickOpenContainer() {
+  // The key bar follows Show key hints (⌘/), as every list's does.
+  const keyHintsShown = useStore('app.preferences')?.keyHints !== false;
   const { platform } = usePlatform();
   const keymap = useEffectiveKeymap();
   const now = useNow();
@@ -243,7 +245,7 @@ export function QuickOpenContainer() {
       listId={LIST_ID}
       sections={visible}
       activeId={active?.id}
-      hints={hints}
+      hints={keyHintsShown ? hints : undefined}
       note={project ? `Type 2318 to jump to ${project}-2318` : undefined}
       placeholder={
         groupId

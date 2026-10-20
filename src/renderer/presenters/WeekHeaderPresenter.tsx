@@ -25,7 +25,7 @@ interface WeekHeaderPresenterProps {
   onPrevious: () => void;
   onToday: () => void;
   onNext: () => void;
-  /** Whether the Display button applies to this range. */
+  /** Whether the View button applies to this range. */
   showDisplay: boolean;
   displayOpen: boolean;
   displayButtonRef?: Ref<HTMLButtonElement>;
@@ -33,9 +33,9 @@ interface WeekHeaderPresenterProps {
 }
 
 /**
- * `Today ‹ ›  Week of 5 Oct` … `Display` `Day | Week | Month`. The stepper
+ * `Today ‹ ›  Week of 5 Oct` … `View` `Day | Week | Month`. The stepper
  * leads, so it stays put whatever the title's length; the range sits
- * right-most so it stays put when Display comes and goes. The time logged
+ * right-most so it stays put when View comes and goes. The time logged
  * is the side panel's.
  */
 export function WeekHeaderPresenter({
@@ -60,7 +60,7 @@ export function WeekHeaderPresenter({
           {showDisplay && (
             <GhostButton
               icon="sliders"
-              label="Display"
+              label="View"
               popup="menu"
               pressed={displayOpen}
               buttonRef={displayButtonRef}

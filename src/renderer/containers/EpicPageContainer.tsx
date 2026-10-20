@@ -62,7 +62,7 @@ export function EpicPageContainer({
 }: {
   issueKey: string;
   details: IssueDetails;
-  /** The issue page's header; given New issue and the layout switch. */
+  /** The issue page's header; given New issue. */
   header: (controls?: IssueViewControls) => ReactNode;
 }) {
   const { shortcutFor } = usePlatform();
@@ -112,11 +112,7 @@ export function EpicPageContainer({
     () => byPeople(all, people.chosen),
     [all, people.chosen],
   );
-  const children = useMemo(
-    () =>
-      sort(theirs.filter((child) => display.showSubIssues || !child.parent)),
-    [theirs, sort, display.showSubIssues],
-  );
+  const children = useMemo(() => sort(theirs), [theirs, sort]);
   const progress = epic.data?.progress;
   const { issue } = details;
 
@@ -365,19 +361,6 @@ export function EpicPageContainer({
         onNewIssue: () =>
           void runCommand('issue.create', { epicKey: issueKey }),
         newIssueShortcut: shortcutFor('issue.create'),
-        layout: {
-          mode,
-          timeline: true,
-          onChange: (next) =>
-            void runCommand(
-              next === 'list'
-                ? 'issues.showList'
-                : next === 'board'
-                  ? 'issues.showBoard'
-                  : 'issues.showTimeline',
-              undefined,
-            ),
-        },
       })}
       head={
         <EpicHeadPresenter
@@ -442,11 +425,18 @@ export function EpicPageContainer({
               buttonRef: view.menuButtonRef,
               onToggle: view.toggleMenu,
             },
-            sort: {
-              ordering: view.orderingLabel,
-              direction: display.direction,
-              shortcut: view.directionShortcut,
-              onToggle: view.toggleDirection,
+            layout: {
+              mode,
+              timeline: true,
+              onChange: (next) =>
+                void runCommand(
+                  next === 'list'
+                    ? 'issues.showList'
+                    : next === 'board'
+                      ? 'issues.showBoard'
+                      : 'issues.showTimeline',
+                  undefined,
+                ),
             },
           }}
         />

@@ -55,7 +55,8 @@ export function QuickOpenPresenter({
   listId: string;
   sections: QuickOpenSectionView[];
   activeId?: string;
-  hints: { keys: string[]; label: string }[];
+  /** The key bar; none while key hints are hidden (⌘/). */
+  hints?: { keys: string[]; label: string }[];
   note?: string;
   placeholder: string;
   onQueryChange: (query: string) => void;
@@ -98,7 +99,7 @@ export function QuickOpenPresenter({
         onHover={onHover}
         onRun={onRun}
       />
-      <PaletteFooter hints={hints} note={note} />
+      {hints && <PaletteFooter hints={hints} note={note} />}
     </PaletteDialog>
   );
 }

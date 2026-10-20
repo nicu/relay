@@ -28,7 +28,7 @@ interface EpicFilterBarPresenterProps {
   onClear: () => void;
   /** `5 of 10 issues` while filtering, else `10 issues`. */
   count: string;
-  /** The list's Display and sort direction, last, beside the list. */
+  /** The list's Display, sort direction and layout switch, last, by the list. */
   controls: IssueViewControls;
 }
 

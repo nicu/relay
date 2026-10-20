@@ -36,7 +36,7 @@ export function EpicFilterBarContainer({
   shown: number;
   onToggle: (id: string) => void;
   onClear: () => void;
-  /** The list's Display and sort direction, at the bar's end. */
+  /** The list's Display, sort direction and layout switch, at the bar's end. */
   controls: IssueViewControls;
 }) {
   const { shortcutFor, keymap, platform } = usePlatform();

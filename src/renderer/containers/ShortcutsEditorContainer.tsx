@@ -95,10 +95,10 @@ const keyScope = (id: CommandId) =>
 
 /** Row titles where the catalog's reads wrong out of its menu. */
 const LABELS: Partial<Record<CommandId, string>> = {
-  'issues.toggleDisplayOptions': 'Issue Display Options',
+  'issues.toggleDisplayOptions': 'Issue View Options',
   'week.previous': 'Previous Week or Month',
   'week.next': 'Next Week or Month',
-  'week.toggleDisplayOptions': 'Display Options',
+  'week.toggleDisplayOptions': 'View Options',
 };
 
 const labelOf = (id: CommandId) =>

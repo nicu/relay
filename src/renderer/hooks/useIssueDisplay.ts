@@ -16,19 +16,30 @@ import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
 
 /**
- * An issue view's display options (store `issues.display`, per view): the
- * Display menu (grouping, ordering, sub-issues, properties) and the sort
- * direction, each a command (`issues.toggleDisplayOptions`,
+ * An issue view's options (store `issues.display`, per view): the View
+ * menu (grouping, ordering and its direction, what rows show) and the sort
+ * direction (⇧⌘O), each a command (`issues.toggleDisplayOptions`,
  * `issues.toggleSortDirection`) handled while the view is shown. `sort`
  * orders issues as the options say; Status follows the projects' workflows
  * as stored. `extra`: the view's own rows, last before Reset (My work's
  * Sync submenu).
  */
+/** Each ordering's two directions, as people say them. */
+const DIRECTION_LABELS: Record<
+  IssueDisplay['ordering'],
+  Record<IssueDisplay['direction'], string>
+> = {
+  updated: { desc: 'Newest First', asc: 'Oldest First' },
+  created: { desc: 'Newest First', asc: 'Oldest First' },
+  status: { asc: 'Workflow Order', desc: 'Reverse Workflow Order' },
+  key: { asc: 'Lowest Key First', desc: 'Highest Key First' },
+};
+
 export function useIssueDisplay(viewId: string, extra?: () => MenuEntry[]) {
   const displayState = useStore('issues.display');
   const display = displayFor(displayState, viewId);
   const menu = useMenuButton();
-  const { shortcutFor } = usePlatform();
+  const { acceleratorFor } = usePlatform();
   const statuses = useProjectStatuses();
   const order = useMemo(
     () => statusOrder(statuses.data ?? []),
@@ -61,18 +72,31 @@ export function useIssueDisplay(viewId: string, extra?: () => MenuEntry[]) {
         run: () => {},
       },
       {
+        // The ordering, then its direction in the ordering's own words.
         label: 'Ordering',
         meta: chosen(ISSUE_ORDERINGS, display.ordering),
-        submenu: () =>
-          ISSUE_ORDERINGS.map(({ value, label }) => ({
+        submenu: () => [
+          ...ISSUE_ORDERINGS.map(({ value, label }) => ({
             label,
             checked: display.ordering === value,
             run: () => setDisplay({ ordering: value }),
           })),
+          { separator: true } as const,
+          ...(['desc', 'asc'] as const).map((direction) => ({
+            label: DIRECTION_LABELS[display.ordering][direction],
+            checked: display.direction === direction,
+            accelerator:
+              display.direction === direction
+                ? undefined
+                : acceleratorFor('issues.toggleSortDirection'),
+            run: () => setDisplay({ direction }),
+          })),
+        ],
         run: () => {},
       },
       {
-        label: 'Properties',
+        // Which extra parts each row or card shows.
+        label: 'Show',
         submenu: () =>
           ISSUE_PROPERTIES.map(({ value, label }) => ({
             label,
@@ -84,11 +108,6 @@ export function useIssueDisplay(viewId: string, extra?: () => MenuEntry[]) {
               }),
           })),
         run: () => {},
-      },
-      {
-        label: 'Show Sub-issues',
-        checked: display.showSubIssues,
-        run: () => setDisplay({ showSubIssues: !display.showSubIssues }),
       },
       { separator: true },
       ...(extra ? [...extra(), { separator: true } as const] : []),
@@ -117,16 +136,9 @@ export function useIssueDisplay(viewId: string, extra?: () => MenuEntry[]) {
   return {
     display,
     sort,
-    /** The Display button: its menu's anchor and pressed state. */
+    /** The View button: its menu's anchor and pressed state. */
     menuOpen: menu.open,
     menuButtonRef: menu.buttonRef,
     toggleMenu: () => void runCommand('issues.toggleDisplayOptions', undefined),
-    /** The sort direction button. */
-    orderingLabel:
-      ISSUE_ORDERINGS.find((option) => option.value === ordering)?.label ??
-      ordering,
-    directionShortcut: shortcutFor('issues.toggleSortDirection'),
-    toggleDirection: () =>
-      void runCommand('issues.toggleSortDirection', undefined),
   };
 }

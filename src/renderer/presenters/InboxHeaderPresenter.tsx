@@ -24,7 +24,7 @@ interface InboxHeaderPresenterProps {
 }
 
 /**
- * `Inbox 9` … `Display` `All | Unread`: the switch last. Display has the
+ * `Inbox 9` … `View` `All | Unread`: the switch last. View has the
  * rest (Show Snoozed, Mark All, Clear).
  */
 export function InboxHeaderPresenter({
@@ -42,7 +42,7 @@ export function InboxHeaderPresenter({
         <>
           <GhostButton
             icon="sliders"
-            label="Display"
+            label="View"
             popup="menu"
             pressed={displayOpen}
             buttonRef={displayButtonRef}

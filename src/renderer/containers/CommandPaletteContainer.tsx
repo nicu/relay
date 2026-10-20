@@ -180,6 +180,8 @@ interface Lookup {
  * Every row runs a command by id after the palette closes.
  */
 export function CommandPaletteContainer() {
+  // The key bar follows Show key hints (⌘/), as every list's does.
+  const keyHintsShown = useStore('app.preferences')?.keyHints !== false;
   const { keysFor } = usePlatform();
   const sheet = usePaletteSheet();
   const { open, close, setActiveId } = sheet;
@@ -474,7 +476,7 @@ export function CommandPaletteContainer() {
       listId={LIST_ID}
       sections={sections}
       activeId={active?.id}
-      hints={HINTS}
+      hints={keyHintsShown ? HINTS : undefined}
       onQueryChange={(next) => {
         setQuery(next);
         setActiveId(undefined);

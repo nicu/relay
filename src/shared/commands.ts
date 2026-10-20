@@ -328,12 +328,11 @@ export interface CommandMap {
   'nav.forward': Spec;
   /** Shows a page by id (`needs-me`, `my-work`, `week`, `epic:ONE-12`). */
   'nav.open': Spec<{ page: string }>;
-  /** The pages, each its own command so each has a shortcut (⌘1–⌘5). */
+  /** The pages, each its own command so each has a shortcut (⌘1–⌘4). */
   'nav.inbox': Spec;
   'nav.myWork': Spec;
   'nav.timesheet': Spec;
   'nav.flow': Spec;
-  'nav.notifications': Spec;
   /**
    * A list key pressed outside a list (⌘↵, ⇧⌘C): runs it on the issue the
    * window shows, its page's or its open panel's.
@@ -1033,11 +1032,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Flow',
     palette: { section: 'go', title: 'Flow › Rules' },
-  },
-  'nav.notifications': {
-    host: 'window',
-    title: 'Notifications',
-    palette: { section: 'go', title: 'Notification history' },
   },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },

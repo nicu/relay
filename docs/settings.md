@@ -23,7 +23,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - Updates: auto-update and version check (coming soon).
 - **Appearance**: theme cards (System, Graphite, Paper); accent (Indigo / Mint: `data-accent` on `<html>`, each a block of the accent tokens per theme at the end of `tokens.css`; a new accent is one more block and one more option); density (compact / comfortable); font size (12 / 13 / 14); show epics in the sidebar; show counts in the sidebar; group tabs by epic; open issues in preview (one slot, no tab until Open in tab; off by default); project prefix on keys (coming soon).
 - **Notifications**:
-  - Desktop notifications on/off; sound (off / subtle / default).
+  - Notify for (Inbox items, the default / Only Notify rules / Nothing; docs/rules.md › Notifications); sound (off / subtle / default).
   - Quiet hours (a time range, optionally all weekend): notifications wait and arrive as one summary when they end.
   - Morning digest (days + time): overnight notifications become one summary at that time.
   - A link to Flow → Rules.
@@ -46,7 +46,7 @@ The command `settings.open { section? }` (window host) opens the modal, from:
 - ⌘, and the app menu ("Settings…");
 - the sidebar footer button;
 - ⌘K ("Settings", plus a "Settings › <row>" entry for every available row);
-- links elsewhere in the app (Flow → Rules, Notification history).
+- links elsewhere in the app (Flow → Rules).
 
 Esc or the × button closes it; ⌘F focuses its search.
 

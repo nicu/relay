@@ -92,7 +92,13 @@ Inbox never expires, like an email inbox: an item stays until the user clears it
 
 ## Notifications
 
-At most one desktop notification per sync. One event: its notification opens that issue or event. Several: one summary ("6 updates") that opens **Notification history**, a sidebar page listing everything that notified, each linking to its issue or event.
+**Notify for** (`notifyFor`, Settings → Notifications) says what shows a desktop notification:
+
+- **Inbox items** (the default): every new event a change run sends to Inbox, worded as its Inbox row (`KEY Summary`, then "Misi Reman changed status: A → B"), plus rules with a Notify action. An event a Notify rule already announces isn't announced twice. Not on a first (full) sync, where every waiting item is new to the app rather than to the user, nor while rules don't run after sync.
+- **Only Notify rules**: just rules with a Notify action.
+- **Nothing**: none; what was held for quiet hours is dropped.
+
+At most one desktop notification per sync. One event: its notification opens that issue's Inbox item. Several: one summary ("6 updates") that opens Inbox. Every notification is kept (store `notifications`, for _Keep history for_), read by MCP's `get_notifications`; the app has no page for it.
 
 ## UI: Flow → Rules
 

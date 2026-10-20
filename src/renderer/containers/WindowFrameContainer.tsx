@@ -47,7 +47,6 @@ import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssueRailContainer } from './IssueRailContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
-import { NotificationsPageContainer } from './NotificationsPageContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
@@ -72,7 +71,9 @@ export function WindowFrameContainer() {
   // Read once: the window opens on the "Open to" page, or where it was.
   const navigation = useNavigation(
     prefs.openTo === 'last'
-      ? (readStore('app.place')?.page ?? 'needs-me')
+      ? // The Notifications page is gone: a window left there opens Inbox.
+        (readStore('app.place')?.page?.replace(/^notifications$/, 'needs-me') ??
+          'needs-me')
       : prefs.openTo,
   );
   useRememberSelection(prefs.openTo === 'last');
@@ -210,7 +211,6 @@ export function WindowFrameContainer() {
   useCommandHandler('nav.myWork', () => navigation.go('my-work'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
   useCommandHandler('nav.flow', () => navigation.go('flow'));
-  useCommandHandler('nav.notifications', () => navigation.go('notifications'));
   const showInspector = () => setInspectorOpen(true);
   useIssueWriteCommands();
   useViewRefresh();
@@ -290,8 +290,6 @@ export function WindowFrameContainer() {
     main = <WeekPageContainer />;
   } else if (navigation.activeId === 'flow') {
     main = <FlowPageContainer />;
-  } else if (navigation.activeId === 'notifications') {
-    main = <NotificationsPageContainer />;
   } else if (pageIssue) {
     main = <IssuePageContainer issueKey={pageIssue} />;
   } else {

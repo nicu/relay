@@ -5,6 +5,7 @@ import type { RulesImportPreview } from '../../shared/commands';
 import { RULE_SCOPE } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
 import { ruleStatuses, type Rule } from '../../shared/rules/model';
+import type { Preferences } from '../../shared/settings';
 import {
   normalizeRule,
   parseRulesFile,
@@ -56,13 +57,13 @@ export function registerRules(
   const { rules, rulesService, statuses, notifications } = inbox;
 
   // Notifications: at most one per run. One shows itself; several show a
-  // summary that opens Notification history. Every one goes into the history
+  // summary that opens Inbox. Every one goes into the history
   // at once; Settings decide whether and when it shows (off, sound, quiet
   // hours, digest).
   type Shown = { title: string; body?: string; issueKey?: string };
   const show = (batch: Shown[], summaryTitle?: string) => {
     const prefs = context.stores.get('app.preferences');
-    if (!prefs.notifications || batch.length === 0) return;
+    if (prefs.notifyFor === 'off' || batch.length === 0) return;
     if (!Notification.isSupported()) return;
     const single = batch.length === 1 && !summaryTitle ? batch[0] : null;
     const keys = [...new Set(batch.map((n) => n.issueKey).filter(Boolean))];
@@ -83,7 +84,7 @@ export function registerRules(
         // Its Inbox item, where the change is.
         void commands.run('issue.peek', { key: single.issueKey });
       } else {
-        void commands.run('nav.open', { page: 'notifications' });
+        void commands.run('nav.open', { page: 'needs-me' });
       }
     });
     notification.show();
@@ -112,7 +113,7 @@ export function registerRules(
     notifications.add(batch.map((entry) => ({ ...entry, at, batch: at })));
     sync.changed([topics.notifications()]);
     const prefs = context.stores.get('app.preferences');
-    if (!prefs.notifications) return;
+    if (prefs.notifyFor === 'off') return;
     const reason = holdReason(prefs, at);
     if (reason) {
       const waiting: HeldNotification[] = batch.map((n) => ({
@@ -356,7 +357,7 @@ export function registerRules(
   context.stores.subscribe((id, value) => {
     if (id !== 'app.preferences') return;
     // Notifications turned off: what was waiting is only kept in history.
-    if (!(value as { notifications: boolean }).notifications) {
+    if ((value as Preferences).notifyFor === 'off') {
       settings.delete('notifications.held');
     } else {
       // Quiet hours or the digest may have just been turned off.

@@ -262,8 +262,6 @@
   --inbox-lead: 14px;
   /* Age and +N in a row's right column. */
   --inbox-meta-lh: 18px;
-  /* Notification history: the batch time column. */
-  --notification-time-w: 40px;
   /* The bulk bar floats this far above the list's bottom edge. */
   --mini-button-w: 20px;
   --mini-button-h: 18px;

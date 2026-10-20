@@ -2,6 +2,7 @@
 // applies its effects (levels, matches, item state, asks, notifications) and
 // logs the run. Every entry point (sync, schedule, ⌘K, the editor) calls it.
 
+import { eventActor, eventText } from '../../shared/inbox-text';
 import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import { RULE_SCOPE } from '../../shared/data/queries';
@@ -88,7 +89,7 @@ export interface RulesServiceDeps {
   /** The rule settings and the testing instructions template override. */
   preferences: () => Pick<
     Preferences,
-    'rulesRunAfterSync' | 'keepDays' | 'testTemplate'
+    'rulesRunAfterSync' | 'keepDays' | 'testTemplate' | 'notifyFor'
   >;
   /** Shows a batch of notifications (one per run at most). */
   notify: (batch: PendingNotification[]) => void;
@@ -348,6 +349,11 @@ export function createRulesService(deps: RulesServiceDeps) {
     snap?: Snapshot;
     /** Applies effects but shows no notifications (a re-sync after Clear data). */
     quiet?: boolean;
+    /**
+     * Events reaching Inbox notify (Notify for: Inbox items); not on a first
+     * sync, where every waiting item is new to the app, not to the user.
+     */
+    notifyInbox?: boolean;
   }): RunResult | null => {
     const me = deps.me();
     if (!me) return null;
@@ -378,6 +384,25 @@ export function createRulesService(deps: RulesServiceDeps) {
     // A run over part of the issues doesn't know what else still holds.
     const applied = keys ? effects.filter((e) => e.kind !== 'holds') : effects;
     const pending = apply(result, applied);
+    // Notify for Inbox items: a new event that reaches Inbox notifies, as
+    // its Inbox row reads, unless a rule's Notify already does.
+    if (input.notifyInbox && deps.preferences().notifyFor === 'inbox') {
+      const notified = new Set(pending.map((n) => n.eventId));
+      for (const effect of applied) {
+        if (effect.kind !== 'level' || effect.level !== 'needs_me') continue;
+        if (notified.has(effect.eventId)) continue;
+        const subject = events.find((s) => s.event.id === effect.eventId);
+        if (!subject) continue;
+        const { event, issue } = subject;
+        pending.push({
+          title: `${issue.key} ${issue.summary}`,
+          body: `${eventActor(event)} ${eventText(event, issue.issueType)}`,
+          issueKey: issue.key,
+          eventId: event.id,
+          ruleId: effect.ruleIds[0] ?? '',
+        });
+      }
+    }
     if (pending.length > 0 && !input.quiet) deps.notify(pending);
     return result;
   };
@@ -909,7 +934,10 @@ export function createRulesService(deps: RulesServiceDeps) {
      * After a sync: new events through `change` rules, then state rules.
      * With "Run rules after sync" off, new events are only decided silently.
      */
-    afterSync(newEvents: StoredEvent[], options: { quiet?: boolean } = {}) {
+    afterSync(
+      newEvents: StoredEvent[],
+      options: { quiet?: boolean; first?: boolean } = {},
+    ) {
       const snap = snapshot();
       const prune = () => {
         const before = now() - keep();
@@ -937,6 +965,7 @@ export function createRulesService(deps: RulesServiceDeps) {
           events: fresh,
           snap,
           quiet: options.quiet,
+          notifyInbox: !options.first,
         });
       }
       run({

@@ -199,7 +199,7 @@ export function registerInbox(
     quietNext = false;
     rulesService.afterSync(
       activity.events.filter((e) => fresh.has(e.id)),
-      { quiet },
+      { quiet, first },
     );
     // Pruned once rules have decided the new events: what is still in Needs
     // me keeps its events whatever their age (docs/rules.md → Retention).

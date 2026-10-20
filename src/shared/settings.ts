@@ -18,6 +18,9 @@ export interface TimeRange {
 export const ACCENTS = ['indigo', 'mint'] as const;
 export type Accent = (typeof ACCENTS)[number];
 
+/** What shows a desktop notification (`notifyFor`). */
+export type NotifyFor = 'inbox' | 'rules' | 'off';
+
 export interface Preferences {
   // General
   openAtLogin: boolean;
@@ -47,7 +50,11 @@ export interface Preferences {
   /** Comments and Activity run oldest first (newest first by default, as Jira). */
   threadOldestFirst: boolean;
   // Notifications
-  notifications: boolean;
+  /**
+   * What shows a desktop notification: what reaches Inbox (and rules that
+   * say Notify), only rules that say Notify, or nothing.
+   */
+  notifyFor: NotifyFor;
   sound: 'off' | 'subtle' | 'default';
   quietHours: TimeRange & { enabled: boolean; weekends: boolean };
   digest: { enabled: boolean; days: number[]; at: ClockTime };
@@ -108,7 +115,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   issuePreview: false,
   keyHints: true,
   threadOldestFirst: false,
-  notifications: true,
+  notifyFor: 'inbox',
   sound: 'subtle',
   quietHours: { enabled: false, start: '19:00', end: '08:30', weekends: true },
   digest: { enabled: false, days: [1, 2, 3, 4, 5], at: '09:00' },
@@ -193,7 +200,12 @@ export function normalizePreferences(value: unknown): Preferences {
     keyHints: bool(v.keyHints, d.keyHints),
     threadOldestFirst: bool(v.threadOldestFirst, d.threadOldestFirst),
     projectPrefix: bool(v.projectPrefix, d.projectPrefix),
-    notifications: bool(v.notifications, d.notifications),
+    // `notifications: false` (before Notify for) reads as Nothing.
+    notifyFor:
+      v.notifyFor === undefined &&
+      (value as { notifications?: unknown } | null)?.notifications === false
+        ? 'off'
+        : oneOf(v.notifyFor, ['inbox', 'rules', 'off'], d.notifyFor),
     sound: oneOf(v.sound, ['off', 'subtle', 'default'], d.sound),
     quietHours: {
       ...range(quiet, d.quietHours),
@@ -574,10 +586,19 @@ export const SETTINGS: SettingsSection[] = [
         title: 'Desktop',
         rows: [
           {
-            id: 'notifications.enabled',
-            label: 'Desktop notifications',
-            description: 'Shown by rules with a Notify action.',
-            control: { type: 'toggle', pref: 'notifications' },
+            id: 'notifications.notifyFor',
+            label: 'Notify for',
+            description:
+              'Inbox items: whatever reaches Inbox, and rules with a Notify action.',
+            control: {
+              type: 'select',
+              pref: 'notifyFor',
+              options: [
+                { label: 'Inbox items', value: 'inbox' },
+                { label: 'Only Notify rules', value: 'rules' },
+                { label: 'Nothing', value: 'off' },
+              ],
+            },
           },
           {
             id: 'notifications.sound',

@@ -1,3 +1,6 @@
+import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import path from 'node:path';
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
@@ -35,6 +38,27 @@ const config: ForgeConfig = {
     ignore: (file) => !keepInPackage(file),
   },
   rebuildConfig: {},
+  hooks: {
+    // Packaging rewrites Electron's Info.plist (name, bundle id, icon), which
+    // breaks its signature, and macOS then refuses the keychain ("invalid
+    // Info.plist"). With no Developer ID to sign with, sign the finished app
+    // ad-hoc so its signature is whole again. Runs after the fuses flip.
+    postPackage: async (_config, { platform, outputPaths }) => {
+      if (platform !== 'darwin') return;
+      for (const dir of outputPaths) {
+        for (const name of readdirSync(dir)) {
+          if (!name.endsWith('.app')) continue;
+          execFileSync('codesign', [
+            '--force',
+            '--deep',
+            '--sign',
+            '-',
+            path.join(dir, name),
+          ]);
+        }
+      }
+    },
+  },
   makers: [
     new MakerSquirrel({
       name: 'Relay',

@@ -1,4 +1,4 @@
-// Desktop notifications the rules showed, kept for Notification history.
+// Desktop notifications shown, kept for MCP's `get_notifications`.
 
 export interface NotificationEntry {
   id: number;

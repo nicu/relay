@@ -27,7 +27,7 @@ export const topics = {
   rules: (): Topic => 'rules',
   /** Statuses per project, for the rule editor's picker. */
   statuses: (): Topic => 'statuses',
-  /** Notification history. */
+  /** Notifications shown, kept for MCP's `get_notifications`. */
   notifications: (): Topic => 'notifications',
   /** Live values the Settings modal shows (sizes, last sync, fields). */
   settings: (): Topic => 'settings',

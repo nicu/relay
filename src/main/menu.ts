@@ -240,7 +240,6 @@ export function installAppMenu(
           item('nav.myWork', undefined),
           item('nav.timesheet', undefined),
           item('nav.flow', undefined),
-          item('nav.notifications', undefined),
           { type: 'separator' },
           item('view.quickOpen', undefined),
           { type: 'separator' },

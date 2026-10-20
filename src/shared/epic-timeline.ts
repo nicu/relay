@@ -16,8 +16,6 @@ export interface ChartPoint {
 export interface TimelineWeek {
   /** Its first day (YYYY-MM-DD). */
   day: string;
-  /** Its date shows over its column (every week, or every few when many). */
-  labelled: boolean;
 }
 
 /** An issue's bar: where it starts and ends along the axis (0–1). */
@@ -28,12 +26,18 @@ export interface GanttBar {
   tone: GroupTone;
 }
 
-/** Where done reaches scope at the last four weeks' pace. */
+/**
+ * Where done reaches scope at the last four weeks' pace. `finished`: issues
+ * done in those weeks, what the pace rests on; `left`: what's still to do,
+ * in the timeline's unit.
+ */
 export type TimelinePace =
   | { kind: 'done' }
   /** Nothing was done in the last four weeks. */
   | { kind: 'stalled' }
-  | { kind: 'at'; day: string };
+  /** Too few done lately (under `PACE_MIN_FINISHED`) to give a date. */
+  | { kind: 'thin'; finished: number; left: number }
+  | { kind: 'at'; day: string; finished: number; left: number };
 
 export interface EpicTimeline {
   unit: EpicProgress['unit'];
@@ -55,9 +59,9 @@ export interface EpicTimeline {
   bars: Record<string, GanttBar>;
 }
 
-const PACE_WEEKS = 4;
-/** About this many week labels; more weeks label every few. */
-const LABELS = 12;
+export const PACE_WEEKS = 4;
+/** Fewer issues done in the pace's weeks than this give no date. */
+export const PACE_MIN_FINISHED = 3;
 /** A projection further out than this past the rest doesn't widen the axis. */
 const PROJECTION_REACH_WEEKS = 12;
 
@@ -118,14 +122,26 @@ export function epicTimeline(
   // Where done meets scope at the last four weeks' pace.
   const paceSpan = PACE_WEEKS * 7 * DAY_MS;
   const rate = (doneNow - doneAt(now - paceSpan)) / paceSpan;
+  const finished = children.filter((child) => {
+    const at = resolvedAt(child);
+    return at !== undefined && at > now - paceSpan && at <= now;
+  }).length;
+  const left = scopeNow - doneNow;
   let pace: TimelinePace | null = null;
   let projectedAt: number | undefined;
   if (scopeNow > 0) {
     if (doneNow >= scopeNow) pace = { kind: 'done' };
     else if (rate <= 0) pace = { kind: 'stalled' };
+    else if (finished < PACE_MIN_FINISHED)
+      pace = { kind: 'thin', finished, left };
     else {
-      projectedAt = now + (scopeNow - doneNow) / rate;
-      pace = { kind: 'at', day: isoDate(new Date(projectedAt)) };
+      projectedAt = now + left / rate;
+      pace = {
+        kind: 'at',
+        day: isoDate(new Date(projectedAt)),
+        finished,
+        left,
+      };
     }
   }
 
@@ -154,7 +170,6 @@ export function epicTimeline(
   const end = dayStart(addDays(weeks[weeks.length - 1], 7));
   const x = (at: number) =>
     Math.max(0, Math.min(1, (at - start) / (end - start)));
-  const every = Math.ceil(weeks.length / LABELS);
 
   // Amounts up the chart: the highest scope fills it.
   const top = Math.max(scopeNow, 1);
@@ -190,7 +205,7 @@ export function epicTimeline(
 
   return {
     unit,
-    weeks: weeks.map((day, index) => ({ day, labelled: index % every === 0 })),
+    weeks: weeks.map((day) => ({ day })),
     today: x(now),
     target: target ? { x: x(dayStart(target)), day: target } : undefined,
     scope,

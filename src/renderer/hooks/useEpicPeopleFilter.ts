@@ -35,5 +35,5 @@ export function useEpicPeopleFilter(epicKey: string) {
   useCommandHandler('epic.clearPeople', clear, chosen.length > 0);
   useCommandHandler('epic.onlyMine', onlyMine, !!me);
 
-  return { chosen, toggle, clear, onlyMine };
+  return { chosen, me, toggle, clear, onlyMine };
 }

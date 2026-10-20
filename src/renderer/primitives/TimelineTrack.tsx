@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GroupTone } from '../../shared/workflow';
 import tones from './tones.module.css';
 import styles from './TimelineTrack.module.css';
@@ -9,7 +9,9 @@ const percent = (fraction: number) =>
 /**
  * A row's weeks, side by side with a hairline before each: the Gantt's
  * header (with `labels`) and each issue's track (with today and its bar as
- * children). Fills its slot.
+ * children). Fills its slot. The header shows only the labels that fit: a
+ * label every so many weeks, each at least `--timeline-label-gap` apart,
+ * running on over the blank weeks after it.
  */
 export function TimelineTrack({
   weeks,
@@ -24,14 +26,19 @@ export function TimelineTrack({
   today?: number;
   children?: ReactNode;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const every = useLabelStep(ref, weeks, !!labels);
   return (
     <div
+      ref={ref}
       className={labels ? `${styles.track} ${styles.head}` : styles.track}
       style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}
     >
       {Array.from({ length: weeks }, (_, index) => (
         <span key={index} className={styles.week}>
-          {labels?.[index]}
+          {index % every === 0 && labels?.[index] && (
+            <span className={styles.label}>{labels[index]}</span>
+          )}
         </span>
       ))}
       {children}
@@ -44,6 +51,32 @@ export function TimelineTrack({
       )}
     </div>
   );
+}
+
+/** How many weeks apart the header's labels go, so each has room. */
+function useLabelStep(
+  ref: React.RefObject<HTMLDivElement | null>,
+  weeks: number,
+  labelled: boolean,
+) {
+  const [every, setEvery] = useState(1);
+  useLayoutEffect(() => {
+    const track = ref.current;
+    if (!labelled || !track || weeks === 0) return;
+    const measure = () => {
+      const gap =
+        parseFloat(
+          getComputedStyle(track).getPropertyValue('--timeline-label-gap'),
+        ) || 0;
+      const week = track.clientWidth / weeks;
+      setEvery(week > 0 ? Math.max(1, Math.ceil(gap / week)) : weeks);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, [ref, weeks, labelled]);
+  return every;
 }
 
 /** One issue's bar on a `TimelineTrack`, in its status colour, labelled. */

@@ -1,4 +1,7 @@
 .bar {
+  /* Too narrow for it all: the count gives way, then the bar scrolls
+     sideways, fading at the edges. */
+  composes: scroll from './scrollStrip.module.css';
   display: flex;
   align-items: center;
   gap: var(--sp-8);
@@ -11,9 +14,14 @@
   white-space: nowrap;
 }
 
-.count {
+/* Beats the strip's keep-your-width rule: the count is first to give way. */
+.bar > .count {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
+  overflow: hidden;
   color: var(--faint);
+  text-overflow: ellipsis;
 }
 
 .separator {

@@ -3,7 +3,12 @@ import { useMemo, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { formatPoints } from '../../shared/epic';
 import { byPeople, epicPeople } from '../../shared/epic-people';
-import { epicTimeline } from '../../shared/epic-timeline';
+import {
+  epicTimeline,
+  PACE_MIN_FINISHED,
+  PACE_WEEKS,
+  type TimelinePace,
+} from '../../shared/epic-timeline';
 import { dayStart } from '../../shared/calendar';
 import { formatDayMonth, formatDayTitle, plural } from '../../shared/format';
 import { leadParagraph } from '../../shared/markdown';
@@ -212,6 +217,13 @@ export function EpicPageContainer({
       progress?.buckets.find((part) => part.bucket === 'inProgress')?.amount ??
       0;
     const pace = timeline.pace;
+    // The people filter narrows the pace too: say whose it is.
+    const whose: PaceOf =
+      people.chosen.length === 0
+        ? 'this'
+        : people.chosen.length === 1 && people.chosen[0] === people.me
+          ? 'your'
+          : 'their';
     body = (
       <EpicTimelineLayout
         chart={
@@ -270,21 +282,20 @@ export function EpicPageContainer({
                   ]
                 : []),
             ]}
-            pace={
-              pace?.kind === 'at'
-                ? `At this pace: ${formatDayTitle(dayStart(pace.day), now, { otherYear: true })}`
-                : pace?.kind === 'stalled'
-                  ? 'At this pace: nothing done in the last 4 weeks'
-                  : pace?.kind === 'done'
-                    ? 'All done'
-                    : undefined
+            pace={paceText(pace, whose, (day) =>
+              formatDayTitle(dayStart(day), now, { otherYear: true }),
+            )}
+            paceDetail={
+              pace && (pace.kind === 'at' || pace.kind === 'thin')
+                ? `Based on ${plural(pace.finished, 'issue')} done in the last ${PACE_WEEKS} weeks${whose === 'this' ? '' : ' by the people chosen'}; ${unit(pace.left)} left.${pace.kind === 'thin' ? ` A date needs at least ${PACE_MIN_FINISHED}.` : ''}`
+                : undefined
             }
           />
         }
         head={
           <TimelineHeadPresenter
             weeks={timeline.weeks.map((week) =>
-              week.labelled ? formatDayMonth(dayStart(week.day)) : undefined,
+              formatDayMonth(dayStart(week.day)),
             )}
           />
         }
@@ -446,4 +457,27 @@ export function EpicPageContainer({
       fit={mode === 'board' ? 'fill' : 'flow'}
     />
   );
+}
+
+type PaceOf = 'this' | 'your' | 'their';
+
+/** `At this pace: 24 Nov`, `At your pace: …`, or why there's no date. */
+function paceText(
+  pace: TimelinePace | null,
+  whose: PaceOf,
+  day: (iso: string) => string,
+) {
+  const lead = `At ${whose} pace`;
+  switch (pace?.kind) {
+    case 'at':
+      return `${lead}: ${day(pace.day)}`;
+    case 'thin':
+      return `${lead}: too little done lately to give a date`;
+    case 'stalled':
+      return `${lead}: nothing done in the last ${PACE_WEEKS} weeks`;
+    case 'done':
+      return 'All done';
+    default:
+      return undefined;
+  }
 }

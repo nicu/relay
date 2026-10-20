@@ -26,6 +26,7 @@ export function EpicBurnupPresenter({
   markers,
   legend,
   pace,
+  paceDetail,
   label,
 }: {
   /** `27 pts scope · 9 done · 5 in progress`. */
@@ -35,6 +36,8 @@ export function EpicBurnupPresenter({
   legend: BurnupLegendItem[];
   /** `At this pace: 24 Nov`. */
   pace?: string;
+  /** What it rests on, on hover: `Based on 4 issues done in the last 4 weeks, 7 left`. */
+  paceDetail?: string;
   /** The chart's accessible name. */
   label: string;
 }) {
@@ -53,7 +56,7 @@ export function EpicBurnupPresenter({
           </span>
         ))}
         {pace && (
-          <span className={styles.pace}>
+          <span className={styles.pace} title={paceDetail}>
             <Text variant="meta">{pace}</Text>
           </span>
         )}

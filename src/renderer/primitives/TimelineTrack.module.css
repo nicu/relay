@@ -1,7 +1,8 @@
 .track {
   position: relative;
   display: grid;
-  flex: 1;
+  /* Gives way with the issue column; below its basis both shrink. */
+  flex: 1 1 var(--timeline-track-basis);
   align-self: stretch;
   min-width: 0;
 }
@@ -14,11 +15,25 @@
   border-left: var(--hairline) solid var(--line);
 }
 
+/* A label runs on over the blank weeks after it; the track clips the last. */
+.head {
+  overflow: hidden;
+}
+
 .head .week {
-  padding: 0 var(--sp-10);
+  overflow: visible;
+  padding: 0 var(--sp-6);
   color: var(--faint);
   font-size: var(--text-small);
   white-space: nowrap;
+}
+
+/* Above the next weeks' hairlines it runs over, on the header's colour. */
+.label {
+  position: relative;
+  z-index: 1;
+  padding-right: var(--sp-4);
+  background: var(--area);
 }
 
 .today {

@@ -6,8 +6,9 @@
 /* The issue column: as wide on every row and over them. */
 .label {
   display: flex;
-  flex: 0 0 var(--timeline-label-w);
+  /* Narrow, it gives way with the weeks, down to the key's room. */
+  flex: 0 1 var(--timeline-label-w);
   align-items: center;
   gap: var(--sp-8);
-  min-width: 0;
+  min-width: var(--timeline-label-min-w);
 }

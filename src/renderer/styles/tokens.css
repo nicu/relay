@@ -425,6 +425,11 @@
   --chart-marker-dash: 3 3;
   --chart-faded: 0.6;
   --timeline-label-w: 260px;
+  /* Narrow, the issue column shrinks to the key's room. */
+  --timeline-label-min-w: 120px;
+  /* The weeks' share before both columns shrink, and a header label's room. */
+  --timeline-track-basis: 240px;
+  --timeline-label-gap: 52px;
   --timeline-bar-h: 16px;
   --timeline-bar-pad: 6px;
   --timeline-today-w: 2px;

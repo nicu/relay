@@ -33,18 +33,24 @@ function matches(file: string, glob: string): boolean {
   return path.posix.matchesGlob(subject, pattern);
 }
 
+/** What a search found in one repository, or why it found nothing. */
+export type SearchHits =
+  | { shown: string[]; /** Matches not shown, roughly. */ more: number }
+  | { message: string };
+
 /**
- * Lines matching `pattern` (a regex; smart case) as `file:line:text`. The
- * model's `glob` never reaches ripgrep (a later glob there would override the
- * secret and .gitignore exclusions): results are filtered by it here, and
- * every file shown passes the same checks as read_file.
+ * Lines matching `pattern` (a regex; smart case) as `file:line:text`, at most
+ * `limit`. The model's `glob` never reaches ripgrep (a later glob there would
+ * override the secret and .gitignore exclusions): results are filtered by it
+ * here, and every file shown passes the same checks as read_file.
  */
-export async function search(
+export async function searchHits(
   root: string,
   pattern: string,
   glob: string | undefined,
   signal?: AbortSignal,
-): Promise<string> {
+  limit = MAX_RESULTS,
+): Promise<SearchHits> {
   const args = [
     '--line-number',
     '--no-heading',
@@ -62,11 +68,16 @@ export async function search(
     '--',
     '.',
   ];
+  const none = {
+    message: `No matches for ${pattern}${glob ? ` in ${glob}` : ''}.`,
+  };
   const result = await run(await rgPath(), args, root, signal);
   // 1: no match; 2: an error (a bad pattern), possibly with some matches.
-  if (result.code === 1) return `No matches for ${pattern}.`;
+  if (result.code === 1) return { message: `No matches for ${pattern}.` };
   if (!result.ok && !result.stdout)
-    return `Search failed: ${result.stderr.trim() || 'ripgrep did not run'}`;
+    return {
+      message: `Search failed: ${result.stderr.trim() || 'ripgrep did not run'}`,
+    };
 
   const candidates = result.stdout
     .split('\n')
@@ -82,8 +93,7 @@ export async function search(
         refusal(hit.file) == null &&
         (!glob || matches(hit.file, glob)),
     );
-  if (candidates.length === 0)
-    return `No matches for ${pattern}${glob ? ` in ${glob}` : ''}.`;
+  if (candidates.length === 0) return none;
 
   // Each file shown is checked like read_file (in the repo, not ignored).
   const allowed = new Map<string, Promise<boolean>>();
@@ -100,14 +110,31 @@ export async function search(
   };
   const shown: string[] = [];
   let index = 0;
-  for (; index < candidates.length && shown.length < MAX_RESULTS; index++) {
+  for (; index < candidates.length && shown.length < limit; index++) {
     const { file, rest } = candidates[index];
     if (await allow(file)) shown.push(`${file}:${rest}`);
   }
-  if (shown.length === 0)
-    return `No matches for ${pattern}${glob ? ` in ${glob}` : ''}.`;
-  const more = candidates.length - index;
-  return more > 0
-    ? `${shown.join('\n')}\n[about ${more} more matches; narrow the pattern or add a glob]`
-    : shown.join('\n');
+  // With no budget left (a later repository), the count still says more.
+  if (shown.length === 0 && limit > 0) return none;
+  return { shown, more: candidates.length - index };
 }
+
+/** The lines `searchHits` finds in one repository, as the model reads them. */
+export function searchText(hits: SearchHits): string {
+  if ('message' in hits) return hits.message;
+  return hits.more > 0
+    ? `${hits.shown.join('\n')}\n[about ${hits.more} more matches; narrow the pattern or add a glob]`
+    : hits.shown.join('\n');
+}
+
+/** `searchHits` in one repository, as text. */
+export async function search(
+  root: string,
+  pattern: string,
+  glob: string | undefined,
+  signal?: AbortSignal,
+): Promise<string> {
+  return searchText(await searchHits(root, pattern, glob, signal));
+}
+
+export { MAX_RESULTS as MAX_SEARCH_RESULTS };

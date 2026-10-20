@@ -491,7 +491,7 @@ export function SettingsRowContainer({
       return (
         <SettingsBlock rowId={row.id} flash={flash}>
           <SettingsReposContainer
-            repos={prefs.repos}
+            repositories={prefs.repositories}
             projects={info?.projects ?? []}
             onConfirm={onConfirm}
           />
@@ -588,7 +588,7 @@ export function SettingsRowContainer({
             ? 'Nothing: the assistant is off.'
             : isLocalEndpoint(assistant.baseUrl)
               ? 'Nothing: the endpoint is on this computer, so issues and code stay here.'
-              : 'The issue and excerpts of its linked repository go to the endpoint above when you run the assistant.',
+              : 'The issue and excerpts of its repositories go to the endpoint above when you run the assistant.',
         );
     }
   }

@@ -1,8 +1,18 @@
+import {
+  isRichFieldId,
+  type RichFieldId,
+  type RichTextField,
+} from '../../shared/rich-fields';
 import type { JiraClient } from './client';
 
 export interface SiteField {
   id: string;
   name: string;
+  /**
+   * Its type (`schema.custom`, e.g. `…:textarea` for a Paragraph field);
+   * absent in lists kept before it was read.
+   */
+  custom?: string;
 }
 
 /** The site's custom fields, by name. */
@@ -12,8 +22,48 @@ export async function fetchCustomFields(
   const fields = await client.issueFields.getFields();
   return fields
     .filter((field) => field.custom && field.id && field.name)
-    .map((field) => ({ id: field.id as string, name: field.name as string }))
+    .map((field) => ({
+      id: field.id as string,
+      name: field.name as string,
+      ...(field.schema?.custom ? { custom: field.schema.custom } : {}),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** A Paragraph (multi-line rich text) custom field type. */
+const isRichTextType = (custom: unknown) =>
+  typeof custom === 'string' && custom.endsWith(':textarea');
+
+/** The site's rich-text (Paragraph) custom fields, by name. */
+export function findRichTextFields(fields: SiteField[]): RichTextField[] {
+  return fields.flatMap((field) =>
+    isRichFieldId(field.id) && isRichTextType(field.custom)
+      ? [{ id: field.id, name: field.name }]
+      : [],
+  );
+}
+
+/**
+ * The rich-text custom fields on the issue's edit screen
+ * (`GET /issue/{key}/editmeta`), in the screen's order.
+ */
+export async function fetchEditScreenRichFields(
+  client: JiraClient,
+  key: string,
+): Promise<RichTextField[]> {
+  const meta = await client.sendRequest<{
+    fields?: Record<string, { name?: unknown; schema?: { custom?: unknown } }>;
+  }>({ url: `/rest/api/3/issue/${encodeURIComponent(key)}/editmeta` });
+  return Object.entries(meta?.fields ?? {}).flatMap(([id, field]) =>
+    isRichFieldId(id) && isRichTextType(field.schema?.custom)
+      ? [
+          {
+            id: id as RichFieldId,
+            name: typeof field.name === 'string' ? field.name : id,
+          },
+        ]
+      : [],
+  );
 }
 
 /**

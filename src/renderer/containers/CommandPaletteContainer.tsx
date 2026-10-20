@@ -7,8 +7,10 @@ import {
   type PaletteSection,
 } from '../../shared/commands';
 import { statusKind } from '../../shared/workflow';
+import { issueRecipes } from '../../shared/recipes';
 import { scoreOf } from '../../shared/text-match';
 import { useIssueSearch } from '../data/useIssueSearch';
+import { useRecipes } from '../data/useRecipes';
 import { useSyncStatus } from '../data/useSyncStatus';
 import {
   canRunCommand,
@@ -31,6 +33,7 @@ import {
 import type { IconName } from '../primitives';
 import { cleanIpcError } from '../view/ipcError';
 import { issueTypeView } from '../view/issueShape';
+import { recipeIcon } from '../view/assistantShape';
 
 const LIST_ID = 'command-palette-list';
 /** Where an issue matched, before its excerpt. */
@@ -96,6 +99,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'rules.edit': 'rule',
   'rules.resort': 'rule',
   'rules.save': 'check',
+  'recipes.save': 'check',
   'rules.restore': 'back',
   'view.focusSearch': 'search',
   'inbox.done': 'check-circle',
@@ -153,6 +157,28 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'rules.duplicate': 'rule',
   'rules.delete': 'close',
   'rules.exportSelected': 'flow',
+  'nav.assistant': 'sparkle',
+  'nav.recipes': 'sparkle',
+  'issue.openConversation': 'sparkle',
+  'issue.askAssistant': 'sparkle',
+  'issue.runRecipe': 'sparkle',
+  'assistant.applyShownDraft': 'comment',
+  'assistant.editShownDraft': 'pencil',
+  'assistant.discardShownDraft': 'close',
+  'assistant.regenerateShown': 'back',
+  'assistant.stopShown': 'stop',
+  'assistant.newConversation': 'plus',
+  'assistant.deleteConversation': 'close',
+  'assistant.find': 'search',
+  'assistant.addRepository': 'branch',
+  'recipes.new': 'plus',
+  'recipes.import': 'file',
+  'recipes.export': 'file',
+  'recipes.exportSelected': 'file',
+  'recipes.duplicate': 'sparkle',
+  'recipes.delete': 'close',
+  'recipes.restoreDefaults': 'back',
+  'recipes.startClean': 'close',
 };
 
 interface Row extends PaletteRowView {
@@ -195,6 +221,7 @@ export function CommandPaletteContainer() {
     [],
   );
   const search = useIssueSearch(open ? query : '');
+  const recipes = useRecipes().data;
   const offline = useSyncStatus().state === 'offline';
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const undo = useStore('app.undo');
@@ -278,6 +305,29 @@ export function CommandPaletteContainer() {
           run: run(entry.params),
         });
       });
+    }
+    // One issue selected: each of its recipes runs on it (`issue.runRecipe`).
+    const recipeKey =
+      selection?.kinds.includes('issue') && selection.count === 1
+        ? selection.issueKeys[0]
+        : undefined;
+    if (recipeKey && canRunCommand('issue.runRecipe')) {
+      for (const recipe of issueRecipes(recipes ?? [])) {
+        rows.push({
+          id: `palette:recipe:${recipe.id}`,
+          section: 'selection',
+          context: 'assistant ai recipe draft',
+          icon: recipeIcon(recipe.icon),
+          label: `${recipe.name} for ${recipeKey}`,
+          keys: [],
+          global: false,
+          run: () =>
+            void runCommand('issue.runRecipe', {
+              key: recipeKey,
+              recipeId: recipe.id,
+            }),
+        });
+      }
     }
     if (query.trim()) {
       for (const issue of search.data ?? []) {

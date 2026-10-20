@@ -1,0 +1,16 @@
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.start {
+  display: flex;
+  align-self: flex-start;
+}
+
+.reads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6) var(--sp-16);
+}

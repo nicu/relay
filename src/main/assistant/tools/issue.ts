@@ -28,14 +28,18 @@ function keyPattern(key: string) {
   return new RegExp(`(^|[^A-Za-z0-9])${escape(key)}(?![0-9])`, 'i');
 }
 
-async function branchFor(repo: string, key: RegExp) {
-  const refs = await git(repo, [
-    'for-each-ref',
-    '--sort=-committerdate',
-    '--format=%(refname)',
-    'refs/heads',
-    'refs/remotes',
-  ]);
+async function branchFor(repo: string, key: RegExp, signal?: AbortSignal) {
+  const refs = await git(
+    repo,
+    [
+      'for-each-ref',
+      '--sort=-committerdate',
+      '--format=%(refname)',
+      'refs/heads',
+      'refs/remotes',
+    ],
+    signal,
+  );
   if (!refs.ok) return undefined;
   const names = refs.stdout
     .split('\n')
@@ -71,23 +75,47 @@ async function baseFor(repo: string, branch: string) {
   return best?.name;
 }
 
-async function commitsFor(repo: string, issueKey: string, key: RegExp) {
-  const log = await git(repo, [
-    'log',
-    '--all',
-    '-i',
-    '-F',
-    `--grep=${issueKey}`,
-    `-n${MAX_COMMITS * 4}`,
-    '--format=%H%x1f%h %s%x1f%B%x1e',
-  ]);
+async function commitsFor(
+  repo: string,
+  issueKey: string,
+  key: RegExp,
+  max = MAX_COMMITS,
+  signal?: AbortSignal,
+) {
+  const log = await git(
+    repo,
+    [
+      'log',
+      '--all',
+      '-i',
+      '-F',
+      `--grep=${issueKey}`,
+      `-n${max * 4}`,
+      '--format=%H%x1f%h %s%x1f%B%x1e',
+    ],
+    signal,
+  );
   if (!log.ok) return [];
   return log.stdout
     .split('\x1e')
     .map((entry) => entry.trim().split('\x1f'))
     .filter(([sha, , body]) => sha && key.test(body ?? ''))
-    .slice(0, MAX_COMMITS)
+    .slice(0, max)
     .map(([sha, line]) => ({ sha, line }));
+}
+
+/**
+ * Whether a branch name or a commit message in `repo` (a real path) holds
+ * the key as a whole token; for Auto's choice of repositories.
+ */
+export async function mentionsKeyIn(
+  repo: string,
+  issueKey: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const key = keyPattern(issueKey);
+  if (await branchFor(repo, key, signal)) return true;
+  return (await commitsFor(repo, issueKey, key, 1, signal)).length > 0;
 }
 
 const lines = (text: string) => text.split('\n').filter(Boolean);

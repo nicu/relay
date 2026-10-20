@@ -179,6 +179,7 @@ export function DryRunContainer({
     const tail: [string, string, IconName, PreviewItem[]][] = [
       ['asks', 'Asks first', 'check-circle', of('asks')],
       ['leaves', 'Leaves Inbox', 'inbox-clear', of('leaves')],
+      ['drafts', 'Would draft', 'sparkle', of('drafts')],
     ];
     for (const [id, title, icon, items] of tail) {
       if (items.length === 0) continue;

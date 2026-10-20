@@ -19,6 +19,13 @@
   min-width: 0;
 }
 
+.detail {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
 .actions {
   display: inline-flex;
   gap: var(--sp-8);

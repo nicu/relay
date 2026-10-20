@@ -9,11 +9,16 @@ import { closeMenu } from './menuHost';
 
 type Handler = (params: unknown) => unknown;
 
-// Window-hosted command handlers registered in this window, and when each
-// command last gained one (the page shown mounts its own last).
+// Window-hosted command handlers registered in this window, each with when
+// it was mounted (the page shown mounts its own last). A window-wide
+// fallback ranks 0, so any page's own handler of a shared key beats it.
 const handlers = new Map<CommandId, Set<Handler>>();
-const registered = new Map<CommandId, number>();
+const ranks = new WeakMap<Handler, number>();
 let registrations = 0;
+
+/** The newest mounted handler of the command, 0 for only fallbacks, -1 for none. */
+const rankOf = (id: CommandId) =>
+  Math.max(-1, ...[...(handlers.get(id) ?? [])].map((h) => ranks.get(h) ?? 0));
 
 function dispatchLocal(id: CommandId, params: unknown) {
   for (const handler of handlers.get(id) ?? []) handler(params);
@@ -57,18 +62,21 @@ export function canRunCommand(id: CommandId) {
 export function pickRunnable(ids: readonly CommandId[]) {
   const local = ids
     .filter((id) => COMMANDS[id].host === 'window' && canRunCommand(id))
-    .sort((a, b) => (registered.get(b) ?? 0) - (registered.get(a) ?? 0));
+    .sort((a, b) => rankOf(b) - rankOf(a));
   return local[0] ?? ids.find((id) => COMMANDS[id].host === 'main');
 }
 
 /**
  * Handles a window-hosted command in this window while mounted and
- * `enabled` (a command that would do nothing stays out of ⌘K).
+ * `enabled` (a command that would do nothing stays out of ⌘K). A
+ * `fallback` handler (window-wide, for ⌘K and buttons) never takes a
+ * shared key from another command's handler.
  */
 export function useCommandHandler<K extends CommandId>(
   id: K,
   handler: (params: CommandParams<K>) => void,
   enabled = true,
+  fallback = false,
 ) {
   const latest = useRef(handler);
   latest.current = handler;
@@ -79,9 +87,9 @@ export function useCommandHandler<K extends CommandId>(
     let set = handlers.get(id);
     if (!set) handlers.set(id, (set = new Set()));
     set.add(run);
-    registered.set(id, ++registrations);
+    ranks.set(run, fallback ? 0 : ++registrations);
     return () => {
       set.delete(run);
     };
-  }, [id, enabled]);
+  }, [id, enabled, fallback]);
 }

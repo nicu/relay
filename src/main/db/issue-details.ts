@@ -5,8 +5,15 @@ import type {
   IssueStatus,
   IssueWorklog,
 } from '../../shared/data/models';
+import type { RichTextField } from '../../shared/rich-fields';
 import type { TransitionSet } from '../jira/transitions';
 import { transaction, type Database } from './database';
+import {
+  parseRichValues,
+  parseScreen,
+  type IssueFieldsRow,
+  type StoredRichValue,
+} from './issue-fields';
 import type { IssueRow } from './issues';
 
 /** One `issue_attachments` row as sync writes it. */
@@ -58,6 +65,8 @@ export interface IssueExtras {
   development?: IssueDevelopment | null;
   /** The moves the issue has from its status (and that status). */
   transitions?: TransitionSet;
+  /** The rich-text custom fields on its edit screen, in order. */
+  fieldScreen?: RichTextField[];
 }
 
 /** One `issue_comments` row as sync writes it. */
@@ -124,6 +133,11 @@ export interface IssueDetailsRow {
   /** Everyone's worklogs; absent: not read this time, the stored ones stay. */
   worklogs?: IssueWorklogRow[];
   /**
+   * The site's rich-text fields' values (JSON, `issue-fields.ts`); absent:
+   * none was asked for, the stored ones stay.
+   */
+  rich_fields?: string;
+  /**
    * The issue's own row from the same read (status, assignee, …), for the
    * caller to refresh through the issues repository; not stored here.
    */
@@ -187,6 +201,10 @@ export interface IssueDetailsRepository {
   ensure(key: string, markdown: string, adf: unknown, at: number): void;
   /** Changes the stored description (the outbox's local writes). */
   setDescription(key: string, markdown: string, adf?: unknown): void;
+  /** The issue's rich-text fields' values and edit screen; null if never fetched. */
+  richFields(key: string): IssueFieldsRow | null;
+  /** Changes one rich-text field's stored value (the outbox's local writes). */
+  setRichField(key: string, id: string, value: StoredRichValue): void;
   /** The issue's comments, oldest first. */
   comments(key: string): IssueComment[];
   /** The issue's attachments, oldest first. */
@@ -266,14 +284,35 @@ export function createIssueDetailsRepository(
   );
   const upsertDetails = db.prepare(
     `INSERT INTO issue_details
-       (key, description_md, description_lossy, description_adf, synced_at)
-     VALUES (?, ?, ?, ?, ?)
+       (key, description_md, description_lossy, description_adf, rich_fields,
+        synced_at)
+     VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT (key) DO UPDATE SET
        description_md = excluded.description_md,
        description_lossy = excluded.description_lossy,
        description_adf = excluded.description_adf,
+       rich_fields = coalesce(excluded.rich_fields, issue_details.rich_fields),
        synced_at = excluded.synced_at`,
   );
+  const selectRichFields = db.prepare(
+    'SELECT rich_fields, field_screen FROM issue_details WHERE key = ?',
+  );
+  const updateRichFields = db.prepare(
+    'UPDATE issue_details SET rich_fields = ? WHERE key = ?',
+  );
+  const updateFieldScreen = db.prepare(
+    'UPDATE issue_details SET field_screen = ? WHERE key = ?',
+  );
+  const readRichFields = (key: string): IssueFieldsRow | null => {
+    const row = selectRichFields.get(key) as
+      | { rich_fields: string | null; field_screen: string | null }
+      | undefined;
+    if (!row) return null;
+    return {
+      values: parseRichValues(row.rich_fields),
+      screen: parseScreen(row.field_screen),
+    };
+  };
   const updateDescription = db.prepare(
     'UPDATE issue_details SET description_md = ?, description_adf = ? WHERE key = ?',
   );
@@ -396,6 +435,7 @@ export function createIssueDetailsRepository(
       row.description_md,
       row.description_lossy ?? null,
       row.description_adf ?? null,
+      row.rich_fields ?? null,
       syncedAt,
     );
     removeComments.run(row.key);
@@ -492,6 +532,9 @@ export function createIssueDetailsRepository(
             syncedAt,
           );
         }
+        if (extras.fieldScreen) {
+          updateFieldScreen.run(JSON.stringify(extras.fieldScreen), key);
+        }
         if (extras.development !== undefined) {
           upsertDevelopment.run(
             key,
@@ -541,6 +584,7 @@ export function createIssueDetailsRepository(
         markdown,
         null,
         adf === undefined || adf === null ? null : JSON.stringify(adf),
+        null,
         at,
       );
     },
@@ -548,6 +592,15 @@ export function createIssueDetailsRepository(
       updateDescription.run(
         markdown,
         adf === undefined ? null : JSON.stringify(adf),
+        key,
+      );
+    },
+    richFields: readRichFields,
+    setRichField(key, id, value) {
+      const stored = readRichFields(key);
+      if (!stored) return;
+      updateRichFields.run(
+        JSON.stringify({ ...stored.values, [id]: value }),
         key,
       );
     },

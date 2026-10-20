@@ -18,7 +18,14 @@ import type {
   Worklog,
 } from './models';
 import type { NotificationEntry } from './notifications';
+import type {
+  ConversationDetail,
+  ConversationFilter,
+  ConversationSummary,
+} from '../conversations';
 import type { EpicProgress, EpicRelease } from '../epic';
+import type { Recipe } from '../recipes';
+import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
 import { topics, type Topic } from './topics';
@@ -100,6 +107,23 @@ export interface QueryMap {
   epicPage: Spec<{ key: string }, EpicPage>;
   /** Live values for the Settings modal. */
   settingsInfo: Spec<Record<string, never>, SettingsInfo>;
+
+  // Assistant (docs/assistant.md)
+  /** Every recipe, in list order. */
+  recipes: Spec<Record<string, never>, Recipe[]>;
+  /** Conversations, most recently updated first, filtered for the Assistant page. */
+  conversations: Spec<{ filter?: ConversationFilter }, ConversationSummary[]>;
+  /** One conversation with its messages; null when it's gone. */
+  conversation: Spec<{ id: string }, ConversationDetail | null>;
+  /** An issue's conversation (its most recent), for its Assistant tab; null: none yet. */
+  issueConversation: Spec<{ key: string }, ConversationDetail | null>;
+  /**
+   * The rich-text fields on the issue's edit screen with their values,
+   * in the screen's order (topic `issue:KEY`, read with the issue).
+   */
+  issueRichFields: Spec<{ key: string }, IssueRichField[]>;
+  /** The site's rich-text custom fields (a recipe's target picker). */
+  richTextFields: Spec<Record<string, never>, RichTextField[]>;
 }
 
 export interface IssueDetails {
@@ -125,6 +149,8 @@ export interface IssueDetails {
   /** Fix version names. */
   fixVersions: string[];
   labels: string[];
+  /** Component names (the Assistant's repository mapping). */
+  components: string[];
   /** Jira's "Start date" (YYYY-MM-DD), when the site has the field. */
   startDate?: string;
   /** The due date (YYYY-MM-DD): an epic's target. */
@@ -226,6 +252,12 @@ export const QUERY_TOPICS: {
   settingsInfo: () => topics.settings(),
   issueDetails: ({ key }) => topics.issue(key),
   epicPage: ({ key }) => topics.list(epicList(key)),
+  recipes: () => topics.recipes(),
+  conversations: () => topics.conversations(),
+  conversation: () => topics.conversations(),
+  issueConversation: () => topics.conversations(),
+  issueRichFields: ({ key }) => topics.issue(key),
+  richTextFields: () => topics.settings(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

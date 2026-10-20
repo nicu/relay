@@ -23,9 +23,9 @@ import {
   type RulesFilter,
 } from '../presenters/RulesHeaderPresenter';
 import {
-  RulesImportPresenter,
-  type RulesImportRowView,
-} from '../presenters/RulesImportPresenter';
+  ImportChecklistPresenter,
+  type ImportChecklistRowView,
+} from '../presenters/ImportChecklistPresenter';
 import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
 import { blankRule, newRuleId } from '../../shared/rules/factory';
 import { selectRule, useRulesCursor } from '../hooks/useRulesCursor';
@@ -375,12 +375,15 @@ export function FlowPageContainer() {
     );
   }
 
-  const importRows: RulesImportRowView[] =
+  const importRows: ImportChecklistRowView[] =
     importing?.preview.entries.map((entry) => ({
       id: entry.rule.id,
       name: entry.rule.name,
       state: entry.state,
-      unknownStatuses: entry.unknownStatuses,
+      detail:
+        entry.unknownStatuses.length > 0
+          ? `Unknown here: ${entry.unknownStatuses.join(', ')}. It arrives turned off.`
+          : undefined,
       checked: importing.chosen.has(entry.rule.id),
     })) ?? [];
 
@@ -390,7 +393,9 @@ export function FlowPageContainer() {
         <DryRunContainer request={dryRun} onClose={() => setDryRun(null)} />
       )}
       {importing && (
-        <RulesImportPresenter
+        <ImportChecklistPresenter
+          title="Import rules"
+          noun={['rule', 'rules']}
           fileName={importing.preview.fileName}
           rows={importRows}
           onToggle={(id) =>

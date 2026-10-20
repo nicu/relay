@@ -4,7 +4,7 @@
 
 import { isApiError } from 'jira.js';
 import type { AdfDoc } from '../../shared/rich-text';
-import { adfMarkdown } from './adf';
+import { adfMarkdown } from '../../shared/adf';
 import type { JiraClient } from './client';
 import { markdownAdf } from '../../shared/markdown-adf';
 import { isSprintList, openSprintOf, type SprintRef } from './sprints';
@@ -63,6 +63,12 @@ const versionsOf = (value: FieldValue): VersionRef[] =>
       )
     : [];
 
+/** True for rich text (Jira's ADF): the description, a Paragraph field. */
+const isAdfDoc = (value: unknown): value is AdfDoc =>
+  !!value &&
+  typeof value === 'object' &&
+  (value as { type?: unknown }).type === 'doc';
+
 /** True for a sprint field's value (any field id: the site's own). */
 export const isSprintValue = (value: FieldValue): value is SprintRef =>
   !!value && typeof value === 'object' && 'sprintId' in value;
@@ -100,6 +106,8 @@ export function fromJira(field: string, value: unknown): FieldValue {
   if (field === 'description') {
     return typeof value === 'string' ? markdownAdf(value) : (value as AdfDoc);
   }
+  // A rich-text custom field (Paragraph) answers in ADF too.
+  if (isAdfDoc(value)) return value;
   if (field === 'priority') {
     const priority = value as { id?: string; name?: string };
     return priority.id
@@ -163,7 +171,7 @@ export function sameFieldValue(
     }
     if (Array.isArray(value)) return value.length ? [...value].sort() : null;
     // Rich text compares by what it says (Jira adds ids and attributes).
-    if (field === 'description')
+    if (field === 'description' || isAdfDoc(value))
       return (
         (typeof value === 'string' ? value : adfMarkdown(value)).trim() || null
       );

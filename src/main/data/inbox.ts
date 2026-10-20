@@ -215,7 +215,10 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     const state = item.request ? undefined : states.get(item.id);
     signatures.set(item.id, signature);
     labels.set(item.id, {
-      label: item.request?.clientLabel ?? item.issue?.key ?? 'Worklog',
+      label:
+        item.request?.clientLabel ??
+        item.issue?.key ??
+        (item.ask?.review ? 'Assistant' : 'Worklog'),
       text: item.headline
         ? `${item.headline.actor?.name ?? ''} ${eventText(item.headline, item.issue?.type)}`.trim()
         : item.check
@@ -319,23 +322,37 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     );
   }
 
-  // Jira changes a rule wants, waiting for the user.
+  // Jira changes a rule wants, and Assistant drafts it asked for, waiting
+  // for the user. A general conversation's draft has no issue.
   for (const ask of input.asks) {
     if (ask.resolvedAt !== null) continue;
     const issue = issues.get(ask.issueKey);
-    if (!issue) continue;
+    const { review } = ask;
+    if (!issue && !review) continue;
     place(
       {
         id: ask.id,
         group: 'ask',
-        issue: toIssue(issue),
+        ...(issue ? { issue: toIssue(issue) } : {}),
         events: [],
         rule: inboxRule(rulesById.get(ask.ruleId)),
         ask: {
           id: ask.id,
-          text: askText(ask.action),
+          text: review?.error
+            ? `${ask.action.do === 'assistant' ? ask.action.recipeName || 'Draft' : 'Draft'} failed`
+            : askText(ask.action),
           target:
             ask.action.do === 'transition' ? ask.action.to?.name : undefined,
+          ...(review
+            ? {
+                review: {
+                  conversationId: review.conversationId,
+                  ...(ask.issueKey ? { issueKey: ask.issueKey } : {}),
+                  ...(review.title ? { title: review.title } : {}),
+                  ...(review.error ? { error: review.error } : {}),
+                },
+              }
+            : {}),
         },
         at: ask.createdAt,
         unread: false,

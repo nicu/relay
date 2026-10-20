@@ -5,8 +5,11 @@
 
 import {
   DEFAULT_ASSISTANT,
+  folderName,
+  repositoriesFromRepoMap,
   type AssistantSettings,
   type RepoMap,
+  type Repository,
 } from './assistant';
 import { DAY_MS, DAY_NAMES } from './calendar';
 import type { CommandId } from './commands';
@@ -94,8 +97,8 @@ export interface Preferences {
   mcpAllowJql: boolean;
   // Assistant (docs/assistant.md); an API key is in the keychain, not here.
   assistant: AssistantSettings;
-  /** Jira project key → the folder holding its code. */
-  repos: RepoMap;
+  /** Linked repositories (docs/assistant.md › Repositories). */
+  repositories: Repository[];
 }
 
 export type PreferenceKey = keyof Preferences;
@@ -143,7 +146,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpAskBeforeWrite: true,
   mcpAllowJql: false,
   assistant: DEFAULT_ASSISTANT,
-  repos: {},
+  repositories: [],
 };
 
 const isTime = (value: unknown): value is ClockTime =>
@@ -180,6 +183,7 @@ function assistant(value: unknown): AssistantSettings {
   };
 }
 
+/** The stored `repos` map (a project key → its folder), read only to migrate it. */
 function repos(value: unknown): RepoMap {
   if (!value || typeof value !== 'object') return {};
   return Object.fromEntries(
@@ -189,6 +193,61 @@ function repos(value: unknown): RepoMap {
     ),
   );
 }
+
+const strings = (value: unknown) =>
+  Array.isArray(value)
+    ? [
+        ...new Set(
+          value
+            .filter((item): item is string => typeof item === 'string')
+            .map((item) => item.trim())
+            .filter(Boolean),
+        ),
+      ]
+    : [];
+
+/**
+ * The linked repositories; while none were ever saved (no array stored),
+ * the v1 `repos` map read as repositories.
+ */
+function repositories(value: unknown, legacy: RepoMap): Repository[] {
+  if (!Array.isArray(value)) return repositoriesFromRepoMap(legacy);
+  const seen = new Set<string>();
+  // Names prefix paths in the code tools: no separators, unique in any case.
+  const names = new Set<string>();
+  const result: Repository[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const v = item as Record<string, unknown>;
+    if (typeof v.id !== 'string' || !v.id || seen.has(v.id)) continue;
+    // Relative paths would resolve against the app's working directory.
+    if (typeof v.path !== 'string' || !isAbsolutePath(v.path)) continue;
+    seen.add(v.id);
+    const role = typeof v.role === 'string' ? v.role.trim() : '';
+    const wanted =
+      (typeof v.name === 'string' ? v.name : '')
+        .trim()
+        .replace(/[\\/]+/g, '-')
+        .replace(/^\.+/, '') || folderName(v.path);
+    let name = wanted;
+    for (let n = 2; names.has(name.toLowerCase()); n++) name = `${wanted}-${n}`;
+    names.add(name.toLowerCase());
+    result.push({
+      id: v.id,
+      name,
+      path: v.path,
+      ...(role ? { role } : {}),
+      projects: strings(v.projects).filter(isProjectKey),
+      components: strings(v.components),
+      labels: strings(v.labels),
+    });
+  }
+  return result;
+}
+
+/** `/…` or a drive (`C:\…`, `\\server\…`): shared code has no `path` module. */
+const isAbsolutePath = (value: string) =>
+  /^(\/|[A-Za-z]:[\\/]|\\\\)/.test(value);
 
 const days = (value: unknown, fallback: number[]) =>
   Array.isArray(value)
@@ -292,7 +351,11 @@ export function normalizePreferences(value: unknown): Preferences {
     mcpAskBeforeWrite: bool(v.mcpAskBeforeWrite, d.mcpAskBeforeWrite),
     mcpAllowJql: bool(v.mcpAllowJql, d.mcpAllowJql),
     assistant: assistant(v.assistant),
-    repos: repos(v.repos),
+    // Earlier versions stored `repos` (one folder per project) instead.
+    repositories: repositories(
+      v.repositories,
+      repos((v as Record<string, unknown>).repos),
+    ),
   };
 }
 
@@ -364,7 +427,10 @@ export type SettingControl =
    * keychain's API key, `assistant.testConnection`).
    */
   | { type: 'assistant'; part: AssistantPart }
-  /** Linked repositories (preference `repos`): one row each, and Link. */
+  /**
+   * Linked repositories (preference `repositories`): one row each with its
+   * name, folder, role, projects and mapping, and Add.
+   */
   | { type: 'repos' };
 
 /** What an `assistant` row shows or edits. */
@@ -911,7 +977,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Repositories',
             paletteLabel: 'Linked repositories',
             description:
-              'A folder of code per Jira project. The assistant reads it, never changes it.',
+              'Local clones the assistant reads, never changes. Each serves Jira projects; components and labels can point to one when no branch or commit names the issue yet.',
             control: { type: 'repos' },
           },
         ],

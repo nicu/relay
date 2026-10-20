@@ -1,13 +1,21 @@
 import type { AppContext } from '../core/context';
-import { registerAssistantRunner, type RunnerDeps } from '../assistant/runner';
+import {
+  registerConversations,
+  type ConversationDeps,
+} from '../assistant/conversations';
+import { registerRecipes } from '../assistant/recipes';
+import { registerRepositories } from '../assistant/repositories';
 import { registerAssistantSettings } from '../assistant/settings';
 
 /**
- * The Assistant (docs/assistant.md): its settings (model, linked repos) and
- * its runs, which draft from an issue and its repository in a utility
- * process and publish progress and drafts in store `assistant.runs`.
+ * The Assistant (docs/assistant.md): its settings (model, repositories),
+ * recipes' files, and conversations, whose turns draft from an issue and its
+ * repositories in a utility process and publish progress in store
+ * `assistant.turns`.
  */
-export function registerAssistant(context: AppContext, deps: RunnerDeps) {
+export function registerAssistant(context: AppContext, deps: ConversationDeps) {
   registerAssistantSettings(context);
-  registerAssistantRunner(context, deps);
+  registerRepositories(context);
+  registerRecipes(context, deps);
+  registerConversations(context, deps);
 }

@@ -12,13 +12,20 @@ import { RichTextPresenter } from './RichTextPresenter';
 import { TextEditPresenter } from './TextEditPresenter';
 import styles from './IssueDescriptionPresenter.module.css';
 
-interface IssueDescriptionPresenterProps {
+export interface IssueDescriptionPresenterProps {
   /** `loading` before the first fetch; `unavailable` when it can't happen now. */
   state: 'loading' | 'unavailable' | 'ready';
   /** Why it's unavailable. */
   message?: string;
+  /**
+   * What the heading says: "Description" by default; the field tabs
+   * (`Description · Testing instructions`) when the issue has rich-text fields.
+   */
+  heading?: ReactNode;
   /** Markdown; '' when the issue has none. */
   text: string;
+  /** Said when the text is empty: "No description." by default. */
+  emptyText?: string;
   /** Jira's ADF, when it was stored: drawn in place of the Markdown. */
   adf?: unknown;
   linkFor: (key: string) => IssueLinkActions & { href: string };
@@ -37,11 +44,13 @@ interface IssueDescriptionPresenterProps {
   };
 }
 
-/** "Description" and the issue's rich text, in full. */
+/** "Description" (or a rich-text field) and its rich text, in full. */
 export function IssueDescriptionPresenter({
   state,
   message,
+  heading,
   text,
+  emptyText = 'No description.',
   adf,
   linkFor,
   onOpenUrl,
@@ -53,7 +62,7 @@ export function IssueDescriptionPresenter({
   return (
     <section className={styles.section}>
       <span className={styles.heading}>
-        <Text variant="sideHeading">Description</Text>
+        {heading ?? <Text variant="sideHeading">Description</Text>}
         {mark && <SyncMark {...mark} size="xs" />}
         {onEdit && !editing && (
           <span className={styles.edit}>
@@ -85,7 +94,7 @@ export function IssueDescriptionPresenter({
           renderAttachment={renderAttachment}
         />
       ) : (
-        <Text variant="detailMuted">No description.</Text>
+        <Text variant="detailMuted">{emptyText}</Text>
       )}
     </section>
   );

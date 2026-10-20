@@ -7,3 +7,9 @@
 .hint {
   margin-top: calc(-1 * var(--sp-2));
 }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+}

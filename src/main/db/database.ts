@@ -19,10 +19,31 @@ import issueTransitions from './migrations/0017_issue_transitions.sql?raw';
 import issueWorklogs from './migrations/0018_issue_worklogs.sql?raw';
 import fieldEdits from './migrations/0019_field_edits.sql?raw';
 import richText from './migrations/0020_rich_text.sql?raw';
+import recipes from './migrations/0021_recipes.sql?raw';
+import conversations from './migrations/0022_conversations.sql?raw';
+import issueFields from './migrations/0023_issue_fields.sql?raw';
 
-// Applied in order; PRAGMA user_version records how many have run.
-// A shipped migration is never edited: append a new one.
-const MIGRATIONS = [
+/**
+ * 0024: the columns 0023 adds, on a database that recorded 0023 before it
+ * held them (an early build ran it empty). Adds only those missing, so it
+ * does nothing where 0023 ran in full.
+ */
+function addMissingIssueFieldColumns(db: DatabaseSync) {
+  const columns = new Set(
+    (
+      db.prepare('PRAGMA table_info(issue_details)').all() as { name: string }[]
+    ).map((column) => column.name),
+  );
+  for (const column of ['rich_fields', 'field_screen']) {
+    if (!columns.has(column))
+      db.exec(`ALTER TABLE issue_details ADD COLUMN ${column} TEXT`);
+  }
+}
+
+// Applied in order; PRAGMA user_version records how many have run. Each is
+// SQL, or a function for a step SQL can't say (adding a column only if it's
+// missing). A shipped migration is never edited: append a new one.
+const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
   init,
   issues,
   worklogs,
@@ -43,6 +64,10 @@ const MIGRATIONS = [
   issueWorklogs,
   fieldEdits,
   richText,
+  recipes,
+  conversations,
+  issueFields,
+  addMissingIssueFieldColumns,
 ];
 
 export type Database = DatabaseSync;
@@ -93,7 +118,9 @@ function migrate(db: DatabaseSync) {
   for (let index = applied; index < MIGRATIONS.length; index++) {
     db.exec('BEGIN');
     try {
-      db.exec(MIGRATIONS[index]);
+      const step = MIGRATIONS[index];
+      if (typeof step === 'string') db.exec(step);
+      else step(db);
       db.exec(`PRAGMA user_version = ${index + 1}`);
       db.exec('COMMIT');
     } catch (error) {

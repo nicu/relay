@@ -16,6 +16,7 @@ import type { JiraAccount } from '../../shared/jira-connection';
 import { formatDuration, isoDate, startOfWeek } from '../../shared/calendar';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AdfDoc } from '../../shared/rich-text';
+import { isRichFieldId } from '../../shared/rich-fields';
 import { transaction, type Database } from '../db/database';
 import type {
   IssueAttachmentRow,
@@ -63,7 +64,7 @@ import {
 } from '../jira/worklog-writes';
 import type { WorklogDto } from '../jira/worklogs';
 import { mapLimit } from '../jira/worklogs';
-import { adfMarkdown } from '../jira/adf';
+import { adfMarkdown } from '../../shared/adf';
 
 /** Issues pushed at once. */
 const CONCURRENCY = 4;
@@ -95,6 +96,18 @@ const sameValue = (kind: OutboxKind, target: string, a: unknown, b: unknown) =>
         (b as TransitionPayload | null)?.id
       : ((a as AssignPayload)?.id ?? null) ===
         ((b as AssignPayload)?.id ?? null);
+
+/** One issue's raw payload's `fields`, as stored. */
+function rawFieldsOf(issues: IssueRepository, key: string) {
+  try {
+    const raw = JSON.parse(issues.row(key)?.raw ?? '{}') as {
+      fields?: Record<string, unknown>;
+    };
+    return raw.fields ?? {};
+  } catch {
+    return {};
+  }
+}
 
 /** Rewrites one issue's row and its raw payload's `fields`. */
 function patchRow(
@@ -225,6 +238,9 @@ function fieldLabel(field: string, value: FieldValue, custom: string | null) {
         return value.sprintId === null
           ? 'Moved to the backlog'
           : `Sprint: ${value.name}`;
+      // A rich-text field (Testing instructions), like the description.
+      if (value && typeof value === 'object' && 'type' in value)
+        return `${custom ?? 'Field'} edited`;
       return `${custom ?? field}: ${text(value)}`;
   }
 }
@@ -517,8 +533,18 @@ export class Outbox {
       });
 
     // A field's value in the local rows: the summary column, the stored
-    // description, or the issue's raw fields.
+    // description or rich-text field, or the issue's raw fields.
     const setField = (key: string, field: string, value: FieldValue) => {
+      if (isRichFieldId(field) && issueDetails.richFields(key)) {
+        const adf =
+          value && typeof value === 'object' && 'type' in value ? value : null;
+        issueDetails.setRichField(key, field, {
+          md: adf ? adfMarkdown(adf) : typeof value === 'string' ? value : '',
+          adf,
+        });
+        // Kept in the raw fields too (the testing instructions field).
+        if (!(field in rawFieldsOf(issues, key))) return;
+      }
       if (field === 'description') {
         const adf =
           value && typeof value === 'object' && 'type' in value
@@ -868,7 +894,7 @@ export class Outbox {
               client,
               op.issueKey,
               op.target,
-              op.target === 'description'
+              op.target === 'description' || isRichFieldId(op.target)
                 ? await resolveMedia(client, mine)
                 : mine,
             );

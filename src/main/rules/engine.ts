@@ -2,6 +2,8 @@
 // the effects to apply. Pure: storage, notifications and the inbox are the
 // caller's (features/rules.ts), so dry runs and applied runs share one path.
 
+import type { TurnOrigin } from '../../shared/assistant';
+import type { ConversationScope } from '../../shared/conversations';
 import {
   JIRA_ACTIONS,
   firesOn,
@@ -21,6 +23,7 @@ import {
   ACTION_LABELS,
   actionSummary,
   fillPlaceholders,
+  scopeText,
 } from '../../shared/rules/text';
 import type { StoredEvent } from '../db/inbox';
 import type { RuleAsk } from '../db/rules';
@@ -56,6 +59,23 @@ export interface EngineInput {
   days: DayFacts[];
   /** State rules: the subjects each one already held for before this run. */
   holding: Map<string, Set<string>>;
+  /**
+   * Why Ask the Assistant doesn't draft in this run (a first sync, where
+   * every stored change is new to the app): it's skipped with this reason.
+   */
+  noDrafts?: string;
+}
+
+/** A recipe a rule asks the Assistant to run (docs/rules.md › Ask the Assistant). */
+export interface AssistantRequest {
+  ruleId: string;
+  recipeId: string;
+  recipeName: string;
+  /** Each matched issue's own run. */
+  issueKey?: string;
+  /** A general run, once per rule and run. */
+  scope?: ConversationScope;
+  origin: TurnOrigin;
 }
 
 export type Effect =
@@ -73,6 +93,7 @@ export type Effect =
   | { kind: 'snooze'; itemId: string; until: number }
   | { kind: 'markRead'; itemId: string; through: number }
   | { kind: 'ask'; ask: RuleAsk }
+  | { kind: 'assistant'; request: AssistantRequest }
   | { kind: 'hit'; ruleId: string; subject: string; eventId?: string };
 
 const MAX_DEPTH = 3;
@@ -137,6 +158,8 @@ export function runRules(input: EngineInput): {
   let evaluated = 0;
 
   const doneStatus = dryRun ? 'would_run' : 'done';
+  /** General Assistant runs: one per rule, gathering the matched issues. */
+  const generalRuns = new Map<string, AssistantRequest>();
 
   /** Runs a matched rule's actions; returns whether processing should stop. */
   const act = (
@@ -241,9 +264,75 @@ export function runRules(input: EngineInput): {
           if (nested.stop) stop = true;
           break;
         }
-        case 'agent':
-          out('skipped', 'No model is configured');
+        case 'assistant': {
+          if (!action.recipeId) {
+            out('skipped', 'Pick a recipe');
+            break;
+          }
+          if (input.noDrafts) {
+            out('skipped', input.noDrafts);
+            break;
+          }
+          // A day rule or a schedule is a scheduled run (the Assistant
+          // page's "Scheduled"); a change or a sync is the rule's.
+          const origin: TurnOrigin =
+            subject.kind === 'day' || trigger === 'schedule'
+              ? { kind: 'schedule', ruleId: rule.id }
+              : { kind: 'rule', ruleId: rule.id };
+          const scope: ConversationScope | undefined =
+            action.scope ??
+            (subject.kind === 'day' ? { kind: 'myWork' } : undefined);
+          const name = `“${action.recipeName}”`;
+          if (!scope) {
+            apply({
+              kind: 'assistant',
+              request: {
+                ruleId: rule.id,
+                recipeId: action.recipeId,
+                recipeName: action.recipeName,
+                issueKey,
+                origin,
+              },
+            });
+            out(
+              doneStatus,
+              dryRun
+                ? `Would draft ${name} on ${key}`
+                : `Drafting ${name}; it waits for you in Inbox`,
+            );
+            break;
+          }
+          // `issues` with no keys of its own: the issues this run matched.
+          const gather =
+            scope.kind === 'issues' && scope.keys.length === 0 && issueKey;
+          const runKey = `${rule.id}\u0000${action.recipeId}`;
+          const queued = generalRuns.get(runKey);
+          if (queued) {
+            if (gather && queued.scope?.kind === 'issues') {
+              if (!queued.scope.keys.includes(issueKey)) {
+                queued.scope.keys.push(issueKey);
+              }
+            }
+            out(doneStatus, `In the same ${name} run`);
+            break;
+          }
+          const request: AssistantRequest = {
+            ruleId: rule.id,
+            recipeId: action.recipeId,
+            recipeName: action.recipeName,
+            scope: gather ? { kind: 'issues', keys: [issueKey] } : scope,
+            origin,
+          };
+          generalRuns.set(runKey, request);
+          apply({ kind: 'assistant', request });
+          out(
+            doneStatus,
+            dryRun
+              ? `Would draft ${name} for ${scopeText(request.scope!)}`
+              : `Drafting ${name}; it waits for you in Inbox`,
+          );
           break;
+        }
         default:
           if (JIRA_ACTIONS.includes(action.do)) {
             if (!issueKey) {

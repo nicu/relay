@@ -49,3 +49,21 @@ Builds on v1 (docs/assistant.md: one "Draft test instructions" job, one repo per
 ## Designs wanted
 
 The Recipes list and editor; recipe buttons on an issue; the conversation (messages, a draft message, context chips, the Repositories picker); the field tabs and their edit state; the Assistant page (list, filters, starting a general conversation).
+
+## Status
+
+Built (type-checked and bundled; not yet run against Jira and a model):
+
+- Repositories list, Auto picker (key, then mapping, then project), prefixed multi-repository code tools; `repos` migrates into the list.
+- Recipes: storage, three defaults, editor, export and import checklist, Restore defaults and Start clean, ⌘N / ⌘D / ⌘⌫ on the Recipes page.
+- Rich-text field tabs, read (editmeta, offline) and write (outbox, undo), `issue.editField`.
+- Conversations: storage, the queue of turns, the issue's Assistant tab, drafts (Post, Save to field, Edit, Regenerate, Discard).
+- Rule action Ask the Assistant, its Inbox item and notification, dry run.
+- The Assistant page with general conversations (MCP read tools) and scheduled ones.
+
+Remaining:
+
+- Designs for the Recipes page, recipe buttons, the conversation, field tabs and the Assistant page; the icon picker is wide for a narrow panel.
+- A `conversation` palette selection on the Assistant page (Delete and Rename by ⌘K).
+- MCP `get_issue` doesn't return rich-text fields; Paragraph fields aren't in full-text search.
+- A rule keeps the recipe's name from when it was picked.

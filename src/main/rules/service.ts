@@ -6,11 +6,13 @@ import { eventActor, eventText } from '../../shared/inbox-text';
 import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import { RULE_SCOPE } from '../../shared/data/queries';
+import { scopeText } from '../../shared/rules/text';
 import {
   ASSIGNED_OR_REPORTED,
   builtInRule,
   BUILT_IN_RULES,
 } from '../../shared/rules/builtins';
+import type { AssistantTurn } from '../../shared/assistant';
 import type { Rule, TriggerType } from '../../shared/rules/model';
 import {
   stableAskId,
@@ -42,7 +44,12 @@ import type {
 } from '../db/rules';
 import type { SyncStateRepository } from '../db/sync-state';
 import type { WorklogRepository } from '../db/worklogs';
-import { classifyEvents, runRules, type Effect } from './engine';
+import {
+  classifyEvents,
+  runRules,
+  type AssistantRequest,
+  type Effect,
+} from './engine';
 import { evaluate, type Subject } from './evaluate';
 import {
   dayFacts,
@@ -62,6 +69,8 @@ import {
 } from './preview';
 
 type Hit = Extract<Effect, { kind: 'hit' }>;
+/** Why a first sync doesn't draft: every stored change is new to the app then. */
+const FIRST_SYNC = 'Not on a first sync: those changes aren’t new';
 /** Working days back that day rules look at. */
 const DAYS_BACK = 10;
 
@@ -101,6 +110,8 @@ export type RulesService = ReturnType<typeof createRulesService>;
 export function createRulesService(deps: RulesServiceDeps) {
   const now = deps.now ?? Date.now;
   const { rules: repo, inbox } = deps;
+  /** Starts Ask the Assistant runs (features/rules: `assistant.runRecipe`). */
+  let startDrafts: (requests: AssistantRequest[]) => void = () => undefined;
   /** Logs, hits and notifications kept locally (Settings → run history). */
   const keep = () => keepWindow(deps.preferences());
 
@@ -274,6 +285,7 @@ export function createRulesService(deps: RulesServiceDeps) {
   const apply = (result: RunResult, effects: Effect[]) => {
     const at = result.at;
     const pending: PendingNotification[] = [];
+    const drafts: AssistantRequest[] = [];
     transaction(deps.db, () => {
       const levels = effects.flatMap((e) =>
         e.kind === 'level'
@@ -321,6 +333,9 @@ export function createRulesService(deps: RulesServiceDeps) {
           case 'ask':
             asks.push(effect.ask);
             break;
+          case 'assistant':
+            drafts.push(effect.request);
+            break;
           case 'hit':
             hits.push({
               ruleId: effect.ruleId,
@@ -336,7 +351,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       // kept without its check): an open ask for it stands.
       for (const ask of newAsks(repo.asks(), asks)) repo.addAsk(ask);
     });
-    return pending;
+    return { pending, drafts };
   };
 
   const run = (input: {
@@ -354,6 +369,8 @@ export function createRulesService(deps: RulesServiceDeps) {
      * sync, where every waiting item is new to the app, not to the user.
      */
     notifyInbox?: boolean;
+    /** Ask the Assistant is skipped with this reason (a first sync). */
+    noDrafts?: string;
   }): RunResult | null => {
     const me = deps.me();
     if (!me) return null;
@@ -379,11 +396,14 @@ export function createRulesService(deps: RulesServiceDeps) {
       issues,
       days: keys ? [] : days,
       holding: holding(),
+      noDrafts: input.noDrafts,
     });
     if (input.dryRun) return result;
     // A run over part of the issues doesn't know what else still holds.
     const applied = keys ? effects.filter((e) => e.kind !== 'holds') : effects;
-    const pending = apply(result, applied);
+    const { pending, drafts } = apply(result, applied);
+    // Queued once the run is stored; each lands in its conversation.
+    if (drafts.length > 0) startDrafts(drafts);
     // Notify for Inbox items: a new event that reaches Inbox notifies, as
     // its Inbox row reads, unless a rule's Notify already does.
     if (input.notifyInbox && deps.preferences().notifyFor === 'inbox') {
@@ -568,6 +588,7 @@ export function createRulesService(deps: RulesServiceDeps) {
 
     const holds: { ruleId: string; subjects: string[] }[] = [];
     const fresh: RuleAsk[] = [];
+    const drafts: AssistantRequest[] = [];
     const hitsByEvent = new Map<string, Hit[]>();
     const hitsBySubject = new Map<string, Hit[]>();
     const push = <K, V>(map: Map<K, V[]>, key: K, value: V) => {
@@ -579,6 +600,8 @@ export function createRulesService(deps: RulesServiceDeps) {
       if (effect.kind === 'holds') holds.push(effect);
       else if (effect.kind === 'ask' && run.has(effect.ask.ruleId))
         fresh.push(effect.ask);
+      else if (effect.kind === 'assistant' && run.has(effect.request.ruleId))
+        drafts.push(effect.request);
       else if (effect.kind === 'hit' && run.has(effect.ruleId)) {
         if (effect.eventId) push(hitsByEvent, effect.eventId, effect);
         push(hitsBySubject, `${effect.ruleId}\u0000${effect.subject}`, effect);
@@ -653,6 +676,10 @@ export function createRulesService(deps: RulesServiceDeps) {
       bySubject,
       eventsById: new Map(all.map((e) => [e.id, e])),
       eventsByIssue,
+      drafts,
+      draftIssues: deps.issues.byKeys(
+        drafts.flatMap((d) => (d.issueKey ? [d.issueKey] : [])),
+      ),
       diff: diffInboxes(today, would),
     };
   };
@@ -734,9 +761,74 @@ export function createRulesService(deps: RulesServiceDeps) {
     });
   };
 
+  /**
+   * What Ask the Assistant would draft: one item each, as its Inbox item
+   * reads once the draft is ready, with the outcomes that asked for it
+   * (copied before applying's marks: applying a preview never drafts).
+   */
+  const draftItems = (plan: PreviewPlan): PreviewItem[] => {
+    // An event rule asks once per matching change: one item per issue.
+    const seen = new Set<string>();
+    return plan.drafts.flatMap((request): PreviewItem[] => {
+      const issue = request.issueKey
+        ? plan.draftIssues.get(request.issueKey)
+        : undefined;
+      const where = request.issueKey ?? `${request.recipeId}`;
+      const id = `draft:${request.ruleId}:${where}`;
+      if (seen.has(id)) return [];
+      seen.add(id);
+      const outcomes = plan.result.subjects
+        .filter((s) => !request.issueKey || s.subject === request.issueKey)
+        .flatMap((s) =>
+          s.rules.filter(
+            (o) =>
+              o.ruleId === request.ruleId &&
+              o.actions.some(
+                (a) => a.do === 'assistant' && a.status !== 'skipped',
+              ),
+          ),
+        );
+      const item: PreviewItem = {
+        item: {
+          id,
+          group: 'ask',
+          ...(issue
+            ? {
+                issue: {
+                  key: issue.key,
+                  summary: issue.summary,
+                  status: issue.status,
+                  type: issue.type,
+                  epic: issue.epic,
+                },
+              }
+            : {}),
+          events: [],
+          ask: {
+            id,
+            text: `${request.recipeName || 'Draft'} ready to review`,
+            review: {
+              conversationId: '',
+              ...(request.issueKey ? { issueKey: request.issueKey } : {}),
+              ...(request.scope ? { title: scopeText(request.scope) } : {}),
+            },
+          },
+          at: plan.at,
+          unread: true,
+          unreadFrom: 0,
+          readThrough: 0,
+        },
+        change: 'drafts',
+        outcomes: structuredClone(outcomes),
+      };
+      return [item];
+    });
+  };
+
   /** The preview as the modal shows it: changes, each with why. */
   const toPreview = (plan: PreviewPlan): DryRunPreview => {
     const { rules } = plan;
+    const drafts = draftItems(plan);
     // Past events never notify again; applying never notifies, snoozes or
     // marks read. Marks the outcomes the items share.
     const result = previewResult(plan.result, subjectsBehind(plan, plan.diff));
@@ -808,11 +900,14 @@ export function createRulesService(deps: RulesServiceDeps) {
       at: plan.at,
       ruleIds: [...plan.run],
       checked: plan.checked,
-      items: plan.diff.map((entry) => ({
-        item: { ...entry.item, id: previewId(entry.item) },
-        change: entry.change,
-        outcomes: outcomesOf(entry),
-      })),
+      items: [
+        ...plan.diff.map((entry) => ({
+          item: { ...entry.item, id: previewId(entry.item) },
+          change: entry.change,
+          outcomes: outcomesOf(entry),
+        })),
+        ...drafts,
+      ],
       ruleNames: Object.fromEntries(rules.map((r) => [r.id, r.name])),
       result,
     };
@@ -919,9 +1014,92 @@ export function createRulesService(deps: RulesServiceDeps) {
     return kept.length;
   };
 
+  /**
+   * A rule's Assistant turn finished (store `assistant.turns`): its draft
+   * becomes an Inbox item that opens the conversation, and notifies. A
+   * failed one says so. Returns whether an item was added.
+   */
+  const reviewTurn = (turn: AssistantTurn): boolean => {
+    if (turn.origin.kind === 'app') return false;
+    if (turn.state !== 'done' && turn.state !== 'failed') return false;
+    if (turn.state === 'done' && !turn.drafts) return false;
+    const { ruleId } = turn.origin;
+    const id = `assistant:${turn.id}`;
+    if (repo.asks().some((ask) => ask.id === id)) return false;
+    const rule = repo.list().find((r) => r.id === ruleId);
+    const action = rule?.then.find(
+      (a) => a.do === 'assistant' && a.recipeId === turn.recipeId,
+    );
+    const recipeName =
+      turn.recipeName ||
+      (action?.do === 'assistant' ? action.recipeName : '') ||
+      'Draft';
+    const scope = action?.do === 'assistant' ? action.scope : undefined;
+    const at = turn.endedAt ?? now();
+    const failed = turn.state === 'failed';
+    repo.addAsk({
+      id,
+      ruleId,
+      issueKey: turn.issueKey ?? '',
+      action: {
+        do: 'assistant',
+        recipeId: turn.recipeId ?? '',
+        recipeName,
+        ...(scope ? { scope } : {}),
+      },
+      review: {
+        conversationId: turn.conversationId,
+        ...(turn.messageId ? { messageId: turn.messageId } : {}),
+        ...(!turn.issueKey && scope ? { title: scopeText(scope) } : {}),
+        ...(failed ? { error: turn.error ?? 'The Assistant failed' } : {}),
+      },
+      createdAt: at,
+      resolvedAt: null,
+    });
+    // As Inbox items do (Notify for: Inbox items), or when the rule
+    // notifies too (rules only): one when it's ready, not when it starts.
+    const prefs = deps.preferences();
+    const wants =
+      prefs.notifyFor === 'inbox' ||
+      (prefs.notifyFor === 'rules' &&
+        !!rule?.then.some((a) => a.do === 'notify'));
+    if (wants) {
+      const issue = turn.issueKey
+        ? deps.issues.byKeys([turn.issueKey]).get(turn.issueKey)
+        : undefined;
+      deps.notify([
+        {
+          title: issue
+            ? `${issue.key} ${issue.summary}`
+            : (turn.issueKey ??
+              (scope ? `Assistant · ${scopeText(scope)}` : 'Assistant')),
+          body: failed
+            ? `${recipeName} failed: ${turn.error ?? 'the Assistant failed'}`
+            : `${recipeName} ready to review`,
+          issueKey: turn.issueKey,
+          ruleId,
+        },
+      ]);
+    }
+    return true;
+  };
+
+  /** Review items whose draft was dealt with leave Inbox; returns whether any did. */
+  const resolveReviews = () => {
+    const settled = repo.settledReviews();
+    for (const id of settled) repo.resolveAsk(id, now());
+    return settled.length > 0;
+  };
+
   return {
     ensureBuiltIns,
     upgradeBuiltIns,
+    reviewTurn,
+    resolveReviews,
+    /** Who starts Ask the Assistant runs (features/rules). */
+    onDrafts(start: (requests: AssistantRequest[]) => void) {
+      startDrafts = start;
+    },
     checkedWeeks,
     dayInputs,
     holding,
@@ -966,6 +1144,7 @@ export function createRulesService(deps: RulesServiceDeps) {
           snap,
           quiet: options.quiet,
           notifyInbox: !options.first,
+          noDrafts: options.first ? FIRST_SYNC : undefined,
         });
       }
       run({
@@ -974,6 +1153,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         dryRun: false,
         snap,
         quiet: options.quiet,
+        noDrafts: options.first ? FIRST_SYNC : undefined,
       });
       resolveAsks(snap);
       prune();

@@ -134,8 +134,8 @@ export function defaultAction(kind: ActionKind): Action {
       return { do: 'run_rule', rule: '' };
     case 'stop':
       return { do: 'stop' };
-    case 'agent':
-      return { do: 'agent', prompt: '', output: 'suggestion' };
+    case 'assistant':
+      return { do: 'assistant', recipeId: '', recipeName: '' };
     case 'transition':
       return { do: 'transition', to: null, askFirst: true };
     case 'comment':

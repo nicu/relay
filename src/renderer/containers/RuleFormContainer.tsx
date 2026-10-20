@@ -7,6 +7,12 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import {
+  SCOPE_KINDS,
+  scopeOf,
+  type ConversationScope,
+  type ScopeKind,
+} from '../../shared/conversations';
 import type { IssueStatus, StatusCategory } from '../../shared/data/models';
 import type { ProjectStatuses, RuleEntry } from '../../shared/data/rules';
 import {
@@ -48,11 +54,14 @@ import {
 } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useProjectStatuses } from '../data/useProjectStatuses';
+import { useRecipes } from '../data/useRecipes';
+import { targetLabel, type Recipe } from '../../shared/recipes';
 import {
   menuAnchor,
   useContextMenu,
   type MenuEntry,
 } from '../hooks/useContextMenu';
+import { runCommand } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
 import { RuleActionRowPresenter } from '../presenters/RuleActionRowPresenter';
 import { RuleActionSettingsPresenter } from '../presenters/RuleActionSettingsPresenter';
@@ -76,6 +85,7 @@ import {
   Notice,
   Popover,
   Segmented,
+  type SegmentedOption,
 } from '../primitives';
 import { defaultAction } from '../../shared/rules/factory';
 import { ACTION_GROUPS, ACTION_IDENTITY } from '../view/ruleActions';
@@ -178,6 +188,7 @@ export function RuleFormContainer({
 }) {
   const openMenu = useContextMenu();
   const statuses = useProjectStatuses();
+  const recipes = useRecipes().data ?? [];
   const replaceStatus = useMutation('ruleReplaceStatus');
 
   // The latest rule, also between a change and the parent's next render.
@@ -913,6 +924,51 @@ export function RuleFormContainer({
     .filter((e) => e.rule.id !== draft.id)
     .map((e) => ({ id: e.rule.id, name: e.rule.name }));
 
+  // Ask the Assistant: an issue rule runs a recipe on each matched issue,
+  // or a general one over a scope; a day rule only general ones.
+  const dayRule = draft.subject === 'day';
+  const recipeGroups = (picked: string) => {
+    const option = (recipe: Recipe) => ({
+      id: recipe.id,
+      label: recipe.name,
+      meta: targetLabel(recipe.target),
+      checked: recipe.id === picked,
+    });
+    return [
+      ...(dayRule
+        ? []
+        : [
+            {
+              heading: 'On each issue',
+              options: recipes.filter((r) => r.scope === 'issue').map(option),
+            },
+          ]),
+      {
+        heading: 'General',
+        options: recipes.filter((r) => r.scope === 'general').map(option),
+      },
+    ];
+  };
+  // A rule's general recipe looks at the matched issues (not ones typed),
+  // or the user's work, a sprint, a JQL search; a day rule has no issues.
+  const scopeKinds: SegmentedOption<ScopeKind>[] = (
+    dayRule
+      ? (['myWork', 'sprint', 'jql'] as const)
+      : (['issues', 'myWork', 'sprint', 'jql'] as const)
+  ).map((value) => ({
+    value,
+    label: value === 'issues' ? 'Matched issues' : SCOPE_KINDS[value],
+  }));
+  const ruleScope = (
+    kind: ScopeKind,
+    from: ConversationScope | undefined,
+  ): ConversationScope =>
+    kind === 'issues'
+      ? { kind: 'issues', keys: [] }
+      : kind === 'jql'
+        ? { kind: 'jql', jql: from?.kind === 'jql' ? from.jql : '' }
+        : (scopeOf(kind, '') ?? { kind: 'myWork' });
+
   const actionRows = draft.then.map((action, index) => {
     const open = pop?.kind === 'action' && pop.index === index;
     const identity = ACTION_IDENTITY[action.do];
@@ -986,6 +1042,49 @@ export function RuleFormContainer({
                 action={action}
                 onChange={setAction}
                 statusPicker={statusPicker}
+                recipePicker={
+                  action.do === 'assistant' && (
+                    <PickerListContainer
+                      label="Recipe"
+                      groups={recipeGroups(action.recipeId)}
+                      onToggle={(id) => {
+                        const recipe = recipes.find((r) => r.id === id);
+                        if (!recipe) return;
+                        const general = recipe.scope === 'general';
+                        setAction({
+                          do: 'assistant',
+                          recipeId: recipe.id,
+                          recipeName: recipe.name,
+                          ...(general
+                            ? {
+                                scope:
+                                  action.scope ??
+                                  (dayRule
+                                    ? { kind: 'myWork' }
+                                    : { kind: 'issues', keys: [] }),
+                              }
+                            : {}),
+                        });
+                      }}
+                    />
+                  )
+                }
+                noRecipes={
+                  action.do === 'assistant' &&
+                  recipeGroups(action.recipeId).every(
+                    (g) => g.options.length === 0,
+                  )
+                }
+                onAddRecipe={() => void runCommand('nav.recipes', undefined)}
+                onScopeChange={(kind) =>
+                  action.do === 'assistant' &&
+                  setAction({ ...action, scope: ruleScope(kind, action.scope) })
+                }
+                scopes={
+                  action.do === 'assistant' && action.scope
+                    ? scopeKinds
+                    : undefined
+                }
                 rulePicker={
                   <PickerListContainer
                     label="Rule to run"

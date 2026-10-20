@@ -7,13 +7,15 @@ import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
 
 /**
  * A project key typed in, for a project no stored issue belongs to: Enter
- * or Choose folder… picks its folder, Esc or Cancel leaves. A key that
- * isn't one says so until it's changed.
+ * or the pick button (Choose folder…, Add project) takes it, Esc or Cancel
+ * leaves. A key that isn't one says so until it's changed.
  */
 export function SettingsRepoKeyContainer({
+  pickLabel = 'Choose folder…',
   onPick,
   onDone,
 }: {
+  pickLabel?: string;
   onPick: (project: string) => void;
   onDone: () => void;
 }) {
@@ -54,7 +56,7 @@ export function SettingsRepoKeyContainer({
       )}
       <SettingsActionsPresenter
         actions={[
-          { label: 'Choose folder…', onClick: field.onBlur },
+          { label: pickLabel, onClick: field.onBlur },
           { label: 'Cancel', onClick: onDone },
         ]}
       />

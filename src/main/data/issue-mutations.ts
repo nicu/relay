@@ -7,6 +7,7 @@
 // by queueing the value it replaced, which merges into the op while it waits
 // and follows it to Jira once pushed.
 
+import { isRichFieldId } from '../../shared/rich-fields';
 import { randomUUID } from 'node:crypto';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import type { IssueStatus } from '../../shared/data/models';
@@ -21,7 +22,7 @@ import {
   type PriorityRef,
 } from '../jira/issue-edits';
 import type { IssueRepository } from '../db/issues';
-import { adfMarkdown } from '../jira/adf';
+import { adfMarkdown } from '../../shared/adf';
 import { markdownAdf } from '../../shared/markdown-adf';
 import type { AdfDoc } from '../../shared/rich-text';
 import { isLocalAttachment } from '../../shared/attachments';
@@ -85,7 +86,10 @@ export function createIssueMutations(deps: {
   startDateField: () => string | null;
   /** A project's versions the app knows (fix versions' names). */
   versions: (projectKey: string) => VersionRef[];
-  issueDetails: Pick<IssueDetailsRepository, 'details' | 'commentRow'>;
+  issueDetails: Pick<
+    IssueDetailsRepository,
+    'details' | 'commentRow' | 'richFields'
+  >;
   /** Files added in the app, kept on disk until uploaded. */
   files: Pick<PendingFileStore, 'save'>;
   now?: () => number;
@@ -238,6 +242,15 @@ export function createIssueMutations(deps: {
     return id;
   };
   const currentField = (key: string, id: string): FieldValue => {
+    // A rich-text field as kept with the details (Jira's ADF, else its
+    // Markdown); a custom field not kept there is in the raw fields.
+    if (isRichFieldId(id)) {
+      const value = deps.issueDetails.richFields(key)?.values[id];
+      if (value) {
+        if (!value.md.trim()) return null;
+        return (value.adf as AdfDoc | null) ?? markdownAdf(value.md);
+      }
+    }
     if (id === 'description') {
       const details = deps.issueDetails.details(key);
       if (!details) return null;
@@ -367,6 +380,27 @@ export function createIssueMutations(deps: {
     const key = params.key.trim().toUpperCase();
     const issue = deps.issues.byKeys([key]).get(key);
     if (!issue) throw new Error(`${key} isn’t stored.`);
+    // Rich-text custom fields (shared/rich-fields.ts): queued like the
+    // description, for a field the issue has (its edit screen, else a value
+    // read from Jira).
+    if (isRichFieldId(params.field)) {
+      const id = params.field;
+      const stored = deps.issueDetails.richFields(key);
+      const name =
+        stored?.screen?.find((field) => field.id === id)?.name ??
+        (stored && id in stored.values ? id : null);
+      if (!name) throw new Error(`${key} has no rich-text field ${id}.`);
+      const { value } = params;
+      const isDoc =
+        !!value &&
+        typeof value === 'object' &&
+        !Array.isArray(value) &&
+        'type' in value;
+      if (value !== null && typeof value !== 'string' && !isDoc)
+        throw new Error(`${name} takes rich text or Markdown.`);
+      const text = value === null ? null : richText(value as string | AdfDoc);
+      return { key, id, value: text?.adf ?? null, name };
+    }
     if (params.field === 'epic' && (issue.parent || issue.type === 'Epic')) {
       throw new Error(`${key} can’t be put in an epic.`);
     }

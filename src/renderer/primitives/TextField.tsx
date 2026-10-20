@@ -10,6 +10,9 @@ interface TextFieldProps {
   mono?: boolean;
   autoFocus?: boolean;
   autoComplete?: string;
+  /** Several lines that grow with the text (a recipe's prompt): `rows` is the least. */
+  multiline?: boolean;
+  rows?: number;
 }
 
 /** Labelled 28px input on an inset well. */
@@ -22,7 +25,26 @@ export function TextField({
   mono,
   autoFocus,
   autoComplete = 'off',
+  multiline,
+  rows = 4,
 }: TextFieldProps) {
+  if (multiline) {
+    return (
+      <label className={styles.field}>
+        <span className={styles.label}>{label}</span>
+        <textarea
+          className={`${styles.input} ${styles.area}${mono ? ` ${styles.mono}` : ''}`}
+          value={value}
+          rows={rows}
+          placeholder={placeholder}
+          autoFocus={autoFocus}
+          data-autofocus={autoFocus || undefined}
+          spellCheck
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </label>
+    );
+  }
   return (
     <label className={styles.field}>
       <span className={styles.label}>{label}</span>

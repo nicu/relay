@@ -4,7 +4,15 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
-import type { AssistantJob, RepoStatus } from './assistant';
+import type {
+  RepoChoice,
+  RepoStatus,
+  Repository,
+  TurnOrigin,
+} from './assistant';
+import type { ConversationScope } from './conversations';
+import type { RecipesImportPreview } from './recipes';
+import type { RichFieldId } from './rich-fields';
 import type { IssueStatus } from './data/models';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
@@ -104,29 +112,7 @@ export interface CommandMap {
    */
   'issue.refresh': Spec<{ key: string }, boolean>;
 
-  // Assistant (docs/assistant.md)
-  /** Drafts test instructions for an issue from its linked repo (window: starts the run, shows it). */
-  'issue.draftTestInstructions': Spec<{ key: string }>;
-  /** Starts a run in main; returns its id. Progress and the draft arrive in store `assistant.runs`. */
-  'assistant.run': Spec<{ key: string; job: AssistantJob }, { runId: string }>;
-  'assistant.cancel': Spec<{ runId: string }>;
-  /** Forgets a finished run (its draft discarded). */
-  'assistant.dismiss': Spec<{ runId: string }>;
-  /**
-   * Posts a finished run's draft as a comment on its issue (outbox) and
-   * forgets the run. From a window it's one undo step: undo takes the
-   * comment back and brings the draft back.
-   */
-  'assistant.post': Spec<{ runId: string }>;
-  /** Posts the issue's Assistant draft (window: where the draft is shown; runs `assistant.post`). */
-  'assistant.postDraft': Spec<{ key: string }>;
-  /** Puts the issue's Assistant draft in its comment composer to edit, and forgets the run. */
-  'assistant.editDraft': Spec<{ key: string }>;
-  /** Asks for a folder and links it to the project (preference `repos`). */
-  'assistant.pickRepo': Spec<{ project: string }>;
-  'assistant.removeRepo': Spec<{ project: string }>;
-  /** Each linked folder's state now. */
-  'assistant.repoStatus': Spec<undefined, Record<string, RepoStatus>>;
+  // Assistant (docs/assistant.md): the model.
   /** Reaches the model endpoint; lists its models when it can, and says whether a key is stored. */
   'assistant.testConnection': Spec<
     undefined,
@@ -134,6 +120,128 @@ export interface CommandMap {
   >;
   /** Stores (or with null, clears) the endpoint's API key in the keychain. */
   'assistant.setApiKey': Spec<{ key: string | null }>;
+
+  // Assistant v2: repositories (main; preference `repositories`).
+  /**
+   * Adds a repository: asks for its folder (unless `path`), named after the
+   * folder; returns its id, or null when the dialog was cancelled.
+   */
+  'assistant.addRepository': Spec<
+    { path?: string; projects?: string[] } | undefined,
+    { id: string } | null
+  >;
+  /** Changes a repository's name, role, projects, components or labels. */
+  'assistant.updateRepository': Spec<{
+    id: string;
+    change: Partial<Omit<Repository, 'id' | 'path'>>;
+  }>;
+  /** Asks for another folder for a repository (Change…). */
+  'assistant.pickRepositoryFolder': Spec<{ id: string }>;
+  'assistant.removeRepository': Spec<{ id: string }>;
+  /** Each repository's folder state now, by id. */
+  'assistant.repositoryStatus': Spec<undefined, Record<string, RepoStatus>>;
+
+  // Assistant v2: recipes. Data changes are mutations (`recipe*`); these
+  // are the files (main) and the Recipes page's actions (window).
+  /** Saves recipes to a JSON file the user picks (all when `ids` is absent). */
+  'recipes.export': Spec<{ ids?: string[] } | undefined>;
+  /** Asks for a recipes file and returns its recipes, each marked against the current list. */
+  'recipes.readImport': Spec<void, RecipesImportPreview | null>;
+  /** Window (Recipes page): a new recipe, opened in the editor. */
+  'recipes.new': Spec;
+  /** Window: opens the Recipes page with this recipe in the editor. */
+  'recipes.edit': Spec<{ id: string }>;
+  /** Window (Recipes page): the import flow (file picker, then the checklist). */
+  'recipes.import': Spec;
+  /** Window (Recipes page): exports the selected recipe. */
+  'recipes.exportSelected': Spec;
+  /** Window (Recipes page): the selected recipe. */
+  'recipes.duplicate': Spec;
+  'recipes.delete': Spec;
+  /** Window (Recipes page): saves the open recipe's waiting edit now. */
+  'recipes.save': Spec;
+  /** Window (Recipes page): puts the defaults back as shipped (`recipeRestoreDefaults`). */
+  'recipes.restoreDefaults': Spec;
+  /** Window (Recipes page): removes every default (`recipeStartClean`), after a confirm. */
+  'recipes.startClean': Spec;
+
+  // Assistant v2: conversations (main). Progress is store `assistant.turns`;
+  // conversations and messages are the `conversation*` queries.
+  /**
+   * Starts a conversation: about an issue, or general with a scope. With
+   * `recipeId` or `text` its first turn starts too.
+   */
+  'assistant.startConversation': Spec<
+    {
+      issueKey?: string;
+      scope?: ConversationScope;
+      title?: string;
+      repos?: RepoChoice;
+      recipeId?: string;
+      text?: string;
+      origin?: TurnOrigin;
+    },
+    { conversationId: string; turnId?: string }
+  >;
+  /** Asks a follow-up in plain words; queues a turn. */
+  'assistant.send': Spec<
+    { conversationId: string; text: string },
+    { turnId: string }
+  >;
+  /**
+   * Runs a recipe: in `conversationId`, else in the issue's conversation
+   * (made when it has none), else a new general one with `scope`. Rules
+   * run it headless with their `origin`. Returns where it runs.
+   */
+  'assistant.runRecipe': Spec<
+    {
+      recipeId: string;
+      conversationId?: string;
+      issueKey?: string;
+      scope?: ConversationScope;
+      repos?: RepoChoice;
+      origin?: TurnOrigin;
+    },
+    { conversationId: string; turnId: string }
+  >;
+  /** Stops the conversation's queued or running turn. */
+  'assistant.stop': Spec<{ conversationId: string }>;
+  /** Asks again for an answer (its turn's request), as a new answer. */
+  'assistant.regenerate': Spec<{ messageId: string }, { turnId: string }>;
+  /**
+   * Applies an answer's draft to its target: posts it as a comment, or saves
+   * it to the description or the field (outbox), with the user's edit
+   * `text` if given; marks it posted or saved. From a window it's one undo
+   * step: undo takes the write back and the draft returns.
+   */
+  'assistant.applyDraft': Spec<{ messageId: string; text?: string }>;
+
+  // Assistant v2 (window): where the conversation is shown.
+  /** Shows the issue's Assistant tab (its conversation). */
+  'issue.openConversation': Spec<{ key: string }>;
+  /** Runs a recipe on the issue and shows its Assistant tab. */
+  'issue.runRecipe': Spec<{ key: string; recipeId: string }>;
+  /** The issue's recipes as a menu (and a new conversation); the pick runs. */
+  'issue.askAssistant': Spec<{ key: string }>;
+  /**
+   * The shown conversation (an issue's Assistant tab, the Assistant page's
+   * panel): applies its newest waiting draft (Post as comment, Save to
+   * field), edits it in place, or discards it; regenerates its newest
+   * answer; stops its turn.
+   */
+  'assistant.applyShownDraft': Spec;
+  'assistant.editShownDraft': Spec;
+  'assistant.discardShownDraft': Spec;
+  'assistant.regenerateShown': Spec;
+  'assistant.stopShown': Spec;
+  /** Opens a conversation on the Assistant page. */
+  'assistant.openConversation': Spec<{ id: string }>;
+  /** Assistant page: a general conversation (asks for its scope). */
+  'assistant.newConversation': Spec;
+  /** Assistant page: deletes the selected conversation (`conversationDelete`). */
+  'assistant.deleteConversation': Spec;
+  /** Assistant page: puts the cursor in the conversations' search. */
+  'assistant.find': Spec;
   /** Puts the cursor in the issue's comment box, where the issue is shown. */
   'issue.comment': Spec<{ key: string }>;
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
@@ -215,6 +323,8 @@ export interface CommandMap {
   'issue.rename': Spec<{ key: string }>;
   /** Opens the issue's description for editing, where the issue is shown. */
   'issue.editDescription': Spec<{ key: string }>;
+  /** Opens one of the issue's rich-text fields (its tab) for editing, where the issue is shown. */
+  'issue.editField': Spec<{ key: string; field: RichFieldId }>;
   /** The site's priorities, as a menu; the pick goes to Jira. */
   'issue.changePriority': Spec<{ key: string }>;
   /** The project's known epics (and No epic), as a menu; the pick goes to Jira. */
@@ -365,6 +475,9 @@ export interface CommandMap {
   'nav.myWork': Spec;
   'nav.timesheet': Spec;
   'nav.flow': Spec;
+  'nav.assistant': Spec;
+  /** The Recipes page (Assistant › Recipes). */
+  'nav.recipes': Spec;
   /**
    * A list key pressed outside a list (⌘↵, ⇧⌘C): runs it on the issue the
    * window shows, its page's or its open panel's.
@@ -591,7 +704,7 @@ export interface CommandSpec<K extends CommandId = CommandId> {
 }
 
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind = 'inboxItem' | 'issue' | 'rule';
+export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {
@@ -601,6 +714,7 @@ export const PALETTE_SECTIONS = {
   tabs: 'Tabs',
   calendar: 'Calendar',
   rules: 'Rules',
+  assistant: 'Assistant',
   app: 'App',
 } as const;
 export type PaletteSection = keyof typeof PALETTE_SECTIONS;
@@ -849,45 +963,162 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'fetch sync reload',
     },
   },
-  'issue.draftTestInstructions': {
+  'assistant.testConnection': { host: 'main', title: 'Test Model Connection' },
+  'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
+  'assistant.addRepository': {
+    host: 'main',
+    title: 'Add Repository…',
+    palette: { section: 'assistant', keywords: 'code folder link git' },
+  },
+  'assistant.updateRepository': { host: 'main', title: 'Change Repository' },
+  'assistant.pickRepositoryFolder': {
+    host: 'main',
+    title: 'Change Repository Folder…',
+  },
+  'assistant.removeRepository': { host: 'main', title: 'Remove Repository' },
+  'assistant.repositoryStatus': { host: 'main', title: 'Check Repositories' },
+  'recipes.export': {
+    host: 'main',
+    title: 'Export Recipes…',
+    palette: { section: 'assistant', keywords: 'save file json' },
+  },
+  'recipes.readImport': { host: 'main', title: 'Read Recipes File' },
+  'recipes.new': {
     host: 'window',
-    title: 'Draft Test Instructions',
+    title: 'New Recipe',
+    palette: { section: 'assistant', keywords: 'assistant ai prompt' },
+  },
+  'recipes.edit': { host: 'window', title: 'Edit Recipe' },
+  'recipes.import': {
+    host: 'window',
+    title: 'Import Recipes…',
+    palette: { section: 'assistant', keywords: 'load file json' },
+  },
+  'recipes.exportSelected': {
+    host: 'window',
+    title: 'Export Recipe…',
+    palette: { appliesTo: 'recipe', single: true, keywords: 'save file json' },
+  },
+  'recipes.duplicate': {
+    host: 'window',
+    title: 'Duplicate Recipe',
+    palette: { appliesTo: 'recipe', single: true, keywords: 'copy' },
+  },
+  'recipes.delete': {
+    host: 'window',
+    title: 'Delete Recipe',
+    palette: { appliesTo: 'recipe', single: true, keywords: 'remove' },
+  },
+  'recipes.save': {
+    host: 'window',
+    title: 'Save Recipe',
+    palette: { appliesTo: 'recipe', single: true },
+  },
+  'recipes.restoreDefaults': {
+    host: 'window',
+    title: 'Restore Default Recipes',
+    palette: { section: 'assistant', keywords: 'reset built-in' },
+  },
+  'recipes.startClean': {
+    host: 'window',
+    title: 'Start Clean (Remove Default Recipes)…',
+    palette: { section: 'assistant', keywords: 'reset built-in empty' },
+  },
+  'assistant.startConversation': { host: 'main', title: 'Start Conversation' },
+  'assistant.send': { host: 'main', title: 'Ask the Assistant' },
+  'assistant.runRecipe': { host: 'main', title: 'Run Recipe' },
+  'assistant.stop': { host: 'main', title: 'Stop Assistant' },
+  'assistant.regenerate': { host: 'main', title: 'Regenerate' },
+  'assistant.applyDraft': { host: 'main', title: 'Apply Draft' },
+  'issue.openConversation': {
+    host: 'window',
+    title: 'Open Assistant Conversation',
     palette: {
       appliesTo: 'issue',
       single: true,
-      title: 'Draft test instructions for {key}',
-      keywords: 'assistant ai qa testing',
+      title: 'Open the Assistant conversation for {key}',
+      keywords: 'assistant ai chat',
     },
   },
-  'assistant.run': { host: 'main', title: 'Run Assistant' },
-  'assistant.cancel': { host: 'main', title: 'Stop Assistant' },
-  'assistant.dismiss': { host: 'main', title: 'Discard Draft' },
-  'assistant.post': { host: 'main', title: 'Post Draft as Comment' },
-  'assistant.postDraft': {
+  'issue.runRecipe': { host: 'window', title: 'Run Recipe' },
+  'issue.askAssistant': {
     host: 'window',
-    title: 'Post Draft as Comment',
+    title: 'Ask the Assistant…',
     palette: {
       appliesTo: 'issue',
       single: true,
-      title: 'Post the Assistant’s draft on {key} as a comment',
-      keywords: 'assistant ai suggestion send',
+      title: 'Ask the Assistant about {key}…',
+      keywords: 'assistant ai recipe draft',
     },
   },
-  'assistant.editDraft': {
+  'assistant.applyShownDraft': {
+    host: 'window',
+    title: 'Apply Draft',
+    palette: {
+      section: 'assistant',
+      title: 'Post or Save the Assistant’s Draft',
+      keywords: 'assistant ai comment field send',
+    },
+  },
+  'assistant.editShownDraft': {
     host: 'window',
     title: 'Edit Draft',
     palette: {
-      appliesTo: 'issue',
-      single: true,
-      title: 'Edit the Assistant’s draft for {key}',
-      keywords: 'assistant ai suggestion composer',
+      section: 'assistant',
+      title: 'Edit the Assistant’s Draft',
+      keywords: 'assistant ai change',
     },
   },
-  'assistant.pickRepo': { host: 'main', title: 'Link Repository…' },
-  'assistant.removeRepo': { host: 'main', title: 'Unlink Repository' },
-  'assistant.repoStatus': { host: 'main', title: 'Check Repositories' },
-  'assistant.testConnection': { host: 'main', title: 'Test Model Connection' },
-  'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
+  'assistant.discardShownDraft': {
+    host: 'window',
+    title: 'Discard Draft',
+    palette: {
+      section: 'assistant',
+      title: 'Discard the Assistant’s Draft',
+      keywords: 'assistant ai drop reject',
+    },
+  },
+  'assistant.regenerateShown': {
+    host: 'window',
+    title: 'Regenerate',
+    palette: {
+      section: 'assistant',
+      title: 'Regenerate the Assistant’s Answer',
+      keywords: 'assistant ai again retry',
+    },
+  },
+  'assistant.stopShown': {
+    host: 'window',
+    title: 'Stop Assistant',
+    palette: {
+      section: 'assistant',
+      title: 'Stop the Assistant',
+      keywords: 'assistant ai cancel',
+    },
+  },
+  'assistant.openConversation': {
+    host: 'window',
+    title: 'Open Conversation',
+  },
+  'assistant.newConversation': {
+    host: 'window',
+    title: 'New Conversation',
+    palette: {
+      section: 'assistant',
+      title: 'New Assistant conversation…',
+      keywords: 'assistant ai chat general ask',
+    },
+  },
+  'assistant.find': {
+    host: 'window',
+    title: 'Search Conversations',
+    palette: { section: 'assistant', keywords: 'assistant find filter' },
+  },
+  'assistant.deleteConversation': {
+    host: 'window',
+    title: 'Delete Conversation',
+    palette: { section: 'assistant', keywords: 'remove assistant chat' },
+  },
   'issue.refresh': {
     host: 'main',
     title: 'Refresh Issues from Jira',
@@ -945,6 +1176,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Edit description of {key}',
     },
   },
+  'issue.editField': { host: 'window', title: 'Edit Field' },
   'issue.changePriority': {
     host: 'window',
     title: 'Change Priority…',
@@ -1107,6 +1339,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Flow',
     palette: { section: 'go', title: 'Flow › Rules' },
+  },
+  'nav.assistant': {
+    host: 'window',
+    title: 'Assistant',
+    palette: { section: 'go', keywords: 'conversations ai chat' },
+  },
+  'nav.recipes': {
+    host: 'window',
+    title: 'Recipes',
+    palette: { section: 'go', title: 'Assistant › Recipes' },
   },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },

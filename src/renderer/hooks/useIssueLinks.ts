@@ -4,6 +4,7 @@ import { issueUrl } from '../../shared/jira-connection';
 import { LIST_KEYS, toAccelerator } from '../../shared/keymap';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import type { IssueLinkActions } from '../primitives';
+import { issueRecipeEntries } from './useAssistantCommands';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useEffectiveKeymap } from './usePlatform';
@@ -35,8 +36,8 @@ export interface IssueEntries {
   copyKey: MenuAction;
   /** "Copy link to comment" for a comment. */
   copyLink: MenuAction;
-  /** The Assistant's draft of test instructions for it. */
-  draftTests: MenuAction;
+  /** Ask the Assistant ▸: its recipes, its conversation. */
+  askAssistant: MenuAction;
 }
 
 export interface IssueEntryOptions extends IssueLinkOptions {
@@ -115,11 +116,15 @@ export function useIssueEntries() {
           (key) =>
             void runCommand('issue.copyLink', { key, commentId: comment }),
         ),
-        draftTests: entry(
-          'issue.draftTestInstructions',
-          'Draft test instructions',
-          (key) => void runCommand('issue.draftTestInstructions', { key }),
-        ),
+        askAssistant: {
+          ...entry(
+            'issue.askAssistant',
+            'Ask the Assistant',
+            (key) => void runCommand('issue.askAssistant', { key }),
+          ),
+          // Its recipes, read when it opens.
+          submenu: () => (key ? issueRecipeEntries(key) : []),
+        },
       };
     },
     [keymap, prefs.issuePreview],
@@ -145,7 +150,7 @@ export interface IssueMenuParts {
 
 /**
  * An issue's whole menu: header · fields · Open in tab, Open in browser,
- * Peek · Copy key, Copy link · Draft test instructions, the same everywhere,
+ * Peek · Copy key, Copy link · Ask the Assistant ▸, the same everywhere,
  * then the surface's actions and its last section. A surface changes what an
  * entry does (Inbox's Peek opens its item), never where it is.
  */
@@ -158,7 +163,7 @@ export function issueMenu(
     fields,
     [entries.openInTab, entries.openInBrowser, entries.peek],
     [entries.copyKey, entries.copyLink, ...copy],
-    [entries.draftTests],
+    [entries.askAssistant],
     actions,
     trailing,
   ].filter((part) => part.length > 0);

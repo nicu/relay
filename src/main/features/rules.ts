@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BrowserWindow, dialog, Notification } from 'electron';
+import type { AssistantTurn } from '../../shared/assistant';
 import type { RulesImportPreview } from '../../shared/commands';
 import { RULE_SCOPE } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
@@ -190,6 +191,9 @@ export function registerRules(
       dryRun: params?.dryRun ?? true,
       only: params?.ruleIds,
       issueKeys: params?.issueKeys,
+      // The stored changes aren't new, and a run can repeat: asking the
+      // Assistant for each would flood its queue and Inbox.
+      noDrafts: 'Not on a manual run: those changes aren’t new',
       // On demand, event rules look at the events stored for the selection.
       events: inbox.inbox
         .events()
@@ -354,7 +358,55 @@ export function registerRules(
     releaseHeld();
   }, TICK);
 
+  // Ask the Assistant (docs/rules.md): a run's requests queue in the
+  // background through the Assistant's own command, no window needed.
+  rulesService.onDrafts((requests) => {
+    for (const request of requests) {
+      void commands
+        .run('assistant.runRecipe', {
+          recipeId: request.recipeId,
+          ...(request.issueKey ? { issueKey: request.issueKey } : {}),
+          ...(request.scope ? { scope: request.scope } : {}),
+          origin: request.origin,
+        })
+        .catch((error: unknown) =>
+          console.warn(
+            `Rule ${request.ruleId}: the Assistant couldn’t start “${request.recipeName}”`,
+            error,
+          ),
+        );
+    }
+  });
+
+  // A rule's turn that finished becomes an Inbox item (its draft to review,
+  // or why it failed). Turns are live state: each is looked at once.
+  const reviewed = new Set<string>();
+  const reviewTurns = (turns: Record<string, AssistantTurn> | undefined) => {
+    let added = false;
+    for (const turn of Object.values(turns ?? {})) {
+      if (reviewed.has(turn.id) || turn.origin.kind === 'app') continue;
+      if (turn.state === 'queued' || turn.state === 'running') continue;
+      reviewed.add(turn.id);
+      if (rulesService.reviewTurn(turn)) added = true;
+    }
+    if (added) sync.changed([topics.inbox(), topics.notifications()]);
+  };
+
+  // The draft posted, saved or discarded (or its conversation deleted):
+  // its item leaves Inbox.
+  const resolveReviews = () => {
+    if (rulesService.resolveReviews()) sync.changed([topics.inbox()]);
+  };
+  sync.onChanged((changed) => {
+    if (changed.includes(topics.conversations())) resolveReviews();
+  });
+  resolveReviews();
+
   context.stores.subscribe((id, value) => {
+    if (id === 'assistant.turns') {
+      reviewTurns(value as Record<string, AssistantTurn>);
+      return;
+    }
     if (id !== 'app.preferences') return;
     // Notifications turned off: what was waiting is only kept in history.
     if ((value as Preferences).notifyFor === 'off') {

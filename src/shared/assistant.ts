@@ -20,60 +20,154 @@ export const DEFAULT_ASSISTANT: AssistantSettings = {
   model: '',
 };
 
-/** Jira project key → a local folder holding its code (preference `repos`). */
+/**
+ * The stored preference `repos` of earlier versions: Jira project key → a
+ * local folder holding its code. Read into `repositories`
+ * (`repositoriesFromRepoMap`) while that has never been saved.
+ */
 export type RepoMap = Record<string, string>;
+
+/**
+ * A linked repository (preference `repositories`): a local clone the
+ * Assistant reads, never changes. Many-to-many with Jira projects.
+ */
+export interface Repository {
+  /** Stable id, made when it's added (`repo-…`). */
+  id: string;
+  /** Unique among repositories; prefixes its paths in code tools (`storefront/src/…`). */
+  name: string;
+  /** Absolute folder. */
+  path: string;
+  /** What it is for the team: Backend, Storefront, Backoffice… */
+  role?: string;
+  /** Jira project keys it serves. */
+  projects: string[];
+  /** Jira components that point to it when no code mentions the issue's key. */
+  components: string[];
+  /** Jira labels that point to it, likewise. */
+  labels: string[];
+}
+
+/**
+ * Which repositories a run reads: `auto` (the issue's project's
+ * repositories where the key shows in a branch or commit; else the
+ * component / label mapping; else all of the project's), or chosen ids.
+ */
+export type RepoChoice = 'auto' | string[];
+
+/** How Auto (or a pick) settled on the repositories a run read. */
+export type RepoResolution = 'picked' | 'key' | 'mapping' | 'project' | 'none';
+
+/** The last path segment of a folder (`/src/storefront/` → `storefront`). */
+export function folderName(folder: string): string {
+  const parts = folder.split(/[\\/]+/).filter(Boolean);
+  return parts[parts.length - 1] ?? folder;
+}
+
+/**
+ * The stored `repos` preference as repositories: one per folder, serving every
+ * project that pointed to it; names made unique.
+ */
+export function repositoriesFromRepoMap(map: RepoMap): Repository[] {
+  const byPath = new Map<string, Repository>();
+  for (const [project, folder] of Object.entries(map)) {
+    const found = byPath.get(folder);
+    if (found) {
+      found.projects.push(project);
+      continue;
+    }
+    byPath.set(folder, {
+      id: `repo-${project.toLowerCase()}`,
+      name: folderName(folder),
+      path: folder,
+      projects: [project],
+      components: [],
+      labels: [],
+    });
+  }
+  const repos = [...byPath.values()];
+  const used = new Set<string>();
+  for (const repo of repos) {
+    let name = repo.name;
+    for (let n = 2; used.has(name.toLowerCase()); n++)
+      name = `${repo.name}-${n}`;
+    repo.name = name;
+    used.add(name.toLowerCase());
+  }
+  return repos;
+}
 
 /** A linked folder's state, checked on demand. */
 export type RepoStatus = 'ok' | 'not-git' | 'missing';
 
-/** What the Assistant can draft. */
-export type AssistantJob = 'testInstructions';
-
-export const ASSISTANT_JOBS: Record<AssistantJob, string> = {
-  testInstructions: 'Test instructions',
-};
-
 /** What a draft rests on, shown with it. */
 export interface DraftBasis {
-  /** The branch it read, when one was found for the issue's key. */
+  /** The branch it read, when one was found for the issue's key (v1: one repository). */
   branch?: string;
-  /** Files it read, repo-relative. */
+  /** Files it read: repo-relative in v1, `name/path` with several repositories. */
   files: string[];
+  /** The repositories it read, by name, with the branch found in each. */
+  repos?: { name: string; branch?: string }[];
+  /** How they were chosen (Auto's step, or picked). */
+  resolution?: RepoResolution;
+  /** Said in the conversation: "No code mentions PAY-12 yet; read every PAY repository." */
+  note?: string;
   model: string;
   ms: number;
 }
 
-/** One run, as every window sees it (store `assistant.runs`). */
-export interface AssistantRun {
+/** Who started a turn: the user in the app, a rule's action, or a scheduled rule. */
+export type TurnOrigin =
+  | { kind: 'app' }
+  | { kind: 'rule'; ruleId: string }
+  | { kind: 'schedule'; ruleId: string };
+
+/**
+ * One model answer in a conversation, while it's queued or running and a
+ * while after (store `assistant.turns`, by id). What it wrote is a message
+ * in SQLite (`ConversationMessage`); this is only its live progress. Turns
+ * run one at a time; rules watch this store for their turns finishing.
+ */
+export interface AssistantTurn {
   id: string;
-  issueKey: string;
-  job: AssistantJob;
-  state: 'running' | 'done' | 'failed' | 'cancelled';
-  startedAt: number;
-  /** When it finished (done, failed or cancelled). */
+  conversationId: string;
+  /** The conversation's issue, if it has one. */
+  issueKey?: string;
+  /** The recipe it runs, if any (a follow-up in plain words has none). */
+  recipeId?: string;
+  /** That recipe's name when the turn started ("Test instructions"). */
+  recipeName?: string;
+  /** Whether its answer carries a draft (the recipe targets a comment, the description or a field). */
+  drafts: boolean;
+  origin: TurnOrigin;
+  state: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+  queuedAt: number;
+  startedAt?: number;
   endedAt?: number;
   /** What it's doing, newest last ("Reading branch PAY-776…"). */
   steps: string[];
-  /** The draft, once done: Markdown. */
-  text?: string;
-  basis?: DraftBasis;
+  /** The assistant message it wrote (done, or failed with the reason). */
+  messageId?: string;
   /** Why it failed, in words for the user. */
   error?: string;
   /** What would fix a failure: a model or a repository in Settings › Model. */
   reason?: 'no-model' | 'no-repo';
 }
 
-/** The newest run for an issue that isn't cancelled; a cancelled newest one hides it. */
-export function latestRunFor(
-  runs: Record<string, AssistantRun> | undefined,
-  issueKey: string,
-): AssistantRun | null {
-  let latest: AssistantRun | null = null;
-  for (const run of Object.values(runs ?? {})) {
-    if (run.issueKey !== issueKey) continue;
-    if (!latest || run.startedAt > latest.startedAt) latest = run;
+/** The conversation's turn in progress (queued or running), if any. */
+export function activeTurnOf(
+  turns: Record<string, AssistantTurn> | undefined,
+  conversationId: string,
+): AssistantTurn | null {
+  for (const turn of Object.values(turns ?? {})) {
+    if (
+      turn.conversationId === conversationId &&
+      (turn.state === 'queued' || turn.state === 'running')
+    ) {
+      return turn;
+    }
   }
-  return latest && latest.state !== 'cancelled' ? latest : null;
+  return null;
 }
 
 /**

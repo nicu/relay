@@ -5,6 +5,10 @@
 // `issueAssign`) go through the outbox. Which writes are undoable, and how, is
 // decided in main (docs/data-layer.md › Undo).
 
+import type { RepoChoice } from '../assistant';
+import type { ContextPart } from '../conversations';
+import type { Recipe } from '../recipes';
+import type { RichFieldId } from '../rich-fields';
 import type { AdfDoc } from '../rich-text';
 import type { SnoozeCondition } from './inbox';
 import type { Rule, StatusRef } from '../rules/model';
@@ -135,11 +139,12 @@ export interface MutationMap {
    * (by id), the story points, the epic (by key), the sprint (by id;
    * null: the backlog), the start date (`YYYY-MM-DD`), the reporter (an
    * account id, or the person) or the fix versions (version ids); null
-   * clears it.
+   * clears it. A rich-text custom field (`customfield_…`, shared/rich-fields.ts)
+   * takes ADF or Markdown, like the description.
    */
   issueSetField: Spec<{
     key: string;
-    field: EditableField;
+    field: EditableField | RichFieldId;
     value:
       | string
       | string[]
@@ -168,6 +173,38 @@ export interface MutationMap {
   mcpRequestApprove: Spec<{ id: string }>;
   /** Discards an MCP client's waiting write. */
   mcpRequestDeny: Spec<{ id: string }>;
+
+  // Assistant recipes (local only, undoable; docs/assistant.md)
+  /** Adds a recipe (its id made by the caller) at the end of the list. */
+  recipeCreate: Spec<{ recipe: Recipe }>;
+  /** Updates an existing recipe; an unknown id is skipped (a late autosave). */
+  recipeSave: Spec<{ recipe: Recipe }>;
+  recipeDelete: Spec<{ ids: string[] }>;
+  /** Copies a recipe right below it, under `newId`. */
+  recipeDuplicate: Spec<{ id: string; newId: string }>;
+  /** The whole list's new order, by id. */
+  recipeReorder: Spec<{ ids: string[] }>;
+  /** Puts back every default as shipped: missing ones return, changed ones reset. */
+  recipeRestoreDefaults: Spec<Record<string, never>>;
+  /** Removes every default recipe (Start clean); the user's own stay. */
+  recipeStartClean: Spec<Record<string, never>>;
+  /** Adds or replaces recipes from an imported file, by id; only `ids` of them when given. */
+  recipesImport: Spec<{ recipes: Recipe[]; ids?: string[] }>;
+
+  // Assistant conversations (local only, undoable)
+  /** Renames, picks repositories, or changes the context chips. */
+  conversationUpdate: Spec<{
+    id: string;
+    title?: string;
+    repos?: RepoChoice;
+    context?: ContextPart[];
+  }>;
+  /** Deletes conversations with their messages (a running turn is stopped). */
+  conversationDelete: Spec<{ ids: string[] }>;
+  /** Replaces a draft's text (Edit). */
+  messageDraftEdit: Spec<{ id: string; text: string }>;
+  /** Discards a draft, or brings a discarded one back (`draft`). */
+  messageDraftState: Spec<{ id: string; state: 'draft' | 'discarded' }>;
 }
 
 export type MutationName = keyof MutationMap;
@@ -215,6 +252,18 @@ export const MUTATION_TOPICS: {
   worklogDelete: [],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
+  recipeCreate: [topics.recipes()],
+  recipeSave: [topics.recipes()],
+  recipeDelete: [topics.recipes()],
+  recipeDuplicate: [topics.recipes()],
+  recipeReorder: [topics.recipes()],
+  recipeRestoreDefaults: [topics.recipes()],
+  recipeStartClean: [topics.recipes()],
+  recipesImport: [topics.recipes()],
+  conversationUpdate: [topics.conversations()],
+  conversationDelete: [topics.conversations()],
+  messageDraftEdit: [topics.conversations()],
+  messageDraftState: [topics.conversations()],
 };
 
 /** The topics a mutation with these params touches. */

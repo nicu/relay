@@ -4,7 +4,7 @@ import { isNoiseChange } from '../../shared/inbox-text';
 import type { StoredEvent } from '../db/inbox';
 import type { IssueCommentRow } from '../db/issue-details';
 import type { IssueRow } from '../db/issues';
-import { adfMentions, adfText } from './adf';
+import { adfMentions, adfText } from '../../shared/adf';
 import type { JiraClient } from './client';
 import {
   isTruncated,

@@ -15,8 +15,8 @@ import {
 import { usePlatform } from '../hooks/usePlatform';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { RuleEditorFooterPresenter } from '../presenters/RuleEditorFooterPresenter';
-import { RuleEditorHeaderPresenter } from '../presenters/RuleEditorHeaderPresenter';
+import { EditorFooterPresenter } from '../presenters/EditorFooterPresenter';
+import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
 import { useRulesCursor } from '../hooks/useRulesCursor';
 import { RuleFormContainer } from './RuleFormContainer';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -115,7 +115,7 @@ function RuleEditor({
     <DetailPanelLayout
       name="rule-editor"
       onKeyDown={onKeyDown}
-      header={<RuleEditorHeaderPresenter saved={saved} />}
+      header={<EditorHeaderPresenter icon="rule" title="Rule" saved={saved} />}
       body={
         <RuleFormContainer
           rule={draft}
@@ -125,16 +125,27 @@ function RuleEditor({
         />
       }
       footer={
-        <RuleEditorFooterPresenter
-          shortcut={shortcutFor('rules.dryRunAll')}
-          builtIn={!!draft.builtIn}
+        <EditorFooterPresenter
+          lead={
+            draft.builtIn
+              ? {
+                  label: 'Reset to default',
+                  onClick: () => void reset.run({ id: draft.id }),
+                }
+              : {
+                  label: 'Delete',
+                  onClick: () => void runCommand('rules.delete', undefined),
+                }
+          }
+          secondary={{
+            label: 'Dry run',
+            shortcut: shortcutFor('rules.dryRunAll'),
+            onClick: () => void runCommand('rules.dryRun', undefined),
+          }}
           unsaved={!!unsaved}
           saveShortcut={shortcutFor('rules.save')}
           onSave={saveDraft}
           onRestore={restore}
-          onDryRun={() => void runCommand('rules.dryRun', undefined)}
-          onDelete={() => void runCommand('rules.delete', undefined)}
-          onReset={() => void reset.run({ id: draft.id })}
         />
       }
     />

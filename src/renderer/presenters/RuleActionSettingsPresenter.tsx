@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react';
+import type { ScopeKind } from '../../shared/conversations';
 import type { Action } from '../../shared/rules/model';
-import { Checkbox, InlineInput, Segmented, Text } from '../primitives';
+import {
+  Button,
+  Checkbox,
+  InlineInput,
+  Segmented,
+  Text,
+  type SegmentedOption,
+} from '../primitives';
 import styles from './RuleActionSettingsPresenter.module.css';
 
 const PLACEHOLDERS =
@@ -14,6 +22,18 @@ interface RuleActionSettingsPresenterProps {
   statusPicker?: ReactNode;
   /** Run rule: the other rules to pick from (a `PickerListContainer`). */
   rulePicker?: ReactNode;
+  /** Ask the Assistant: the recipes to pick from (a `PickerListContainer`). */
+  recipePicker?: ReactNode;
+  /** No recipe to offer: says where they're made. */
+  noRecipes?: boolean;
+  /**
+   * Ask the Assistant with a general recipe: where it looks. Absent for a
+   * recipe on one issue (it runs on each matched issue).
+   */
+  scopes?: SegmentedOption<ScopeKind>[];
+  onScopeChange?: (kind: ScopeKind) => void;
+  /** No recipe to offer: Add a recipe… (the Recipes page). */
+  onAddRecipe?: () => void;
 }
 
 function Field({
@@ -49,6 +69,11 @@ export function RuleActionSettingsPresenter({
   onChange,
   statusPicker,
   rulePicker,
+  recipePicker,
+  noRecipes,
+  scopes,
+  onScopeChange,
+  onAddRecipe,
 }: RuleActionSettingsPresenterProps) {
   const askFirst =
     'askFirst' in action ? (
@@ -131,29 +156,54 @@ export function RuleActionSettingsPresenter({
       );
     case 'run_rule':
       return rulePicker;
-    case 'agent':
+    case 'assistant': {
+      const scope = action.scope;
+      const kind = scope?.kind;
       return (
         <>
-          <Field
-            label="Prompt"
-            value={action.prompt}
-            placeholder="Draft a reply to {actor}"
-            onChange={(prompt) => onChange({ ...action, prompt }, true)}
-          />
-          <Segmented
-            fill
-            label="Output"
-            options={[
-              { value: 'suggestion', label: 'Suggestion' },
-              { value: 'draft_comment', label: 'Draft comment' },
-            ]}
-            value={action.output}
-            onChange={(output) => onChange({ ...action, output })}
-          />
-          {hint}
-          <Text variant="status">Skipped while no model is set up.</Text>
+          <Text variant="sideHeading">Recipe</Text>
+          {noRecipes ? (
+            <span className={styles.row}>
+              <Text variant="detailMuted">No recipes yet.</Text>
+              {onAddRecipe && (
+                <Button variant="flat" size="xs" onClick={onAddRecipe}>
+                  Add a recipe…
+                </Button>
+              )}
+            </span>
+          ) : (
+            recipePicker
+          )}
+          {scopes && scopes.length > 0 && (
+            <Segmented
+              fill
+              label="Looks at"
+              options={scopes}
+              value={
+                scopes.some((option) => option.value === kind) && kind
+                  ? kind
+                  : scopes[0].value
+              }
+              onChange={(next) => onScopeChange?.(next)}
+            />
+          )}
+          {scope?.kind === 'jql' && (
+            <Field
+              label="JQL"
+              value={scope.jql}
+              placeholder="project = PAY AND updated >= -7d"
+              onChange={(jql) =>
+                onChange({ ...action, scope: { kind: 'jql', jql } }, true)
+              }
+            />
+          )}
+          <Text variant="status">
+            Drafts in the background; an Inbox item opens it. Nothing is posted
+            until you do.
+          </Text>
         </>
       );
+    }
     case 'transition':
       return (
         <>

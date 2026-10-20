@@ -25,6 +25,7 @@ const KIND_LABELS = {
   enters: undefined,
   asks: 'Asks first',
   leaves: 'Leaves Inbox',
+  drafts: 'Would draft',
 } as const;
 
 /**
@@ -76,7 +77,7 @@ export function DryRunDetailContainer({
   }
 
   const issue = item.issue;
-  const issueKey = issue?.key ?? 'Worklog';
+  const issueKey = itemRow(item, now).issueKey;
   const events = item.events;
   const rule = ruleOf(preview);
   const canApply = included && applies(preview) && !applyDisabled;
@@ -196,7 +197,14 @@ export function DryRunDetailContainer({
               ? { text: rule.name, onEdit: () => onEditRule(rule.id) }
               : undefined
           }
-          ask={item.ask ? { text: item.ask.text, note: askNote } : undefined}
+          ask={
+            item.ask
+              ? {
+                  text: item.ask.text,
+                  note: item.ask.review ? draftNote : askNote,
+                }
+              : undefined
+          }
           events={
             events.length > 0 && (
               <ThreadListContainer
@@ -237,3 +245,5 @@ export function DryRunDetailContainer({
 
 const askNote =
   'Applying keeps this ask in Inbox; the Jira change waits for your approval.';
+const draftNote =
+  'A dry run never asks the Assistant, and applying one doesn’t either: a new match drafts this, and its item reads like this once the draft is ready.';

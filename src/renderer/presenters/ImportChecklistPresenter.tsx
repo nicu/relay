@@ -1,0 +1,96 @@
+import { Button, Checkbox, Dialog, Label, Text } from '../primitives';
+import styles from './ImportChecklistPresenter.module.css';
+
+export interface ImportChecklistRowView {
+  id: string;
+  name: string;
+  /** `unchanged`: already here with the same content, shown but not tickable. */
+  state: 'new' | 'replaces' | 'unchanged';
+  /** A line under it ("Unknown here: QA. It arrives turned off."). */
+  detail?: string;
+  checked: boolean;
+}
+
+const STATE_LABELS = {
+  new: 'new',
+  replaces: 'replaces',
+  unchanged: 'already here',
+} as const;
+
+interface ImportChecklistPresenterProps {
+  /** "Import recipes". */
+  title: string;
+  fileName: string;
+  /** What one row is, singular and plural: `['recipe', 'recipes']`. */
+  noun: readonly [string, string];
+  rows: ImportChecklistRowView[];
+  onToggle: (id: string) => void;
+  onApply: () => void;
+  onCancel: () => void;
+}
+
+/**
+ * What an import would add or replace, one checkbox per entry; what's
+ * already here shows ticked off and can't be picked. Any import file's
+ * checklist (rules, recipes).
+ */
+export function ImportChecklistPresenter({
+  title,
+  fileName,
+  noun: [one, many],
+  rows,
+  onToggle,
+  onApply,
+  onCancel,
+}: ImportChecklistPresenterProps) {
+  const chosen = rows.filter(
+    (row) => row.checked && row.state !== 'unchanged',
+  ).length;
+  return (
+    <Dialog
+      title={title}
+      meta={fileName}
+      onDismiss={onCancel}
+      footer={
+        <>
+          <Button variant="flat" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button variant="primary" disabled={chosen === 0} onClick={onApply}>
+            {`Import ${chosen} ${chosen === 1 ? one : many}`}
+          </Button>
+        </>
+      }
+    >
+      {rows.length === 0 && (
+        <Text variant="detailMuted">{`This file has no ${many}.`}</Text>
+      )}
+      {rows.map((row) => (
+        <div key={row.id} className={styles.row}>
+          <span className={styles.head}>
+            <Checkbox
+              checked={row.checked && row.state !== 'unchanged'}
+              disabled={row.state === 'unchanged'}
+              title={
+                row.state === 'unchanged'
+                  ? `The same ${one} is already here.`
+                  : undefined
+              }
+              onChange={() => onToggle(row.id)}
+            >
+              {row.name}
+            </Checkbox>
+            <span className={styles.state}>
+              <Label>{STATE_LABELS[row.state]}</Label>
+            </span>
+          </span>
+          {row.detail && (
+            <span className={styles.detail}>
+              <Text variant="detailMuted">{row.detail}</Text>
+            </span>
+          )}
+        </div>
+      ))}
+    </Dialog>
+  );
+}

@@ -2,6 +2,7 @@
 // valid rules. Unknown fields, operators and actions are dropped, never
 // guessed at.
 
+import type { ConversationScope } from '../conversations';
 import { isRole } from '../involvement';
 import {
   DEFAULT_OPTIONS,
@@ -160,6 +161,29 @@ function splitBlocks(old: Conditions): { event: Conditions; if: Conditions } {
 
 const askFirst = (value: Loose) => bool(value.askFirst, true);
 
+/** A general run's scope; anything else is no scope (each matched issue). */
+function scope(value: unknown): ConversationScope | undefined {
+  if (!isObject(value)) return undefined;
+  switch (value.kind) {
+    case 'issues':
+      return {
+        kind: 'issues',
+        keys: list(value.keys, (k) => (typeof k === 'string' && k ? k : null)),
+      };
+    case 'epic':
+      return str(value.key) ? { kind: 'epic', key: str(value.key) } : undefined;
+    case 'myWork':
+      return { kind: 'myWork' };
+    case 'sprint': {
+      const name = str(value.name);
+      return name ? { kind: 'sprint', name } : { kind: 'sprint' };
+    }
+    case 'jql':
+      return { kind: 'jql', jql: str(value.jql) };
+  }
+  return undefined;
+}
+
 function action(value: unknown): Action | null {
   if (!isObject(value)) return null;
   switch (value.do) {
@@ -182,13 +206,19 @@ function action(value: unknown): Action | null {
       return { do: 'snooze', hours: num(value.hours) ?? 24 };
     case 'run_rule':
       return { do: 'run_rule', rule: str(value.rule) };
-    case 'agent':
+    case 'assistant': {
+      const where = scope(value.scope);
       return {
-        do: 'agent',
-        prompt: str(value.prompt),
-        output:
-          value.output === 'draft_comment' ? 'draft_comment' : 'suggestion',
+        do: 'assistant',
+        recipeId: str(value.recipeId),
+        recipeName: str(value.recipeName),
+        ...(where ? { scope: where } : {}),
       };
+    }
+    // "Ask the agent" (a free prompt, never run) became Ask the Assistant;
+    // its prompt names no recipe, so one is left to pick.
+    case 'agent':
+      return { do: 'assistant', recipeId: '', recipeName: '' };
     case 'transition':
       return {
         do: 'transition',

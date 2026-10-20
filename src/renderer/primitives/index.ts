@@ -119,6 +119,7 @@ export {
 export { StatusButton } from './StatusButton';
 export { ChangeRow } from './ChangeRow';
 export { Text, type TextVariant } from './Text';
+export { ThreadEntryFrame } from './ThreadEntryFrame';
 export { TextField } from './TextField';
 export { Tile } from './Tile';
 export { TimelineBar, TimelineTrack } from './TimelineTrack';

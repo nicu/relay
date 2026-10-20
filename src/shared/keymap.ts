@@ -30,19 +30,24 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.myWork': 'Mod+2',
   'nav.timesheet': 'Mod+3',
   'nav.flow': 'Mod+4',
+  'nav.assistant': 'Mod+5',
   'view.quickOpen': 'Mod+P',
   'tabs.closeActive': 'Mod+W',
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'issue.openInTab': 'Mod+T',
-  // ⌘N: the page's New (an issue, or a rule on Flow).
+  // ⌘N: the page's New (an issue, a rule on Flow, a recipe on Recipes, a
+  // conversation on the Assistant page).
   'issue.create': 'Mod+N',
   'rules.new': 'Mod+N',
+  'recipes.new': 'Mod+N',
+  'assistant.newConversation': 'Mod+N',
   // ⌘R: run again: what's shown, read again from Jira (Flow: its dry run).
   'view.refresh': 'Mod+R',
   'rules.dryRunAll': 'Mod+R',
   // ⌘F: filter or find in the view.
   'epic.choosePeople': 'Mod+F',
+  'assistant.find': 'Mod+F',
   'epic.onlyMine': 'Alt+M',
   // The issue the window shows (its page, or the open panel's).
   'worklog.log': 'Mod+Shift+L',
@@ -96,6 +101,19 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
   'rules.delete': 'Mod+Backspace',
+  // Assistant › Recipes: handled by the Recipes page while it is open.
+  'recipes.duplicate': 'Mod+D',
+  'recipes.delete': 'Mod+Backspace',
+  'recipes.save': 'Mod+S',
+  // The Assistant page: the open conversation.
+  'assistant.deleteConversation': 'Mod+Backspace',
+  // The shown conversation (an issue's Assistant tab, the Assistant page):
+  // its newest waiting draft, its newest answer, its turn.
+  'assistant.applyShownDraft': 'Mod+Shift+Enter',
+  'assistant.editShownDraft': 'Mod+Shift+E',
+  'assistant.discardShownDraft': 'Mod+Shift+Backspace',
+  'assistant.regenerateShown': 'Mod+Alt+R',
+  'assistant.stopShown': 'Mod+.',
 };
 
 /**
@@ -103,8 +121,12 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
  * a press runs the one the shown page handles (`commandsForKeyPress`).
  */
 export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
-  ['issue.create', 'rules.new'],
+  ['issue.create', 'rules.new', 'recipes.new', 'assistant.newConversation'],
   ['view.refresh', 'rules.dryRunAll'],
+  ['epic.choosePeople', 'assistant.find'],
+  ['rules.save', 'recipes.save'],
+  ['rules.duplicate', 'recipes.duplicate'],
+  ['rules.delete', 'recipes.delete', 'assistant.deleteConversation'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */

@@ -2,7 +2,7 @@
 
 Inbox exists to hide what doesn't need you. Rules decide what does: every event from Jira, every issue's state and every workday is checked against them, and only what a rule sends to **Inbox** shows in the list. Everything else is **Hidden**: kept, visible in an issue's activity, never in the list or the badge.
 
-Rules are plain data evaluated locally and deterministically. No model is needed to run them; "ask the agent" is one action type, skipped and logged when no model is configured.
+Rules are plain data evaluated locally and deterministically. No model is needed to run them; _Ask the Assistant_ is one action type, which queues a recipe for the Assistant in the background and never posts anything itself.
 
 ## Model (`src/shared/rules/`)
 
@@ -37,7 +37,7 @@ Rule = When (triggers) → What happened (event conditions, On change only)
   - **Level**: `needs_me` (with a reason), `hide`, or `clear` (On change rules only: the event clears its issue's item, as Done would, and is itself hidden; anything newer brings the item back).
   - **Side effects**: `notify`, `snooze`, `mark_read`, `run_rule`, `stop`.
   - **Jira**: `transition`, `comment`, `set_field`, `add_to_release`. Until Jira writes exist, each creates an **asks first** item in Inbox; Approve opens the issue in Jira, and the item clears itself once the issue reaches the target.
-  - **Agent**: `agent`, skipped and logged while no model is configured.
+  - **Ask the Assistant**: `assistant { recipeId, recipeName, scope? }`, beside Notify. See [Ask the Assistant](#ask-the-assistant). Rules saved with the older `agent` action (a free prompt, never run) read as Ask the Assistant with no recipe picked, which skips until one is.
 - **Options**: ask before changing Jira (enabled only when the rule has a Jira action), stop other rules on match, also apply to existing events (saving or creating the rule re-decides stored events, as Apply rules to existing events does, in the same undo step). A rule's actions run once per event it matches, never more.
 - A rule with _On change_ among its triggers is an event rule: it only ever looks at events, through the two blocks above. Rules without it look at state.
 - **Placeholders** in text: `{key}`, `{title}`, `{actor}`, `{status.from}`, `{status.to}`, `{lastComment}`.
@@ -73,9 +73,22 @@ Each On change built-in is _What happened: The change is … · Changed by is no
 
 **Testing instructions unfilled** = the field was never edited since creation (changelog), or its text equals the template, learned as the most common value across the user's issues.
 
+## Ask the Assistant
+
+A rule asks the Assistant to run a recipe (docs/assistant.md, docs/recipes.md); the draft lands in a conversation and an Inbox item says it's ready. Nothing is posted automatically: posting or saving happens in the conversation, by the user.
+
+- **Picking**: the action's popover lists the recipes (`useRecipes`): on an issue rule, _On each issue_ (issue recipes) and _General_; on a day rule, General only. A general recipe also picks what it looks at: **Matched issues** (issue rules only: the issues this run matched), **My work**, **Sprint** or **JQL**. The recipe's name is kept with the action, shown if the recipe is later deleted.
+- **What runs**: an issue recipe runs once per matched issue, in that issue's conversation. A general recipe runs once per rule and run, as a general conversation with its scope; _Matched issues_ gathers every issue the run matched. A day rule with no scope reads My work.
+- **Origin**: a day rule or a Schedule trigger runs with origin `{ kind: 'schedule', ruleId }` (the Assistant page's _Scheduled_); otherwise `{ kind: 'rule', ruleId }`.
+- **Once per match**: like other side effects, a state rule asks only when it starts to hold, and an event rule once per event. A first (full) sync never drafts: every stored change is new to the app then, not to the user, so those actions are skipped and logged ("Not on a first sync"). Nor does a run on demand (⌘K Run rules, MCP `rules_run`): it looks at the stored changes again, which aren't new, and could repeat ("Not on a manual run"). A run with no recipe picked skips with "Pick a recipe".
+- **Running**: the engine returns `assistant` effects; once the run is stored, `features/rules.ts` runs `assistant.runRecipe { recipeId, issueKey | scope, origin }` for each. It needs no window; turns queue one at a time in the Assistant (store `assistant.turns`).
+- **Ready**: `features/rules.ts` watches store `assistant.turns`. A turn with a rule or schedule origin that ends `done` with a draft becomes an Inbox item, "_Recipe_ ready to review" (id `assistant:<turnId>`, group Asks first, the issue's item or, for a general conversation, an **Assistant** row titled with its scope). One that ends `failed` becomes "_Recipe_ failed" with the reason. Stored with the Jira asks (`rule_asks`, the action's JSON carrying `review { conversationId, messageId, title?, error? }`).
+- **The item**: **Open conversation** runs `issue.openConversation { key }` (the issue's Assistant tab) or `assistant.openConversation { id }`; Done clears it. It clears itself once the draft is posted, saved or discarded, or the conversation is deleted (checked whenever conversations change; `settledReviews`).
+- **Notifying**: when a draft is ready (not when it starts): with Notify for _Inbox items_ always; with _Only Notify rules_ when the rule also has a Notify action.
+
 ## Inbox
 
-- The list shows only issues with Inbox events, and state/day rule items.
+- The list shows only issues with Inbox events, state/day rule items, Jira asks, MCP requests and Assistant drafts to review.
 - The detail panel shows "Here because: _reason_" above the description; its Edit link opens that rule in Flow → Rules. Rules decide what reaches the list, not what the panel shows: every change is in the Activity tab.
 - **Not time-boxed**: an item stays until the user clears it (Done or Not mine, through its signature) or a rule does (an event a rule made clear it, by default the user's own change; a state rule stops holding; an ask resolves). It never expires. Pending MCP requests are the one exception: they expire after their time limit, so an old request is never approved by accident.
 
@@ -95,7 +108,7 @@ Inbox never expires, like an email inbox: an item stays until the user clears it
 **Notify for** (`notifyFor`, Settings → Notifications) says what shows a desktop notification:
 
 - **Inbox items** (the default): every new event a change run sends to Inbox, worded as its Inbox row (`KEY Summary`, then "Misi Reman changed status: A → B"), plus rules with a Notify action. An event a Notify rule already announces isn't announced twice. Not on a first (full) sync, where every waiting item is new to the app rather than to the user, nor while rules don't run after sync.
-- **Only Notify rules**: just rules with a Notify action.
+- **Only Notify rules**: just rules with a Notify action (and Ask the Assistant drafts from such a rule, once ready).
 - **Nothing**: none; what was held for quiet hours is dropped.
 
 At most one desktop notification per sync. One event: its notification opens that issue's Inbox item. Several: one summary ("6 updates") that opens Inbox. Every notification is kept (store `notifications`, for _Keep history for_), read by MCP's `get_notifications`; the app has no page for it.
@@ -112,9 +125,9 @@ At most one desktop notification per sync. One event: its notification opens tha
 A modal over Flow → Rules that looks like Inbox (visual spec: `reference/dry-run/`), built from the same pieces: list rows, group headers, the detail panel, the key-hint footer. It shows only what would change against Inbox now.
 
 - **What runs**: ⌘R on the list runs every enabled rule; the editor's Dry run runs that rule. Always over every synced issue, no scope picker.
-- **How**: main (`rules.preview`) runs the engine as a dry run, builds the inbox it would give with the same builder Inbox uses, and compares it with today's. Items that would enter Inbox are grouped exactly as Inbox groups them; items that would leave are in a final "Leaves Inbox" group; new Jira asks are in "Asks first".
+- **How**: main (`rules.preview`) runs the engine as a dry run, builds the inbox it would give with the same builder Inbox uses, and compares it with today's. Items that would enter Inbox are grouped exactly as Inbox groups them; items that would leave are in a final "Leaves Inbox" group; new Jira asks are in "Asks first"; what Ask the Assistant would draft is in "Would draft", one row per issue (or per general run), as its Inbox item will read. A dry run never runs the model.
 - **Detail**: the Inbox detail panel, plus "Why it matched" (each condition ✓/✗ with the value seen, under _What happened_ and _On issues where_ for On change rules) and "What it would do" (each action and its status), and a JSON tab with the engine's result.
-- **Apply**: every row is included until left out (Space). "Apply N changes" (⌘↵) or "Apply to KEY" runs `rules.applyPreview` on a fresh preview with the same rules and makes only the kept items' changes: event levels, state-rule matches, asks. Past events never notify again. Apply and Leave out act on this run only; they never create or change rules.
+- **Apply**: every row is included until left out (Space). "Apply N changes" (⌘↵) or "Apply to KEY" runs `rules.applyPreview` on a fresh preview with the same rules and makes only the kept items' changes: event levels, state-rule matches, asks. Past events never notify again, and applying never drafts: "Would draft" rows can't be applied (a new match drafts them). Apply and Leave out act on this run only; they never create or change rules.
 
 ### Planned redesign (decided, not built; a designer is redoing the screen)
 

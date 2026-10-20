@@ -41,7 +41,8 @@ export function itemKind(item: InboxItem): {
   const tone: IconTone = 'faint';
   return {
     label: GROUP_TITLES[item.group],
-    icon: GROUP_ICONS[item.group],
+    // An Assistant draft to review: the Assistant's own icon.
+    icon: item.ask?.review ? 'sparkle' : GROUP_ICONS[item.group],
     tone,
   };
 }
@@ -49,12 +50,22 @@ export function itemKind(item: InboxItem): {
 /** The row's two lines and age. */
 export function itemRow(item: InboxItem, now: number) {
   const day = itemDay(item);
+  const review = item.ask?.review;
+  // A general conversation's draft: no issue, the Assistant's.
+  const general = !!review && !item.issue;
   return {
-    issueKey: item.request ? 'MCP' : (item.issue?.key ?? 'Worklog'),
-    type: item.request ? undefined : issueTypeView(item.issue?.type),
+    issueKey: item.request
+      ? 'MCP'
+      : general
+        ? 'Assistant'
+        : (item.issue?.key ?? 'Worklog'),
+    type: item.request || general ? undefined : issueTypeView(item.issue?.type),
     title:
       item.request?.summary ??
       item.issue?.summary ??
+      (general
+        ? (review.title ?? review.issueKey ?? 'Assistant')
+        : undefined) ??
       (day ? formatDay(parseIsoDate(day)) : ''),
     actor: item.headline && !item.ask ? eventActor(item.headline) : undefined,
     text: itemText(item),

@@ -5,7 +5,8 @@ import type {
   IssueRemoteLinkRow,
   IssueWorklogRow,
 } from '../db/issue-details';
-import { adfMarkdown, adfText } from './adf';
+import type { StoredRichFields } from '../db/issue-fields';
+import { adfMarkdown, adfText } from '../../shared/adf';
 import type { JiraClient } from './client';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 import { mapLimit } from './worklogs';
@@ -36,19 +37,52 @@ const DETAIL_FIELDS = ['description', 'comment', 'attachment', 'worklog'];
 /**
  * What opening an issue reads: its details plus its own fields, so the row
  * (status, assignee, …) is as fresh as the panel. `extraFields` are the
- * custom fields kept in `raw` (test steps, sprint).
+ * custom fields kept in `raw` (test steps, sprint); `richFields` the site's
+ * rich-text custom fields, kept with the details.
  */
-const readFields = (extraFields: string[]) => [
-  ...DETAIL_FIELDS,
-  ...ISSUE_FIELDS,
-  ...extraFields,
+const readFields = (extraFields: string[], richFields: string[]) => [
+  ...new Set([
+    ...DETAIL_FIELDS,
+    ...ISSUE_FIELDS,
+    ...extraFields,
+    ...richFields,
+  ]),
 ];
 
-/** The issue's row, without the detail fields, so `raw` stays as lists store it. */
-function issueRowOf(issue: BulkIssueDto) {
+/**
+ * The issue's row, without the detail fields (nor the rich-text ones lists
+ * don't ask for), so `raw` stays as lists store it.
+ */
+function issueRowOf(
+  issue: BulkIssueDto,
+  extraFields: string[] = [],
+  richFields: string[] = [],
+) {
   const fields = { ...((issue.fields ?? {}) as Record<string, unknown>) };
   for (const field of DETAIL_FIELDS) delete fields[field];
+  for (const field of richFields)
+    if (!extraFields.includes(field)) delete fields[field];
   return toIssueRow({ ...issue, fields }) ?? undefined;
+}
+
+/**
+ * The rich-text fields' values the read returned (JSON `{ id: { md, adf } }`),
+ * or undefined when none was asked for (the stored ones stay). A field the
+ * issue doesn't have is left out.
+ */
+function richFieldValues(fields: unknown, richFields: string[]) {
+  if (richFields.length === 0) return undefined;
+  const read = (fields ?? {}) as Record<string, unknown>;
+  const values: StoredRichFields = {};
+  for (const id of richFields) {
+    if (!(id in read)) continue;
+    const value = read[id];
+    values[id] = {
+      md: typeof value === 'string' ? value : value ? adfMarkdown(value) : '',
+      adf: value && typeof value === 'object' ? value : null,
+    };
+  }
+  return JSON.stringify(values);
 }
 
 /** One entry of the `attachment` field (metadata; no content). */
@@ -246,10 +280,11 @@ export async function fetchIssueDetails(
   client: JiraClient,
   key: string,
   extraFields: string[] = [],
+  richFields: string[] = [],
 ): Promise<IssueDetailsRow> {
   const issue = await client.issues.getIssue({
     issueIdOrKey: key,
-    fields: readFields(extraFields),
+    fields: readFields(extraFields, richFields),
   });
   const fields = fieldsOf(issue);
   // A moved issue answers under its new key; the thread is filed under the
@@ -267,7 +302,8 @@ export async function fetchIssueDetails(
     comments,
     attachments: attachmentRows(key, fields.attachment),
     worklogs,
-    issue: issueRowOf(issue),
+    rich_fields: richFieldValues(issue.fields, richFields),
+    issue: issueRowOf(issue, extraFields, richFields),
   };
 }
 
@@ -296,12 +332,13 @@ export async function fetchIssueDetailsBatch(
   client: JiraClient,
   keys: string[],
   extraFields: string[] = [],
+  richFields: string[] = [],
 ): Promise<Map<string, IssueDetailsRow | Error>> {
   const results = new Map<string, IssueDetailsRow | Error>();
   for (const batch of chunk([...new Set(keys)], BULK_FETCH_SIZE)) {
     const response = await client.issues.bulkFetchIssues({
       issueIdsOrKeys: batch,
-      fields: readFields(extraFields),
+      fields: readFields(extraFields, richFields),
     });
     const answered = new Map<string, BulkIssueDto>();
     for (const issue of (response.issues ?? []) as BulkIssueDto[]) {
@@ -320,8 +357,10 @@ export async function fetchIssueDetailsBatch(
                   threadOf(client, key, issue),
                   allWorklogs(client, key, fieldsOf(issue).worklog),
                 ])),
+                extraFields,
+                richFields,
               )
-            : await fetchIssueDetails(client, key, extraFields),
+            : await fetchIssueDetails(client, key, extraFields, richFields),
         );
       } catch (error) {
         results.set(
@@ -353,6 +392,8 @@ export function detailsFromIssue(
   issue: BulkIssueDto,
   comments: IssueCommentRow[],
   worklogs?: IssueWorklogRow[],
+  extraFields: string[] = [],
+  richFields: string[] = [],
 ): IssueDetailsRow {
   const fields = fieldsOf(issue);
   return {
@@ -364,7 +405,8 @@ export function detailsFromIssue(
     comments,
     attachments: attachmentRows(key, fields.attachment),
     worklogs,
-    issue: issueRowOf(issue),
+    rich_fields: richFieldValues(issue.fields, richFields),
+    issue: issueRowOf(issue, extraFields, richFields),
   };
 }
 

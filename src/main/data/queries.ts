@@ -47,6 +47,21 @@ export type Queries = {
   [Q in QueryName]: (params: QueryParams<Q>) => Snapshot<QueryResult<Q>>;
 };
 
+/**
+ * The Assistant's queries, implemented in their own files
+ * (recipe-queries.ts, conversation-queries.ts, field-queries.ts) and
+ * composed with these in main.ts.
+ */
+export type AssistantQueryName =
+  | 'recipes'
+  | 'conversations'
+  | 'conversation'
+  | 'issueConversation'
+  | 'issueRichFields'
+  | 'richTextFields';
+
+export type CoreQueries = Omit<Queries, AssistantQueryName>;
+
 export function createQueries(deps: {
   issues: IssueRepository;
   search: SearchRepository;
@@ -85,7 +100,7 @@ export function createQueries(deps: {
   attachmentCache: () => { bytes: number; files: number };
   /** What each Clear data choice would free, in bytes. */
   clearSizes: () => Record<ClearDataTarget, number>;
-}): Queries {
+}): CoreQueries {
   const { issues, worklogs, syncState } = deps;
   const synced = (topic: Parameters<typeof syncState.get>[0]) =>
     syncState.get(topic).lastSyncedAt;
@@ -272,6 +287,7 @@ export function createQueries(deps: {
               reporter: assigneeOf(fields.reporter, deps.me()),
               fixVersions: namesOf(fields.fixVersions),
               labels: stringsOf(fields.labels),
+              components: namesOf(fields.components),
               startDate: dayOf(fields[deps.startDateField() ?? '']),
               dueDate: dayOf(fields.duedate),
               estimate: estimateOf(fields, deps.storyPointFields()),

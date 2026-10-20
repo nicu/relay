@@ -16,7 +16,7 @@ export const ACTION_IDENTITY: Record<
   mark_read: { icon: 'dot-hollow', tone: 'flow' },
   run_rule: { icon: 'rule', tone: 'flow' },
   stop: { icon: 'stop', tone: 'flow' },
-  agent: { icon: 'sparkle', tone: 'agent' },
+  assistant: { icon: 'sparkle', tone: 'agent' },
   transition: { icon: 'status-change', tone: 'jira' },
   comment: { icon: 'comment', tone: 'jira' },
   set_field: { icon: 'status-change', tone: 'jira' },
@@ -29,10 +29,10 @@ export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
     title: 'App',
     kinds: ['needs_me', 'hide', 'clear', 'snooze', 'mark_read'],
   },
-  { title: 'Notify', kinds: ['notify'] },
+  { title: 'Notify', kinds: ['notify', 'assistant'] },
   {
     title: 'Jira',
     kinds: ['transition', 'comment', 'set_field', 'add_to_release'],
   },
-  { title: 'Agent & flow', kinds: ['agent', 'run_rule', 'stop'] },
+  { title: 'Flow', kinds: ['run_rule', 'stop'] },
 ];

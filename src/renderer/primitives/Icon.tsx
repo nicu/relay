@@ -662,6 +662,11 @@ const GLYPHS = {
       </>
     ),
   },
+  trash: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />,
+  },
   pencil: {
     viewBox: '0 0 24 24',
     stroke: 2,
@@ -752,4 +757,10 @@ export function Icon({ name, size = 'md' }: IconProps) {
       {glyph.body}
     </svg>
   );
+}
+
+// Assistant v2 (conversation UI): names stored as data (a recipe's icon).
+/** Whether a stored name is a glyph here (a recipe's icon from a file). */
+export function isIconName(name: string): name is IconName {
+  return Object.prototype.hasOwnProperty.call(GLYPHS, name);
 }

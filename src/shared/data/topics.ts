@@ -12,7 +12,9 @@ export type Topic =
   | 'rules'
   | 'statuses'
   | 'notifications'
-  | 'settings';
+  | 'settings'
+  | 'recipes'
+  | 'conversations';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -31,4 +33,8 @@ export const topics = {
   notifications: (): Topic => 'notifications',
   /** Live values the Settings modal shows (sizes, last sync, fields). */
   settings: (): Topic => 'settings',
+  /** The Assistant's recipes (local only). */
+  recipes: (): Topic => 'recipes',
+  /** The Assistant's conversations and their messages (local only). */
+  conversations: (): Topic => 'conversations',
 };

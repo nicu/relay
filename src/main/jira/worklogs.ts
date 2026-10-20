@@ -1,6 +1,6 @@
 import { addDays, dayStart } from '../../shared/calendar';
 import type { WorklogRow } from '../db/worklogs';
-import { adfText } from './adf';
+import { adfText } from '../../shared/adf';
 import type { JiraClient } from './client';
 
 const PAGE_SIZE = 100;

@@ -9,13 +9,13 @@ import {
   Prose,
   ProseParagraph,
   Text,
+  ThreadEntryFrame,
   type IssueLinkActions,
   type MenuPoint,
 } from '../primitives';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
 import type { RenderAttachment } from './MarkdownPresenter';
 import { RichTextPresenter } from './RichTextPresenter';
-import styles from './ThreadEntryPresenter.module.css';
 
 /**
  * What the entry quotes: a stored comment's rich text (its ADF, else its
@@ -105,59 +105,49 @@ export function ThreadEntryPresenter({
         <MenuButton label={menuLabel} expanded={menuOpen} onMenu={onMenu} />
       }
     >
-      <div className={styles.entry}>
-        <Avatar name={actor} src={avatarUrl} size="sm" />
-        <div className={styles.body}>
-          <span className={styles.line}>
-            <span className={styles.what}>
-              <Text variant="body">{actor}</Text>{' '}
-              <Text variant="detailMuted">
-                <LinkedTextPresenter text={text} linkFor={linkFor} />
-              </Text>
-              {count && (
-                <>
-                  {' '}
-                  <ChangeCount {...count} />
-                </>
-              )}
-            </span>
-            <span className={styles.time}>
-              {mark}
-              <Text variant="age">{edited ? `${time} · edited` : time}</Text>
-            </span>
-          </span>
-          {note && <Text variant="age">{note}</Text>}
-          {editor}
-          {!editor &&
-            body?.kind === 'markdown' &&
-            (body.text ? (
-              <RichTextPresenter
-                adf={body.adf}
-                text={body.text}
-                linkFor={linkFor}
-                onOpenUrl={body.onOpenUrl}
-                renderAttachment={body.renderAttachment}
-                boxed
-              />
-            ) : (
-              <Text variant="detailMuted">(empty)</Text>
-            ))}
-          {body?.kind === 'text' && body.text && (
-            <Prose boxed plain>
-              <ProseParagraph>
-                <LinkedTextPresenter text={body.text} linkFor={linkFor} />
-              </ProseParagraph>
-            </Prose>
-          )}
-          {body?.kind === 'diff' && (
-            <Prose boxed plain>
-              <ProseParagraph>
-                <DiffText runs={body.runs} />
-              </ProseParagraph>
-            </Prose>
-          )}
-        </div>
-      </div>
+      <ThreadEntryFrame
+        lead={<Avatar name={actor} src={avatarUrl} size="sm" />}
+        who={actor}
+        what={<LinkedTextPresenter text={text} linkFor={linkFor} />}
+        after={count && <ChangeCount {...count} />}
+        time={
+          <>
+            {mark}
+            <Text variant="age">{edited ? `${time} · edited` : time}</Text>
+          </>
+        }
+      >
+        {note && <Text variant="age">{note}</Text>}
+        {editor}
+        {!editor &&
+          body?.kind === 'markdown' &&
+          (body.text ? (
+            <RichTextPresenter
+              adf={body.adf}
+              text={body.text}
+              linkFor={linkFor}
+              onOpenUrl={body.onOpenUrl}
+              renderAttachment={body.renderAttachment}
+              boxed
+            />
+          ) : (
+            <Text variant="detailMuted">(empty)</Text>
+          ))}
+        {body?.kind === 'text' && body.text && (
+          <Prose boxed plain>
+            <ProseParagraph>
+              <LinkedTextPresenter text={body.text} linkFor={linkFor} />
+            </ProseParagraph>
+          </Prose>
+        )}
+        {body?.kind === 'diff' && (
+          <Prose boxed plain>
+            <ProseParagraph>
+              <DiffText runs={body.runs} />
+            </ProseParagraph>
+          </Prose>
+        )}
+      </ThreadEntryFrame>
     </EventBlock>
   );
 }

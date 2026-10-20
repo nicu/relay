@@ -108,6 +108,24 @@ export interface InboxAsk {
   text: string;
   /** Status the issue must reach for the ask to clear itself, for moves. */
   target?: string;
+  /**
+   * Ask the Assistant: a draft waiting in a conversation, "Test instructions
+   * ready to review". Clears itself once the draft is posted, saved or
+   * discarded. Opening the item opens the conversation.
+   */
+  review?: InboxReview;
+}
+
+/** An Ask the Assistant item's conversation. */
+export interface InboxReview {
+  /** Empty in a dry run, where nothing is drafted yet. */
+  conversationId: string;
+  /** The issue's conversation; absent for a general one. */
+  issueKey?: string;
+  /** A general conversation's title for the row ("My work"). */
+  title?: string;
+  /** The run failed: why. */
+  error?: string;
 }
 
 export interface InboxIssue {
@@ -134,7 +152,8 @@ export interface Snooze {
 export interface InboxItem {
   /**
    * `issue:ONE-12`; a state or day rule's `rule:<ruleId>:ONE-12` /
-   * `rule:<ruleId>:2026-10-07`; or a Jira ask `ask:<ruleId>:<event>`.
+   * `rule:<ruleId>:2026-10-07`; a Jira ask `ask:<ruleId>:<event>`; or an
+   * Ask the Assistant draft `assistant:<turnId>`.
    */
   id: string;
   group: InboxGroup;

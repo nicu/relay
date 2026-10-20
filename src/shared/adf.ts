@@ -1,7 +1,7 @@
-// Atlassian Document Format (Jira rich text) stops here: plain text, Markdown
+// Atlassian Document Format (Jira rich text) read back: plain text, Markdown
 // and the account ids it mentions are all the rest of the app sees.
 
-import { attachmentHref } from '../../shared/attachments';
+import { attachmentHref } from './attachments';
 
 interface AdfNode {
   type?: string;

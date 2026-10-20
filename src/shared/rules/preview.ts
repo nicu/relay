@@ -12,7 +12,13 @@ export type PreviewChange =
   /** In Inbox now; would leave it (its events would be hidden). */
   | 'leaves'
   /** A Jira change a rule wants, new. */
-  | 'asks';
+  | 'asks'
+  /**
+   * What Ask the Assistant would draft, as its Inbox item will read once
+   * ready. Shown only: a dry run never runs the model, and applying one
+   * never drafts.
+   */
+  | 'drafts';
 
 export interface PreviewItem {
   /**
@@ -73,6 +79,7 @@ export function outcomesOf(preview: PreviewItem): RuleOutcome[] {
  */
 export function changeCount(preview: PreviewItem) {
   if (preview.change === 'asks') return 1;
+  if (preview.change === 'drafts') return 0;
   const actions = outcomesOf(preview)
     .filter((outcome) => outcome.matched)
     .flatMap((outcome) => outcome.actions)

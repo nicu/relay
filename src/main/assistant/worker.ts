@@ -1,27 +1,48 @@
-// The Assistant's utility process (forked by runner.ts, built to
-// .vite/build/assistant-worker.cjs). Takes one `start`, finds the issue's
-// code, lets the model read more through the code tools, and answers with
-// the draft. Every step is reported; errors come back in words for the user.
-// Once it has answered (or on cancel) main sends `stop`: the worker kills its
-// git and ripgrep and exits (main kills it if it hasn't after a moment).
+// The Assistant's utility process (forked by conversations.ts, built to
+// .vite/build/assistant-worker.cjs). Takes one `turn`: settles which
+// repositories to read (Auto), finds the issue's code in them, then lets the
+// model answer the conversation with the code tools and Relay's data tools
+// (run by main over `tool` / `toolResult`). Every step is reported; errors
+// come back in words for the user. Once it has answered (or on stop) main
+// sends `stop`: the worker kills its git and ripgrep and exits (main kills
+// it if it hasn't after a moment).
 
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { APICallError, generateText, isStepCount } from 'ai';
-import { FINISH_NOW, issuePrompt, systemPrompt } from './prompts';
+import {
+  APICallError,
+  dynamicTool,
+  generateText,
+  isStepCount,
+  jsonSchema,
+  type JSONSchema7,
+  type ModelMessage,
+  type ToolSet,
+} from 'ai';
+import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
 import type {
   FromWorker,
+  HistoryMessage,
   ModelEndpoint,
-  StartWorker,
+  StartTurn,
   ToWorker,
+  TurnToolCall,
 } from './protocol';
 import { createCodeTools, findIssueCode } from './tools';
+import { resolveRepos, type ResolvedRepos } from './tools/resolve';
 import { stopAll, stopSignal } from './tools/run';
 
-/** Model calls per run: reading turns, then the answer. */
+/** Model calls per turn: reading turns, then the answer. */
 const MAX_STEPS = 12;
+
+/** A tool result kept for later turns is cut to this. */
+const KEPT_OUTPUT = 6000;
 
 const port = process.parentPort;
 const send = (message: FromWorker) => port.postMessage(message);
+
+/** Data tool calls waiting for main's answer, by call id. */
+const waiting = new Map<string, (text: string) => void>();
+let calls = 0;
 
 let started = false;
 port.on('message', (event) => {
@@ -30,46 +51,97 @@ port.on('message', (event) => {
     stopAll();
     process.exit(0);
   }
-  if (message.type === 'start' && !started) {
+  if (message.type === 'toolResult') {
+    waiting.get(message.callId)?.(message.text);
+    waiting.delete(message.callId);
+  }
+  if (message.type === 'turn' && !started) {
     started = true;
-    void run(message);
+    void runTurn(message);
   }
 });
 
-async function run({ job, issue, repo, endpoint }: StartWorker) {
+/** Asks main to run one of Relay's data tools; the answer is text for the model. */
+function askMain(name: string, input: unknown): Promise<string> {
+  const callId = `call-${++calls}`;
+  return new Promise((resolve) => {
+    if (stopSignal.aborted) return resolve('Stopped.');
+    waiting.set(callId, resolve);
+    send({ type: 'tool', callId, name, input });
+  });
+}
+
+async function runTurn(turn: StartTurn) {
+  const { endpoint, issueKey } = turn;
   try {
-    send({ type: 'step', text: `Looking for ${issue.key} in the repository…` });
-    const code = await findIssueCode(repo, issue.key);
-    send({
-      type: 'step',
-      text: code?.branch
-        ? `Reading branch ${code.branch}`
-        : code
-          ? `Reading ${plural(code.commits.length, 'commit')} for ${issue.key}`
-          : `No branch or commit mentions ${issue.key}`,
-    });
+    let resolved: ResolvedRepos | null = null;
+    const found: RepoCode[] = [];
+    if (turn.code) {
+      send({
+        type: 'step',
+        text: issueKey
+          ? `Looking for ${issueKey} in the repositories…`
+          : 'Choosing repositories…',
+      });
+      resolved = await resolveRepos(turn.code, issueKey, stopSignal);
+      if (issueKey) {
+        for (const repo of resolved.repos) {
+          found.push({
+            name: repo.name,
+            code: await findIssueCode(repo.path, issueKey),
+          });
+        }
+        send({ type: 'step', text: codeStep(issueKey, found) });
+      } else {
+        for (const repo of resolved.repos) {
+          found.push({ name: repo.name, code: null });
+        }
+      }
+    }
 
     const files: string[] = [];
-    const tools = createCodeTools(repo, (file) => {
-      if (!files.includes(file)) files.push(file);
-    });
+    const tools: ToolSet = {};
+    if (resolved && resolved.repos.length > 0) {
+      Object.assign(
+        tools,
+        createCodeTools(resolved.repos, (file) => {
+          if (!files.includes(file)) files.push(file);
+        }),
+      );
+    }
+    for (const spec of turn.dataTools) {
+      tools[spec.name] = dynamicTool({
+        description: spec.description,
+        inputSchema: jsonSchema(spec.inputSchema as JSONSchema7),
+        execute: (input) => askMain(spec.name, input),
+      });
+    }
+
+    const request =
+      resolved && resolved.repos.length > 0
+        ? `${turn.request}\n\n${codeSection(issueKey, found, resolved.note)}`
+        : turn.request;
     const provider = createOpenAICompatible({
       name: 'assistant',
       baseURL: endpoint.baseUrl,
       apiKey: endpoint.apiKey || undefined,
     });
     send({ type: 'step', text: `Asking ${endpoint.model}…` });
+    const hasTools = Object.keys(tools).length > 0;
     const result = await generateText({
       model: provider(endpoint.model),
-      instructions: systemPrompt(job),
-      prompt: issuePrompt(issue, code),
-      tools,
+      instructions: turn.instructions,
+      messages: [
+        ...historyMessages(turn.history),
+        { role: 'user', content: request },
+      ],
+      ...(hasTools ? { tools } : {}),
       temperature: 0.2,
       abortSignal: stopSignal,
       stopWhen: isStepCount(MAX_STEPS),
       // The last call may only write: a small model can keep reading.
       prepareStep: ({ stepNumber, messages }) =>
-        stepNumber === MAX_STEPS - 1
+        hasTools && stepNumber === MAX_STEPS - 1
           ? {
               toolChoice: 'none',
               activeTools: [],
@@ -88,10 +160,98 @@ async function run({ job, issue, repo, endpoint }: StartWorker) {
       send({ type: 'failed', error: `${endpoint.model} gave no answer.` });
       return;
     }
-    send({ type: 'done', text, branch: code?.branch, files });
+    const toolCalls: TurnToolCall[] = result.steps.flatMap((step) =>
+      step.toolResults.map((call) => ({
+        name: call.toolName,
+        input: call.input,
+        output: keep(call.output),
+      })),
+    );
+    send({
+      type: 'done',
+      text,
+      files,
+      repos: found.map(({ name, code }) => ({
+        name,
+        ...(code?.branch ? { branch: code.branch } : {}),
+      })),
+      resolution: resolved?.resolution,
+      note: resolved?.note,
+      toolCalls,
+    });
   } catch (error) {
     send({ type: 'failed', error: userError(error, endpoint) });
   }
+}
+
+/** The conversation so far as model messages; tool calls get ids again. */
+function historyMessages(history: HistoryMessage[]): ModelMessage[] {
+  const messages: ModelMessage[] = [];
+  let index = 0;
+  for (let i = 0; i < history.length; i++) {
+    const item = history[i];
+    if (item.role !== 'tool') {
+      if (item.text.trim()) {
+        messages.push({ role: item.role, content: item.text });
+      }
+      continue;
+    }
+    // Consecutive tool calls: one assistant message calling them, one tool
+    // message with their results.
+    const group: Extract<HistoryMessage, { role: 'tool' }>[] = [];
+    while (i < history.length) {
+      const next = history[i];
+      if (next.role !== 'tool') break;
+      group.push(next);
+      i++;
+    }
+    i--;
+    const ids = group.map(() => `history-${++index}`);
+    messages.push({
+      role: 'assistant',
+      content: group.map((call, n) => ({
+        type: 'tool-call',
+        toolCallId: ids[n],
+        toolName: call.name,
+        input: call.input ?? {},
+      })),
+    });
+    messages.push({
+      role: 'tool',
+      content: group.map((call, n) => ({
+        type: 'tool-result',
+        toolCallId: ids[n],
+        toolName: call.name,
+        output: { type: 'text', value: call.output },
+      })),
+    });
+  }
+  return messages;
+}
+
+/** A tool's output as kept text. */
+function keep(output: unknown) {
+  const text =
+    typeof output === 'string' ? output : (JSON.stringify(output) ?? '');
+  return text.length > KEPT_OUTPUT
+    ? `${text.slice(0, KEPT_OUTPUT)}\n… (cut)`
+    : text;
+}
+
+/** What the key search found, as a step. */
+function codeStep(key: string, found: RepoCode[]) {
+  if (found.length === 0) return 'No repository to read';
+  const branches = found.flatMap(({ code }) =>
+    code?.branch ? [code.branch] : [],
+  );
+  if (branches.length) return `Reading branch ${branches.join(', ')}`;
+  const commits = found.reduce(
+    (sum, { code }) => sum + (code?.commits.length ?? 0),
+    0,
+  );
+  return commits
+    ? `Reading ${plural(commits, 'commit')} for ${key}`
+    : `No branch or commit mentions ${key}`;
 }
 
 /** A tool call as a step: "Reading src/foo.ts". */
@@ -125,6 +285,20 @@ function describeCall(tool: string, input: unknown) {
     }
     case 'git_diff':
       return path ? `Changes to ${path}` : 'Reading the changes';
+    case 'get_issue': {
+      const key = arg('key');
+      return key ? `Reading ${key}` : 'Reading an issue';
+    }
+    case 'search_issues': {
+      const text = arg('text');
+      return text ? `Searching issues for ${text}` : 'Searching issues';
+    }
+    case 'jql_search':
+      return 'Running a JQL search';
+    case 'list_issues':
+      return 'Listing issues';
+    case 'get_worklogs':
+      return 'Reading worklogs';
     default:
       return `Using ${tool.replace(/_/g, ' ')}`;
   }

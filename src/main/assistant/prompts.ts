@@ -1,7 +1,11 @@
 // The Assistant's prompts. Written for small local models: a short system
-// prompt, the facts up front, and an exact output format.
+// prompt, the facts up front, and plain rules. A recipe's own prompt is the
+// request of its turn (recipes.md); this file adds the role, the context
+// (an issue or a general conversation's scope) and the code found for the
+// issue's key.
 
-import type { AssistantJob } from '../../shared/assistant';
+import type { ConversationScope } from '../../shared/conversations';
+import type { Recipe } from '../../shared/recipes';
 import { trimText } from './context';
 import type { IssueContext } from './protocol';
 import type { IssueCode } from './tools';
@@ -10,52 +14,81 @@ const DIFF_MAX = 12_000;
 const FILES_MAX = 40;
 const COMMITS_MAX = 15;
 
-const TEST_INSTRUCTIONS = `You write test instructions for a QA tester who cannot read code.
+const RULES = `Rules:
+- Say only what the issue, the code or the tools show. Never invent screens, fields, behaviour or facts; when something is unclear, say so.
+- Use the tools only when you need more than you were given, a few calls at a time.
+- Answer in Markdown. When asked for a text to post or save, answer with that text only, without a preamble or a closing remark.`;
 
-You get a Jira issue and the code change made for it. Use the tools to read more code only when the change is unclear (at most a few files). Then write the instructions.
+const ISSUE_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below, and the code written for it. Code tools read the linked repositories; every path starts with the repository's name (storefront/src/app.ts).`;
 
-Rules:
-- Describe only what the change really does. Never invent screens, fields, buttons or behaviour that the issue or the code does not show. If something is unclear, say so under "Open questions".
-- Use the words a user sees (screen names, button labels, messages), not function, class or file names.
-- Be short and concrete. One action per step.
+const GENERAL_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with their Jira work, described below. Read it with the tools: they answer from what Relay holds, and some reach Jira. You can't change anything in Jira; suggest changes in words and the user decides.`;
 
-Answer in Markdown with exactly these sections, in this order:
-
-## What changed
-One to three sentences, in user terms.
-
-## Preconditions
-A bullet list: accounts, data, settings or feature flags needed before starting.
-
-## Steps
-A numbered list. After each step that shows a result, add a line "Expected: …".
-
-## Edge cases
-A bullet list of unusual inputs or states to try, each with its expected result.
-
-## Regressions to check
-A bullet list of nearby features the change could break.
-
-## Open questions
-A bullet list, or "None".`;
-
-const SYSTEM: Record<AssistantJob, string> = {
-  testInstructions: TEST_INSTRUCTIONS,
-};
-
-/** The system prompt for `job`. */
-export function systemPrompt(job: AssistantJob) {
-  return SYSTEM[job];
+/** The system prompt of an issue's conversation: role, rules, the issue. */
+export function issueInstructions(issue: IssueContext | null, key: string) {
+  return [
+    ISSUE_ROLE,
+    RULES,
+    issue
+      ? issueSection(issue)
+      : `# Issue ${key}\nRelay doesn't hold this issue's details right now.`,
+  ].join('\n\n');
 }
 
-/** The user prompt: the issue, then what the repository holds for it. */
-export function issuePrompt(issue: IssueContext, code: IssueCode | null) {
-  return [issueSection(issue), codeSection(issue.key, code)].join('\n\n');
+/** The system prompt of a general conversation: role, rules, the scope. */
+export function generalInstructions(
+  scope: ConversationScope | undefined,
+  withCode: boolean,
+) {
+  return [
+    GENERAL_ROLE,
+    ...(withCode
+      ? [
+          'Code tools read the linked repositories; every path starts with the repository’s name.',
+        ]
+      : []),
+    RULES,
+    `# Scope\n${scopeText(scope)}`,
+    `Today is ${new Date().toISOString().slice(0, 10)}.`,
+  ].join('\n\n');
+}
+
+/** A recipe's turn: its prompt, and where the answer goes. */
+export function recipeRequest(recipe: Recipe, issueKey: string | null) {
+  const target = recipe.target;
+  const on = issueKey ? ` of ${issueKey}` : '';
+  const where =
+    target.kind === 'comment'
+      ? `Your answer becomes a comment${on ? ` on ${issueKey}` : ''} once the user approves it: write only the comment.`
+      : target.kind === 'description'
+        ? `Your answer replaces the description${on} once the user approves it: write only the new description.`
+        : target.kind === 'field'
+          ? `Your answer is saved into the field “${target.fieldName}”${on} once the user approves it: write only its text.`
+          : null;
+  return where ? `${recipe.prompt.trim()}\n\n${where}` : recipe.prompt.trim();
 }
 
 /** Sent on the last step, when the model is still reading. */
 export const FINISH_NOW =
-  'Stop reading code. Write the answer now, in the format given, from what you have.';
+  'Stop reading. Write the answer now, in the format asked for, from what you have.';
+
+function scopeText(scope: ConversationScope | undefined) {
+  switch (scope?.kind) {
+    case 'issues':
+      return `These issues: ${scope.keys.join(', ')}. Read each with get_issue.`;
+    case 'epic':
+      return `The epic ${scope.key} and its issues. Read the epic with get_issue, and its issues with jql_search ("parent = ${scope.key}").`;
+    case 'myWork':
+      return 'My work: the issues assigned to the user. List them with list_issues (view "assigned"); read one with get_issue.';
+    case 'sprint':
+      return scope.name
+        ? `The sprint “${scope.name}”. Find its issues with jql_search (sprint = "${scope.name}").`
+        : 'The open sprint of the user’s issues. Find them with jql_search ("sprint in openSprints() AND assignee = currentUser()").';
+    case 'jql':
+      return `The issues of this JQL query: ${scope.jql}\nRun it with jql_search.`;
+    default:
+      return 'Whatever the user asks about. Find issues with search_issues or jql_search, and read one with get_issue.';
+  }
+}
 
 function issueSection(issue: IssueContext) {
   const lines = [
@@ -64,7 +97,13 @@ function issueSection(issue: IssueContext) {
   ];
   if (issue.parent) lines.push(`Part of: ${issue.parent}.`);
   if (issue.labels.length) lines.push(`Labels: ${issue.labels.join(', ')}.`);
-  lines.push('', '## Description', issue.description || '(none)');
+  if (issue.components.length) {
+    lines.push(`Components: ${issue.components.join(', ')}.`);
+  }
+  if (issue.description) lines.push('', '## Description', issue.description);
+  for (const field of issue.fields) {
+    lines.push('', `## ${field.name}`, field.text);
+  }
   if (issue.comments.length) {
     lines.push('', '## Recent comments');
     for (const comment of issue.comments) {
@@ -72,37 +111,71 @@ function issueSection(issue: IssueContext) {
       lines.push(`- ${comment.author} (${day}): ${comment.body}`);
     }
   }
+  if (issue.epic) {
+    lines.push('', `## Epic ${issue.epic.key}: ${issue.epic.summary}`);
+    if (issue.epic.description) lines.push(issue.epic.description);
+  }
   return lines.join('\n');
 }
 
-function codeSection(key: string, code: IssueCode | null) {
-  if (!code || (!code.diff.trim() && code.files.length === 0)) {
-    return [
-      '# Code change',
-      `No branch or commit in the repository mentions ${key}. Use the tools to find the code the issue is about (search for words from the summary), and say in "Open questions" that the change itself was not found.`,
-    ].join('\n');
-  }
-  const lines = ['# Code change'];
-  if (code.branch) {
+/** What one repository holds for the issue's key. */
+export interface RepoCode {
+  /** The repository's name, which prefixes its paths. */
+  name: string;
+  code: IssueCode | null;
+}
+
+/**
+ * The code section of the request: per repository, the branch, commits,
+ * changed files and diff found for `key`; `note` says how the repositories
+ * were chosen when Auto fell back.
+ */
+export function codeSection(
+  key: string | null,
+  repos: RepoCode[],
+  note?: string,
+) {
+  const lines = ['# Code'];
+  lines.push(`Repositories: ${repos.map((repo) => repo.name).join(', ')}.`);
+  if (note) lines.push(note);
+  if (!key) return lines.join('\n');
+  const found = repos.filter(
+    ({ code }) => code && (code.diff.trim() || code.files.length > 0),
+  );
+  if (found.length === 0) {
     lines.push(
-      `Branch: ${code.branch}${code.base ? ` (from ${code.base})` : ''}.`,
+      `No branch or commit mentions ${key}. Use the tools to find the code the issue is about (search for words from the summary), and say that the change itself was not found.`,
     );
+    return lines.join('\n');
   }
-  if (code.commits.length) {
-    lines.push('', '## Commits', ...code.commits.slice(0, COMMITS_MAX));
-  }
-  if (code.files.length) {
-    const files = code.files.slice(0, FILES_MAX);
-    const more = code.files.length - files.length;
-    lines.push(
-      '',
-      '## Files changed',
-      ...files,
-      ...(more > 0 ? [`… and ${more} more`] : []),
-    );
-  }
-  if (code.diff.trim()) {
-    lines.push('', '## Diff', '```diff', trimText(code.diff, DIFF_MAX), '```');
+  lines.push(
+    'Paths in a diff are inside its repository: put the repository’s name before them for the tools.',
+  );
+  const diffMax = Math.floor(DIFF_MAX / found.length);
+  for (const { name, code } of found) {
+    if (!code) continue;
+    lines.push('', `## ${name}`);
+    if (code.branch) {
+      lines.push(
+        `Branch: ${code.branch}${code.base ? ` (from ${code.base})` : ''}.`,
+      );
+    }
+    if (code.commits.length) {
+      lines.push('', 'Commits:', ...code.commits.slice(0, COMMITS_MAX));
+    }
+    if (code.files.length) {
+      const files = code.files.slice(0, FILES_MAX).map((f) => `${name}/${f}`);
+      const more = code.files.length - files.length;
+      lines.push(
+        '',
+        'Files changed:',
+        ...files,
+        ...(more > 0 ? [`… and ${more} more`] : []),
+      );
+    }
+    if (code.diff.trim()) {
+      lines.push('', '```diff', trimText(code.diff, diffMax), '```');
+    }
   }
   return lines.join('\n');
 }

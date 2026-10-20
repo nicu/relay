@@ -7,6 +7,8 @@ import { buildInbox, openItemEvents, type BuiltInbox } from '../data/inbox';
 import { createMutations, type Mutations } from '../data/mutations';
 import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
+import { createRecipeMutations } from '../data/recipe-mutations';
+import { createConversationMutations } from '../data/conversation-mutations';
 import { createIssueMutations } from '../data/issue-mutations';
 import { createWorklogMutations } from '../data/worklog-mutations';
 import type { Outbox } from '../sync/outbox';
@@ -355,6 +357,9 @@ export function registerInbox(
       commands,
       requests,
     }),
+    // The Assistant's (docs/assistant.md): local only.
+    ...createRecipeMutations({ db: context.db }),
+    ...createConversationMutations({ db: context.db }),
   };
 
   return {

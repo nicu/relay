@@ -23,11 +23,28 @@ export interface RuleHit {
   at: number;
 }
 
+/**
+ * An Ask the Assistant item's draft: the conversation it waits in. Stored
+ * with the action (the `action` column's JSON, under `review`).
+ */
+export interface AskReview {
+  conversationId: string;
+  /** The answer holding the draft. */
+  messageId?: string;
+  /** A general conversation's row title ("My work"); an issue's is the issue. */
+  title?: string;
+  /** The run failed: why, in words for the user. */
+  error?: string;
+}
+
 export interface RuleAsk {
   id: string;
   ruleId: string;
+  /** Empty for a general conversation's review. */
   issueKey: string;
   action: Action;
+  /** Set on Ask the Assistant items. */
+  review?: AskReview;
   createdAt: number;
   resolvedAt: number | null;
 }
@@ -58,6 +75,11 @@ export interface RulesRepository {
   asks(): RuleAsk[];
   addAsk(ask: RuleAsk): void;
   resolveAsk(id: string, at: number): void;
+  /**
+   * Open review asks whose draft was dealt with: posted, saved or discarded
+   * (its message's draft is no longer waiting), or its conversation deleted.
+   */
+  settledReviews(): string[];
 
   /** Drops logs older than `before`. */
   prune(before: number): void;
@@ -129,6 +151,39 @@ export function createRulesRepository(db: Database): RulesRepository {
   const resolve = db.prepare(
     'UPDATE rule_asks SET resolved_at = ? WHERE id = ? AND resolved_at IS NULL',
   );
+  // The Assistant's tables (0022_conversations.sql), read only.
+  const selectConversation = db.prepare(
+    'SELECT 1 AS found FROM conversations WHERE id = ?',
+  );
+  const selectDraft = db.prepare(
+    'SELECT draft FROM conversation_messages WHERE id = ?',
+  );
+
+  const readAsks = (): RuleAsk[] => {
+    return (
+      selectAsks.all() as {
+        id: string;
+        rule_id: string;
+        issue_key: string;
+        action: string;
+        created_at: number;
+        resolved_at: number | null;
+      }[]
+    ).map((row) => {
+      const { review, ...action } = JSON.parse(row.action) as Action & {
+        review?: AskReview;
+      };
+      return {
+        id: row.id,
+        ruleId: row.rule_id,
+        issueKey: row.issue_key,
+        action: action as Action,
+        ...(review ? { review } : {}),
+        createdAt: row.created_at,
+        resolvedAt: row.resolved_at,
+      };
+    });
+  };
 
   return {
     list() {
@@ -273,37 +328,39 @@ export function createRulesRepository(db: Database): RulesRepository {
       });
     },
 
-    asks() {
-      return (
-        selectAsks.all() as {
-          id: string;
-          rule_id: string;
-          issue_key: string;
-          action: string;
-          created_at: number;
-          resolved_at: number | null;
-        }[]
-      ).map((row) => ({
-        id: row.id,
-        ruleId: row.rule_id,
-        issueKey: row.issue_key,
-        action: JSON.parse(row.action) as Action,
-        createdAt: row.created_at,
-        resolvedAt: row.resolved_at,
-      }));
-    },
+    asks: readAsks,
     addAsk(ask) {
       insertAsk.run(
         ask.id,
         ask.ruleId,
         ask.issueKey,
-        JSON.stringify(ask.action),
+        JSON.stringify(
+          ask.review ? { ...ask.action, review: ask.review } : ask.action,
+        ),
         ask.createdAt,
         ask.resolvedAt,
       );
     },
     resolveAsk(id, at) {
       resolve.run(at, id);
+    },
+    settledReviews() {
+      return readAsks()
+        .filter((ask) => ask.review && ask.resolvedAt === null)
+        .filter((ask) => {
+          const { conversationId, messageId, error } = ask.review!;
+          if (!selectConversation.get(conversationId)) return true;
+          // A failed run has no draft: only Done or deleting clears it.
+          if (error || !messageId) return false;
+          const row = selectDraft.get(messageId) as
+            | { draft: string | null }
+            | undefined;
+          // Not written yet, or no draft: still waiting.
+          if (!row?.draft) return false;
+          const draft = JSON.parse(row.draft) as { state?: string };
+          return draft.state !== 'draft';
+        })
+        .map((ask) => ask.id);
     },
 
     clearMatches() {

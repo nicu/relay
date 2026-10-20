@@ -28,6 +28,7 @@ import {
   type ReasonAction,
 } from '../presenters/IssueReasonPresenter';
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
+import { requestConversationTab } from '../hooks/useConversationCursor';
 import { IssuePanelContainer } from './IssuePanelContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { SnoozedHeaderPresenter } from '../presenters/SnoozedHeaderPresenter';
@@ -63,6 +64,27 @@ function actionsFor(
     return [
       { label: 'Approve', onClick: () => request.approve(id) },
       { label: 'Deny', onClick: () => request.deny(id) },
+    ];
+  }
+  const review = item.ask?.review;
+  if (review) {
+    // The draft is in the conversation: review, edit and post it there.
+    const { conversationId, issueKey } = review;
+    return [
+      {
+        label: 'Open conversation',
+        onClick: () =>
+          void (issueKey
+            ? runCommand('issue.openConversation', { key: issueKey })
+            : runCommand('assistant.openConversation', {
+                id: conversationId,
+              })),
+      },
+      {
+        label: 'Done',
+        shortcut: 'E',
+        onClick: () => void runCommand('inbox.done', undefined),
+      },
     ];
   }
   if (item.ask) {
@@ -149,6 +171,12 @@ function requestNote(clientLabel: string) {
   return `An MCP request from ${clientLabel}: nothing changes until you approve it, and you can undo an approval.`;
 }
 
+function reviewNote(error: string | undefined) {
+  return error
+    ? `The Assistant couldn’t draft it: ${error}`
+    : 'A rule asked the Assistant for this draft. Nothing is posted until you post or save it in the conversation; this clears itself then, or when you discard it.';
+}
+
 function askNote(target: string | undefined) {
   const base =
     'Relay can’t change Jira yet: approve opens the issue so you can do it.';
@@ -202,6 +230,11 @@ export function InboxDetailContainer() {
     snoozed.find((i) => i.id === cursor.current);
   // The item's issue's Log time, Copy link and way out, after the triage.
   const tools = useIssueTools(item?.issue?.key ?? '');
+  // An Assistant draft to review opens on the issue's Assistant tab.
+  const reviewKey = item?.ask?.review && item.issue?.key;
+  useEffect(() => {
+    if (reviewKey) requestConversationTab(reviewKey);
+  }, [item?.id, reviewKey]);
 
   // H or the Snooze button: the native snooze menu, under the button. Ticked
   // rows are what H snoozes; conditions only when that is this one item.
@@ -272,7 +305,7 @@ export function InboxDetailContainer() {
   }
 
   const issue = item.issue;
-  const issueKey = issue?.key ?? 'Worklog';
+  const issueKey = itemRow(item, now).issueKey;
   const request = item.request;
   const requestError =
     request && decided?.id === request.id
@@ -361,7 +394,12 @@ export function InboxDetailContainer() {
                   note: requestNote(item.request.clientLabel),
                 }
               : item.ask
-                ? { text: item.ask.text, note: askNote(item.ask.target) }
+                ? {
+                    text: item.ask.text,
+                    note: item.ask.review
+                      ? reviewNote(item.ask.review.error)
+                      : askNote(item.ask.target),
+                  }
                 : undefined
           }
           extra={requestPanel}

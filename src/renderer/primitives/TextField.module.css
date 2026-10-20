@@ -36,3 +36,14 @@
   font-family: var(--font-mono);
   font-size: var(--text-control);
 }
+
+/* Recipes: the multiline variant (a prompt), growing with its text. */
+.area {
+  height: auto;
+  min-height: var(--control-h-md);
+  padding: var(--sp-6) var(--sp-10);
+  field-sizing: content;
+  font-family: inherit;
+  line-height: var(--leading);
+  resize: none;
+}

@@ -2,6 +2,7 @@
 // Shared by main (the engine, storage, import/export) and the renderer (the
 // editor). Nothing here runs a rule; it only describes one.
 
+import type { ConversationScope } from '../conversations';
 import { ROLE_LABELS } from '../involvement';
 
 /**
@@ -151,8 +152,19 @@ export type Action =
   | { do: 'mark_read' }
   | { do: 'run_rule'; rule: string }
   | { do: 'stop' }
-  // Agent
-  | { do: 'agent'; prompt: string; output: 'suggestion' | 'draft_comment' }
+  /**
+   * Ask the Assistant: runs a recipe in the background; its draft waits in
+   * the conversation and an Inbox item says it's ready. Never posts. Without
+   * `scope` it runs on each matched issue; with one, once per run as a
+   * general conversation (`issues` with no keys: the issues the run matched).
+   */
+  | {
+      do: 'assistant';
+      recipeId: string;
+      /** The recipe's name when picked, shown if it's gone. */
+      recipeName: string;
+      scope?: ConversationScope;
+    }
   // Jira: ask first until Jira writes exist
   | { do: 'transition'; to: StatusRef | null; askFirst: boolean }
   | { do: 'comment'; text: string; askFirst: boolean }

@@ -3,6 +3,7 @@
 // list, the editor, ⌘K and exported files.
 
 import { SHORT_DAY_NAMES } from '../calendar';
+import type { ConversationScope } from '../conversations';
 import { isRole, ROLE_LABELS } from '../involvement';
 import {
   CATEGORY_LABELS,
@@ -177,8 +178,13 @@ export function actionTokens(action: Action): RuleToken[] {
       return [{ text: 'Run another rule', kind: 'flow' }];
     case 'stop':
       return [{ text: 'Stop', kind: 'flow' }];
-    case 'agent':
-      return [{ text: action.prompt || 'Ask the agent', kind: 'agent' }];
+    case 'assistant':
+      return [
+        {
+          text: `Ask the Assistant: ${action.recipeName || '…'}`,
+          kind: 'agent',
+        },
+      ];
     case 'transition':
       return [{ text: `Move to ${action.to?.name ?? '…'}`, kind: 'jira' }];
     case 'comment':
@@ -254,8 +260,11 @@ export function actionSummary(action: Action): string {
       return action.rule ? 'Another rule' : 'Pick a rule';
     case 'stop':
       return 'Skip the rules below';
-    case 'agent':
-      return action.prompt || 'No prompt';
+    case 'assistant':
+      if (!action.recipeId) return 'Pick a recipe';
+      return action.scope
+        ? `${action.recipeName} · ${scopeText(action.scope)}`
+        : action.recipeName;
     case 'transition':
       return `${action.to?.name ?? 'Pick a status'} · asks first`;
     case 'comment':
@@ -276,7 +285,7 @@ export const ACTION_LABELS: Record<Action['do'], string> = {
   mark_read: 'Mark read',
   run_rule: 'Run rule',
   stop: 'Stop',
-  agent: 'Ask the agent',
+  assistant: 'Ask the Assistant',
   transition: 'Move to',
   comment: 'Comment',
   set_field: 'Set field',
@@ -299,9 +308,32 @@ export function fillPlaceholders(
   );
 }
 
-/** What a Jira action asks the user to do, for its Inbox item. */
+/** A general run's scope in words: "My work", "The matched issues". */
+export function scopeText(scope: ConversationScope): string {
+  switch (scope.kind) {
+    case 'issues':
+      return scope.keys.length > 0
+        ? scope.keys.join(', ')
+        : 'The matched issues';
+    case 'epic':
+      return `Epic ${scope.key}`;
+    case 'myWork':
+      return 'My work';
+    case 'sprint':
+      return scope.name ?? 'The sprint';
+    case 'jql':
+      return scope.jql ? `JQL: ${scope.jql}` : 'JQL';
+  }
+}
+
+/**
+ * What a Jira action asks the user to do, for its Inbox item; an Assistant
+ * action's item: its draft ready to review.
+ */
 export function askText(action: Action): string {
   switch (action.do) {
+    case 'assistant':
+      return `${action.recipeName || 'Draft'} ready to review`;
     case 'transition':
       return `Move to ${action.to?.name ?? '…'}`;
     case 'comment':

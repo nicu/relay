@@ -784,11 +784,12 @@ export function InboxPageContainer() {
             );
           }
           if (row.kind === 'snoozed') {
+            const shown = itemRow(row.item, now);
             return (
               <SnoozedRowPresenter
-                issueKey={row.item.issue?.key ?? 'Worklog'}
-                type={itemRow(row.item, now).type}
-                title={itemRow(row.item, now).title}
+                issueKey={shown.issueKey}
+                type={shown.type}
+                title={shown.title}
                 until={untilText(row.item, prefs.timeFormat)}
                 onWake={() =>
                   void runCommand('inbox.wake', { ids: [row.item.id] })

@@ -174,10 +174,12 @@ export function diffInboxes(
 
 const PAST_EVENT = 'Already happened, no notification';
 const NOT_FROM_PREVIEW = 'Applying a dry run doesn’t do this';
+const PAST_DRAFT = 'Already happened; only a new change drafts';
 
 /**
  * Actions as applying the preview would treat them: past events never
- * notify again, and nothing is notified, snoozed or marked read.
+ * notify or draft again, and nothing is notified, drafted, snoozed or
+ * marked read.
  */
 export function markPreviewActions(outcome: RuleOutcome, pastEvent: boolean) {
   for (const action of outcome.actions) {
@@ -185,6 +187,10 @@ export function markPreviewActions(outcome: RuleOutcome, pastEvent: boolean) {
     if (action.do === 'notify') {
       action.status = 'skipped';
       action.reason = pastEvent ? PAST_EVENT : NOT_FROM_PREVIEW;
+    } else if (action.do === 'assistant') {
+      // Only a new match drafts (the dry run's "Would draft" lists them).
+      action.status = 'skipped';
+      action.reason = pastEvent ? PAST_DRAFT : NOT_FROM_PREVIEW;
     } else if (action.do === 'snooze' || action.do === 'mark_read') {
       action.status = 'skipped';
       action.reason = NOT_FROM_PREVIEW;

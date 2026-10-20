@@ -9,7 +9,7 @@ import {
 } from '../../shared/calendar';
 import type { Issue, IssueStatus, Worklog } from '../../shared/data/models';
 import type { StoredEvent } from '../db/inbox';
-import { adfText, isEmptyField } from '../jira/adf';
+import { adfText, isEmptyField } from '../../shared/adf';
 
 export interface IssueFacts {
   key: string;

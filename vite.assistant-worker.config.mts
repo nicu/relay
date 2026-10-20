@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
 // The Assistant's utility process (src/main/assistant/worker.ts), built to
-// .vite/build/assistant-worker.cjs, which runner.ts forks.
+// .vite/build/assistant-worker.cjs, which conversations.ts forks.
 // https://vitejs.dev/config
 export default defineConfig({
   // ESM code that finds files beside itself (createRequire(import.meta.url))

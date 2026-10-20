@@ -23,6 +23,7 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { readStore, useStore } from '../hooks/useStore';
 import { useRememberSelection } from '../hooks/useRememberSelection';
 import { useResizableWidth } from '../hooks/useResizableWidth';
+import { useRecipeCommands } from '../hooks/useRecipeCommands';
 import { useRuleCommands } from '../hooks/useRuleCommands';
 import { useTabCommands } from '../hooks/useTabCommands';
 import { useTabs } from '../hooks/useTabs';
@@ -37,6 +38,9 @@ import {
 import type { EpicNavItem } from '../presenters/EpicNavPresenter';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ResizeHandle } from '../primitives';
+import { useAssistantCommands } from '../hooks/useAssistantCommands';
+import { AssistantPageContainer } from './AssistantPageContainer';
+import { AssistantPanelContainer } from './AssistantPanelContainer';
 import { FlowPageContainer } from './FlowPageContainer';
 import { GroupEditorContainer } from './GroupEditorContainer';
 import { LogTimeContainer, type LogTimeRequest } from './LogTimeContainer';
@@ -48,6 +52,8 @@ import { IssuePageContainer } from './IssuePageContainer';
 import { IssueRailContainer } from './IssueRailContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { QuickOpenContainer } from './QuickOpenContainer';
+import { RecipeEditorContainer } from './RecipeEditorContainer';
+import { RecipesPageContainer } from './RecipesPageContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
 import { ruleFromEvent } from '../../shared/rules/factory';
@@ -173,7 +179,9 @@ export function WindowFrameContainer() {
     issuesPage ||
     pageIssue ||
     navigation.activeId === 'week' ||
-    navigation.activeId === 'flow'
+    navigation.activeId === 'flow' ||
+    navigation.activeId === 'assistant' ||
+    navigation.activeId === 'recipes'
       ? 'detail'
       : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');
@@ -211,6 +219,12 @@ export function WindowFrameContainer() {
   useCommandHandler('nav.myWork', () => navigation.go('my-work'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
   useCommandHandler('nav.flow', () => navigation.go('flow'));
+  useCommandHandler('nav.assistant', () => navigation.go('assistant'));
+  useCommandHandler('nav.recipes', () => navigation.go('recipes'));
+  useAssistantCommands(
+    () => navigation.go('assistant'),
+    navigation.activeId === 'assistant',
+  );
   const showInspector = () => setInspectorOpen(true);
   useIssueWriteCommands();
   useViewRefresh();
@@ -238,6 +252,7 @@ export function WindowFrameContainer() {
     showInspector,
     onFromEvent: (event) => setRuleDraft(ruleFromEvent(event)),
   });
+  useRecipeCommands({ navigation, showInspector });
   // The Settings modal, over whatever this window shows.
   useCommandHandler('settings.open', (params) =>
     setSettings({ section: params?.section, row: params?.row }),
@@ -290,6 +305,10 @@ export function WindowFrameContainer() {
     main = <WeekPageContainer />;
   } else if (navigation.activeId === 'flow') {
     main = <FlowPageContainer />;
+  } else if (navigation.activeId === 'assistant') {
+    main = <AssistantPageContainer />;
+  } else if (navigation.activeId === 'recipes') {
+    main = <RecipesPageContainer />;
   } else if (pageIssue) {
     main = <IssuePageContainer issueKey={pageIssue} />;
   } else {
@@ -359,6 +378,10 @@ export function WindowFrameContainer() {
             <WeekPanelContainer />
           ) : navigation.activeId === 'flow' ? (
             <RuleEditorContainer />
+          ) : navigation.activeId === 'assistant' ? (
+            <AssistantPanelContainer />
+          ) : navigation.activeId === 'recipes' ? (
+            <RecipeEditorContainer />
           ) : (
             <PlaceholderPresenter
               lines={INSPECTOR_PLACEHOLDER}

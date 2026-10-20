@@ -18,7 +18,10 @@ import {
 import { registerAvatars } from './main/features/avatars';
 import { registerInbox } from './main/features/inbox';
 import { registerIssues } from './main/features/issues';
-import { createQueries } from './main/data/queries';
+import { createQueries, type Queries } from './main/data/queries';
+import { createRecipeQueries } from './main/data/recipe-queries';
+import { createConversationQueries } from './main/data/conversation-queries';
+import { createFieldQueries } from './main/data/field-queries';
 import { keepWindow } from './shared/settings';
 import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
@@ -149,7 +152,7 @@ function startApp() {
     registerWeek(context);
     const undo = registerUndo(context, data.sync);
     registerTabs(context, data, undo.record);
-    const queries = createQueries({
+    const coreQueries = createQueries({
       ...data,
       outbox,
       inbox: inbox.current,
@@ -173,23 +176,32 @@ function startApp() {
           attachments.cacheStats().bytes + avatars.cacheStats().bytes,
         ),
     });
+    // The Assistant's reads (docs/assistant.md), from their own files.
+    const queries: Queries = {
+      ...coreQueries,
+      ...createRecipeQueries({ db }),
+      ...createConversationQueries({ db, queries: () => queries }),
+      ...createFieldQueries({ data, outbox }),
+    };
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
+    const mcpTools = createMcpToolset({
+      queries,
+      mutations: inbox.mutations,
+      commands: context.commands,
+      stores: context.stores,
+      sync: data.sync,
+      requests: inbox.requests,
+      online: () => net.isOnline(),
+    });
     registerAssistant(context, {
       queries,
       mutations: inbox.mutations,
       record: undo.record,
       changed: (changed) => data.sync.changed(changed),
+      mcpTools,
     });
     const mcp = registerMcp(context, {
-      toolset: createMcpToolset({
-        queries,
-        mutations: inbox.mutations,
-        commands: context.commands,
-        stores: context.stores,
-        sync: data.sync,
-        requests: inbox.requests,
-        online: () => net.isOnline(),
-      }),
+      toolset: mcpTools,
       requests: inbox.requests,
       changed: (changed) => data.sync.changed(changed),
     });

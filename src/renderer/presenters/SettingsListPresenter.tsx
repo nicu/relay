@@ -12,6 +12,8 @@ export interface SettingsListItem {
   /** Controls before the buttons (an access picker). */
   controls?: ReactNode;
   actions: SettingsAction[];
+  /** More settings of the item, on their own line under it (a repository's mapping). */
+  detail?: ReactNode;
 }
 
 /**
@@ -59,6 +61,7 @@ export function SettingsListPresenter({
               </Button>
             ))}
           </span>
+          {item.detail && <div className={styles.detail}>{item.detail}</div>}
         </div>
       ))}
       <span className={styles.add}>

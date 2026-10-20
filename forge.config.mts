@@ -132,7 +132,7 @@ const config: ForgeConfig = {
         },
         {
           // The Assistant's utility process, forked by the main process
-          // (src/main/assistant/runner.ts) as .vite/build/assistant-worker.cjs.
+          // (src/main/assistant/conversations.ts) as .vite/build/assistant-worker.cjs.
           entry: 'src/main/assistant/worker.ts',
           config: 'vite.assistant-worker.config.mts',
           target: 'main',

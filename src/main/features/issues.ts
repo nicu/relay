@@ -58,6 +58,8 @@ import {
   type SiteField,
 } from '../jira';
 import { countRequests } from '../jira/requests';
+import { fetchEditScreenRichFields, findRichTextFields } from '../jira/fields';
+import type { RichTextField } from '../../shared/rich-fields';
 import { fetchTransitions } from '../jira/transitions';
 import { fetchPriorities, type PriorityRef } from '../jira/issue-edits';
 import { fetchIssueTypes } from '../jira/issue-create';
@@ -132,6 +134,11 @@ export interface IssueData {
   me(): string | null;
   /** The site's custom fields, once looked up (empty until then). */
   customFields(): SiteField[];
+  /**
+   * The site's rich-text (Paragraph) custom fields, once looked up: read
+   * with each issue's details, shown as tabs next to its description.
+   */
+  richTextFields(): RichTextField[];
   /** The site's priorities, as last looked up (kept for offline). */
   priorities(): PriorityRef[];
   /** A project's open sprints, as last looked up and on stored issues. */
@@ -246,6 +253,9 @@ export function registerIssues(
     siteFields ? findStoryPointsFields(siteFields) : [];
   const startDateField = () =>
     siteFields ? findStartDateField(siteFields) : null;
+  const richTextFields = () =>
+    siteFields ? findRichTextFields(siteFields) : [];
+  const richFieldIds = () => richTextFields().map((field) => field.id);
   const extraIssueFields = () => [
     ...[testStepsField(), sprintField(), startDateField()].filter(
       (field): field is string => field !== null,
@@ -324,7 +334,12 @@ export function registerIssues(
     };
     if (!client) return fail(new Error('Not connected to Jira.'));
     countRequests(`issue:* (${batch.size})`, () =>
-      fetchIssueDetailsBatch(client, [...batch.keys()], extraIssueFields()),
+      fetchIssueDetailsBatch(
+        client,
+        [...batch.keys()],
+        extraIssueFields(),
+        richFieldIds(),
+      ),
     )
       .then((results) => {
         for (const [key, waiters] of batch) {
@@ -362,18 +377,27 @@ export function registerIssues(
     key: string,
     id: string | undefined,
   ): Promise<IssueExtras> => {
-    const [remoteLinks, development, transitions] = await Promise.all([
-      fetchRemoteLinks(client, key).catch((error: unknown) => {
-        console.warn(`[jira] ${key}: remote links not read`, error);
-        return undefined;
-      }),
-      id ? readDevelopment(client, key, id) : undefined,
-      fetchTransitions(client, key).catch((error: unknown) => {
-        console.warn(`[jira] ${key}: transitions not read`, error);
-        return undefined;
-      }),
-    ]);
-    return { remoteLinks, development, transitions };
+    const [remoteLinks, development, transitions, fieldScreen] =
+      await Promise.all([
+        fetchRemoteLinks(client, key).catch((error: unknown) => {
+          console.warn(`[jira] ${key}: remote links not read`, error);
+          return undefined;
+        }),
+        id ? readDevelopment(client, key, id) : undefined,
+        fetchTransitions(client, key).catch((error: unknown) => {
+          console.warn(`[jira] ${key}: transitions not read`, error);
+          return undefined;
+        }),
+        // Which rich-text fields its edit screen has (its tabs); only on a
+        // site that has any.
+        richFieldIds().length > 0
+          ? fetchEditScreenRichFields(client, key).catch((error: unknown) => {
+              console.warn(`[jira] ${key}: edit screen not read`, error);
+              return undefined;
+            })
+          : undefined,
+      ]);
+    return { remoteLinks, development, transitions, fieldScreen };
   };
 
   // One topic per issue, fetched when a window or MCP reads it and kept warm
@@ -387,6 +411,8 @@ export function registerIssues(
       const client = jira.client();
       const key = topic.slice(ISSUE_PREFIX.length);
       if (!client || !ISSUE_KEY.test(key)) return;
+      // The site's rich-text fields are read with the details.
+      await loadFields(client);
       const knownId = issues.byKeys([key]).get(key)?.id;
       // Fetched moments ago by Fetch Everything's first phase: only links
       // and development, if never read.
@@ -504,6 +530,7 @@ export function registerIssues(
           client,
           batch,
           extraIssueFields(),
+          richFieldIds(),
         );
         // Disconnected or switched account meanwhile: write nothing.
         if (jira.client() !== client) return;
@@ -949,6 +976,7 @@ export function registerIssues(
     },
     me: () => settings.get('jira.account')?.id ?? null,
     customFields: () => siteFields ?? [],
+    richTextFields,
     priorities: () => settings.get('jira.priorities') ?? [],
     sprints: sprintsOf,
     versions: versionsOf,

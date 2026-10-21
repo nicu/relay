@@ -14,6 +14,7 @@ import {
 } from '../../shared/rules/normalize';
 import type { AppContext } from '../core/context';
 import { fetchProjectStatuses } from '../jira/statuses';
+import { handleRuleAgent } from '../rules/agent';
 import { holdReason, type HeldNotification } from '../rules/hold';
 import type { PendingNotification } from '../rules/service';
 import type { InboxFeature } from './inbox';
@@ -229,6 +230,9 @@ export function registerRules(
     sync.changed([topics.rules(), topics.inbox()]);
     return changed;
   });
+
+  // The rule tools: find a status, draft and check a rule.
+  handleRuleAgent(commands, { rules, statuses });
 
   const focused = () => BrowserWindow.getFocusedWindow() ?? undefined;
 

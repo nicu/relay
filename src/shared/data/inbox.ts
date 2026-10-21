@@ -64,7 +64,8 @@ export function eventLevel(
 }
 
 /** Rules that put an item in the inbox without anyone acting. */
-export type CheckRule = 'stale' | 'underLogged';
+/** A built-in check, or a summary rule's slot (`summary`). */
+export type CheckRule = 'stale' | 'underLogged' | 'summary';
 
 export interface InboxCheck {
   rule: CheckRule;
@@ -73,6 +74,8 @@ export interface InboxCheck {
   /** `underLogged`: the day (ISO) and what was logged on it. */
   day?: string;
   seconds?: number;
+  /** `summary`: the issues the rule's slot matched. */
+  keys?: string[];
 }
 
 /** List groups, in display order. */

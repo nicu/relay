@@ -11,17 +11,14 @@ import {
 } from '../primitives';
 import styles from './RuleActionSettingsPresenter.module.css';
 
-const PLACEHOLDERS =
-  'Placeholders: {key} {title} {actor} {status.from} {status.to} {lastComment}';
-
 interface RuleActionSettingsPresenterProps {
   action: Action;
   /** `typing`: from a text field (saved after a pause). */
   onChange: (action: Action, typing?: boolean) => void;
+  /** The placeholders the rule's When fills, as a hint: "{key} {title}". */
+  placeholders: string;
   /** Move to: the status picker. */
   statusPicker?: ReactNode;
-  /** Run rule: the other rules to pick from (a `PickerListContainer`). */
-  rulePicker?: ReactNode;
   /** Ask the Assistant: the recipes to pick from (a `PickerListContainer`). */
   recipePicker?: ReactNode;
   /** No recipe to offer: says where they're made. */
@@ -67,26 +64,23 @@ function Field({
 export function RuleActionSettingsPresenter({
   action,
   onChange,
+  placeholders,
   statusPicker,
-  rulePicker,
   recipePicker,
   noRecipes,
   scopes,
   onScopeChange,
   onAddRecipe,
 }: RuleActionSettingsPresenterProps) {
-  const askFirst =
-    'askFirst' in action ? (
-      <Checkbox
-        checked={action.askFirst}
-        onChange={(askFirst) => onChange({ ...action, askFirst })}
-      >
-        Ask first (until Jira writes exist, it always does)
-      </Checkbox>
-    ) : null;
+  // Until Relay changes Jira, a Jira action waits in Inbox for the user.
+  const asksFirst = (
+    <Text variant="status">
+      Asks first: an Inbox item until you make the change in Jira.
+    </Text>
+  );
   const hint = (
     <span className={styles.hint}>
-      <Text variant="status">{PLACEHOLDERS}</Text>
+      <Text variant="status">Placeholders: {placeholders}</Text>
     </span>
   );
 
@@ -148,14 +142,6 @@ export function RuleActionSettingsPresenter({
       );
     case 'mark_read':
       return <Text variant="detailMuted">Marks the issue’s item as read.</Text>;
-    case 'stop':
-      return (
-        <Text variant="detailMuted">
-          The rules below this one don’t run for this issue or event.
-        </Text>
-      );
-    case 'run_rule':
-      return rulePicker;
     case 'assistant': {
       const scope = action.scope;
       const kind = scope?.kind;
@@ -209,7 +195,7 @@ export function RuleActionSettingsPresenter({
         <>
           <Text variant="sideHeading">Move to</Text>
           {statusPicker}
-          {askFirst}
+          {asksFirst}
         </>
       );
     case 'comment':
@@ -221,7 +207,7 @@ export function RuleActionSettingsPresenter({
             onChange={(text) => onChange({ ...action, text }, true)}
           />
           {hint}
-          {askFirst}
+          {asksFirst}
         </>
       );
     case 'set_field':
@@ -238,7 +224,7 @@ export function RuleActionSettingsPresenter({
             value={action.value}
             onChange={(value) => onChange({ ...action, value }, true)}
           />
-          {askFirst}
+          {asksFirst}
         </>
       );
     case 'add_to_release':
@@ -259,7 +245,7 @@ export function RuleActionSettingsPresenter({
               onChange={(version) => onChange({ ...action, version }, true)}
             />
           )}
-          {askFirst}
+          {asksFirst}
         </>
       );
   }

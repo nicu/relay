@@ -218,7 +218,11 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
       label:
         item.request?.clientLabel ??
         item.issue?.key ??
-        (item.ask?.review ? 'Assistant' : 'Worklog'),
+        (item.ask?.review
+          ? 'Assistant'
+          : item.check?.rule === 'summary'
+            ? 'Summary'
+            : 'Worklog'),
       text: item.headline
         ? `${item.headline.actor?.name ?? ''} ${eventText(item.headline, item.issue?.type)}`.trim()
         : item.check
@@ -281,18 +285,22 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     );
   }
 
-  // State and day rules: one item per rule and subject while it holds.
+  // State and day rules: one item per rule and subject while it holds. A
+  // summary rule: one item per rule, its last slot's issues.
   for (const match of input.matches) {
     if (!match.active) continue;
     const rule = rulesById.get(match.ruleId);
     if (!rule?.enabled || !rule.then.some((a) => a.do === 'needs_me')) {
       continue;
     }
-    const issue =
-      rule.subject === 'issue' ? issues.get(match.subject) : undefined;
-    if (rule.subject === 'issue' && !issue) continue;
+    const kind = rule.when.kind;
+    if (kind === 'change' || (kind === 'summary') !== !!match.keys) continue;
+    const issue = kind === 'state' ? issues.get(match.subject) : undefined;
+    if (kind === 'state' && !issue) continue;
     let check: InboxCheck | undefined;
-    if (rule.builtIn === 'stale' && issue) {
+    if (match.keys) {
+      check = { rule: 'summary', keys: match.keys };
+    } else if (rule.builtIn === 'stale' && issue) {
       check = {
         rule: 'stale',
         days: Math.floor((now - issue.updatedAt) / DAY),

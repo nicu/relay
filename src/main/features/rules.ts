@@ -23,14 +23,14 @@ import type { JiraService } from './jira-connection';
 
 /** A project's statuses are read again after this long (they rarely change). */
 const STATUSES_FRESH_FOR = 60 * 60_000;
-/** How often the scheduler looks for due schedule rules (and held notifications). */
+/** How often the scheduler looks for due summary rules (and held notifications). */
 const TICK = 30_000;
 /** macOS system sound for Settings → Sound "Subtle". */
 const SUBTLE_SOUND = 'Tink';
 /** A slot older than this when first noticed was missed while the app was closed. */
 const LATE = 2 * 60_000;
 
-/** The latest time at or before `now` that a schedule trigger fires. */
+/** The latest time at or before `now` that a summary rule's slot comes. */
 export function lastSlot(days: number[], at: string, now: number) {
   const [hours, minutes] = at.split(':').map(Number);
   for (let back = 0; back <= 7; back++) {
@@ -45,7 +45,7 @@ export function lastSlot(days: number[], at: string, now: number) {
 }
 
 /**
- * Rules from the outside: on-demand runs, import and export, the scheduler,
+ * Rules from the outside: dry runs, import and export, the scheduler,
  * desktop notifications, and the statuses the editor offers.
  */
 export function registerRules(
@@ -185,17 +185,18 @@ export function registerRules(
   // arrived): fetch now rather than waiting for the next list change.
   if (statuses.all().length === 0) refreshStatuses();
 
+  // A dry run of every kind over the stored data (MCP `rules_run`): nothing
+  // is stored, nothing notifies. Applying is Re-check Inbox.
   commands.handle('rules.run', (params) => {
     const result = rulesService.run({
-      trigger: 'demand',
-      source: 'palette',
-      dryRun: params?.dryRun ?? true,
+      trigger: 'check',
+      source: 'manual',
+      dryRun: true,
       only: params?.ruleIds,
       issueKeys: params?.issueKeys,
-      // The stored changes aren't new, and a run can repeat: asking the
-      // Assistant for each would flood its queue and Inbox.
+      // The stored changes aren't new: the Assistant wouldn't draft.
       noDrafts: 'Not on a manual run: those changes aren’t new',
-      // On demand, event rules look at the events stored for the selection.
+      // Change rules look at the events stored for the selection.
       events: inbox.inbox
         .events()
         .filter(
@@ -203,7 +204,6 @@ export function registerRules(
         ),
     });
     if (!result) throw new Error('Connect to Jira to run rules.');
-    if (!result.dryRun) sync.changed([topics.rules(), topics.inbox()]);
     return result;
   });
 
@@ -325,20 +325,10 @@ export function registerRules(
     },
   );
 
-  // Rules that turned themselves off (Ends): the list shows them ended.
-  rulesService.onEnded(() => sync.changed([topics.rules()]));
-  // An issue a rule ends for reaching Done may move outside a sync too.
-  sync.onChanged((changed) => {
-    if (changed.some((t) => t.startsWith('issue:') || t.startsWith('list:')))
-      rulesService.checkEnds();
-  });
-
-  // The scheduler: due schedule rules run together; slots missed while the
+  // The scheduler: due summary rules run together; slots missed while the
   // app was closed merge into one catch-up run.
   const tick = () => {
     if (!settings.get('jira.account')) return;
-    // Rules past their end date turn off first, so they don't run.
-    rulesService.checkEnds();
     const now = Date.now();
     const last = { ...settings.get('rules.lastScheduled') };
     const due: string[] = [];
@@ -354,18 +344,20 @@ export function registerRules(
         if (last[rule.id] !== undefined) last[rule.id] = now;
         continue;
       }
-      for (const trigger of rule.on) {
-        if (trigger.type !== 'schedule') continue;
-        const slot = lastSlot(trigger.days, trigger.at, now);
-        if (slot === null) continue;
-        if (last[rule.id] === undefined) {
-          // A rule seen for the first time starts from its next slot.
-          last[rule.id] = now;
-        } else if (slot > last[rule.id]) {
-          due.push(rule.id);
-          if (now - slot > LATE) late = true;
-          last[rule.id] = now;
-        }
+      const { when } = rule;
+      if (when.kind !== 'summary') {
+        delete last[rule.id];
+        continue;
+      }
+      const slot = lastSlot(when.days, when.at, now);
+      if (slot === null) continue;
+      if (last[rule.id] === undefined) {
+        // A rule seen for the first time starts from its next slot.
+        last[rule.id] = now;
+      } else if (slot > last[rule.id]) {
+        due.push(rule.id);
+        if (now - slot > LATE) late = true;
+        last[rule.id] = now;
       }
     }
     settings.set('rules.lastScheduled', last);
@@ -374,7 +366,7 @@ export function registerRules(
       trigger: 'schedule',
       source: late ? 'catch-up' : 'schedule',
       dryRun: false,
-      only: [...new Set(due)],
+      only: due,
     });
     sync.changed([topics.rules(), topics.inbox()]);
   };

@@ -26,8 +26,7 @@ export const BUILT_IN_RULES: Rule[] = [
     builtIn: 'status',
     name: 'Status changed by someone else',
     enabled: true,
-    subject: 'issue',
-    on: [{ type: 'change' }],
+    when: { kind: 'change' },
     event: {
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['status'] }, notMe],
@@ -41,8 +40,7 @@ export const BUILT_IN_RULES: Rule[] = [
     builtIn: 'mention',
     name: 'Mentioned me',
     enabled: true,
-    subject: 'issue',
-    on: [{ type: 'change' }],
+    when: { kind: 'change' },
     event: {
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['mention'] }, notMe],
@@ -56,8 +54,7 @@ export const BUILT_IN_RULES: Rule[] = [
     builtIn: 'comment',
     name: 'Commented by someone else',
     enabled: true,
-    subject: 'issue',
-    on: [{ type: 'change' }],
+    when: { kind: 'change' },
     event: {
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['comment'] }, notMe],
@@ -71,8 +68,7 @@ export const BUILT_IN_RULES: Rule[] = [
     builtIn: 'assigned',
     name: 'Assigned to me by someone else',
     enabled: true,
-    subject: 'issue',
-    on: [{ type: 'change' }],
+    when: { kind: 'change' },
     event: {
       match: 'all',
       conditions: [
@@ -89,8 +85,7 @@ export const BUILT_IN_RULES: Rule[] = [
     builtIn: 'link',
     name: 'Linked issue moved',
     enabled: true,
-    subject: 'issue',
-    on: [{ type: 'change' }],
+    when: { kind: 'change' },
     event: {
       match: 'all',
       conditions: [{ field: 'change', op: 'is', value: ['link'] }, notMe],
@@ -104,8 +99,7 @@ export const BUILT_IN_RULES: Rule[] = [
     builtIn: 'ownChange',
     name: 'My own change clears the item',
     enabled: true,
-    subject: 'issue',
-    on: [{ type: 'change' }],
+    when: { kind: 'change' },
     // A move the user made on a linked issue is not acting on this one.
     event: {
       match: 'all',
@@ -123,8 +117,7 @@ export const BUILT_IN_RULES: Rule[] = [
     builtIn: 'stale',
     name: 'In progress with no update for 3 days',
     enabled: true,
-    subject: 'issue',
-    on: [{ type: 'sync' }],
+    when: { kind: 'state' },
     event: NONE,
     if: {
       match: 'all',
@@ -142,8 +135,7 @@ export const BUILT_IN_RULES: Rule[] = [
     builtIn: 'underLogged',
     name: 'Working day with under 6h logged',
     enabled: true,
-    subject: 'day',
-    on: [{ type: 'sync' }],
+    when: { kind: 'day' },
     event: NONE,
     if: {
       match: 'all',

@@ -12,7 +12,6 @@ import {
   type ConversationScope,
   type ScopeKind,
 } from '../../shared/conversations';
-import { addDays, isoDate } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import type { ProjectStatuses, RuleEntry } from '../../shared/data/rules';
 import {
@@ -24,10 +23,11 @@ import {
   ROLE_LABELS,
   emptyValue,
   fieldsFor,
-  changesJira,
+  allowsAction,
   isEventRule,
-  isForIssues,
   isGroup,
+  PLACEHOLDERS,
+  WHEN_KINDS,
   needsValue,
   ruleStatuses,
   sameStatus,
@@ -40,20 +40,16 @@ import {
   type FieldKey,
   type Match,
   type Rule,
-  type RuleEnds,
-  type RuleSubject,
   type StatusRef,
-  type Trigger,
-  type TriggerType,
   type UserRef,
+  type WhenKind,
 } from '../../shared/rules/model';
 import {
   ACTION_LABELS,
   actionSummary,
-  endsText,
-  triggersText,
   userName,
   valueText,
+  WHEN_CHOICES,
 } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useProjectStatuses } from '../data/useProjectStatuses';
@@ -78,7 +74,7 @@ import {
 import { RuleEditorSectionPresenter } from '../presenters/RuleEditorSectionPresenter';
 import { RuleGroupRowPresenter } from '../presenters/RuleGroupRowPresenter';
 import { RuleOptionsPresenter } from '../presenters/RuleOptionsPresenter';
-import { RuleTriggersPresenter } from '../presenters/RuleTriggersPresenter';
+import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { type PickerGroupView } from '../presenters/RuleValuePickerPresenter';
 import { RuleWhenPresenter } from '../presenters/RuleWhenPresenter';
 import { PickerListContainer } from './PickerListContainer';
@@ -93,7 +89,8 @@ import {
   Segmented,
   type SegmentedOption,
 } from '../primitives';
-import { defaultAction } from '../../shared/rules/factory';
+import { defaultAction, switchWhen } from '../../shared/rules/factory';
+import { NO_WHEN } from '../../shared/rules/normalize';
 import { ACTION_GROUPS, ACTION_IDENTITY } from '../view/ruleActions';
 import {
   isStatusKey,
@@ -102,14 +99,6 @@ import {
   statusFromKey as statusRefOf,
   statusGroups as statusGroupsOf,
 } from '../view/ruleStatuses';
-
-/** When a rule runs, as the Runs picker lists it. */
-const TRIGGERS: { type: TriggerType; label: string }[] = [
-  { type: 'change', label: 'On change' },
-  { type: 'sync', label: 'After sync' },
-  { type: 'demand', label: 'On demand' },
-  { type: 'schedule', label: 'Schedule…' },
-];
 
 const MATCHES: { value: Match; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -124,7 +113,6 @@ interface RowPath {
 }
 
 type Pop =
-  | { kind: 'when' }
   | { kind: 'value'; block: ConditionBlock; index: number }
   | { kind: 'group'; block: ConditionBlock; index: number }
   | { kind: 'action'; index: number };
@@ -321,7 +309,7 @@ export function RuleFormContainer({
   };
 
   const freshRow = (block: ConditionBlock): ConditionRow => {
-    const fields = fieldsFor(draftRef.current.subject, block);
+    const fields = fieldsFor(draftRef.current.when.kind, block);
     const preferred: FieldKey[] = ['change', 'status', 'loggedTime'];
     const field = preferred.find((f) => fields.includes(f)) ?? fields[0];
     return { field, op: FIELDS[field].ops[0], value: emptyValue(field) };
@@ -331,7 +319,7 @@ export function RuleFormContainer({
     const row = rowAt(path);
     // Each block offers only its own fields (docs/rules.md › Fields).
     const entries: MenuEntry[] = fieldsFor(
-      draftRef.current.subject,
+      draftRef.current.when.kind,
       path.block,
     ).map((field) => ({
       label: FIELDS[field].label,
@@ -846,89 +834,37 @@ export function RuleFormContainer({
     );
   };
 
-  // ── Ends ─────────────────────────────────────────────────────────────
-  const setEnds = (ends: RuleEnds | undefined) => {
-    const { ends: _was, ...rest } = draftRef.current;
-    update(ends ? { ...rest, ends } : rest);
-  };
-  const endsMenu = (event: MouseEvent<HTMLElement>) => {
-    const ends = draftRef.current.ends;
-    const choice = (label: string, value: RuleEnds | undefined) => ({
-      label,
-      checked: endsText(ends) === endsText(value),
-      run: () => setEnds(value),
-    });
-    void openMenu(
-      [
-        choice(endsText(undefined), undefined),
-        choice(endsText({ after: 'match' }), { after: 'match' }),
-        // Only a rule for specific issues knows which issue is done.
-        ...(isForIssues(draftRef.current) ||
-        (ends && 'after' in ends && ends.after === 'done')
-          ? [choice(endsText({ after: 'done' }), { after: 'done' })]
-          : []),
-        {
-          label: 'On a date…',
-          checked: !!ends && 'on' in ends,
-          run: () =>
-            !(ends && 'on' in ends) &&
-            setEnds({ on: addDays(isoDate(new Date()), 7) }),
-        },
-      ],
-      menuAt(event),
-    );
-  };
-  const endsOn = draft.ends && 'on' in draft.ends ? draft.ends.on : null;
-
-  // ── Triggers ─────────────────────────────────────────────────────────
-  const schedule = draft.on.find(
-    (t): t is Extract<Trigger, { type: 'schedule' }> => t.type === 'schedule',
-  );
-  const setTriggers = (on: Trigger[]) => update({ ...draftRef.current, on });
-  const toggleTrigger = (type: TriggerType) => {
-    const rule = draftRef.current;
-    const on = rule.on;
-    if (on.some((t) => t.type === type)) {
-      setTriggers(on.filter((t) => t.type !== type));
+  // ── When ─────────────────────────────────────────────────────────────
+  // Switching kind is deliberate: what the new kind can't keep is named
+  // and confirmed first (docs/rules.md › UI: Rules).
+  const [switching, setSwitching] = useState<{
+    kind: WhenKind;
+    drops: string[];
+  } | null>(null);
+  const switchTo = (kind: WhenKind) => {
+    const { rule: next, drops } = switchWhen(draftRef.current, kind);
+    // The same kind only settles a rule that had no When.
+    if (kind === draftRef.current.when.kind) {
+      if (draftRef.current.problem === NO_WHEN) update(next);
       return;
     }
-    const next = {
-      ...rule,
-      on: [
-        ...on,
-        type === 'schedule'
-          ? { type, days: [1, 2, 3, 4, 5], at: '09:00' }
-          : { type },
-      ] as Trigger[],
-    };
-    // Turning On change on starts What happened with an unfinished row.
-    if (
-      isEventRule(next) &&
-      !isEventRule(rule) &&
-      rule.event.conditions.length === 0
-    ) {
-      next.event = { match: 'all', conditions: [freshRow('event')] };
-    }
-    update(next);
+    if (drops.length > 0) setSwitching({ kind, drops });
+    else update(next);
   };
-  const setSchedule = (change: { days?: number[]; at?: string }) =>
-    setTriggers(
-      draftRef.current.on.map((t) =>
-        t.type === 'schedule' ? { ...t, ...change } : t,
-      ),
+  const whenMenu = (event: MouseEvent<HTMLElement>) =>
+    void openMenu(
+      WHEN_KINDS.map((kind) => ({
+        label: WHEN_CHOICES[kind].label,
+        checked: draftRef.current.when.kind === kind,
+        run: () => switchTo(kind),
+      })),
+      menuAt(event),
     );
-
-  const setSubject = (subject: RuleSubject) => {
+  const slot = draft.when.kind === 'summary' ? draft.when : null;
+  const setSlot = (change: { days?: number[]; at?: string }) => {
     const rule = draftRef.current;
-    if (subject === rule.subject) return;
-    const allowed = fieldsFor(subject, 'if');
-    const keep = (row: ConditionRow) => allowed.includes(row.field);
-    const conditions = rule.if.conditions
-      .map((c) =>
-        isGroup(c) ? { ...c, conditions: c.conditions.filter(keep) } : c,
-      )
-      .filter((c) => (isGroup(c) ? c.conditions.length > 0 : keep(c)));
-    update({ ...rule, subject, if: { ...rule.if, conditions } });
+    if (rule.when.kind !== 'summary') return;
+    update({ ...rule, when: { ...rule.when, ...change } });
   };
 
   // ── Actions ──────────────────────────────────────────────────────────
@@ -940,14 +876,17 @@ export function RuleFormContainer({
     pick: (kind: ActionKind) => void,
   ) => {
     const entries: MenuEntry[] = [];
-    ACTION_GROUPS.forEach((group, index) => {
-      if (index > 0) entries.push({ separator: true });
+    for (const group of ACTION_GROUPS) {
+      const kinds = group.kinds.filter(
+        (kind) =>
+          allowsAction(draftRef.current.when.kind, kind) &&
+          // Ask the Assistant only once a model is set up.
+          (kind !== 'assistant' || assistantReady()),
+      );
+      if (kinds.length === 0) continue;
+      if (entries.length > 0) entries.push({ separator: true });
       entries.push({ header: group.title });
-      for (const kind of group.kinds) {
-        // Only an event clears an item.
-        if (kind === 'clear' && !isEventRule(draftRef.current)) continue;
-        // Ask the Assistant only once a model is set up.
-        if (kind === 'assistant' && !assistantReady()) continue;
+      for (const kind of kinds) {
         entries.push({
           label:
             group.title === 'Jira'
@@ -956,7 +895,7 @@ export function RuleFormContainer({
           run: () => pick(kind),
         });
       }
-    });
+    }
     void openMenu(entries, menuAt(event));
   };
 
@@ -969,13 +908,11 @@ export function RuleFormContainer({
     setActions(then);
   };
 
-  const otherRules = all
-    .filter((e) => e.rule.id !== draft.id)
-    .map((e) => ({ id: e.rule.id, name: e.rule.name }));
-
-  // Ask the Assistant: an issue rule runs a recipe on each matched issue,
-  // or a general one over a scope; a day rule only general ones.
-  const dayRule = draft.subject === 'day';
+  // Ask the Assistant: a change or state rule runs a recipe on each matched
+  // issue, or a general one over a scope; a day or summary rule only
+  // general ones (a summary's default scope: the issues it matched).
+  const dayRule = draft.when.kind === 'day';
+  const generalOnly = dayRule || draft.when.kind === 'summary';
   const recipeGroups = (picked: string) => {
     const option = (recipe: Recipe) => ({
       id: recipe.id,
@@ -984,7 +921,7 @@ export function RuleFormContainer({
       checked: recipe.id === picked,
     });
     return [
-      ...(dayRule
+      ...(generalOnly
         ? []
         : [
             {
@@ -1049,7 +986,9 @@ export function RuleFormContainer({
         open={open}
         onKind={(event) =>
           actionMenu(event, (kind) => {
-            if (kind !== action.do) setAction(defaultAction(kind));
+            if (kind !== action.do) {
+              setAction(defaultAction(kind, draftRef.current.when.kind));
+            }
           })
         }
         onOpen={(event) => openPop({ kind: 'action', index }, event)}
@@ -1090,6 +1029,9 @@ export function RuleFormContainer({
               <RuleActionSettingsPresenter
                 action={action}
                 onChange={setAction}
+                placeholders={PLACEHOLDERS[draft.when.kind]
+                  .map((name) => `{${name}}`)
+                  .join(' ')}
                 statusPicker={statusPicker}
                 recipePicker={
                   action.do === 'assistant' && (
@@ -1134,25 +1076,6 @@ export function RuleFormContainer({
                     ? scopeKinds
                     : undefined
                 }
-                rulePicker={
-                  <PickerListContainer
-                    label="Rule to run"
-                    groups={[
-                      {
-                        options: otherRules.map((rule) => ({
-                          id: rule.id,
-                          label: rule.name,
-                          checked:
-                            action.do === 'run_rule' && action.rule === rule.id,
-                        })),
-                      },
-                    ]}
-                    onToggle={(id) =>
-                      action.do === 'run_rule' &&
-                      setAction({ ...action, rule: id })
-                    }
-                  />
-                }
               />
             </Popover>
           )
@@ -1181,48 +1104,20 @@ export function RuleFormContainer({
       />
       <RuleEditorSectionPresenter title="When">
         <RuleWhenPresenter
-          triggers={triggersText(draft)}
-          open={pop?.kind === 'when'}
-          onOpen={(event) => openPop({ kind: 'when' }, event)}
-          subject={draft.subject}
-          onSubjectChange={setSubject}
-          popover={
-            pop?.kind === 'when' && (
-              <Popover anchor={floatAt} label="Runs" popoverRef={popRef}>
-                <RuleTriggersPresenter
-                  list={
-                    <PickerListContainer
-                      label="Runs"
-                      groups={[
-                        {
-                          options: TRIGGERS.map((trigger) => ({
-                            id: trigger.type,
-                            label: trigger.label,
-                            checked: draft.on.some(
-                              (t) => t.type === trigger.type,
-                            ),
-                          })),
-                        },
-                      ]}
-                      onToggle={(id) => toggleTrigger(id as TriggerType)}
-                    />
-                  }
-                  schedule={schedule ?? null}
-                  onDayToggle={(day) =>
-                    schedule &&
-                    setSchedule({
-                      days: schedule.days.includes(day)
-                        ? schedule.days.filter((d) => d !== day)
-                        : [...schedule.days, day].sort(),
-                    })
-                  }
-                  onTimeChange={(at) =>
-                    /^\d{2}:\d{2}$/.test(at) && setSchedule({ at })
-                  }
-                />
-              </Popover>
-            )
+          label={WHEN_CHOICES[draft.when.kind].label}
+          description={WHEN_CHOICES[draft.when.kind].description}
+          open={false}
+          onOpen={whenMenu}
+          slot={slot}
+          onDayToggle={(day) =>
+            slot &&
+            setSlot({
+              days: slot.days.includes(day)
+                ? slot.days.filter((d) => d !== day)
+                : [...slot.days, day].sort(),
+            })
           }
+          onTimeChange={(at) => /^\d{2}:\d{2}$/.test(at) && setSlot({ at })}
         />
       </RuleEditorSectionPresenter>
       {isEventRule(draft) && blockSection('event', 'What happened')}
@@ -1232,40 +1127,32 @@ export function RuleFormContainer({
         addLabel="Add action"
         onAdd={(event) =>
           actionMenu(event, (kind) =>
-            setActions([...draftRef.current.then, defaultAction(kind)]),
+            setActions([
+              ...draftRef.current.then,
+              defaultAction(kind, draftRef.current.when.kind),
+            ]),
           )
         }
       >
         {actionRows}
       </RuleEditorSectionPresenter>
-      <RuleEditorSectionPresenter
-        title="Options"
-        accessory={
-          <GhostButton
-            label="Test a change…"
-            popup="dialog"
-            onClick={() => void runCommand('rules.test', undefined)}
+      {isEventRule(draft) && (
+        <RuleEditorSectionPresenter
+          title="Options"
+          accessory={
+            <GhostButton
+              label="Test a change…"
+              popup="dialog"
+              onClick={() => void runCommand('rules.test', undefined)}
+            />
+          }
+        >
+          <RuleOptionsPresenter
+            options={draft.options}
+            onChange={(options) => update({ ...draftRef.current, options })}
           />
-        }
-      >
-        <RuleOptionsPresenter
-          options={draft.options}
-          changesJira={changesJira(draft)}
-          onChange={(options) => update({ ...draftRef.current, options })}
-          ends={{
-            text: endsText(draft.ends),
-            onOpen: endsMenu,
-            date:
-              endsOn !== null
-                ? {
-                    value: endsOn,
-                    onChange: (on) =>
-                      /^\d{4}-\d{2}-\d{2}$/.test(on) && setEnds({ on }),
-                  }
-                : undefined,
-          }}
-        />
-      </RuleEditorSectionPresenter>
+        </RuleEditorSectionPresenter>
+      )}
       <RuleHeadsUpContainer
         draft={draft}
         all={all}
@@ -1276,6 +1163,18 @@ export function RuleFormContainer({
           })
         }
       />
+      {switching && (
+        <ConfirmPresenter
+          title={`Switch to “${WHEN_CHOICES[switching.kind].label}”?`}
+          detail={`Switching drops: ${switching.drops.join(', ')}.`}
+          confirmLabel="Switch"
+          onConfirm={() => {
+            update(switchWhen(draftRef.current, switching.kind).rule);
+            setSwitching(null);
+          }}
+          onCancel={() => setSwitching(null)}
+        />
+      )}
     </>
   );
 

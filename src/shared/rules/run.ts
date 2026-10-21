@@ -2,7 +2,15 @@
 // tab and MCP. Every run is stored with its result.
 
 import { plural } from '../format';
-import type { ActionKind, TriggerType } from './model';
+import type { ActionKind } from './model';
+
+/**
+ * Which rules a run looks at (docs/rules.md › Engine): `change` runs change
+ * rules over new events; `sync` state and day rules over the issues and
+ * workdays as they are; `schedule` the summary rules due; `check` every
+ * kind, as a dry run (MCP `rules_run`).
+ */
+export type RunTrigger = 'change' | 'sync' | 'schedule' | 'check';
 
 /** What started a run. */
 export type RunSource =
@@ -10,7 +18,7 @@ export type RunSource =
   | 'sync'
   | 'schedule'
   | 'catch-up'
-  | 'palette'
+  | 'manual'
   | 'editor'
   | 'resort';
 
@@ -73,7 +81,7 @@ export interface RunSummary {
 
 export interface RunResult {
   at: number;
-  trigger: TriggerType;
+  trigger: RunTrigger;
   source: RunSource;
   dryRun: boolean;
   subjects: SubjectResult[];
@@ -84,12 +92,10 @@ export interface RunResult {
 export interface RunLogEntry {
   id: number;
   at: number;
-  trigger: TriggerType;
-  /**
-   * `dry-run`: applied from the dry run screen; still on runs logged
-   * when it existed, until they're pruned.
-   */
-  source: RunSource | 'dry-run';
+  /** A `RunTrigger`; runs logged by older versions may read otherwise until pruned. */
+  trigger: string;
+  /** A `RunSource`; runs logged by older versions may read otherwise until pruned. */
+  source: string;
   dryRun: boolean;
   summary: RunSummary;
 }

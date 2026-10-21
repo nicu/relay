@@ -1,4 +1,4 @@
-// Rules as words: the list row's sentence, trigger labels, action summaries.
+// Rules as words: the list row's sentence, When labels, action summaries.
 // Deterministic, built only from the model, so a rule reads the same in the
 // list, the editor, ⌘K and exported files.
 
@@ -20,10 +20,10 @@ import {
   type ConditionRow,
   type Conditions,
   type Rule,
-  type RuleEnds,
+  type RuleWhen,
   type StatusRef,
-  type Trigger,
   type UserRef,
+  type WhenKind,
 } from './model';
 
 /** A piece of a rule sentence; the presenter styles it by `kind`. */
@@ -49,24 +49,47 @@ export function scheduleDays(days: number[]) {
   return days.map((d) => SHORT_DAY_NAMES[d]).join(', ');
 }
 
-/** "on change", "after sync", "on demand", "weekdays 9:00". */
-export function triggerLabel(trigger: Trigger) {
-  switch (trigger.type) {
-    case 'change':
-      return 'on change';
-    case 'sync':
-      return 'after sync';
-    case 'demand':
-      return 'on demand';
-    case 'schedule':
-      return `${scheduleDays(trigger.days)} ${trigger.at.replace(/^0/, '')}`;
-  }
+/** A summary's slot: "Weekdays at 9:00". */
+export function slotText(days: number[], at: string) {
+  const text = `${scheduleDays(days)} at ${at.replace(/^0/, '')}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** All triggers, first letter capitalised: "On change, after sync". */
-export function triggersText(rule: Pick<Rule, 'on'>) {
-  const text = rule.on.map(triggerLabel).join(', ') || 'Never';
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** The editor's When choices: a label and a short description each. */
+export const WHEN_CHOICES: Record<
+  WhenKind,
+  { label: string; description: string }
+> = {
+  change: {
+    label: 'When something changes',
+    description: 'Each new change from Jira, and the issue it’s on',
+  },
+  state: {
+    label: 'While an issue is…',
+    description: 'Each of your issues as it is now, checked after each sync',
+  },
+  day: {
+    label: 'Each workday',
+    description: 'Recent workdays and the time logged on them',
+  },
+  summary: {
+    label: 'Every … at …',
+    description: 'At a set time, the issues that match then, together',
+  },
+};
+
+/** When a rule runs, short, for the list row: "On change", "Weekdays at 9:00". */
+export function whenText(when: RuleWhen) {
+  switch (when.kind) {
+    case 'change':
+      return 'On change';
+    case 'state':
+      return 'While it holds';
+    case 'day':
+      return 'Each workday';
+    case 'summary':
+      return slotText(when.days, when.at);
+  }
 }
 
 export const userName = (user: UserRef) =>
@@ -177,10 +200,6 @@ export function actionTokens(action: Action): RuleToken[] {
       return [{ text: `Snooze ${hours(action.hours)}`, kind: 'flow' }];
     case 'mark_read':
       return [{ text: 'Mark read', kind: 'flow' }];
-    case 'run_rule':
-      return [{ text: 'Run another rule', kind: 'flow' }];
-    case 'stop':
-      return [{ text: 'Stop', kind: 'flow' }];
     case 'assistant':
       return [
         {
@@ -218,12 +237,35 @@ export function ruleSentence(rule: Rule): RuleToken[] {
       },
     };
   }
-  const schedule = rule.on.find((t) => t.type === 'schedule');
-  if (rule.subject === 'day') word('On a day that is');
-  else if (rule.on.some((t) => t.type === 'change')) word('When');
-  else if (schedule)
-    word(`${triggerLabel(schedule).replace(/^./, (c) => c.toUpperCase())}, if`);
-  else word('If');
+  // Each kind opens its own way: "When …", "While …", "On a workday with
+  // …", "Weekdays at 9:00, issues where …".
+  const { when } = rule;
+  if (when.kind === 'day') {
+    const workday = rule.if.conditions.some(
+      (c) =>
+        !isGroup(c) &&
+        c.field === 'workingDay' &&
+        (c.value === true) === (c.op === 'is'),
+    );
+    if (workday && rule.if.match === 'all') {
+      rule = {
+        ...rule,
+        if: {
+          ...rule.if,
+          conditions: rule.if.conditions.filter(
+            (c) => isGroup(c) || c.field !== 'workingDay',
+          ),
+        },
+      };
+    }
+    word(
+      workday && rule.if.match === 'all'
+        ? 'On a workday with'
+        : 'On a day with',
+    );
+  } else if (when.kind === 'change') word('When');
+  else if (when.kind === 'state') word('While');
+  else word(`${slotText(when.days, when.at)}, issues where`);
 
   const block = ({ match, conditions }: Conditions) => {
     const joiner = match === 'all' ? 'and' : 'or';
@@ -251,7 +293,11 @@ export function ruleSentence(rule: Rule): RuleToken[] {
     }
   } else {
     block(rule.if);
-    if (rule.if.conditions.length === 0 && keys.length === 0) {
+    if (
+      rule.if.conditions.length === 0 &&
+      keys.length === 0 &&
+      rule.when.kind !== 'day'
+    ) {
       word('nothing yet');
     }
   }
@@ -259,15 +305,6 @@ export function ruleSentence(rule: Rule): RuleToken[] {
   for (const action of rule.then) tokens.push(...actionTokens(action));
   if (rule.then.length === 0) word('nothing');
   return tokens;
-}
-
-/** When a rule ends, as the editor's Ends row reads it. */
-export function endsText(ends: RuleEnds | undefined): string {
-  if (!ends) return 'Never';
-  if ('on' in ends) return 'On a date';
-  return ends.after === 'match'
-    ? 'After its first match'
-    : 'Once the issue is done';
 }
 
 /** The editor's summary of one action's settings. */
@@ -285,10 +322,6 @@ export function actionSummary(action: Action): string {
       return `For ${hours(action.hours)}`;
     case 'mark_read':
       return 'The issue’s item';
-    case 'run_rule':
-      return action.rule ? 'Another rule' : 'Pick a rule';
-    case 'stop':
-      return 'Skip the rules below';
     case 'assistant':
       if (!action.recipeId) return 'Pick a recipe';
       return action.scope
@@ -312,8 +345,6 @@ export const ACTION_LABELS: Record<Action['do'], string> = {
   notify: 'Notify',
   snooze: 'Snooze',
   mark_read: 'Mark read',
-  run_rule: 'Run rule',
-  stop: 'Stop',
   assistant: 'Ask the Assistant',
   transition: 'Move to',
   comment: 'Comment',
@@ -321,19 +352,31 @@ export const ACTION_LABELS: Record<Action['do'], string> = {
   add_to_release: 'Add to release',
 };
 
-/** Placeholders in action text: {key}, {title}, {actor}, {status.from}, {status.to}, {lastComment}. */
+/** Every placeholder name any kind fills (model.ts › PLACEHOLDERS). */
+export type PlaceholderName =
+  | 'key'
+  | 'title'
+  | 'actor'
+  | 'status.from'
+  | 'status.to'
+  | 'lastComment'
+  | 'status'
+  | 'day'
+  | 'logged'
+  | 'count'
+  | 'keys';
+
+/**
+ * Fills placeholders in action text ({key}, {status.to}, {count}, ...);
+ * one the subject doesn't have reads as empty.
+ */
 export function fillPlaceholders(
   text: string,
-  values: Partial<
-    Record<
-      'key' | 'title' | 'actor' | 'status.from' | 'status.to' | 'lastComment',
-      string
-    >
-  >,
+  values: Partial<Record<PlaceholderName, string>>,
 ) {
   return text.replace(
-    /\{(key|title|actor|status\.from|status\.to|lastComment)\}/g,
-    (_, name: keyof typeof values) => values[name] ?? '',
+    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|count|keys)\}/g,
+    (_, name: PlaceholderName) => values[name] ?? '',
   );
 }
 

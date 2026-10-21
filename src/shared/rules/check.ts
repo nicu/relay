@@ -4,7 +4,7 @@
 // tested against every rule, and what saving would move in Inbox. Shapes
 // only; main computes them.
 
-import type { ChangeKind, Rule, RuleEnds, StatusRef, UserRef } from './model';
+import type { ChangeKind, Rule, StatusRef, UserRef } from './model';
 import type { Role } from '../involvement';
 import type { Level, RuleOutcome } from './run';
 
@@ -81,7 +81,11 @@ export interface StatusMatch {
   score: number;
 }
 
-/** A rule as an agent describes it (`rules.draft`); the factory builds the rule. */
+/**
+ * A rule as an agent describes it (`rules.draft`); the factory builds the
+ * rule. Always a change rule ("When something changes"); other kinds are
+ * made in the editor.
+ */
 export interface RuleSpec {
   name?: string;
   /** Issue is: a rule for specific issues. */
@@ -101,7 +105,6 @@ export interface RuleSpec {
     reason?: string;
     notify?: boolean;
   };
-  ends?: RuleEnds;
 }
 
 export interface RuleDraftResult {

@@ -1,16 +1,20 @@
-// Coerces untrusted input (IPC params, stored JSON, imported files) into
-// valid rules. Unknown fields, operators and actions are dropped, never
-// guessed at.
+// Coerces untrusted input (IPC params, stored JSON, imported files, the
+// editor's drafts, MCP and the Assistant) into valid, coherent rules: one
+// step for all of them. Unknown fields, operators and actions are dropped,
+// never guessed at; what the rule's When doesn't allow is stripped
+// (docs/rules.md › Model).
 
 import type { ConversationScope } from '../conversations';
 import { isRole } from '../involvement';
 import {
-  DEFAULT_OPTIONS,
+  allowsAction,
   FIELDS,
-  isEventRule,
+  fitsBlock,
   isGroup,
+  NOTIFY_TITLES,
   type Action,
   type Condition,
+  type ConditionBlock,
   type ConditionRow,
   type Conditions,
   type ConditionValue,
@@ -18,10 +22,10 @@ import {
   type Match,
   type Op,
   type Rule,
-  type RuleEnds,
+  type RuleWhen,
   type StatusRef,
-  type Trigger,
   type UserRef,
+  type WhenKind,
 } from './model';
 
 type Loose = Record<string, unknown>;
@@ -55,22 +59,57 @@ function user(value: unknown): UserRef | null {
 const list = <T>(value: unknown, item: (v: unknown) => T | null): T[] =>
   Array.isArray(value) ? value.map(item).filter((v): v is T => v !== null) : [];
 
-function trigger(value: unknown): Trigger | null {
-  if (!isObject(value)) return null;
-  switch (value.type) {
-    case 'change':
-    case 'sync':
-    case 'demand':
-      return { type: value.type };
-    case 'schedule': {
-      const days = list(value.days, (d) =>
-        typeof d === 'number' && d >= 0 && d <= 6 ? d : null,
-      );
-      const at = /^\d{2}:\d{2}$/.test(str(value.at)) ? str(value.at) : '09:00';
-      return { type: 'schedule', days: [...new Set(days)].sort(), at };
+const slot = (value: Loose) => {
+  const days = list(value.days, (d) =>
+    typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 6 ? d : null,
+  );
+  const at = /^([01]\d|2[0-3]):[0-5]\d$/.test(str(value.at))
+    ? str(value.at)
+    : '09:00';
+  return { days: [...new Set(days)].sort(), at };
+};
+
+/** The problem a rule with no When is turned off with. */
+export const NO_WHEN = 'Had no trigger; pick When';
+
+/**
+ * The rule's When: `when` as stored, else read from the triggers older
+ * rules kept (`subject` and `on`). Issue + On change (whatever else) is a
+ * change rule; issue + after sync or on demand, a state rule; issue + a
+ * schedule only, a summary; a day rule stays one. No trigger at all keeps
+ * the subject's kind and reports `NO_WHEN`.
+ */
+function readWhen(value: Loose): { when: RuleWhen; missing?: boolean } {
+  if (isObject(value.when)) {
+    switch (value.when.kind) {
+      case 'change':
+      case 'state':
+      case 'day':
+        return { when: { kind: value.when.kind } };
+      case 'summary':
+        return { when: { kind: 'summary', ...slot(value.when) } };
     }
   }
-  return null;
+  const day = value.subject === 'day';
+  const triggers = Array.isArray(value.on) ? value.on.filter(isObject) : [];
+  const types = new Set(triggers.map((t) => t.type));
+  if (day) return { when: { kind: 'day' }, missing: types.size === 0 };
+  if (types.has('change')) return { when: { kind: 'change' } };
+  if (types.has('sync') || types.has('demand')) {
+    return { when: { kind: 'state' } };
+  }
+  const schedule = triggers.find((t) => t.type === 'schedule');
+  if (schedule) return { when: { kind: 'summary', ...slot(schedule) } };
+  // A `when` we can't read, or no trigger: a change rule if it has What
+  // happened rows, else a state rule; off until When is picked.
+  const events =
+    isObject(value.event) &&
+    Array.isArray(value.event.conditions) &&
+    value.event.conditions.length > 0;
+  return {
+    when: { kind: events ? 'change' : 'state' },
+    missing: true,
+  };
 }
 
 function conditionValue(field: FieldKey, value: unknown): ConditionValue {
@@ -122,17 +161,6 @@ function row(value: unknown): ConditionRow | null {
   };
 }
 
-/** When a rule turns itself off; anything else is never. */
-function ends(value: unknown): RuleEnds | undefined {
-  if (!isObject(value)) return undefined;
-  if (value.after === 'match' || value.after === 'done') {
-    return { after: value.after };
-  }
-  return /^\d{4}-\d{2}-\d{2}$/.test(str(value.on))
-    ? { on: str(value.on) }
-    : undefined;
-}
-
 function condition(value: unknown): Condition | null {
   if (isObject(value) && Array.isArray(value.conditions)) {
     return {
@@ -180,8 +208,6 @@ function splitBlocks(old: Conditions): { event: Conditions; if: Conditions } {
   };
 }
 
-const askFirst = (value: Loose) => bool(value.askFirst, true);
-
 /** A general run's scope; anything else is no scope (each matched issue). */
 function scope(value: unknown): ConversationScope | undefined {
   if (!isObject(value)) return undefined;
@@ -213,7 +239,6 @@ function action(value: unknown): Action | null {
     case 'hide':
     case 'clear':
     case 'mark_read':
-    case 'stop':
       return { do: value.do };
     case 'notify': {
       const body = str(value.body);
@@ -225,8 +250,6 @@ function action(value: unknown): Action | null {
     }
     case 'snooze':
       return { do: 'snooze', hours: num(value.hours) ?? 24 };
-    case 'run_rule':
-      return { do: 'run_rule', rule: str(value.rule) };
     case 'assistant': {
       const where = scope(value.scope);
       return {
@@ -241,70 +264,104 @@ function action(value: unknown): Action | null {
     case 'agent':
       return { do: 'assistant', recipeId: '', recipeName: '' };
     case 'transition':
-      return {
-        do: 'transition',
-        to: status(value.to),
-        askFirst: askFirst(value),
-      };
+      return { do: 'transition', to: status(value.to) };
     case 'comment':
-      return {
-        do: 'comment',
-        text: str(value.text),
-        askFirst: askFirst(value),
-      };
+      return { do: 'comment', text: str(value.text) };
     case 'set_field':
       return {
         do: 'set_field',
         field: str(value.field),
         value: str(value.value),
-        askFirst: askFirst(value),
       };
     case 'add_to_release':
       return {
         do: 'add_to_release',
         version: str(value.version, 'next_unreleased'),
-        askFirst: askFirst(value),
       };
   }
   return null;
 }
 
-/** A valid rule from anything, or null when it has no id. */
+/** A block keeping only the rows its kind offers; emptied groups go. */
+function fitBlock(
+  kind: WhenKind,
+  block: ConditionBlock,
+  value: Conditions,
+): Conditions {
+  const fits = (row: ConditionRow) => fitsBlock(kind, block, row.field);
+  return {
+    match: value.match,
+    conditions: value.conditions.flatMap((c): Condition[] => {
+      if (!isGroup(c)) return fits(c) ? [c] : [];
+      const rows = c.conditions.filter(fits);
+      return rows.length > 0 ? [{ ...c, conditions: rows }] : [];
+    }),
+  };
+}
+
+const NONE: Conditions = { match: 'all', conditions: [] };
+
+/**
+ * The rule as its When allows (docs/rules.md › Model): What happened only on
+ * change rules, each block only its kind's fields, only the kind's actions
+ * (Hide and Clear on change rules, no Jira or Mark read on day rules, ...),
+ * Stop other rules only on change rules. Used on every rule read, and when
+ * the editor switches kind.
+ */
+export function coherentRule(rule: Rule): Rule {
+  const kind = rule.when.kind;
+  const change = kind === 'change';
+  return {
+    ...rule,
+    event: change ? fitBlock(kind, 'event', rule.event) : NONE,
+    if: fitBlock(kind, 'if', rule.if),
+    then: rule.then
+      .filter((a) => allowsAction(kind, a.do))
+      // An issue's title says nothing on a day or a summary ("2026-10-20
+      // 2026-10-20"): the kind's own default instead.
+      .map((a) =>
+        a.do === 'notify' &&
+        (kind === 'day' || kind === 'summary') &&
+        a.title === NOTIFY_TITLES.change
+          ? { ...a, title: NOTIFY_TITLES[kind] }
+          : a,
+      ),
+    options: { stopOnMatch: change && rule.options.stopOnMatch },
+  };
+}
+
+/** A valid, coherent rule from anything, or null when it has no id. */
 export function normalizeRule(value: unknown): Rule | null {
   if (!isObject(value)) return null;
   const id = str(value.id).trim();
   if (!id) return null;
-  const subject = value.subject === 'day' ? 'day' : 'issue';
-  const on = list(value.on, trigger);
+  const { when, missing } = readWhen(value);
+  const change = when.kind === 'change';
   const blocks =
-    !isObject(value.event) && isEventRule({ subject, on })
+    !isObject(value.event) && change
       ? splitBlocks(conditions(value.if))
       : { event: conditions(value.event), if: conditions(value.if) };
   const options = isObject(value.options) ? value.options : {};
   const builtIn = str(value.builtIn) || undefined;
-  const problem = str(value.problem) || undefined;
-  const until = ends(value.ends);
-  const endedAt = num(value.endedAt);
-  return {
+  const problem = missing ? NO_WHEN : str(value.problem) || undefined;
+  const raw = Array.isArray(value.then) ? value.then : [];
+  // A Stop action (older rules) is the Stop other rules option.
+  const stops = raw.some((a) => isObject(a) && a.do === 'stop');
+  return coherentRule({
     id,
     name: str(value.name, 'Untitled rule'),
-    enabled: bool(value.enabled, true),
+    enabled: missing ? false : bool(value.enabled, true),
     ...(builtIn ? { builtIn } : {}),
-    subject,
-    on,
+    when,
     event: blocks.event,
     if: blocks.if,
-    then: list(value.then, action),
-    // Only known options are read: `applyToExisting`, now asked at Save
-    // (docs/rules.md › Saving: stored changes), is dropped.
+    then: list(raw, action),
+    // Only known options are read.
     options: {
-      askBeforeJira: bool(options.askBeforeJira, DEFAULT_OPTIONS.askBeforeJira),
-      stopOnMatch: bool(options.stopOnMatch, DEFAULT_OPTIONS.stopOnMatch),
+      stopOnMatch: bool(options.stopOnMatch, false) || stops,
     },
     ...(problem ? { problem } : {}),
-    ...(until ? { ends: until } : {}),
-    ...(endedAt !== null ? { endedAt } : {}),
-  };
+  });
 }
 
 /** The file Export writes and Import reads. */

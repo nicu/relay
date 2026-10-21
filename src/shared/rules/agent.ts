@@ -277,17 +277,6 @@ export function ruleFromSpec(
   const to = resolve(spec.statusTo);
   if (unresolved.length) return { unresolved };
 
-  if (
-    spec.ends &&
-    'after' in spec.ends &&
-    spec.ends.after === 'done' &&
-    issues.length === 0
-  ) {
-    throw new Error(
-      'Ends once the issue is done needs specific issues: give `issues`, or another end.',
-    );
-  }
-
   const field = spec.field?.trim() || undefined;
   const event: ConditionRow[] = [
     { field: 'change', op: 'is', value: [spec.change] },
@@ -358,7 +347,6 @@ export function ruleFromSpec(
     // Inbox wins over Hide: without Stop the rules below would still show it
     // (as Rule from an event's draft).
     options: { ...DEFAULT_OPTIONS, stopOnMatch: level === 'hide' },
-    ...(spec.ends ? { ends: spec.ends } : {}),
   };
   return { rule, sentence: sentenceText(rule), unresolved: [] };
 }
@@ -397,27 +385,10 @@ function blockKey(block: Conditions, skipIssue: boolean) {
   return `${keys.length > 1 ? block.match : 'all'}[${keys.join(';')}]`;
 }
 
-/** The keys a rule's _Issue is_ names (its On issues where row), upper case. */
-export function ruleIssueKeys(rule: Rule): string[] {
-  const row = rule.if.conditions.find(
-    (c): c is ConditionRow =>
-      !isGroup(c) && c.field === 'issue' && c.op === 'is',
-  );
-  return Array.isArray(row?.value)
-    ? (row.value as string[]).map((k) => k.toUpperCase())
-    : [];
-}
-
-/** Same triggers, subject and conditions; `ignoreIssues` leaves out Issue is. */
+/** Same When and conditions; `ignoreIssues` leaves out Issue is. */
 export function sameConditions(a: Rule, b: Rule, ignoreIssues = false) {
-  const triggers = (r: Rule) =>
-    r.on
-      .map((t) => JSON.stringify(t))
-      .sort()
-      .join();
   return (
-    a.subject === b.subject &&
-    triggers(a) === triggers(b) &&
+    JSON.stringify(a.when) === JSON.stringify(b.when) &&
     blockKey(a.event, false) === blockKey(b.event, false) &&
     blockKey(a.if, ignoreIssues) === blockKey(b.if, ignoreIssues)
   );
@@ -438,12 +409,8 @@ function actionKey(action: Action) {
     case 'notify':
       // The reason and the wording don't change what the rule does.
       return action.do;
-    default: {
-      const { askFirst: _askFirst, ...rest } = action as Action & {
-        askFirst?: boolean;
-      };
-      return JSON.stringify(rest);
-    }
+    default:
+      return JSON.stringify(action);
   }
 }
 

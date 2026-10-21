@@ -9,7 +9,7 @@ import type {
   InboxItem,
   SnoozeCondition,
 } from './data/inbox';
-import { formatDay } from './format';
+import { formatDay, plural } from './format';
 
 /** The Jira comment id of a comment event (`c:<id>`), else null. */
 export function commentIdOf(event: { id: string }): string | null {
@@ -140,6 +140,10 @@ export function checkText(check: InboxCheck) {
       return `${formatDuration(check.seconds ?? 0)} logged on ${
         check.day ? formatDay(parseIsoDate(check.day)) : ''
       }`;
+    case 'summary': {
+      const keys = check.keys ?? [];
+      return `${plural(keys.length, 'issue')}: ${keys.join(', ')}`;
+    }
   }
 }
 
@@ -147,6 +151,7 @@ export function checkText(check: InboxCheck) {
 export const CHECK_RULES: Record<InboxCheck['rule'], string> = {
   stale: 'In progress with no update for 3 days',
   underLogged: 'Working day with under 6h logged',
+  summary: 'Summary',
 };
 
 export const GROUP_TITLES: Record<InboxGroup, string> = {

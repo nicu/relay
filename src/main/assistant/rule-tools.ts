@@ -138,7 +138,7 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
       name: 'rules_draft',
       mode: 'read',
       description:
-        'Builds a rule from a short description; you never write a rule\'s JSON yourself. Returns the rule, its sentence, and any name it couldn\'t resolve (with candidates: ask the user). Name the issues when the user names issues (a rule for specific issues); leave `issues` out for a general rule when they speak of every issue ("whenever anything of mine moves to …"). Saves nothing: next, rules_check.',
+        'Builds a change rule ("when something changes") from a short description; you never write a rule\'s JSON yourself. It only builds change rules: for a rule on an issue\'s state ("while an issue is …"), a workday, or a summary at a set time ("every weekday at 9"), say the user can make it in Rules. Returns the rule, its sentence, and any name it couldn\'t resolve (with candidates: ask the user). Name the issues when the user names issues (a rule for specific issues); leave `issues` out for a general rule when they speak of every issue ("whenever anything of mine moves to …"). Saves nothing: next, rules_check.',
       input: {
         name: z.string().optional().describe('A short name for the rule.'),
         issues: z
@@ -181,15 +181,6 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
             .optional()
             .describe('Also a desktop notification.'),
         }),
-        ends: z
-          .union([
-            z.object({ after: z.enum(['match', 'done']) }),
-            z.object({ on: z.string().describe('ISO day.') }),
-          ])
-          .optional()
-          .describe(
-            'When a rule for specific issues ends: after its first match, once the issue is done, or on a day. Never by default.',
-          ),
       },
       run: async (spec) => {
         const result = await commands.run('rules.draft', { spec }, null);

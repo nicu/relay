@@ -5,14 +5,22 @@
 import type { InboxEvent } from '../data/inbox';
 import {
   DEFAULT_OPTIONS,
+  allowsAction,
+  emptyValue,
   isGroup,
+  NOTIFY_TITLES,
   ruleIssueKeys,
+  whenOf,
   type Action,
   type ActionKind,
   type ConditionRow,
+  type Conditions,
   type Rule,
   type StatusRef,
+  type WhenKind,
 } from './model';
+import { coherentRule, NO_WHEN } from './normalize';
+import { ACTION_LABELS } from './text';
 
 /** A fresh rule id. */
 export const newRuleId = () => `rule-${crypto.randomUUID()}`;
@@ -23,8 +31,7 @@ export function blankRule(): Rule {
     id: newRuleId(),
     name: 'New rule',
     enabled: true,
-    subject: 'issue',
-    on: [{ type: 'change' }],
+    when: { kind: 'change' },
     // What happened starts unfinished: "every change" is picked on purpose.
     event: {
       match: 'all',
@@ -183,8 +190,11 @@ export function followIssueStatus(before: Rule, after: Rule): Rule {
   };
 }
 
-/** A new action of this kind, with its defaults. */
-export function defaultAction(kind: ActionKind): Action {
+/** A new action of this kind, with its defaults for the rule's When. */
+export function defaultAction(
+  kind: ActionKind,
+  when: WhenKind = 'change',
+): Action {
   switch (kind) {
     case 'needs_me':
       return { do: 'needs_me', reason: '' };
@@ -193,28 +203,78 @@ export function defaultAction(kind: ActionKind): Action {
     case 'clear':
       return { do: 'clear' };
     case 'notify':
-      return { do: 'notify', title: '{key} {title}' };
+      return { do: 'notify', title: NOTIFY_TITLES[when] };
     case 'snooze':
       return { do: 'snooze', hours: 24 };
     case 'mark_read':
       return { do: 'mark_read' };
-    case 'run_rule':
-      return { do: 'run_rule', rule: '' };
-    case 'stop':
-      return { do: 'stop' };
     case 'assistant':
       return { do: 'assistant', recipeId: '', recipeName: '' };
     case 'transition':
-      return { do: 'transition', to: null, askFirst: true };
+      return { do: 'transition', to: null };
     case 'comment':
-      return { do: 'comment', text: '', askFirst: true };
+      return { do: 'comment', text: '' };
     case 'set_field':
-      return { do: 'set_field', field: '', value: '', askFirst: true };
+      return { do: 'set_field', field: '', value: '' };
     case 'add_to_release':
-      return {
-        do: 'add_to_release',
-        version: 'next_unreleased',
-        askFirst: true,
-      };
+      return { do: 'add_to_release', version: 'next_unreleased' };
   }
+}
+
+const rowCount = (block: Conditions) =>
+  block.conditions.reduce(
+    (n, c) => n + (isGroup(c) ? c.conditions.length : 1),
+    0,
+  );
+
+const rows = (n: number) => `${n} ${n === 1 ? 'row' : 'rows'}`;
+
+/**
+ * The rule under another When (docs/rules.md › UI: Rules): only what that
+ * kind allows is kept, a change rule starts What happened with an
+ * unfinished row, a Notify title still as made follows the kind, and a
+ * missing-When problem is solved. `drops` names what goes ("What happened
+ * (2 rows)", "Hide"), for the editor to confirm first.
+ */
+export function switchWhen(
+  rule: Rule,
+  kind: WhenKind,
+): { rule: Rule; drops: string[] } {
+  const from = rule.when.kind;
+  const { problem, ...rest } = rule;
+  const next = coherentRule({
+    ...rest,
+    ...(problem && problem !== NO_WHEN ? { problem } : {}),
+    when: whenOf(kind, rule.when),
+    then: rule.then.map((action) =>
+      action.do === 'notify' && action.title === NOTIFY_TITLES[from]
+        ? { ...action, title: NOTIFY_TITLES[kind] }
+        : action,
+    ),
+  });
+  if (kind === 'change' && next.event.conditions.length === 0) {
+    next.event = {
+      match: 'all',
+      conditions: [{ field: 'change', op: 'is', value: emptyValue('change') }],
+    };
+  }
+  const drops: string[] = [];
+  const lostEvent =
+    rowCount(rule.event) - (kind === 'change' ? rowCount(next.event) : 0);
+  if (from === 'change' && lostEvent > 0) {
+    drops.push(`What happened (${rows(lostEvent)})`);
+  }
+  const lostIf = rowCount(rule.if) - rowCount(next.if);
+  if (lostIf > 0) {
+    drops.push(
+      `${from === 'change' ? 'On issues where' : 'If'} (${rows(lostIf)})`,
+    );
+  }
+  for (const action of rule.then) {
+    if (!allowsAction(kind, action.do)) drops.push(ACTION_LABELS[action.do]);
+  }
+  if (rule.options.stopOnMatch && !next.options.stopOnMatch) {
+    drops.push('Stop other rules');
+  }
+  return { rule: next, drops: [...new Set(drops)] };
 }

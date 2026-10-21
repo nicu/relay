@@ -53,12 +53,16 @@ export function itemRow(item: InboxItem, now: number) {
   const review = item.ask?.review;
   // A general conversation's draft: no issue, the Assistant's.
   const general = !!review && !item.issue;
+  // A summary rule's item: its issues, under the rule's name.
+  const summary = item.check?.rule === 'summary';
   return {
     issueKey: item.request
       ? 'MCP'
       : general
         ? 'Assistant'
-        : (item.issue?.key ?? 'Worklog'),
+        : summary
+          ? 'Summary'
+          : (item.issue?.key ?? 'Worklog'),
     type: item.request || general ? undefined : issueTypeView(item.issue?.type),
     title:
       item.request?.summary ??
@@ -66,6 +70,7 @@ export function itemRow(item: InboxItem, now: number) {
       (general
         ? (review.title ?? review.issueKey ?? 'Assistant')
         : undefined) ??
+      (summary ? item.rule?.name : undefined) ??
       (day ? formatDay(parseIsoDate(day)) : ''),
     actor: item.headline && !item.ask ? eventActor(item.headline) : undefined,
     text: itemText(item),

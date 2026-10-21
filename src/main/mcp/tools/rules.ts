@@ -1,7 +1,7 @@
 // Rule tools (docs/rules.md): read the list, export it, look at runs; find a
 // status, draft a rule from a description, check it and test a change; and
-// change rules. Every change to rules, re-sorting and a real run go through
-// approval when "Ask before write tools" is on.
+// change rules. Every change to rules and re-sorting go through approval
+// when "Ask before write tools" is on.
 
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -18,7 +18,6 @@ import {
   ME,
   type ChangeKind,
   type Rule,
-  type RuleEnds,
   type StatusRef,
 } from '../../../shared/rules/model';
 import { warningText } from '../../../shared/rules/text';
@@ -29,7 +28,6 @@ import {
   ok,
   read,
   requireRules,
-  requireWriteMode,
   rulesPhrase,
   tool,
   writeOrAsk,
@@ -70,15 +68,12 @@ const person = z
   .object({ id: z.string().min(1), name: z.string().min(1) })
   .describe('A person: their Jira account id (find_people) and name.');
 
-/** `match`, `done` or a YYYY-MM-DD date, as a rule's Ends. */
-function parseEnds(text: string): RuleEnds {
-  if (text === 'match' || text === 'done') return { after: text };
-  if (/^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text)))
-    return { on: text };
-  throw new Error(
-    `“${text}” isn't an end: use \`match\`, \`done\` or a date (YYYY-MM-DD).`,
-  );
-}
+/**
+ * A rule's `when`, the one choice that decides what it looks at
+ * (docs/rules.md › Model), as the tools describe it.
+ */
+const WHEN_KINDS_TEXT =
+  "A rule's `when.kind` decides what it looks at: `change` (each new change from Jira: What happened in `event`, optional On issues where in `if`; Inbox, Hide or Clear; Stop other rules), `state` (\"while an issue is …\": each of the user's issues as it is, after each sync; `if` only; an Inbox item while it holds, side effects once when it starts to hold), `day` (each recent workday: logged time; Inbox, Notify, Snooze, Ask the Assistant), `summary` (`{ kind: 'summary', days, at }`, e.g. weekdays at 09:00: the issues matching `if` then, one notification and one optional Inbox item listing them, every slot that has matches).";
 
 export function ruleTools(deps: McpToolDeps): McpToolDef[] {
   const needsConnection = <T>(value: T | undefined): T => {
@@ -91,8 +86,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'rules_list',
       mode: 'read',
-      description:
-        "The user's rules in list order (they run top to bottom), each with id, name, whether it's on, its subject (`issue` or `day`), trigger types and any problem. Use rules_get for one rule's full conditions and actions.",
+      description: `The user's rules in list order (they run top to bottom), each with id, name, whether it's on, its \`when\` and any problem. ${WHEN_KINDS_TEXT} Use rules_get for one rule's full conditions and actions.`,
       input: {},
       run: () => {
         const { data, syncedAt } = read(deps, 'rules', {});
@@ -102,8 +96,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
             name: rule.name,
             enabled: rule.enabled,
             ...(rule.builtIn ? { builtIn: rule.builtIn } : {}),
-            subject: rule.subject,
-            triggers: rule.on.map((t) => t.type),
+            when: rule.when,
             actions: rule.then.map((a) => a.do),
             ...(rule.problem ? { problem: rule.problem } : {}),
           })),
@@ -115,8 +108,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'rules_get',
       mode: 'read',
-      description:
-        'One rule in full (triggers, event and issue conditions, actions, options), in the same JSON shape rules_save takes and rules_export writes.',
+      description: `One rule in full (\`when\`, event and issue conditions, actions, options), in the same JSON shape rules_save takes and rules_export writes. ${WHEN_KINDS_TEXT}`,
       input: { id: z.string().min(1).describe('The rule id.') },
       run: ({ id }) => {
         const { data, syncedAt } = read(deps, 'rules', {});
@@ -151,7 +143,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_history',
       mode: 'read',
       description:
-        'Recent rule runs, newest first: when, what triggered them (change, sync, schedule, on demand, ...), whether it was a dry run, and counts of subjects, matches and actions.',
+        'Recent rule runs, newest first: when, what triggered them (`change`: new changes; `sync`: state and day rules after a sync; `schedule`: summary rules at their time, `catch-up` for slots missed while the app was closed), whether it was a dry run, and counts of subjects, matches and actions.',
       input: {
         limit: z
           .number()
@@ -171,7 +163,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_run',
       mode: 'read',
       description:
-        "Runs rules on demand and returns the engine's result per subject: which rules matched, each condition's trace and what each action did or would do. A dry run by default (nothing changes). `dryRun: false` really applies the actions; that's a write and may wait for the user's approval. To see what one change would do, use rules_test.",
+        "A dry run of the rules over the stored data: change rules over the stored changes, state and day rules over the issues and workdays as they are now, summary rules as if their time had come. Returns the engine's result per subject: which rules matched, each condition's trace and what each action would do. Nothing changes and nothing notifies. To apply the rules to the stored changes, use rules_resort (Re-check Inbox); to see what one change would do, rules_test.",
       input: {
         ruleIds: ruleIds
           .optional()
@@ -181,35 +173,17 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
           .min(1)
           .optional()
           .describe('Only these issues (default: every involved issue).'),
-        dryRun: z
-          .boolean()
-          .default(true)
-          .describe('false to apply the actions for real.'),
       },
-      run: async ({ ruleIds: only, issueKeys, dryRun }, caller) => {
+      run: async ({ ruleIds: only, issueKeys }) => {
         const rules = allRules(deps);
         if (only) requireRules(rules, only);
         const params: CommandParams<'rules.run'> = {
           ruleIds: only,
           issueKeys: issueKeys?.map((k) => k.toUpperCase()),
-          dryRun,
         };
-        if (dryRun) {
-          return ok(
-            needsConnection(await deps.commands.run('rules.run', params, null)),
-          );
-        }
-        requireWriteMode(deps, caller);
-        const which = only ? rulesPhrase(rules, only) : 'every rule that is on';
-        const over = issueKeys
-          ? ` on ${issueKeys.length === 1 ? issueKeys[0] : plural(issueKeys.length, 'issue')}`
-          : '';
-        return writeOrAsk(deps, caller, {
-          tool: 'rules_run',
-          args: { ruleIds: only, issueKeys, dryRun },
-          call: { command: 'rules.run', params },
-          summary: `Run ${which}${over} for real`,
-        });
+        return ok(
+          needsConnection(await deps.commands.run('rules.run', params, null)),
+        );
       },
     }),
 
@@ -245,7 +219,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_draft',
       mode: 'read',
       description:
-        'Builds an On change rule from a short description, through the app\'s rule factory, and returns it with its sentence. Nothing is saved. Status names resolve as rules_find_status does; any that don\'t (unknown or ambiguous) come back in `unresolved` with their candidates and no rule: ask the user, then draft again with the chosen name or its `{ id, name }`. When the user names issues ("when PAY-12 moves to …"), pass `issues` (a rule for specific issues); when they speak of every issue ("whenever anything of mine moves to …"), leave it out and use `role` or `projects`. `by` defaults to `others` (the user\'s own changes don\'t count). Next: rules_check on the returned rule.',
+        'Builds a change rule ("when something changes") from a short description, through the app\'s rule factory, and returns it with its sentence. Nothing is saved. It only builds change rules: for a rule on an issue\'s state, a workday or a summary at a set time, start from rules_get on a similar rule or tell the user to make it in Rules. Status names resolve as rules_find_status does; any that don\'t (unknown or ambiguous) come back in `unresolved` with their candidates and no rule: ask the user, then draft again with the chosen name or its `{ id, name }`. When the user names issues ("when PAY-12 moves to …"), pass `issues` (a rule for specific issues); when they speak of every issue ("whenever anything of mine moves to …"), leave it out and use `role` or `projects`. `by` defaults to `others` (the user\'s own changes don\'t count). Next: rules_check on the returned rule.',
       input: {
         name: z
           .string()
@@ -309,15 +283,8 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
               .describe('Also show a desktop notification.'),
           })
           .describe('What the rule does.'),
-        ends: z
-          .string()
-          .min(1)
-          .optional()
-          .describe(
-            'When the rule turns itself off: `match` (after its first match), `done` (once the issue is done; with `issues` only), or a date (YYYY-MM-DD). Default: never.',
-          ),
       },
-      run: async ({ then, ends, ...rest }) => {
+      run: async ({ then, ...rest }) => {
         const spec: RuleSpec = {
           ...rest,
           then: {
@@ -325,7 +292,6 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
             ...(then.reason ? { reason: then.reason } : {}),
             ...(then.notify ? { notify: true } : {}),
           },
-          ...(ends ? { ends: parseEnds(ends) } : {}),
         };
         return ok(
           needsConnection(
@@ -457,8 +423,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'rules_save',
       mode: 'write',
-      description:
-        "Adds a rule (at the top of the list) or replaces the one with the same id, from a rule object as rules_draft or rules_get returns it; omit `id` to add a new one. The last step after rules_draft and rules_check: when the check found a duplicate, save nothing; when it found `extends`, save that rule with the new keys added to its Issue is instead. Statuses are matched to this Jira site's by id, then name; a rule naming an unknown status is saved turned off with a problem. `apply` answers rules_check's `impact`: true also re-decides the stored changes of the last 30 days with it (in the same undo step); otherwise it applies to new changes only. May wait for approval.",
+      description: `Adds a rule (at the top of the list) or replaces the one with the same id, from a rule object as rules_draft or rules_get returns it; omit \`id\` to add a new one. ${WHEN_KINDS_TEXT} What its \`when\` doesn't allow is dropped (event rows on other kinds, Hide or Clear off change rules, Jira actions on day rules, ...); rules_get shows what was saved. The last step after rules_draft and rules_check: when the check found a duplicate, save nothing; when it found \`extends\`, save that rule with the new keys added to its Issue is instead. Statuses are matched to this Jira site's by id, then name; a rule naming an unknown status is saved turned off with a problem. \`apply\` answers rules_check's \`impact\`: true also re-decides the stored changes of the last 30 days with it (in the same undo step); otherwise it applies to new changes only. May wait for approval.`,
       input: {
         rule: z
           .record(z.string(), z.unknown())

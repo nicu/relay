@@ -83,7 +83,7 @@ Every issue panel and page shows the description as its own section (heading, **
 - With no repository linked, nothing reads code: the answer comes from Jira only, and the system prompt doesn't offer code tools; a recipe that reads code asks for one (Repositories); a rule's fails with `no-repo`.
 - Running a recipe in a conversation where it's already queued or running for the same origin (the user, or the same rule) returns that turn instead of a second one; a rule's ask is never folded into the user's turn, so it still gets its Inbox item. A recipe drafts only in an issue's conversation (a general one has nowhere to post); its answer is a note.
 - The data tools a general conversation calls are checked against their schema first (bounds, defaults), as the MCP server checks them.
-- **Rules run recipes headless**: `assistant.runRecipe { recipeId, issueKey, origin: { kind: 'rule', ruleId } }` (or a scope with `{ kind: 'schedule', ruleId }`) needs no window. It runs in the issue's latest conversation, or a new one; a general recipe gets a new conversation with the scope. The rule watches `assistant.turns` for its turn reaching `done` ([rules.md](rules.md)). Nothing is posted automatically.
+- **Rules run recipes headless**: `assistant.runRecipe { recipeId, issueKey, origin: { kind: 'rule', ruleId } }` (or a scope; a day or summary rule's with `{ kind: 'schedule', ruleId }`) needs no window. It runs in the issue's latest conversation, or a new one; a general recipe gets a new conversation with the scope. The rule watches `assistant.turns` for its turn reaching `done` ([rules.md](rules.md)). Nothing is posted automatically.
 
 ### Applying a draft
 
@@ -127,12 +127,12 @@ Every conversation has them, an issue's or a general one, with or without a link
 | `rules_list`        | The rules in order (the MCP server's own tool)                                                                                        |
 | `rules_get`         | One rule's conditions and actions (the MCP server's own tool)                                                                         |
 | `rules_find_status` | A spoken status against the stored ones, best first (`rules.findStatus`)                                                              |
-| `rules_draft`       | A rule from a short description, its sentence and what it couldn't resolve (`rules.draft`); the model never writes the JSON           |
+| `rules_draft`       | A change rule from a short description, its sentence and what it couldn't resolve (`rules.draft`); the model never writes the JSON    |
 | `rules_check`       | The rule's heads-up: `warnings` (kind and words, as the editor shows them), the examples and the stored-changes count (`rules.check`) |
 | `rules_test`        | Every rule's verdict on one change, real or made up (`rules.testChange`)                                                              |
 | `rules_propose`     | Saves nothing: puts the rule card on the answer (the last call of a turn wins)                                                        |
 
-There is no `rules_save`: the MCP server's other rule tools are left out of a general conversation's data tools. The system prompt gives the steps: resolve every status and ask when one is ambiguous; draft; check; when the check finds a duplicate or **extends**, propose changing that rule (the card then saves over it); when **covered**, say what already does it; rules for specific issues when issues are named, a general rule when the user speaks of every issue; then propose.
+There is no `rules_save`: the MCP server's other rule tools are left out of a general conversation's data tools. The system prompt names the four kinds of rule (When: something changes, while an issue is …, each workday, every … at …) and says `rules_draft` builds only the first, the others are made in Rules; then it gives the steps: resolve every status and ask when one is ambiguous; draft; check; when the check finds a duplicate or **extends**, propose changing that rule (the card then saves over it); when **covered**, say what already does it; rules for specific issues when issues are named, a general rule when the user speaks of every issue; then propose.
 
 **The rule card** (`RuleCardContainer`, `RuleCardPresenter` on `SuggestionBlock`, `view/ruleCardShape.ts`) sits under its answer: `✦ Rule proposed · name` (`Change to “name”` when it changes a saved rule), the rule as a sentence (`ruleSentence`), the heads-up `rules.check` gave when it was proposed (a `Note` each, in the editor's words: `warningText`), and, when saving would move something, the stored-changes question: `Also changes Inbox now: 3 come in, 1 leaves` with **Apply to these** (off). Its buttons:
 

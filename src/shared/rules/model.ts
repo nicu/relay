@@ -29,20 +29,41 @@ export type UserRef = { id: 'me' } | { id: string; name: string };
 
 export const ME: UserRef = { id: 'me' };
 
-export type Trigger =
-  /** An event arrived from Jira. */
-  | { type: 'change' }
-  /** After each sync. */
-  | { type: 'sync' }
-  /** ⌘K; later the Runs tab and MCP. */
-  | { type: 'demand' }
-  /** At `at` (HH:MM, local) on the given weekdays (0 = Sunday). */
-  | { type: 'schedule'; days: number[]; at: string };
+/**
+ * When a rule runs, and so what it looks at (docs/rules.md › Model). One
+ * choice decides its blocks, fields, actions and options.
+ */
+export type RuleWhen =
+  /** When something changes: each new event, and the issue it's on. */
+  | { kind: 'change' }
+  /** While an issue is…: each involved issue's state, after each sync. */
+  | { kind: 'state' }
+  /** Each workday: recent workdays (logged time), after each sync. */
+  | { kind: 'day' }
+  /**
+   * Every … at …: at `at` (HH:MM, local) on the given weekdays (0 = Sunday),
+   * the issues matching then, together.
+   */
+  | { kind: 'summary'; days: number[]; at: string };
 
-export type TriggerType = Trigger['type'];
+export type WhenKind = RuleWhen['kind'];
 
-/** What a rule looks at: an issue (an event on it, or its state), or a workday. */
-export type RuleSubject = 'issue' | 'day';
+export const WHEN_KINDS: WhenKind[] = ['change', 'state', 'day', 'summary'];
+
+/** Weekdays at 09:00: a new summary rule's slot. */
+export const DEFAULT_SUMMARY: RuleWhen = {
+  kind: 'summary',
+  days: [1, 2, 3, 4, 5],
+  at: '09:00',
+};
+
+/** A fresh `when` of this kind (a summary keeps the given slot, if any). */
+export const whenOf = (kind: WhenKind, from?: RuleWhen): RuleWhen =>
+  kind === 'summary'
+    ? from?.kind === 'summary'
+      ? from
+      : DEFAULT_SUMMARY
+    : { kind };
 
 /** The kinds of change an event can be; `any` matches every kind. */
 export type ChangeKind =
@@ -56,7 +77,7 @@ export type ChangeKind =
   | 'field';
 
 export type FieldKey =
-  // The event (issue rules on `change` only)
+  // The event (change rules only)
   | 'change'
   | 'statusFrom'
   | 'statusTo'
@@ -130,8 +151,8 @@ export interface Conditions {
 }
 
 /**
- * Where a condition lives: `event` is What happened (On change rules only),
- * `if` is On issues where (On change) or If (every other rule).
+ * Where a condition lives: `event` is What happened (change rules only),
+ * `if` is On issues where (change rules) or If (every other kind).
  */
 export type ConditionBlock = 'event' | 'if';
 
@@ -144,15 +165,13 @@ export type Action =
   | { do: 'hide' }
   /**
    * The event clears its issue's item: what came before it leaves Inbox,
-   * as Done would. Inbox wins over it (On change rules only).
+   * as Done would. Inbox wins over it (change rules only).
    */
   | { do: 'clear' }
   // Side effects
   | { do: 'notify'; title: string; body?: string }
   | { do: 'snooze'; hours: number }
   | { do: 'mark_read' }
-  | { do: 'run_rule'; rule: string }
-  | { do: 'stop' }
   /**
    * Ask the Assistant: runs a recipe in the background; its draft waits in
    * the conversation and an Inbox item says it's ready. Never posts. Without
@@ -166,11 +185,11 @@ export type Action =
       recipeName: string;
       scope?: ConversationScope;
     }
-  // Jira: ask first until Jira writes exist
-  | { do: 'transition'; to: StatusRef | null; askFirst: boolean }
-  | { do: 'comment'; text: string; askFirst: boolean }
-  | { do: 'set_field'; field: string; value: string; askFirst: boolean }
-  | { do: 'add_to_release'; version: string; askFirst: boolean };
+  // Jira: each asks first (an Inbox item) until Jira writes exist
+  | { do: 'transition'; to: StatusRef | null }
+  | { do: 'comment'; text: string }
+  | { do: 'set_field'; field: string; value: string }
+  | { do: 'add_to_release'; version: string };
 
 export type ActionKind = Action['do'];
 
@@ -181,18 +200,33 @@ export const JIRA_ACTIONS: ActionKind[] = [
   'add_to_release',
 ];
 
+/**
+ * The actions each kind offers (docs/rules.md › Model). Level actions first:
+ * Hide and Clear decide an event, so only change rules have them.
+ */
+export const KIND_ACTIONS: Record<WhenKind, ActionKind[]> = {
+  change: [
+    'needs_me',
+    'hide',
+    'clear',
+    'notify',
+    'snooze',
+    'mark_read',
+    'assistant',
+    ...JIRA_ACTIONS,
+  ],
+  state: ['needs_me', 'notify', 'snooze', 'assistant', ...JIRA_ACTIONS],
+  day: ['needs_me', 'notify', 'snooze', 'assistant'],
+  summary: ['needs_me', 'notify', 'assistant'],
+};
+
+export const allowsAction = (kind: WhenKind, action: ActionKind) =>
+  KIND_ACTIONS[kind].includes(action);
+
 export interface RuleOptions {
-  /** Jira actions ask first (only rules with a Jira action use it). */
-  askBeforeJira: boolean;
+  /** Stop other rules on match: change rules only (one event at a time). */
   stopOnMatch: boolean;
 }
-
-/**
- * When a rule turns itself off (docs/rules.md › Options): after its first
- * match, once its issue is done (rules with Issue is only), or on a date
- * (ISO, local). Absent: never.
- */
-export type RuleEnds = { after: 'match' } | { after: 'done' } | { on: string };
 
 export interface Rule {
   id: string;
@@ -200,29 +234,24 @@ export interface Rule {
   enabled: boolean;
   /** Set on built-in rules: which one, for Reset to default. */
   builtIn?: string;
-  subject: RuleSubject;
-  on: Trigger[];
+  when: RuleWhen;
   /**
-   * What happened: which events count. Used on On change issue rules, where
-   * it needs at least one row; `any` is the explicit "every change".
+   * What happened: which events count. Change rules only, where it needs at
+   * least one row; `any` is the explicit "every change". Empty otherwise.
    */
   event: Conditions;
-  /** On issues where (On change rules, may be empty), else If. */
+  /** On issues where (change rules, may be empty), else If (at least one row). */
   if: Conditions;
   then: Action[];
   options: RuleOptions;
-  /** Why the engine turned it off (an unknown status after import). */
+  /** Why the rule is off until fixed (an unknown status after import, no When). */
   problem?: string;
-  /** When it turns itself off; absent: never. */
-  ends?: RuleEnds;
-  /** When it ended (epoch ms): set as it turns itself off, cleared when turned on. */
-  endedAt?: number;
 }
 
 /** The list filter, from the rule's strongest action. */
 export type RuleKind = 'needs_me' | 'hide' | 'act' | 'other';
 
-/** Does the rule change Jira (so "Ask before changing Jira" applies)? */
+/** Does the rule change Jira (each such action asks first)? */
 export const changesJira = (rule: Pick<Rule, 'then'>) =>
   rule.then.some((action) => JIRA_ACTIONS.includes(action.do));
 
@@ -234,22 +263,20 @@ export function ruleKind(rule: Rule): RuleKind {
   return 'other';
 }
 
-/** Does any of the rule's triggers fire for this run? */
-export const firesOn = (rule: Rule, type: TriggerType) =>
-  rule.on.some((trigger) => trigger.type === type);
+/** Does the rule look at events (a change rule), or at state? */
+export const isEventRule = (rule: Pick<Rule, 'when'>) =>
+  rule.when.kind === 'change';
 
-/** Does the rule look at events (an On change issue rule), or at state? */
-export const isEventRule = (rule: Pick<Rule, 'subject' | 'on'>) =>
-  rule.subject === 'issue' && rule.on.some((t) => t.type === 'change');
+/** Does the rule look at workdays rather than issues? */
+export const isDayRule = (rule: Pick<Rule, 'when'>) => rule.when.kind === 'day';
 
 /** The blocks a rule uses: What happened and On issues where, or just If. */
-export const ruleBlocks = (
-  rule: Pick<Rule, 'subject' | 'on'>,
-): ConditionBlock[] => (isEventRule(rule) ? ['event', 'if'] : ['if']);
+export const ruleBlocks = (rule: Pick<Rule, 'when'>): ConditionBlock[] =>
+  isEventRule(rule) ? ['event', 'if'] : ['if'];
 
 /** Every row in the blocks the rule uses, groups flattened. */
 export function conditionRows(
-  rule: Pick<Rule, 'subject' | 'on' | 'event' | 'if'>,
+  rule: Pick<Rule, 'when' | 'event' | 'if'>,
 ): ConditionRow[] {
   return ruleBlocks(rule).flatMap((block) =>
     rule[block].conditions.flatMap((c) => (isGroup(c) ? c.conditions : [c])),
@@ -261,8 +288,8 @@ export function conditionRows(
  * keys of its _Issue is_ rows at the top level of On issues where (If), when
  * every row there must hold. Empty: a general rule.
  */
-export function ruleIssueKeys(rule: Pick<Rule, 'subject' | 'if'>): string[] {
-  if (rule.subject !== 'issue') return [];
+export function ruleIssueKeys(rule: Pick<Rule, 'when' | 'if'>): string[] {
+  if (isDayRule(rule)) return [];
   const { match, conditions } = rule.if;
   if (match === 'any' && conditions.length > 1) return [];
   const keys = conditions.flatMap((c) =>
@@ -277,7 +304,7 @@ export function ruleIssueKeys(rule: Pick<Rule, 'subject' | 'if'>): string[] {
 }
 
 /** A rule for specific issues: listed under For specific issues. */
-export const isForIssues = (rule: Pick<Rule, 'subject' | 'if'>) =>
+export const isForIssues = (rule: Pick<Rule, 'when' | 'if'>) =>
   ruleIssueKeys(rule).length > 0;
 
 /** Every status a rule names, in conditions and actions. */
@@ -311,7 +338,7 @@ export type FieldKind =
 export interface FieldSpec {
   label: string;
   kind: FieldKind;
-  /** `event`: only on `change`; `issue`: any issue rule; `day`: day rules. */
+  /** `event`: change rules' What happened; `issue`: issue conditions; `day`: day rules. */
   scope: 'event' | 'issue' | 'day';
   ops: Op[];
 }
@@ -493,14 +520,26 @@ export const CATEGORY_LABELS = {
   done: 'Done',
 } as const;
 
-/** The fields a block offers: event fields in What happened, the subject's in If. */
-export function fieldsFor(subject: RuleSubject, block: ConditionBlock) {
-  const scope =
-    subject === 'day' ? 'day' : block === 'event' ? 'event' : 'issue';
+/**
+ * The fields a block offers: event fields in What happened, day fields on
+ * day rules, else issue fields. A change bumps its issue's update time, so
+ * On issues where has no _No update for_.
+ */
+export function fieldsFor(kind: WhenKind, block: ConditionBlock) {
+  const scope = kind === 'day' ? 'day' : block === 'event' ? 'event' : 'issue';
   return (Object.keys(FIELDS) as FieldKey[]).filter(
-    (key) => FIELDS[key].scope === scope,
+    (key) =>
+      FIELDS[key].scope === scope &&
+      !(kind === 'change' && block === 'if' && key === 'noUpdateFor'),
   );
 }
+
+/** Can this field be a row in this kind's block? */
+export const fitsBlock = (
+  kind: WhenKind,
+  block: ConditionBlock,
+  field: FieldKey,
+) => fieldsFor(kind, block).includes(field);
 
 /** The value a fresh row of this field starts with. */
 export function emptyValue(field: FieldKey): ConditionValue {
@@ -520,6 +559,27 @@ export function emptyValue(field: FieldKey): ConditionValue {
 export const needsValue = (op: Op) => op !== 'isEmpty' && op !== 'isNotEmpty';
 
 export const DEFAULT_OPTIONS: RuleOptions = {
-  askBeforeJira: true,
   stopOnMatch: false,
+};
+
+/**
+ * The placeholders each kind fills in Notify text (docs/rules.md ›
+ * Placeholders), without braces.
+ */
+export const PLACEHOLDERS: Record<WhenKind, string[]> = {
+  change: ['key', 'title', 'actor', 'status.from', 'status.to', 'lastComment'],
+  state: ['key', 'title', 'status'],
+  day: ['day', 'logged'],
+  summary: ['count', 'keys'],
+};
+
+/**
+ * A notification's default title, worded for what the rule looks at: an
+ * issue, a workday, or the issues a summary matched.
+ */
+export const NOTIFY_TITLES: Record<WhenKind, string> = {
+  change: '{key} {title}',
+  state: '{key} {title}',
+  day: '{logged} logged on {day}',
+  summary: '{count} matching: {keys}',
 };

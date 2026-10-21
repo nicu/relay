@@ -14,6 +14,8 @@ export interface RuleMatch {
   subject: string;
   since: number;
   active: boolean;
+  /** A summary rule's slot: the issues it matched. */
+  keys?: string[];
 }
 
 export interface RuleHit {
@@ -68,6 +70,11 @@ export interface RulesRepository {
   matches(): RuleMatch[];
   /** Records which subjects a state rule holds for now; returns the newly holding ones. */
   syncMatches(ruleId: string, subjects: string[], now: number): string[];
+  /**
+   * A summary rule's slot: its one item lists `keys` (none: no item),
+   * replacing whatever the rule held before.
+   */
+  syncSummary(ruleId: string, slot: string, keys: string[], now: number): void;
   forgetMatches(ruleId: string): void;
 
   logRun(result: RunResult): number;
@@ -98,6 +105,9 @@ interface RunRow {
   dry_run: number;
   summary: string;
 }
+
+/** A rule as stored: coherent with its When, whoever wrote it (normalize.ts). */
+const body = (rule: Rule) => JSON.stringify(normalizeRule(rule) ?? rule);
 
 export function createRulesRepository(db: Database): RulesRepository {
   const selectRules = db.prepare('SELECT body FROM rules ORDER BY position');
@@ -132,6 +142,14 @@ export function createRulesRepository(db: Database): RulesRepository {
   );
   const deleteMatches = db.prepare(
     'DELETE FROM rule_matches WHERE rule_id = ?',
+  );
+  const insertSummary = db.prepare(
+    `INSERT INTO rule_matches (rule_id, subject, since, active, seen_at, keys) VALUES (?, ?, ?, 1, ?, ?)
+     ON CONFLICT (rule_id, subject) DO UPDATE SET active = 1,
+       seen_at = excluded.seen_at, keys = excluded.keys`,
+  );
+  const endMatches = db.prepare(
+    'UPDATE rule_matches SET active = 0, seen_at = ? WHERE rule_id = ? AND active = 1',
   );
 
   const insertRun = db.prepare(
@@ -198,13 +216,13 @@ export function createRulesRepository(db: Database): RulesRepository {
       transaction(db, () => {
         db.exec('DELETE FROM rules');
         rules.forEach((rule, index) =>
-          insertRule.run(rule.id, index, JSON.stringify(rule), now),
+          insertRule.run(rule.id, index, body(rule), now),
         );
       });
     },
     save(rule) {
       const { max } = maxPosition.get() as { max: number };
-      upsertRule.run(rule.id, max + 1, JSON.stringify(rule), Date.now());
+      upsertRule.run(rule.id, max + 1, body(rule), Date.now());
     },
     remove(id) {
       deleteRule.run(id);
@@ -259,13 +277,23 @@ export function createRulesRepository(db: Database): RulesRepository {
           subject: string;
           since: number;
           active: number;
+          keys: string | null;
         }[]
       ).map((row) => ({
         ruleId: row.rule_id,
         subject: row.subject,
         since: row.since,
         active: row.active === 1,
+        ...(row.keys ? { keys: JSON.parse(row.keys) as string[] } : {}),
       }));
+    },
+    syncSummary(ruleId, slot, keys, now) {
+      transaction(db, () => {
+        endMatches.run(now, ruleId);
+        if (keys.length > 0) {
+          insertSummary.run(ruleId, slot, now, now, JSON.stringify(keys));
+        }
+      });
     },
     syncMatches(ruleId, subjects, now) {
       const holding = new Set(subjects);
@@ -316,8 +344,8 @@ export function createRulesRepository(db: Database): RulesRepository {
       return (selectRuns.all(limit) as unknown as RunRow[]).map((row) => ({
         id: row.id,
         at: row.at,
-        trigger: row.trigger as RunLogEntry['trigger'],
-        source: row.source as RunLogEntry['source'],
+        trigger: row.trigger,
+        source: row.source,
         dryRun: row.dry_run === 1,
         summary: JSON.parse(row.summary) as RunLogEntry['summary'],
       }));

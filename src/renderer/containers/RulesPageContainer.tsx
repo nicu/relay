@@ -2,9 +2,8 @@ import { COMMANDS, type CommandId } from '../../shared/commands';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RulesImportPreview } from '../../shared/commands';
 import type { RuleEntry } from '../../shared/data/rules';
-import { formatDayMonth } from '../../shared/format';
 import { isForIssues, ruleKind, type Rule } from '../../shared/rules/model';
-import { ruleSentence, triggerLabel } from '../../shared/rules/text';
+import { ruleSentence, whenText } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -362,12 +361,7 @@ export function RulesPageContainer() {
               tokens={ruleSentence(rule)}
               enabled={rule.enabled}
               onToggle={() => void toggle.run({ ids: [rule.id] })}
-              when={rule.on.map(triggerLabel).join(', ') || 'never'}
-              ended={
-                !rule.enabled && rule.endedAt
-                  ? `Ended ${formatDayMonth(rule.endedAt)}`
-                  : undefined
-              }
+              when={whenText(rule.when)}
               builtIn={!!rule.builtIn}
               selected={state.selected}
               focused={state.focused}

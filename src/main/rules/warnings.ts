@@ -5,7 +5,6 @@
 import {
   addedActions,
   conditionsWithin,
-  ruleIssueKeys,
   ruleLevel,
   sameActions,
   sameConditions,
@@ -21,7 +20,7 @@ import {
   isGroup,
   needsValue,
   ruleBlocks,
-  ruleIssueKeys as forIssues,
+  ruleIssueKeys,
   sameStatus,
   type ConditionRow,
   type Rule,
@@ -34,9 +33,9 @@ import type { RuleExamination } from './service';
 
 const ref = (rule: Rule) => ({ id: rule.id, name: rule.name });
 
-/** Stops the rules below it (an option or a Stop action). */
+/** Stops the rules below it (Stop other rules, change rules only). */
 export const stops = (rule: Rule) =>
-  rule.options.stopOnMatch || rule.then.some((a) => a.do === 'stop');
+  rule.when.kind === 'change' && rule.options.stopOnMatch;
 
 /** A row still being filled in: it never matches, and says nothing yet. */
 const unfinished = (row: ConditionRow) =>
@@ -163,7 +162,7 @@ export function ruleWarnings(input: {
   const running = others.filter((r) => r.enabled && !r.problem);
   const warnings: RuleWarning[] = [];
 
-  const keys = forIssues(draft).map((k) => k.toUpperCase());
+  const keys = ruleIssueKeys(draft).map((k) => k.toUpperCase());
   const unknownIssues = examination
     ? keys.filter((k) => !examination.known.has(k))
     : [];

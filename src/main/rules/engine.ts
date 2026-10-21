@@ -4,19 +4,17 @@
 
 import type { TurnOrigin } from '../../shared/assistant';
 import type { ConversationScope } from '../../shared/conversations';
-import {
-  JIRA_ACTIONS,
-  firesOn,
-  type Action,
-  type Rule,
-  type TriggerType,
-} from '../../shared/rules/model';
+import { formatDuration } from '../../shared/calendar';
+import { plural } from '../../shared/format';
+import { JIRA_ACTIONS, type Action, type Rule } from '../../shared/rules/model';
 import type {
   ActionOutcome,
+  ConditionTrace,
   Level,
   RuleOutcome,
   RunResult,
   RunSource,
+  RunTrigger,
   SubjectResult,
 } from '../../shared/rules/run';
 import {
@@ -24,19 +22,16 @@ import {
   actionSummary,
   fillPlaceholders,
   scopeText,
+  type PlaceholderName,
 } from '../../shared/rules/text';
 import type { StoredEvent } from '../db/inbox';
 import type { RuleAsk } from '../db/rules';
-import {
-  evaluate,
-  isEventRule,
-  type EvalContext,
-  type Subject,
-} from './evaluate';
+import { evaluate, type EvalContext, type Subject } from './evaluate';
 import type { DayFacts, IssueFacts } from './facts';
 
 export interface EngineInput {
-  trigger: TriggerType;
+  /** Which kinds run (`RunTrigger`): change, state and day, summary, or all. */
+  trigger: RunTrigger;
   source: RunSource;
   dryRun: boolean;
   /**
@@ -49,11 +44,11 @@ export interface EngineInput {
   me: string;
   /** Every rule, in list order; disabled ones are skipped. */
   rules: Rule[];
-  /** Only these rules run (a scheduled rule, "Run rule …"). */
+  /** Only these rules run (the summaries due, or a check of some rules). */
   only?: string[];
-  /** Event subjects (new events on `change`; stored ones on demand). */
+  /** Event subjects (new events on `change`; stored ones on a check). */
   events: { event: StoredEvent; issue: IssueFacts }[];
-  /** Issue subjects for state rules. */
+  /** Issue subjects for state and summary rules. */
   issues: IssueFacts[];
   /** Day subjects for day rules. */
   days: DayFacts[];
@@ -80,8 +75,13 @@ export interface AssistantRequest {
 
 export type Effect =
   | { kind: 'level'; eventId: string; level: Level; ruleIds: string[] }
-  /** The complete set of subjects a state rule holds for now. */
+  /** The complete set of subjects a state or day rule holds for now. */
   | { kind: 'holds'; ruleId: string; subjects: string[] }
+  /**
+   * A summary rule's slot: its Inbox item lists `keys` (none: no item),
+   * replacing the previous slot's. `slot` is the run time.
+   */
+  | { kind: 'summary'; ruleId: string; slot: string; keys: string[] }
   | {
       kind: 'notify';
       title: string;
@@ -96,8 +96,6 @@ export type Effect =
   | { kind: 'assistant'; request: AssistantRequest }
   | { kind: 'hit'; ruleId: string; subject: string; eventId?: string };
 
-const MAX_DEPTH = 3;
-
 const subjectKey = (subject: Subject) =>
   subject.kind === 'day' ? subject.day.day : subject.issue.key;
 
@@ -107,23 +105,37 @@ const itemId = (subject: Subject, rule: Rule) =>
     ? `issue:${subject.issue.key}`
     : `rule:${rule.id}:${subjectKey(subject)}`;
 
-function placeholders(subject: Subject) {
-  if (subject.kind === 'day')
-    return { key: subject.day.day, title: subject.day.day };
+/** What a rule's text placeholders read for this subject (model.ts › PLACEHOLDERS). */
+function placeholders(
+  subject: Subject,
+): Partial<Record<PlaceholderName, string>> {
+  if (subject.kind === 'day') {
+    return {
+      day: subject.day.day,
+      logged: formatDuration(subject.day.loggedSeconds),
+    };
+  }
   const { issue } = subject;
-  const event = subject.kind === 'event' ? subject.event : undefined;
+  if (subject.kind === 'issue') {
+    return { key: issue.key, title: issue.summary, status: issue.status.name };
+  }
+  const { event } = subject;
   return {
     key: issue.key,
     title: issue.summary,
-    actor: event?.actor?.name ?? '',
-    'status.from': event?.from ?? '',
-    'status.to': event?.to ?? issue.status.name,
+    actor: event.actor?.name ?? '',
+    'status.from': event.from ?? '',
+    'status.to': event.to ?? issue.status.name,
     lastComment:
-      event?.type === 'comment' || event?.type === 'mention'
+      event.type === 'comment' || event.type === 'mention'
         ? (event.body ?? '')
         : '',
   };
 }
+
+/** A notification's title when the action leaves it empty. */
+const defaultTitle = (subject: Subject, rule: Rule) =>
+  `${subjectKey(subject)} · ${rule.name}`;
 
 /** What an event's matching rules decided: Inbox, and clearing. */
 interface Levels {
@@ -133,15 +145,24 @@ interface Levels {
 
 interface SubjectRun {
   subject: Subject;
-  /** For state rules: the subject was already held before this run. */
+  /** For state and day rules: the subject was already held before this run. */
   held: boolean;
 }
+
+/** Each kind of rule a run of this trigger looks at. */
+const RUNS: Record<RunTrigger, Rule['when']['kind'][]> = {
+  change: ['change'],
+  sync: ['state', 'day'],
+  schedule: ['summary'],
+  check: ['change', 'state', 'day', 'summary'],
+};
 
 export function runRules(input: EngineInput): {
   result: RunResult;
   effects: Effect[];
 } {
   const { trigger, dryRun, now } = input;
+  const kinds = new Set(RUNS[trigger]);
   const ctx: EvalContext = { me: input.me, now };
   const effects: Effect[] = [];
   const keep = !dryRun || !!input.keepEffects;
@@ -150,10 +171,10 @@ export function runRules(input: EngineInput): {
     if (keep) effects.push(effect);
   };
   const subjects: SubjectResult[] = [];
-  const byId = new Map(input.rules.map((rule) => [rule.id, rule]));
   const runs = (rule: Rule) =>
     rule.enabled &&
     !rule.problem &&
+    kinds.has(rule.when.kind) &&
     (!input.only || input.only.includes(rule.id));
   let evaluated = 0;
 
@@ -167,14 +188,13 @@ export function runRules(input: EngineInput): {
     run: SubjectRun,
     outcome: RuleOutcome,
     levels: Levels,
-    depth: number,
   ): boolean => {
     const { subject } = run;
     const key = subjectKey(subject);
     const issueKey = subject.kind === 'day' ? undefined : subject.issue.key;
     const eventId = subject.kind === 'event' ? subject.event.id : undefined;
     const values = placeholders(subject);
-    let stop = rule.options.stopOnMatch;
+    const stop = subject.kind === 'event' && rule.options.stopOnMatch;
 
     for (const [index, action] of rule.then.entries()) {
       const out = (status: ActionOutcome['status'], reason?: string) =>
@@ -184,15 +204,9 @@ export function runRules(input: EngineInput): {
           status,
           ...(reason ? { reason } : {}),
         });
-      // Side effects of a state rule fire once, when it starts to hold.
-      // `run_rule` passes the skip on to the rule it runs, so levels still apply.
-      const sideEffect = ![
-        'needs_me',
-        'hide',
-        'clear',
-        'stop',
-        'run_rule',
-      ].includes(action.do);
+      // Side effects of a state or day rule fire once, when it starts to
+      // hold.
+      const sideEffect = !['needs_me', 'hide', 'clear'].includes(action.do);
       if (sideEffect && run.held) {
         out('skipped', 'Already held before this run');
         continue;
@@ -214,15 +228,12 @@ export function runRules(input: EngineInput): {
           levels.clears.add(rule.id);
           out(doneStatus);
           break;
-        case 'stop':
-          stop = true;
-          out(doneStatus);
-          break;
         case 'notify':
           apply({
             kind: 'notify',
             title:
-              fillPlaceholders(action.title, values) || `${key} · ${rule.name}`,
+              fillPlaceholders(action.title, values).trim() ||
+              defaultTitle(subject, rule),
             ...(action.body
               ? { body: fillPlaceholders(action.body, values) }
               : {}),
@@ -248,22 +259,6 @@ export function runRules(input: EngineInput): {
           });
           out(doneStatus);
           break;
-        case 'run_rule': {
-          const target = byId.get(action.rule);
-          if (!target || target.id === rule.id || depth >= MAX_DEPTH) {
-            out('skipped', target ? 'Would loop' : 'The rule no longer exists');
-            break;
-          }
-          const nested = runRule(target, run, levels, depth + 1);
-          out(
-            doneStatus,
-            nested.matched
-              ? `Ran “${target.name}”`
-              : `“${target.name}” didn’t match`,
-          );
-          if (nested.stop) stop = true;
-          break;
-        }
         case 'assistant': {
           if (!action.recipeId) {
             out('skipped', 'Pick a recipe');
@@ -273,10 +268,10 @@ export function runRules(input: EngineInput): {
             out('skipped', input.noDrafts);
             break;
           }
-          // A day rule or a schedule is a scheduled run (the Assistant
-          // page's "Scheduled"); a change or a sync is the rule's.
+          // A day rule is a scheduled run (the Assistant page's
+          // "Scheduled"); a change or a state is the rule's.
           const origin: TurnOrigin =
-            subject.kind === 'day' || trigger === 'schedule'
+            subject.kind === 'day'
               ? { kind: 'schedule', ruleId: rule.id }
               : { kind: 'rule', ruleId: rule.id };
           const scope: ConversationScope | undefined =
@@ -366,7 +361,6 @@ export function runRules(input: EngineInput): {
     rule: Rule,
     run: SubjectRun,
     levels: Levels,
-    depth: number,
   ): { matched: boolean; stop: boolean; outcome: RuleOutcome } => {
     const { matched, trace } = evaluate(rule, run.subject, ctx);
     const outcome: RuleOutcome = {
@@ -376,7 +370,7 @@ export function runRules(input: EngineInput): {
       conditions: trace,
       actions: [],
     };
-    const stop = matched ? act(rule, run, outcome, levels, depth) : false;
+    const stop = matched ? act(rule, run, outcome, levels) : false;
     return { matched, stop, outcome };
   };
 
@@ -392,7 +386,7 @@ export function runRules(input: EngineInput): {
     const matched: RuleOutcome[] = [];
     for (const rule of rules) {
       const run = { subject, held: held(rule) };
-      const result = runRule(rule, run, levels, 0);
+      const result = runRule(rule, run, levels);
       if (result.matched) {
         matched.push(result.outcome);
         onMatch?.(rule);
@@ -402,12 +396,9 @@ export function runRules(input: EngineInput): {
     return { levels, matched };
   };
 
-  // Events: rules that look at changes.
+  // Events: change rules.
   const eventRules = input.rules.filter(
-    (rule) =>
-      runs(rule) &&
-      isEventRule(rule) &&
-      (trigger === 'change' ? firesOn(rule, 'change') : trigger === 'demand'),
+    (rule) => runs(rule) && rule.when.kind === 'change',
   );
   if (eventRules.length > 0 || trigger === 'change') {
     for (const { event, issue } of input.events) {
@@ -442,26 +433,24 @@ export function runRules(input: EngineInput): {
     }
   }
 
-  // State and day rules.
-  if (trigger !== 'change') {
+  // State and day rules: each issue or workday as it is now.
+  if (kinds.has('state') || kinds.has('day')) {
     const stateRules = input.rules.filter(
       (rule) =>
-        runs(rule) &&
-        !isEventRule(rule) &&
-        (trigger === 'demand' || firesOn(rule, trigger)),
+        runs(rule) && (rule.when.kind === 'state' || rule.when.kind === 'day'),
     );
     const holds = new Map(stateRules.map((rule) => [rule.id, [] as string[]]));
-    const kinds: { rules: Rule[]; subjects: Subject[] }[] = [
+    const groups: { rules: Rule[]; subjects: Subject[] }[] = [
       {
-        rules: stateRules.filter((rule) => rule.subject === 'issue'),
+        rules: stateRules.filter((rule) => rule.when.kind === 'state'),
         subjects: input.issues.map((issue) => ({ kind: 'issue', issue })),
       },
       {
-        rules: stateRules.filter((rule) => rule.subject === 'day'),
+        rules: stateRules.filter((rule) => rule.when.kind === 'day'),
         subjects: input.days.map((day) => ({ kind: 'day', day })),
       },
     ];
-    for (const { rules, subjects: list } of kinds) {
+    for (const { rules, subjects: list } of groups) {
       if (rules.length === 0) continue;
       for (const subject of list) {
         const key = subjectKey(subject);
@@ -471,7 +460,7 @@ export function runRules(input: EngineInput): {
           (rule) => input.holding.get(rule.id)?.has(key) ?? false,
           (rule) => holds.get(rule.id)?.push(key),
         );
-        if (matched.length > 0 || trigger === 'demand') {
+        if (matched.length > 0) {
           subjects.push({
             subject: key,
             title: subject.kind === 'day' ? key : subject.issue.summary,
@@ -483,6 +472,119 @@ export function runRules(input: EngineInput): {
     for (const [ruleId, list] of holds) {
       apply({ kind: 'holds', ruleId, subjects: list });
     }
+  }
+
+  // Summary rules: once per rule, over the issues matching now. Nothing
+  // when none do, and every slot that has matches, not only the first.
+  for (const rule of input.rules) {
+    if (!runs(rule) || rule.when.kind !== 'summary') continue;
+    evaluated++;
+    const traces: ConditionTrace[] = [];
+    const matched: IssueFacts[] = [];
+    for (const issue of input.issues) {
+      const { matched: hit, trace } = evaluate(
+        rule,
+        { kind: 'issue', issue },
+        ctx,
+      );
+      if (!hit) continue;
+      matched.push(issue);
+      traces.push({
+        label: issue.key,
+        ok: true,
+        seen: issue.summary,
+        rows: trace,
+      });
+    }
+    const keys = matched.map((issue) => issue.key);
+    const slot = String(now);
+    // The previous slot's item goes either way: the next slot replaces it.
+    apply({
+      kind: 'summary',
+      ruleId: rule.id,
+      slot,
+      keys: rule.then.some((a) => a.do === 'needs_me') ? keys : [],
+    });
+    if (keys.length === 0) continue;
+    const outcome: RuleOutcome = {
+      ruleId: rule.id,
+      ruleName: rule.name,
+      matched: true,
+      conditions: traces,
+      actions: [],
+    };
+    const values = { count: String(keys.length), keys: keys.join(', ') };
+    const count = plural(keys.length, 'issue');
+    for (const action of rule.then) {
+      const out = (status: ActionOutcome['status'], reason?: string) =>
+        outcome.actions.push({
+          do: action.do,
+          label: `${ACTION_LABELS[action.do]} · ${actionSummary(action)}`,
+          status,
+          ...(reason ? { reason } : {}),
+        });
+      switch (action.do) {
+        case 'needs_me':
+          out(doneStatus);
+          break;
+        case 'notify':
+          apply({
+            kind: 'notify',
+            title:
+              fillPlaceholders(action.title, values).trim() ||
+              `${rule.name} · ${count}`,
+            body: action.body
+              ? fillPlaceholders(action.body, values)
+              : values.keys,
+            ruleId: rule.id,
+          });
+          out(doneStatus);
+          break;
+        case 'assistant': {
+          if (!action.recipeId) {
+            out('skipped', 'Pick a recipe');
+            break;
+          }
+          if (input.noDrafts) {
+            out('skipped', input.noDrafts);
+            break;
+          }
+          // One general run: its own scope, else the issues matched now.
+          const scope: ConversationScope =
+            action.scope &&
+            !(action.scope.kind === 'issues' && action.scope.keys.length === 0)
+              ? action.scope
+              : { kind: 'issues', keys };
+          apply({
+            kind: 'assistant',
+            request: {
+              ruleId: rule.id,
+              recipeId: action.recipeId,
+              recipeName: action.recipeName,
+              scope,
+              origin: { kind: 'schedule', ruleId: rule.id },
+            },
+          });
+          out(
+            doneStatus,
+            dryRun
+              ? `Would draft “${action.recipeName}” for ${scopeText(scope)}`
+              : `Drafting “${action.recipeName}”; it waits for you in Inbox`,
+          );
+          break;
+        }
+        default:
+          out('skipped', 'Not on a summary');
+      }
+    }
+    if (keep) {
+      effects.push({ kind: 'hit', ruleId: rule.id, subject: keys.join(', ') });
+    }
+    subjects.push({
+      subject: keys.join(', '),
+      title: `${rule.name} · ${count}`,
+      rules: [outcome],
+    });
   }
 
   const outcomes = subjects.flatMap((s) => s.rules);

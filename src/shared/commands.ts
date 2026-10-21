@@ -686,11 +686,12 @@ export interface CommandMap {
 
   // Rules (main): the engine and files.
   /**
-   * Runs rules on demand: the given ones (default: every enabled rule) over
-   * the given issues (default: every involved issue). Dry run by default.
+   * A dry run of every kind of rule over the stored data: the given rules
+   * (default: every enabled one) over the given issues (default: every
+   * involved issue). Nothing is stored (MCP `rules_run`).
    */
   'rules.run': Spec<
-    { ruleIds?: string[]; issueKeys?: string[]; dryRun?: boolean } | undefined,
+    { ruleIds?: string[]; issueKeys?: string[] } | undefined,
     RunResult
   >;
   /** Saves rules to a JSON file the user picks (all rules when `ids` is absent). */
@@ -1876,7 +1877,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'mcp.regenerateToken': { host: 'main', title: 'Regenerate MCP Token' },
   'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
 
-  'rules.run': { host: 'main', title: 'Run Rules' },
+  'rules.run': { host: 'main', title: 'Dry Run Rules' },
   'rules.testChange': { host: 'main', title: 'Test a Change' },
   'rules.saveImpact': { host: 'main', title: 'What Saving Changes' },
   'rules.check': { host: 'main', title: 'Check Rule' },

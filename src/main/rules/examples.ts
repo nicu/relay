@@ -18,7 +18,7 @@ import {
   CATEGORY_LABELS,
   DEFAULT_OPTIONS,
   FIELDS,
-  firesOn,
+  isDayRule,
   isEventRule,
   isGroup,
   ruleBlocks,
@@ -104,16 +104,13 @@ export interface ExampleContext extends VerdictContext {
 /** A rule that runs over this kind of subject, as the engine would. */
 function runsOn(rule: Rule, subject: Subject) {
   if (!rule.enabled || rule.problem) return false;
-  if (subject.kind === 'event') {
-    return isEventRule(rule) && firesOn(rule, 'change');
-  }
-  if (subject.kind === 'day') return rule.subject === 'day';
-  return rule.subject === 'issue' && !isEventRule(rule);
+  if (subject.kind === 'event') return isEventRule(rule);
+  if (subject.kind === 'day') return isDayRule(rule);
+  return rule.when.kind === 'state' || rule.when.kind === 'summary';
 }
 
-const stops = (rule: Rule, outcome: RuleOutcome) =>
-  rule.options.stopOnMatch ||
-  outcome.actions.some((a) => a.do === 'stop' && a.status !== 'skipped');
+/** Stops the rules below it: Stop other rules, on change rules. */
+const stops = (rule: Rule) => isEventRule(rule) && rule.options.stopOnMatch;
 
 /** One condition, labelled as the editor's row reads. */
 export function conditionLabel(condition: Condition) {
@@ -122,14 +119,13 @@ export function conditionLabel(condition: Condition) {
   return `${condition.match === 'all' ? 'All' : 'Any'} of (${condition.conditions.map(rowLabel).join(joiner)})`;
 }
 
-/** A one-condition rule of the draft's subject: tests a condition alone. */
-function probe(subject: Rule['subject'], condition: Condition): Rule {
+/** A one-condition rule over a state or a day: tests a condition alone. */
+function probe(kind: 'state' | 'day', condition: Condition): Rule {
   return {
     id: '',
     name: '',
     enabled: true,
-    subject,
-    on: [{ type: 'demand' }],
+    when: { kind },
     event: { match: 'all', conditions: [] },
     if: { match: 'all', conditions: [condition] },
     then: [],
@@ -142,7 +138,7 @@ function holds(
   subject: Subject,
   ctx: Pick<VerdictContext, 'me' | 'now'>,
 ) {
-  const kind = subject.kind === 'day' ? 'day' : 'issue';
+  const kind = subject.kind === 'day' ? 'day' : 'state';
   return evaluate(probe(kind, condition), subject, ctx);
 }
 
@@ -198,10 +194,16 @@ const rowsOf = (rule: Rule) =>
  * place: the level, the rule that set it, Notify, what other rules did.
  */
 export function verdictOf(subject: Subject, ctx: VerdictContext): Verdict {
-  const { rules, draftId, me, now } = ctx;
+  const { draftId, me, now } = ctx;
+  // On one issue, a summary rule does what a state rule does: it matches
+  // the issue or not, and its actions say what that issue adds.
+  const rules = ctx.rules.map(
+    (r): Rule =>
+      r.when.kind === 'summary' ? { ...r, when: { kind: 'state' } } : r,
+  );
   const byId = new Map(rules.map((r) => [r.id, r]));
   const { result, effects } = runRules({
-    trigger: subject.kind === 'event' ? 'change' : 'demand',
+    trigger: subject.kind === 'event' ? 'change' : 'sync',
     source: 'editor',
     dryRun: true,
     keepEffects: true,
@@ -219,7 +221,7 @@ export function verdictOf(subject: Subject, ctx: VerdictContext): Verdict {
   const ran = result.subjects[0]?.rules ?? [];
   const last = ran.at(-1);
   const stopper =
-    last && byId.get(last.ruleId) && stops(byId.get(last.ruleId)!, last)
+    last && byId.get(last.ruleId) && stops(byId.get(last.ruleId)!)
       ? last
       : undefined;
 
@@ -532,10 +534,9 @@ function force(
   ctx: ExampleContext,
 ) {
   const { me } = ctx;
-  const subject: Subject =
-    ctx.draft.subject === 'day'
-      ? { kind: 'day', day: d.day }
-      : { kind: 'event', issue: d.issue, event: d.event };
+  const subject: Subject = isDayRule(ctx.draft)
+    ? { kind: 'day', day: d.day }
+    : { kind: 'event', issue: d.issue, event: d.event };
   if (holds(row, subject, ctx).matched === want) return;
   const positive = row.op === 'is' || row.op === 'has';
   /** The value should be among the row's (else outside them). */
@@ -935,7 +936,7 @@ const issueOnly = (condition: Condition) =>
 export function ruleExamples(ctx: ExampleContext): RuleExample[] {
   const { draft, now } = ctx;
   const m = materials(ctx);
-  const dayRule = draft.subject === 'day';
+  const dayRule = isDayRule(draft);
   const eventRule = isEventRule(draft);
 
   /** The most recently updated stored subject the variant's issue rows fit. */

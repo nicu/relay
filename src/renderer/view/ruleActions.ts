@@ -14,8 +14,6 @@ export const ACTION_IDENTITY: Record<
   notify: { icon: 'bell', tone: 'notify' },
   snooze: { icon: 'snooze', tone: 'flow' },
   mark_read: { icon: 'dot-hollow', tone: 'flow' },
-  run_rule: { icon: 'rule', tone: 'flow' },
-  stop: { icon: 'stop', tone: 'flow' },
   assistant: { icon: 'sparkle', tone: 'agent' },
   transition: { icon: 'status-change', tone: 'jira' },
   comment: { icon: 'comment', tone: 'jira' },
@@ -23,7 +21,7 @@ export const ACTION_IDENTITY: Record<
   add_to_release: { icon: 'release', tone: 'jira' },
 };
 
-/** The `+ Add action` menu, grouped. */
+/** The `+ Add action` menu, grouped; each rule's When offers only its own. */
 export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
   {
     title: 'App',
@@ -34,5 +32,4 @@ export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
     title: 'Jira',
     kinds: ['transition', 'comment', 'set_field', 'add_to_release'],
   },
-  { title: 'Order', kinds: ['run_rule', 'stop'] },
 ];

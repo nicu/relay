@@ -1,6 +1,7 @@
 // The rules service: gathers subjects from local data, runs the engine,
 // applies its effects (levels, matches, item state, asks, notifications) and
-// logs the run. Every entry point (sync, schedule, ⌘K, the editor) calls it.
+// logs the run. Every entry point (sync, the scheduler, MCP, the editor)
+// calls it.
 
 import { eventActor, eventText } from '../../shared/inbox-text';
 import { addDays, DAY_MS, isoDate, startOfWeek } from '../../shared/calendar';
@@ -21,12 +22,13 @@ import {
   BUILT_IN_RULES,
 } from '../../shared/rules/builtins';
 import type { AssistantTurn } from '../../shared/assistant';
-import {
-  isEventRule,
-  type Rule,
-  type TriggerType,
-} from '../../shared/rules/model';
-import type { RuleOutcome, RunResult, RunSource } from '../../shared/rules/run';
+import { isDayRule, isEventRule, type Rule } from '../../shared/rules/model';
+import type {
+  RuleOutcome,
+  RunResult,
+  RunSource,
+  RunTrigger,
+} from '../../shared/rules/run';
 import { keepWindow, type Preferences } from '../../shared/settings';
 import { topics } from '../../shared/data/topics';
 import { buildInbox, type BuiltInbox, type InboxInputs } from '../data/inbox';
@@ -47,7 +49,6 @@ import {
   type AssistantRequest,
   type Effect,
 } from './engine';
-import { endedByMatch, endedByState, doneWatched, endRules } from './ends';
 import { evaluate, type Subject } from './evaluate';
 import { ruleExamples, testSubject, verdictOf } from './examples';
 import {
@@ -147,8 +148,6 @@ export function createRulesService(deps: RulesServiceDeps) {
   const { rules: repo, inbox } = deps;
   /** Starts Ask the Assistant runs (features/rules: `assistant.runRecipe`). */
   let startDrafts: (requests: AssistantRequest[]) => void = () => undefined;
-  /** Told when rules turned themselves off (features/rules: the list changed). */
-  let rulesEnded: () => void = () => undefined;
   /** Logs, hits and notifications kept locally (Settings → run history). */
   const keep = () => keepWindow(deps.preferences());
 
@@ -318,31 +317,6 @@ export function createRulesService(deps: RulesServiceDeps) {
     return map;
   };
 
-  /** Turns `ids` off as ended (docs/rules.md › Options, Ends). */
-  const end = (ids: Set<string>) => {
-    if (ids.size === 0) return false;
-    repo.replaceAll(endRules(repo.list(), ids, now()));
-    rulesEnded();
-    return true;
-  };
-
-  /**
-   * Rules due to end now: on their date, or once their issues are done.
-   * Checked after sync, when issues change, on the scheduler's tick and at
-   * launch. Returns whether any ended.
-   */
-  const checkEnds = () => {
-    const list = repo.list();
-    const issues = deps.issues.byKeys(doneWatched(list));
-    return end(
-      endedByState(
-        list,
-        isoDate(new Date(now())),
-        (key) => issues.get(key)?.status.category,
-      ),
-    );
-  };
-
   /** Writes a run's effects and log; returns the notifications it wants. */
   const apply = (result: RunResult, effects: Effect[]) => {
     const at = result.at;
@@ -363,6 +337,9 @@ export function createRulesService(deps: RulesServiceDeps) {
         switch (effect.kind) {
           case 'holds':
             repo.syncMatches(effect.ruleId, effect.subjects, at);
+            break;
+          case 'summary':
+            repo.syncSummary(effect.ruleId, effect.slot, effect.keys, at);
             break;
           case 'notify':
             pending.push({
@@ -417,7 +394,7 @@ export function createRulesService(deps: RulesServiceDeps) {
   };
 
   const run = (input: {
-    trigger: TriggerType;
+    trigger: RunTrigger;
     source: RunSource;
     dryRun: boolean;
     events?: StoredEvent[];
@@ -462,10 +439,10 @@ export function createRulesService(deps: RulesServiceDeps) {
     });
     if (input.dryRun) return result;
     // A run over part of the issues doesn't know what else still holds.
-    const applied = keys ? effects.filter((e) => e.kind !== 'holds') : effects;
+    const applied = keys
+      ? effects.filter((e) => e.kind !== 'holds' && e.kind !== 'summary')
+      : effects;
     const { pending, drafts } = apply(result, applied);
-    // Rules that end after their first match: this was it.
-    end(endedByMatch(repo.list(), result));
     // Queued once the run is stored; each lands in its conversation.
     if (drafts.length > 0) startDrafts(drafts);
     // Notify for Inbox items: a new event that reaches Inbox notifies, as
@@ -663,7 +640,6 @@ export function createRulesService(deps: RulesServiceDeps) {
   const unstop = (draft: Rule): Rule => ({
     ...draft,
     options: { ...draft.options, stopOnMatch: false },
-    then: draft.then.filter((a) => a.do !== 'stop'),
   });
 
   /** Sends to Inbox in this outcome. */
@@ -673,8 +649,9 @@ export function createRulesService(deps: RulesServiceDeps) {
 
   /**
    * Over the last 30 days, with the draft's own Stop off: what it sends to
-   * Inbox, and which other rules send the changes it matches there. A state
-   * or day rule counts the involved issues and workdays it holds for now.
+   * Inbox, and which other rules send the changes it matches there. A state,
+   * day or summary rule counts the involved issues and workdays it holds
+   * for now.
    */
   const recentOf = (
     draft: Rule,
@@ -693,12 +670,11 @@ export function createRulesService(deps: RulesServiceDeps) {
       const involved = new Set(
         RULE_SCOPE.flatMap((view) => deps.issues.list(view)).map((i) => i.key),
       );
-      const subjects: Subject[] =
-        draft.subject === 'day'
-          ? days.map((day) => ({ kind: 'day', day }))
-          : [...snap.facts.values()]
-              .filter((issue) => involved.has(issue.key))
-              .map((issue) => ({ kind: 'issue', issue }));
+      const subjects: Subject[] = isDayRule(draft)
+        ? days.map((day) => ({ kind: 'day', day }))
+        : [...snap.facts.values()]
+            .filter((issue) => involved.has(issue.key))
+            .map((issue) => ({ kind: 'issue', issue }));
       return {
         sentToInbox: subjects.filter((s) => evaluate(draft, s, ctx).matched)
           .length,
@@ -830,11 +806,6 @@ export function createRulesService(deps: RulesServiceDeps) {
     onDrafts(start: (requests: AssistantRequest[]) => void) {
       startDrafts = start;
     },
-    /** Who hears that rules ended (features/rules). */
-    onEnded(listener: () => void) {
-      rulesEnded = listener;
-    },
-    checkEnds,
     checkedWeeks,
     dayInputs,
     holding,
@@ -851,8 +822,6 @@ export function createRulesService(deps: RulesServiceDeps) {
       newEvents: StoredEvent[],
       options: { quiet?: boolean; first?: boolean } = {},
     ) {
-      // A rule past its date doesn't run again.
-      checkEnds();
       const snap = snapshot();
       const prune = () => {
         const before = now() - keep();
@@ -862,7 +831,6 @@ export function createRulesService(deps: RulesServiceDeps) {
       if (!deps.preferences().rulesRunAfterSync) {
         backfill(snap);
         resolveAsks(snap);
-        checkEnds();
         prune();
         return;
       }
@@ -894,8 +862,6 @@ export function createRulesService(deps: RulesServiceDeps) {
         noDrafts: options.first ? FIRST_SYNC : undefined,
       });
       resolveAsks(snap);
-      // Issues the sync moved to Done end the rules made for them.
-      checkEnds();
       prune();
     },
 
@@ -905,17 +871,19 @@ export function createRulesService(deps: RulesServiceDeps) {
       return { field, template: templateOf(involvedRaws(), field) };
     },
 
-    /** State rules re-checked after an edit, without side effects. */
+    /**
+     * State and day rules re-checked after an edit, without side effects:
+     * what holds now shows in Inbox, and counts as already holding, so an
+     * edit never notifies. Summary rules wait for their slot.
+     */
     recheckState() {
       const me = deps.me();
       if (!me) return;
       const facts = scope(inbox.events());
       const { days } = dayInputs();
-      // Every state rule, whatever its triggers (`demand` runs them all).
-      // Applied, so `holds` comes back, but only `holds` is used: an edit
-      // never notifies.
+      // Applied, so `holds` comes back, but only `holds` is used.
       const { effects } = runRules({
-        trigger: 'demand',
+        trigger: 'sync',
         source: 'editor',
         dryRun: false,
         now: now(),
@@ -926,8 +894,15 @@ export function createRulesService(deps: RulesServiceDeps) {
         days,
         holding: holding(),
       });
-      // Rules turned off or deleted hold for nothing.
-      const ran = new Set<string>();
+      // Rules turned off, deleted or no longer state or day rules hold for
+      // nothing; a summary's item stays until its next slot.
+      const summaries = new Set(
+        repo
+          .list()
+          .filter((r) => r.enabled && r.when.kind === 'summary')
+          .map((r) => r.id),
+      );
+      const ran = new Set<string>(summaries);
       for (const effect of effects) {
         if (effect.kind !== 'holds') continue;
         ran.add(effect.ruleId);
@@ -967,8 +942,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         draftId: draft.id,
       });
       const open = unstop(draft);
-      const stopsItself =
-        draft.options.stopOnMatch || draft.then.some((a) => a.do === 'stop');
+      const stopsItself = isEventRule(draft) && draft.options.stopOnMatch;
       const unstopped = stopsItself
         ? ruleExamples({
             ...context,

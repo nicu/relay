@@ -1,49 +1,60 @@
-import type { MouseEvent, ReactNode } from 'react';
-import { FragPart, FragRow, Segmented } from '../primitives';
-import type { RuleSubject } from '../../shared/rules/model';
+import type { MouseEvent } from 'react';
+import { DAY_NAMES } from '../../shared/calendar';
+import { Chip, FragPart, FragRow, InlineInput, Text } from '../primitives';
 import styles from './RuleWhenPresenter.module.css';
 
-const SUBJECTS = [
-  { value: 'issue' as const, label: 'Issue' },
-  { value: 'day' as const, label: 'Workday' },
-];
+const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-/** `Runs | On change, after sync ⌄`, and what the rule looks at. */
+/**
+ * `When something changes ⌄` (the menu of the four kinds), what it means,
+ * and for a summary its days and time.
+ */
 export function RuleWhenPresenter({
-  triggers,
+  label,
+  description,
   open,
   onOpen,
-  subject,
-  onSubjectChange,
-  popover,
+  slot,
+  onDayToggle,
+  onTimeChange,
 }: {
-  triggers: string;
+  label: string;
+  description: string;
   open: boolean;
   onOpen: (event: MouseEvent<HTMLElement>) => void;
-  subject: RuleSubject;
-  onSubjectChange: (subject: RuleSubject) => void;
-  popover?: ReactNode;
+  /** Set on a summary rule: its weekdays (0 = Sunday) and time. */
+  slot: { days: number[]; at: string } | null;
+  onDayToggle: (day: number) => void;
+  onTimeChange: (at: string) => void;
 }) {
   return (
     <div className={styles.stack}>
-      <div className={styles.anchor}>
-        <FragRow label="When it runs">
-          <FragPart variant="muted" onClick={onOpen}>
-            Runs
-          </FragPart>
-          <FragPart variant="grow" chevron expanded={open} onClick={onOpen}>
-            {triggers}
-          </FragPart>
-        </FragRow>
-        {popover}
-      </div>
-      <Segmented
-        fill
-        label="Looks at"
-        options={SUBJECTS}
-        value={subject}
-        onChange={onSubjectChange}
-      />
+      <FragRow label="When it runs">
+        <FragPart variant="grow" chevron expanded={open} onClick={onOpen}>
+          {label}
+        </FragPart>
+      </FragRow>
+      <Text variant="detailMuted">{description}</Text>
+      {slot && (
+        <span className={styles.row}>
+          {DAYS.map((day, index) => (
+            <span key={index} title={DAY_NAMES[index]}>
+              <Chip
+                selected={slot.days.includes(index)}
+                onToggle={() => onDayToggle(index)}
+              >
+                {day}
+              </Chip>
+            </span>
+          ))}
+          <InlineInput
+            label="Time"
+            type="time"
+            value={slot.at}
+            onChange={onTimeChange}
+          />
+        </span>
+      )}
     </div>
   );
 }

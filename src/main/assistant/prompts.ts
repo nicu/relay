@@ -25,7 +25,7 @@ const RULES = `Rules:
  * conversation has them, code or not.
  */
 const RULE_STEPS = `# Relay's rules
-Relay's rules decide which Jira changes reach the user's Inbox, are hidden, or notify. When the user asks for one ("notify me when PAY-12 moves to ready to test dev", "hide comments from bots"):
+Relay's rules decide which Jira changes reach the user's Inbox, are hidden, or notify. Each rule has one When: "when something changes" (each new change from Jira), "while an issue is …" (an issue's state, checked after each sync), "each workday" (logged time), or "every … at …" (a summary of the matching issues at a set time). rules_draft builds the first kind; for the others, say the user can make them in Rules. When the user asks for a rule ("notify me when PAY-12 moves to ready to test dev", "hide comments from bots"):
 1. Resolve every status they name with rules_find_status. When it is ambiguous (several unrelated matches, or none), ask which they mean and stop there.
 2. rules_draft the rule from a short description; never write a rule's JSON yourself. Name the issues when the user names issues (a rule for specific issues); a general rule when they speak of every issue ("whenever anything of mine moves to …").
 3. rules_check it and read its warnings. A duplicate, or extends: propose changing that rule instead of adding one. Covered: say which rule already does it, and propose only if the user still wants the difference. Never matches, or no effect: fix the rule first. Say any other warning in its words.

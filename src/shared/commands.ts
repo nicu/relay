@@ -297,6 +297,11 @@ export interface CommandMap {
   /** A new chat for the side panel's scope (the issue, epic or Inbox item). */
   'assistant.newSidebarChat': Spec;
   /**
+   * Deletes the chat the side panel shows (its chats menu, ⌘K; undoable).
+   * No shortcut: ⌘⌫ there would act from anywhere on the page.
+   */
+  'assistant.deleteSidebarChat': Spec;
+  /**
    * The shown chat's recipes as a menu (`/` in its composer, `atComposer`,
    * opens it there); the pick runs in the chat.
    */
@@ -1299,6 +1304,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       section: 'assistant',
       title: 'New Assistant Chat for This Issue',
       keywords: 'assistant ai conversation fresh',
+    },
+  },
+  'assistant.deleteSidebarChat': {
+    host: 'window',
+    title: 'Delete Chat',
+    palette: {
+      section: 'assistant',
+      title: 'Delete the Side Panel’s Assistant Chat',
+      keywords: 'remove assistant conversation',
     },
   },
   'assistant.recipes': {

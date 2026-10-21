@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { chatState } from '../../shared/assistant';
 import type { ConversationDetail } from '../../shared/conversations';
 import { formatAge } from '../../shared/format';
 import {
@@ -7,6 +8,7 @@ import {
   useIssueConversation,
 } from '../data/useConversations';
 import { useIssueDetails } from '../data/useIssueDetails';
+import { useMutation } from '../data/useMutation';
 import {
   clearChosenChat,
   showInSidebar,
@@ -21,9 +23,11 @@ import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
 import { selectConversation } from '../hooks/useConversationCursor';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
 import { AssistantSidebarLayout } from '../layouts/AssistantSidebarLayout';
 import { issueTypeView } from '../view/issueShape';
 import { AssistantSidebarHeaderPresenter } from '../presenters/AssistantSidebarHeaderPresenter';
+import { ChatStatePresenter } from '../presenters/ChatStatePresenter';
 import { AssistantToolbarPresenter } from '../presenters/AssistantToolbarPresenter';
 import { ConversationComposerContainer } from './ConversationComposerContainer';
 import {
@@ -41,7 +45,8 @@ import {
  * moved here shows until the selection changes. The chat and its box are
  * the ones the
  * Assistant page draws. Handles `assistant.history`,
- * `assistant.newSidebarChat`, `assistant.openInMain` and, through
+ * `assistant.newSidebarChat`, `assistant.deleteSidebarChat`,
+ * `assistant.openInMain` and, through
  * `useAssistantRecipes`, `assistant.recipes` (`/` in the box, ⌘K).
  */
 export function AssistantSidebarContainer({
@@ -95,7 +100,13 @@ export function AssistantSidebarContainer({
     ? { issueKey: conversation.issueKey, detail }
     : detail
       ? { issueKey: undefined, detail }
-      : { issueKey: key, detail: null };
+      : {
+          issueKey: key,
+          detail: null,
+          // Picked but not loaded yet: that chat's turn, not the issue's.
+          conversationId: pick?.conversationId ?? undefined,
+          fresh,
+        };
   // A chat started here (a new one, or the issue's first) stays shown.
   const keepShown = (id: string) => {
     if (fresh) showInSidebar(id, key);
@@ -110,7 +121,12 @@ export function AssistantSidebarContainer({
     onStarted: keepShown,
   });
 
-  // History: this issue's chats; the pick shows here.
+  // History: this issue's chats, each with its state; the pick shows here.
+  const turns = useStore('assistant.turns');
+  const chatMark = (chat: (typeof chats)[number]) => {
+    const state = chatState(turns, chat.conversation.id, chat.hasDraft);
+    return state && <ChatStatePresenter state={state} />;
+  };
   const history = useMenuButton();
   useCommandHandler('assistant.history', () => {
     const entries: MenuEntry[] = [
@@ -119,6 +135,7 @@ export function AssistantSidebarContainer({
         (chat): MenuEntry => ({
           label: chat.conversation.title || 'Untitled chat',
           meta: formatAge(chat.last?.at ?? chat.conversation.updatedAt, now),
+          status: chatMark(chat),
           checked: chat.conversation.id === conversation?.id,
           run: () => showInSidebar(chat.conversation.id, key),
         }),
@@ -132,6 +149,20 @@ export function AssistantSidebarContainer({
     void history.show(entries, { label: `Chats on ${key}` });
   });
   useCommandHandler('assistant.newSidebarChat', () => showNewChat(key));
+  // The toolbar's Delete: the chat shown goes (an undo step) and the next
+  // in History shows (the one before it if it was the last; else a new
+  // chat).
+  const remove = useMutation('conversationDelete');
+  const deleteShown = () => {
+    if (!conversation) return;
+    const at = chats.findIndex((c) => c.conversation.id === conversation.id);
+    const next = chats[at + 1] ?? chats[at - 1];
+    void remove.run({ ids: [conversation.id] });
+    if (next && next.conversation.id !== conversation.id)
+      showInSidebar(next.conversation.id, key);
+    else showNewChat(key);
+  };
+  useCommandHandler('assistant.deleteSidebarChat', deleteShown, !!conversation);
   useCommandHandler(
     'assistant.openInMain',
     () => {
@@ -163,6 +194,11 @@ export function AssistantSidebarContainer({
           historyRef={history.buttonRef}
           historyOpen={history.open}
           onHistory={() => void runCommand('assistant.history', undefined)}
+          onDelete={
+            conversation
+              ? () => void runCommand('assistant.deleteSidebarChat', undefined)
+              : undefined
+          }
           openInMainShortcut={shortcutFor('assistant.openInMain')}
           onOpenInMain={
             conversation

@@ -482,6 +482,7 @@ function MenuLevel({
             label={label}
             match={needle ? matchIn(label, needle) : undefined}
             meta={entry.meta}
+            status={entry.status}
             keys={
               entry.accelerator
                 ? bindingKeys(fromAccelerator(entry.accelerator), platform)

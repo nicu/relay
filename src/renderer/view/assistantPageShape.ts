@@ -2,7 +2,7 @@
 // grouped Issues · Epics · General · Scheduled, the new chat's scope and
 // starters, and what the context column says about the open chat.
 
-import type { DraftBasis } from '../../shared/assistant';
+import type { AssistantTurn, DraftBasis } from '../../shared/assistant';
 import {
   CONVERSATION_GROUPS,
   type ConversationGroup,
@@ -52,8 +52,9 @@ export const historyGroupKey = (group: ConversationGroup) => `group:${group}`;
 export function historyRow(
   summary: ConversationSummary,
   now: number,
+  turns?: Record<string, AssistantTurn>,
 ): HistoryRowView {
-  const row = conversationRow(summary, now);
+  const row = conversationRow(summary, now, turns);
   const scope = summary.conversation.scope;
   const key =
     summary.conversation.issueKey ??

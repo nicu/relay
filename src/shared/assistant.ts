@@ -181,6 +181,28 @@ export interface AssistantTurn {
   reason?: 'no-model' | 'no-repo' | 'no-change';
 }
 
+/**
+ * Where a chat stands, for the lists that show it: `answering` while a turn
+ * is queued or running; `needsYou` while one waits on a repository question
+ * or an answer's draft waits for review.
+ */
+export type ChatState = 'answering' | 'needsYou';
+
+export function chatState(
+  turns: Record<string, AssistantTurn> | undefined,
+  conversationId: string,
+  hasDraft: boolean,
+): ChatState | null {
+  let answering = false;
+  for (const turn of Object.values(turns ?? {})) {
+    if (turn.conversationId !== conversationId) continue;
+    if (turn.state === 'waiting') return 'needsYou';
+    if (turn.state === 'queued' || turn.state === 'running') answering = true;
+  }
+  if (answering) return 'answering';
+  return hasDraft ? 'needsYou' : null;
+}
+
 /** The conversation's turn in progress (queued or running), if any. */
 export function activeTurnOf(
   turns: Record<string, AssistantTurn> | undefined,

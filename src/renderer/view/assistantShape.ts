@@ -1,8 +1,10 @@
-import type {
-  AssistantTurn,
-  DraftBasis,
-  RepoResolution,
-  Repository,
+import {
+  chatState,
+  type AssistantTurn,
+  type ChatState,
+  type DraftBasis,
+  type RepoResolution,
+  type Repository,
 } from '../../shared/assistant';
 import type {
   ContextPart,
@@ -510,8 +512,8 @@ export interface ConversationRowView {
   /** Who said the last thing. */
   actor?: string;
   age: string;
-  /** A draft waits for review. */
-  waiting: boolean;
+  /** Answering, or needing you (a question, a draft to review). */
+  state: ChatState | null;
   /** Started by a rule or a schedule. */
   scheduled: boolean;
 }
@@ -520,6 +522,7 @@ export interface ConversationRowView {
 export function conversationRow(
   summary: ConversationSummary,
   now: number,
+  turns?: Record<string, AssistantTurn>,
 ): ConversationRowView {
   const { conversation, last } = summary;
   const text = last?.text.replace(/\s+/g, ' ').trim() ?? '';
@@ -539,7 +542,7 @@ export function conversationRow(
         : scopeLabel(conversation.scope),
     actor: last ? (last.role === 'user' ? 'You:' : 'Assistant:') : undefined,
     age: formatAge(last?.at ?? conversation.updatedAt, now),
-    waiting: summary.hasDraft,
+    state: chatState(turns, conversation.id, summary.hasDraft),
     scheduled: conversation.origin.kind !== 'app',
   };
 }

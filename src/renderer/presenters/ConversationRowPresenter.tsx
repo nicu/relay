@@ -1,5 +1,6 @@
-import { Dot, EntryRow, IssueTypeIcon, Text, ToneIcon } from '../primitives';
+import { EntryRow, IssueTypeIcon, Text, ToneIcon } from '../primitives';
 import type { HistoryRowView } from '../view/assistantPageShape';
+import { ChatStatePresenter } from './ChatStatePresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './ConversationRowPresenter.module.css';
 
@@ -15,8 +16,9 @@ interface ConversationRowPresenterProps {
  * One chat in the Assistant page's history: its issue's type (⚡ an epic,
  * ✦ a general chat, a calendar for a scheduled one), key (text, not a
  * link: the row opens the chat) and title, its
- * age, then the last thing said. While a draft waits for review the
- * title is bold and a violet dot leads the age; the icon stays the type.
+ * age, then the last thing said. Its state leads the age
+ * (`ChatStatePresenter`): the writing dots while it answers, a violet dot
+ * and a bold title while it needs you; the icon stays the type.
  */
 export function ConversationRowPresenter({
   view,
@@ -40,7 +42,9 @@ export function ConversationRowPresenter({
         <>
           {view.issueKey && <IssueKeyPresenter issueKey={view.issueKey} />}
           <Text
-            variant={view.waiting ? 'entryTitleUnread' : 'entryTitle'}
+            variant={
+              view.state === 'needsYou' ? 'entryTitleUnread' : 'entryTitle'
+            }
             truncate
           >
             {view.title}
@@ -54,11 +58,8 @@ export function ConversationRowPresenter({
         </Text>
       }
       end={
-        <span
-          className={styles.end}
-          title={view.waiting ? 'A draft waits for your review' : undefined}
-        >
-          {view.waiting && <Dot tone="rev" />}
+        <span className={styles.end}>
+          {view.state && <ChatStatePresenter state={view.state} />}
           <Text variant="entryAge">{view.age}</Text>
         </span>
       }

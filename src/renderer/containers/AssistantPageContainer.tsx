@@ -15,6 +15,7 @@ import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { AssistantPageLayout } from '../layouts/AssistantPageLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
@@ -47,6 +48,8 @@ export function AssistantPageContainer() {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const entriesFor = useIssueEntries();
   const now = useNow();
+  // Turns in progress or waiting: each chat row's state.
+  const turns = useStore('assistant.turns');
   const openMenu = useContextMenu();
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
@@ -278,7 +281,7 @@ export function AssistantPageContainer() {
               />
             );
           }
-          const view = historyRow(node.summary, now);
+          const view = historyRow(node.summary, now, turns);
           return (
             <ConversationRowPresenter
               view={view}

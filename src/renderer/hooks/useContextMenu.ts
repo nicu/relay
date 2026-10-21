@@ -18,6 +18,11 @@ export type MenuEntry =
       issueKey?: string;
       meta?: string;
       /**
+       * Drawn right after the label, before the check and `meta` (a chat's
+       * state in History: `ChatStatePresenter`).
+       */
+      status?: ReactNode;
+      /**
        * Its own menu, opened beside it (hover, → or ↵); loaded when it
        * opens, or when a search reaches into it. `run` then does nothing.
        */

@@ -6,8 +6,9 @@ import styles from './AssistantToolbarPresenter.module.css';
 
 /**
  * The side panel Assistant's toolbar row (reference/assistant-current §1):
- * `☑ KEY · chat title` on the left (the key as rows draw it, not a link); New chat, History (this scope's chats)
- * and Open in main area (⇧⌘A) on the right.
+ * `☑ KEY · chat title` on the left (the key as rows draw it, not a link);
+ * New chat, History (this scope's chats), Delete (the chat shown) and Open
+ * in main area (⇧⌘A) on the right.
  */
 export function AssistantToolbarPresenter({
   issueKey,
@@ -18,6 +19,7 @@ export function AssistantToolbarPresenter({
   historyRef,
   historyOpen,
   onHistory,
+  onDelete,
   openInMainShortcut,
   onOpenInMain,
 }: {
@@ -32,6 +34,8 @@ export function AssistantToolbarPresenter({
   historyRef: Ref<HTMLButtonElement>;
   historyOpen: boolean;
   onHistory: () => void;
+  /** None while there's no chat yet (a new one). */
+  onDelete?: () => void;
   openInMainShortcut?: string;
   /** None while there's no chat to move yet. */
   onOpenInMain?: () => void;
@@ -67,6 +71,13 @@ export function AssistantToolbarPresenter({
           expanded={historyOpen}
           buttonRef={historyRef}
           onClick={onHistory}
+        />
+        <ToolButton
+          size="header"
+          icon="trash"
+          label="Delete chat"
+          disabled={!onDelete}
+          onClick={onDelete}
         />
         <Divider vertical />
         <ToolButton

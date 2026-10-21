@@ -170,6 +170,10 @@
   color: var(--text);
 }
 
+.unchecked {
+  visibility: hidden;
+}
+
 /* As a picker's heading (PickerItem's): its row's height, the label low
    in it, so it reads with the rows under it, not the ones above. */
 .menuHeading {

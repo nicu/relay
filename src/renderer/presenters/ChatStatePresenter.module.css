@@ -1,0 +1,15 @@
+/* The two glyphs stacked in one cell, as wide as the wider. */
+.mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.mark > * {
+  display: inline-flex;
+  grid-area: 1 / 1;
+}
+
+.hidden {
+  visibility: hidden;
+}

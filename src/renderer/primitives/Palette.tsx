@@ -182,6 +182,7 @@ export function PaletteItem({
   meta,
   aside,
   mark,
+  status,
   keys = [],
   active,
   onPointerMove,
@@ -207,6 +208,8 @@ export function PaletteItem({
   aside?: ReactNode;
   /** Before `meta`: the issue has a tab (a dot) or is pinned (a star). */
   mark?: 'open' | 'pinned';
+  /** First after the label, before the check (a chat's state). */
+  status?: ReactNode;
   /** Shortcut, one key cap each. */
   keys?: string[];
   active: boolean;
@@ -268,10 +271,23 @@ export function PaletteItem({
       ) : (
         title
       )}
-      {(meta || aside || mark || keys.length > 0 || submenu || checked) && (
+      {(meta ||
+        aside ||
+        mark ||
+        status ||
+        keys.length > 0 ||
+        submenu ||
+        checked !== undefined) && (
         <span className={styles.trailing}>
-          {checked && (
-            <span className={styles.check}>
+          {status}
+          {/* In a menu that checks, every row keeps the check's place before
+              its meta, so the checks line up. */}
+          {checked !== undefined && (
+            <span
+              className={
+                checked ? styles.check : `${styles.check} ${styles.unchecked}`
+              }
+            >
               <Icon name="check" size="sm" />
             </span>
           )}

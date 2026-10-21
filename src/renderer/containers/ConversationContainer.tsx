@@ -47,18 +47,26 @@ const openUrl = (url: string) => void runCommand('app.openExternal', { url });
 /**
  * Where a conversation is: an issue's (made on first use), a general one,
  * or a new chat (made by its first question or recipe, `startNewChat`).
+ * Before its row loads, `conversationId` names it when known, and `fresh`
+ * marks a new chat (+) that is no other chat's.
  */
-export type ConversationPlace =
+export type ConversationPlace = (
   | { issueKey: string; detail: ConversationDetail | null }
-  | { issueKey?: undefined; detail: ConversationDetail | null };
+  | { issueKey?: undefined; detail: ConversationDetail | null }
+) & { conversationId?: string; fresh?: boolean };
 
-/** The conversation's turn in progress; an issue's before its row has loaded. */
+/**
+ * The conversation's turn in progress: its own, by id once known; an
+ * issue's first chat's before its row has loaded (any on the issue); none
+ * for a new chat, so another chat's turn never shows in it.
+ */
 export function conversationTurn(
   turns: Record<string, AssistantTurn> | undefined,
   place: ConversationPlace,
 ): AssistantTurn | null {
   if (place.detail) return activeTurnOf(turns, place.detail.conversation.id);
-  if (!place.issueKey) return null;
+  if (place.conversationId) return activeTurnOf(turns, place.conversationId);
+  if (!place.issueKey || place.fresh) return null;
   return (
     Object.values(turns ?? {}).find(
       (turn) =>

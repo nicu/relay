@@ -189,6 +189,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'assistant.moveToSidebar': 'dock',
   'assistant.history': 'history',
   'assistant.newSidebarChat': 'plus',
+  'assistant.deleteSidebarChat': 'close',
   'assistant.addAsComment': 'comment',
   'issue.generateField': 'sparkle',
   'issue.acceptSuggestion': 'check-circle',

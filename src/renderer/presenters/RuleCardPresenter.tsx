@@ -3,11 +3,9 @@ import {
   Button,
   ChatDivider,
   Note,
-  OutcomeRow,
   RuleSentence,
   RuleToken,
   SuggestionBlock,
-  ToneIcon,
 } from '../primitives';
 import type { RuleCardView } from '../view/ruleCardShape';
 import styles from './RuleCardPresenter.module.css';
@@ -27,8 +25,8 @@ interface RuleCardPresenterProps {
 
 /**
  * A rule the Assistant proposed, under its answer (docs/assistant.md ›
- * Rule tools): `✦ Rule proposed · name`, the rule as a sentence, what the
- * check found, the examples as ✓ / ✗ lines, the stored-changes question
+ * Rule tools): `✦ Rule proposed · name`, the rule as a sentence, the
+ * check's heads-up (as the editor words it), the stored-changes question
  * when something would move, then Create rule, Edit… and Dismiss. Created
  * or dismissed, it folds to one system line (`✓ Created “…” · Open rule`,
  * `↶ Rule dismissed · Restore`).
@@ -91,29 +89,10 @@ export function RuleCardPresenter({
           ))}
         </RuleSentence>
         {view.findings.map((finding, index) => (
-          <Note key={index} icon={finding.tone === 'warn' ? 'warning' : 'info'}>
+          <Note key={index} icon={finding.tone}>
             {finding.text}
           </Note>
         ))}
-        {view.examples.length > 0 && (
-          <div className={styles.examples}>
-            {view.examples.map((example, index) => (
-              <OutcomeRow
-                key={index}
-                lead={
-                  <ToneIcon
-                    name={example.matched ? 'check' : 'close'}
-                    tone={example.matched ? 'ok' : 'faint'}
-                    size="sm"
-                  />
-                }
-                end={example.level}
-              >
-                {example.text}
-              </OutcomeRow>
-            ))}
-          </div>
-        )}
         {question && <div className={styles.question}>{question}</div>}
       </div>
     </SuggestionBlock>

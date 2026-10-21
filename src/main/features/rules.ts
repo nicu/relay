@@ -217,25 +217,21 @@ export function registerRules(
     ),
   );
 
-  // The rule tools: find a status, draft and check a rule.
-  handleRuleAgent(commands, { rules, statuses });
+  // The rule tools: find a status, draft and check a rule (the editor's
+  // Heads-up too).
+  handleRuleAgent(commands, {
+    rules,
+    statuses,
+    examine: (draft, replaces) =>
+      rulesService.examine({ draft, replaces }, statuses.all()),
+  });
 
-  // The editor's Preview and Test a change: dry runs with the draft in its
-  // place; nothing is stored.
+  // Test a change: a dry run with the draft in its place; nothing is stored.
   const draftOf = (value: unknown) => {
     const draft = normalizeRule(value);
     if (!draft) throw new Error('Not a rule.');
     return draft;
   };
-
-  commands.handle('rules.previewRule', (params) => {
-    const preview = rulesService.previewRule(
-      { draft: draftOf(params?.draft), replaces: params?.replaces },
-      statuses.all(),
-    );
-    if (!preview) throw new Error('Connect to Jira to run rules.');
-    return preview;
-  });
 
   commands.handle('rules.testChange', (params) => {
     if (!params?.change) throw new Error('No change to test.');

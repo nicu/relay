@@ -1,7 +1,6 @@
-// How a rule's verdict looks (the editor's Preview, the Test a change…
-// dialog): the change, ✓ / ✗ with the condition that decided, where it lands,
-// and each rule's conditions and actions. Main computes them
-// (shared/rules/check.ts).
+// How a rule's verdict looks (the Test a change… dialog): the change, ✓ / ✗
+// with the condition that decided, where it lands, and each rule's
+// conditions and actions. Main computes them (shared/rules/check.ts).
 
 import type { RuleExample, Verdict } from '../../shared/rules/check';
 import type { ActionOutcome, Level, RuleOutcome } from '../../shared/rules/run';

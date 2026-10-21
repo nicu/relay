@@ -122,19 +122,19 @@ A general conversation reads Relay's data through the MCP server's read tools ([
 
 Every conversation has them, an issue's or a general one, with or without a linked repository ([rules.md](rules.md) › From the Assistant and MCP). They run in main like the data tools (`tool` → `toolResult`), as a read-only caller, so they work offline and change nothing:
 
-| Tool                | Does                                                                                                                        |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `rules_list`        | The rules in order (the MCP server's own tool)                                                                              |
-| `rules_get`         | One rule's conditions and actions (the MCP server's own tool)                                                               |
-| `rules_find_status` | A spoken status against the stored ones, best first (`rules.findStatus`)                                                    |
-| `rules_draft`       | A rule from a short description, its sentence and what it couldn't resolve (`rules.draft`); the model never writes the JSON |
-| `rules_check`       | Duplicates, covered, extends, blocked, the examples and the stored-changes count (`rules.check`)                            |
-| `rules_test`        | Every rule's verdict on one change, real or made up (`rules.testChange`)                                                    |
-| `rules_propose`     | Saves nothing: puts the rule card on the answer (the last call of a turn wins)                                              |
+| Tool                | Does                                                                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `rules_list`        | The rules in order (the MCP server's own tool)                                                                                        |
+| `rules_get`         | One rule's conditions and actions (the MCP server's own tool)                                                                         |
+| `rules_find_status` | A spoken status against the stored ones, best first (`rules.findStatus`)                                                              |
+| `rules_draft`       | A rule from a short description, its sentence and what it couldn't resolve (`rules.draft`); the model never writes the JSON           |
+| `rules_check`       | The rule's heads-up: `warnings` (kind and words, as the editor shows them), the examples and the stored-changes count (`rules.check`) |
+| `rules_test`        | Every rule's verdict on one change, real or made up (`rules.testChange`)                                                              |
+| `rules_propose`     | Saves nothing: puts the rule card on the answer (the last call of a turn wins)                                                        |
 
 There is no `rules_save`: the MCP server's other rule tools are left out of a general conversation's data tools. The system prompt gives the steps: resolve every status and ask when one is ambiguous; draft; check; when the check finds a duplicate or **extends**, propose changing that rule (the card then saves over it); when **covered**, say what already does it; rules for specific issues when issues are named, a general rule when the user speaks of every issue; then propose.
 
-**The rule card** (`RuleCardContainer`, `RuleCardPresenter` on `SuggestionBlock`, `view/ruleCardShape.ts`) sits under its answer: `✦ Rule proposed · name` (`Change to “name”` when it changes a saved rule), the rule as a sentence (`ruleSentence`), what `rules.check` found when it was proposed (a note each), the examples as ✓ / ✗ lines with where each lands, and, when saving would move something, the stored-changes question: `Also changes Inbox now: 3 come in, 1 leaves` with **Apply to these** (off). Its buttons:
+**The rule card** (`RuleCardContainer`, `RuleCardPresenter` on `SuggestionBlock`, `view/ruleCardShape.ts`) sits under its answer: `✦ Rule proposed · name` (`Change to “name”` when it changes a saved rule), the rule as a sentence (`ruleSentence`), the heads-up `rules.check` gave when it was proposed (a `Note` each, in the editor's words: `warningText`), and, when saving would move something, the stored-changes question: `Also changes Inbox now: 3 come in, 1 leaves` with **Apply to these** (off). Its buttons:
 
 - **Create rule** (`Save rule` for a change): `ruleCreate` (or `ruleSave`) with `apply` from the tick, one undo step. While the rules hold it as proposed, the card is one line, `✓ Created “name” · Open rule` (`rules.edit`); ⌘Z brings the card back.
 - **Edit…**: `rules.openDraft { rule }`, the rule dialog over it, to change and create there.

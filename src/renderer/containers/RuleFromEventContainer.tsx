@@ -30,7 +30,7 @@ export interface RuleDraftRequest {
 /**
  * "Hide changes like this" (docs/rules.md › Rule from an event), "Notify me
  * when…" and any other draft (`rules.openDraft`): the rule editor over an
- * unsaved draft, with its Preview. Create adds it at the top of the list,
+ * unsaved draft, with its Heads-up. Create adds it at the top of the list,
  * and with Apply to these (the stored-changes question) re-decides stored
  * changes in the same undo step.
  */

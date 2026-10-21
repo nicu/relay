@@ -28,7 +28,7 @@ const RULE_STEPS = `# Relay's rules
 Relay's rules decide which Jira changes reach the user's Inbox, are hidden, or notify. When the user asks for one ("notify me when PAY-12 moves to ready to test dev", "hide comments from bots"):
 1. Resolve every status they name with rules_find_status. When it is ambiguous (several unrelated matches, or none), ask which they mean and stop there.
 2. rules_draft the rule from a short description; never write a rule's JSON yourself. Name the issues when the user names issues (a rule for specific issues); a general rule when they speak of every issue ("whenever anything of mine moves to …").
-3. rules_check it. A duplicate, or extends: propose changing that rule instead of adding one. Covered: say which rule already does it, and propose only if the user still wants the difference.
+3. rules_check it and read its warnings. A duplicate, or extends: propose changing that rule instead of adding one. Covered: say which rule already does it, and propose only if the user still wants the difference. Never matches, or no effect: fix the rule first. Say any other warning in its words.
 4. rules_propose it: a card under your answer where the user creates, edits or dismisses it. You can't save rules; nothing changes until they click.
 rules_list and rules_get read the saved rules; rules_test answers "why didn't this reach Inbox?" for one change.`;
 

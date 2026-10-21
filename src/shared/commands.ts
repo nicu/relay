@@ -26,7 +26,6 @@ import type { McpClientAccess, McpClientKind } from './mcp';
 import type {
   RuleCheck,
   RuleDraftResult,
-  RulePreview,
   RuleSpec,
   SaveImpact,
   StatusMatch,
@@ -710,12 +709,6 @@ export interface CommandMap {
    * Rule changes otherwise apply only to events from then on.
    */
   'rules.resort': Spec;
-  /**
-   * Main: the editor's Preview of `draft` in its place in the list (`replaces`
-   * the saved rule it edits; a new rule goes first), every other enabled rule
-   * as saved: examples from its conditions and its last 30 days. Nothing changes.
-   */
-  'rules.previewRule': Spec<{ draft: Rule; replaces?: string }, RulePreview>;
   /** Main: one change against every rule (the draft in its place, when given). */
   'rules.testChange': Spec<
     { change: TestChange; draft?: Rule; replaces?: string },
@@ -726,8 +719,13 @@ export interface CommandMap {
    * (the whole list as it would be; absent: as saved) would move in Inbox.
    */
   'rules.saveImpact': Spec<{ rules?: Rule[] } | undefined, SaveImpact>;
-  /** Main: duplicates, coverage, extends and blockers of a draft. */
-  'rules.check': Spec<{ rule: Rule }, RuleCheck>;
+  /**
+   * Main: a draft's heads-up among the other rules (docs/rules.md ›
+   * Heads-up), its examples and what saving it would move in Inbox.
+   * `replaces`: the saved rule it edits (else the one with its id, if any;
+   * a new rule goes first). Nothing changes.
+   */
+  'rules.check': Spec<{ rule: Rule; replaces?: string }, RuleCheck>;
   /** Main: the stored statuses a spoken name may mean, best first. */
   'rules.findStatus': Spec<{ query: string; project?: string }, StatusMatch[]>;
   /** Main: a rule built from an agent's description. */
@@ -1879,7 +1877,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
 
   'rules.run': { host: 'main', title: 'Run Rules' },
-  'rules.previewRule': { host: 'main', title: 'Preview Rule' },
   'rules.testChange': { host: 'main', title: 'Test a Change' },
   'rules.saveImpact': { host: 'main', title: 'What Saving Changes' },
   'rules.check': { host: 'main', title: 'Check Rule' },

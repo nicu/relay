@@ -1,6 +1,7 @@
-// What a rule does, shown before anything has matched it (docs/rules.md ›
-// Preview): examples built from its own conditions, one change tested
-// against every rule, and each one's verdict across the whole list. Pure:
+// What a rule does before anything has matched it (docs/rules.md ›
+// Heads-up, Test a change): examples built from its own conditions (what
+// the heads-up reads), one change tested against every rule, and each one's
+// verdict across the whole list. Pure:
 // synthetic facts fed to the engine as a dry run; the service gathers the
 // stored issues, events, workdays and statuses.
 
@@ -35,7 +36,7 @@ import { runRules } from './engine';
 import { evaluate, rowLabel, type Subject } from './evaluate';
 import type { DayFacts, IssueFacts } from './facts';
 
-/** At most this many examples (docs/rules.md › Preview). */
+/** At most this many examples (docs/rules.md › Heads-up). */
 const MAX_EXAMPLES = 6;
 
 /** The made-up issue, when no stored one fits. */

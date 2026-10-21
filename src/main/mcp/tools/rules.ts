@@ -21,6 +21,7 @@ import {
   type RuleEnds,
   type StatusRef,
 } from '../../../shared/rules/model';
+import { warningText } from '../../../shared/rules/text';
 import type { McpToolDef } from '../types';
 import {
   allRules,
@@ -338,7 +339,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_check',
       mode: 'read',
       description:
-        "Checks a drafted rule against the saved ones before saving, over the draft's examples and the last 30 days. Reports `duplicates` (a saved rule already matches the same changes with the same actions: don't add another), `extends` (a rule for specific issues with the same conditions: add the new keys to that rule's Issue is, with rules_save on that rule, instead of a new rule), `covered` (saved rules already give these changes the same level; `adds` is what the draft would add, e.g. Notify: tell the user what already does it, and save only if they want that addition), `blocked` (a rule above with Stop hides or clears them first), the `examples` (made-up changes, whether the draft matches each, and where each lands with every rule) and `impact` (how many stored changes would come into or leave Inbox if it's saved: when not zero, ask the user whether to apply it to these and pass the answer as rules_save's `apply`). Nothing is saved.",
+        "Checks a drafted rule against the saved ones before saving, over the draft's examples and the last 30 days. `warnings` lists only what is worth telling the user (empty when nothing is), each with its `kind` and a `text` to quote: `duplicate` (a saved rule already matches the same changes with the same actions: don't add another), `extends` (a rule for specific issues does the same for its keys: add the new keys to that rule's Issue is, with rules_save on that rule, instead of a new rule), `covered` (a saved rule already gives these changes the same level; `adds` is what the draft would add, e.g. Notify: tell the user what already does it, and save only if they want that addition), `blocked` (a rule above with Stop hides or clears them first), `shadows` (the draft stops and hides changes a rule below sends to Inbox), `noEffect` (a hide or clear without Stop: an Inbox rule still sends these to Inbox; turn on Stop and place it above), `neverMatches` (no change can satisfy the conditions), `noisy` (it would have sent many changes to Inbox in the last 30 days), `unknownIssues` (Issue is names keys that aren't the user's issues). Also the `examples` (made-up changes, whether the draft matches each, and where each lands with every rule) and `impact` (how many stored changes would come into or leave Inbox if it's saved: when not zero, ask the user whether to apply it to these and pass the answer as rules_save's `apply`). Nothing is saved.",
       input: {
         rule: z
           .record(z.string(), z.unknown())
@@ -347,11 +348,16 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       run: async ({ rule: raw }) => {
         const rule = normalizeRule({ ...raw, id: raw.id ?? randomUUID() });
         if (!rule) throw new Error(NOT_A_RULE);
-        return ok(
-          needsConnection(
-            await deps.commands.run('rules.check', { rule }, null),
-          ),
+        const check = needsConnection(
+          await deps.commands.run('rules.check', { rule }, null),
         );
+        return ok({
+          ...check,
+          warnings: check.warnings.map((warning) => ({
+            ...warning,
+            text: warningText(warning),
+          })),
+        });
       },
     }),
 

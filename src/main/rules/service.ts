@@ -3,19 +3,12 @@
 // logs the run. Every entry point (sync, schedule, ⌘K, the editor) calls it.
 
 import { eventActor, eventText } from '../../shared/inbox-text';
-import {
-  addDays,
-  DAY_MS,
-  dayStart,
-  isoDate,
-  startOfWeek,
-} from '../../shared/calendar';
+import { addDays, DAY_MS, isoDate, startOfWeek } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import type { ProjectStatuses } from '../../shared/data/rules';
 import {
   PREVIEW_DAYS,
-  type RecentMatch,
-  type RulePreview,
+  type RuleExample,
   type SaveImpact,
   type TestChange,
   type TestResult,
@@ -33,7 +26,7 @@ import {
   type Rule,
   type TriggerType,
 } from '../../shared/rules/model';
-import type { RunResult, RunSource } from '../../shared/rules/run';
+import type { RuleOutcome, RunResult, RunSource } from '../../shared/rules/run';
 import { keepWindow, type Preferences } from '../../shared/settings';
 import { topics } from '../../shared/data/topics';
 import { buildInbox, type BuiltInbox, type InboxInputs } from '../data/inbox';
@@ -56,13 +49,7 @@ import {
 } from './engine';
 import { endedByMatch, endedByState, doneWatched, endRules } from './ends';
 import { evaluate, type Subject } from './evaluate';
-import {
-  changeText,
-  ruleExamples,
-  subjectText,
-  testSubject,
-  verdictOf,
-} from './examples';
+import { ruleExamples, testSubject, verdictOf } from './examples';
 import {
   dayFacts,
   editedTestIssues,
@@ -76,8 +63,26 @@ import {
 const FIRST_SYNC = 'Not on a first sync: those changes aren’t new';
 /** Working days back that day rules look at. */
 const DAYS_BACK = 10;
-/** Rows the Preview's last 30 days lists; the total counts them all. */
-const RECENT_ROWS = 50;
+/**
+ * What `rules.check` reads about a draft in its place in the list
+ * (docs/rules.md › Heads-up): its examples, and over the stored changes of
+ * the last 30 days, how many it sends to Inbox and which other rules send
+ * the changes it matches there.
+ */
+export interface RuleExamination {
+  examples: RuleExample[];
+  /** The draft's examples with its own Stop off: what the rules below it would do. */
+  unstopped: RuleExample[];
+  /** Changes or subjects it would have sent to Inbox in the last 30 days. */
+  sentToInbox: number;
+  /**
+   * Other rules sending changes the draft matches to Inbox (the draft's own
+   * Stop off), over the examples and the last 30 days; `above`: before it.
+   */
+  inboxAlso: { id: string; name: string; above: boolean }[];
+  /** Issue keys of the stored and involved issues. */
+  known: Set<string>;
+}
 
 /**
  * An ask id without the run time state-rule ask ids carry, so the same ask
@@ -654,11 +659,22 @@ export function createRulesService(deps: RulesServiceDeps) {
     };
   };
 
+  /** The draft without its own Stop: what would run below it. */
+  const unstop = (draft: Rule): Rule => ({
+    ...draft,
+    options: { ...draft.options, stopOnMatch: false },
+    then: draft.then.filter((a) => a.do !== 'stop'),
+  });
+
+  /** Sends to Inbox in this outcome. */
+  const sendsToInbox = (o: RuleOutcome) =>
+    o.matched &&
+    o.actions.some((a) => a.do === 'needs_me' && a.status !== 'skipped');
+
   /**
-   * The draft's catches over the last 30 days, each against Inbox today:
-   * stored changes for an event rule; for a state or day rule, the issues
-   * and workdays it holds for now. An item leaves only when a rule
-   * explicitly hides or clears its change.
+   * Over the last 30 days, with the draft's own Stop off: what it sends to
+   * Inbox, and which other rules send the changes it matches there. A state
+   * or day rule counts the involved issues and workdays it holds for now.
    */
   const recentOf = (
     draft: Rule,
@@ -666,60 +682,14 @@ export function createRulesService(deps: RulesServiceDeps) {
     me: string,
     at: number,
     stored: ReturnType<typeof storedFacts>,
-  ): RulePreview['recent'] => {
+  ): Pick<RuleExamination, 'sentToInbox' | 'inboxAlso'> => {
     const { snap, days } = stored;
     const ctx = { me, now: at };
-    const found: RecentMatch[] = [];
-    if (isEventRule(draft)) {
-      const since = at - PREVIEW_DAYS * DAY_MS;
-      const events = subjectsOf(
-        snap.all.filter((e) => e.at >= since),
-        snap.facts,
-      );
-      const { result, effects } = runRules({
-        trigger: 'change',
-        source: 'editor',
-        dryRun: true,
-        now: at,
-        me,
-        rules,
-        events,
-        issues: [],
-        days: [],
-        holding: new Map(),
-      });
-      const levels = repo.levels();
-      const decided = new Map(
-        effects.flatMap((e) => (e.kind === 'level' ? [[e.eventId, e]] : [])),
-      );
-      const byId = new Map(events.map((s) => [s.event.id, s]));
-      for (const s of result.subjects) {
-        if (!s.eventId || !s.rules.some((o) => o.ruleId === draft.id)) continue;
-        const subject = byId.get(s.eventId);
-        const now = decided.get(s.eventId);
-        if (!subject || now?.kind !== 'level') continue;
-        const before = levels.get(s.eventId)?.level ?? 'hidden';
-        const explicit =
-          now.level === 'clears' ||
-          s.rules.some((o) =>
-            o.actions.some((a) => a.do === 'hide' && a.status !== 'skipped'),
-          );
-        found.push({
-          issueKey: subject.issue.key,
-          issueTitle: subject.issue.summary,
-          eventId: s.eventId,
-          at: subject.event.at,
-          text: changeText(subject.event, subject.issue),
-          change:
-            now.level === 'needs_me' && before !== 'needs_me'
-              ? 'comes_in'
-              : before === 'needs_me' && now.level !== 'needs_me' && explicit
-                ? 'leaves'
-                : 'same',
-        });
+    const inboxAlso = new Map<string, RuleExamination['inboxAlso'][number]>();
+    if (!isEventRule(draft)) {
+      if (!draft.then.some((a) => a.do === 'needs_me')) {
+        return { sentToInbox: 0, inboxAlso: [] };
       }
-    } else {
-      const holdingNow = holding().get(draft.id) ?? new Set<string>();
       const involved = new Set(
         RULE_SCOPE.flatMap((view) => deps.issues.list(view)).map((i) => i.key),
       );
@@ -729,26 +699,46 @@ export function createRulesService(deps: RulesServiceDeps) {
           : [...snap.facts.values()]
               .filter((issue) => involved.has(issue.key))
               .map((issue) => ({ kind: 'issue', issue }));
-      for (const subject of subjects) {
-        if (!evaluate(draft, subject, ctx).matched) continue;
-        const day = subject.kind === 'day' ? subject.day.day : undefined;
-        const text = subjectText(subject, draft, ctx);
-        const key = day ?? text.issueKey ?? '';
-        found.push({
-          issueKey: key,
-          issueTitle: text.issueTitle ?? key,
-          at: day
-            ? dayStart(day)
-            : subject.kind === 'issue'
-              ? subject.issue.updatedAt
-              : at,
-          text: text.text,
-          change: holdingNow.has(key) ? 'same' : 'comes_in',
+      return {
+        sentToInbox: subjects.filter((s) => evaluate(draft, s, ctx).matched)
+          .length,
+        inboxAlso: [],
+      };
+    }
+    const open = unstop(draft);
+    const list = rules.map((r) => (r.id === draft.id ? open : r));
+    const index = list.findIndex((r) => r.id === draft.id);
+    const since = at - PREVIEW_DAYS * DAY_MS;
+    const { result } = runRules({
+      trigger: 'change',
+      source: 'editor',
+      dryRun: true,
+      now: at,
+      me,
+      rules: list,
+      events: subjectsOf(
+        snap.all.filter((e) => e.at >= since),
+        snap.facts,
+      ),
+      issues: [],
+      days: [],
+      holding: new Map(),
+    });
+    let sentToInbox = 0;
+    for (const s of result.subjects) {
+      const own = s.rules.find((o) => o.ruleId === draft.id);
+      if (!own?.matched) continue;
+      if (sendsToInbox(own)) sentToInbox += 1;
+      for (const o of s.rules) {
+        if (o.ruleId === draft.id || !sendsToInbox(o)) continue;
+        inboxAlso.set(o.ruleId, {
+          id: o.ruleId,
+          name: o.ruleName,
+          above: list.findIndex((r) => r.id === o.ruleId) < index,
         });
       }
     }
-    found.sort((a, b) => b.at - a.at);
-    return { total: found.length, rows: found.slice(0, RECENT_ROWS) };
+    return { sentToInbox, inboxAlso: [...inboxAlso.values()] };
   };
 
   /**
@@ -951,32 +941,66 @@ export function createRulesService(deps: RulesServiceDeps) {
     },
 
     /**
-     * Rules.previewRule: the editor's Preview of `draft` in its place in the
-     * list, every other enabled rule as saved. A dry run: nothing is stored,
+     * What `rules.check` reads about `draft` in its place in the list,
+     * every other enabled rule as saved. A dry run: nothing is stored,
      * nothing notifies, the model never runs. Null when not connected.
      */
-    previewRule(
+    examine(
       input: { draft: Rule; replaces?: string },
       statuses: ProjectStatuses[],
-    ): RulePreview | null {
+    ): RuleExamination | null {
       const me = deps.me();
       if (!me) return null;
       const at = now();
       const { rules, draft } = withDraft(input.draft, input.replaces);
       const stored = storedFacts(statuses);
-      const examples = ruleExamples({
+      const context = {
         ...stored,
-        draft,
-        rules,
-        draftId: draft.id,
         me,
         now: at,
         notifyFor: deps.preferences().notifyFor,
+      };
+      const examples = ruleExamples({
+        ...context,
+        draft,
+        rules,
+        draftId: draft.id,
       });
+      const open = unstop(draft);
+      const stopsItself =
+        draft.options.stopOnMatch || draft.then.some((a) => a.do === 'stop');
+      const unstopped = stopsItself
+        ? ruleExamples({
+            ...context,
+            draft: open,
+            rules: rules.map((r) => (r.id === draft.id ? open : r)),
+            draftId: draft.id,
+          })
+        : examples;
+      const recent = recentOf(draft, rules, me, at, stored);
+      // The examples it matches add to what the last 30 days showed.
+      const index = rules.findIndex((r) => r.id === draft.id);
+      const inboxAlso = new Map(recent.inboxAlso.map((r) => [r.id, r]));
+      if (isEventRule(draft)) {
+        for (const example of unstopped) {
+          if (!example.matched) continue;
+          for (const o of example.outcomes) {
+            if (o.ruleId === draft.id || !sendsToInbox(o)) continue;
+            if (inboxAlso.has(o.ruleId)) continue;
+            inboxAlso.set(o.ruleId, {
+              id: o.ruleId,
+              name: o.ruleName,
+              above: rules.findIndex((r) => r.id === o.ruleId) < index,
+            });
+          }
+        }
+      }
       return {
-        at,
         examples,
-        recent: recentOf(draft, rules, me, at, stored),
+        unstopped,
+        sentToInbox: recent.sentToInbox,
+        inboxAlso: [...inboxAlso.values()],
+        known: new Set(stored.snap.facts.keys()),
       };
     },
 

@@ -82,7 +82,7 @@ import { RuleTriggersPresenter } from '../presenters/RuleTriggersPresenter';
 import { type PickerGroupView } from '../presenters/RuleValuePickerPresenter';
 import { RuleWhenPresenter } from '../presenters/RuleWhenPresenter';
 import { PickerListContainer } from './PickerListContainer';
-import { RulePreviewContainer } from './RulePreviewContainer';
+import { RuleHeadsUpContainer } from './RuleHeadsUpContainer';
 import { ValuePickerContainer } from './ValuePickerContainer';
 import {
   Checkbox,
@@ -138,7 +138,7 @@ interface Replacement {
 
 /**
  * The rule editor's body: name, When, What happened / On issues where (or
- * If), Then, Options and Preview, over `rule`. Every change goes to
+ * If), Then, Options and Heads-up, over `rule`. Every change goes to
  * `onChange`; it saves nothing. The right panel keeps it as a draft until
  * Save (`RuleEditorContainer`), as Rule from an event does until Create
  * (`RuleFromEventContainer`).
@@ -1238,7 +1238,16 @@ export function RuleFormContainer({
       >
         {actionRows}
       </RuleEditorSectionPresenter>
-      <RuleEditorSectionPresenter title="Options">
+      <RuleEditorSectionPresenter
+        title="Options"
+        accessory={
+          <GhostButton
+            label="Test a change…"
+            popup="dialog"
+            onClick={() => void runCommand('rules.test', undefined)}
+          />
+        }
+      >
         <RuleOptionsPresenter
           options={draft.options}
           changesJira={changesJira(draft)}
@@ -1257,7 +1266,16 @@ export function RuleFormContainer({
           }}
         />
       </RuleEditorSectionPresenter>
-      <RulePreviewContainer draft={draft} all={all} />
+      <RuleHeadsUpContainer
+        draft={draft}
+        all={all}
+        onStopOthers={() =>
+          update({
+            ...draftRef.current,
+            options: { ...draftRef.current.options, stopOnMatch: true },
+          })
+        }
+      />
     </>
   );
 

@@ -14,7 +14,7 @@ import {
 } from '../../shared/rules/model';
 import { userName } from '../../shared/rules/text';
 import { useProjectStatuses } from '../data/useProjectStatuses';
-import { useRuleTest } from '../data/useRulePreview';
+import { useRuleTest } from '../data/useRuleCheck';
 import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
 import { useDismiss } from '../hooks/useDismiss';
 import { useIssueCandidates } from '../hooks/useIssueCandidates';
@@ -94,7 +94,7 @@ export function RuleTestContainer({
   /** The saved rule the draft edits; absent: a new rule, first. */
   replaces?: string;
   all: RuleEntry[];
-  /** The Preview's examples: the first real issue starts the form. */
+  /** The check's examples: the first real issue starts the form. */
   examples: RuleExample[];
   onClose: () => void;
 }) {

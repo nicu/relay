@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type {
-  RulePreview,
+  RuleCheck,
   TestChange,
   TestResult,
 } from '../../shared/rules/check';
@@ -9,8 +9,8 @@ import type { Rule } from '../../shared/rules/model';
 import { topics, type Topic } from '../../shared/data/topics';
 import { runCommand } from '../hooks/useCommands';
 
-/** How long edits rest before the preview runs again. */
-const PREVIEW_DELAY = 300;
+/** How long edits rest before the check runs again. */
+const SETTLE_DELAY = 300;
 
 export interface RuleCheckResult<T> {
   /** The last result; kept while the next one runs, or after it failed. */
@@ -52,14 +52,14 @@ function useTopicVersion(topic: Topic): number {
  * cached like a query under the rules topic: it runs again once its params
  * settle, and when rules or Inbox change.
  */
-function useRuleCheck<P, T>(
+function useRuleRead<P, T>(
   name: string,
   params: P,
   run: (params: P) => Promise<T | undefined>,
   /** Whether these params can run at all (a change still being picked). */
   complete: (params: P) => boolean = () => true,
 ): RuleCheckResult<T> {
-  const settled = useSettled(params, PREVIEW_DELAY);
+  const settled = useSettled(params, SETTLE_DELAY);
   const inbox = useTopicVersion(topics.inbox());
   const query = useQuery({
     queryKey: [topics.rules(), name, settled, inbox],
@@ -88,17 +88,22 @@ function useRuleCheck<P, T>(
 }
 
 /**
- * The editor's Preview (docs/rules.md › Preview): `draft` in its place in
- * the list (`replaces` the saved rule it edits; a new rule goes first),
- * every other enabled rule as saved: examples from its conditions and what
- * it caught in the last 30 days.
+ * The editor's Heads-up (docs/rules.md › Heads-up): `draft` in its place in
+ * the list (`replaces` the saved rule it edits; a new rule goes first)
+ * against every other rule as saved.
  */
-export function useRulePreview(
+export function useRuleCheck(
   draft: Rule,
   replaces: string | undefined,
-): RuleCheckResult<RulePreview> {
-  return useRuleCheck('rules.previewRule', { draft, replaces }, (params) =>
-    runCommand('rules.previewRule', params),
+): RuleCheckResult<RuleCheck> {
+  return useRuleRead(
+    'rules.check',
+    { rule: draft, replaces },
+    ({ rule, replaces: replaced }) =>
+      runCommand('rules.check', {
+        rule,
+        ...(replaced ? { replaces: replaced } : {}),
+      }),
   );
 }
 
@@ -111,7 +116,7 @@ export function useRuleTest(
   draft: Rule | undefined,
   replaces: string | undefined,
 ): RuleCheckResult<TestResult> {
-  return useRuleCheck(
+  return useRuleRead(
     'rules.testChange',
     { change, draft, replaces },
     ({ change: tested, ...rest }) =>

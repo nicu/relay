@@ -1,14 +1,14 @@
-// What a rule does before it's saved (docs/rules.md › Preview, Saving:
-// stored changes, From the Assistant and MCP): examples built from its
-// conditions, what it caught in the last 30 days, one change tested against
-// every rule, what saving would move in Inbox, and the agent's checks.
-// Shapes only; main computes them.
+// What a rule does before it's saved (docs/rules.md › Heads-up, Saving:
+// stored changes, From the Assistant and MCP): what's worth knowing about it
+// among the other rules, examples built from its conditions, one change
+// tested against every rule, and what saving would move in Inbox. Shapes
+// only; main computes them.
 
 import type { ChangeKind, Rule, RuleEnds, StatusRef, UserRef } from './model';
 import type { Role } from '../involvement';
 import type { Level, RuleOutcome } from './run';
 
-/** How long back previews and the stored-changes question look. */
+/** How long back the checks and the stored-changes question look. */
 export const PREVIEW_DAYS = 30;
 
 /** A rule's verdict on one change, issue state or workday, across every rule. */
@@ -40,26 +40,6 @@ export interface RuleExample extends Verdict {
   madeUp: boolean;
   /** `match`: every condition holds; `miss`: one condition flipped. */
   kind: 'match' | 'miss';
-}
-
-/** A stored change of the last 30 days the rule matches. */
-export interface RecentMatch {
-  issueKey: string;
-  issueTitle: string;
-  eventId?: string;
-  /** Epoch ms of the change. */
-  at: number;
-  text: string;
-  /** Against Inbox today. */
-  change: 'comes_in' | 'leaves' | 'same';
-}
-
-/** `rules.previewRule`: the editor's Preview. */
-export interface RulePreview {
-  at: number;
-  /** At most six. */
-  examples: RuleExample[];
-  recent: { total: number; rows: RecentMatch[] };
 }
 
 /** One change to test against every rule (`rules.testChange`, `rules_test`). */
@@ -132,16 +112,47 @@ export interface RuleDraftResult {
   unresolved: { value: string; candidates: StatusMatch[] }[];
 }
 
+/** Another rule a warning is about. */
+export interface RuleRef {
+  id: string;
+  name: string;
+}
+
+/**
+ * Something worth knowing about a rule among the others (docs/rules.md ›
+ * Heads-up). Words: `warningText` in text.ts.
+ */
+export type RuleWarning =
+  /** Another rule matches the same changes with the same actions. */
+  | { kind: 'duplicate'; rule: RuleRef }
+  /** Another rule already gives these changes the same level; this adds `adds`. */
+  | { kind: 'covered'; rule: RuleRef; adds: string[] }
+  /** A rule for specific issues does the same for its keys: add `issues` there. */
+  | { kind: 'extends'; rule: RuleRef; issues: string[]; theirs: string[] }
+  /** A rule above with Stop hides or clears these changes first. */
+  | { kind: 'blocked'; rule: RuleRef }
+  /** This rule stops, and hides or clears changes `rule` below sends to Inbox. */
+  | { kind: 'shadows'; rule: RuleRef }
+  /**
+   * This rule hides or clears without Stop, and `rule` still sends these
+   * changes to Inbox (Inbox wins); `above`: that rule runs before this one.
+   */
+  | { kind: 'noEffect'; rule: RuleRef; above: boolean }
+  /** No change can satisfy the conditions. */
+  | { kind: 'neverMatches'; reason: string }
+  /** It would have sent `count` changes to Inbox in the last 30 days. */
+  | { kind: 'noisy'; count: number }
+  /** Issue is names keys outside the involved set: it never sees their changes. */
+  | { kind: 'unknownIssues'; issues: string[] };
+
+/** More changes to Inbox in the last 30 days than this is `noisy`. */
+export const NOISY_CHANGES = 20;
+
 /** `rules.check`: how a draft sits among the saved rules. */
 export interface RuleCheck {
-  /** Saved rules matching the same changes with the same actions. */
-  duplicates: { id: string; name: string }[];
-  /** Saved rules already giving these changes the same level. */
-  covered: { id: string; name: string; adds: string[] }[];
-  /** A rule for specific issues with the same conditions: add the keys there. */
-  extends: { id: string; name: string; issues: string[] }[];
-  /** Rules above with Stop that hide or clear these changes first. */
-  blocked: { id: string; name: string }[];
+  /** Empty when there's nothing to say. */
+  warnings: RuleWarning[];
+  /** Made-up changes from its conditions, for agents and Test a change…; the editor doesn't list them. */
   examples: RuleExample[];
   impact: SaveImpact;
 }

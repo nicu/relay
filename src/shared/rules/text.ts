@@ -5,7 +5,7 @@
 import { SHORT_DAY_NAMES } from '../calendar';
 import type { ConversationScope } from '../conversations';
 import { isRole, ROLE_LABELS } from '../involvement';
-import type { SaveImpact } from './check';
+import type { RuleWarning, SaveImpact } from './check';
 import {
   CATEGORY_LABELS,
   CHANGE_LABELS,
@@ -417,3 +417,49 @@ export function saveImpactKeys(impact: SaveImpact): string {
     .filter(Boolean)
     .join('\n');
 }
+
+const keysText = (keys: string[]) =>
+  keys.length <= 1
+    ? (keys[0] ?? '')
+    : `${keys.slice(0, -1).join(', ')} and ${keys.at(-1)}`;
+
+/**
+ * A heads-up as one sentence (docs/rules.md › Heads-up), the same in the
+ * editor, the Assistant's rule card and the rule tools.
+ */
+export function warningText(warning: RuleWarning): string {
+  switch (warning.kind) {
+    case 'duplicate':
+      return `Same as “${warning.rule.name}”`;
+    case 'covered':
+      return warning.adds.length
+        ? `“${warning.rule.name}” already does this; this only adds ${warning.adds.join(', ')}`
+        : `“${warning.rule.name}” already does this`;
+    case 'extends':
+      return `“${warning.rule.name}” does the same for ${keysText(warning.theirs)}: add ${keysText(warning.issues)} there instead`;
+    case 'blocked':
+      return `“${warning.rule.name}” above hides these first (Stop other rules)`;
+    case 'shadows':
+      return `Stops “${warning.rule.name}” for these changes: they won’t reach Inbox`;
+    case 'noEffect':
+      return warning.above
+        ? `Inbox wins: “${warning.rule.name}” still sends these to Inbox. Turn on Stop other rules and move this rule above it`
+        : `Inbox wins: “${warning.rule.name}” still sends these to Inbox. Turn on Stop other rules`;
+    case 'neverMatches':
+      return `This can never match: ${warning.reason}`;
+    case 'noisy':
+      return `Would have sent ${warning.count} changes to Inbox in the last 30 days`;
+    case 'unknownIssues':
+      return warning.issues.length === 1
+        ? `${warning.issues[0]} isn’t one of your issues: this won’t see its changes`
+        : `${keysText(warning.issues)} aren’t your issues: this won’t see their changes`;
+  }
+}
+
+/** `info` for what's worth knowing; `warning` for what likely isn't meant. */
+export const warningTone = (warning: RuleWarning): 'warning' | 'info' =>
+  warning.kind === 'noisy' ||
+  warning.kind === 'extends' ||
+  warning.kind === 'shadows'
+    ? 'info'
+    : 'warning';

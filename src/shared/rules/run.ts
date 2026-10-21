@@ -86,8 +86,8 @@ export interface RunLogEntry {
   at: number;
   trigger: TriggerType;
   /**
-   * `dry-run`: applied from the old dry run screen; still on runs logged
-   * before it was replaced by the editor's Preview, until they're pruned.
+   * `dry-run`: applied from the dry run screen; still on runs logged
+   * when it existed, until they're pruned.
    */
   source: RunSource | 'dry-run';
   dryRun: boolean;

@@ -19,7 +19,7 @@ import type {
 } from '../../shared/rules/check';
 import { ME, type Rule, type StatusRef } from '../../shared/rules/model';
 import { normalizeRule } from '../../shared/rules/normalize';
-import { ruleSentence } from '../../shared/rules/text';
+import { ruleSentence, warningText } from '../../shared/rules/text';
 import type { CommandBus } from '../core/commands';
 import type { Queries } from '../data/queries';
 import { fail, ok, tool } from '../mcp/tools/shared';
@@ -81,10 +81,10 @@ const verdictForModel = (verdict: Verdict | RuleExample) => ({
 
 /** `rules.check`'s result as the model reads it. */
 const checkForModel = (check: RuleCheck) => ({
-  duplicates: check.duplicates,
-  covered: check.covered,
-  extends: check.extends,
-  blocked: check.blocked,
+  warnings: check.warnings.map((warning) => ({
+    ...warning,
+    text: warningText(warning),
+  })),
   examples: check.examples.map(verdictForModel),
   storedChanges: {
     comesIn: check.impact.comesIn,
@@ -202,7 +202,7 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
       name: 'rules_check',
       mode: 'read',
       description:
-        'Checks a drafted rule against the saved rules and the last 30 days: `duplicates` (a saved rule already does exactly this), `covered` (saved rules already give these changes the same level; this would only add what `adds` says), `extends` (a rule for specific issues with the same conditions: add the keys there instead), `blocked` (a rule above with Stop hides or clears them first), the examples, and how many stored changes saving would move in Inbox. Duplicate or extends: propose changing that rule instead of a new one (rules_get it, change it, rules_propose it with its id). Covered: tell the user what already does it, and propose only if they still want it.',
+        "Checks a drafted rule against the saved rules and the last 30 days. `warnings` lists only what is worth telling the user (empty when nothing is), each with its `kind` and a `text` to quote: `duplicate` (a saved rule already does exactly this), `covered` (a saved rule already gives these changes the same level; this only adds what `adds` says), `extends` (a rule for specific issues does the same for its keys: add the new keys there instead), `blocked` (a rule above with Stop hides or clears them first), `shadows` (this rule stops and hides changes a rule below sends to Inbox), `noEffect` (a hide or clear without Stop: an Inbox rule still sends these to Inbox), `neverMatches` (no change can satisfy the conditions), `noisy` (it would have sent many changes to Inbox in the last 30 days), `unknownIssues` (Issue is names keys that are not the user's issues). Also the examples, and how many stored changes saving would move in Inbox. Duplicate or extends: propose changing that rule instead of a new one (rules_get it, change it, rules_propose it with its id). Covered: tell the user what already does it, and propose only if they still want it. neverMatches or noEffect: fix the rule before proposing it.",
       input: { rule: ruleInput },
       run: async ({ rule: value }) => {
         const rule = ruleFrom(value);
@@ -276,7 +276,7 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
       name: 'rules_propose',
       mode: 'read',
       description:
-        'Shows the user a rule card under your answer: the rule as a sentence, what rules_check found, its examples, and Create rule, Edit… and Dismiss. Saves nothing; only the user creates it. Call it last, once rules_check is done, with rules_draft’s rule (or a saved rule, changed, with its id: the card then saves over that rule). One card per answer: a second call replaces the first. Then say in a sentence or two what the rule does and what the check found.',
+        'Shows the user a rule card under your answer: the rule as a sentence, what rules_check warned about, and Create rule, Edit… and Dismiss. Saves nothing; only the user creates it. Call it last, once rules_check is done, with rules_draft’s rule (or a saved rule, changed, with its id: the card then saves over that rule). One card per answer: a second call replaces the first. Then say in a sentence or two what the rule does and what the check found.',
       input: { rule: ruleInput },
       run: async ({ rule: value }) => {
         const rule = ruleFrom(value);

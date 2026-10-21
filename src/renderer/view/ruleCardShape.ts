@@ -1,30 +1,23 @@
 // The Assistant's rule card (docs/assistant.md › Rule tools): a proposed
-// rule as the card draws it — its sentence, what `rules.check` found, the
-// examples as ✓ / ✗ lines, and the stored-changes question.
+// rule as the card draws it — its sentence, the heads-up `rules.check` gave
+// (in the editor's words), and the stored-changes question.
 
 import type { MessageRule } from '../../shared/conversations';
 import type { RuleCheck } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
-import type { Level } from '../../shared/rules/run';
 import {
   impactMoves,
   ruleSentence,
   saveImpactKeys,
   saveImpactText,
+  warningText,
+  warningTone,
   type RuleToken,
 } from '../../shared/rules/text';
 
 export interface RuleFindingView {
-  /** `warn`: it duplicates, is covered or blocked; `info`: extends. */
-  tone: 'warn' | 'info';
+  tone: 'warning' | 'info';
   text: string;
-}
-
-export interface RuleExampleView {
-  matched: boolean;
-  text: string;
-  /** Where it lands with every rule ("Inbox", "Hidden"). */
-  level?: string;
 }
 
 export interface RuleCardView {
@@ -32,8 +25,8 @@ export interface RuleCardView {
   title: string;
   name: string;
   tokens: RuleToken[];
+  /** The heads-up, a line each. */
   findings: RuleFindingView[];
-  examples: RuleExampleView[];
   /** The stored-changes question and its keys; null: nothing moves. */
   impact: { text: string; keys: string } | null;
   /** Created: the rules hold it as proposed; dismissed: folded. */
@@ -44,46 +37,12 @@ export interface RuleCardView {
   outcome: string;
 }
 
-const LEVELS: Record<Level, string> = {
-  needs_me: 'Inbox',
-  clears: 'Cleared',
-  hidden: 'Hidden',
-};
-
-const quoted = (items: { name: string }[]) =>
-  items.map((item) => `“${item.name}”`).join(', ');
-
-/** What `rules.check` found, a line each. */
+/** The heads-up `rules.check` gave, a line each (older checks have none). */
 export function ruleFindings(check: RuleCheck | undefined): RuleFindingView[] {
-  if (!check) return [];
-  const found: RuleFindingView[] = [];
-  if (check.duplicates.length) {
-    found.push({
-      tone: 'warn',
-      text: `${quoted(check.duplicates)} already does exactly this.`,
-    });
-  }
-  for (const rule of check.covered) {
-    found.push({
-      tone: 'warn',
-      text: rule.adds.length
-        ? `“${rule.name}” already gives these the same place; this adds ${rule.adds.join(', ')}.`
-        : `“${rule.name}” already gives these the same place.`,
-    });
-  }
-  for (const rule of check.extends) {
-    found.push({
-      tone: 'info',
-      text: `“${rule.name}” has the same conditions for ${rule.issues.join(', ')}: the keys could join it.`,
-    });
-  }
-  if (check.blocked.length) {
-    found.push({
-      tone: 'warn',
-      text: `${quoted(check.blocked)} above stops these first.`,
-    });
-  }
-  return found;
+  return (check?.warnings ?? []).map((warning) => ({
+    tone: warningTone(warning),
+    text: warningText(warning),
+  }));
 }
 
 /** Same rule, but for the switch the list owns. */
@@ -107,11 +66,6 @@ export function ruleCardView(
     name: rule.name,
     tokens: ruleSentence(rule),
     findings: ruleFindings(check),
-    examples: (check?.examples ?? []).map((example) => ({
-      matched: example.matched,
-      text: example.text,
-      ...(example.level ? { level: LEVELS[example.level] } : {}),
-    })),
     impact:
       check && impactMoves(check.impact)
         ? {

@@ -16,7 +16,7 @@ import { RuleVerdictPresenter, type VerdictView } from './RuleVerdictPresenter';
 import styles from './RuleTestPresenter.module.css';
 
 /**
- * Test a change… (docs/rules.md › Preview): an issue, a kind of change and
+ * Test a change… (docs/rules.md › Test a change): an issue, a kind of change and
  * its values, then what every rule makes of it, the open draft in its
  * place: the verdict, and each rule in order with its conditions, Stop and
  * actions.

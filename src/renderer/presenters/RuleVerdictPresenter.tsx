@@ -43,8 +43,8 @@ export interface VerdictView {
 /**
  * One change and what the rules make of it: ✓ / ✗ for this rule with the
  * condition that decided, then where it lands across every rule (the level,
- * the rule that set it, Notify) and what else touched it. The editor's
- * Preview lists its examples with it; Test a change… heads its verdict.
+ * the rule that set it, Notify) and what else touched it. Test a change…
+ * heads its verdict with it.
  */
 export function RuleVerdictPresenter({
   verdict,

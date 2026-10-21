@@ -69,6 +69,8 @@ interface ConversationMessagePresenterProps {
   onContinue?: () => void;
   /** A `repoQuestion` row: the question itself (`RepoQuestionContainer`). */
   repoQuestion?: ReactNode;
+  /** An answer's proposed rule, under its card (`RuleCardContainer`). */
+  ruleCard?: ReactNode;
 }
 
 /**
@@ -84,7 +86,7 @@ interface ConversationMessagePresenterProps {
  * happened to it is a system event under it, never boxed: `Suggested in
  * Description · Show`, `… draft discarded · Restore`, `Posted as a
  * comment`; a failure is a red one with Retry; a stopped turn `Stopped ·
- * Continue`.
+ * Continue`. A rule the answer proposed is its card under it (`ruleCard`).
  */
 export function ConversationMessagePresenter({
   view,
@@ -111,6 +113,7 @@ export function ConversationMessagePresenter({
   onStop,
   onContinue,
   repoQuestion,
+  ruleCard,
 }: ConversationMessagePresenterProps) {
   const row = (label: string, children: ReactNode) => (
     <EventBlock
@@ -371,6 +374,7 @@ export function ConversationMessagePresenter({
         }
       </ChatAnswer>
       {event}
+      {ruleCard}
     </>,
   );
 }

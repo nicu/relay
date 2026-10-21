@@ -207,6 +207,8 @@ export interface MutationMap {
   messageDelete: Spec<{ id: string }>;
   /** Discards a draft, or brings a discarded one back (`draft`). */
   messageDraftState: Spec<{ id: string; state: 'draft' | 'discarded' }>;
+  /** Dismisses an answer's rule card, or brings a dismissed one back. */
+  messageRuleState: Spec<{ id: string; state: 'proposed' | 'dismissed' }>;
 }
 
 export type MutationName = keyof MutationMap;
@@ -266,6 +268,7 @@ export const MUTATION_TOPICS: {
   conversationDelete: [topics.conversations()],
   messageDraftEdit: [topics.conversations()],
   messageDraftState: [topics.conversations()],
+  messageRuleState: [topics.conversations()],
   messageDelete: [topics.conversations()],
 };
 

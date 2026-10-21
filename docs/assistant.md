@@ -2,7 +2,7 @@
 
 The Assistant is an agent you talk to about an issue, or about your work in general. It reads the issue, its comments and rich-text fields, its epic, and the code written for it in the linked repositories, and answers in a conversation. Recipes ([recipes.md](recipes.md)) are its reusable jobs: Testing instructions, Release notes, Description from code, and your own. Settings › Assistant picks which of them are one click away (the quick actions) and whether answers read code.
 
-It runs a language model you choose (a local one by default), reads repositories through read-only tools, and hands back drafts. Nothing reaches Jira until you press **Post as comment**, **Save to field** or a field suggestion's **Accept**, which go through the same mutations, outbox and undo as an edit made by hand.
+It runs a language model you choose (a local one by default), reads repositories through read-only tools, and hands back drafts. Nothing reaches Jira until you press **Post as comment**, **Save to field** or a field suggestion's **Accept**, which go through the same mutations, outbox and undo as an edit made by hand. Beside its read-only code tools it has rule tools: asked for a rule in words, it drafts and checks one and proposes it as a **rule card**; nothing reaches the rules until you press **Create rule** ([Rule tools](#rule-tools)).
 
 The Assistant is optional, and hidden until a model is set up (Settings › Model: a provider and a model, `assistantSetUp`). Until then nothing of it or of recipes shows: no Assistant or Recipes page in the sidebar (⌘5, ⌘6; a page left open goes to Inbox), no ✦ Assistant side in the right panel (its switch holds only the first side's panes, none for a single pane), no Ask the Assistant ▸ in issue menus, no Ask the Assistant rule action, no Settings › Assistant, no Open conversation on an Inbox review. One gate decides for commands (`needsAssistant` in `shared/commands.ts`: every `assistant.*` and `recipes.*` command, the Assistant and Recipes pages, and the issue commands that ask it): the palette, shortcuts, the app menu and `runCommand` skip them. Settings › Model's own (Test, the API key, Repositories) always show, since they set it up. Rules that already ask it fail their turn with what to set.
 
@@ -42,7 +42,8 @@ Settings › Assistant sets what the side panel offers ([settings.md](settings.m
 - Conversations live in the app's database (tables `conversations`, `conversation_messages`) and survive restarts. Messages are the user's (a question, or a recipe's name when one ran), the Assistant's answers, and the tool calls each answer made (kept for the next turn's history, not drawn).
 - A conversation's **context chips** say what the model is given: the issue (its fields and description), comments, rich-text fields, the epic, code. A recipe gets the chips it reads; the epic only when its chip is on.
 - An answer to a recipe whose target is a comment, the description or a field carries a **draft**: Post as comment, or Save to the description or the field (`assistant.applyDraft`), Edit (`messageDraftEdit`), Regenerate (`assistant.regenerate`), Discard (`messageDraftState`). A draft is posted or saved once; its message then says so.
-- Renaming and the chips (`conversationUpdate`), deleting (`conversationDelete`, which also stops its turn), editing and discarding drafts are local mutations with undo.
+- An answer that proposed a rule carries a **rule card** (`MessageRule`, [Rule tools](#rule-tools)).
+- Renaming and the chips (`conversationUpdate`), deleting (`conversationDelete`, which also stops its turn), editing and discarding drafts, dismissing a rule card (`messageRuleState`) are local mutations with undo.
 
 ## Repositories
 
@@ -91,7 +92,7 @@ Every issue panel and page shows the description as its own section (heading, **
 ## How a turn works
 
 1. **Main gathers the context** from local data: for an issue's conversation, `queries.issueDetails` (summary, type, status, parent or epic, labels, components, the trimmed description, the last six comments), `queries.issueRichFields` and the epic's description, as the chips allow. An issue Relay doesn't hold yet fails the turn. The history is the conversation's earlier messages (the newest 40, with the newest 8 tool results), a recipe's request read as its prompt again.
-2. **Main forks a utility process** (`assistant-worker.cjs`) and sends it the system prompt, the history, the request, the repository candidates (`repoCandidates`) and, for a general conversation, Relay's data tools. The model, git and ripgrep never run in the main process. When a turn ends main sends the worker `stop`: it aborts the signal every git and ripgrep call runs with, so none outlives it, and exits; main kills it if it's still alive 2 seconds later.
+2. **Main forks a utility process** (`assistant-worker.cjs`) and sends it the system prompt, the history, the request, the repository candidates (`repoCandidates`) and Relay's tools it may call: the rule tools in every conversation, and its data tools in a general one. The model, git and ripgrep never run in the main process. When a turn ends main sends the worker `stop`: it aborts the signal every git and ripgrep call runs with, so none outlives it, and exits; main kills it if it's still alive 2 seconds later.
 3. **The worker settles the repositories** (`resolveRepos`: the chat's pick, else the only one linked, else Auto's key search; several and the user's turn: it answers `unsure` and main asks, else all of them with a note) **and finds the issue's code** in each by its key:
    - a local or remote branch whose name holds the key as a whole token (`PAY-77` doesn't match `PAY-776`), diffed against the nearest of main, master or develop (`base...branch`);
    - otherwise, or once the branch is merged, the commits whose message mentions the key (up to 30, newest first) and their own diffs.
@@ -116,6 +117,30 @@ All read-only, each result cut at 30 KB. Every path starts with the repository's
 ### Data tools (general conversations)
 
 A general conversation reads Relay's data through the MCP server's read tools ([mcp-server.md](mcp-server.md)): `search_issues`, `jql_search`, `get_issue`, `list_issues`, `get_worklogs`, `get_inbox`, and the like. They run in main, with the same queries the renderer uses, as a read-only caller, so they work offline and a write tool would refuse; write tools, refreshes, rule runs, approval requests, settings and tabs are left out. Their schemas go to the worker as JSON Schema; each call comes back to main (`tool` → `toolResult`), cut at 30 KB.
+
+### Rule tools
+
+Every conversation has them, an issue's or a general one, with or without a linked repository ([rules.md](rules.md) › From the Assistant and MCP). They run in main like the data tools (`tool` → `toolResult`), as a read-only caller, so they work offline and change nothing:
+
+| Tool                | Does                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `rules_list`        | The rules in order (the MCP server's own tool)                                                                              |
+| `rules_get`         | One rule's conditions and actions (the MCP server's own tool)                                                               |
+| `rules_find_status` | A spoken status against the stored ones, best first (`rules.findStatus`)                                                    |
+| `rules_draft`       | A rule from a short description, its sentence and what it couldn't resolve (`rules.draft`); the model never writes the JSON |
+| `rules_check`       | Duplicates, covered, extends, blocked, the examples and the stored-changes count (`rules.check`)                            |
+| `rules_test`        | Every rule's verdict on one change, real or made up (`rules.testChange`)                                                    |
+| `rules_propose`     | Saves nothing: puts the rule card on the answer (the last call of a turn wins)                                              |
+
+There is no `rules_save`: the MCP server's other rule tools are left out of a general conversation's data tools. The system prompt gives the steps: resolve every status and ask when one is ambiguous; draft; check; when the check finds a duplicate or **extends**, propose changing that rule (the card then saves over it); when **covered**, say what already does it; rules for specific issues when issues are named, a general rule when the user speaks of every issue; then propose.
+
+**The rule card** (`RuleCardContainer`, `RuleCardPresenter` on `SuggestionBlock`, `view/ruleCardShape.ts`) sits under its answer: `✦ Rule proposed · name` (`Change to “name”` when it changes a saved rule), the rule as a sentence (`ruleSentence`), what `rules.check` found when it was proposed (a note each), the examples as ✓ / ✗ lines with where each lands, and, when saving would move something, the stored-changes question: `Also changes Inbox now: 3 come in, 1 leaves` with **Apply to these** (off). Its buttons:
+
+- **Create rule** (`Save rule` for a change): `ruleCreate` (or `ruleSave`) with `apply` from the tick, one undo step. While the rules hold it as proposed, the card is one line, `✓ Created “name” · Open rule` (`rules.edit`); ⌘Z brings the card back.
+- **Edit…**: `rules.openDraft { rule }`, the rule dialog over it, to change and create there.
+- **Dismiss**: `messageRuleState`, undoable; the line `↶ Rule dismissed · Restore`.
+
+The card is stored with its answer (`ConversationMessage.rule`, column `rule`), so it survives restarts; a turn that fails keeps none.
 
 ### Confinement
 
@@ -143,6 +168,7 @@ A general conversation reads Relay's data through the MCP server's read tools ([
 | `src/shared/field-suggestions.ts`, `src/main/data/field-suggestion-queries.ts`                                                                              | Field suggestions: their shapes, and query `issueFieldAssistant`                                                                                              |
 | `src/renderer/containers/IssueDescriptionContainer.tsx`, `src/renderer/view/fieldShape.ts`                                                                  | The description and fields, and their commands; a field's state dot and the suggestion header                                                                 |
 | `src/renderer/presenters/FieldSuggestion*Presenter.tsx`, `FieldAssistantEntryPresenter`                                                                     | The suggestion block, the Activity entry                                                                                                                      |
+| `src/main/assistant/rule-tools.ts`, `src/renderer/containers/RuleCardContainer.tsx`, `presenters/RuleCardPresenter.tsx`, `view/ruleCardShape.ts`            | The rule tools (`rules_*`, `rules_propose`'s card on the running turn) and the rule card                                                                      |
 | `src/main/assistant/prompts.ts`                                                                                                                             | The system prompts (issue, general scope), a recipe's request, the code section                                                                               |
 | `src/main/assistant/protocol.ts`                                                                                                                            | Messages between main and the worker                                                                                                                          |
 | `src/main/assistant/worker.ts`                                                                                                                              | The utility process: settles repositories, finds the code, replays the history, calls the model (`ai` with `@ai-sdk/openai-compatible`), reports steps        |

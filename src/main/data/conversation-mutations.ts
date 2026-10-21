@@ -191,6 +191,19 @@ export function createConversationMutations(deps: {
             ? { ...message, draft: { ...message.draft, state } }
             : null,
       ),
+    messageRuleState: ({
+      id,
+      state,
+    }: MutationParams<'messageRuleState'>): UndoPlan | null =>
+      messagePlan(
+        id,
+        state === 'dismissed' ? 'Dismiss rule' : 'Restore rule',
+        state === 'dismissed' ? 'Dismissed rule' : 'Restored rule',
+        (message) =>
+          message.rule && message.rule.state !== state
+            ? { ...message, rule: { ...message.rule, state } }
+            : null,
+      ),
   };
 
   return {
@@ -213,6 +226,10 @@ export function createConversationMutations(deps: {
     messageDelete: {
       run: (params) => runPlan(plans.messageDelete(params)),
       undoable: plans.messageDelete,
+    },
+    messageRuleState: {
+      run: (params) => runPlan(plans.messageRuleState(params)),
+      undoable: plans.messageRuleState,
     },
   };
 }

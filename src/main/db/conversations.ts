@@ -91,6 +91,7 @@ interface MessageRow {
   error: string | null;
   reason: string | null;
   repo_question: string | null;
+  rule: string | null;
   created_at: number;
 }
 
@@ -144,6 +145,8 @@ function toMessage(row: MessageRow): ConversationMessage {
     row.repo_question,
   );
   if (question) message.repoQuestion = question;
+  const rule = optional<ConversationMessage['rule']>(row.rule);
+  if (rule) message.rule = rule;
   return message;
 }
 
@@ -187,13 +190,13 @@ export function createConversationsRepository(
   const insertMessage = db.prepare(
     `INSERT OR REPLACE INTO conversation_messages
        (id, conversation_id, seq, role, text, recipe_id, draft, basis, steps,
-        tool, error, reason, repo_question, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        tool, error, reason, repo_question, rule, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const updateMessage = db.prepare(
     `UPDATE conversation_messages SET
        role = ?, text = ?, recipe_id = ?, draft = ?, basis = ?, steps = ?,
-       tool = ?, error = ?, reason = ?, repo_question = ?
+       tool = ?, error = ?, reason = ?, repo_question = ?, rule = ?
      WHERE id = ?`,
   );
   const selectLast = db.prepare(
@@ -232,6 +235,7 @@ export function createConversationsRepository(
       message.error ?? null,
       message.reason ?? null,
       stringify(message.repoQuestion),
+      stringify(message.rule),
       message.createdAt,
     );
 
@@ -290,6 +294,7 @@ export function createConversationsRepository(
         m.error ?? null,
         m.reason ?? null,
         stringify(m.repoQuestion),
+        stringify(m.rule),
         m.id,
       );
     },

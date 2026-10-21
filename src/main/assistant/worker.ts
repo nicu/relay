@@ -336,6 +336,21 @@ function describeCall(tool: string, input: unknown) {
       return 'Listing issues';
     case 'get_worklogs':
       return 'Reading worklogs';
+    case 'rules_list':
+    case 'rules_get':
+      return 'Reading the rules';
+    case 'rules_find_status': {
+      const query = arg('query');
+      return query ? `Looking for status ${query}` : 'Looking for a status';
+    }
+    case 'rules_draft':
+      return 'Drafting a rule';
+    case 'rules_check':
+      return 'Checking the rule against the others';
+    case 'rules_test':
+      return 'Testing a change against the rules';
+    case 'rules_propose':
+      return 'Proposing the rule';
     default:
       return `Using ${tool.replace(/_/g, ' ')}`;
   }

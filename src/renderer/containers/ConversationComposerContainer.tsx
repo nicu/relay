@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { bindingLabel } from '../../shared/keymap';
 import { markdownAdf } from '../../shared/markdown-adf';
@@ -16,6 +16,7 @@ import {
   runCommand,
   useCommandHandler,
 } from '../hooks/useCommands';
+import { useComposerDraft } from '../hooks/useComposerDraft';
 import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { useIssueCandidates } from '../hooks/useIssueCandidates';
 import { useMentions } from '../hooks/useMentions';
@@ -74,11 +75,9 @@ export function ConversationComposerContainer({
   const turn = conversationTurn(turns, place);
   // An issue's box stays the same once its conversation starts.
   const owner = place.issueKey ?? id ?? '';
-  const [draft, setDraft] = useState<{ owner: string; doc: RichNode } | null>(
-    null,
-  );
+  const [draft, setDraft] = useComposerDraft(owner);
   const editor = useRef<RichTextEditorHandle>(null);
-  const adf = draft?.owner === owner ? editorToAdf(draft.doc) : null;
+  const adf = draft ? editorToAdf(draft) : null;
   const empty = !adf || isEmptyAdf(adf);
   const text = adf && !empty ? adfMarkdown(adf) : '';
 
@@ -86,7 +85,7 @@ export function ConversationComposerContainer({
   const write = (markdown: string) => {
     const doc = adfToEditor(markdown ? markdownAdf(markdown) : null);
     editor.current?.setContent(doc);
-    setDraft({ owner, doc });
+    setDraft(doc);
     editor.current?.focus();
   };
 
@@ -159,11 +158,11 @@ export function ConversationComposerContainer({
   const onChange = (doc: RichNode) => {
     const nextAdf = editorToAdf(doc);
     const next = isEmptyAdf(nextAdf) ? '' : adfMarkdown(nextAdf);
-    setDraft({ owner, doc });
+    setDraft(doc);
     // `/` typed into an empty box: the recipes, run on pick.
     if (!text && next.trim() === '/' && canRunCommand('assistant.recipes')) {
       const cleared = adfToEditor(null);
-      setDraft({ owner, doc: cleared });
+      setDraft(null);
       editor.current?.setContent(cleared);
       void runCommand('assistant.recipes', { atComposer: true });
       return;
@@ -225,7 +224,7 @@ export function ConversationComposerContainer({
           key={owner}
           label="Ask the Assistant"
           variant="composer"
-          initial={draft?.owner === owner ? draft.doc : adfToEditor(null)}
+          initial={draft ?? adfToEditor(null)}
           placeholder={
             subject
               ? `Ask about ${subject}…`

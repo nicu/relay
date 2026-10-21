@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { issueKeysIn } from '../../shared/issue-key';
-import { statusKind } from '../../shared/workflow';
 import { useIssuesDetails } from '../data/useAssistantContext';
 import type { IssueRefView } from '../presenters/IssueKeyPresenter';
+import { mentionedKeys } from '../view/assistantPageShape';
 import { issueTypeView } from '../view/issueShape';
 import { activeTurnOf, type AssistantTurn } from '../../shared/assistant';
 import type { ConversationDetail } from '../../shared/conversations';
@@ -122,22 +121,16 @@ export function ConversationContainer({
   // Seconds while a turn runs; ages after.
   const now = useNow(turn ? 1000 : 60_000);
   const linkFor = useIssueLinks();
-  // Every key the chat names, drawn as rows draw it (status, type, key)
-  // once Relay holds the issue.
+  // Every key the chat names, led by its type's icon once Relay holds the
+  // issue (no status: a key in text shows none elsewhere).
+  // Answers only: a question or a tool's output quotes whatever Jira holds.
   const said = detail?.messages;
-  const keys = useMemo(() => {
-    const found = new Set<string>();
-    for (const message of said ?? [])
-      for (const key of issueKeysIn(message.text)) found.add(key);
-    return [...found];
-  }, [said]);
+  const keys = useMemo(() => mentionedKeys(said ?? []), [said]);
   const held = useIssuesDetails(keys);
   const issueRef = useCallback(
     (key: string): IssueRefView | undefined => {
       const issue = held.get(key)?.issue;
-      return issue
-        ? { status: statusKind(issue.status), type: issueTypeView(issue.type) }
-        : undefined;
+      return issue ? { type: issueTypeView(issue.type) } : undefined;
     },
     [held],
   );

@@ -267,6 +267,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
     // What was kept of the site's setup: another site has its own.
     for (const kept of [
       'jira.fields',
+      'jira.projects',
       'jira.priorities',
       'jira.issueTypes',
       'jira.sprints',

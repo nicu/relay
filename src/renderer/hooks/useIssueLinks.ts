@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type { CommandId } from '../../shared/commands';
+import { inKnownProject } from '../../shared/issue-key';
 import { issueUrl } from '../../shared/jira-connection';
 import { LIST_KEYS, toAccelerator } from '../../shared/keymap';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
@@ -13,6 +14,11 @@ import { useStore } from './useStore';
 
 export interface IssueLinkTarget extends IssueLinkActions {
   href: string;
+  /**
+   * Its project is one the user can browse (`jira.projects`): a key found
+   * in text links only then, so a member's id never opens a missing issue.
+   */
+  known: boolean;
 }
 
 export interface IssueLinkOptions {
@@ -186,10 +192,12 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
   const entriesFor = useIssueEntries();
   const { fieldEntries } = useIssueFieldMenus();
   const site = connection.status === 'connected' ? connection.site.url : '';
+  const projects = useStore('jira.projects');
 
   return useCallback(
     (key: string): IssueLinkTarget => ({
       href: issueUrl(site, key),
+      known: inKnownProject(key, projects),
       onOpen: () => void runCommand('issue.open', { key }),
       onOpenExternal: () => void runCommand('issue.openInBrowser', { key }),
       onMenu: (at) =>
@@ -202,6 +210,6 @@ export function useIssueLinks({ peek }: IssueLinkOptions = {}) {
     }),
     // The field menus are built when the menu opens, from fresh mutations.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [site, openMenu, entriesFor, peek],
+    [site, projects, openMenu, entriesFor, peek],
   );
 }

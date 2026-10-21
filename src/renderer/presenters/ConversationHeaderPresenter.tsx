@@ -1,5 +1,4 @@
 import {
-  GhostButton,
   HeaderBar,
   Icon,
   IssueLink,
@@ -18,9 +17,6 @@ interface ConversationHeaderPresenterProps {
   issueKey?: string;
   type?: IssueTypeView;
   keyLink?: IssueLinkActions & { href: string };
-  /** Move to sidebar (`assistant.moveToSidebar`). */
-  onMoveToSidebar: () => void;
-  moveShortcut?: string;
   /** New chat (`assistant.newConversation`). */
   onNew: () => void;
   newShortcut?: string;
@@ -32,16 +28,13 @@ interface ConversationHeaderPresenterProps {
 
 /**
  * Over the Assistant page's chat: the list of chats' toggle (pressed while
- * it shows), `☑ PAY-12 Title` (or `✦ Title`) … `+` (New chat) `▣ Move to
- * sidebar`.
+ * it shows), `☑ PAY-12 Title` (or `✦ Title`) … `+` (New chat).
  */
 export function ConversationHeaderPresenter({
   title,
   issueKey,
   type,
   keyLink,
-  onMoveToSidebar,
-  moveShortcut,
   onNew,
   newShortcut,
   historyOpen,
@@ -52,22 +45,13 @@ export function ConversationHeaderPresenter({
     <HeaderBar
       controls
       actions={
-        <>
-          <ToolButton
-            size="header"
-            icon="plus"
-            label="New chat"
-            shortcut={newShortcut}
-            onClick={onNew}
-          />
-          <GhostButton
-            icon="dock"
-            label="Move to sidebar"
-            title="Back to the sidebar"
-            shortcut={moveShortcut}
-            onClick={onMoveToSidebar}
-          />
-        </>
+        <ToolButton
+          size="header"
+          icon="plus"
+          label="New chat"
+          shortcut={newShortcut}
+          onClick={onNew}
+        />
       }
     >
       <PanelTogglePresenter

@@ -27,12 +27,13 @@ import {
 /**
  * The Assistant page's chat column: the open chat, or a new one (no
  * `summary`: ⌘N, or no chat yet). Its header (the list of chats' toggle,
- * the issue or title, New chat, Move to sidebar ⇧⌘A), then the same
+ * the issue or title, New chat), then the same
  * conversation and box the side panel draws, at the page's measure. Until
  * something is asked the box sits in the start state, over the starter
  * cards, centred; after, under the thread. A new chat's question or
  * recipe starts a general chat with the scope `#` picked (`startNewChat`),
- * and `onStarted` opens it. Handles `assistant.moveToSidebar`, and
+ * and `onStarted` opens it. Handles `assistant.moveToSidebar` (⇧⌘A, the
+ * chat's menu, ⌘K), and
  * `assistant.recipes` through `useAssistantRecipes`, as the side panel.
  */
 export function AssistantChatContainer({
@@ -95,8 +96,6 @@ export function AssistantChatContainer({
       keyLink={key ? linkFor(key) : undefined}
       onNew={() => void runCommand('assistant.newConversation', undefined)}
       newShortcut={shortcutFor('assistant.newConversation')}
-      onMoveToSidebar={moveToSidebar}
-      moveShortcut={shortcutFor('assistant.moveToSidebar')}
       historyOpen={historyOpen}
       onToggleHistory={() =>
         void runCommand('assistant.toggleHistory', undefined)

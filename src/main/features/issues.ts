@@ -2,7 +2,7 @@ import { app, net, powerMonitor } from 'electron';
 import { isApiError } from 'jira.js';
 import type { Issue } from '../../shared/data/models';
 import { epicList } from '../../shared/data/queries';
-import { isIssueKey } from '../../shared/issue-key';
+import { inKnownProject, isIssueKey } from '../../shared/issue-key';
 import { issueUrl } from '../../shared/jira-connection';
 import { keepWindow } from '../../shared/settings';
 import { TOAST_MS } from '../../shared/undo';
@@ -63,6 +63,7 @@ import { fetchEditScreenRichFields, findRichTextFields } from '../jira/fields';
 import type { RichTextField } from '../../shared/rich-fields';
 import { fetchTransitions } from '../jira/transitions';
 import { fetchPriorities, type PriorityRef } from '../jira/issue-edits';
+import { fetchProjectKeys } from '../jira/projects';
 import { fetchIssueTypes } from '../jira/issue-create';
 import { fetchOpenSprints, openSprints, type SprintRef } from '../jira/sprints';
 import { fetchOpenVersions, type VersionRef } from '../jira/issue-edits';
@@ -82,6 +83,8 @@ const ISSUE_ROW_TOPICS: Topic[] = [
 
 /** After a wake, give the network a moment before syncing. */
 const WAKE_DELAY = 5_000;
+/** How long the project list is used before it's read again. */
+const PROJECTS_FRESH_FOR = 7 * 24 * 60 * 60_000;
 /** `issues.jqlSearch`: results per search by default, and at most. */
 const JQL_LIMIT = 50;
 const JQL_MAX = 200;
@@ -220,12 +223,35 @@ export function registerIssues(
   let siteFields: SiteField[] | undefined = settings.get('jira.fields');
   let fieldsRead = false;
   let loadingFields: Promise<void> | undefined;
+  // The project keys are checked against: read at sign-in, then when a
+  // week old or on Refresh Everything; a failure keeps the stored ones.
+  stores.define('jira.projects', settings.get('jira.projects')?.keys ?? []);
+  let loadingProjects: Promise<void> | undefined;
+  const loadProjects = (client: JiraClient, { force = false } = {}) => {
+    const kept = settings.get('jira.projects');
+    if (!force && kept && Date.now() - kept.readAt < PROJECTS_FRESH_FOR)
+      return Promise.resolve();
+    loadingProjects ??= fetchProjectKeys(client)
+      .then((keys) => {
+        settings.set('jira.projects', { keys, readAt: Date.now() });
+        stores.set('jira.projects', keys);
+      })
+      .catch((error: unknown) => {
+        if (!isOfflineError(error))
+          console.warn('[jira] projects not read', error);
+      })
+      .finally(() => {
+        loadingProjects = undefined;
+      });
+    return loadingProjects;
+  };
   // Disconnecting forgets the site's setup; the next connection reads it again.
   stores.subscribe((id, value) => {
     if (id !== 'jira.connection') return;
     if ((value as { status: string }).status !== 'start') return;
     siteFields = undefined;
     fieldsRead = false;
+    stores.set('jira.projects', []);
   });
   const loadFields = (client: JiraClient) => {
     if (fieldsRead) return Promise.resolve();
@@ -239,6 +265,7 @@ export function registerIssues(
           if (!isOfflineError(error))
             console.warn('[jira] priorities not read', error);
         }),
+      loadProjects(client),
     ])
       .then(([fields]) => {
         siteFields = fields;
@@ -252,6 +279,12 @@ export function registerIssues(
       });
     return loadingFields;
   };
+  // A key-shaped word (`UVX-0750749` in a member's id) is asked of Jira only
+  // when its project exists, or the issue is stored; with no project list
+  // yet, the pattern alone decides.
+  const knownKey = (key: string) =>
+    issues.byKeys([key]).has(key) ||
+    inKnownProject(key, stores.get('jira.projects'));
   const testStepsField = () =>
     stores.get('app.preferences').testField ??
     (siteFields ? findTestStepsField(siteFields) : null);
@@ -420,6 +453,7 @@ export function registerIssues(
       if (!client || !isIssueKey(key)) return;
       // The site's rich-text fields are read with the details.
       await loadFields(client);
+      if (!knownKey(key)) return;
       const knownId = issues.byKeys([key]).get(key)?.id;
       // Fetched moments ago by Fetch Everything's first phase: only links
       // and development, if never read.
@@ -484,6 +518,7 @@ export function registerIssues(
       const key = topic.slice(EPIC_PREFIX.length);
       if (!client || !isIssueKey(key)) return;
       await loadFields(client);
+      if (!knownKey(key)) return;
       const rows = await fetchEpicChildren(client, key, extraIssueFields());
       if (stale()) return;
       issues.replaceList(epicList(key), rows);
@@ -843,7 +878,11 @@ export function registerIssues(
   });
 
   commands.handle('issues.refresh', async () => {
-    await sync.refreshAll({ force: true });
+    const client = jira.client();
+    await Promise.all([
+      sync.refreshAll({ force: true }),
+      client && loadProjects(client, { force: true }),
+    ]);
   });
 
   // What failed to sync (the title bar's list): again now, or let go.

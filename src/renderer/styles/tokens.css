@@ -573,8 +573,6 @@
   /* The side panel's toolbar row (--panel-toolbar-h tall), the recipes
      strip, and its chips' inset (a pill ScopeChip, --filter-chip-h tall). */
   --panel-toolbar-pad: 0 8px 0 6px;
-  --recipe-strip-pad: 8px 12px;
-  --recipe-chip-pad: 0 9px 0 7px;
   /* Assistant page: history and context columns, the chat's measure (page). */
   --assistant-history-w: 300px;
   --assistant-context-w: 330px;

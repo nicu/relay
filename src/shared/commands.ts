@@ -297,8 +297,8 @@ export interface CommandMap {
   /** A new chat for the side panel's scope (the issue, epic or Inbox item). */
   'assistant.newSidebarChat': Spec;
   /**
-   * The shown chat's recipes as a menu (its Recipes strip's All…; `/` in
-   * its composer, `atComposer`, opens it there); the pick runs in the chat.
+   * The shown chat's recipes as a menu (`/` in its composer, `atComposer`,
+   * opens it there); the pick runs in the chat.
    */
   'assistant.recipes': Spec<{ atComposer?: boolean } | undefined>;
   /**

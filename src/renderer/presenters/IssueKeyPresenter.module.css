@@ -4,3 +4,9 @@
   align-items: center;
   gap: var(--sp-4);
 }
+
+/* In a sentence: the icons stay centred, the key sits on the text's
+   baseline, so the group lines up with the words around it. */
+.inText > :last-child {
+  align-self: baseline;
+}

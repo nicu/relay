@@ -18,25 +18,33 @@ export interface IssueRefView {
 
 /**
  * A row's issue key in the mono key face, led by its status's and type's
- * icons when given (an answer's keys too): a quiet link out of the tab
- * order when `keyLink` is given (the row has its own menu), plain text
- * otherwise.
+ * icons when given (an answer's keys too, `inText` in the sentence's own
+ * face): a quiet link out of the tab order when `keyLink` is given (the row
+ * has its own menu), plain text otherwise.
  */
 export function IssueKeyPresenter({
   issueKey,
   keyLink,
   type,
   status,
+  inText = false,
 }: {
   issueKey: string;
+  /** In running text: the text's font and size, not the mono key face. */
+  inText?: boolean;
   keyLink?: IssueLinkActions & { href: string };
   type?: IssueTypeView;
   status?: StatusKind;
 }) {
   const key = (
-    <Text variant="issueKey">
+    <Text variant={inText ? 'issueKeyInText' : 'issueKey'}>
       {keyLink ? (
-        <IssueLink issueKey={issueKey} focusable={false} {...keyLink} />
+        <IssueLink
+          issueKey={issueKey}
+          focusable={false}
+          face={inText ? 'text' : 'key'}
+          {...keyLink}
+        />
       ) : (
         shownKey(issueKey)
       )}
@@ -44,7 +52,7 @@ export function IssueKeyPresenter({
   );
   if (!type && !status) return key;
   return (
-    <span className={styles.key}>
+    <span className={inText ? `${styles.key} ${styles.inText}` : styles.key}>
       {status && <StatusIcon kind={status} />}
       {type && <IssueTypeIcon kind={type.kind} label={type.name} />}
       {key}

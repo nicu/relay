@@ -58,7 +58,7 @@ export function SidePanelSwitchContainer({
   // `issue.openConversation` for the issue in scope shows the Assistant,
   // on the issue's newest chat (where `issue.runRecipe` runs).
   useConversationTab(scope?.key ?? '', () => {
-    clearChosenChat();
+    clearChosenChat(scope?.key);
     showSide('assistant');
   });
   useCommandHandler('assistant.toggleSidebar', () =>

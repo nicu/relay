@@ -29,6 +29,11 @@ export interface StoreMap {
   /** The MCP server: listening, port, clients (docs/mcp-server.md). */
   'mcp.status': McpStatus;
   'jira.connection': JiraConnection;
+  /**
+   * The keys of the projects the user can browse; empty until first read.
+   * A key-shaped word whose project isn't one of them is plain text.
+   */
+  'jira.projects': string[];
   'issues.display': IssueDisplayState;
   /**
    * Progress of `issues.fetchEverything`: its phase (details, then links and

@@ -16,7 +16,7 @@ import { useStore } from './useStore';
 
 /**
  * A recipe as a menu row, the one look for recipes in every menu (`/`,
- * `All…`, an issue's Ask the Assistant ▸): its icon as the lead, at the
+ * ⌘K's recipes, an issue's Ask the Assistant ▸): its icon as the lead, at the
  * size of the issue menu's other icons, then its name (`label`).
  */
 export function recipeMenuEntry(
@@ -31,14 +31,10 @@ export function recipeMenuEntry(
   };
 }
 
-/** How many recipes a chat's strip offers before `All…`. */
-const STRIP_MAX = 3;
-
 /**
- * A chat's recipes (reference/assistant-current §6): the first few of its
- * place for the Recipes strip (the quick actions ticked in Settings; an
- * Inbox item's own), every one of its scope for `All…` and `/` (the strip's
- * first, then the rest), and running one in the chat shown. An issue's
+ * A chat's recipes (reference/assistant-current §6): every one of its
+ * scope for `/` (its place's quick actions first, as ticked in Settings or
+ * an Inbox item's own, then the rest), and running one in the chat shown. An issue's
  * chat is made by its first run (`onStarted` has its id); a general chat
  * shown beside an issue runs an issue recipe in the issue's own chat; with
  * no chat yet, `start` starts one (the Assistant page's new chat, with its
@@ -116,12 +112,7 @@ export function useChatRecipes({
   ];
 
   return {
-    /** The strip's chips. */
-    strip: quick.slice(0, STRIP_MAX).map((recipe) => ({
-      id: recipe.id,
-      name: quickActionLabel(place, recipe),
-    })),
-    /** `All…` and `/`: every recipe of the scope. */
+    /** `/`: every recipe of the scope. */
     menu,
     run,
   };

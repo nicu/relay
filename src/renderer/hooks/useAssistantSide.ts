@@ -17,14 +17,17 @@ export type PanelSide = 'details' | 'assistant';
 /**
  * One window's side panel state (docs/ui-structure.md › Switched side
  * panels): which side shows, kept across pages and reloads, and the chat a
- * user picked for it (History, Move to sidebar) instead of the scope's
- * newest; `conversationId` null is a new chat not asked yet (New chat). A
- * picked chat lasts while its scope is shown (`scopeKey`; null for a
- * general chat: until the selection changes).
+ * user picked (History, Move to sidebar, New chat) instead of the scope's
+ * newest. A pick belongs to its issue, so every view that selects the issue
+ * (its page, My work, an epic) shows the same chat; a general chat moved
+ * beside the selection lasts until the selection changes.
  */
 export interface AssistantSideState {
   side: PanelSide;
-  chosen: { conversationId: string | null; scopeKey: string | null } | null;
+  /** The chat picked per issue key; null: a new chat not asked yet. */
+  chats: Record<string, string | null>;
+  /** A general chat moved beside the selection. */
+  general: string | null;
 }
 
 /** The issue a scope is about: the chat's key, and what `chosen` matches. */
@@ -44,7 +47,8 @@ function readSide(): PanelSide {
 
 const state = createLocalStore<AssistantSideState>({
   side: readSide(),
-  chosen: null,
+  chats: {},
+  general: null,
 });
 
 function set(next: Partial<AssistantSideState>) {
@@ -76,7 +80,15 @@ export function showSide(side: PanelSide) {
  * pick, Move to sidebar); `scopeKey` is its issue, null for a general chat.
  */
 export function showInSidebar(conversationId: string, scopeKey: string | null) {
-  set({ side: 'assistant', chosen: { conversationId, scopeKey } });
+  if (scopeKey === null) {
+    set({ side: 'assistant', general: conversationId });
+    return;
+  }
+  set({
+    side: 'assistant',
+    chats: { ...state.get().chats, [scopeKey]: conversationId },
+    general: null,
+  });
 }
 
 /**
@@ -84,10 +96,22 @@ export function showInSidebar(conversationId: string, scopeKey: string | null) {
  * until its first question or quick action starts it.
  */
 export function showNewChat(scopeKey: string) {
-  set({ side: 'assistant', chosen: { conversationId: null, scopeKey } });
+  set({
+    side: 'assistant',
+    chats: { ...state.get().chats, [scopeKey]: null },
+    general: null,
+  });
 }
 
-/** Back to the scope's newest chat (a new selection). */
-export function clearChosenChat() {
-  set({ chosen: null });
+/**
+ * Drops a general chat moved beside the selection (a new selection) and,
+ * given an issue key, that issue's pick: back to its newest chat.
+ */
+export function clearChosenChat(scopeKey?: string) {
+  if (scopeKey === undefined) {
+    set({ general: null });
+    return;
+  }
+  const { [scopeKey]: _dropped, ...chats } = state.get().chats;
+  set({ chats, general: null });
 }

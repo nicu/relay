@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ISSUE_KEY_SOURCE } from '../../shared/issue-key';
+import { ISSUE_KEY_SOURCE, ISSUE_KEY_START } from '../../shared/issue-key';
 import {
   IssueLink,
   ProseMention,
@@ -15,7 +15,7 @@ import { IssueKeyPresenter, type IssueRefView } from './IssueKeyPresenter';
  */
 const NAME = String.raw`\p{Lu}\p{Ll}[\p{L}'’-]*`;
 const REFERENCE = new RegExp(
-  String.raw`\b(${ISSUE_KEY_SOURCE})\b|\b(PR #(\d+))\b|(?<![\w@.])(@${NAME}(?: ${NAME}){0,2})`,
+  String.raw`${ISSUE_KEY_START}(${ISSUE_KEY_SOURCE})\b|\b(PR #(\d+))\b|(?<![\w@.])(@${NAME}(?: ${NAME}){0,2})`,
   'gu',
 );
 
@@ -27,7 +27,10 @@ export interface PullRequestTarget {
 
 export interface LinkedTextProps {
   text: string;
-  linkFor: (key: string) => IssueLinkActions & { href: string };
+  /** `known: false`: the key's project isn't one Relay knows; it stays text. */
+  linkFor: (
+    key: string,
+  ) => IssueLinkActions & { href: string; known?: boolean };
   /**
    * `inline` (accent, focusable) inside sentences and comments; `quiet`
    * (inherits colour, out of the tab order) in rows, whose own menu covers it.
@@ -50,7 +53,8 @@ export interface LinkedTextProps {
 }
 
 /**
- * Plain text with every Jira key and `PR #n` in it turned into a link, and,
+ * Plain text with every Jira key (of a known project) and `PR #n` in it
+ * turned into a link, and,
  * with `mentions`, every `@Full Name` drawn as a mention.
  */
 export function LinkedTextPresenter({
@@ -68,23 +72,28 @@ export function LinkedTextPresenter({
     const index = match.index;
     if (index > last) parts.push(text.slice(last, index));
     const [whole, key, pr, number, person] = match;
-    if (key && issueRef) {
+    const target = key ? linkFor(key) : undefined;
+    if (target?.known === false) {
+      parts.push(whole);
+    } else if (key && target && issueRef) {
       parts.push(
         <IssueKeyPresenter
           key={index}
           issueKey={key}
-          keyLink={linkFor(key)}
+          keyLink={target}
+          inText
           {...issueRef(key)}
         />,
       );
-    } else if (key) {
+    } else if (key && target) {
+      const { known: _known, ...link } = target;
       parts.push(
         <IssueLink
           key={index}
           issueKey={key}
           variant={variant}
           focusable={focusable}
-          {...linkFor(key)}
+          {...link}
         />,
       );
     } else if (pr) {

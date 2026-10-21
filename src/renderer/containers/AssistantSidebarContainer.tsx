@@ -21,7 +21,6 @@ import { selectConversation } from '../hooks/useConversationCursor';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { AssistantSidebarLayout } from '../layouts/AssistantSidebarLayout';
-import { AssistantRecipesPresenter } from '../presenters/AssistantRecipesPresenter';
 import { AssistantSidebarHeaderPresenter } from '../presenters/AssistantSidebarHeaderPresenter';
 import { AssistantToolbarPresenter } from '../presenters/AssistantToolbarPresenter';
 import { ConversationComposerContainer } from './ConversationComposerContainer';
@@ -34,12 +33,14 @@ import {
  * The side panel's Assistant (reference/assistant-current §1, §6), scoped
  * to what the page has selected: the header (the switch only), the
  * toolbar row (`KEY · chat title`; New chat, History, Open in main area),
- * the Recipes strip, the chat, and its composer. It shows the scope's
- * newest chat, or the one picked (History, Move to sidebar, New chat)
- * while its scope is shown. The chat and its box are the ones the
+ * the chat (its starter cards while empty), and its composer. It shows the
+ * chat picked for the issue (History, Move to sidebar, New chat), the same
+ * in every view that selects it, else the issue's newest; a general chat
+ * moved here shows until the selection changes. The chat and its box are
+ * the ones the
  * Assistant page draws. Handles `assistant.history`,
  * `assistant.newSidebarChat`, `assistant.openInMain` and, through
- * `useAssistantRecipes`, `assistant.recipes` (All…, `/` in the box).
+ * `useAssistantRecipes`, `assistant.recipes` (`/` in the box, ⌘K).
  */
 export function AssistantSidebarContainer({
   scope,
@@ -54,13 +55,15 @@ export function AssistantSidebarContainer({
   const chats = useConversations({ issueKey: key }).data ?? [];
   const now = useNow(60_000);
 
-  // The chat shown: the one picked while its scope is shown (a general
-  // one until the selection changes), else the scope's newest.
-  const { chosen } = useAssistantSide();
+  // The chat shown: a general one moved beside the selection, else the
+  // one picked for this issue, else the issue's newest.
+  const side = useAssistantSide();
   const pick =
-    chosen && (chosen.scopeKey === null || chosen.scopeKey === key)
-      ? chosen
-      : null;
+    side.general !== null
+      ? { conversationId: side.general }
+      : key in side.chats
+        ? { conversationId: side.chats[key] }
+        : null;
   const fresh = !!pick && pick.conversationId === null;
   const latest = useIssueConversation(key);
   const picked = useConversation(pick?.conversationId ?? '');
@@ -73,19 +76,18 @@ export function AssistantSidebarContainer({
       : (latest.data ?? null);
   const conversation = detail?.conversation;
 
-  // A picked chat lasts while its scope is shown: leaving it drops it.
+  // An issue's pick stays with the issue; a general chat goes with the
+  // selection it was moved beside.
   const shownKey = useRef(key);
+  const general = side.general !== null;
   useEffect(() => {
     const previous = shownKey.current;
     shownKey.current = key;
-    if (previous === key || !chosen) return;
-    if (chosen.scopeKey === null || chosen.scopeKey === previous) {
-      clearChosenChat();
-    }
-  }, [key, chosen]);
+    if (previous !== key && general) clearChosenChat();
+  }, [key, general]);
   useEffect(() => {
-    if (pickGone) clearChosenChat();
-  }, [pickGone]);
+    if (pickGone) clearChosenChat(key);
+  }, [pickGone, key]);
 
   const place: ConversationPlace = conversation?.issueKey
     ? { issueKey: conversation.issueKey, detail }
@@ -97,8 +99,8 @@ export function AssistantSidebarContainer({
     if (fresh) showInSidebar(id, key);
   };
 
-  // Recipes: the strip's first few, All… and `/` for every one; each runs
-  // in the chat shown (a new chat starts with it).
+  // Recipes: the empty chat's starter cards, and `/` for every one; each
+  // runs in the chat shown (a new chat starts with it).
   const recipes = useAssistantRecipes({
     place: scope.kind === 'inboxItem' ? 'inbox' : 'issue',
     issueKey: key,
@@ -162,19 +164,13 @@ export function AssistantSidebarContainer({
           }
         />
       }
-      recipes={
-        recipes.strip.length > 0 && (
-          <AssistantRecipesPresenter
-            recipes={recipes.strip}
-            onRun={recipes.run}
-            allRef={recipes.all.buttonRef}
-            allOpen={recipes.all.open}
-            onAll={() => void runCommand('assistant.recipes', undefined)}
-          />
-        )
+      messages={
+        <ConversationContainer
+          {...place}
+          starters={recipes.starters}
+          onStarter={recipes.run}
+        />
       }
-      // The strip offers the recipes: no starter cards here.
-      messages={<ConversationContainer {...place} />}
       composer={
         <ConversationComposerContainer {...place} onStarted={keepShown} />
       }

@@ -8,11 +8,7 @@ import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { useConversationCursor } from '../hooks/useConversationCursor';
-import {
-  issueMenu,
-  useIssueEntries,
-  useIssueLinks,
-} from '../hooks/useIssueLinks';
+import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
 import { isEditable } from '../hooks/useKeymap';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useNow } from '../hooks/useNow';
@@ -51,7 +47,6 @@ export function AssistantPageContainer() {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const entriesFor = useIssueEntries();
   const now = useNow();
-  const linkFor = useIssueLinks();
   const openMenu = useContextMenu();
   const rowHeight = useTokenPx('--inbox-row-h');
   const headerHeight = useTokenPx('--group-header-h');
@@ -289,7 +284,6 @@ export function AssistantPageContainer() {
               view={view}
               selected={state.selected}
               focused={state.focused}
-              keyLink={view.issueKey ? linkFor(view.issueKey) : undefined}
             />
           );
         }}

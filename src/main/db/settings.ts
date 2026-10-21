@@ -32,6 +32,12 @@ export interface SettingsMap {
    * steps are found among them by name), read again once per run.
    */
   'jira.fields': SiteField[];
+  /**
+   * The keys of the projects the user can browse and when they were read
+   * (at sign-in, then weekly or on Refresh Everything): a key is asked of
+   * Jira, or linked, only when its project is one of them.
+   */
+  'jira.projects': { keys: string[]; readAt: number };
   /** Each project's unreleased versions, for the fix versions menu offline. */
   'jira.versions': Record<string, VersionRef[]>;
   /** Each project's open sprints, for the sprint menu offline. */

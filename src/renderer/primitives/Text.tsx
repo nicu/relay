@@ -25,6 +25,7 @@ export type TextVariant =
   | 'rowTitle'
   | 'cardTitle'
   | 'issueKey'
+  | 'issueKeyInText'
   | 'age'
   | 'sideHeading'
   | 'dayLabel'

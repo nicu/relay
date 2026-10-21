@@ -135,6 +135,13 @@
   white-space: nowrap;
 }
 
+/* A key in a sentence (an answer, a comment): the text's own face and size,
+   with a key's colour. */
+.issueKeyInText {
+  color: var(--key-ink, var(--faint));
+  white-space: nowrap;
+}
+
 .age {
   font-size: var(--text-small);
   color: var(--faint);

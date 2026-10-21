@@ -10,7 +10,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+  /* A step names a long path (`src/hooks/usePaymentIdempotency…`): it
+     breaks inside the card instead of running past it. */
+  overflow-wrap: anywhere;
 }

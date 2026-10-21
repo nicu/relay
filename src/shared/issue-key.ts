@@ -1,13 +1,23 @@
 // A Jira issue key (`PAY-12`): the project's key (a capital letter, then at
 // least one more capital, digit or `_`, as Jira Cloud allows), a dash and
-// the issue's number. The one pattern for every place that finds, checks or
-// links keys, in main and in the renderer.
+// the issue's number (never with a leading 0). The one pattern for every
+// place that finds, checks or links keys, in main and in the renderer.
 
 /** The key's pattern, to build a larger expression from (no groups). */
-export const ISSUE_KEY_SOURCE = String.raw`[A-Z][A-Z0-9_]+-\d+`;
+export const ISSUE_KEY_SOURCE = String.raw`[A-Z][A-Z0-9_]+-[1-9]\d*`;
+
+/**
+ * Where a key may start in text: not inside a longer word or identifier
+ * (`TNL-RCIP-0072723`, a member's id, holds no `RCIP-…` key). It may end at
+ * a dash (`feature/PAY-12-retry`).
+ */
+export const ISSUE_KEY_START = String.raw`(?<![\w-])`;
 
 const WHOLE = new RegExp(`^${ISSUE_KEY_SOURCE}$`);
-const IN_TEXT = new RegExp(String.raw`\b${ISSUE_KEY_SOURCE}\b`, 'g');
+const IN_TEXT = new RegExp(
+  String.raw`${ISSUE_KEY_START}${ISSUE_KEY_SOURCE}\b`,
+  'g',
+);
 
 /** Whether text is a Jira key, as written (upper case); not `Worklog`. */
 export function isIssueKey(text: string): boolean {
@@ -17,4 +27,20 @@ export function isIssueKey(text: string): boolean {
 /** The Jira keys in text, in order, once each. */
 export function issueKeysIn(text: string): string[] {
   return [...new Set(text.match(IN_TEXT) ?? [])];
+}
+
+/** A key's project: `PAY` of `PAY-12`. */
+export function issueKeyProject(key: string): string {
+  return key.slice(0, key.lastIndexOf('-'));
+}
+
+/**
+ * Whether a key's project is one the user can browse (`jira.projects`);
+ * with none read yet, the pattern alone decides.
+ */
+export function inKnownProject(
+  key: string,
+  projects: readonly string[],
+): boolean {
+  return projects.length === 0 || projects.includes(issueKeyProject(key));
 }

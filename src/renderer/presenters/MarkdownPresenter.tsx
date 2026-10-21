@@ -73,6 +73,7 @@ export function RichLinkPresenter({
       <IssueKeyPresenter
         issueKey={issueKey}
         keyLink={linkFor(issueKey)}
+        inText
         {...issueRef(issueKey)}
       />
     );

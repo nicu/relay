@@ -350,7 +350,7 @@ export function WindowFrameContainer() {
   useConversationTab(
     !inspectorOpen && switchedPanel ? (assistantScope?.key ?? '') : '',
     () => {
-      clearChosenChat();
+      clearChosenChat(assistantScope?.key);
       showSide('assistant');
     },
   );

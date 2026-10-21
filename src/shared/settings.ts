@@ -12,7 +12,13 @@ import {
   type RepoMap,
   type Repository,
 } from './assistant';
-import { DAY_MS, DAY_NAMES } from './calendar';
+import {
+  DAY_MS,
+  DAY_NAMES,
+  normalizeDaysOff,
+  WORK_WEEK,
+  type DayOff,
+} from './calendar';
 import type { CommandId } from './commands';
 import type { QuickActionPref } from './recipes';
 
@@ -42,6 +48,10 @@ export interface Preferences {
   weekStartsOn: number;
   timeFormat: '24h' | '12h';
   workingHours: TimeRange;
+  /** Weekdays worked (0 = Sunday … 6 = Saturday); shared/calendar.ts reads them. */
+  workingDays: number[];
+  /** Holidays and leave: single days or inclusive ranges of ISO dates. */
+  daysOff: DayOff[];
   autoUpdate: boolean;
   // Appearance
   /** The accent colour (selection, primary actions): `ACCENTS`. */
@@ -133,6 +143,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   weekStartsOn: 1,
   timeFormat: '24h',
   workingHours: { start: '09:00', end: '18:00' },
+  workingDays: WORK_WEEK,
+  daysOff: [],
   autoUpdate: true,
   accent: 'indigo',
   density: 'compact',
@@ -333,6 +345,11 @@ export function normalizePreferences(value: unknown): Preferences {
     weekStartsOn: oneOf(v.weekStartsOn, [0, 1, 2, 3, 4, 5, 6], d.weekStartsOn),
     timeFormat: oneOf(v.timeFormat, ['24h', '12h'], d.timeFormat),
     workingHours: range(v.workingHours, d.workingHours),
+    // Nobody works no days: an empty list is the default.
+    workingDays: days(v.workingDays, []).length
+      ? days(v.workingDays, [])
+      : d.workingDays,
+    daysOff: normalizeDaysOff(v.daysOff),
     autoUpdate: bool(v.autoUpdate, d.autoUpdate),
     accent: oneOf(v.accent, ACCENTS, d.accent),
     density: oneOf(v.density, ['compact', 'comfortable'], d.density),
@@ -436,6 +453,10 @@ export type SettingControl =
   | { type: 'segmented'; pref: PreferenceKey; options: SettingOption[] }
   /** workingHours: a start–end pair. */
   | { type: 'time-range'; pref: 'workingHours' }
+  /** workingDays: a chip per weekday. */
+  | { type: 'weekdays'; pref: 'workingDays' }
+  /** daysOff: the list of days and ranges, with Add and Remove. */
+  | { type: 'days-off'; pref: 'daysOff' }
   /** quietHours: on/off, start–end, weekends. */
   | { type: 'quiet-hours'; pref: 'quietHours' }
   /** digest: on/off, days, time. */
@@ -634,6 +655,23 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Working hours',
             description: 'Gaps outside these hours are never suggested.',
             control: { type: 'time-range', pref: 'workingHours' },
+          },
+          {
+            id: 'general.workingDays',
+            label: 'Working days',
+            description: 'The days of the week you work.',
+            control: { type: 'weekdays', pref: 'workingDays' },
+          },
+        ],
+      },
+      {
+        title: 'Days off',
+        rows: [
+          {
+            id: 'general.daysOff',
+            label: 'Days off',
+            description: 'Holidays and leave: not working days.',
+            control: { type: 'days-off', pref: 'daysOff' },
           },
         ],
       },

@@ -80,7 +80,9 @@ export function eventText(event: InboxEvent, issueType?: string) {
     case 'comment':
       return 'commented';
     case 'mention':
-      return 'mentioned you in a comment';
+      return event.field
+        ? `mentioned you in ${event.field === 'description' ? 'the description' : event.field}`
+        : 'mentioned you in a comment';
     case 'assigned':
       return event.self ? 'assigned this to yourself' : 'assigned this to you';
     case 'created':

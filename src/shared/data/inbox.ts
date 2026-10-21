@@ -30,16 +30,36 @@ export interface InboxEvent {
   actor?: InboxActor;
   /** Epoch ms. */
   at: number;
-  /** Status names for `status` and `link`, and their ids. */
+  /**
+   * Status names for `status` and `link`, and their ids. For assignee
+   * changes (`assigned`, and `field` with `field: 'assignee'`, including
+   * changes away from the user): the previous and new assignee's names, and
+   * their account ids (absent: nobody). `created` sets `toId` (the user).
+   * A `mention` in a text field: the field's old and new text.
+   */
   from?: string;
   to?: string;
   fromId?: string;
   toId?: string;
-  /** Plain-text comment body for `comment` and `mention`. */
+  /**
+   * Plain text for `comment` and `mention`: the comment, or the mentioning
+   * field's text.
+   */
   body?: string;
   /** The other issue, for `link`. */
   linkedKey?: string;
-  /** The field's name, and its id for custom fields, for `field`. */
+  /**
+   * For `link`: the link type's name ("Blocks") and the relation as this
+   * issue reads it ("is blocked by": the linked issue blocks this one;
+   * "blocks": this one blocks it). Absent on events stored before them.
+   */
+  linkType?: string;
+  linkRelation?: string;
+  /**
+   * The field's name, and its id for custom fields, for `field`; for a
+   * `mention` in the description or a rich-text field, that field (absent:
+   * a comment).
+   */
   field?: string;
   fieldId?: string;
   /** The user's own change. */

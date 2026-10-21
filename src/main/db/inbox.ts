@@ -17,9 +17,15 @@ export interface StoredEvent {
   to?: string;
   body?: string;
   linkedKey?: string;
+  /** For `link`: the link type's name and relation as this issue reads it. */
+  linkType?: string;
+  linkRelation?: string;
   field?: string;
   fieldId?: string;
-  /** Status ids for `status` and `link`; account ids for assignee changes. */
+  /**
+   * Status ids for `status` and `link`; account ids for assignee changes
+   * (`assigned`, and `field` `assignee`), `from`/`to` their names.
+   */
   fromId?: string;
   toId?: string;
   self?: boolean;
@@ -71,6 +77,8 @@ const toEvent = (row: EventRow): StoredEvent => {
     | 'toId'
     | 'body'
     | 'linkedKey'
+    | 'linkType'
+    | 'linkRelation'
     | 'field'
     | 'fieldId'
     | 'self'
@@ -172,8 +180,18 @@ export function createInboxRepository(db: Database): InboxRepository {
     upsertEvents(events) {
       transaction(db, () => {
         for (const event of events) {
-          const { from, to, fromId, toId, body, linkedKey, field, fieldId } =
-            event;
+          const {
+            from,
+            to,
+            fromId,
+            toId,
+            body,
+            linkedKey,
+            linkType,
+            linkRelation,
+            field,
+            fieldId,
+          } = event;
           upsertEvent.run(
             event.id,
             event.issueKey,
@@ -189,6 +207,8 @@ export function createInboxRepository(db: Database): InboxRepository {
               toId,
               body,
               linkedKey,
+              linkType,
+              linkRelation,
               field,
               fieldId,
               self: event.self,

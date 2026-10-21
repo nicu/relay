@@ -133,12 +133,93 @@ export function monthWeeks(value: string) {
   return weeks;
 }
 
-/** Monday to Friday days in a date's month. */
-export function workingDaysInMonth(value: string) {
-  return monthDays(value).filter((day) => {
-    const weekday = parseIsoDate(day).getDay();
-    return weekday !== 0 && weekday !== 6;
-  }).length;
+// ── Working days ─────────────────────────────────────────────────────────
+// Which days are worked: the weekdays of Settings › General › Region
+// (`workingDays`) minus the days off (`daysOff`). The Timesheet and the
+// rules read them through these helpers, never on their own.
+
+/** Monday to Friday, by `Date.getDay()`: the default working days. */
+export const WORK_WEEK = [1, 2, 3, 4, 5];
+
+/** A day off, or a range of them: ISO dates, `end` included. */
+export interface DayOff {
+  start: string;
+  end: string;
+}
+
+/** What `isWorkingDay` reads (`Preferences` has both). */
+export interface WorkCalendar {
+  /** Weekdays worked, 0 = Sunday … 6 = Saturday. */
+  workingDays: readonly number[];
+  daysOff: readonly DayOff[];
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+const isIsoDate = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  ISO_DATE.test(value) &&
+  isoDate(parseIsoDate(value)) === value;
+
+/**
+ * Coerces untrusted input into days off: valid dates only, `end` never
+ * before `start` (swapped), sorted, duplicates dropped.
+ */
+export function normalizeDaysOff(value: unknown): DayOff[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const result: DayOff[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const { start, end = start } = item as Partial<DayOff>;
+    if (!isIsoDate(start) || !isIsoDate(end)) continue;
+    const range = start <= end ? { start, end } : { start: end, end: start };
+    const id = `${range.start}/${range.end}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    result.push(range);
+  }
+  return result.sort(
+    (a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end),
+  );
+}
+
+/** Whether a day (ISO date) falls in any day off. */
+export function isDayOff(day: string, daysOff: readonly DayOff[]) {
+  return daysOff.some((off) => off.start <= day && day <= off.end);
+}
+
+/** A worked weekday that isn't a day off. */
+export function isWorkingDay(day: string, calendar: WorkCalendar) {
+  return (
+    calendar.workingDays.includes(parseIsoDate(day).getDay()) &&
+    !isDayOff(day, calendar.daysOff)
+  );
+}
+
+/**
+ * Hours in a work day, from the working hours range (`09:00`–`18:00` → 9);
+ * a range that ends before it starts runs past midnight.
+ */
+export function workingHoursPerDay(prefs: {
+  workingHours: { start: string; end: string };
+}) {
+  const from = clockHours(prefs.workingHours.start);
+  const to = clockHours(prefs.workingHours.end);
+  return to > from ? to - from : to + 24 - from;
+}
+
+/** The working days among `days`. */
+export function countWorkingDays(
+  days: readonly string[],
+  calendar: WorkCalendar,
+) {
+  return days.filter((day) => isWorkingDay(day, calendar)).length;
+}
+
+/** Working days in a date's month. */
+export function workingDaysInMonth(value: string, calendar: WorkCalendar) {
+  return countWorkingDays(monthDays(value), calendar);
 }
 
 /** The weeks (Mondays) whose worklogs a range needs. */
@@ -266,20 +347,24 @@ export function placeDay<T extends { startedAt: number; seconds: number }>(
 }
 
 /**
- * The days a range covers: the day itself; Monday to Friday plus any weekend
- * day that has something on it; or every day of the month.
+ * The days a range covers: the day itself; the week's working weekdays
+ * (Monday to Friday by default) plus any other day that has something on
+ * it; or every day of the month.
  */
 export function visibleDays(
   range: CalendarRange,
   date: string,
   startTimes: readonly number[],
+  workingDays: readonly number[] = WORK_WEEK,
 ): string[] {
   if (range === 'day') return [date];
   if (range === 'month') return monthDays(date);
   const week = startOfWeek(date);
   const days = Array.from({ length: 7 }, (_, index) => addDays(week, index));
   const used = new Set(startTimes.map((time) => isoDate(new Date(time))));
-  return days.filter((day, index) => index < 5 || used.has(day));
+  return days.filter(
+    (day) => workingDays.includes(parseIsoDate(day).getDay()) || used.has(day),
+  );
 }
 
 // Week-start-aware helpers for the renderer's calendars. The functions above
@@ -343,21 +428,21 @@ export function weeksInRangeOn(
 
 /**
  * `visibleDays` for any week start: the day itself; the displayed week's
- * weekdays (Monday to Friday) plus any weekend day that has something on it;
- * or every day of the month.
+ * working weekdays (Monday to Friday by default) plus any other day that has
+ * something on it; or every day of the month.
  */
 export function visibleDaysOn(
   range: CalendarRange,
   date: string,
   startTimes: readonly number[],
   weekStartsOn: number,
+  workingDays: readonly number[] = WORK_WEEK,
 ): string[] {
   if (range !== 'week') return visibleDays(range, date, startTimes);
   const used = new Set(startTimes.map((time) => isoDate(new Date(time))));
-  return weekDaysOn(date, weekStartsOn).filter((day) => {
-    const weekday = parseIsoDate(day).getDay();
-    return (weekday !== 0 && weekday !== 6) || used.has(day);
-  });
+  return weekDaysOn(date, weekStartsOn).filter(
+    (day) => workingDays.includes(parseIsoDate(day).getDay()) || used.has(day),
+  );
 }
 
 /** Hours from midnight of an `HH:MM` clock time (`09:30` → 9.5). */

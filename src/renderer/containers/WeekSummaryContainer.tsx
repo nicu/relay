@@ -1,9 +1,11 @@
 import {
+  countWorkingDays,
   formatDuration,
   isoDate,
   parseIsoDate,
   startOfMonth,
   startOfWeekOn,
+  weekDaysOn,
   workingDaysInMonth,
 } from '../../shared/calendar';
 import { formatDay } from '../../shared/format';
@@ -26,18 +28,24 @@ const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
 export function WeekSummaryContainer() {
   const [cursor] = useWeekCursor();
   const now = useNow();
-  const { weekStartsOn } = useCalendarPrefs();
+  const calendar = useCalendarPrefs();
+  const { weekStartsOn } = calendar;
   const { shown, logged } = useWorklogsInView(
     cursor.range,
     cursor.date,
     weekStartsOn,
+    calendar.workingDays,
   );
+  // Working days and days off (Settings › General › Region) set the target.
   const workingDays =
-    cursor.range === 'day'
-      ? 1
-      : cursor.range === 'week'
-        ? 5
-        : workingDaysInMonth(cursor.date);
+    cursor.range === 'month'
+      ? workingDaysInMonth(cursor.date, calendar)
+      : countWorkingDays(
+          cursor.range === 'week'
+            ? weekDaysOn(cursor.date, weekStartsOn)
+            : [cursor.date],
+          calendar,
+        );
   const target = workingDays * DAY_HOURS * 3600;
 
   const byEpic = new Map<string, SummaryRow & { seconds: number }>();

@@ -40,6 +40,11 @@ import { topics, type Topic } from './topics';
 export type IssueListView =
   | 'assigned'
   | 'involved'
+  /**
+   * Issues outside the involved set where someone @mentioned the user
+   * within the keep window (shared/involvement.ts), synced with the inbox.
+   */
+  | 'mentioned'
   | 'jql'
   | 'searched'
   /** Open tabs and recent issues (shared/tabs.ts): kept stored while listed. */
@@ -61,8 +66,15 @@ export type IssueListView =
 /** The list of an epic's issues. */
 export const epicList = (key: string): IssueListView => `epic:${key}`;
 
-/** What rules look at: the involved set, and Inbox's own issues. */
-export const RULE_SCOPE: IssueListView[] = ['involved', 'needs-me'];
+/**
+ * What rules look at: the involved set, issues the user was @mentioned on,
+ * and Inbox's own issues.
+ */
+export const RULE_SCOPE: IssueListView[] = [
+  'involved',
+  'mentioned',
+  'needs-me',
+];
 
 interface Spec<P, R> {
   params: P;

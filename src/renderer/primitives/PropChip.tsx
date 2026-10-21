@@ -5,12 +5,14 @@ import type {
   StatusKind,
 } from '../../shared/workflow';
 import styles from './PropChip.module.css';
+import { StatusIcon } from './StatusIcon';
 
 export type { PriorityLevel };
 
 /**
- * What the leading dot means: a status, a priority or an epic; `plain` is a
- * quiet dot that means nothing more (a date: `● Target 14 Nov`).
+ * What leads the value: a status (its `StatusIcon`, as everywhere a status
+ * shows), or a dot for a priority or an epic; `plain` is a quiet dot that
+ * means nothing more (a date: `● Target 14 Nov`).
  */
 export type PropDot =
   | { status: StatusKind }
@@ -18,11 +20,18 @@ export type PropDot =
   | { epic: EpicTone }
   | { plain: true };
 
-function dotClass(dot: PropDot) {
+function dotClass(dot: Exclude<PropDot, { status: StatusKind }>) {
   if ('plain' in dot) return '';
-  if ('status' in dot) return styles[dot.status];
   if ('priority' in dot) return styles[`prio-${dot.priority}`];
   return styles[`epic${dot.epic}`];
+}
+
+/** A status's icon, or the dot. */
+function Lead({ dot }: { dot: PropDot }) {
+  if ('status' in dot) return <StatusIcon kind={dot.status} />;
+  return (
+    <span className={`${styles.dot} ${dotClass(dot)}`} aria-hidden="true" />
+  );
 }
 
 /**
@@ -50,7 +59,7 @@ export function PropChip({
 }) {
   const content = (
     <>
-      {avatar ?? (dot && <span className={`${styles.dot} ${dotClass(dot)}`} />)}
+      {avatar ?? (dot && <Lead dot={dot} />)}
       <span className={styles.text}>{children}</span>
       {mark}
     </>
@@ -71,9 +80,7 @@ export function PropChip({
   );
 }
 
-/** The dot alone, before a value elsewhere (the issue page's Details). */
+/** The lead alone, before a value elsewhere (the issue page's Details, menus). */
 export function PropDotMark({ dot }: { dot: PropDot }) {
-  return (
-    <span className={`${styles.dot} ${dotClass(dot)}`} aria-hidden="true" />
-  );
+  return <Lead dot={dot} />;
 }

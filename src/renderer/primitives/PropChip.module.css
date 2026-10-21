@@ -38,27 +38,6 @@
   background: var(--faint);
 }
 
-/* Status: the same meanings as StatusIcon. */
-.todo {
-  background: var(--faint);
-}
-.inProgress,
-.inQA {
-  background: var(--status-progress);
-}
-.inReview {
-  background: var(--rev);
-}
-.ready {
-  background: var(--ok);
-}
-.changesRequested {
-  background: var(--sel);
-}
-.failedQA {
-  background: var(--bad);
-}
-
 .prio-highest {
   background: var(--prio-highest);
 }

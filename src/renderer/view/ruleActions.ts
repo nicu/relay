@@ -1,4 +1,4 @@
-// How rule actions look in Flow → Rules and the dry run: each kind's icon
+// How rule actions look in Flow → Rules and a rule's outcome: each kind's icon
 // and tone, and the `+ Add action` menu's groups.
 
 import type { ActionKind } from '../../shared/rules/model';

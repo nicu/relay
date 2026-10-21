@@ -43,9 +43,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'rules.new': 'Mod+N',
   'recipes.new': 'Mod+N',
   'assistant.newConversation': 'Mod+N',
-  // ⌘R: run again: what's shown, read again from Jira (Flow: its dry run).
+  // ⌘R: run again: what's shown, read again from Jira.
   'view.refresh': 'Mod+R',
-  'rules.dryRunAll': 'Mod+R',
   // ⌘F: filter or find in the view.
   'epic.choosePeople': 'Mod+F',
   'assistant.find': 'Mod+F',
@@ -131,7 +130,6 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
  */
 export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['issue.create', 'rules.new', 'recipes.new', 'assistant.newConversation'],
-  ['view.refresh', 'rules.dryRunAll'],
   ['epic.choosePeople', 'assistant.find'],
   ['rules.save', 'recipes.save'],
   ['rules.duplicate', 'recipes.duplicate'],

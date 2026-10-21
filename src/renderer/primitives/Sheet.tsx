@@ -4,8 +4,8 @@ import styles from './Sheet.module.css';
 
 /**
  * A large modal sheet centred over the window, on a scrim that dismisses it.
- * `size` picks its box from tokens (`dryRun`: the dry run's list and detail;
- * `settings`: Settings' nav beside its page). The caller draws the close
+ * `size` picks its box from tokens (`settings`: Settings' nav beside its
+ * page). The caller draws the close
  * button (in a header, or pinned to a corner).
  */
 export function ModalSheet({
@@ -18,7 +18,7 @@ export function ModalSheet({
 }: {
   sheetRef?: Ref<HTMLDivElement>;
   label: string;
-  size: 'dryRun' | 'settings';
+  size: 'settings';
   onDismiss: () => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   children: ReactNode;

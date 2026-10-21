@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import {
   OutcomeDetail,
   OutcomeLabel,
@@ -11,7 +10,7 @@ import {
   type IconName,
   type RuleActionTone,
 } from '../primitives';
-import styles from './DryRunOutcomesPresenter.module.css';
+import styles from './RuleOutcomesPresenter.module.css';
 
 export interface TraceView {
   label: string;
@@ -33,10 +32,12 @@ export interface OutcomeActionView {
 
 export interface OutcomeView {
   ruleId: string;
-  /** Shown above its rows when several rules matched. */
-  ruleName?: string;
-  /** "all 4 conditions". */
-  match?: string;
+  ruleName: string;
+  matched: boolean;
+  /** "all 4 conditions", "no match". */
+  match: string;
+  /** It matched and stops the rules below. */
+  stop: boolean;
   conditions: TraceView[];
   actions: OutcomeActionView[];
 }
@@ -64,44 +65,34 @@ function Trace({ trace, level }: { trace: TraceView; level: number }) {
   );
 }
 
-/** "Why it matched" (each condition, ✓/✗ and the value seen) and "What it would do". */
-export function DryRunOutcomesPresenter({
+/**
+ * Every rule in list order: whether it matched, each condition ✓ / ✗ with
+ * the value seen, Stop, and the actions it would take.
+ */
+export function RuleOutcomesPresenter({
   outcomes,
 }: {
   outcomes: OutcomeView[];
 }) {
-  const many = outcomes.length > 1;
   return (
-    <>
-      <div className={styles.section}>
-        <span className={styles.heading}>
-          <Text variant="sideHeading">Why it matched</Text>
-          {!many && outcomes[0]?.match && (
-            <Text variant="age">{outcomes[0].match}</Text>
-          )}
-        </span>
-        {outcomes.map((outcome) => (
-          <Fragment key={outcome.ruleId}>
-            {many && (
-              <span className={styles.rule}>
-                <Text variant="groupTitle">{outcome.ruleName}</Text>
-                {outcome.match && <Text variant="age">{outcome.match}</Text>}
+    <div className={styles.rules}>
+      {outcomes.map((outcome) => (
+        <div key={outcome.ruleId} className={styles.rule}>
+          <span className={styles.heading}>
+            <Text variant="groupTitle">{outcome.ruleName}</Text>
+            <Text variant="age">{outcome.match}</Text>
+            {outcome.stop && (
+              <span className={styles.stop}>
+                <OutcomeStatus tone="muted">Stop</OutcomeStatus>
               </span>
             )}
-            {outcome.conditions.map((trace, index) => (
-              <Trace key={index} trace={trace} level={0} />
-            ))}
-          </Fragment>
-        ))}
-      </div>
-      <div className={styles.section}>
-        <span className={styles.heading}>
-          <Text variant="sideHeading">What it would do</Text>
-        </span>
-        {outcomes.flatMap((outcome) =>
-          outcome.actions.map((action, index) => (
+          </span>
+          {outcome.conditions.map((trace, index) => (
+            <Trace key={index} trace={trace} level={0} />
+          ))}
+          {outcome.actions.map((action, index) => (
             <OutcomeRow
-              key={`${outcome.ruleId}:${index}`}
+              key={index}
               lead={<RuleActionIcon tone={action.tone} icon={action.icon} />}
               end={
                 <OutcomeStatus tone={action.statusTone}>
@@ -116,9 +107,9 @@ export function DryRunOutcomesPresenter({
                 </span>
               )}
             </OutcomeRow>
-          )),
-        )}
-      </div>
-    </>
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }

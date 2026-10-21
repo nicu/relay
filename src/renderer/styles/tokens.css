@@ -829,18 +829,13 @@
   --settings-input-bg: var(--region);
 }
 
-/* Dry run (reference/dry-run): Inbox's list and detail in a sheet over
-   Flow → Rules. The sheet shares the Settings sheet's scrim and shadow. */
+/* Sheets share the Settings sheet's scrim and shadow. A rule's outcome
+   (the Test a change… verdict, an MCP request's rules): each condition's
+   ✓ / ✗ with the value seen. */
 :root {
   --sheet-header-h: 48px;
   --sheet-scrim: var(--settings-scrim);
   --sheet-shadow: var(--settings-shadow);
-  --dry-run-w: 1240px;
-  --dry-run-h: 780px;
-  --dry-run-margin-x: 64px;
-  --dry-run-margin-y: 80px;
-  --dry-run-detail-w: 360px;
-  --row-excluded-opacity: 0.42;
   --seen-max-w: 150px;
   --seen-h: 18px;
   --trace-indent: 26px;

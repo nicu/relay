@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { Rule } from '../../shared/rules/model';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
@@ -11,14 +11,13 @@ import {
   useRuleDrafts,
 } from '../hooks/useRuleDrafts';
 import { RuleFromEventPresenter } from '../presenters/RuleFromEventPresenter';
-import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
 import { RuleFormContainer } from './RuleFormContainer';
 
 /**
  * "Hide changes like this" (docs/rules.md › Rule from an event): the rule
- * editor over an unsaved draft. Dry run shows the draft alone (read-only);
- * Create adds it at the top of the list, and with "Also apply" re-sorts
- * stored events in the same undo step.
+ * editor over an unsaved draft, with its Preview. Create adds it at the top
+ * of the list, and with "Also apply" re-sorts stored events in the same undo
+ * step.
  */
 export function RuleFromEventContainer({
   initial,
@@ -34,12 +33,6 @@ export function RuleFromEventContainer({
   const draft = draftOf(initial.id) ?? initial;
   useLocalUndo((which) => stepRuleDraft(initial.id, which));
   useEffect(() => () => clearRuleDraft(initial.id), [initial.id]);
-  const [dryRun, setDryRun] = useState<DryRunRequest | null>(null);
-
-  // The dry run takes the window; closing it comes back to the draft.
-  if (dryRun) {
-    return <DryRunContainer request={dryRun} onClose={() => setDryRun(null)} />;
-  }
   return (
     <RuleFromEventPresenter
       form={
@@ -50,7 +43,6 @@ export function RuleFromEventContainer({
         />
       }
       canCreate={draft.event.conditions.length > 0}
-      onDryRun={() => setDryRun({ draft })}
       onCancel={onClose}
       onCreate={() => {
         void create.run({ rule: draft, apply: draft.options.applyToExisting });

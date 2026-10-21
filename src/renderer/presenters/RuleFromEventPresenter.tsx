@@ -6,7 +6,6 @@ interface RuleFromEventPresenterProps {
   /** The rule editor (`RuleFormContainer`) over the draft. */
   form: ReactNode;
   canCreate: boolean;
-  onDryRun: () => void;
   onCancel: () => void;
   onCreate: () => void;
 }
@@ -15,7 +14,6 @@ interface RuleFromEventPresenterProps {
 export function RuleFromEventPresenter({
   form,
   canCreate,
-  onDryRun,
   onCancel,
   onCreate,
 }: RuleFromEventPresenterProps) {
@@ -26,9 +24,6 @@ export function RuleFromEventPresenter({
       footer={
         <>
           <span className={styles.start} />
-          <Button variant="flat" onClick={onDryRun}>
-            Dry run
-          </Button>
           <Button variant="flat" onClick={onCancel}>
             Cancel
           </Button>

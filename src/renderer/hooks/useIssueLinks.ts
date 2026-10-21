@@ -146,8 +146,6 @@ export function useIssueEntries() {
 export interface IssueMenuParts {
   /** Its fields' submenus (Status ▸, Priority ▸, …), right after the header. */
   fields?: MenuEntry[];
-  /** More to copy, after the key and link (a dry run's JSON). */
-  copy?: MenuEntry[];
   /** The surface's actions (triage, include, pin, group…), after the block. */
   actions?: MenuEntry[];
   /** The surface's last section (a tab's Close…). */
@@ -163,12 +161,12 @@ export interface IssueMenuParts {
 export function issueMenu(
   key: string,
   entries: IssueEntries,
-  { fields = [], copy = [], actions = [], trailing = [] }: IssueMenuParts = {},
+  { fields = [], actions = [], trailing = [] }: IssueMenuParts = {},
 ): MenuEntry[] {
   const sections = [
     fields,
     [entries.openInTab, entries.openInBrowser, entries.peek],
-    [entries.copyKey, entries.copyLink, ...copy],
+    [entries.copyKey, entries.copyLink],
     // Only once a model is set up.
     assistantReady() ? [entries.askAssistant] : [],
     actions,

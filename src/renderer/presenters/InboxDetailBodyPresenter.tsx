@@ -28,7 +28,7 @@ interface InboxDetailBodyPresenterProps {
   ask?: { text: string; note: string };
   /** "What happened", oldest first (a `ThreadListContainer`). */
   events: ReactNode;
-  /** More sections after "What happened" (a dry run's why and what). */
+  /** More sections after "What happened" (an MCP request's panel). */
   extra?: ReactNode;
   actions: DetailAction[];
   /** The issue itself, after the actions: description and comment thread. */

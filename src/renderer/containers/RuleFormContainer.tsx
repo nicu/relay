@@ -12,7 +12,6 @@ import {
   type ConversationScope,
   type ScopeKind,
 } from '../../shared/conversations';
-import type { IssueStatus, StatusCategory } from '../../shared/data/models';
 import type { ProjectStatuses, RuleEntry } from '../../shared/data/rules';
 import {
   CATEGORY_LABELS,
@@ -77,6 +76,7 @@ import { RuleTriggersPresenter } from '../presenters/RuleTriggersPresenter';
 import { type PickerGroupView } from '../presenters/RuleValuePickerPresenter';
 import { RuleWhenPresenter } from '../presenters/RuleWhenPresenter';
 import { PickerListContainer } from './PickerListContainer';
+import { RulePreviewContainer } from './RulePreviewContainer';
 import { ValuePickerContainer } from './ValuePickerContainer';
 import {
   Checkbox,
@@ -89,6 +89,13 @@ import {
 } from '../primitives';
 import { defaultAction } from '../../shared/rules/factory';
 import { ACTION_GROUPS, ACTION_IDENTITY } from '../view/ruleActions';
+import {
+  isStatusKey,
+  nameKey,
+  statusChoices,
+  statusFromKey as statusRefOf,
+  statusGroups as statusGroupsOf,
+} from '../view/ruleStatuses';
 
 /** When a rule runs, as the Runs picker lists it. */
 const TRIGGERS: { type: TriggerType; label: string }[] = [
@@ -123,51 +130,12 @@ interface Replacement {
   checked: boolean;
 }
 
-const CATEGORY_ORDER: StatusCategory[] = ['new', 'indeterminate', 'done'];
-
-/** A status as the picker lists it: one per name, across projects. */
-interface StatusChoice {
-  name: string;
-  category: StatusCategory;
-  /** Every status id with this name (several in team-managed projects). */
-  ids: string[];
-}
-
-const nameKey = (name: string) => name.toLowerCase();
-
-/** Every project's statuses, one per name, To do → In progress → Done. */
-function statusChoices(projects: ProjectStatuses[]): StatusChoice[] {
-  const byName = new Map<string, StatusChoice>();
-  const add = (status: IssueStatus) => {
-    const choice = byName.get(nameKey(status.name));
-    if (!choice) {
-      byName.set(nameKey(status.name), {
-        name: status.name,
-        category: status.category,
-        ids: [status.id],
-      });
-    } else if (!choice.ids.includes(status.id)) {
-      choice.ids.push(status.id);
-    }
-  };
-  for (const project of projects) project.statuses.forEach(add);
-  return [...byName.values()].sort(
-    (a, b) =>
-      CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category),
-  );
-}
-
-/** A saved ref is this choice: by id (survives renames), else by name. */
-const isChoice = (ref: StatusRef, choice: StatusChoice) =>
-  ref.id && choice.ids.includes(ref.id)
-    ? true
-    : nameKey(ref.name) === nameKey(choice.name);
-
 /**
  * The rule editor's body: name, When, What happened / On issues where (or
- * If), Then and Options, over `rule`. Every change goes to `onChange`; it
- * saves nothing. The right panel autosaves it (`RuleEditorContainer`); Rule
- * from an event keeps it as a draft (`RuleFromEventContainer`).
+ * If), Then, Options and Preview, over `rule`. Every change goes to
+ * `onChange`; it saves nothing. The right panel keeps it as a draft until
+ * Save (`RuleEditorContainer`), as Rule from an event does until Create
+ * (`RuleFromEventContainer`).
  */
 export function RuleFormContainer({
   rule,
@@ -302,42 +270,10 @@ export function RuleFormContainer({
     );
   };
 
-  /** One flat list, keyed by name; chosen statuses this site lacks go last. */
-  const statusGroups = (chosen: StatusRef[]): PickerGroupView[] => {
-    const missing = chosen.filter((s) => !choices.some((c) => isChoice(s, c)));
-    return [
-      {
-        options: [
-          ...choices.map((choice) => ({
-            id: nameKey(choice.name),
-            label: choice.name,
-            checked: chosen.some((s) => isChoice(s, choice)),
-          })),
-          ...missing.map((s) => ({
-            id: nameKey(s.name),
-            label: s.name,
-            checked: true,
-          })),
-        ],
-      },
-    ];
-  };
-
-  /** Whether a saved ref is the picker row `key`. */
-  const isKey = (ref: StatusRef, key: string) => {
-    const choice = choices.find((c) => nameKey(c.name) === key);
-    return choice ? isChoice(ref, choice) : nameKey(ref.name) === key;
-  };
-
-  /** The ref a pick saves: the id when the name is one status, else the name. */
-  const statusFromKey = (key: string): StatusRef | null => {
-    const choice = choices.find((c) => nameKey(c.name) === key);
-    if (!choice) return null;
-    return {
-      id: choice.ids.length === 1 ? choice.ids[0] : '',
-      name: choice.name,
-    };
-  };
+  const statusGroups = (chosen: StatusRef[]): PickerGroupView[] =>
+    statusGroupsOf(choices, chosen);
+  const isKey = (ref: StatusRef, key: string) => isStatusKey(choices, ref, key);
+  const statusFromKey = (key: string) => statusRefOf(choices, key);
 
   // ── Conditions ───────────────────────────────────────────────────────
   const rowAt = (path: RowPath): ConditionRow => {
@@ -1190,6 +1126,7 @@ export function RuleFormContainer({
           onChange={(options) => update({ ...draftRef.current, options })}
         />
       </RuleEditorSectionPresenter>
+      <RulePreviewContainer draft={draft} all={all} />
     </>
   );
 

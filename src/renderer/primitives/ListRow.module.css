@@ -72,10 +72,6 @@
   opacity: 0.8;
 }
 
-.excluded > :not(.lead) {
-  opacity: var(--row-excluded-opacity);
-}
-
 /* Entry lead: an unread dot, swapped for a checkbox on hover or when picking. */
 .lead {
   display: flex;

@@ -20,6 +20,7 @@ import {
   ASSIGNED_OR_REPORTED,
   builtInRule,
   BUILT_IN_RULES,
+  SHIPPED_BEFORE,
 } from '../../shared/rules/builtins';
 import type { AssistantTurn } from '../../shared/assistant';
 import { isDayRule, isEventRule, type Rule } from '../../shared/rules/model';
@@ -56,6 +57,7 @@ import {
   editedTestIssues,
   issueFacts,
   learnTemplate,
+  workContext,
   type FactsContext,
   type IssueFacts,
 } from './facts';
@@ -131,10 +133,19 @@ export interface RulesServiceDeps {
   me: () => string | null;
   /** The testing instructions field in use (chosen in Settings or found). */
   testField: () => string | null;
-  /** The rule settings and the testing instructions template override. */
+  /**
+   * The rule settings, the testing instructions template override, and the
+   * working days and hours rules count by.
+   */
   preferences: () => Pick<
     Preferences,
-    'rulesRunAfterSync' | 'keepDays' | 'testTemplate' | 'notifyFor'
+    | 'rulesRunAfterSync'
+    | 'keepDays'
+    | 'testTemplate'
+    | 'notifyFor'
+    | 'workingDays'
+    | 'daysOff'
+    | 'workingHours'
   >;
   /** Shows a batch of notifications (one per run at most). */
   notify: (batch: PendingNotification[]) => void;
@@ -150,13 +161,28 @@ export function createRulesService(deps: RulesServiceDeps) {
   let startDrafts: (requests: AssistantRequest[]) => void = () => undefined;
   /** Logs, hits and notifications kept locally (Settings → run history). */
   const keep = () => keepWindow(deps.preferences());
+  /** The user's working days and hours, as rules count them. */
+  const work = () => workContext(deps.preferences());
 
-  /** Built-ins can't be deleted: put back any that are missing. */
+  /**
+   * Built-ins can't be deleted: put back any that are missing, each after
+   * the built-in it follows in the shipped list (a new one lands among its
+   * kin), else at the end.
+   */
   const ensureBuiltIns = () => {
     const list = repo.list();
     const have = new Set(list.map((rule) => rule.builtIn).filter(Boolean));
-    const missing = BUILT_IN_RULES.filter((rule) => !have.has(rule.builtIn));
-    if (missing.length > 0) repo.replaceAll([...list, ...missing]);
+    if (BUILT_IN_RULES.every((rule) => have.has(rule.builtIn))) return;
+    for (const [index, rule] of BUILT_IN_RULES.entries()) {
+      if (have.has(rule.builtIn)) continue;
+      const before = BUILT_IN_RULES.slice(0, index)
+        .reverse()
+        .map((r) => list.findIndex((saved) => saved.builtIn === r.builtIn))
+        .find((at) => at >= 0);
+      list.splice(before === undefined ? list.length : before + 1, 0, rule);
+      have.add(rule.builtIn);
+    }
+    repo.replaceAll(list);
   };
 
   /**
@@ -173,7 +199,10 @@ export function createRulesService(deps: RulesServiceDeps) {
     // comments and linked moves count on assigned or reported issues.
     if (!applied.has('roles')) {
       for (const [i, rule] of list.entries()) {
-        const shipped = builtInRule(rule.builtIn ?? '');
+        // As shipped then: Linked issue moved's own event, before Blocker moved.
+        const shipped =
+          SHIPPED_BEFORE.find((r) => r.builtIn === rule.builtIn) ??
+          builtInRule(rule.builtIn ?? '');
         if (
           shipped &&
           ['status', 'comment', 'link'].includes(shipped.builtIn ?? '') &&
@@ -185,6 +214,38 @@ export function createRulesService(deps: RulesServiceDeps) {
         }
       }
       applied.add('roles');
+    }
+    // Blocker moved (was Linked issue moved), no update for 3 working days
+    // and a workday under its hours (were 3 days and 6h): a built-in whose
+    // conditions are still as shipped takes the new ones, and its name and
+    // reason when those are too. Edited conditions are left alone.
+    if (!applied.has('workdays')) {
+      const same = (a: unknown, b: unknown) =>
+        JSON.stringify(a) === JSON.stringify(b);
+      for (const [i, rule] of list.entries()) {
+        const old = SHIPPED_BEFORE.find((r) => r.builtIn === rule.builtIn);
+        const shipped = builtInRule(rule.builtIn ?? '');
+        if (!old || !shipped) continue;
+        if (!same(rule.event, old.event) || !same(rule.if, old.if)) continue;
+        const oldReason = old.then.find((a) => a.do === 'needs_me');
+        const newReason = shipped.then.find((a) => a.do === 'needs_me');
+        list[i] = {
+          ...rule,
+          name: rule.name === old.name ? shipped.name : rule.name,
+          event: shipped.event,
+          if: shipped.if,
+          then: rule.then.map((action) =>
+            action.do === 'needs_me' &&
+            oldReason?.do === 'needs_me' &&
+            newReason?.do === 'needs_me' &&
+            action.reason === oldReason.reason
+              ? { ...action, reason: newReason.reason }
+              : action,
+          ),
+        };
+        changed = true;
+      }
+      applied.add('workdays');
     }
     if (changed) repo.replaceAll(list);
     // The user's own change used to clear its item by itself; the
@@ -199,6 +260,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         rules: repo.list(),
         me,
         now: now(),
+        work: work(),
         events: subjectsOf(own, snap.facts),
       });
       const current = repo.levels();
@@ -234,6 +296,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       worklogs: logs,
       syncedDays,
       count: DAYS_BACK,
+      calendar: work().calendar,
     });
     return {
       days,
@@ -429,6 +492,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       dryRun: input.dryRun,
       now: now(),
       me,
+      work: work(),
       rules: repo.list(),
       only: input.only,
       events,
@@ -510,6 +574,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       rules: repo.list(),
       me,
       now: now(),
+      work: work(),
       events: subjectsOf(unknown, snap.facts),
     });
     // Events whose issue isn't stored are hidden, so they aren't retried.
@@ -544,6 +609,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       rules,
       me,
       now: now(),
+      work: work(),
       events: subjectsOf(
         all.filter((e) => e.at >= since),
         facts,
@@ -604,6 +670,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       matches,
       asks,
       logged: dayInputs().logged,
+      work: work(),
       now: now(),
     };
   };
@@ -661,7 +728,7 @@ export function createRulesService(deps: RulesServiceDeps) {
     stored: ReturnType<typeof storedFacts>,
   ): Pick<RuleExamination, 'sentToInbox' | 'inboxAlso'> => {
     const { snap, days } = stored;
-    const ctx = { me, now: at };
+    const ctx = { me, now: at, work: work() };
     const inboxAlso = new Map<string, RuleExamination['inboxAlso'][number]>();
     if (!isEventRule(draft)) {
       if (!draft.then.some((a) => a.do === 'needs_me')) {
@@ -691,6 +758,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       dryRun: true,
       now: at,
       me,
+      work: ctx.work,
       rules: list,
       events: subjectsOf(
         snap.all.filter((e) => e.at >= since),
@@ -888,6 +956,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         dryRun: false,
         now: now(),
         me,
+        work: work(),
         rules: repo.list(),
         events: [],
         issues: [...facts.values()],
@@ -933,6 +1002,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         ...stored,
         me,
         now: at,
+        work: work(),
         notifyFor: deps.preferences().notifyFor,
       };
       const examples = ruleExamples({
@@ -996,6 +1066,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       const subject = testSubject(input.change, {
         me,
         now: at,
+        work: work(),
         issues,
         events,
         statuses,
@@ -1005,6 +1076,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         draftId: placed.draft?.id,
         me,
         now: at,
+        work: work(),
         notifyFor: deps.preferences().notifyFor,
       });
     },

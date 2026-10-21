@@ -4,6 +4,7 @@ import type { RuleExample, TestChange } from '../../shared/rules/check';
 import {
   CHANGE_LABELS,
   FIELDS,
+  LINK_RELATIONS,
   ME,
   isGroup,
   type ChangeKind,
@@ -48,6 +49,8 @@ interface TestForm {
   /** Who made it; absent: someone else. */
   by?: UserRef;
   field: string;
+  /** Link moves: the link as the issue reads it; absent: none named. */
+  linkRelation?: string;
 }
 
 const EXAMPLE_ISSUE = 'Example issue';
@@ -75,6 +78,7 @@ function initialForm(draft: Rule, examples: RuleExample[]): TestForm {
     statusTo: first<StatusRef>('statusTo'),
     by: first<UserRef>('changedBy'),
     field: first<string>('field') ?? '',
+    linkRelation: first<string>('linkRelation'),
   };
 }
 
@@ -112,6 +116,7 @@ export function RuleTestContainer({
   const issueMenu = useMenuButton();
   const kindMenu = useMenuButton();
   const byMenu = useMenuButton();
+  const linkMenu = useMenuButton();
 
   // ── Status from / to: the rule editor's status picker ─────────────────
   type StatusPick = 'statusFrom' | 'statusTo';
@@ -221,6 +226,27 @@ export function RuleTestContainer({
       })),
     ]);
 
+  const relations = [
+    ...LINK_RELATIONS,
+    ...(form.linkRelation && !LINK_RELATIONS.includes(form.linkRelation)
+      ? [form.linkRelation]
+      : []),
+  ];
+  const openLinkMenu = () =>
+    void linkMenu.show([
+      {
+        label: 'Any link',
+        checked: !form.linkRelation,
+        run: () => set({ linkRelation: undefined }),
+      },
+      { separator: true },
+      ...relations.map((relation) => ({
+        label: relation,
+        checked: form.linkRelation === relation,
+        run: () => set({ linkRelation: relation }),
+      })),
+    ]);
+
   const picks: NewIssuePick[] = [
     {
       label: 'Issue',
@@ -256,6 +282,17 @@ export function RuleTestContainer({
           },
         ]
       : []),
+    ...(form.kind === 'link'
+      ? [
+          {
+            label: 'Link',
+            value: form.linkRelation ?? 'Any link',
+            open: linkMenu.open,
+            buttonRef: linkMenu.buttonRef,
+            onOpen: openLinkMenu,
+          },
+        ]
+      : []),
     {
       label: 'Changed by',
       value: form.by ? userName(form.by) : 'Someone else',
@@ -281,6 +318,9 @@ export function RuleTestContainer({
           ? { statusFrom: form.statusFrom, statusTo: form.statusTo }
           : {}),
         ...(form.kind === 'field' ? { field: form.field.trim() } : {}),
+        ...(form.kind === 'link' && form.linkRelation
+          ? { linkRelation: form.linkRelation }
+          : {}),
         by: form.by,
       };
   const result = useRuleTest(change, draft, replaces);

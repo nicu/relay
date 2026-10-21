@@ -5,7 +5,13 @@
 // synthetic facts fed to the engine as a dry run; the service gathers the
 // stored issues, events, workdays and statuses.
 
-import { addDays, isoDate, parseIsoDate } from '../../shared/calendar';
+import {
+  addDays,
+  dayStart,
+  isoDate,
+  isWorkingDay,
+  type WorkCalendar,
+} from '../../shared/calendar';
 import type { IssueStatus, StatusCategory } from '../../shared/data/models';
 import type { ProjectStatuses } from '../../shared/data/rules';
 import { checkText, eventActor, eventText } from '../../shared/inbox-text';
@@ -28,13 +34,14 @@ import {
   type Rule,
   type StatusRef,
   type UserRef,
+  WORKDAY,
 } from '../../shared/rules/model';
 import type { RuleOutcome } from '../../shared/rules/run';
 import type { NotifyFor } from '../../shared/settings';
 import type { StoredEvent } from '../db/inbox';
 import { runRules } from './engine';
 import { evaluate, rowLabel, type Subject } from './evaluate';
-import type { DayFacts, IssueFacts } from './facts';
+import type { DayFacts, IssueFacts, WorkContext } from './facts';
 
 /** At most this many examples (docs/rules.md › Heads-up). */
 const MAX_EXAMPLES = 6;
@@ -60,9 +67,13 @@ const KINDS: Exclude<ChangeKind, 'any'>[] = [
   'mention',
   'assigned',
   'created',
+  'unassigned',
   'link',
   'field',
 ];
+/** The link a made-up linked move reads, and a near miss's other one. */
+const BLOCKED_BY = 'is blocked by';
+const OTHER_LINKS = ['relates to', 'blocks', 'is duplicated by'];
 /** Values a near miss may take when the rule names others. */
 const OTHER_VALUES: Partial<Record<ConditionRow['field'], string[]>> = {
   field: ['Priority', 'Labels', 'Sprint', 'Fix versions'],
@@ -83,6 +94,7 @@ export interface VerdictContext {
   draftId?: string;
   me: string;
   now: number;
+  work: WorkContext;
   notifyFor: NotifyFor;
 }
 
@@ -133,11 +145,9 @@ function probe(kind: 'state' | 'day', condition: Condition): Rule {
   };
 }
 
-function holds(
-  condition: Condition,
-  subject: Subject,
-  ctx: Pick<VerdictContext, 'me' | 'now'>,
-) {
+type Ctx = Pick<VerdictContext, 'me' | 'now' | 'work'>;
+
+function holds(condition: Condition, subject: Subject, ctx: Ctx) {
   const kind = subject.kind === 'day' ? 'day' : 'state';
   return evaluate(probe(kind, condition), subject, ctx);
 }
@@ -155,11 +165,7 @@ function firstFailing(draft: Rule, subject: Subject, ctx: VerdictContext) {
 }
 
 /** A state as the conditions read it: "Status category: In progress · Assignee: me". */
-function stateText(
-  issue: IssueFacts,
-  rows: ConditionRow[],
-  ctx: Pick<VerdictContext, 'me' | 'now'>,
-) {
+function stateText(issue: IssueFacts, rows: ConditionRow[], ctx: Ctx) {
   const subject: Subject = { kind: 'issue', issue };
   const seen = new Map<string, string>();
   for (const row of rows) {
@@ -209,6 +215,7 @@ export function verdictOf(subject: Subject, ctx: VerdictContext): Verdict {
     keepEffects: true,
     now,
     me,
+    work: ctx.work,
     rules,
     events:
       subject.kind === 'event'
@@ -316,7 +323,7 @@ export function verdictOf(subject: Subject, ctx: VerdictContext): Verdict {
 export function subjectText(
   subject: Subject,
   rule: Rule | undefined,
-  ctx: Pick<VerdictContext, 'me' | 'now'>,
+  ctx: Ctx,
 ): Pick<Verdict, 'text' | 'issueKey' | 'issueTitle' | 'day'> {
   switch (subject.kind) {
     case 'event':
@@ -359,7 +366,7 @@ const sameRef = (a: StatusRef, b: { id: string; name: string }) =>
 /** What examples are made from: the stored issues, people and statuses. */
 type Stored = Pick<
   ExampleContext,
-  'me' | 'now' | 'issues' | 'events' | 'statuses'
+  'me' | 'now' | 'work' | 'issues' | 'events' | 'statuses'
 >;
 
 /** The pieces examples are made from, over the stored data. */
@@ -426,10 +433,14 @@ function materials(ctx: Stored) {
   };
   const madeUpDay = (): DayFacts => {
     let day = addDays(isoDate(new Date(now)), -1);
-    while ([0, 6].includes(parseIsoDate(day).getDay())) day = addDays(day, -1);
+    for (let step = 0; step < 60; step++) {
+      if (isWorkingDay(day, ctx.work.calendar)) break;
+      day = addDays(day, -1);
+    }
     return { day, loggedSeconds: 0, workingDay: true, workingDaysAgo: 1 };
   };
   return {
+    me,
     issues,
     workflow,
     resolve,
@@ -451,6 +462,7 @@ function wantedKinds(draft: Rule): ChangeKind[] {
     ),
   );
   const kinds: ChangeKind[] = [];
+  if (fields.has('linkRelation')) kinds.push('link');
   if (fields.has('statusFrom') || fields.has('statusTo')) {
     kinds.push('status', 'link');
   }
@@ -460,12 +472,12 @@ function wantedKinds(draft: Rule): ChangeKind[] {
 }
 
 /** A fresh event of this kind on the draft's issue, with plausible values. */
-function setKind(d: Draft, kind: StoredEvent['type'], m: Materials) {
+function setKind(d: Draft, kind: Exclude<ChangeKind, 'any'>, m: Materials) {
   const { issue } = d;
   const event: StoredEvent = {
     id: d.event.id,
     issueKey: issue.key,
-    type: kind,
+    type: kind === 'unassigned' ? 'field' : kind,
     at: d.event.at,
     ...(d.event.actor ? { actor: d.event.actor } : {}),
     ...(d.event.self ? { self: true } : {}),
@@ -486,7 +498,17 @@ function setKind(d: Draft, kind: StoredEvent['type'], m: Materials) {
       event.linkedKey =
         m.issues.find((i) => i.key !== issue.key)?.key ??
         (issue.key === 'ABC-2' ? 'ABC-3' : 'ABC-2');
+      event.linkType = 'Blocks';
+      event.linkRelation = BLOCKED_BY;
     }
+  } else if (kind === 'unassigned') {
+    // The user's assignee change away to nobody.
+    Object.assign(event, {
+      field: 'assignee',
+      fieldId: 'assignee',
+      from: 'me',
+      fromId: m.me,
+    });
   } else if (kind === 'field') {
     Object.assign(event, { field: 'Priority', from: 'Medium', to: 'High' });
   }
@@ -515,11 +537,32 @@ function moveTo(d: Draft, issue: IssueFacts, madeUp: boolean) {
 const idsOf = (users: UserRef[], me: string) =>
   users.map((u) => (u.id === 'me' ? me : u.id));
 
-/** A number just past (`want`) or right at (`!want`) a more / less than. */
-function amount(row: ConditionRow, want: boolean) {
-  const v = row.value as number;
+/**
+ * A number just past (`want`) or right at (`!want`) a more / less than; `v`
+ * is the row's value as a number (a working day's hours for `WORKDAY`).
+ */
+function amount(row: ConditionRow, want: boolean, v = row.value as number) {
   if (!want) return v;
   return row.op === 'moreThan' ? v + 1 : v > 1 ? v - 1 : v / 2;
+}
+
+/** The moment `days` working days before `now`: `workingDaysBetween`'s inverse. */
+function workingDaysBefore(now: number, days: number, calendar: WorkCalendar) {
+  let remaining = days;
+  let end = now;
+  let day = isoDate(new Date(now));
+  for (let step = 0; step < 3650 && remaining > 0; step++) {
+    const start = dayStart(day);
+    const full = dayStart(addDays(day, 1)) - start;
+    if (isWorkingDay(day, calendar)) {
+      const covered = (end - start) / full;
+      if (remaining <= covered) return end - remaining * full;
+      remaining -= covered;
+    }
+    end = start;
+    day = addDays(day, -1);
+  }
+  return end;
 }
 
 /**
@@ -549,15 +592,34 @@ function force(
     case 'change': {
       const kinds = list as ChangeKind[];
       if (kinds.includes('any')) return; // every kind is in; none is out
+      // An unassignment is a field change too: never out of `field`.
       const candidates = wantIn
         ? KINDS.filter((k) => kinds.includes(k))
-        : KINDS.filter((k) => !kinds.includes(k));
+        : KINDS.filter(
+            (k) =>
+              !kinds.includes(k) &&
+              !(k === 'unassigned' && kinds.includes('field')),
+          );
       const preferred = wantedKinds(ctx.draft);
       const kind =
         candidates.find((k) => preferred.includes(k)) ?? candidates[0];
       if (!kind) return;
       setKind(d, kind, m);
       d.kindForced = true;
+      return;
+    }
+    case 'linkRelation': {
+      if (d.event.type !== 'link') {
+        if (d.kindForced) return;
+        setKind(d, 'link', m);
+      }
+      const relations = list as string[];
+      const relation = wantIn
+        ? relations[0]
+        : [BLOCKED_BY, ...OTHER_LINKS].find(
+            (r) => !relations.some((x) => lower(x) === lower(r)),
+          );
+      if (relation) d.event.linkRelation = relation;
       return;
     }
     case 'statusFrom':
@@ -567,8 +629,9 @@ function force(
         setKind(d, 'status', m);
       }
       const refs = list as StatusRef[];
+      // An unfinished row (no status picked yet) sets nothing.
       const status = wantIn
-        ? m.resolve(refs[0], issue.projectKey)
+        ? refs[0] && m.resolve(refs[0], issue.projectKey)
         : m.otherStatus(issue.projectKey, refs);
       if (status)
         setStatus(d, row.field === 'statusFrom' ? 'from' : 'to', status);
@@ -798,18 +861,25 @@ function force(
       else issue.issueType = value;
       return;
     }
-    case 'noUpdateFor':
+    case 'noUpdateDays':
       if (typeof row.value !== 'number') return;
-      issue.updatedAt = ctx.now - amount(row, want) * 3_600_000;
+      issue.updatedAt = workingDaysBefore(
+        ctx.now,
+        amount(row, want),
+        ctx.work.calendar,
+      );
       return;
     case 'testInstructions':
       issue.testInstructions = wantEmpty ? 'unfilled' : 'filled';
       return;
-    case 'loggedTime':
-      if (typeof row.value !== 'number') return;
-      d.day.loggedSeconds = Math.round(amount(row, want) * 3600);
+    case 'loggedTime': {
+      const hours =
+        row.value === WORKDAY ? ctx.work.hoursPerDay : (row.value as number);
+      if (typeof hours !== 'number') return;
+      d.day.loggedSeconds = Math.round(amount(row, want, hours) * 3600);
       d.dayTouched = true;
       return;
+    }
     case 'workingDay': {
       const value = row.value === true;
       d.day.workingDay =
@@ -829,13 +899,13 @@ const userNameOf = (user: UserRef) =>
   user.id === 'me' ? 'me' : (user as { name: string }).name;
 
 /** A changed day's date, so its weekday and count agree as `dayFacts` counts them. */
-function placeDay(day: DayFacts, now: number) {
+function placeDay(day: DayFacts, now: number, calendar: WorkCalendar) {
   let date = addDays(isoDate(new Date(now)), -1);
   let ago = 0;
   /** The nearest day of the right kind, when none has that count. */
   let nearest: { date: string; ago: number } | null = null;
   for (let step = 0; step < 120; step++, date = addDays(date, -1)) {
-    const working = ![0, 6].includes(parseIsoDate(date).getDay());
+    const working = isWorkingDay(date, calendar);
     if (working) ago++;
     if (working !== day.workingDay) continue;
     if (ago === day.workingDaysAgo) {
@@ -997,8 +1067,10 @@ export function ruleExamples(ctx: ExampleContext): RuleExample[] {
         dayTouched: false,
       };
       if (eventRule) {
-        const preferred = wantedKinds(draft).find((k) => k !== 'any');
-        setKind(d, (preferred ?? 'status') as StoredEvent['type'], m);
+        const preferred = wantedKinds(draft).find(
+          (k): k is Exclude<ChangeKind, 'any'> => k !== 'any',
+        );
+        setKind(d, preferred ?? 'status', m);
       }
     } else {
       d = clone(matchBase);
@@ -1023,7 +1095,7 @@ export function ruleExamples(ctx: ExampleContext): RuleExample[] {
         if (other) setStatus(d, side, other);
       }
     }
-    if (d.dayTouched) placeDay(d.day, now);
+    if (d.dayTouched) placeDay(d.day, now, ctx.work.calendar);
     return d;
   };
 
@@ -1085,7 +1157,7 @@ export function testSubject(change: TestChange, ctx: Stored): Subject {
   const event: StoredEvent = {
     id: 'test',
     issueKey: issue.key,
-    type: change.kind,
+    type: change.kind === 'unassigned' ? 'field' : change.kind,
     at: ctx.now,
     ...(by?.id === 'me' ? { self: true } : { actor }),
   };
@@ -1108,9 +1180,22 @@ export function testSubject(change: TestChange, ctx: Stored): Subject {
       if (change.kind === 'link') {
         event.linkedKey =
           m.issues.find((i) => i.key !== issue.key)?.key ?? 'ABC-2';
+        if (change.linkRelation) event.linkRelation = change.linkRelation;
       }
       break;
     }
+    case 'unassigned':
+      // Away from the user: to someone else (`assignee`), else to nobody.
+      Object.assign(event, {
+        field: 'assignee',
+        fieldId: 'assignee',
+        from: 'me',
+        fromId: ctx.me,
+        ...(change.assignee && change.assignee.id !== 'me'
+          ? { to: userNameOf(change.assignee), toId: change.assignee.id }
+          : {}),
+      });
+      break;
     case 'field':
       Object.assign(event, {
         field: change.field || 'Priority',

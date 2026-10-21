@@ -99,7 +99,17 @@ export function ruleFromEvent(event: InboxEvent): Rule {
       break;
     case 'link':
       change('link');
-      what = 'linked issue moves';
+      if (event.linkRelation) {
+        rows.push({
+          field: 'linkRelation',
+          op: 'is',
+          value: [event.linkRelation],
+        });
+      }
+      what =
+        event.linkRelation === 'is blocked by'
+          ? 'blocker moves'
+          : 'linked issue moves';
       break;
   }
   const actor = !event.self ? event.actor : undefined;

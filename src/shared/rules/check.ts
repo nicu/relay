@@ -53,7 +53,9 @@ export interface TestChange {
   by?: UserRef;
   /** `field` changes: the field's name. */
   field?: string;
-  /** `assigned`: whom it went to; absent: me. */
+  /** `link` changes: the link as the user's issue reads it ("is blocked by"). */
+  linkRelation?: string;
+  /** `assigned`: whom it went to (absent: me); `unassigned`: absent, nobody. */
   assignee?: UserRef;
 }
 
@@ -96,6 +98,8 @@ export interface RuleSpec {
   statusFrom?: (string | StatusRef)[];
   statusTo?: (string | StatusRef)[];
   field?: string;
+  /** `link` changes: the link as the user's issue reads it ("is blocked by"). */
+  linkRelation?: string[];
   /** Changed by: `others` (default), `me`, `anyone`, or a person. */
   by?: 'others' | 'me' | 'anyone' | UserRef;
   role?: Role[];

@@ -26,6 +26,7 @@ import {
   type StatusRef,
   type UserRef,
   type WhenKind,
+  WORKDAY,
 } from './model';
 
 type Loose = Record<string, unknown>;
@@ -125,6 +126,9 @@ function conditionValue(field: FieldKey, value: unknown): ConditionValue {
     case 'role':
       return [...new Set(list(value, (v) => (isRole(v) ? v : null)))];
     case 'duration':
+      // Logged time may be a working day's length instead of hours.
+      return field === 'loggedTime' && value === WORKDAY ? WORKDAY : num(value);
+    case 'days':
     case 'number':
       return num(value);
     case 'boolean':
@@ -144,6 +148,15 @@ function row(value: unknown): ConditionRow | null {
       op: watching ? 'is' : 'isNot',
       value: ['watcher'],
     };
+  }
+  // "No update for" counted hours; it counts working days now (72h → 3).
+  if (value.field === 'noUpdateFor') {
+    const hours = num(value.value);
+    return row({
+      ...value,
+      field: 'noUpdateDays',
+      value: hours === null ? null : Math.ceil(hours / 24),
+    });
   }
   const field = value.field as FieldKey;
   if (!Object.hasOwn(FIELDS, field)) return null;

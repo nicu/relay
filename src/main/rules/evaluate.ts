@@ -1,6 +1,7 @@
 // Condition evaluation: one rule against one subject, with a trace of every
 // row (✓/✗ and the value seen). Pure.
 
+import { formatDuration, workingDaysBetween } from '../../shared/calendar';
 import { rolesOf, ROLE_LABELS } from '../../shared/involvement';
 import {
   FIELDS,
@@ -13,11 +14,12 @@ import {
   type Rule,
   type StatusRef,
   type UserRef,
+  WORKDAY,
 } from '../../shared/rules/model';
 import type { ConditionTrace } from '../../shared/rules/run';
 import { valueText } from '../../shared/rules/text';
 import type { StoredEvent } from '../db/inbox';
-import type { DayFacts, IssueFacts } from './facts';
+import type { DayFacts, IssueFacts, WorkContext } from './facts';
 
 export type Subject =
   | { kind: 'event'; issue: IssueFacts; event: StoredEvent }
@@ -28,6 +30,22 @@ export interface EvalContext {
   /** The user's account id. */
   me: string;
   now: number;
+  /** Working days and a working day's hours (No update for, Logged time). */
+  work: WorkContext;
+}
+
+/**
+ * The kinds of change an event is (`The change is`): its type, and for an
+ * assignee change away from the user, `unassigned` too.
+ */
+export function changeKinds(event: StoredEvent, me: string): string[] {
+  return event.type === 'field' &&
+    event.field?.toLowerCase() === 'assignee' &&
+    !!event.fromId &&
+    event.fromId === me &&
+    event.toId !== me
+    ? ['unassigned', 'field']
+    : [event.type];
 }
 
 /** A value the engine saw, or undefined when the subject has no such thing. */
@@ -107,12 +125,22 @@ function personFact(id: string | undefined, me: string, label?: string): Seen {
   };
 }
 
-function compare(amount: number, text: string): Seen {
+/** more / less than a number; `limit` reads a non-number value (a working day). */
+function compare(
+  amount: number,
+  text: string,
+  limit: (value: ConditionRow['value']) => number | null = (v) =>
+    typeof v === 'number' ? v : null,
+): Seen {
   return {
     text,
-    test: (row) =>
-      typeof row.value === 'number' &&
-      (row.op === 'moreThan' ? amount > row.value : amount < row.value),
+    test: (row) => {
+      const value = limit(row.value);
+      return (
+        value !== null &&
+        (row.op === 'moreThan' ? amount > value : amount < value)
+      );
+    },
   };
 }
 
@@ -124,17 +152,23 @@ function boolFact(value: boolean): Seen {
   };
 }
 
-const hoursText = (hours: number) =>
-  hours >= 48 ? `${Math.floor(hours / 24)} days` : `${Math.floor(hours)}h`;
+/** "2.5 working days", "less than a working day". */
+function idleText(days: number) {
+  const rounded = Math.floor(days * 10) / 10;
+  if (rounded < 1) return 'less than a working day';
+  return `${rounded} working ${rounded === 1 ? 'day' : 'days'}`;
+}
 
 function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
-  const { me, now } = ctx;
+  const { me, now, work } = ctx;
   if (subject.kind === 'day') {
     const { day } = subject;
     switch (row.field) {
       case 'loggedTime': {
         const hours = day.loggedSeconds / 3600;
-        return compare(hours, `${Math.round(hours * 10) / 10}h`);
+        return compare(hours, formatDuration(day.loggedSeconds), (v) =>
+          v === WORKDAY ? work.hoursPerDay : typeof v === 'number' ? v : null,
+        );
       }
       case 'workingDay':
         return boolFact(day.workingDay);
@@ -147,12 +181,20 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
   const issue = subject.issue;
   const event = subject.kind === 'event' ? subject.event : undefined;
   switch (row.field) {
-    case 'change':
-      return event
-        ? oneOf(event.type, (r) => {
-            const kinds = r.value as string[];
-            return kinds.includes('any') || kinds.includes(event.type);
-          })
+    case 'change': {
+      if (!event) return undefined;
+      const kinds = changeKinds(event, me);
+      return oneOf(kinds[0], (r) => {
+        const wanted = r.value as string[];
+        return wanted.includes('any') || kinds.some((k) => wanted.includes(k));
+      });
+    }
+    case 'linkRelation':
+      // The link as the user's issue reads it ("is blocked by").
+      return event?.type === 'link'
+        ? oneOf(event.linkRelation ?? '—', (r) =>
+            inText(r.value, [event.linkRelation]),
+          )
         : undefined;
     case 'field':
       // Which field an "Other field change" changed ("Sprint", "Labels").
@@ -233,9 +275,10 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
       return oneOf(issue.projectKey, (r) =>
         inText(r.value, [issue.projectKey]),
       );
-    case 'noUpdateFor': {
-      const hours = (now - issue.updatedAt) / 3_600_000;
-      return compare(hours, hoursText(hours));
+    case 'noUpdateDays': {
+      // Only time on working days counts: a weekend or a day off isn't idle.
+      const days = workingDaysBetween(issue.updatedAt, now, work.calendar);
+      return compare(days, idleText(days));
     }
     case 'testInstructions':
       if (issue.testInstructions === 'unknown') return undefined;

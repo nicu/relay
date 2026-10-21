@@ -73,6 +73,11 @@ export type ChangeKind =
   | 'mention'
   | 'assigned'
   | 'created'
+  /**
+   * An assignee change away from the user (stored as a `field` change of
+   * `assignee` whose `fromId` is the user): also a `field` change.
+   */
+  | 'unassigned'
   | 'link'
   | 'field';
 
@@ -81,6 +86,7 @@ export type FieldKey =
   | 'change'
   | 'statusFrom'
   | 'statusTo'
+  | 'linkRelation'
   | 'assignedTo'
   | 'field'
   | 'changedBy'
@@ -98,7 +104,7 @@ export type FieldKey =
   | 'priority'
   | 'issueType'
   | 'project'
-  | 'noUpdateFor'
+  | 'noUpdateDays'
   | 'testInstructions'
   // A workday
   | 'loggedTime'
@@ -116,15 +122,23 @@ export type Op =
   | 'lessThan';
 
 /**
+ * Logged time's other value: the length of a working day, from Settings ›
+ * Working hours, read when the rule runs.
+ */
+export const WORKDAY = 'workday';
+
+/**
  * A condition's value, by field kind: statuses and users are lists ("any
- * of"), text fields are string lists, durations are hours, booleans are
- * `true`. Empty-checks carry no value.
+ * of"), text fields are string lists, durations are hours (logged time may
+ * be `WORKDAY` instead), days are working days, booleans are `true`.
+ * Empty-checks carry no value.
  */
 export type ConditionValue =
   | StatusRef[]
   | UserRef[]
   | string[]
   | number
+  | typeof WORKDAY
   | boolean
   | null;
 
@@ -332,6 +346,8 @@ export type FieldKind =
   | 'boolean'
   | 'text'
   | 'duration'
+  /** Working days (Settings › Region), a number. */
+  | 'days'
   | 'number'
   | 'filled';
 
@@ -359,6 +375,12 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
   statusTo: {
     label: 'Status moved to',
     kind: 'status',
+    scope: 'event',
+    ops: ['is', 'isNot'],
+  },
+  linkRelation: {
+    label: 'Link',
+    kind: 'text',
     scope: 'event',
     ops: ['is', 'isNot'],
   },
@@ -458,9 +480,9 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     scope: 'issue',
     ops: ['is', 'isNot'],
   },
-  noUpdateFor: {
+  noUpdateDays: {
     label: 'No update for',
-    kind: 'duration',
+    kind: 'days',
     scope: 'issue',
     ops: ['moreThan', 'lessThan'],
   },
@@ -508,9 +530,24 @@ export const CHANGE_LABELS: Record<ChangeKind, string> = {
   mention: 'Mention',
   assigned: 'Assigned to me',
   created: 'Created assigned to me',
+  unassigned: 'Unassigned from me',
   link: 'Linked issue moved',
   field: 'Other field change',
 };
+
+/**
+ * A link as the user's issue reads it (`linkRelation`): Jira's default link
+ * types, offered by the editor; a site's own are typed.
+ */
+export const LINK_RELATIONS = [
+  'is blocked by',
+  'blocks',
+  'relates to',
+  'is duplicated by',
+  'duplicates',
+  'is cloned by',
+  'clones',
+];
 
 export { ROLE_LABELS };
 
@@ -530,7 +567,7 @@ export function fieldsFor(kind: WhenKind, block: ConditionBlock) {
   return (Object.keys(FIELDS) as FieldKey[]).filter(
     (key) =>
       FIELDS[key].scope === scope &&
-      !(kind === 'change' && block === 'if' && key === 'noUpdateFor'),
+      !(kind === 'change' && block === 'if' && key === 'noUpdateDays'),
   );
 }
 
@@ -547,6 +584,7 @@ export function emptyValue(field: FieldKey): ConditionValue {
     case 'boolean':
       return true;
     case 'duration':
+    case 'days':
     case 'number':
       return null;
     case 'filled':
@@ -569,7 +607,7 @@ export const DEFAULT_OPTIONS: RuleOptions = {
 export const PLACEHOLDERS: Record<WhenKind, string[]> = {
   change: ['key', 'title', 'actor', 'status.from', 'status.to', 'lastComment'],
   state: ['key', 'title', 'status'],
-  day: ['day', 'logged'],
+  day: ['day', 'logged', 'workday'],
   summary: ['count', 'keys'],
 };
 

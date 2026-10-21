@@ -3,7 +3,12 @@
 // inputs always give the same list. Rules decide what is in it
 // (docs/rules.md); this only arranges what they decided.
 
-import { dayStart, isoDate } from '../../shared/calendar';
+import {
+  dayStart,
+  formatDuration,
+  isoDate,
+  workingDaysBetween,
+} from '../../shared/calendar';
 import {
   eventLevel,
   type ClearedItem,
@@ -20,12 +25,16 @@ import {
 import type { Issue } from '../../shared/data/models';
 import { checkText, eventText } from '../../shared/inbox-text';
 import type { Rule } from '../../shared/rules/model';
-import { askText, noChangeText } from '../../shared/rules/text';
+import {
+  askText,
+  fillPlaceholders,
+  noChangeText,
+  type PlaceholderName,
+} from '../../shared/rules/text';
 import type { ItemState, StoredEvent } from '../db/inbox';
 import type { StoredMcpRequest } from '../db/mcp-requests';
 import type { EventLevel, RuleAsk, RuleMatch } from '../db/rules';
-
-const DAY = 24 * 60 * 60 * 1000;
+import type { WorkContext } from '../rules/facts';
 
 /** Which event a row shows when an issue has several: lower is stronger. */
 const STRENGTH: Record<InboxEventType, number> = {
@@ -61,6 +70,8 @@ export interface InboxInputs {
   asks: RuleAsk[];
   /** Seconds logged per ISO day, for the under-logged item's text. */
   logged: Map<string, number>;
+  /** Working days and hours: the stale item's days, `{workday}` in reasons. */
+  work: WorkContext;
   /** MCP clients' writes waiting for approval (pending ones only). */
   requests?: StoredMcpRequest[];
   now: number;
@@ -111,13 +122,25 @@ function snoozeActive(
 }
 
 /** The rule as an item shows it: its Inbox reason, else its name. */
-function inboxRule(rule: Rule | undefined): InboxRule | undefined {
+/**
+ * The rule as an item's "Here because"; a state or day rule's reason with
+ * its subject's placeholders filled ("Under {workday} logged" → "Under 9h
+ * logged").
+ */
+function inboxRule(
+  rule: Rule | undefined,
+  values?: Partial<Record<PlaceholderName, string>>,
+): InboxRule | undefined {
   if (!rule) return undefined;
   const needs = rule.then.find((a) => a.do === 'needs_me');
+  const reason =
+    needs?.do === 'needs_me' && needs.reason ? needs.reason : rule.name;
   return {
     id: rule.id,
     name: rule.name,
-    reason: needs?.do === 'needs_me' && needs.reason ? needs.reason : rule.name,
+    reason: values
+      ? fillPlaceholders(reason, values).trim() || rule.name
+      : reason,
   };
 }
 
@@ -303,7 +326,9 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     } else if (rule.builtIn === 'stale' && issue) {
       check = {
         rule: 'stale',
-        days: Math.floor((now - issue.updatedAt) / DAY),
+        days: Math.floor(
+          workingDaysBetween(issue.updatedAt, now, input.work.calendar),
+        ),
       };
     } else if (rule.builtIn === 'underLogged') {
       check = {
@@ -319,7 +344,25 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         issue: issue ? toIssue(issue) : undefined,
         events: [],
         check,
-        rule: inboxRule(rule),
+        rule: inboxRule(
+          rule,
+          kind === 'day'
+            ? {
+                day: match.subject,
+                logged: formatDuration(input.logged.get(match.subject) ?? 0),
+                workday: formatDuration(input.work.hoursPerDay * 3600),
+              }
+            : kind === 'state' && issue
+              ? {
+                  key: issue.key,
+                  title: issue.summary,
+                  status: issue.status.name,
+                }
+              : {
+                  count: String(match.keys?.length ?? 0),
+                  keys: (match.keys ?? []).join(', '),
+                },
+        ),
         at: match.since,
         unread: false,
         unreadFrom: 0,

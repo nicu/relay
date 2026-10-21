@@ -1,12 +1,13 @@
 // The rules that ship with the app: only ones that name no statuses, so they
 // are right on any Jira site. Team workflows are imported as JSON
-// (docs/rules.md). Status changes, comments and linked moves count on issues
-// you're assigned to or reported; mentions and assignments wherever you're
-// involved, watched issues included.
+// (docs/rules.md). Status changes, comments and blockers count on issues
+// you're assigned to or reported; mentions, assignments and unassignments
+// wherever you're involved, watched and mentioned issues included.
 
 import {
   DEFAULT_OPTIONS,
   ME,
+  WORKDAY,
   type ConditionRow,
   type Conditions,
   type Rule,
@@ -81,17 +82,36 @@ export const BUILT_IN_RULES: Rule[] = [
     options: DEFAULT_OPTIONS,
   },
   {
-    id: 'builtin-link',
-    builtIn: 'link',
-    name: 'Linked issue moved',
+    id: 'builtin-unassigned',
+    builtIn: 'unassigned',
+    name: 'Unassigned from me by someone else',
     enabled: true,
     when: { kind: 'change' },
     event: {
       match: 'all',
-      conditions: [{ field: 'change', op: 'is', value: ['link'] }, notMe],
+      conditions: [{ field: 'change', op: 'is', value: ['unassigned'] }, notMe],
+    },
+    if: NONE,
+    then: [{ do: 'needs_me', reason: 'Unassigned from you' }],
+    options: DEFAULT_OPTIONS,
+  },
+  {
+    id: 'builtin-link',
+    builtIn: 'link',
+    name: 'Blocker moved',
+    enabled: true,
+    when: { kind: 'change' },
+    // A linked issue that blocks mine moved: "my issue is blocked by it".
+    event: {
+      match: 'all',
+      conditions: [
+        { field: 'change', op: 'is', value: ['link'] },
+        { field: 'linkRelation', op: 'is', value: ['is blocked by'] },
+        notMe,
+      ],
     },
     if: ASSIGNED_OR_REPORTED,
-    then: [{ do: 'needs_me', reason: 'Linked issue moved' }],
+    then: [{ do: 'needs_me', reason: 'Blocker moved' }],
     options: DEFAULT_OPTIONS,
   },
   {
@@ -115,7 +135,7 @@ export const BUILT_IN_RULES: Rule[] = [
   {
     id: 'builtin-stale',
     builtIn: 'stale',
-    name: 'In progress with no update for 3 days',
+    name: 'In progress, no update for 3 working days',
     enabled: true,
     when: { kind: 'state' },
     event: NONE,
@@ -124,18 +144,69 @@ export const BUILT_IN_RULES: Rule[] = [
       conditions: [
         { field: 'statusCategory', op: 'is', value: ['indeterminate'] },
         { field: 'assignee', op: 'is', value: [ME] },
-        { field: 'noUpdateFor', op: 'moreThan', value: 72 },
+        { field: 'noUpdateDays', op: 'moreThan', value: 3 },
       ],
     },
-    then: [{ do: 'needs_me', reason: 'No update for 3 days' }],
+    then: [{ do: 'needs_me', reason: 'No update for 3 working days' }],
     options: DEFAULT_OPTIONS,
   },
   {
     id: 'builtin-underlogged',
     builtIn: 'underLogged',
-    name: 'Working day with under 6h logged',
+    name: 'Workday under its hours',
     enabled: true,
     when: { kind: 'day' },
+    event: NONE,
+    // The last 5 working days, each logged under a working day's length.
+    if: {
+      match: 'all',
+      conditions: [
+        { field: 'workingDay', op: 'is', value: true },
+        { field: 'workingDaysAgo', op: 'lessThan', value: 6 },
+        { field: 'loggedTime', op: 'lessThan', value: WORKDAY },
+      ],
+    },
+    then: [{ do: 'needs_me', reason: 'Under {workday} logged' }],
+    options: DEFAULT_OPTIONS,
+  },
+];
+
+/**
+ * Built-ins as an earlier version shipped them (as read today: "No update
+ * for" in working days), for `upgradeBuiltIns`: one still like this is
+ * brought to the current default, once (docs/rules.md › Built-in rules).
+ */
+export const SHIPPED_BEFORE: Pick<
+  Rule,
+  'builtIn' | 'name' | 'event' | 'if' | 'then'
+>[] = [
+  {
+    builtIn: 'link',
+    name: 'Linked issue moved',
+    event: {
+      match: 'all',
+      conditions: [{ field: 'change', op: 'is', value: ['link'] }, notMe],
+    },
+    if: ASSIGNED_OR_REPORTED,
+    then: [{ do: 'needs_me', reason: 'Linked issue moved' }],
+  },
+  {
+    builtIn: 'stale',
+    name: 'In progress with no update for 3 days',
+    event: NONE,
+    if: {
+      match: 'all',
+      conditions: [
+        { field: 'statusCategory', op: 'is', value: ['indeterminate'] },
+        { field: 'assignee', op: 'is', value: [ME] },
+        { field: 'noUpdateDays', op: 'moreThan', value: 3 },
+      ],
+    },
+    then: [{ do: 'needs_me', reason: 'No update for 3 days' }],
+  },
+  {
+    builtIn: 'underLogged',
+    name: 'Working day with under 6h logged',
     event: NONE,
     if: {
       match: 'all',
@@ -146,7 +217,6 @@ export const BUILT_IN_RULES: Rule[] = [
       ],
     },
     then: [{ do: 'needs_me', reason: 'Under 6h logged' }],
-    options: DEFAULT_OPTIONS,
   },
 ];
 

@@ -1,6 +1,6 @@
 import type { InboxActor } from '../../shared/data/inbox';
 import {
-  INVOLVED_JQL,
+  involvedJql,
   involvedKeptJql,
   mentionsMeJql,
 } from '../../shared/involvement';
@@ -440,15 +440,17 @@ export async function fetchInboxActivity(
     extraFields?: string[];
     rebuild?: boolean;
     mentions?: MentionOptions;
-  } = {},
+    /** _Keep history for_: how far back "was my issue" reaches. */
+    keepDays: number;
+  },
 ): Promise<InboxActivity> {
-  const { extraFields = [], rebuild = false, mentions } = options;
+  const { extraFields = [], rebuild = false, mentions, keepDays } = options;
   const updated = `updated >= "${jqlDate(since)}"`;
   const scope = rebuild ? `(statusCategory != Done OR ${updated})` : updated;
   const listFields = [...ISSUE_FIELDS, 'issuelinks', 'comment', ...extraFields];
   const involvedDtos = await search(
     client,
-    `${INVOLVED_JQL} AND ${scope} ORDER BY updated DESC`,
+    `${involvedJql(keepDays)} AND ${scope} ORDER BY updated DESC`,
     listFields,
   );
   const involvedKeys = new Set(involvedDtos.map((dto) => dto.key));

@@ -101,9 +101,11 @@ function clash(a: ConditionRow, b: ConditionRow): string | undefined {
   if (ops === 'isEmpty,isNotEmpty') return both(a, b);
   if (ops === 'is,isEmpty' || ops === 'has,isEmpty') return both(a, b);
   if (ops === 'lessThan,moreThan') {
-    const more = (a.op === 'moreThan' ? a : b).value as number;
-    const less = (a.op === 'lessThan' ? a : b).value as number;
-    if (more >= less) return both(a, b);
+    const more = (a.op === 'moreThan' ? a : b).value;
+    const less = (a.op === 'lessThan' ? a : b).value;
+    // A working day's length is only known when the rule runs.
+    if (typeof more === 'number' && typeof less === 'number' && more >= less)
+      return both(a, b);
   }
   return undefined;
 }

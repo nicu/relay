@@ -48,6 +48,7 @@ const CHANGE_KINDS = [
   'mention',
   'assigned',
   'created',
+  'unassigned',
   'link',
   'field',
   'any',
@@ -73,7 +74,7 @@ const person = z
  * (docs/rules.md › Model), as the tools describe it.
  */
 const WHEN_KINDS_TEXT =
-  "A rule's `when.kind` decides what it looks at: `change` (each new change from Jira: What happened in `event`, optional On issues where in `if`; Inbox, Hide or Clear; Stop other rules), `state` (\"while an issue is …\": each of the user's issues as it is, after each sync; `if` only; an Inbox item while it holds, side effects once when it starts to hold), `day` (each recent workday: logged time; Inbox, Notify, Snooze, Ask the Assistant), `summary` (`{ kind: 'summary', days, at }`, e.g. weekdays at 09:00: the issues matching `if` then, one notification and one optional Inbox item listing them, every slot that has matches).";
+  "A rule's `when.kind` decides what it looks at: `change` (each new change from Jira: What happened in `event`, optional On issues where in `if`; Inbox, Hide or Clear; Stop other rules), `state` (\"while an issue is …\": each of the user's issues as it is, after each sync; `if` only; `noUpdateDays` counts working days; an Inbox item while it holds, side effects once when it starts to hold), `day` (each recent day by the user's working days and days off: `loggedTime` in hours, or `\"workday\"` for the working hours' length; Inbox, Notify, Snooze, Ask the Assistant), `summary` (`{ kind: 'summary', days, at }`, e.g. weekdays at 09:00: the issues matching `if` then, one notification and one optional Inbox item listing them, every slot that has matches).";
 
 export function ruleTools(deps: McpToolDeps): McpToolDef[] {
   const needsConnection = <T>(value: T | undefined): T => {
@@ -239,7 +240,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
         change: z
           .enum(CHANGE_KINDS)
           .describe(
-            'The change is: status, comment, mention, assigned (to me), created (assigned to me), link (a linked issue moved), field (another field), or any.',
+            'The change is: status, comment, mention (in a comment, the description or a text field, on any issue), assigned (to me), created (assigned to me), unassigned (the assignee changed away from me), link (a linked issue moved; narrow it with `linkRelation`), field (another field; an unassignment is one too), or any.',
           ),
         statusFrom: z
           .array(statusInput)
@@ -254,6 +255,12 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
           .min(1)
           .optional()
           .describe("For `field` changes: the field's name."),
+        linkRelation: z
+          .array(z.string().min(1))
+          .optional()
+          .describe(
+            "For `link` changes, the link as the user's issue reads it (any of): `is blocked by` (the moved issue blocks theirs: a blocker moved), `blocks`, `relates to`, …",
+          ),
         by: z
           .union([z.enum(['others', 'me', 'anyone']), person])
           .optional()
@@ -348,10 +355,19 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
           .min(1)
           .optional()
           .describe("For `field` changes: the field's name."),
+        linkRelation: z
+          .string()
+          .min(1)
+          .optional()
+          .describe(
+            'For `link` changes: the link as the issue reads it (`is blocked by`, `blocks`, `relates to`).',
+          ),
         assignee: z
           .union([z.literal('me'), person])
           .optional()
-          .describe('For `assigned`: whom it went to (default: me).'),
+          .describe(
+            'For `assigned`: whom it went to (default: me). For `unassigned`: whom it went to instead (default: nobody).',
+          ),
         rule: z
           .record(z.string(), z.unknown())
           .optional()
@@ -389,6 +405,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
           ...(args.statusTo ? { statusTo: await status(args.statusTo) } : {}),
           ...(by === 'me' ? { by: ME } : by && by !== 'others' ? { by } : {}),
           ...(args.field ? { field: args.field } : {}),
+          ...(args.linkRelation ? { linkRelation: args.linkRelation } : {}),
           ...(assignee ? { assignee: assignee === 'me' ? ME : assignee } : {}),
         };
         let draft: Rule | undefined;

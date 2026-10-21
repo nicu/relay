@@ -140,6 +140,7 @@ export function registerInbox(
     const activity = await fetchInboxActivity(client, account.id, since, {
       extraFields: data.extraIssueFields(),
       rebuild: first,
+      keepDays: prefs.keepDays,
       mentions: {
         known: new Set(issues.list('mentioned').map((issue) => issue.key)),
         richFields: data.richTextFields(),

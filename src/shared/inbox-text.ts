@@ -137,7 +137,7 @@ export function textChangeOf(event: InboxEvent): TextChange | null {
 export function checkText(check: InboxCheck) {
   switch (check.rule) {
     case 'stale':
-      return `No comments, status or field changes for ${check.days ?? 0} days`;
+      return `No comments, status or field changes for ${plural(check.days ?? 0, 'working day')}`;
     case 'underLogged':
       return `${formatDuration(check.seconds ?? 0)} logged on ${
         check.day ? formatDay(parseIsoDate(check.day)) : ''
@@ -151,8 +151,8 @@ export function checkText(check: InboxCheck) {
 
 /** A check's rule name, for items that arrive without `rule`. */
 export const CHECK_RULES: Record<InboxCheck['rule'], string> = {
-  stale: 'In progress with no update for 3 days',
-  underLogged: 'Working day with under 6h logged',
+  stale: 'In progress, no update for 3 working days',
+  underLogged: 'Workday under its hours',
   summary: 'Summary',
 };
 

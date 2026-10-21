@@ -89,7 +89,7 @@ export type CheckRule = 'stale' | 'underLogged' | 'summary';
 
 export interface InboxCheck {
   rule: CheckRule;
-  /** `stale`: whole days without any change. */
+  /** `stale`: whole working days without any change. */
   days?: number;
   /** `underLogged`: the day (ISO) and what was logged on it. */
   day?: string;

@@ -27,7 +27,7 @@ import {
 import type { StoredEvent } from '../db/inbox';
 import type { RuleAsk } from '../db/rules';
 import { evaluate, type EvalContext, type Subject } from './evaluate';
-import type { DayFacts, IssueFacts } from './facts';
+import type { DayFacts, IssueFacts, WorkContext } from './facts';
 
 export interface EngineInput {
   /** Which kinds run (`RunTrigger`): change, state and day, summary, or all. */
@@ -42,6 +42,8 @@ export interface EngineInput {
   now: number;
   /** The user's account id. */
   me: string;
+  /** The user's working days and hours. */
+  work: WorkContext;
   /** Every rule, in list order; disabled ones are skipped. */
   rules: Rule[];
   /** Only these rules run (the summaries due, or a check of some rules). */
@@ -108,11 +110,13 @@ const itemId = (subject: Subject, rule: Rule) =>
 /** What a rule's text placeholders read for this subject (model.ts › PLACEHOLDERS). */
 function placeholders(
   subject: Subject,
+  work: WorkContext,
 ): Partial<Record<PlaceholderName, string>> {
   if (subject.kind === 'day') {
     return {
       day: subject.day.day,
       logged: formatDuration(subject.day.loggedSeconds),
+      workday: formatDuration(work.hoursPerDay * 3600),
     };
   }
   const { issue } = subject;
@@ -163,7 +167,7 @@ export function runRules(input: EngineInput): {
 } {
   const { trigger, dryRun, now } = input;
   const kinds = new Set(RUNS[trigger]);
-  const ctx: EvalContext = { me: input.me, now };
+  const ctx: EvalContext = { me: input.me, now, work: input.work };
   const effects: Effect[] = [];
   const keep = !dryRun || !!input.keepEffects;
   /** Effects that change something; a dry run only reports them. */
@@ -193,7 +197,7 @@ export function runRules(input: EngineInput): {
     const key = subjectKey(subject);
     const issueKey = subject.kind === 'day' ? undefined : subject.issue.key;
     const eventId = subject.kind === 'event' ? subject.event.id : undefined;
-    const values = placeholders(subject);
+    const values = placeholders(subject, input.work);
     const stop = subject.kind === 'event' && rule.options.stopOnMatch;
 
     for (const [index, action] of rule.then.entries()) {
@@ -609,7 +613,7 @@ export function runRules(input: EngineInput): {
 
 /** Levels for events under the current rules, without side effects (re-sort, backfill). */
 export function classifyEvents(
-  input: Pick<EngineInput, 'rules' | 'events' | 'me' | 'now'>,
+  input: Pick<EngineInput, 'rules' | 'events' | 'me' | 'now' | 'work'>,
 ): Map<string, { level: Level; ruleIds: string[] }> {
   const { effects } = runRules({
     ...input,

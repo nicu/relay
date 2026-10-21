@@ -24,6 +24,8 @@ import {
   emptyValue,
   fieldsFor,
   allowsAction,
+  LINK_RELATIONS,
+  WORKDAY,
   isEventRule,
   isGroup,
   PLACEHOLDERS,
@@ -50,7 +52,11 @@ import {
   userName,
   valueText,
   WHEN_CHOICES,
+  workdayText,
 } from '../../shared/rules/text';
+import { workingHoursPerDay } from '../../shared/calendar';
+import { DEFAULT_PREFERENCES } from '../../shared/settings';
+import { useStore } from '../hooks/useStore';
 import { useMutation } from '../data/useMutation';
 import { useProjectStatuses } from '../data/useProjectStatuses';
 import { useRecipes } from '../data/useRecipes';
@@ -152,6 +158,10 @@ export function RuleFormContainer({
   onChange: (rule: Rule, typing: boolean) => void;
 }) {
   const openMenu = useContextMenu();
+  // Logged time's "a working day": Settings › Working hours' length.
+  const workdayHours = workingHoursPerDay(
+    useStore('app.preferences') ?? DEFAULT_PREFERENCES,
+  );
   const candidates = useIssueCandidates();
   const statuses = useProjectStatuses();
   const recipes = useRecipes().data ?? [];
@@ -348,21 +358,32 @@ export function RuleFormContainer({
 
   const opMenu = (path: RowPath, event: MouseEvent<HTMLElement>) => {
     const row = rowAt(path);
-    void openMenu(
-      FIELDS[row.field].ops.map((op) => ({
-        label: OP_LABELS[op],
-        run: () =>
-          setRow(path, {
-            ...row,
-            op,
-            value:
-              needsValue(op) && !needsValue(row.op)
-                ? emptyValue(row.field)
-                : row.value,
+    const entries: MenuEntry[] = FIELDS[row.field].ops.map((op) => ({
+      label: OP_LABELS[op],
+      run: () =>
+        setRow(path, {
+          ...row,
+          op,
+          value:
+            needsValue(op) && !needsValue(row.op)
+              ? emptyValue(row.field)
+              : row.value,
+        }),
+    }));
+    // Logged time against the working day's length, whatever it is set to.
+    if (row.field === 'loggedTime') {
+      entries.push(
+        { separator: true },
+        ...FIELDS[row.field].ops.map(
+          (op): MenuEntry => ({
+            label: `${OP_LABELS[op]} ${workdayText(workdayHours)}`,
+            checked: row.op === op && row.value === WORKDAY,
+            run: () => setRow(path, { ...row, op, value: WORKDAY }),
           }),
-      })),
-      menuAt(event),
-    );
+        ),
+      );
+    }
+    void openMenu(entries, menuAt(event));
   };
 
   const pickerFor = (path: RowPath): ReactNode => {
@@ -481,7 +502,7 @@ export function RuleFormContainer({
         />
       );
     }
-    // Free text: chips.
+    // Free text: chips; a link also offers Jira's default link types.
     const chosen = list as string[];
     const addTyped = () => {
       const text = pickerText.trim();
@@ -490,21 +511,43 @@ export function RuleFormContainer({
         setRow(path, { ...row, value: [...chosen, text] });
       }
     };
+    const suggested = row.field === 'linkRelation' ? LINK_RELATIONS : [];
     return (
       <ValuePickerContainer
         label={FIELDS[row.field].label}
-        groups={[]}
+        groups={
+          suggested.length > 0
+            ? [
+                {
+                  options: suggested.map((value) => ({
+                    id: value,
+                    label: value,
+                    checked: chosen.includes(value),
+                  })),
+                },
+              ]
+            : []
+        }
         input={{
           value: pickerText,
           placeholder: 'Type a value, then ↵',
           onChange: setPickerText,
           onSubmit: addTyped,
         }}
-        chips={chosen.map((value) => ({ id: value, label: value }))}
+        chips={chosen
+          .filter((value) => !suggested.includes(value))
+          .map((value) => ({ id: value, label: value }))}
         onRemoveChip={(id) =>
           setRow(path, { ...row, value: chosen.filter((v) => v !== id) })
         }
-        onToggle={() => undefined}
+        onToggle={(id) =>
+          setRow(path, {
+            ...row,
+            value: chosen.includes(id)
+              ? chosen.filter((v) => v !== id)
+              : [...chosen, id],
+          })
+        }
       />
     );
   };
@@ -579,13 +622,28 @@ export function RuleFormContainer({
         onOpen: (event) => issueMenu(path, event),
       };
     }
-    switch (FIELDS[row.field].kind) {
+    const { kind } = FIELDS[row.field];
+    switch (kind) {
       case 'duration':
+      case 'days':
       case 'number':
+        // A working day's length: clicking it turns it into those hours.
+        if (row.value === WORKDAY) {
+          return {
+            mode: 'toggle',
+            text: workdayText(workdayHours),
+            onToggle: () => setRow(path, { ...row, value: workdayHours }),
+          };
+        }
         return {
           mode: 'number',
           text: typeof row.value === 'number' ? String(row.value) : '',
-          suffix: FIELDS[row.field].kind === 'duration' ? 'h' : undefined,
+          suffix:
+            kind === 'duration'
+              ? 'h'
+              : kind === 'days'
+                ? 'working days'
+                : undefined,
           onChange: (text) => {
             const value = Number(text);
             setRow(

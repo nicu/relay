@@ -217,6 +217,33 @@ export function countWorkingDays(
   return days.filter((day) => isWorkingDay(day, calendar)).length;
 }
 
+/**
+ * Working days from `from` to `to` (epoch ms), counting only the time that
+ * falls on working days: Monday 10:00 to Thursday 10:00 is 3, and so is
+ * Friday 10:00 to Wednesday 10:00 over a weekend. Each day counts in whole
+ * (23 or 25 hours on DST days).
+ */
+export function workingDaysBetween(
+  from: number,
+  to: number,
+  calendar: WorkCalendar,
+) {
+  if (to <= from) return 0;
+  let total = 0;
+  const date = new Date(from);
+  date.setHours(0, 0, 0, 0);
+  while (date.getTime() < to) {
+    const start = date.getTime();
+    const day = isoDate(date);
+    date.setDate(date.getDate() + 1);
+    const end = date.getTime();
+    if (!isWorkingDay(day, calendar)) continue;
+    const covered = Math.min(end, to) - Math.max(start, from);
+    if (covered > 0) total += covered / (end - start);
+  }
+  return total;
+}
+
 /** Working days in a date's month. */
 export function workingDaysInMonth(value: string, calendar: WorkCalendar) {
   return countWorkingDays(monthDays(value), calendar);

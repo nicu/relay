@@ -47,6 +47,7 @@ const CHANGE_KINDS = [
   'mention',
   'assigned',
   'created',
+  'unassigned',
   'link',
   'field',
 ] as const;
@@ -148,7 +149,9 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
         projects: z.array(z.string().min(1)).optional(),
         change: z
           .enum(CHANGE_KINDS)
-          .describe('Which change it reacts to; `any` is every change.'),
+          .describe(
+            'Which change it reacts to: `status`, `comment`, `mention` (in a comment, the description or a text field, on any issue), `assigned` (to me), `created` (assigned to me), `unassigned` (the assignee changed away from me), `link` (a linked issue moved), `field` (another field), `any` (every change).',
+          ),
         statusFrom: z
           .array(z.string().min(1))
           .optional()
@@ -158,6 +161,12 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
           .string()
           .optional()
           .describe('`field` changes: the field’s name.'),
+        linkRelation: z
+          .array(z.string().min(1))
+          .optional()
+          .describe(
+            '`link` changes: the link as the user’s issue reads it (any of): `is blocked by` (the moved issue blocks theirs: a blocker), `blocks`, `relates to`.',
+          ),
         by: z
           .union([z.enum(['others', 'me', 'anyone']), person])
           .optional()
@@ -222,10 +231,18 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
           .optional()
           .describe('Who made it; someone else by default.'),
         field: z.string().optional().describe('`field` changes: its name.'),
+        linkRelation: z
+          .string()
+          .optional()
+          .describe(
+            '`link` changes: the link as the issue reads it (`is blocked by`, `blocks`).',
+          ),
         assignee: z
           .union([z.literal('me'), person])
           .optional()
-          .describe('`assigned`: whom it went to; me by default.'),
+          .describe(
+            '`assigned`: whom it went to; me by default. `unassigned`: whom it went to instead; nobody by default.',
+          ),
       },
       run: async (args) => {
         const project = args.issue?.replace(/-\d+$/, '');
@@ -244,6 +261,7 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
               ? { by: args.by }
               : {}),
           ...(args.field ? { field: args.field } : {}),
+          ...(args.linkRelation ? { linkRelation: args.linkRelation } : {}),
           ...(args.assignee === 'me'
             ? { assignee: ME }
             : args.assignee

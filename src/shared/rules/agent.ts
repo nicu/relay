@@ -167,6 +167,8 @@ function changePhrase(
       return 'assigned to me';
     case 'created':
       return 'created for me';
+    case 'unassigned':
+      return 'unassigned from me';
     case 'link':
       return 'linked issue moves';
     case 'field':
@@ -189,6 +191,8 @@ function defaultReason(change: ChangeKind, to: StatusRef[], field?: string) {
       return 'Assigned to you';
     case 'created':
       return 'Created for you';
+    case 'unassigned':
+      return 'Unassigned from you';
     case 'link':
       return 'Linked issue moved';
     case 'field':
@@ -211,6 +215,8 @@ function notifyTitle(change: ChangeKind, to: StatusRef[], field?: string) {
       return '{key} assigned to you';
     case 'created':
       return '{key} created for you';
+    case 'unassigned':
+      return '{key} unassigned from you';
     case 'link':
       return '{key}: a linked issue moved';
     case 'field':
@@ -284,6 +290,12 @@ export function ruleFromSpec(
   if (from.length) event.push({ field: 'statusFrom', op: 'is', value: from });
   if (to.length) event.push({ field: 'statusTo', op: 'is', value: to });
   if (field) event.push({ field: 'field', op: 'is', value: [field] });
+  const links = [
+    ...new Set((spec.linkRelation ?? []).map((r) => r.trim().toLowerCase())),
+  ].filter(Boolean);
+  if (links.length) {
+    event.push({ field: 'linkRelation', op: 'is', value: links });
+  }
   const by = spec.by ?? 'others';
   if (by === 'others')
     event.push({ field: 'changedBy', op: 'isNot', value: [ME] });

@@ -5,9 +5,12 @@ import {
   addDays,
   dayStart,
   isoDate,
-  parseIsoDate,
+  isWorkingDay,
+  workingHoursPerDay,
+  type WorkCalendar,
 } from '../../shared/calendar';
 import type { Issue, IssueStatus, Worklog } from '../../shared/data/models';
+import type { Preferences } from '../../shared/settings';
 import type { StoredEvent } from '../db/inbox';
 import { adfText, isEmptyField } from '../../shared/adf';
 
@@ -35,10 +38,27 @@ export interface DayFacts {
   /** ISO date. */
   day: string;
   loggedSeconds: number;
+  /** A worked weekday that isn't a day off (Settings › Region). */
   workingDay: boolean;
-  /** 0 = today, 1 = the working day before, ... (non-working days share the next one's count). */
+  /** 1 = the last working day before today, 2 = the one before, ... (a non-working day shares the count of the next working day after it). */
   workingDaysAgo: number;
 }
+
+/**
+ * The user's working week, as rules read it (Settings › Region and Working
+ * hours): which days are worked, and how many hours a working day is.
+ */
+export interface WorkContext {
+  calendar: WorkCalendar;
+  hoursPerDay: number;
+}
+
+export const workContext = (
+  prefs: Pick<Preferences, 'workingDays' | 'daysOff' | 'workingHours'>,
+): WorkContext => ({
+  calendar: { workingDays: prefs.workingDays, daysOff: prefs.daysOff },
+  hoursPerDay: workingHoursPerDay(prefs),
+});
 
 interface RawIssue {
   fields?: {
@@ -157,29 +177,25 @@ export function editedTestIssues(
   );
 }
 
-const isWorkingDay = (day: string) => {
-  const weekday = parseIsoDate(day).getDay();
-  return weekday !== 0 && weekday !== 6;
-};
-
 /**
  * The days before today whose worklogs are synced, newest first, up to
- * `count` working days back.
+ * `count` working days back, by the user's calendar.
  */
 export function dayFacts(input: {
   now: number;
   worklogs: Worklog[];
   syncedDays: Set<string>;
   count: number;
+  calendar: WorkCalendar;
 }): DayFacts[] {
   const days: DayFacts[] = [];
   let ago = 0;
   for (
     let day = addDays(isoDate(new Date(input.now)), -1), steps = 0;
-    ago < input.count && steps < input.count * 3;
+    ago < input.count && steps < input.count * 7;
     day = addDays(day, -1), steps++
   ) {
-    const working = isWorkingDay(day);
+    const working = isWorkingDay(day, input.calendar);
     if (working) ago++;
     if (!input.syncedDays.has(day)) continue;
     const from = dayStart(day);

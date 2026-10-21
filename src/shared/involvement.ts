@@ -33,13 +33,17 @@ export function rolesOf(
 const keptJql = (keepDays: number) =>
   `(statusCategory != Done OR updated >= -${keepDays}d)`;
 
-/** JQL: issues where the user has any role. */
-export const INVOLVED_JQL =
-  '(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser())';
+/**
+ * JQL: issues where the user has any role, or was the assignee within the
+ * last `keepDays` days, so the change that took an issue off them still
+ * arrives (Unassigned from me) whether or not they watch it.
+ */
+export const involvedJql = (keepDays: number) =>
+  `(assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser() OR assignee CHANGED FROM currentUser() AFTER -${keepDays}d)`;
 
 /** JQL: the involved set within the keep window. */
 export const involvedKeptJql = (keepDays: number) =>
-  `${INVOLVED_JQL} AND ${keptJql(keepDays)}`;
+  `${involvedJql(keepDays)} AND ${keptJql(keepDays)}`;
 
 /**
  * JQL: issues whose comments, description or the given rich-text fields

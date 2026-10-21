@@ -24,6 +24,7 @@ import {
   type StatusRef,
   type UserRef,
   type WhenKind,
+  WORKDAY,
 } from './model';
 
 /** A piece of a rule sentence; the presenter styles it by `kind`. */
@@ -100,6 +101,19 @@ const hours = (value: number) =>
     ? `${value / 24} ${value === 24 ? 'day' : 'days'}`
     : `${value}h`;
 
+/** "3 working days". */
+export const workingDaysText = (value: number) =>
+  `${value} working ${value === 1 ? 'day' : 'days'}`;
+
+/**
+ * Logged time's working-day value: "a working day", with its length when
+ * known ("a working day (9h)").
+ */
+export const workdayText = (workdayHours?: number) =>
+  workdayHours === undefined
+    ? 'a working day'
+    : `a working day (${Math.round(workdayHours * 100) / 100}h)`;
+
 /** One condition's value, as words. */
 export function valueText(row: ConditionRow): string {
   const { kind } = FIELDS[row.field];
@@ -124,7 +138,10 @@ export function valueText(row: ConditionRow): string {
     case 'text':
       return (value as string[]).join(', ');
     case 'duration':
+      if (value === WORKDAY) return workdayText();
       return typeof value === 'number' ? hours(value) : '';
+    case 'days':
+      return typeof value === 'number' ? workingDaysText(value) : '';
     case 'number':
       return typeof value === 'number' ? String(value) : '';
     case 'boolean':
@@ -157,6 +174,11 @@ function rowTokens(row: ConditionRow): RuleToken[] {
       return [words(negated ? 'moves, not from' : 'moves from'), tok(value)];
     case 'statusTo':
       return [words(negated ? 'moves, not to' : 'moves to'), tok(value)];
+    case 'linkRelation':
+      // "my issue is blocked by it": the link as the user's issue reads it.
+      return negated
+        ? [words('my issue isn’t linked as'), tok(value)]
+        : [words('my issue'), tok(value), words('it')];
     case 'role': {
       // "I'm the assignee or reporter", "I'm not the watcher".
       const roles = (row.value as string[]).filter(isRole);
@@ -363,6 +385,7 @@ export type PlaceholderName =
   | 'status'
   | 'day'
   | 'logged'
+  | 'workday'
   | 'count'
   | 'keys';
 
@@ -375,7 +398,7 @@ export function fillPlaceholders(
   values: Partial<Record<PlaceholderName, string>>,
 ) {
   return text.replace(
-    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|count|keys)\}/g,
+    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|workday|count|keys)\}/g,
     (_, name: PlaceholderName) => values[name] ?? '',
   );
 }

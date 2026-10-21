@@ -12,6 +12,8 @@ export interface SyncStateRepository {
   all(): SyncStateRow[];
   markSynced(topic: Topic, at: number): void;
   markError(topic: Topic, error: string): void;
+  /** Drops the topic's last error, keeping when it last synced. */
+  clearError(topic: Topic): void;
   /** The topic's incremental cursor, as its fetcher stored it. */
   cursor(topic: Topic): string | null;
   /** Stores the topic's incremental cursor (kept until `forget` / `clear`). */
@@ -48,6 +50,9 @@ export function createSyncStateRepository(db: Database): SyncStateRepository {
     `INSERT INTO sync_state (topic, error) VALUES (?, ?)
      ON CONFLICT (topic) DO UPDATE SET error = excluded.error`,
   );
+  const unfailed = db.prepare(
+    'UPDATE sync_state SET error = NULL WHERE topic = ?',
+  );
 
   const remove = db.prepare('DELETE FROM sync_state WHERE topic = ?');
   const selectCursor = db.prepare(
@@ -71,6 +76,9 @@ export function createSyncStateRepository(db: Database): SyncStateRepository {
     },
     markError(topic, error) {
       failed.run(topic, error);
+    },
+    clearError(topic) {
+      unfailed.run(topic);
     },
     cursor(topic) {
       const row = selectCursor.get(topic) as

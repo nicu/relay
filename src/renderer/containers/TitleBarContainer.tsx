@@ -1,6 +1,6 @@
 import appIcon from '../../../assets/icons/icon-small.svg';
 import { useRef, useState } from 'react';
-import { useSyncStatus } from '../data/useSyncStatus';
+import { useSyncFailures, useSyncStatus } from '../data/useSyncStatus';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
 import { usePlatform } from '../hooks/usePlatform';
@@ -19,6 +19,7 @@ import {
   outboxHeading,
   outboxRows,
   SYNC_STATUS_LABELS,
+  syncFailureRows,
   syncStatusView,
 } from '../view/syncStatus';
 import { WindowCaptionsContainer } from './WindowCaptionsContainer';
@@ -43,12 +44,20 @@ export function TitleBarContainer({
   const fetchAll = useStore('issues.fetchEverything');
   const outbox = useStore('outbox');
   const { timeFormat } = useStore('app.preferences');
-  const status = syncStatusView(syncState, fetchAll.running, outbox);
+  const failures = useSyncFailures();
+  const status = syncStatusView(
+    syncState,
+    fetchAll.running,
+    outbox,
+    failures.length,
+  );
   const waiting = outbox.entries.length;
+  const listed = waiting + failures.length;
 
-  // The changes not in Jira, under the status; it closes once they're in.
+  // The changes not in Jira and what failed to sync, under the status; it
+  // closes once they're all in.
   const [open, setOpen] = useState(false);
-  const shown = open && waiting > 0;
+  const shown = open && listed > 0;
   const popoverRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLSpanElement>(null);
   const [statusAt, setStatusAt] = useState<HTMLSpanElement | null>(null);
@@ -59,9 +68,9 @@ export function TitleBarContainer({
       setStatusAt(statusRef.current);
       setOpen((was) => !was);
     },
-    waiting > 0,
+    listed > 0,
   );
-  const heading = outboxHeading(syncState, outbox);
+  const heading = outboxHeading(syncState, outbox, failures.length);
 
   // macOS: traffic lights sit over the sidebar column (hidden in fullscreen).
   // Windows / GNOME: app mark + ≡ menu on the left, window buttons on the right.
@@ -131,6 +140,7 @@ export function TitleBarContainer({
                       : { x: 0, y: 0 }
                   }
                   rows={outboxRows(outbox, timeFormat)}
+                  failures={syncFailureRows(failures, Date.now(), timeFormat)}
                   popoverRef={popoverRef}
                   onOpen={(key) => {
                     setOpen(false);
@@ -141,12 +151,29 @@ export function TitleBarContainer({
                   onKeepMine={(id) =>
                     void runCommand('outbox.keepMine', { id })
                   }
-                  onTryNow={() => void runCommand('outbox.retryAll', undefined)}
+                  onOpenFailure={(failure) => {
+                    setOpen(false);
+                    if (failure.issueKey)
+                      void runCommand('issue.open', { key: failure.issueKey });
+                    else if (failure.page)
+                      void runCommand(failure.page, undefined);
+                  }}
+                  onRetryFailure={(topic) =>
+                    void runCommand('sync.retry', { topic })
+                  }
+                  onDismissFailure={(topic) =>
+                    void runCommand('sync.dismiss', { topic })
+                  }
+                  onTryNow={() => {
+                    if (waiting) void runCommand('outbox.retryAll', undefined);
+                    if (failures.length)
+                      void runCommand('sync.retryFailed', undefined);
+                  }}
                 />
               )
             }
             onOpen={
-              waiting
+              listed
                 ? () => void runCommand('outbox.showChanges', undefined)
                 : undefined
             }

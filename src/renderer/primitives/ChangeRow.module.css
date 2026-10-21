@@ -1,8 +1,10 @@
 .row {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--sp-2);
   min-height: var(--change-row-h);
-  padding: 0 var(--sp-14);
+  padding: var(--sp-6) var(--sp-14);
   border-top: var(--hairline) solid var(--line);
   font-size: var(--text-control);
 }
@@ -11,28 +13,26 @@
   background: var(--hover);
 }
 
+/* The change: its mark, key, what changed, and when or its actions. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
 .open {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--sp-2);
+  align-items: center;
+  gap: var(--sp-9);
   min-width: 0;
-  min-height: var(--change-row-h);
-  padding: var(--sp-6) 0;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--text);
   font: inherit;
   text-align: left;
-}
-
-/* The change: its mark, key, what changed and when, on one line. */
-.line {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-9);
-  min-width: 0;
 }
 
 /* The key stays whole on one line; what changed gives way. */
@@ -52,25 +52,35 @@
   white-space: nowrap;
 }
 
-.time {
+/* The time and the actions stacked in one cell; hover shows the actions. */
+.end {
+  display: grid;
   flex: none;
+  justify-items: end;
+}
+
+.time,
+.actions {
+  grid-area: 1 / 1;
+}
+
+.time {
   color: var(--faint);
   font-size: var(--text-small);
 }
 
 .actions {
-  display: none;
-  flex: none;
+  display: inline-flex;
   gap: var(--sp-8);
-  margin-left: var(--sp-8);
+  visibility: hidden;
 }
 
 .row:hover .time {
-  display: none;
+  visibility: hidden;
 }
 
 .row:hover .actions {
-  display: inline-flex;
+  visibility: visible;
 }
 
 .action {

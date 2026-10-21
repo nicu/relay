@@ -21,6 +21,7 @@ import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { Rule } from './rules/model';
 import type { Issue, Worklog } from './data/models';
 import type { Place } from './place';
+import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
 import type { DryRunPreview } from './rules/preview';
 import type { RunResult } from './rules/run';
@@ -434,8 +435,19 @@ export interface CommandMap {
   'outbox.keepMine': Spec<{ id: number }>;
   /** Drops a change Jira hasn't taken and reads the issue again. */
   'outbox.discard': Spec<{ id: number }>;
-  /** The title bar's list of changes not in Jira yet, each with its actions. */
+  /**
+   * The title bar's list of changes not in Jira yet and of what failed to
+   * sync, each with its actions.
+   */
   'outbox.showChanges': Spec;
+
+  // What failed to sync from Jira (docs/data-layer.md › Sync status)
+  /** Reads a topic that failed to sync again now. */
+  'sync.retry': Spec<{ topic: Topic }>;
+  /** Reads every topic that failed to sync again now. */
+  'sync.retryFailed': Spec;
+  /** Forgets a topic's failure until its next read (an issue that's gone). */
+  'sync.dismiss': Spec<{ topic: Topic }>;
   /**
    * Everything an issue page shows, ready for offline: details and comment
    * threads, links and development, attachment images (default: every issue
@@ -1508,8 +1520,22 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'outbox.showChanges': {
     host: 'window',
     title: 'Changes Not in Jira…',
-    palette: { section: 'app', keywords: 'outbox pending unsynced failed' },
+    palette: {
+      section: 'app',
+      keywords: 'outbox pending unsynced failed sync error',
+    },
   },
+  'sync.retry': { host: 'main', title: 'Try Again' },
+  'sync.retryFailed': {
+    host: 'main',
+    title: 'Retry Failed Syncs',
+    palette: {
+      section: 'app',
+      title: 'Retry Failed Syncs from Jira',
+      keywords: 'sync failed error refresh',
+    },
+  },
+  'sync.dismiss': { host: 'main', title: 'Dismiss Sync Error' },
   'issues.fetchEverything': {
     host: 'main',
     title: 'Fetch Everything',

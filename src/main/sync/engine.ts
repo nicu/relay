@@ -2,6 +2,7 @@ import { net, webContents } from 'electron';
 import { DATA_IPC, type TopicSyncStatus } from '../../shared/data/sync';
 import type { Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
+import { jiraMessage } from '../jira/errors';
 import { countRequests } from '../jira/requests';
 
 /**
@@ -163,8 +164,8 @@ export class SyncEngine {
           this.setStatus({ topic, state: 'offline', lastSyncedAt });
           return;
         }
-        const message =
-          error instanceof Error ? error.message : 'Sync with Jira failed.';
+        // Jira's own words (the title bar's list shows them), not the request.
+        const message = jiraMessage(error) || 'Sync with Jira failed.';
         this.syncState.markError(topic, message);
         this.setStatus({ topic, state: 'error', lastSyncedAt, error: message });
       })
@@ -188,6 +189,24 @@ export class SyncEngine {
     return Promise.all(
       [...this.topics(), ...warm].map((topic) => this.refresh(topic, options)),
     );
+  }
+
+  /** Topics whose last sync failed. */
+  failed(): Topic[] {
+    return [...this.statuses.values()]
+      .filter((status) => status.state === 'error')
+      .map((status) => status.topic);
+  }
+
+  /**
+   * Forgets a topic's failure without fetching it (one that can't succeed:
+   * an issue Jira no longer shows). Its next read tries again.
+   */
+  dismiss(topic: Topic) {
+    const status = this.statuses.get(topic);
+    if (status?.state !== 'error') return;
+    this.syncState.clearError(topic);
+    this.setStatus({ topic, state: 'idle', lastSyncedAt: status.lastSyncedAt });
   }
 
   /**

@@ -846,6 +846,17 @@ export function registerIssues(
     await sync.refreshAll({ force: true });
   });
 
+  // What failed to sync (the title bar's list): again now, or let go.
+  commands.handle('sync.retry', ({ topic }) =>
+    sync.refresh(topic, { force: true }),
+  );
+  commands.handle('sync.retryFailed', async () => {
+    await Promise.all(
+      sync.failed().map((topic) => sync.refresh(topic, { force: true })),
+    );
+  });
+  commands.handle('sync.dismiss', ({ topic }) => sync.dismiss(topic));
+
   // One issue, now, however fresh its stored copy is.
   commands.handle('issue.refresh', async ({ key }) => {
     if (!net.isOnline()) throw new Error('Jira is offline; try again later.');

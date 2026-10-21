@@ -9,6 +9,7 @@ import {
   type IconName,
   type FloatingAnchor,
 } from '../primitives';
+import type { Topic } from '../../shared/data/topics';
 import styles from './OutboxPopoverPresenter.module.css';
 
 export interface OutboxRowView {
@@ -29,9 +30,27 @@ export interface OutboxRowView {
   copyText?: string;
 }
 
+/** A topic that failed to sync from Jira. */
+export interface SyncFailureRowView {
+  topic: Topic;
+  /** The issue key, or the page: "ONE-12", "Inbox". */
+  label: string;
+  /** "Couldn’t read this issue". */
+  text: string;
+  /** How long since it last synced ("3h"); empty if it never did. */
+  time: string;
+  /** Jira's reason, shown under it. */
+  reason: string;
+  title: string;
+  /** Where it shows: an issue (or epic) to open, or a page. */
+  issueKey?: string;
+  page?: 'nav.inbox' | 'nav.myWork' | 'nav.timesheet';
+}
+
 /**
  * The changes not in Jira yet, under the title bar's status: what the state
- * means, each change (open it, retry it, discard it), and Try now.
+ * means, each change (open it, retry it, discard it), what failed to sync
+ * (try it again, dismiss it), and Try now.
  */
 export function OutboxPopoverPresenter({
   anchor,
@@ -40,11 +59,15 @@ export function OutboxPopoverPresenter({
   meta,
   sentence,
   rows,
+  failures,
   popoverRef,
   onOpen,
   onCopy,
   onDiscard,
   onKeepMine,
+  onOpenFailure,
+  onRetryFailure,
+  onDismissFailure,
   onTryNow,
 }: {
   icon: IconName;
@@ -53,6 +76,7 @@ export function OutboxPopoverPresenter({
   meta?: string;
   sentence: string;
   rows: OutboxRowView[];
+  failures: SyncFailureRowView[];
   /** Under the title bar's status, right-aligned with it. */
   anchor: FloatingAnchor;
   popoverRef?: Ref<HTMLDivElement>;
@@ -62,18 +86,26 @@ export function OutboxPopoverPresenter({
   onDiscard: (id: number) => void;
   /** Conflict: send it over what Jira has now. */
   onKeepMine: (id: number) => void;
+  onOpenFailure: (failure: SyncFailureRowView) => void;
+  onRetryFailure: (topic: Topic) => void;
+  /** Forgets the failure (an issue that's gone) until it's read again. */
+  onDismissFailure: (topic: Topic) => void;
   onTryNow: () => void;
 }) {
   return (
     <Popover
       anchor={anchor}
-      label="Changes not in Jira"
+      label="Sync with Jira"
       popoverRef={popoverRef}
       flush
       wide
       footer={
         <>
-          <Text variant="age">Order is kept. Each change is sent in turn.</Text>
+          <Text variant="age">
+            {rows.length
+              ? 'Order is kept. Each change is sent in turn.'
+              : 'Each read again on its own.'}
+          </Text>
           <Button size="xs" variant="flat" onClick={onTryNow}>
             Try now
           </Button>
@@ -127,6 +159,32 @@ export function OutboxPopoverPresenter({
                   { label: 'Discard', onClick: () => onDiscard(row.id) },
                 ]
           }
+        />
+      ))}
+      {failures.map((failure) => (
+        <ChangeRow
+          key={failure.topic}
+          mark={<SyncMark state="failed" title={failure.title} />}
+          issueKey={failure.label}
+          text={failure.text}
+          time={failure.time}
+          title={failure.title}
+          detail={failure.reason}
+          onOpen={
+            failure.issueKey || failure.page
+              ? () => onOpenFailure(failure)
+              : undefined
+          }
+          actions={[
+            {
+              label: 'Try again',
+              onClick: () => onRetryFailure(failure.topic),
+            },
+            {
+              label: 'Dismiss',
+              onClick: () => onDismissFailure(failure.topic),
+            },
+          ]}
         />
       ))}
     </Popover>

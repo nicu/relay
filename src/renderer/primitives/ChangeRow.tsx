@@ -25,32 +25,41 @@ export function ChangeRow({
   detail?: string;
   /** Text buttons shown on hover (Copy text, Discard). */
   actions: { label: string; onClick: () => void }[];
-  /** Opens the issue. */
-  onOpen: () => void;
+  /** Opens the issue (or the page it's on); without it, the row only shows. */
+  onOpen?: () => void;
 }) {
+  // The time and the hover actions share one cell, as wide as the wider:
+  // hovering swaps them without moving the text or rewrapping the reason.
   return (
     <div className={styles.row} title={title}>
-      <button type="button" className={styles.open} onClick={onOpen}>
-        <span className={styles.line}>
+      <span className={styles.line}>
+        <button
+          type="button"
+          className={styles.open}
+          disabled={!onOpen}
+          onClick={onOpen}
+        >
           {mark}
           <span className={styles.key}>{issueKey}</span>
           <span className={styles.text}>{text}</span>
+        </button>
+        <span className={styles.end}>
           <span className={styles.time}>{time}</span>
+          <span className={styles.actions}>
+            {actions.map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                className={styles.action}
+                onClick={action.onClick}
+              >
+                {action.label}
+              </button>
+            ))}
+          </span>
         </span>
-        {detail && <span className={styles.detail}>{detail}</span>}
-      </button>
-      <span className={styles.actions}>
-        {actions.map((action) => (
-          <button
-            key={action.label}
-            type="button"
-            className={styles.action}
-            onClick={action.onClick}
-          >
-            {action.label}
-          </button>
-        ))}
       </span>
+      {detail && <span className={styles.detail}>{detail}</span>}
     </div>
   );
 }

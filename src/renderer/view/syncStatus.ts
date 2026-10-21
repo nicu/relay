@@ -1,10 +1,20 @@
 // The title bar's sync status and its list of changes not in Jira, shaped
 // for SyncStatusPresenter and OutboxPopoverPresenter.
 
-import type { SyncState } from '../../shared/data/sync';
+import type { SyncState, TopicSyncStatus } from '../../shared/data/sync';
 import type { OutboxStatus, SyncMarkers } from '../../shared/data/outbox';
-import { formatClock, plural, type TimeFormat } from '../../shared/format';
-import type { OutboxRowView } from '../presenters/OutboxPopoverPresenter';
+import type { Topic } from '../../shared/data/topics';
+import {
+  formatAge,
+  formatClock,
+  formatDayMonth,
+  plural,
+  type TimeFormat,
+} from '../../shared/format';
+import type {
+  OutboxRowView,
+  SyncFailureRowView,
+} from '../presenters/OutboxPopoverPresenter';
 import type { SyncStatusView } from '../presenters/SyncStatusPresenter';
 import type { IconName, SyncMarkView } from '../primitives';
 
@@ -25,6 +35,7 @@ export function syncStatusView(
   state: SyncState,
   fetching: boolean,
   outbox: OutboxStatus,
+  failures: number,
 ): SyncStatusView {
   const waiting = outbox.entries.length;
   const failed = outbox.entries.filter(
@@ -69,7 +80,8 @@ export function syncStatusView(
     return {
       lead: { dot: 'bad' },
       label: 'Sync failed',
-      detail: 'Sync failed',
+      count: failures,
+      detail: `${plural(failures, 'read')} from Jira failed`,
     };
   }
   return {
@@ -83,6 +95,7 @@ export function syncStatusView(
 export function outboxHeading(
   state: SyncState,
   outbox: OutboxStatus,
+  failures: number,
 ): { icon: IconName; title: string; sentence: string } {
   const failed = outbox.entries.filter(
     (e) => e.state === 'failed' || e.state === 'conflict',
@@ -110,11 +123,83 @@ export function outboxHeading(
       sentence: 'Sends when you’re back online.',
     };
   }
+  if (!outbox.entries.length && failures) {
+    return {
+      icon: 'refused',
+      title: 'Sync failed',
+      sentence:
+        'Jira didn’t answer these. Try again, or dismiss what no longer exists.',
+    };
+  }
   return {
     icon: 'syncing',
     title: 'Sending',
     sentence: 'Sending to Jira now.',
   };
+}
+
+/** What a topic is, in the list's key and text columns, and where it shows. */
+function topicLabel(
+  topic: Topic,
+): Pick<SyncFailureRowView, 'label' | 'text' | 'issueKey' | 'page'> {
+  if (topic.startsWith('issue:')) {
+    const key = topic.slice('issue:'.length);
+    return { label: key, text: 'Couldn’t read this issue', issueKey: key };
+  }
+  if (topic.startsWith('list:epic:')) {
+    const key = topic.slice('list:epic:'.length);
+    return {
+      label: key,
+      text: 'Couldn’t read the epic’s issues',
+      issueKey: key,
+    };
+  }
+  if (topic === 'list:assigned' || topic === 'list:involved')
+    return {
+      label: 'My work',
+      text: 'Couldn’t read your issues',
+      page: 'nav.myWork',
+    };
+  if (topic.startsWith('worklogs:')) {
+    const week = new Date(`${topic.slice('worklogs:'.length)}T00:00`);
+    return {
+      label: 'Timesheet',
+      text: `Couldn’t read the week of ${formatDayMonth(week)}`,
+      page: 'nav.timesheet',
+    };
+  }
+  if (topic === 'inbox')
+    return {
+      label: 'Inbox',
+      text: 'Couldn’t read new activity',
+      page: 'nav.inbox',
+    };
+  const name = topic.replace(/^list:/, '');
+  return {
+    label: `${name[0].toUpperCase()}${name.slice(1)}`,
+    text: 'Couldn’t read it from Jira',
+  };
+}
+
+/** What failed to sync, for the same list, under the changes. */
+export function syncFailureRows(
+  failures: TopicSyncStatus[],
+  now: number,
+  timeFormat: TimeFormat,
+): SyncFailureRowView[] {
+  return failures.map((failure) => {
+    const reason = failure.error ?? 'Jira gave no reason.';
+    const synced = failure.lastSyncedAt;
+    return {
+      topic: failure.topic,
+      ...topicLabel(failure.topic),
+      time: synced ? formatAge(synced, now) : '',
+      reason,
+      title: synced
+        ? `Last read ${formatClock(synced, timeFormat, { weekday: true })}. ${reason}`
+        : `Never read from Jira. ${reason}`,
+    };
+  });
 }
 
 export function outboxRows(

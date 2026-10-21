@@ -64,3 +64,9 @@ export function useSyncStatuses(topics: Topic[]): SyncSummary[] {
     summarise([snapshot.get(topic)].filter((s): s is TopicSyncStatus => !!s)),
   );
 }
+
+/** Topics whose last sync failed. */
+export function useSyncFailures(): TopicSyncStatus[] {
+  const snapshot = useSyncExternalStore(subscribe, () => statuses);
+  return [...snapshot.values()].filter((s) => s.state === 'error');
+}

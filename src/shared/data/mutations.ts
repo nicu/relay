@@ -57,7 +57,8 @@ export interface MutationMap {
 
   /**
    * Adds a rule (its id is made by the caller) at the top of the list.
-   * `apply`: also re-sorts stored events with it, in the same undo step.
+   * `apply`: also re-decides the stored changes (docs/rules.md › Saving:
+   * stored changes), in the same undo step.
    */
   ruleCreate: Spec<{ rule: Rule; apply?: boolean }>;
   /**
@@ -65,7 +66,7 @@ export interface MutationMap {
    * can't bring back a rule that was deleted or undone. Editor autosaves pass
    * `undoable: false`.
    */
-  /** `apply`: also re-decide stored events (Apply rules to existing events). */
+  /** `apply`: also re-decide the stored changes, in the same undo step. */
   ruleSave: Spec<{ rule: Rule; apply?: boolean }>;
   ruleDelete: Spec<{ ids: string[] }>;
   /** Turns rules on or off (`enabled` absent: flips each). */
@@ -83,7 +84,10 @@ export interface MutationMap {
   rulesImport: Spec<{ rules: Rule[]; ids?: string[] }>;
   /** Replaces a status in every rule but `except` (the editor's "also change it"). */
   ruleReplaceStatus: Spec<{ from: StatusRef; to: StatusRef; except?: string }>;
-  /** Re-decides stored events' levels with the current rules (no side effects). */
+  /**
+   * Re-check Inbox: re-decides the stored changes of the last 30 days with
+   * the saved rules (no side effects; only explicit hides and clears remove).
+   */
   rulesResort: Spec<Record<string, never>>;
   /**
    * Records that the user opened an issue now (local only, never undoable);

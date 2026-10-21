@@ -6,6 +6,8 @@ interface RuleFromEventPresenterProps {
   /** The rule editor (`RuleFormContainer`) over the draft. */
   form: ReactNode;
   canCreate: boolean;
+  /** The stored-changes question (`SaveImpactPresenter`), when something would move. */
+  question?: ReactNode;
   onDryRun: () => void;
   onCancel: () => void;
   onCreate: () => void;
@@ -15,6 +17,7 @@ interface RuleFromEventPresenterProps {
 export function RuleFromEventPresenter({
   form,
   canCreate,
+  question,
   onDryRun,
   onCancel,
   onCreate,
@@ -25,7 +28,7 @@ export function RuleFromEventPresenter({
       onDismiss={onCancel}
       footer={
         <>
-          <span className={styles.start} />
+          <span className={styles.start}>{question}</span>
           <Button variant="flat" onClick={onDryRun}>
             Dry run
           </Button>

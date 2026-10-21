@@ -9,3 +9,9 @@
 .start {
   margin-right: auto;
 }
+
+.question {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--sp-8) var(--panel-pad-x) 0;
+}

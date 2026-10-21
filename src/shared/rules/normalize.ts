@@ -272,13 +272,11 @@ export function normalizeRule(value: unknown): Rule | null {
     event: blocks.event,
     if: blocks.if,
     then: list(value.then, action),
+    // Only known options are read: `applyToExisting`, now asked at Save
+    // (docs/rules.md › Saving: stored changes), is dropped.
     options: {
       askBeforeJira: bool(options.askBeforeJira, DEFAULT_OPTIONS.askBeforeJira),
       stopOnMatch: bool(options.stopOnMatch, DEFAULT_OPTIONS.stopOnMatch),
-      applyToExisting: bool(
-        options.applyToExisting,
-        DEFAULT_OPTIONS.applyToExisting,
-      ),
     },
     ...(problem ? { problem } : {}),
   };

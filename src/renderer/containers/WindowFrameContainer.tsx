@@ -66,6 +66,7 @@ import { QuickOpenContainer } from './QuickOpenContainer';
 import { RecipeEditorContainer } from './RecipeEditorContainer';
 import { RecipesPageContainer } from './RecipesPageContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
+import { RecheckInboxContainer } from './RecheckInboxContainer';
 import { RuleFromEventContainer } from './RuleFromEventContainer';
 import { ruleFromEvent } from '../../shared/rules/factory';
 import { SettingsContainer, type SettingsRequest } from './SettingsContainer';
@@ -100,6 +101,7 @@ export function WindowFrameContainer() {
   useRememberSelection(prefs.openTo === 'last');
   const [settings, setSettings] = useState<SettingsRequest | null>(null);
   const [ruleDraft, setRuleDraft] = useState<Rule | null>(null);
+  const [recheck, setRecheck] = useState(false);
   const [logTime, setLogTime] = useState<LogTimeRequest | null>(null);
   const [newIssue, setNewIssue] = useState<NewIssueRequest | null>(null);
   // An issue created in the app got its Jira key: its page and selection
@@ -275,6 +277,7 @@ export function WindowFrameContainer() {
     inboxItems: inbox.data?.items,
     showInspector,
     onFromEvent: (event) => setRuleDraft(ruleFromEvent(event)),
+    onRecheck: () => setRecheck(true),
   });
   useRecipeCommands({ navigation, showInspector });
   // The Settings modal, over whatever this window shows.
@@ -507,6 +510,7 @@ export function WindowFrameContainer() {
       {logTime && (
         <LogTimeContainer request={logTime} onClose={() => setLogTime(null)} />
       )}
+      {recheck && <RecheckInboxContainer onClose={() => setRecheck(false)} />}
       {ruleDraft && (
         <RuleFromEventContainer
           initial={ruleDraft}

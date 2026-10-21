@@ -71,20 +71,6 @@ export function ruleDraft(saved: Rule): Rule | undefined {
   return { ...draft, enabled: saved.enabled };
 }
 
-/**
- * A draft that would decide differently from the saved rule: one whose only
- * change is "Also apply to existing events" decides the same.
- */
-export function decidingDraft(saved: Rule): Rule | undefined {
-  const draft = ruleDraft(saved);
-  const decisions = (rule: Rule) =>
-    comparable({
-      ...rule,
-      options: { ...rule.options, applyToExisting: false },
-    });
-  return draft && decisions(draft) !== decisions(saved) ? draft : undefined;
-}
-
 /** Re-renders when any draft changes. */
 export function useRuleDrafts() {
   useLocalStore(version);

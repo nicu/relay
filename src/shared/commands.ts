@@ -708,7 +708,8 @@ export interface CommandMap {
   /** Dry runs every enabled rule (⌘R) and shows the result. */
   'rules.dryRunAll': Spec;
   /**
-   * Re-decides events already stored with the current rules (undoable).
+   * Re-check Inbox: asks what re-deciding the stored changes of the last 30
+   * days with the saved rules would move, then applies them (undoable).
    * Rule changes otherwise apply only to events from then on.
    */
   'rules.resort': Spec;
@@ -1940,8 +1941,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'rules.resort': {
     host: 'window',
-    title: 'Apply Rules to Existing Events',
-    palette: { section: 'rules' },
+    title: 'Re-check Inbox',
+    palette: {
+      section: 'rules',
+      keywords: 'apply rules existing events resort',
+    },
   },
   'rules.toggle': {
     host: 'window',

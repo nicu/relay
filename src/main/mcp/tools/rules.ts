@@ -634,14 +634,14 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_resort',
       mode: 'write',
       description:
-        'Re-decides the events already stored with the current rules, so Inbox reflects rule changes made since (normally they apply to new events only). No notifications or Jira changes. May wait for approval.',
+        'Re-check Inbox: re-decides the changes stored in the last 30 days with the current rules (normally rule changes apply to new changes only). Brings in what a rule sends to Inbox; takes an item out only when a rule explicitly hides or clears it. No notifications or Jira changes. May wait for approval.',
       input: {},
       run: (_args, caller) =>
         writeOrAsk(deps, caller, {
           tool: 'rules_resort',
           args: {},
           call: { mutation: 'rulesResort', params: {} },
-          summary: 'Apply the current rules to existing events',
+          summary: 'Re-check Inbox with the current rules',
         }),
     }),
   ];

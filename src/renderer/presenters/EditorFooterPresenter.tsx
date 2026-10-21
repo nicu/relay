@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Button, Divider } from '../primitives';
 import styles from './EditorFooterPresenter.module.css';
 
@@ -10,7 +11,8 @@ export interface EditorFooterAction {
 /**
  * An editor panel's footer: the leading action (Delete, Reset to default) …
  * the secondary one (Dry run, Duplicate); while edited, `Restore` (when
- * given) and `Save ⌘S` too, and the secondary one steps back.
+ * given) and `Save ⌘S` too, and the secondary one steps back. `question`
+ * (the stored-changes question) sits above Save while edited.
  */
 export function EditorFooterPresenter({
   lead,
@@ -19,6 +21,7 @@ export function EditorFooterPresenter({
   saveShortcut,
   onSave,
   onRestore,
+  question,
 }: {
   lead: EditorFooterAction;
   secondary: EditorFooterAction;
@@ -27,10 +30,13 @@ export function EditorFooterPresenter({
   saveShortcut?: string;
   onSave: () => void;
   onRestore?: () => void;
+  /** Asked at Save: `SaveImpactPresenter`, when something would move. */
+  question?: ReactNode;
 }) {
   return (
     <>
       <Divider />
+      {unsaved && question && <div className={styles.question}>{question}</div>}
       <div className={styles.footer}>
         <Button variant="flat" shortcut={lead.shortcut} onClick={lead.onClick}>
           {lead.label}

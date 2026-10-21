@@ -44,7 +44,7 @@
 }
 .inProgress,
 .inQA {
-  background: var(--info);
+  background: var(--status-progress);
 }
 .inReview {
   background: var(--rev);

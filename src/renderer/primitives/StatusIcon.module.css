@@ -10,7 +10,7 @@
 }
 .inProgress,
 .inQA {
-  color: var(--info);
+  color: var(--status-progress);
 }
 .inReview {
   color: var(--rev);

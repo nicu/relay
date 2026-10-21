@@ -4,7 +4,8 @@
  * colour means one thing:
  *   accent (sel)  selected, primary action, unread, your turn, changes requested
  *                 (indigo by default; another with the accent preference, below)
- *   yellow (info) in progress, in QA
+ *   accent ink    in progress, in QA (--status-progress)
+ *   yellow (info) notices
  *   violet (rev)  in review, waiting on others, drafts
  *   green (ok)    ready, done
  *   red (bad)     failed QA, release at risk
@@ -332,14 +333,16 @@
   --composer-button-h: 24px;
   /* Issue type identity (same in both themes, like epic colours). */
   --type-epic: #9b7fe0;
-  --type-bug: #e5534b;
+  --type-bug: #ff5157;
   --type-story: #57b26d;
   --type-task: #4e93e0;
   --type-subtask: #4e93e0;
-  /* Priority identity (same in both themes, like epic colours). */
-  --prio-highest: #eb5757;
-  --prio-high: #e5734f;
-  --prio-medium: #e2b93b;
+  /* A status in progress or in QA: the accent's ink, quiet (StatusIcon). */
+  --status-progress: var(--sel-ink);
+  /* Priority: only the highest in colour; the rest in the text's greys. */
+  --prio-highest: #ff5157;
+  --prio-high: var(--muted);
+  --prio-medium: var(--faint);
   --prio-low: #8d8d94;
   --prio-lowest: #8d8d94;
   /* Attachments: tiles under the description, images and video posters

@@ -75,7 +75,8 @@ export const DEFAULT_COLUMNS: IssueColumn[] = [
   {
     id: 'in-progress',
     title: 'In progress',
-    tone: 'info',
+    // The accent, as its status icon (tokens.css: --status-progress).
+    tone: 'sel',
     kinds: ['inProgress', 'changesRequested'],
   },
   {

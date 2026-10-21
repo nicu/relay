@@ -37,7 +37,7 @@ The test for placement: if it decides something, it is a container; if it positi
 `src/renderer/styles/tokens.css` is the single source of truth for every visual value.
 
 - Themes: `graphite` (dark) and `paper` (light), set as `data-theme` on `<html>` by `useTheme`. Every colour token has a value in both themes.
-- Colour means one thing: blue `--sel` selected/primary/unread/AI citation; orange `--turn` your turn; green `--ok` ready/done; red `--bad` failed/at risk; violet `--rev` waiting on review/drafts. Epic colours mark identity only.
+- Colour means one thing: blue `--sel` selected/primary/unread/AI citation; orange `--turn` your turn; green `--ok` ready/done; red `--bad` failed/at risk; violet `--rev` waiting on review/drafts; the accent's ink `--status-progress` in progress and in QA (status icons and the In progress group). Priorities are grey except Highest (`--prio-*`); a Bug's type icon is a soft red (`--type-bug`). Epic colours mark identity only.
 - Surfaces, from deepest to highest: `--desk`, `--sep`, `--inset`, `--win`, `--side`, `--area`, `--region`, `--card`, `--widget`.
 - Spacing tokens are named by pixel value (`--sp-8` is 8px). Radii: 4, 5, 6, 8. Controls 26px, rows 32px, base text 13px, page gutter 24px.
 - A list's gutters (`--list-pad-l`, `--list-pad-r`) are every list's edge: its rows, the header over it, its filter bar, a chart over it (an epic's burn-up, as wide as the list) and its key strip all start and end there.

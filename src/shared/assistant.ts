@@ -21,6 +21,14 @@ export const DEFAULT_ASSISTANT: AssistantSettings = {
 };
 
 /**
+ * A model is chosen (Settings › Model): a provider and a model's name.
+ * Until then turns fail at once, and the side panel has no Assistant.
+ */
+export function assistantSetUp(settings: AssistantSettings): boolean {
+  return settings.provider !== 'off' && settings.model.trim() !== '';
+}
+
+/**
  * The stored preference `repos` of earlier versions: Jira project key → a
  * local folder holding its code. Read into `repositories`
  * (`repositoriesFromRepoMap`) while that has never been saved.

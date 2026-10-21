@@ -1916,3 +1916,39 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
 export function isCommandId(value: unknown): value is CommandId {
   return typeof value === 'string' && Object.hasOwn(COMMANDS, value);
 }
+
+/** Settings › Model's own: they set the Assistant up, so they always show. */
+const ASSISTANT_SETUP = new Set<CommandId>([
+  'assistant.testConnection',
+  'assistant.setApiKey',
+  'assistant.pickRepositoryFolder',
+  'assistant.addRepository',
+  'assistant.removeRepository',
+  'assistant.updateRepository',
+  'assistant.repositoryStatus',
+]);
+
+/** Ways in to the Assistant and recipes that aren't named `assistant.*`. */
+const ASSISTANT_ENTRIES = new Set<CommandId>([
+  'nav.assistant',
+  'nav.recipes',
+  'issue.askAssistant',
+  'issue.generateField',
+  'issue.runRecipe',
+  'issue.openConversation',
+  'issue.showSuggestion',
+]);
+
+/**
+ * The Assistant's and recipes' commands: until a model is set up
+ * (`assistantSetUp`) no palette, menu, shortcut or click offers or runs
+ * them, except Settings › Model's own (docs/assistant.md).
+ */
+export function needsAssistant(id: CommandId): boolean {
+  if (ASSISTANT_SETUP.has(id)) return false;
+  return (
+    id.startsWith('assistant.') ||
+    id.startsWith('recipes.') ||
+    ASSISTANT_ENTRIES.has(id)
+  );
+}

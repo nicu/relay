@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react';
+import { assistantSetUp } from '../../shared/assistant';
 import {
   COMMANDS,
+  needsAssistant,
   type CommandId,
   type CommandParams,
   type CommandResult,
 } from '../../shared/commands';
 import { closeMenu } from './menuHost';
+import { readStore } from './useStore';
 
 type Handler = (params: unknown) => unknown;
 
@@ -39,6 +42,7 @@ export function runCommand<K extends CommandId>(
   id: K,
   params: CommandParams<K>,
 ): Promise<CommandResult<K> | undefined> {
+  if (!offered(id)) return Promise.resolve(undefined);
   if (COMMANDS[id].host === 'window') {
     dispatchLocal(id, params);
     return Promise.resolve(undefined);
@@ -46,11 +50,23 @@ export function runCommand<K extends CommandId>(
   return window.relay.commands.run(id, params);
 }
 
+/** A model is set up (Settings › Model): the Assistant and recipes show. */
+export function assistantReady() {
+  return assistantSetUp(readStore('app.preferences').assistant);
+}
+
+/** The Assistant's commands only once a model is set up (`needsAssistant`). */
+function offered(id: CommandId) {
+  return !needsAssistant(id) || assistantReady();
+}
+
 /**
  * Whether running the command would do anything here: main-hosted commands
- * always can; window-hosted ones only while some view handles them.
+ * always can; window-hosted ones only while some view handles them. Neither
+ * while it needs the Assistant and no model is set up.
  */
 export function canRunCommand(id: CommandId) {
+  if (!offered(id)) return false;
   return COMMANDS[id].host === 'main' || (handlers.get(id)?.size ?? 0) > 0;
 }
 
@@ -63,7 +79,10 @@ export function pickRunnable(ids: readonly CommandId[]) {
   const local = ids
     .filter((id) => COMMANDS[id].host === 'window' && canRunCommand(id))
     .sort((a, b) => rankOf(b) - rankOf(a));
-  return local[0] ?? ids.find((id) => COMMANDS[id].host === 'main');
+  return (
+    local[0] ??
+    ids.find((id) => COMMANDS[id].host === 'main' && canRunCommand(id))
+  );
 }
 
 /**

@@ -11,7 +11,7 @@ import { ruleSentence } from '../../shared/rules/text';
 import { statusView } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useMutation } from '../data/useMutation';
-import { runCommand } from '../hooks/useCommands';
+import { assistantReady, runCommand } from '../hooks/useCommands';
 import {
   menuAnchor,
   useContextMenu,
@@ -70,15 +70,20 @@ function actionsFor(
     // The draft is in the conversation: review, edit and post it there.
     const { conversationId, issueKey } = review;
     return [
-      {
-        label: 'Open conversation',
-        onClick: () =>
-          void (issueKey
-            ? runCommand('issue.openConversation', { key: issueKey })
-            : runCommand('assistant.openConversation', {
-                id: conversationId,
-              })),
-      },
+      // The chat only while a model is set up.
+      ...(assistantReady()
+        ? [
+            {
+              label: 'Open conversation',
+              onClick: () =>
+                void (issueKey
+                  ? runCommand('issue.openConversation', { key: issueKey })
+                  : runCommand('assistant.openConversation', {
+                      id: conversationId,
+                    })),
+            },
+          ]
+        : []),
       {
         label: 'Done',
         shortcut: 'E',

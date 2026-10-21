@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { assistantSetUp } from '../../shared/assistant';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useConversationTab } from '../hooks/useConversationCursor';
 import {
@@ -7,6 +8,7 @@ import {
   useAssistantSide,
   type AssistantScope,
 } from '../hooks/useAssistantSide';
+import { useStore } from '../hooks/useStore';
 import { useSwitchedPane } from '../hooks/useSwitchedPane';
 import {
   ASSISTANT_PANE,
@@ -24,7 +26,9 @@ const DETAILS = 'details';
  * rail (`Details`), Inbox's item and My work's issue (`Issue`), an epic
  * page's panel (`Epic · PAY-776`, its `panes`). `details` draws the shown
  * pane with the switch first in its header (none while nothing is
- * selected); the Assistant side is the scope's chat.
+ * selected); the Assistant side is the scope's chat. Until a model is set
+ * up there is no Assistant side: the switch holds the first side's panes
+ * only (none for one pane).
  *
  * Which pane shows lasts until `reset` changes, then `preferred` (as
  * `useSwitchedPane`). Handles `assistant.toggleSidebar` (⌘J)
@@ -49,7 +53,9 @@ export function SidePanelSwitchContainer({
   /** The first side's shown pane, given the switch to put in its header. */
   details: (sideSwitch: ReactNode, pane: string) => ReactNode;
 }) {
-  const { side } = useAssistantSide();
+  const assistantOn = assistantSetUp(useStore('app.preferences').assistant);
+  const chosenSide = useAssistantSide().side;
+  const side = assistantOn ? chosenSide : 'details';
   const panes = given ?? [{ value: DETAILS, label: firstLabel }];
   const [pane, setPane] = useSwitchedPane(
     panes.map((p) => p.value),
@@ -57,12 +63,14 @@ export function SidePanelSwitchContainer({
   );
   // `issue.openConversation` for the issue in scope shows the Assistant,
   // on the issue's newest chat (where `issue.runRecipe` runs).
-  useConversationTab(scope?.key ?? '', () => {
+  useConversationTab(assistantOn ? (scope?.key ?? '') : '', () => {
     clearChosenChat(scope?.key);
     showSide('assistant');
   });
-  useCommandHandler('assistant.toggleSidebar', () =>
-    showSide(side === 'assistant' ? 'details' : 'assistant'),
+  useCommandHandler(
+    'assistant.toggleSidebar',
+    () => showSide(side === 'assistant' ? 'details' : 'assistant'),
+    assistantOn,
   );
   const showPane = (next: string) => {
     setPane(next);
@@ -75,25 +83,28 @@ export function SidePanelSwitchContainer({
   useCommandHandler('panel.showPage', () => showPane('page'), paged);
   useCommandHandler('panel.showIssue', () => showPane('issue'), paged);
 
-  const sideSwitch = (
-    <SidePanelSwitchPresenter
-      panes={panes}
-      shown={side === 'assistant' ? ASSISTANT_PANE : pane}
-      onShow={(next) => {
-        if (next === ASSISTANT_PANE) {
-          if (side !== 'assistant')
-            void runCommand('assistant.toggleSidebar', undefined);
-        } else if (paged) {
-          void runCommand(
-            next === 'page' ? 'panel.showPage' : 'panel.showIssue',
-            undefined,
-          );
-        } else {
-          showPane(next);
-        }
-      }}
-    />
-  );
+  // One pane and no Assistant: nothing to switch between.
+  const sideSwitch =
+    assistantOn || panes.length > 1 ? (
+      <SidePanelSwitchPresenter
+        panes={panes}
+        assistant={assistantOn}
+        shown={side === 'assistant' ? ASSISTANT_PANE : pane}
+        onShow={(next) => {
+          if (next === ASSISTANT_PANE) {
+            if (side !== 'assistant')
+              void runCommand('assistant.toggleSidebar', undefined);
+          } else if (paged) {
+            void runCommand(
+              next === 'page' ? 'panel.showPage' : 'panel.showIssue',
+              undefined,
+            );
+          } else {
+            showPane(next);
+          }
+        }}
+      />
+    ) : null;
   // Nothing selected: nothing to ask about, so no switch either.
   if (!scope) return details(null, pane);
   return side === 'assistant' ? (

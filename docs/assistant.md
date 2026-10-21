@@ -4,7 +4,7 @@ The Assistant is an agent you talk to about an issue, or about your work in gene
 
 It runs a language model you choose (a local one by default), reads repositories through read-only tools, and hands back drafts. Nothing reaches Jira until you press **Post as comment**, **Save to field** or a field suggestion's **Accept**, which go through the same mutations, outbox and undo as an edit made by hand.
 
-The Assistant is optional. Recipes are always in an issue's menu and ⌘K, so they can be found; until a model is chosen (Settings › Model › Provider is Off), a turn fails at once and says what to set, with a button to Settings.
+The Assistant is optional, and hidden until a model is set up (Settings › Model: a provider and a model, `assistantSetUp`). Until then nothing of it or of recipes shows: no Assistant or Recipes page in the sidebar (⌘5, ⌘6; a page left open goes to Inbox), no ✦ Assistant side in the right panel (its switch holds only the first side's panes, none for a single pane), no Ask the Assistant ▸ in issue menus, no Ask the Assistant rule action, no Settings › Assistant, no Open conversation on an Inbox review. One gate decides for commands (`needsAssistant` in `shared/commands.ts`: every `assistant.*` and `recipes.*` command, the Assistant and Recipes pages, and the issue commands that ask it): the palette, shortcuts, the app menu and `runCommand` skip them. Settings › Model's own (Test, the API key, Repositories) always show, since they set it up. Rules that already ask it fail their turn with what to set.
 
 ## Setup
 

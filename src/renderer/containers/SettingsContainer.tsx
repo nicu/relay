@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { assistantSetUp } from '../../shared/assistant';
 import {
   DEFAULT_PREFERENCES,
   SETTINGS,
@@ -206,7 +207,13 @@ export function SettingsContainer({
   }, [platform]);
 
   const searching = query.trim() !== '';
-  const results = searchSettings(query);
+  // Settings › Assistant (quick actions, code) only once a model is set up;
+  // Model, where it's set up, always shows.
+  const shownSection = (id: SettingsSectionId) =>
+    id !== 'assistant' || assistantSetUp(prefs.assistant);
+  const results = searchSettings(query).filter((r) =>
+    shownSection(r.section.id),
+  );
   const hits = new Map(results.map((r) => [r.section.id, r.rows.length]));
 
   const showSection = (id: string) => {
@@ -235,7 +242,7 @@ export function SettingsContainer({
 
   const nav = SETTINGS_NAV.map((group) => ({
     name: group.name,
-    items: group.sections.map((id): SettingsNavEntry => {
+    items: group.sections.filter(shownSection).map((id): SettingsNavEntry => {
       const count = hits.get(id) ?? 0;
       return {
         id,
@@ -268,11 +275,12 @@ export function SettingsContainer({
       }));
     });
   } else {
-    const page = settingsSection(section);
+    // A hidden section (Assistant, with no model) opens as General.
+    const page = settingsSection(shownSection(section) ? section : 'general');
     title = page.title;
     description = page.description;
     groups =
-      section === 'keyboard'
+      page.id === 'keyboard'
         ? [{ key: 'shortcuts', bare: true, rows: <ShortcutsEditorContainer /> }]
         : page.groups.map((group, index) => ({
             key: `${index}:${group.title}`,

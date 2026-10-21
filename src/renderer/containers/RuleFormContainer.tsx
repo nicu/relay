@@ -60,7 +60,7 @@ import {
   useContextMenu,
   type MenuEntry,
 } from '../hooks/useContextMenu';
-import { runCommand } from '../hooks/useCommands';
+import { assistantReady, runCommand } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
 import { useFocusRequest } from '../hooks/useFocusRequest';
 import { RuleActionRowPresenter } from '../presenters/RuleActionRowPresenter';
@@ -891,6 +891,8 @@ export function RuleFormContainer({
       for (const kind of group.kinds) {
         // Only an event clears an item.
         if (kind === 'clear' && !isEventRule(draftRef.current)) continue;
+        // Ask the Assistant only once a model is set up.
+        if (kind === 'assistant' && !assistantReady()) continue;
         entries.push({
           label:
             group.title === 'Jira'

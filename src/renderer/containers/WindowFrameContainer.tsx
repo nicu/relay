@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { assistantSetUp } from '../../shared/assistant';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issueOfPage, issuePage } from '../../shared/tabs';
 import type { Rule } from '../../shared/rules/model';
@@ -288,14 +289,29 @@ export function WindowFrameContainer() {
     [assigned.data],
   );
 
+  // No model set up: no Assistant anywhere (its pages, its side panel).
+  const assistantOn = assistantSetUp(useStore('app.preferences').assistant);
+  // Its pages close when the model goes (or a restored place names one).
+  const assistantPage =
+    navigation.activeId === 'assistant' || navigation.activeId === 'recipes';
+  useEffect(() => {
+    if (!assistantOn && assistantPage) navigation.go('needs-me');
+  }, [assistantOn, assistantPage, navigation]);
+
   // Inbox counts what needs you; My work, everything open on your plate.
-  const navItems = navigation.items.map((item) =>
-    item.id === 'needs-me'
-      ? { ...item, badge: inbox.data?.items.length ?? 0 }
-      : item.id === 'my-work'
-        ? { ...item, trailing: String(open.length) }
-        : item,
-  );
+  // Recipes and the Assistant only once a model is set up.
+  const navItems = navigation.items
+    .filter(
+      (item) =>
+        assistantOn || (item.id !== 'assistant' && item.id !== 'recipes'),
+    )
+    .map((item) =>
+      item.id === 'needs-me'
+        ? { ...item, badge: inbox.data?.items.length ?? 0 }
+        : item.id === 'my-work'
+          ? { ...item, trailing: String(open.length) }
+          : item,
+    );
 
   // Epics of the open assigned issues, busiest first.
   const epics = useMemo<EpicNavItem[]>(() => {
@@ -348,7 +364,9 @@ export function WindowFrameContainer() {
   // `issue.openConversation` with the side panel hidden: the panel it opens
   // shows this scope, so it takes the request instead of opening the issue.
   useConversationTab(
-    !inspectorOpen && switchedPanel ? (assistantScope?.key ?? '') : '',
+    !inspectorOpen && switchedPanel && assistantOn
+      ? (assistantScope?.key ?? '')
+      : '',
     () => {
       clearChosenChat(assistantScope?.key);
       showSide('assistant');
@@ -360,7 +378,7 @@ export function WindowFrameContainer() {
       showSide('assistant');
       setInspectorOpen(true);
     },
-    !inspectorOpen && switchedPanel,
+    !inspectorOpen && switchedPanel && assistantOn,
   );
 
   let main;

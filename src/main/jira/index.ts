@@ -9,7 +9,6 @@ export {
   type ApiTokenCredentials,
 } from './api-token';
 export { type JiraClient } from './client';
-export { fetchConnectionSummary } from './summary';
 export { fetchAssignedIssues, isOfflineError } from './issues';
 export { fetchWeekWorklogs } from './worklogs';
 export {

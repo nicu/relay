@@ -12,6 +12,7 @@ import path from 'node:path';
 import { utilityProcess, type UtilityProcess } from 'electron';
 import { z } from 'zod';
 import {
+  assistantSetUp,
   endpointUrl,
   type AssistantTurn,
   type DraftBasis,
@@ -645,7 +646,7 @@ export function registerConversations(
     const origin = turns()[job.turnId]?.origin ?? { kind: 'app' };
     const prefs = stores.get('app.preferences');
     const settings = prefs.assistant;
-    if (settings.provider === 'off' || !settings.model.trim()) {
+    if (!assistantSetUp(settings)) {
       throw new TurnError('Choose a model in Settings › Model.', 'no-model');
     }
     const apiKey = secrets.get('assistant.apiKey') ?? undefined;

@@ -42,7 +42,3 @@ export const involvedKeptJql = (keepDays: number) =>
 /** JQL: My work, most recently updated first. */
 export const myWorkJql = (keepDays: number) =>
   `assignee = currentUser() AND ${keptJql(keepDays)} ORDER BY updated DESC`;
-
-/** JQL: My work's open issues (the Connected screen's count). */
-export const MY_OPEN_WORK_JQL =
-  'assignee = currentUser() AND statusCategory != Done';

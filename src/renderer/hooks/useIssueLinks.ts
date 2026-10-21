@@ -6,7 +6,7 @@ import { LIST_KEYS, toAccelerator } from '../../shared/keymap';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import type { IssueLinkActions } from '../primitives';
 import { issueRecipeEntries } from './useAssistantCommands';
-import { runCommand } from './useCommands';
+import { assistantReady, runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useEffectiveKeymap } from './usePlatform';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
@@ -169,7 +169,8 @@ export function issueMenu(
     fields,
     [entries.openInTab, entries.openInBrowser, entries.peek],
     [entries.copyKey, entries.copyLink, ...copy],
-    [entries.askAssistant],
+    // Only once a model is set up.
+    assistantReady() ? [entries.askAssistant] : [],
     actions,
     trailing,
   ].filter((part) => part.length > 0);

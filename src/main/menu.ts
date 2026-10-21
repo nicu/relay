@@ -1,6 +1,8 @@
 import { BrowserWindow, Menu, type MenuItemConstructorOptions } from 'electron';
+import { assistantSetUp } from '../shared/assistant';
 import {
   COMMANDS,
+  needsAssistant,
   type CommandId,
   type CommandParams,
 } from '../shared/commands';
@@ -50,6 +52,13 @@ export function installAppMenu(
   };
   // Set by each build, read by `item`.
   let keymap: Keymap = effectiveKeymap();
+  const assistantOn = () => {
+    try {
+      return assistantSetUp(stores.get('app.preferences').assistant);
+    } catch {
+      return false;
+    }
+  };
 
   // Shortcuts are handled in the renderer (so they also work where the menu
   // lives behind ≡); the menu only shows them. macOS ignores
@@ -72,6 +81,8 @@ export function installAppMenu(
       label: COMMANDS[id].title,
       accelerator: shownKey(binding),
       registerAccelerator: false,
+      // The Assistant's items only once a model is set up.
+      visible: !needsAssistant(id) || assistantOn(),
       click: (_menuItem, win) => {
         void commands.run(
           id,

@@ -15,12 +15,6 @@ export interface JiraSite {
   url: string;
 }
 
-export interface JiraConnectionSummary {
-  /** Keys of projects with open issues assigned to the user. */
-  projects: string[];
-  openAssigned: number;
-}
-
 /** What the token form was last filled with; the token itself never leaves main. */
 export interface JiraTokenDraft {
   site: string;
@@ -45,8 +39,6 @@ export type JiraConnection =
       site: JiraSite;
       /** How it signed in: the browser (OAuth) or an API token. */
       via: 'oauth' | 'token';
-      /** Filled right after connecting; absent on later launches until loaded. */
-      summary?: JiraConnectionSummary;
     };
 
 export type JiraConnectionStatus = JiraConnection['status'];

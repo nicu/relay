@@ -9,7 +9,6 @@ import {
   createOAuthClient,
   createOAuthSession,
   createTokenClient,
-  fetchConnectionSummary,
   normalizeSiteUrl,
   oauthConfigured,
   startSignIn,
@@ -136,25 +135,19 @@ export function registerJiraConnection(context: AppContext): JiraService {
     return true;
   };
 
+  // Signed in: straight into the app.
   const connected = async (
-    current: number,
     found: { site: JiraSite; account: JiraAccount; client: JiraClient },
     via: 'oauth' | 'token',
   ) => {
     client = found.client;
-    const state: JiraConnection = {
+    set({
       status: 'connected',
       site: found.site,
       account: found.account,
       via,
-    };
-    set(state);
-    try {
-      const summary = await fetchConnectionSummary(found.client);
-      if (current === attempt) set({ ...state, summary });
-    } catch {
-      // The summary is informational; the connection itself succeeded.
-    }
+    });
+    await commands.run('app.openMainWindow', undefined);
   };
 
   // The browser sign-in: Atlassian's consent page, then back on the
@@ -193,7 +186,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
         return;
       // The client from sign-in keeps refreshing; later ones come from here.
       client = oauthClient(result.site.cloudId ?? '', result.refreshToken);
-      await connected(current, { ...result, client }, 'oauth');
+      await connected({ ...result, client }, 'oauth');
     } catch (thrown) {
       signIn = null;
       if (current !== attempt) return;
@@ -244,7 +237,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
           })
         )
           return;
-        await connected(current, result, 'token');
+        await connected(result, 'token');
       } catch (thrown) {
         if (current !== attempt) return;
         set({

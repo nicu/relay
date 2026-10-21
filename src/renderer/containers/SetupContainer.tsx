@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react';
-import { plural } from '../../shared/format';
-import {
-  ATLASSIAN_API_TOKEN_URL,
-  siteHost,
-} from '../../shared/jira-connection';
+import { ATLASSIAN_API_TOKEN_URL } from '../../shared/jira-connection';
 import type { Platform } from '../../shared/window-frame';
 import appIcon from '../../../assets/icons/icon.svg';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { SetupLayout } from '../layouts/SetupLayout';
-import { SetupConnectedPresenter } from '../presenters/SetupConnectedPresenter';
 import { SetupConnectPresenter } from '../presenters/SetupConnectPresenter';
 import { SetupTokenPresenter } from '../presenters/SetupTokenPresenter';
 import { SetupWaitingPresenter } from '../presenters/SetupWaitingPresenter';
@@ -97,33 +92,15 @@ export function SetupContainer() {
             error={connection.error}
           />
         );
+      // Connected: main opens the app and closes this window.
       case 'verifying':
+      case 'connected':
         return (
           <SetupWaitingPresenter
             title="Connecting"
             lead="Finishing up with Atlassian."
           />
         );
-      case 'connected': {
-        const { summary } = connection;
-        return (
-          <SetupConnectedPresenter
-            account={connection.account}
-            site={siteHost(connection.site.url, connection.site.name)}
-            projects={
-              summary
-                ? summary.projects.join(', ') || 'None with open work'
-                : 'Loading…'
-            }
-            assigned={
-              summary
-                ? `${plural(summary.openAssigned, 'open issue')}`
-                : 'Loading…'
-            }
-            onOpen={() => runCommand('app.openMainWindow', undefined)}
-          />
-        );
-      }
     }
   })();
 

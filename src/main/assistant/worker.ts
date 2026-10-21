@@ -34,6 +34,9 @@ import { stopAll, stopSignal } from './tools/run';
 
 /** Model calls per turn: reading turns, then the answer. */
 const MAX_STEPS = 12;
+/** Said to the model when the repositories weren't read for a plain question. */
+const CODE_ON_DEMAND =
+  "No repository code was read for this question. Answer from the issue and Relay's tools; only if the answer needs the code, call ask_for_repository.";
 
 /** A tool result kept for later turns is cut to this. */
 const KEPT_OUTPUT = 6000;
@@ -74,9 +77,17 @@ function askMain(name: string, input: unknown): Promise<string> {
 
 async function runTurn(turn: StartTurn) {
   const { endpoint, issueKey } = turn;
+  // Set when the model asks for code (`ask_for_repository`).
+  let wantsCode = false;
   try {
     let resolved: ResolvedRepos | null = null;
+    let codeOnDemand = false;
     const found: RepoCode[] = [];
+    // Its own signal, so asking for a repository can end the model's turn.
+    const turnAbort = new AbortController();
+    stopSignal.addEventListener('abort', () => turnAbort.abort(), {
+      once: true,
+    });
     if (turn.code) {
       send({
         type: 'step',
@@ -91,8 +102,12 @@ async function runTurn(turn: StartTurn) {
         turn.askWhenUnsure,
       );
       // Every candidate's key search came up empty: a recipe that reads
-      // code would only guess.
-      if (resolved.unsure) {
+      // code would only guess. A plain question answers without code
+      // unless the model asks for it.
+      if (resolved.unsure && !turn.requireChange && turn.askOnlyIfNeeded) {
+        codeOnDemand = true;
+        resolved = null;
+      } else if (resolved.unsure) {
         send(
           turn.requireChange
             ? { type: 'notFound', searched: searchedNames(turn.code) }
@@ -100,7 +115,9 @@ async function runTurn(turn: StartTurn) {
         );
         return;
       }
-      if (issueKey) {
+      if (!resolved) {
+        // Answered without code, below.
+      } else if (issueKey) {
         for (const repo of resolved.repos) {
           found.push({
             name: repo.name,
@@ -133,6 +150,18 @@ async function runTurn(turn: StartTurn) {
         }),
       );
     }
+    if (codeOnDemand) {
+      tools.ask_for_repository = dynamicTool({
+        description:
+          "Call only when answering needs the linked repositories' code (what the code does, a change, a file). The user is asked which repository to read and the question is answered again with it. Don't call it for anything Jira or Relay's tools answer (issues, comments, rules).",
+        inputSchema: jsonSchema({ type: 'object', properties: {} }),
+        execute: () => {
+          wantsCode = true;
+          turnAbort.abort();
+          return Promise.resolve('Asking the user which repository to read.');
+        },
+      });
+    }
     for (const spec of turn.dataTools) {
       tools[spec.name] = dynamicTool({
         description: spec.description,
@@ -144,7 +173,9 @@ async function runTurn(turn: StartTurn) {
     const request =
       resolved && resolved.repos.length > 0
         ? `${turn.request}\n\n${codeSection(issueKey, found, resolved.note)}`
-        : turn.request;
+        : codeOnDemand
+          ? `${turn.request}\n\n${CODE_ON_DEMAND}`
+          : turn.request;
     const provider = createOpenAICompatible({
       name: 'assistant',
       baseURL: endpoint.baseUrl,
@@ -161,7 +192,7 @@ async function runTurn(turn: StartTurn) {
       ],
       ...(hasTools ? { tools } : {}),
       temperature: 0.2,
-      abortSignal: stopSignal,
+      abortSignal: turnAbort.signal,
       stopWhen: isStepCount(MAX_STEPS),
       // The last call may only write: a small model can keep reading.
       prepareStep: ({ stepNumber, messages }) =>
@@ -212,6 +243,12 @@ async function runTurn(turn: StartTurn) {
       toolCalls,
     });
   } catch (error) {
+    // The model asked for code: main asks which repository, then runs the
+    // turn again with it.
+    if (wantsCode && !stopSignal.aborted) {
+      send({ type: 'unsure' });
+      return;
+    }
     send({ type: 'failed', error: userError(error, endpoint) });
   }
 }

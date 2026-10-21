@@ -773,6 +773,8 @@ export function registerConversations(
       code,
       // Only the user can be asked.
       askWhenUnsure: origin.kind === 'app' && code !== null,
+      // A plain question asks only once the model says it needs code.
+      askOnlyIfNeeded: !recipe,
       // A recipe that reads code never runs on a guess: no change found,
       // the user is asked (`notFound`) or a rule's turn fails.
       requireChange:

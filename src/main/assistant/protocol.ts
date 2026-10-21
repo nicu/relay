@@ -78,6 +78,13 @@ export type ToWorker =
        */
       askWhenUnsure: boolean;
       /**
+       * A plain question (no recipe), with `askWhenUnsure`: answer without
+       * code first, giving the model `ask_for_repository`; only when it calls
+       * it is `unsure` answered (so asking for a rule never asks which
+       * repository).
+       */
+      askOnlyIfNeeded: boolean;
+      /**
        * A recipe that reads code, on an issue: when no branch or commit in
        * the repositories mentions the key, answer `notFound` instead of
        * asking the model (it would only guess).

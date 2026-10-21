@@ -35,7 +35,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
   - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, projects (read-only: the involved issues'), keep history for (7 / 14 / 30 / 90 days; the one window for everything kept, never Inbox's items: docs/data-layer.md › Issue sets), last sync + Sync now.
 - **Workflow & rules**:
-  - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (Asking before Jira changes is per rule. Rule changes apply to new events; Flow → Rules → ⋯ → Apply rules to existing events applies them to stored ones.)
+  - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (Asking before Jira changes is per rule. Rule changes apply to new events; saving asks whether to re-decide the stored ones too, and Rules → ⋯ → Re-check Inbox does it for every rule.)
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).
   - Import… / Export….
 - **Assistant** (visual spec: `reference/assistant/04-settings-assistant`; what the Assistant offers by default, everything changeable per chat):

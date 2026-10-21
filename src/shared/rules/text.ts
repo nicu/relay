@@ -5,6 +5,7 @@
 import { SHORT_DAY_NAMES } from '../calendar';
 import type { ConversationScope } from '../conversations';
 import { isRole, ROLE_LABELS } from '../involvement';
+import type { SaveImpact } from './check';
 import {
   CATEGORY_LABELS,
   CHANGE_LABELS,
@@ -355,4 +356,36 @@ export function askText(action: Action): string {
     default:
       return ACTION_LABELS[action.do];
   }
+}
+
+/** Whether saving would move anything in Inbox: the question is asked only then. */
+export const impactMoves = (impact: SaveImpact | undefined): boolean =>
+  !!impact && impact.comesIn + impact.leaves > 0;
+
+/**
+ * The stored-changes question (docs/rules.md › Saving: stored changes):
+ * "Also changes Inbox now: 3 come in, 1 leaves".
+ */
+export function saveImpactText(impact: SaveImpact): string {
+  const parts = [
+    impact.comesIn > 0
+      ? `${impact.comesIn} come${impact.comesIn === 1 ? 's' : ''} in`
+      : '',
+    impact.leaves > 0
+      ? `${impact.leaves} leave${impact.leaves === 1 ? 's' : ''}`
+      : '',
+  ].filter(Boolean);
+  return `Also changes Inbox now: ${parts.join(', ')}`;
+}
+
+/** The question's tooltip: the issue keys that come in and leave. */
+export function saveImpactKeys(impact: SaveImpact): string {
+  return [
+    impact.comesInKeys.length
+      ? `Come in: ${impact.comesInKeys.join(', ')}`
+      : '',
+    impact.leavesKeys.length ? `Leave: ${impact.leavesKeys.join(', ')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
 }

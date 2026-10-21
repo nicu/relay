@@ -6,7 +6,7 @@ import { ruleKind, type Rule } from '../../shared/rules/model';
 import { ruleSentence, triggerLabel } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
-import { decidingDraft } from '../hooks/useRuleDrafts';
+import { ruleDraft } from '../hooks/useRuleDrafts';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
 import { useDragReorder } from '../hooks/useDragReorder';
@@ -25,6 +25,7 @@ import {
   type ImportChecklistRowView,
 } from '../presenters/ImportChecklistPresenter';
 import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
+import { RulesListQuestionContainer } from './RulesListQuestionContainer';
 import { blankRule, newRuleId } from '../../shared/rules/factory';
 import { selectRule, useRulesCursor } from '../hooks/useRulesCursor';
 import {
@@ -130,11 +131,10 @@ export function FlowPageContainer() {
   // A new request object each time, so ⌘R again runs again.
   const startDryRun = (ruleIds?: string[]) => setDryRun({ ruleIds });
 
-  // Unsaved edits run as they stand (read-only until saved); an edit that
-  // decides nothing differently (the apply option) runs the saved rule.
+  // Unsaved edits run as they stand (read-only until saved).
   const dryRunRule = (entry: RuleEntry | undefined) => {
     if (!entry) return;
-    const draft = decidingDraft(entry.rule);
+    const draft = ruleDraft(entry.rule);
     if (draft) setDryRun({ ruleIds: [entry.rule.id], draft, edited: true });
     else startDryRun([entry.rule.id]);
   };
@@ -407,6 +407,7 @@ export function FlowPageContainer() {
         <RulesFooterPresenter
           shortcut={shortcutFor('rules.dryRunAll')}
           onDryRunAll={() => startDryRun()}
+          question={<RulesListQuestionContainer />}
         />
       }
       overlay={overlay}

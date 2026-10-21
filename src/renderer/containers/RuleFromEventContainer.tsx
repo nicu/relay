@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Rule } from '../../shared/rules/model';
+import { saveImpactKeys, saveImpactText } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
+import { useSaveImpact } from '../data/useSaveImpact';
+import { answeredAtSave } from '../hooks/useRulesListQuestion';
 import { useLocalUndo } from '../hooks/useLocalUndo';
 import {
   clearRuleDraft,
@@ -11,14 +14,15 @@ import {
   useRuleDrafts,
 } from '../hooks/useRuleDrafts';
 import { RuleFromEventPresenter } from '../presenters/RuleFromEventPresenter';
+import { SaveImpactPresenter } from '../presenters/SaveImpactPresenter';
 import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
 import { RuleFormContainer } from './RuleFormContainer';
 
 /**
  * "Hide changes like this" (docs/rules.md › Rule from an event): the rule
  * editor over an unsaved draft. Dry run shows the draft alone (read-only);
- * Create adds it at the top of the list, and with "Also apply" re-sorts
- * stored events in the same undo step.
+ * Create adds it at the top of the list, and with Apply to these (the
+ * stored-changes question) re-decides stored changes in the same undo step.
  */
 export function RuleFromEventContainer({
   initial,
@@ -35,6 +39,14 @@ export function RuleFromEventContainer({
   useLocalUndo((which) => stepRuleDraft(initial.id, which));
   useEffect(() => () => clearRuleDraft(initial.id), [initial.id]);
   const [dryRun, setDryRun] = useState<DryRunRequest | null>(null);
+  // The stored-changes question: the draft at the top of the saved list.
+  const saved = rules.data?.rules;
+  const list = useMemo(
+    () => (saved ? [draft, ...saved.map((entry) => entry.rule)] : null),
+    [draft, saved],
+  );
+  const impact = useSaveImpact(list);
+  const [apply, setApply] = useState(false);
 
   // The dry run takes the window; closing it comes back to the draft.
   if (dryRun) {
@@ -50,10 +62,20 @@ export function RuleFromEventContainer({
         />
       }
       canCreate={draft.event.conditions.length > 0}
+      question={
+        impact && (
+          <SaveImpactPresenter
+            text={saveImpactText(impact)}
+            keys={saveImpactKeys(impact)}
+            apply={{ checked: apply, onChange: setApply }}
+          />
+        )
+      }
       onDryRun={() => setDryRun({ draft })}
       onCancel={onClose}
       onCreate={() => {
-        void create.run({ rule: draft, apply: draft.options.applyToExisting });
+        answeredAtSave(draft.id);
+        void create.run({ rule: draft, apply: apply && !!impact });
         onClose();
       }}
     />

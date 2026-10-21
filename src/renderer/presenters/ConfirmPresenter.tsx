@@ -1,17 +1,22 @@
 import { Button, Dialog, Text } from '../primitives';
 
-/** A yes/no question ("Delete rule?") with Cancel and a confirm button. */
+/**
+ * A yes/no question ("Delete rule?") with Cancel and a confirm button; with
+ * no confirm, a note closed by its one button (`cancelLabel`: OK).
+ */
 export function ConfirmPresenter({
   title,
   detail,
   confirmLabel,
+  cancelLabel = 'Cancel',
   onConfirm,
   onCancel,
 }: {
   title: string;
   detail: string;
-  confirmLabel: string;
-  onConfirm: () => void;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onConfirm?: () => void;
   onCancel: () => void;
 }) {
   return (
@@ -20,12 +25,14 @@ export function ConfirmPresenter({
       onDismiss={onCancel}
       footer={
         <>
-          <Button variant="flat" onClick={onCancel}>
-            Cancel
+          <Button variant={onConfirm ? 'flat' : 'primary'} onClick={onCancel}>
+            {cancelLabel}
           </Button>
-          <Button variant="primary" onClick={onConfirm}>
-            {confirmLabel}
-          </Button>
+          {onConfirm && (
+            <Button variant="primary" onClick={onConfirm}>
+              {confirmLabel}
+            </Button>
+          )}
         </>
       }
     >

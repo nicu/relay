@@ -1,9 +1,10 @@
 // Rule mutations, by registry name. Rules are local data: no outbox. Rule
-// changes apply to events from now on; nothing already in Inbox moves.
-// List changes (create, toggle, delete, reorder, duplicate, import, reset,
-// replace status) are undoable by restoring the whole list; editor autosaves
-// are not. `rulesResort` (Apply rules to existing events) is undoable by
-// restoring the levels of the events it changed.
+// changes apply to events from now on; stored changes move only when the
+// user answers the stored-changes question (`apply`, docs/rules.md › Saving:
+// stored changes). List changes (create, toggle, delete, reorder, duplicate,
+// import, reset, replace status) are undoable by restoring the whole list,
+// with the levels `apply` changed in the same step. `rulesResort` (Re-check
+// Inbox) is undoable by restoring the levels of the events it changed.
 
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import {
@@ -392,8 +393,8 @@ export function createRuleMutations(deps: {
         if (changes.length === 0) return null;
         const ids = changes.map((c) => c.eventId);
         return {
-          label: 'Apply rules to existing events',
-          done: 'Applied rules to existing events',
+          label: 'Re-check Inbox',
+          done: 'Re-checked Inbox',
           capture: () => {
             const levels = repo.levels();
             const before = ids.flatMap((id) => levels.get(id) ?? []);

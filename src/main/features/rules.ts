@@ -220,6 +220,16 @@ export function registerRules(
     return preview;
   });
 
+  // What saving a rule list would move in Inbox (docs/rules.md › Saving:
+  // stored changes). Not connected: nothing would.
+  commands.handle('rules.saveImpact', (params) =>
+    rulesService.saveImpact(
+      Array.isArray(params?.rules)
+        ? params.rules.flatMap((raw) => normalizeRule(raw) ?? [])
+        : undefined,
+    ),
+  );
+
   commands.handle('rules.applyPreview', (params) => {
     const changed = rulesService.applyPreview(
       ids(params?.ruleIds),

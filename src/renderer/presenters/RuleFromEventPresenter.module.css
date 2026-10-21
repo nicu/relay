@@ -1,4 +1,7 @@
+/* The stored-changes question, when there is one; it pushes the buttons right. */
 .start {
+  display: flex;
+  min-width: 0;
   margin-right: auto;
 }
 

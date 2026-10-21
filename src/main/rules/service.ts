@@ -3,7 +3,7 @@
 // logs the run. Every entry point (sync, schedule, ⌘K, the editor) calls it.
 
 import { eventActor, eventText } from '../../shared/inbox-text';
-import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
+import { addDays, DAY_MS, isoDate, startOfWeek } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import { RULE_SCOPE } from '../../shared/data/queries';
 import { noChangeText, scopeText } from '../../shared/rules/text';
@@ -14,6 +14,7 @@ import {
 } from '../../shared/rules/builtins';
 import type { AssistantTurn } from '../../shared/assistant';
 import type { Rule, TriggerType } from '../../shared/rules/model';
+import { PREVIEW_DAYS, type SaveImpact } from '../../shared/rules/check';
 import {
   stableAskId,
   type DryRunPreview,
@@ -27,7 +28,7 @@ import type {
 } from '../../shared/rules/run';
 import { keepWindow, type Preferences } from '../../shared/settings';
 import { topics } from '../../shared/data/topics';
-import { buildInbox, type InboxInputs } from '../data/inbox';
+import { buildInbox, type BuiltInbox, type InboxInputs } from '../data/inbox';
 import { transaction, type Database } from '../db/database';
 import {
   emptyState,
@@ -481,22 +482,68 @@ export function createRulesService(deps: RulesServiceDeps) {
     );
   };
 
-  /** Re-deciding every stored event with the current rules, compared. */
-  const resortPlan = () => {
+  /**
+   * The stored changes of the last PREVIEW_DAYS days decided again with
+   * `rules` (absent: as saved), compared with their stored levels
+   * (docs/rules.md › Saving: stored changes). A change may come in, or be
+   * cleared or hidden by a rule that says so; one no rule decides any more
+   * keeps its level, so nothing leaves Inbox just because it stops matching.
+   * `impact` is what that moves in Inbox. Done and Not mine hold: an item's
+   * events up to its clearing never show again, whatever their level.
+   */
+  const resortPlan = (
+    rules: Rule[] = repo.list(),
+  ): { changes: EventLevel[]; impact: SaveImpact } => {
     const me = deps.me();
+    const none = { comesIn: 0, leaves: 0, comesInKeys: [], leavesKeys: [] };
+    if (!me) return { changes: [], impact: none };
     const current = repo.levels();
-    if (!me) return { changes: [] };
     const { all, facts } = snapshot();
+    const since = now() - PREVIEW_DAYS * DAY_MS;
     const decided = classifyEvents({
-      rules: repo.list(),
+      rules,
       me,
       now: now(),
-      events: subjectsOf(all, facts),
+      events: subjectsOf(
+        all.filter((e) => e.at >= since),
+        facts,
+      ),
     });
+    const hides = new Set(
+      rules
+        .filter((rule) => rule.then.some((action) => action.do === 'hide'))
+        .map((rule) => rule.id),
+    );
     const changes = [...decided]
-      .filter(([id, d]) => (current.get(id)?.level ?? 'hidden') !== d.level)
+      .filter(([id, d]) => {
+        if ((current.get(id)?.level ?? 'hidden') === d.level) return false;
+        // Hidden only when a matching rule hides it: no match keeps it.
+        return d.level !== 'hidden' || d.ruleIds.some((r) => hides.has(r));
+      })
       .map(([eventId, d]) => ({ eventId, ...d }));
-    return { changes };
+    if (changes.length === 0) return { changes, impact: none };
+    const inputs = inboxInputs();
+    const after = new Map(inputs.levels);
+    for (const change of changes) after.set(change.eventId, change);
+    const keysOf = (built: BuiltInbox) =>
+      new Set(
+        [...built.items, ...built.snoozed].flatMap((item) =>
+          item.id.startsWith('issue:') && item.issue ? [item.issue.key] : [],
+        ),
+      );
+    const before = keysOf(buildInbox(inputs));
+    const later = keysOf(buildInbox({ ...inputs, levels: after }));
+    const comesInKeys = [...later].filter((key) => !before.has(key));
+    const leavesKeys = [...before].filter((key) => !later.has(key));
+    return {
+      changes,
+      impact: {
+        comesIn: comesInKeys.length,
+        leaves: leavesKeys.length,
+        comesInKeys,
+        leavesKeys,
+      },
+    };
   };
 
   /** What Inbox is built from now (features/inbox `current`). */
@@ -1220,8 +1267,11 @@ export function createRulesService(deps: RulesServiceDeps) {
       return plan ? applyPlan(plan, itemIds) : null;
     },
 
-    /** The level changes a re-sort would write. */
+    /** The level changes re-deciding stored changes would write, and what they move. */
     resortPlan,
+    /** What saving `rules` (absent: as saved) would move in Inbox (`rules.saveImpact`). */
+    saveImpact: (rules?: Rule[]): SaveImpact => resortPlan(rules).impact,
+    /** Writes the new levels only: no notifications, drafts or side effects. */
     resort() {
       const { changes } = resortPlan();
       if (changes.length > 0) repo.setLevels(changes, now());

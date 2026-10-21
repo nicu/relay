@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RuleEntry } from '../../shared/data/rules';
 import type { Rule } from '../../shared/rules/model';
+import { saveImpactKeys, saveImpactText } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
+import { useSaveImpact } from '../data/useSaveImpact';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useLocalUndo } from '../hooks/useLocalUndo';
 import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
@@ -18,6 +20,8 @@ import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { EditorFooterPresenter } from '../presenters/EditorFooterPresenter';
 import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
+import { SaveImpactPresenter } from '../presenters/SaveImpactPresenter';
+import { answeredAtSave } from '../hooks/useRulesListQuestion';
 import { useRulesCursor } from '../hooks/useRulesCursor';
 import { RuleFormContainer } from './RuleFormContainer';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -82,21 +86,34 @@ function RuleEditor({
     [],
   );
 
+  // The stored-changes question: the whole list with the draft in its place.
+  const edited = useMemo(
+    () =>
+      unsaved ? all.map((e) => (e.rule.id === id ? unsaved : e.rule)) : null,
+    [all, id, unsaved],
+  );
+  const impact = useSaveImpact(edited);
+  const [apply, setApply] = useState(false);
+
   const update = (next: Rule, typing = false) =>
     editRuleDraft(id, next, typing);
   useLocalUndo((which) => stepRuleDraft(id, which));
   const saveDraft = () => {
     if (!unsaved) return;
-    // The rule's own option says whether saving re-decides stored events.
-    const apply = unsaved.options.applyToExisting;
-    void save.run({ rule: unsaved, apply }).then(() => {
+    // Asked here: the Rules page doesn't ask again for this change.
+    answeredAtSave(id);
+    void save.run({ rule: unsaved, apply: apply && !!impact }).then(() => {
       clearRuleDraft(id);
+      setApply(false);
       setSaved(true);
       if (flash.current) clearTimeout(flash.current);
       flash.current = setTimeout(() => setSaved(false), SAVED_FLASH);
     });
   };
-  const restore = () => clearRuleDraft(id);
+  const restore = () => {
+    clearRuleDraft(id);
+    setApply(false);
+  };
   useCommandHandler('rules.save', saveDraft);
   useCommandHandler('rules.restore', restore);
 
@@ -135,6 +152,15 @@ function RuleEditor({
           saveShortcut={shortcutFor('rules.save')}
           onSave={saveDraft}
           onRestore={restore}
+          question={
+            impact && (
+              <SaveImpactPresenter
+                text={saveImpactText(impact)}
+                keys={saveImpactKeys(impact)}
+                apply={{ checked: apply, onChange: setApply }}
+              />
+            )
+          }
         />
       }
     />

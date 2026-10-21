@@ -1,6 +1,5 @@
 // Rule tools (docs/rules.md): read the list, export it, look at runs; find a
-// status, draft a rule from a description, check it and test a change; and
-// change rules. Every change to rules and re-sorting go through approval
+// status, draft a rule from a description and check it; and change rules. Every change to rules and re-sorting go through approval
 // when "Ask before write tools" is on.
 
 import { randomUUID } from 'node:crypto';
@@ -12,19 +11,12 @@ import {
   parseRulesFile,
   toRulesFile,
 } from '../../../shared/rules/normalize';
-import { resolvedStatus } from '../../../shared/rules/agent';
-import type { RuleSpec, TestChange } from '../../../shared/rules/check';
-import {
-  ME,
-  type ChangeKind,
-  type Rule,
-  type StatusRef,
-} from '../../../shared/rules/model';
+import type { RuleSpec } from '../../../shared/rules/check';
+import type { ChangeKind } from '../../../shared/rules/model';
 import { warningText } from '../../../shared/rules/text';
 import type { McpToolDef } from '../types';
 import {
   allRules,
-  issueKey,
   ok,
   read,
   requireRules,
@@ -53,11 +45,6 @@ const CHANGE_KINDS = [
   'field',
   'any',
 ] as const satisfies readonly ChangeKind[];
-
-const TEST_KINDS = CHANGE_KINDS.filter(
-  (kind): kind is Exclude<(typeof CHANGE_KINDS)[number], 'any'> =>
-    kind !== 'any',
-) as [Exclude<ChangeKind, 'any'>, ...Exclude<ChangeKind, 'any'>[]];
 
 /** A status by name (resolved as rules_find_status does), or as a ref. */
 const statusInput = z.union([
@@ -164,7 +151,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_run',
       mode: 'read',
       description:
-        "A dry run of the rules over the stored data: change rules over the stored changes, state and day rules over the issues and workdays as they are now, summary rules as if their time had come. Returns the engine's result per subject: which rules matched, each condition's trace and what each action would do. Nothing changes and nothing notifies. To apply the rules to the stored changes, use rules_resort (Re-check Inbox); to see what one change would do, rules_test.",
+        "A dry run of the rules over the stored data: change rules over the stored changes, state and day rules over the issues and workdays as they are now, summary rules as if their time had come. Returns the engine's result per subject: which rules matched, each condition's trace and what each action would do. Nothing changes and nothing notifies. To apply the rules to the stored changes, use rules_resort (Re-check Inbox).",
       input: {
         ruleIds: ruleIds
           .optional()
@@ -331,107 +318,6 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
             text: warningText(warning),
           })),
         });
-      },
-    }),
-
-    tool({
-      name: 'rules_test',
-      mode: 'read',
-      description:
-        'Tests one change against every rule in order, as Rules › Test a change does: each rule\'s ✓ / ✗ per condition with the value seen, Stop, its actions, and the final level. Answers "why didn\'t this reach Inbox?" and "what would happen if …". On a stored issue or the made-up example issue; status names resolve as rules_find_status does. With `rule`, that draft is tested in its place (a new one at the top). Nothing changes.',
-      input: {
-        issue: issueKey
-          .optional()
-          .describe('A stored issue (default: the made-up example issue).'),
-        kind: z.enum(TEST_KINDS).describe('The kind of change.'),
-        statusFrom: statusInput.optional().describe('For status changes.'),
-        statusTo: statusInput.optional().describe('For status changes.'),
-        by: z
-          .union([z.enum(['me', 'others']), person])
-          .optional()
-          .describe('Who made it (default: someone else).'),
-        field: z
-          .string()
-          .min(1)
-          .optional()
-          .describe("For `field` changes: the field's name."),
-        linkRelation: z
-          .string()
-          .min(1)
-          .optional()
-          .describe(
-            'For `link` changes: the link as the issue reads it (`is blocked by`, `blocks`, `relates to`).',
-          ),
-        assignee: z
-          .union([z.literal('me'), person])
-          .optional()
-          .describe(
-            'For `assigned`: whom it went to (default: me). For `unassigned`: whom it went to instead (default: nobody).',
-          ),
-        rule: z
-          .record(z.string(), z.unknown())
-          .optional()
-          .describe('A draft rule to test in its place.'),
-      },
-      run: async (args) => {
-        const issue = args.issue?.toUpperCase();
-        const project = issue?.slice(0, issue.lastIndexOf('-'));
-        const status = async (value: string | StatusRef) => {
-          if (typeof value !== 'string') return value;
-          const matches =
-            (await deps.commands.run(
-              'rules.findStatus',
-              { query: value, ...(project ? { project } : {}) },
-              null,
-            )) ?? [];
-          const found = resolvedStatus(matches);
-          if (found) return found;
-          throw new Error(
-            matches.length
-              ? `“${value}” could be ${matches
-                  .slice(0, 5)
-                  .map((m) => `“${m.status.name}”`)
-                  .join(', ')}. Ask which one, then pass that name.`
-              : `No stored status is like “${value}”.`,
-          );
-        };
-        const { by, assignee } = args;
-        const change: TestChange = {
-          ...(issue ? { issueKey: issue } : {}),
-          kind: args.kind,
-          ...(args.statusFrom
-            ? { statusFrom: await status(args.statusFrom) }
-            : {}),
-          ...(args.statusTo ? { statusTo: await status(args.statusTo) } : {}),
-          ...(by === 'me' ? { by: ME } : by && by !== 'others' ? { by } : {}),
-          ...(args.field ? { field: args.field } : {}),
-          ...(args.linkRelation ? { linkRelation: args.linkRelation } : {}),
-          ...(assignee ? { assignee: assignee === 'me' ? ME : assignee } : {}),
-        };
-        let draft: Rule | undefined;
-        if (args.rule) {
-          draft =
-            normalizeRule({ ...args.rule, id: args.rule.id ?? randomUUID() }) ??
-            undefined;
-          if (!draft) throw new Error(NOT_A_RULE);
-        }
-        const replaces =
-          draft && allRules(deps).some((r) => r.id === draft.id)
-            ? draft.id
-            : undefined;
-        return ok(
-          needsConnection(
-            await deps.commands.run(
-              'rules.testChange',
-              {
-                change,
-                ...(draft ? { draft } : {}),
-                ...(replaces ? { replaces } : {}),
-              },
-              null,
-            ),
-          ),
-        );
       },
     }),
 

@@ -28,7 +28,7 @@ Each component is `Name.tsx` plus an optional `Name.module.css` beside it.
 
 **Primitive**: the design system in component form. Sets colour, size, radius, typography, and states (hover, active, disabled). Variants are props (`tone`, `variant`, `compact`), never caller-supplied colours. Export new primitives from `primitives/index.ts`.
 
-**View-model helpers** (`view/`, e.g. `inboxShape.ts`, `ruleOutcomes.ts`): plain functions and maps that turn data into presenter props: a row's lines, a group's icon, an action's tone, a menu's entries. No React, no state, no hooks; containers call them. Anything without an icon, tone or menu (sentences, grouping, rule factories, date math) goes in `src/shared` instead, so main and the MCP tools can reuse it.
+**View-model helpers** (`view/`, e.g. `inboxShape.ts`, `ruleStatuses.ts`): plain functions and maps that turn data into presenter props: a row's lines, a group's icon, an action's tone, a menu's entries. No React, no state, no hooks; containers call them. Anything without an icon, tone or menu (sentences, grouping, rule factories, date math) goes in `src/shared` instead, so main and the MCP tools can reuse it.
 
 The test for placement: if it decides something, it is a container; if it positions things, a layout; if it draws one thing, a presenter; if it defines how something looks everywhere, a primitive.
 
@@ -72,7 +72,7 @@ Every scrolling collection of rows uses the shared virtual components, never a p
   - `RailListContainer`: a rail section's items (Releases, Development, Links, Related), at most 8 rows tall; click or Enter opens, the menu from right-click or ⇧F10. `RailItem` is its row.
   - `PickerListContainer`: a popover's checklist (a rule's values, Rule to run, Runs) under optional headings, at most `--rule-picker-max-h`; click, Space or Enter toggles; the checked options are its selection. `PickerItem` is its row.
   - `BoundedListLayout`: a virtual list among other content, as tall as the rows it shows (rail sections, pickers, Inbox's Cleared today).
-- Left as plain lists, short and fixed or not rows: rail Details fields, Timesheet's time by epic, a rule's condition traces (Test a change…, `RuleOutcomesPresenter`, `RuleVerdictPresenter`), a rule's Heads-up lines (`RuleHeadsUpPresenter`, a `Note` each), an MCP request's rules, Settings' MCP clients and Clear data choices, an import's checklist (`ImportChecklistPresenter`, rules and recipes), the shortcuts editor (the command catalog, each row a key recorder that Settings search scrolls to), attachment tiles (a grid), calendars, palettes (below).
+- Left as plain lists, short and fixed or not rows: rail Details fields, Timesheet's time by epic, a rule's Heads-up lines (`RuleHeadsUpPresenter`, a `Note` each), an MCP request's rules, Settings' MCP clients and Clear data choices, an import's checklist (`ImportChecklistPresenter`, rules and recipes), the shortcuts editor (the command catalog, each row a key recorder that Settings search scrolls to), attachment tiles (a grid), calendars, palettes (below).
 
 ## Issue links and context menus
 

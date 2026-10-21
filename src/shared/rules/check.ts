@@ -1,8 +1,7 @@
 // What a rule does before it's saved (docs/rules.md › Heads-up, Saving:
 // stored changes, From the Assistant and MCP): what's worth knowing about it
-// among the other rules, examples built from its conditions, one change
-// tested against every rule, and what saving would move in Inbox. Shapes
-// only; main computes them.
+// among the other rules, examples built from its conditions, and what
+// saving would move in Inbox. Shapes only; main computes them.
 
 import type { ChangeKind, Rule, StatusRef, UserRef } from './model';
 import type { Role } from '../involvement';
@@ -41,25 +40,6 @@ export interface RuleExample extends Verdict {
   /** `match`: every condition holds; `miss`: one condition flipped. */
   kind: 'match' | 'miss';
 }
-
-/** One change to test against every rule (`rules.testChange`, `rules_test`). */
-export interface TestChange {
-  /** A stored issue; absent: the made-up example issue. */
-  issueKey?: string;
-  kind: Exclude<ChangeKind, 'any'>;
-  statusFrom?: StatusRef;
-  statusTo?: StatusRef;
-  /** Who made it; absent: someone else. */
-  by?: UserRef;
-  /** `field` changes: the field's name. */
-  field?: string;
-  /** `link` changes: the link as the user's issue reads it ("is blocked by"). */
-  linkRelation?: string;
-  /** `assigned`: whom it went to (absent: me); `unassigned`: absent, nobody. */
-  assignee?: UserRef;
-}
-
-export type TestResult = Verdict;
 
 /**
  * What saving a rule list would move in Inbox, over the stored changes of
@@ -159,7 +139,7 @@ export const NOISY_CHANGES = 20;
 export interface RuleCheck {
   /** Empty when there's nothing to say. */
   warnings: RuleWarning[];
-  /** Made-up changes from its conditions, for agents and Test a change…; the editor doesn't list them. */
+  /** Made-up changes from its conditions, for agents; the editor doesn't list them. */
   examples: RuleExample[];
   impact: SaveImpact;
 }

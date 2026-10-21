@@ -1,10 +1,6 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import type {
-  RuleCheck,
-  TestChange,
-  TestResult,
-} from '../../shared/rules/check';
+import type { RuleCheck } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
 import { topics, type Topic } from '../../shared/data/topics';
 import { runCommand } from '../hooks/useCommands';
@@ -56,8 +52,6 @@ function useRuleRead<P, T>(
   name: string,
   params: P,
   run: (params: P) => Promise<T | undefined>,
-  /** Whether these params can run at all (a change still being picked). */
-  complete: (params: P) => boolean = () => true,
 ): RuleCheckResult<T> {
   const settled = useSettled(params, SETTLE_DELAY);
   const inbox = useTopicVersion(topics.inbox());
@@ -68,7 +62,6 @@ function useRuleRead<P, T>(
       if (result === undefined) throw new Error('Nothing came back.');
       return result;
     },
-    enabled: complete(settled),
     placeholderData: keepPreviousData,
   });
   const error =
@@ -81,8 +74,7 @@ function useRuleRead<P, T>(
     data: query.data,
     status: query.data ? 'ready' : query.isError ? 'error' : 'loading',
     running:
-      query.isFetching ||
-      (complete(params) && JSON.stringify(params) !== JSON.stringify(settled)),
+      query.isFetching || JSON.stringify(params) !== JSON.stringify(settled),
     error,
   };
 }
@@ -104,25 +96,5 @@ export function useRuleCheck(
         rule,
         ...(replaced ? { replaces: replaced } : {}),
       }),
-  );
-}
-
-/**
- * One change against every rule, the draft in its place when given (Test
- * a change…); nothing runs while `change` is null (not complete yet).
- */
-export function useRuleTest(
-  change: TestChange | null,
-  draft: Rule | undefined,
-  replaces: string | undefined,
-): RuleCheckResult<TestResult> {
-  return useRuleRead(
-    'rules.testChange',
-    { change, draft, replaces },
-    ({ change: tested, ...rest }) =>
-      tested
-        ? runCommand('rules.testChange', { ...rest, change: tested })
-        : Promise.resolve(undefined),
-    (params) => params.change !== null,
   );
 }

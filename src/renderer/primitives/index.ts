@@ -179,13 +179,6 @@ export {
 } from './Settings';
 export { ShortcutKeys } from './ShortcutKeys';
 export { ModalSheet } from './Sheet';
-export {
-  OutcomeDetail,
-  OutcomeLabel,
-  OutcomeRow,
-  OutcomeStatus,
-  SeenValue,
-} from './Outcome';
 export { ChipFaces, FilterChip } from './FilterChip';
 export { FilterBar, FilterCount, FilterSeparator } from './FilterBar';
 export { Floating, floatingLayerOf, type FloatingAnchor } from './Floating';

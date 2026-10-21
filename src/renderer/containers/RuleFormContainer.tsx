@@ -1195,16 +1195,7 @@ export function RuleFormContainer({
         {actionRows}
       </RuleEditorSectionPresenter>
       {isEventRule(draft) && (
-        <RuleEditorSectionPresenter
-          title="Options"
-          accessory={
-            <GhostButton
-              label="Test a change…"
-              popup="dialog"
-              onClick={() => void runCommand('rules.test', undefined)}
-            />
-          }
-        >
+        <RuleEditorSectionPresenter title="Options">
           <RuleOptionsPresenter
             options={draft.options}
             onChange={(options) => update({ ...draftRef.current, options })}

@@ -20,7 +20,6 @@ import {
   type ConditionRow,
   type Conditions,
   type Rule,
-  type RuleWhen,
   type StatusRef,
   type UserRef,
   type WhenKind,
@@ -78,20 +77,6 @@ export const WHEN_CHOICES: Record<
     description: 'At a set time, the issues that match then, together',
   },
 };
-
-/** When a rule runs, short, for the list row: "On change", "Weekdays at 9:00". */
-export function whenText(when: RuleWhen) {
-  switch (when.kind) {
-    case 'change':
-      return 'On change';
-    case 'state':
-      return 'While it holds';
-    case 'day':
-      return 'Each workday';
-    case 'summary':
-      return slotText(when.days, when.at);
-  }
-}
 
 export const userName = (user: UserRef) =>
   user.id === 'me' ? 'me' : (user as { name: string }).name;

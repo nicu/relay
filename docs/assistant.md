@@ -129,7 +129,6 @@ Every conversation has them, an issue's or a general one, with or without a link
 | `rules_find_status` | A spoken status against the stored ones, best first (`rules.findStatus`)                                                              |
 | `rules_draft`       | A change rule from a short description, its sentence and what it couldn't resolve (`rules.draft`); the model never writes the JSON    |
 | `rules_check`       | The rule's heads-up: `warnings` (kind and words, as the editor shows them), the examples and the stored-changes count (`rules.check`) |
-| `rules_test`        | Every rule's verdict on one change, real or made up (`rules.testChange`)                                                              |
 | `rules_propose`     | Saves nothing: puts the rule card on the answer (the last call of a turn wins)                                                        |
 
 There is no `rules_save`: the MCP server's other rule tools are left out of a general conversation's data tools. The system prompt names the four kinds of rule (When: something changes, while an issue is …, each workday, every … at …) and says `rules_draft` builds only the first, the others are made in Rules; then it gives the steps: resolve every status and ask when one is ambiguous; draft; check; when the check finds a duplicate or **extends**, propose changing that rule (the card then saves over it); when **covered**, say what already does it; rules for specific issues when issues are named, a general rule when the user speaks of every issue; then propose.

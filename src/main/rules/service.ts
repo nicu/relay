@@ -11,8 +11,6 @@ import {
   PREVIEW_DAYS,
   type RuleExample,
   type SaveImpact,
-  type TestChange,
-  type TestResult,
 } from '../../shared/rules/check';
 import { RULE_SCOPE } from '../../shared/data/queries';
 import { noChangeText, scopeText } from '../../shared/rules/text';
@@ -51,7 +49,7 @@ import {
   type Effect,
 } from './engine';
 import { evaluate, type Subject } from './evaluate';
-import { ruleExamples, testSubject, verdictOf } from './examples';
+import { ruleExamples } from './examples';
 import {
   dayFacts,
   editedTestIssues,
@@ -1046,39 +1044,6 @@ export function createRulesService(deps: RulesServiceDeps) {
         inboxAlso: [...inboxAlso.values()],
         known: new Set(stored.snap.facts.keys()),
       };
-    },
-
-    /**
-     * Rules.testChange: one change against every rule (the draft in its
-     * place, when given), as a dry run. Null when not connected.
-     */
-    testChange(
-      input: { change: TestChange; draft?: Rule; replaces?: string },
-      statuses: ProjectStatuses[],
-    ): TestResult | null {
-      const me = deps.me();
-      if (!me) return null;
-      const at = now();
-      const placed = input.draft
-        ? withDraft(input.draft, input.replaces)
-        : { rules: repo.list(), draft: undefined };
-      const { issues, events } = storedFacts(statuses);
-      const subject = testSubject(input.change, {
-        me,
-        now: at,
-        work: work(),
-        issues,
-        events,
-        statuses,
-      });
-      return verdictOf(subject, {
-        rules: placed.rules,
-        draftId: placed.draft?.id,
-        me,
-        now: at,
-        work: work(),
-        notifyFor: deps.preferences().notifyFor,
-      });
     },
 
     /** The level changes re-deciding stored changes would write, and what they move. */

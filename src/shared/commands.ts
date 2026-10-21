@@ -29,8 +29,6 @@ import type {
   RuleSpec,
   SaveImpact,
   StatusMatch,
-  TestChange,
-  TestResult,
 } from './rules/check';
 import type { RunResult } from './rules/run';
 import type {
@@ -710,11 +708,6 @@ export interface CommandMap {
    * Rule changes otherwise apply only to events from then on.
    */
   'rules.resort': Spec;
-  /** Main: one change against every rule (the draft in its place, when given). */
-  'rules.testChange': Spec<
-    { change: TestChange; draft?: Rule; replaces?: string },
-    TestResult
-  >;
   /**
    * Main: what deciding the stored changes of the last 30 days with `rules`
    * (the whole list as it would be; absent: as saved) would move in Inbox.
@@ -731,8 +724,6 @@ export interface CommandMap {
   'rules.findStatus': Spec<{ query: string; project?: string }, StatusMatch[]>;
   /** Main: a rule built from an agent's description. */
   'rules.draft': Spec<{ spec: RuleSpec }, RuleDraftResult>;
-  /** Window: the Test a change… dialog (the open rule's draft in its place). */
-  'rules.test': Spec;
   /** Window: "Notify me when…" for an issue (the shown one when no params). */
   'rules.forIssue': Spec<{ key: string } | undefined>;
   /**
@@ -1878,16 +1869,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
 
   'rules.run': { host: 'main', title: 'Dry Run Rules' },
-  'rules.testChange': { host: 'main', title: 'Test a Change' },
   'rules.saveImpact': { host: 'main', title: 'What Saving Changes' },
   'rules.check': { host: 'main', title: 'Check Rule' },
   'rules.findStatus': { host: 'main', title: 'Find Status' },
   'rules.draft': { host: 'main', title: 'Draft Rule' },
-  'rules.test': {
-    host: 'window',
-    title: 'Test a Change…',
-    palette: { section: 'rules', keywords: 'why inbox rule debug simulate' },
-  },
   'rules.openDraft': { host: 'window', title: 'Edit Rule Draft' },
   'rules.forIssue': {
     host: 'window',

@@ -226,27 +226,6 @@ export function registerRules(
       rulesService.examine({ draft, replaces }, statuses.all()),
   });
 
-  // Test a change: a dry run with the draft in its place; nothing is stored.
-  const draftOf = (value: unknown) => {
-    const draft = normalizeRule(value);
-    if (!draft) throw new Error('Not a rule.');
-    return draft;
-  };
-
-  commands.handle('rules.testChange', (params) => {
-    if (!params?.change) throw new Error('No change to test.');
-    const result = rulesService.testChange(
-      {
-        change: params.change,
-        draft: params.draft ? draftOf(params.draft) : undefined,
-        replaces: params.replaces,
-      },
-      statuses.all(),
-    );
-    if (!result) throw new Error('Connect to Jira to run rules.');
-    return result;
-  });
-
   const focused = () => BrowserWindow.getFocusedWindow() ?? undefined;
 
   commands.handle('rules.export', async (params) => {

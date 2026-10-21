@@ -1,6 +1,5 @@
 // The rule status picker's rows: every project's statuses, one per name,
-// To do → In progress → Done (the rule editor's values, Move to, and the
-// Test a change… dialog's Status from / to).
+// To do → In progress → Done (the rule editor's values and Move to).
 
 import type { IssueStatus, StatusCategory } from '../../shared/data/models';
 import type { ProjectStatuses } from '../../shared/data/rules';

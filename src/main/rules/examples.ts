@@ -1,7 +1,6 @@
 // What a rule does before anything has matched it (docs/rules.md ›
-// Heads-up, Test a change): examples built from its own conditions (what
-// the heads-up reads), one change tested against every rule, and each one's
-// verdict across the whole list. Pure:
+// Heads-up): examples built from its own conditions (what the heads-up
+// reads) and each one's verdict across the whole list. Pure:
 // synthetic facts fed to the engine as a dry run; the service gathers the
 // stored issues, events, workdays and statuses.
 
@@ -15,11 +14,7 @@ import {
 import type { IssueStatus, StatusCategory } from '../../shared/data/models';
 import type { ProjectStatuses } from '../../shared/data/rules';
 import { checkText, eventActor, eventText } from '../../shared/inbox-text';
-import type {
-  RuleExample,
-  TestChange,
-  Verdict,
-} from '../../shared/rules/check';
+import type { RuleExample, Verdict } from '../../shared/rules/check';
 import {
   CATEGORY_LABELS,
   DEFAULT_OPTIONS,
@@ -1129,93 +1124,4 @@ export function ruleExamples(ctx: ExampleContext): RuleExample[] {
     });
   }
   return examples;
-}
-
-// ── Test a change ─────────────────────────────────────────────────────────
-
-/**
- * One change to test, as an event on the issue (a stored one, or the
- * made-up example): who made it, the statuses, the field, whom it went to.
- */
-export function testSubject(change: TestChange, ctx: Stored): Subject {
-  const m = materials(ctx);
-  const stored = change.issueKey
-    ? m.issues.find((i) => lower(i.key) === lower(change.issueKey!))
-    : undefined;
-  const issue = stored
-    ? clone(stored)
-    : m.madeUpIssue(
-        change.issueKey && ISSUE_KEY.test(change.issueKey)
-          ? change.issueKey.toUpperCase()
-          : EXAMPLE_KEY,
-      );
-  const by = change.by;
-  const actor =
-    by && by.id !== 'me'
-      ? { id: by.id, name: userNameOf(by) }
-      : m.someoneElse(issue.key);
-  const event: StoredEvent = {
-    id: 'test',
-    issueKey: issue.key,
-    type: change.kind === 'unassigned' ? 'field' : change.kind,
-    at: ctx.now,
-    ...(by?.id === 'me' ? { self: true } : { actor }),
-  };
-  const status = (ref: StatusRef | undefined, fallback: IssueStatus) =>
-    ref ? m.resolve(ref, issue.projectKey) : fallback;
-  switch (change.kind) {
-    case 'status':
-    case 'link': {
-      const to = status(change.statusTo, issue.status);
-      const from = status(
-        change.statusFrom,
-        m.otherStatus(issue.projectKey, [to]) ?? FALLBACK_STATUSES[0],
-      );
-      Object.assign(event, {
-        from: from.name,
-        fromId: from.id || undefined,
-        to: to.name,
-        toId: to.id || undefined,
-      });
-      if (change.kind === 'link') {
-        event.linkedKey =
-          m.issues.find((i) => i.key !== issue.key)?.key ?? 'ABC-2';
-        if (change.linkRelation) event.linkRelation = change.linkRelation;
-      }
-      break;
-    }
-    case 'unassigned':
-      // Away from the user: to someone else (`assignee`), else to nobody.
-      Object.assign(event, {
-        field: 'assignee',
-        fieldId: 'assignee',
-        from: 'me',
-        fromId: ctx.me,
-        ...(change.assignee && change.assignee.id !== 'me'
-          ? { to: userNameOf(change.assignee), toId: change.assignee.id }
-          : {}),
-      });
-      break;
-    case 'field':
-      Object.assign(event, {
-        field: change.field || 'Priority',
-        from: '',
-        to: '',
-      });
-      break;
-    case 'assigned':
-      // Assigned to someone else is an assignee field change.
-      if (change.assignee && change.assignee.id !== 'me') {
-        Object.assign(event, {
-          type: 'field',
-          field: 'assignee',
-          fieldId: 'assignee',
-          from: '',
-          to: userNameOf(change.assignee),
-          toId: change.assignee.id,
-        });
-      }
-      break;
-  }
-  return { kind: 'event', issue, event };
 }

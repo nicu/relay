@@ -384,8 +384,6 @@ function describeCall(tool: string, input: unknown) {
       return 'Drafting a rule';
     case 'rules_check':
       return 'Checking the rule against the others';
-    case 'rules_test':
-      return 'Testing a change against the rules';
     case 'rules_propose':
       return 'Proposing the rule';
     default:

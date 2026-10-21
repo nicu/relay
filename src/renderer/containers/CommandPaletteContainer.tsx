@@ -178,7 +178,6 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'rules.duplicate': 'rule',
   'rules.delete': 'close',
   'rules.exportSelected': 'flow',
-  'rules.test': 'rule',
   'nav.assistant': 'sparkle',
   'nav.recipes': 'recipe',
   'issue.openConversation': 'sparkle',

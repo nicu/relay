@@ -829,17 +829,11 @@
   --settings-input-bg: var(--region);
 }
 
-/* Sheets share the Settings sheet's scrim and shadow. A rule's outcome
-   (the Test a change… verdict, an MCP request's rules): each condition's
-   ✓ / ✗ with the value seen. */
+/* Sheets share the Settings sheet's scrim and shadow. */
 :root {
   --sheet-header-h: 48px;
   --sheet-scrim: var(--settings-scrim);
   --sheet-shadow: var(--settings-shadow);
-  --seen-max-w: 150px;
-  --seen-h: 18px;
-  --trace-indent: 26px;
-  --trace-row-min-h: 28px;
 }
 
 /* Settings → Keyboard shortcuts: a row's keys as 22px caps, clickable to

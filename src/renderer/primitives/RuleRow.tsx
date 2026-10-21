@@ -19,8 +19,8 @@ interface RuleRowProps {
   lead: ReactNode;
   /** What it is (the rule's sentence, the recipe's name); shrinks first. */
   main: ReactNode;
-  /** `RuleTag`s at the end; on a narrow list they wrap under `main`. */
-  tags: ReactNode;
+  /** `RuleTag`s at the end, if any; on a narrow list they wrap under `main`. */
+  tags?: ReactNode;
 }
 
 /**
@@ -64,7 +64,7 @@ export function RuleRow({
       {lead}
       <span className={styles.body}>
         {main}
-        <span className={styles.tags}>{tags}</span>
+        {tags && <span className={styles.tags}>{tags}</span>}
       </span>
     </div>
   );

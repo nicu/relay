@@ -3,21 +3,15 @@
 // code tools, with or without a linked repository. They run in main, as the
 // data tools do (`tool` → `toolResult`): `rules_list` and `rules_get` are
 // the MCP server's own; the others run the rules feature's commands by id
-// (`rules.findStatus`, `rules.draft`, `rules.check`, `rules.testChange`). In
+// (`rules.findStatus`, `rules.draft`, `rules.check`). In
 // place of MCP's `rules_save` the Assistant has `rules_propose`, which saves
 // nothing: it puts a rule card on the turn's answer for the user to create,
 // edit or dismiss.
 
 import { z } from 'zod';
 import type { MessageRule } from '../../shared/conversations';
-import type {
-  RuleCheck,
-  RuleExample,
-  StatusMatch,
-  TestChange,
-  Verdict,
-} from '../../shared/rules/check';
-import { ME, type Rule, type StatusRef } from '../../shared/rules/model';
+import type { RuleCheck, RuleExample } from '../../shared/rules/check';
+import type { Rule } from '../../shared/rules/model';
 import { normalizeRule } from '../../shared/rules/normalize';
 import { ruleSentence, warningText } from '../../shared/rules/text';
 import type { CommandBus } from '../core/commands';
@@ -67,17 +61,17 @@ export const sentenceOf = (rule: Rule) =>
     .map((token) => token.text)
     .join(' ');
 
-/** An example or verdict, short enough for the model. */
-const verdictForModel = (verdict: Verdict | RuleExample) => ({
-  text: verdict.text,
-  ...(verdict.issueKey ? { issue: verdict.issueKey } : {}),
-  ...('kind' in verdict ? { kind: verdict.kind } : {}),
-  matched: verdict.matched,
-  ...(verdict.decidedBy ? { decidedBy: verdict.decidedBy } : {}),
-  ...(verdict.level ? { level: verdict.level } : {}),
-  ...(verdict.levelRule ? { levelRule: verdict.levelRule.name } : {}),
-  notifies: verdict.notifies,
-  ...(verdict.notes.length ? { notes: verdict.notes } : {}),
+/** An example, short enough for the model. */
+const exampleForModel = (example: RuleExample) => ({
+  text: example.text,
+  ...(example.issueKey ? { issue: example.issueKey } : {}),
+  kind: example.kind,
+  matched: example.matched,
+  ...(example.decidedBy ? { decidedBy: example.decidedBy } : {}),
+  ...(example.level ? { level: example.level } : {}),
+  ...(example.levelRule ? { levelRule: example.levelRule.name } : {}),
+  notifies: example.notifies,
+  ...(example.notes.length ? { notes: example.notes } : {}),
 });
 
 /** `rules.check`'s result as the model reads it. */
@@ -86,7 +80,7 @@ const checkForModel = (check: RuleCheck) => ({
     ...warning,
     text: warningText(warning),
   })),
-  examples: check.examples.map(verdictForModel),
+  examples: check.examples.map(exampleForModel),
   storedChanges: {
     comesIn: check.impact.comesIn,
     leaves: check.impact.leaves,
@@ -98,19 +92,6 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
 
   /** A rule from the model's input; null when it isn't one. */
   const ruleFrom = (value: unknown): Rule | null => normalizeRule(value);
-
-  /** A spoken status as a ref: the best stored match, else the name alone. */
-  const statusRef = async (
-    name: string,
-    project?: string,
-  ): Promise<StatusRef> => {
-    const matches = (await commands.run(
-      'rules.findStatus',
-      { query: name, ...(project ? { project } : {}) },
-      null,
-    )) as StatusMatch[] | undefined;
-    return matches?.[0]?.status ?? { id: '', name };
-  };
 
   const mine = [
     tool({
@@ -210,74 +191,6 @@ export function assistantRuleTools(deps: RuleToolDeps): McpToolDef[] {
         const check = await commands.run('rules.check', { rule }, null);
         if (!check) return fail('Checking rules isn’t available.');
         return ok(checkForModel(check));
-      },
-    }),
-
-    tool({
-      name: 'rules_test',
-      mode: 'read',
-      description:
-        'Every rule\'s verdict on one change, real or made up, in list order: what matched, the condition that decided, the level it lands at and the rule that set it. Answers "why didn\'t this reach Inbox?".',
-      input: {
-        issue: z
-          .string()
-          .optional()
-          .describe('A stored issue key; absent: a made-up example issue.'),
-        kind: z.enum(CHANGE_KINDS).exclude(['any']),
-        statusFrom: z.string().optional().describe('A status name.'),
-        statusTo: z.string().optional().describe('A status name.'),
-        by: z
-          .union([z.enum(['me', 'others']), person])
-          .optional()
-          .describe('Who made it; someone else by default.'),
-        field: z.string().optional().describe('`field` changes: its name.'),
-        linkRelation: z
-          .string()
-          .optional()
-          .describe(
-            '`link` changes: the link as the issue reads it (`is blocked by`, `blocks`).',
-          ),
-        assignee: z
-          .union([z.literal('me'), person])
-          .optional()
-          .describe(
-            '`assigned`: whom it went to; me by default. `unassigned`: whom it went to instead; nobody by default.',
-          ),
-      },
-      run: async (args) => {
-        const project = args.issue?.replace(/-\d+$/, '');
-        const change: TestChange = {
-          kind: args.kind,
-          ...(args.issue ? { issueKey: args.issue.toUpperCase() } : {}),
-          ...(args.statusFrom
-            ? { statusFrom: await statusRef(args.statusFrom, project) }
-            : {}),
-          ...(args.statusTo
-            ? { statusTo: await statusRef(args.statusTo, project) }
-            : {}),
-          ...(args.by === 'me'
-            ? { by: ME }
-            : args.by && args.by !== 'others'
-              ? { by: args.by }
-              : {}),
-          ...(args.field ? { field: args.field } : {}),
-          ...(args.linkRelation ? { linkRelation: args.linkRelation } : {}),
-          ...(args.assignee === 'me'
-            ? { assignee: ME }
-            : args.assignee
-              ? { assignee: args.assignee }
-              : {}),
-        };
-        const verdict = await commands.run(
-          'rules.testChange',
-          { change },
-          null,
-        );
-        if (!verdict) return fail('Testing rules isn’t available.');
-        return ok({
-          ...verdictForModel(verdict),
-          rules: verdict.outcomes.length,
-        });
       },
     }),
 

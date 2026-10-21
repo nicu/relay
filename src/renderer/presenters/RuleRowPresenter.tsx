@@ -1,12 +1,6 @@
 import type { DragEvent } from 'react';
 import type { RuleToken as RuleTokenData } from '../../shared/rules/text';
-import {
-  RuleRow,
-  RuleSentence,
-  RuleTag,
-  RuleToken,
-  Switch,
-} from '../primitives';
+import { RuleRow, RuleSentence, RuleToken, Switch } from '../primitives';
 import styles from './RuleRowPresenter.module.css';
 
 interface RuleRowPresenterProps {
@@ -14,9 +8,6 @@ interface RuleRowPresenterProps {
   tokens: RuleTokenData[];
   enabled: boolean;
   onToggle: () => void;
-  /** When it runs: "On change", "Weekdays at 9:00". */
-  when: string;
-  builtIn: boolean;
   selected: boolean;
   focused: boolean;
   dragging: boolean;
@@ -28,17 +19,12 @@ interface RuleRowPresenterProps {
   onDragEnd: () => void;
 }
 
-/**
- * Switch · the rule as a sentence · when it runs · `12× · 30d`. On a narrow
- * list the tags wrap under the sentence instead of squeezing it.
- */
+/** Switch · the rule as a sentence (which opens with when it runs). */
 export function RuleRowPresenter({
   name,
   tokens,
   enabled,
   onToggle,
-  when,
-  builtIn,
   ...row
 }: RuleRowPresenterProps) {
   return (
@@ -63,12 +49,6 @@ export function RuleRowPresenter({
             ))}
           </RuleSentence>
         </span>
-      }
-      tags={
-        <>
-          {builtIn && <RuleTag>default</RuleTag>}
-          <RuleTag>{when}</RuleTag>
-        </>
       }
     />
   );

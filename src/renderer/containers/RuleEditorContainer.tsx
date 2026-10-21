@@ -143,11 +143,6 @@ function RuleEditor({
                   onClick: () => void runCommand('rules.delete', undefined),
                 }
           }
-          secondary={{
-            label: 'Dry run',
-            shortcut: shortcutFor('rules.dryRunAll'),
-            onClick: () => void runCommand('rules.dryRun', undefined),
-          }}
           unsaved={!!unsaved}
           saveShortcut={shortcutFor('rules.save')}
           onSave={saveDraft}

@@ -81,20 +81,3 @@
 .bad {
   color: var(--bad);
 }
-
-.code {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
-  padding: var(--sp-10) var(--sp-12);
-  overflow: auto;
-  border-radius: var(--radius-xl);
-  background: var(--region);
-  box-shadow: 0 0 0 var(--hairline) var(--line);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-small);
-  line-height: 1.55;
-  white-space: pre;
-}

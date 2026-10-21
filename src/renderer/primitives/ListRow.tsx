@@ -28,8 +28,6 @@ interface ListRowProps {
   tone?: 'item' | 'group' | 'entry' | 'head';
   /** Drawn quieter (snoozed entries). */
   dim?: boolean;
-  /** Left out of an action (a dry run row): everything but the lead fades. */
-  excluded?: boolean;
   /** `entry` rows: the unread dot / checkbox on the left. */
   lead?: RowLead;
   /** The open item (`entry`) or a selected row (`item`). */
@@ -45,7 +43,6 @@ export function ListRow({
   selected,
   focused,
   dim,
-  excluded,
   lead,
   children,
 }: ListRowProps) {
@@ -53,7 +50,6 @@ export function ListRow({
     styles.row,
     styles[tone],
     dim && styles.dim,
-    excluded && styles.excluded,
     lead?.checked && styles.checked,
     lead?.picking && styles.picking,
     selected && styles.selected,

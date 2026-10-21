@@ -16,7 +16,6 @@ import {
 } from '../hooks/useRuleDrafts';
 import { RuleFromEventPresenter } from '../presenters/RuleFromEventPresenter';
 import { SaveImpactPresenter } from '../presenters/SaveImpactPresenter';
-import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
 import { RuleFormContainer } from './RuleFormContainer';
 
 /** What the rule dialog opens on: a draft, its title, where focus goes. */
@@ -31,9 +30,9 @@ export interface RuleDraftRequest {
 /**
  * "Hide changes like this" (docs/rules.md › Rule from an event), "Notify me
  * when…" and any other draft (`rules.openDraft`): the rule editor over an
- * unsaved draft. Dry run shows the draft alone (read-only); Create adds it
- * at the top of the list, and with Apply to these (the stored-changes
- * question) re-decides stored changes in the same undo step.
+ * unsaved draft, with its Preview. Create adds it at the top of the list,
+ * and with Apply to these (the stored-changes question) re-decides stored
+ * changes in the same undo step.
  */
 export function RuleFromEventContainer({
   request,
@@ -50,7 +49,6 @@ export function RuleFromEventContainer({
   const draft = draftOf(initial.id) ?? initial;
   useLocalUndo((which) => stepRuleDraft(initial.id, which));
   useEffect(() => () => clearRuleDraft(initial.id), [initial.id]);
-  const [dryRun, setDryRun] = useState<DryRunRequest | null>(null);
   // The stored-changes question: the draft at the top of the saved list.
   const saved = rules.data?.rules;
   const list = useMemo(
@@ -60,10 +58,6 @@ export function RuleFromEventContainer({
   const impact = useSaveImpact(list);
   const [apply, setApply] = useState(false);
 
-  // The dry run takes the window; closing it comes back to the draft.
-  if (dryRun) {
-    return <DryRunContainer request={dryRun} onClose={() => setDryRun(null)} />;
-  }
   return (
     <RuleFromEventPresenter
       title={request.title ?? 'Hide changes like this'}
@@ -88,7 +82,6 @@ export function RuleFromEventContainer({
           />
         )
       }
-      onDryRun={() => setDryRun({ draft })}
       onCancel={onClose}
       onCreate={() => {
         answeredAtSave(draft.id);

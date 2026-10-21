@@ -705,8 +705,6 @@ export interface CommandMap {
   'rules.edit': Spec<{ id: string }>;
   /** Starts the import flow (file picker, then a preview). */
   'rules.import': Spec;
-  /** Dry runs every enabled rule (⌘R) and shows the result. */
-  'rules.dryRunAll': Spec;
   /**
    * Re-check Inbox: asks what re-deciding the stored changes of the last 30
    * days with the saved rules would move, then applies them (undoable).
@@ -763,7 +761,6 @@ export interface CommandMap {
   'rules.toggle': Spec;
   'rules.duplicate': Spec;
   'rules.delete': Spec;
-  'rules.dryRun': Spec;
   /** Saves the open rule's edits. */
   'rules.save': Spec;
   /** Drops the open rule's unsaved edits. */
@@ -1934,11 +1931,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Import Rules…',
     palette: { section: 'rules' },
   },
-  'rules.dryRunAll': {
-    host: 'window',
-    title: 'Dry Run All Rules',
-    palette: { section: 'rules' },
-  },
   'rules.resort': {
     host: 'window',
     title: 'Re-check Inbox',
@@ -1961,11 +1953,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Delete Rule',
     palette: { appliesTo: 'rule' },
-  },
-  'rules.dryRun': {
-    host: 'window',
-    title: 'Dry Run Rule',
-    palette: { appliesTo: 'rule', single: true },
   },
   'rules.save': {
     host: 'window',

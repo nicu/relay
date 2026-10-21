@@ -7,7 +7,6 @@ import { isForIssues, ruleKind, type Rule } from '../../shared/rules/model';
 import { ruleSentence, triggerLabel } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
-import { ruleDraft } from '../hooks/useRuleDrafts';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
 import { useDragReorder } from '../hooks/useDragReorder';
@@ -26,7 +25,6 @@ import {
   ImportChecklistPresenter,
   type ImportChecklistRowView,
 } from '../presenters/ImportChecklistPresenter';
-import { DryRunContainer, type DryRunRequest } from './DryRunContainer';
 import { RulesListQuestionContainer } from './RulesListQuestionContainer';
 import { blankRule, newRuleId } from '../../shared/rules/factory';
 import { selectRule, useRulesCursor } from '../hooks/useRulesCursor';
@@ -61,13 +59,9 @@ const SPECIFIC = 'section:specific';
 const matchesFilter = (rule: Rule, filter: RulesFilter) =>
   filter === 'all' || ruleKind(rule) === filter;
 
-/** Where focus is in the editor panel, ⌘R dry-runs the open rule. */
-const editorHasFocus = () =>
-  !!document.activeElement?.closest('[data-panel="rule-editor"]');
-
 /**
  * The Rules page: the ordered rule list with its filter, ⋯ import
- * and export, drag to reorder, and the rule commands (⌘R, ⌘D, ⌘⌫, Space).
+ * and export, drag to reorder, and the rule commands (⌘D, ⌘⌫, Space).
  * The editor in the right panel is `RuleEditorContainer`.
  */
 export function RulesPageContainer() {
@@ -88,7 +82,6 @@ export function RulesPageContainer() {
   const remove = useMutation('ruleDelete');
   const importRules = useMutation('rulesImport');
 
-  const [dryRun, setDryRun] = useState<DryRunRequest | null>(null);
   const [importing, setImporting] = useState<ImportState | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Rule | null>(null);
   const rulesMenu = useMenuButton();
@@ -158,17 +151,6 @@ export function RulesPageContainer() {
     selectRule(rule.id, true);
   };
 
-  // A new request object each time, so ⌘R again runs again.
-  const startDryRun = (ruleIds?: string[]) => setDryRun({ ruleIds });
-
-  // Unsaved edits run as they stand (read-only until saved).
-  const dryRunRule = (entry: RuleEntry | undefined) => {
-    if (!entry) return;
-    const draft = ruleDraft(entry.rule);
-    if (draft) setDryRun({ ruleIds: [entry.rule.id], draft, edited: true });
-    else startDryRun([entry.rule.id]);
-  };
-
   const duplicateRule = (entry: RuleEntry | undefined) => {
     if (!entry) return;
     const newId = newRuleId();
@@ -214,11 +196,6 @@ export function RulesPageContainer() {
 
   useCommandHandler('rules.new', () => create(blankRule()));
   useCommandHandler('rules.import', () => void startImport());
-  useCommandHandler('rules.dryRunAll', () => {
-    if (editorHasFocus() && current) dryRunRule(current);
-    else startDryRun();
-  });
-  useCommandHandler('rules.dryRun', () => dryRunRule(current));
   useCommandHandler('rules.toggle', () => {
     if (current) void toggle.run({ ids: [current.rule.id] });
   });
@@ -416,9 +393,6 @@ export function RulesPageContainer() {
 
   const overlay = (
     <>
-      {dryRun && (
-        <DryRunContainer request={dryRun} onClose={() => setDryRun(null)} />
-      )}
       {importing && (
         <ImportChecklistPresenter
           title="Import rules"
@@ -456,11 +430,7 @@ export function RulesPageContainer() {
       header={header}
       list={list}
       footer={
-        <RulesFooterPresenter
-          shortcut={shortcutFor('rules.dryRunAll')}
-          onDryRunAll={() => startDryRun()}
-          question={<RulesListQuestionContainer />}
-        />
+        <RulesFooterPresenter question={<RulesListQuestionContainer />} />
       }
       overlay={overlay}
     />

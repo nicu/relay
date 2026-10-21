@@ -62,8 +62,3 @@ export function OutcomeStatus({
 }) {
   return <span className={`${styles.status} ${styles[tone]}`}>{children}</span>;
 }
-
-/** Pretty-printed JSON (or any preformatted text) in a scrolling block. */
-export function CodeBlock({ children }: { children: string }) {
-  return <pre className={styles.code}>{children}</pre>;
-}

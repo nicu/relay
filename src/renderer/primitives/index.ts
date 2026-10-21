@@ -180,7 +180,6 @@ export {
 export { ShortcutKeys } from './ShortcutKeys';
 export { ModalSheet } from './Sheet';
 export {
-  CodeBlock,
   OutcomeDetail,
   OutcomeLabel,
   OutcomeRow,

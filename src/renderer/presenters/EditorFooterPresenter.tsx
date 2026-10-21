@@ -10,7 +10,7 @@ export interface EditorFooterAction {
 
 /**
  * An editor panel's footer: the leading action (Delete, Reset to default) …
- * the secondary one (Dry run, Duplicate); while edited, `Restore` (when
+ * the secondary one, when given (Duplicate); while edited, `Restore` (when
  * given) and `Save ⌘S` too, and the secondary one steps back. `question`
  * (the stored-changes question) sits above Save while edited.
  */
@@ -24,7 +24,7 @@ export function EditorFooterPresenter({
   question,
 }: {
   lead: EditorFooterAction;
-  secondary: EditorFooterAction;
+  secondary?: EditorFooterAction;
   /** Edits not saved yet: Save (and Restore) show. */
   unsaved: boolean;
   saveShortcut?: string;
@@ -42,13 +42,15 @@ export function EditorFooterPresenter({
           {lead.label}
         </Button>
         <span className={styles.start} />
-        <Button
-          variant={unsaved ? 'flat' : 'default'}
-          shortcut={secondary.shortcut}
-          onClick={secondary.onClick}
-        >
-          {secondary.label}
-        </Button>
+        {secondary && (
+          <Button
+            variant={unsaved ? 'flat' : 'default'}
+            shortcut={secondary.shortcut}
+            onClick={secondary.onClick}
+          >
+            {secondary.label}
+          </Button>
+        )}
         {unsaved && (
           <>
             {onRestore && (

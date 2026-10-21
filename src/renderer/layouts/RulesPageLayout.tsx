@@ -5,7 +5,7 @@ interface RulesPageLayoutProps {
   header: ReactNode;
   list: ReactNode;
   footer: ReactNode;
-  /** Dialogs over the window (dry run, import, confirm). */
+  /** Dialogs over the window (import, confirm). */
   overlay?: ReactNode;
   /** The page itself, for measuring its width. */
   pageRef?: Ref<HTMLDivElement>;

@@ -139,6 +139,8 @@ What a rule does is shown in the editor, under the rule, as it is being edited: 
 
 **Test a change…** (`rules.test` → `rules.testChange`, ⌘K and the Preview's link). A dialog: pick an issue (any stored one, or the example issue), a kind of change and its values (status from / to, who, field). It runs every rule, the open draft in its place, and lists each in order: ✓ / ✗ per condition with the value seen, _Stop_, the actions it would take and the final level. It answers "why didn't this reach Inbox?". The same check is the tool `rules_test` ([From the Assistant and MCP](#from-the-assistant-and-mcp)).
 
+In the renderer: `RulePreviewContainer`, last in `RuleFormContainer`, reads `useRulePreview(draft, replaces)` (`replaces` when the draft edits a saved rule), which runs again once edits rest and when rules or Inbox change; it keeps the last preview while the next runs. It handles `rules.test` (the newest mounted Preview's, so the Rule from an event dialog's wins over the Rules page's editor) and opens `RuleTestContainer`, whose verdict comes from `useRuleTest`. Examples and the verdict draw with `RuleVerdictPresenter`, each rule's conditions and actions with `RuleOutcomesPresenter`, Last 30 days as `RailListContainer` rows.
+
 ## Saving: stored changes
 
 A rule decides changes as they arrive. Changes that already arrived are re-decided only when the user says so, and the question is asked where the rule is saved.

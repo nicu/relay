@@ -1,0 +1,17 @@
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.subject {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+}
+
+.marks {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+}

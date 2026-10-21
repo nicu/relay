@@ -41,10 +41,12 @@ export function Dialog({
 
   useEffect(() => {
     const back = holdFocus();
-    // The first control in the body or footer; the header's × is skipped.
-    ref.current
-      ?.querySelector<HTMLElement>('button:not([data-close]), input')
-      ?.focus();
+    // The control that asks for it, else the first in the body or footer;
+    // the header's × is skipped.
+    (
+      ref.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+      ref.current?.querySelector<HTMLElement>('button:not([data-close]), input')
+    )?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       // A float over the dialog (a menu, a picker) closes first.

@@ -14,11 +14,13 @@ import {
   isEventRule,
   isGroup,
   needsValue,
+  ruleIssueKeys,
   type Action,
   type ChangeKind,
   type ConditionRow,
   type Conditions,
   type Rule,
+  type RuleEnds,
   type StatusRef,
   type Trigger,
   type UserRef,
@@ -201,6 +203,21 @@ export function actionTokens(action: Action): RuleToken[] {
 export function ruleSentence(rule: Rule): RuleToken[] {
   const tokens: RuleToken[] = [];
   const word = (text: string) => tokens.push({ text, kind: 'word' });
+  // A rule for specific issues leads with them ("PAY-12: When it moves to
+  // …"); their Issue is rows aren't said again.
+  const keys = ruleIssueKeys(rule);
+  if (keys.length > 0) {
+    tokens.push({ text: `${keys.join(', ')}:`, kind: 'value' });
+    rule = {
+      ...rule,
+      if: {
+        ...rule.if,
+        conditions: rule.if.conditions.filter(
+          (c) => isGroup(c) || c.field !== 'issue' || c.op !== 'is',
+        ),
+      },
+    };
+  }
   const schedule = rule.on.find((t) => t.type === 'schedule');
   if (rule.subject === 'day') word('On a day that is');
   else if (rule.on.some((t) => t.type === 'change')) word('When');
@@ -234,12 +251,23 @@ export function ruleSentence(rule: Rule): RuleToken[] {
     }
   } else {
     block(rule.if);
-    if (rule.if.conditions.length === 0) word('nothing yet');
+    if (rule.if.conditions.length === 0 && keys.length === 0) {
+      word('nothing yet');
+    }
   }
   word('→');
   for (const action of rule.then) tokens.push(...actionTokens(action));
   if (rule.then.length === 0) word('nothing');
   return tokens;
+}
+
+/** When a rule ends, as the editor's Ends row reads it. */
+export function endsText(ends: RuleEnds | undefined): string {
+  if (!ends) return 'Never';
+  if ('on' in ends) return 'On a date';
+  return ends.after === 'match'
+    ? 'After its first match'
+    : 'Once the issue is done';
 }
 
 /** The editor's summary of one action's settings. */

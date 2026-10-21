@@ -15,6 +15,8 @@ export type ConditionValueView =
       text: string;
       onOpen: (e: MouseEvent<HTMLElement>) => void;
       open: boolean;
+      /** Focused as its dialog opens: the value left to pick. */
+      autoFocus?: boolean;
     }
   | {
       mode: 'number';
@@ -70,6 +72,7 @@ export function RuleConditionRowPresenter({
           <FragPart
             variant={value.text ? 'grow' : 'placeholder'}
             expanded={value.open}
+            autoFocus={value.autoFocus}
             onClick={value.onOpen}
           >
             {value.text || 'Value'}

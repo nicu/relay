@@ -1,4 +1,6 @@
 import type { InboxEvent, InboxItem } from '../../shared/data/inbox';
+import { ruleForIssue } from '../../shared/rules/factory';
+import type { RuleDraftRequest } from '../containers/RuleFromEventContainer';
 import { useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
 import type { useNavigation } from './useNavigation';
@@ -6,8 +8,10 @@ import { selectRule } from './useRulesCursor';
 
 /**
  * The window's rule handlers: edit a rule on the Rules page, Re-check Inbox
- * (`onRecheck` asks first), and "Hide changes like this" (`onFromEvent`
- * gets the event).
+ * (`onRecheck` asks first), "Hide changes like this" (`onFromEvent` gets the
+ * event), and the rule dialog over other drafts (`onDraft`): "Notify me
+ * when…" for an issue (the one the window shows without a key), the
+ * Assistant's rule card's.
  */
 export function useRuleCommands({
   navigation,
@@ -15,12 +19,17 @@ export function useRuleCommands({
   showInspector,
   onFromEvent,
   onRecheck,
+  shownIssue,
+  onDraft,
 }: {
   navigation: ReturnType<typeof useNavigation>;
   inboxItems: InboxItem[] | undefined;
   showInspector: () => void;
   onFromEvent: (event: InboxEvent) => void;
   onRecheck: () => void;
+  /** The issue the window shows: its page, a list's or Inbox's open one. */
+  shownIssue: () => string | null | undefined;
+  onDraft: (request: RuleDraftRequest) => void;
 }) {
   const [inboxCursor] = useInboxCursor();
 
@@ -43,4 +52,18 @@ export function useRuleCommands({
         : (item?.headline ?? item?.events.at(-1)));
     if (event) onFromEvent(event);
   });
+  // "Notify me when…", from an issue's menu or ⌘K on the shown issue.
+  useCommandHandler('rules.forIssue', (params) => {
+    const key = params?.key ?? shownIssue();
+    if (!key) return;
+    onDraft({
+      rule: ruleForIssue(key),
+      title: 'Notify me when…',
+      focusEmpty: true,
+    });
+  });
+  // Any draft, to edit and create (the Assistant's rule card's Edit…).
+  useCommandHandler('rules.openDraft', ({ rule, title }) =>
+    onDraft({ rule, title }),
+  );
 }

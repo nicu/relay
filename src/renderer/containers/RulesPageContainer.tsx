@@ -2,7 +2,8 @@ import { COMMANDS, type CommandId } from '../../shared/commands';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RulesImportPreview } from '../../shared/commands';
 import type { RuleEntry } from '../../shared/data/rules';
-import { ruleKind, type Rule } from '../../shared/rules/model';
+import { formatDayMonth } from '../../shared/format';
+import { isForIssues, ruleKind, type Rule } from '../../shared/rules/model';
 import { ruleSentence, triggerLabel } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
@@ -15,6 +16,7 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { RulesPageLayout } from '../layouts/RulesPageLayout';
+import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { RuleRowPresenter } from '../presenters/RuleRowPresenter';
@@ -48,6 +50,13 @@ interface ImportState {
   preview: RulesImportPreview;
   chosen: ReadonlySet<string>;
 }
+
+/** A row of the list: a rule, or the For specific issues heading. */
+type RuleListRow =
+  | { kind: 'rule'; entry: RuleEntry }
+  | { kind: 'section'; title: string; count: number };
+
+const SPECIFIC = 'section:specific';
 
 const matchesFilter = (rule: Rule, filter: RulesFilter) =>
   filter === 'all' || ruleKind(rule) === filter;
@@ -85,10 +94,31 @@ export function RulesPageContainer() {
   const rulesMenu = useMenuButton();
 
   const all = useMemo(() => rules.data?.rules ?? [], [rules.data]);
-  const shown = useMemo(
-    () => all.filter((entry) => matchesFilter(entry.rule, filter)),
-    [all, filter],
-  );
+  // Rules for specific issues sit under the rest, in their own section.
+  const { shown, rows } = useMemo(() => {
+    const listed = all.filter((entry) => matchesFilter(entry.rule, filter));
+    const general = listed.filter((e) => !isForIssues(e.rule));
+    const specific = listed.filter((e) => isForIssues(e.rule));
+    const row = (entry: RuleEntry): RuleListRow => ({ kind: 'rule', entry });
+    return {
+      shown: [...general, ...specific],
+      rows: [
+        ...general.map(row),
+        ...(specific.length > 0
+          ? [
+              {
+                kind: 'section' as const,
+                title: 'For specific issues',
+                count: specific.length,
+              },
+            ]
+          : []),
+        ...specific.map(row),
+      ],
+    };
+  }, [all, filter]);
+  const rowIndex = (id: string | null) =>
+    rows.findIndex((r) => r.kind === 'rule' && r.entry.rule.id === id);
   const current = all.find((entry) => entry.rule.id === cursor.current);
 
   // A rule just created here: selected before the list has it.
@@ -101,7 +131,7 @@ export function RulesPageContainer() {
     if (known && pendingNew.current === cursor.current) {
       pendingNew.current = null;
       // Bring the new rule into view.
-      const index = shown.findIndex((e) => e.rule.id === cursor.current);
+      const index = rowIndex(cursor.current);
       if (index >= 0) listRef.current?.moveTo(index, 'select');
     }
     if (shown.length === 0 || rules.status !== 'ready') return;
@@ -287,16 +317,18 @@ export function RulesPageContainer() {
     );
   } else {
     list = (
-      <VirtualListContainer<RuleEntry>
+      <VirtualListContainer<RuleListRow>
         handleRef={listRef}
-        items={shown}
-        getKey={(entry) => entry.rule.id}
+        items={rows}
+        getKey={(row) => (row.kind === 'rule' ? row.entry.rule.id : SPECIFIC)}
         estimateSize={() => rowHeight}
         measure
         vimKeys
         multiple={false}
+        isSelectable={(row) => row.kind === 'rule'}
+        skipUnselectable
         label="Rules"
-        getLabel={(entry) => entry.rule.name}
+        getLabel={(row) => (row.kind === 'rule' ? row.entry.rule.name : '')}
         selection={
           cursor.current ? new Set([cursor.current]) : new Set<string>()
         }
@@ -305,9 +337,12 @@ export function RulesPageContainer() {
           if (id) selectRule(id);
         }}
         onActivate={(ids) => ids[0] && selectRule(ids[0], true)}
-        onItemContextMenu={(entry, at) => rowMenu(entry, at)}
+        onItemContextMenu={(row, at) =>
+          row.kind === 'rule' && rowMenu(row.entry, at)
+        }
         onKeyDown={(event, navigation) => {
-          const entry = shown[navigation.focusedIndex];
+          const row = rows[navigation.focusedIndex];
+          const entry = row?.kind === 'rule' ? row.entry : undefined;
           if (!entry || event.metaKey || event.ctrlKey || event.altKey) {
             return false;
           }
@@ -333,19 +368,36 @@ export function RulesPageContainer() {
             }
           />
         }
-        renderItem={(entry, state) => (
-          <RuleRowPresenter
-            name={entry.rule.name}
-            tokens={ruleSentence(entry.rule)}
-            enabled={entry.rule.enabled}
-            onToggle={() => void toggle.run({ ids: [entry.rule.id] })}
-            when={entry.rule.on.map(triggerLabel).join(', ') || 'never'}
-            builtIn={!!entry.rule.builtIn}
-            selected={state.selected}
-            focused={state.focused}
-            {...reorderable.rowProps(entry.rule.id)}
-          />
-        )}
+        renderItem={(row, state) => {
+          if (row.kind === 'section') {
+            return (
+              <GroupHeaderPresenter
+                title={row.title}
+                count={row.count}
+                focused={state.focused}
+              />
+            );
+          }
+          const { rule } = row.entry;
+          return (
+            <RuleRowPresenter
+              name={rule.name}
+              tokens={ruleSentence(rule)}
+              enabled={rule.enabled}
+              onToggle={() => void toggle.run({ ids: [rule.id] })}
+              when={rule.on.map(triggerLabel).join(', ') || 'never'}
+              ended={
+                !rule.enabled && rule.endedAt
+                  ? `Ended ${formatDayMonth(rule.endedAt)}`
+                  : undefined
+              }
+              builtIn={!!rule.builtIn}
+              selected={state.selected}
+              focused={state.focused}
+              {...reorderable.rowProps(rule.id)}
+            />
+          );
+        }}
       />
     );
   }

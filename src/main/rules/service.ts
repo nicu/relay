@@ -51,6 +51,7 @@ import {
   type AssistantRequest,
   type Effect,
 } from './engine';
+import { endedByMatch, endedByState, doneWatched, endRules } from './ends';
 import { evaluate, type Subject } from './evaluate';
 import {
   dayFacts,
@@ -113,6 +114,8 @@ export function createRulesService(deps: RulesServiceDeps) {
   const { rules: repo, inbox } = deps;
   /** Starts Ask the Assistant runs (features/rules: `assistant.runRecipe`). */
   let startDrafts: (requests: AssistantRequest[]) => void = () => undefined;
+  /** Told when rules turned themselves off (features/rules: the list changed). */
+  let rulesEnded: () => void = () => undefined;
   /** Logs, hits and notifications kept locally (Settings → run history). */
   const keep = () => keepWindow(deps.preferences());
 
@@ -282,6 +285,31 @@ export function createRulesService(deps: RulesServiceDeps) {
     return map;
   };
 
+  /** Turns `ids` off as ended (docs/rules.md › Options, Ends). */
+  const end = (ids: Set<string>) => {
+    if (ids.size === 0) return false;
+    repo.replaceAll(endRules(repo.list(), ids, now()));
+    rulesEnded();
+    return true;
+  };
+
+  /**
+   * Rules due to end now: on their date, or once their issues are done.
+   * Checked after sync, when issues change, on the scheduler's tick and at
+   * launch. Returns whether any ended.
+   */
+  const checkEnds = () => {
+    const list = repo.list();
+    const issues = deps.issues.byKeys(doneWatched(list));
+    return end(
+      endedByState(
+        list,
+        isoDate(new Date(now())),
+        (key) => issues.get(key)?.status.category,
+      ),
+    );
+  };
+
   /** Writes a run's effects and log; returns the notifications it wants. */
   const apply = (result: RunResult, effects: Effect[]) => {
     const at = result.at;
@@ -403,6 +431,8 @@ export function createRulesService(deps: RulesServiceDeps) {
     // A run over part of the issues doesn't know what else still holds.
     const applied = keys ? effects.filter((e) => e.kind !== 'holds') : effects;
     const { pending, drafts } = apply(result, applied);
+    // Rules that end after their first match: this was it.
+    end(endedByMatch(repo.list(), result));
     // Queued once the run is stored; each lands in its conversation.
     if (drafts.length > 0) startDrafts(drafts);
     // Notify for Inbox items: a new event that reaches Inbox notifies, as
@@ -1150,6 +1180,11 @@ export function createRulesService(deps: RulesServiceDeps) {
     onDrafts(start: (requests: AssistantRequest[]) => void) {
       startDrafts = start;
     },
+    /** Who hears that rules ended (features/rules). */
+    onEnded(listener: () => void) {
+      rulesEnded = listener;
+    },
+    checkEnds,
     checkedWeeks,
     dayInputs,
     holding,
@@ -1166,6 +1201,8 @@ export function createRulesService(deps: RulesServiceDeps) {
       newEvents: StoredEvent[],
       options: { quiet?: boolean; first?: boolean } = {},
     ) {
+      // A rule past its date doesn't run again.
+      checkEnds();
       const snap = snapshot();
       const prune = () => {
         const before = now() - keep();
@@ -1175,6 +1212,7 @@ export function createRulesService(deps: RulesServiceDeps) {
       if (!deps.preferences().rulesRunAfterSync) {
         backfill(snap);
         resolveAsks(snap);
+        checkEnds();
         prune();
         return;
       }
@@ -1206,6 +1244,8 @@ export function createRulesService(deps: RulesServiceDeps) {
         noDrafts: options.first ? FIRST_SYNC : undefined,
       });
       resolveAsks(snap);
+      // Issues the sync moved to Done end the rules made for them.
+      checkEnds();
       prune();
     },
 

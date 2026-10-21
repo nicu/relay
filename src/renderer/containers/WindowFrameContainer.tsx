@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { assistantSetUp } from '../../shared/assistant';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issueOfPage, issuePage } from '../../shared/tabs';
-import type { Rule } from '../../shared/rules/model';
 import { epicView, issueTypeKind } from '../../shared/workflow';
 import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
@@ -67,7 +66,10 @@ import { RecipeEditorContainer } from './RecipeEditorContainer';
 import { RecipesPageContainer } from './RecipesPageContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { RecheckInboxContainer } from './RecheckInboxContainer';
-import { RuleFromEventContainer } from './RuleFromEventContainer';
+import {
+  RuleFromEventContainer,
+  type RuleDraftRequest,
+} from './RuleFromEventContainer';
 import { ruleFromEvent } from '../../shared/rules/factory';
 import { SettingsContainer, type SettingsRequest } from './SettingsContainer';
 import { SidebarContainer } from './SidebarContainer';
@@ -100,7 +102,7 @@ export function WindowFrameContainer() {
   );
   useRememberSelection(prefs.openTo === 'last');
   const [settings, setSettings] = useState<SettingsRequest | null>(null);
-  const [ruleDraft, setRuleDraft] = useState<Rule | null>(null);
+  const [ruleDraft, setRuleDraft] = useState<RuleDraftRequest | null>(null);
   const [recheck, setRecheck] = useState(false);
   const [logTime, setLogTime] = useState<LogTimeRequest | null>(null);
   const [newIssue, setNewIssue] = useState<NewIssueRequest | null>(null);
@@ -149,20 +151,21 @@ export function WindowFrameContainer() {
   const assigned = useIssueList('assigned');
   const inbox = useInbox();
   const [inboxCursor] = useInboxCursor();
-  // Log time on the issue asked for, else the one the window shows: its
-  // page, the list's or Week's panel, or Inbox's open item.
+  // The issue the window shows: its page, the list's or Week's panel, or
+  // Inbox's open item.
+  const shownIssue = () =>
+    pageIssue ??
+    (issueCursor.view === navigation.activeId ||
+    (navigation.activeId === 'week' && issueCursor.view === WEEK_CURSOR_VIEW)
+      ? issueCursor.key
+      : null) ??
+    (navigation.activeId === 'needs-me'
+      ? inbox.data?.items.find((item) => item.id === inboxCursor.current)?.issue
+          ?.key
+      : undefined);
+  // Log time on the issue asked for, else the one the window shows.
   useCommandHandler('worklog.log', (params) => {
-    const shownIssue =
-      pageIssue ??
-      (issueCursor.view === navigation.activeId ||
-      (navigation.activeId === 'week' && issueCursor.view === WEEK_CURSOR_VIEW)
-        ? issueCursor.key
-        : null) ??
-      (navigation.activeId === 'needs-me'
-        ? inbox.data?.items.find((item) => item.id === inboxCursor.current)
-            ?.issue?.key
-        : undefined);
-    const key = params?.key ?? shownIssue;
+    const key = params?.key ?? shownIssue();
     if (key) setLogTime({ key });
   });
   const [issueCursor] = useIssueCursor();
@@ -276,8 +279,10 @@ export function WindowFrameContainer() {
     navigation,
     inboxItems: inbox.data?.items,
     showInspector,
-    onFromEvent: (event) => setRuleDraft(ruleFromEvent(event)),
     onRecheck: () => setRecheck(true),
+    onFromEvent: (event) => setRuleDraft({ rule: ruleFromEvent(event) }),
+    shownIssue,
+    onDraft: setRuleDraft,
   });
   useRecipeCommands({ navigation, showInspector });
   // The Settings modal, over whatever this window shows.
@@ -513,7 +518,8 @@ export function WindowFrameContainer() {
       {recheck && <RecheckInboxContainer onClose={() => setRecheck(false)} />}
       {ruleDraft && (
         <RuleFromEventContainer
-          initial={ruleDraft}
+          key={ruleDraft.rule.id}
+          request={ruleDraft}
           onClose={() => setRuleDraft(null)}
         />
       )}

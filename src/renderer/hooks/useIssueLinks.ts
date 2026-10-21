@@ -44,6 +44,8 @@ export interface IssueEntries {
   copyLink: MenuAction;
   /** Ask the Assistant ▸: its recipes, its conversation. */
   askAssistant: MenuAction;
+  /** Notify me when…: a rule for this issue (docs/rules.md). */
+  notifyMe: MenuAction;
 }
 
 export interface IssueEntryOptions extends IssueLinkOptions {
@@ -131,6 +133,11 @@ export function useIssueEntries() {
           // Its recipes, read when it opens.
           submenu: () => (key ? issueRecipeEntries(key) : []),
         },
+        notifyMe: entry(
+          'rules.forIssue',
+          'Notify me when…',
+          (key) => void runCommand('rules.forIssue', { key }),
+        ),
       };
     },
     [keymap, prefs.issuePreview],
@@ -171,6 +178,8 @@ export function issueMenu(
     [entries.copyKey, entries.copyLink, ...copy],
     // Only once a model is set up.
     assistantReady() ? [entries.askAssistant] : [],
+    // After the shared block, before the surface's own.
+    [entries.notifyMe],
     actions,
     trailing,
   ].filter((part) => part.length > 0);

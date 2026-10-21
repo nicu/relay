@@ -35,6 +35,8 @@ interface FragPartProps {
   /** Accessible name when the text alone is unclear. */
   label?: string;
   expanded?: boolean;
+  /** Takes focus when its dialog opens (a value left to pick). */
+  autoFocus?: boolean;
   onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   children: ReactNode;
 }
@@ -45,6 +47,7 @@ export function FragPart({
   chevron,
   label,
   expanded,
+  autoFocus,
   onClick,
   children,
 }: FragPartProps) {
@@ -52,6 +55,7 @@ export function FragPart({
     <button
       type="button"
       className={`${styles.part} ${styles[variant]}`}
+      data-autofocus={autoFocus || undefined}
       aria-label={label}
       aria-haspopup="true"
       aria-expanded={expanded}
@@ -67,16 +71,19 @@ export function FragPart({
   );
 }
 
-/** A number typed straight into the row (durations, counts). */
+/** A number (durations, counts) or a date typed straight into the row. */
 export function FragInput({
   label,
   value,
   suffix,
+  type = 'number',
   onChange,
 }: {
   label: string;
   value: string;
   suffix?: string;
+  /** `date`: an ISO day (YYYY-MM-DD). */
+  type?: 'number' | 'date';
   onChange: (value: string) => void;
 }) {
   return (
@@ -84,9 +91,10 @@ export function FragInput({
       <input
         className={styles.input}
         aria-label={label}
-        inputMode="decimal"
+        {...(type === 'date'
+          ? { type: 'date' }
+          : { inputMode: 'decimal' as const, placeholder: '0' })}
         value={value}
-        placeholder="0"
         onChange={(event) => onChange(event.target.value)}
       />
       {suffix && <span className={styles.suffix}>{suffix}</span>}

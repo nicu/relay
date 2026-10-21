@@ -16,6 +16,8 @@ interface RuleRowPresenterProps {
   onToggle: () => void;
   /** When it runs: "on change", "weekdays 9:00". */
   when: string;
+  /** "Ended 21 Oct": it turned itself off (Ends). */
+  ended?: string;
   builtIn: boolean;
   selected: boolean;
   focused: boolean;
@@ -38,6 +40,7 @@ export function RuleRowPresenter({
   enabled,
   onToggle,
   when,
+  ended,
   builtIn,
   ...row
 }: RuleRowPresenterProps) {
@@ -67,7 +70,7 @@ export function RuleRowPresenter({
       tags={
         <>
           {builtIn && <RuleTag>default</RuleTag>}
-          <RuleTag>{when}</RuleTag>
+          <RuleTag>{ended ?? when}</RuleTag>
         </>
       }
     />

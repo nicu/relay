@@ -18,6 +18,7 @@ import {
   type Match,
   type Op,
   type Rule,
+  type RuleEnds,
   type StatusRef,
   type Trigger,
   type UserRef,
@@ -109,7 +110,27 @@ function row(value: unknown): ConditionRow | null {
   if (!Object.hasOwn(FIELDS, field)) return null;
   const ops = FIELDS[field].ops;
   const op = ops.includes(value.op as Op) ? (value.op as Op) : ops[0];
-  return { field, op, value: conditionValue(field, value.value) };
+  const read = conditionValue(field, value.value);
+  // Issue keys as Jira writes them, once each.
+  return {
+    field,
+    op,
+    value:
+      field === 'issue'
+        ? [...new Set((read as string[]).map((k) => k.trim().toUpperCase()))]
+        : read,
+  };
+}
+
+/** When a rule turns itself off; anything else is never. */
+function ends(value: unknown): RuleEnds | undefined {
+  if (!isObject(value)) return undefined;
+  if (value.after === 'match' || value.after === 'done') {
+    return { after: value.after };
+  }
+  return /^\d{4}-\d{2}-\d{2}$/.test(str(value.on))
+    ? { on: str(value.on) }
+    : undefined;
 }
 
 function condition(value: unknown): Condition | null {
@@ -262,6 +283,8 @@ export function normalizeRule(value: unknown): Rule | null {
   const options = isObject(value.options) ? value.options : {};
   const builtIn = str(value.builtIn) || undefined;
   const problem = str(value.problem) || undefined;
+  const until = ends(value.ends);
+  const endedAt = num(value.endedAt);
   return {
     id,
     name: str(value.name, 'Untitled rule'),
@@ -279,6 +302,8 @@ export function normalizeRule(value: unknown): Rule | null {
       stopOnMatch: bool(options.stopOnMatch, DEFAULT_OPTIONS.stopOnMatch),
     },
     ...(problem ? { problem } : {}),
+    ...(until ? { ends: until } : {}),
+    ...(endedAt !== null ? { endedAt } : {}),
   };
 }
 

@@ -3,6 +3,8 @@ import { Button, Dialog } from '../primitives';
 import styles from './RuleFromEventPresenter.module.css';
 
 interface RuleFromEventPresenterProps {
+  /** "Hide changes like this", "Notify me when…". */
+  title: string;
   /** The rule editor (`RuleFormContainer`) over the draft. */
   form: ReactNode;
   canCreate: boolean;
@@ -13,8 +15,12 @@ interface RuleFromEventPresenterProps {
   onCreate: () => void;
 }
 
-/** "Hide changes like this": the rule editor in a dialog, and Create. */
+/**
+ * "Hide changes like this", "Notify me when…": the rule editor in a dialog,
+ * and Create.
+ */
 export function RuleFromEventPresenter({
+  title,
   form,
   canCreate,
   question,
@@ -24,7 +30,7 @@ export function RuleFromEventPresenter({
 }: RuleFromEventPresenterProps) {
   return (
     <Dialog
-      title="Hide changes like this"
+      title={title}
       onDismiss={onCancel}
       footer={
         <>

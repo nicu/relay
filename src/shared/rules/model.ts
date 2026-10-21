@@ -256,6 +256,30 @@ export function conditionRows(
   );
 }
 
+/**
+ * The issues a rule is for (docs/rules.md › Rules for specific issues): the
+ * keys of its _Issue is_ rows at the top level of On issues where (If), when
+ * every row there must hold. Empty: a general rule.
+ */
+export function ruleIssueKeys(rule: Pick<Rule, 'subject' | 'if'>): string[] {
+  if (rule.subject !== 'issue') return [];
+  const { match, conditions } = rule.if;
+  if (match === 'any' && conditions.length > 1) return [];
+  const keys = conditions.flatMap((c) =>
+    !isGroup(c) &&
+    c.field === 'issue' &&
+    c.op === 'is' &&
+    Array.isArray(c.value)
+      ? (c.value as string[])
+      : [],
+  );
+  return [...new Set(keys)];
+}
+
+/** A rule for specific issues: listed under For specific issues. */
+export const isForIssues = (rule: Pick<Rule, 'subject' | 'if'>) =>
+  ruleIssueKeys(rule).length > 0;
+
 /** Every status a rule names, in conditions and actions. */
 export function ruleStatuses(rule: Rule): StatusRef[] {
   const found: StatusRef[] = [];

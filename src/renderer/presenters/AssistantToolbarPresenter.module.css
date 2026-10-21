@@ -7,7 +7,9 @@
   padding: 0 var(--sp-6);
 }
 
+/* A flex box, so the title's text truncates instead of running under the tools. */
 .title {
+  display: flex;
   min-width: 0;
 }
 

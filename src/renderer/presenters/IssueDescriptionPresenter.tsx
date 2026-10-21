@@ -34,7 +34,7 @@ export interface IssueDescriptionPresenterProps {
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
   renderAttachment?: RenderAttachment;
-  /** Set when it can be edited here: an Edit button by the heading. */
+  /** Set when it can be edited here: a pencil by the heading, on hover or focus. */
   onEdit?: () => void;
   /** A description change not in Jira yet, or refused. */
   mark?: SyncMarkView;
@@ -73,8 +73,18 @@ export function IssueDescriptionPresenter({
           {mark && <SyncMark {...mark} size="xs" />}
         </>
       }
-      actions={
-        onEdit && !editing && <GhostButton label="Edit" onClick={onEdit} />
+      // As the rich fields': the pencil shows on hover or focus.
+      hover={
+        onEdit &&
+        !editing && (
+          <GhostButton
+            icon="pencil"
+            label="Edit"
+            title="Edit Description"
+            iconOnly
+            onClick={onEdit}
+          />
+        )
       }
     >
       {error && <Text variant="error">{error}</Text>}

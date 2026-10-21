@@ -6,6 +6,7 @@ import {
   useConversations,
   useIssueConversation,
 } from '../data/useConversations';
+import { useIssueDetails } from '../data/useIssueDetails';
 import {
   clearChosenChat,
   showInSidebar,
@@ -21,6 +22,7 @@ import { selectConversation } from '../hooks/useConversationCursor';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { AssistantSidebarLayout } from '../layouts/AssistantSidebarLayout';
+import { issueTypeView } from '../view/issueShape';
 import { AssistantSidebarHeaderPresenter } from '../presenters/AssistantSidebarHeaderPresenter';
 import { AssistantToolbarPresenter } from '../presenters/AssistantToolbarPresenter';
 import { ConversationComposerContainer } from './ConversationComposerContainer';
@@ -141,13 +143,18 @@ export function AssistantSidebarContainer({
     !!conversation,
   );
 
+  // The toolbar's issue: its type leads the key.
+  const toolbarKey = conversation ? conversation.issueKey : key;
+  const toolbarIssue = useIssueDetails(toolbarKey ?? '').data?.issue;
+
   return (
     <AssistantSidebarLayout
       name={`assistant:${key}`}
       header={<AssistantSidebarHeaderPresenter sideSwitch={sideSwitch} />}
       toolbar={
         <AssistantToolbarPresenter
-          issueKey={conversation ? conversation.issueKey : key}
+          issueKey={toolbarKey}
+          type={issueTypeView(toolbarIssue?.type)}
           title={(!fresh && conversation?.title) || 'new chat'}
           newChatShortcut={shortcutFor('assistant.newSidebarChat')}
           onNewChat={() =>

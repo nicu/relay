@@ -16,7 +16,8 @@ export type PanelSide = 'details' | 'assistant';
 
 /**
  * One window's side panel state (docs/ui-structure.md › Switched side
- * panels): which side shows, kept across pages and reloads, and the chat a
+ * panels): which side shows, kept across pages (each launch starts on
+ * Details), and the chat a
  * user picked (History, Move to sidebar, New chat) instead of the scope's
  * newest. A pick belongs to its issue, so every view that selects the issue
  * (its page, My work, an epic) shows the same chat; a general chat moved
@@ -33,32 +34,14 @@ export interface AssistantSideState {
 /** The issue a scope is about: the chat's key, and what `chosen` matches. */
 export const scopeKeyOf = (scope: AssistantScope) => scope.key;
 
-const STORAGE_KEY = 'relay.panelSide';
-
-function readSide(): PanelSide {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === '"assistant"'
-      ? 'assistant'
-      : 'details';
-  } catch {
-    return 'details';
-  }
-}
-
 const state = createLocalStore<AssistantSideState>({
-  side: readSide(),
+  side: 'details',
   chats: {},
   general: null,
 });
 
 function set(next: Partial<AssistantSideState>) {
-  const value = { ...state.get(), ...next };
-  state.set(value);
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(value.side));
-  } catch {
-    // Storage unavailable: keep it for this session.
-  }
+  state.set({ ...state.get(), ...next });
 }
 
 /** The side panel's state in this window. */

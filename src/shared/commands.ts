@@ -753,6 +753,11 @@ export interface CommandMap {
   'rules.test': Spec;
   /** Window: "Notify me when…" for an issue (the shown one when no params). */
   'rules.forIssue': Spec<{ key: string } | undefined>;
+  /**
+   * Window: a rule draft in the rule dialog (Rule from an event's), to edit
+   * and create: the Assistant's rule card's Edit….
+   */
+  'rules.openDraft': Spec<{ rule: Rule; title?: string }>;
   // Rules (window): act on the selected rule.
   'rules.toggle': Spec;
   'rules.duplicate': Spec;
@@ -1905,6 +1910,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Test a Change…',
     palette: { section: 'rules', keywords: 'why inbox rule debug simulate' },
   },
+  'rules.openDraft': { host: 'window', title: 'Edit Rule Draft' },
   'rules.forIssue': {
     host: 'window',
     title: 'Notify Me When…',

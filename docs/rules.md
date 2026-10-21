@@ -135,7 +135,7 @@ What a rule does is shown in the editor, under the rule, as it is being edited: 
 - Each example is one line: the change as Inbox words it ("Misi Reman changed status: In Dev → Ready to test - dev"), ✓ or ✗ with the condition that decided, and the outcome across **all** rules: the level, which rule set it, Notify, and what else touched it ("also reaches Inbox via _Status changed by someone else_", "hidden first: _Hide QA noise_ stops it"). That is where duplicates and conflicts show up.
 - At most six examples.
 
-**Last 30 days**. The stored changes the rule matches ("Would have caught 3 changes"), as list rows, each marked when its outcome differs from today ("would come in", "already in Inbox"). Empty reads "Nothing in the last 30 days".
+**Last 30 days**. The stored changes the rule matches ("Would have caught 3 changes"), as list rows, each marked when its outcome differs from today ("would come in", "already in Inbox"). Empty reads "Nothing in the last 30 days". A state or day rule lists the involved issues and workdays it holds for now instead ("would come in" when it doesn't hold for them yet). The examples are built in `src/main/rules/examples.ts`.
 
 **Test a change…** (`rules.test` → `rules.testChange`, ⌘K and the Preview's link). A dialog: pick an issue (any stored one, or the example issue), a kind of change and its values (status from / to, who, field). It runs every rule, the open draft in its place, and lists each in order: ✓ / ✗ per condition with the value seen, _Stop_, the actions it would take and the final level. It answers "why didn't this reach Inbox?". The same check is the tool `rules_test` ([From the Assistant and MCP](#from-the-assistant-and-mcp)).
 

@@ -16,10 +16,3 @@
 .anchor {
   display: inline-flex;
 }
-
-/* The side panel's switch leads and never gives way. */
-.switch {
-  display: inline-flex;
-  flex: none;
-  margin-right: var(--sp-4);
-}

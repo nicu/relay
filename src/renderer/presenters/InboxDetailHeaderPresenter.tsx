@@ -64,7 +64,10 @@ export interface DetailHeaderLeave {
 }
 
 interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
-  /** First in the row: the side panel's `Issue | ✦ Assistant` switch. */
+  /**
+   * The side panel's `Issue | ✦ Assistant` switch: alone in the header, the
+   * issue and its buttons on the toolbar row under it, as the Assistant's.
+   */
   sideSwitch?: ReactNode;
   issueKey: string;
   status?: { kind: StatusKind; name: string };
@@ -84,7 +87,8 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
 /**
  * `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⌁ 🔗 | ↗ ⧉` atop a side
  * panel: the item's triage (Inbox), the issue’s tools, then the way out.
- * What doesn't fit folds into the bar's ⋯.
+ * What doesn't fit folds into the bar's ⋯. With the side panel's switch,
+ * that row is the toolbar under a header holding only the switch.
  */
 export function InboxDetailHeaderPresenter({
   sideSwitch,
@@ -98,9 +102,10 @@ export function InboxDetailHeaderPresenter({
   snoozeRef,
   ...leave
 }: InboxDetailHeaderPresenterProps) {
-  return (
+  const row = (
     <HeaderBar
-      dense
+      dense={!sideSwitch}
+      toolbar={!!sideSwitch}
       actions={
         <>
           {actions && (
@@ -168,7 +173,6 @@ export function InboxDetailHeaderPresenter({
         </>
       }
     >
-      {sideSwitch && <span className={styles.switch}>{sideSwitch}</span>}
       {status && <StatusIcon kind={status.kind} />}
       <span className={styles.key}>
         {type && <IssueTypeIcon kind={type.kind} label={type.name} />}
@@ -182,6 +186,13 @@ export function InboxDetailHeaderPresenter({
         </span>
       )}
     </HeaderBar>
+  );
+  if (!sideSwitch) return row;
+  return (
+    <>
+      <HeaderBar dense tabs={sideSwitch} />
+      {row}
+    </>
   );
 }
 

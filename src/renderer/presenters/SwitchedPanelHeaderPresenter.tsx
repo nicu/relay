@@ -16,8 +16,10 @@ import {
 
 /**
  * A switched side panel's header: its panes as a `Segmented` (`■ Epic | ◐ PAY-776`),
- * or the side panel's one switch that names them, then the shown pane's
- * tools and, after a divider, Open in tab and Open in browser.
+ * then the shown pane's tools and, after a divider, Open in tab and Open in
+ * browser. With the side panel's one switch that names them, the switch is
+ * alone in the header and the tools are on the toolbar row under it, as the
+ * Assistant's.
  */
 export function SwitchedPanelHeaderPresenter<V extends string>({
   sideSwitch,
@@ -37,30 +39,37 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
   onShow: (pane: V) => void;
   tools: DetailHeaderTool[];
 }) {
+  const actions = (
+    <>
+      {tools.map(({ priority = TOOL, ...tool }) => (
+        <HeaderItem key={tool.label} priority={priority}>
+          <ToolButton size="header" {...tool} />
+        </HeaderItem>
+      ))}
+      <HeaderItem priority={LEAVE}>
+        <DetailHeaderLeaveButtons {...leave} />
+      </HeaderItem>
+    </>
+  );
+  if (sideSwitch) {
+    return (
+      <>
+        <HeaderBar dense tabs={sideSwitch} />
+        <HeaderBar toolbar actions={actions} />
+      </>
+    );
+  }
   return (
     <HeaderBar
       dense
-      actions={
-        <>
-          {tools.map(({ priority = TOOL, ...tool }) => (
-            <HeaderItem key={tool.label} priority={priority}>
-              <ToolButton size="header" {...tool} />
-            </HeaderItem>
-          ))}
-          <HeaderItem priority={LEAVE}>
-            <DetailHeaderLeaveButtons {...leave} />
-          </HeaderItem>
-        </>
-      }
+      actions={actions}
       tabs={
-        sideSwitch ?? (
-          <Segmented
-            label={label}
-            options={panes}
-            value={shown}
-            onChange={onShow}
-          />
-        )
+        <Segmented
+          label={label}
+          options={panes}
+          value={shown}
+          onChange={onShow}
+        />
       }
     />
   );

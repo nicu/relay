@@ -119,6 +119,9 @@
 .cardTitle {
   font-size: var(--text-base);
   line-height: var(--leading-card);
+  /* A long identifier in a title (`CalculateCancellationOutcome`) breaks
+     inside the card instead of running past it. */
+  overflow-wrap: anywhere;
 }
 
 .issueKey {

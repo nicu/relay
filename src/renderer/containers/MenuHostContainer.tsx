@@ -106,12 +106,19 @@ function MenuContainer({ request }: { request: MenuRequest }) {
     return found;
   };
 
+  // The submenu each level last asked for: one that loads after the pointer
+  // moved on (to another row, or out) is dropped, not opened late.
+  const wanted = useRef<(Item | undefined)[]>([]);
   const close = (chosen?: () => void) => request.close(chosen);
   const openSub = (depth: number, item: Item, row: Element, lit = false) => {
     if (levels[depth + 1]?.from === item) return;
+    wanted.current = wanted.current.slice(0, depth + 1);
+    wanted.current[depth + 1] = item;
     void load(item).then((entries) =>
       setLevels((current) =>
-        current.length > depth && current[depth]
+        wanted.current[depth + 1] === item &&
+        current.length > depth &&
+        current[depth]
           ? [
               ...current.slice(0, depth + 1),
               {
@@ -127,10 +134,12 @@ function MenuContainer({ request }: { request: MenuRequest }) {
       ),
     );
   };
-  const closeFrom = (depth: number) =>
+  const closeFrom = (depth: number) => {
+    wanted.current = wanted.current.slice(0, depth);
     setLevels((current) =>
       current.length > depth ? current.slice(0, depth) : current,
     );
+  };
 
   return (
     <>
@@ -320,7 +329,7 @@ function MenuLevel({
       if (entry && isItem(entry) && entry.submenu && entry.enabled !== false) {
         const row = document.getElementById(rowId(index));
         if (row) onOpenSub(entry, row);
-      } else if (open) onCloseSubs();
+      } else onCloseSubs();
     };
     if (open && heading.current)
       hover.current = setTimeout(change, HOVER_DELAY);

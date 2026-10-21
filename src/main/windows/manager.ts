@@ -97,6 +97,17 @@ export class WindowManager {
       if (this.windows.get(kind) === win) this.windows.delete(kind);
     });
     win.once('ready-to-show', () => win.show());
+    // A renderer that throws before devtools open leaves only a blank
+    // window; its errors land in the terminal instead.
+    win.webContents.on('console-message', (event) => {
+      if (event.level === 'error')
+        console.error(
+          `[${kind}] ${event.message} (${event.sourceId}:${event.lineNumber})`,
+        );
+    });
+    win.webContents.on('render-process-gone', (_event, details) => {
+      console.error(`[${kind}] renderer gone: ${details.reason}`);
+    });
     forwardWindowState(win);
 
     if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {

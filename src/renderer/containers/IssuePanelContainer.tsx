@@ -34,6 +34,8 @@ import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useIssueSeen } from '../hooks/useIssueSeen';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
+import { useResizableSize } from '../hooks/useResizableSize';
+import { useTokenPx } from '../hooks/useTokenPx';
 import { useStore } from '../hooks/useStore';
 import { IssuePanelLayout } from '../layouts/IssuePanelLayout';
 import {
@@ -91,18 +93,6 @@ const RECENT = 50;
  * search results, the issue page).
  */
 export type IssuePanelView = 'needs-me' | 'issue';
-
-const SNOOZE = 'Snooze…';
-
-// The composer's own buttons; status and time live in the labels and the
-// header, so only Inbox's Snooze is here.
-const COMPOSER_ACTIONS: Record<
-  IssuePanelView,
-  { label: string; disabledReason?: string }[]
-> = {
-  'needs-me': [{ label: SNOOZE }],
-  issue: [],
-};
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
 
@@ -198,6 +188,16 @@ function IssueWithDetails({
   );
   const draftAdf = draft?.key === issueKey ? editorToAdf(draft.doc) : null;
   const composer = useRef<RichTextEditorHandle>(null);
+  const composerInput = useRef<HTMLDivElement>(null);
+  // Grows with its text until dragged; then that height, in every panel.
+  const composerHeight = useResizableSize({
+    key: 'relay.composerHeight',
+    fallback: null,
+    measure: () => composerInput.current?.offsetHeight ?? 0,
+    min: useTokenPx('--composer-input-h'),
+    max: useTokenPx('--composer-input-resize-max-h'),
+    edge: 'top',
+  });
   const mentions = useMentions();
   const attachFiles = useAttachFiles(issueKey);
   const addComment = useMutation('issueCommentAdd');
@@ -701,7 +701,6 @@ function IssueWithDetails({
         // Under a thread only: not while it loads, can't load or isn't stored.
         fetched && (
           <IssueComposerPresenter
-            actions={COMPOSER_ACTIONS[view]}
             shortcut={bindingLabel('Mod+Enter', platform)}
             editor={
               <RichTextEditor
@@ -722,9 +721,9 @@ function IssueWithDetails({
             }
             empty={!draftAdf || isEmptyAdf(draftAdf)}
             onComment={sendComment}
-            onAction={(label) => {
-              if (label === SNOOZE) void runCommand('inbox.snooze', undefined);
-            }}
+            resize={composerHeight.handle}
+            inputHeight={composerHeight.size}
+            inputRef={composerInput}
           />
         )
       }

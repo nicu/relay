@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react';
+import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { closeMenu, requestMenu } from '../hooks/menuHost';
 import { useKeymap } from '../hooks/useKeymap';
 import { useMouseNavigation } from '../hooks/useMouseNavigation';
@@ -32,7 +33,9 @@ export function AppContainer() {
   useOnlineSignal();
 
   // tokens.css scales text and rows from these attributes (docs/settings.md).
-  const { density, fontSize, accent } = useStore('app.preferences');
+  // Can be undefined while the window's first store read is refused.
+  const { density, fontSize, accent } =
+    useStore('app.preferences') ?? DEFAULT_PREFERENCES;
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.density = density;

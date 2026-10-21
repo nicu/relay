@@ -65,8 +65,11 @@
   --key-ink: currentColor;
 }
 
-.tab:hover {
-  background: var(--widget);
+/* Lighter than the selected pill, so a clicked tab visibly turns on
+   while the pointer is still over it. */
+.tab:hover:not(.on) {
+  background: var(--hover);
+  color: var(--text);
 }
 
 .tab:focus-visible {
@@ -88,7 +91,7 @@
   font-weight: var(--weight-medium);
 }
 
-.line .tab:hover {
+.line .tab:hover:not(.on) {
   background: transparent;
   color: var(--text);
 }

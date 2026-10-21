@@ -1,11 +1,9 @@
-import type { ReactNode } from 'react';
-import { Button, Composer } from '../primitives';
+import type { ComponentProps, ReactNode, Ref } from 'react';
+import { Button, Composer, ResizeHandle } from '../primitives';
 
 interface IssueComposerPresenterProps {
   /** The editor (a `RichTextEditor`, composer variant). */
   editor: ReactNode;
-  /** Secondary buttons ("Snooze…"); one that can't run yet is disabled, with why. */
-  actions: { label: string; disabledReason?: string }[];
   /** The Comment button's shortcut label (`⌘↵`). */
   shortcut?: string;
   /** Set while commenting isn't possible: everything disabled, with this tooltip. */
@@ -13,18 +11,22 @@ interface IssueComposerPresenterProps {
   /** Nothing written yet: Comment is disabled. */
   empty: boolean;
   onComment?: () => void;
-  onAction?: (label: string) => void;
+  /** The drag edge on top: the editor's height once dragged. */
+  resize: Omit<ComponentProps<typeof ResizeHandle>, 'label'>;
+  inputHeight: number | null;
+  inputRef: Ref<HTMLDivElement>;
 }
 
 /** The comment box docked under the issue panel. */
 export function IssueComposerPresenter({
   editor,
-  actions,
   shortcut,
   disabledReason,
   empty,
   onComment,
-  onAction,
+  resize,
+  inputHeight,
+  inputRef,
 }: IssueComposerPresenterProps) {
   const disabled = !!disabledReason;
   return (
@@ -32,18 +34,9 @@ export function IssueComposerPresenter({
       editor={editor}
       disabled={disabled}
       title={disabledReason}
-      actions={actions.map(({ label, disabledReason: why }) => (
-        <Button
-          key={label}
-          size="xs"
-          variant="flat"
-          disabled={disabled || !!why}
-          title={disabledReason ?? why}
-          onClick={() => onAction?.(label)}
-        >
-          {label}
-        </Button>
-      ))}
+      resize={<ResizeHandle label="Resize comment box" {...resize} />}
+      inputHeight={inputHeight}
+      inputRef={inputRef}
       primary={
         <Button
           size="xs"

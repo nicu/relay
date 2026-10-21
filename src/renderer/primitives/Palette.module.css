@@ -266,6 +266,12 @@
   padding-left: var(--sp-12);
 }
 
+/* Only an aside can shorten; without one the label gives way, so a status
+   or a shortcut never spills past the row. */
+.trailing:not(:has(.aside)) {
+  flex: none;
+}
+
 .meta {
   color: var(--faint);
   font-size: var(--text-meta);

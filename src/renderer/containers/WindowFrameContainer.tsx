@@ -32,7 +32,7 @@ import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { readStore, useStore } from '../hooks/useStore';
 import { useRememberSelection } from '../hooks/useRememberSelection';
-import { useResizableWidth } from '../hooks/useResizableWidth';
+import { useResizableSize } from '../hooks/useResizableSize';
 import { useRecipeCommands } from '../hooks/useRecipeCommands';
 import { useRuleCommands } from '../hooks/useRuleCommands';
 import { useTabCommands } from '../hooks/useTabCommands';
@@ -171,7 +171,7 @@ export function WindowFrameContainer() {
   );
 
   // The sidebar: dragged from its right edge, full mode only.
-  const sidebarWidth = useResizableWidth({
+  const sidebarWidth = useResizableSize({
     key: 'relay.sidebarWidth',
     fallback: useTokenPx('--sidebar-w'),
     min: useTokenPx('--sidebar-min-w'),
@@ -213,7 +213,7 @@ export function WindowFrameContainer() {
       : navigation.activeId === 'assistant'
         ? 'assistant'
         : inspectorVariant;
-  const inspectorWidth = useResizableWidth({
+  const inspectorWidth = useResizableSize({
     key: `relay.inspectorWidth.${widthKind}`,
     fallback:
       widthKind === 'assistant'
@@ -416,7 +416,7 @@ export function WindowFrameContainer() {
           />
         }
         main={main}
-        sidebarWidth={sidebarMode === 'full' ? sidebarWidth.width : undefined}
+        sidebarWidth={sidebarMode === 'full' ? sidebarWidth.size : undefined}
         sidebarResizer={
           <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
         }
@@ -426,7 +426,7 @@ export function WindowFrameContainer() {
           navigation.activeId === 'needs-me' && inboxCursor.picked.size > 0
         }
         inspectorVariant={inspectorVariant}
-        inspectorWidth={inspectorWidth.width}
+        inspectorWidth={inspectorWidth.size}
         inspectorResizer={
           <ResizeHandle label="Resize side panel" {...inspectorWidth.handle} />
         }

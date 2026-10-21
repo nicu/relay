@@ -83,6 +83,8 @@
 }
 
 .mark {
+  /* The tint bleeds past the letters without pushing them apart. */
+  margin: 0 calc(-1 * var(--sp-1));
   padding: 0 var(--sp-1);
   border-radius: var(--radius-mark);
   background: var(--sel-soft);

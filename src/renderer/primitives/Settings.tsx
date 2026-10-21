@@ -84,12 +84,13 @@ function Highlight({
   match?: [number, number];
 }) {
   if (!match) return <>{text}</>;
+  // One span: the label is a flex row, whose gap would split loose text nodes.
   return (
-    <>
+    <span>
       {text.slice(0, match[0])}
       <mark className={styles.mark}>{text.slice(match[0], match[1])}</mark>
       {text.slice(match[1])}
-    </>
+    </span>
   );
 }
 

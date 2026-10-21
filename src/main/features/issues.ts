@@ -220,6 +220,13 @@ export function registerIssues(
   let siteFields: SiteField[] | undefined = settings.get('jira.fields');
   let fieldsRead = false;
   let loadingFields: Promise<void> | undefined;
+  // Disconnecting forgets the site's setup; the next connection reads it again.
+  stores.subscribe((id, value) => {
+    if (id !== 'jira.connection') return;
+    if ((value as { status: string }).status !== 'start') return;
+    siteFields = undefined;
+    fieldsRead = false;
+  });
   const loadFields = (client: JiraClient) => {
     if (fieldsRead) return Promise.resolve();
     loadingFields ??= Promise.all([

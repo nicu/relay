@@ -3,6 +3,8 @@ import styles from './ResizeHandle.module.css';
 
 interface ResizeHandleProps {
   label: string;
+  /** `vertical`: on a side edge, dragged sideways; `horizontal`: on a top edge. */
+  orientation?: 'vertical' | 'horizontal';
   /** Current size and its bounds, in px, for assistive tech. */
   value: number;
   min: number;
@@ -14,9 +16,10 @@ interface ResizeHandleProps {
   onDoubleClick: () => void;
 }
 
-/** A vertical drag edge between two regions: a hit area that shows a line on hover. */
+/** A drag edge between two regions: a hit area that shows a line on hover. */
 export function ResizeHandle({
   label,
+  orientation = 'vertical',
   value,
   min,
   max,
@@ -27,9 +30,11 @@ export function ResizeHandle({
 }: ResizeHandleProps) {
   return (
     <div
-      className={active ? `${styles.handle} ${styles.active}` : styles.handle}
+      className={[styles.handle, styles[orientation], active && styles.active]
+        .filter(Boolean)
+        .join(' ')}
       role="separator"
-      aria-orientation="vertical"
+      aria-orientation={orientation}
       aria-label={label}
       aria-valuenow={Math.round(value)}
       aria-valuemin={min}

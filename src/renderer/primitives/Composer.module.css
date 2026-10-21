@@ -1,4 +1,5 @@
 .dock {
+  position: relative;
   flex: none;
   padding: var(--composer-dock-pad);
   border-top: var(--hairline) solid var(--line);
@@ -17,12 +18,18 @@
   border-radius: var(--radius-xl);
   background: var(--region);
   box-shadow: 0 0 0 var(--hairline) var(--line);
+  cursor: text;
 }
 
 .input {
   /* Grows with what's written, up to a few lines, then scrolls. */
   max-height: var(--composer-input-max-h);
   overflow-y: auto;
+}
+
+/* Dragged to a height: that height, however much is written. */
+.sized {
+  max-height: none;
 }
 
 .row {
@@ -33,4 +40,9 @@
 
 .spacer {
   flex: 1;
+}
+
+/* Its controls keep the pointer; the rest of the box takes text. */
+.box :where(button, a) {
+  cursor: default;
 }

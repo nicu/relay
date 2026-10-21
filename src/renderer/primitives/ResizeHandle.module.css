@@ -1,24 +1,45 @@
 .handle {
   position: absolute;
+  outline: none;
+  touch-action: none;
+}
+
+.vertical {
   top: 0;
   bottom: 0;
   left: calc(var(--resize-hit) / -2);
   width: var(--resize-hit);
   cursor: col-resize;
-  outline: none;
-  touch-action: none;
+}
+
+.horizontal {
+  top: calc(var(--resize-hit) / -2);
+  right: 0;
+  left: 0;
+  height: var(--resize-hit);
+  cursor: row-resize;
 }
 
 .handle::after {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc((var(--resize-hit) - var(--resize-line)) / 2);
-  width: var(--resize-line);
   background: var(--sel);
   opacity: 0;
   transition: opacity var(--dur-fast) ease var(--dur-hover-delay);
   content: '';
+}
+
+.vertical::after {
+  top: 0;
+  bottom: 0;
+  left: calc((var(--resize-hit) - var(--resize-line)) / 2);
+  width: var(--resize-line);
+}
+
+.horizontal::after {
+  top: calc((var(--resize-hit) - var(--resize-line)) / 2);
+  right: 0;
+  left: 0;
+  height: var(--resize-line);
 }
 
 .handle:hover::after,

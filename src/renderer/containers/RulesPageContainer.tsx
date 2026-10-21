@@ -56,11 +56,11 @@ const editorHasFocus = () =>
   !!document.activeElement?.closest('[data-panel="rule-editor"]');
 
 /**
- * Flow → Rules: the ordered rule list with its filter, ⋯ import
+ * The Rules page: the ordered rule list with its filter, ⋯ import
  * and export, drag to reorder, and the rule commands (⌘R, ⌘D, ⌘⌫, Space).
  * The editor in the right panel is `RuleEditorContainer`.
  */
-export function FlowPageContainer() {
+export function RulesPageContainer() {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const rules = useRules();
   const cursor = useRulesCursor();
@@ -257,7 +257,7 @@ export function FlowPageContainer() {
   // ── Render ───────────────────────────────────────────────────────────
   const header = (
     <ListPageHeaderPresenter
-      title="Flow"
+      title="Rules"
       count={all.length}
       newLabel="New rule"
       newShortcut={shortcutFor('rules.new')}

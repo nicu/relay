@@ -584,7 +584,7 @@ export interface CommandMap {
   'nav.inbox': Spec;
   'nav.myWork': Spec;
   'nav.timesheet': Spec;
-  'nav.flow': Spec;
+  'nav.rules': Spec;
   'nav.assistant': Spec;
   /** The Recipes page (Assistant › Recipes). */
   'nav.recipes': Spec;
@@ -699,9 +699,9 @@ export interface CommandMap {
   'rules.export': Spec<{ ids?: string[] } | undefined>;
   /** Asks for a rules file and returns its rules, each marked against the current list. */
   'rules.readImport': Spec<void, RulesImportPreview | null>;
-  // Rules (window): Flow → Rules.
+  // Rules (window): the Rules page.
   'rules.new': Spec;
-  /** Opens Flow → Rules with this rule selected. */
+  /** Opens the Rules page with this rule selected. */
   'rules.edit': Spec<{ id: string }>;
   /** Starts the import flow (file picker, then a preview). */
   'rules.import': Spec;
@@ -1655,10 +1655,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Timesheet',
     palette: { section: 'go' },
   },
-  'nav.flow': {
+  'nav.rules': {
     host: 'window',
-    title: 'Flow',
-    palette: { section: 'go', title: 'Flow › Rules' },
+    title: 'Rules',
+    palette: { section: 'go' },
   },
   'nav.assistant': {
     host: 'window',

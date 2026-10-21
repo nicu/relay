@@ -145,7 +145,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'nav.inbox': 'inbox',
   'nav.myWork': 'my-work',
   'nav.timesheet': 'calendar',
-  'nav.flow': 'flow',
+  'nav.rules': 'flow',
   'view.toggleSidebar': 'sidebar-left',
   'view.toggleInspector': 'sidebar-right',
   'view.toggleKeyHints': 'keyboard',

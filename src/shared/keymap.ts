@@ -29,7 +29,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.inbox': 'Mod+1',
   'nav.myWork': 'Mod+2',
   'nav.timesheet': 'Mod+3',
-  'nav.flow': 'Mod+4',
+  'nav.rules': 'Mod+4',
   'nav.recipes': 'Mod+5',
   'nav.assistant': 'Mod+6',
   'view.quickOpen': 'Mod+P',
@@ -37,13 +37,13 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'tabs.next': 'Mod+Shift+]',
   'tabs.previous': 'Mod+Shift+[',
   'issue.openInTab': 'Mod+T',
-  // ⌘N: the page's New (an issue, a rule on Flow, a recipe on Recipes, a
+  // ⌘N: the page's New (an issue, a rule on Rules, a recipe on Recipes, a
   // conversation on the Assistant page).
   'issue.create': 'Mod+N',
   'rules.new': 'Mod+N',
   'recipes.new': 'Mod+N',
   'assistant.newConversation': 'Mod+N',
-  // ⌘R: run again: what's shown, read again from Jira (Flow: its dry run).
+  // ⌘R: run again: what's shown, read again from Jira (Rules: its dry run).
   'view.refresh': 'Mod+R',
   'rules.dryRunAll': 'Mod+R',
   // ⌘F: filter or find in the view.
@@ -98,7 +98,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'week.showDay': 'D',
   'week.showWeek': 'W',
   'week.showMonth': 'M',
-  // Flow → Rules: handled by the rules page while it is open.
+  // The Rules page: handled by the rules page while it is open.
   'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
   'rules.delete': 'Mod+Backspace',

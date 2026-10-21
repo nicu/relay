@@ -15,7 +15,7 @@ Builds on v1 (docs/assistant.md: one "Draft test instructions" job, one repo per
 - A recipe is a reusable job for the agent: name, icon, prompt, what it reads (the issue, its comments, its rich-text fields, code), where its result goes (a comment draft, the description, a named field such as Testing instructions, or a note in the conversation), and its scope (one issue, or general).
 - Recipes live in the app (local storage), never in repositories. Relay ships defaults (Test instructions, Release notes, Description from code), each editable, deletable, restorable; Start clean removes them all.
 - Export and import like rules: a JSON file; import shows the recipes as a checklist, already-present ones (same content) disabled.
-- Their own UI: a Recipes list and editor (like Flow › Rules). On an issue they show as buttons and as quick starts in an empty conversation; each is in ⌘K and the issue's menu.
+- Their own UI: a Recipes list and editor (like the Rules page). On an issue they show as buttons and as quick starts in an empty conversation; each is in ⌘K and the issue's menu.
 
 ## Rich-text fields as tabs
 

@@ -3,7 +3,7 @@ import { createLocalStore, useLocalStore } from './localStore';
 /**
  * A list page's cursor shared by the list (main area), its editor (right
  * panel) and the window (`rules.edit`, `recipes.edit` open one from
- * anywhere): Flow › Rules (`useRulesCursor`), Recipes (`useRecipesCursor`).
+ * anywhere): the Rules page (`useRulesCursor`), Recipes (`useRecipesCursor`).
  */
 export interface EditorCursor {
   /** The item open in the editor. */

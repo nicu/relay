@@ -265,7 +265,7 @@ export function installAppMenu(
           item('nav.inbox', undefined),
           item('nav.myWork', undefined),
           item('nav.timesheet', undefined),
-          item('nav.flow', undefined),
+          item('nav.rules', undefined),
           item('nav.recipes', undefined),
           item('nav.assistant', undefined),
           { type: 'separator' },

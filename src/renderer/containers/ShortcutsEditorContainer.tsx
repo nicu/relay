@@ -76,7 +76,7 @@ function groups(): Group[] {
       note: 'They act on the shown issue and its group.',
       ids: tabs,
     },
-    { title: 'Rules', note: 'On the Flow → Rules page.', ids: rules },
+    { title: 'Rules', note: 'On the Rules page.', ids: rules },
     {
       title: 'Timesheet',
       note: 'While the Timesheet’s calendar has focus.',

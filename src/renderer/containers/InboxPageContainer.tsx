@@ -425,7 +425,7 @@ export function InboxPageContainer() {
       { separator: true },
       {
         label: 'Edit Rules…',
-        run: () => void runCommand('nav.open', { page: 'flow' }),
+        run: () => void runCommand('nav.open', { page: 'rules' }),
       },
     ]);
   });

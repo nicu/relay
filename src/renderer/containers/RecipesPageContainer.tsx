@@ -61,7 +61,7 @@ const matchesFilter = (recipe: Recipe, filter: RecipesFilter) =>
 /**
  * Assistant › Recipes (page `recipes`): the ordered recipe list with its
  * filter, ⋯ import, export, Restore defaults and Start clean, drag to
- * reorder, and the recipe commands (⌘N, ⌘D, ⌘⌫), like Flow › Rules. The
+ * reorder, and the recipe commands (⌘N, ⌘D, ⌘⌫), like the Rules page. The
  * editor is in the right panel (`RecipeEditorContainer`).
  */
 export function RecipesPageContainer() {

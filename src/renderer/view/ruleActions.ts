@@ -1,4 +1,4 @@
-// How rule actions look in Flow → Rules and the dry run: each kind's icon
+// How rule actions look on the Rules page and the dry run: each kind's icon
 // and tone, and the `+ Add action` menu's groups.
 
 import type { ActionKind } from '../../shared/rules/model';
@@ -34,5 +34,5 @@ export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
     title: 'Jira',
     kinds: ['transition', 'comment', 'set_field', 'add_to_release'],
   },
-  { title: 'Flow', kinds: ['run_rule', 'stop'] },
+  { title: 'Order', kinds: ['run_rule', 'stop'] },
 ];

@@ -8,7 +8,7 @@ import {
 } from '../primitives';
 
 interface ListPageHeaderPresenterProps<F extends string> {
-  /** "Flow", "Recipes". */
+  /** "Rules", "Recipes". */
   title: string;
   count: number;
   /** "New rule", "New recipe". */
@@ -28,7 +28,7 @@ interface ListPageHeaderPresenterProps<F extends string> {
 }
 
 /**
- * A page of ordered things edited in the right panel (Flow's rules,
+ * A page of ordered things edited in the right panel (the Rules page's rules,
  * Recipes): `Title 12` … `+ New …` `Menu` `All | …`.
  */
 export function ListPageHeaderPresenter<F extends string>({

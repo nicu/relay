@@ -52,7 +52,7 @@ import { ResizeHandle } from '../primitives';
 import { useAssistantCommands } from '../hooks/useAssistantCommands';
 import { AssistantPageContainer } from './AssistantPageContainer';
 import { AssistantPanelContainer } from './AssistantPanelContainer';
-import { FlowPageContainer } from './FlowPageContainer';
+import { RulesPageContainer } from './RulesPageContainer';
 import { GroupEditorContainer } from './GroupEditorContainer';
 import { LogTimeContainer, type LogTimeRequest } from './LogTimeContainer';
 import { NewIssueContainer, type NewIssueRequest } from './NewIssueContainer';
@@ -91,8 +91,10 @@ export function WindowFrameContainer() {
   const navigation = useNavigation(
     prefs.openTo === 'last'
       ? // The Notifications page is gone: a window left there opens Inbox.
-        (readStore('app.place')?.page?.replace(/^notifications$/, 'needs-me') ??
-          'needs-me')
+        // Flow is now Rules.
+        (readStore('app.place')
+          ?.page?.replace(/^notifications$/, 'needs-me')
+          .replace(/^flow$/, 'rules') ?? 'needs-me')
       : prefs.openTo,
   );
   useRememberSelection(prefs.openTo === 'last');
@@ -184,15 +186,15 @@ export function WindowFrameContainer() {
   const issuesPage = navigation.activeId === 'my-work';
 
   // The right panel: dragged from its left edge, one width per variant.
-  // Every page with a panel of its own (an item, the Timesheet's issue, Flow's
-  // rule editor) shows it edge to edge, as My work's; only placeholders sit
+  // Every page with a panel of its own (an item, the Timesheet's issue, the Rules
+  // page's rule editor) shows it edge to edge, as My work's; only placeholders sit
   // in the inset frame.
   const inspectorVariant =
     navigation.activeId === 'needs-me' ||
     issuesPage ||
     pageIssue ||
     navigation.activeId === 'week' ||
-    navigation.activeId === 'flow' ||
+    navigation.activeId === 'rules' ||
     navigation.activeId === 'assistant' ||
     navigation.activeId === 'recipes'
       ? 'detail'
@@ -240,7 +242,7 @@ export function WindowFrameContainer() {
   useCommandHandler('nav.inbox', () => navigation.go('needs-me'));
   useCommandHandler('nav.myWork', () => navigation.go('my-work'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
-  useCommandHandler('nav.flow', () => navigation.go('flow'));
+  useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.recipes', () => navigation.go('recipes'));
   useAssistantCommands(
@@ -390,8 +392,8 @@ export function WindowFrameContainer() {
     );
   } else if (navigation.activeId === 'week') {
     main = <WeekPageContainer />;
-  } else if (navigation.activeId === 'flow') {
-    main = <FlowPageContainer />;
+  } else if (navigation.activeId === 'rules') {
+    main = <RulesPageContainer />;
   } else if (navigation.activeId === 'assistant') {
     main = <AssistantPageContainer />;
   } else if (navigation.activeId === 'recipes') {
@@ -482,7 +484,7 @@ export function WindowFrameContainer() {
             />
           ) : navigation.activeId === 'week' ? (
             <WeekPanelContainer />
-          ) : navigation.activeId === 'flow' ? (
+          ) : navigation.activeId === 'rules' ? (
             <RuleEditorContainer />
           ) : navigation.activeId === 'assistant' ? (
             <AssistantPanelContainer />

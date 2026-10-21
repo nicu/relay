@@ -6,7 +6,7 @@ import type { useNavigation } from './useNavigation';
 import { selectRule } from './useRulesCursor';
 
 /**
- * The window's rule handlers: edit a rule in Flow → Rules, re-sort the
+ * The window's rule handlers: edit a rule on the Rules page, re-sort the
  * inbox, and "Hide changes like this" (`onFromEvent` gets the event).
  */
 export function useRuleCommands({
@@ -22,13 +22,13 @@ export function useRuleCommands({
 }) {
   const [inboxCursor] = useInboxCursor();
 
-  // Opens Flow → Rules on a rule, from anywhere (Inbox's "Edit rule").
+  // Opens the Rules page on a rule, from anywhere (Inbox's "Edit rule").
   useCommandHandler('rules.edit', ({ id }) => {
-    navigation.go('flow');
+    navigation.go('rules');
     selectRule(id);
     showInspector();
   });
-  // From any page (⌘K, Flow's ⋯): rule changes otherwise wait for new events.
+  // From any page (⌘K, the Rules page's menu): rule changes otherwise wait for new events.
   const resort = useMutation('rulesResort');
   useCommandHandler('rules.resort', () => void resort.run({}));
   // "Hide changes like this", from an event's menu, a row's menu or ⌘K.

@@ -24,7 +24,7 @@ interface RuleRowProps {
 }
 
 /**
- * One row of Flow → Rules or Recipes: at least 44px, a 2px accent bar when
+ * One row of the Rules page or Recipes: at least 44px, a 2px accent bar when
  * open; lead · main · tags.
  */
 export function RuleRow({

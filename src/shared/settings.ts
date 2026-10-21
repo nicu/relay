@@ -35,7 +35,7 @@ export interface Preferences {
   // General
   openAtLogin: boolean;
   /** `last`: where the window was when the app last closed. */
-  openTo: 'last' | 'needs-me' | 'my-work' | 'week' | 'flow';
+  openTo: 'last' | 'needs-me' | 'my-work' | 'week' | 'rules';
   showInMenuBar: boolean;
   dockBadge: 'needs_me' | 'unread' | 'off';
   /** 0 = Sunday … 6 = Saturday. */
@@ -314,15 +314,18 @@ export function normalizePreferences(value: unknown): Preferences {
   if (v.shortcuts && typeof v.shortcuts === 'object') {
     for (const [id, binding] of Object.entries(v.shortcuts)) {
       if (binding === null || typeof binding === 'string') {
-        shortcuts[id as CommandId] = binding;
+        // Go › Rules was nav.flow.
+        shortcuts[(id === 'nav.flow' ? 'nav.rules' : id) as CommandId] =
+          binding;
       }
     }
   }
   return {
     openAtLogin: bool(v.openAtLogin, d.openAtLogin),
     openTo: oneOf(
-      v.openTo,
-      ['last', 'needs-me', 'my-work', 'week', 'flow'],
+      // The Rules page was called Flow.
+      v.openTo === 'flow' ? 'rules' : v.openTo,
+      ['last', 'needs-me', 'my-work', 'week', 'rules'],
       d.openTo,
     ),
     showInMenuBar: bool(v.showInMenuBar, d.showInMenuBar),
@@ -571,7 +574,7 @@ export const SETTINGS: SettingsSection[] = [
                 { label: 'Inbox', value: 'needs-me' },
                 { label: 'My work', value: 'my-work' },
                 { label: 'Timesheet', value: 'week' },
-                { label: 'Flow', value: 'flow' },
+                { label: 'Rules', value: 'rules' },
               ],
             },
           },
@@ -811,8 +814,8 @@ export const SETTINGS: SettingsSection[] = [
             id: 'notifications.rules',
             label: 'Notification rules',
             description:
-              'What reaches Inbox and what notifies lives in Flow → Rules.',
-            control: { type: 'link', label: 'Open rules', page: 'flow' },
+              'What reaches Inbox and what notifies lives on the Rules page.',
+            control: { type: 'link', label: 'Open rules', page: 'rules' },
           },
         ],
       },

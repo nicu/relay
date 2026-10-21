@@ -20,7 +20,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
 ## Pages
 
 - **General**:
-  - Startup: open at login; open to (Where you left off, the default: the page and what was open on it, the Inbox item or a list's issue; or Inbox, My work, Timesheet, Flow); show in menu bar (coming soon); dock badge (Inbox / unread / off).
+  - Startup: open at login; open to (Where you left off, the default: the page and what was open on it, the Inbox item or a list's issue; or Inbox, My work, Timesheet, Rules); show in menu bar (coming soon); dock badge (Inbox / unread / off).
   - Region: week starts on; time format (24h / 12h); working hours.
   - Updates: auto-update and version check (coming soon).
 - **Appearance**: theme cards (System, Graphite, Paper); accent (Indigo / Mint: `data-accent` on `<html>`, each a block of the accent tokens per theme at the end of `tokens.css`; a new accent is one more block and one more option); density (compact / comfortable); font size (12 / 13 / 14); show epics in the sidebar; show counts in the sidebar; group tabs by epic; open issues in preview (one slot, no tab until Open in tab; off by default); project prefix on keys (coming soon).
@@ -28,14 +28,14 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - Notify for (Inbox items, the default / Only Notify rules / Nothing; docs/rules.md › Notifications); sound (off / subtle / default).
   - Quiet hours (a time range, optionally all weekend): notifications wait and arrive as one summary when they end.
   - Morning digest (days + time): overnight notifications become one summary at that time.
-  - A link to Flow → Rules.
+  - A link to the Rules page.
 - **Keyboard shortcuts**: Show key hints (`keyHints`, the bar of keys under lists and boards and the palettes'; also `view.toggleKeyHints`, ⌘/ and View → Show Key Hints), then the real keymap, grouped. Click a shortcut to record a new one; Esc cancels, Backspace clears, and "Reset" restores the default. A clash with another command is shown and must be resolved. Overrides are a preference, and menus, tooltips and ⌘K follow them. A search on top filters by command name or by keys typed as text (`cmd k`, `⇧⌘K`, `ctrl+shift+p`); its keyboard toggle (Record keys) takes a key press instead and shows only the command it runs. Esc clears the search or leaves Record keys.
 - **Search**: the issue search operators (`SEARCH_OPERATORS`, docs/data-layer.md › Search) by group (Words, People, Fields, State, Dates), each with its syntax, what it finds and examples; a search on top filters them. An example closes Settings and runs it in ⌘K; Open search opens ⌘K empty. Nothing to set.
 - **Account & sync**:
   - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
   - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, projects (read-only: the involved issues'), keep history for (7 / 14 / 30 / 90 days; the one window for everything kept, never Inbox's items: docs/data-layer.md › Issue sets), last sync + Sync now.
 - **Workflow & rules**:
-  - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (Asking before Jira changes is per rule. Rule changes apply to new events; Flow → Rules → ⋯ → Apply rules to existing events applies them to stored ones.)
+  - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (Asking before Jira changes is per rule. Rule changes apply to new events; the Rules page → ⋯ → Apply rules to existing events applies them to stored ones.)
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).
   - Import… / Export….
 - **Assistant** (visual spec: `reference/assistant/04-settings-assistant`; what the Assistant offers by default, everything changeable per chat):
@@ -58,7 +58,7 @@ The command `settings.open { section? }` (window host) opens the modal, from:
 - ⌘, and the app menu ("Settings…");
 - the sidebar footer button (the cog);
 - ⌘K ("Settings", plus a "Settings › <row>" entry for every available row);
-- links elsewhere in the app (Flow → Rules).
+- links elsewhere in the app (the Rules page).
 
 Esc or the × button closes it; ⌘F focuses its search.
 

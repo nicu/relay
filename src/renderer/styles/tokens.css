@@ -457,7 +457,7 @@
   --brand-notion: #37352f;
   --on-brand: #ffffff;
 
-  /* Flow → Rules: list rows, sentence tokens, the editor's segmented rows. */
+  /* The Rules page: list rows, sentence tokens, the editor's segmented rows. */
   --rule-row-min-h: round(
     calc(44px * var(--font-scale) + 8px * var(--density)),
     1px
@@ -830,7 +830,7 @@
 }
 
 /* Dry run (reference/dry-run): Inbox's list and detail in a sheet over
-   Flow → Rules. The sheet shares the Settings sheet's scrim and shadow. */
+   the Rules page. The sheet shares the Settings sheet's scrim and shadow. */
 :root {
   --sheet-header-h: 48px;
   --sheet-scrim: var(--settings-scrim);

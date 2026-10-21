@@ -25,7 +25,7 @@ interface RecipeRowPresenterProps {
 
 /**
  * Icon · name over what it reads · where it goes · scope · `default`, in
- * Flow's rule row. On a narrow list the tags wrap under the name.
+ * The Rules page's rule row. On a narrow list the tags wrap under the name.
  */
 export function RecipeRowPresenter({
   name,

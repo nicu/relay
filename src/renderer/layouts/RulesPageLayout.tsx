@@ -11,7 +11,7 @@ interface RulesPageLayoutProps {
   pageRef?: Ref<HTMLDivElement>;
 }
 
-/** Flow → Rules: header, the list filling the rest, footer strip. */
+/** The Rules page: header, the list filling the rest, footer strip. */
 export function RulesPageLayout({
   header,
   list,

@@ -49,12 +49,12 @@ Those without a target named here answer as a note. An install that already hold
 
 ## The Recipes page
 
-Page `recipes`, in the sidebar above Assistant (**Go › Recipes**, `nav.recipes`, ⌘5), also reached from the Assistant page. It works like Flow › Rules:
+Page `recipes`, in the sidebar above Assistant (**Go › Recipes**, `nav.recipes`, ⌘5), also reached from the Assistant page. It works like the Rules page:
 
 - The list (`RecipesPageContainer`): a virtual list, filter **All · Issue · General**, drag to reorder, a row menu (Duplicate, Export…, Delete), and the header's **Recipes** menu: Import…, Export ▸ All Recipes… / This Recipe…, Restore Default Recipes, Start Clean… (asks first).
 - The editor in the right panel (`RecipeEditorContainer`): name, icon, Runs on, Instructions, Reads, Result. Edits save as they're made (`recipeSave` with `undoable: false`, after a short pause, or at once with **Save**, ⌘S `recipes.save`); ⌘Z in the editor steps through its edits. Choosing **General** makes the result a note. The Result picker lists the site's rich-text fields (query `richTextFields`).
-- Commands: `recipes.new` (⌘N), `recipes.import`, `recipes.exportSelected`, `recipes.duplicate` (⌘D), `recipes.delete` (⌘⌫, asks first), `recipes.save` (⌘S), `recipes.restoreDefaults`, `recipes.startClean` (asks first), handled by the page; the keys are shared with Flow › Rules' (`SHARED_KEYS`), each page handling its own. The page publishes the open recipe to ⌘K as a `recipe` selection, so Duplicate, Export and Delete list under it. `recipes.edit { id }` opens the page on a recipe from anywhere (`useRecipeCommands`, in the window frame).
-- Import's checklist is `ImportChecklistPresenter`, shared with Flow › Rules.
+- Commands: `recipes.new` (⌘N), `recipes.import`, `recipes.exportSelected`, `recipes.duplicate` (⌘D), `recipes.delete` (⌘⌫, asks first), `recipes.save` (⌘S), `recipes.restoreDefaults`, `recipes.startClean` (asks first), handled by the page; the keys are shared with the Rules page's (`SHARED_KEYS`), each page handling its own. The page publishes the open recipe to ⌘K as a `recipe` selection, so Duplicate, Export and Delete list under it. `recipes.edit { id }` opens the page on a recipe from anywhere (`useRecipeCommands`, in the window frame).
+- Import's checklist is `ImportChecklistPresenter`, shared with the Rules page.
 
 ## On an issue
 

@@ -498,6 +498,10 @@
 
   /* Lines: borders, separators and outline rings. */
   --hairline: 1px;
+  /* Scrollbars outside macOS (base.css): the strip they keep, and the
+     thumb's inset inside it, so the thumb reads as a slim pill. */
+  --scrollbar-size: 10px;
+  --scrollbar-inset: 2px;
   /* The bar on a row's leading edge that marks it selected or focused. */
   --sel-bar: 2px;
   /* Keyboard focus: ring width, and the outline's gap outside (or inside)
@@ -642,6 +646,8 @@
   --sep: #161617;
   --line: #343437;
   --skel: #3c3c40;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.22);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.36);
   /* The light that sweeps across a skeleton while it loads. */
   --skel-hi: var(--widget-hi);
   --text: #e8e8ea;
@@ -715,6 +721,8 @@
   --sep: #dcdce0;
   --line: #e9e9ec;
   --skel: #e9e9ec;
+  --scrollbar-thumb: rgba(0, 0, 0, 0.2);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.34);
   --skel-hi: var(--widget);
   --text: #1b1b1f;
   --muted: #56565e;

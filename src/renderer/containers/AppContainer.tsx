@@ -22,7 +22,7 @@ const headerMenu = {
 
 /**
  * Root of every window: theme, density and font size, keyboard shortcuts
- * and mouse back / forward,
+ * and mouse back / forward, scrollbars shown as on macOS,
  * then the window's screen.
  */
 export function AppContainer() {
@@ -41,7 +41,9 @@ export function AppContainer() {
     root.dataset.density = density;
     root.dataset.fontSize = String(fontSize);
     root.dataset.accent = accent;
-  }, [density, fontSize, accent]);
+    // base.css styles scrollbars per platform.
+    root.dataset.platform = platform;
+  }, [density, fontSize, accent, platform]);
 
   if (kind === 'setup')
     return (

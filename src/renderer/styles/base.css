@@ -49,3 +49,36 @@ button {
 :root[data-floating] * {
   -webkit-app-region: no-drag !important;
 }
+
+/*
+ * Scrollbars outside macOS behave as macOS's: a slim pill, unseen until the
+ * area is hovered (a wheel or trackpad scroll hovers it too). Windows keeps
+ * the bar's strip (it can't float over the content); only the thumb hides.
+ * macOS draws its own overlay scrollbars.
+ */
+:root:not([data-platform='macos']) ::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+  background: transparent;
+}
+
+:root:not([data-platform='macos']) ::-webkit-scrollbar-corner,
+:root:not([data-platform='macos']) ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:root:not([data-platform='macos']) ::-webkit-scrollbar-thumb {
+  border: var(--scrollbar-inset) solid transparent;
+  border-radius: var(--radius-round);
+  background-clip: padding-box;
+  background-color: transparent;
+}
+
+:root:not([data-platform='macos']) :hover::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+}
+
+:root:not([data-platform='macos']) ::-webkit-scrollbar-thumb:hover,
+:root:not([data-platform='macos']) ::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-hover);
+}

@@ -446,7 +446,7 @@ export interface CommandMap {
   'sync.retry': Spec<{ topic: Topic }>;
   /** Reads every topic that failed to sync again now. */
   'sync.retryFailed': Spec;
-  /** Forgets a topic's failure until its next read (an issue that's gone). */
+  /** Forgets a topic's failure and stops reading it until forced (an issue that's gone). */
   'sync.dismiss': Spec<{ topic: Topic }>;
   /**
    * Everything an issue page shows, ready for offline: details and comment

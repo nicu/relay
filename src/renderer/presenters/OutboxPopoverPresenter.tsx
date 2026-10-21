@@ -88,7 +88,7 @@ export function OutboxPopoverPresenter({
   onKeepMine: (id: number) => void;
   onOpenFailure: (failure: SyncFailureRowView) => void;
   onRetryFailure: (topic: Topic) => void;
-  /** Forgets the failure (an issue that's gone) until it's read again. */
+  /** Forgets the failure (an issue that's gone) until it's refreshed by hand. */
   onDismissFailure: (topic: Topic) => void;
   onTryNow: () => void;
 }) {

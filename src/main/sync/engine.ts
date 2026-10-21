@@ -40,6 +40,8 @@ export class SyncEngine {
   private listeners = new Set<(topics: Topic[]) => void>();
   private inFlight = new Map<Topic, Promise<void>>();
   private statuses = new Map<Topic, TopicSyncStatus>();
+  /** Dismissed failures: read again only when forced (Try again, ⌘R). */
+  private dismissed = new Set<Topic>();
   /** Bumped by `reset`; fetches begun under an older one are discarded. */
   private generation = 0;
   private onlineListeners = new Set<() => void>();
@@ -134,6 +136,8 @@ export class SyncEngine {
   }
 
   refresh(topic: Topic, options: { force?: boolean } = {}): Promise<void> {
+    if (options.force) this.dismissed.delete(topic);
+    else if (this.dismissed.has(topic)) return Promise.resolve();
     const running = this.inFlight.get(topic);
     if (running) return running;
     const fetcher = this.fetcherOf(topic);
@@ -199,12 +203,15 @@ export class SyncEngine {
   }
 
   /**
-   * Forgets a topic's failure without fetching it (one that can't succeed:
-   * an issue Jira no longer shows). Its next read tries again.
+   * Forgets a topic's failure (one that can't succeed: an issue Jira no
+   * longer shows) and stops reading it, in the background sweep or when a
+   * window shows it, until a forced refresh or the next start.
    */
   dismiss(topic: Topic) {
     const status = this.statuses.get(topic);
     if (status?.state !== 'error') return;
+    this.dismissed.add(topic);
+    this.lastRead.delete(topic);
     this.syncState.clearError(topic);
     this.setStatus({ topic, state: 'idle', lastSyncedAt: status.lastSyncedAt });
   }
@@ -222,6 +229,7 @@ export class SyncEngine {
     }
     this.statuses.clear();
     this.lastRead.clear();
+    this.dismissed.clear();
   }
 
   private setStatus(status: TopicSyncStatus) {

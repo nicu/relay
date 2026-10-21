@@ -12,7 +12,12 @@ import {
   type ConversationScope,
   type ScopeKind,
 } from '../../shared/conversations';
-import type { IssueStatus, StatusCategory } from '../../shared/data/models';
+import { addDays, isoDate } from '../../shared/calendar';
+import type {
+  Issue,
+  IssueStatus,
+  StatusCategory,
+} from '../../shared/data/models';
 import type { ProjectStatuses, RuleEntry } from '../../shared/data/rules';
 import {
   CATEGORY_LABELS,
@@ -25,6 +30,7 @@ import {
   fieldsFor,
   changesJira,
   isEventRule,
+  isForIssues,
   isGroup,
   needsValue,
   ruleStatuses,
@@ -38,6 +44,7 @@ import {
   type FieldKey,
   type Match,
   type Rule,
+  type RuleEnds,
   type RuleSubject,
   type StatusRef,
   type Trigger,
@@ -47,6 +54,7 @@ import {
 import {
   ACTION_LABELS,
   actionSummary,
+  endsText,
   triggersText,
   userName,
   valueText,
@@ -63,6 +71,7 @@ import {
 import { assistantReady, runCommand } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
 import { useFocusRequest } from '../hooks/useFocusRequest';
+import { useIssueCandidates } from '../hooks/useIssueCandidates';
 import { RuleActionRowPresenter } from '../presenters/RuleActionRowPresenter';
 import { RuleActionSettingsPresenter } from '../presenters/RuleActionSettingsPresenter';
 import {
@@ -173,6 +182,7 @@ export function RuleFormContainer({
   rule,
   all,
   focusName = 0,
+  focusEmpty = false,
   onChange,
 }: {
   rule: Rule;
@@ -180,10 +190,16 @@ export function RuleFormContainer({
   all: RuleEntry[];
   /** Bumped to focus and select the name (↵ in the list). */
   focusName?: number;
+  /**
+   * In a dialog: the first value left to pick takes focus as it opens
+   * ("Notify me when…"'s Status moved to).
+   */
+  focusEmpty?: boolean;
   /** `typing`: a keystroke in a text field (the panel saves after a pause). */
   onChange: (rule: Rule, typing: boolean) => void;
 }) {
   const openMenu = useContextMenu();
+  const candidates = useIssueCandidates();
   const statuses = useProjectStatuses();
   const recipes = useRecipes().data ?? [];
   const replaceStatus = useMutation('ruleReplaceStatus');
@@ -572,6 +588,61 @@ export function RuleFormContainer({
     );
   };
 
+  /**
+   * Issue is: the `#` menu's issues (recently open, then My work; typing
+   * searches every stored issue), the keys chosen checked first. A pick
+   * adds or removes its key.
+   */
+  const issueMenu = (path: RowPath, event: MouseEvent<HTMLElement>) => {
+    const chosen = (rowAt(path).value as string[] | null) ?? [];
+    const toggle = (key: string) => {
+      const row = rowAt(path);
+      const keys = (row.value as string[] | null) ?? [];
+      setRow(path, {
+        ...row,
+        value: keys.includes(key)
+          ? keys.filter((k) => k !== key)
+          : [...keys, key],
+      });
+    };
+    const pick = (issue: Issue) => toggle(issue.key);
+    const known = new Map(candidates.issues.map((i) => [i.key, i]));
+    const entries: MenuEntry[] = [
+      { header: 'Issue' },
+      ...chosen.map((key): MenuEntry => {
+        const issue = known.get(key);
+        return issue
+          ? candidates.row(issue, pick, true)
+          : { label: key, checked: true, run: () => toggle(key) };
+      }),
+      ...candidates.issues
+        .filter((issue) => !chosen.includes(issue.key))
+        .map((issue) => candidates.row(issue, pick)),
+    ];
+    void openMenu(entries, menuAt(event), {
+      ...candidates.options(pick),
+      label: 'Issue',
+    });
+  };
+
+  // The first top-level value left to pick, focused as a dialog opens.
+  const emptyPath = useMemo((): RowPath | null => {
+    if (!focusEmpty) return null;
+    for (const block of ['event', 'if'] as const) {
+      const index = draft[block].conditions.findIndex(
+        (c) =>
+          !isGroup(c) &&
+          needsValue(c.op) &&
+          Array.isArray(c.value) &&
+          c.value.length === 0,
+      );
+      if (index >= 0) return { block, index };
+    }
+    return null;
+    // Once, for the dialog's first render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusEmpty]);
+
   const valueView = (
     path: RowPath,
     open: boolean,
@@ -579,6 +650,14 @@ export function RuleFormContainer({
   ): ConditionValueView => {
     const row = rowAt(path);
     if (!needsValue(row.op)) return { mode: 'none' };
+    if (row.field === 'issue') {
+      return {
+        mode: 'picker',
+        text: valueText(row),
+        open: false,
+        onOpen: (event) => issueMenu(path, event),
+      };
+    }
     switch (FIELDS[row.field].kind) {
       case 'duration':
       case 'number':
@@ -607,7 +686,16 @@ export function RuleFormContainer({
       case 'filled':
         return { mode: 'none' };
       default:
-        return { mode: 'picker', text: valueText(row), open, onOpen };
+        return {
+          mode: 'picker',
+          text: valueText(row),
+          open,
+          onOpen,
+          autoFocus:
+            emptyPath?.block === path.block &&
+            emptyPath.index === path.index &&
+            path.row === undefined,
+        };
     }
   };
 
@@ -824,6 +912,40 @@ export function RuleFormContainer({
       </RuleEditorSectionPresenter>
     );
   };
+
+  // ── Ends ─────────────────────────────────────────────────────────────
+  const setEnds = (ends: RuleEnds | undefined) => {
+    const { ends: _was, ...rest } = draftRef.current;
+    update(ends ? { ...rest, ends } : rest);
+  };
+  const endsMenu = (event: MouseEvent<HTMLElement>) => {
+    const ends = draftRef.current.ends;
+    const choice = (label: string, value: RuleEnds | undefined) => ({
+      label,
+      checked: endsText(ends) === endsText(value),
+      run: () => setEnds(value),
+    });
+    void openMenu(
+      [
+        choice(endsText(undefined), undefined),
+        choice(endsText({ after: 'match' }), { after: 'match' }),
+        // Only a rule for specific issues knows which issue is done.
+        ...(isForIssues(draftRef.current) ||
+        (ends && 'after' in ends && ends.after === 'done')
+          ? [choice(endsText({ after: 'done' }), { after: 'done' })]
+          : []),
+        {
+          label: 'On a date…',
+          checked: !!ends && 'on' in ends,
+          run: () =>
+            !(ends && 'on' in ends) &&
+            setEnds({ on: addDays(isoDate(new Date()), 7) }),
+        },
+      ],
+      menuAt(event),
+    );
+  };
+  const endsOn = draft.ends && 'on' in draft.ends ? draft.ends.on : null;
 
   // ── Triggers ─────────────────────────────────────────────────────────
   const schedule = draft.on.find(
@@ -1188,6 +1310,18 @@ export function RuleFormContainer({
           options={draft.options}
           changesJira={changesJira(draft)}
           onChange={(options) => update({ ...draftRef.current, options })}
+          ends={{
+            text: endsText(draft.ends),
+            onOpen: endsMenu,
+            date:
+              endsOn !== null
+                ? {
+                    value: endsOn,
+                    onChange: (on) =>
+                      /^\d{4}-\d{2}-\d{2}$/.test(on) && setEnds({ on }),
+                  }
+                : undefined,
+          }}
         />
       </RuleEditorSectionPresenter>
     </>

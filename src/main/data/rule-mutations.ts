@@ -159,12 +159,19 @@ export function createRuleMutations(deps: {
   };
 
   // Update only: saving a rule that was deleted meanwhile must not bring it
-  // back. The list's switch owns `enabled`, so the stored one stays.
+  // back. The list's switch owns `enabled` (and when it ended), so the
+  // stored one stays.
   const saved = ({ rule }: MutationParams<'ruleSave'>) => {
     const list = repo.list();
     const index = list.findIndex((r) => r.id === rule.id);
     if (index < 0) return null;
-    list[index] = { ...rule, enabled: list[index].enabled };
+    const { endedAt } = list[index];
+    const { endedAt: _drafted, ...edited } = rule;
+    list[index] = {
+      ...edited,
+      enabled: list[index].enabled,
+      ...(endedAt !== undefined ? { endedAt } : {}),
+    };
     return list;
   };
 
@@ -185,7 +192,9 @@ export function createRuleMutations(deps: {
       const value = enabled ?? !rule.enabled;
       if (value === rule.enabled) return rule;
       changed = true;
-      return { ...rule, enabled: value };
+      // Turned back on, an ended rule starts again.
+      const { endedAt: _ended, ...rest } = rule;
+      return { ...(value ? rest : rule), enabled: value };
     });
     return changed ? next : null;
   };

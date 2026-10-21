@@ -308,10 +308,20 @@ export function registerRules(
     },
   );
 
+  // Rules that turned themselves off (Ends): the list shows them ended.
+  rulesService.onEnded(() => sync.changed([topics.rules()]));
+  // An issue a rule ends for reaching Done may move outside a sync too.
+  sync.onChanged((changed) => {
+    if (changed.some((t) => t.startsWith('issue:') || t.startsWith('list:')))
+      rulesService.checkEnds();
+  });
+
   // The scheduler: due schedule rules run together; slots missed while the
   // app was closed merge into one catch-up run.
   const tick = () => {
     if (!settings.get('jira.account')) return;
+    // Rules past their end date turn off first, so they don't run.
+    rulesService.checkEnds();
     const now = Date.now();
     const last = { ...settings.get('rules.lastScheduled') };
     const due: string[] = [];

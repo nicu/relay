@@ -1,5 +1,6 @@
+import type { MouseEvent } from 'react';
 import type { RuleOptions } from '../../shared/rules/model';
-import { Checkbox } from '../primitives';
+import { Checkbox, FragInput, FragPart, FragRow } from '../primitives';
 import styles from './RuleOptionsPresenter.module.css';
 
 const LABELS: Record<keyof RuleOptions, string> = {
@@ -8,16 +9,29 @@ const LABELS: Record<keyof RuleOptions, string> = {
   applyToExisting: 'Also apply to existing events',
 };
 
-/** The option checkboxes; "Ask before changing Jira" only for Jira actions. */
+/** The Ends row: `Ends | Never ⌄`, and the day when it ends on a date. */
+export interface RuleEndsView {
+  text: string;
+  onOpen: (event: MouseEvent<HTMLElement>) => void;
+  /** Set when it ends on a date: the ISO day. */
+  date?: { value: string; onChange: (value: string) => void };
+}
+
+/**
+ * The option checkboxes ("Ask before changing Jira" only for Jira actions),
+ * then when the rule ends.
+ */
 export function RuleOptionsPresenter({
   options,
   changesJira,
   onChange,
+  ends,
 }: {
   options: RuleOptions;
   /** The rule has a Jira action; otherwise asking doesn't apply. */
   changesJira: boolean;
   onChange: (options: RuleOptions) => void;
+  ends: RuleEndsView;
 }) {
   return (
     <div className={styles.checks}>
@@ -35,6 +49,26 @@ export function RuleOptionsPresenter({
           </Checkbox>
         );
       })}
+      <FragRow label="Ends">
+        <FragPart variant="muted" onClick={ends.onOpen}>
+          Ends
+        </FragPart>
+        <FragPart
+          variant={ends.date ? 'plain' : 'grow'}
+          chevron
+          onClick={ends.onOpen}
+        >
+          {ends.text}
+        </FragPart>
+        {ends.date && (
+          <FragInput
+            label="End date"
+            type="date"
+            value={ends.date.value}
+            onChange={ends.date.onChange}
+          />
+        )}
+      </FragRow>
     </div>
   );
 }

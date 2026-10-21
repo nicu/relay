@@ -1,13 +1,17 @@
 // New rules: a blank one, one from an inbox event ("Hide changes like
-// this"), and each action kind's defaults. Used by Flow → Rules.
+// this"), one for an issue ("Notify me when…"), and each action kind's
+// defaults. Used by Flow → Rules.
 
 import type { InboxEvent } from '../data/inbox';
 import {
   DEFAULT_OPTIONS,
+  isGroup,
+  ruleIssueKeys,
   type Action,
   type ActionKind,
   type ConditionRow,
   type Rule,
+  type StatusRef,
 } from './model';
 
 /** A fresh rule id. */
@@ -112,6 +116,70 @@ export function ruleFromEvent(event: InboxEvent): Rule {
     },
     then: [{ do: 'hide' }],
     options: { ...DEFAULT_OPTIONS, stopOnMatch: true },
+  };
+}
+
+/** The status names a rule's Status moved to rows pick, as words. */
+const movedTo = (rule: Rule) =>
+  rule.event.conditions
+    .flatMap((c) =>
+      !isGroup(c) && c.field === 'statusTo' && c.op === 'is'
+        ? (c.value as StatusRef[]).map((s) => s.name)
+        : [],
+    )
+    .join(', ');
+
+const forIssueName = (key: string, to: string) =>
+  `Notify me when ${key} moves${to ? ` to ${to}` : ''}`;
+const forIssueReason = (to: string) => (to ? `Moved to ${to}` : 'Moved');
+
+/**
+ * "Notify me when…" (docs/rules.md › Rules for specific issues): on change,
+ * a status change to a status left to pick, on this issue only; Inbox with
+ * "Moved to …", and Notify.
+ */
+export function ruleForIssue(key: string): Rule {
+  return {
+    ...blankRule(),
+    name: forIssueName(key, ''),
+    event: {
+      match: 'all',
+      conditions: [
+        { field: 'change', op: 'is', value: ['status'] },
+        { field: 'statusTo', op: 'is', value: [] },
+      ],
+    },
+    if: {
+      match: 'all',
+      conditions: [{ field: 'issue', op: 'is', value: [key] }],
+    },
+    then: [
+      { do: 'needs_me', reason: forIssueReason('') },
+      { do: 'notify', title: '{key} {title}', body: 'Moved to {status.to}' },
+    ],
+  };
+}
+
+/**
+ * A "Notify me when…" draft after an edit: while its name and reason still
+ * read as made, they follow the status picked.
+ */
+export function followIssueStatus(before: Rule, after: Rule): Rule {
+  const from = movedTo(before);
+  const to = movedTo(after);
+  const key = ruleIssueKeys(after).join(', ');
+  if (from === to || !key) return after;
+  return {
+    ...after,
+    name:
+      after.name === forIssueName(key, from)
+        ? forIssueName(key, to)
+        : after.name,
+    then: after.then.map((action) =>
+      action.do === 'needs_me' && action.reason === forIssueReason(from)
+        ? { ...action, reason: forIssueReason(to) }
+        : action,
+    ),
   };
 }
 

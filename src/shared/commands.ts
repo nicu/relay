@@ -23,7 +23,6 @@ import type { Issue, Worklog } from './data/models';
 import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
-import type { DryRunPreview } from './rules/preview';
 import type {
   RuleCheck,
   RuleDraftResult,
@@ -711,21 +710,6 @@ export interface CommandMap {
    * Rule changes otherwise apply only to events from then on.
    */
   'rules.resort': Spec;
-  /**
-   * Main: a dry run shown as Inbox would look (all enabled rules, or the
-   * given ones, or an unsaved `draft` alone, over every synced issue).
-   * Nothing changes.
-   */
-  'rules.preview': Spec<
-    { ruleIds?: string[]; draft?: Rule } | undefined,
-    DryRunPreview
-  >;
-  /**
-   * Main: makes the kept changes of a fresh preview with the same rules: the
-   * levels, rule matches and asks of `itemIds` only. Never re-notifies past
-   * events. Returns how many items changed.
-   */
-  'rules.applyPreview': Spec<{ ruleIds?: string[]; itemIds: string[] }, number>;
   /**
    * Main: the editor's Preview of `draft` in its place in the list (`replaces`
    * the saved rule it edits; a new rule goes first), every other enabled rule
@@ -1895,8 +1879,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
 
   'rules.run': { host: 'main', title: 'Run Rules' },
-  'rules.preview': { host: 'main', title: 'Preview Rules' },
-  'rules.applyPreview': { host: 'main', title: 'Apply Dry Run' },
   'rules.previewRule': { host: 'main', title: 'Preview Rule' },
   'rules.testChange': { host: 'main', title: 'Test a Change' },
   'rules.saveImpact': { host: 'main', title: 'What Saving Changes' },

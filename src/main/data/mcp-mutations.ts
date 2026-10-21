@@ -31,7 +31,7 @@ export interface McpCallDeps {
 export interface McpWriteDone {
   status: 'done';
   message: string;
-  /** A command's own result (rules.applyPreview's count, rules.run's result). */
+  /** A command's own result (rules.run's result). */
   result?: unknown;
 }
 

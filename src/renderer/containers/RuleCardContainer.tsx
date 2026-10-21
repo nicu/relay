@@ -4,6 +4,7 @@ import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
 import { runCommand } from '../hooks/useCommands';
 import { RuleCardPresenter } from '../presenters/RuleCardPresenter';
+import { SaveImpactPresenter } from '../presenters/SaveImpactPresenter';
 import { ruleCardView } from '../view/ruleCardShape';
 
 /**
@@ -40,8 +41,15 @@ export function RuleCardContainer({
   return (
     <RuleCardPresenter
       view={view}
-      apply={apply}
-      onApplyChange={setApply}
+      question={
+        view.impact && (
+          <SaveImpactPresenter
+            text={view.impact.text}
+            keys={view.impact.keys}
+            apply={{ checked: apply, onChange: setApply }}
+          />
+        )
+      }
       onCreate={() =>
         void (proposal.replaces && saved
           ? save.run({ rule, apply: applying })

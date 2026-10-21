@@ -1,13 +1,12 @@
+import type { ReactNode } from 'react';
 import {
   Button,
   ChatDivider,
-  Checkbox,
   Note,
   OutcomeRow,
   RuleSentence,
   RuleToken,
   SuggestionBlock,
-  Text,
   ToneIcon,
 } from '../primitives';
 import type { RuleCardView } from '../view/ruleCardShape';
@@ -15,9 +14,8 @@ import styles from './RuleCardPresenter.module.css';
 
 interface RuleCardPresenterProps {
   view: RuleCardView;
-  /** The stored-changes question's answer (Apply to these). */
-  apply: boolean;
-  onApplyChange: (apply: boolean) => void;
+  /** The stored-changes question (`SaveImpactPresenter`), when something would move. */
+  question?: ReactNode;
   onCreate: () => void;
   onEdit: () => void;
   onDismiss: () => void;
@@ -37,8 +35,7 @@ interface RuleCardPresenterProps {
  */
 export function RuleCardPresenter({
   view,
-  apply,
-  onApplyChange,
+  question,
   onCreate,
   onEdit,
   onDismiss,
@@ -117,14 +114,7 @@ export function RuleCardPresenter({
             ))}
           </div>
         )}
-        {view.impact && (
-          <div className={styles.question}>
-            <Text variant="detail">{view.impact}</Text>
-            <Checkbox checked={apply} onChange={onApplyChange}>
-              Apply to these
-            </Checkbox>
-          </div>
-        )}
+        {question && <div className={styles.question}>{question}</div>}
       </div>
     </SuggestionBlock>
   );

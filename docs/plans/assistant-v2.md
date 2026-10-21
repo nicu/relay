@@ -34,7 +34,7 @@ Builds on v1 (docs/assistant.md: one "Draft test instructions" job, one repo per
 
 - A rule action **Ask the Assistant: \<recipe\>**, beside Notify. Example: when the status changes to Code Review, changed by me → Ask the Assistant: Test instructions, send to Inbox, notify.
 - The draft lands in the issue's conversation; an Inbox item ("Test instructions ready to review") opens it. Nothing is posted automatically.
-- Runs queue in the background (one at a time for a local model). Dry run shows what would be drafted.
+- Runs queue in the background (one at a time for a local model). The rule editor's Preview and Test a change… list it among the actions a rule would take; the model never runs there.
 - Scheduled general recipes come from the rules' Schedule trigger ("every Monday 9:00, summarize what moved in my epics"), landing on the Assistant page with a notification.
 
 ## Order
@@ -58,7 +58,7 @@ Built (type-checked and bundled; not yet run against Jira and a model):
 - Recipes: storage, three defaults, editor, export and import checklist, Restore defaults and Start clean, ⌘N / ⌘D / ⌘⌫ on the Recipes page.
 - Rich-text field tabs, read (editmeta, offline) and write (outbox, undo), `issue.editField`.
 - Conversations: storage, the queue of turns, the issue's Assistant tab, drafts (Post, Save to field, Edit, Regenerate, Discard).
-- Rule action Ask the Assistant, its Inbox item and notification, dry run.
+- Rule action Ask the Assistant, its Inbox item and notification, shown in the rule editor's Preview.
 - The Assistant page with general conversations (MCP read tools) and scheduled ones.
 
 Remaining:

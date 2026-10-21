@@ -3,10 +3,16 @@
 // examples as ✓ / ✗ lines, and the stored-changes question.
 
 import type { MessageRule } from '../../shared/conversations';
-import type { RuleCheck, SaveImpact } from '../../shared/rules/check';
+import type { RuleCheck } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
 import type { Level } from '../../shared/rules/run';
-import { ruleSentence, type RuleToken } from '../../shared/rules/text';
+import {
+  impactMoves,
+  ruleSentence,
+  saveImpactKeys,
+  saveImpactText,
+  type RuleToken,
+} from '../../shared/rules/text';
 
 export interface RuleFindingView {
   /** `warn`: it duplicates, is covered or blocked; `info`: extends. */
@@ -28,8 +34,8 @@ export interface RuleCardView {
   tokens: RuleToken[];
   findings: RuleFindingView[];
   examples: RuleExampleView[];
-  /** "Also changes Inbox now: 3 come in, 1 leaves"; null: nothing moves. */
-  impact: string | null;
+  /** The stored-changes question and its keys; null: nothing moves. */
+  impact: { text: string; keys: string } | null;
   /** Created: the rules hold it as proposed; dismissed: folded. */
   state: 'proposed' | 'created' | 'dismissed';
   /** Create rule, or Save rule over the one it changes. */
@@ -80,18 +86,6 @@ export function ruleFindings(check: RuleCheck | undefined): RuleFindingView[] {
   return found;
 }
 
-/** The stored-changes question, as Saving words it; null when nothing moves. */
-export function impactText(impact: SaveImpact | undefined): string | null {
-  if (!impact || (impact.comesIn === 0 && impact.leaves === 0)) return null;
-  const parts = [
-    ...(impact.comesIn ? [`${impact.comesIn} come in`] : []),
-    ...(impact.leaves
-      ? [`${impact.leaves} ${impact.leaves === 1 ? 'leaves' : 'leave'}`]
-      : []),
-  ];
-  return `Also changes Inbox now: ${parts.join(', ')}`;
-}
-
 /** Same rule, but for the switch the list owns. */
 const sameRule = (a: Rule, b: Rule) =>
   JSON.stringify({ ...a, enabled: true }) ===
@@ -118,7 +112,13 @@ export function ruleCardView(
       text: example.text,
       ...(example.level ? { level: LEVELS[example.level] } : {}),
     })),
-    impact: impactText(check?.impact),
+    impact:
+      check && impactMoves(check.impact)
+        ? {
+            text: saveImpactText(check.impact),
+            keys: saveImpactKeys(check.impact),
+          }
+        : null,
     state:
       proposal.state === 'dismissed'
         ? 'dismissed'

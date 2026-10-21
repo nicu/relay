@@ -1,6 +1,6 @@
 // New rules: a blank one, one from an inbox event ("Hide changes like
 // this"), one for an issue ("Notify me when…"), and each action kind's
-// defaults. Used by Flow → Rules.
+// defaults. Used by the Rules page.
 
 import type { InboxEvent } from '../data/inbox';
 import {

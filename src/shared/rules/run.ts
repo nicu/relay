@@ -12,9 +12,7 @@ export type RunSource =
   | 'catch-up'
   | 'palette'
   | 'editor'
-  | 'resort'
-  /** Flow → Rules → Dry run, and applying what it kept. */
-  | 'dry-run';
+  | 'resort';
 
 export type ActionStatus =
   | 'would_run'
@@ -87,7 +85,11 @@ export interface RunLogEntry {
   id: number;
   at: number;
   trigger: TriggerType;
-  source: RunSource;
+  /**
+   * `dry-run`: applied from the old dry run screen; still on runs logged
+   * before it was replaced by the editor's Preview, until they're pruned.
+   */
+  source: RunSource | 'dry-run';
   dryRun: boolean;
   summary: RunSummary;
 }

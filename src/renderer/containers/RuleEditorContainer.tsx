@@ -29,7 +29,7 @@ import { Loader } from '../primitives';
 
 const SAVED_FLASH = 1500;
 
-/** The right panel on Flow → Rules: the open rule's editor. */
+/** The right panel on the Rules page: the open rule's editor. */
 export function RuleEditorContainer() {
   const cursor = useRulesCursor();
   const rules = useRules();

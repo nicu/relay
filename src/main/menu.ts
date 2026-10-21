@@ -248,7 +248,7 @@ export function installAppMenu(
             ),
           },
           { type: 'separator' },
-          // ⌘R is the page's run again (Refresh, Dry run).
+          // ⌘R is the page's Refresh (view.refresh).
           { role: 'reload', accelerator: 'Shift+CmdOrCtrl+R' },
           { role: 'toggleDevTools' },
           { type: 'separator' },

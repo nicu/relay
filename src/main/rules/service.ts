@@ -33,17 +33,7 @@ import {
   type Rule,
   type TriggerType,
 } from '../../shared/rules/model';
-import {
-  stableAskId,
-  type DryRunPreview,
-  type PreviewItem,
-} from '../../shared/rules/preview';
-import type {
-  RuleOutcome,
-  RunResult,
-  RunSource,
-  SubjectResult,
-} from '../../shared/rules/run';
+import type { RunResult, RunSource } from '../../shared/rules/run';
 import { keepWindow, type Preferences } from '../../shared/settings';
 import { topics } from '../../shared/data/topics';
 import { buildInbox, type BuiltInbox, type InboxInputs } from '../data/inbox';
@@ -55,12 +45,7 @@ import {
 } from '../db/inbox';
 import type { IssueRepository } from '../db/issues';
 import type { NotificationRepository } from '../db/notifications';
-import type {
-  EventLevel,
-  RuleAsk,
-  RuleHit,
-  RulesRepository,
-} from '../db/rules';
+import type { EventLevel, RuleAsk, RulesRepository } from '../db/rules';
 import type { SyncStateRepository } from '../db/sync-state';
 import type { WorklogRepository } from '../db/worklogs';
 import {
@@ -86,22 +71,38 @@ import {
   type FactsContext,
   type IssueFacts,
 } from './facts';
-import {
-  diffInboxes,
-  newAsks,
-  previewResult,
-  previewScope,
-  wouldBeLevels,
-  wouldBeMatches,
-} from './preview';
 
-type Hit = Extract<Effect, { kind: 'hit' }>;
 /** Why a first sync doesn't draft: every stored change is new to the app then. */
 const FIRST_SYNC = 'Not on a first sync: those changes aren’t new';
 /** Working days back that day rules look at. */
 const DAYS_BACK = 10;
 /** Rows the Preview's last 30 days lists; the total counts them all. */
 const RECENT_ROWS = 50;
+
+/**
+ * An ask id without the run time state-rule ask ids carry, so the same ask
+ * from another run compares equal.
+ */
+const stableAskId = (id: string) => id.replace(/:\d{13}(?=(:\d+)?$)/, '');
+
+/**
+ * The run's asks not stored yet. An id already stored (even resolved) isn't
+ * new, nor is one an open ask already makes (state-rule ask ids carry the run
+ * time, so they're compared without it).
+ */
+function newAsks(all: RuleAsk[], fresh: RuleAsk[]): RuleAsk[] {
+  const known = new Set(all.map((a) => a.id));
+  const open = new Set(
+    all.filter((a) => a.resolvedAt === null).map((a) => stableAskId(a.id)),
+  );
+  const added = new Map<string, RuleAsk>();
+  for (const ask of fresh) {
+    const key = stableAskId(ask.id);
+    if (known.has(ask.id) || open.has(key) || added.has(key)) continue;
+    added.set(key, ask);
+  }
+  return [...added.values()];
+}
 
 /** A notification to show; the feature decides how (one, or a summary). */
 export interface PendingNotification {
@@ -626,398 +627,6 @@ export function createRulesService(deps: RulesServiceDeps) {
   };
 
   /**
-   * A dry run over every stored event, involved issue and day, and the
-   * inbox it would give next to today's (docs/rules.md → Dry run).
-   */
-  const previewPlan = (ruleIds?: string[], draft?: Rule) => {
-    const me = deps.me();
-    if (!me) return null;
-    const at = now();
-    // An unsaved rule runs alone: a new one first in the list, as it would
-    // be created; unsaved edits to a saved rule in that rule's place.
-    const saved = repo.list();
-    const unsaved = { ...draft, enabled: true, problem: undefined } as Rule;
-    const rules = draft
-      ? saved.some((r) => r.id === draft.id)
-        ? saved.map((r) => (r.id === draft.id ? unsaved : r))
-        : [unsaved, ...saved]
-      : saved;
-    if (draft) ruleIds = [draft.id];
-    const { run, running } = previewScope(rules, ruleIds);
-    const { all, facts } = snapshot();
-    const involved = new Set(
-      RULE_SCOPE.flatMap((view) => deps.issues.list(view)).map((i) => i.key),
-    );
-    const issues = [...facts.values()].filter((i) => involved.has(i.key));
-    const { days, logged } = dayInputs();
-    const events = subjectsOf(all, facts);
-    const engine = {
-      trigger: 'demand' as const,
-      source: 'dry-run' as const,
-      dryRun: true,
-      now: at,
-      me,
-    };
-    // Every running rule in list order, as a sync runs them, so a stop
-    // outside the run still blocks the run's rules; only the run's own
-    // changes are kept below.
-    const { result, effects } = runRules({
-      ...engine,
-      keepEffects: true,
-      rules,
-      events,
-      issues,
-      days,
-      holding: holding(),
-    });
-    const levelsOf = (list: Effect[]) =>
-      new Map(
-        list.flatMap((e) =>
-          e.kind === 'level' ? [[e.eventId, e] as const] : [],
-        ),
-      );
-    // The same events without the run's rules: what those rules change.
-    const without = ruleIds
-      ? levelsOf(
-          runRules({
-            ...engine,
-            rules: rules.filter((r) => !run.has(r.id)),
-            events,
-            issues: [],
-            days: [],
-            holding: new Map(),
-          }).effects,
-        )
-      : null;
-
-    const holds: { ruleId: string; subjects: string[] }[] = [];
-    const fresh: RuleAsk[] = [];
-    const drafts: AssistantRequest[] = [];
-    const hitsByEvent = new Map<string, Hit[]>();
-    const hitsBySubject = new Map<string, Hit[]>();
-    const push = <K, V>(map: Map<K, V[]>, key: K, value: V) => {
-      const list = map.get(key);
-      if (list) list.push(value);
-      else map.set(key, [value]);
-    };
-    for (const effect of effects) {
-      if (effect.kind === 'holds') holds.push(effect);
-      else if (effect.kind === 'ask' && run.has(effect.ask.ruleId))
-        fresh.push(effect.ask);
-      else if (effect.kind === 'assistant' && run.has(effect.request.ruleId))
-        drafts.push(effect.request);
-      else if (effect.kind === 'hit' && run.has(effect.ruleId)) {
-        if (effect.eventId) push(hitsByEvent, effect.eventId, effect);
-        push(hitsBySubject, `${effect.ruleId}\u0000${effect.subject}`, effect);
-      }
-    }
-    const stored = repo.levels();
-    const active = repo.matches().filter((m) => m.active);
-    const allAsks = repo.asks();
-    const open = allAsks.filter((a) => a.resolvedAt === null);
-    const levels = wouldBeLevels({
-      events: all,
-      stored,
-      full: levelsOf(effects),
-      without,
-      run,
-      running,
-    });
-    const matches = wouldBeMatches(active, holds, run, at);
-    const added = newAsks(allAsks, fresh);
-    const base = {
-      events: all,
-      states: inbox.states(),
-      issues: deps.issues.byKeys([
-        ...all.map((e) => e.issueKey),
-        ...active.map((m) => m.subject),
-        ...matches.map((m) => m.subject),
-        ...open.map((a) => a.issueKey),
-        ...added.map((a) => a.issueKey),
-      ]),
-      rules,
-      logged,
-      now: at,
-    };
-    const today = buildInbox({
-      ...base,
-      levels: stored,
-      matches: active,
-      asks: open,
-    });
-    const would = buildInbox({
-      ...base,
-      levels,
-      matches,
-      asks: [...open, ...added],
-    });
-
-    const byEvent = new Map<string, SubjectResult>();
-    const bySubject = new Map<string, SubjectResult>();
-    for (const s of result.subjects) {
-      if (s.eventId) byEvent.set(s.eventId, s);
-      else bySubject.set(s.subject, s);
-    }
-    const eventsByIssue = new Map<string, StoredEvent[]>();
-    for (const event of all) push(eventsByIssue, event.issueKey, event);
-    return {
-      at,
-      me,
-      rules,
-      run,
-      result,
-      facts,
-      days,
-      checked: issues.length + days.length,
-      stored,
-      levels,
-      active,
-      holds: new Map(holds.map((h) => [h.ruleId, new Set(h.subjects)])),
-      added: new Map(added.map((a) => [a.id, a])),
-      hitsByEvent,
-      hitsBySubject,
-      byEvent,
-      bySubject,
-      eventsById: new Map(all.map((e) => [e.id, e])),
-      eventsByIssue,
-      drafts,
-      draftIssues: deps.issues.byKeys(
-        drafts.flatMap((d) => (d.issueKey ? [d.issueKey] : [])),
-      ),
-      diff: diffInboxes(today, would),
-    };
-  };
-  type PreviewPlan = NonNullable<ReturnType<typeof previewPlan>>;
-  type Entry = PreviewPlan['diff'][number];
-
-  /** The rule and subject of a `rule:<ruleId>:<subject>` item. */
-  const ruleItem = (item: PreviewItem['item']) => {
-    const ruleId = item.rule?.id;
-    const prefix = `rule:${ruleId}:`;
-    if (!ruleId || !item.id.startsWith(prefix)) return null;
-    return { ruleId, subject: item.id.slice(prefix.length) };
-  };
-
-  /** Whether an ask came from this subject (its id carries the event). */
-  const askFrom = (
-    ask: RuleAsk,
-    s: Pick<SubjectResult, 'subject' | 'eventId'>,
-  ) => {
-    if (s.subject !== ask.issueKey) return false;
-    if (!s.eventId) return true;
-    const rest = ask.id.slice(`ask:${ask.ruleId}:${s.eventId}`.length);
-    return (
-      ask.id.startsWith(`ask:${ask.ruleId}:${s.eventId}`) &&
-      (rest === '' || rest.startsWith(':'))
-    );
-  };
-
-  /** The id a preview item goes by: an ask's without its run time. */
-  const previewId = (item: PreviewItem['item']) =>
-    item.ask ? stableAskId(item.id) : item.id;
-
-  /** The asks an item makes, when it's a new ask. */
-  const askOf = (plan: PreviewPlan, entry: Entry) =>
-    entry.item.ask ? plan.added.get(entry.item.id) : undefined;
-
-  /** The run's subjects an ask came from (its issue, or one of its events). */
-  const askSources = (plan: PreviewPlan, ask: RuleAsk) =>
-    [
-      plan.bySubject.get(ask.issueKey),
-      ...(plan.eventsByIssue.get(ask.issueKey) ?? []).map((e) =>
-        plan.byEvent.get(e.id),
-      ),
-    ].filter((s): s is SubjectResult => !!s && askFrom(ask, s));
-
-  /**
-   * The subjects behind items, in run order: an issue's events whole, a
-   * check's or an ask's subject narrowed to its rule.
-   */
-  const subjectsBehind = (plan: PreviewPlan, entries: Entry[]) => {
-    const wanted = new Map<SubjectResult, Set<string> | null>();
-    const want = (s: SubjectResult | undefined, ruleId: string | null) => {
-      if (!s) return;
-      const before = wanted.get(s);
-      if (before === null) return;
-      if (ruleId === null) wanted.set(s, null);
-      else wanted.set(s, new Set([...(before ?? []), ruleId]));
-    };
-    for (const entry of entries) {
-      const { item } = entry;
-      if (item.id.startsWith('issue:')) {
-        for (const e of item.events) want(plan.byEvent.get(e.id), null);
-        continue;
-      }
-      const ask = askOf(plan, entry);
-      if (ask) {
-        for (const s of askSources(plan, ask)) want(s, ask.ruleId);
-        continue;
-      }
-      const target = ruleItem(item);
-      if (target) want(plan.bySubject.get(target.subject), target.ruleId);
-    }
-    return plan.result.subjects.flatMap((s) => {
-      if (!wanted.has(s)) return [];
-      const rules = wanted.get(s);
-      return [
-        rules ? { ...s, rules: s.rules.filter((o) => rules.has(o.ruleId)) } : s,
-      ];
-    });
-  };
-
-  /**
-   * What Ask the Assistant would draft: one item each, as its Inbox item
-   * reads once the draft is ready, with the outcomes that asked for it
-   * (copied before applying's marks: applying a preview never drafts).
-   */
-  const draftItems = (plan: PreviewPlan): PreviewItem[] => {
-    // An event rule asks once per matching change: one item per issue.
-    const seen = new Set<string>();
-    return plan.drafts.flatMap((request): PreviewItem[] => {
-      const issue = request.issueKey
-        ? plan.draftIssues.get(request.issueKey)
-        : undefined;
-      const where = request.issueKey ?? `${request.recipeId}`;
-      const id = `draft:${request.ruleId}:${where}`;
-      if (seen.has(id)) return [];
-      seen.add(id);
-      const outcomes = plan.result.subjects
-        .filter((s) => !request.issueKey || s.subject === request.issueKey)
-        .flatMap((s) =>
-          s.rules.filter(
-            (o) =>
-              o.ruleId === request.ruleId &&
-              o.actions.some(
-                (a) => a.do === 'assistant' && a.status !== 'skipped',
-              ),
-          ),
-        );
-      const item: PreviewItem = {
-        item: {
-          id,
-          group: 'ask',
-          ...(issue
-            ? {
-                issue: {
-                  key: issue.key,
-                  summary: issue.summary,
-                  status: issue.status,
-                  type: issue.type,
-                  epic: issue.epic,
-                },
-              }
-            : {}),
-          events: [],
-          ask: {
-            id,
-            text: `${request.recipeName || 'Draft'} ready to review`,
-            review: {
-              conversationId: '',
-              ...(request.issueKey ? { issueKey: request.issueKey } : {}),
-              ...(request.scope ? { title: scopeText(request.scope) } : {}),
-            },
-          },
-          at: plan.at,
-          unread: true,
-          unreadFrom: 0,
-          readThrough: 0,
-        },
-        change: 'drafts',
-        outcomes: structuredClone(outcomes),
-      };
-      return [item];
-    });
-  };
-
-  /** The preview as the modal shows it: changes, each with why. */
-  const toPreview = (plan: PreviewPlan): DryRunPreview => {
-    const { rules } = plan;
-    const drafts = draftItems(plan);
-    // Past events never notify again; applying never notifies, snoozes or
-    // marks read. Marks the outcomes the items share.
-    const result = previewResult(plan.result, subjectsBehind(plan, plan.diff));
-    const rulesById = new Map(rules.map((r) => [r.id, r]));
-    const daysById = new Map(plan.days.map((d) => [d.day, d]));
-    const ctx = { me: plan.me, now: plan.at };
-    /** A rule that matched before and doesn't now, with its trace. */
-    const unmatched = (ruleId: string, subject: Subject): RuleOutcome[] => {
-      const rule = rulesById.get(ruleId);
-      if (!rule) return [];
-      const { matched, trace } = evaluate(rule, subject, ctx);
-      return [
-        {
-          ruleId,
-          ruleName: rule.name,
-          matched,
-          conditions: trace,
-          actions: [],
-        },
-      ];
-    };
-
-    const outcomesOf = (entry: Entry): RuleOutcome[] => {
-      const { item, change } = entry;
-      if (item.id.startsWith('issue:')) {
-        return item.events.flatMap((e) => {
-          const ran = plan.byEvent.get(e.id)?.rules ?? [];
-          const before = plan.stored.get(e.id);
-          const stored = plan.eventsById.get(e.id);
-          const issue = plan.facts.get(e.issueKey);
-          if (
-            change !== 'leaves' ||
-            before?.level !== 'needs_me' ||
-            !stored ||
-            !issue
-          ) {
-            return ran;
-          }
-          const subject: Subject = { kind: 'event', issue, event: stored };
-          const lost = before.ruleIds.filter(
-            (id) => plan.run.has(id) && !ran.some((o) => o.ruleId === id),
-          );
-          return [...ran, ...lost.flatMap((id) => unmatched(id, subject))];
-        });
-      }
-      const ask = askOf(plan, entry);
-      if (ask) {
-        return askSources(plan, ask).flatMap((s) =>
-          s.rules.filter((o) => o.ruleId === ask.ruleId),
-        );
-      }
-      const target = ruleItem(item);
-      if (!target) return [];
-      const ran = (plan.bySubject.get(target.subject)?.rules ?? []).filter(
-        (o) => o.ruleId === target.ruleId,
-      );
-      if (ran.length > 0 || change !== 'leaves') return ran;
-      const issue = plan.facts.get(target.subject);
-      const day = daysById.get(target.subject);
-      const subject: Subject | null = issue
-        ? { kind: 'issue', issue }
-        : day
-          ? { kind: 'day', day }
-          : null;
-      return subject ? unmatched(target.ruleId, subject) : [];
-    };
-
-    return {
-      at: plan.at,
-      ruleIds: [...plan.run],
-      checked: plan.checked,
-      items: [
-        ...plan.diff.map((entry) => ({
-          item: { ...entry.item, id: previewId(entry.item) },
-          change: entry.change,
-          outcomes: outcomesOf(entry),
-        })),
-        ...drafts,
-      ],
-      ruleNames: Object.fromEntries(rules.map((r) => [r.id, r.name])),
-      result,
-    };
-  };
-
-  /**
    * Every rule in list order with `draft` in its place: the saved rule it
    * `replaces`, else first (as a new rule is created). It runs as if on.
    */
@@ -1140,107 +749,6 @@ export function createRulesService(deps: RulesServiceDeps) {
     }
     found.sort((a, b) => b.at - a.at);
     return { total: found.length, rows: found.slice(0, RECENT_ROWS) };
-  };
-
-  /** Makes the kept changes of a fresh preview; returns how many items changed. */
-  const applyPlan = (plan: PreviewPlan, itemIds: string[]) => {
-    const keep = new Set(itemIds);
-    const kept = plan.diff.filter((e) => keep.has(previewId(e.item)));
-    if (kept.length === 0) return 0;
-    const at = plan.at;
-    const sameIds = (a: string[], b: string[]) =>
-      a.length === b.length && a.every((id) => b.includes(id));
-    const levels: EventLevel[] = [];
-    const hitKeys = new Set<string>();
-    const hits: RuleHit[] = [];
-    const hit = (h: Hit) => {
-      const key = `${h.ruleId}\u0000${h.subject}\u0000${h.eventId ?? ''}`;
-      if (hitKeys.has(key)) return;
-      hitKeys.add(key);
-      hits.push({
-        ruleId: h.ruleId,
-        subject: h.subject,
-        eventId: h.eventId ?? null,
-        at,
-      });
-    };
-    const hitsOf = (ruleId: string, subject: string) =>
-      plan.hitsBySubject.get(`${ruleId}\u0000${subject}`) ?? [];
-    const subjects = new Map<string, Set<string>>();
-    const subjectsOfRule = (ruleId: string) => {
-      let set = subjects.get(ruleId);
-      if (!set) {
-        set = new Set(
-          plan.active.filter((m) => m.ruleId === ruleId).map((m) => m.subject),
-        );
-        subjects.set(ruleId, set);
-      }
-      return set;
-    };
-    const asks: RuleAsk[] = [];
-
-    for (const entry of kept) {
-      const { item, change } = entry;
-      if (item.id.startsWith('issue:')) {
-        const key = item.id.slice('issue:'.length);
-        for (const event of plan.eventsByIssue.get(key) ?? []) {
-          const next = plan.levels.get(event.id);
-          const before = plan.stored.get(event.id);
-          if (!next) continue;
-          if (
-            before?.level === next.level &&
-            sameIds(before.ruleIds, next.ruleIds)
-          ) {
-            continue;
-          }
-          levels.push(next);
-          for (const h of plan.hitsByEvent.get(event.id) ?? []) {
-            if (!before?.ruleIds.includes(h.ruleId)) hit(h);
-          }
-        }
-        continue;
-      }
-      const ask = askOf(plan, entry);
-      if (ask) {
-        asks.push(ask);
-        for (const h of hitsOf(ask.ruleId, ask.issueKey)) {
-          if (askFrom(ask, { subject: h.subject, eventId: h.eventId })) hit(h);
-        }
-        // A state rule's ask is made when it starts to hold: start the match
-        // too, or the next sync asks again.
-        if (plan.holds.get(ask.ruleId)?.has(ask.issueKey)) {
-          subjectsOfRule(ask.ruleId).add(ask.issueKey);
-        }
-        continue;
-      }
-      const target = ruleItem(item);
-      if (!target) continue;
-      const set = subjectsOfRule(target.ruleId);
-      if (change === 'leaves') {
-        set.delete(target.subject);
-      } else {
-        set.add(target.subject);
-        for (const h of hitsOf(target.ruleId, target.subject)) {
-          if (!h.eventId) hit(h);
-        }
-      }
-    }
-
-    // The log holds only what was kept, as applying treated it.
-    const logged = previewResult(
-      { ...plan.result, dryRun: false },
-      subjectsBehind(plan, kept),
-    );
-    transaction(deps.db, () => {
-      if (levels.length > 0) repo.setLevels(levels, at);
-      for (const [ruleId, set] of subjects) {
-        repo.syncMatches(ruleId, [...set], at);
-      }
-      for (const ask of asks) repo.addAsk(ask);
-      const runId = repo.logRun(logged);
-      if (hits.length > 0) repo.addHits(hits, runId);
-    });
-    return kept.length;
   };
 
   /**
@@ -1440,23 +948,6 @@ export function createRulesService(deps: RulesServiceDeps) {
           repo.syncMatches(match.ruleId, [], now());
         }
       }
-    },
-
-    /** Rules.preview: what a dry run would change in Inbox. Null when not connected. */
-    /** `draft`: an unsaved rule (Rule from an event), previewed alone. */
-    preview(ruleIds?: string[], draft?: Rule): DryRunPreview | null {
-      const plan = previewPlan(ruleIds, draft);
-      return plan ? toPreview(plan) : null;
-    },
-
-    /**
-     * Rules.applyPreview: a fresh preview with the same rules, then only the
-     * kept items' levels, matches and asks. Never notifies, snoozes or marks
-     * read. Null when not connected.
-     */
-    applyPreview(ruleIds: string[] | undefined, itemIds: string[]) {
-      const plan = previewPlan(ruleIds);
-      return plan ? applyPlan(plan, itemIds) : null;
     },
 
     /**

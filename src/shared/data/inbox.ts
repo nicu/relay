@@ -118,7 +118,7 @@ export interface InboxAsk {
 
 /** An Ask the Assistant item's conversation. */
 export interface InboxReview {
-  /** Empty in a dry run, where nothing is drafted yet. */
+  /** The conversation the draft is in. */
   conversationId: string;
   /** The issue's conversation; absent for a general one. */
   issueKey?: string;

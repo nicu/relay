@@ -3,8 +3,22 @@
 // logs the run. Every entry point (sync, schedule, ⌘K, the editor) calls it.
 
 import { eventActor, eventText } from '../../shared/inbox-text';
-import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
+import {
+  addDays,
+  DAY_MS,
+  dayStart,
+  isoDate,
+  startOfWeek,
+} from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
+import type { ProjectStatuses } from '../../shared/data/rules';
+import {
+  PREVIEW_DAYS,
+  type RecentMatch,
+  type RulePreview,
+  type TestChange,
+  type TestResult,
+} from '../../shared/rules/check';
 import { RULE_SCOPE } from '../../shared/data/queries';
 import { noChangeText, scopeText } from '../../shared/rules/text';
 import {
@@ -13,7 +27,11 @@ import {
   BUILT_IN_RULES,
 } from '../../shared/rules/builtins';
 import type { AssistantTurn } from '../../shared/assistant';
-import type { Rule, TriggerType } from '../../shared/rules/model';
+import {
+  isEventRule,
+  type Rule,
+  type TriggerType,
+} from '../../shared/rules/model';
 import {
   stableAskId,
   type DryRunPreview,
@@ -52,6 +70,13 @@ import {
 } from './engine';
 import { evaluate, type Subject } from './evaluate';
 import {
+  changeText,
+  ruleExamples,
+  subjectText,
+  testSubject,
+  verdictOf,
+} from './examples';
+import {
   dayFacts,
   editedTestIssues,
   issueFacts,
@@ -73,6 +98,8 @@ type Hit = Extract<Effect, { kind: 'hit' }>;
 const FIRST_SYNC = 'Not on a first sync: those changes aren’t new';
 /** Working days back that day rules look at. */
 const DAYS_BACK = 10;
+/** Rows the Preview's last 30 days lists; the total counts them all. */
+const RECENT_ROWS = 50;
 
 /** A notification to show; the feature decides how (one, or a summary). */
 export interface PendingNotification {
@@ -913,6 +940,131 @@ export function createRulesService(deps: RulesServiceDeps) {
     };
   };
 
+  /**
+   * Every rule in list order with `draft` in its place: the saved rule it
+   * `replaces`, else first (as a new rule is created). It runs as if on.
+   */
+  const withDraft = (draft: Rule, replaces?: string) => {
+    const saved = repo.list();
+    const unsaved: Rule = { ...draft, enabled: true };
+    delete unsaved.problem;
+    const index = replaces ? saved.findIndex((r) => r.id === replaces) : -1;
+    const rules =
+      index >= 0
+        ? saved.map((r, i) => (i === index ? unsaved : r))
+        : [unsaved, ...saved.filter((r) => r.id !== unsaved.id)];
+    return { rules, draft: unsaved };
+  };
+
+  /** What examples and tests are made from: stored issues, people, days, statuses. */
+  const storedFacts = (statuses: ProjectStatuses[]) => {
+    const snap = snapshot();
+    return {
+      snap,
+      issues: [...snap.facts.values()],
+      events: snap.all,
+      days: dayInputs().days,
+      statuses,
+    };
+  };
+
+  /**
+   * The draft's catches over the last 30 days, each against Inbox today:
+   * stored changes for an event rule; for a state or day rule, the issues
+   * and workdays it holds for now. An item leaves only when a rule
+   * explicitly hides or clears its change.
+   */
+  const recentOf = (
+    draft: Rule,
+    rules: Rule[],
+    me: string,
+    at: number,
+    stored: ReturnType<typeof storedFacts>,
+  ): RulePreview['recent'] => {
+    const { snap, days } = stored;
+    const ctx = { me, now: at };
+    const found: RecentMatch[] = [];
+    if (isEventRule(draft)) {
+      const since = at - PREVIEW_DAYS * DAY_MS;
+      const events = subjectsOf(
+        snap.all.filter((e) => e.at >= since),
+        snap.facts,
+      );
+      const { result, effects } = runRules({
+        trigger: 'change',
+        source: 'editor',
+        dryRun: true,
+        now: at,
+        me,
+        rules,
+        events,
+        issues: [],
+        days: [],
+        holding: new Map(),
+      });
+      const levels = repo.levels();
+      const decided = new Map(
+        effects.flatMap((e) => (e.kind === 'level' ? [[e.eventId, e]] : [])),
+      );
+      const byId = new Map(events.map((s) => [s.event.id, s]));
+      for (const s of result.subjects) {
+        if (!s.eventId || !s.rules.some((o) => o.ruleId === draft.id)) continue;
+        const subject = byId.get(s.eventId);
+        const now = decided.get(s.eventId);
+        if (!subject || now?.kind !== 'level') continue;
+        const before = levels.get(s.eventId)?.level ?? 'hidden';
+        const explicit =
+          now.level === 'clears' ||
+          s.rules.some((o) =>
+            o.actions.some((a) => a.do === 'hide' && a.status !== 'skipped'),
+          );
+        found.push({
+          issueKey: subject.issue.key,
+          issueTitle: subject.issue.summary,
+          eventId: s.eventId,
+          at: subject.event.at,
+          text: changeText(subject.event, subject.issue),
+          change:
+            now.level === 'needs_me' && before !== 'needs_me'
+              ? 'comes_in'
+              : before === 'needs_me' && now.level !== 'needs_me' && explicit
+                ? 'leaves'
+                : 'same',
+        });
+      }
+    } else {
+      const holdingNow = holding().get(draft.id) ?? new Set<string>();
+      const involved = new Set(
+        RULE_SCOPE.flatMap((view) => deps.issues.list(view)).map((i) => i.key),
+      );
+      const subjects: Subject[] =
+        draft.subject === 'day'
+          ? days.map((day) => ({ kind: 'day', day }))
+          : [...snap.facts.values()]
+              .filter((issue) => involved.has(issue.key))
+              .map((issue) => ({ kind: 'issue', issue }));
+      for (const subject of subjects) {
+        if (!evaluate(draft, subject, ctx).matched) continue;
+        const day = subject.kind === 'day' ? subject.day.day : undefined;
+        const text = subjectText(subject, draft, ctx);
+        const key = day ?? text.issueKey ?? '';
+        found.push({
+          issueKey: key,
+          issueTitle: text.issueTitle ?? key,
+          at: day
+            ? dayStart(day)
+            : subject.kind === 'issue'
+              ? subject.issue.updatedAt
+              : at,
+          text: text.text,
+          change: holdingNow.has(key) ? 'same' : 'comes_in',
+        });
+      }
+    }
+    found.sort((a, b) => b.at - a.at);
+    return { total: found.length, rows: found.slice(0, RECENT_ROWS) };
+  };
+
   /** Makes the kept changes of a fresh preview; returns how many items changed. */
   const applyPlan = (plan: PreviewPlan, itemIds: string[]) => {
     const keep = new Set(itemIds);
@@ -1218,6 +1370,67 @@ export function createRulesService(deps: RulesServiceDeps) {
     applyPreview(ruleIds: string[] | undefined, itemIds: string[]) {
       const plan = previewPlan(ruleIds);
       return plan ? applyPlan(plan, itemIds) : null;
+    },
+
+    /**
+     * Rules.previewRule: the editor's Preview of `draft` in its place in the
+     * list, every other enabled rule as saved. A dry run: nothing is stored,
+     * nothing notifies, the model never runs. Null when not connected.
+     */
+    previewRule(
+      input: { draft: Rule; replaces?: string },
+      statuses: ProjectStatuses[],
+    ): RulePreview | null {
+      const me = deps.me();
+      if (!me) return null;
+      const at = now();
+      const { rules, draft } = withDraft(input.draft, input.replaces);
+      const stored = storedFacts(statuses);
+      const examples = ruleExamples({
+        ...stored,
+        draft,
+        rules,
+        draftId: draft.id,
+        me,
+        now: at,
+        notifyFor: deps.preferences().notifyFor,
+      });
+      return {
+        at,
+        examples,
+        recent: recentOf(draft, rules, me, at, stored),
+      };
+    },
+
+    /**
+     * Rules.testChange: one change against every rule (the draft in its
+     * place, when given), as a dry run. Null when not connected.
+     */
+    testChange(
+      input: { change: TestChange; draft?: Rule; replaces?: string },
+      statuses: ProjectStatuses[],
+    ): TestResult | null {
+      const me = deps.me();
+      if (!me) return null;
+      const at = now();
+      const placed = input.draft
+        ? withDraft(input.draft, input.replaces)
+        : { rules: repo.list(), draft: undefined };
+      const { issues, events } = storedFacts(statuses);
+      const subject = testSubject(input.change, {
+        me,
+        now: at,
+        issues,
+        events,
+        statuses,
+      });
+      return verdictOf(subject, {
+        rules: placed.rules,
+        draftId: placed.draft?.id,
+        me,
+        now: at,
+        notifyFor: deps.preferences().notifyFor,
+      });
     },
 
     /** The level changes a re-sort would write. */

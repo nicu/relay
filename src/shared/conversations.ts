@@ -12,6 +12,8 @@ import type {
 } from './assistant';
 import { issueKeysIn } from './issue-key';
 import type { DraftTarget, RecipeRead } from './recipes';
+import type { RuleCheck } from './rules/check';
+import type { Rule } from './rules/model';
 
 /** A repository the question offers, with why ("project MKT", "label web"). */
 export interface RepoQuestionCandidate {
@@ -183,6 +185,23 @@ export interface MessageDraft {
   appliedAt?: number;
 }
 
+/**
+ * A rule the Assistant proposed (`rules_propose`, docs/rules.md › From the
+ * Assistant and MCP): a rule card on its answer. Nothing is saved until the
+ * user clicks Create rule (`ruleCreate`, or `ruleSave` when it changes a
+ * saved rule); the card counts as created while the rules hold it.
+ */
+export interface MessageRule {
+  /** The rule, built by `rules.draft` (or a saved rule, changed). */
+  rule: Rule;
+  /** What `rules.check` found when it was proposed; absent when it couldn't run. */
+  check?: RuleCheck;
+  /** It changes this saved rule (same id) instead of adding one. */
+  replaces?: { id: string; name: string };
+  /** Dismissed (`messageRuleState`, undoable): the card folds to one line. */
+  state: 'proposed' | 'dismissed';
+}
+
 export interface ConversationMessage {
   id: string;
   conversationId: string;
@@ -216,6 +235,8 @@ export interface ConversationMessage {
   reason?: AssistantTurn['reason'];
   /** On a `system` message: which repository to read (drawn by `RepoQuestionContainer`). */
   repoQuestion?: RepoQuestion;
+  /** On an answer: the rule it proposed (drawn by `RuleCardContainer`). */
+  rule?: MessageRule;
   createdAt: number;
 }
 

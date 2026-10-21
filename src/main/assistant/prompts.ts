@@ -20,11 +20,23 @@ const RULES = `Rules:
 - Answer in Markdown. When asked for a text to post or save, answer with that text only, without a preamble or a closing remark.
 - Write issue keys plain (PAY-12), not in bold or code. Cite a comment as its author and words (Ana Pop: the fix is on DEV), without quotation marks.`;
 
+/**
+ * The rule tools' steps (docs/rules.md › From the Assistant and MCP): every
+ * conversation has them, code or not.
+ */
+const RULE_STEPS = `# Relay's rules
+Relay's rules decide which Jira changes reach the user's Inbox, are hidden, or notify. When the user asks for one ("notify me when PAY-12 moves to ready to test dev", "hide comments from bots"):
+1. Resolve every status they name with rules_find_status. When it is ambiguous (several unrelated matches, or none), ask which they mean and stop there.
+2. rules_draft the rule from a short description; never write a rule's JSON yourself. Name the issues when the user names issues (a rule for specific issues); a general rule when they speak of every issue ("whenever anything of mine moves to …").
+3. rules_check it. A duplicate, or extends: propose changing that rule instead of adding one. Covered: say which rule already does it, and propose only if the user still wants the difference.
+4. rules_propose it: a card under your answer where the user creates, edits or dismisses it. You can't save rules; nothing changes until they click.
+rules_list and rules_get read the saved rules; rules_test answers "why didn't this reach Inbox?" for one change.`;
+
 const ISSUE_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below, and the code written for it. Code tools read the linked repositories; every path starts with the repository's name (storefront/src/app.ts).`;
 
 const ISSUE_ROLE_NO_CODE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below. You have no access to its code: work from the issue, its fields, comments and epic.`;
 
-const GENERAL_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with their Jira work, described below. Read it with the tools: they answer from what Relay holds, and some reach Jira. You can't change anything in Jira; suggest changes in words and the user decides.`;
+const GENERAL_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with their Jira work, described below. Read it with the tools: they answer from what Relay holds, and some reach Jira. You can't change anything in Jira or Relay; suggest changes in words (a rule as a card) and the user decides.`;
 
 /**
  * The system prompt of an issue's conversation: role, rules, the issue.
@@ -39,6 +51,7 @@ export function issueInstructions(
   return [
     withCode ? ISSUE_ROLE : ISSUE_ROLE_NO_CODE,
     RULES,
+    RULE_STEPS,
     issue
       ? issueSection(issue)
       : `# Issue ${key}\nRelay doesn't hold this issue's details right now.`,
@@ -58,6 +71,7 @@ export function generalInstructions(
         ]
       : []),
     RULES,
+    RULE_STEPS,
     `# Scope\n${scopeText(scope)}`,
     `Today is ${new Date().toISOString().slice(0, 10)}.`,
   ].join('\n\n');

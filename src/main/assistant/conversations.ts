@@ -28,6 +28,7 @@ import {
   type ConversationScope,
   type ContextPart,
   type MessageDraft,
+  type MessageRule,
   type RepoAnswer,
   type RepoQuestion,
 } from '../../shared/conversations';
@@ -71,6 +72,7 @@ import {
   repoCandidates,
   type RepoIssue,
 } from './repositories';
+import { assistantRuleTools, RULE_TOOL_PREFIX } from './rule-tools';
 
 export interface ConversationDeps {
   queries: Queries;
@@ -182,6 +184,8 @@ interface Running {
   dataTools: Map<string, McpToolDef>;
   /** What of Jira the turn was given, for the answer's basis. */
   read: Pick<DraftBasis, 'comments' | 'reads'>;
+  /** The rule `rules_propose` put on the answer (the last call's). */
+  proposal?: MessageRule;
 }
 
 /** A title from the first words asked. */
@@ -290,7 +294,10 @@ export function registerConversations(
   const findRecipe = (id: string | undefined) =>
     id ? (recipes().find((recipe) => recipe.id === id) ?? null) : null;
 
-  /** The MCP server's read tools a general conversation may call. */
+  /**
+   * The MCP server's read tools a general conversation may call; its rule
+   * tools are the Assistant's own set (`ruleTools`).
+   */
   const dataTools = () =>
     deps.mcpTools
       .tools()
@@ -298,8 +305,22 @@ export function registerConversations(
         (tool) =>
           tool.mode === 'read' &&
           !DATA_TOOLS_LEFT_OUT.has(tool.name) &&
+          !tool.name.startsWith(RULE_TOOL_PREFIX) &&
           (tool.available?.() ?? true),
       );
+
+  /**
+   * The rule tools every conversation gets, code or not (docs/assistant.md
+   * › Rule tools); `rules_propose` puts its card on the running turn.
+   */
+  const ruleTools = assistantRuleTools({
+    commands,
+    queries: deps.queries,
+    mcpTools: deps.mcpTools,
+    propose: (proposal) => {
+      if (running) running.proposal = proposal;
+    },
+  });
 
   const toolSpec = (tool: McpToolDef): DataToolSpec => {
     let inputSchema: Record<string, unknown>;
@@ -550,7 +571,7 @@ export function registerConversations(
       target && target.kind !== 'note' && conversation.issueKey
         ? { target, text: reply.text, state: 'draft' }
         : undefined;
-    const { model, read } = running;
+    const { model, read, proposal } = running;
     const message = transaction(context.db, () => {
       for (const call of reply.toolCalls) {
         addMessage(job.conversationId, {
@@ -564,6 +585,7 @@ export function registerConversations(
         text: reply.text,
         ...(job.recipe ? { recipeId: job.recipe.id } : {}),
         ...(draft ? { draft } : {}),
+        ...(proposal ? { rule: proposal } : {}),
         basis: {
           branch: reply.repos.find((r) => r.branch)?.branch,
           files: reply.files,
@@ -690,6 +712,8 @@ export function registerConversations(
       instructions = (withCode) =>
         generalInstructions(conversation.scope, withCode);
     }
+    // Rules, with or without code.
+    tools = [...tools, ...ruleTools];
 
     // An issue's chat, or a general one about issues or an epic, reads the
     // linked repositories (preference `useCode`; any general chat with its

@@ -40,6 +40,7 @@ import {
   type ConversationEntryView,
 } from '../view/assistantShape';
 import { RepoQuestionContainer } from './RepoQuestionContainer';
+import { RuleCardContainer } from './RuleCardContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 
 const openUrl = (url: string) => void runCommand('app.openExternal', { url });
@@ -102,7 +103,7 @@ export function conversationStarted(
  * (`messageDraftState`; a plain answer `messageDelete`), Stop, Continue,
  * Retry. A field suggestion is reviewed in its field: the chat says
  * `Suggested in Description · Show`. A repository question is
- * `RepoQuestionContainer`. The composer under it is
+ * `RepoQuestionContainer`; a proposed rule, `RuleCardContainer`. The composer under it is
  * `ConversationComposerContainer`.
  */
 export function ConversationContainer({
@@ -449,6 +450,16 @@ export function ConversationContainer({
             entry.kind === 'repoQuestion' &&
             conversation && (
               <RepoQuestionContainer
+                conversationId={conversation.id}
+                messageId={entry.id}
+              />
+            )
+          }
+          ruleCard={
+            entry.kind === 'answer' &&
+            conversation &&
+            messageOf(entry.id)?.rule && (
+              <RuleCardContainer
                 conversationId={conversation.id}
                 messageId={entry.id}
               />

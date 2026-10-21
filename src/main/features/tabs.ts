@@ -8,6 +8,7 @@ import {
   groupTabs,
   moveGroup,
   moveTab,
+  EMPTY_TABS,
   normalizeTabs,
   openTab,
   revertChange,
@@ -54,11 +55,17 @@ const tabsPhrase = (keys: string[]) =>
  * stack, opening a new tab too; MCP's don't. Without a key or group id, a command
  * acts on the tab the window shows and its group.
  */
+/** What other main features may do to the tabs. */
+export interface TabsFeature {
+  /** Closes every tab, pinned too, with its groups and recent issues (Clear data). */
+  clear(): void;
+}
+
 export function registerTabs(
   context: AppContext,
   data: IssueData,
   record: RecordUndo,
-) {
+): TabsFeature {
   const { commands, stores, settings } = context;
   let state = normalizeTabs(settings.get('issues.tabs'));
   // The preview slot (preference `issuePreview`): an issue shown without a
@@ -454,4 +461,10 @@ export function registerTabs(
       null,
     ),
   );
+  return {
+    clear() {
+      setPreview(null);
+      save(EMPTY_TABS);
+    },
+  };
 }

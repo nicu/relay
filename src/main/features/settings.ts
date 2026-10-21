@@ -13,6 +13,8 @@ import type { AvatarsFeature } from './avatars';
 import type { InboxFeature } from './inbox';
 import type { McpFeature } from './mcp';
 import type { IssueData } from './issues';
+import type { TabsFeature } from './tabs';
+import { createConversationsRepository } from '../db/conversations';
 
 /**
  * Started by the login item (macOS): open no window until the Dock icon is
@@ -33,6 +35,7 @@ export interface SettingsFeature {
     mcp: McpFeature;
     attachments: AttachmentsFeature;
     avatars: AvatarsFeature;
+    tabs: TabsFeature;
   }): void;
 }
 
@@ -138,7 +141,7 @@ export function registerSettings(
   commands.handle('settings.checkForUpdates', () => undefined);
 
   return {
-    attachData({ data, inbox, mcp, attachments, avatars }) {
+    attachData({ data, inbox, mcp, attachments, avatars, tabs }) {
       const { sync } = data;
 
       // The modal's live values follow what they're computed from.
@@ -202,6 +205,13 @@ export function registerSettings(
         if (what.has('history')) {
           inbox.rules.prune(Infinity);
           inbox.notifications.clear();
+        }
+        if (what.has('tabs')) tabs.clear();
+        if (what.has('conversations')) {
+          // Their turns stop as they go (`onConversationsRemoved`).
+          const conversations = createConversationsRepository(context.db);
+          conversations.remove(conversations.all().map((c) => c.id));
+          touched.add(topics.conversations());
         }
         if (what.has('rules')) {
           // Back to the shipped set: built-ins return as new, the user's go.

@@ -1345,7 +1345,9 @@ export type ClearDataTarget =
   | 'seen'
   | 'needsMe'
   | 'history'
-  | 'rules';
+  | 'rules'
+  | 'tabs'
+  | 'conversations';
 
 export interface ClearDataChoice {
   id: ClearDataTarget;
@@ -1406,6 +1408,18 @@ export const CLEAR_DATA: ClearDataChoice[] = [
     id: 'searched',
     label: 'Searched issues',
     description: 'Issues you looked up from ⌘K.',
+    kind: 'yours',
+  },
+  {
+    id: 'tabs',
+    label: 'Tabs and pins',
+    description: 'Open and pinned tabs, their groups, and recent issues.',
+    kind: 'yours',
+  },
+  {
+    id: 'conversations',
+    label: 'Assistant chats',
+    description: 'Every chat with the Assistant, and the drafts in them.',
     kind: 'yours',
   },
   {

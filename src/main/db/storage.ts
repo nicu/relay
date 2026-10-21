@@ -58,5 +58,14 @@ export function clearDataSizes(
     needsMe: sum('inbox_state', 'rule_matches'),
     history: sum('rule_runs', 'rule_hits', 'rule_asks', 'notifications'),
     rules: sum('rules'),
+    tabs:
+      (
+        db
+          .prepare(
+            `SELECT length(value) AS bytes FROM settings WHERE key = 'issues.tabs'`,
+          )
+          .get() as { bytes: number | null } | undefined
+      )?.bytes ?? 0,
+    conversations: sum('conversations', 'conversation_messages'),
   };
 }

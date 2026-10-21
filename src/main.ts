@@ -152,7 +152,7 @@ function startApp() {
     registerRules(context, jira, data, inbox);
     registerWeek(context);
     const undo = registerUndo(context, data.sync);
-    registerTabs(context, data, undo.record);
+    const tabs = registerTabs(context, data, undo.record);
     const coreQueries = createQueries({
       ...data,
       outbox,
@@ -207,7 +207,7 @@ function startApp() {
       requests: inbox.requests,
       changed: (changed) => data.sync.changed(changed),
     });
-    preferences.attachData({ data, inbox, mcp, attachments, avatars });
+    preferences.attachData({ data, inbox, mcp, attachments, avatars, tabs });
 
     registerBusIpc(context.commands, context.stores);
     registerWindowIpc((contents) => context.windows.frameInfo(contents));

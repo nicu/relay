@@ -42,9 +42,8 @@ export interface RuleExample extends Verdict {
 }
 
 /**
- * What saving a rule list would move in Inbox, over the stored changes of
- * the last 30 days. An item leaves only when a rule explicitly hides or
- * clears its events; one that just stops matching stays.
+ * What applying a rule list to the stored changes would move in Inbox: what
+ * a rule now sends there comes in, what no rule sends there any more leaves.
  */
 export interface SaveImpact {
   comesIn: number;

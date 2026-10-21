@@ -76,7 +76,7 @@ Each change built-in but _My own change_ is _What happened: The change is … ·
 1. Every enabled rule of those kinds is evaluated, in list order.
 2. An event's **level** is Inbox if any matching rule says so, else Clears if any says Clear from Inbox, otherwise Hidden (no match means Hidden). Inbox wins over clearing, clearing over hiding.
 3. **Side effects** of every matching rule run in list order, whatever the level: "notify me, but keep it out of the list" is valid. _Stop other rules_ skips the rules below it for that event only; other events on the same issue still meet every rule (a closed issue's status change can be hidden while an @mention on it still reaches Inbox, under Comments and mentions).
-4. Each event's level, and the rules that set it, are **stored when it arrives**. Changing rules applies to events from then on; stored changes are re-decided only when the user says so, at Save ([Saving: stored changes](#saving-stored-changes)) or with **Re-check Inbox** (`rules.resort`: Rules → ⋯, ⌘K, MCP `rules_resort`). Either way, an item in Inbox leaves only when a rule explicitly hides or clears its events, never because no rule matches them any more.
+4. Each event's level, and the rules that set it, are **stored when it arrives**. Changing rules applies to events from then on; stored changes are re-decided only when the user says so, at Save ([Saving: stored changes](#saving-stored-changes)) or with **Re-check Inbox** (`rules.resort`: Rules → ⋯, ⌘K, MCP `rules_resort`). Either way, what no rule sends to Inbox any more leaves it, and what a rule now sends there comes in; nothing moves until the user applies it, and Inbox never expires on its own.
 5. Every applied run is logged with what started it: `change`, `sync`, `schedule`, `catch-up`.
 
 **Hooks**: new events from a sync run `change`; a finished sync runs `sync`; the in-app scheduler runs `schedule` for the summary rules whose slot came (missed slots while the app was closed merge into one catch-up run at launch). MCP `rules_run` (`rules.run`) is a `check`: a dry run that stores nothing and never notifies; applying rules to the stored changes is Re-check Inbox.
@@ -166,10 +166,10 @@ In the renderer: `RuleHeadsUpContainer`, last in `RuleFormContainer`, reads `use
 
 A rule decides changes as they arrive. Changes that already arrived are re-decided only when the user says so, and the question is asked where the rule is saved.
 
-- **What is compared**: the stored changes of the last 30 days (the keep window's default; all of them when _Keep history for_ is shorter), decided by the rules as saved and again with the edit (`rules.saveImpact { rules }`: the whole list as it would be).
+- **What is compared**: every stored change (the keep window, plus every event of an item still in Inbox), as stored and decided again with the edit (`rules.saveImpact { rules }`: the whole list as it would be).
 - **What can move**:
   - **Comes in**: a change that would reach Inbox and isn't there.
-  - **Leaves**: an item in Inbox whose events a rule now explicitly hides or clears (a _Hide_ or _Clear from Inbox_ action matching them). Inbox never expires: an item stays until the user removes it (Done, Not mine) or a rule explicitly takes it out. A rule that just stops matching (edited, turned off, deleted) never removes an item.
+  - **Leaves**: an item in Inbox that no rule sends there any more: the rule that put it there was turned off, edited or deleted, or a rule now hides or clears its events. Inbox never expires on its own: an item stays until the user removes it (Done, Not mine) or applies a rule change that takes it out.
 - **The question**: only when something would move, above the Save button: "Also changes Inbox now: 3 come in, 1 leaves", with a checkbox **Apply to these** (off). Nothing would move: no question.
 - **Where it is asked**: the editor's Save, the "Hide changes like this" dialog's Create rule, and the Assistant's rule card. List actions (toggle, delete, reorder, import) apply to new changes only; the page's footer strip then offers the same question for them until it is answered or another change replaces it.
 - **Applying**: one undo step with the save (⌘Z restores the rule and the levels it changed). It never re-notifies, never drafts, never re-runs side effects, never undoes Done or Not mine.

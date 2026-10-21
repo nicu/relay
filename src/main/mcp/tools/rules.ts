@@ -508,7 +508,7 @@ export function ruleTools(deps: McpToolDeps): McpToolDef[] {
       name: 'rules_resort',
       mode: 'write',
       description:
-        'Re-check Inbox: re-decides the changes stored in the last 30 days with the current rules (normally rule changes apply to new changes only). Brings in what a rule sends to Inbox; takes an item out only when a rule explicitly hides or clears it. No notifications or Jira changes. May wait for approval.',
+        'Re-check Inbox: re-decides the stored changes with the current rules (normally rule changes apply to new changes only). Brings in what a rule sends to Inbox and takes out what no rule sends there any more (a rule turned off, edited or deleted, or one that hides or clears it). Done and Not mine stay done. No notifications or Jira changes. May wait for approval.',
       input: {},
       run: (_args, caller) =>
         writeOrAsk(deps, caller, {

@@ -586,13 +586,14 @@ export function createRulesService(deps: RulesServiceDeps) {
   };
 
   /**
-   * The stored changes of the last PREVIEW_DAYS days decided again with
-   * `rules` (absent: as saved), compared with their stored levels
-   * (docs/rules.md › Saving: stored changes). A change may come in, or be
-   * cleared or hidden by a rule that says so; one no rule decides any more
-   * keeps its level, so nothing leaves Inbox just because it stops matching.
-   * `impact` is what that moves in Inbox. Done and Not mine hold: an item's
-   * events up to its clearing never show again, whatever their level.
+   * Every stored change (the keep window, and every event of an item still
+   * in Inbox) decided again with `rules` (absent: as saved), compared with
+   * its stored level (docs/rules.md › Saving: stored changes): what a rule
+   * now sends to Inbox comes in; what no rule sends there any more (turned
+   * off, edited, deleted, or hidden or cleared by one) leaves. `impact` is
+   * what that moves in Inbox; nothing moves until the user applies it. Done
+   * and Not mine hold: an item's events up to its clearing never show
+   * again, whatever their level.
    */
   const resortPlan = (
     rules: Rule[] = repo.list(),
@@ -602,28 +603,15 @@ export function createRulesService(deps: RulesServiceDeps) {
     if (!me) return { changes: [], impact: none };
     const current = repo.levels();
     const { all, facts } = snapshot();
-    const since = now() - PREVIEW_DAYS * DAY_MS;
     const decided = classifyEvents({
       rules,
       me,
       now: now(),
       work: work(),
-      events: subjectsOf(
-        all.filter((e) => e.at >= since),
-        facts,
-      ),
+      events: subjectsOf(all, facts),
     });
-    const hides = new Set(
-      rules
-        .filter((rule) => rule.then.some((action) => action.do === 'hide'))
-        .map((rule) => rule.id),
-    );
     const changes = [...decided]
-      .filter(([id, d]) => {
-        if ((current.get(id)?.level ?? 'hidden') === d.level) return false;
-        // Hidden only when a matching rule hides it: no match keeps it.
-        return d.level !== 'hidden' || d.ruleIds.some((r) => hides.has(r));
-      })
+      .filter(([id, d]) => (current.get(id)?.level ?? 'hidden') !== d.level)
       .map(([eventId, d]) => ({ eventId, ...d }));
     if (changes.length === 0) return { changes, impact: none };
     const inputs = inboxInputs();

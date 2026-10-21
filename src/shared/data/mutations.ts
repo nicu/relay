@@ -85,8 +85,8 @@ export interface MutationMap {
   /** Replaces a status in every rule but `except` (the editor's "also change it"). */
   ruleReplaceStatus: Spec<{ from: StatusRef; to: StatusRef; except?: string }>;
   /**
-   * Re-check Inbox: re-decides the stored changes of the last 30 days with
-   * the saved rules (no side effects; only explicit hides and clears remove).
+   * Re-check Inbox: re-decides the stored changes with the saved rules (no
+   * side effects): what no rule sends to Inbox any more leaves it.
    */
   rulesResort: Spec<Record<string, never>>;
   /**

@@ -564,7 +564,8 @@ export interface CommandMap {
   'view.toggleInspector': Spec;
   /** Shows or hides the key hints under lists (preference `keyHints`). */
   'view.toggleKeyHints': Spec;
-  'view.focusSearch': Spec;
+  /** Opens ⌘K (closes it if open); with `query`, open with that typed. */
+  'view.focusSearch': Spec<{ query?: string } | undefined>;
   'nav.back': Spec;
   'nav.forward': Spec;
   /** Shows a page by id (`needs-me`, `my-work`, `week`, `epic:ONE-12`). */

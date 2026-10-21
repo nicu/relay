@@ -1,0 +1,393 @@
+// A parsed issue search (shared/issue-search.ts) as SQL over `issues i`
+// (docs/data-layer.md › Search): the FTS5 expression for its words, one
+// WHERE clause per operator, and what the excerpt should show.
+
+import type { SQLInputValue } from 'node:sqlite';
+import {
+  HAS_VALUES,
+  IS_VALUES,
+  pickValue,
+  searchTimeRange,
+  type ParsedSearch,
+  type SearchOperatorName,
+  type TimeRange,
+} from '../../shared/issue-search';
+import type { RichTextField } from '../../shared/rich-fields';
+
+/** What a search needs to know beyond the query. */
+export interface SearchContext {
+  /** The signed-in user, for `me`. */
+  me(): { id: string; name: string } | null;
+  /** The site's rich-text fields, for `field:` by name. */
+  richTextFields(): RichTextField[];
+  now(): number;
+}
+
+export interface SearchPlan {
+  /** The FTS5 expression every result matches; null when no words must. */
+  match: string | null;
+  /** Clauses over `issues i`, all of which hold. */
+  where: string[];
+  params: Record<string, SQLInputValue>;
+  /** Whether any clause reads `issue_search` (it must be caught up). */
+  fts: boolean;
+  /** Columns an operator scoped words to, for the excerpt. */
+  scoped: Set<'summary' | 'description' | 'comments'>;
+  /** `field:`: the field ids it names and the words looked for in them. */
+  field: { ids: string[]; name: string; words: string[] } | null;
+  /**
+   * `from:` (and `comment:` with it): a column naming that person's newest
+   * matching comment, "Author\u0001body", for the excerpt.
+   */
+  fromComment: string | null;
+  /** Words to mark in excerpts built here (field, from). */
+  needles: string[];
+}
+
+/** FTS5 column of each text operator. */
+const COLUMNS = {
+  summary: 'summary',
+  description: 'description',
+  comment: 'comments',
+} as const satisfies Partial<Record<SearchOperatorName, string>>;
+
+const HAS_TEXT = /[\p{L}\p{N}]/u;
+/** `_` and `%` are LIKE wildcards; values may hold them. */
+const like = (value: string) => value.replace(/[\\%_]/g, '\\$&');
+const ftsString = (text: string) => `"${text.replace(/"/g, '""')}"`;
+const KEYISH = /^[A-Za-z][A-Za-z0-9_]*-\d*$/;
+
+/** Local `YYYY-MM-DD` of a time, as Jira writes due dates. */
+function day(time: number): string {
+  const date = new Date(time);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function planSearch(
+  parsed: ParsedSearch,
+  context: SearchContext,
+): SearchPlan {
+  const params: Record<string, SQLInputValue> = {};
+  let counter = 0;
+  const param = (value: SQLInputValue) => {
+    const name = `p${counter++}`;
+    params[name] = value;
+    return `:${name}`;
+  };
+  const me = context.me();
+  const where: string[] = [];
+  const positive: string[] = [];
+  const scoped = new Set<'summary' | 'description' | 'comments'>();
+  let fts = false;
+
+  const { terms } = parsed;
+  const last = terms.at(-1);
+  const fieldTerms = terms.filter(
+    (term) => term.kind === 'operator' && term.name === 'field' && term.value,
+  );
+  // With `field:`, the plain words are looked for in that field.
+  const fieldWords = fieldTerms.length
+    ? terms.flatMap((term) =>
+        term.kind === 'text' && !term.negated && HAS_TEXT.test(term.text)
+          ? [term.text.toLowerCase()]
+          : [],
+      )
+    : [];
+  const commentWords = terms.flatMap((term) =>
+    term.kind === 'operator' &&
+    term.name === 'comment' &&
+    !term.negated &&
+    HAS_TEXT.test(term.value)
+      ? [term.value.toLowerCase()]
+      : [],
+  );
+
+  /** Someone by `me`, or by a name that a word of theirs starts with. */
+  const person = (idColumn: string, nameColumn: string, value: string) => {
+    if (value.toLowerCase() === 'me') {
+      return me ? `${idColumn} = ${param(me.id)}` : '0';
+    }
+    const start = param(`${like(value)}%`);
+    const word = param(`% ${like(value)}%`);
+    return `(${nameColumn} LIKE ${start} ESCAPE '\\' OR ${nameColumn} LIKE ${word} ESCAPE '\\')`;
+  };
+  const startsWith = (column: string, value: string) =>
+    `${column} LIKE ${param(`${like(value)}%`)} ESCAPE '\\'`;
+  const contains = (column: string, value: string) =>
+    `${column} LIKE ${param(`%${like(value)}%`)} ESCAPE '\\'`;
+  const inRaw = (path: string, value: string) =>
+    `EXISTS (SELECT 1 FROM json_each(i.raw, '${path}') j
+              WHERE (CASE j.type WHEN 'object' THEN json_extract(j.value, '$.name')
+                                 ELSE j.value END)
+                    LIKE ${param(`${like(value)}%`)} ESCAPE '\\')`;
+  const rawCount = (path: string) =>
+    `coalesce(json_array_length(i.raw, '${path}'), 0) > 0`;
+  const exists = (table: string, column = 'issue_key', more = '') =>
+    `EXISTS (SELECT 1 FROM ${table} x WHERE x.${column} = i.key${more})`;
+
+  /** A time column within a range. */
+  const within = (column: string, range: TimeRange) =>
+    [
+      range.after !== undefined && `${column} >= ${param(range.after)}`,
+      range.before !== undefined && `${column} < ${param(range.before)}`,
+    ]
+      .filter(Boolean)
+      .join(' AND ') || '1';
+  /** A `YYYY-MM-DD…` text column within a range, by day. */
+  const withinDays = (column: string, range: TimeRange) =>
+    [
+      `${column} IS NOT NULL`,
+      range.after !== undefined &&
+        `substr(${column}, 1, 10) >= ${param(day(range.after))}`,
+      range.before !== undefined &&
+        `substr(${column}, 1, 10) <= ${param(day(range.before - 1))}`,
+    ]
+      .filter(Boolean)
+      .join(' AND ');
+
+  /** The clause for one operator; null to ignore it (nothing typed yet). */
+  const clause = (name: SearchOperatorName, value: string): string | null => {
+    switch (name) {
+      case 'summary':
+      case 'description':
+      case 'comment':
+      case 'field':
+        return null; // Handled with the words.
+      case 'from': {
+        const comment = person('x.author_id', 'x.author_name', value);
+        const worklog = person('x.author_id', 'x.author_name', value);
+        const event = person('x.actor_id', 'x.actor_name', value);
+        return `(${exists('issue_comments', 'issue_key', ` AND ${comment}`)}
+                 OR ${exists('issue_worklogs', 'issue_key', ` AND ${worklog}`)}
+                 OR ${exists('inbox_events', 'issue_key', ` AND ${event}`)})`;
+      }
+      case 'mentions': {
+        const mine = value.toLowerCase() === 'me';
+        if (mine && !me) return '0';
+        const at = param(`%@${like(mine && me ? me.name : value)}%`);
+        const id = mine && me ? param(`"id":"${me.id}"`) : null;
+        const mentioned = (text: string, adf: string) =>
+          `(${text} LIKE ${at} ESCAPE '\\'${id ? ` OR instr(${adf}, ${id}) > 0` : ''})`;
+        return `(${exists('issue_comments', 'issue_key', ` AND ${mentioned('x.body_md', 'x.body_adf')}`)}
+                 OR ${exists('issue_details', 'key', ` AND ${mentioned('x.description_md', 'x.description_adf')}`)})`;
+      }
+      case 'assignee':
+      case 'reporter': {
+        const lower = value.toLowerCase();
+        const id =
+          name === 'assignee'
+            ? 'i.assignee_id'
+            : `json_extract(i.raw, '$.fields.reporter.accountId')`;
+        if (lower === 'none' || lower === 'unassigned') return `${id} IS NULL`;
+        return person(
+          id,
+          `json_extract(i.raw, '$.fields.${name}.displayName')`,
+          value,
+        );
+      }
+      case 'status':
+        return startsWith('i.status_name', value);
+      case 'project':
+        return startsWith('i.project_key', value);
+      case 'type':
+        return startsWith('i.issue_type', value);
+      case 'priority':
+        return startsWith(
+          `json_extract(i.raw, '$.fields.priority.name')`,
+          value,
+        );
+      case 'label':
+        return inRaw('$.fields.labels', value);
+      case 'component':
+        return inRaw('$.fields.components', value);
+      case 'version':
+        return inRaw('$.fields.fixVersions', value);
+      case 'epic':
+        return KEYISH.test(value)
+          ? startsWith('i.epic_key', value)
+          : contains('i.epic_summary', value);
+      case 'parent':
+        return `(${startsWith('i.parent_key', value)} OR ${startsWith('i.epic_key', value)})`;
+      case 'is':
+        switch (pickValue(IS_VALUES, value)) {
+          case 'open':
+            return `i.status_category <> 'done'`;
+          case 'done':
+            return `i.status_category = 'done'`;
+          case 'todo':
+            return `i.status_category = 'new'`;
+          case 'inprogress':
+            return `i.status_category = 'indeterminate'`;
+          case 'mine':
+            return me ? `i.assignee_id = ${param(me.id)}` : '0';
+          case 'unassigned':
+            return 'i.assignee_id IS NULL';
+          case 'watching':
+            return `json_extract(i.raw, '$.fields.watches.isWatching') = 1`;
+          default:
+            return '0';
+        }
+      case 'has':
+        switch (pickValue(HAS_VALUES, value)) {
+          case 'attachment':
+            return exists('issue_attachments');
+          case 'comment':
+            return exists('issue_comments');
+          case 'description':
+            return exists(
+              'issue_details',
+              'key',
+              ` AND x.description_md <> ''`,
+            );
+          case 'assignee':
+            return 'i.assignee_id IS NOT NULL';
+          case 'epic':
+            return 'i.epic_key IS NOT NULL';
+          case 'parent':
+            return 'i.parent_key IS NOT NULL';
+          case 'label':
+            return rawCount('$.fields.labels');
+          case 'due':
+            return `json_extract(i.raw, '$.fields.duedate') IS NOT NULL`;
+          case 'link':
+            return `(${rawCount('$.fields.issuelinks')}
+                     OR ${exists('issue_remote_links')}
+                     OR ${exists('issue_local_links')})`;
+          case 'subtask':
+            return rawCount('$.fields.subtasks');
+          case 'worklog':
+            return exists('issue_worklogs');
+          default:
+            return '0';
+        }
+      case 'updated':
+      case 'created':
+      case 'due':
+      case 'resolved': {
+        const range = searchTimeRange(value, context.now());
+        if (!range) return null;
+        if (name === 'updated') return within('i.updated_at', range);
+        if (name === 'created') return within('i.created_at', range);
+        return withinDays(
+          `json_extract(i.raw, '$.fields.${name === 'due' ? 'duedate' : 'resolutiondate'}')`,
+          range,
+        );
+      }
+    }
+  };
+
+  for (const term of terms) {
+    const prefix = parsed.typing && term === last && !term.negated ? '*' : '';
+    if (term.kind === 'text') {
+      if (!HAS_TEXT.test(term.text)) continue;
+      if (fieldTerms.length && !term.negated) continue;
+      const expression = `${ftsString(term.text)}${prefix}`;
+      if (term.negated) {
+        where.push(
+          `CAST(i.id AS INTEGER) NOT IN (SELECT rowid FROM issue_search WHERE issue_search MATCH ${param(expression)})`,
+        );
+        fts = true;
+      } else {
+        positive.push(expression);
+      }
+      continue;
+    }
+    if (!term.value) continue;
+    if (term.name in COLUMNS) {
+      if (!HAS_TEXT.test(term.value)) continue;
+      const column = COLUMNS[term.name as keyof typeof COLUMNS];
+      const expression = `${column} : ${ftsString(term.value)}${prefix}`;
+      if (term.negated) {
+        where.push(
+          `CAST(i.id AS INTEGER) NOT IN (SELECT rowid FROM issue_search WHERE issue_search MATCH ${param(expression)})`,
+        );
+        fts = true;
+      } else {
+        positive.push(expression);
+        scoped.add(column);
+      }
+      continue;
+    }
+    if (term.name === 'field') {
+      const ids = fieldIds(context.richTextFields(), term.value);
+      const has = fieldClause(ids, term.value, fieldWords, param);
+      where.push(term.negated ? `NOT (${has})` : has);
+      continue;
+    }
+    const sql = clause(term.name, term.value);
+    if (sql === null) continue;
+    // A field Jira left out is no match, and so negated it matches.
+    where.push(term.negated ? `NOT coalesce((${sql}), 0)` : sql);
+  }
+
+  // `from:` with `comment:`: one comment by them holding the words.
+  const from = terms.find(
+    (term) => term.kind === 'operator' && term.name === 'from' && !term.negated,
+  );
+  let fromComment: string | null = null;
+  if (from?.kind === 'operator' && from.value) {
+    const words = commentWords
+      .map((word) => ` AND instr(lower(c.body_md), ${param(word)}) > 0`)
+      .join('');
+    const who = person('c.author_id', 'c.author_name', from.value);
+    const newest = `SELECT coalesce(c.author_name, '') || char(1) || c.body_md
+                      FROM issue_comments c
+                     WHERE c.issue_key = i.key AND ${who}${words}
+                     ORDER BY c.created_at DESC LIMIT 1`;
+    if (words) where.push(`EXISTS (${newest})`);
+    fromComment = `(${newest})`;
+  }
+
+  const first = fieldTerms[0];
+  return {
+    match: positive.length ? positive.join(' ') : null,
+    where,
+    params,
+    fts: fts || positive.length > 0,
+    scoped,
+    field:
+      first?.kind === 'operator' && !first.negated
+        ? {
+            ids: fieldIds(context.richTextFields(), first.value),
+            name: first.value.toLowerCase(),
+            words: fieldWords,
+          }
+        : null,
+    fromComment,
+    needles: [...fieldWords, ...commentWords],
+  };
+}
+
+/** The site's rich-text fields whose name holds `name`. */
+function fieldIds(fields: RichTextField[], name: string): string[] {
+  const lower = name.toLowerCase();
+  return fields
+    .filter((field) => field.name.toLowerCase().includes(lower))
+    .map((field) => field.id);
+}
+
+/**
+ * The issue has a rich-text field named like `name` (by the site's fields,
+ * else by its own edit screen) holding every word, or any text without.
+ */
+function fieldClause(
+  ids: string[],
+  name: string,
+  words: string[],
+  param: (value: SQLInputValue) => string,
+): string {
+  const md = `json_extract(f.value, '$.md')`;
+  const named = `(f.key IN (SELECT value FROM json_each(${param(JSON.stringify(ids))}))
+     OR f.key IN (SELECT json_extract(s.value, '$.id')
+                    FROM json_each(coalesce(d.field_screen, '[]')) s
+                   WHERE json_extract(s.value, '$.name')
+                         LIKE ${param(`%${like(name)}%`)} ESCAPE '\\'))`;
+  const holds = words.length
+    ? words
+        .map((word) => `instr(lower(${md}), ${param(word)}) > 0`)
+        .join(' AND ')
+    : `${md} <> ''`;
+  return `EXISTS (SELECT 1 FROM issue_details d, json_each(d.rich_fields) f
+                  WHERE d.key = i.key AND ${named} AND ${holds})`;
+}

@@ -4,6 +4,7 @@
 
 import { z } from 'zod';
 import { isoDate, startOfWeek } from '../../../shared/calendar';
+import { searchOperatorsText } from '../../../shared/issue-search';
 import { MCP_REQUEST_TTL } from '../../../shared/mcp';
 import { topics } from '../../../shared/data/topics';
 import { runQuery } from '../../data/queries';
@@ -24,7 +25,7 @@ import {
 const FIRST_FETCH_WAIT = 8_000;
 
 const offlineJql =
-  "Jira can't be reached right now, so JQL can't run. Use search_issues to search the issues stored locally by key or summary.";
+  "Jira can't be reached right now, so JQL can't run. Use search_issues to search the issues stored locally by key, words or operators (from:, is:open, ...).";
 
 export function readTools(deps: McpToolDeps): McpToolDef[] {
   const now = () => (deps.now ?? Date.now)();
@@ -51,14 +52,13 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
     tool({
       name: 'search_issues',
       mode: 'read',
-      description:
-        "Full-text search of issues stored locally: every word must appear in the key, summary, description or comments (stemmed, so 'locations' finds 'location'; the last word also matches as a prefix). Best matches first; key and summary weigh most. When the match is in the description or comments, `match` says which and gives an excerpt with the matched words in **bold**. Fast and works offline, but only knows issues the app has stored (the user's lists and anything opened or found before), and descriptions and comments only for issues whose details were fetched. Prefer jql_search for issues the user isn't involved in or for field filters.",
+      description: `Full-text search of issues stored locally: every word must appear in the key, summary, description or comments (stemmed, so 'locations' finds 'location'; the last word also matches as a prefix). "Quoted phrases", -negation (before any term) and Gmail-style operators narrow it; values take quotes for spaces, names match from their start, me is the user:\n${searchOperatorsText()}\nBest matches first (key and summary weigh most), newest first when only operators are given. When the match is in the description, comments or a field, \`match\` says which (a field by \`name\`) and gives an excerpt with the matched words in **bold**. Fast and works offline, but only knows issues the app has stored (the user's lists and anything opened or found before), and descriptions, comments and fields only for issues whose details were fetched. Prefer jql_search for issues the user isn't involved in.`,
       input: {
         text: z
           .string()
           .min(1)
           .describe(
-            'A key (ONE-12) or words from the summary, description or comments.',
+            'A key (ONE-12), words from the summary, description or comments, and operators: `from:me comment:"refresh token" is:open updated:>7d`.',
           ),
         limit: z
           .number()
@@ -77,6 +77,7 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
                 ...issue,
                 match: {
                   field: match.field,
+                  ...(match.name ? { name: match.name } : {}),
                   excerpt: match.excerpt
                     .map((run) => (run.hit ? `**${run.text}**` : run.text))
                     .join(''),

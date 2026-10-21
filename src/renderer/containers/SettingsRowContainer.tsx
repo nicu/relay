@@ -325,6 +325,18 @@ export function SettingsRowContainer({
         ),
       );
 
+    case 'search-operators':
+      // The reference fills the Search page; a search hit points there.
+      return plain(
+        searching && (
+          <SettingsActionsPresenter
+            actions={[
+              { label: 'Show', onClick: () => onShowSection('search') },
+            ]}
+          />
+        ),
+      );
+
     case 'field-picker': {
       const fields = info?.fields ?? [];
       const chosen = prefs.testField;

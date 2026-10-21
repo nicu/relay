@@ -186,7 +186,11 @@ export function registerIssues(
   const issues = createIssueRepository(db);
   const issueDetails = createIssueDetailsRepository(db);
   const issueLinks = createIssueLinkRepository(db);
-  const search = createSearchRepository(db);
+  const search = createSearchRepository(db, {
+    me: () => settings.get('jira.account') ?? null,
+    richTextFields: () => richTextFields(),
+    now: () => Date.now(),
+  });
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
   const sync = new SyncEngine(syncState, isOfflineError);

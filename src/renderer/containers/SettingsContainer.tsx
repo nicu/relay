@@ -37,6 +37,7 @@ import {
   Text,
   type IconName,
 } from '../primitives';
+import { SearchOperatorsContainer } from './SearchOperatorsContainer';
 import { ShortcutsEditorContainer } from './ShortcutsEditorContainer';
 import type { SettingsConfirm } from './SettingsConfirmContainer';
 import { SettingsRowContainer, type ModelTest } from './SettingsRowContainer';
@@ -52,6 +53,7 @@ const ICONS: Record<SettingsSectionId, IconName> = {
   appearance: 'contrast',
   notifications: 'bell',
   keyboard: 'keyboard',
+  search: 'search',
   jira: 'sync',
   flow: 'flow',
   assistant: 'sparkle',
@@ -282,12 +284,14 @@ export function SettingsContainer({
     groups =
       page.id === 'keyboard'
         ? [{ key: 'shortcuts', bare: true, rows: <ShortcutsEditorContainer /> }]
-        : page.groups.map((group, index) => ({
-            key: `${index}:${group.title}`,
-            title: group.title || undefined,
-            crumb: group.note && `· ${group.note}`,
-            rows: group.rows.map(rowNode),
-          }));
+        : page.id === 'search'
+          ? [{ key: 'search', bare: true, rows: <SearchOperatorsContainer /> }]
+          : page.groups.map((group, index) => ({
+              key: `${index}:${group.title}`,
+              title: group.title || undefined,
+              crumb: group.note && `· ${group.note}`,
+              rows: group.rows.map(rowNode),
+            }));
   }
 
   return (

@@ -3,8 +3,10 @@ import type {
   Issue,
   IssueSearchResult,
 } from '../../shared/data/models';
+import { parseSearch } from '../../shared/issue-search';
 import { transaction, type Database } from './database';
 import { ISSUE_COLUMNS, toIssue, type IssueRow } from './issues';
+import { planSearch, type SearchContext, type SearchPlan } from './search-plan';
 
 // Around each matched word in highlights and excerpts; never in Jira text.
 const OPEN = '\u0002';
@@ -13,22 +15,8 @@ const CLOSE = '\u0003';
 const EXCERPT_WORDS = 14;
 /** A key or the start of one: `CARS`, `cars-2`, `ONE-12`. */
 const KEY_PREFIX = /^[A-Za-z][A-Za-z0-9_]*(-\d*)?$/;
-
-/**
- * The FTS5 query for what someone typed: every word must appear, the last
- * one as a prefix (they may still be typing). Each word is quoted, so
- * punctuation and FTS syntax (`-`, `:`, `OR`) are plain text; `CARS-211`
- * becomes the phrase "cars 211". Null when there is nothing to look for.
- */
-export function searchQuery(text: string): string | null {
-  const words = text
-    .split(/\s+/)
-    .filter((word) => /[\p{L}\p{N}]/u.test(word))
-    .map((word) => `"${word.replace(/"/g, '""')}"`);
-  if (words.length === 0) return null;
-  words[words.length - 1] += '*';
-  return words.join(' ');
-}
+/** Statements kept for searches of different shapes (operators, words). */
+const MAX_STATEMENTS = 64;
 
 /**
  * Splits highlighted text into runs, on one line (an excerpt can span
@@ -50,12 +38,47 @@ function runs(marked: string): ExcerptRun[] | null {
   return parts;
 }
 
+/**
+ * An excerpt of `text` around the first of `needles` (its start without
+ * any), each needle marked; null for empty text.
+ */
+function excerptOf(text: string, needles: string[]): ExcerptRun[] | null {
+  const line = text.replace(/\s+/g, ' ').trim();
+  if (!line) return null;
+  const lower = line.toLowerCase();
+  const found = needles
+    .map((needle) => lower.indexOf(needle))
+    .filter((at) => at >= 0);
+  const at = found.length ? Math.min(...found) : 0;
+  const words = [...line.matchAll(/\S+/g)];
+  const hit = words.findIndex((word) => word.index + word[0].length > at);
+  const from = Math.max(0, hit - 4);
+  const to = Math.min(words.length, from + EXCERPT_WORDS);
+  let cut = line.slice(
+    words[from].index,
+    words[to - 1].index + words[to - 1][0].length,
+  );
+  if (from > 0) cut = `…${cut}`;
+  if (to < words.length) cut = `${cut}…`;
+  const marks = needles
+    .filter(Boolean)
+    .map((needle) => needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!marks.length) return [{ text: cut }];
+  return cut
+    .split(new RegExp(`(${marks.join('|')})`, 'i'))
+    .flatMap((piece, index) =>
+      piece ? [index % 2 ? { text: piece, hit: true } : { text: piece }] : [],
+    );
+}
+
 export interface SearchRepository {
   /**
-   * Stored issues matching every word of `text` in their key, summary,
-   * description or comments; best first (key and summary weigh most).
-   * Text that looks like a key lists the issues whose key starts with it
-   * first, as stemmed prefixes ("cars" → "car*") would rank them lower.
+   * Stored issues matching `text`: its words in their key, summary,
+   * description or comments, and its operators (`comment:`, `from:`,
+   * `is:open`, ...; shared/issue-search.ts); best first (key and summary
+   * weigh most), the newest first when no words rank them. Text that looks
+   * like a key lists the issues whose key starts with it first, as stemmed
+   * prefixes ("cars" → "car*") would rank them lower.
    */
   search(text: string, limit: number): IssueSearchResult[];
   /**
@@ -67,12 +90,26 @@ export interface SearchRepository {
   find(text: string, limit: number): Issue[];
 }
 
+type SearchRow = IssueRow & {
+  key_hit?: string;
+  summary_hit?: string;
+  description_hit?: string;
+  comments_hit?: string;
+  from_hit?: string | null;
+  rich_fields?: string | null;
+  field_screen?: string | null;
+};
+
 /**
- * Full-text search over stored issues (`issue_search`, migration 0009).
- * Triggers mark issues whose content changed; each search first rebuilds
- * their rows, so a sync never pays for indexing it might not need.
+ * Full-text search over stored issues (`issue_search`, migration 0009),
+ * with operators over the stored tables. Triggers mark issues whose
+ * content changed; each search first rebuilds their rows, so a sync never
+ * pays for indexing it might not need.
  */
-export function createSearchRepository(db: Database): SearchRepository {
+export function createSearchRepository(
+  db: Database,
+  context: SearchContext,
+): SearchRepository {
   const dropDirty = db.prepare(
     `DELETE FROM issue_search WHERE rowid IN (
        SELECT CAST(i.id AS INTEGER) FROM issues i
@@ -86,18 +123,6 @@ export function createSearchRepository(db: Database): SearchRepository {
   );
   const clearDirty = db.prepare('DELETE FROM issue_search_dirty');
   const hasDirty = db.prepare('SELECT 1 FROM issue_search_dirty LIMIT 1');
-  const select = db.prepare(
-    `SELECT ${ISSUE_COLUMNS.map((column) => `i.${column}`).join(', ')},
-            highlight(issue_search, 0, :open, :close) AS key_hit,
-            highlight(issue_search, 1, :open, :close) AS summary_hit,
-            snippet(issue_search, 2, :open, :close, '…', :words) AS description_hit,
-            snippet(issue_search, 3, :open, :close, '…', :words) AS comments_hit
-       FROM issue_search
-       JOIN issues i ON CAST(i.id AS INTEGER) = issue_search.rowid
-      WHERE issue_search MATCH :query
-      ORDER BY bm25(issue_search, 10.0, 5.0, 2.0, 1.0), i.updated_at DESC
-      LIMIT :limit`,
-  );
 
   // `_` is a LIKE wildcard; keys can hold it.
   const selectKeyPrefix = db.prepare(
@@ -106,6 +131,18 @@ export function createSearchRepository(db: Database): SearchRepository {
       ORDER BY length(key), key
       LIMIT :limit`,
   );
+
+  // One statement per shape of search, by its SQL.
+  const statements = new Map<string, ReturnType<Database['prepare']>>();
+  const statement = (sql: string) => {
+    let prepared = statements.get(sql);
+    if (!prepared) {
+      if (statements.size >= MAX_STATEMENTS) statements.clear();
+      prepared = db.prepare(sql);
+      statements.set(sql, prepared);
+    }
+    return prepared;
+  };
 
   // One statement per number of words, each word a substring of the row.
   const finders = new Map<number, ReturnType<Database['prepare']>>();
@@ -139,50 +176,145 @@ export function createSearchRepository(db: Database): SearchRepository {
     });
   };
 
+  /** The SQL a plan runs: ranked by FTS when it has words, else newest first. */
+  const sqlOf = (plan: SearchPlan) => {
+    const columns = [
+      ...ISSUE_COLUMNS.map((column) => `i.${column}`),
+      ...(plan.match
+        ? [
+            'highlight(issue_search, 0, :open, :close) AS key_hit',
+            'highlight(issue_search, 1, :open, :close) AS summary_hit',
+            `snippet(issue_search, 2, :open, :close, '…', :words) AS description_hit`,
+            `snippet(issue_search, 3, :open, :close, '…', :words) AS comments_hit`,
+          ]
+        : []),
+      ...(plan.fromComment ? [`${plan.fromComment} AS from_hit`] : []),
+      ...(plan.field
+        ? [
+            '(SELECT rich_fields FROM issue_details WHERE key = i.key) AS rich_fields',
+            '(SELECT field_screen FROM issue_details WHERE key = i.key) AS field_screen',
+          ]
+        : []),
+    ].join(', ');
+    const where = [
+      ...(plan.match ? ['issue_search MATCH :query'] : []),
+      ...plan.where,
+    ].join(' AND ');
+    // By key (its primary key): `CAST(i.id AS INTEGER) = rowid` has no
+    // index and scanned every issue for each match.
+    return plan.match
+      ? `SELECT ${columns} FROM issue_search
+           JOIN issues i ON i.key = issue_search.key
+          WHERE ${where}
+          ORDER BY bm25(issue_search, 10.0, 5.0, 2.0, 1.0), i.updated_at DESC
+          LIMIT :limit`
+      : `SELECT ${columns} FROM issues i
+          WHERE ${where}
+          ORDER BY i.updated_at DESC
+          LIMIT :limit`;
+  };
+
+  /** Where a result matched beyond its key and summary, if anywhere. */
+  const matchOf = (
+    plan: SearchPlan,
+    row: SearchRow,
+  ): IssueSearchResult['match'] => {
+    const field = () => {
+      if (!plan.field) return undefined;
+      const site = context.richTextFields();
+      const screen = parseNames(row.field_screen);
+      const values = parseValues(row.rich_fields);
+      for (const [id, md] of Object.entries(values)) {
+        const name =
+          site.find((f) => f.id === id)?.name ?? screen.get(id) ?? id;
+        const named =
+          plan.field.ids.includes(id) ||
+          name.toLowerCase().includes(plan.field.name);
+        const lower = md.toLowerCase();
+        if (!named || !md.trim()) continue;
+        if (!plan.field.words.every((word) => lower.includes(word))) continue;
+        const excerpt = excerptOf(md, plan.field.words);
+        if (excerpt) return { field: 'field' as const, name, excerpt };
+      }
+      return undefined;
+    };
+    const from = () => {
+      if (!row.from_hit) return undefined;
+      const [author, body = ''] = row.from_hit.split('\u0001');
+      const excerpt = excerptOf(body, plan.needles);
+      if (!excerpt) return undefined;
+      return {
+        field: 'comments' as const,
+        excerpt: [
+          ...(author ? [{ text: author, hit: true }, { text: ': ' }] : []),
+          ...excerpt,
+        ],
+      };
+    };
+    const description = () => {
+      const excerpt = row.description_hit && runs(row.description_hit);
+      return excerpt ? { field: 'description' as const, excerpt } : undefined;
+    };
+    const comments = () => {
+      const excerpt = row.comments_hit && runs(row.comments_hit);
+      return excerpt ? { field: 'comments' as const, excerpt } : undefined;
+    };
+    // What an operator asked for first, then where the words matched.
+    const asked = [
+      field,
+      ...(plan.scoped.has('comments')
+        ? [plan.fromComment ? from : comments]
+        : []),
+      ...(plan.scoped.has('description') ? [description] : []),
+      from,
+    ];
+    for (const find of asked) {
+      const found = find();
+      if (found) return found;
+    }
+    // Matched on what the result already shows: no excerpt needed.
+    if (plan.scoped.has('summary')) return undefined;
+    if (row.key_hit?.includes(OPEN) || row.summary_hit?.includes(OPEN))
+      return undefined;
+    return description() ?? comments();
+  };
+
   return {
     search(text, limit) {
-      const query = searchQuery(text);
-      if (!query) return [];
+      const parsed = parseSearch(text);
+      const plan = planSearch(parsed, context);
+      if (!plan.match && plan.where.length === 0) return [];
       const typed = text.trim();
-      const byKey = KEY_PREFIX.test(typed)
-        ? (
-            selectKeyPrefix.all({
-              prefix: `${typed.replace(/_/g, '\\_')}%`,
-              limit,
-            }) as unknown as IssueRow[]
-          ).map(toIssue)
-        : [];
+      const plain = parsed.terms.every((term) => term.kind === 'text');
+      const byKey =
+        plain && KEY_PREFIX.test(typed)
+          ? (
+              selectKeyPrefix.all({
+                prefix: `${typed.replace(/_/g, '\\_')}%`,
+                limit,
+              }) as unknown as IssueRow[]
+            ).map(toIssue)
+          : [];
       const keys = new Set(byKey.map((issue) => issue.key));
-      catchUp();
-      const rows = select.all({
-        query,
+      if (plan.fts) catchUp();
+      const rows = statement(sqlOf(plan)).all({
+        ...plan.params,
+        ...(plan.match
+          ? {
+              query: plan.match,
+              open: OPEN,
+              close: CLOSE,
+              words: EXCERPT_WORDS,
+            }
+          : {}),
         limit,
-        open: OPEN,
-        close: CLOSE,
-        words: EXCERPT_WORDS,
-      }) as unknown as (IssueRow & {
-        key_hit: string;
-        summary_hit: string;
-        description_hit: string;
-        comments_hit: string;
-      })[];
+      }) as unknown as SearchRow[];
       const found = rows
         .filter((row) => !keys.has(row.key))
         .map((row): IssueSearchResult => {
           const issue = toIssue(row);
-          // Matched on what the result already shows: no excerpt needed.
-          if (row.key_hit.includes(OPEN) || row.summary_hit.includes(OPEN))
-            return issue;
-          const description = runs(row.description_hit);
-          if (description)
-            return {
-              ...issue,
-              match: { field: 'description', excerpt: description },
-            };
-          const comments = runs(row.comments_hit);
-          return comments
-            ? { ...issue, match: { field: 'comments', excerpt: comments } }
-            : issue;
+          const match = matchOf(plan, row);
+          return match ? { ...issue, match } : issue;
         });
       return [...byKey, ...found].slice(0, limit);
     },
@@ -201,4 +333,37 @@ export function createSearchRepository(db: Database): SearchRepository {
       );
     },
   };
+}
+
+/** A field screen's names by id (`[{ id, name }]`). */
+function parseNames(json: string | null | undefined): Map<string, string> {
+  try {
+    const parsed = JSON.parse(json ?? '[]') as {
+      id?: unknown;
+      name?: unknown;
+    }[];
+    return new Map(
+      parsed.flatMap((field) =>
+        typeof field.id === 'string' && typeof field.name === 'string'
+          ? [[field.id, field.name] as const]
+          : [],
+      ),
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+/** Rich-text field values' Markdown by id (`{ id: { md } }`). */
+function parseValues(json: string | null | undefined): Record<string, string> {
+  try {
+    const parsed = JSON.parse(json ?? '{}') as Record<string, { md?: unknown }>;
+    return Object.fromEntries(
+      Object.entries(parsed).flatMap(([id, value]) =>
+        typeof value?.md === 'string' ? [[id, value.md]] : [],
+      ),
+    );
+  } catch {
+    return {};
+  }
 }

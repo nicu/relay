@@ -6,6 +6,11 @@ import {
   type CommandSpec,
   type PaletteSection,
 } from '../../shared/commands';
+import {
+  hasSearchOperators,
+  searchFreeText,
+  searchSuggestions,
+} from '../../shared/issue-search';
 import { statusKind } from '../../shared/workflow';
 import { issueRecipes } from '../../shared/recipes';
 import { scoreOf } from '../../shared/text-match';
@@ -38,7 +43,13 @@ import { recipeIcon } from '../view/assistantShape';
 
 const LIST_ID = 'command-palette-list';
 /** Where an issue matched, before its excerpt. */
-const MATCH_LABELS = { description: 'Description', comments: 'Comments' };
+const MATCH_LABELS = {
+  description: 'Description',
+  comments: 'Comments',
+  field: 'Field',
+};
+/** The key bar's tip while searching: operators narrow the issues. */
+const SEARCH_NOTE = 'Narrow issues: from:me comment: is:open updated:>7d';
 /** Opening many browser tabs at once is never what a stray Enter meant. */
 const MAX_RUN = 5;
 const MAX_RECENT = 3;
@@ -216,6 +227,8 @@ interface Row extends PaletteRowView {
   global: boolean;
   /** Runs with the palette still open (the Jira lookup reports back in it). */
   stay?: boolean;
+  /** Ranks above every match (an operator being completed). */
+  first?: boolean;
 }
 
 /** A ⌘K lookup in Jira of what was typed, as a key, and how it went. */
@@ -247,6 +260,8 @@ export function CommandPaletteContainer() {
     [],
   );
   const search = useIssueSearch(open ? query : '');
+  // Operators (`comment:`, `is:open`) make the query an issue search only.
+  const operators = hasSearchOperators(query);
   const recipes = useRecipes().data;
   const offline = useSyncStatus().state === 'offline';
   const [lookup, setLookup] = useState<Lookup | null>(null);
@@ -265,13 +280,15 @@ export function CommandPaletteContainer() {
       : null,
   };
 
-  const show = () => {
+  const show = (typed = '') => {
     setSelection(currentPaletteSelection());
-    setQuery('');
+    setQuery(typed);
     setLookup(null);
     sheet.show();
   };
-  useCommandHandler('view.focusSearch', () => (open ? close() : show()));
+  useCommandHandler('view.focusSearch', (params) =>
+    open && !params?.query ? close() : show(params?.query),
+  );
 
   // Every row the palette could show right now, before filtering.
   const rows: Row[] = [];
@@ -279,7 +296,7 @@ export function CommandPaletteContainer() {
     const catalog = Object.entries(COMMANDS) as [CommandId, CommandSpec][];
     for (const [id, spec] of catalog) {
       const palette = spec.palette;
-      if (!palette || !canRunCommand(id)) continue;
+      if (!palette || operators || !canRunCommand(id)) continue;
       const label = palette.title ?? spec.title;
       const keys = keysFor(palette.keysOf ?? id);
       const run = (params: unknown) => () =>
@@ -343,7 +360,7 @@ export function CommandPaletteContainer() {
       selection?.kinds.includes('issue') && selection.count === 1
         ? selection.issueKeys[0]
         : undefined;
-    if (recipeKey && canRunCommand('issue.runRecipe')) {
+    if (recipeKey && !operators && canRunCommand('issue.runRecipe')) {
       const hasRepos = (prefs?.repositories.length ?? 0) > 0;
       for (const recipe of issueRecipes(recipes ?? []).filter(
         (recipe) => hasRepos || !recipe.needsCode,
@@ -375,7 +392,7 @@ export function CommandPaletteContainer() {
           type: issueTypeView(issue.type),
           label: issue.summary,
           excerpt: issue.match && {
-            label: MATCH_LABELS[issue.match.field],
+            label: issue.match.name ?? MATCH_LABELS[issue.match.field],
             runs: issue.match.excerpt,
           },
           meta: issue.status.name,
@@ -386,8 +403,47 @@ export function CommandPaletteContainer() {
       }
       // Nothing stored matches: offer to look it up in Jira, as a key
       // (⌘P also searches Jira's text).
-      if (search.status === 'ready' && search.data?.length === 0) {
+      if (
+        search.status === 'ready' &&
+        search.data?.length === 0 &&
+        !operators
+      ) {
         rows.push(lookupRow(query.trim()));
+      }
+      // The operator or value being typed, completed in place.
+      const completing = /\S*:\S*$/.test(query);
+      const suggestions = searchSuggestions(query);
+      for (const suggestion of suggestions) {
+        rows.push({
+          id: `palette:operator:${suggestion.label}`,
+          section: 'operators',
+          context: '',
+          icon: 'filter',
+          label: suggestion.label,
+          meta: suggestion.hint,
+          keys: [],
+          global: false,
+          stay: true,
+          first: completing,
+          run: () => {
+            setQuery(suggestion.query);
+            setActiveId(undefined);
+          },
+        });
+      }
+      // Every operator, explained, in Settings › Search.
+      if (suggestions.length > 0 || operators) {
+        rows.push({
+          id: 'palette:operators',
+          section: 'operators',
+          context: '',
+          icon: 'info',
+          label: 'All search operators…',
+          keys: [],
+          global: false,
+          first: completing,
+          run: () => void runCommand('settings.open', { section: 'search' }),
+        });
       }
     }
   }
@@ -400,6 +456,7 @@ export function CommandPaletteContainer() {
         : (selection.key ?? selection.title ?? ''),
     issues: 'Issues',
     recent: 'Recent',
+    operators: 'Search operators',
     ...PALETTE_SECTIONS,
   };
   const order = [
@@ -407,9 +464,12 @@ export function CommandPaletteContainer() {
     'issues',
     'recent',
     ...(Object.keys(PALETTE_SECTIONS) as PaletteSection[]),
+    'operators',
   ];
 
   const needle = query.trim().toLowerCase();
+  // What an issue's summary is highlighted by: the words, not operators.
+  const words = operators ? searchFreeText(query).toLowerCase() : needle;
   let sections: PaletteSectionView[];
   if (!needle) {
     // Recently run global commands first, out of their own sections.
@@ -428,10 +488,15 @@ export function CommandPaletteContainer() {
     }));
   } else {
     const scored = rows.flatMap((row) => {
-      const hit =
-        row.section === 'issues'
-          ? (scoreOf(row.label, row.context, needle) ?? { score: 5 })
-          : scoreOf(row.label, row.context, needle);
+      const hit = row.first
+        ? { score: -1 }
+        : row.section === 'operators'
+          ? { score: 3 }
+          : row.section === 'issues'
+            ? (words && scoreOf(row.label, row.context, words)) || {
+                score: 5,
+              }
+            : scoreOf(row.label, row.context, needle);
       // An issue's key matching counts as a prefix match.
       const keyHit =
         row.issueKey?.toLowerCase().startsWith(needle) &&
@@ -565,6 +630,7 @@ export function CommandPaletteContainer() {
       sections={sections}
       activeId={active?.id}
       hints={keyHintsShown ? HINTS : undefined}
+      note={needle ? SEARCH_NOTE : undefined}
       onQueryChange={(next) => {
         setQuery(next);
         setActiveId(undefined);

@@ -4,7 +4,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
 
 ## Registry (`src/shared/settings.ts`)
 
-- **Sections** in nav order, grouped: App (General, Appearance, Notifications, Keyboard shortcuts) · Jira (Account & sync, Workflow & rules) · Assistant (Assistant, Model, MCP & integrations) · Data (Data & privacy, About).
+- **Sections** in nav order, grouped: App (General, Appearance, Notifications, Keyboard shortcuts, Search) · Jira (Account & sync, Workflow & rules) · Assistant (Assistant, Model, MCP & integrations) · Data (Data & privacy, About).
 - **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`, `assistant`, `repos`), its options, and either a preference key (a stored value) or a command id (a button runs it).
 - **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, GitHub, crash reports, release notes, licenses.
 - A group can carry a quiet `note` beside its title (Quick actions: "· drag to reorder").
@@ -30,6 +30,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - Morning digest (days + time): overnight notifications become one summary at that time.
   - A link to Flow → Rules.
 - **Keyboard shortcuts**: Show key hints (`keyHints`, the bar of keys under lists and boards and the palettes'; also `view.toggleKeyHints`, ⌘/ and View → Show Key Hints), then the real keymap, grouped. Click a shortcut to record a new one; Esc cancels, Backspace clears, and "Reset" restores the default. A clash with another command is shown and must be resolved. Overrides are a preference, and menus, tooltips and ⌘K follow them. A search on top filters by command name or by keys typed as text (`cmd k`, `⇧⌘K`, `ctrl+shift+p`); its keyboard toggle (Record keys) takes a key press instead and shows only the command it runs. Esc clears the search or leaves Record keys.
+- **Search**: the issue search operators (`SEARCH_OPERATORS`, docs/data-layer.md › Search) by group (Words, People, Fields, State, Dates), each with its syntax, what it finds and examples; a search on top filters them. An example closes Settings and runs it in ⌘K; Open search opens ⌘K empty. Nothing to set.
 - **Account & sync**:
   - The account card: avatar, name, site, "Connected", Reconnect, Disconnect.
   - Sync every (1 / 5 / 15 / 30 / 60 min), sync when the computer wakes, projects (read-only: the involved issues'), keep history for (7 / 14 / 30 / 90 days; the one window for everything kept, never Inbox's items: docs/data-layer.md › Issue sets), last sync + Sync now.

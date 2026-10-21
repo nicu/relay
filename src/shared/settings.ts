@@ -413,6 +413,7 @@ export type SettingsSectionId =
   | 'appearance'
   | 'notifications'
   | 'keyboard'
+  | 'search'
   | 'jira'
   | 'flow'
   | 'assistant'
@@ -442,6 +443,8 @@ export type SettingControl =
   | { type: 'account' }
   /** The keymap editor: every bindable command, grouped. */
   | { type: 'shortcuts' }
+  /** The search operators reference (shared/issue-search.ts). */
+  | { type: 'search-operators' }
   /** The MCP server's state (store `mcp.status`): listening, port, error. */
   | { type: 'mcp-status' }
   /** MCP clients: one row each (copy config, regenerate, remove) and Add client. */
@@ -534,7 +537,7 @@ export const SETTINGS_NAV: {
 }[] = [
   {
     name: 'App',
-    sections: ['general', 'appearance', 'notifications', 'keyboard'],
+    sections: ['general', 'appearance', 'notifications', 'keyboard', 'search'],
   },
   { name: 'Jira', sections: ['jira', 'flow'] },
   { name: 'Assistant', sections: ['assistant', 'model', 'integrations'] },
@@ -834,6 +837,27 @@ export const SETTINGS: SettingsSection[] = [
             paletteLabel: 'Keyboard shortcuts',
             label: 'Shortcuts',
             control: { type: 'shortcuts' },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'search',
+    title: 'Search',
+    description:
+      'Narrow issue searches in ⌘K, ⌘P and MCP with operators, like Gmail. Click an example to try it.',
+    groups: [
+      {
+        title: '',
+        rows: [
+          {
+            id: 'search.operators',
+            paletteLabel: 'Search operators',
+            label: 'Search operators',
+            description:
+              'comment:, from:, field:, is:open, has:attachment, updated:>7d…',
+            control: { type: 'search-operators' },
           },
         ],
       },

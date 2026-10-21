@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
 import { isIssueKey } from '../../shared/issue-key';
+import { hasSearchOperators, searchFreeText } from '../../shared/issue-search';
 import {
   bindingKeys,
   matchesBinding,
@@ -61,6 +62,10 @@ export function QuickOpenContainer() {
   const assigned = useIssueList('assigned');
   const needle = query.trim().toLowerCase();
   const search = useIssueSearch(open && !NUMBER.test(needle) ? needle : '', 20);
+  // Operators (`from:me`, `is:open`) filter what's stored; Jira's text
+  // search can't take them, and summaries highlight the words alone.
+  const operators = hasSearchOperators(needle);
+  const words = operators ? searchFreeText(needle) : needle;
 
   const show = (group?: string) => {
     setGroupId(group);
@@ -74,14 +79,14 @@ export function QuickOpenContainer() {
 
   // Jira, once typing pauses: what isn't stored yet.
   useEffect(() => {
-    if (!open || needle.length < 2 || NUMBER.test(needle)) return;
+    if (!open || needle.length < 2 || NUMBER.test(needle) || operators) return;
     const timer = setTimeout(() => {
       runCommand('issues.textSearch', { text: needle })
         .then((issues) => setJira({ query: needle, issues: issues ?? [] }))
         .catch(() => setJira({ query: needle, issues: [] }));
     }, JIRA_DELAY);
     return () => clearTimeout(timer);
-  }, [open, needle]);
+  }, [open, needle, operators]);
 
   const tabs = useMemo(
     () => new Map(view.tabs.map((tab) => [tab.key, tab])),
@@ -112,7 +117,7 @@ export function QuickOpenContainer() {
       type: issueTypeView(issue.type),
       status: statusKind(issue.status),
       label: issue.summary,
-      match: needle ? matchIn(issue.summary, needle) : undefined,
+      match: words ? matchIn(issue.summary, words) : undefined,
       epic: issue.epic && epicView(issue.epic),
       mark: tab ? (tab.pinned ? 'pinned' : 'open') : undefined,
       meta: at ? formatAge(at, now) : undefined,

@@ -3,6 +3,8 @@
 // - My work: assigned to the user, open or done within the keep window.
 // - Involved: any role (assignee, reporter, watcher), the same window. What
 //   rules look at; only a rule sends any of it to Inbox.
+// - Mentioned: issues outside those roles where someone @mentioned the user
+//   within the keep window. Rules look at them too.
 
 export type Role = 'assignee' | 'reporter' | 'watcher';
 
@@ -38,6 +40,22 @@ export const INVOLVED_JQL =
 /** JQL: the involved set within the keep window. */
 export const involvedKeptJql = (keepDays: number) =>
   `${INVOLVED_JQL} AND ${keptJql(keepDays)}`;
+
+/**
+ * JQL: issues whose comments, description or the given rich-text fields
+ * (`customfield_10050`) may @mention the user. Jira's text search matches
+ * `~ currentUser()` against mentions; it is word search, so callers verify
+ * each candidate by the mention's account id. The `mentioned` set is built
+ * on it.
+ */
+export const mentionsMeJql = (richFieldIds: readonly string[] = []) =>
+  `(${[
+    'comment',
+    'description',
+    ...richFieldIds.map((id) => `cf[${id.replace('customfield_', '')}]`),
+  ]
+    .map((field) => `${field} ~ currentUser()`)
+    .join(' OR ')})`;
 
 /** JQL: My work, most recently updated first. */
 export const myWorkJql = (keepDays: number) =>

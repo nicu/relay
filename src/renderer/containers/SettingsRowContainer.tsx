@@ -21,12 +21,14 @@ import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
 import { SettingsAccountPresenter } from '../presenters/SettingsAccountPresenter';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
+import { SettingsDaysPresenter } from '../presenters/SettingsDaysPresenter';
 import { SettingsQuietHoursPresenter } from '../presenters/SettingsQuietHoursPresenter';
 import { SettingsSchedulePresenter } from '../presenters/SettingsSchedulePresenter';
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
 import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
 import { SettingsTimeRangePresenter } from '../presenters/SettingsTimeRangePresenter';
 import { Segmented, SettingsBlock, SettingsRow, Switch } from '../primitives';
+import { SettingsDaysOffContainer } from './SettingsDaysOffContainer';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsQuickActionsContainer } from './SettingsQuickActionsContainer';
@@ -240,6 +242,39 @@ export function SettingsRowContainer({
             if (range.start && range.end) void setPref('workingHours', range);
           }}
         />,
+      );
+
+    case 'weekdays': {
+      const worked = prefs.workingDays;
+      return plain(
+        <SettingsDaysPresenter
+          label={row.label}
+          days={Array.from({ length: 7 }, (_, i) => (weekStartsOn + i) % 7).map(
+            (day) => ({
+              value: day,
+              label: SHORT_DAY_NAMES[day],
+              on: worked.includes(day),
+            }),
+          )}
+          onDay={(day) => {
+            // The last working day stays: nobody works no days.
+            if (worked.length === 1 && worked[0] === day) return;
+            void setPref(
+              'workingDays',
+              worked.includes(day)
+                ? worked.filter((d) => d !== day)
+                : [...worked, day].sort(),
+            );
+          }}
+        />,
+      );
+    }
+
+    case 'days-off':
+      return (
+        <SettingsBlock rowId={row.id} flash={flash}>
+          <SettingsDaysOffContainer daysOff={prefs.daysOff} now={now} />
+        </SettingsBlock>
       );
 
     case 'quiet-hours':

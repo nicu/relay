@@ -1,5 +1,8 @@
-import { Chip, InlineInput, Switch, Text } from '../primitives';
-import styles from './SettingsSchedulePresenter.module.css';
+import { InlineInput, Switch, Text } from '../primitives';
+import {
+  SettingsDaysPresenter,
+  type SettingsDay,
+} from './SettingsDaysPresenter';
 
 /** A repeating time: on/off; while on, weekday chips and the time. */
 export function SettingsSchedulePresenter({
@@ -14,7 +17,7 @@ export function SettingsSchedulePresenter({
   label: string;
   enabled: boolean;
   /** In week order, each with its short name. */
-  days: { value: number; label: string; on: boolean }[];
+  days: SettingsDay[];
   at: string;
   onToggle: (enabled: boolean) => void;
   onDay: (day: number) => void;
@@ -24,17 +27,7 @@ export function SettingsSchedulePresenter({
     <>
       {enabled && (
         <>
-          <span className={styles.days} role="group" aria-label="Days">
-            {days.map((day) => (
-              <Chip
-                key={day.value}
-                selected={day.on}
-                onToggle={() => onDay(day.value)}
-              >
-                {day.label}
-              </Chip>
-            ))}
-          </span>
+          <SettingsDaysPresenter label="Days" days={days} onDay={onDay} />
           <Text variant="detailFaint">at</Text>
           <InlineInput
             variant="time"

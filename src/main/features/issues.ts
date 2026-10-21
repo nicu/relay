@@ -76,6 +76,7 @@ const SEARCHED_CAP = 200;
 const ISSUE_ROW_TOPICS: Topic[] = [
   topics.list('assigned'),
   topics.list('involved'),
+  topics.list('mentioned'),
   topics.list('jql'),
   topics.list('searched'),
   topics.inbox(),

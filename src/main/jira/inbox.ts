@@ -1,5 +1,9 @@
 import type { InboxActor } from '../../shared/data/inbox';
-import { INVOLVED_JQL, involvedKeptJql } from '../../shared/involvement';
+import {
+  INVOLVED_JQL,
+  involvedKeptJql,
+  mentionsMeJql,
+} from '../../shared/involvement';
 import { isNoiseChange } from '../../shared/inbox-text';
 import type { StoredEvent } from '../db/inbox';
 import type { IssueCommentRow } from '../db/issue-details';
@@ -56,10 +60,13 @@ interface IssueDto {
     reporter?: UserDto | null;
     assignee?: UserDto | null;
     issuelinks?: {
+      type?: { name?: string; inward?: string; outward?: string };
       inwardIssue?: { key?: string };
       outwardIssue?: { key?: string };
     }[];
     comment?: CommentPageDto;
+    /** The description and rich-text fields, read for mention candidates. */
+    [field: string]: unknown;
   };
   changelog?: { histories?: HistoryDto[] };
 }
@@ -135,6 +142,11 @@ export async function fetchInvolvedKeys(
 export interface InboxActivity {
   /** Involved issues updated since `since`, to keep their details current. */
   issues: IssueRow[];
+  /**
+   * Issues outside the involved set where someone @mentioned the user (a
+   * verified mention, or one already in the `mentioned` set), updated since.
+   */
+  mentioned: IssueRow[];
   /** Events since `since`, including the user's own (`self: true`). */
   events: StoredEvent[];
   /**
@@ -197,6 +209,214 @@ export async function issueComments(
   return { comments: [...byId.values()], complete: false };
 }
 
+/** Account ids a changelog value (wiki markup) mentions: `[~accountid:…]`. */
+const MENTION_MARKUP = /\[~accountid:([^\]\s]+)\]/g;
+
+export function markupMentions(value: string | null | undefined): string[] {
+  return [...(value ?? '').matchAll(MENTION_MARKUP)].map((match) => match[1]);
+}
+
+/** A changelog value as plain text: mentions read `@you` / `@someone`. */
+const markupText = (value: string, me: string) =>
+  value
+    .replace(MENTION_MARKUP, (_, id: string) =>
+      id === me ? '@you' : '@someone',
+    )
+    .trim();
+
+/** An involved issue's link to another, as the involved issue reads it. */
+interface LinkFrom {
+  key: string;
+  linkType?: string;
+  linkRelation?: string;
+}
+
+/**
+ * Events from one issue's changelog: status changes, assignments (from and
+ * to whom), @mentions added to the description or a rich-text field, and
+ * other field changes. `assigned` says whether one handed it to the user.
+ */
+function changelogEvents(key: string, dto: IssueDto, me: string) {
+  const events: StoredEvent[] = [];
+  let assigned = false;
+  for (const history of dto.changelog?.histories ?? []) {
+    const actor = toActor(history.author);
+    const at = time(history.created);
+    const mine = actor?.id === me;
+    const self = mine ? { self: true } : {};
+    for (const item of history.items ?? []) {
+      if (!item.field || IGNORED_FIELDS.has(item.field)) continue;
+      const id = `h:${history.id}:${item.field}`;
+      const base = { id, issueKey: key, actor, at, ...self };
+      const values = {
+        from: item.fromString ?? undefined,
+        to: item.toString ?? undefined,
+      };
+      if (isNoiseChange({ type: 'field', field: item.field, ...values })) {
+        continue;
+      }
+      if (item.field === 'status') {
+        events.push({
+          ...base,
+          type: 'status',
+          ...values,
+          fromId: item.from ?? undefined,
+          toId: item.to ?? undefined,
+        });
+      } else if (
+        !mine &&
+        markupMentions(item.toString).includes(me) &&
+        !markupMentions(item.fromString).includes(me)
+      ) {
+        // Someone @mentioned the user in the description or a text field.
+        events.push({
+          ...base,
+          type: 'mention',
+          field: item.field,
+          fieldId: item.fieldId,
+          ...values,
+          body: markupText(item.toString ?? '', me),
+        });
+      } else if (item.field === 'assignee') {
+        // Names and account ids of both, so rules can tell "to me" from
+        // "away from me".
+        const people = {
+          ...values,
+          fromId: item.from ?? undefined,
+          toId: item.to ?? undefined,
+        };
+        if (item.to === me) {
+          assigned = true;
+          events.push({ ...base, type: 'assigned', ...people });
+        } else {
+          events.push({
+            ...base,
+            type: 'field',
+            field: item.field,
+            fieldId: item.fieldId,
+            ...people,
+          });
+        }
+      } else {
+        events.push({
+          ...base,
+          type: 'field',
+          field: item.field,
+          fieldId: item.fieldId,
+          ...values,
+        });
+      }
+    }
+  }
+  return { events, assigned };
+}
+
+/** Created by someone else straight onto the user's plate. */
+function createdEvent(
+  key: string,
+  dto: IssueDto,
+  me: string,
+): StoredEvent | null {
+  const reporter = toActor(dto.fields?.reporter);
+  if (dto.fields?.assignee?.accountId !== me || !reporter || reporter.id === me)
+    return null;
+  return {
+    id: `n:${key}`,
+    issueKey: key,
+    type: 'created',
+    actor: reporter,
+    at: time(dto.fields?.created),
+    toId: me,
+  };
+}
+
+/**
+ * Mentions the changelog couldn't show, for an issue whose rich text was
+ * read (`fields`: the description and rich-text fields, id and name): a
+ * field whose current text @mentions the user turns its latest change by
+ * someone else into a mention, or, never changed, the issue's creation by
+ * someone else does.
+ */
+function adfMentionEvents(
+  key: string,
+  dto: IssueDto,
+  me: string,
+  events: StoredEvent[],
+  fields: { id: string; name: string }[],
+) {
+  const own = events.filter((event) => event.issueKey === key);
+  for (const field of fields) {
+    const value = dto.fields?.[field.id];
+    if (!adfMentions(value).includes(me)) continue;
+    const ofField = (event: StoredEvent) =>
+      event.fieldId === field.id ||
+      (field.id === 'description' && event.field === 'description');
+    if (own.some((event) => event.type === 'mention' && ofField(event)))
+      continue;
+    const latest = own
+      .filter((event) => event.type === 'field' && ofField(event))
+      .at(-1);
+    if (latest) {
+      if (!latest.self) {
+        latest.type = 'mention';
+        latest.body = adfText(value);
+      }
+      continue;
+    }
+    const reporter = toActor(dto.fields?.reporter);
+    if (!reporter || reporter.id === me) continue;
+    events.push({
+      id: `d:${key}:${field.id}`,
+      issueKey: key,
+      type: 'mention',
+      actor: reporter,
+      at: time(dto.fields?.created),
+      field: field.name,
+      fieldId: field.id,
+      body: adfText(value),
+    });
+  }
+}
+
+/**
+ * Issues where the user may have been @mentioned since `since`, on any
+ * issue they can see: Jira's text search matches `~ currentUser()` against
+ * mentions in comments, the description and text fields. Candidates only:
+ * callers verify each mention by its account id. A site that refuses a
+ * rich-text field in the query is asked again without them; a failed search
+ * finds nothing (the inbox sync goes on).
+ */
+async function searchMentions(
+  client: JiraClient,
+  since: number,
+  fields: string[],
+  richFieldIds: string[],
+) {
+  const jql = (ids: string[]) =>
+    `${mentionsMeJql(ids)} AND updated >= "${jqlDate(since)}" ORDER BY updated DESC`;
+  try {
+    return await search(client, jql(richFieldIds), fields);
+  } catch (error) {
+    let failure = error;
+    if (richFieldIds.length > 0) {
+      try {
+        return await search(client, jql([]), fields);
+      } catch (retry) {
+        failure = retry;
+      }
+    }
+    console.warn('[jira] mentions search failed', failure);
+    return [];
+  }
+}
+
+export interface MentionOptions {
+  /** Issues already in the `mentioned` set: their later activity counts. */
+  known: ReadonlySet<string>;
+  /** The site's rich-text fields, also searched and checked for mentions. */
+  richFields: { id: string; name: string }[];
+}
+
 /**
  * What happened since `since` on issues the user is involved in: status
  * changes, assignments, other field changes, comments and mentions, and
@@ -206,6 +426,11 @@ export async function issueComments(
  * `rebuild` (a sync from scratch): Inbox doesn't expire, so every
  * unresolved involved issue is read whatever its age, with its whole
  * history; resolved ones only from `since`.
+ *
+ * `mentions`: also issues outside the involved set where someone
+ * @mentioned the user since `since` (`mentioned`): a new one brings its
+ * verified mentions and what followed the first; one already in the set,
+ * everything since `since`.
  */
 export async function fetchInboxActivity(
   client: JiraClient,
@@ -214,93 +439,79 @@ export async function fetchInboxActivity(
   options: {
     extraFields?: string[];
     rebuild?: boolean;
+    mentions?: MentionOptions;
   } = {},
 ): Promise<InboxActivity> {
-  const { extraFields = [], rebuild = false } = options;
+  const { extraFields = [], rebuild = false, mentions } = options;
   const updated = `updated >= "${jqlDate(since)}"`;
   const scope = rebuild ? `(statusCategory != Done OR ${updated})` : updated;
-  const dtos = await search(
+  const listFields = [...ISSUE_FIELDS, 'issuelinks', 'comment', ...extraFields];
+  const involvedDtos = await search(
     client,
     `${INVOLVED_JQL} AND ${scope} ORDER BY updated DESC`,
-    [...ISSUE_FIELDS, 'issuelinks', 'comment', ...extraFields],
+    listFields,
   );
+  const involvedKeys = new Set(involvedDtos.map((dto) => dto.key));
+
+  // Rich text read for mention candidates only, to verify by account id.
+  const richFields = mentions?.richFields ?? [];
+  const textFields = [
+    { id: 'description', name: 'description' },
+    ...richFields,
+  ];
+  const mentionDtos = mentions
+    ? (
+        await searchMentions(
+          client,
+          since,
+          [...listFields, ...textFields.map((field) => field.id)],
+          richFields.map((field) => field.id),
+        )
+      ).filter((dto) => dto.key && !involvedKeys.has(dto.key))
+    : [];
+  const mentionKeys = new Set(mentionDtos.map((dto) => dto.key));
+  const dtos = [...involvedDtos, ...mentionDtos];
 
   /** How far back an issue's events count. */
   const floorOf = (dto: IssueDto) =>
-    rebuild && dto.fields?.status?.statusCategory?.key !== 'done' ? 0 : since;
+    rebuild &&
+    involvedKeys.has(dto.key) &&
+    dto.fields?.status?.statusCategory?.key !== 'done'
+      ? 0
+      : since;
 
   const events: StoredEvent[] = [];
   const add = (event: StoredEvent, floor = since) => {
     if (event.at >= floor) events.push(event);
   };
-  const linksTo = new Map<string, string[]>();
+  const linksTo = new Map<string, LinkFrom[]>();
 
   for (const dto of dtos) {
     const key = dto.key;
     if (!key) continue;
     const floor = floorOf(dto);
-    const keep = (event: StoredEvent) => add(event, floor);
-    let assignedInHistory = false;
-    for (const history of dto.changelog?.histories ?? []) {
-      const actor = toActor(history.author);
-      const at = time(history.created);
-      const self = actor?.id === me ? { self: true } : {};
-      for (const item of history.items ?? []) {
-        if (!item.field || IGNORED_FIELDS.has(item.field)) continue;
-        const id = `h:${history.id}:${item.field}`;
-        const base = { id, issueKey: key, actor, at, ...self };
-        const values = {
-          from: item.fromString ?? undefined,
-          to: item.toString ?? undefined,
-        };
-        if (isNoiseChange({ type: 'field', field: item.field, ...values })) {
-          continue;
-        }
-        if (item.field === 'status') {
-          keep({
-            ...base,
-            type: 'status',
-            ...values,
-            fromId: item.from ?? undefined,
-            toId: item.to ?? undefined,
-          });
-        } else if (item.field === 'assignee' && item.to === me) {
-          assignedInHistory = true;
-          keep({ ...base, type: 'assigned' });
-        } else {
-          keep({
-            ...base,
-            type: 'field',
-            field: item.field,
-            fieldId: item.fieldId,
-            ...values,
-            // Account ids, so rules can match "Assigned to".
-            ...(item.field === 'assignee'
-              ? { fromId: item.from ?? undefined, toId: item.to ?? undefined }
-              : {}),
-          });
-        }
-      }
-    }
-    // Created by someone else straight onto the user's plate.
-    const reporter = toActor(dto.fields?.reporter);
-    if (
-      !assignedInHistory &&
-      dto.fields?.assignee?.accountId === me &&
-      reporter &&
-      reporter.id !== me
-    ) {
-      keep({
-        id: `n:${key}`,
-        issueKey: key,
-        type: 'created',
-        actor: reporter,
-        at: time(dto.fields?.created),
-      });
-    }
+    const changes = changelogEvents(key, dto, me);
+    for (const event of changes.events) add(event, floor);
+    const created = changes.assigned ? null : createdEvent(key, dto, me);
+    if (created) add(created, floor);
     for (const link of dto.fields?.issuelinks ?? []) {
-      const other = link.inwardIssue?.key ?? link.outwardIssue?.key;
-      if (other) linksTo.set(other, [...(linksTo.get(other) ?? []), key]);
+      // `outwardIssue`: this issue → other ("blocks"); `inwardIssue`:
+      // other → this issue ("is blocked by").
+      const other = link.outwardIssue?.key ?? link.inwardIssue?.key;
+      if (!other) continue;
+      const known = linksTo.get(other) ?? [];
+      // One per issue pair: the first link Jira lists.
+      if (known.some((entry) => entry.key === key)) continue;
+      linksTo.set(other, [
+        ...known,
+        {
+          key,
+          linkType: link.type?.name,
+          linkRelation: link.outwardIssue?.key
+            ? link.type?.outward
+            : link.type?.inward,
+        },
+      ]);
     }
   }
 
@@ -327,7 +538,12 @@ export async function fetchInboxActivity(
     });
   });
 
-  // Status changes on linked issues, credited to each involved issue.
+  for (const dto of mentionDtos) {
+    if (dto.key) adfMentionEvents(dto.key, dto, me, events, textFields);
+  }
+
+  // Status changes on linked issues, credited to each involved issue with
+  // the link as that issue reads it.
   const linked = [...linksTo.keys()];
   for (let start = 0; start < linked.length; start += LINKED_BATCH) {
     const keys = linked.slice(start, start + LINKED_BATCH);
@@ -345,11 +561,11 @@ export async function fetchInboxActivity(
         const self = actor?.id === me ? { self: true } : {};
         for (const item of history.items ?? []) {
           if (item.field !== 'status') continue;
-          for (const involved of linksTo.get(other.key) ?? []) {
+          for (const link of linksTo.get(other.key) ?? []) {
             add({
               ...self,
-              id: `l:${history.id}:${involved}`,
-              issueKey: involved,
+              id: `l:${history.id}:${link.key}`,
+              issueKey: link.key,
               type: 'link',
               actor,
               at: time(history.created),
@@ -358,6 +574,8 @@ export async function fetchInboxActivity(
               fromId: item.from ?? undefined,
               toId: item.to ?? undefined,
               linkedKey: other.key,
+              linkType: link.linkType,
+              linkRelation: link.linkRelation,
             });
           }
         }
@@ -365,18 +583,52 @@ export async function fetchInboxActivity(
     }
   }
 
+  // A new mention candidate stays only with a verified mention by someone
+  // else, and brings only what happened from the first one on.
+  const firstMention = new Map<string, number>();
+  for (const event of events) {
+    if (event.type !== 'mention' || event.self) continue;
+    if (!mentionKeys.has(event.issueKey)) continue;
+    const at = firstMention.get(event.issueKey);
+    if (at === undefined || event.at < at)
+      firstMention.set(event.issueKey, event.at);
+  }
+  const isKnown = (key: string) => mentions?.known.has(key) ?? false;
+  const kept = (key: string | undefined): key is string =>
+    !!key && (!mentionKeys.has(key) || isKnown(key) || firstMention.has(key));
+  const keptEvents = events.filter((event) => {
+    if (!kept(event.issueKey)) return false;
+    const first = firstMention.get(event.issueKey);
+    return isKnown(event.issueKey) || first === undefined || event.at >= first;
+  });
+
+  const rowsOf = (list: IssueDto[]) =>
+    list
+      .filter((dto) => kept(dto.key))
+      .map((dto) => toIssueRow(withoutBodies(dto, textFields, extraFields)))
+      .filter((row): row is IssueRow => row !== null);
+
   return {
-    issues: dtos
-      .map((dto) => toIssueRow(withoutComments(dto)))
-      .filter((row): row is IssueRow => row !== null),
-    events,
-    threads,
+    issues: rowsOf(involvedDtos),
+    mentioned: rowsOf(mentionDtos),
+    events: keptEvents,
+    threads: threads.filter((thread) => kept(thread.key)),
   };
 }
 
-/** The issue without its inline comments, so `raw` stays as it was. */
-function withoutComments(dto: IssueDto): IssueDto {
-  if (!dto.fields || !('comment' in dto.fields)) return dto;
-  const { comment: _comment, ...fields } = dto.fields;
+/**
+ * The issue without its inline comments and the rich text read only to
+ * verify mentions, so `raw` stays as light as a list sync's.
+ */
+function withoutBodies(
+  dto: IssueDto,
+  textFields: { id: string }[],
+  extraFields: string[],
+): IssueDto {
+  if (!dto.fields) return dto;
+  const fields: NonNullable<IssueDto['fields']> = { ...dto.fields };
+  delete fields.comment;
+  for (const field of textFields)
+    if (!extraFields.includes(field.id)) delete fields[field.id];
   return { ...dto, fields };
 }

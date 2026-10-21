@@ -12,7 +12,8 @@ interface InlineInputProps {
    * in place. `field`: a 26px input on a well. `control`:
    * a 28px, 240px-wide monospace settings field; `number` the same, narrow
    * with tabular figures (the caller parses). `time`: a native `HH:MM` field
-   * drawn like a raised settings control.
+   * drawn like a raised settings control; `date` the same for a day, with
+   * its calendar button.
    */
   variant?:
     | 'title'
@@ -21,7 +22,8 @@ interface InlineInputProps {
     | 'field'
     | 'control'
     | 'number'
-    | 'time';
+    | 'time'
+    | 'date';
   type?: 'text' | 'number' | 'time' | 'date' | 'password';
   /** On-screen keyboard and the range announced (`number`). */
   inputMode?: 'numeric';
@@ -40,7 +42,7 @@ export function InlineInput({
   value,
   onChange,
   variant = 'field',
-  type = variant === 'time' ? 'time' : 'text',
+  type = variant === 'time' ? 'time' : variant === 'date' ? 'date' : 'text',
   inputMode,
   min,
   max,

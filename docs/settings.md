@@ -5,7 +5,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
 ## Registry (`src/shared/settings.ts`)
 
 - **Sections** in nav order, grouped: App (General, Appearance, Notifications, Keyboard shortcuts, Search) · Jira (Account & sync, Workflow & rules) · Assistant (Assistant, Model, MCP & integrations) · Data (Data & privacy, About).
-- **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`, `assistant`, `repos`), its options, and either a preference key (a stored value) or a command id (a button runs it).
+- **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `weekdays`, `days-off`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`, `assistant`, `repos`), its options, and either a preference key (a stored value) or a command id (a button runs it).
 - **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, GitHub, crash reports, release notes, licenses.
 - A group can carry a quiet `note` beside its title (Quick actions: "· drag to reorder").
 - Search matches label, description, group and section names; results are grouped by section with a breadcrumb, and the nav shows hit counts.
@@ -21,7 +21,9 @@ One modal over the current screen in the main window (visual spec: `reference/se
 
 - **General**:
   - Startup: open at login; open to (Where you left off, the default: the page and what was open on it, the Inbox item or a list's issue; or Inbox, My work, Timesheet, Rules); show in menu bar (coming soon); dock badge (Inbox / unread / off).
-  - Region: week starts on; time format (24h / 12h); working hours.
+  - Region: week starts on; time format (24h / 12h); working hours (`workingHours`); working days (`workingDays`, a chip per weekday in week order, Monday to Friday by default; the last one can't be unticked).
+  - Days off (`daysOff`): holidays and leave, one row per day or range (`{ start, end }` ISO dates, end included) with how many days and `past` once over, and Remove; Add days off… shows a start–end pair of dates, then Add or Cancel. Stored sorted, without duplicates, an end before its start swapped (`normalizeDaysOff`).
+  - Working days and days off are read only through `shared/calendar.ts`: `isWorkingDay(day, prefs)` (a working weekday that isn't a day off), `isDayOff`, `countWorkingDays`, `workingDaysInMonth` and `workingHoursPerDay(prefs)` (the working hours range in hours; one that ends before it starts runs past midnight). The Timesheet shows a week's working days plus any other day with worklogs, and its target counts the working days in view (8 h each).
   - Updates: auto-update and version check (coming soon).
 - **Appearance**: theme cards (System, Graphite, Paper); accent (Indigo / Mint: `data-accent` on `<html>`, each a block of the accent tokens per theme at the end of `tokens.css`; a new accent is one more block and one more option); density (compact / comfortable); font size (12 / 13 / 14); show epics in the sidebar; show counts in the sidebar; group tabs by epic; open issues in preview (one slot, no tab until Open in tab; off by default); project prefix on keys (coming soon).
 - **Notifications**:
@@ -64,7 +66,7 @@ Esc or the × button closes it; ⌘F focuses its search.
 
 ## Drawing it
 
-Lists a setting holds (MCP clients, repositories) share `SettingsListPresenter`: a row per item with its controls and actions, an optional line of more settings under it, then an add button (a menu of kinds for MCP clients, a plain button for repositories). Live states (the MCP server, Test connection) share `SettingsStatusPresenter`. Settings uses the general primitives: `ModalSheet size="settings"` (under `SettingsSheet`, which adds the ×), `NavRow` with `hits` and `dimmed`, `Card variant="list"`, `Button size="control"` (`raised`, `raisedDanger`, `pick`), `InlineInput` (`control`, `number`, `time`, `name`) and `Text` (`status`, `detailMuted`, `detailFaint`). `primitives/Settings.tsx` holds only what exists nowhere else: the page title, group title, rows and blocks (search highlight, Coming soon, flash), theme cards, the account's identity and "Connected", and the empty search.
+Weekday chips (Working days, the morning digest's days) share `SettingsDaysPresenter`; start–end pairs (working hours, quiet hours, a day-off range) share `SettingsTimeRangePresenter` (`variant` `time` or `date`). Lists a setting holds (MCP clients, repositories, days off) share `SettingsListPresenter`: a row per item with its controls and actions, an optional line of more settings under it, then an add button (a menu of kinds for MCP clients, a plain button for repositories). Live states (the MCP server, Test connection) share `SettingsStatusPresenter`. Settings uses the general primitives: `ModalSheet size="settings"` (under `SettingsSheet`, which adds the ×), `NavRow` with `hits` and `dimmed`, `Card variant="list"`, `Button size="control"` (`raised`, `raisedDanger`, `pick`), `InlineInput` (`control`, `number`, `time`, `date`, `name`) and `Text` (`status`, `detailMuted`, `detailFaint`). `primitives/Settings.tsx` holds only what exists nowhere else: the page title, group title, rows and blocks (search highlight, Coming soon, flash), theme cards, the account's identity and "Connected", and the empty search.
 
 ## Not yet
 

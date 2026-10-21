@@ -25,12 +25,14 @@ export function useWorklogsForWeeks(weeks: string[]): ReadResult<Worklog[]> {
 /**
  * The worklogs of a calendar view (a day, week or month around `date`):
  * `all` of the weeks it touches, the `dates` it shows, the `shown` ones on
- * those days and the seconds `logged` in them.
+ * those days and the seconds `logged` in them. A week shows its
+ * `workingDays` and any other day with worklogs.
  */
 export function useWorklogsInView(
   range: CalendarRange,
   date: string,
   weekStartsOn: number,
+  workingDays: readonly number[],
 ) {
   // Worklogs are kept by ISO Monday week; a week starting on another day
   // spans two of them.
@@ -41,6 +43,7 @@ export function useWorklogsInView(
     date,
     all.map((w) => w.startedAt),
     weekStartsOn,
+    workingDays,
   );
   const shown = all.filter((w) =>
     dates.includes(isoDate(new Date(w.startedAt))),

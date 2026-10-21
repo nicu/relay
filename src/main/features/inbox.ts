@@ -140,6 +140,10 @@ export function registerInbox(
     const activity = await fetchInboxActivity(client, account.id, since, {
       extraFields: data.extraIssueFields(),
       rebuild: first,
+      mentions: {
+        known: new Set(issues.list('mentioned').map((issue) => issue.key)),
+        richFields: data.richTextFields(),
+      },
     });
     // An incremental sync sees only what changed; the whole set's keys say
     // what left it (unassigned, unwatched, done before the keep window) and
@@ -177,6 +181,7 @@ export function registerInbox(
         ]);
       }
     }
+    issues.addToList('mentioned', activity.mentioned);
     inbox.upsertEvents(activity.events);
     // Issues whose details are stored keep their thread current; the rest
     // get theirs when opened or by Fetch Everything.
@@ -213,8 +218,35 @@ export function registerInbox(
         states: inbox.states(),
       }),
     );
-    sync.changed([topics.rules(), topics.notifications()]);
+    keepMentioned();
+    sync.changed([
+      topics.rules(),
+      topics.notifications(),
+      topics.list('mentioned'),
+    ]);
   });
+
+  /**
+   * The `mentioned` set holds the issues with a stored mention of the user
+   * by someone else within the keep window (docs/data-layer.md → Issue sets).
+   */
+  const keepMentioned = () => {
+    const after = Date.now() - keepWindow(stores.get('app.preferences'));
+    const keys = [
+      ...new Set(
+        inbox
+          .events()
+          .filter((e) => e.type === 'mention' && !e.self && e.at >= after)
+          .sort((a, b) => b.at - a.at)
+          .map((e) => e.issueKey),
+      ),
+    ];
+    const stored = issues.byKeys(keys);
+    issues.keep(
+      'mentioned',
+      keys.filter((key) => stored.has(key)),
+    );
+  };
 
   // The inbox is computed from these topics too.
   sync.relate((topic: Topic) =>

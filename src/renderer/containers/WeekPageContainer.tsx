@@ -58,9 +58,15 @@ const STEP_LABELS: Record<CalendarRange, [string, string]> = {
 /** The user's worklogs on a calendar, by day, week or month. */
 export function WeekPageContainer() {
   const [cursor, setCursor] = useWeekCursor();
-  const { weekStartsOn, timeFormat, workStart } = useCalendarPrefs();
+  const { weekStartsOn, timeFormat, workStart, workingDays } =
+    useCalendarPrefs();
   const week = startOfWeekOn(cursor.date, weekStartsOn);
-  const worklogs = useWorklogsInView(cursor.range, cursor.date, weekStartsOn);
+  const worklogs = useWorklogsInView(
+    cursor.range,
+    cursor.date,
+    weekStartsOn,
+    workingDays,
+  );
   const { all, dates, shown } = worklogs;
   const now = useNow();
   const today = isoDate(new Date(now));

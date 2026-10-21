@@ -1,4 +1,8 @@
-import type { ExcerptRun, IssueSearchResult } from '../../shared/data/models';
+import type {
+  ExcerptRun,
+  Issue,
+  IssueSearchResult,
+} from '../../shared/data/models';
 import { transaction, type Database } from './database';
 import { ISSUE_COLUMNS, toIssue, type IssueRow } from './issues';
 
@@ -54,6 +58,13 @@ export interface SearchRepository {
    * first, as stemmed prefixes ("cars" → "car*") would rank them lower.
    */
   search(text: string, limit: number): IssueSearchResult[];
+  /**
+   * Stored issues whose key and summary hold every word of `text` (a
+   * menu's field: `#` in an Assistant box): the key typed first, then the
+   * most recently updated. No ranking or excerpts, so it stays a few ms
+   * where `search` takes a third of a second on a short prefix.
+   */
+  find(text: string, limit: number): Issue[];
 }
 
 /**
@@ -95,6 +106,29 @@ export function createSearchRepository(db: Database): SearchRepository {
       ORDER BY length(key), key
       LIMIT :limit`,
   );
+
+  // One statement per number of words, each word a substring of the row.
+  const finders = new Map<number, ReturnType<Database['prepare']>>();
+  const finder = (words: number) => {
+    let statement = finders.get(words);
+    if (!statement) {
+      const each = Array.from(
+        { length: words },
+        (_, index) => `instr(lower(key || ' ' || summary), :w${index}) > 0`,
+      ).join(' AND ');
+      statement = db.prepare(
+        `SELECT ${ISSUE_COLUMNS.join(', ')} FROM issues
+          WHERE ${each}
+          ORDER BY CASE WHEN lower(key) = :typed THEN 0
+                        WHEN lower(key) LIKE :prefix ESCAPE '\\' THEN 1
+                        ELSE 2 END,
+                   updated_at DESC
+          LIMIT :limit`,
+      );
+      finders.set(words, statement);
+    }
+    return statement;
+  };
 
   const catchUp = () => {
     if (!hasDirty.get()) return;
@@ -151,6 +185,20 @@ export function createSearchRepository(db: Database): SearchRepository {
             : issue;
         });
       return [...byKey, ...found].slice(0, limit);
+    },
+    find(text, limit) {
+      const typed = text.trim().toLowerCase();
+      const words = typed.split(/\s+/).filter(Boolean);
+      if (words.length === 0) return [];
+      const params: Record<string, string | number> = {
+        typed,
+        prefix: `${typed.replace(/[\\%_]/g, '\\$&')}%`,
+        limit,
+      };
+      words.forEach((word, index) => (params[`w${index}`] = word));
+      return (finder(words.length).all(params) as unknown as IssueRow[]).map(
+        toIssue,
+      );
     },
   };
 }

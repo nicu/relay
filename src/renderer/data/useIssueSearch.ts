@@ -1,4 +1,4 @@
-import type { IssueSearchResult } from '../../shared/data/models';
+import type { Issue, IssueSearchResult } from '../../shared/data/models';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
 /**
@@ -12,12 +12,16 @@ export function useIssueSearch(
   return useDataQuery('searchIssues', { text: text.trim(), limit });
 }
 
-/** The same search read once (outside a component: a menu's field). */
-export async function searchIssuesOnce(
+/**
+ * Stored issues whose key and summary hold every word typed, read once (a
+ * menu's field): `findIssues`, a few ms where the full-text search takes
+ * a third of a second on a short prefix and would hold up typing.
+ */
+export async function findIssuesOnce(
   text: string,
   limit = 8,
-): Promise<IssueSearchResult[]> {
-  const snapshot = await window.relay.data.read('searchIssues', {
+): Promise<Issue[]> {
+  const snapshot = await window.relay.data.read('findIssues', {
     text: text.trim(),
     limit,
   });

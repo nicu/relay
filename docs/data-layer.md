@@ -45,6 +45,7 @@ One main process, one database connection, many renderers. Every renderer is a c
 - Triggers on `issues`, `issue_details` and `issue_comments` only mark changed issues in `issue_search_dirty`; the next search rebuilds those rows from the `issue_search_source` view in one transaction, so a sync or a long thread replacement never reindexes per row. A dropped issue leaves the index at once.
 - Queries quote every word (FTS syntax is plain text) and match the last as a prefix. Results rank by `bm25` with key and summary weighted highest, then by `updated_at`. A match outside the key and summary carries an excerpt (`IssueSearchResult.match`), which ⌘K shows under the row and the MCP `search_issues` tool returns with matched words in bold.
 - Only what is stored is searchable: descriptions and comments exist for issues opened in the app or fetched with `issues.fetchEverything`.
+- A menu's field (`#` in an Assistant box, `useIssueCandidates`) uses `findIssues` instead: every word typed as a substring of the key and summary (what its rows show), the key typed first, then the newest, no ranking or excerpts. About 5 ms where `searchIssues` takes ~0.3 s on a one-letter prefix (1,600 issues): it runs in main, so a slow query there stalls typing in every window.
 
 ### Looking up issues in Jira
 

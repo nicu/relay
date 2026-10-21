@@ -82,6 +82,11 @@ export interface QueryMap {
    * first, with an excerpt when the match is in the description or comments.
    */
   searchIssues: Spec<{ text: string; limit?: number }, IssueSearchResult[]>;
+  /**
+   * Stored issues whose key and summary hold every word of `text`, the key
+   * typed first, then the newest: a menu's field (`#`), fast as you type.
+   */
+  findIssues: Spec<{ text: string; limit?: number }, Issue[]>;
   /** Every rule in list order, with match counts (Keep history for), and recent runs. */
   rules: Spec<Record<string, never>, RulesData>;
   /** One rule's matches within Keep history for, newest first. */
@@ -252,6 +257,7 @@ export const QUERY_TOPICS: {
   worklogs: ({ week }) => topics.worklogs(week),
   inbox: () => topics.inbox(),
   searchIssues: () => topics.search(),
+  findIssues: () => topics.search(),
   rules: () => topics.rules(),
   projectStatuses: () => topics.statuses(),
   notifications: () => topics.notifications(),

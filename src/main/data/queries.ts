@@ -243,6 +243,10 @@ export function createQueries(deps: {
       syncedAt: syncState.get(QUERY_TOPICS.issueList({ view: 'assigned' }))
         .lastSyncedAt,
     }),
+    findIssues: ({ text, limit }) => ({
+      data: deps.search.find(text, Math.min(limit ?? 8, 50)),
+      syncedAt: null,
+    }),
     worklogs: (params) => ({
       data: withWorklogMarkers(worklogs.week(params.week)),
       syncedAt: syncState.get(QUERY_TOPICS.worklogs(params)).lastSyncedAt,

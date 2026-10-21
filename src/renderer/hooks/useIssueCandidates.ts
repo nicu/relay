@@ -2,7 +2,7 @@ import { createElement, useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { epicTone, issueTypeKind } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
-import { searchIssuesOnce } from '../data/useIssueSearch';
+import { findIssuesOnce } from '../data/useIssueSearch';
 import { IssueTypeIcon } from '../primitives';
 import type { MenuEntry } from './useContextMenu';
 import { useTabs } from './useTabs';
@@ -12,8 +12,6 @@ export const ISSUE_SEARCH = 'Find an issue…';
 
 /** Issues the `#` menu offers before anything is typed. */
 const LIST_MAX = 30;
-/** Stored issues a search reads, before keeping those whose row matches. */
-const FIND_MAX = 50;
 
 /**
  * An issue as a menu row, the one look for issues in every menu (the `#`
@@ -72,21 +70,13 @@ export function useIssueCandidates() {
 
   /**
    * Stored issues whose key and summary hold every word typed in the
-   * menu's field (the full-text search also matches stems, descriptions
-   * and comments, which a row doesn't show).
+   * menu's field: what a row shows, so no full-text search (stems,
+   * descriptions, comments) to rank and then throw away.
    */
   const find =
     (pick: (issue: Issue) => void) =>
-    async (query: string): Promise<MenuEntry[]> => {
-      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      return (await searchIssuesOnce(query, FIND_MAX))
-        .filter((issue) => {
-          const shown = `${issue.key} ${issue.summary}`.toLowerCase();
-          return words.every((word) => shown.includes(word));
-        })
-        .slice(0, LIST_MAX)
-        .map((issue) => row(issue, pick));
-    };
+    async (query: string): Promise<MenuEntry[]> =>
+      (await findIssuesOnce(query, LIST_MAX)).map((issue) => row(issue, pick));
 
   /** How the `#` menu opens: its field, and `find` behind it. */
   const options = (pick: (issue: Issue) => void) => ({

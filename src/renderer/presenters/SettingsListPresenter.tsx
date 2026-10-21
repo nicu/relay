@@ -28,10 +28,11 @@ export function SettingsListPresenter({
 }: {
   items: SettingsListItem[];
   empty: string;
+  /** The add button; with `buttonRef`, it opens a menu (MCP clients' kinds). */
   add: {
     label: string;
-    open: boolean;
-    buttonRef: Ref<HTMLButtonElement>;
+    open?: boolean;
+    buttonRef?: Ref<HTMLButtonElement>;
     onClick: () => void;
   };
   /** Shown instead of the add button (a field for a name). */
@@ -68,9 +69,9 @@ export function SettingsListPresenter({
         {adding ?? (
           <Button
             size="control"
-            variant="pick"
+            variant={add.buttonRef ? 'pick' : 'raised'}
             buttonRef={add.buttonRef}
-            expanded={add.open}
+            expanded={add.buttonRef ? add.open : undefined}
             onClick={add.onClick}
           >
             {add.label}

@@ -1,8 +1,8 @@
 // Linked repositories (preference `repositories`; docs/assistant.md ›
-// Repositories): the commands that add, change and remove them, and which
-// repositories a run may read (`repoCandidates`). Git never runs here:
-// Auto's key search runs in the worker (tools/resolve.ts) over these
-// candidates.
+// Repositories): folders the Assistant reads, nothing more. The commands
+// that add, rename, move and remove them, and which a run may read
+// (`repoCandidates`). Git never runs here: Auto's key search runs in the
+// worker (tools/resolve.ts) over these candidates.
 
 import { randomUUID } from 'node:crypto';
 import { stat } from 'node:fs/promises';
@@ -15,132 +15,67 @@ import {
   type RepoStatus,
 } from '../../shared/assistant';
 import type { RepoQuestion } from '../../shared/conversations';
-import { isProjectKey } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 
-/** The issue as repository choice sees it. */
+/** The issue as repository choice sees it: the key its code would name. */
 export interface RepoIssue {
   key: string;
   projectKey: string;
-  components: string[];
-  labels: string[];
 }
 
 /**
- * What a run may read, before Auto looks for the key: the picked
- * repositories, or for `auto` the project's repositories and those its
- * components or labels map to. The worker narrows Auto with
- * `resolveRepos` (tools/resolve.ts).
+ * What a run may read: the chat's pick (`all`, or ids), or for `auto` every
+ * linked repository, which the worker narrows to those whose code names the
+ * issue, else asks (`resolveRepos`, tools/resolve.ts). `last`: the last pick
+ * for the chat's project, pre-selected when it asks.
  */
 export interface RepoCandidates {
   choice: RepoChoice;
-  /** `auto`: every repository serving the issue's project; else the picked ones. */
   repos: Repository[];
-  /** `auto`: the repositories its components or labels map to (a subset or not). */
-  mapped: Repository[];
-  /**
-   * `auto`: the project's remembered repositories (preference
-   * `projectRepos`). They answer "which one?" when no code mentions the key;
-   * they never narrow the search for it.
-   */
-  remembered?: Repository[];
+  last?: RepoChoice;
 }
 
-const lower = (items: string[]) => new Set(items.map((s) => s.toLowerCase()));
-
-const overlaps = (mine: string[], theirs: Set<string>) =>
-  mine.some((item) => theirs.has(item.toLowerCase()));
-
-/**
- * The candidates for a run. Picked ids: those repositories, in the list's
- * order. Auto: every repository serving the issue's project, plus `mapped`,
- * those its components or labels point to, and `remembered`, the project's
- * remembered ones (which only settle "which one?"). With no issue (a general
- * conversation), Auto is every repository.
- */
+/** The candidates for a run (`last`: `projectRepos` for its project). */
 export function repoCandidates(
   repositories: Repository[],
-  issue: RepoIssue | null,
   choice: RepoChoice,
-  remembered: Record<string, string[]> = {},
+  last?: string[],
 ): RepoCandidates {
-  const rememberedIds = issue
-    ? (remembered[issue.projectKey.toUpperCase()] ?? []).filter((id) =>
-        repositories.some((repo) => repo.id === id),
-      )
-    : [];
-  if (choice !== 'auto') {
-    const picked = new Set(choice);
+  if (choice === 'auto' || choice === 'all') {
+    const kept = last?.includes('all')
+      ? 'all'
+      : last?.filter((id) => repositories.some((repo) => repo.id === id));
     return {
       choice,
-      repos: repositories.filter((repo) => picked.has(repo.id)),
-      mapped: [],
+      repos: [...repositories],
+      ...(kept && kept.length > 0 ? { last: kept } : {}),
     };
   }
-  if (!issue) return { choice, repos: [...repositories], mapped: [] };
-  const project = issue.projectKey.toUpperCase();
-  const components = lower(issue.components);
-  const labels = lower(issue.labels);
+  const picked = new Set(choice);
   return {
     choice,
-    repos: repositories.filter((repo) => repo.projects.includes(project)),
-    mapped: repositories.filter(
-      (repo) =>
-        overlaps(repo.components, components) || overlaps(repo.labels, labels),
-    ),
-    remembered: repositories.filter((repo) => rememberedIds.includes(repo.id)),
+    repos: repositories.filter((repo) => picked.has(repo.id)),
   };
 }
 
 /**
- * What a repository question offers. Ambiguous: the project's repositories,
- * the first ticked. Missing: every linked repository, those whose name or
- * role holds the project's key first, each saying what it serves now.
- * NotFound: every linked repository, the project's first, none ticked (the
- * ones searched had nothing).
+ * What a repository question offers: every linked repository, the last
+ * pick for the project ticked (all of them for `all`). NotFound: none
+ * ticked (the ones searched had nothing).
  */
 export function questionCandidates(
   kind: RepoQuestion['kind'],
   repositories: Repository[],
-  projectKey: string,
+  last?: RepoChoice,
 ): RepoQuestion['candidates'] {
-  const project = projectKey.toUpperCase();
-  if (kind === 'ambiguous') {
-    return repositories
-      .filter((repo) => repo.projects.includes(project))
-      .map((repo, index) => ({
-        id: repo.id,
-        name: repo.name,
-        reason: `project ${project}`,
-        ...(index === 0 ? { suggested: true } : {}),
-      }));
-  }
-  const serves = (repo: Repository) =>
-    repo.projects.length > 0
-      ? `serves ${repo.projects.join(', ')}`
-      : 'no project yet';
-  if (kind === 'notFound') {
-    const mine = (repo: Repository) => repo.projects.includes(project);
-    return [
-      ...repositories.filter(mine),
-      ...repositories.filter((repo) => !mine(repo)),
-    ].map((repo) => ({
-      id: repo.id,
-      name: repo.name,
-      reason: mine(repo) ? `project ${project}` : serves(repo),
-    }));
-  }
-  const named = (repo: Repository) =>
-    `${repo.name} ${repo.role ?? ''}`
-      .toLowerCase()
-      .includes(project.toLowerCase());
-  return [
-    ...repositories.filter(named),
-    ...repositories.filter((repo) => !named(repo)),
-  ].map((repo) => ({
+  const ticked = (repo: Repository) =>
+    kind === 'ambiguous' &&
+    (last === 'all' || (Array.isArray(last) && last.includes(repo.id)));
+  return repositories.map((repo) => ({
     id: repo.id,
     name: repo.name,
-    reason: named(repo) ? 'name matches' : serves(repo),
+    reason: '',
+    ...(ticked(repo) ? { suggested: true } : {}),
   }));
 }
 
@@ -171,32 +106,6 @@ function uniqueName(name: string, others: Repository[]): string {
   return next;
 }
 
-const projectKeys = (projects: unknown) =>
-  Array.isArray(projects)
-    ? [
-        ...new Set(
-          projects
-            .map((project) =>
-              String(project ?? '')
-                .trim()
-                .toUpperCase(),
-            )
-            .filter(isProjectKey),
-        ),
-      ]
-    : [];
-
-const words = (items: unknown) =>
-  Array.isArray(items)
-    ? [
-        ...new Set(
-          items
-            .map((item) => String(item ?? '').trim())
-            .filter((item) => item !== ''),
-        ),
-      ]
-    : [];
-
 /** Asks for a folder; null when cancelled. */
 async function askFolder(title: string, current?: string) {
   const options: OpenDialogOptions = {
@@ -225,36 +134,18 @@ export function registerRepositories(context: AppContext) {
     commands.run('settings.set', { key: 'repositories', value: repositories });
 
   commands.handle('assistant.addRepository', async (params) => {
-    const projects = projectKeys(params?.projects);
     const chosen = params?.path
       ? path.resolve(params.path)
-      : await askFolder(
-          projects.length
-            ? `Repository for ${projects.join(', ')}`
-            : 'Add a repository',
-        );
+      : await askFolder('Add a repository');
     if (!chosen) return null;
     const repositories = current();
-    // The same folder again: it serves these projects too.
+    // The same folder again: it's linked already.
     const same = repositories.find((repo) => repo.path === chosen);
-    if (same) {
-      const merged = [...new Set([...same.projects, ...projects])];
-      if (merged.length !== same.projects.length) {
-        await save(
-          repositories.map((repo) =>
-            repo === same ? { ...repo, projects: merged } : repo,
-          ),
-        );
-      }
-      return { id: same.id };
-    }
+    if (same) return { id: same.id };
     const repository: Repository = {
       id: `repo-${randomUUID().slice(0, 8)}`,
       name: uniqueName(cleanName(folderName(chosen)), repositories),
       path: chosen,
-      projects,
-      components: [],
-      labels: [],
     };
     await save([...repositories, repository]);
     return { id: repository.id };
@@ -272,16 +163,6 @@ export function registerRepositories(context: AppContext) {
         throw new Error(`Another repository is already called “${name}”.`);
       next.name = name;
     }
-    if (change.role !== undefined) {
-      const role = String(change.role ?? '').trim();
-      if (role) next.role = role;
-      else delete next.role;
-    }
-    if (change.projects !== undefined)
-      next.projects = projectKeys(change.projects);
-    if (change.components !== undefined)
-      next.components = words(change.components);
-    if (change.labels !== undefined) next.labels = words(change.labels);
     await save(repositories.map((repo) => (repo.id === id ? next : repo)));
   });
 

@@ -4,7 +4,6 @@ import {
   type ChatState,
   type DraftBasis,
   type RepoResolution,
-  type Repository,
 } from '../../shared/assistant';
 import type {
   ContextPart,
@@ -95,9 +94,9 @@ function appliedLabel(target: RecipeTarget): string {
 
 const RESOLUTION_LABELS: Record<RepoResolution, string> = {
   picked: 'Picked',
+  all: 'All repositories',
+  only: 'The only one linked',
   key: 'Code that names the issue',
-  mapping: 'Component or label mapping',
-  project: 'Every repository of the project',
   none: 'None',
 };
 
@@ -575,11 +574,4 @@ export function plainPreview(markdown: string): string {
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-/** How a linked repository was matched (Settings › Assistant › Code). */
-export function repoMatchNote(repo: Repository): string {
-  return repo.projects.length > 0
-    ? `matched for ${repo.projects.join(', ')} · auto`
-    : 'not matched yet';
 }

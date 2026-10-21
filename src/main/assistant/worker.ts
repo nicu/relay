@@ -270,13 +270,9 @@ function keep(output: unknown) {
     : text;
 }
 
-/**
- * The repositories the key was looked for in: Auto searched every candidate
- * (the project's and the mapped ones), picked ids only those.
- */
+/** The repositories the key was looked for in: every candidate (Auto: all linked). */
 function searchedNames(code: NonNullable<StartTurn['code']>) {
-  const names = [...code.repos, ...code.mapped].map((repo) => repo.name);
-  return [...new Set(names)];
+  return [...new Set(code.repos.map((repo) => repo.name))];
 }
 
 /** What the key search found, as a step. */

@@ -595,7 +595,6 @@
   --suggestion-ring: color-mix(in srgb, var(--sel) 30%, transparent);
   /* Settings › Assistant: the quick actions and repository lines. */
   --settings-line-pad: 8px 16px;
-  --settings-repo-pad: 9px 16px;
 
   /* Title bar search field: its basis and its widest. */
   --titlebar-search-max-w: 460px;

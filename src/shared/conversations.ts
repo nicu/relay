@@ -25,18 +25,20 @@ export interface RepoQuestionCandidate {
 }
 
 /**
- * How a repository question was answered: these repositories (and whether
- * they're remembered for the project), without code, or skipped.
+ * How a repository question was answered: these repositories, all of them
+ * (`all`), without code, or skipped. The pick is also the project's default
+ * for the next question (`projectRepos`).
  */
 export type RepoAnswer =
-  | { kind: 'repos'; repoIds: string[]; remember: boolean }
+  | { kind: 'repos'; repoIds: string[] }
+  | { kind: 'all' }
   | { kind: 'withoutCode' }
   | { kind: 'skipped' };
 
 /**
  * A turn that needed code and couldn't tell which repository to read
- * (docs/assistant.md › Repositories): `ambiguous`, several of the project's
- * repositories and none names the key; `missing`, none serves the project;
+ * (docs/assistant.md › Repositories): `ambiguous`, several linked and no
+ * code names the issue (or no issue to look for); `missing`, none linked;
  * `notFound`, a recipe that reads code and no branch or commit in the
  * repositories it searched mentions the key. Stored on a `system` message;
  * the turn waits (`paused`) until it's answered
@@ -46,16 +48,13 @@ export type RepoAnswer =
  */
 export interface RepoQuestion {
   kind: 'ambiguous' | 'missing' | 'notFound';
-  /** The issue's project ("Remember for MKT", "No repository linked for PAY"). */
+  /** The issue's project (`*` for none): where the pick becomes the default. */
   projectKey: string;
   /** NotFound: the key looked for ("No branch or commits mention PAY-12…"). */
   issueKey?: string;
   /** NotFound: the repositories searched, by name as they were then. */
   searched?: string[];
-  /**
-   * Ambiguous: the project's repositories; missing: suggestions, best
-   * first; notFound: the project's (and mapped) repositories, then the rest.
-   */
+  /** Every linked repository; ambiguous: the project's last pick ticked. */
   candidates: RepoQuestionCandidate[];
   /** The turn it holds; gone once that turn runs again. */
   paused?: {

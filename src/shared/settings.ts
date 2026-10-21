@@ -4,6 +4,7 @@
 // only through `settings.set`.
 
 import {
+  ANY_PROJECT,
   DEFAULT_ASSISTANT,
   folderName,
   repositoriesFromRepoMap,
@@ -101,8 +102,9 @@ export interface Preferences {
   /** Linked repositories (docs/assistant.md › Repositories). */
   repositories: Repository[];
   /**
-   * Jira project key → the repository ids its issues read when several
-   * serve it: a repository question's "Remember for MKT".
+   * The last repositories picked in a chat, by Jira project key (`*` for a
+   * chat about no one project): pre-selected the next time a chat asks.
+   * Ids, or `['all']`.
    */
   projectRepos: Record<string, string[]>;
   // Settings › Assistant (docs/assistant.md › Quick actions)
@@ -241,7 +243,6 @@ function repositories(value: unknown, legacy: RepoMap): Repository[] {
     // Relative paths would resolve against the app's working directory.
     if (typeof v.path !== 'string' || !isAbsolutePath(v.path)) continue;
     seen.add(v.id);
-    const role = typeof v.role === 'string' ? v.role.trim() : '';
     const wanted =
       (typeof v.name === 'string' ? v.name : '')
         .trim()
@@ -250,27 +251,24 @@ function repositories(value: unknown, legacy: RepoMap): Repository[] {
     let name = wanted;
     for (let n = 2; names.has(name.toLowerCase()); n++) name = `${wanted}-${n}`;
     names.add(name.toLowerCase());
-    result.push({
-      id: v.id,
-      name,
-      path: v.path,
-      ...(role ? { role } : {}),
-      projects: strings(v.projects).filter(isProjectKey),
-      components: strings(v.components),
-      labels: strings(v.labels),
-    });
+    // Roles, projects, components and labels of earlier versions go.
+    result.push({ id: v.id, name, path: v.path });
   }
   return result;
 }
 
-/** Remembered repositories per project: valid keys with at least one id. */
+/**
+ * The last repositories picked, by project (`*` for chats about no one
+ * project): pre-selected when a chat asks which to read. Ids, or `all`.
+ */
 function projectRepos(value: unknown): Record<string, string[]> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   const result: Record<string, string[]> = {};
   for (const [key, ids] of Object.entries(value as Record<string, unknown>)) {
     const project = key.trim().toUpperCase();
     const kept = strings(ids);
-    if (isProjectKey(project) && kept.length > 0) result[project] = kept;
+    if ((project === ANY_PROJECT || isProjectKey(project)) && kept.length > 0)
+      result[project] = kept;
   }
   return result;
 }
@@ -479,7 +477,7 @@ export type SettingControl =
   | { type: 'assistant'; part: AssistantPart }
   /**
    * Linked repositories (preference `repositories`): one row each with its
-   * name, folder, role, projects and mapping, and Add.
+   * name and folder, and Add.
    */
   | { type: 'repos' };
 
@@ -492,9 +490,7 @@ export type AssistantPart =
   | 'status'
   | 'privacy'
   /** The quick actions checklist: drag to reorder, needs code, Custom prompt…. */
-  | 'quickActions'
-  /** The linked repositories and how each was matched ("matched for PAY · auto"). */
-  | 'repoMatches';
+  | 'quickActions';
 
 /** Live values the modal reads from the `settingsInfo` query. */
 export type SettingDetail =
@@ -999,12 +995,6 @@ export const SETTINGS: SettingsSection[] = [
               'Lets answers and drafts read branches, commits and files linked to the issue.',
             control: { type: 'toggle', pref: 'useCode' },
           },
-          {
-            id: 'assistant.repoMatches',
-            label: 'Linked repositories',
-            paletteLabel: 'Assistant repositories',
-            control: { type: 'assistant', part: 'repoMatches' },
-          },
         ],
       },
     ],
@@ -1071,7 +1061,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Repositories',
             paletteLabel: 'Linked repositories',
             description:
-              'Local clones the assistant reads, never changes. Each serves Jira projects; components and labels can point to one when no branch or commit names the issue yet.',
+              'Local folders the assistant reads, never changes. With several, a chat reads the ones whose branches or commits name its issue, or asks which (the last pick comes ticked).',
             control: { type: 'repos' },
           },
         ],

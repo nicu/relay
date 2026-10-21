@@ -12,8 +12,8 @@ export type RepoQuestionView =
       menuOpen: boolean;
       canContinue: boolean;
     }
-  /** `No repository linked for PAY [Link… ⌄] Skip` */
-  | { state: 'missing'; projectKey: string; menuOpen: boolean }
+  /** `No repository linked [Link… ⌄] Skip` */
+  | { state: 'missing'; menuOpen: boolean }
   /**
    * `⚠ No branch or commits mention PAY-12 in web, api [Choose repositories ⌄]
    * Answer from Jira only · Retry`; Continue once repositories are ticked.
@@ -85,7 +85,7 @@ export function RepoQuestionPresenter({
           </>
         }
       >
-        No repository linked for {view.projectKey}
+        No repository linked
       </Notice>
     );
   }

@@ -210,6 +210,5 @@ export { SuggestionBlock, type FieldState } from './Suggestion';
 export {
   SettingsLineAdd,
   QuickActionRow,
-  RepoMatchRow,
   SettingsLines,
 } from './SettingsLines';

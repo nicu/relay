@@ -71,8 +71,7 @@
   color: var(--muted);
 }
 
-.add:hover,
-.repo:hover {
+.add:hover {
   background: var(--hover);
 }
 
@@ -80,8 +79,7 @@
   color: var(--text);
 }
 
-.add:focus-visible,
-.repo:focus-visible {
+.add:focus-visible {
   outline: var(--focus-ring) solid var(--sel);
   outline-offset: var(--focus-offset-inset);
 }
@@ -96,23 +94,4 @@
   border-radius: var(--radius-sm);
   box-shadow: inset 0 0 0 var(--rule-check-ring) var(--faint);
   color: var(--faint);
-}
-
-.repo {
-  padding: var(--settings-repo-pad);
-}
-
-.repoIcon {
-  display: inline-flex;
-  flex: none;
-  color: var(--muted);
-}
-
-.repoName {
-  min-width: 0;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

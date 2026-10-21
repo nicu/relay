@@ -36,8 +36,9 @@ export function assistantSetUp(settings: AssistantSettings): boolean {
 export type RepoMap = Record<string, string>;
 
 /**
- * A linked repository (preference `repositories`): a local clone the
- * Assistant reads, never changes. Many-to-many with Jira projects.
+ * A linked repository (preference `repositories`): a local folder the
+ * Assistant reads, never changes. Nothing else: no roles or mappings; when
+ * a chat can't tell which to read, it asks.
  */
 export interface Repository {
   /** Stable id, made when it's added (`repo-…`). */
@@ -46,25 +47,21 @@ export interface Repository {
   name: string;
   /** Absolute folder. */
   path: string;
-  /** What it is for the team: Backend, Storefront, Backoffice… */
-  role?: string;
-  /** Jira project keys it serves. */
-  projects: string[];
-  /** Jira components that point to it when no code mentions the issue's key. */
-  components: string[];
-  /** Jira labels that point to it, likewise. */
-  labels: string[];
 }
 
 /**
- * Which repositories a run reads: `auto` (the issue's project's
- * repositories where the key shows in a branch or commit; else the
- * component / label mapping; else all of the project's), or chosen ids.
+ * Which repositories a chat reads: `auto` (not chosen yet: the only one
+ * linked, or those whose branches or commits name the issue, else it asks),
+ * `all` (every linked repository, those linked later too), or chosen ids
+ * (`[]`: none, answered without code).
  */
-export type RepoChoice = 'auto' | string[];
+export type RepoChoice = 'auto' | 'all' | string[];
 
-/** How Auto (or a pick) settled on the repositories a run read. */
-export type RepoResolution = 'picked' | 'key' | 'mapping' | 'project' | 'none';
+/**
+ * How a run's repositories were settled: picked in the chat, all of them,
+ * the only one linked, the ones whose code names the issue, or none.
+ */
+export type RepoResolution = 'picked' | 'all' | 'only' | 'key' | 'none';
 
 /** The last path segment of a folder (`/src/storefront/` → `storefront`). */
 export function folderName(folder: string): string {
@@ -73,24 +70,17 @@ export function folderName(folder: string): string {
 }
 
 /**
- * The stored `repos` preference as repositories: one per folder, serving every
- * project that pointed to it; names made unique.
+ * The stored `repos` preference as repositories: one per folder; names made
+ * unique.
  */
 export function repositoriesFromRepoMap(map: RepoMap): Repository[] {
   const byPath = new Map<string, Repository>();
   for (const [project, folder] of Object.entries(map)) {
-    const found = byPath.get(folder);
-    if (found) {
-      found.projects.push(project);
-      continue;
-    }
+    if (byPath.has(folder)) continue;
     byPath.set(folder, {
       id: `repo-${project.toLowerCase()}`,
       name: folderName(folder),
       path: folder,
-      projects: [project],
-      components: [],
-      labels: [],
     });
   }
   const repos = [...byPath.values()];
@@ -104,6 +94,9 @@ export function repositoriesFromRepoMap(map: RepoMap): Repository[] {
   }
   return repos;
 }
+
+/** `projectRepos`' key for a chat about no one project (My work, a scope). */
+export const ANY_PROJECT = '*';
 
 /** A linked folder's state, checked on demand. */
 export type RepoStatus = 'ok' | 'not-git' | 'missing';

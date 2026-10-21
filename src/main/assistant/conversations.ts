@@ -12,6 +12,7 @@ import path from 'node:path';
 import { utilityProcess, type UtilityProcess } from 'electron';
 import { z } from 'zod';
 import {
+  ANY_PROJECT,
   assistantSetUp,
   endpointUrl,
   type AssistantTurn,
@@ -139,10 +140,10 @@ class TurnError extends Error {
   }
 }
 
-/** A turn that needs code and has no repository for the project: ask which. */
+/** A turn that needs code and no repository is linked: ask for one. */
 class RepoMissing extends Error {
   constructor(readonly projectKey: string) {
-    super(`No repository serves ${projectKey}.`);
+    super('No repository is linked.');
   }
 }
 
@@ -503,7 +504,7 @@ export function registerConversations(
       candidates: questionCandidates(
         kind,
         stores.get('app.preferences').repositories,
-        projectKey,
+        lastPick(projectKey),
       ),
       paused: {
         turnId: job.turnId,
@@ -517,7 +518,7 @@ export function registerConversations(
       text: notFound
         ? notFoundText(notFound.issueKey, notFound.searched)
         : kind === 'missing'
-          ? `No repository linked for ${projectKey}`
+          ? 'No repository linked'
           : 'Which repository?',
       repoQuestion: question,
     });
@@ -683,47 +684,48 @@ export function registerConversations(
         ...(issue?.comments.length ? { comments: issue.comments.length } : {}),
         ...(reads.length ? { reads } : {}),
       };
-      repoIssue = {
-        key,
-        projectKey: details.issue.projectKey,
-        components: details.components,
-        labels: details.labels,
-      };
+      repoIssue = { key, projectKey: details.issue.projectKey };
     } else {
       tools = dataTools();
       instructions = (withCode) =>
         generalInstructions(conversation.scope, withCode);
     }
 
-    // An issue's chat reads its linked repositories by itself (preference
-    // `useCode`), unless a recipe doesn't read code or a repository question
-    // was answered without code; a general one as its context says.
+    // An issue's chat, or a general one about issues or an epic, reads the
+    // linked repositories (preference `useCode`; any general chat with its
+    // Code), unless a recipe doesn't read code or a repository question was
+    // answered without code. Which ones: the chat's pick, else the only
+    // one, else those whose code names the issue, else it asks (the
+    // worker's `resolveRepos`).
     let code: StartTurn['code'] = null;
     const linked = new Set(prefs.repositories.map((r) => r.id));
     // Picked repositories no longer linked: Auto again.
     const choice: RepoChoice =
-      conversation.repos !== 'auto' &&
+      Array.isArray(conversation.repos) &&
       conversation.repos.length > 0 &&
       !conversation.repos.some((id) => linked.has(id))
         ? 'auto'
         : conversation.repos;
-    const wantsCode = repoIssue
-      ? prefs.useCode && (!recipe || recipeReadsCode(recipe))
-      : parts.includes('code');
-    if (wantsCode && !withoutCode(choice) && prefs.repositories.length > 0) {
-      const candidates = repoCandidates(
-        prefs.repositories,
-        repoIssue,
-        choice,
-        prefs.projectRepos,
-      );
-      if (candidates.repos.length > 0 || candidates.mapped.length > 0) {
-        code = candidates;
-      } else if (repoIssue && recipe && recipeReadsCode(recipe)) {
+    const project = repoIssue?.projectKey ?? scopeProject(conversation);
+    const aboutIssues =
+      !!repoIssue ||
+      conversation.scope?.kind === 'issues' ||
+      conversation.scope?.kind === 'epic';
+    const wantsCode =
+      (aboutIssues && prefs.useCode && (!recipe || recipeReadsCode(recipe))) ||
+      (!repoIssue && parts.includes('code'));
+    if (wantsCode && !withoutCode(choice)) {
+      if (prefs.repositories.length > 0) {
+        code = repoCandidates(
+          prefs.repositories,
+          choice,
+          prefs.projectRepos[project],
+        );
+      } else if (recipe && recipeReadsCode(recipe)) {
         // The user is asked; a rule's turn can't be, so it fails.
-        if (origin.kind === 'app') throw new RepoMissing(repoIssue.projectKey);
+        if (origin.kind === 'app') throw new RepoMissing(project);
         throw new TurnError(
-          `No repository serves ${repoIssue.projectKey}. Add one in Settings › Model › Repositories.`,
+          'No repository is linked. Add one in Settings › Model › Repositories.',
           'no-repo',
         );
       }
@@ -745,8 +747,8 @@ export function registerConversations(
           : requestText(request, key),
       issueKey: key,
       code,
-      // Only the user can be asked, and only about an issue's repositories.
-      askWhenUnsure: !!repoIssue && origin.kind === 'app' && code !== null,
+      // Only the user can be asked.
+      askWhenUnsure: origin.kind === 'app' && code !== null,
       // A recipe that reads code never runs on a guess: no change found,
       // the user is asked (`notFound`) or a rule's turn fails.
       requireChange:
@@ -774,6 +776,29 @@ export function registerConversations(
     } catch (error) {
       return `Error: ${error instanceof Error ? error.message : String(error)}`;
     }
+  };
+
+  /**
+   * A general chat's project, for its default pick: the one its scope's
+   * issues (or epic) share, else `*`.
+   */
+  const scopeProject = (conversation: Conversation): string => {
+    const scope = conversation.scope;
+    const keys =
+      scope?.kind === 'epic'
+        ? [scope.key]
+        : scope?.kind === 'issues'
+          ? scope.keys
+          : [];
+    const projects = new Set(keys.map(projectOf));
+    return projects.size === 1 ? [...projects][0] : ANY_PROJECT;
+  };
+
+  /** The project's last pick (`projectRepos`), to tick when asking. */
+  const lastPick = (project: string): RepoChoice | undefined => {
+    const last = stores.get('app.preferences').projectRepos[project];
+    if (!last?.length) return undefined;
+    return last.includes('all') ? 'all' : last;
   };
 
   /** The issue's project, as the app holds it or from its key. */
@@ -857,7 +882,13 @@ export function registerConversations(
           fail(job, reply.error);
           break;
         case 'unsure':
-          pause(job, 'ambiguous', projectOf(conversation.issueKey ?? ''));
+          pause(
+            job,
+            'ambiguous',
+            conversation.issueKey
+              ? projectOf(conversation.issueKey)
+              : scopeProject(conversation),
+          );
           break;
         case 'notFound': {
           const key = conversation.issueKey ?? '';
@@ -1267,45 +1298,37 @@ export function registerConversations(
     );
   };
 
-  /** Reads `repoIds` for the question's conversation; `remember` keeps them for its project. */
-  const answerRepos = async (
-    messageId: string,
-    repoIds: string[],
-    remember: boolean,
-  ) => {
+  /**
+   * Reads `repoIds` (or `all`) in the question's conversation, and makes
+   * the pick its project's default for the next question.
+   */
+  const answerRepos = async (messageId: string, repoIds: string[] | 'all') => {
     const { question } = findQuestion(messageId);
     const prefs = stores.get('app.preferences');
-    const ids = [...new Set(repoIds)].filter((id) =>
-      prefs.repositories.some((r) => r.id === id),
+    const ids =
+      repoIds === 'all'
+        ? 'all'
+        : [...new Set(repoIds)].filter((id) =>
+            prefs.repositories.some((r) => r.id === id),
+          );
+    if (ids !== 'all' && ids.length === 0)
+      throw new Error('Pick a repository first.');
+    await commands.run('settings.set', {
+      key: 'projectRepos',
+      value: {
+        ...prefs.projectRepos,
+        [question.projectKey]: ids === 'all' ? ['all'] : ids,
+      },
+    });
+    settle(
+      messageId,
+      ids === 'all' ? { kind: 'all' } : { kind: 'repos', repoIds: ids },
+      ids,
     );
-    if (ids.length === 0) throw new Error('Pick a repository first.');
-    const project = question.projectKey;
-    if (remember && question.kind === 'missing') {
-      // It serves the project from now on, as if set in Settings.
-      for (const id of ids) {
-        const found = stores
-          .get('app.preferences')
-          .repositories.find((r) => r.id === id);
-        if (found && !found.projects.includes(project)) {
-          await commands.run('assistant.updateRepository', {
-            id,
-            change: { projects: [...found.projects, project] },
-          });
-        }
-      }
-    } else if (remember) {
-      await commands.run('settings.set', {
-        key: 'projectRepos',
-        value: { ...prefs.projectRepos, [project]: ids },
-      });
-    }
-    settle(messageId, { kind: 'repos', repoIds: ids, remember }, ids);
   };
 
-  commands.handle(
-    'assistant.answerRepoQuestion',
-    ({ messageId, repoIds, remember }) =>
-      answerRepos(messageId, repoIds, remember === true),
+  commands.handle('assistant.answerRepoQuestion', ({ messageId, repoIds }) =>
+    answerRepos(messageId, repoIds),
   );
 
   commands.handle('assistant.answerWithoutCode', ({ messageId }) => {
@@ -1361,14 +1384,11 @@ export function registerConversations(
     );
   });
 
-  // A new repository serving the question's project, then read.
+  // A folder linked from the question, then read.
   commands.handle('assistant.linkRepoForQuestion', async ({ messageId }) => {
-    const { question } = findQuestion(messageId);
-    const added = await commands.run('assistant.addRepository', {
-      projects: [question.projectKey],
-    });
+    const added = await commands.run('assistant.addRepository', undefined);
     if (!added) return;
-    await answerRepos(messageId, [added.id], false);
+    await answerRepos(messageId, [added.id]);
   });
 
   // Asks again; the chat keeps reading what it read until it's answered.
@@ -1385,7 +1405,7 @@ export function registerConversations(
         candidates: questionCandidates(
           question.kind,
           prefs.repositories,
-          question.projectKey,
+          lastPick(question.projectKey),
         ),
       },
     });

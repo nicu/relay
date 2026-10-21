@@ -129,10 +129,10 @@ export interface CommandMap {
    * folder; returns its id, or null when the dialog was cancelled.
    */
   'assistant.addRepository': Spec<
-    { path?: string; projects?: string[] } | undefined,
+    { path?: string } | undefined,
     { id: string } | null
   >;
-  /** Changes a repository's name, role, projects, components or labels. */
+  /** Renames a repository (its name prefixes its paths in code tools). */
   'assistant.updateRepository': Spec<{
     id: string;
     change: Partial<Omit<Repository, 'id' | 'path'>>;
@@ -219,15 +219,13 @@ export interface CommandMap {
   'assistant.applyDraft': Spec<{ messageId: string; text?: string }>;
   /**
    * A repository question (docs/assistant.md › Repositories): read these
-   * repositories in this conversation, and with `remember` next time for
-   * the project too (a missing one: the repository serves the project from
-   * now on; an ambiguous one: preference `projectRepos`). Its paused turn
-   * runs.
+   * repositories (or `all`, those linked later too) in this conversation;
+   * the pick is ticked the next time a chat on the project asks
+   * (preference `projectRepos`). Its paused turn runs.
    */
   'assistant.answerRepoQuestion': Spec<{
     messageId: string;
-    repoIds: string[];
-    remember?: boolean;
+    repoIds: string[] | 'all';
   }>;
   /** A repository question's Answer without code: the turn runs on Jira alone, as do the chat's next ones. */
   'assistant.answerWithoutCode': Spec<{ messageId: string }>;
@@ -239,7 +237,7 @@ export interface CommandMap {
   'assistant.skipRepoQuestion': Spec<{ messageId: string }>;
   /** A change not found (`notFound`)'s Retry: the question goes and its turn looks in the same repositories again. */
   'assistant.retryRepoQuestion': Spec<{ messageId: string }>;
-  /** Link a folder… in a repository question: adds a repository serving its project, then answers with it. */
+  /** Link a folder… in a repository question: adds a repository, then answers with it. */
   'assistant.linkRepoForQuestion': Spec<{ messageId: string }>;
   /** An answered repository question's Change: asks it again; the answer applies from the next turn. */
   'assistant.changeRepoAnswer': Spec<{ messageId: string }>;

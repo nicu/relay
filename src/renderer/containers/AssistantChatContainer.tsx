@@ -40,12 +40,15 @@ export function AssistantChatContainer({
   summary,
   historyOpen,
   onStarted,
+  focusBox,
 }: {
   /** None: a new chat. */
   summary?: ConversationSummary;
   /** The page's list of chats shows: its toggle in the header is pressed. */
   historyOpen: boolean;
   onStarted: (conversationId: string) => void;
+  /** Just started from this page: the box under the thread takes focus. */
+  focusBox?: boolean;
 }) {
   const id = summary?.conversation.id;
   const { shortcutFor } = usePlatform();
@@ -129,7 +132,11 @@ export function AssistantChatContainer({
     );
   }
   const box = (
-    <ConversationComposerContainer {...place} onStarted={onStarted} />
+    <ConversationComposerContainer
+      {...place}
+      onStarted={onStarted}
+      autoFocus={focusBox}
+    />
   );
   return (
     <AssistantPageChatLayout

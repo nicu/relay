@@ -37,7 +37,7 @@ const SEARCH_KEY = '/';
 
 /**
  * The Assistant page (sidebar, ⌘5): the history of chats, one searchable
- * list grouped Issues · Epics · General · Scheduled (newest first in each),
+ * list grouped Issues · Epics · General · Scheduled (newest first in each, the groups by their newest chat),
  * beside the chat column (`AssistantChatContainer`): the open chat, or a
  * new one (⌘N) when composing or when there is none. The history hides and shows with `assistant.toggleHistory`
  * (⇧⌘\, the chat header's sidebar button), kept per window. Its context
@@ -140,10 +140,23 @@ export function AssistantPageContainer() {
     if (cursor.current && cursor.composing) setCursor({ composing: false });
   }, [cursor.current, cursor.composing, setCursor]);
 
+  // A chat just started here, until the list has it.
+  const started = useRef<string | null>(null);
+  const openStarted = (id: string) => {
+    started.current = id;
+    open(id);
+  };
+  // Reached: its chat mounts with the box focused, to type the next.
+  const justStarted =
+    !!started.current && current?.conversation.id === started.current;
+  if (justStarted) started.current = null;
+
   // Start on the newest chat, and move on when the open one is gone
-  // (deleted): not when the search hides it.
+  // (deleted): not when the search hides it, nor while a chat just started
+  // here hasn't reached the list yet.
   useEffect(() => {
     if (everything.status !== 'ready' || cursor.composing) return;
+    if (cursor.current && cursor.current === started.current) return;
     if (!current) {
       const first = historyTree(all)[0]?.children?.[0]?.item;
       setCursor({
@@ -330,7 +343,8 @@ export function AssistantPageContainer() {
             key={composing ? 'new' : current?.conversation.id}
             summary={composing ? undefined : current}
             historyOpen={historyOpen}
-            onStarted={open}
+            onStarted={openStarted}
+            focusBox={justStarted}
           />
         )
       }

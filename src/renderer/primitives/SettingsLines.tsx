@@ -94,35 +94,6 @@ export function SettingsLineAdd({
   );
 }
 
-/**
- * A linked repository and how the Assistant matches it: its icon and name
- * in mono, the match on the right ("matched for PAY · auto").
- */
-export function RepoMatchRow({
-  name,
-  note,
-  onClick,
-}: {
-  name: string;
-  note: string;
-  /** Opens where it is edited. */
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={`${styles.line} ${styles.repo}`}
-      onClick={onClick}
-    >
-      <span className={styles.repoIcon}>
-        <Icon name="branch" size="sm" />
-      </span>
-      <span className={styles.repoName}>{name}</span>
-      <span className={styles.note}>{note}</span>
-    </button>
-  );
-}
-
 /** Rows of the checklist or the repository list, edge to edge in their card. */
 export function SettingsLines({
   rowId,

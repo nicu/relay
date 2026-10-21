@@ -58,9 +58,12 @@ const HINT = '/ recipes · @ people · # issues';
  */
 export function ConversationComposerContainer({
   onStarted,
+  autoFocus,
   ...place
 }: ConversationPlace & {
   onStarted?: (conversationId: string) => void;
+  /** Focus the box when it mounts (a chat just started from it). */
+  autoFocus?: boolean;
 }) {
   const { platform } = usePlatform();
   const turns = useStore('assistant.turns');
@@ -233,7 +236,7 @@ export function ConversationComposerContainer({
                 : 'Ask a follow-up…'
           }
           // A new chat is opened to ask something.
-          autoFocus={newChat}
+          autoFocus={newChat || autoFocus}
           editorRef={editor}
           {...mentions}
           onChange={onChange}

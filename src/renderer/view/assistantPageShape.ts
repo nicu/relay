@@ -72,7 +72,11 @@ export function historyRow(
   };
 }
 
-/** The history as a two-level tree: each group with chats, newest first. */
+/**
+ * The history as a two-level tree: each group with its chats newest first,
+ * and the groups in the order of their newest chat (`summaries` come newest
+ * first), so a chat just started or answered is at the top.
+ */
 export function historyTree(
   summaries: readonly ConversationSummary[],
 ): TreeNode<HistoryNode>[] {
@@ -82,27 +86,25 @@ export function historyTree(
     list.push(summary);
     byGroup.set(summary.group, list);
   }
-  return (Object.keys(CONVERSATION_GROUPS) as ConversationGroup[]).flatMap(
-    (group) => {
-      const list = byGroup.get(group);
-      if (!list?.length) return [];
-      return [
-        {
-          key: historyGroupKey(group),
-          item: {
-            kind: 'group',
-            group,
-            title: CONVERSATION_GROUPS[group],
-            count: list.length,
-          },
-          children: list.map((summary) => ({
-            key: summary.conversation.id,
-            item: { kind: 'chat', summary },
-          })),
+  return [...byGroup.keys()].flatMap((group) => {
+    const list = byGroup.get(group);
+    if (!list?.length) return [];
+    return [
+      {
+        key: historyGroupKey(group),
+        item: {
+          kind: 'group',
+          group,
+          title: CONVERSATION_GROUPS[group],
+          count: list.length,
         },
-      ];
-    },
-  );
+        children: list.map((summary) => ({
+          key: summary.conversation.id,
+          item: { kind: 'chat', summary },
+        })),
+      },
+    ];
+  });
 }
 
 // ── New chat: what it's about ───────────────────────────────────────────

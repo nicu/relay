@@ -158,7 +158,7 @@ export function RuleFormContainer({
   onChange: (rule: Rule, typing: boolean) => void;
 }) {
   const openMenu = useContextMenu();
-  // Logged time's "a working day": Settings › Working hours' length.
+  // Logged time's "a working day": Settings › Working hours less the break.
   const workdayHours = workingHoursPerDay(
     useStore('app.preferences') ?? DEFAULT_PREFERENCES,
   );

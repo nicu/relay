@@ -144,6 +144,7 @@ export interface RulesServiceDeps {
     | 'workingDays'
     | 'daysOff'
     | 'workingHours'
+    | 'breakMinutes'
   >;
   /** Shows a batch of notifications (one per run at most). */
   notify: (batch: PendingNotification[]) => void;

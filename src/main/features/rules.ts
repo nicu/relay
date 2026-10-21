@@ -181,6 +181,23 @@ export function registerRules(
     if (changed.some((t) => t.startsWith('list:') || t === topics.inbox()))
       refreshStatuses();
   });
+  // Time logged in the app (each worklog write announces its week) or
+  // brought from Jira by a worklogs sync: day rules (and state rules) are
+  // re-checked at once, silently, so a day that no longer holds leaves
+  // Inbox and one that starts to hold shows (docs/rules.md › Model).
+  const holdingNow = () =>
+    rules
+      .matches()
+      .filter((m) => m.active)
+      .map((m) => `${m.ruleId}:${m.subject}`)
+      .sort()
+      .join();
+  sync.onChanged((changed) => {
+    if (!changed.some((t) => t.startsWith('worklogs:'))) return;
+    const before = holdingNow();
+    rulesService.recheckState();
+    if (holdingNow() !== before) sync.changed([topics.inbox()]);
+  });
   // None stored while issues are (an earlier fetch ran before the lists
   // arrived): fetch now rather than waiting for the next list change.
   if (statuses.all().length === 0) refreshStatuses();

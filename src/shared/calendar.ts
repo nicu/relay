@@ -198,15 +198,19 @@ export function isWorkingDay(day: string, calendar: WorkCalendar) {
 }
 
 /**
- * Hours in a work day, from the working hours range (`09:00`–`18:00` → 9);
- * a range that ends before it starts runs past midnight.
+ * Hours in a working day: the working hours range less the break
+ * (`09:00`–`18:00` with 1h → 8). A range that ends before it starts runs
+ * past midnight. The one length of a day: the Timesheet's target and the
+ * rules' working day both read it.
  */
 export function workingHoursPerDay(prefs: {
   workingHours: { start: string; end: string };
+  breakMinutes: number;
 }) {
   const from = clockHours(prefs.workingHours.start);
   const to = clockHours(prefs.workingHours.end);
-  return to > from ? to - from : to + 24 - from;
+  const span = to > from ? to - from : to + 24 - from;
+  return Math.max(0, span - prefs.breakMinutes / 60);
 }
 
 /** The working days among `days`. */

@@ -166,7 +166,7 @@ export const BUILT_IN_RULES: Rule[] = [
         { field: 'loggedTime', op: 'lessThan', value: WORKDAY },
       ],
     },
-    then: [{ do: 'needs_me', reason: 'Under {workday} logged' }],
+    then: [{ do: 'needs_me', reason: 'Under {hours} logged' }],
     options: DEFAULT_OPTIONS,
   },
 ];

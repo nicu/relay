@@ -48,6 +48,8 @@ export interface Preferences {
   weekStartsOn: number;
   timeFormat: '24h' | '12h';
   workingHours: TimeRange;
+  /** The unpaid break inside Working hours, in minutes: a day's hours are the range less it. */
+  breakMinutes: 0 | 30 | 45 | 60 | 90;
   /** Weekdays worked (0 = Sunday … 6 = Saturday); shared/calendar.ts reads them. */
   workingDays: number[];
   /** Holidays and leave: single days or inclusive ranges of ISO dates. */
@@ -143,6 +145,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   weekStartsOn: 1,
   timeFormat: '24h',
   workingHours: { start: '09:00', end: '18:00' },
+  breakMinutes: 60,
   workingDays: WORK_WEEK,
   daysOff: [],
   autoUpdate: true,
@@ -345,6 +348,11 @@ export function normalizePreferences(value: unknown): Preferences {
     weekStartsOn: oneOf(v.weekStartsOn, [0, 1, 2, 3, 4, 5, 6], d.weekStartsOn),
     timeFormat: oneOf(v.timeFormat, ['24h', '12h'], d.timeFormat),
     workingHours: range(v.workingHours, d.workingHours),
+    breakMinutes: oneOf(
+      v.breakMinutes,
+      [0, 30, 45, 60, 90] as const,
+      d.breakMinutes,
+    ),
     // Nobody works no days: an empty list is the default.
     workingDays: days(v.workingDays, []).length
       ? days(v.workingDays, [])
@@ -655,6 +663,23 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Working hours',
             description: 'Gaps outside these hours are never suggested.',
             control: { type: 'time-range', pref: 'workingHours' },
+          },
+          {
+            id: 'general.breakMinutes',
+            label: 'Break',
+            description:
+              'Taken within working hours; the rest is a working day, the Timesheet’s target and the rules’ working day.',
+            control: {
+              type: 'select',
+              pref: 'breakMinutes',
+              options: [
+                { label: 'None', value: 0 },
+                { label: '30 min', value: 30 },
+                { label: '45 min', value: 45 },
+                { label: '1h', value: 60 },
+                { label: '1h 30', value: 90 },
+              ],
+            },
           },
           {
             id: 'general.workingDays',

@@ -2,13 +2,14 @@
 // Deterministic, built only from the model, so a rule reads the same in the
 // list, the editor, ⌘K and exported files.
 
-import { SHORT_DAY_NAMES } from '../calendar';
+import { formatDuration, SHORT_DAY_NAMES } from '../calendar';
 import type { ConversationScope } from '../conversations';
 import { isRole, ROLE_LABELS } from '../involvement';
 import type { RuleWarning, SaveImpact } from './check';
 import {
   CATEGORY_LABELS,
   CHANGE_LABELS,
+  conditionRows,
   FIELDS,
   OP_LABELS,
   isEventRule,
@@ -370,7 +371,7 @@ export type PlaceholderName =
   | 'status'
   | 'day'
   | 'logged'
-  | 'workday'
+  | 'hours'
   | 'count'
   | 'keys';
 
@@ -383,10 +384,39 @@ export function fillPlaceholders(
   values: Partial<Record<PlaceholderName, string>>,
 ) {
   return text.replace(
-    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|workday|count|keys)\}/g,
+    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|hours|count|keys)\}/g,
     (_, name: PlaceholderName) => values[name] ?? '',
   );
 }
+
+/**
+ * The hours a day rule's Logged time compares with: its first Logged time
+ * row's number, a working day's hours for `WORKDAY` (or with no such row).
+ */
+export function loggedThreshold(
+  rule: Pick<Rule, 'when' | 'event' | 'if'>,
+  dayHours: number,
+) {
+  const row = conditionRows(rule).find(
+    (r) => r.field === 'loggedTime' && needsValue(r.op),
+  );
+  return typeof row?.value === 'number' ? row.value : dayHours;
+}
+
+/**
+ * A day's placeholders (model.ts › PLACEHOLDERS): `{day}`, `{logged}` and
+ * `{hours}`, the threshold the rule's Logged time row compares with ("8h").
+ */
+export const dayPlaceholders = (
+  rule: Pick<Rule, 'when' | 'event' | 'if'>,
+  day: string,
+  loggedSeconds: number,
+  dayHours: number,
+): Partial<Record<PlaceholderName, string>> => ({
+  day,
+  logged: formatDuration(loggedSeconds),
+  hours: formatDuration(loggedThreshold(rule, dayHours) * 3600),
+});
 
 /** A general run's scope in words: "My work", "The matched issues". */
 export function scopeText(scope: ConversationScope): string {

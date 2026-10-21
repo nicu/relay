@@ -244,20 +244,26 @@ function scope(value: unknown): ConversationScope | undefined {
   return undefined;
 }
 
+/**
+ * Action text: `{workday}` (a working day's length) became `{hours}`, the
+ * hours the rule's Logged time row compares with.
+ */
+const text = (value: unknown) => str(value).replaceAll('{workday}', '{hours}');
+
 function action(value: unknown): Action | null {
   if (!isObject(value)) return null;
   switch (value.do) {
     case 'needs_me':
-      return { do: 'needs_me', reason: str(value.reason) };
+      return { do: 'needs_me', reason: text(value.reason) };
     case 'hide':
     case 'clear':
     case 'mark_read':
       return { do: value.do };
     case 'notify': {
-      const body = str(value.body);
+      const body = text(value.body);
       return {
         do: 'notify',
-        title: str(value.title),
+        title: text(value.title),
         ...(body ? { body } : {}),
       };
     }

@@ -19,9 +19,6 @@ import {
   type SummaryRow,
 } from '../presenters/WeekSummaryPresenter';
 
-/** Daily target until it is configurable in settings. */
-const DAY_HOURS = 8;
-
 const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
 
 /** The side panel on the Timesheet: time logged in view, by epic. */
@@ -36,7 +33,8 @@ export function WeekSummaryContainer() {
     weekStartsOn,
     calendar.workingDays,
   );
-  // Working days and days off (Settings › General › Region) set the target.
+  // Working days, days off and a working day's hours (Settings › General ›
+  // Region: working hours less the break) set the target.
   const workingDays =
     cursor.range === 'month'
       ? workingDaysInMonth(cursor.date, calendar)
@@ -46,7 +44,7 @@ export function WeekSummaryContainer() {
             : [cursor.date],
           calendar,
         );
-  const target = workingDays * DAY_HOURS * 3600;
+  const target = workingDays * calendar.dayHours * 3600;
 
   const byEpic = new Map<string, SummaryRow & { seconds: number }>();
   for (const worklog of shown) {

@@ -45,8 +45,9 @@ export interface DayFacts {
 }
 
 /**
- * The user's working week, as rules read it (Settings › Region and Working
- * hours): which days are worked, and how many hours a working day is.
+ * The user's working week, as rules read it (Settings › Region): which days
+ * are worked, and how many hours a working day is (working hours less the
+ * break).
  */
 export interface WorkContext {
   calendar: WorkCalendar;
@@ -54,7 +55,10 @@ export interface WorkContext {
 }
 
 export const workContext = (
-  prefs: Pick<Preferences, 'workingDays' | 'daysOff' | 'workingHours'>,
+  prefs: Pick<
+    Preferences,
+    'workingDays' | 'daysOff' | 'workingHours' | 'breakMinutes'
+  >,
 ): WorkContext => ({
   calendar: { workingDays: prefs.workingDays, daysOff: prefs.daysOff },
   hoursPerDay: workingHoursPerDay(prefs),

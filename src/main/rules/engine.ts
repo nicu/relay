@@ -4,7 +4,6 @@
 
 import type { TurnOrigin } from '../../shared/assistant';
 import type { ConversationScope } from '../../shared/conversations';
-import { formatDuration } from '../../shared/calendar';
 import { plural } from '../../shared/format';
 import { JIRA_ACTIONS, type Action, type Rule } from '../../shared/rules/model';
 import type {
@@ -20,6 +19,7 @@ import type {
 import {
   ACTION_LABELS,
   actionSummary,
+  dayPlaceholders,
   fillPlaceholders,
   scopeText,
   type PlaceholderName,
@@ -110,14 +110,16 @@ const itemId = (subject: Subject, rule: Rule) =>
 /** What a rule's text placeholders read for this subject (model.ts › PLACEHOLDERS). */
 function placeholders(
   subject: Subject,
+  rule: Rule,
   work: WorkContext,
 ): Partial<Record<PlaceholderName, string>> {
   if (subject.kind === 'day') {
-    return {
-      day: subject.day.day,
-      logged: formatDuration(subject.day.loggedSeconds),
-      workday: formatDuration(work.hoursPerDay * 3600),
-    };
+    return dayPlaceholders(
+      rule,
+      subject.day.day,
+      subject.day.loggedSeconds,
+      work.hoursPerDay,
+    );
   }
   const { issue } = subject;
   if (subject.kind === 'issue') {
@@ -197,7 +199,7 @@ export function runRules(input: EngineInput): {
     const key = subjectKey(subject);
     const issueKey = subject.kind === 'day' ? undefined : subject.issue.key;
     const eventId = subject.kind === 'event' ? subject.event.id : undefined;
-    const values = placeholders(subject, input.work);
+    const values = placeholders(subject, rule, input.work);
     const stop = subject.kind === 'event' && rule.options.stopOnMatch;
 
     for (const [index, action] of rule.then.entries()) {

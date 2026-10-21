@@ -123,7 +123,7 @@ export type Op =
 
 /**
  * Logged time's other value: the length of a working day, from Settings ›
- * Working hours, read when the rule runs.
+ * Region (working hours less the break), read when the rule runs.
  */
 export const WORKDAY = 'workday';
 
@@ -607,7 +607,7 @@ export const DEFAULT_OPTIONS: RuleOptions = {
 export const PLACEHOLDERS: Record<WhenKind, string[]> = {
   change: ['key', 'title', 'actor', 'status.from', 'status.to', 'lastComment'],
   state: ['key', 'title', 'status'],
-  day: ['day', 'logged', 'workday'],
+  day: ['day', 'logged', 'hours'],
   summary: ['count', 'keys'],
 };
 

@@ -3,12 +3,7 @@
 // inputs always give the same list. Rules decide what is in it
 // (docs/rules.md); this only arranges what they decided.
 
-import {
-  dayStart,
-  formatDuration,
-  isoDate,
-  workingDaysBetween,
-} from '../../shared/calendar';
+import { dayStart, isoDate, workingDaysBetween } from '../../shared/calendar';
 import {
   eventLevel,
   type ClearedItem,
@@ -27,6 +22,7 @@ import { checkText, eventText } from '../../shared/inbox-text';
 import type { Rule } from '../../shared/rules/model';
 import {
   askText,
+  dayPlaceholders,
   fillPlaceholders,
   noChangeText,
   type PlaceholderName,
@@ -70,7 +66,7 @@ export interface InboxInputs {
   asks: RuleAsk[];
   /** Seconds logged per ISO day, for the under-logged item's text. */
   logged: Map<string, number>;
-  /** Working days and hours: the stale item's days, `{workday}` in reasons. */
+  /** Working days and hours: the stale item's days, `{hours}` in reasons. */
   work: WorkContext;
   /** MCP clients' writes waiting for approval (pending ones only). */
   requests?: StoredMcpRequest[];
@@ -121,11 +117,10 @@ function snoozeActive(
   };
 }
 
-/** The rule as an item shows it: its Inbox reason, else its name. */
 /**
- * The rule as an item's "Here because"; a state or day rule's reason with
- * its subject's placeholders filled ("Under {workday} logged" → "Under 9h
- * logged").
+ * The rule as an item's "Here because": its Inbox reason, else its name; a
+ * state or day rule's reason with its subject's placeholders filled ("Under
+ * {hours} logged" → "Under 8h logged").
  */
 function inboxRule(
   rule: Rule | undefined,
@@ -347,11 +342,12 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         rule: inboxRule(
           rule,
           kind === 'day'
-            ? {
-                day: match.subject,
-                logged: formatDuration(input.logged.get(match.subject) ?? 0),
-                workday: formatDuration(input.work.hoursPerDay * 3600),
-              }
+            ? dayPlaceholders(
+                rule,
+                match.subject,
+                input.logged.get(match.subject) ?? 0,
+                input.work.hoursPerDay,
+              )
             : kind === 'state' && issue
               ? {
                   key: issue.key,

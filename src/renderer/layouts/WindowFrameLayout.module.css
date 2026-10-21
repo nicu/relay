@@ -41,6 +41,8 @@
   );
   padding: var(--sp-14);
   overflow-y: auto;
+  /* A bar appearing never moves the content (base.css). */
+  scrollbar-gutter: stable;
 }
 
 .detail {

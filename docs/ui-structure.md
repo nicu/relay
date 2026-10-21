@@ -55,7 +55,7 @@ Title bar behaviour differs per platform; `src/shared/window-frame.ts` defines t
 - `captions: 'frame'`: the OS draws a full frame (Linux native/KDE option); we render no controls.
 - Drag regions are set in `TitleBarLayout.module.css`; interactive elements inside it are `no-drag`.
 - Dev builds have **Develop › Window Frame** to preview every platform's frame on any host.
-- **Scrollbars** follow macOS everywhere: macOS draws its own overlay ones; on Windows and Linux (`data-platform` on `<html>`) `base.css` draws a slim pill (`--scrollbar-size`, `--scrollbar-thumb`), unseen until its area is hovered (CSS only; a wheel or trackpad scroll hovers it). The bar keeps its strip there; only the thumb hides. A row or menu that scrolls without one (`scrollStrip.module.css`) keeps none.
+- **Scrollbars**: macOS draws its own overlay ones. On Windows and Linux (`data-platform` on `<html>`) `base.css` draws a slim pill (`--scrollbar-size`, `--scrollbar-thumb`), always shown: Chromium repaints a scrollbar only on scroll or resize, so one shown on hover flickers or sticks. The shared scroll areas (`VirtualListLayout`'s viewport, the epic page, the side panel) reserve its strip with `scrollbar-gutter: stable`, so a bar appearing never moves the content. A row or menu that scrolls without one (`scrollStrip.module.css`) keeps none.
 
 ## Lists, trees and boards
 

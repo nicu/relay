@@ -4,6 +4,8 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  /* A bar appearing never moves the content (base.css). */
+  scrollbar-gutter: stable;
   outline: none;
 }
 

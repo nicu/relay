@@ -51,10 +51,11 @@ button {
 }
 
 /*
- * Scrollbars outside macOS behave as macOS's: a slim pill, unseen until the
- * area is hovered (a wheel or trackpad scroll hovers it too). Windows keeps
- * the bar's strip (it can't float over the content); only the thumb hides.
- * macOS draws its own overlay scrollbars.
+ * Scrollbars outside macOS: a slim pill, always shown (Chromium repaints a
+ * scrollbar only on scroll or resize, so one shown on hover flickers or
+ * sticks). Scroll areas reserve its strip (`scrollbar-gutter: stable`), so
+ * content never jumps when a bar appears. macOS draws its own overlay
+ * scrollbars, which reserve nothing.
  */
 :root:not([data-platform='macos']) ::-webkit-scrollbar {
   width: var(--scrollbar-size);
@@ -71,10 +72,6 @@ button {
   border: var(--scrollbar-inset) solid transparent;
   border-radius: var(--radius-round);
   background-clip: padding-box;
-  background-color: transparent;
-}
-
-:root:not([data-platform='macos']) :hover::-webkit-scrollbar-thumb {
   background-color: var(--scrollbar-thumb);
 }
 

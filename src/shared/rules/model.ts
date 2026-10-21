@@ -64,6 +64,7 @@ export type FieldKey =
   | 'field'
   | 'changedBy'
   // The issue's current state
+  | 'issue'
   | 'status'
   | 'statusCategory'
   | 'role'
@@ -191,6 +192,13 @@ export interface RuleOptions {
   applyToExisting: boolean;
 }
 
+/**
+ * When a rule turns itself off (docs/rules.md › Options): after its first
+ * match, once its issue is done (rules with Issue is only), or on a date
+ * (ISO, local). Absent: never.
+ */
+export type RuleEnds = { after: 'match' } | { after: 'done' } | { on: string };
+
 export interface Rule {
   id: string;
   name: string;
@@ -210,6 +218,10 @@ export interface Rule {
   options: RuleOptions;
   /** Why the engine turned it off (an unknown status after import). */
   problem?: string;
+  /** When it turns itself off; absent: never. */
+  ends?: RuleEnds;
+  /** When it ended (epoch ms): set as it turns itself off, cleared when turned on. */
+  endedAt?: number;
 }
 
 /** The list filter, from the rule's strongest action. */
@@ -320,6 +332,12 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     label: 'Field',
     kind: 'text',
     scope: 'event',
+    ops: ['is', 'isNot'],
+  },
+  issue: {
+    label: 'Issue',
+    kind: 'text',
+    scope: 'issue',
     ops: ['is', 'isNot'],
   },
   status: {

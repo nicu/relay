@@ -227,6 +227,8 @@ function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
       );
     case 'issueType':
       return oneOf(issue.issueType, (r) => inText(r.value, [issue.issueType]));
+    case 'issue':
+      return oneOf(issue.key, (r) => inText(r.value, [issue.key]));
     case 'project':
       return oneOf(issue.projectKey, (r) =>
         inText(r.value, [issue.projectKey]),

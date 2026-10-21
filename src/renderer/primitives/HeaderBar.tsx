@@ -45,8 +45,9 @@ export const HeaderMenuContext = createContext<{
 
 /**
  * A view's 40px header strip with a hairline under it. `dense`: the detail
- * panel's row (tighter gaps, never wraps). `sheet`: a modal sheet's taller
- * title row. `barRef`: for a container that measures it.
+ * panel's row (tighter gaps, never wraps). `toolbar`: the shorter row under
+ * a panel's header that belongs to what it shows (the Assistant page's
+ * context: its scope, Open, Hide). `sheet`: a modal sheet's taller title row. `barRef`: for a container that measures it.
  *
  * Three regions: the title (`children`), then `tabs` (a switch that scrolls
  * sideways once nothing else gives way), then `actions`, the row's trailing
@@ -64,6 +65,7 @@ export const HeaderMenuContext = createContext<{
  */
 export function HeaderBar({
   dense,
+  toolbar,
   sheet,
   barRef,
   tabs,
@@ -72,6 +74,7 @@ export function HeaderBar({
   children,
 }: {
   dense?: boolean;
+  toolbar?: boolean;
   sheet?: boolean;
   barRef?: Ref<HTMLDivElement>;
   tabs?: ReactNode;
@@ -100,6 +103,7 @@ export function HeaderBar({
   const className = [
     styles.bar,
     dense && styles.dense,
+    toolbar && styles.toolbar,
     sheet && styles.sheet,
     fold.squeezed && styles.squeezed,
   ]

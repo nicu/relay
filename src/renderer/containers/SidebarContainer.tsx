@@ -269,7 +269,7 @@ export function SidebarContainer({
             {
               id: 'settings',
               label: 'Settings',
-              icon: 'gear',
+              icon: 'cog',
               trailing: shortcutFor('settings.open'),
             },
           ]}

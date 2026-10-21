@@ -1,3 +1,9 @@
+import {
+  newEditHistory,
+  recordEdit,
+  stepEdit,
+  type EditHistory,
+} from './editHistory';
 import { createLocalStore, useLocalStore } from './localStore';
 import type { Rule } from '../../shared/rules/model';
 
@@ -9,10 +15,7 @@ import type { Rule } from '../../shared/rules/model';
 interface Drafts {
   /** The draft now; `undefined`: as saved. */
   current: Rule | undefined;
-  past: (Rule | undefined)[];
-  future: (Rule | undefined)[];
-  /** The last edit was typing in a field: the next keystroke joins it. */
-  typing: boolean;
+  history: EditHistory<Rule | undefined>;
 }
 
 const drafts = new Map<string, Drafts>();
@@ -23,7 +26,7 @@ const changed = () => version.set(version.get() + 1);
 const entry = (id: string) => {
   let found = drafts.get(id);
   if (!found) {
-    found = { current: undefined, past: [], future: [], typing: false };
+    found = { current: undefined, history: newEditHistory() };
     drafts.set(id, found);
   }
   return found;
@@ -32,10 +35,8 @@ const entry = (id: string) => {
 /** An edit to a rule's draft: one undo step, or with `typing` one per run of keystrokes. */
 export function editRuleDraft(id: string, rule: Rule, typing = false) {
   const draft = entry(id);
-  if (!(typing && draft.typing)) draft.past.push(draft.current);
-  draft.future = [];
+  recordEdit(draft.history, draft.current, typing);
   draft.current = rule;
-  draft.typing = typing;
   changed();
 }
 
@@ -47,12 +48,10 @@ export function clearRuleDraft(id: string) {
 /** Steps a rule's draft back or forward; false when there was nothing to step. */
 export function stepRuleDraft(id: string, which: 'undo' | 'redo') {
   const draft = drafts.get(id);
-  const from = which === 'undo' ? draft?.past : draft?.future;
-  if (!draft || !from?.length) return false;
-  const to = which === 'undo' ? draft.future : draft.past;
-  to.push(draft.current);
-  draft.current = from.pop();
-  draft.typing = false;
+  if (!draft) return false;
+  const step = stepEdit(draft.history, draft.current, which);
+  if (!step) return false;
+  draft.current = step.value;
   changed();
   return true;
 }

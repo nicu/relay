@@ -20,7 +20,7 @@ import {
 import type { Issue } from '../../shared/data/models';
 import { checkText, eventText } from '../../shared/inbox-text';
 import type { Rule } from '../../shared/rules/model';
-import { askText } from '../../shared/rules/text';
+import { askText, noChangeText } from '../../shared/rules/text';
 import type { ItemState, StoredEvent } from '../db/inbox';
 import type { StoredMcpRequest } from '../db/mcp-requests';
 import type { EventLevel, RuleAsk, RuleMatch } from '../db/rules';
@@ -338,9 +338,14 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         rule: inboxRule(rulesById.get(ask.ruleId)),
         ask: {
           id: ask.id,
-          text: review?.error
-            ? `${ask.action.do === 'assistant' ? ask.action.recipeName || 'Draft' : 'Draft'} failed`
-            : askText(ask.action),
+          text: review?.noChange
+            ? noChangeText(
+                ask.action.do === 'assistant' ? ask.action.recipeName : '',
+                ask.issueKey || undefined,
+              )
+            : review?.error
+              ? `${ask.action.do === 'assistant' ? ask.action.recipeName || 'Draft' : 'Draft'} failed`
+              : askText(ask.action),
           target:
             ask.action.do === 'transition' ? ask.action.to?.name : undefined,
           ...(review

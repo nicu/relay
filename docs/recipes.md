@@ -4,21 +4,29 @@ A recipe is a reusable job for the Assistant (docs/assistant.md): what it is ask
 
 ## Model (`src/shared/recipes.ts`)
 
-| Part      | What                                                                                                                                                 |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`    | Shown on buttons, menus, ⌘K and the list                                                                                                             |
-| `icon`    | An `Icon` primitive name from `RECIPE_ICONS`                                                                                                         |
-| `prompt`  | The instructions, in Markdown: the system prompt of a run                                                                                            |
-| `reads`   | Any of `issue`, `comments`, `fields` (the issue's rich-text fields), `code` (the chosen repositories)                                                |
-| `target`  | `comment` (a comment draft), `description`, `field` (a rich-text field, by id and name), or `note` (an answer in the conversation, nothing to post)  |
-| `scope`   | `issue` (runs on one issue: buttons, menus, ⌘K, quick starts) or `general` (runs on a scope such as an epic or My work; its answer is always a note) |
-| `builtIn` | On a default: which one it is, so Restore defaults finds it                                                                                          |
+| Part        | What                                                                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`      | Shown on buttons, menus, ⌘K and the list                                                                                                                                                                                       |
+| `icon`      | An `Icon` primitive name from `RECIPE_ICONS`                                                                                                                                                                                   |
+| `prompt`    | The instructions, in Markdown: the system prompt of a run                                                                                                                                                                      |
+| `reads`     | Any of `issue`, `comments`, `fields` (the issue's rich-text fields), `code` (the chosen repositories)                                                                                                                          |
+| `target`    | `comment` (a comment draft), `description`, `field` (a rich-text field, by id and name), `namedField` (a rich-text field found on the issue by its name, any case), or `note` (an answer in the conversation, nothing to post) |
+| `scope`     | `issue` (runs on one issue: buttons, menus, ⌘K, quick starts) or `general` (runs on a scope such as an epic or My work; its answer is always a note)                                                                           |
+| `needsCode` | It only makes sense with code (What's left in code?): marked `needs code` in Settings › Assistant, left out of quick actions while no repository is linked                                                                     |
+| `builtIn`   | On a default: which one it is, so Restore defaults finds it                                                                                                                                                                    |
+
+Fields are per Jira site, so a shipped recipe can't know a field's id: its target is a `namedField`. `resolveTarget(target, issueRichFields)` settles it when the answer is written, to that field on the issue, else a comment draft; a draft's target (`DraftTarget`) is never a named field.
 
 `normalizeRecipe` coerces anything untrusted (stored rows, files, IPC) into a recipe, dropping what it doesn't know. `recipeContent` is a recipe without its id, default marker and time: two recipes with the same content are the same recipe.
 
 ## Defaults
 
-Relay ships **Test instructions** (a comment draft from the issue and its code), **Release notes** (a user-facing note as a comment draft) and **Description from code** (a new description). Their ids are their `builtIn` names.
+Relay ships these (`DEFAULT_RECIPES`); their ids are their `builtIn` names.
+
+- On one issue: **Description from code** (the description; needs code), **Release notes** (a comment draft), **Testing instructions** (id `test-instructions`; the issue's Testing instructions field, by name), **What’s left in code?** (needs code), **What changed since last test?**, **Steps to reproduce**, **Edge cases**, **Summary**, **Release note, plain language** (a comment draft), **What’s blocking it?**, **Ready to ship?**, **Why is this here?**, **Draft a reply** (a comment draft), **Was it shipped?**
+- General: **Weekly summary**, **Standup notes**, **What’s blocked?**, **Timesheet gaps**
+
+Those without a target named here answer as a note. An install that already holds the earlier Test instructions (a comment draft) keeps it until Restore defaults.
 
 - Seeded on the first read of the list: every default that is neither in the list nor removed joins the end, so a default added in a later version appears once.
 - **Delete** a default and it is remembered as removed (`recipe_defaults_removed`), so it isn't seeded again.
@@ -41,7 +49,7 @@ Relay ships **Test instructions** (a comment draft from the issue and its code),
 
 ## The Recipes page
 
-Page `recipes`, reached by **Go to › Assistant › Recipes** (`nav.recipes`) and from the Assistant page. It works like Flow › Rules:
+Page `recipes`, in the sidebar above Assistant (**Go › Recipes**, `nav.recipes`, ⌘5), also reached from the Assistant page. It works like Flow › Rules:
 
 - The list (`RecipesPageContainer`): a virtual list, filter **All · Issue · General**, drag to reorder, a row menu (Duplicate, Export…, Delete), and the header's **Recipes** menu: Import…, Export ▸ All Recipes… / This Recipe…, Restore Default Recipes, Start Clean… (asks first).
 - The editor in the right panel (`RecipeEditorContainer`): name, icon, Runs on, Instructions, Reads, Result. Edits save as they're made (`recipeSave` with `undoable: false`, after a short pause, or at once with **Save**, ⌘S `recipes.save`); ⌘Z in the editor steps through its edits. Choosing **General** makes the result a note. The Result picker lists the site's rich-text fields (query `richTextFields`).
@@ -50,7 +58,20 @@ Page `recipes`, reached by **Go to › Assistant › Recipes** (`nav.recipes`) a
 
 ## On an issue
 
-Every `issue`-scope recipe, in list order, is in the Assistant part of every issue menu (`issueRecipeEntries`), in ⌘K for the issue in focus, as a button on the issue and as a quick start in an empty conversation. Each runs `issue.runRecipe { key, recipeId }`.
+The Assistant part of every issue menu (`issueRecipeEntries`) lists the quick actions first (`quickActionsFor`), then the other `issue`-scope recipes under More recipes ▸. ⌘K lists every `issue`-scope recipe for the issue in focus. Both leave out recipes that need code while no repository is linked. Each runs `issue.runRecipe { key, recipeId }`.
+
+## Quick actions
+
+The pills at the top of a side panel's Assistant: a few recipes that run at once.
+
+Each place takes its quick actions from the recipes of its scope (`QuickActionPlace`: `issue`, `inbox`, `general`), with shipped defaults per place (`DEFAULT_QUICK_ACTIONS`):
+
+- On an issue or an epic: the quick actions the user ticked and ordered in Settings › Assistant › Quick actions (preference `quickActions`, docs/settings.md). Until the list is changed (null) the defaults stand: Description from code, Testing instructions, Release notes, Summary.
+- On an Inbox item: Why is this here?, Summarise, Draft a reply, Was it shipped? (Summarise is the Summary recipe under Inbox's own word, `INBOX_PILL_LABELS`, while it keeps its shipped name). If none of those remain, the first `issue`-scope recipes.
+- The Assistant page's new chat: the `general`-scope recipes as starter cards (Weekly summary, Standup notes, What’s blocked?, Timesheet gaps), else the first general recipes, custom ones included.
+- `quickActionRows(stored, recipes)` gives Settings' checklist (the stored or default rows, then every other issue recipe unticked; recipes no longer there are dropped); `quickActionsFor(place, stored, recipes, hasRepos)` gives the pills and cards, without recipes that need code while no repository is linked.
+
+The Recipes editor's **Needs code** box (under Reads, for a recipe on one issue) sets `needsCode`; ticking it ticks Code too.
 
 ## Adding a default
 

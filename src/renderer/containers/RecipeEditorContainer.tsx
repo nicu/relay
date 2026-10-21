@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   READ_LABELS,
   RECIPE_ICONS,
   RECIPE_READS,
   SCOPE_LABELS,
+  fieldNamed,
   recipeContent,
   targetLabel,
   type Recipe,
@@ -17,7 +18,10 @@ import { useRichTextFields } from '../data/useRichFields';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { newEditHistory, recordEdit, stepEdit } from '../hooks/editHistory';
+import { useFocusRequest } from '../hooks/useFocusRequest';
 import { useLocalUndo } from '../hooks/useLocalUndo';
+import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
 import { useRecipesCursor } from '../hooks/useRecipesCursor';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
@@ -72,9 +76,6 @@ export function RecipeEditorContainer() {
   );
 }
 
-/** The focus request the editor last served, across remounts. */
-let focusServed = 0;
-
 function RecipeEditor({
   recipe,
   focusEditor,
@@ -90,9 +91,7 @@ function RecipeEditor({
   // ── The draft: shown at once, saved after a pause ───────────────────
   const [draft, setDraft] = useState(recipe);
   const draftRef = useRef(draft);
-  const history = useRef<{ past: Recipe[]; future: Recipe[]; typing: boolean }>(
-    { past: [], future: [], typing: false },
-  );
+  const history = useRef(newEditHistory<Recipe>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flash = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pending, setPending] = useState(false);
@@ -127,23 +126,14 @@ function RecipeEditor({
 
   /** An edit: one undo step, or with `typing` one per run of keystrokes. */
   const update = (change: Partial<Recipe>, typing = false) => {
-    const steps = history.current;
-    if (!(typing && steps.typing)) steps.past.push(draftRef.current);
-    steps.future = [];
-    steps.typing = typing;
+    recordEdit(history.current, draftRef.current, typing);
     show({ ...draftRef.current, ...change });
   };
 
   useLocalUndo((which) => {
-    const steps = history.current;
-    const from = which === 'undo' ? steps.past : steps.future;
-    const to = which === 'undo' ? steps.future : steps.past;
-    const next = from.pop();
-    if (!next) return false;
-    to.push(draftRef.current);
-    steps.typing = false;
-    show(next);
-    return true;
+    const step = stepEdit(history.current, draftRef.current, which);
+    if (step) show(step.value);
+    return !!step;
   });
 
   // A change from elsewhere (an undo, an import, Restore defaults) shows
@@ -167,13 +157,7 @@ function RecipeEditor({
   );
 
   // ↵ in the list or a new recipe: the name takes focus, once per request.
-  const nameRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (focusEditor <= focusServed) return;
-    focusServed = focusEditor;
-    nameRef.current?.focus();
-    nameRef.current?.select();
-  }, [focusEditor]);
+  const nameRef = useFocusRequest('recipe', focusEditor);
 
   // ── Result: where the answer goes ───────────────────────────────────
   const setTarget = (target: RecipeTarget) => update({ target });
@@ -207,7 +191,9 @@ function RecipeEditor({
                 pick(
                   field.name,
                   { kind: 'field', fieldId: field.id, fieldName: field.name },
-                  now.kind === 'field' && now.fieldId === field.id,
+                  (now.kind === 'field' && now.fieldId === field.id) ||
+                    (now.kind === 'namedField' &&
+                      fieldNamed([field], now.fieldName) !== null),
                 ),
               ),
             run: () => {},
@@ -222,23 +208,10 @@ function RecipeEditor({
     void targetMenu.show(entries);
   };
 
-  // ⌘⌫ in a text field deletes text, not the recipe.
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    const editing = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
-    if (
-      editing &&
-      (event.metaKey || event.ctrlKey) &&
-      event.key === 'Backspace'
-    ) {
-      event.stopPropagation();
-    }
-  };
-
   return (
     <DetailPanelLayout
       name="recipe-editor"
-      onKeyDown={onKeyDown}
+      onKeyDown={keepDeleteInTextFields}
       header={
         <EditorHeaderPresenter
           icon="sparkle"
@@ -260,7 +233,7 @@ function RecipeEditor({
             // A general recipe has no issue to post to: its result is a note.
             update(
               scope === 'general'
-                ? { scope, target: { kind: 'note' } }
+                ? { scope, target: { kind: 'note' }, needsCode: undefined }
                 : { scope },
             )
           }
@@ -279,6 +252,25 @@ function RecipeEditor({
                     (r) => r === read || draft.reads.includes(r),
                   ),
             })
+          }
+          needsCode={
+            draft.scope === 'issue'
+              ? {
+                  checked: draft.needsCode === true,
+                  // Needing code reads it too.
+                  onChange: (checked) =>
+                    update(
+                      checked
+                        ? {
+                            needsCode: true,
+                            reads: draft.reads.includes('code')
+                              ? draft.reads
+                              : [...draft.reads, 'code'],
+                          }
+                        : { needsCode: undefined },
+                    ),
+                }
+              : undefined
           }
           target={targetLabel(draft.target)}
           targetNote={

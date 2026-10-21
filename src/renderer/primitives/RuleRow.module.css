@@ -21,6 +21,23 @@
   box-shadow: inset var(--sel-bar) 0 0 var(--sel);
 }
 
+.body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-12);
+  min-width: 0;
+}
+
+.tags {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-12);
+  margin-left: auto;
+}
+
 .dragging {
   opacity: 0.5;
 }

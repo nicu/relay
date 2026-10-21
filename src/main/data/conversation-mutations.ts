@@ -138,12 +138,42 @@ export function createConversationMutations(deps: {
       text,
     }: MutationParams<'messageDraftEdit'>): UndoPlan | null =>
       messagePlan(id, 'Edit draft', 'Edited draft', (message) =>
-        message.draft &&
-        message.draft.state === 'draft' &&
-        message.draft.text !== text
-          ? { ...message, draft: { ...message.draft, text } }
-          : null,
+        message.draft
+          ? message.draft.state === 'draft' && message.draft.text !== text
+            ? { ...message, draft: { ...message.draft, text } }
+            : null
+          : // A plain answer: its own text.
+            message.role === 'assistant' &&
+              !message.error &&
+              message.text !== text
+            ? { ...message, text }
+            : null,
       ),
+    messageDelete: ({
+      id,
+    }: MutationParams<'messageDelete'>): UndoPlan | null => {
+      const message = repo.message(id);
+      if (!message || message.role !== 'assistant') return null;
+      const conversationId = message.conversationId;
+      return {
+        label: 'Discard answer',
+        done: 'Discarded answer',
+        // The conversation as it was, put back whole on undo.
+        capture: () => {
+          const before = repo.snapshot([conversationId]);
+          return () => repo.restore(before);
+        },
+        apply: () =>
+          repo.restore(
+            repo.snapshot([conversationId]).map((snapshot) => ({
+              ...snapshot,
+              messages: snapshot.messages.filter(
+                (entry) => entry.message.id !== id,
+              ),
+            })),
+          ),
+      };
+    },
     messageDraftState: ({
       id,
       state,
@@ -179,6 +209,10 @@ export function createConversationMutations(deps: {
     messageDraftState: {
       run: (params) => runPlan(plans.messageDraftState(params)),
       undoable: plans.messageDraftState,
+    },
+    messageDelete: {
+      run: (params) => runPlan(plans.messageDelete(params)),
+      undoable: plans.messageDelete,
     },
   };
 }

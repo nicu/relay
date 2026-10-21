@@ -1,12 +1,12 @@
 import { net } from 'electron';
 import { RULE_SCOPE } from '../../shared/data/queries';
+import { isIssueKey } from '../../shared/issue-key';
 import type { AppContext } from '../core/context';
 import type { AttachmentsFeature } from './attachments';
 import type { AvatarsFeature } from './avatars';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
 
-const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 /** Per-issue reads (links, development, images) in flight at once. */
 const PARALLEL = 4;
 
@@ -87,7 +87,7 @@ export function registerOffline(
           )
         )
           .map((key) => key.trim().toUpperCase())
-          .filter((key) => ISSUE_KEY.test(key)),
+          .filter((key) => isIssueKey(key)),
       ),
     ];
     // Cancelled, disconnected or switched account: stop at the next step.

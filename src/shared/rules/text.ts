@@ -327,6 +327,14 @@ export function scopeText(scope: ConversationScope): string {
 }
 
 /**
+ * An Ask the Assistant item whose recipe reads code and found no branch or
+ * commit for the issue (the turn failed with `no-change`, nothing drafted).
+ */
+export function noChangeText(recipeName: string, issueKey?: string): string {
+  return `Couldn’t draft ${recipeName || 'Draft'}${issueKey ? ` for ${issueKey}` : ''}: no change found`;
+}
+
+/**
  * What a Jira action asks the user to do, for its Inbox item; an Assistant
  * action's item: its draft ready to review.
  */

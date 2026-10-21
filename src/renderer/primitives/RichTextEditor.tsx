@@ -39,8 +39,17 @@ export interface MentionListState {
 
 export interface RichTextEditorHandle {
   focus: () => void;
-  /** Replaces the content (after a send: empty). */
+  /** Replaces the content (after a send: empty). Focus stays where it is. */
   setContent: (doc: RichNode) => void;
+  /** The caret's line up to the caret (what was just typed). */
+  textBeforeCaret: () => string;
+  /**
+   * Removes the characters just before the caret (the `@` that opened a
+   * menu). Focus stays where it is, so the menu keeps it.
+   */
+  deleteBeforeCaret: (count: number) => void;
+  /** Types text at the caret, the editor focused (a pick from that menu). */
+  insertAtCaret: (text: string) => void;
 }
 
 // ADF the editor has no node for, carried through whole as a chip, so
@@ -340,6 +349,21 @@ export function RichTextEditor({
       focus: () => editor?.commands.focus('end'),
       setContent: (doc) =>
         (editor as Editor | null)?.commands.setContent(doc as JSONContent),
+      textBeforeCaret: () => {
+        if (!editor) return '';
+        const { $from } = editor.state.selection;
+        return $from.parent.textBetween(0, $from.parentOffset, '\n', ' ');
+      },
+      deleteBeforeCaret: (count) => {
+        if (!editor) return;
+        const { from } = editor.state.selection;
+        editor.commands.deleteRange({
+          from: Math.max(0, from - count),
+          to: from,
+        });
+      },
+      insertAtCaret: (text) =>
+        editor?.chain().focus().insertContent({ type: 'text', text }).run(),
     }),
     [editor],
   );

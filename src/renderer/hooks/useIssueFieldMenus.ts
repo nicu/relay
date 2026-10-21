@@ -3,7 +3,6 @@ import type { IssueStatus } from '../../shared/data/models';
 import {
   columnOf,
   EPIC_COLUMNS,
-  epicTone,
   priorityLevel,
   statusKind,
   workflowColumns,
@@ -19,6 +18,7 @@ import {
   type PropDot,
 } from '../primitives';
 import { runCommand } from './useCommands';
+import { issueMenuEntry } from './useIssueCandidates';
 import type { MenuEntry, MenuOptions } from './useContextMenu';
 import { useStore } from './useStore';
 
@@ -153,14 +153,13 @@ export function useIssueFieldMenus() {
     const current = details.issue.epic?.key;
     return {
       entries: [
-        ...details.epicChoices.map((choice) => ({
-          label: choice.summary,
-          lead: dot({ epic: epicTone(choice.key) }),
-          issueKey: choice.key,
-          checked: choice.key === current,
-          run: () =>
-            void setField.run({ key, field: 'epic', value: choice.key }),
-        })),
+        ...details.epicChoices.map((choice) =>
+          issueMenuEntry(
+            { ...choice, type: 'Epic' },
+            () => void setField.run({ key, field: 'epic', value: choice.key }),
+            choice.key === current,
+          ),
+        ),
         { separator: true },
         {
           label: 'No Epic',

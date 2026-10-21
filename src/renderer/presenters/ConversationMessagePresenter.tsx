@@ -1,254 +1,362 @@
 import type { MouseEvent, ReactNode } from 'react';
 import {
-  Avatar,
   Button,
+  ChatAnswer,
+  ChatAnswerDivider,
+  ChatAnswerTools,
+  ChatBubble,
+  ChatDivider,
   EventBlock,
-  Facts,
-  FoldButton,
   Loader,
-  MenuButton,
   Note,
+  SourceRow,
   Text,
-  ThreadEntryFrame,
-  ToneIcon,
+  ToolButton,
   type IssueLinkActions,
-  type MenuPoint,
 } from '../primitives';
-import type { ConversationEntryView } from '../view/assistantShape';
-import { MarkdownPresenter } from './MarkdownPresenter';
+import type {
+  ConversationEntryView,
+  SourceItemView,
+} from '../view/assistantShape';
+import type { IssueRefView } from './IssueKeyPresenter';
+import { MarkdownPresenter, type RenderAttachment } from './MarkdownPresenter';
 import styles from './ConversationMessagePresenter.module.css';
 
 interface ConversationMessagePresenterProps {
   view: ConversationEntryView;
-  /** The user, for their own messages. */
-  me: { name: string; avatarUrl?: string };
   /** Its list's keyboard cursor is on it. */
   focused?: boolean;
-  /** A hairline above it: a message follows another. */
-  separated?: boolean;
-  /** "Based on" is unfolded. */
-  basisOpen?: boolean;
-  onToggleBasis?: () => void;
+  /** An answer's sources row (`sourceRow`); none: nothing read. */
+  sources?: { items: SourceItemView[]; plain: boolean } | null;
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
+  /**
+   * Draws a file the answer names, as a comment does (`AttachmentRefPresenter`);
+   * a quiet chip without it.
+   */
+  renderAttachment?: RenderAttachment;
+  /** What Relay holds of each key in the text: drawn as rows draw keys. */
+  issueRef?: (key: string) => IssueRefView | undefined;
   /** Being edited: the editor (with Save and Cancel) in place of the text. */
   editor?: ReactNode;
-  /** An answer's menu: open, and how to open it. */
-  menuOpen?: boolean;
-  onMenu?: (at: MenuPoint) => void;
+  /** The Assistant page's chat: the answer's prose a step larger. */
+  page?: boolean;
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
-  /** Post as comment, or Save to the field or description. */
+  // ── A question ────────────────────────────────────────────────────────
+  /** Puts the question's words back in the composer. */
+  onEditQuestion?: () => void;
+  /** A recipe run: runs it again in this chat. */
+  onRunAgain?: () => void;
+  // ── An answer ─────────────────────────────────────────────────────────
+  /** Copies the question's or the answer's text. */
+  onCopy?: () => void;
+  /** Posts the answer, or its comment draft, as a comment on the issue. */
+  onPostAsComment?: () => void;
+  /** Posts a comment draft or saves a draft to its target. */
   onApply?: () => void;
   onEdit?: () => void;
+  /** None while a turn is queued or running: the tool shows disabled. */
   onRegenerate?: () => void;
   onDiscard?: () => void;
-  /** A discarded draft back. */
+  /** A discarded draft back (in its field, for a field's). */
   onRestore?: () => void;
-  /** Stops the turn in progress. */
-  onStop?: () => void;
+  /** A field suggestion's Show: brings the issue's field forward. */
+  onShowField?: () => void;
   /** Settings › Model, on the row that fixes a failure. */
   onOpenSettings?: () => void;
+  // ── The turn in progress, and one stopped ─────────────────────────────
+  onStop?: () => void;
+  onContinue?: () => void;
+  /** A `repoQuestion` row: the question itself (`RepoQuestionContainer`). */
+  repoQuestion?: ReactNode;
 }
 
 /**
- * One message of a conversation with the Assistant: the user's question or
- * recipe, an answer (its draft and what to do with it, what it read), or
- * the turn in progress with its latest steps. A row of a thread list.
+ * One turn of a chat with the Assistant (reference/assistant-current §2),
+ * a row of a thread list; the side panel and the Assistant page draw the
+ * same. The user's words in a bubble on the right with `time · Edit ·
+ * Copy` (a recipe run as an accent pill with `time · Run again`); an
+ * answer as a card (`ChatAnswer`) with its sources row and its action
+ * footer: one primary button only when the answer has a target (Post as
+ * comment; `Use as <field>` for a discarded field draft), then Post as
+ * comment, Edit, Copy, Regenerate and Discard as icon tools, every one
+ * always shown. While it's written, the footer holds only Stop. What
+ * happened to it is a system event under it, never boxed: `Suggested in
+ * Description · Show`, `… draft discarded · Restore`, `Posted as a
+ * comment`; a failure is a red one with Retry; a stopped turn `Stopped ·
+ * Continue`.
  */
 export function ConversationMessagePresenter({
   view,
-  me,
   focused,
-  separated,
-  basisOpen,
-  onToggleBasis,
+  sources,
   linkFor,
   onOpenUrl,
+  renderAttachment,
+  issueRef,
   editor,
-  menuOpen,
-  onMenu,
+  page,
   onContextMenu,
+  onEditQuestion,
+  onRunAgain,
+  onCopy,
+  onPostAsComment,
   onApply,
   onEdit,
   onRegenerate,
   onDiscard,
   onRestore,
-  onStop,
+  onShowField,
   onOpenSettings,
+  onStop,
+  onContinue,
+  repoQuestion,
 }: ConversationMessagePresenterProps) {
-  const assistant = <ToneIcon name="sparkle" tone="rev" size="row" />;
+  const row = (label: string, children: ReactNode) => (
+    <EventBlock
+      unread={false}
+      quiet
+      focused={focused}
+      label={label}
+      onContextMenu={onContextMenu}
+    >
+      <div className={styles.message}>{children}</div>
+    </EventBlock>
+  );
+
+  if (view.kind === 'repoQuestion') {
+    return row('Assistant asks which repository to read', repoQuestion);
+  }
+
+  if (view.kind === 'stopped') {
+    return row(
+      'Stopped',
+      <ChatDivider
+        icon="stop"
+        action={onContinue && { label: 'Continue', onClick: onContinue }}
+      >
+        Stopped
+      </ChatDivider>,
+    );
+  }
 
   if (view.kind === 'user') {
-    return (
-      <EventBlock
-        unread={false}
-        focused={focused}
-        separated={separated}
-        label={`You ${view.recipe ? `ran ${view.recipe}` : 'asked'}, ${view.age}`}
-      >
-        <ThreadEntryFrame
-          loose
-          lead={<Avatar name={me.name} src={me.avatarUrl} size="sm" />}
-          who="You"
-          what={view.recipe ? `ran ${view.recipe}` : 'asked'}
-          time={<Text variant="age">{view.age}</Text>}
-        >
-          {!view.recipe && (
+    return row(
+      `You ${view.recipe ? `ran ${view.recipe}` : 'asked'}, ${view.age}`,
+      <>
+        {view.pause && <ChatDivider>{view.pause}</ChatDivider>}
+        {view.recipe ? (
+          <ChatBubble
+            ran
+            time={view.age}
+            actions={
+              onRunAgain
+                ? [
+                    {
+                      icon: 'regenerate',
+                      label: 'Run again',
+                      onClick: onRunAgain,
+                    },
+                  ]
+                : []
+            }
+          >
+            {view.recipe}
+          </ChatBubble>
+        ) : (
+          <ChatBubble
+            time={view.age}
+            actions={[
+              ...(onEditQuestion
+                ? [
+                    {
+                      icon: 'pencil' as const,
+                      label: 'Edit',
+                      onClick: onEditQuestion,
+                    },
+                  ]
+                : []),
+              ...(onCopy
+                ? [{ icon: 'copy' as const, label: 'Copy', onClick: onCopy }]
+                : []),
+            ]}
+          >
             <MarkdownPresenter
               text={view.text}
               linkFor={linkFor}
               onOpenUrl={onOpenUrl}
+              issueRef={issueRef}
             />
-          )}
-        </ThreadEntryFrame>
-      </EventBlock>
+          </ChatBubble>
+        )}
+      </>,
     );
   }
 
   if (view.kind === 'turn') {
-    return (
-      <EventBlock
-        unread={false}
-        focused={focused}
-        separated={separated}
-        label="Assistant is working"
+    return row(
+      'Assistant is writing',
+      <ChatAnswer
+        title={view.recipe}
+        status={view.state === 'queued' ? 'will answer next' : 'writing…'}
+        time={view.elapsed}
+        roomy={page}
+        footer={
+          onStop && (
+            <Button variant="default" size="xs" lead="stop" onClick={onStop}>
+              Stop
+            </Button>
+          )
+        }
       >
-        <ThreadEntryFrame
-          loose
-          lead={assistant}
-          who="Assistant"
-          what={
-            view.state === 'queued'
-              ? 'will answer next'
-              : view.recipe
-                ? `is working on ${view.recipe}`
-                : 'is answering'
-          }
-          time={<Text variant="age">{view.elapsed}</Text>}
-        >
-          <ol className={styles.steps}>
-            {view.earlier.map((step, index) => (
-              <li key={index}>
-                <Text variant="detailFaint">{step}</Text>
-              </li>
-            ))}
-            <li aria-live="polite">
-              <Loader size="inline" label={view.current} />
+        <ol className={styles.steps}>
+          {view.earlier.map((step, index) => (
+            <li key={index}>
+              <Text variant="detailFaint">{step}</Text>
             </li>
-          </ol>
-          {onStop && (
-            <span className={styles.actions}>
-              <Button variant="flat" size="xs" onClick={onStop}>
-                Stop
-              </Button>
-            </span>
-          )}
-        </ThreadEntryFrame>
-      </EventBlock>
+          ))}
+          <li aria-live="polite">
+            <Loader size="inline" label={view.current} />
+          </li>
+        </ol>
+      </ChatAnswer>,
+    );
+  }
+
+  // A failure: a red note between turns, with what fixes it.
+  if (view.error) {
+    const fix =
+      view.fix && onOpenSettings
+        ? {
+            label:
+              view.fix === 'repo' ? 'Add a repository…' : 'Choose a model…',
+            onClick: onOpenSettings,
+          }
+        : onRegenerate && { label: 'Retry', onClick: onRegenerate };
+    return row(
+      `Assistant couldn’t answer, ${view.age}`,
+      <ChatDivider icon="warning" tone="bad" action={fix || undefined}>
+        {view.error}
+      </ChatDivider>,
     );
   }
 
   const draft = view.draft;
-  let actions: ReactNode;
-  if (view.error) {
-    actions = (
-      <>
-        {view.fix && onOpenSettings && (
-          <Button variant="primary" size="xs" onClick={onOpenSettings}>
-            {view.fix === 'repo' ? 'Add a repository…' : 'Choose a model…'}
-          </Button>
-        )}
-        {onRegenerate && (
-          <Button
-            variant={view.fix ? 'default' : 'primary'}
-            size="xs"
-            onClick={onRegenerate}
-          >
-            Retry
-          </Button>
-        )}
-      </>
+  const field = draft?.field;
+  const waiting = draft?.state === 'draft';
+  const discarded = draft?.state === 'discarded';
+  // A comment draft still waiting posts from the primary button; a field
+  // draft once discarded is used again from it (Restore).
+  const primary =
+    waiting && !field && onApply
+      ? { label: draft.apply, onClick: onApply }
+      : discarded && field && onRestore
+        ? { label: `Use as ${field.name}`, onClick: onRestore }
+        : null;
+  const postsAsPrimary = !!primary && !field;
+
+  // What became of its draft: one note under the card.
+  let event: ReactNode = null;
+  if (field && waiting) {
+    event = (
+      <ChatDivider
+        icon="check-circle"
+        tone="ok"
+        action={onShowField && { label: 'Show', onClick: onShowField }}
+      >
+        Suggested in {field.name}
+      </ChatDivider>
     );
-  } else if (draft?.state === 'draft' && !editor) {
-    actions = (
-      <>
-        {onApply && (
-          <Button variant="primary" size="xs" onClick={onApply}>
-            {draft.apply}
-          </Button>
-        )}
-        {onEdit && (
-          <Button size="xs" onClick={onEdit}>
-            Edit
-          </Button>
-        )}
-        {onRegenerate && (
-          <Button variant="flat" size="xs" onClick={onRegenerate}>
-            Regenerate
-          </Button>
-        )}
-        {onDiscard && (
-          <Button variant="flat" size="xs" onClick={onDiscard}>
-            Discard
-          </Button>
-        )}
-      </>
+  } else if (discarded) {
+    event = (
+      <ChatDivider
+        icon="undo"
+        action={onRestore && { label: 'Restore', onClick: onRestore }}
+      >
+        {field ? `${field.name} draft discarded` : 'Draft discarded'}
+      </ChatDivider>
     );
   } else if (draft?.outcome) {
-    actions = (
-      <>
-        <Text variant="detailMuted">{draft.outcome}</Text>
-        {draft.state === 'discarded' && onRestore && (
-          <Button variant="flat" size="xs" onClick={onRestore}>
-            Restore
-          </Button>
-        )}
-      </>
-    );
-  } else if (!draft && !editor && onRegenerate) {
-    actions = (
-      <Button variant="flat" size="xs" onClick={onRegenerate}>
-        Regenerate
-      </Button>
+    event = (
+      <ChatDivider icon="check-circle" tone="ok">
+        {draft.outcome}
+      </ChatDivider>
     );
   }
 
-  return (
-    <EventBlock
-      unread={false}
-      focused={focused}
-      separated={separated}
-      active={menuOpen}
-      dim={draft?.state === 'discarded'}
-      label={`Assistant ${view.error ? 'couldn’t answer' : 'answered'}, ${view.age}`}
-      onContextMenu={onContextMenu}
-      action={
-        onMenu && (
-          <MenuButton
-            label="Answer options"
-            expanded={menuOpen}
-            onMenu={onMenu}
+  // Drafts that are done with (applied, discarded) take no more edits.
+  const settled = !!draft && !waiting;
+  const footer = !editor && (
+    <>
+      {primary && (
+        <Button
+          variant="primary"
+          size="xs"
+          lead={field ? 'file' : 'comment'}
+          onClick={primary.onClick}
+        >
+          {primary.label}
+        </Button>
+      )}
+      <ChatAnswerTools>
+        {onPostAsComment && !postsAsPrimary && !field && !settled && (
+          <ToolButton
+            size="chat"
+            icon="comment"
+            label="Post as comment"
+            onClick={onPostAsComment}
           />
-        )
-      }
-    >
-      <ThreadEntryFrame
-        loose
-        lead={assistant}
-        who="Assistant"
-        what={
-          view.error
-            ? 'couldn’t answer'
-            : view.recipe
-              ? view.recipe
-              : 'answered'
+        )}
+        {onEdit && (
+          <ToolButton
+            size="chat"
+            icon="pencil"
+            label="Edit"
+            disabled={settled}
+            onClick={onEdit}
+          />
+        )}
+        {onCopy && (
+          <ToolButton size="chat" icon="copy" label="Copy" onClick={onCopy} />
+        )}
+        <ToolButton
+          size="chat"
+          icon="regenerate"
+          label="Regenerate"
+          disabled={!onRegenerate}
+          onClick={onRegenerate}
+        />
+        {onDiscard && (
+          <>
+            <ChatAnswerDivider />
+            <ToolButton
+              size="chat"
+              icon="trash"
+              label="Discard"
+              disabled={settled}
+              onClick={onDiscard}
+            />
+          </>
+        )}
+      </ChatAnswerTools>
+    </>
+  );
+
+  return row(
+    `Assistant answered, ${view.age}`,
+    <>
+      <ChatAnswer
+        title={view.recipe}
+        time={view.age}
+        dim={discarded}
+        roomy={page}
+        sources={
+          sources && <SourceRow items={sources.items} plain={sources.plain} />
         }
-        time={<Text variant="age">{view.age}</Text>}
+        footer={footer}
       >
         {view.note && <Note icon="info">{view.note}</Note>}
-        {view.error ? (
-          <Text variant="error">{view.error}</Text>
-        ) : (
+        {
           // Editing: the editor; else the answer itself (`editor` may be
           // false, not only undefined).
           editor || (
@@ -256,51 +364,13 @@ export function ConversationMessagePresenter({
               text={view.text}
               linkFor={linkFor}
               onOpenUrl={onOpenUrl}
-              boxed={!!draft}
+              issueRef={issueRef}
+              renderAttachment={renderAttachment}
             />
           )
-        )}
-        {view.basis && onToggleBasis && (
-          <div className={styles.basis}>
-            <FoldButton expanded={!!basisOpen} onToggle={onToggleBasis}>
-              Based on {view.basis.summary}
-            </FoldButton>
-            {basisOpen && (
-              <Facts
-                items={[
-                  ...view.basis.rows.map((row) => ({
-                    label: row.label,
-                    value: (
-                      <Text variant={row.mono ? 'mono' : 'detail'}>
-                        {row.value}
-                      </Text>
-                    ),
-                  })),
-                  ...(view.basis.files.length > 0
-                    ? [
-                        {
-                          label: 'Files',
-                          value: (
-                            <ul className={styles.files}>
-                              {view.basis.files.map((file) => (
-                                <li key={file}>
-                                  <Text variant="mono" truncate>
-                                    {file}
-                                  </Text>
-                                </li>
-                              ))}
-                            </ul>
-                          ),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            )}
-          </div>
-        )}
-        {actions && <span className={styles.actions}>{actions}</span>}
-      </ThreadEntryFrame>
-    </EventBlock>
+        }
+      </ChatAnswer>
+      {event}
+    </>,
   );
 }

@@ -22,13 +22,16 @@ import { useStore } from '../hooks/useStore';
 import { SettingsAccountPresenter } from '../presenters/SettingsAccountPresenter';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsQuietHoursPresenter } from '../presenters/SettingsQuietHoursPresenter';
+import { SettingsRepoMatchesPresenter } from '../presenters/SettingsRepoMatchesPresenter';
 import { SettingsSchedulePresenter } from '../presenters/SettingsSchedulePresenter';
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
 import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
 import { SettingsTimeRangePresenter } from '../presenters/SettingsTimeRangePresenter';
 import { Segmented, SettingsBlock, SettingsRow, Switch } from '../primitives';
+import { repoMatchNote } from '../view/assistantShape';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
+import { SettingsQuickActionsContainer } from './SettingsQuickActionsContainer';
 import { SettingsReposContainer } from './SettingsReposContainer';
 import { SettingsSecretContainer } from './SettingsSecretContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
@@ -580,6 +583,29 @@ export function SettingsRowContainer({
           line.detail,
         );
       }
+
+      case 'quickActions':
+        return (
+          <SettingsQuickActionsContainer
+            rowId={row.id}
+            prefs={prefs}
+            onClose={onClose}
+          />
+        );
+
+      case 'repoMatches':
+        return (
+          <SettingsRepoMatchesPresenter
+            rowId={row.id}
+            repos={prefs.repositories.map((repo) => ({
+              id: repo.id,
+              name: repo.name,
+              note: repoMatchNote(repo),
+            }))}
+            addLabel="Add a repository…"
+            onOpen={() => onShowSection('model')}
+          />
+        );
 
       case 'privacy':
         return plain(

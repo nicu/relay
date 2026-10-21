@@ -6,6 +6,8 @@ import {
 } from '../shared/commands';
 import {
   effectiveKeymap,
+  isEditingBinding,
+  isWindowWide,
   type Keymap,
   type ShortcutOverrides,
   toAccelerator,
@@ -50,7 +52,16 @@ export function installAppMenu(
   let keymap: Keymap = effectiveKeymap();
 
   // Shortcuts are handled in the renderer (so they also work where the menu
-  // lives behind ≡); the menu only shows them.
+  // lives behind ≡); the menu only shows them. macOS ignores
+  // `registerAccelerator: false`: a key shown there is live, even while
+  // typing. So it shows only ⌘ combos a text field doesn't use; a bare
+  // letter (Timesheet's D) or ⌥← would fire from any field.
+  const shownKey = (binding: string | undefined) =>
+    binding &&
+    (process.platform !== 'darwin' ||
+      (isWindowWide(binding) && !isEditingBinding(binding)))
+      ? toAccelerator(binding)
+      : undefined;
   const item = <K extends CommandId>(
     id: K,
     params: CommandParams<K>,
@@ -59,7 +70,7 @@ export function installAppMenu(
     const binding = keymap[id];
     return {
       label: COMMANDS[id].title,
-      accelerator: binding ? toAccelerator(binding) : undefined,
+      accelerator: shownKey(binding),
       registerAccelerator: false,
       click: (_menuItem, win) => {
         void commands.run(
@@ -81,7 +92,7 @@ export function installAppMenu(
       { id },
       {
         label: COMMANDS[id].title,
-        accelerator: binding ? toAccelerator(binding) : undefined,
+        accelerator: shownKey(binding),
       },
     );
   };
@@ -183,6 +194,10 @@ export function installAppMenu(
         submenu: [
           item('view.toggleSidebar', undefined),
           item('view.toggleInspector', undefined),
+          item('assistant.toggleSidebar', undefined),
+          item('assistant.toggleHistory', undefined, {
+            enabled: stores.get('app.page') === 'assistant',
+          }),
           item('view.toggleKeyHints', undefined, {
             type: 'checkbox',
             checked: stores.get('app.preferences').keyHints,
@@ -240,6 +255,8 @@ export function installAppMenu(
           item('nav.myWork', undefined),
           item('nav.timesheet', undefined),
           item('nav.flow', undefined),
+          item('nav.recipes', undefined),
+          item('nav.assistant', undefined),
           { type: 'separator' },
           item('view.quickOpen', undefined),
           { type: 'separator' },

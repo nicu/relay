@@ -163,7 +163,8 @@ export function ReleaseRowPresenter({ release }: { release: ReleaseView }) {
 
 export interface DevRowView {
   id: string;
-  kind: 'branch' | 'pull-request' | 'commits' | 'checks';
+  /** `commits`: the commits, or one commit; `file`: files read (the Assistant's Used in this chat). */
+  kind: 'branch' | 'pull-request' | 'commits' | 'checks' | 'file';
   label: string;
   mono?: boolean;
   meta?: string;
@@ -209,7 +210,7 @@ export function IssueDevelopmentPresenter({
   );
 }
 
-/** A branch, PR, the commits or the checks. */
+/** A branch, PR, the commits, the checks or files read. */
 export function DevRowPresenter({
   row,
   focused,
@@ -319,7 +320,8 @@ export function LinkRowPresenter({
 export interface RelatedView {
   key: string;
   summary: string;
-  status: StatusKind;
+  /** None for an issue Relay doesn't hold yet: the row is its key alone. */
+  status?: StatusKind;
   type?: IssueTypeView;
   relation: string;
 }
@@ -353,7 +355,7 @@ export function RelatedRowPresenter({
 }) {
   return (
     <RailItem
-      lead={<StatusIcon kind={item.status} />}
+      lead={item.status && <StatusIcon kind={item.status} />}
       prefix={item.key}
       prefixLead={
         item.type && (

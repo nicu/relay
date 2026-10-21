@@ -14,6 +14,10 @@ interface GhostButtonProps {
   buttonRef?: Ref<HTMLButtonElement>;
   /** Shown after the name in the tooltip. */
   shortcut?: string;
+  /** The tooltip's name when it differs from the visible label. */
+  title?: string;
+  /** `accent`: the Assistant's actions (✦ Generate), in the accent ink. */
+  tone?: 'accent';
   onClick?: () => void;
 }
 
@@ -26,8 +30,11 @@ export function GhostButton({
   popup,
   buttonRef,
   shortcut,
+  title,
+  tone,
   onClick,
 }: GhostButtonProps) {
+  const name = title ?? label;
   return (
     <button
       ref={buttonRef}
@@ -36,11 +43,14 @@ export function GhostButton({
         styles.ghost,
         iconOnly && styles.iconOnly,
         pressed && styles.on,
+        tone === 'accent' && styles.accent,
       ]
         .filter(Boolean)
         .join(' ')}
       aria-label={iconOnly ? label : undefined}
-      title={shortcut ? `${label}  ${shortcut}` : iconOnly ? label : undefined}
+      title={
+        shortcut ? `${name}  ${shortcut}` : iconOnly || title ? name : undefined
+      }
       data-shortcut={shortcut}
       data-icon={icon}
       aria-haspopup={popup}

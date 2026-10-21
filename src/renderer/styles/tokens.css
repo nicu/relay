@@ -73,7 +73,7 @@
   --sp-24: 24px;
   --sp-32: 32px;
 
-  /* Sizes: controls 26 · rows 28–36 */
+  /* Sizes: controls 26 · rows 32–38 */
   --control-h: 26px;
   --control-h-md: 28px;
   /*
@@ -82,7 +82,9 @@
    * Controls and window chrome keep their size.
    */
   --density: 0;
-  --row-h: round(calc(28px * var(--font-scale) + 4px * var(--density)), 1px);
+  /* Every list row of one line: the sidebar, Settings' nav, and every row
+     you pick from (menus, pickers, the @ list, ⌘K, ⌘P). */
+  --row-h: round(calc(32px * var(--font-scale) + 4px * var(--density)), 1px);
   /* Vertical padding of rows that size to their content (rule rows). */
   --row-pad-y: calc(6px + 4px * var(--density));
   /* Inbox and notification entries (ListRow variant entry). */
@@ -107,6 +109,9 @@
   --pill-h: 26px;
   --spinner: 32px;
   --spinner-ring: 3px;
+  /* Quiet: inside a field or a row (a menu's search on its way). */
+  --spinner-sm: 12px;
+  --spinner-sm-ring: 1.5px;
   --icon-xs: 10px;
   --icon-sm: 12px;
   --icon-search: 13px;
@@ -177,6 +182,9 @@
 
   /* Issue views: list rows, group headers, board */
   --view-header-h: 40px;
+  /* A panel's toolbar row under its header (the Assistant page's context,
+     the side panel's Assistant). */
+  --panel-toolbar-h: 36px;
   --list-row-h: round(
     calc(38px * var(--font-scale) + 6px * var(--density)),
     1px
@@ -214,13 +222,17 @@
   --menu-min-w: 160px;
   --menu-max-w: 320px;
   --menu-pad: var(--sp-6);
+  /* A menu row's lead slot: as wide as the widest lead (a face), so a type
+     icon, a status, an icon or a dot sit centred in it and labels line up. */
+  --menu-lead-w: var(--avatar-sm);
+  /* A menu's rows scroll past this, as the palette's. */
+  --menu-list-max-h: var(--palette-list-max-h);
   --radius-menu: 10px;
   /* Every row of a list you pick from (menus, pickers, the @ list, ⌘K, ⌘P):
      one text size, inset and radius, and the accent under the pointer or
-     the keys. One height for all (`row-h`; the palettes' `palette-item-h`
-     is the same). */
+     the keys. One height for all (`--row-h`, under Density; the palettes'
+     `palette-item-h` is the same). */
   --text-row: var(--text-control);
-  --row-h: 32px;
   --row-pad-x: var(--sp-8);
   /* A list's gutters, edge to edge: its rows, its bars (a filter bar, a
      chart over it) and the header over it all start and end here. */
@@ -537,6 +549,47 @@
   --loader-delay: 150ms;
   --loader-min: 400ms;
 
+  /*
+   * The Assistant (reference/assistant). One block per part, each kept by
+   * the part it sizes; colours go in the theme blocks below.
+   */
+  /* Side panel chat (sidebar). */
+  /* Under each turn; with the thread row's own padding, 18px between turns. */
+  --chat-turn-gap: 12px;
+  --chat-pad: 14px;
+  --chat-bubble-pad: 7px 11px;
+  --chat-bubble-radius: 12px;
+  --chat-bubble-tail: 4px;
+  --chat-bubble-max-w: 85%;
+  --chat-line: 1.6;
+  /* A user message's `time · Edit · Copy` buttons. */
+  --chat-meta-button-h: 20px;
+  /* An answer card: its padding, its footer's, and the footer's icon tools. */
+  --chat-card-pad: 10px 12px;
+  --chat-card-foot-pad: 5px 6px 5px 10px;
+  --chat-tool-w: 26px;
+  /* The side panel's toolbar row (--panel-toolbar-h tall), the recipes
+     strip, and its chips' inset (a pill ScopeChip, --filter-chip-h tall). */
+  --panel-toolbar-pad: 0 8px 0 6px;
+  --recipe-strip-pad: 8px 12px;
+  --recipe-chip-pad: 0 9px 0 7px;
+  /* Assistant page: history and context columns, the chat's measure (page). */
+  --assistant-history-w: 300px;
+  --assistant-context-w: 330px;
+  --assistant-chat-max-w: 640px;
+  /* The new chat's ✦ tile over its ask box. */
+  --starter-mark: 40px;
+  /* Field suggestions (fields). */
+  --suggestion-pad: 8px 12px 10px;
+  --suggestion-bar: 2px;
+  /* The block reaches a little past the body's text, as a quote does. */
+  --suggestion-bleed: -2px -4px 0;
+  --suggestion-bg: color-mix(in srgb, var(--sel) 7%, var(--area));
+  --suggestion-ring: color-mix(in srgb, var(--sel) 30%, transparent);
+  /* Settings › Assistant: the quick actions and repository lines. */
+  --settings-line-pad: 8px 16px;
+  --settings-repo-pad: 9px 16px;
+
   /* Title bar search field: its basis and its widest. */
   --titlebar-search-max-w: 460px;
 
@@ -631,12 +684,18 @@
   --palette-line: rgba(255, 255, 255, 0.07);
   --row-active: var(--sel);
   --on-row-active: var(--on-sel);
+  /* A menu's lit row: neutral, not the accent (on trial; the accent is
+     `var(--row-active)`). */
+  --menu-row-active: rgba(255, 255, 255, 0.1);
   /* A chosen row (checked) that isn't under the pointer: a neutral tint. */
   --row-chosen: rgba(255, 255, 255, 0.08);
   --palette-chip: rgba(255, 255, 255, 0.08);
   --key-cap-bg: rgba(255, 255, 255, 0.07);
   --rule-tok: var(--widget);
   --frag-line: inset 0 0 0 0.5px var(--wline);
+  /* The Assistant's chat: the user's bubble and an answer's card. */
+  --chat-bubble-bg: var(--widget-hi);
+  --chat-answer-bg: var(--area);
 }
 
 :root[data-theme='paper'] {
@@ -694,11 +753,14 @@
   --palette-line: rgba(0, 0, 0, 0.07);
   --row-active: var(--sel);
   --on-row-active: var(--on-sel);
+  --menu-row-active: rgba(0, 0, 0, 0.07);
   --row-chosen: rgba(0, 0, 0, 0.05);
   --palette-chip: rgba(0, 0, 0, 0.06);
   --key-cap-bg: rgba(0, 0, 0, 0.06);
   --rule-tok: var(--inset);
   --frag-line: inset 0 0 0 1px var(--wline);
+  --chat-bubble-bg: var(--inset);
+  --chat-answer-bg: var(--region);
 }
 
 /* Settings modal (reference/settings): a sheet over the main window with a

@@ -10,6 +10,7 @@ import type {
   Repository,
   TurnOrigin,
 } from './assistant';
+import type { FieldTarget } from './field-suggestions';
 import type { ConversationScope } from './conversations';
 import type { RecipesImportPreview } from './recipes';
 import type { RichFieldId } from './rich-fields';
@@ -215,6 +216,32 @@ export interface CommandMap {
    * step: undo takes the write back and the draft returns.
    */
   'assistant.applyDraft': Spec<{ messageId: string; text?: string }>;
+  /**
+   * A repository question (docs/assistant.md › Repositories): read these
+   * repositories in this conversation, and with `remember` next time for
+   * the project too (a missing one: the repository serves the project from
+   * now on; an ambiguous one: preference `projectRepos`). Its paused turn
+   * runs.
+   */
+  'assistant.answerRepoQuestion': Spec<{
+    messageId: string;
+    repoIds: string[];
+    remember?: boolean;
+  }>;
+  /** A repository question's Answer without code: the turn runs on Jira alone, as do the chat's next ones. */
+  'assistant.answerWithoutCode': Spec<{ messageId: string }>;
+  /**
+   * A repository question's Skip: a missing repository's, as Answer without
+   * code; a change not found (`notFound`), its turn doesn't run and the
+   * chat's repositories stay as they were.
+   */
+  'assistant.skipRepoQuestion': Spec<{ messageId: string }>;
+  /** A change not found (`notFound`)'s Retry: the question goes and its turn looks in the same repositories again. */
+  'assistant.retryRepoQuestion': Spec<{ messageId: string }>;
+  /** Link a folder… in a repository question: adds a repository serving its project, then answers with it. */
+  'assistant.linkRepoForQuestion': Spec<{ messageId: string }>;
+  /** An answered repository question's Change: asks it again; the answer applies from the next turn. */
+  'assistant.changeRepoAnswer': Spec<{ messageId: string }>;
 
   // Assistant v2 (window): where the conversation is shown.
   /** Shows the issue's Assistant tab (its conversation). */
@@ -234,6 +261,12 @@ export interface CommandMap {
   'assistant.discardShownDraft': Spec;
   'assistant.regenerateShown': Spec;
   'assistant.stopShown': Spec;
+  /**
+   * An answer's own action (reference/assistant §1.4): posts it as a
+   * comment on its issue (`issueCommentAdd`, through the outbox,
+   * undoable). The newest answer without an id (⌘K).
+   */
+  'assistant.addAsComment': Spec<{ messageId?: string } | undefined>;
   /** Opens a conversation on the Assistant page. */
   'assistant.openConversation': Spec<{ id: string }>;
   /** Assistant page: a general conversation (asks for its scope). */
@@ -242,6 +275,57 @@ export interface CommandMap {
   'assistant.deleteConversation': Spec;
   /** Assistant page: puts the cursor in the conversations' search. */
   'assistant.find': Spec;
+  /** Assistant page: shows or hides its list of chats (the history column). */
+  'assistant.toggleHistory': Spec;
+
+  // Assistant redesign (docs/assistant.md › Where it shows): the side
+  // panel's Details | Assistant switch, the pop-out page, field suggestions
+  // and roles.
+  /**
+   * The side panel (an issue's page, Inbox, My work, an epic's page)
+   * between its Details (Issue on lists) and the Assistant, scoped to what
+   * is selected.
+   */
+  'assistant.toggleSidebar': Spec;
+  /** The side panel's chat moves to the Assistant page (the main area). */
+  'assistant.openInMain': Spec;
+  /** The Assistant page's open chat goes back to the side panel, next to its issue. */
+  'assistant.moveToSidebar': Spec;
+  /** The side panel's scope's chats as a menu (History); the pick shows there. */
+  'assistant.history': Spec;
+  /** A new chat for the side panel's scope (the issue, epic or Inbox item). */
+  'assistant.newSidebarChat': Spec;
+  /**
+   * The shown chat's recipes as a menu (its Recipes strip's All…; `/` in
+   * its composer, `atComposer`, opens it there); the pick runs in the chat.
+   */
+  'assistant.recipes': Spec<{ atComposer?: boolean } | undefined>;
+  /**
+   * Puts a question's words back in the shown chat's composer to change and
+   * ask again (its Edit); without an id, the newest question.
+   */
+  'assistant.editQuestion': Spec<{ messageId?: string } | undefined>;
+  /**
+   * ✦ Generate on an issue's field: asks the Assistant for the field's text (the
+   * first recipe whose target is that field, else a plain request); the
+   * answer waits in the field as a suggestion. Main; returns where it runs.
+   */
+  'assistant.generateField': Spec<
+    { issueKey: string; field: FieldTarget; conversationId?: string },
+    { conversationId: string; turnId: string }
+  >;
+  /** ✦ Generate for the issue's field (`field`, else the description), then shows the issue's chat, where it runs. */
+  'issue.generateField': Spec<{ key: string; field?: FieldTarget }>;
+  /**
+   * A field suggestion (`field`, else the newest waiting): Accept writes
+   * it to Jira (`assistant.applyDraft`), Edit first opens it in the field's
+   * inline editor, Discard drops it (`messageDraftState`, undoable), Show
+   * unfolds its field and scrolls to it (the chat card's Show in issue).
+   */
+  'issue.acceptSuggestion': Spec<{ key: string; field?: FieldTarget }>;
+  'issue.editSuggestion': Spec<{ key: string; field?: FieldTarget }>;
+  'issue.discardSuggestion': Spec<{ key: string; field?: FieldTarget }>;
+  'issue.showSuggestion': Spec<{ key: string; field?: FieldTarget }>;
   /** Puts the cursor in the issue's comment box, where the issue is shown. */
   'issue.comment': Spec<{ key: string }>;
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
@@ -323,7 +407,7 @@ export interface CommandMap {
   'issue.rename': Spec<{ key: string }>;
   /** Opens the issue's description for editing, where the issue is shown. */
   'issue.editDescription': Spec<{ key: string }>;
-  /** Opens one of the issue's rich-text fields (its tab) for editing, where the issue is shown. */
+  /** Opens one of the issue's rich-text fields for editing in place, where the issue is shown. */
   'issue.editField': Spec<{ key: string; field: RichFieldId }>;
   /** The site's priorities, as a menu; the pick goes to Jira. */
   'issue.changePriority': Spec<{ key: string }>;
@@ -1024,19 +1108,37 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Start Clean (Remove Default Recipes)…',
     palette: { section: 'assistant', keywords: 'reset built-in empty' },
   },
-  'assistant.startConversation': { host: 'main', title: 'Start Conversation' },
+  'assistant.startConversation': { host: 'main', title: 'Start Chat' },
   'assistant.send': { host: 'main', title: 'Ask the Assistant' },
   'assistant.runRecipe': { host: 'main', title: 'Run Recipe' },
   'assistant.stop': { host: 'main', title: 'Stop Assistant' },
   'assistant.regenerate': { host: 'main', title: 'Regenerate' },
   'assistant.applyDraft': { host: 'main', title: 'Apply Draft' },
+  'assistant.answerRepoQuestion': { host: 'main', title: 'Use Repository' },
+  'assistant.answerWithoutCode': {
+    host: 'main',
+    title: 'Answer without Code',
+  },
+  'assistant.skipRepoQuestion': { host: 'main', title: 'Skip Repository' },
+  'assistant.retryRepoQuestion': {
+    host: 'main',
+    title: 'Look for the Change Again',
+  },
+  'assistant.linkRepoForQuestion': {
+    host: 'main',
+    title: 'Link a Folder…',
+  },
+  'assistant.changeRepoAnswer': {
+    host: 'main',
+    title: 'Change Repository',
+  },
   'issue.openConversation': {
     host: 'window',
-    title: 'Open Assistant Conversation',
+    title: 'Open Assistant Chat',
     palette: {
       appliesTo: 'issue',
       single: true,
-      title: 'Open the Assistant conversation for {key}',
+      title: 'Open the Assistant chat for {key}',
       keywords: 'assistant ai chat',
     },
   },
@@ -1096,28 +1198,166 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai cancel',
     },
   },
+  'assistant.addAsComment': {
+    host: 'window',
+    title: 'Add as Comment',
+    palette: {
+      section: 'assistant',
+      title: 'Add the Assistant’s Answer as a Comment',
+      keywords: 'assistant ai post jira reply',
+    },
+  },
   'assistant.openConversation': {
     host: 'window',
-    title: 'Open Conversation',
+    title: 'Open Chat',
   },
   'assistant.newConversation': {
     host: 'window',
-    title: 'New Conversation',
+    title: 'New Chat',
     palette: {
       section: 'assistant',
-      title: 'New Assistant conversation…',
-      keywords: 'assistant ai chat general ask',
+      title: 'New Assistant chat…',
+      keywords: 'assistant ai chat conversation general ask',
     },
   },
   'assistant.find': {
     host: 'window',
-    title: 'Search Conversations',
-    palette: { section: 'assistant', keywords: 'assistant find filter' },
+    title: 'Search Chats',
+    palette: {
+      section: 'assistant',
+      keywords: 'assistant find filter conversations',
+    },
+  },
+  'assistant.toggleHistory': {
+    host: 'window',
+    title: 'Toggle Chat List',
+    palette: {
+      section: 'view',
+      keywords: 'assistant history chats conversations list column hide show',
+    },
   },
   'assistant.deleteConversation': {
     host: 'window',
-    title: 'Delete Conversation',
-    palette: { section: 'assistant', keywords: 'remove assistant chat' },
+    title: 'Delete Chat',
+    palette: {
+      section: 'assistant',
+      keywords: 'remove assistant conversation',
+    },
+  },
+  'assistant.toggleSidebar': {
+    host: 'window',
+    title: 'Assistant in Side Panel',
+    palette: {
+      section: 'view',
+      title: 'Show Assistant or Details in Side Panel',
+      keywords: 'assistant ai chat sidebar inspector toggle',
+    },
+  },
+  'assistant.openInMain': {
+    host: 'window',
+    title: 'Open in Main Area',
+    palette: {
+      section: 'assistant',
+      title: 'Open the Assistant Chat in the Main Area',
+      keywords: 'assistant ai chat pop out expand page',
+    },
+  },
+  'assistant.moveToSidebar': {
+    host: 'window',
+    title: 'Move to Sidebar',
+    palette: {
+      section: 'assistant',
+      title: 'Move the Assistant Chat to the Side Panel',
+      keywords: 'assistant ai chat dock sidebar',
+    },
+  },
+  'assistant.history': {
+    host: 'window',
+    title: 'Chat History…',
+    palette: {
+      section: 'assistant',
+      title: 'Assistant Chats for This Issue…',
+      keywords: 'assistant ai history conversations',
+    },
+  },
+  'assistant.newSidebarChat': {
+    host: 'window',
+    title: 'New Chat',
+    palette: {
+      section: 'assistant',
+      title: 'New Assistant Chat for This Issue',
+      keywords: 'assistant ai conversation fresh',
+    },
+  },
+  'assistant.recipes': {
+    host: 'window',
+    title: 'Recipes…',
+    palette: {
+      section: 'assistant',
+      title: 'Run a Recipe in This Chat…',
+      keywords: 'assistant ai recipe quick action prompt',
+    },
+  },
+  'assistant.editQuestion': {
+    host: 'window',
+    title: 'Edit Question',
+    palette: {
+      section: 'assistant',
+      title: 'Edit My Last Question to the Assistant',
+      keywords: 'assistant ai ask again change rephrase',
+    },
+  },
+  'assistant.generateField': { host: 'main', title: 'Generate Field' },
+  'issue.generateField': {
+    host: 'window',
+    title: 'Generate with Assistant',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Generate the description of {key} with the Assistant',
+      keywords:
+        'assistant ai write draft description testing release instructions',
+    },
+  },
+  'issue.acceptSuggestion': {
+    host: 'window',
+    title: 'Accept Suggestion',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Accept the Assistant’s suggestion for {key}',
+      keywords: 'assistant ai save field write jira',
+    },
+  },
+  'issue.editSuggestion': {
+    host: 'window',
+    title: 'Edit Suggestion First',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Edit the Assistant’s suggestion for {key}',
+      keywords: 'assistant ai change field',
+    },
+  },
+  'issue.discardSuggestion': {
+    host: 'window',
+    title: 'Discard Suggestion',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Discard the Assistant’s suggestion for {key}',
+      keywords: 'assistant ai drop reject field',
+    },
+  },
+  'issue.showSuggestion': {
+    host: 'window',
+    title: 'Show in Issue',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Show the Assistant’s suggestion for {key}',
+      keywords: 'assistant ai field',
+    },
   },
   'issue.refresh': {
     host: 'main',
@@ -1348,7 +1588,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'nav.recipes': {
     host: 'window',
     title: 'Recipes',
-    palette: { section: 'go', title: 'Assistant › Recipes' },
+    palette: { section: 'go', keywords: 'assistant prompts' },
   },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },

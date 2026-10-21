@@ -4,14 +4,86 @@
 // `conversations`, `conversation_messages`); live progress of a turn is the
 // `assistant.turns` store.
 
-import type { DraftBasis, RepoChoice, TurnOrigin } from './assistant';
-import type { RecipeRead, RecipeTarget } from './recipes';
+import type {
+  AssistantTurn,
+  DraftBasis,
+  RepoChoice,
+  TurnOrigin,
+} from './assistant';
+import { issueKeysIn } from './issue-key';
+import type { DraftTarget, RecipeRead } from './recipes';
+
+/** A repository the question offers, with why ("project MKT", "label web"). */
+export interface RepoQuestionCandidate {
+  id: string;
+  /** Its name when asked; the linked repository's current name wins. */
+  name: string;
+  /** Why it's offered, shown faint at the menu row's end. */
+  reason: string;
+  /** Ticked when the question opens. */
+  suggested?: boolean;
+}
+
+/**
+ * How a repository question was answered: these repositories (and whether
+ * they're remembered for the project), without code, or skipped.
+ */
+export type RepoAnswer =
+  | { kind: 'repos'; repoIds: string[]; remember: boolean }
+  | { kind: 'withoutCode' }
+  | { kind: 'skipped' };
+
+/**
+ * A turn that needed code and couldn't tell which repository to read
+ * (docs/assistant.md › Repositories): `ambiguous`, several of the project's
+ * repositories and none names the key; `missing`, none serves the project;
+ * `notFound`, a recipe that reads code and no branch or commit in the
+ * repositories it searched mentions the key. Stored on a `system` message;
+ * the turn waits (`paused`) until it's answered
+ * (`assistant.answerRepoQuestion`, `assistant.answerWithoutCode`,
+ * `assistant.skipRepoQuestion`, or `assistant.retryRepoQuestion` for
+ * `notFound`); `assistant.changeRepoAnswer` opens it again for the next turn.
+ */
+export interface RepoQuestion {
+  kind: 'ambiguous' | 'missing' | 'notFound';
+  /** The issue's project ("Remember for MKT", "No repository linked for PAY"). */
+  projectKey: string;
+  /** NotFound: the key looked for ("No branch or commits mention PAY-12…"). */
+  issueKey?: string;
+  /** NotFound: the repositories searched, by name as they were then. */
+  searched?: string[];
+  /**
+   * Ambiguous: the project's repositories; missing: suggestions, best
+   * first; notFound: the project's (and mapped) repositories, then the rest.
+   */
+  candidates: RepoQuestionCandidate[];
+  /** The turn it holds; gone once that turn runs again. */
+  paused?: {
+    turnId: string;
+    /** The user message the turn answers. */
+    requestId: string;
+    /** Without a recipe, where the answer goes as a draft. */
+    target?: DraftTarget;
+    /** Answering an earlier request again. */
+    regenerate: boolean;
+  };
+  answer?: RepoAnswer;
+  answeredAt?: number;
+}
+
+/** A change not found, in words: "No branch or commits mention PAY-12 in web, api". */
+export function notFoundText(issueKey: string, searched: string[]): string {
+  return searched.length > 0
+    ? `No branch or commits mention ${issueKey} in ${searched.join(', ')}`
+    : `No branch or commits mention ${issueKey}`;
+}
 
 /** What a general conversation is about, instead of one issue. */
 export type ConversationScope =
   | { kind: 'issues'; keys: string[] }
-  | { kind: 'epic'; key: string }
-  | { kind: 'myWork' }
+  /** `since: 'week'`: what moved since the week began (the new chat's This week). */
+  | { kind: 'epic'; key: string; since?: 'week' }
+  | { kind: 'myWork'; since?: 'week' }
   /** The open sprint (active, else next) of the user's issues; or one by name. */
   | { kind: 'sprint'; name?: string }
   | { kind: 'jql'; jql: string };
@@ -29,9 +101,7 @@ export const SCOPE_KINDS: Record<ScopeKind, string> = {
 };
 
 /** Issue keys typed in a field: `PAY-12, pay-14` → `PAY-12`, `PAY-14`. */
-const keysIn = (text: string) => [
-  ...new Set(text.toUpperCase().match(/[A-Z][A-Z0-9_]+-\d+/g) ?? []),
-];
+const keysIn = (text: string) => issueKeysIn(text.toUpperCase());
 
 /** The scope a kind and its typed value describe; null while incomplete. */
 export function scopeOf(
@@ -69,6 +139,19 @@ export const CONTEXT_PARTS: ContextPart[] = [
   'code',
 ];
 
+/**
+ * A new issue conversation's chips: every part, less Code while the
+ * preference `useCode` is off or no repository is linked.
+ */
+export function defaultIssueContext(
+  useCode: boolean,
+  hasRepos: boolean,
+): ContextPart[] {
+  return useCode && hasRepos
+    ? [...CONTEXT_PARTS]
+    : CONTEXT_PARTS.filter((part) => part !== 'code');
+}
+
 export interface Conversation {
   id: string;
   /** The issue it's about; absent for a general conversation. */
@@ -89,10 +172,16 @@ export interface Conversation {
 
 /** A draft in a message: what it would post, where, and what became of it. */
 export interface MessageDraft {
-  target: RecipeTarget;
+  /** Settled for the issue: a named field is its field, or a comment. */
+  target: DraftTarget;
   /** Markdown; the user's edit replaces it. */
   text: string;
   state: 'draft' | 'posted' | 'saved' | 'discarded';
+  /**
+   * When it was posted or saved (`assistant.applyDraft`): a field's origin
+   * line ("Accepted from Assistant by you · 12m") and the issue's Activity.
+   */
+  appliedAt?: number;
 }
 
 export interface ConversationMessage {
@@ -101,9 +190,11 @@ export interface ConversationMessage {
   /**
    * `user`: asked in the app (or a recipe's request); `assistant`: the
    * model's answer; `tool`: a tool call and its result, kept for the next
-   * turn's history (not drawn as a message).
+   * turn's history (not drawn as a message); `system`: a note from the app
+   * in the conversation (a repository question, `repoQuestion`), never
+   * replayed to the model.
    */
-  role: 'user' | 'assistant' | 'tool';
+  role: 'user' | 'assistant' | 'tool' | 'system';
   /** Markdown. A `tool` message: the result, trimmed. */
   text: string;
   /** The recipe a user message ran, or an answer answered. */
@@ -118,16 +209,55 @@ export interface ConversationMessage {
   tool?: { name: string; input: unknown };
   /** On a failed answer: why, in words for the user. */
   error?: string;
-  /** What would fix it: a model or a repository in Settings › Model. */
-  reason?: 'no-model' | 'no-repo';
+  /**
+   * What would fix it: a model or a repository in Settings › Model; or
+   * `no-change`, a rule's recipe that reads code found no branch or commit
+   * for the issue.
+   */
+  reason?: AssistantTurn['reason'];
+  /** On a `system` message: which repository to read (drawn by `RepoQuestionContainer`). */
+  repoQuestion?: RepoQuestion;
   createdAt: number;
+}
+
+/**
+ * The Assistant page's history groups, in its order: an issue's chats, an
+ * epic's (its own chats, and general ones scoped to it), general ones, and
+ * those a rule or a schedule started (origin other than the app).
+ */
+export type ConversationGroup = 'issues' | 'epics' | 'general' | 'scheduled';
+
+export const CONVERSATION_GROUPS: Record<ConversationGroup, string> = {
+  issues: 'Issues',
+  epics: 'Epics',
+  general: 'General',
+  scheduled: 'Scheduled',
+};
+
+/** A conversation's history group; `issueType` is its issue's type name. */
+export function conversationGroup(
+  conversation: Pick<Conversation, 'issueKey' | 'scope' | 'origin'>,
+  issueType: string | undefined,
+): ConversationGroup {
+  if (conversation.origin.kind !== 'app') return 'scheduled';
+  if (conversation.issueKey) {
+    return issueType?.trim().toLowerCase() === 'epic' ? 'epics' : 'issues';
+  }
+  return conversation.scope?.kind === 'epic' ? 'epics' : 'general';
 }
 
 /** A conversation as the Assistant page lists it. */
 export interface ConversationSummary {
   conversation: Conversation;
-  /** The issue's summary, for an issue's conversation the app holds. */
+  /** Its history group. */
+  group: ConversationGroup;
+  /**
+   * The issue it's about (its own, or a general chat's epic scope), when the
+   * app holds it: what the history row shows beside the key.
+   */
   issueSummary?: string;
+  /** That issue's type name ("Story", "Epic"), for the row's icon. */
+  issueType?: string;
   /** The newest user or assistant message, shortened. */
   last?: { role: 'user' | 'assistant'; text: string; at: number };
   /** An answer has a draft still waiting (state `draft`). */

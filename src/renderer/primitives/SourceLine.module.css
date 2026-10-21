@@ -1,0 +1,80 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+  color: var(--faint);
+  font-size: var(--text-small);
+  line-height: 1.4;
+}
+
+.text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+}
+
+.show {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 2px;
+}
+
+.show:hover {
+  color: var(--text);
+}
+
+.show:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-10);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.plain {
+  font-family: inherit;
+  font-size: var(--text-small);
+}
+
+.item {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+/* The branch gives way first. */
+.item:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.itemText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

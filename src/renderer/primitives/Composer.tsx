@@ -4,7 +4,8 @@ import styles from './Composer.module.css';
 /**
  * The comment box docked under a panel: the editor (a `RichTextEditor`,
  * `composer` variant) over a row of buttons (secondary ones first, the
- * primary one at the end).
+ * primary one at the end). `docked={false}`: the box alone, with no dock
+ * line or padding (the Assistant page's centred ask box).
  */
 export function Composer({
   editor,
@@ -12,8 +13,10 @@ export function Composer({
   title,
   actions,
   primary,
+  docked = true,
 }: {
   editor: ReactNode;
+  docked?: boolean;
   disabled?: boolean;
   /** Tooltip over the whole box (why it's disabled). */
   title?: string;
@@ -23,7 +26,7 @@ export function Composer({
   primary: ReactNode;
 }) {
   return (
-    <div className={styles.dock}>
+    <div className={docked ? styles.dock : styles.free}>
       <div
         className={disabled ? `${styles.box} ${styles.disabled}` : styles.box}
         title={title}

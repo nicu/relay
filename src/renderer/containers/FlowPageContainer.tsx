@@ -1,5 +1,5 @@
 import { COMMANDS, type CommandId } from '../../shared/commands';
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RulesImportPreview } from '../../shared/commands';
 import type { RuleEntry } from '../../shared/data/rules';
 import { ruleKind, type Rule } from '../../shared/rules/model';
@@ -9,6 +9,7 @@ import { useRules } from '../data/useRules';
 import { decidingDraft } from '../hooks/useRuleDrafts';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
+import { useDragReorder } from '../hooks/useDragReorder';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
@@ -18,10 +19,7 @@ import { MessagePresenter } from '../presenters/MessagePresenter';
 import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { RuleRowPresenter } from '../presenters/RuleRowPresenter';
 import { RulesFooterPresenter } from '../presenters/RulesFooterPresenter';
-import {
-  RulesHeaderPresenter,
-  type RulesFilter,
-} from '../presenters/RulesHeaderPresenter';
+import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import {
   ImportChecklistPresenter,
   type ImportChecklistRowView,
@@ -34,9 +32,16 @@ import {
   type VirtualListHandle,
 } from './VirtualListContainer';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
-import { Loader } from '../primitives';
+import { Loader, type SegmentedOption } from '../primitives';
 
-type Drop = { id: string; at: 'before' | 'after' } | null;
+type RulesFilter = 'all' | 'needs_me' | 'hide' | 'act';
+
+const FILTERS: SegmentedOption<RulesFilter>[] = [
+  { value: 'all', label: 'All' },
+  { value: 'needs_me', label: 'Inbox' },
+  { value: 'hide', label: 'Hide' },
+  { value: 'act', label: 'Act for me' },
+];
 
 interface ImportState {
   preview: RulesImportPreview;
@@ -58,7 +63,7 @@ const editorHasFocus = () =>
 export function FlowPageContainer() {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const rules = useRules();
-  const [cursor] = useRulesCursor();
+  const cursor = useRulesCursor();
   const [filter, setFilter] = usePersistentState<RulesFilter>(
     'relay.rules.filter',
     'all',
@@ -73,8 +78,6 @@ export function FlowPageContainer() {
   const remove = useMutation('ruleDelete');
   const importRules = useMutation('rulesImport');
 
-  const [drag, setDrag] = useState<string | null>(null);
-  const [drop, setDrop] = useState<Drop>(null);
   const [dryRun, setDryRun] = useState<DryRunRequest | null>(null);
   const [importing, setImporting] = useState<ImportState | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Rule | null>(null);
@@ -246,53 +249,27 @@ export function FlowPageContainer() {
   };
 
   // ── Drag to reorder (the full order goes to main) ────────────────────
-  const dragHandlers = (entry: RuleEntry) => ({
-    onDragStart: (event: DragEvent<HTMLDivElement>) => {
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', entry.rule.id);
-      setDrag(entry.rule.id);
-    },
-    onDragOver: (event: DragEvent<HTMLDivElement>) => {
-      if (!drag || drag === entry.rule.id) return;
-      event.preventDefault();
-      const rect = event.currentTarget.getBoundingClientRect();
-      const at =
-        event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-      if (drop?.id !== entry.rule.id || drop.at !== at) {
-        setDrop({ id: entry.rule.id, at });
-      }
-    },
-    onDragLeave: () => {
-      if (drop?.id === entry.rule.id) setDrop(null);
-    },
-    onDrop: (event: DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      if (drag && drop) {
-        const ids = all.map((e) => e.rule.id).filter((id) => id !== drag);
-        const target = ids.indexOf(drop.id);
-        ids.splice(drop.at === 'before' ? target : target + 1, 0, drag);
-        void reorder.run({ ids });
-      }
-      setDrag(null);
-      setDrop(null);
-    },
-    onDragEnd: () => {
-      setDrag(null);
-      setDrop(null);
-    },
-  });
+  const reorderable = useDragReorder(
+    all.map((entry) => entry.rule.id),
+    (ids) => void reorder.run({ ids }),
+  );
 
   // ── Render ───────────────────────────────────────────────────────────
   const header = (
-    <RulesHeaderPresenter
+    <ListPageHeaderPresenter
+      title="Flow"
       count={all.length}
+      newLabel="New rule"
+      newShortcut={shortcutFor('rules.new')}
+      onNew={() => void runCommand('rules.new', undefined)}
+      menuLabel="Rules"
+      menuOpen={rulesMenu.open}
+      menuButtonRef={rulesMenu.buttonRef}
+      onOpenMenu={openRulesMenu}
+      filterLabel="Show rules"
+      filters={FILTERS}
       filter={filter}
       onFilterChange={setFilter}
-      onNewRule={() => void runCommand('rules.new', undefined)}
-      newRuleShortcut={shortcutFor('rules.new')}
-      rulesOpen={rulesMenu.open}
-      rulesButtonRef={rulesMenu.buttonRef}
-      onOpenRules={openRulesMenu}
     />
   );
 
@@ -366,9 +343,7 @@ export function FlowPageContainer() {
             builtIn={!!entry.rule.builtIn}
             selected={state.selected}
             focused={state.focused}
-            dragging={drag === entry.rule.id}
-            drop={drop?.id === entry.rule.id ? drop.at : null}
-            {...dragHandlers(entry)}
+            {...reorderable.rowProps(entry.rule.id)}
           />
         )}
       />

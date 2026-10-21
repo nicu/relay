@@ -154,6 +154,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
+  gap: var(--sp-4);
   height: var(--badge-h);
   padding: 0 var(--sp-6);
   border-radius: var(--radius-round);

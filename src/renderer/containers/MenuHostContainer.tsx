@@ -249,11 +249,13 @@ function MenuLevel({
     };
   }, [needle, level, load]);
 
+  // While a search is on its way, the rows shown stay (the last search's,
+  // or the menu's own) and the field spins: nothing empties in between.
+  const own = level.entries.map((entry) => ({ entry, path: '' }));
+  const busy = !!needle && found?.needle !== needle;
   const rows: { entry: MenuEntry; path: string }[] = needle
-    ? found?.needle === needle
-      ? found.rows
-      : (found?.rows ?? [])
-    : level.entries.map((entry) => ({ entry, path: '' }));
+    ? (found?.rows ?? own)
+    : own;
   const first = rows.findIndex((row) => enabled(row.entry));
   // Nothing lit until ↓ / ↑ or the pointer picks a row (a submenu opened
   // from the keyboard starts on its first).
@@ -271,9 +273,23 @@ function MenuLevel({
     if (top && !searching) listRef.current?.focus({ preventScroll: true });
   }, [top, searching]);
 
+  // The lit row in view, clear of the fades; the first or last row takes
+  // the list to its end (its heading, no fade left). A row the pointer
+  // lights stays where it is: the menu never scrolls under the pointer.
+  const lastRow = rows.findLastIndex((row) => enabled(row.entry));
+  const byPointer = useRef(false);
   useEffect(() => {
-    document.getElementById(rowId(at))?.scrollIntoView({ block: 'nearest' });
-  }, [at]);
+    const list = listRef.current;
+    if (byPointer.current) {
+      byPointer.current = false;
+      return;
+    }
+    if (at < 0 || !list) return;
+    if (at === first) list.scrollTop = 0;
+    else if (at === lastRow) list.scrollTop = list.scrollHeight;
+    else
+      document.getElementById(rowId(at))?.scrollIntoView({ block: 'nearest' });
+  }, [at, first, lastRow]);
 
   // A row's submenu opens as soon as the pointer is on it, and another
   // row swaps or closes the open one at once, unless the pointer is
@@ -409,6 +425,7 @@ function MenuLevel({
           ? {
               value: query,
               placeholder: level.search ?? 'Search…',
+              busy,
               onChange: (value) => {
                 setQuery(value);
                 setActive(0);
@@ -426,7 +443,7 @@ function MenuLevel({
         <MenuEmpty>
           {!needle
             ? 'Nothing to pick here.'
-            : found?.needle !== needle
+            : busy
               ? 'Searching…'
               : 'Nothing matches.'}
         </MenuEmpty>
@@ -453,7 +470,6 @@ function MenuLevel({
             disabled={entry.enabled === false}
             lead={entry.lead}
             issueKey={entry.issueKey}
-            keyLead={entry.keyLead}
             label={label}
             match={needle ? matchIn(label, needle) : undefined}
             meta={entry.meta}
@@ -468,6 +484,7 @@ function MenuLevel({
               // The row the menu opened on (already lit) still opens its
               // submenu once the pointer is on it.
               if (index !== at) {
+                byPointer.current = true;
                 setActive(index);
                 onRest(index);
               } else if (entry.submenu && entry !== open) {

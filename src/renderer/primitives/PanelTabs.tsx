@@ -21,11 +21,6 @@ interface PanelTabsProps<V extends string> {
   /** `segmented` pills (panels) or an `underline` switch (the issue page). */
   variant?: 'segmented' | 'underline';
   /**
-   * Inside a header bar, among its buttons (the epic page's `Epic | KEY`
-   * switch): the pills alone, not a bar of their own.
-   */
-  inline?: boolean;
-  /**
    * In a box with no side padding of its own (the epic page, whose list runs
    * edge to edge): the bar keeps the `--panel-pad-x` inset without bleeding
    * out of it.
@@ -46,7 +41,6 @@ export function PanelTabs<V extends string>({
   label,
   variant = 'segmented',
   flush,
-  inline,
   end,
   onChange,
 }: PanelTabsProps<V>) {
@@ -54,7 +48,6 @@ export function PanelTabs<V extends string>({
     styles.bar,
     variant === 'underline' && styles.line,
     flush && styles.flush,
-    inline && styles.inline,
   ]
     .filter(Boolean)
     .join(' ');

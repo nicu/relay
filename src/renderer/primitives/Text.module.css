@@ -124,6 +124,8 @@
 .issueKey {
   font-family: var(--font-mono);
   font-size: var(--text-small);
+  /* A key in bold text (an answer's **PAY-12**) stays a key. */
+  font-weight: var(--weight-regular);
   /* Quiet in rows; a control that holds a key (a tab) sets `--key-ink` so
      the key takes its colour. */
   color: var(--key-ink, var(--faint));

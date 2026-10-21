@@ -16,8 +16,6 @@ export type MenuEntry =
       checked?: boolean;
       lead?: ReactNode;
       issueKey?: string;
-      /** Before `issueKey`: the issue type's icon. */
-      keyLead?: ReactNode;
       meta?: string;
       /**
        * Its own menu, opened beside it (hover, → or ↵); loaded when it
@@ -54,15 +52,16 @@ export interface MenuOptions {
  * its submenus (`Status › Todo`).
  *
  * Opens a menu in the window's top layer (`MenuHostContainer`) and runs the
- * chosen entry once it has closed. `at` is in window coordinates, or the
- * element to drop it from; omit it to open at the pointer. Resolves when
+ * chosen entry once it has closed. `at` is in window coordinates (`top`:
+ * where it ends when it opens upwards, `caretAnchor`), or the element to
+ * drop it from; omit it to open at the pointer. Resolves when
  * it closes.
  */
 export function useContextMenu() {
   return useCallback(
     (
       entries: MenuEntry[],
-      at?: { x: number; y: number } | Element,
+      at?: { x: number; y: number; top?: number } | Element,
       options?: MenuOptions,
     ) =>
       requestMenu(

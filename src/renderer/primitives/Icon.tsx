@@ -274,6 +274,13 @@ const GLYPHS = {
       <path d="M12 3v4M12 17v4M3 12h4M17 12h4M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5z" />
     ),
   },
+  recipe: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+    ),
+  },
   outline: {
     viewBox: '0 0 24 24',
     stroke: 1.8,
@@ -560,6 +567,72 @@ const GLYPHS = {
       </>
     ),
   },
+  // Settings: a plain cog (eight square teeth), not the rounded gear.
+  cog: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <path d="M10.3 3h3.4l.5 2.4 1.6.9 2.3-.8 1.7 2.9-1.8 1.6v1.9l1.8 1.6-1.7 2.9-2.3-.8-1.6.9-.5 2.4h-3.4l-.5-2.4-1.6-.9-2.3.8-1.7-2.9 1.8-1.6V11L4 9.4l1.7-2.9 2.3.8 1.6-.9z" />
+        <circle cx="12" cy="12" r="2.6" />
+      </>
+    ),
+  },
+  // The Assistant's History: a clock with an arrow running back.
+  history: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+        <path d="M3.5 4.5V9H8M12 7.5V12l3 2" />
+      </>
+    ),
+  },
+  // Move to sidebar: a window with its right panel drawn.
+  dock: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <rect x="3.5" y="5" width="17" height="14" rx="2" />
+        <path d="M14.5 5v14" />
+      </>
+    ),
+  },
+  // Copy an answer's text: a sheet over another.
+  copy: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <rect x="8" y="8" width="12" height="12" rx="2" />
+        <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
+      </>
+    ),
+  },
+  // Regenerate an answer: two arrows turning round.
+  regenerate: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <path d="M20 11a8 8 0 0 0-14.3-4.6L4 8M4 13a8 8 0 0 0 14.3 4.6L20 16" />
+        <path d="M4 4v4h4M20 20v-4h-4" />
+      </>
+    ),
+  },
+  // A discarded draft, back with Restore: an arrow turning back.
+  undo: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <path d="M9 14 4 9l5-5" />
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+      </>
+    ),
+  },
   play: {
     viewBox: '0 0 24 24',
     stroke: 2,
@@ -636,6 +709,17 @@ const GLYPHS = {
         <circle cx="6" cy="18" r="2.2" />
         <circle cx="18" cy="8" r="2.2" />
         <path d="M6 8.2v7.6M18 10.2c0 4-6 3-11 6" />
+      </>
+    ),
+  },
+  // A linked repository (the chat's repository question).
+  repo: {
+    viewBox: '0 0 24 24',
+    stroke: 2,
+    body: (
+      <>
+        <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
+        <path d="M5 17a3 3 0 0 1 3-3h11" />
       </>
     ),
   },

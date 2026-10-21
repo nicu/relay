@@ -1,4 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { matchesBinding } from '../../shared/keymap';
+import { usePlatform } from '../hooks/usePlatform';
 import { useTokenPx } from '../hooks/useTokenPx';
 import type { MenuPoint } from '../primitives';
 import {
@@ -16,6 +18,8 @@ export interface ThreadRow {
   menu?: (at?: MenuPoint) => void;
   /** Enter on it (a fold opens). */
   activate?: () => void;
+  /** ⌘⌫ on it: the entry's own Delete (an answer's Discard). */
+  remove?: () => void;
 }
 
 /**
@@ -24,18 +28,26 @@ export interface ThreadRow {
  * cursor but no selection, the entry's menu from the keyboard. `outerScroll`
  * when it sits in a panel or page that scrolls as a whole. `reveal` scrolls
  * a row into view once, when it is there (the event Inbox opened at).
+ * `followEnd` (a chat): it opens at the end and stays there while the user
+ * is, as rows come and grow; `toEndOn` changing (a question just sent)
+ * scrolls to the end wherever the view is.
  */
 export function ThreadListContainer({
   label,
   rows,
   reveal,
   outerScroll,
+  followEnd,
+  toEndOn,
 }: {
   label: string;
   rows: ThreadRow[];
   reveal?: string | null;
   outerScroll?: boolean;
+  followEnd?: boolean;
+  toEndOn?: string;
 }) {
+  const { platform } = usePlatform();
   const estimate = useTokenPx('--event-intrinsic-h');
   const handle = useRef<VirtualListHandle>(null);
   const revealed = useRef(false);
@@ -46,6 +58,12 @@ export function ThreadListContainer({
     revealed.current = true;
     handle.current.reveal(index);
   });
+  const endOn = useRef(toEndOn);
+  useEffect(() => {
+    if (endOn.current === toEndOn) return;
+    endOn.current = toEndOn;
+    handle.current?.scrollToEnd();
+  });
 
   return (
     <VirtualListContainer<ThreadRow>
@@ -54,6 +72,7 @@ export function ThreadListContainer({
       estimateSize={() => estimate}
       measure
       outerScroll={outerScroll}
+      followEnd={followEnd}
       // The cursor moves over entries and folds; nothing is ever selected,
       // so Esc stays with the panel.
       isSelectable={(row) => !!row.menu || !!row.activate}
@@ -65,6 +84,14 @@ export function ThreadListContainer({
         rows.find((row) => row.id === keys[0])?.activate?.()
       }
       onItemContextMenu={(row, at) => row.menu?.(at)}
+      // ⌘⌫ in the thread is about its entries: the one under the cursor,
+      // or nothing; never the page's own ⌘⌫ (a whole chat, a rule).
+      onKeyDown={(event, navigation) => {
+        if (!matchesBinding('Mod+Backspace', event, platform)) return false;
+        event.preventDefault();
+        rows.find((row) => row.id === navigation.focusedKey)?.remove?.();
+        return true;
+      }}
       label={label}
       handleRef={handle}
       renderItem={(row, state) => row.draw(state.focused)}

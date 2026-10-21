@@ -33,6 +33,15 @@
   height: var(--header-button-h);
 }
 
+.chat {
+  width: var(--chat-tool-w);
+  height: var(--ghost-h);
+}
+
+.chat:hover:not(:disabled) {
+  background: var(--hover);
+}
+
 .button[aria-expanded='true'] {
   background: var(--widget);
   color: var(--text);

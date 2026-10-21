@@ -5,7 +5,7 @@
 // issue's key.
 
 import type { ConversationScope } from '../../shared/conversations';
-import type { Recipe } from '../../shared/recipes';
+import type { DraftTarget, Recipe } from '../../shared/recipes';
 import { trimText } from './context';
 import type { IssueContext } from './protocol';
 import type { IssueCode } from './tools';
@@ -17,16 +17,27 @@ const COMMITS_MAX = 15;
 const RULES = `Rules:
 - Say only what the issue, the code or the tools show. Never invent screens, fields, behaviour or facts; when something is unclear, say so.
 - Use the tools only when you need more than you were given, a few calls at a time.
-- Answer in Markdown. When asked for a text to post or save, answer with that text only, without a preamble or a closing remark.`;
+- Answer in Markdown. When asked for a text to post or save, answer with that text only, without a preamble or a closing remark.
+- Write issue keys plain (PAY-12), not in bold or code. Cite a comment as its author and words (Ana Pop: the fix is on DEV), without quotation marks.`;
 
 const ISSUE_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below, and the code written for it. Code tools read the linked repositories; every path starts with the repository's name (storefront/src/app.ts).`;
 
+const ISSUE_ROLE_NO_CODE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below. You have no access to its code: work from the issue, its fields, comments and epic.`;
+
 const GENERAL_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with their Jira work, described below. Read it with the tools: they answer from what Relay holds, and some reach Jira. You can't change anything in Jira; suggest changes in words and the user decides.`;
 
-/** The system prompt of an issue's conversation: role, rules, the issue. */
-export function issueInstructions(issue: IssueContext | null, key: string) {
+/**
+ * The system prompt of an issue's conversation: role, rules, the issue.
+ * `withCode` false: no repository is linked, so the answer comes from Jira
+ * only and the role says so.
+ */
+export function issueInstructions(
+  issue: IssueContext | null,
+  key: string,
+  withCode = true,
+) {
   return [
-    ISSUE_ROLE,
+    withCode ? ISSUE_ROLE : ISSUE_ROLE_NO_CODE,
     RULES,
     issue
       ? issueSection(issue)
@@ -61,10 +72,29 @@ export function recipeRequest(recipe: Recipe, issueKey: string | null) {
       ? `Your answer becomes a comment${on ? ` on ${issueKey}` : ''} once the user approves it: write only the comment.`
       : target.kind === 'description'
         ? `Your answer replaces the description${on} once the user approves it: write only the new description.`
-        : target.kind === 'field'
+        : target.kind === 'field' || target.kind === 'namedField'
           ? `Your answer is saved into the field “${target.fieldName}”${on} once the user approves it: write only its text.`
           : null;
   return where ? `${recipe.prompt.trim()}\n\n${where}` : recipe.prompt.trim();
+}
+
+/**
+ * ✦ Generate for a field no recipe writes: the words asked ("Write the
+ * Testing instructions") and where the answer goes.
+ */
+export function fieldRequest(
+  words: string,
+  target: DraftTarget,
+  issueKey: string | null,
+) {
+  const of = issueKey ? ` of ${issueKey}` : '';
+  const where =
+    target.kind === 'description'
+      ? `Write the description${of}: what the issue is about and what done looks like, from what you were given and can read. Your answer replaces the description once the user approves it: write only the new description.`
+      : target.kind === 'field'
+        ? `Write the field “${target.fieldName}”${of}, from what you were given and can read. Your answer is saved into that field once the user approves it: write only its text.`
+        : null;
+  return where ?? words;
 }
 
 /** Sent on the last step, when the model is still reading. */
@@ -72,6 +102,13 @@ export const FINISH_NOW =
   'Stop reading. Write the answer now, in the format asked for, from what you have.';
 
 function scopeText(scope: ConversationScope | undefined) {
+  const text = scopeWhat(scope);
+  return scope && 'since' in scope && scope.since === 'week'
+    ? `${text}\nOnly what was updated since the week began (JQL: updated >= startOfWeek()).`
+    : text;
+}
+
+function scopeWhat(scope: ConversationScope | undefined) {
   switch (scope?.kind) {
     case 'issues':
       return `These issues: ${scope.keys.join(', ')}. Read each with get_issue.`;

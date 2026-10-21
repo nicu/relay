@@ -35,9 +35,9 @@ import {
   type LinkView,
   type RelatedView,
 } from '../presenters/IssueRailPresenter';
-import { InlineInput, Loader, type LinkBrand } from '../primitives';
+import { HeaderBar, InlineInput, Loader, type LinkBrand } from '../primitives';
+import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
-import { EpicPanelContainer } from './EpicPanelContainer';
 import { RailListContainer } from './RailListContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { issueTypeView } from '../view/issueShape';
@@ -136,11 +136,20 @@ function devRows(dev: IssueDevelopment, now: number): DevRowView[] {
  * The issue page's right panel: Details, Development (from Jira's dev tool
  * integration), Links (Jira's, yours, and those in the text) and Related.
  * An epic's: Releases (its issues' fix versions), Details, Development and
- * Links.
+ * Links. `sideSwitch` (the side panel's `Details · ✦ Assistant`) heads it.
+ * An epic's page shows its rail in `EpicPanelContainer` instead.
  */
-export function IssueRailContainer({ issueKey }: { issueKey: string | null }) {
+export function IssueRailContainer({
+  issueKey,
+  sideSwitch,
+}: {
+  issueKey: string | null;
+  sideSwitch?: ReactNode;
+}) {
   if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
-  return <IssueRail key={issueKey} issueKey={issueKey} />;
+  return (
+    <IssueRail key={issueKey} issueKey={issueKey} sideSwitch={sideSwitch} />
+  );
 }
 
 /** A Details field being edited in place, and what's typed so far. */
@@ -178,32 +187,62 @@ function useFieldEditor(issueKey: string): FieldEditor {
   };
 }
 
-function IssueRail({ issueKey }: { issueKey: string }) {
+function IssueRail({
+  issueKey,
+  sideSwitch,
+}: {
+  issueKey: string;
+  sideSwitch?: ReactNode;
+}) {
   const details = useIssueDetails(issueKey);
   const data = details.data;
   const editor = useFieldEditor(issueKey);
   const phase = useLoaderVisible(
     !data && (details.status === 'loading' || details.refreshing),
   );
-  if (!data || phase !== 'content') {
-    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
-  }
-  if (issueTypeKind(data.issue.type) === 'epic') {
-    return (
-      <EpicPanelContainer
-        epicKey={issueKey}
-        rail={<EpicRail issueKey={issueKey} data={data} />}
+  // Under the switch's header, when it has one.
+  const framed = (body: ReactNode) =>
+    sideSwitch ? (
+      <DetailPanelLayout
+        bare
+        header={<HeaderBar dense tabs={sideSwitch} />}
+        body={body}
       />
+    ) : (
+      body
+    );
+  if (!data || phase !== 'content') {
+    return framed(
+      phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null,
     );
   }
-  return (
+  if (issueTypeKind(data.issue.type) === 'epic') {
+    return framed(<EpicRail issueKey={issueKey} data={data} />);
+  }
+  return framed(
     <RailSections
       issueKey={issueKey}
       data={data}
       fields={issueFields(data, editor)}
       related
-    />
+    />,
   );
+}
+
+/**
+ * An epic page's own pane (`EpicPanelContainer`): its rail, once the epic
+ * has loaded.
+ */
+export function EpicRailContainer({ issueKey }: { issueKey: string }) {
+  const details = useIssueDetails(issueKey);
+  const data = details.data;
+  const phase = useLoaderVisible(
+    !data && (details.status === 'loading' || details.refreshing),
+  );
+  if (!data || phase !== 'content') {
+    return phase === 'loader' ? <Loader size="panel" label="Loading…" /> : null;
+  }
+  return <EpicRail key={issueKey} issueKey={issueKey} data={data} />;
 }
 
 /** An epic's rail: its issues' releases, then its own fields. */

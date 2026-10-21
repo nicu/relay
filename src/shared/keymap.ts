@@ -30,7 +30,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.myWork': 'Mod+2',
   'nav.timesheet': 'Mod+3',
   'nav.flow': 'Mod+4',
-  'nav.assistant': 'Mod+5',
+  'nav.recipes': 'Mod+5',
+  'nav.assistant': 'Mod+6',
   'view.quickOpen': 'Mod+P',
   'tabs.closeActive': 'Mod+W',
   'tabs.next': 'Mod+Shift+]',
@@ -105,8 +106,10 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'recipes.duplicate': 'Mod+D',
   'recipes.delete': 'Mod+Backspace',
   'recipes.save': 'Mod+S',
-  // The Assistant page: the open conversation.
+  // The Assistant page: the open conversation; its list of chats, beside
+  // ⌘\ (sidebar) and ⌥⌘\ (right panel). Not ⌥⌘H: macOS's Hide Others.
   'assistant.deleteConversation': 'Mod+Backspace',
+  'assistant.toggleHistory': 'Mod+Shift+\\',
   // The shown conversation (an issue's Assistant tab, the Assistant page):
   // its newest waiting draft, its newest answer, its turn.
   'assistant.applyShownDraft': 'Mod+Shift+Enter',
@@ -114,6 +117,12 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'assistant.discardShownDraft': 'Mod+Shift+Backspace',
   'assistant.regenerateShown': 'Mod+Alt+R',
   'assistant.stopShown': 'Mod+.',
+  // The side panel's Details | Assistant switch.
+  'assistant.toggleSidebar': 'Mod+J',
+  // The chat between the side panel and the Assistant page: one key, each
+  // side handling its own.
+  'assistant.openInMain': 'Mod+Shift+A',
+  'assistant.moveToSidebar': 'Mod+Shift+A',
 };
 
 /**
@@ -127,6 +136,7 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['rules.save', 'recipes.save'],
   ['rules.duplicate', 'recipes.duplicate'],
   ['rules.delete', 'recipes.delete', 'assistant.deleteConversation'],
+  ['assistant.openInMain', 'assistant.moveToSidebar'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */

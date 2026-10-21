@@ -1,9 +1,12 @@
-import { issueRecipes } from '../../shared/recipes';
+import {
+  issueRecipes,
+  quickActionsFor,
+  type Recipe,
+} from '../../shared/recipes';
+import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { readRecipes } from '../data/useRecipes';
-import { recipeIcon } from '../view/assistantShape';
-import { createElement } from 'react';
-import { Icon } from '../primitives';
 import { menuOrigin } from './menuHost';
+import { recipeMenuEntry } from './useChatRecipes';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import {
@@ -11,29 +14,43 @@ import {
   selectConversation,
   useConversationCursor,
 } from './useConversationCursor';
+import { showFieldInIssue } from './useFieldTabRequest';
+import { readStore } from './useStore';
 
 /**
- * Ask the Assistant about an issue: its recipes (each runs
- * `issue.runRecipe`), then its conversation and the Recipes page. The
- * issue menu's submenu and `issue.askAssistant`'s menu.
+ * Ask the Assistant about an issue: the quick actions (Settings ›
+ * Assistant), the issue's other recipes in a submenu, each running
+ * `issue.runRecipe`; then its chat and the Recipes page. The issue menu's
+ * submenu and `issue.askAssistant`'s menu. Recipes that need code stay out
+ * while no repository is linked.
  */
 export async function issueRecipeEntries(key: string): Promise<MenuEntry[]> {
-  const recipes = issueRecipes(await readRecipes());
+  const recipes = await readRecipes();
+  const prefs = readStore('app.preferences') ?? DEFAULT_PREFERENCES;
+  const hasRepos = prefs.repositories.length > 0;
+  const quick = quickActionsFor('issue', prefs.quickActions, recipes, hasRepos);
+  const others = issueRecipes(recipes).filter(
+    (recipe) => !quick.includes(recipe) && (hasRepos || !recipe.needsCode),
+  );
+  const entryOf = (recipe: Recipe): MenuEntry =>
+    recipeMenuEntry(
+      recipe,
+      () => void runCommand('issue.runRecipe', { key, recipeId: recipe.id }),
+    );
   return [
-    ...recipes.map(
-      (recipe): MenuEntry => ({
-        label: recipe.name,
-        lead: createElement(Icon, {
-          name: recipeIcon(recipe.icon),
-          size: 'sm',
-        }),
-        run: () =>
-          void runCommand('issue.runRecipe', { key, recipeId: recipe.id }),
-      }),
-    ),
-    ...(recipes.length > 0 ? [{ separator: true } as const] : []),
+    ...quick.map(entryOf),
+    ...(others.length > 0
+      ? [
+          {
+            label: quick.length > 0 ? 'More recipes' : 'Recipes',
+            submenu: () => others.map(entryOf),
+            run: () => {},
+          },
+        ]
+      : []),
+    ...(quick.length + others.length > 0 ? [{ separator: true } as const] : []),
     {
-      label: 'Open conversation',
+      label: 'Open chat',
       run: () => void runCommand('issue.openConversation', { key }),
     },
     {
@@ -59,9 +76,24 @@ export function useAssistantCommands(
   const openMenu = useContextMenu();
   const [, setCursor] = useConversationCursor();
 
+  // The issue's chat is the side panel's Assistant: shown, beside the
+  // issue (opened when no panel shows it).
   useCommandHandler('issue.openConversation', ({ key }) => {
+    void runCommand('view.showInspector', undefined);
     if (!requestConversationTab(key)) void runCommand('issue.open', { key });
   });
+  // Show in issue for a named field: the card showing the issue brings its
+  // tab forward, else the issue opens with it (the chat card, the
+  // Assistant page's context, the Activity entry). With none named, the
+  // card showing the issue picks it.
+  useCommandHandler(
+    'issue.showSuggestion',
+    ({ key, field }) => {
+      if (field) showFieldInIssue(key, field);
+    },
+    true,
+    true,
+  );
   useCommandHandler('issue.runRecipe', ({ key, recipeId }) => {
     void runCommand('assistant.runRecipe', { recipeId, issueKey: key });
     void runCommand('issue.openConversation', { key });

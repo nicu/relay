@@ -1,0 +1,151 @@
+import type { ConversationSummary } from '../../shared/conversations';
+import { useConversation } from '../data/useConversations';
+import { useAssistantRecipes } from '../hooks/useAssistantRecipes';
+import {
+  showInSidebar,
+  showNewChat,
+  showSide,
+} from '../hooks/useAssistantSide';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
+import { useIssueLinks } from '../hooks/useIssueLinks';
+import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { startNewChat, useNewChatScope } from '../hooks/useNewChatScope';
+import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
+import { AssistantPageChatLayout } from '../layouts/AssistantPageChatLayout';
+import { ConversationHeaderPresenter } from '../presenters/ConversationHeaderPresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import { Loader } from '../primitives';
+import { historyRow } from '../view/assistantPageShape';
+import { ConversationComposerContainer } from './ConversationComposerContainer';
+import {
+  ConversationContainer,
+  conversationStarted,
+  type ConversationPlace,
+} from './ConversationContainer';
+
+/**
+ * The Assistant page's chat column: the open chat, or a new one (no
+ * `summary`: ⌘N, or no chat yet). Its header (the list of chats' toggle,
+ * the issue or title, New chat, Move to sidebar ⇧⌘A), then the same
+ * conversation and box the side panel draws, at the page's measure. Until
+ * something is asked the box sits in the start state, over the starter
+ * cards, centred; after, under the thread. A new chat's question or
+ * recipe starts a general chat with the scope `#` picked (`startNewChat`),
+ * and `onStarted` opens it. Handles `assistant.moveToSidebar`, and
+ * `assistant.recipes` through `useAssistantRecipes`, as the side panel.
+ */
+export function AssistantChatContainer({
+  summary,
+  historyOpen,
+  onStarted,
+}: {
+  /** None: a new chat. */
+  summary?: ConversationSummary;
+  /** The page's list of chats shows: its toggle in the header is pressed. */
+  historyOpen: boolean;
+  onStarted: (conversationId: string) => void;
+}) {
+  const id = summary?.conversation.id;
+  const { shortcutFor } = usePlatform();
+  const linkFor = useIssueLinks();
+  const turns = useStore('assistant.turns');
+  const [{ about }] = useNewChatScope();
+  const read = useConversation(id ?? '');
+  const detail = id ? (read.data ?? null) : null;
+  const view = summary && historyRow(summary, 0);
+  const key = view?.issueKey;
+  const place: ConversationPlace = detail?.conversation.issueKey
+    ? { issueKey: detail.conversation.issueKey, detail }
+    : { issueKey: undefined, detail };
+  const started = conversationStarted(turns, place);
+
+  // Back next to its issue (an epic's chat: the epic); a general chat goes
+  // back to the page it came from. A new chat about an issue or epic goes
+  // to its side panel, still new.
+  const moveToSidebar = () => {
+    const beside = id ? key : about.kind === 'myWork' ? undefined : about.key;
+    if (id) showInSidebar(id, key ?? null);
+    else if (beside) showNewChat(beside);
+    else showSide('assistant');
+    if (beside) void runCommand('issue.open', { key: beside });
+    else void runCommand('nav.back', undefined);
+  };
+  useCommandHandler('assistant.moveToSidebar', moveToSidebar);
+
+  // Recipes: `/`, ⌘K and the starter cards run one in this chat, or start
+  // the new chat with it.
+  const recipes = useAssistantRecipes({
+    place: place.issueKey ? 'issue' : 'general',
+    issueKey: place.issueKey,
+    conversation: detail?.conversation,
+    start: id
+      ? undefined
+      : (recipeId) =>
+          void startNewChat({ recipeId }).then(
+            (made) => made && onStarted(made),
+          ),
+  });
+
+  const header = (
+    <ConversationHeaderPresenter
+      title={view?.title ?? 'New chat'}
+      issueKey={key}
+      type={view?.type}
+      keyLink={key ? linkFor(key) : undefined}
+      onNew={() => void runCommand('assistant.newConversation', undefined)}
+      newShortcut={shortcutFor('assistant.newConversation')}
+      onMoveToSidebar={moveToSidebar}
+      moveShortcut={shortcutFor('assistant.moveToSidebar')}
+      historyOpen={historyOpen}
+      onToggleHistory={() =>
+        void runCommand('assistant.toggleHistory', undefined)
+      }
+      historyShortcut={shortcutFor('assistant.toggleHistory')}
+    />
+  );
+
+  const phase = useLoaderVisible(!!id && read.status === 'loading');
+  if (phase !== 'content') {
+    return (
+      <AssistantPageChatLayout
+        header={header}
+        centred
+        body={phase === 'loader' && <Loader size="page" label="Loading chat" />}
+      />
+    );
+  }
+  if (id && !detail) {
+    return (
+      <AssistantPageChatLayout
+        header={header}
+        centred
+        body={
+          <MessagePresenter
+            title="Chat gone"
+            detail="It was deleted. Pick another in the list."
+          />
+        }
+      />
+    );
+  }
+  const box = (
+    <ConversationComposerContainer {...place} onStarted={onStarted} />
+  );
+  return (
+    <AssistantPageChatLayout
+      header={header}
+      centred={!started}
+      body={
+        <ConversationContainer
+          {...place}
+          page
+          box={!started && box}
+          starters={recipes.starters}
+          onStarter={recipes.run}
+        />
+      }
+      footer={started && box}
+    />
+  );
+}

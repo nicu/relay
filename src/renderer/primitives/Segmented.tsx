@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
 import styles from './Segmented.module.css';
 
 export interface SegmentedOption<V extends string> {
@@ -6,6 +8,10 @@ export interface SegmentedOption<V extends string> {
   /** Icon-only segment; without one, the label is shown. */
   icon?: IconName;
   label: string;
+  /** Before the label: an icon (`✦ Assistant`) or a mark (an epic's swatch). */
+  lead?: ReactNode;
+  /** The label is an issue key: the key face, in the segment's colour. */
+  issueKey?: boolean;
 }
 
 interface SegmentedProps<V extends string> {
@@ -18,8 +24,9 @@ interface SegmentedProps<V extends string> {
 }
 
 /**
- * One-of-several switch (Inbox's `All | Unread`): a track with the chosen
- * segment raised. A segment shows its icon (list / board) or its label.
+ * One-of-several switch (Inbox's `All | Unread`, the side panel's
+ * `Details | ✦ Assistant`): a track with the chosen segment raised. A
+ * segment shows its icon (list / board) or its label, after its lead.
  */
 export function Segmented<V extends string>({
   options,
@@ -52,7 +59,18 @@ export function Segmented<V extends string>({
             .join(' ')}
           onClick={() => onChange(option.value)}
         >
-          {option.icon ? <Icon name={option.icon} size="sm" /> : option.label}
+          {option.icon ? (
+            <Icon name={option.icon} size="sm" />
+          ) : (
+            <>
+              {option.lead}
+              {option.issueKey ? (
+                <Text variant="issueKey">{option.label}</Text>
+              ) : (
+                option.label
+              )}
+            </>
+          )}
         </button>
       ))}
     </div>

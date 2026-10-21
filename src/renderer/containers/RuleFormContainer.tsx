@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -63,6 +62,7 @@ import {
 } from '../hooks/useContextMenu';
 import { runCommand } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
+import { useFocusRequest } from '../hooks/useFocusRequest';
 import { RuleActionRowPresenter } from '../presenters/RuleActionRowPresenter';
 import { RuleActionSettingsPresenter } from '../presenters/RuleActionSettingsPresenter';
 import {
@@ -122,9 +122,6 @@ interface Replacement {
   count: number;
   checked: boolean;
 }
-
-// The editor's focus requests already served (↵ in the list bumps it).
-let focusServed = 0;
 
 const CATEGORY_ORDER: StatusCategory[] = ['new', 'indeterminate', 'done'];
 
@@ -200,13 +197,8 @@ export function RuleFormContainer({
     onChange(next, typing);
   };
 
-  const nameRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (focusName <= focusServed) return;
-    focusServed = focusName;
-    nameRef.current?.focus();
-    nameRef.current?.select();
-  }, [focusName]);
+  // ↵ in the list or a new rule: the name takes focus, once per request.
+  const nameRef = useFocusRequest('rule', focusName);
 
   // ── Popovers ─────────────────────────────────────────────────────────
   const [pop, setPop] = useState<Pop | null>(null);

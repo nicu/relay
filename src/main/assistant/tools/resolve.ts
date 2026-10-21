@@ -23,6 +23,12 @@ export interface ResolvedRepos {
   resolution: RepoResolution;
   /** Said in the conversation when Auto fell back ("No code mentions PAY-12 yet…"). */
   note?: string;
+  /**
+   * Asked not to guess, Auto couldn't tell: several of the project's
+   * repositories, none naming the key, no mapping. Nothing is read; the
+   * user is asked (a repository question).
+   */
+  unsure?: true;
 }
 
 const codeRepo = ({ name, path }: Repository): CodeRepo => ({ name, path });
@@ -44,21 +50,29 @@ const projectOf = (key: string) => key.replace(/-\d+$/, '').toUpperCase();
  * those ('picked'). Auto with an issue: the candidates (the project's and
  * the mapped ones) whose branch or commit names the key ('key'); else the
  * mapped ones ('mapping'); else every one of the project's ('project'),
- * with a note. Auto with no issue: every candidate. 'none' when there is
+ * with a note; with `askWhenUnsure` and more than one of them, `unsure`
+ * instead. Auto with no issue: every candidate. 'none' when there is
  * nothing to read.
  */
 export async function resolveRepos(
-  candidates: { choice: RepoChoice; repos: Repository[]; mapped: Repository[] },
+  candidates: {
+    choice: RepoChoice;
+    repos: Repository[];
+    mapped: Repository[];
+    remembered?: Repository[];
+  },
   issueKey: string | null,
   signal?: AbortSignal,
+  askWhenUnsure = false,
 ): Promise<ResolvedRepos> {
   if (candidates.choice !== 'auto') {
     return candidates.repos.length > 0
       ? { repos: candidates.repos.map(codeRepo), resolution: 'picked' }
       : { repos: [], resolution: 'none' };
   }
+  const remembered = candidates.remembered ?? [];
   const all = [...candidates.repos];
-  for (const repo of candidates.mapped)
+  for (const repo of [...candidates.mapped, ...remembered])
     if (!all.some((other) => other.id === repo.id)) all.push(repo);
   if (all.length === 0) {
     return {
@@ -81,12 +95,19 @@ export async function resolveRepos(
   if (withKey.length > 0)
     return { repos: withKey.map(codeRepo), resolution: 'key' };
 
+  // No code mentions it: the project's remembered choice, as if picked.
+  if (remembered.length > 0)
+    return { repos: remembered.map(codeRepo), resolution: 'picked' };
+
   if (candidates.mapped.length > 0) {
     return {
       repos: candidates.mapped.map(codeRepo),
       resolution: 'mapping',
       note: `No code mentions ${key} yet; read the repositories its components or labels point to.`,
     };
+  }
+  if (askWhenUnsure && candidates.repos.length > 1) {
+    return { repos: [], resolution: 'none', unsure: true };
   }
   return {
     repos: candidates.repos.map(codeRepo),

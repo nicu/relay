@@ -1,7 +1,8 @@
 // Messages between main (conversations.ts) and the Assistant's utility
 // process (worker.ts). Main sends one `turn`; the worker answers with steps,
 // asks main to run Relay's data tools (`tool` → `toolResult`), then sends
-// one `done` or `failed`. Main then sends `stop`, and the worker exits.
+// one `done`, `failed`, `unsure` or `notFound`. Main then sends `stop`, and the worker
+// exits.
 
 import type { RepoResolution } from '../../shared/assistant';
 import type { RepoCandidates } from './repositories';
@@ -70,6 +71,18 @@ export type ToWorker =
       issueKey: string | null;
       /** Repositories the code tools may read (Auto narrows them); null: no code. */
       code: RepoCandidates | null;
+      /**
+       * When Auto can't tell which of several repositories to read (none
+       * names the key, no mapping), answer `unsure` instead of reading
+       * them all: main asks the user.
+       */
+      askWhenUnsure: boolean;
+      /**
+       * A recipe that reads code, on an issue: when no branch or commit in
+       * the repositories mentions the key, answer `notFound` instead of
+       * asking the model (it would only guess).
+       */
+      requireChange: boolean;
       /** Relay's data tools the model may call (general conversations). */
       dataTools: DataToolSpec[];
     }
@@ -101,9 +114,20 @@ export type FromWorker =
       files: string[];
       /** The repositories read, with the branch found in each. */
       repos: { name: string; branch?: string }[];
+      /** Commits found for the issue's key, short hashes, newest first. */
+      commits: string[];
+      /** Files the issue's change touches, `name/path` with several repositories. */
+      changed: string[];
       resolution?: RepoResolution;
       note?: string;
       toolCalls: TurnToolCall[];
     }
   /** `error` is already in words for the user. */
-  | { type: 'failed'; error: string };
+  | { type: 'failed'; error: string }
+  /** Auto couldn't tell which repository to read (`askWhenUnsure`); nothing was asked of the model. */
+  | { type: 'unsure' }
+  /**
+   * `requireChange`, and no branch or commit in `searched` (repository
+   * names) mentions the issue's key; nothing was asked of the model.
+   */
+  | { type: 'notFound'; searched: string[] };

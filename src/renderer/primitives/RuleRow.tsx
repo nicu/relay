@@ -15,10 +15,18 @@ interface RuleRowProps {
   onDragLeave?: () => void;
   onDrop?: (event: DragEvent<HTMLDivElement>) => void;
   onDragEnd?: () => void;
-  children: ReactNode;
+  /** Before the body: the rule's switch, the recipe's icon. */
+  lead: ReactNode;
+  /** What it is (the rule's sentence, the recipe's name); shrinks first. */
+  main: ReactNode;
+  /** `RuleTag`s at the end; on a narrow list they wrap under `main`. */
+  tags: ReactNode;
 }
 
-/** One rule in the Flow → Rules list: at least 44px, a 2px accent bar when open. */
+/**
+ * One row of Flow → Rules or Recipes: at least 44px, a 2px accent bar when
+ * open; lead · main · tags.
+ */
 export function RuleRow({
   selected,
   focused,
@@ -29,7 +37,9 @@ export function RuleRow({
   onDragLeave,
   onDrop,
   onDragEnd,
-  children,
+  lead,
+  main,
+  tags,
 }: RuleRowProps) {
   const className = [
     styles.row,
@@ -51,7 +61,11 @@ export function RuleRow({
       onDrop={onDrop}
       onDragEnd={onDragEnd}
     >
-      {children}
+      {lead}
+      <span className={styles.body}>
+        {main}
+        <span className={styles.tags}>{tags}</span>
+      </span>
     </div>
   );
 }

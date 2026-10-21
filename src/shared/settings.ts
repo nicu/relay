@@ -13,6 +13,7 @@ import {
 } from './assistant';
 import { DAY_MS, DAY_NAMES } from './calendar';
 import type { CommandId } from './commands';
+import type { QuickActionPref } from './recipes';
 
 /** "HH:MM", local time. */
 export type ClockTime = string;
@@ -99,6 +100,20 @@ export interface Preferences {
   assistant: AssistantSettings;
   /** Linked repositories (docs/assistant.md › Repositories). */
   repositories: Repository[];
+  /**
+   * Jira project key → the repository ids its issues read when several
+   * serve it: a repository question's "Remember for MKT".
+   */
+  projectRepos: Record<string, string[]>;
+  // Settings › Assistant (docs/assistant.md › Quick actions)
+  /**
+   * The quick actions checklist in its order, ticked or not; null while the
+   * shipped defaults stand (`DEFAULT_QUICK_ACTIONS`). Read with
+   * `quickActionRows`.
+   */
+  quickActions: QuickActionPref[] | null;
+  /** Answers and drafts may read the linked repositories. */
+  useCode: boolean;
 }
 
 export type PreferenceKey = keyof Preferences;
@@ -147,6 +162,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpAllowJql: false,
   assistant: DEFAULT_ASSISTANT,
   repositories: [],
+  projectRepos: {},
+  quickActions: null,
+  useCode: true,
 };
 
 const isTime = (value: unknown): value is ClockTime =>
@@ -243,6 +261,34 @@ function repositories(value: unknown, legacy: RepoMap): Repository[] {
     });
   }
   return result;
+}
+
+/** Remembered repositories per project: valid keys with at least one id. */
+function projectRepos(value: unknown): Record<string, string[]> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const result: Record<string, string[]> = {};
+  for (const [key, ids] of Object.entries(value as Record<string, unknown>)) {
+    const project = key.trim().toUpperCase();
+    const kept = strings(ids);
+    if (isProjectKey(project) && kept.length > 0) result[project] = kept;
+  }
+  return result;
+}
+
+/** The quick actions checklist; null (the shipped defaults) when not a list. */
+function quickActions(value: unknown): QuickActionPref[] | null {
+  if (!Array.isArray(value)) return null;
+  const seen = new Set<string>();
+  const rows: QuickActionPref[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const v = item as Record<string, unknown>;
+    if (typeof v.recipeId !== 'string' || !v.recipeId) continue;
+    if (seen.has(v.recipeId)) continue;
+    seen.add(v.recipeId);
+    rows.push({ recipeId: v.recipeId, enabled: v.enabled === true });
+  }
+  return rows;
 }
 
 /** `/…` or a drive (`C:\…`, `\\server\…`): shared code has no `path` module. */
@@ -356,6 +402,9 @@ export function normalizePreferences(value: unknown): Preferences {
       v.repositories,
       repos((v as Record<string, unknown>).repos),
     ),
+    projectRepos: projectRepos(v.projectRepos),
+    quickActions: quickActions(v.quickActions),
+    useCode: bool(v.useCode, d.useCode),
   };
 }
 
@@ -368,6 +417,7 @@ export type SettingsSectionId =
   | 'keyboard'
   | 'jira'
   | 'flow'
+  | 'assistant'
   | 'model'
   | 'integrations'
   | 'data'
@@ -440,7 +490,11 @@ export type AssistantPart =
   | 'model'
   | 'apiKey'
   | 'status'
-  | 'privacy';
+  | 'privacy'
+  /** The quick actions checklist: drag to reorder, needs code, Custom prompt…. */
+  | 'quickActions'
+  /** The linked repositories and how each was matched ("matched for PAY · auto"). */
+  | 'repoMatches';
 
 /** Live values the modal reads from the `settingsInfo` query. */
 export type SettingDetail =
@@ -467,6 +521,8 @@ export interface SettingRow {
 export interface SettingsGroup {
   title: string;
   rows: SettingRow[];
+  /** A quiet line beside the title ("drag to reorder"). */
+  note?: string;
 }
 
 export interface SettingsSection {
@@ -485,7 +541,7 @@ export const SETTINGS_NAV: {
     sections: ['general', 'appearance', 'notifications', 'keyboard'],
   },
   { name: 'Jira', sections: ['jira', 'flow'] },
-  { name: 'Assistant', sections: ['model', 'integrations'] },
+  { name: 'Assistant', sections: ['assistant', 'model', 'integrations'] },
   { name: 'Data', sections: ['data', 'about'] },
 ];
 
@@ -910,6 +966,44 @@ export const SETTINGS: SettingsSection[] = [
               pref: 'testTemplate',
               placeholder: 'Learned from your issues',
             },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'assistant',
+    title: 'Assistant',
+    description:
+      'What the Assistant offers you by default. Everything here can be changed per chat.',
+    groups: [
+      {
+        title: 'Quick actions',
+        note: 'drag to reorder',
+        rows: [
+          {
+            id: 'assistant.quickActions',
+            label: 'Quick actions',
+            paletteLabel: 'Assistant quick actions',
+            control: { type: 'assistant', part: 'quickActions' },
+          },
+        ],
+      },
+      {
+        title: 'Code',
+        rows: [
+          {
+            id: 'assistant.useCode',
+            label: 'Use code from repositories',
+            description:
+              'Lets answers and drafts read branches, commits and files linked to the issue.',
+            control: { type: 'toggle', pref: 'useCode' },
+          },
+          {
+            id: 'assistant.repoMatches',
+            label: 'Linked repositories',
+            paletteLabel: 'Assistant repositories',
+            control: { type: 'assistant', part: 'repoMatches' },
           },
         ],
       },

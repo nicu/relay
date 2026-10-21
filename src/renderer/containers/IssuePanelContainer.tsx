@@ -6,12 +6,15 @@ import {
 } from '../../shared/attachments';
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
 import type { Attachment, IssueComment } from '../../shared/data/models';
+import {
+  NO_FIELD_ASSISTANT,
+  type FieldAssistantEvent,
+} from '../../shared/field-suggestions';
 import { formatDuration } from '../../shared/calendar';
 import { formatAge, formatBytes, plural } from '../../shared/format';
 import { commentIdOf } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
 import { epicView, priorityLevel, statusView } from '../../shared/workflow';
-import { markdownAdf } from '../../shared/markdown-adf';
 import {
   adfToEditor,
   editorToAdf,
@@ -22,11 +25,10 @@ import { useAttachFiles } from '../data/useAttachFiles';
 import { useMentions } from '../hooks/useMentions';
 import { richImageOf } from '../view/richImages';
 import { useIssueDetails } from '../data/useIssueDetails';
-import { useIssueConversation } from '../data/useConversations';
+import { useIssueFieldAssistant } from '../data/useFieldAssistant';
 import { useMutation } from '../data/useMutation';
 import { useActivityMenu } from '../hooks/useActivityMenu';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
-import { useConversationTab } from '../hooks/useConversationCursor';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useIssueSeen } from '../hooks/useIssueSeen';
@@ -57,17 +59,29 @@ import {
   type RichTextEditorHandle,
 } from '../primitives';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
-import { waitingDraft } from '../view/assistantShape';
-import { ConversationComposerContainer } from './ConversationComposerContainer';
-import {
-  ConversationContainer,
-  conversationTurn,
-  type ConversationPlace,
-} from './ConversationContainer';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 import { WorklogEntryContainer } from './WorklogEntryContainer';
-import { IssueFieldTabsContainer } from './IssueFieldTabsContainer';
+import { IssueDescriptionContainer } from './IssueDescriptionContainer';
+
+/** An Activity entry: a change from Jira's history, or the Assistant's work on a field. */
+type ActivityItem =
+  | { kind: 'event'; event: InboxEvent }
+  | { kind: 'assistant'; event: FieldAssistantEvent };
+
+/** Jira's history (oldest first) and the Assistant's entries (newest first), merged oldest first. */
+function mergeActivity(
+  history: InboxEvent[],
+  assistant: FieldAssistantEvent[],
+): ActivityItem[] {
+  if (assistant.length === 0) {
+    return history.map((event) => ({ kind: 'event', event }));
+  }
+  return [
+    ...history.map((event): ActivityItem => ({ kind: 'event', event })),
+    ...assistant.map((event): ActivityItem => ({ kind: 'assistant', event })),
+  ].sort((a, b) => a.event.at - b.event.at);
+}
 
 /** Entries a long Comments or Activity tab shows before "Show earlier". */
 const RECENT = 50;
@@ -193,50 +207,16 @@ function IssueWithDetails({
     composer.current?.setContent(adfToEditor(null));
     void addComment.run({ key: issueKey, body: draftAdf });
   };
-  // The title, edited in place; the description, while it's being edited.
+  // The title, edited in place.
   const setField = useMutation('issueSetField');
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
-  const [descriptionDraft, setDescriptionDraft] = useState<RichNode | null>(
-    null,
-  );
   useCommandHandler('issue.rename', ({ key }) => {
     if (key === issueKey) setEditingTitle(true);
   });
-  useCommandHandler('issue.editDescription', ({ key }) => {
-    if (key !== issueKey) return;
-    const data = details.data;
-    // Jira's own rich text; one read before it was kept, from its Markdown.
-    setDescriptionDraft(
-      adfToEditor(
-        data?.descriptionAdf ??
-          (data?.description ? markdownAdf(data.description) : null),
-      ),
-    );
-  });
-  // Unchanged text changes nothing (the mutation checks against Jira's).
-  const saveDescription = () => {
-    if (!descriptionDraft) return;
-    const adf = editorToAdf(descriptionDraft);
-    setDescriptionDraft(null);
-    void setField.run({
-      key: issueKey,
-      field: 'description',
-      value: isEmptyAdf(adf) ? null : adf,
-    });
-  };
   useCommandHandler('issue.comment', ({ key }) => {
     if (key === issueKey) composer.current?.focus();
   });
-
-  // The issue's conversation with the Assistant, on its own tab, which
-  // `issue.openConversation` (a recipe run here, an Inbox item) brings
-  // forward. A dot while it works or a draft waits.
-  const conversation = useIssueConversation(issueKey).data ?? null;
-  const assistant: ConversationPlace = { issueKey, detail: conversation };
-  const turn = conversationTurn(useStore('assistant.turns'), assistant);
-  const waiting = waitingDraft(conversation?.messages);
-  useConversationTab(issueKey, () => setTab('assistant'));
 
   const data = details.data ?? undefined;
   // Comments and changes after this are new; null: nothing is. Leaving the
@@ -258,12 +238,19 @@ function IssueWithDetails({
     seenAt !== null && !isMine(comment) && comment.createdAt > seenAt;
   const eventIsNew = (event: InboxEvent) =>
     seenAt !== null && !event.self && event.at > seenAt;
+  const itemIsNew = (item: ActivityItem) =>
+    item.kind === 'event' && eventIsNew(item.event);
 
   const comments = fetched && data ? data.comments : [];
   const worklogs = fetched && data ? data.worklogs : [];
-  const activity = data?.activity ?? [];
+  // Jira's history and the Assistant's work on the fields, oldest first.
+  const fieldAssistant =
+    useIssueFieldAssistant(issueKey).data ?? NO_FIELD_ASSISTANT;
+  const activity = mergeActivity(data?.activity ?? [], fieldAssistant.events);
+  const me =
+    connection?.status === 'connected' ? connection.account : undefined;
   const firstNew = comments.findIndex(commentIsNew);
-  const firstNewEvent = activity.findIndex(eventIsNew);
+  const firstNewEvent = activity.findIndex(itemIsNew);
   const newCount = comments.filter(commentIsNew).length;
 
   // Attachments: images and videos open in the viewer, other files in Jira.
@@ -358,6 +345,37 @@ function IssueWithDetails({
     };
   };
 
+  // The Assistant's suggestion of a field, or its acceptance.
+  const activityRow = (item: ActivityItem, index: number): ThreadRow => {
+    if (item.kind === 'event') return eventRow(item.event, index);
+    const { event } = item;
+    const show = () =>
+      void runCommand('issue.showSuggestion', {
+        key: issueKey,
+        field: event.field,
+      });
+    const extra = (): MenuEntry[] =>
+      event.waiting
+        ? [{ label: 'Show Suggestion', run: show }, { separator: true }]
+        : [];
+    return {
+      id: event.id,
+      activate: event.waiting ? show : undefined,
+      draw: (focused) => (
+        <ActivityEntryContainer
+          issueKey={issueKey}
+          entry={{ kind: 'assistant', event, me, onShow: show }}
+          now={now}
+          unread={false}
+          extraMenu={extra}
+          focused={focused}
+          separated={index > 0}
+        />
+      ),
+      menu: (at) => void activityMenu(issueKey, null, extra(), at),
+    };
+  };
+
   const tabs: PanelTab<IssueTab>[] = [];
   if (hasDetails) {
     tabs.push(
@@ -370,18 +388,12 @@ function IssueWithDetails({
         value: 'activity',
         label: 'Activity',
         count: activity.length,
-        dot: activity.some(eventIsNew),
+        dot: activity.some(itemIsNew),
       },
       {
         value: 'worklogs',
         label: 'Worklogs',
         count: fetched ? worklogs.length : undefined,
-      },
-      {
-        value: 'assistant',
-        label: 'Assistant',
-        // Working on an answer, or a draft waits.
-        dot: !!turn || !!waiting,
       },
     );
   }
@@ -460,8 +472,6 @@ function IssueWithDetails({
       />
     );
     body = thread;
-  } else if (shown === 'assistant') {
-    body = <ConversationContainer {...assistant} />;
   } else if (shown === 'worklogs') {
     const from = startOf('worklogs', worklogs.length);
     const total = worklogs.reduce((sum, w) => sum + w.seconds, 0);
@@ -512,7 +522,7 @@ function IssueWithDetails({
       'activity',
       activity.length,
       firstNewEvent,
-      activity.findIndex((event) => event.id === focusChange),
+      activity.findIndex((item) => item.event.id === focusChange),
     );
     body = (
       <IssueThreadPresenter
@@ -521,7 +531,7 @@ function IssueWithDetails({
           activity.length > 0 && (
             <ThreadListContainer
               label="Activity"
-              rows={ordered(activity.slice(from), eventIsNew, eventRow)}
+              rows={ordered(activity.slice(from), itemIsNew, activityRow)}
               reveal={focusChange}
               outerScroll
             />
@@ -627,50 +637,14 @@ function IssueWithDetails({
       reason={reason}
       description={
         hasDetails && (
-          // The description and the issue's rich-text fields, as tabs.
-          <IssueFieldTabsContainer
+          // The description, and the issue's rich-text fields under it.
+          <IssueDescriptionContainer
             issueKey={issueKey}
-            description={{
-              state,
-              message,
-              text: data?.description ?? '',
-              adf: data?.descriptionAdf,
-              linkFor,
-              onOpenUrl: openUrl,
-              renderAttachment: attachmentRenderer(),
-              onEdit: fetched
-                ? () =>
-                    void runCommand('issue.editDescription', {
-                      key: issueKey,
-                    })
-                : undefined,
-              mark: syncMarkView(
-                'description',
-                data?.pending.fields.description,
-              ),
-              editing:
-                descriptionDraft === null
-                  ? undefined
-                  : {
-                      editor: (
-                        <RichTextEditor
-                          label="Description"
-                          initial={descriptionDraft}
-                          placeholder="Describe the issue. Type @ to mention someone."
-                          autoFocus
-                          onChange={setDescriptionDraft}
-                          onSubmit={saveDescription}
-                          onCancel={() => setDescriptionDraft(null)}
-                          {...mentions}
-                          onFiles={attachFiles}
-                          imageOf={richImageOf(attachments)}
-                        />
-                      ),
-                      saveShortcut: bindingLabel('Mod+Enter', platform),
-                      onSave: saveDescription,
-                      onCancel: () => setDescriptionDraft(null),
-                    },
-            }}
+            state={state}
+            message={message}
+            linkFor={linkFor}
+            onOpenUrl={openUrl}
+            renderAttachment={attachmentRenderer()}
           />
         )
       }
@@ -724,40 +698,34 @@ function IssueWithDetails({
       }
       body={body}
       composer={
-        // The Assistant tab's own box: a follow-up for the Assistant.
-        hasDetails && shown === 'assistant' ? (
-          <ConversationComposerContainer {...assistant} />
-        ) : (
-          // Under a thread only: not while it loads, can't load or isn't stored.
-          fetched && (
-            <IssueComposerPresenter
-              actions={COMPOSER_ACTIONS[view]}
-              shortcut={bindingLabel('Mod+Enter', platform)}
-              editor={
-                <RichTextEditor
-                  key={issueKey}
-                  label="Comment"
-                  variant="composer"
-                  initial={
-                    draft?.key === issueKey ? draft.doc : adfToEditor(null)
-                  }
-                  placeholder={placeholder}
-                  editorRef={composer}
-                  onChange={(doc) => setDraft({ key: issueKey, doc })}
-                  onSubmit={sendComment}
-                  {...mentions}
-                  onFiles={attachFiles}
-                  imageOf={richImageOf(attachments)}
-                />
-              }
-              empty={!draftAdf || isEmptyAdf(draftAdf)}
-              onComment={sendComment}
-              onAction={(label) => {
-                if (label === SNOOZE)
-                  void runCommand('inbox.snooze', undefined);
-              }}
-            />
-          )
+        // Under a thread only: not while it loads, can't load or isn't stored.
+        fetched && (
+          <IssueComposerPresenter
+            actions={COMPOSER_ACTIONS[view]}
+            shortcut={bindingLabel('Mod+Enter', platform)}
+            editor={
+              <RichTextEditor
+                key={issueKey}
+                label="Comment"
+                variant="composer"
+                initial={
+                  draft?.key === issueKey ? draft.doc : adfToEditor(null)
+                }
+                placeholder={placeholder}
+                editorRef={composer}
+                onChange={(doc) => setDraft({ key: issueKey, doc })}
+                onSubmit={sendComment}
+                {...mentions}
+                onFiles={attachFiles}
+                imageOf={richImageOf(attachments)}
+              />
+            }
+            empty={!draftAdf || isEmptyAdf(draftAdf)}
+            onComment={sendComment}
+            onAction={(label) => {
+              if (label === SNOOZE) void runCommand('inbox.snooze', undefined);
+            }}
+          />
         )
       }
       viewer={

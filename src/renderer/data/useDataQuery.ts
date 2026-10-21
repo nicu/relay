@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import {
   QUERY_TOPICS,
@@ -53,12 +54,14 @@ export function useDataQuery<Q extends QueryName>(
 
 /**
  * Reads one query for several params at once (a month's weeks), sharing the
- * cache with single reads. Ready once every part has local data.
+ * cache with single reads. Ready once every part has local data; `parts`
+ * holds each one as it arrives (undefined until then), for callers that
+ * show what's there without waiting for the rest.
  */
 export function useDataQueries<Q extends QueryName>(
   query: Q,
   paramsList: QueryParams<Q>[],
-): ReadResult<QueryResult<Q>[]> {
+): ReadResult<QueryResult<Q>[]> & { parts: (QueryResult<Q> | undefined)[] } {
   const topics = paramsList.map((params) => QUERY_TOPICS[query](params));
   const syncs = useSyncStatuses(topics);
   const results = useQueries({
@@ -68,6 +71,8 @@ export function useDataQueries<Q extends QueryName>(
     })),
   });
 
+  // The same array while every part is the same, so memos on it hold.
+  const lastParts = useRef<unknown[]>([]);
   const failed = results.find((result) => result.isError);
   const loading = results.some(
     (result, index) =>
@@ -79,6 +84,10 @@ export function useDataQueries<Q extends QueryName>(
     data: results.every((result) => result.data)
       ? results.map((result) => result.data!.data)
       : undefined,
+    parts: sameParts(
+      lastParts,
+      results.map((result) => result.data?.data),
+    ),
     status: failed ? 'error' : loading ? 'loading' : 'ready',
     refreshing: syncs.some((sync) => sync.state === 'syncing'),
     syncedAt: synced.includes(null) ? null : Math.min(...(synced as number[])),
@@ -87,4 +96,13 @@ export function useDataQueries<Q extends QueryName>(
         ? failed.error.message
         : syncs.find((sync) => sync.state === 'error')?.error,
   };
+}
+
+/** The kept array when `next` holds the same parts, else `next` (kept). */
+function sameParts<T>(kept: { current: unknown[] }, next: T[]): T[] {
+  const same =
+    kept.current.length === next.length &&
+    next.every((part, index) => part === kept.current[index]);
+  if (!same) kept.current = next;
+  return kept.current as T[];
 }

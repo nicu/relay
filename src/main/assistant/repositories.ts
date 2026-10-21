@@ -14,6 +14,7 @@ import {
   type Repository,
   type RepoStatus,
 } from '../../shared/assistant';
+import type { RepoQuestion } from '../../shared/conversations';
 import { isProjectKey } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 
@@ -37,6 +38,12 @@ export interface RepoCandidates {
   repos: Repository[];
   /** `auto`: the repositories its components or labels map to (a subset or not). */
   mapped: Repository[];
+  /**
+   * `auto`: the project's remembered repositories (preference
+   * `projectRepos`). They answer "which one?" when no code mentions the key;
+   * they never narrow the search for it.
+   */
+  remembered?: Repository[];
 }
 
 const lower = (items: string[]) => new Set(items.map((s) => s.toLowerCase()));
@@ -47,14 +54,21 @@ const overlaps = (mine: string[], theirs: Set<string>) =>
 /**
  * The candidates for a run. Picked ids: those repositories, in the list's
  * order. Auto: every repository serving the issue's project, plus `mapped`,
- * those its components or labels point to. With no issue (a general
+ * those its components or labels point to, and `remembered`, the project's
+ * remembered ones (which only settle "which one?"). With no issue (a general
  * conversation), Auto is every repository.
  */
 export function repoCandidates(
   repositories: Repository[],
   issue: RepoIssue | null,
   choice: RepoChoice,
+  remembered: Record<string, string[]> = {},
 ): RepoCandidates {
+  const rememberedIds = issue
+    ? (remembered[issue.projectKey.toUpperCase()] ?? []).filter((id) =>
+        repositories.some((repo) => repo.id === id),
+      )
+    : [];
   if (choice !== 'auto') {
     const picked = new Set(choice);
     return {
@@ -74,7 +88,60 @@ export function repoCandidates(
       (repo) =>
         overlaps(repo.components, components) || overlaps(repo.labels, labels),
     ),
+    remembered: repositories.filter((repo) => rememberedIds.includes(repo.id)),
   };
+}
+
+/**
+ * What a repository question offers. Ambiguous: the project's repositories,
+ * the first ticked. Missing: every linked repository, those whose name or
+ * role holds the project's key first, each saying what it serves now.
+ * NotFound: every linked repository, the project's first, none ticked (the
+ * ones searched had nothing).
+ */
+export function questionCandidates(
+  kind: RepoQuestion['kind'],
+  repositories: Repository[],
+  projectKey: string,
+): RepoQuestion['candidates'] {
+  const project = projectKey.toUpperCase();
+  if (kind === 'ambiguous') {
+    return repositories
+      .filter((repo) => repo.projects.includes(project))
+      .map((repo, index) => ({
+        id: repo.id,
+        name: repo.name,
+        reason: `project ${project}`,
+        ...(index === 0 ? { suggested: true } : {}),
+      }));
+  }
+  const serves = (repo: Repository) =>
+    repo.projects.length > 0
+      ? `serves ${repo.projects.join(', ')}`
+      : 'no project yet';
+  if (kind === 'notFound') {
+    const mine = (repo: Repository) => repo.projects.includes(project);
+    return [
+      ...repositories.filter(mine),
+      ...repositories.filter((repo) => !mine(repo)),
+    ].map((repo) => ({
+      id: repo.id,
+      name: repo.name,
+      reason: mine(repo) ? `project ${project}` : serves(repo),
+    }));
+  }
+  const named = (repo: Repository) =>
+    `${repo.name} ${repo.role ?? ''}`
+      .toLowerCase()
+      .includes(project.toLowerCase());
+  return [
+    ...repositories.filter(named),
+    ...repositories.filter((repo) => !named(repo)),
+  ].map((repo) => ({
+    id: repo.id,
+    name: repo.name,
+    reason: named(repo) ? 'name matches' : serves(repo),
+  }));
 }
 
 /** A folder's state: missing, a git repository (or worktree), or not. */

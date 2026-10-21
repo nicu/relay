@@ -62,6 +62,7 @@
 }
 
 .heading {
+  flex: none;
   padding: var(--sp-10) var(--sp-10) var(--sp-4);
   color: var(--faint);
   font-size: var(--text-micro);
@@ -70,6 +71,9 @@
 
 .item {
   display: flex;
+  /* Its height holds in a list cut short (a menu's max height): rows
+     scroll, never squeeze. */
+  flex: none;
   box-sizing: border-box;
   align-items: center;
   gap: var(--sp-8);
@@ -88,15 +92,16 @@
 /* The row under the pointer or the keys: the accent, as every menu and
    picker draws it (PickerItem). The pointer moves the active row, so there's
    no separate hover. */
-.item.active {
+.item.active:not(.menuItem) {
+  /* The key's face (Text issueKey) takes its colour from this. */
+  --key-ink: var(--on-row-active);
   background-color: var(--row-active);
   color: var(--on-row-active);
 }
 
-.item.active
+.item.active:not(.menuItem)
   :where(
     .lead,
-    .key,
     .meta,
     .check,
     .shortcut,
@@ -111,14 +116,31 @@
 }
 
 /* A chosen row (checked): a neutral tint; the accent marks the cursor. */
+/* A menu's lit row: a neutral fill, its parts in their own colours. */
+.item.menuItem.active {
+  background-color: var(--menu-row-active);
+}
+
 .item.chosen:not(.active) {
   background-color: var(--row-chosen);
 }
 
-/* A menu's row: as tall as a picker's. */
+/* A menu's row: as tall as a picker's; one gap between its lead, key and
+   label. */
 .item.menuItem {
   gap: var(--sp-6);
   height: var(--row-h);
+}
+
+/* Every menu's lead in one slot (a face is the widest), centred, so labels
+   line up across rows and menus whatever leads them. */
+.menuItem .lead {
+  justify-content: center;
+  min-width: var(--menu-lead-w);
+}
+
+.menuItem .keyGroup {
+  gap: var(--sp-6);
 }
 
 .submenu {
@@ -158,6 +180,7 @@
 }
 
 .separator {
+  flex: none;
   height: var(--hairline);
   margin: var(--sp-4) var(--sp-8);
   background: var(--line);
@@ -211,10 +234,8 @@
 }
 
 .key {
+  display: inline-flex;
   flex: none;
-  color: var(--faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-meta);
 }
 
 .label {

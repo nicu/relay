@@ -10,6 +10,7 @@ import {
 import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
+import { issueMenuEntry } from '../hooks/useIssueCandidates';
 import { useMentions } from '../hooks/useMentions';
 import { usePlatform } from '../hooks/usePlatform';
 import { NewIssuePresenter } from '../presenters/NewIssuePresenter';
@@ -151,11 +152,13 @@ export function NewIssueContainer({
               buttonRef: epicMenu.buttonRef,
               onOpen: () =>
                 void epicMenu.show([
-                  ...options.epics.map((e) => ({
-                    label: e.summary,
-                    checked: e.key === epicKey,
-                    run: () => setEpicKey(e.key),
-                  })),
+                  ...options.epics.map((e) =>
+                    issueMenuEntry(
+                      { ...e, type: 'Epic' },
+                      () => setEpicKey(e.key),
+                      e.key === epicKey,
+                    ),
+                  ),
                   { separator: true },
                   {
                     label: 'No Epic',

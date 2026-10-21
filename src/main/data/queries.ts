@@ -49,7 +49,8 @@ export type Queries = {
 
 /**
  * The Assistant's queries, implemented in their own files
- * (recipe-queries.ts, conversation-queries.ts, field-queries.ts) and
+ * (recipe-queries.ts, conversation-queries.ts, field-queries.ts,
+ * field-suggestion-queries.ts) and
  * composed with these in main.ts.
  */
 export type AssistantQueryName =
@@ -58,7 +59,8 @@ export type AssistantQueryName =
   | 'conversation'
   | 'issueConversation'
   | 'issueRichFields'
-  | 'richTextFields';
+  | 'richTextFields'
+  | 'issueFieldAssistant';
 
 export type CoreQueries = Omit<Queries, AssistantQueryName>;
 

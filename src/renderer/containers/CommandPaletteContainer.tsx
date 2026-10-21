@@ -10,6 +10,7 @@ import { statusKind } from '../../shared/workflow';
 import { issueRecipes } from '../../shared/recipes';
 import { scoreOf } from '../../shared/text-match';
 import { useIssueSearch } from '../data/useIssueSearch';
+import { hasWaitingSuggestion } from '../hooks/useFieldTabRequest';
 import { useRecipes } from '../data/useRecipes';
 import { useSyncStatus } from '../data/useSyncStatus';
 import {
@@ -47,6 +48,14 @@ const HINTS = [
   { keys: ['↵'], label: 'Run' },
   { keys: ['Esc'], label: 'Close' },
 ];
+
+// Shown for the selected issue only while a suggestion waits for it.
+const SUGGESTION_COMMANDS = new Set<CommandId>([
+  'issue.acceptSuggestion',
+  'issue.editSuggestion',
+  'issue.discardSuggestion',
+  'issue.showSuggestion',
+]);
 
 const ICONS: Partial<Record<CommandId, IconName>> = {
   'settings.open': 'gear',
@@ -158,7 +167,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'rules.delete': 'close',
   'rules.exportSelected': 'flow',
   'nav.assistant': 'sparkle',
-  'nav.recipes': 'sparkle',
+  'nav.recipes': 'recipe',
   'issue.openConversation': 'sparkle',
   'issue.askAssistant': 'sparkle',
   'issue.runRecipe': 'sparkle',
@@ -170,7 +179,19 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'assistant.newConversation': 'plus',
   'assistant.deleteConversation': 'close',
   'assistant.find': 'search',
+  'assistant.toggleHistory': 'sidebar-left',
   'assistant.addRepository': 'branch',
+  'assistant.toggleSidebar': 'sidebar-right',
+  'assistant.openInMain': 'arrow-up-right',
+  'assistant.moveToSidebar': 'dock',
+  'assistant.history': 'history',
+  'assistant.newSidebarChat': 'plus',
+  'assistant.addAsComment': 'comment',
+  'issue.generateField': 'sparkle',
+  'issue.acceptSuggestion': 'check-circle',
+  'issue.editSuggestion': 'pencil',
+  'issue.discardSuggestion': 'close',
+  'issue.showSuggestion': 'sparkle',
   'recipes.new': 'plus',
   'recipes.import': 'file',
   'recipes.export': 'file',
@@ -210,7 +231,8 @@ interface Lookup {
  */
 export function CommandPaletteContainer() {
   // The key bar follows Show key hints (⌘/), as every list's does.
-  const keyHintsShown = useStore('app.preferences')?.keyHints !== false;
+  const prefs = useStore('app.preferences');
+  const keyHintsShown = prefs?.keyHints !== false;
   const { keysFor } = usePlatform();
   const sheet = usePaletteSheet();
   const { open, close, setActiveId } = sheet;
@@ -262,6 +284,12 @@ export function CommandPaletteContainer() {
       if (palette.appliesTo) {
         if (!selection?.kinds.includes(palette.appliesTo)) continue;
         if (palette.single && selection.count !== 1) continue;
+        // A suggestion's commands: only while one waits for the issue.
+        if (
+          SUGGESTION_COMMANDS.has(id) &&
+          !hasWaitingSuggestion(selection.issueKeys[0] ?? '')
+        )
+          continue;
         const issueKeys = selection.issueKeys.slice(0, MAX_RUN);
         rows.push({
           id: `palette:${id}`,
@@ -312,7 +340,10 @@ export function CommandPaletteContainer() {
         ? selection.issueKeys[0]
         : undefined;
     if (recipeKey && canRunCommand('issue.runRecipe')) {
-      for (const recipe of issueRecipes(recipes ?? [])) {
+      const hasRepos = (prefs?.repositories.length ?? 0) > 0;
+      for (const recipe of issueRecipes(recipes ?? []).filter(
+        (recipe) => hasRepos || !recipe.needsCode,
+      )) {
         rows.push({
           id: `palette:recipe:${recipe.id}`,
           section: 'selection',

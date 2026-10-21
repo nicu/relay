@@ -16,6 +16,8 @@ import {
 } from '../hooks/useCommentEditing';
 import { usePlatform } from '../hooks/usePlatform';
 import { TextEditPresenter } from '../presenters/TextEditPresenter';
+import { FieldAssistantEntryPresenter } from '../presenters/FieldAssistantEntryPresenter';
+import type { FieldAssistantEvent } from '../../shared/field-suggestions';
 import type { InboxEvent } from '../../shared/data/inbox';
 import type { IssueComment } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
@@ -64,6 +66,15 @@ export type ActivityEntry =
        */
       comment?: IssueComment;
       renderAttachment?: (name: string, block: boolean) => ReactNode;
+    }
+  | {
+      /** The Assistant's work on a field: it suggested text, or you accepted it. */
+      kind: 'assistant';
+      event: FieldAssistantEvent;
+      /** The user, for "You accepted …". */
+      me?: { name: string; avatarUrl?: string };
+      /** Shows the waiting suggestion in its field. */
+      onShow?: () => void;
     };
 
 interface ActivityEntryContainerProps {
@@ -85,9 +96,14 @@ interface ActivityEntryContainerProps {
 
 /** The comment an entry is about, if any (an event's id is `c:<comment id>`). */
 function commentIdOf(entry: ActivityEntry) {
-  return entry.kind === 'comment'
-    ? entry.comment.id
-    : eventCommentId(entry.event);
+  switch (entry.kind) {
+    case 'comment':
+      return entry.comment.id;
+    case 'event':
+      return eventCommentId(entry.event);
+    default:
+      return null;
+  }
 }
 
 const commentBody = (
@@ -235,6 +251,36 @@ export function ActivityEntryContainer({
     focused,
     separated,
   };
+
+  if (entry.kind === 'assistant') {
+    const { event: work } = entry;
+    const time = formatAge(work.at, now);
+    if (work.kind === 'suggested') {
+      return (
+        <FieldAssistantEntryPresenter
+          fieldName={work.fieldName}
+          waiting={work.waiting}
+          time={time}
+          menuOpen={menuOpen}
+          focused={focused}
+          separated={separated}
+          onShow={entry.onShow}
+          onContextMenu={shared.onContextMenu}
+          onMenu={showMenu}
+        />
+      );
+    }
+    return (
+      <ThreadEntryPresenter
+        {...shared}
+        actor="You"
+        avatarUrl={entry.me?.avatarUrl}
+        text={`accepted ${work.fieldName} from Assistant`}
+        time={time}
+        menuLabel="Event options"
+      />
+    );
+  }
 
   if (entry.kind === 'comment') {
     const { comment } = entry;

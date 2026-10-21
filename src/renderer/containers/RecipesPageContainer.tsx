@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { COMMANDS, type CommandId } from '../../shared/commands';
 import {
   DEFAULT_RECIPES,
@@ -14,6 +14,7 @@ import { useMutation } from '../data/useMutation';
 import { useRecipes } from '../data/useRecipes';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
+import { useDragReorder } from '../hooks/useDragReorder';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -28,18 +29,21 @@ import {
 } from '../presenters/ImportChecklistPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { RecipeRowPresenter } from '../presenters/RecipeRowPresenter';
-import {
-  RecipesHeaderPresenter,
-  type RecipesFilter,
-} from '../presenters/RecipesHeaderPresenter';
-import { Loader } from '../primitives';
-import { recipeIcon } from '../view/assistantShape';
+import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
+import { Loader, type SegmentedOption } from '../primitives';
+import { listed, recipeIcon } from '../view/assistantShape';
 import {
   VirtualListContainer,
   type VirtualListHandle,
 } from './VirtualListContainer';
 
-type Drop = { id: string; at: 'before' | 'after' } | null;
+type RecipesFilter = 'all' | 'issue' | 'general';
+
+const FILTERS: SegmentedOption<RecipesFilter>[] = [
+  { value: 'all', label: 'All' },
+  { value: 'issue', label: 'Issue' },
+  { value: 'general', label: 'General' },
+];
 
 interface ImportState {
   preview: RecipesImportPreview;
@@ -49,9 +53,7 @@ interface ImportState {
 type Confirm = { kind: 'delete'; recipe: Recipe } | { kind: 'startClean' };
 
 /** "Test instructions, Release notes and Description from code". */
-const DEFAULT_NAMES = DEFAULT_RECIPES.map((r) => r.name)
-  .join(', ')
-  .replace(/, ([^,]*)$/, ' and $1');
+const DEFAULT_NAMES = listed(DEFAULT_RECIPES.map((r) => r.name));
 
 const matchesFilter = (recipe: Recipe, filter: RecipesFilter) =>
   filter === 'all' || recipe.scope === filter;
@@ -80,8 +82,6 @@ export function RecipesPageContainer() {
   const restoreDefaults = useMutation('recipeRestoreDefaults');
   const startClean = useMutation('recipeStartClean');
 
-  const [drag, setDrag] = useState<string | null>(null);
-  const [drop, setDrop] = useState<Drop>(null);
   const [importing, setImporting] = useState<ImportState | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const recipesMenu = useMenuButton();
@@ -237,53 +237,27 @@ export function RecipesPageContainer() {
   };
 
   // ── Drag to reorder (the full order goes to main) ────────────────────
-  const dragHandlers = (recipe: Recipe) => ({
-    onDragStart: (event: DragEvent<HTMLDivElement>) => {
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', recipe.id);
-      setDrag(recipe.id);
-    },
-    onDragOver: (event: DragEvent<HTMLDivElement>) => {
-      if (!drag || drag === recipe.id) return;
-      event.preventDefault();
-      const rect = event.currentTarget.getBoundingClientRect();
-      const at =
-        event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
-      if (drop?.id !== recipe.id || drop.at !== at) {
-        setDrop({ id: recipe.id, at });
-      }
-    },
-    onDragLeave: () => {
-      if (drop?.id === recipe.id) setDrop(null);
-    },
-    onDrop: (event: DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      if (drag && drop) {
-        const ids = all.map((r) => r.id).filter((id) => id !== drag);
-        const target = ids.indexOf(drop.id);
-        ids.splice(drop.at === 'before' ? target : target + 1, 0, drag);
-        void reorder.run({ ids });
-      }
-      setDrag(null);
-      setDrop(null);
-    },
-    onDragEnd: () => {
-      setDrag(null);
-      setDrop(null);
-    },
-  });
+  const reorderable = useDragReorder(
+    all.map((recipe) => recipe.id),
+    (ids) => void reorder.run({ ids }),
+  );
 
   // ── Render ───────────────────────────────────────────────────────────
   const header = (
-    <RecipesHeaderPresenter
+    <ListPageHeaderPresenter
+      title="Recipes"
       count={all.length}
-      filter={filter}
-      onFilterChange={setFilter}
-      onNewRecipe={() => void runCommand('recipes.new', undefined)}
-      newRecipeShortcut={shortcutFor('recipes.new')}
+      newLabel="New recipe"
+      newShortcut={shortcutFor('recipes.new')}
+      onNew={() => void runCommand('recipes.new', undefined)}
+      menuLabel="Recipes"
       menuOpen={recipesMenu.open}
       menuButtonRef={recipesMenu.buttonRef}
       onOpenMenu={openRecipesMenu}
+      filterLabel="Show recipes"
+      filters={FILTERS}
+      filter={filter}
+      onFilterChange={setFilter}
     />
   );
 
@@ -364,9 +338,7 @@ export function RecipesPageContainer() {
             builtIn={!!recipe.builtIn}
             selected={state.selected}
             focused={state.focused}
-            dragging={drag === recipe.id}
-            drop={drop?.id === recipe.id ? drop.at : null}
-            {...dragHandlers(recipe)}
+            {...reorderable.rowProps(recipe.id)}
           />
         )}
       />

@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { StatusKind } from '../../shared/workflow';
 import {
   Divider,
@@ -64,6 +64,8 @@ export interface DetailHeaderLeave {
 }
 
 interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
+  /** First in the row: the side panel's `Issue | ✦ Assistant` switch. */
+  sideSwitch?: ReactNode;
   issueKey: string;
   status?: { kind: StatusKind; name: string };
   /** The issue's type, drawn as an icon before the key. */
@@ -81,10 +83,11 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
 
 /**
  * `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⌁ 🔗 | ↗ ⧉` atop a side
- * panel: the item's triage (Inbox), the issue's tools, then the way out.
+ * panel: the item's triage (Inbox), the issue’s tools, then the way out.
  * What doesn't fit folds into the bar's ⋯.
  */
 export function InboxDetailHeaderPresenter({
+  sideSwitch,
   issueKey,
   status,
   type,
@@ -165,6 +168,7 @@ export function InboxDetailHeaderPresenter({
         </>
       }
     >
+      {sideSwitch && <span className={styles.switch}>{sideSwitch}</span>}
       {status && <StatusIcon kind={status.kind} />}
       <span className={styles.key}>
         {type && <IssueTypeIcon kind={type.kind} label={type.name} />}

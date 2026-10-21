@@ -37,6 +37,7 @@
 
 .event:hover .action,
 .active .action,
+.action.shown,
 .action:focus-within {
   opacity: 1;
 }

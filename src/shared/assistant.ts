@@ -112,6 +112,17 @@ export interface DraftBasis {
   resolution?: RepoResolution;
   /** Said in the conversation: "No code mentions PAY-12 yet; read every PAY repository." */
   note?: string;
+  /** Commits found for the issue's key, short hashes, newest first. */
+  commits?: string[];
+  /** Files the issue's change touches (`name/path` with several repositories). */
+  changed?: string[];
+  /** How many of the issue's comments it was given. */
+  comments?: number;
+  /**
+   * What of Jira it was given: the chat's context chips narrowed by the
+   * recipe (`issue`, `comments`, `fields`, `epic`); for its sources line.
+   */
+  reads?: ('issue' | 'comments' | 'fields' | 'epic')[];
   model: string;
   ms: number;
 }
@@ -140,18 +151,26 @@ export interface AssistantTurn {
   /** Whether its answer carries a draft (the recipe targets a comment, the description or a field). */
   drafts: boolean;
   origin: TurnOrigin;
-  state: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+  /**
+   * `waiting`: paused on a repository question (its `messageId`) until it's
+   * answered; then it's queued again under the same id.
+   */
+  state: 'queued' | 'running' | 'waiting' | 'done' | 'failed' | 'cancelled';
   queuedAt: number;
   startedAt?: number;
   endedAt?: number;
   /** What it's doing, newest last ("Reading branch PAY-776…"). */
   steps: string[];
-  /** The assistant message it wrote (done, or failed with the reason). */
+  /** The message it wrote (done, failed with the reason, or its repository question while waiting). */
   messageId?: string;
   /** Why it failed, in words for the user. */
   error?: string;
-  /** What would fix a failure: a model or a repository in Settings › Model. */
-  reason?: 'no-model' | 'no-repo';
+  /**
+   * What would fix a failure: a model or a repository in Settings › Model;
+   * `no-change`: a rule's recipe that reads code, and no branch or commit
+   * mentions the issue (pushing one and running it again does).
+   */
+  reason?: 'no-model' | 'no-repo' | 'no-change';
 }
 
 /** The conversation's turn in progress (queued or running), if any. */

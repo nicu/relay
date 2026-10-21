@@ -51,7 +51,12 @@ export {
 export { EntryRow } from './EntryRow';
 export { Loader, type LoaderSize } from './Loader';
 export { MenuButton } from './MenuButton';
-export { isMenuKey, menuAnchor, type MenuPoint } from './menuAnchor';
+export {
+  caretAnchor,
+  isMenuKey,
+  menuAnchor,
+  type MenuPoint,
+} from './menuAnchor';
 export { holdFocus } from './focusReturn';
 export { MonthCell } from './MonthCell';
 export { NavHeading } from './NavHeading';
@@ -186,3 +191,25 @@ export { ChipFaces, FilterChip } from './FilterChip';
 export { FilterBar, FilterCount, FilterSeparator } from './FilterBar';
 export { Floating, floatingLayerOf, type FloatingAnchor } from './Floating';
 export { MenuEmpty, MenuSurface } from './Menu';
+
+// The Assistant redesign (reference/assistant): each part adds its new
+// primitives under its own heading.
+// Side panel chat (sidebar):
+export { ChatAnswer, ChatAnswerDivider, ChatAnswerTools } from './ChatAnswer';
+export { ChatBubble, type ChatBubbleAction } from './ChatBubble';
+export { ChatDivider } from './ChatDivider';
+export { ScopeChip } from './ScopeChip';
+export { SourceCode, SourceLine, SourceRow } from './SourceLine';
+// Assistant page (page):
+export { StarterCard, StarterMark } from './StarterCard';
+// Issue text fields and suggestions (fields):
+export { FieldSection } from './FieldSection';
+export { AccentText } from './AccentText';
+export { SuggestionBlock, type FieldState } from './Suggestion';
+// Settings › Assistant (quick actions, repositories):
+export {
+  SettingsLineAdd,
+  QuickActionRow,
+  RepoMatchRow,
+  SettingsLines,
+} from './SettingsLines';

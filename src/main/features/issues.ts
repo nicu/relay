@@ -2,6 +2,7 @@ import { app, net, powerMonitor } from 'electron';
 import { isApiError } from 'jira.js';
 import type { Issue } from '../../shared/data/models';
 import { epicList } from '../../shared/data/queries';
+import { isIssueKey } from '../../shared/issue-key';
 import { issueUrl } from '../../shared/jira-connection';
 import { keepWindow } from '../../shared/settings';
 import { TOAST_MS } from '../../shared/undo';
@@ -93,7 +94,6 @@ const TEXT_MAX = 50;
 const TEXT_OFFLINE = 'Jira is offline; only stored issues can be searched.';
 /** Issue topics due within this long of each other share one bulk fetch. */
 const DETAILS_BATCH_DELAY = 30;
-const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
 
 /** The local data and its sync, for features built on top (the inbox). */
 export interface IssueData {
@@ -410,7 +410,7 @@ export function registerIssues(
     return async (stale) => {
       const client = jira.client();
       const key = topic.slice(ISSUE_PREFIX.length);
-      if (!client || !ISSUE_KEY.test(key)) return;
+      if (!client || !isIssueKey(key)) return;
       // The site's rich-text fields are read with the details.
       await loadFields(client);
       const knownId = issues.byKeys([key]).get(key)?.id;
@@ -475,7 +475,7 @@ export function registerIssues(
     return async (stale) => {
       const client = jira.client();
       const key = topic.slice(EPIC_PREFIX.length);
-      if (!client || !ISSUE_KEY.test(key)) return;
+      if (!client || !isIssueKey(key)) return;
       await loadFields(client);
       const rows = await fetchEpicChildren(client, key, extraIssueFields());
       if (stale()) return;

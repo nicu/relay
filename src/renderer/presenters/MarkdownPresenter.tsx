@@ -1,4 +1,5 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
+import { ISSUE_KEY_SOURCE } from '../../shared/issue-key';
 import {
   isSafeUrl,
   parseMarkdown,
@@ -24,10 +25,13 @@ import {
   ProseTable,
   type IssueLinkActions,
 } from '../primitives';
+import { IssueKeyPresenter, type IssueRefView } from './IssueKeyPresenter';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
 
 /** A link straight to an issue (`…/browse/ONE-12`), drawn as its key. */
-const BROWSE = /\/browse\/([A-Z][A-Z0-9_]*-\d+)\/?(?:[?#].*)?$/;
+const BROWSE = new RegExp(
+  String.raw`/browse/(${ISSUE_KEY_SOURCE})/?(?:[?#].*)?$`,
+);
 
 /** Draws an embedded file, named by its file name. */
 export type RenderAttachment = (name: string, block: boolean) => ReactNode;
@@ -53,14 +57,26 @@ export function RichLinkPresenter({
   href,
   linkFor,
   onOpenUrl,
+  issueRef,
   children,
 }: {
   href: string;
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
+  /** Keys drawn as rows draw them (`LinkedTextPresenter`'s `issueRef`). */
+  issueRef?: (key: string) => IssueRefView | undefined;
   children: ReactNode;
 }) {
   const issueKey = BROWSE.exec(href)?.[1];
+  if (issueKey && issueRef) {
+    return (
+      <IssueKeyPresenter
+        issueKey={issueKey}
+        keyLink={linkFor(issueKey)}
+        {...issueRef(issueKey)}
+      />
+    );
+  }
   if (issueKey) {
     return (
       <IssueLink issueKey={issueKey} variant="inline" {...linkFor(issueKey)} />
@@ -82,18 +98,22 @@ interface MarkdownPresenterProps {
   onOpenUrl: (url: string) => void;
   /** Draws an embedded file, named by its file name; a quiet chip without it. */
   renderAttachment?: RenderAttachment;
+  /** Keys drawn as rows draw them (an Assistant answer). */
+  issueRef?: (key: string) => IssueRefView | undefined;
   boxed?: boolean;
 }
 
 /**
  * Jira rich text, drawn: headings, lists, code, quotes, tables and links.
- * Issue keys become issue links; web links open in the browser. No HTML.
+ * Issue keys become issue links, `@Full Name` mentions, as `RichTextPresenter`
+ * draws them from ADF; web links open in the browser. No HTML.
  */
 export function MarkdownPresenter({
   text,
   linkFor,
   onOpenUrl,
   renderAttachment,
+  issueRef,
   boxed,
 }: MarkdownPresenterProps) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
@@ -107,6 +127,8 @@ export function MarkdownPresenter({
               key={index}
               text={node.text}
               linkFor={linkFor}
+              mentions
+              issueRef={issueRef}
             />
           );
         case 'break':
@@ -132,6 +154,7 @@ export function MarkdownPresenter({
               href={node.href}
               linkFor={linkFor}
               onOpenUrl={onOpenUrl}
+              issueRef={issueRef}
             >
               {inline(node.children)}
             </RichLinkPresenter>

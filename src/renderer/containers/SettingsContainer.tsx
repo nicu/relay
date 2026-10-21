@@ -53,6 +53,7 @@ const ICONS: Record<SettingsSectionId, IconName> = {
   keyboard: 'keyboard',
   jira: 'sync',
   flow: 'flow',
+  assistant: 'sparkle',
   model: 'sparkle',
   integrations: 'plug',
   data: 'database',
@@ -276,6 +277,7 @@ export function SettingsContainer({
         : page.groups.map((group, index) => ({
             key: `${index}:${group.title}`,
             title: group.title || undefined,
+            crumb: group.note && `· ${group.note}`,
             rows: group.rows.map(rowNode),
           }));
   }

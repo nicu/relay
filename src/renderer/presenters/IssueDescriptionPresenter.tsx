@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
+  FieldSection,
   GhostButton,
   Skeleton,
   SyncMark,
@@ -12,20 +13,22 @@ import { RichTextPresenter } from './RichTextPresenter';
 import { TextEditPresenter } from './TextEditPresenter';
 import styles from './IssueDescriptionPresenter.module.css';
 
+/** A text field edited in place: the editor, and Save / Cancel. */
+export interface FieldEditing {
+  /** A `RichTextEditor`. */
+  editor: ReactNode;
+  saveShortcut?: string;
+  onSave: () => void;
+  onCancel: () => void;
+}
+
 export interface IssueDescriptionPresenterProps {
   /** `loading` before the first fetch; `unavailable` when it can't happen now. */
   state: 'loading' | 'unavailable' | 'ready';
   /** Why it's unavailable. */
   message?: string;
-  /**
-   * What the heading says: "Description" by default; the field tabs
-   * (`Description · Testing instructions`) when the issue has rich-text fields.
-   */
-  heading?: ReactNode;
   /** Markdown; '' when the issue has none. */
   text: string;
-  /** Said when the text is empty: "No description." by default. */
-  emptyText?: string;
   /** Jira's ADF, when it was stored: drawn in place of the Markdown. */
   adf?: unknown;
   linkFor: (key: string) => IssueLinkActions & { href: string };
@@ -36,21 +39,19 @@ export interface IssueDescriptionPresenterProps {
   /** A description change not in Jira yet, or refused. */
   mark?: SyncMarkView;
   /** Being edited: the editor (a `RichTextEditor`), and Save / Cancel. */
-  editing?: {
-    editor: ReactNode;
-    saveShortcut?: string;
-    onSave: () => void;
-    onCancel: () => void;
-  };
+  editing?: FieldEditing;
+  /** The Assistant's suggestion waiting for it (`FieldSuggestionPresenter`), over the text. */
+  suggestion?: ReactNode;
+  /** A generation (`issue.generateField`) couldn't start: why. */
+  error?: string;
+  sectionRef?: Ref<HTMLElement>;
 }
 
-/** "Description" (or a rich-text field) and its rich text, in full. */
+/** "Description" and the issue's rich text, in full. */
 export function IssueDescriptionPresenter({
   state,
   message,
-  heading,
   text,
-  emptyText = 'No description.',
   adf,
   linkFor,
   onOpenUrl,
@@ -58,18 +59,26 @@ export function IssueDescriptionPresenter({
   onEdit,
   mark,
   editing,
+  suggestion,
+  error,
+  sectionRef,
 }: IssueDescriptionPresenterProps) {
   return (
-    <section className={styles.section}>
-      <span className={styles.heading}>
-        {heading ?? <Text variant="sideHeading">Description</Text>}
-        {mark && <SyncMark {...mark} size="xs" />}
-        {onEdit && !editing && (
-          <span className={styles.edit}>
-            <GhostButton label="Edit" onClick={onEdit} />
-          </span>
-        )}
-      </span>
+    <FieldSection
+      sectionRef={sectionRef}
+      active={!!suggestion}
+      heading={
+        <>
+          <Text variant="sideHeading">Description</Text>
+          {mark && <SyncMark {...mark} size="xs" />}
+        </>
+      }
+      actions={
+        onEdit && !editing && <GhostButton label="Edit" onClick={onEdit} />
+      }
+    >
+      {error && <Text variant="error">{error}</Text>}
+      {suggestion}
       {editing ? (
         <TextEditPresenter
           editor={editing.editor}
@@ -94,8 +103,8 @@ export function IssueDescriptionPresenter({
           renderAttachment={renderAttachment}
         />
       ) : (
-        <Text variant="detailMuted">{emptyText}</Text>
+        !suggestion && <Text variant="detailMuted">No description.</Text>
       )}
-    </section>
+    </FieldSection>
   );
 }

@@ -6,7 +6,7 @@ import { eventActor, eventText } from '../../shared/inbox-text';
 import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
 import type { Issue } from '../../shared/data/models';
 import { RULE_SCOPE } from '../../shared/data/queries';
-import { scopeText } from '../../shared/rules/text';
+import { noChangeText, scopeText } from '../../shared/rules/text';
 import {
   ASSIGNED_OR_REPORTED,
   builtInRule,
@@ -1052,6 +1052,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         ...(turn.messageId ? { messageId: turn.messageId } : {}),
         ...(!turn.issueKey && scope ? { title: scopeText(scope) } : {}),
         ...(failed ? { error: turn.error ?? 'The Assistant failed' } : {}),
+        ...(failed && turn.reason === 'no-change' ? { noChange: true } : {}),
       },
       createdAt: at,
       resolvedAt: null,
@@ -1074,7 +1075,9 @@ export function createRulesService(deps: RulesServiceDeps) {
             : (turn.issueKey ??
               (scope ? `Assistant · ${scopeText(scope)}` : 'Assistant')),
           body: failed
-            ? `${recipeName} failed: ${turn.error ?? 'the Assistant failed'}`
+            ? turn.reason === 'no-change'
+              ? noChangeText(recipeName, turn.issueKey)
+              : `${recipeName} failed: ${turn.error ?? 'the Assistant failed'}`
             : `${recipeName} ready to review`,
           issueKey: turn.issueKey,
           ruleId,

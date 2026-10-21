@@ -201,8 +201,10 @@ export interface MutationMap {
   }>;
   /** Deletes conversations with their messages (a running turn is stopped). */
   conversationDelete: Spec<{ ids: string[] }>;
-  /** Replaces a draft's text (Edit). */
+  /** Replaces a draft's text, or a plain answer's (Edit). */
   messageDraftEdit: Spec<{ id: string; text: string }>;
+  /** Removes an answer from its conversation (a plain answer's Discard). */
+  messageDelete: Spec<{ id: string }>;
   /** Discards a draft, or brings a discarded one back (`draft`). */
   messageDraftState: Spec<{ id: string; state: 'draft' | 'discarded' }>;
 }
@@ -264,6 +266,7 @@ export const MUTATION_TOPICS: {
   conversationDelete: [topics.conversations()],
   messageDraftEdit: [topics.conversations()],
   messageDraftState: [topics.conversations()],
+  messageDelete: [topics.conversations()],
 };
 
 /** The topics a mutation with these params touches. */

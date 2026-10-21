@@ -1,0 +1,42 @@
+/* The Assistant's text waiting for the user. */
+
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  margin: var(--suggestion-bleed);
+  padding: var(--suggestion-pad);
+  border-radius: var(--radius-xl);
+  background: var(--suggestion-bg);
+  box-shadow:
+    inset var(--suggestion-bar) 0 0 var(--sel),
+    0 0 0 var(--hairline) var(--suggestion-ring);
+}
+
+.suggestionHead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-7);
+  margin-bottom: var(--sp-6);
+  color: var(--sel-ink);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+
+.meta {
+  color: var(--faint);
+  font-weight: var(--weight-regular);
+}
+
+.suggestionFoot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  margin-top: var(--sp-8);
+}
+
+.note {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}

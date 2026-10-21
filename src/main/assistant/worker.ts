@@ -1,6 +1,7 @@
 // The Assistant's utility process (forked by conversations.ts, built to
 // .vite/build/assistant-worker.cjs). Takes one `turn`: settles which
-// repositories to read (Auto), finds the issue's code in them, then lets the
+// repositories to read (Auto), finds the issue's code in them (a recipe that
+// reads code stops there with `notFound` when none mentions it), then lets the
 // model answer the conversation with the code tools and Relay's data tools
 // (run by main over `tool` / `toolResult`). Every step is reported; errors
 // come back in words for the user. Once it has answered (or on stop) main
@@ -83,7 +84,22 @@ async function runTurn(turn: StartTurn) {
           ? `Looking for ${issueKey} in the repositories…`
           : 'Choosing repositories…',
       });
-      resolved = await resolveRepos(turn.code, issueKey, stopSignal);
+      resolved = await resolveRepos(
+        turn.code,
+        issueKey,
+        stopSignal,
+        turn.askWhenUnsure,
+      );
+      // Every candidate's key search came up empty: a recipe that reads
+      // code would only guess.
+      if (resolved.unsure) {
+        send(
+          turn.requireChange
+            ? { type: 'notFound', searched: searchedNames(turn.code) }
+            : { type: 'unsure' },
+        );
+        return;
+      }
       if (issueKey) {
         for (const repo of resolved.repos) {
           found.push({
@@ -92,6 +108,14 @@ async function runTurn(turn: StartTurn) {
           });
         }
         send({ type: 'step', text: codeStep(issueKey, found) });
+        if (
+          turn.requireChange &&
+          found.length > 0 &&
+          found.every(({ code }) => !code)
+        ) {
+          send({ type: 'notFound', searched: searchedNames(turn.code) });
+          return;
+        }
       } else {
         for (const repo of resolved.repos) {
           found.push({ name: repo.name, code: null });
@@ -175,6 +199,14 @@ async function runTurn(turn: StartTurn) {
         name,
         ...(code?.branch ? { branch: code.branch } : {}),
       })),
+      commits: found.flatMap(({ code }) =>
+        (code?.commits ?? []).map((line) => line.split(' ')[0]),
+      ),
+      changed: found.flatMap(({ name, code }) =>
+        (code?.files ?? []).map((file) =>
+          found.length > 1 ? `${name}/${file}` : file,
+        ),
+      ),
       resolution: resolved?.resolution,
       note: resolved?.note,
       toolCalls,
@@ -236,6 +268,15 @@ function keep(output: unknown) {
   return text.length > KEPT_OUTPUT
     ? `${text.slice(0, KEPT_OUTPUT)}\n… (cut)`
     : text;
+}
+
+/**
+ * The repositories the key was looked for in: Auto searched every candidate
+ * (the project's and the mapped ones), picked ids only those.
+ */
+function searchedNames(code: NonNullable<StartTurn['code']>) {
+  const names = [...code.repos, ...code.mapped].map((repo) => repo.name);
+  return [...new Set(names)];
 }
 
 /** What the key search found, as a step. */

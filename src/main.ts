@@ -22,6 +22,7 @@ import { createQueries, type Queries } from './main/data/queries';
 import { createRecipeQueries } from './main/data/recipe-queries';
 import { createConversationQueries } from './main/data/conversation-queries';
 import { createFieldQueries } from './main/data/field-queries';
+import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
 import { keepWindow } from './shared/settings';
 import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
@@ -182,6 +183,7 @@ function startApp() {
       ...createRecipeQueries({ db }),
       ...createConversationQueries({ db, queries: () => queries }),
       ...createFieldQueries({ data, outbox }),
+      ...createFieldSuggestionQueries({ db }),
     };
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
     const mcpTools = createMcpToolset({

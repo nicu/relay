@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { statusView } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -18,20 +19,32 @@ import { IssuePanelContainer } from './IssuePanelContainer';
 export function IssueInspectorContainer({
   issueKey,
   bare,
+  sideSwitch,
 }: {
   issueKey: string | null;
   bare?: boolean;
+  /** First in its header: the side panel's `Issue | ✦ Assistant` switch. */
+  sideSwitch?: ReactNode;
 }) {
   if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
-  return <IssueInspector key={issueKey} issueKey={issueKey} bare={bare} />;
+  return (
+    <IssueInspector
+      key={issueKey}
+      issueKey={issueKey}
+      bare={bare}
+      sideSwitch={sideSwitch}
+    />
+  );
 }
 
 function IssueInspector({
   issueKey,
   bare,
+  sideSwitch,
 }: {
   issueKey: string;
   bare?: boolean;
+  sideSwitch?: ReactNode;
 }) {
   const details = useIssueDetails(issueKey);
   const linkFor = useIssueLinks();
@@ -58,6 +71,7 @@ function IssueInspector({
       header={
         !bare && (
           <InboxDetailHeaderPresenter
+            sideSwitch={sideSwitch}
             issueKey={issueKey}
             status={issue ? statusView(issue.status) : undefined}
             type={issueTypeView(issue?.type)}

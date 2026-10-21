@@ -14,9 +14,10 @@ interface ToolButtonProps {
   tone?: 'pin';
   /**
    * `md`: 30×28 (title bar, toolbars). `header`: 28×26 (a panel header's
-   * actions). `sm`: a 20×18 inline button (an event's ⋯ menu).
+   * actions). `sm`: a 20×18 inline button (an event's ⋯ menu). `chat`:
+   * 26×24, an Assistant answer's footer tools.
    */
-  size?: 'md' | 'header' | 'sm';
+  size?: 'md' | 'header' | 'sm' | 'chat';
   /** For buttons that open a menu. */
   popup?: boolean;
   /** Its menu is open: keep it highlighted. */
@@ -30,6 +31,7 @@ const SIZE_CLASS = {
   md: styles.button,
   header: `${styles.button} ${styles.header}`,
   sm: `${styles.button} ${styles.sm}`,
+  chat: `${styles.button} ${styles.chat}`,
 };
 
 /** Borderless icon button used in the title bar, toolbars and panel headers. */
@@ -74,7 +76,7 @@ export function ToolButton({
         size={
           size === 'sm'
             ? 'sm'
-            : size === 'header'
+            : size === 'header' || size === 'chat'
               ? 'header'
               : icon === 'menu'
                 ? 'md'

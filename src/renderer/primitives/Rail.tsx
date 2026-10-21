@@ -12,42 +12,50 @@ export interface RailAction {
   onClick: () => void;
 }
 
-/** One section of the issue page's right panel: Details, Development, … */
+/**
+ * One section of the issue page's right panel: Details, Development, …
+ * Without a `title`, no heading row (the Assistant context's issue card);
+ * `label` names it then.
+ */
 export function RailSection({
   title,
+  label,
   count,
   actions = [],
   children,
 }: {
-  title: string;
+  title?: string;
+  label?: string;
   count?: number;
   actions?: RailAction[];
   children: ReactNode;
 }) {
   return (
-    <section className={styles.section} aria-label={title}>
-      <div className={styles.heading}>
-        {title}
-        {count !== undefined && <span className={styles.count}>{count}</span>}
-        <span className={styles.actions}>
-          {actions.map((action) => (
-            <button
-              key={action.label}
-              type="button"
-              className={styles.action}
-              aria-label={action.icon ? action.label : undefined}
-              title={action.title ?? (action.icon ? action.label : undefined)}
-              onClick={action.onClick}
-            >
-              {action.icon ? (
-                <Icon name={action.icon} size="sm" />
-              ) : (
-                action.label
-              )}
-            </button>
-          ))}
-        </span>
-      </div>
+    <section className={styles.section} aria-label={title ?? label}>
+      {title !== undefined && (
+        <div className={styles.heading}>
+          {title}
+          {count !== undefined && <span className={styles.count}>{count}</span>}
+          <span className={styles.actions}>
+            {actions.map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                className={styles.action}
+                aria-label={action.icon ? action.label : undefined}
+                title={action.title ?? (action.icon ? action.label : undefined)}
+                onClick={action.onClick}
+              >
+                {action.icon ? (
+                  <Icon name={action.icon} size="sm" />
+                ) : (
+                  action.label
+                )}
+              </button>
+            ))}
+          </span>
+        </div>
+      )}
       {children}
     </section>
   );
@@ -171,16 +179,22 @@ export function ReleaseMark({ done }: { done: boolean }) {
   );
 }
 
-/** A pull request's state: open, changes requested, merged, … */
+/**
+ * A pull request's state: open, changes requested, merged, …; a field's
+ * `✦ Suggestion` (`icon` leads it).
+ */
 export function StatePill({
   tone,
+  icon,
   children,
 }: {
   tone: 'ok' | 'sel' | 'rev' | 'bad' | 'muted';
+  icon?: IconName;
   children: ReactNode;
 }) {
   return (
     <span className={`${styles.pill} ${styles[`pill_${tone}`]}`}>
+      {icon && <Icon name={icon} size="xs" />}
       {children}
     </span>
   );

@@ -35,6 +35,12 @@ export interface VirtualWindowOptions {
    * covers (`--virtual-sticky-top`, read from the list's own style).
    */
   outerScroll?: boolean;
+  /**
+   * Stays at the end (a chat): while the view is at the bottom, or within
+   * a row of it, rows that come or grow keep it there; scrolled up to read,
+   * it stays put. It starts at the end.
+   */
+  followEnd?: boolean;
 }
 
 export interface VirtualWindow {
@@ -63,6 +69,8 @@ export interface VirtualWindow {
     inset?: number,
     align?: 'nearest' | 'start',
   ) => void;
+  /** Scrolls to the end; with `followEnd`, it follows the end again. */
+  scrollToEnd: () => void;
 }
 
 /** The nearest ancestor that scrolls vertically. */
@@ -121,6 +129,7 @@ export function useVirtualWindow({
   paddingEnd = 0,
   overscan = 240,
   outerScroll = false,
+  followEnd = false,
 }: VirtualWindowOptions): VirtualWindow {
   const [viewport, setViewport] = useState({ top: 0, size: 0 });
   const measured = useRef(new Map<string, number>());
@@ -142,6 +151,19 @@ export function useVirtualWindow({
   const layout = useRef({ starts, sizes, keys });
   layout.current = { starts, sizes, keys };
 
+  // `followEnd`: whether the view is at the end, as the user last left it.
+  // Any move up lets go; reaching the bottom again follows.
+  const following = useRef(true);
+  const follow = useRef(followEnd);
+  follow.current = followEnd;
+  const toEnd = useCallback(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+    const { scroller } = frameOf(element, outerScroll);
+    const end = scroller.scrollHeight - scroller.clientHeight;
+    if (scroller.scrollTop < end) scroller.scrollTop = end;
+  }, [scrollRef, outerScroll]);
+
   // Track scroll position and viewport size: the list's own, or its part of
   // the outer scroller's (which moves when the content above it resizes).
   useLayoutEffect(() => {
@@ -157,17 +179,47 @@ export function useVirtualWindow({
       );
     };
     read();
-    scroller.addEventListener('scroll', read, { passive: true });
-    const observer = new ResizeObserver(read);
+    // Scrolling says whether it follows the end: at the bottom it does; a
+    // move up (not the content shrinking under it) lets go.
+    let last = scroller.scrollTop;
+    const onScroll = () => {
+      read();
+      const top = scroller.scrollTop;
+      const up = top < last;
+      last = top;
+      if (!follow.current) return;
+      if (scroller.scrollHeight - top - scroller.clientHeight <= 1)
+        following.current = true;
+      else if (up) following.current = false;
+    };
+    // The wheel lets go at once, before its scroll event: a render in
+    // between (an answer streaming) would otherwise pull it back down.
+    const onWheel = (event: WheelEvent) => {
+      if (follow.current && event.deltaY < 0) following.current = false;
+    };
+    // A resize (the window, the box under it growing) keeps it at the end.
+    const onResize = () => {
+      read();
+      if (follow.current && following.current) toEnd();
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    scroller.addEventListener('wheel', onWheel, { passive: true });
+    const observer = new ResizeObserver(onResize);
     observer.observe(scroller);
     if (scroller !== element) {
       for (const child of scroller.children) observer.observe(child);
     }
     return () => {
-      scroller.removeEventListener('scroll', read);
+      scroller.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('wheel', onWheel);
       observer.disconnect();
     };
-  }, [scrollRef, outerScroll]);
+  }, [scrollRef, outerScroll, toEnd]);
+
+  // Following the end: rows that came or were measured taller keep it there.
+  useLayoutEffect(() => {
+    if (followEnd && following.current) toEnd();
+  });
 
   // One observer per list measures every rendered row. Created on first use:
   // row refs attach during commit, before any effect of this render runs.
@@ -291,6 +343,11 @@ export function useVirtualWindow({
     [scrollRef, paddingStart, paddingEnd, outerScroll],
   );
 
+  const scrollToEnd = useCallback(() => {
+    following.current = true;
+    toEnd();
+  }, [toEnd]);
+
   return {
     items,
     totalSize,
@@ -302,5 +359,6 @@ export function useVirtualWindow({
     sizeOf,
     indexAt,
     scrollIntoView,
+    scrollToEnd,
   };
 }

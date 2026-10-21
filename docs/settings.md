@@ -4,9 +4,10 @@ One modal over the current screen in the main window (visual spec: `reference/se
 
 ## Registry (`src/shared/settings.ts`)
 
-- **Sections** in nav order, grouped: App (General, Appearance, Notifications, Keyboard shortcuts) · Jira (Account & sync, Workflow & rules) · Assistant (Model, MCP & integrations) · Data (Data & privacy, About).
+- **Sections** in nav order, grouped: App (General, Appearance, Notifications, Keyboard shortcuts) · Jira (Account & sync, Workflow & rules) · Assistant (Assistant, Model, MCP & integrations) · Data (Data & privacy, About).
 - **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`, `assistant`, `repos`), its options, and either a preference key (a stored value) or a command id (a button runs it).
 - **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, GitHub, crash reports, release notes, licenses.
+- A group can carry a quiet `note` beside its title (Quick actions: "· drag to reorder").
 - Search matches label, description, group and section names; results are grouped by section with a breadcrumb, and the nav shows hit counts.
 
 ## Values
@@ -36,6 +37,9 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - Run rules after sync. (Run history is kept for _Keep history for_, under Account & sync.) (Asking before Jira changes is per rule. Rule changes apply to new events; Flow → Rules → ⋯ → Apply rules to existing events applies them to stored ones.)
   - Testing instructions field (picked from the site's fields; auto by default) and its template text (learned, editable).
   - Import… / Export….
+- **Assistant** (visual spec: `reference/assistant/04-settings-assistant`; what the Assistant offers by default, everything changeable per chat):
+  - Quick actions (`quickActions`): a checklist of every issue recipe, the shipped defaults ticked first (`DEFAULT_QUICK_ACTIONS.issue` in shared/recipes.ts: Description from code, Testing instructions, Release notes, Summary; `quickActionRows`), dragged to reorder; recipes that need code are marked `needs code`. Ticking or dragging saves the whole list; null means the defaults still stand. "+ Custom prompt…" makes a recipe, ticks it and opens it in Recipes. The title's note says "drag to reorder".
+  - Code: Use code from repositories (`useCode`; off, a new chat starts without its Code chip); then each linked repository and how Auto finds it ("matched for INSURANCE, PAY · auto", or "not matched yet" when it serves no project), each opening Model › Repositories, or "Add a repository…" while there is none.
 - **Model** (the Assistant, docs/assistant.md; preference `assistant`):
   - Provider: Off (the Assistant doesn't run; its draft entries say to choose a model) or OpenAI-compatible (any server with that API, local or remote).
   - Connection: endpoint URL; model (picked from the endpoint's list once a test has listed it, typed otherwise); API key (write-only: typed, saved to the keychain on Enter or blur, then shown only as "Stored in the keychain", with Remove); status with Test (`assistant.testConnection`: `GET {endpoint}/models`, Connected with the number of models, or why not, such as "Can't reach … Is the server running?"). The page tests once when shown while the Assistant is on, and again after the key changes; a new endpoint clears the last result.
@@ -51,7 +55,7 @@ One modal over the current screen in the main window (visual spec: `reference/se
 The command `settings.open { section? }` (window host) opens the modal, from:
 
 - ⌘, and the app menu ("Settings…");
-- the sidebar footer button;
+- the sidebar footer button (the cog);
 - ⌘K ("Settings", plus a "Settings › <row>" entry for every available row);
 - links elsewhere in the app (Flow → Rules).
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, Composer } from '../primitives';
+import { Button, Composer, Text } from '../primitives';
 
 interface ConversationComposerPresenterProps {
   /** The editor (a `RichTextEditor`, composer variant). */
@@ -9,38 +9,61 @@ interface ConversationComposerPresenterProps {
   /** Nothing written yet: Ask is disabled. */
   empty: boolean;
   onAsk: () => void;
-  /** A turn is queued or running: Stop beside Ask. */
+  /** A turn is queued or running: `Stop · Esc` in place of Ask. */
   onStop?: () => void;
+  /** Chips at the start of the row (a new chat's scope). */
+  chips?: ReactNode;
+  /** What the box's keys do (`/ recipes · @ people · # issues`), after the chips. */
+  hint?: string;
 }
 
-/** The box docked under a conversation: a follow-up in plain words. */
+/**
+ * The Assistant's ask box, the same wherever the chat sits: the editor,
+ * then its row (chips, the keys' hint, Ask). While the Assistant writes,
+ * its Ask button is `Stop · Esc` (reference/assistant-current §2). Where
+ * it sits (a dock line, padding) is its layout's.
+ */
 export function ConversationComposerPresenter({
   editor,
   shortcut,
   empty,
   onAsk,
   onStop,
+  chips,
+  hint,
 }: ConversationComposerPresenterProps) {
   return (
     <Composer
       editor={editor}
+      docked={false}
       actions={
-        onStop && (
-          <Button size="xs" variant="flat" onClick={onStop}>
-            Stop
-          </Button>
-        )
+        <>
+          {chips}
+          {hint && <Text variant="detailFaint">{hint}</Text>}
+        </>
       }
       primary={
-        <Button
-          size="xs"
-          variant="primary"
-          shortcut={shortcut}
-          disabled={empty}
-          onClick={onAsk}
-        >
-          Ask
-        </Button>
+        onStop ? (
+          <Button
+            size="xs"
+            variant="default"
+            lead="stop"
+            shortcut="Esc"
+            onClick={onStop}
+          >
+            Stop
+          </Button>
+        ) : (
+          <Button
+            size="xs"
+            variant="primary"
+            shortcut={shortcut}
+            disabled={empty}
+            onClick={onAsk}
+          >
+            Ask
+          </Button>
+        )
       }
     />
   );

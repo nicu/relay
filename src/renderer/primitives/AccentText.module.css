@@ -1,0 +1,27 @@
+.accent {
+  color: var(--sel-ink);
+}
+
+.link {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--sel-ink);
+  font: inherit;
+}
+
+.medium {
+  font-weight: var(--weight-medium);
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--sp-2);
+}
+
+.link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
+}

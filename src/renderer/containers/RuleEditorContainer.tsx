@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RuleEntry } from '../../shared/data/rules';
 import type { Rule } from '../../shared/rules/model';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useLocalUndo } from '../hooks/useLocalUndo';
+import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
 import {
   clearRuleDraft,
   editRuleDraft,
@@ -26,7 +27,7 @@ const SAVED_FLASH = 1500;
 
 /** The right panel on Flow → Rules: the open rule's editor. */
 export function RuleEditorContainer() {
-  const [cursor] = useRulesCursor();
+  const cursor = useRulesCursor();
   const rules = useRules();
   const all = rules.data?.rules;
   const entry = all?.find((e) => e.rule.id === cursor.current);
@@ -99,22 +100,10 @@ function RuleEditor({
   useCommandHandler('rules.save', saveDraft);
   useCommandHandler('rules.restore', restore);
 
-  // ⌘⌫ in a text field deletes text, not the rule.
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    const editing = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
-    if (
-      editing &&
-      (event.metaKey || event.ctrlKey) &&
-      event.key === 'Backspace'
-    ) {
-      event.stopPropagation();
-    }
-  };
   return (
     <DetailPanelLayout
       name="rule-editor"
-      onKeyDown={onKeyDown}
+      onKeyDown={keepDeleteInTextFields}
       header={<EditorHeaderPresenter icon="rule" title="Rule" saved={saved} />}
       body={
         <RuleFormContainer

@@ -12,8 +12,15 @@ interface EventBlockProps {
   separated?: boolean;
   /** Drawn quieter (a hidden change). */
   dim?: boolean;
+  /**
+   * No background under the cursor or an open menu (a chat, whose turns are
+   * cards and bubbles of their own).
+   */
+  quiet?: boolean;
   /** Shown on hover or with the cursor on it (the ⋯ menu button). */
   action?: ReactNode;
+  /** The action always shows, not only on hover (a chat's). */
+  actionShown?: boolean;
   /** Accessible name. */
   label?: string;
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
@@ -30,7 +37,9 @@ export function EventBlock({
   focused,
   separated,
   dim,
+  quiet,
   action,
+  actionShown,
   label,
   onContextMenu,
   children,
@@ -39,7 +48,7 @@ export function EventBlock({
     styles.event,
     separated && styles.separated,
     unread && styles.unread,
-    (active || focused) && styles.active,
+    (active || focused) && !quiet && styles.active,
     dim && styles.dim,
   ]
     .filter(Boolean)
@@ -47,7 +56,15 @@ export function EventBlock({
   return (
     <div className={className} aria-label={label} onContextMenu={onContextMenu}>
       <div className={styles.content}>{children}</div>
-      {action && <span className={styles.action}>{action}</span>}
+      {action && (
+        <span
+          className={
+            actionShown ? `${styles.action} ${styles.shown}` : styles.action
+          }
+        >
+          {action}
+        </span>
+      )}
     </div>
   );
 }

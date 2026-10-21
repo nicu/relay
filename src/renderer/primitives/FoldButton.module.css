@@ -20,3 +20,21 @@
   outline: none;
   box-shadow: 0 0 0 var(--focus-ring) var(--sel);
 }
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.named {
+  flex: none;
+  font-weight: var(--weight-medium);
+}
+
+.detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

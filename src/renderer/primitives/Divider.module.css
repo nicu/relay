@@ -11,3 +11,11 @@
   margin: 0 var(--sp-4);
   background: var(--line);
 }
+
+/* Between two columns, their full height. */
+.column {
+  flex: none;
+  align-self: stretch;
+  width: var(--hairline);
+  background: var(--line);
+}

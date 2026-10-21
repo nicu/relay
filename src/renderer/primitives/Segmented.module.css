@@ -10,6 +10,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--sp-6);
   height: var(--segment-label-h);
   padding: 0 var(--sp-10);
   border: 0;
@@ -18,6 +19,8 @@
   color: var(--muted);
   font-size: var(--text-control);
   white-space: nowrap;
+  /* A key in a segment's label is the segment's colour. */
+  --key-ink: currentColor;
 }
 
 .segment:hover {

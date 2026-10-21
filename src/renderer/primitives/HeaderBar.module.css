@@ -16,6 +16,12 @@
   white-space: nowrap;
 }
 
+.toolbar {
+  gap: var(--sp-4);
+  height: var(--panel-toolbar-h);
+  padding: 0 var(--sp-8) 0 var(--sp-12);
+}
+
 .sheet {
   height: var(--sheet-header-h);
   padding: 0 var(--sp-10) 0 var(--sp-18);

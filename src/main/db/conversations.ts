@@ -1,5 +1,6 @@
 // Conversations with the Assistant and their messages (tables
-// `conversations`, `conversation_messages`, 0022_conversations.sql). Local
+// `conversations`, `conversation_messages`, 0022_conversations.sql; its
+// `repo_question` column, 0025_repo_questions.sql). Local
 // only: nothing here reaches Jira. JSON columns hold the shared shapes
 // (shared/conversations.ts).
 
@@ -32,6 +33,8 @@ export interface ConversationsRepository {
   addMessage(message: ConversationMessage): void;
   /** Replaces a stored message's fields (its place stays). */
   saveMessage(message: ConversationMessage): void;
+  /** Deletes one message (a repository question retried). */
+  removeMessage(id: string): void;
   /** Each conversation's newest user or assistant message. */
   lastMessages(): Map<
     string,
@@ -41,8 +44,10 @@ export interface ConversationsRepository {
   withWaitingDrafts(): Set<string>;
   /** Conversations with a user or assistant message containing `text`. */
   matchingMessages(text: string): Set<string>;
-  /** Issue summaries the app holds, by key. */
-  issueSummaries(keys: string[]): Map<string, string>;
+  /** Issue summaries and type names the app holds, by key. */
+  issueSummaries(
+    keys: string[],
+  ): Map<string, { summary: string; type: string }>;
   snapshot(ids: string[]): ConversationSnapshot[];
   /** Puts snapshots back as they were (replacing what's there now). */
   restore(snapshots: ConversationSnapshot[]): void;
@@ -85,6 +90,7 @@ interface MessageRow {
   tool: string | null;
   error: string | null;
   reason: string | null;
+  repo_question: string | null;
   created_at: number;
 }
 
@@ -134,6 +140,10 @@ function toMessage(row: MessageRow): ConversationMessage {
   if (tool) message.tool = tool;
   if (row.error) message.error = row.error;
   if (row.reason) message.reason = row.reason as ConversationMessage['reason'];
+  const question = optional<ConversationMessage['repoQuestion']>(
+    row.repo_question,
+  );
+  if (question) message.repoQuestion = question;
   return message;
 }
 
@@ -168,19 +178,22 @@ export function createConversationsRepository(
   const selectMessage = db.prepare(
     'SELECT * FROM conversation_messages WHERE id = ?',
   );
+  const deleteMessage = db.prepare(
+    'DELETE FROM conversation_messages WHERE id = ?',
+  );
   const nextSeq = db.prepare(
     'SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM conversation_messages WHERE conversation_id = ?',
   );
   const insertMessage = db.prepare(
     `INSERT OR REPLACE INTO conversation_messages
        (id, conversation_id, seq, role, text, recipe_id, draft, basis, steps,
-        tool, error, reason, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        tool, error, reason, repo_question, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const updateMessage = db.prepare(
     `UPDATE conversation_messages SET
        role = ?, text = ?, recipe_id = ?, draft = ?, basis = ?, steps = ?,
-       tool = ?, error = ?, reason = ?
+       tool = ?, error = ?, reason = ?, repo_question = ?
      WHERE id = ?`,
   );
   const selectLast = db.prepare(
@@ -200,7 +213,9 @@ export function createConversationsRepository(
     `SELECT DISTINCT conversation_id FROM conversation_messages
       WHERE role IN ('user', 'assistant') AND text LIKE ? ESCAPE '\\'`,
   );
-  const selectSummary = db.prepare('SELECT summary FROM issues WHERE key = ?');
+  const selectSummary = db.prepare(
+    'SELECT summary, issue_type AS type FROM issues WHERE key = ?',
+  );
 
   const writeMessage = (message: ConversationMessage, seq: number) =>
     insertMessage.run(
@@ -216,6 +231,7 @@ export function createConversationsRepository(
       stringify(message.tool),
       message.error ?? null,
       message.reason ?? null,
+      stringify(message.repoQuestion),
       message.createdAt,
     );
 
@@ -273,8 +289,12 @@ export function createConversationsRepository(
         stringify(m.tool),
         m.error ?? null,
         m.reason ?? null,
+        stringify(m.repoQuestion),
         m.id,
       );
+    },
+    removeMessage: (id) => {
+      deleteMessage.run(id);
     },
     lastMessages: () => {
       const rows = selectLast.all() as unknown as {
@@ -303,10 +323,12 @@ export function createConversationsRepository(
         ).map((row) => row.conversation_id),
       ),
     issueSummaries: (keys) => {
-      const found = new Map<string, string>();
+      const found = new Map<string, { summary: string; type: string }>();
       for (const key of new Set(keys)) {
-        const row = selectSummary.get(key) as { summary: string } | undefined;
-        if (row) found.set(key, row.summary);
+        const row = selectSummary.get(key) as
+          | { summary: string; type: string }
+          | undefined;
+        if (row) found.set(key, { summary: row.summary, type: row.type });
       }
       return found;
     },

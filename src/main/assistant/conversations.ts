@@ -1,7 +1,8 @@
 // Conversations with the Assistant (docs/assistant.md › Conversations):
 // store `assistant.turns`; `assistant.startConversation`, `assistant.send`,
 // `assistant.runRecipe`, `assistant.stop`, `assistant.regenerate`,
-// `assistant.applyDraft`. Turns queue and run one at a time, each in its own
+// `assistant.applyDraft`, and the repository question's answers. Turns
+// queue and run one at a time, each in its own
 // utility process (worker.ts); what they write is stored in `conversations`
 // / `conversation_messages`. Rules run recipes headless through
 // `assistant.runRecipe` and watch `assistant.turns` for theirs finishing.
@@ -13,20 +14,31 @@ import { z } from 'zod';
 import {
   endpointUrl,
   type AssistantTurn,
+  type DraftBasis,
+  type RepoChoice,
   type TurnOrigin,
 } from '../../shared/assistant';
 import {
-  CONTEXT_PARTS,
+  defaultIssueContext,
+  notFoundText,
   type Conversation,
   type ConversationMessage,
   type ConversationScope,
   type ContextPart,
   type MessageDraft,
+  type RepoAnswer,
+  type RepoQuestion,
 } from '../../shared/conversations';
 import { mutationTopics } from '../../shared/data/mutations';
 import { topics, type Topic } from '../../shared/data/topics';
 import { markdownAdf } from '../../shared/markdown-adf';
-import type { Recipe } from '../../shared/recipes';
+import type { FieldTarget } from '../../shared/field-suggestions';
+import {
+  resolveTarget,
+  type DraftTarget,
+  type Recipe,
+} from '../../shared/recipes';
+import type { RichTextField } from '../../shared/rich-fields';
 import { adfToEditor, editorToAdf } from '../../shared/rich-text';
 import type { AppContext } from '../core/context';
 import type { Mutations, RecordUndo } from '../data/mutations';
@@ -40,6 +52,7 @@ import { transaction } from '../db/database';
 import type { McpCaller, McpToolDef, McpToolset } from '../mcp/types';
 import { gatherIssueContext } from './context';
 import {
+  fieldRequest,
   generalInstructions,
   issueInstructions,
   recipeRequest,
@@ -51,7 +64,12 @@ import type {
   StartTurn,
   ToWorker,
 } from './protocol';
-import { repoCandidates, type RepoIssue } from './repositories';
+import {
+  questionCandidates,
+  repoCandidates,
+  type RepoIssue,
+} from './repositories';
+
 export interface ConversationDeps {
   queries: Queries;
   mutations: Mutations;
@@ -120,6 +138,21 @@ class TurnError extends Error {
   }
 }
 
+/** A turn that needs code and has no repository for the project: ask which. */
+class RepoMissing extends Error {
+  constructor(readonly projectKey: string) {
+    super(`No repository serves ${projectKey}.`);
+  }
+}
+
+/** Whether a recipe reads code (or only makes sense with it). */
+const recipeReadsCode = (recipe: Recipe) =>
+  recipe.reads.includes('code') || recipe.needsCode === true;
+
+/** Whether a conversation's repositories were answered "without code". */
+const withoutCode = (repos: RepoChoice) =>
+  Array.isArray(repos) && repos.length === 0;
+
 /** A queued turn: the request it answers, and how. */
 interface Job {
   turnId: string;
@@ -127,6 +160,11 @@ interface Job {
   /** The user message it answers. */
   requestId: string;
   recipe: Recipe | null;
+  /**
+   * Without a recipe, where the answer goes as a draft (✦ Generate for a
+   * field no recipe writes); none: a plain answer.
+   */
+  target?: DraftTarget;
   /** Answering an earlier request again: history stops before it. */
   regenerate: boolean;
 }
@@ -140,6 +178,8 @@ interface Running {
   model: string;
   /** Data tools this turn may call, by name. */
   dataTools: Map<string, McpToolDef>;
+  /** What of Jira the turn was given, for the answer's basis. */
+  read: Pick<DraftBasis, 'comments' | 'reads'>;
 }
 
 /** A title from the first words asked. */
@@ -149,7 +189,10 @@ function titleFrom(text: string) {
 }
 
 /** A general conversation's title from its scope. */
-function scopeTitle(scope: ConversationScope | undefined) {
+function scopeTitle(scope: ConversationScope | undefined): string {
+  if (scope && 'since' in scope && scope.since === 'week') {
+    return `${scopeTitle({ ...scope, since: undefined })} · This week`;
+  }
   switch (scope?.kind) {
     case 'issues':
       return `Issues ${scope.keys.join(', ')}`;
@@ -164,6 +207,25 @@ function scopeTitle(scope: ConversationScope | undefined) {
     default:
       return 'New conversation';
   }
+}
+
+/** Whether a draft target writes to this field. */
+function writesTo(target: DraftTarget, field: FieldTarget) {
+  return field === 'description'
+    ? target.kind === 'description'
+    : target.kind === 'field' && target.fieldId === field;
+}
+
+/** Where a field's text goes, on the issue's fields; null: no such field. */
+function fieldTarget(
+  field: FieldTarget,
+  fields: readonly RichTextField[],
+): DraftTarget | null {
+  if (field === 'description') return { kind: 'description' };
+  const found = fields.find((f) => f.id === field);
+  return found
+    ? { kind: 'field', fieldId: found.id, fieldName: found.name }
+    : null;
 }
 
 /** Every user-facing failure keeps its words; anything else is generic. */
@@ -218,6 +280,11 @@ export function registerConversations(
   // --- Recipes and data tools ---------------------------------------------
 
   const recipes = () => deps.queries.recipes({}).data;
+  /** Preference `useCode`, and whether any repository is linked. */
+  const codeDefaults = (): [boolean, boolean] => {
+    const prefs = stores.get('app.preferences');
+    return [prefs.useCode, prefs.repositories.length > 0];
+  };
   const findRecipe = (id: string | undefined) =>
     id ? (recipes().find((recipe) => recipe.id === id) ?? null) : null;
 
@@ -266,7 +333,9 @@ export function registerConversations(
         input.title?.trim() ||
         (input.issueKey ? input.issueKey : scopeTitle(input.scope)),
       repos: input.repos ?? 'auto',
-      context: input.context ?? (input.issueKey ? [...CONTEXT_PARTS] : []),
+      context:
+        input.context ??
+        (input.issueKey ? defaultIssueContext(...codeDefaults()) : []),
       origin: input.origin ?? { kind: 'app' },
       createdAt: now,
       updatedAt: now,
@@ -304,15 +373,19 @@ export function registerConversations(
     recipe: Recipe | null,
     origin: TurnOrigin,
     regenerate = false,
+    target?: DraftTarget,
+    /** A turn that waited on a repository question runs again under its id. */
+    reuseId?: string,
   ): string => {
-    const turnId = randomUUID();
+    const turnId = reuseId ?? randomUUID();
     const turn: AssistantTurn = {
       id: turnId,
       conversationId: conversation.id,
       ...(conversation.issueKey ? { issueKey: conversation.issueKey } : {}),
       ...(recipe ? { recipeId: recipe.id, recipeName: recipe.name } : {}),
       drafts:
-        !!recipe && recipe.target.kind !== 'note' && !!conversation.issueKey,
+        !!conversation.issueKey &&
+        (recipe ? recipe.target.kind !== 'note' : !!target),
       origin,
       state: 'queued',
       queuedAt: Date.now(),
@@ -324,6 +397,7 @@ export function registerConversations(
       conversationId: conversation.id,
       requestId: request.id,
       recipe,
+      ...(!recipe && target ? { target } : {}),
       regenerate,
     };
     // The user's own questions go before queued rule and scheduled turns.
@@ -402,6 +476,55 @@ export function registerConversations(
     endTurn(job, { state: 'failed', error, reason, messageId });
   };
 
+  /**
+   * Asks which repository to read (a `system` message with a
+   * `repoQuestion`) and parks the turn as `waiting` until it's answered.
+   * `notFound` says which key and where it was looked for.
+   */
+  const pause = (
+    job: Job,
+    kind: RepoQuestion['kind'],
+    projectKey: string,
+    notFound?: { issueKey: string; searched: string[] },
+  ) => {
+    const turn = turns()[job.turnId];
+    if (!turn || (turn.state !== 'queued' && turn.state !== 'running')) return;
+    if (!repo.get(job.conversationId)) {
+      endTurn(job, { state: 'cancelled' });
+      return;
+    }
+    const question: RepoQuestion = {
+      kind,
+      projectKey,
+      ...(notFound
+        ? { issueKey: notFound.issueKey, searched: notFound.searched }
+        : {}),
+      candidates: questionCandidates(
+        kind,
+        stores.get('app.preferences').repositories,
+        projectKey,
+      ),
+      paused: {
+        turnId: job.turnId,
+        requestId: job.requestId,
+        ...(job.target ? { target: job.target } : {}),
+        regenerate: job.regenerate,
+      },
+    };
+    const message = addMessage(job.conversationId, {
+      role: 'system',
+      text: notFound
+        ? notFoundText(notFound.issueKey, notFound.searched)
+        : kind === 'missing'
+          ? `No repository linked for ${projectKey}`
+          : 'Which repository?',
+      repoQuestion: question,
+    });
+    touch(job.conversationId);
+    conversationsChanged();
+    endTurn(job, { state: 'waiting', messageId: message.id });
+  };
+
   /** Writes the answer (with its tool calls before it) and ends the turn. */
   const answer = (job: Job, reply: Extract<FromWorker, { type: 'done' }>) => {
     const turn = turns()[job.turnId];
@@ -411,13 +534,21 @@ export function registerConversations(
       endTurn(job, { state: 'cancelled' });
       return;
     }
-    const target = job.recipe?.target;
+    // A named field is the issue's field of that name, else a comment.
+    const target = !conversation.issueKey
+      ? undefined
+      : job.recipe
+        ? resolveTarget(
+            job.recipe.target,
+            deps.queries.issueRichFields({ key: conversation.issueKey }).data,
+          )
+        : job.target;
     // A draft needs an issue to go to.
     const draft: MessageDraft | undefined =
       target && target.kind !== 'note' && conversation.issueKey
         ? { target, text: reply.text, state: 'draft' }
         : undefined;
-    const model = running.model;
+    const { model, read } = running;
     const message = transaction(context.db, () => {
       for (const call of reply.toolCalls) {
         addMessage(job.conversationId, {
@@ -437,6 +568,9 @@ export function registerConversations(
           ...(reply.repos.length ? { repos: reply.repos } : {}),
           ...(reply.resolution ? { resolution: reply.resolution } : {}),
           ...(reply.note ? { note: reply.note } : {}),
+          ...(reply.commits.length ? { commits: reply.commits } : {}),
+          ...(reply.changed.length ? { changed: reply.changed } : {}),
+          ...read,
           model,
           ms: Date.now() - (turn.startedAt ?? turn.queuedAt),
         },
@@ -463,8 +597,12 @@ export function registerConversations(
   const history = (job: Job, issueKey: string | null): HistoryMessage[] => {
     const messages = repo.messages(job.conversationId);
     const at = messages.findIndex((m) => m.id === job.requestId);
-    // Requests of other turns still waiting aren't history yet.
+    // Requests of other turns still waiting (queued, or on a repository
+    // question) aren't history yet.
     const waiting = new Set(queue.map((queued) => queued.requestId));
+    for (const m of messages) {
+      if (m.repoQuestion?.paused) waiting.add(m.repoQuestion.paused.requestId);
+    }
     const pool = job.regenerate
       ? messages.slice(0, Math.max(at, 0))
       : messages.filter((m) => m.id !== job.requestId && !waiting.has(m.id));
@@ -479,6 +617,7 @@ export function registerConversations(
         .map((m) => m.id),
     );
     return kept.flatMap((m): HistoryMessage[] => {
+      if (m.role === 'system') return [];
       if (m.role === 'tool') {
         return dropped.has(m.id) || !m.tool
           ? []
@@ -502,7 +641,8 @@ export function registerConversations(
   const prepare = (
     job: Job,
     conversation: Conversation,
-  ): { message: StartTurn; tools: McpToolDef[] } => {
+  ): { message: StartTurn; tools: McpToolDef[]; read: Running['read'] } => {
+    const origin = turns()[job.turnId]?.origin ?? { kind: 'app' };
     const prefs = stores.get('app.preferences');
     const settings = prefs.assistant;
     if (settings.provider === 'off' || !settings.model.trim()) {
@@ -524,17 +664,24 @@ export function registerConversations(
     const request = repo.message(job.requestId);
     if (!request) throw new TurnError('The question was deleted.');
 
-    let instructions: string;
+    let instructions: (withCode: boolean) => string;
     let tools: McpToolDef[] = [];
     let repoIssue: RepoIssue | null = null;
+    let read: Running['read'] = {};
     if (key) {
       const details = deps.queries.issueDetails({ key }).data;
       if (!details)
         throw new TurnError(`${key} isn't in Relay yet. Open it first.`);
-      instructions = issueInstructions(
-        gatherIssueContext(deps.queries, key, parts),
-        key,
+      const issue = gatherIssueContext(deps.queries, key, parts);
+      instructions = (withCode) => issueInstructions(issue, key, withCode);
+      const reads = parts.filter(
+        (part): part is NonNullable<DraftBasis['reads']>[number] =>
+          part !== 'code',
       );
+      read = {
+        ...(issue?.comments.length ? { comments: issue.comments.length } : {}),
+        ...(reads.length ? { reads } : {}),
+      };
       repoIssue = {
         key,
         projectKey: details.issue.projectKey,
@@ -543,26 +690,39 @@ export function registerConversations(
       };
     } else {
       tools = dataTools();
-      instructions = generalInstructions(
-        conversation.scope,
-        parts.includes('code'),
-      );
+      instructions = (withCode) =>
+        generalInstructions(conversation.scope, withCode);
     }
 
+    // An issue's chat reads its linked repositories by itself (preference
+    // `useCode`), unless a recipe doesn't read code or a repository question
+    // was answered without code; a general one as its context says.
     let code: StartTurn['code'] = null;
-    if (parts.includes('code')) {
+    const linked = new Set(prefs.repositories.map((r) => r.id));
+    // Picked repositories no longer linked: Auto again.
+    const choice: RepoChoice =
+      conversation.repos !== 'auto' &&
+      conversation.repos.length > 0 &&
+      !conversation.repos.some((id) => linked.has(id))
+        ? 'auto'
+        : conversation.repos;
+    const wantsCode = repoIssue
+      ? prefs.useCode && (!recipe || recipeReadsCode(recipe))
+      : parts.includes('code');
+    if (wantsCode && !withoutCode(choice) && prefs.repositories.length > 0) {
       const candidates = repoCandidates(
         prefs.repositories,
         repoIssue,
-        conversation.repos,
+        choice,
+        prefs.projectRepos,
       );
       if (candidates.repos.length > 0 || candidates.mapped.length > 0) {
         code = candidates;
-      } else if (recipe?.reads.includes('code') && repoIssue) {
+      } else if (repoIssue && recipe && recipeReadsCode(recipe)) {
+        // The user is asked; a rule's turn can't be, so it fails.
+        if (origin.kind === 'app') throw new RepoMissing(repoIssue.projectKey);
         throw new TurnError(
-          conversation.repos === 'auto'
-            ? `No repository serves ${repoIssue.projectKey}. Add one in Settings › Model › Repositories.`
-            : 'None of the picked repositories is linked any more. Pick others, or add one in Settings › Model › Repositories.',
+          `No repository serves ${repoIssue.projectKey}. Add one in Settings › Model › Repositories.`,
           'no-repo',
         );
       }
@@ -575,14 +735,24 @@ export function registerConversations(
         model: settings.model.trim(),
         apiKey,
       },
-      instructions,
+      // Code tools only with repositories to read.
+      instructions: instructions(code !== null),
       history: history(job, key),
-      request: requestText(request, key),
+      request:
+        !recipe && job.target
+          ? fieldRequest(request.text, job.target, key)
+          : requestText(request, key),
       issueKey: key,
       code,
+      // Only the user can be asked, and only about an issue's repositories.
+      askWhenUnsure: !!repoIssue && origin.kind === 'app' && code !== null,
+      // A recipe that reads code never runs on a guess: no change found,
+      // the user is asked (`notFound`) or a rule's turn fails.
+      requireChange:
+        !!repoIssue && !!recipe && recipeReadsCode(recipe) && !!code,
       dataTools: tools.map(toolSpec),
     };
-    return { message, tools };
+    return { message, tools, read };
   };
 
   /** Runs one of Relay's data tools for the worker; the answer is text. */
@@ -605,6 +775,11 @@ export function registerConversations(
     }
   };
 
+  /** The issue's project, as the app holds it or from its key. */
+  const projectOf = (key: string) =>
+    deps.queries.issueDetails({ key }).data?.issue.projectKey ??
+    key.replace(/-\d+$/, '').toUpperCase();
+
   const start = (job: Job) => {
     const conversation = repo.get(job.conversationId)!;
     updateTurn(job.turnId, (turn) => ({
@@ -612,16 +787,20 @@ export function registerConversations(
       state: 'running',
       startedAt: Date.now(),
     }));
-    let prepared: { message: StartTurn; tools: McpToolDef[] };
+    let prepared: ReturnType<typeof prepare>;
     try {
       prepared = prepare(job, conversation);
     } catch (error) {
-      const { error: text, reason } = failure(error);
-      fail(job, text, reason);
+      if (error instanceof RepoMissing) {
+        pause(job, 'missing', error.projectKey);
+      } else {
+        const { error: text, reason } = failure(error);
+        fail(job, text, reason);
+      }
       setImmediate(pump);
       return;
     }
-    const { message, tools } = prepared;
+    const { message, tools, read } = prepared;
     let child: UtilityProcess;
     try {
       child = utilityProcess.fork(
@@ -644,6 +823,7 @@ export function registerConversations(
       timer,
       model: message.endpoint.model,
       dataTools: new Map(tools.map((tool) => [tool.name, tool])),
+      read,
     };
     const mine = () => running?.job.turnId === job.turnId;
     child.on('message', (reply: FromWorker) => {
@@ -675,6 +855,23 @@ export function registerConversations(
         case 'failed':
           fail(job, reply.error);
           break;
+        case 'unsure':
+          pause(job, 'ambiguous', projectOf(conversation.issueKey ?? ''));
+          break;
+        case 'notFound': {
+          const key = conversation.issueKey ?? '';
+          // Only the user is asked; a rule's turn fails, so no draft is
+          // offered for review.
+          if (turns()[job.turnId]?.origin.kind === 'app') {
+            pause(job, 'notFound', projectOf(key), {
+              issueKey: key,
+              searched: reply.searched,
+            });
+          } else {
+            fail(job, `${notFoundText(key, reply.searched)}.`, 'no-change');
+          }
+          break;
+        }
       }
     });
     child.on('exit', () => {
@@ -697,6 +894,12 @@ export function registerConversations(
     }
     if (running?.job.conversationId === conversationId) {
       endTurn(running.job, { state: 'cancelled' });
+    }
+    // A turn waiting on a repository question won't run when it's answered.
+    for (const turn of Object.values(turns())) {
+      if (turn.conversationId === conversationId && turn.state === 'waiting') {
+        updateTurn(turn.id, (t) => ({ ...t, state: 'cancelled' }));
+      }
     }
   };
 
@@ -798,8 +1001,12 @@ export function registerConversations(
         scope: params.scope,
         title: params.issueKey ? undefined : recipe.name,
         repos: params.repos,
+        // A general chat reads code only as Use code says, with a
+        // repository linked.
         context:
-          !params.issueKey && recipe.reads.includes('code')
+          !params.issueKey &&
+          recipe.reads.includes('code') &&
+          codeDefaults().every(Boolean)
             ? ['code']
             : undefined,
         origin,
@@ -837,10 +1044,90 @@ export function registerConversations(
     if (request.recipeId && !recipe) {
       throw new Error('That recipe no longer exists.');
     }
+    // A field's text asked without a recipe drafts for that field again.
+    const target = recipe ? undefined : answered.draft?.target;
     return {
-      turnId: enqueue(conversation, request, recipe, { kind: 'app' }, true),
+      turnId: enqueue(
+        conversation,
+        request,
+        recipe,
+        { kind: 'app' },
+        true,
+        target,
+      ),
     };
   });
+
+  // ✦ Generate on a field's tab: the first recipe that writes that field
+  // (and can run: one that needs code only with a repository linked), else
+  // a plain request whose answer drafts for the field. Either way the
+  // answer waits in the tab as a suggestion.
+  commands.handle(
+    'assistant.generateField',
+    ({ issueKey, field, conversationId }) => {
+      const fields = deps.queries.issueRichFields({ key: issueKey }).data;
+      const target = fieldTarget(field, fields);
+      if (!target) throw new Error(`${issueKey} has no such field.`);
+      const name = target.kind === 'field' ? target.fieldName : 'description';
+      const [, hasRepos] = codeDefaults();
+      let conversation = conversationId
+        ? repo.get(conversationId)
+        : repo.latestForIssue(issueKey);
+      if (conversationId && !conversation) {
+        throw new Error('That conversation was deleted.');
+      }
+      if (conversation && conversation.issueKey !== issueKey) {
+        throw new Error(`That conversation isn't about ${issueKey}.`);
+      }
+      conversation ??= createConversation({ issueKey });
+      // A recipe that needs code only where the chat reads code.
+      const readsCode =
+        hasRepos &&
+        stores.get('app.preferences').useCode &&
+        !withoutCode(conversation.repos);
+      const recipe = recipes().find(
+        (r) =>
+          r.scope === 'issue' &&
+          (readsCode || !r.needsCode) &&
+          writesTo(resolveTarget(r.target, fields), field),
+      );
+      if (recipe) {
+        return {
+          conversationId: conversation.id,
+          turnId: askRecipe(conversation, recipe, { kind: 'app' }),
+        };
+      }
+      // The same request already queued or running is that turn.
+      const active = [...queue, running?.job].find(
+        (job) =>
+          job?.conversationId === conversation.id &&
+          !job.recipe &&
+          job.target &&
+          writesTo(job.target, field) &&
+          ['queued', 'running'].includes(turns()[job.turnId]?.state ?? ''),
+      );
+      if (active) {
+        return { conversationId: conversation.id, turnId: active.turnId };
+      }
+      const request = addMessage(conversation.id, {
+        role: 'user',
+        text: `Write the ${name}`,
+      });
+      touch(conversation.id);
+      conversationsChanged();
+      return {
+        conversationId: conversation.id,
+        turnId: enqueue(
+          conversation,
+          request,
+          null,
+          { kind: 'app' },
+          false,
+          target,
+        ),
+      };
+    },
+  );
 
   // The write and the draft's new state are one undo step, so undoing the
   // post takes the comment (or the field) back and the draft returns.
@@ -862,6 +1149,7 @@ export function registerConversations(
         ...draft,
         text: text ?? draft.text,
         state: draft.target.kind === 'comment' ? 'posted' : 'saved',
+        appliedAt: Date.now(),
       },
     };
 
@@ -933,5 +1221,173 @@ export function registerConversations(
       repo.saveMessage(applied);
     }
     deps.changed(touched);
+  });
+
+  // --- Repository questions (docs/assistant.md › Repositories) --------------
+
+  const findQuestion = (messageId: string) => {
+    const message = repo.message(messageId);
+    const question = message?.repoQuestion;
+    if (!message || !question) throw new Error('That question was deleted.');
+    const conversation = repo.get(message.conversationId);
+    if (!conversation) throw new Error('That conversation was deleted.');
+    return { message, question, conversation };
+  };
+
+  /**
+   * Answers a question: the conversation reads `repos` from now on, the
+   * message shows the answer, and the turn it held runs again (unless it
+   * was stopped meanwhile).
+   */
+  const settle = (messageId: string, answer: RepoAnswer, repos: RepoChoice) => {
+    const { message, question, conversation } = findQuestion(messageId);
+    const { paused, ...rest } = question;
+    const next = { ...conversation, repos, updatedAt: Date.now() };
+    repo.save(next);
+    repo.saveMessage({
+      ...message,
+      repoQuestion: { ...rest, answer, answeredAt: Date.now() },
+    });
+    conversationsChanged();
+    if (!paused) return;
+    const state = turns()[paused.turnId]?.state;
+    const request = repo.message(paused.requestId);
+    // Stopped while it waited, or its question deleted: nothing runs.
+    if ((state !== undefined && state !== 'waiting') || !request) return;
+    const recipe = request.recipeId ? findRecipe(request.recipeId) : null;
+    enqueue(
+      next,
+      request,
+      recipe,
+      { kind: 'app' },
+      paused.regenerate,
+      paused.target,
+      paused.turnId,
+    );
+  };
+
+  /** Reads `repoIds` for the question's conversation; `remember` keeps them for its project. */
+  const answerRepos = async (
+    messageId: string,
+    repoIds: string[],
+    remember: boolean,
+  ) => {
+    const { question } = findQuestion(messageId);
+    const prefs = stores.get('app.preferences');
+    const ids = [...new Set(repoIds)].filter((id) =>
+      prefs.repositories.some((r) => r.id === id),
+    );
+    if (ids.length === 0) throw new Error('Pick a repository first.');
+    const project = question.projectKey;
+    if (remember && question.kind === 'missing') {
+      // It serves the project from now on, as if set in Settings.
+      for (const id of ids) {
+        const found = stores
+          .get('app.preferences')
+          .repositories.find((r) => r.id === id);
+        if (found && !found.projects.includes(project)) {
+          await commands.run('assistant.updateRepository', {
+            id,
+            change: { projects: [...found.projects, project] },
+          });
+        }
+      }
+    } else if (remember) {
+      await commands.run('settings.set', {
+        key: 'projectRepos',
+        value: { ...prefs.projectRepos, [project]: ids },
+      });
+    }
+    settle(messageId, { kind: 'repos', repoIds: ids, remember }, ids);
+  };
+
+  commands.handle(
+    'assistant.answerRepoQuestion',
+    ({ messageId, repoIds, remember }) =>
+      answerRepos(messageId, repoIds, remember === true),
+  );
+
+  commands.handle('assistant.answerWithoutCode', ({ messageId }) => {
+    settle(messageId, { kind: 'withoutCode' }, []);
+  });
+
+  commands.handle('assistant.skipRepoQuestion', ({ messageId }) => {
+    const { message, question } = findQuestion(messageId);
+    if (question.kind !== 'notFound') {
+      settle(messageId, { kind: 'skipped' }, []);
+      return;
+    }
+    // A change not found: its turn doesn't run; the chat reads as before.
+    const { paused, ...rest } = question;
+    repo.saveMessage({
+      ...message,
+      repoQuestion: {
+        ...rest,
+        answer: { kind: 'skipped' },
+        answeredAt: Date.now(),
+      },
+    });
+    if (paused && turns()[paused.turnId]?.state === 'waiting') {
+      updateTurn(paused.turnId, (t) => ({
+        ...t,
+        state: 'cancelled',
+        endedAt: Date.now(),
+      }));
+    }
+    conversationsChanged();
+  });
+
+  // A change not found, looked for again in the same repositories (a branch
+  // pushed since): the question goes, and comes back if there's still none.
+  commands.handle('assistant.retryRepoQuestion', ({ messageId }) => {
+    const { message, question, conversation } = findQuestion(messageId);
+    const { paused } = question;
+    if (question.answer || !paused) return;
+    const state = turns()[paused.turnId]?.state;
+    if (state === 'queued' || state === 'running') return;
+    const request = repo.message(paused.requestId);
+    if (!request) throw new Error('The question it answers was deleted.');
+    repo.removeMessage(message.id);
+    conversationsChanged();
+    enqueue(
+      conversation,
+      request,
+      request.recipeId ? findRecipe(request.recipeId) : null,
+      { kind: 'app' },
+      paused.regenerate,
+      paused.target,
+      paused.turnId,
+    );
+  });
+
+  // A new repository serving the question's project, then read.
+  commands.handle('assistant.linkRepoForQuestion', async ({ messageId }) => {
+    const { question } = findQuestion(messageId);
+    const added = await commands.run('assistant.addRepository', {
+      projects: [question.projectKey],
+    });
+    if (!added) return;
+    await answerRepos(messageId, [added.id], false);
+  });
+
+  // Asks again; the chat keeps reading what it read until it's answered.
+  commands.handle('assistant.changeRepoAnswer', ({ messageId }) => {
+    const { message, question } = findQuestion(messageId);
+    if (!question.answer) return;
+    const { answer: _answer, answeredAt: _at, ...open } = question;
+    const prefs = stores.get('app.preferences');
+    repo.saveMessage({
+      ...message,
+      repoQuestion: {
+        ...open,
+        // Offered afresh: repositories linked since count.
+        candidates: questionCandidates(
+          question.kind,
+          prefs.repositories,
+          question.projectKey,
+        ),
+      },
+    });
+    conversationsChanged();
   });
 }

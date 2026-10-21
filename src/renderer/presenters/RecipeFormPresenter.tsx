@@ -35,6 +35,11 @@ interface RecipeFormPresenterProps<
   onPromptChange: (prompt: string) => void;
   reads: RecipeReadView<R>[];
   onReadToggle: (read: R) => void;
+  /**
+   * Needs code: hidden from quick actions while no repository is linked,
+   * marked in Settings › Assistant. Only for a recipe on one issue.
+   */
+  needsCode?: { checked: boolean; onChange: (checked: boolean) => void };
   /** Where the result goes, as the picker shows it. */
   target: string;
   /** A line under the picker (what a general recipe can do). */
@@ -66,6 +71,7 @@ export function RecipeFormPresenter<
   onPromptChange,
   reads,
   onReadToggle,
+  needsCode,
   target,
   targetNote,
   targetOpen,
@@ -127,6 +133,21 @@ export function RecipeFormPresenter<
             </Checkbox>
           ))}
         </span>
+        {needsCode && (
+          <>
+            <span className={styles.start}>
+              <Checkbox
+                checked={needsCode.checked}
+                onChange={needsCode.onChange}
+              >
+                Needs code
+              </Checkbox>
+            </span>
+            <Text variant="detailMuted">
+              Only offered as a quick action while a repository is linked.
+            </Text>
+          </>
+        )}
       </RuleEditorSectionPresenter>
       <RuleEditorSectionPresenter title="Result">
         <span className={styles.start}>

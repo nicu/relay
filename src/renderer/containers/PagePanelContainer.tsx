@@ -5,34 +5,67 @@ import { useIssueTools } from '../hooks/useIssueTools';
 import { useSwitchedPane } from '../hooks/useSwitchedPane';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { SwitchedPanelHeaderPresenter } from '../presenters/SwitchedPanelHeaderPresenter';
-import { Text, type PanelTab } from '../primitives';
+import type { SegmentedOption } from '../primitives';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 
-type Pane = 'page' | 'issue';
+export type PagePane = 'page' | 'issue';
+
+/** A page panel's own pane: its tab and its body. */
+export interface PagePaneSpec {
+  label: string;
+  lead?: ReactNode;
+  body: ReactNode;
+  /**
+   * The body is laid out in the panel's usual padded scroll (a summary),
+   * not on its own (a rail).
+   */
+  padded?: boolean;
+}
+
+/** The panes of a page's panel: the page's, then the selected issue's. */
+export function pagePanes(
+  page: Pick<PagePaneSpec, 'label' | 'lead'>,
+  selected: string | null,
+  selectedLead?: ReactNode,
+): SegmentedOption<PagePane>[] {
+  return [
+    { value: 'page', label: page.label, lead: page.lead },
+    ...(selected
+      ? [
+          {
+            value: 'issue' as const,
+            label: shownKey(selected),
+            issueKey: true,
+            lead: selectedLead,
+          },
+        ]
+      : []),
+  ];
+}
 
 /**
  * A page's right panel (an epic's, the Timesheet's): the page's own pane and,
  * while an issue is selected on the page, that issue as My work's panel
  * shows it. The header stays put; only the body swaps. Every new selection
  * shows the issue; the page's pane lasts until the selection changes.
+ *
+ * Under a side panel's switch (an epic's page, `switched`), that switch
+ * names the panes and picks the one shown; alone (the Timesheet), the
+ * panel has its own pills and handles `panel.showPage` / `panel.showIssue`.
  */
 export function PagePanelContainer({
+  switched,
   page,
   selected,
   selectedLead,
   toolsKey,
 }: {
   /**
-   * The page's own pane: its tab and its body. `padded`: the body is laid
-   * out in the panel's usual padded scroll (a summary), not on its own (a
-   * rail).
+   * The side panel's switch (it has these panes; null: nothing selected,
+   * the pills alone) and the pane it shows.
    */
-  page: {
-    label: ReactNode;
-    lead?: ReactNode;
-    body: ReactNode;
-    padded?: boolean;
-  };
+  switched?: { sideSwitch: ReactNode; shown: PagePane };
+  page: PagePaneSpec;
   /** The issue selected on the page, if any. */
   selected: string | null;
   /** Before the selected issue's key (its status). */
@@ -40,25 +73,16 @@ export function PagePanelContainer({
   /** Whose actions the header has on the page's pane (the epic's); none: none. */
   toolsKey?: string;
 }) {
-  const panes: PanelTab<Pane>[] = [
-    { value: 'page', label: page.label, lead: page.lead },
-    ...(selected
-      ? [
-          {
-            value: 'issue' as const,
-            label: <Text variant="issueKey">{shownKey(selected)}</Text>,
-            lead: selectedLead,
-          },
-        ]
-      : []),
-  ];
-  const [shown, show] = useSwitchedPane(
+  const panes = pagePanes(page, selected, selectedLead);
+  const [own, show] = useSwitchedPane(
     panes.map((pane) => pane.value),
     { preferred: 'issue', reset: selected },
   );
+  const alone = !switched && !!selected;
   // Only while there's a choice, so ⌘K doesn't offer a no-op.
-  useCommandHandler('panel.showPage', () => show('page'), !!selected);
-  useCommandHandler('panel.showIssue', () => show('issue'), !!selected);
+  useCommandHandler('panel.showPage', () => show('page'), alone);
+  useCommandHandler('panel.showIssue', () => show('issue'), alone);
+  const shown = switched?.shown ?? own;
 
   // The header's actions are the shown pane's issue's.
   const toolsFor = shown === 'issue' && selected ? selected : toolsKey;
@@ -69,6 +93,7 @@ export function PagePanelContainer({
       bare={!(shown === 'page' && page.padded)}
       header={
         <SwitchedPanelHeaderPresenter
+          sideSwitch={switched?.sideSwitch}
           label="Side panel"
           panes={panes}
           shown={shown}

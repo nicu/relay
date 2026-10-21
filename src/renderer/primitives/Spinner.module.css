@@ -10,6 +10,14 @@
   animation: spin var(--spin-period) linear infinite;
 }
 
+.quiet {
+  width: var(--spinner-sm);
+  height: var(--spinner-sm);
+  border-width: var(--spinner-sm-ring);
+  border-top-color: var(--faint);
+  box-shadow: none;
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

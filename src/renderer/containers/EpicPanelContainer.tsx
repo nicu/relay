@@ -1,20 +1,27 @@
-import type { ReactNode } from 'react';
 import { epicTone, statusKind } from '../../shared/workflow';
 import { useEpicPage } from '../data/useEpicPage';
+import type { AssistantScope } from '../hooks/useAssistantSide';
 import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
 import { StatusIcon, Swatch } from '../primitives';
-import { PagePanelContainer } from './PagePanelContainer';
+import { EpicRailContainer } from './IssueRailContainer';
+import {
+  PagePanelContainer,
+  pagePanes,
+  type PagePane,
+} from './PagePanelContainer';
+import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 
 /**
- * An epic page's right panel: `Epic` (its own sections, `rail`) and, while
- * an issue is selected in its list or board, that issue.
+ * An epic page's right panel, under one switch: `Epic` (its own sections),
+ * while an issue is selected in its list or board that issue (`PAY-776`),
+ * and `✦ Assistant` (about the selected issue, else the epic).
  */
 export function EpicPanelContainer({
   epicKey,
-  rail,
+  scope,
 }: {
   epicKey: string;
-  rail: ReactNode;
+  scope: AssistantScope | null;
 }) {
   const [cursor] = useIssueCursor();
   const selected = cursor.view === epicCursorView(epicKey) ? cursor.key : null;
@@ -22,16 +29,27 @@ export function EpicPanelContainer({
   const child = useEpicPage(epicKey).data?.children.find(
     (issue) => issue.key === selected,
   );
+  const page = {
+    label: 'Epic',
+    lead: <Swatch tone={epicTone(epicKey)} />,
+    body: <EpicRailContainer issueKey={epicKey} />,
+  };
+  const selectedLead = child && <StatusIcon kind={statusKind(child.status)} />;
   return (
-    <PagePanelContainer
-      page={{
-        label: 'Epic',
-        lead: <Swatch tone={epicTone(epicKey)} />,
-        body: rail,
-      }}
-      selected={selected}
-      selectedLead={child && <StatusIcon kind={statusKind(child.status)} />}
-      toolsKey={epicKey}
+    <SidePanelSwitchContainer
+      scope={scope}
+      panes={pagePanes(page, selected, selectedLead)}
+      preferred="issue"
+      reset={selected}
+      details={(sideSwitch, pane) => (
+        <PagePanelContainer
+          switched={{ sideSwitch, shown: pane as PagePane }}
+          page={page}
+          selected={selected}
+          selectedLead={selectedLead}
+          toolsKey={epicKey}
+        />
+      )}
     />
   );
 }

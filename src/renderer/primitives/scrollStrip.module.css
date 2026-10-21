@@ -24,6 +24,33 @@
   flex: none;
 }
 
+/* The same, up and down (a menu's rows): no scrollbar, the end with more
+   fades. Each fade grows over its own height of scroll, so at either end
+   it's gone; a row brought into view (`scrollIntoView` nearest) stops a
+   fade's height from the edge, never under it, and the first or last row
+   takes the list to its end. `composes: scrollBlock from …`. */
+.scrollBlock {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  scroll-padding-block: var(--strip-fade);
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 var(--strip-fade-start)),
+    linear-gradient(to top, transparent, #000 var(--strip-fade-end));
+  mask-composite: intersect;
+  animation:
+    block-fade-start linear both,
+    block-fade-end linear both;
+  animation-timeline: scroll(self block), scroll(self block);
+  animation-range:
+    0 var(--strip-fade),
+    calc(100% - var(--strip-fade)) 100%;
+}
+
+.scrollBlock::-webkit-scrollbar {
+  display: none;
+}
+
 @property --strip-fade-start {
   syntax: '<length>';
   inherits: false;
@@ -49,6 +76,24 @@
   }
   to {
     --strip-fade-start: var(--strip-fade);
+    --strip-fade-end: 0px;
+  }
+}
+
+@keyframes block-fade-start {
+  from {
+    --strip-fade-start: 0px;
+  }
+  to {
+    --strip-fade-start: var(--strip-fade);
+  }
+}
+
+@keyframes block-fade-end {
+  from {
+    --strip-fade-end: var(--strip-fade);
+  }
+  to {
     --strip-fade-end: 0px;
   }
 }

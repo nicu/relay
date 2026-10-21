@@ -69,6 +69,8 @@ export interface VirtualListHandle {
    * top unless it's in view: an entry to read (the event Inbox opened).
    */
   reveal(index: number): void;
+  /** Scrolls to the end, following it again (`followEnd`). */
+  scrollToEnd(): void;
 }
 
 export interface VirtualListAria {
@@ -136,6 +138,11 @@ export interface VirtualListProps<T> {
    * away above the list) instead of a box of its own.
    */
   outerScroll?: boolean;
+  /**
+   * Kept at the end while the user is there (a chat): rows that come or
+   * grow keep the newest in view; scrolled up to read, it stays put.
+   */
+  followEnd?: boolean;
   handleRef?: Ref<VirtualListHandle>;
 }
 
@@ -179,6 +186,7 @@ export function VirtualListContainer<T>({
   stickyInset = 0,
   autoFocus,
   outerScroll,
+  followEnd,
   handleRef,
 }: VirtualListProps<T>) {
   const { platform } = usePlatform();
@@ -196,6 +204,7 @@ export function VirtualListContainer<T>({
     paddingStart,
     paddingEnd,
     outerScroll,
+    followEnd,
   });
 
   const navigation = useListNavigation({
@@ -249,6 +258,7 @@ export function VirtualListContainer<T>({
         navigation.moveTo(index, 'move');
         virtual.scrollIntoView(index, stickyInset, 'start');
       },
+      scrollToEnd: () => virtual.scrollToEnd(),
     }),
     [navigation, virtual, keys, stickyInset],
   );

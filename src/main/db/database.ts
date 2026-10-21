@@ -22,6 +22,7 @@ import richText from './migrations/0020_rich_text.sql?raw';
 import recipes from './migrations/0021_recipes.sql?raw';
 import conversations from './migrations/0022_conversations.sql?raw';
 import issueFields from './migrations/0023_issue_fields.sql?raw';
+import repoQuestions from './migrations/0025_repo_questions.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -68,6 +69,7 @@ const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
   conversations,
   issueFields,
   addMissingIssueFieldColumns,
+  repoQuestions,
 ];
 
 export type Database = DatabaseSync;

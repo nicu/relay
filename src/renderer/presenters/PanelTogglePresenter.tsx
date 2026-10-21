@@ -6,6 +6,8 @@ interface PanelTogglePresenterProps {
   open: boolean;
   shortcut?: string;
   onToggle: () => void;
+  /** `md` in the title bar; `header` in a panel's header. */
+  size?: 'md' | 'header';
 }
 
 export function PanelTogglePresenter({
@@ -14,12 +16,14 @@ export function PanelTogglePresenter({
   open,
   shortcut,
   onToggle,
+  size,
 }: PanelTogglePresenterProps) {
   return (
     <ToolButton
       icon={side === 'left' ? 'sidebar-left' : 'sidebar-right'}
       label={label}
       pressed={open}
+      size={size}
       shortcut={shortcut}
       onClick={onToggle}
     />

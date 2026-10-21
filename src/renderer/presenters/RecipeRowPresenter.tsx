@@ -37,9 +37,10 @@ export function RecipeRowPresenter({
   ...row
 }: RecipeRowPresenterProps) {
   return (
-    <RuleRow {...row}>
-      <Icon name={icon} size="row" />
-      <span className={styles.body}>
+    <RuleRow
+      {...row}
+      lead={<Icon name={icon} size="row" />}
+      main={
         <span className={styles.text}>
           <Text variant="rowTitle" truncate>
             {name}
@@ -48,12 +49,14 @@ export function RecipeRowPresenter({
             {reads}
           </Text>
         </span>
-        <span className={styles.tags}>
+      }
+      tags={
+        <>
           {builtIn && <RuleTag>default</RuleTag>}
           <RuleTag>{scope}</RuleTag>
           <RuleTag>{`→ ${target}`}</RuleTag>
-        </span>
-      </span>
-    </RuleRow>
+        </>
+      }
+    />
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
+import { isIssueKey } from '../../shared/issue-key';
 import {
   bindingKeys,
   matchesBinding,
@@ -30,7 +31,6 @@ const MAX_MINE = 6;
 const MAX_MATCHES = 12;
 /** Jira is asked once typing pauses this long. */
 const JIRA_DELAY = 350;
-const KEY = /^[A-Za-z][A-Za-z0-9_]*-\d+$/;
 const NUMBER = /^\d+$/;
 
 interface Row extends QuickOpenRowView {
@@ -153,7 +153,7 @@ export function QuickOpenContainer() {
       ...top.map((r) => r.key),
       ...matches.map((i) => i.key),
     ]);
-    if (KEY.test(needle) && !shown.has(needle.toUpperCase())) {
+    if (isIssueKey(needle.toUpperCase()) && !shown.has(needle.toUpperCase())) {
       const key = needle.toUpperCase();
       top.push({
         id: `jump:${key}`,

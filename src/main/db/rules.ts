@@ -35,6 +35,8 @@ export interface AskReview {
   title?: string;
   /** The run failed: why, in words for the user. */
   error?: string;
+  /** A recipe that reads code found no branch or commit for the issue. */
+  noChange?: boolean;
 }
 
 export interface RuleAsk {

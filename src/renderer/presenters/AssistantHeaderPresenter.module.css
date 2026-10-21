@@ -1,5 +1,10 @@
 .search {
   display: flex;
+  flex: none;
+  padding: var(--sp-10) var(--sp-12) var(--sp-6);
+}
+
+.search > * {
   flex: 1;
   min-width: 0;
 }

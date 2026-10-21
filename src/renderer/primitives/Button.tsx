@@ -29,6 +29,8 @@ interface ButtonProps {
   shortcut?: string;
   /** Trailing glyph (an outgoing link's arrow). */
   icon?: IconName;
+  /** Leading glyph (`📅 Schedule…`). */
+  lead?: IconName;
   /** For buttons that open a menu or popover. */
   expanded?: boolean;
   /** Accessible name when the text alone is unclear. */
@@ -47,6 +49,7 @@ export function Button({
   onClick,
   shortcut,
   icon,
+  lead,
   expanded,
   label,
   title,
@@ -66,6 +69,11 @@ export function Button({
       title={title}
       onClick={onClick}
     >
+      {lead && (
+        <span className={styles.icon}>
+          <Icon name={lead} size="xs" />
+        </span>
+      )}
       {children}
       {shortcut && <kbd className={styles.shortcut}>{shortcut}</kbd>}
       {pick && (

@@ -1,44 +1,59 @@
-import { Button, GhostButton, Text } from '../primitives';
-import type { RecipeButtonView } from './ConversationContextPresenter';
+import type { ReactNode } from 'react';
+import { StarterCard, StarterMark, Text } from '../primitives';
 import styles from './ConversationStartPresenter.module.css';
 
-interface ConversationStartPresenterProps {
-  title: string;
+/** A recipe to start a chat with: its name and what it does in a line. */
+export interface StarterView {
+  id: string;
+  name: string;
   detail: string;
-  /** Quick starts: the recipes that fit (an issue's, or general ones). */
-  recipes: RecipeButtonView[];
-  onRecipe: (id: string) => void;
-  /** Recipes are made and changed on the Recipes page. */
-  onEditRecipes: () => void;
 }
 
-/** An empty conversation: what it does, and the recipes to start with. */
+interface ConversationStartPresenterProps {
+  /** `Ask about PAY-12`, `Ask about your Jira work`. */
+  title: string;
+  /** What the Assistant reads, and that nothing reaches Jira unasked. */
+  detail?: string;
+  /** The ask box, where the chat sits it under the title (the Assistant page). */
+  box?: ReactNode;
+  /** Recipes to start with, as cards two by two. */
+  starters?: StarterView[];
+  onStarter?: (id: string) => void;
+}
+
+/**
+ * A chat with nothing asked yet, wherever it sits: ✦, its title and line,
+ * the ask box when given, then the starter cards.
+ */
 export function ConversationStartPresenter({
   title,
   detail,
-  recipes,
-  onRecipe,
-  onEditRecipes,
+  box,
+  starters = [],
+  onStarter,
 }: ConversationStartPresenterProps) {
   return (
-    <div className={styles.start} role="status">
-      <Text variant="heading">{title}</Text>
-      <Text variant="detailMuted">{detail}</Text>
-      {recipes.length > 0 && (
-        <div className={styles.recipes} role="group" aria-label="Recipes">
-          {recipes.map((recipe) => (
-            <GhostButton
-              key={recipe.id}
-              icon={recipe.icon}
-              label={recipe.name}
-              onClick={() => onRecipe(recipe.id)}
+    <div className={styles.start}>
+      <div className={styles.head} role="status">
+        <StarterMark />
+        <Text variant="subtitle" as="h2">
+          {title}
+        </Text>
+        {detail && <Text variant="detailMuted">{detail}</Text>}
+      </div>
+      {box}
+      {starters.length > 0 && onStarter && (
+        <div className={styles.starters} role="group" aria-label="Recipes">
+          {starters.map((starter) => (
+            <StarterCard
+              key={starter.id}
+              title={starter.name}
+              detail={starter.detail}
+              onClick={() => onStarter(starter.id)}
             />
           ))}
         </div>
       )}
-      <Button variant="flat" size="xs" onClick={onEditRecipes}>
-        {recipes.length > 0 ? 'Edit recipes…' : 'Add a recipe…'}
-      </Button>
     </div>
   );
 }

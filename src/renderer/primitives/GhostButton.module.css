@@ -21,3 +21,8 @@
   background: var(--widget);
   color: var(--text);
 }
+
+.accent,
+.accent:hover {
+  color: var(--sel-ink);
+}

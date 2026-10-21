@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { isIssueKey } from '../../shared/issue-key';
 import {
   Button,
   IssueLink,
@@ -7,7 +8,6 @@ import {
   ToneIcon,
   type IssueLinkActions,
 } from '../primitives';
-import { isIssueKey } from './LinkedTextPresenter';
 import type { IssueTypeView } from '../view/issueShape';
 import styles from './InboxEmptyPresenter.module.css';
 

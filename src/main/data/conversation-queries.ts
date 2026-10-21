@@ -3,10 +3,12 @@
 // tables (0022_conversations.sql). Local only, so `syncedAt` is null.
 // See docs/assistant.md › Conversations.
 
-import type {
-  ConversationDetail,
-  ConversationFilter,
-  ConversationSummary,
+import {
+  conversationGroup,
+  type Conversation,
+  type ConversationDetail,
+  type ConversationFilter,
+  type ConversationSummary,
 } from '../../shared/conversations';
 import {
   createConversationsRepository,
@@ -28,7 +30,14 @@ const shorten = (text: string) => {
   return flat.length > LAST_MAX ? `${flat.slice(0, LAST_MAX)}…` : flat;
 };
 
-/** The list the Assistant page shows: filtered, most recently updated first. */
+/** The issue a conversation is about: its own, or a general chat's epic. */
+const aboutKey = (c: Conversation) =>
+  c.issueKey ?? (c.scope?.kind === 'epic' ? c.scope.key : undefined);
+
+/**
+ * The list the Assistant page shows: filtered, most recently updated
+ * first, each with its history group (`conversationGroup`).
+ */
 export function listConversations(
   repo: ConversationsRepository,
   filter: ConversationFilter = {},
@@ -42,30 +51,38 @@ export function listConversations(
   if (filter.issueKey) {
     list = list.filter((c) => c.issueKey === filter.issueKey);
   }
-  const summaries = repo.issueSummaries(
-    list.flatMap((c) => (c.issueKey ? [c.issueKey] : [])),
+  const issues = repo.issueSummaries(
+    list.flatMap((c) => {
+      const key = aboutKey(c);
+      return key ? [key] : [];
+    }),
   );
   const text = filter.text?.trim().toLowerCase();
   if (text) {
     const inMessages = repo.matchingMessages(text);
-    list = list.filter(
-      (c) =>
+    list = list.filter((c) => {
+      const key = aboutKey(c);
+      return (
         inMessages.has(c.id) ||
         c.title.toLowerCase().includes(text) ||
-        c.issueKey?.toLowerCase().includes(text) ||
-        (c.issueKey && summaries.get(c.issueKey)?.toLowerCase().includes(text)),
-    );
+        key?.toLowerCase().includes(text) ||
+        (key && issues.get(key)?.summary.toLowerCase().includes(text))
+      );
+    });
   }
   const last = repo.lastMessages();
   const drafts = repo.withWaitingDrafts();
   return list.map((conversation) => {
     const newest = last.get(conversation.id);
-    const issueSummary = conversation.issueKey
-      ? summaries.get(conversation.issueKey)
-      : undefined;
+    const key = aboutKey(conversation);
+    const issue = key ? issues.get(key) : undefined;
     return {
       conversation,
-      ...(issueSummary !== undefined ? { issueSummary } : {}),
+      group: conversationGroup(
+        conversation,
+        conversation.issueKey ? issue?.type : undefined,
+      ),
+      ...(issue ? { issueSummary: issue.summary, issueType: issue.type } : {}),
       ...(newest ? { last: { ...newest, text: shorten(newest.text) } } : {}),
       hasDraft: drafts.has(conversation.id),
     };

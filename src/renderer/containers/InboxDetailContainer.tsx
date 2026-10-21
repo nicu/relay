@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   InboxActor,
   InboxEvent,
@@ -28,7 +28,6 @@ import {
   type ReasonAction,
 } from '../presenters/IssueReasonPresenter';
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
-import { requestConversationTab } from '../hooks/useConversationCursor';
 import { IssuePanelContainer } from './IssuePanelContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { SnoozedHeaderPresenter } from '../presenters/SnoozedHeaderPresenter';
@@ -186,7 +185,12 @@ function askNote(target: string | undefined) {
 }
 
 /** The right panel on Inbox: the selected item, what happened, what to do. */
-export function InboxDetailContainer() {
+export function InboxDetailContainer({
+  sideSwitch,
+}: {
+  /** First in the item's header: the side panel's `Issue | ✦ Assistant`. */
+  sideSwitch?: ReactNode;
+} = {}) {
   const inbox = useInbox();
   const now = useNow();
   const prefs = useStore('app.preferences');
@@ -230,11 +234,6 @@ export function InboxDetailContainer() {
     snoozed.find((i) => i.id === cursor.current);
   // The item's issue's Log time, Copy link and way out, after the triage.
   const tools = useIssueTools(item?.issue?.key ?? '');
-  // An Assistant draft to review opens on the issue's Assistant tab.
-  const reviewKey = item?.ask?.review && item.issue?.key;
-  useEffect(() => {
-    if (reviewKey) requestConversationTab(reviewKey);
-  }, [item?.id, reviewKey]);
 
   // H or the Snooze button: the native snooze menu, under the button. Ticked
   // rows are what H snoozes; conditions only when that is this one item.
@@ -357,6 +356,7 @@ export function InboxDetailContainer() {
       title={itemRow(item, now).title}
       header={
         <InboxDetailHeaderPresenter
+          sideSwitch={sideSwitch}
           issueKey={issueKey}
           type={itemRow(item, now).type}
           status={issue ? statusView(issue.status) : undefined}

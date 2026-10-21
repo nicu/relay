@@ -1,0 +1,83 @@
+import type { Ref } from 'react';
+import {
+  GhostButton,
+  HeaderBar,
+  Segmented,
+  Text,
+  type SegmentedOption,
+} from '../primitives';
+
+interface ListPageHeaderPresenterProps<F extends string> {
+  /** "Flow", "Recipes". */
+  title: string;
+  count: number;
+  /** "New rule", "New recipe". */
+  newLabel: string;
+  newShortcut?: string;
+  onNew: () => void;
+  /** The page's menu (what acts on all of them): "Rules", "Recipes". */
+  menuLabel: string;
+  menuOpen: boolean;
+  menuButtonRef: Ref<HTMLButtonElement>;
+  onOpenMenu: () => void;
+  /** The filter switch, always last. */
+  filterLabel: string;
+  filters: readonly SegmentedOption<F>[];
+  filter: F;
+  onFilterChange: (filter: F) => void;
+}
+
+/**
+ * A page of ordered things edited in the right panel (Flow's rules,
+ * Recipes): `Title 12` … `+ New …` `Menu` `All | …`.
+ */
+export function ListPageHeaderPresenter<F extends string>({
+  title,
+  count,
+  newLabel,
+  newShortcut,
+  onNew,
+  menuLabel,
+  menuOpen,
+  menuButtonRef,
+  onOpenMenu,
+  filterLabel,
+  filters,
+  filter,
+  onFilterChange,
+}: ListPageHeaderPresenterProps<F>) {
+  return (
+    <HeaderBar
+      controls
+      actions={
+        <>
+          <GhostButton
+            icon="plus"
+            label={newLabel}
+            shortcut={newShortcut}
+            onClick={onNew}
+          />
+          <GhostButton
+            icon="sliders"
+            label={menuLabel}
+            popup="menu"
+            pressed={menuOpen}
+            buttonRef={menuButtonRef}
+            onClick={onOpenMenu}
+          />
+          <Segmented
+            label={filterLabel}
+            options={filters}
+            value={filter}
+            onChange={onFilterChange}
+          />
+        </>
+      }
+    >
+      <Text variant="viewTitle" as="h1">
+        {title}
+      </Text>
+      <Text variant="count">{count}</Text>
+    </HeaderBar>
+  );
+}

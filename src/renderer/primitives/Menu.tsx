@@ -1,6 +1,7 @@
 import type { KeyboardEventHandler, ReactNode, Ref } from 'react';
 import { Floating, type FloatingAnchor } from './Floating';
 import styles from './Menu.module.css';
+import { Spinner } from './Spinner';
 
 /**
  * A menu's panel in the window's top layer (`Floating`): the popover's
@@ -26,6 +27,8 @@ export function MenuSurface({
     value: string;
     placeholder: string;
     onChange: (value: string) => void;
+    /** A search is on its way: a spinner at the field's end. */
+    busy?: boolean;
   };
   listId: string;
   activeId?: string;
@@ -43,22 +46,25 @@ export function MenuSurface({
     >
       {search && (
         <div className={styles.searchRow}>
-          <input
-            type="text"
-            role="combobox"
-            aria-expanded="true"
-            aria-controls={listId}
-            aria-activedescendant={activeId}
-            aria-label={search.placeholder}
-            className={styles.search}
-            placeholder={search.placeholder}
-            value={search.value}
-            spellCheck={false}
-            autoFocus
-            data-autofocus
-            onChange={(event) => search.onChange(event.target.value)}
-            onKeyDown={onKeyDown}
-          />
+          <div className={styles.field}>
+            <input
+              type="text"
+              role="combobox"
+              aria-expanded="true"
+              aria-controls={listId}
+              aria-activedescendant={activeId}
+              aria-label={search.placeholder}
+              className={styles.search}
+              placeholder={search.placeholder}
+              value={search.value}
+              spellCheck={false}
+              autoFocus
+              data-autofocus
+              onChange={(event) => search.onChange(event.target.value)}
+              onKeyDown={onKeyDown}
+            />
+            {search.busy && <Spinner label="Searching" quiet />}
+          </div>
         </div>
       )}
       <div

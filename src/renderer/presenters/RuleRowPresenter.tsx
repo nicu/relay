@@ -42,15 +42,18 @@ export function RuleRowPresenter({
   ...row
 }: RuleRowPresenterProps) {
   return (
-    <RuleRow {...row}>
-      <span onMouseDown={(event) => event.stopPropagation()}>
-        <Switch
-          checked={enabled}
-          label={`${name}: ${enabled ? 'on' : 'off'}`}
-          onChange={onToggle}
-        />
-      </span>
-      <span className={styles.body}>
+    <RuleRow
+      {...row}
+      lead={
+        <span onMouseDown={(event) => event.stopPropagation()}>
+          <Switch
+            checked={enabled}
+            label={`${name}: ${enabled ? 'on' : 'off'}`}
+            onChange={onToggle}
+          />
+        </span>
+      }
+      main={
         <span className={styles.sentence}>
           <RuleSentence dim={!enabled}>
             {tokens.map((token, index) => (
@@ -60,11 +63,13 @@ export function RuleRowPresenter({
             ))}
           </RuleSentence>
         </span>
-        <span className={styles.tags}>
+      }
+      tags={
+        <>
           {builtIn && <RuleTag>default</RuleTag>}
           <RuleTag>{when}</RuleTag>
-        </span>
-      </span>
-    </RuleRow>
+        </>
+      }
+    />
   );
 }

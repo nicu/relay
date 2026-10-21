@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { CommandId } from '../../shared/commands';
 import { commandsForKeyPress, SHOWN_ISSUE_KEYS } from '../../shared/keymap';
 import type { Platform } from '../../shared/window-frame';
+import { floatingLayerOf } from '../primitives';
 import { closeMenu } from './menuHost';
 import { pickRunnable, runCommand } from './useCommands';
 import { useEffectiveKeymap } from './usePlatform';
@@ -26,6 +27,15 @@ export function isEditable(target: EventTarget | null) {
   return !target.readOnly && !nonText.includes(target.type);
 }
 
+/** A menu's search field (`MenuSurface`'s combobox, in a float). */
+function isMenuField(target: EventTarget | null) {
+  return (
+    target instanceof HTMLInputElement &&
+    target.getAttribute('role') === 'combobox' &&
+    !!floatingLayerOf(target)
+  );
+}
+
 /**
  * Turns key presses into commands, per the keymap after the user's
  * overrides. Mount once per window.
@@ -40,6 +50,9 @@ export function useKeymap(platform: Platform) {
       // A focused view already handled it (type-to-find, its own ⌘C, a
       // shortcut being recorded).
       if (event.defaultPrevented) return;
+      // A menu's search field keeps every key (⌘Z, ⌘A, ⌘X…): a shortcut
+      // would close the menu under the typing, sending it to the page.
+      if (isMenuField(event.target)) return;
       const ids = commandsForKeyPress(
         event,
         platform,

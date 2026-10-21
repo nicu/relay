@@ -12,6 +12,16 @@ import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
 import { useViewRefresh } from '../hooks/useViewRefresh';
 import { useIssueWriteCommands } from '../hooks/useIssueWriteCommands';
 import {
+  clearChosenChat,
+  showSide,
+  type AssistantScope,
+} from '../hooks/useAssistantSide';
+import {
+  requestConversationTab,
+  useConversationTab,
+} from '../hooks/useConversationCursor';
+import {
+  epicCursorView,
   readIssueCursor,
   setIssueCursor,
   useIssueCursor,
@@ -59,6 +69,8 @@ import { RuleFromEventContainer } from './RuleFromEventContainer';
 import { ruleFromEvent } from '../../shared/rules/factory';
 import { SettingsContainer, type SettingsRequest } from './SettingsContainer';
 import { SidebarContainer } from './SidebarContainer';
+import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
+import { EpicPanelContainer } from './EpicPanelContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
@@ -193,13 +205,22 @@ export function WindowFrameContainer() {
     epicKey !== null ||
     (activeIssue !== null &&
       issueTypeKind(tabs.view.issues[activeIssue]?.type) === 'epic');
-  const widthKind = pageIssue && !epicPage ? 'issue' : inspectorVariant;
+  // The Assistant page's context column has its own width.
+  const contextDefault = useTokenPx('--assistant-context-w');
+  const widthKind =
+    pageIssue && !epicPage
+      ? 'issue'
+      : navigation.activeId === 'assistant'
+        ? 'assistant'
+        : inspectorVariant;
   const inspectorWidth = useResizableWidth({
     key: `relay.inspectorWidth.${widthKind}`,
     fallback:
-      inspectorVariant === 'detail' && widthKind !== 'issue'
-        ? detailDefault
-        : inspectorDefault,
+      widthKind === 'assistant'
+        ? contextDefault
+        : inspectorVariant === 'detail' && widthKind !== 'issue'
+          ? detailDefault
+          : inspectorDefault,
     min: useTokenPx('--inspector-min-w'),
     max: useTokenPx('--inspector-max-w'),
     edge: 'left',
@@ -257,7 +278,8 @@ export function WindowFrameContainer() {
   useCommandHandler('settings.open', (params) =>
     setSettings({ section: params?.section, row: params?.row }),
   );
-  useCommandHandler('settings.close', () => setSettings(null));
+  const closeSettings = () => setSettings(null);
+  useCommandHandler('settings.close', closeSettings);
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
 
@@ -293,6 +315,53 @@ export function WindowFrameContainer() {
       (a, b) => b.count - a.count || a.name.localeCompare(b.name),
     );
   }, [open]);
+
+  // What the side panel's Assistant is about: the page's selection.
+  const listIssue =
+    issueCursor.view === navigation.activeId ? issueCursor.key : null;
+  const inboxItem =
+    navigation.activeId === 'needs-me'
+      ? inbox.data?.items.find((item) => item.id === inboxCursor.current)
+      : undefined;
+  const assistantScope: AssistantScope | null = pageIssue
+    ? epicPage
+      ? issueCursor.view === epicCursorView(pageIssue) && issueCursor.key
+        ? { kind: 'issue', key: issueCursor.key }
+        : { kind: 'epic', key: pageIssue }
+      : { kind: 'issue', key: pageIssue }
+    : inboxItem?.issue
+      ? { kind: 'inboxItem', key: inboxItem.issue.key, itemId: inboxItem.id }
+      : issuesPage && listIssue
+        ? { kind: 'issue', key: listIssue }
+        : null;
+  // An Inbox item with an Assistant draft to review shows the side panel's
+  // Assistant, once as the cursor lands on it (not each time the Issue side
+  // mounts again).
+  const reviewKey = inboxItem?.ask?.review ? inboxItem.issue?.key : undefined;
+  useEffect(() => {
+    if (reviewKey) requestConversationTab(reviewKey);
+  }, [inboxItem?.id, reviewKey]);
+  // ⌘J with the side panel hidden: it opens on the
+  // Assistant. While it shows, `SidePanelSwitchContainer` handles it.
+  const switchedPanel =
+    !!pageIssue || navigation.activeId === 'needs-me' || issuesPage;
+  // `issue.openConversation` with the side panel hidden: the panel it opens
+  // shows this scope, so it takes the request instead of opening the issue.
+  useConversationTab(
+    !inspectorOpen && switchedPanel ? (assistantScope?.key ?? '') : '',
+    () => {
+      clearChosenChat();
+      showSide('assistant');
+    },
+  );
+  useCommandHandler(
+    'assistant.toggleSidebar',
+    () => {
+      showSide('assistant');
+      setInspectorOpen(true);
+    },
+    !inspectorOpen && switchedPanel,
+  );
 
   let main;
   if (navigation.activeId === 'needs-me') {
@@ -362,17 +431,36 @@ export function WindowFrameContainer() {
           <ResizeHandle label="Resize side panel" {...inspectorWidth.handle} />
         }
         inspector={
-          pageIssue ? (
-            <IssueRailContainer issueKey={pageIssue} />
+          pageIssue && epicPage ? (
+            <EpicPanelContainer epicKey={pageIssue} scope={assistantScope} />
+          ) : pageIssue ? (
+            <SidePanelSwitchContainer
+              scope={assistantScope}
+              details={(sideSwitch) => (
+                <IssueRailContainer
+                  issueKey={pageIssue}
+                  sideSwitch={sideSwitch}
+                />
+              )}
+            />
           ) : navigation.activeId === 'needs-me' ? (
-            <InboxDetailContainer />
+            <SidePanelSwitchContainer
+              firstLabel="Issue"
+              scope={assistantScope}
+              details={(sideSwitch) => (
+                <InboxDetailContainer sideSwitch={sideSwitch} />
+              )}
+            />
           ) : issuesPage ? (
-            <IssueInspectorContainer
-              issueKey={
-                issueCursor.view === navigation.activeId
-                  ? issueCursor.key
-                  : null
-              }
+            <SidePanelSwitchContainer
+              firstLabel="Issue"
+              scope={assistantScope}
+              details={(sideSwitch) => (
+                <IssueInspectorContainer
+                  issueKey={listIssue}
+                  sideSwitch={sideSwitch}
+                />
+              )}
             />
           ) : navigation.activeId === 'week' ? (
             <WeekPanelContainer />
@@ -413,10 +501,7 @@ export function WindowFrameContainer() {
         />
       )}
       {settings && (
-        <SettingsContainer
-          request={settings}
-          onClose={() => setSettings(null)}
-        />
+        <SettingsContainer request={settings} onClose={closeSettings} />
       )}
     </>
   );

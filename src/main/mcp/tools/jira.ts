@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { formatDuration, parseDuration } from '../../../shared/calendar';
 import type { IssueDetails } from '../../../shared/data/queries';
 import type { EditableField } from '../../../shared/data/mutations';
+import { isIssueKey } from '../../../shared/issue-key';
 import { runQuery } from '../../data/queries';
 import type { McpWriteCall } from '../../db/mcp-requests';
 import type { McpCaller, McpToolDef } from '../types';
@@ -236,7 +237,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       );
       if (found)
         return { value: found.key, shown: `${found.key} ${found.summary}` };
-      if (/^[A-Z][A-Z0-9_]*-\d+$/i.test(wanted))
+      if (isIssueKey(wanted.toUpperCase()))
         return { value: wanted.toUpperCase(), shown: wanted.toUpperCase() };
       throw new Error(
         `No epic “${wanted}” for ${issue.issue.key}. Its epics: ${issue.epicChoices.map((e) => `${e.key} ${e.summary}`).join(', ') || 'none known'}; or give an epic's key.`,

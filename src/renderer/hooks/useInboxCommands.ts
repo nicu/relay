@@ -5,19 +5,13 @@ import type { MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 
 /**
- * The inbox-wide commands (⇧U, ⇧⌫, the Display menu's Mark All and Clear),
- * handled while the inbox is mounted. Returns those two submenus for the
- * Display menu. `onToggleSnoozed` shows or hides the Snoozed section, which
- * the page owns.
+ * The inbox-wide commands (⇧U, ⇧⌫, Mark All and Clear in the Display menu
+ * and the sidebar's Inbox menu), handled by the window frame, so they run
+ * from any page.
  */
-export function useInboxCommands({
-  onToggleSnoozed,
-}: {
-  onToggleSnoozed: () => void;
-}) {
+export function useInboxWideCommands() {
   const markAll = useMutation('inboxMarkAll');
   const clearAll = useMutation('inboxClearAll');
-  const { acceleratorFor } = usePlatform();
 
   useCommandHandler('inbox.markAllRead', () => {
     void markAll.run({ read: true });
@@ -31,8 +25,11 @@ export function useInboxCommands({
   useCommandHandler('inbox.clearAll', () => {
     void clearAll.run({});
   });
-  useCommandHandler('inbox.toggleSnoozed', onToggleSnoozed);
+}
 
+/** The Mark All and Clear submenus, for any menu that offers them. */
+export function useInboxWideEntries(): MenuEntry[] {
+  const { acceleratorFor } = usePlatform();
   const entry = (id: CommandId, label: string): MenuEntry => ({
     label,
     accelerator: acceleratorFor(id),
@@ -55,5 +52,19 @@ export function useInboxCommands({
       ],
       run: () => {},
     },
-  ] satisfies MenuEntry[];
+  ];
+}
+
+/**
+ * The inbox page's own commands: `onToggleSnoozed` shows or hides the
+ * Snoozed section, which the page owns. Returns the inbox-wide submenus for
+ * the Display menu.
+ */
+export function useInboxCommands({
+  onToggleSnoozed,
+}: {
+  onToggleSnoozed: () => void;
+}) {
+  useCommandHandler('inbox.toggleSnoozed', onToggleSnoozed);
+  return useInboxWideEntries();
 }

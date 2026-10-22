@@ -7,6 +7,7 @@ import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
 import { useMutation } from '../data/useMutation';
 import { useCommandHandler } from '../hooks/useCommands';
+import { useInboxWideCommands } from '../hooks/useInboxCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
 import { useViewRefresh } from '../hooks/useViewRefresh';
@@ -257,6 +258,7 @@ export function WindowFrameContainer() {
   const showInspector = () => setInspectorOpen(true);
   useIssueWriteCommands();
   useViewRefresh();
+  useInboxWideCommands();
   useIssueOpenCommands({
     navigation,
     tabs: tabs.view,

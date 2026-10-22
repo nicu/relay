@@ -5,6 +5,7 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
 import { readStore } from '../hooks/useStore';
 import { useTabDrag } from '../hooks/useTabDrag';
+import { useNavMenu } from '../hooks/useNavMenu';
 import { useTabs } from '../hooks/useTabs';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
@@ -100,6 +101,7 @@ export function SidebarContainer({
   onNavigate,
 }: SidebarContainerProps) {
   const { view, tabMenu, groupMenu } = useTabs();
+  const navMenu = useNavMenu();
   const { shortcutFor } = usePlatform();
   const rowHeight = useTokenPx('--row-h');
   const headingHeight = useTokenPx('--side-heading-h');
@@ -239,6 +241,8 @@ export function SidebarContainer({
           }}
           onActivate={(keys) => keys[0] && onNavigate(keys[0])}
           onItemContextMenu={(row, at) => {
+            if (row.kind === 'nav')
+              void navMenu(row.item.id, row.item.label, at);
             if (row.kind === 'issue') void tabMenu(row.key, at);
             if (row.kind === 'group') void groupMenu(row.id, at);
           }}

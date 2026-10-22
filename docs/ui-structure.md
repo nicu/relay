@@ -43,6 +43,7 @@ The test for placement: if it decides something, it is a container; if it positi
 - Spacing tokens are named by pixel value (`--sp-8` is 8px). Radii: 4, 5, 6, 8. Controls 26px, rows 32px, base text 13px, page gutter 24px.
 - A list's gutters (`--list-pad-l`, `--list-pad-r`) are every list's edge: its rows, the header over it, its filter bar, a chart over it (an epic's burn-up, as wide as the list) and its key strip all start and end there.
 - The sidebar's headings, tab groups and rows share one box and padding (so a focus ring never crosses its edge); a chevron takes the lead's slot, and a group's issues start under its name's swatch.
+- Every sidebar row with something to do has a menu: a tab's (`tabMenu`), a group's (`groupMenu`), and Inbox's and My work's (`useNavMenu`): Open, then what acts on the whole page from anywhere (Inbox: Mark All, Clear, Re-check Inbox; My work: Refresh Everything from Jira). The inbox-wide commands are the window frame's (`useInboxWideCommands`), so they run on any page.
 - Lines are `--hairline`, focus rings `--focus-ring` / `--focus-offset`, a row's selection bar `--sel-bar`. Stacking uses the `--z-*` scale (sticky, float, toast, resizer, anchored, sheet, dialog, popover, viewer), never a raw z-index.
 - Modal layers compose `Overlay` (scrim plus panel, `level` sheet or dialog); a popover floats from its anchor (`Popover`, on `Floating`); a bare clickable region is `Pressable`.
 - A new visual value goes into tokens first, then a primitive uses it.

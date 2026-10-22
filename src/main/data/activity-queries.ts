@@ -53,6 +53,9 @@ function eventSignal(event: StoredEvent): ActivitySignal | null {
     case 'assigned':
       return signal('assigned', 'assigned to self');
     case 'field':
+      // Assigned to someone else (to the user is `assigned`).
+      if ((event.field ?? '').toLowerCase() === 'assignee')
+        return signal('handoff', `assigned to ${event.to ?? 'nobody'}`);
       // Logging time changes these; the worklog itself is the signal.
       return WORKLOG_FIELDS.has((event.field ?? '').toLowerCase())
         ? null
@@ -126,6 +129,7 @@ export function createActivityQueries(deps: {
             seconds: row.seconds,
             carried: row.carried,
             reason: row.reason,
+            evidence: row.evidence,
           };
         }),
         syncedAt: null,
@@ -161,6 +165,7 @@ export function createActivityQueries(deps: {
       }
 
       const linked = new Set(repos.map((repo) => repo.id));
+      const repoNames = new Map(repos.map((repo) => [repo.id, repo.name]));
       const commits = deps.activity
         .commits(start, end)
         .filter((commit) => linked.has(commit.repoId));
@@ -180,6 +185,11 @@ export function createActivityQueries(deps: {
           kind: 'commit',
           ...(key ? { issueKey: key } : {}),
           label: commit.subject,
+          commit: {
+            repo: repoNames.get(commit.repoId) ?? '',
+            sha: commit.sha,
+            ...(commit.branch ? { branch: commit.branch } : {}),
+          },
         });
       }
 

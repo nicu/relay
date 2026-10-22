@@ -20,11 +20,14 @@ export function IssueInspectorContainer({
   issueKey,
   bare,
   sideSwitch,
+  reason,
 }: {
   issueKey: string | null;
   bare?: boolean;
   /** First in its header: the side panel's `Issue | ✦ Assistant` switch. */
   sideSwitch?: ReactNode;
+  /** Over the description: why the page shows it (a timesheet draft). */
+  reason?: ReactNode;
 }) {
   if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
   return (
@@ -33,6 +36,7 @@ export function IssueInspectorContainer({
       issueKey={issueKey}
       bare={bare}
       sideSwitch={sideSwitch}
+      reason={reason}
     />
   );
 }
@@ -41,10 +45,12 @@ function IssueInspector({
   issueKey,
   bare,
   sideSwitch,
+  reason,
 }: {
   issueKey: string;
   bare?: boolean;
   sideSwitch?: ReactNode;
+  reason?: ReactNode;
 }) {
   const details = useIssueDetails(issueKey);
   const linkFor = useIssueLinks();
@@ -68,6 +74,7 @@ function IssueInspector({
     <IssuePanelContainer
       view="issue"
       issueKey={issueKey}
+      reason={reason}
       header={
         !bare && (
           <InboxDetailHeaderPresenter

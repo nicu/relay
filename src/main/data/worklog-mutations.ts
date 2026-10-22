@@ -5,7 +5,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
-import { formatDuration } from '../../shared/calendar';
+import { formatDuration, roundToStep } from '../../shared/calendar';
 import type { JiraAccount } from '../../shared/jira-connection';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueRepository } from '../db/issues';
@@ -34,21 +34,29 @@ export function createWorklogMutations(deps: {
   outbox: Outbox;
   /** The signed-in user, who the new worklogs are by. */
   me: () => JiraAccount | null;
+  /** Worklog steps (preference `worklogStepMinutes`): durations round to them. */
+  stepMinutes: () => number;
   newId?: () => string;
 }): WorklogMutations {
   const newId = deps.newId ?? randomUUID;
 
-  const fieldsOf = ({
-    startedAt,
-    seconds,
-    comment,
-  }: {
-    startedAt: number;
-    seconds: number;
-    comment?: string;
-  }): WorklogFields => {
+  /** `kept`: a stored duration left as it is (an edit of the start or comment). */
+  const fieldsOf = (
+    {
+      startedAt,
+      seconds,
+      comment,
+    }: {
+      startedAt: number;
+      seconds: number;
+      comment?: string;
+    },
+    kept?: number,
+  ): WorklogFields => {
     if (!Number.isFinite(startedAt)) throw new Error('When did you start?');
-    const whole = Math.round(seconds / 60) * 60;
+    if (!(seconds > 0)) throw new Error('Log between 1 minute and 24 hours.');
+    const whole =
+      seconds === kept ? seconds : roundToStep(seconds, deps.stepMinutes());
     if (!(whole >= 60 && whole <= MAX_SECONDS)) {
       throw new Error('Log between 1 minute and 24 hours.');
     }
@@ -149,10 +157,13 @@ export function createWorklogMutations(deps: {
       },
     },
     worklogEdit: {
-      run: (params) => void queueEdit(stored(params.id), fieldsOf(params)),
+      run: (params) => {
+        const worklog = stored(params.id);
+        void queueEdit(worklog, fieldsOf(params, worklog.fields.seconds));
+      },
       undoable: (params) => {
         const worklog = stored(params.id);
-        const fields = fieldsOf(params);
+        const fields = fieldsOf(params, worklog.fields.seconds);
         return {
           label: `Change worklog on ${worklog.issueKey}`,
           done: `Changed worklog on ${worklog.issueKey}`,

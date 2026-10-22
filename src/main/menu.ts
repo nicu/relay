@@ -296,6 +296,10 @@ export function installAppMenu(
           { type: 'separator' },
           item('worklog.log', undefined),
           item('issue.toggleThreadOrder', undefined),
+          item('issue.toggleOwnWorklogs', undefined, {
+            type: 'checkbox',
+            checked: stores.get('app.preferences').worklogsMineOnly,
+          }),
         ],
       },
       {

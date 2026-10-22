@@ -54,6 +54,7 @@ import {
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
 import { SortDirectionPresenter } from '../presenters/SortDirectionPresenter';
 import {
+  GhostButton,
   NewDivider,
   RichTextEditor,
   Text,
@@ -169,7 +170,8 @@ function IssueWithDetails({
   const activityMenu = useActivityMenu();
   const { platform, shortcutFor } = usePlatform();
   const connection = useStore('jira.connection');
-  const { keepDays, threadOldestFirst } = useStore('app.preferences');
+  const { keepDays, threadOldestFirst, worklogsMineOnly } =
+    useStore('app.preferences');
   const myId =
     connection?.status === 'connected' ? connection.account.id : undefined;
   // Long threads show the newest entries; `issue:tab` keys the ones expanded.
@@ -243,6 +245,12 @@ function IssueWithDetails({
 
   const comments = fetched && data ? data.comments : [];
   const worklogs = fetched && data ? data.worklogs : [];
+  const isMyWorklog = (worklog: (typeof worklogs)[number]) =>
+    !!myId && worklog.author?.id === myId;
+  // Only mine (preference `worklogsMineOnly`); the total counts everyone's.
+  const listedWorklogs = worklogsMineOnly
+    ? worklogs.filter(isMyWorklog)
+    : worklogs;
   // Jira's history and the Assistant's work on the fields, oldest first.
   const fieldAssistant =
     useIssueFieldAssistant(issueKey).data ?? NO_FIELD_ASSISTANT;
@@ -393,7 +401,7 @@ function IssueWithDetails({
       {
         value: 'worklogs',
         label: 'Worklogs',
-        count: fetched ? worklogs.length : undefined,
+        count: fetched ? listedWorklogs.length : undefined,
       },
     );
   }
@@ -473,10 +481,10 @@ function IssueWithDetails({
     );
     body = thread;
   } else if (shown === 'worklogs') {
-    const from = startOf('worklogs', worklogs.length);
+    const from = startOf('worklogs', listedWorklogs.length);
     const total = worklogs.reduce((sum, w) => sum + w.seconds, 0);
     const yours = worklogs
-      .filter((w) => !!myId && w.author?.id === myId)
+      .filter(isMyWorklog)
       .reduce((sum, w) => sum + w.seconds, 0);
     body = (
       <IssueThreadPresenter
@@ -488,11 +496,11 @@ function IssueWithDetails({
             : undefined
         }
         list={
-          worklogs.length > 0 && (
+          listedWorklogs.length > 0 && (
             <ThreadListContainer
               label="Worklogs"
               rows={ordered(
-                worklogs.slice(from),
+                listedWorklogs.slice(from),
                 () => false,
                 (worklog, index): ThreadRow => ({
                   id: worklog.id,
@@ -501,7 +509,7 @@ function IssueWithDetails({
                       issueKey={issueKey}
                       issueSummary={issue?.summary ?? issueKey}
                       worklog={worklog}
-                      mine={!!myId && worklog.author?.id === myId}
+                      mine={isMyWorklog(worklog)}
                       focused={focused}
                       separated={index > 0}
                     />
@@ -512,7 +520,11 @@ function IssueWithDetails({
             />
           )
         }
-        empty="No time logged yet."
+        empty={
+          worklogs.length > 0
+            ? 'You haven’t logged time here.'
+            : 'No time logged yet.'
+        }
         earlier={earlier('worklogs', from, 'worklog')}
         oldestFirst={threadOldestFirst}
       />
@@ -684,14 +696,28 @@ function IssueWithDetails({
             page={page}
             onChange={setTab}
             end={
-              <SortDirectionPresenter
-                ordering="Date"
-                direction={threadOldestFirst ? 'asc' : 'desc'}
-                shortcut={shortcutFor('issue.toggleThreadOrder')}
-                onToggle={() =>
-                  void runCommand('issue.toggleThreadOrder', undefined)
-                }
-              />
+              <>
+                {shown === 'worklogs' && (
+                  <GhostButton
+                    icon="person"
+                    label="Only my worklogs"
+                    iconOnly
+                    pressed={worklogsMineOnly}
+                    shortcut={shortcutFor('issue.toggleOwnWorklogs')}
+                    onClick={() =>
+                      void runCommand('issue.toggleOwnWorklogs', undefined)
+                    }
+                  />
+                )}
+                <SortDirectionPresenter
+                  ordering="Date"
+                  direction={threadOldestFirst ? 'asc' : 'desc'}
+                  shortcut={shortcutFor('issue.toggleThreadOrder')}
+                  onToggle={() =>
+                    void runCommand('issue.toggleThreadOrder', undefined)
+                  }
+                />
+              </>
             }
           />
         )

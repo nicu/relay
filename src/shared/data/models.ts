@@ -2,6 +2,7 @@
 // Jira-specific shapes (ADF, field ids) never reach this file.
 
 import type { SyncMarkers } from './outbox';
+import type { DraftEvidence } from '../timesheet';
 
 export type StatusCategory = 'new' | 'indeterminate' | 'done';
 
@@ -158,6 +159,8 @@ export interface WorklogDraft {
   carried: boolean;
   /** Why: `3 commits, 1 comment`, `Carried from Mon 19 Oct`. */
   reason: string;
+  /** The signals it was made from (a carried one's: its day's), with their weights. */
+  evidence: DraftEvidence[];
 }
 
 /** Whether a calendar entry is a draft rather than logged time. */

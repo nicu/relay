@@ -693,6 +693,11 @@ export interface CommandMap {
    * (preference `threadOldestFirst`, for every issue).
    */
   'issue.toggleThreadOrder': Spec;
+  /**
+   * An issue's Worklogs tab between the user's own and everyone's
+   * (preference `worklogsMineOnly`, for every issue).
+   */
+  'issue.toggleOwnWorklogs': Spec;
   /** The issue views' ⋯ menu (fetch all details, refresh). */
   'week.previous': Spec;
   'week.next': Spec;
@@ -1843,6 +1848,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'main',
     title: 'Reverse Comments and Activity Order',
     palette: { section: 'view' },
+  },
+  'issue.toggleOwnWorklogs': {
+    host: 'main',
+    title: 'Show Only My Worklogs',
+    palette: { section: 'view', keywords: 'everyone mine time logged' },
   },
   'issues.toggleDisplayOptions': {
     host: 'window',

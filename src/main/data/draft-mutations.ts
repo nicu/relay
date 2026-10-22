@@ -46,6 +46,8 @@ export function createDraftMutations(deps: {
   /** Logging time, through the outbox (worklog-mutations.ts). */
   logTime: MutationImpl<MutationParams<'worklogAdd'>>;
   preferences: () => Preferences;
+  /** The signed-in user's account id: only their issues carry. */
+  me: () => string | null;
 }): DraftMutations {
   /** The range's new drafts; days to come are left out. */
   const generated = ({ from, to }: MutationParams<'worklogDraftsGenerate'>) => {
@@ -71,10 +73,17 @@ export function createDraftMutations(deps: {
         breakMinutes: prefs.breakMinutes,
       }),
       workFrom: clockHours(prefs.workingHours.start),
+      stepMinutes: prefs.worklogStepMinutes,
       signals,
       logged,
-      isDone: (key) =>
-        deps.issues.byKeys([key]).get(key)?.status.category === 'done',
+      canCarry: (key) => {
+        const issue = deps.issues.byKeys([key]).get(key);
+        return (
+          !!issue &&
+          issue.assigneeId === deps.me() &&
+          issue.status.category !== 'done'
+        );
+      },
     });
     return plans.map((plan) => ({ ...plan, id: `draft-${randomUUID()}` }));
   };

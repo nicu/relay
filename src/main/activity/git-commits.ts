@@ -1,6 +1,7 @@
 // The user's commits in one linked repository (docs/plans/activity.md): every
 // local branch since a date, by the author email git resolves there, each
-// with the issue keys of its message, or else of the branch it alone is on.
+// with the branch it was found on and the issue keys of its message, or else
+// of the issue-named branch it alone is on.
 // Git runs with the Assistant's safe settings, so a repository's config
 // never runs a program.
 
@@ -47,11 +48,13 @@ export async function scanCommits(
     after,
     `--author=<${escapeRegex(email)}>`,
     '--regexp-ignore-case',
-    `--format=%H${FIELD}%aI${FIELD}%ae${FIELD}%s${FIELD}%b${RECORD}`,
+    // `%S`: the branch it was reached from (`--source`).
+    '--source',
+    `--format=%H${FIELD}%aI${FIELD}%ae${FIELD}%S${FIELD}%s${FIELD}%b${RECORD}`,
   ]);
   const commits: CommitRow[] = [];
   for (const record of log.split(RECORD)) {
-    const [sha, date, author, subject = '', body = ''] = record
+    const [sha, date, author, source = '', subject = '', body = ''] = record
       .trim()
       .split(FIELD);
     // `--author` is a pattern; only the exact address counts.
@@ -62,7 +65,7 @@ export async function scanCommits(
       at: Date.parse(date),
       subject,
       issueKeys: issueKeysIn(`${subject}\n${body}`),
-      branch: null,
+      branch: source.replace(/^refs\/heads\//, '') || null,
     });
   }
 
@@ -99,7 +102,7 @@ export async function scanCommits(
     ]).catch(() => '');
     for (const sha of own.split('\n')) {
       const commit = unkeyed.get(sha.trim());
-      if (!commit || commit.branch) continue;
+      if (!commit || commit.issueKeys.length > 0) continue;
       commit.issueKeys = branch.keys;
       commit.branch = branch.name;
     }

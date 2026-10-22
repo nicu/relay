@@ -14,6 +14,7 @@ export interface CommitRow {
   at: number;
   subject: string;
   issueKeys: string[];
+  /** The branch it was found on: the issue-named one its key came from, else the one `git log --source` names. */
   branch: string | null;
 }
 

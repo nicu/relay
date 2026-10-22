@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   addDays,
   addMonths,
@@ -22,6 +22,7 @@ import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
+import { useSelectedDraft } from '../hooks/useSelectedDraft';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
@@ -89,6 +90,14 @@ export function WeekPageContainer() {
   // One worklog selected: its issue shows in the right panel, as on an
   // epic's page; none or several: the week's summary.
   const [, setIssueCursor] = useIssueCursor();
+  // Exactly one draft selected: the side panel shows it, kept current.
+  const [, setSelectedDraft] = useSelectedDraft();
+  const selectedDraft =
+    selection.size === 1 ? drafts.find((d) => selection.has(d.id)) : undefined;
+  useEffect(() => {
+    setSelectedDraft(selectedDraft ?? null);
+  }, [selectedDraft, setSelectedDraft]);
+  useEffect(() => () => setSelectedDraft(null), [setSelectedDraft]);
   const setSelection = (next: ReadonlySet<string>) => {
     setSelectionState(next);
     const only =

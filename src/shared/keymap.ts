@@ -70,6 +70,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issues.toggleSortDirection': 'Mod+Shift+O',
   // An issue's Comments and Activity, newest or oldest first.
   'issue.toggleThreadOrder': 'Mod+Alt+O',
+  'issue.toggleOwnWorklogs': 'Mod+Alt+Y',
   // View keys of every list (Inbox, issue lists and boards), handled by
   // the list with focus: the row under the cursor, or the selection. Open
   // in browser and Copy link also work on the issue the window shows.

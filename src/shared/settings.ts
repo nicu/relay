@@ -50,6 +50,12 @@ export interface Preferences {
   workingHours: TimeRange;
   /** The unpaid break inside Working hours, in minutes: a day's hours are the range less it. */
   breakMinutes: 0 | 30 | 45 | 60 | 90;
+  /**
+   * Worklogs logged or changed in the app last a whole number of these
+   * minutes (rounded to the nearest, one at least); so do timesheet drafts.
+   * 1: any minute.
+   */
+  worklogStepMinutes: 1 | 5 | 10 | 15 | 30;
   /** Weekdays worked (0 = Sunday … 6 = Saturday); shared/calendar.ts reads them. */
   workingDays: number[];
   /** Holidays and leave: single days or inclusive ranges of ISO dates. */
@@ -71,6 +77,8 @@ export interface Preferences {
   keyHints: boolean;
   /** Comments and Activity run oldest first (newest first by default, as Jira). */
   threadOldestFirst: boolean;
+  /** An issue's Worklogs tab lists only the user's own (its total still counts everyone's). */
+  worklogsMineOnly: boolean;
   // Notifications
   /**
    * What shows a desktop notification: what reaches Inbox (and rules that
@@ -146,6 +154,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   timeFormat: '24h',
   workingHours: { start: '09:00', end: '18:00' },
   breakMinutes: 60,
+  worklogStepMinutes: 15,
   workingDays: WORK_WEEK,
   daysOff: [],
   autoUpdate: true,
@@ -159,6 +168,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   issuePreview: false,
   keyHints: true,
   threadOldestFirst: false,
+  worklogsMineOnly: true,
   notifyFor: 'inbox',
   sound: 'subtle',
   quietHours: { enabled: false, start: '19:00', end: '08:30', weekends: true },
@@ -353,6 +363,11 @@ export function normalizePreferences(value: unknown): Preferences {
       [0, 30, 45, 60, 90] as const,
       d.breakMinutes,
     ),
+    worklogStepMinutes: oneOf(
+      v.worklogStepMinutes,
+      [1, 5, 10, 15, 30] as const,
+      d.worklogStepMinutes,
+    ),
     // Nobody works no days: an empty list is the default.
     workingDays: days(v.workingDays, []).length
       ? days(v.workingDays, [])
@@ -368,6 +383,7 @@ export function normalizePreferences(value: unknown): Preferences {
     issuePreview: bool(v.issuePreview, d.issuePreview),
     keyHints: bool(v.keyHints, d.keyHints),
     threadOldestFirst: bool(v.threadOldestFirst, d.threadOldestFirst),
+    worklogsMineOnly: bool(v.worklogsMineOnly, d.worklogsMineOnly),
     projectPrefix: bool(v.projectPrefix, d.projectPrefix),
     // `notifications: false` (before Notify for) reads as Nothing.
     notifyFor:
@@ -678,6 +694,23 @@ export const SETTINGS: SettingsSection[] = [
                 { label: '45 min', value: 45 },
                 { label: '1h', value: 60 },
                 { label: '1h 30', value: 90 },
+              ],
+            },
+          },
+          {
+            id: 'general.worklogStepMinutes',
+            label: 'Worklog steps',
+            description:
+              'Time logged or changed here rounds to the nearest step; so do timesheet drafts. Worklogs already in Jira keep theirs.',
+            control: {
+              type: 'select',
+              pref: 'worklogStepMinutes',
+              options: [
+                { label: 'Any minute', value: 1 },
+                { label: '5 min', value: 5 },
+                { label: '10 min', value: 10 },
+                { label: '15 min', value: 15 },
+                { label: '30 min', value: 30 },
               ],
             },
           },

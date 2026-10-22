@@ -124,6 +124,15 @@ export function registerSettings(
     ),
   );
 
+  commands.handle('issue.toggleOwnWorklogs', () =>
+    save(
+      normalize({
+        ...stores.get('app.preferences'),
+        worklogsMineOnly: !stores.get('app.preferences').worklogsMineOnly,
+      }),
+    ),
+  );
+
   commands.handle('settings.reset', async () => {
     save(DEFAULT_PREFERENCES);
     await commands.run('app.setTheme', { theme: 'system' });

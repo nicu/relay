@@ -279,6 +279,12 @@ export function parseDuration(text: string): number | null {
   return Math.round(Number(parts[1] ?? 0) * 3600 + Number(parts[2] ?? 0) * 60);
 }
 
+/** Seconds rounded to the nearest whole number of `stepMinutes`, one step at least. */
+export function roundToStep(seconds: number, stepMinutes: number) {
+  const step = Math.max(1, stepMinutes) * 60;
+  return Math.max(step, Math.round(seconds / step) * step);
+}
+
 export function formatDuration(seconds: number) {
   const minutes = Math.round(seconds / 60);
   const hours = Math.floor(minutes / 60);

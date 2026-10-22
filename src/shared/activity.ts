@@ -11,6 +11,8 @@ export type ActivityKind =
   | 'status'
   | 'created'
   | 'assigned'
+  /** The user assigned the issue to someone else (or nobody): handing it off. */
+  | 'handoff'
   | 'field'
   | 'worklog';
 
@@ -28,6 +30,15 @@ export interface ActivitySignal {
   label: string;
   /** A worklog's time. */
   seconds?: number;
+  /** A commit's whereabouts: its repository's name, its sha, the branch it was found on. */
+  commit?: CommitSource;
+}
+
+/** Where a commit came from, for showing its source. */
+export interface CommitSource {
+  repo: string;
+  sha: string;
+  branch?: string;
 }
 
 export interface ActivityLane {

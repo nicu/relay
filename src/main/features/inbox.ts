@@ -350,6 +350,7 @@ export function registerInbox(
     issueDetails: data.issueDetails,
     outbox,
     me: () => settings.get('jira.account') ?? null,
+    stepMinutes: () => stores.get('app.preferences').worklogStepMinutes,
   });
   const mutations: Mutations = {
     ...createMutations({ inbox, current }),
@@ -411,6 +412,7 @@ export function registerInbox(
       }).activity,
       preferences: () => stores.get('app.preferences'),
       logTime: worklogMutations.worklogAdd,
+      me: () => settings.get('jira.account')?.id ?? null,
     }),
     ...createRecipeMutations({ db: context.db }),
     ...createConversationMutations({ db: context.db }),

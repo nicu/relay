@@ -76,17 +76,13 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
         )
       }
       actions={[
-        ...(draft.issueKey
-          ? [
-              {
-                label: 'Accept',
-                shortcut: shortcutFor('timesheet.acceptDrafts'),
-                onClick: () => void runCommand('timesheet.acceptDrafts', ids),
-              },
-            ]
-          : []),
         {
-          label: draft.issueKey ? 'Edit…' : 'Assign…',
+          label: 'Accept',
+          shortcut: shortcutFor('timesheet.acceptDrafts'),
+          onClick: () => void runCommand('timesheet.acceptDrafts', ids),
+        },
+        {
+          label: 'Edit…',
           onClick: () => void runCommand('timesheet.editDraft', { draft }),
         },
         {

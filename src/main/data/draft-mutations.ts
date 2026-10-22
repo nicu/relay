@@ -15,7 +15,7 @@ import {
   workingHoursPerDay,
 } from '../../shared/calendar';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
-import { generateDrafts, UNASSIGNED } from '../../shared/timesheet';
+import { generateDrafts } from '../../shared/timesheet';
 import type { IssueRepository } from '../db/issues';
 import type { WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
@@ -104,7 +104,7 @@ export function createDraftMutations(deps: {
     };
   };
 
-  /** What accepting logs: each draft with an issue, or the one changed. */
+  /** What accepting logs: each draft, or the one changed. */
   const toLog = ({ ids, change }: MutationParams<'worklogDraftsAccept'>) => {
     const rows = deps.drafts.byIds(ids);
     if (change && rows.length === 1) {
@@ -112,10 +112,9 @@ export function createDraftMutations(deps: {
       if (!isIssueKey(key)) throw new Error('Pick the issue, like PAY-12.');
       return { rows, logs: [{ ...change, key }] };
     }
-    const assigned = rows.filter((row) => row.issueKey !== UNASSIGNED);
     return {
-      rows: assigned,
-      logs: assigned.map((row) => ({
+      rows,
+      logs: rows.map((row) => ({
         key: row.issueKey,
         startedAt: row.startedAt,
         seconds: row.seconds,

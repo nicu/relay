@@ -22,24 +22,11 @@ export interface PagePaneSpec {
   padded?: boolean;
 }
 
-/**
- * Something selected on a page that isn't an issue (a timesheet draft with
- * none yet): shown in the selected issue's place, under its own pill.
- */
-export interface SelectedPaneSpec {
-  /** Changes with the selection, so a new one shows its pane again. */
-  id: string;
-  label: string;
-  lead?: ReactNode;
-  body: ReactNode;
-}
-
-/** The panes of a page's panel: the page's, then the selected issue's (or thing's). */
+/** The panes of a page's panel: the page's, then the selected issue's. */
 export function pagePanes(
   page: Pick<PagePaneSpec, 'label' | 'lead'>,
   selected: string | null,
   selectedLead?: ReactNode,
-  selectedPane?: SelectedPaneSpec,
 ): SegmentedOption<PagePane>[] {
   return [
     { value: 'page', label: page.label, lead: page.lead },
@@ -52,15 +39,7 @@ export function pagePanes(
             lead: selectedLead,
           },
         ]
-      : selectedPane
-        ? [
-            {
-              value: 'issue' as const,
-              label: selectedPane.label,
-              lead: selectedPane.lead,
-            },
-          ]
-        : []),
+      : []),
   ];
 }
 
@@ -80,7 +59,6 @@ export function PagePanelContainer({
   selected,
   selectedLead,
   selectedReason,
-  selectedPane,
   toolsKey,
 }: {
   /**
@@ -95,17 +73,15 @@ export function PagePanelContainer({
   selectedLead?: ReactNode;
   /** Over the selected issue's description: why it's selected (a timesheet draft). */
   selectedReason?: ReactNode;
-  /** Selected and not an issue: its own pane in the issue's place. */
-  selectedPane?: SelectedPaneSpec;
   /** Whose actions the header has on the page's pane (the epic's); none: none. */
   toolsKey?: string;
 }) {
-  const panes = pagePanes(page, selected, selectedLead, selectedPane);
+  const panes = pagePanes(page, selected, selectedLead);
   const [own, show] = useSwitchedPane(
     panes.map((pane) => pane.value),
-    { preferred: 'issue', reset: selected ?? selectedPane?.id ?? null },
+    { preferred: 'issue', reset: selected },
   );
-  const alone = !switched && (!!selected || !!selectedPane);
+  const alone = !switched && !!selected;
   // Only while there's a choice, so ⌘K doesn't offer a no-op.
   useCommandHandler('panel.showPage', () => show('page'), alone);
   useCommandHandler('panel.showIssue', () => show('issue'), alone);
@@ -117,7 +93,7 @@ export function PagePanelContainer({
 
   return (
     <DetailPanelLayout
-      bare={!(shown === 'page' ? page.padded : !selected && !!selectedPane)}
+      bare={!(shown === 'page' && page.padded)}
       header={
         <SwitchedPanelHeaderPresenter
           sideSwitch={switched?.sideSwitch}
@@ -140,8 +116,6 @@ export function PagePanelContainer({
             bare
             reason={selectedReason}
           />
-        ) : shown === 'issue' && selectedPane ? (
-          selectedPane.body
         ) : (
           page.body
         )

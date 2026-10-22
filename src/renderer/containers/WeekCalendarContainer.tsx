@@ -210,10 +210,10 @@ export function WeekCalendarContainer({
         return {
           ...geometry,
           ...handlers,
-          label: `Draft: ${worklog.issueKey || 'Unassigned'} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration} (${worklog.reason})`,
+          label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration} (${worklog.reason})`,
           content: (
             <WorklogBlockPresenter
-              issueKey={worklog.issueKey || 'Unassigned'}
+              issueKey={worklog.issueKey}
               type={issueTypeView(worklog.issueType)}
               title={worklog.issueSummary || worklog.reason}
               duration={`${duration} · ${worklog.reason}`}

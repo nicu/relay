@@ -166,10 +166,10 @@ export function MonthCalendarContainer({
         if (isWorklogDraft(worklog))
           return {
             ...handlers,
-            label: `Draft: ${worklog.issueKey || 'Unassigned'} ${worklog.issueSummary}, ${duration} (${worklog.reason})`,
+            label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${duration} (${worklog.reason})`,
             content: (
               <WorklogBlockPresenter
-                issueKey={worklog.issueKey || 'Unassigned'}
+                issueKey={worklog.issueKey}
                 type={issueTypeView(worklog.issueType)}
                 title={worklog.issueSummary || worklog.reason}
                 duration={duration}

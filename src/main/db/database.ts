@@ -29,6 +29,7 @@ import summaryMatches from './migrations/0027_summary_matches.sql?raw';
 import activity from './migrations/0028_activity.sql?raw';
 import worklogDrafts from './migrations/0029_worklog_drafts.sql?raw';
 import draftEvidence from './migrations/0030_draft_evidence.sql?raw';
+import dropUnassignedDrafts from './migrations/0031_drop_unassigned_drafts.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -81,6 +82,7 @@ const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
   activity,
   worklogDrafts,
   draftEvidence,
+  dropUnassignedDrafts,
 ];
 
 export type Database = DatabaseSync;

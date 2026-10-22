@@ -33,7 +33,6 @@ const CARRY_DAYS = 14;
 /** One draft as generated, before it is stored. */
 export interface DraftPlan {
   day: string;
-  /** `UNASSIGNED` for commits naming no issue. */
   issueKey: string;
   /** Epoch ms. */
   startedAt: number;
@@ -94,19 +93,15 @@ interface IssueDay {
 }
 
 /**
- * The key of time no issue claims: a commit naming none. Its draft waits for
- * the user to pick the issue; it is never carried.
+ * The weighed issues of one day, by key. A signal naming no issue (a commit
+ * without a key) counts toward none: timesheets are made from issues only.
  */
-export const UNASSIGNED = '';
-
-/** The weighed issues of one day, by key; `UNASSIGNED` for keyless commits. */
 function issuesOn(day: string, signals: readonly ActivitySignal[]) {
   const issues = new Map<string, IssueDay>();
   for (const signal of signals) {
     const weight = SIGNAL_WEIGHTS[signal.kind];
-    const key =
-      signal.issueKey ?? (signal.kind === 'commit' ? UNASSIGNED : undefined);
-    if (key === undefined || weight === 0) continue;
+    const key = signal.issueKey;
+    if (!key || weight === 0) continue;
     if (isoDate(new Date(signal.at)) !== day) continue;
     const issue: IssueDay = issues.get(key) ?? {
       key,
@@ -141,11 +136,7 @@ const counts = (issue: IssueDay) =>
 const reasonOf = (issue: IssueDay) =>
   [...issue.kinds]
     .map(([kind, n]) => `${n} ${NOUNS[kind][n === 1 ? 0 : 1]}`)
-    .join(', ') + (issue.key === UNASSIGNED ? ' naming no issue' : '');
-
-/** What a later day without signals may carry: real issues only. */
-const carriable = (issues: Map<string, IssueDay>) =>
-  [...issues.values()].filter((issue) => issue.key !== UNASSIGNED);
+    .join(', ');
 
 /**
  * `steps` shared by weight, largest remainders first; then, while an issue
@@ -218,15 +209,14 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
     day < input.days[0];
     day = addDays(day, 1)
   ) {
-    const issues = carriable(issuesOn(day, input.signals));
+    const issues = [...issuesOn(day, input.signals).values()];
     if (issues.length > 0) lastIssues = { day, issues };
   }
 
   for (const day of input.days) {
     const issues = issuesOn(day, input.signals);
     const own = [...issues.values()].sort((a, b) => a.first - b.first);
-    const real = carriable(issues);
-    if (real.length > 0) lastIssues = { day, issues: real };
+    if (own.length > 0) lastIssues = { day, issues: own };
     if (!input.isWorkingDay(day)) continue;
 
     const midnight = dayStart(day);

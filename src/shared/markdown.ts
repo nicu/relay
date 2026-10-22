@@ -166,6 +166,19 @@ export function parseInline(src: string): MdInline[] {
         }
       }
     }
+    // A bare web address: a link to itself.
+    if ((c === 'h' || c === 'H') && !/[\p{L}\p{N}_]/u.test(src[i - 1] ?? '')) {
+      const [first] = splitBareUrls(src.slice(i));
+      if (first && typeof first !== 'string') {
+        push({
+          kind: 'link',
+          href: first.href,
+          children: [{ kind: 'text', text: first.href }],
+        });
+        i += first.href.length;
+        continue;
+      }
+    }
     text += c;
     i++;
   }
@@ -397,6 +410,40 @@ export function leadParagraph(source: string): string {
     if (text) return text;
   }
   return '';
+}
+
+/** A web address written out in text, from its scheme to the next space. */
+const BARE_URL = /\bhttps?:\/\/[^\s<>"]+/giu;
+
+/**
+ * A bare web address as Jira links it: without the punctuation that ends
+ * its sentence, and without a closing bracket it doesn't open.
+ */
+function trimUrl(url: string) {
+  let end = url.replace(/[.,;:!?'’"]+$/u, '');
+  while (
+    /[)\]]$/u.test(end) &&
+    end.split(end.endsWith(')') ? '(' : '[').length <=
+      end.split(end.endsWith(')') ? ')' : ']').length - 1
+  ) {
+    end = end.slice(0, -1).replace(/[.,;:!?'’"]+$/u, '');
+  }
+  return end;
+}
+
+/** Text split at its bare web addresses (`https://…`), each one a link. */
+export function splitBareUrls(text: string): (string | { href: string })[] {
+  const parts: (string | { href: string })[] = [];
+  let last = 0;
+  for (const match of text.matchAll(BARE_URL)) {
+    const href = trimUrl(match[0]);
+    if (!href.includes('://') || href.endsWith('://')) continue;
+    if (match.index > last) parts.push(text.slice(last, match.index));
+    parts.push({ href });
+    last = match.index + href.length;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
 }
 
 /** Only these open outside the app; anything else is drawn as plain text. */

@@ -4,6 +4,8 @@
 // carried through whole as an atom with a label, so editing never drops it.
 // See docs/data-layer.md › Rich text.
 
+import { splitBareUrls } from './markdown';
+
 /** A node of either document (`JSONContent` in Tiptap). */
 export interface RichNode {
   type: string;
@@ -205,23 +207,39 @@ const localId = () =>
     ? crypto.randomUUID()
     : String(Math.random()).slice(2);
 
-function nodeToAdf(node: RichNode): RichNode[] {
+/**
+ * A text node's ADF: bare web addresses in it (`http://localhost:3000`,
+ * left unlinked when nothing was typed after them) become links, as Jira's
+ * own editor makes them; not in code.
+ */
+function textToAdf(node: RichNode, inCode: boolean): RichNode[] {
+  const marks = marksToAdf(node.marks);
+  const text = (value: string, extra?: RichMark): RichNode => {
+    const all = [...(marks ?? []), ...(extra ? [extra] : [])];
+    return { type: 'text', text: value, ...(all.length ? { marks: all } : {}) };
+  };
+  const plain =
+    !inCode &&
+    !node.marks?.some((mark) => mark.type === 'link' || mark.type === 'code');
+  if (!plain) return [text(node.text ?? '')];
+  return splitBareUrls(node.text ?? '').map((part) =>
+    typeof part === 'string'
+      ? text(part)
+      : text(part.href, { type: 'link', attrs: { href: part.href } }),
+  );
+}
+
+function nodeToAdf(node: RichNode, inCode = false): RichNode[] {
   if (node.type === ADF_BLOCK || node.type === ADF_INLINE) {
     const adf = node.attrs?.adf as RichNode | undefined;
     return adf ? [adf] : [];
   }
-  const content = node.content?.flatMap(nodeToAdf);
+  const content = node.content?.flatMap((child) =>
+    nodeToAdf(child, inCode || node.type === 'codeBlock'),
+  );
   switch (node.type) {
     case 'text':
-      return node.text
-        ? [
-            {
-              type: 'text',
-              text: node.text,
-              ...(node.marks?.length ? { marks: marksToAdf(node.marks) } : {}),
-            },
-          ]
-        : [];
+      return node.text ? textToAdf(node, inCode) : [];
     case 'mention': {
       const label = str(node.attrs?.label);
       return [
@@ -319,7 +337,7 @@ export function adfToEditor(adf: unknown): RichNode {
 
 /** The editor's document → Jira's ADF. Empty paragraphs at the ends go. */
 export function editorToAdf(doc: RichNode): AdfDoc {
-  const content = (doc.content ?? []).flatMap(nodeToAdf);
+  const content = (doc.content ?? []).flatMap((node) => nodeToAdf(node));
   const blank = (node: RichNode) =>
     node.type === 'paragraph' && !node.content?.length;
   while (content.length && blank(content[content.length - 1])) content.pop();

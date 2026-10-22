@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
+import { splitBareUrls } from '../../shared/markdown';
 import type { RichMark, RichNode } from '../../shared/rich-text';
 import {
   Prose,
@@ -164,11 +165,28 @@ export function RichTextPresenter({
             }
             const linked = marks.some((mark) => mark.type === 'link');
             return marked(
-              linked ? (
-                value
-              ) : (
-                <LinkedTextPresenter text={value} linkFor={linkFor} />
-              ),
+              linked
+                ? value
+                : splitBareUrls(value).map((part, at) =>
+                    typeof part === 'string' ? (
+                      <LinkedTextPresenter
+                        key={at}
+                        text={part}
+                        linkFor={linkFor}
+                      />
+                    ) : (
+                      <RichLinkPresenter
+                        key={at}
+                        href={part.href}
+                        label={part.href}
+                        revealTarget={revealLinkTargets}
+                        linkFor={linkFor}
+                        onOpenUrl={onOpenUrl}
+                      >
+                        {part.href}
+                      </RichLinkPresenter>
+                    ),
+                  ),
               value,
               marks,
               index,

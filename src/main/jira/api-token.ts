@@ -11,9 +11,15 @@ export interface ApiTokenCredentials {
   apiToken: string;
 }
 
+/** A Jira Cloud site's host: `your-team.atlassian.net` or `your-team.jira.com`. */
+const JIRA_CLOUD_HOST =
+  /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:atlassian\.net|jira\.com)$/;
+
 /**
  * Accepts what people type for their site (`your-team`, `your-team.atlassian.net`,
- * a pasted issue URL) and returns its origin, or null if it isn't a URL.
+ * a pasted issue URL) and returns its origin, or null if it isn't a Jira
+ * Cloud site. The API token goes to this host, so only Atlassian's own
+ * domains are accepted.
  */
 export function normalizeSiteUrl(input: string): string | null {
   let value = input.trim();
@@ -22,6 +28,7 @@ export function normalizeSiteUrl(input: string): string | null {
   try {
     let host = new URL(value).hostname.toLowerCase();
     if (!host.includes('.')) host = `${host}.atlassian.net`;
+    if (!JIRA_CLOUD_HOST.test(host)) return null;
     return `https://${host}`;
   } catch {
     return null;

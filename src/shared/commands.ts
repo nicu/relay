@@ -131,13 +131,11 @@ export interface CommandMap {
 
   // Assistant v2: repositories (main; preference `repositories`).
   /**
-   * Adds a repository: asks for its folder (unless `path`), named after the
-   * folder; returns its id, or null when the dialog was cancelled.
+   * Adds a repository: asks for its folder in the native dialog (never a
+   * path from the caller), named after the folder; returns its id, or null
+   * when the dialog was cancelled.
    */
-  'assistant.addRepository': Spec<
-    { path?: string } | undefined,
-    { id: string } | null
-  >;
+  'assistant.addRepository': Spec<undefined, { id: string } | null>;
   /** Renames a repository (its name prefixes its paths in code tools). */
   'assistant.updateRepository': Spec<{
     id: string;

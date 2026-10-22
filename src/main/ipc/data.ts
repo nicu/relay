@@ -14,6 +14,7 @@ import {
 } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import type { SyncEngine } from '../sync/engine';
+import { isParams } from '../core/ipc-params';
 import { assertAppSender } from '../windows/app-url';
 
 /**
@@ -30,6 +31,7 @@ export function registerDataIpc(
   ipcMain.handle(DATA_IPC.read, (event, query: unknown, raw: unknown) => {
     assertAppSender(event);
     if (!isQueryName(query)) throw new Error(`Unknown query: ${String(query)}`);
+    if (!isParams(raw)) throw new Error(`${query}: params must be an object.`);
     const params = raw as never;
     // Answer from SQLite now; a stale topic refreshes in the background and
     // arrives as data:changed.
@@ -39,21 +41,26 @@ export function registerDataIpc(
 
   ipcMain.handle(
     DATA_IPC.mutate,
-    (event, mutation: unknown, raw: unknown, options?: MutateOptions) => {
+    (event, mutation: unknown, raw: unknown, options: unknown) => {
       assertAppSender(event);
       if (!isMutationName(mutation)) {
         throw new Error(`Unknown mutation: ${String(mutation)}`);
       }
+      if (!isParams(raw) || !isParams(options)) {
+        throw new Error(`${mutation}: params must be an object.`);
+      }
       const touched = mutationTopics(mutation, raw as never);
-      const record = options?.undoable === false ? undefined : recordUndo;
+      const undoable = (options as MutateOptions | undefined)?.undoable;
+      const record = undoable === false ? undefined : recordUndo;
       runMutation(mutations, mutation, raw as never, touched, record);
       sync.changed(touched);
     },
   );
 
-  ipcMain.handle(DATA_IPC.refresh, (event, topic: Topic) => {
+  ipcMain.handle(DATA_IPC.refresh, (event, topic: unknown) => {
     assertAppSender(event);
-    return sync.refresh(topic, { force: true });
+    if (typeof topic !== 'string') throw new Error('Unknown topic.');
+    return sync.refresh(topic as Topic, { force: true });
   });
 
   ipcMain.handle(DATA_IPC.syncStatusGet, (event) => {

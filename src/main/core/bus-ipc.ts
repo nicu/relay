@@ -4,6 +4,7 @@ import { COMMANDS, isCommandId } from '../../shared/commands';
 import type { StoreId } from '../../shared/stores';
 import { assertAppSender, isAppUrl } from '../windows/app-url';
 import type { CommandBus } from './commands';
+import { refusedFromWindow } from './ipc-params';
 import type { StoreHub } from './stores';
 
 /** Lets renderers run main-hosted commands and read stores. */
@@ -13,6 +14,8 @@ export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
     if (!isCommandId(id) || COMMANDS[id].host !== 'main') {
       throw new Error(`Unknown main command: ${String(id)}`);
     }
+    const refused = refusedFromWindow(id, params);
+    if (refused) throw new Error(refused);
     return commands.run(
       id,
       params as never,
@@ -20,11 +23,11 @@ export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
     );
   });
 
-  ipcMain.on(BUS_IPC.storeGet, (event, id: StoreId) => {
-    if (!isAppUrl(event.senderFrame?.url)) {
+  ipcMain.on(BUS_IPC.storeGet, (event, id: unknown) => {
+    if (!isAppUrl(event.senderFrame?.url) || typeof id !== 'string') {
       event.returnValue = undefined;
       return;
     }
-    event.returnValue = stores.get(id);
+    event.returnValue = stores.get(id as StoreId);
   });
 }

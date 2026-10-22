@@ -1,4 +1,5 @@
-import { rmSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { chmodSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { app, clipboard } from 'electron';
 import {
@@ -12,7 +13,12 @@ import { TOAST_MS } from '../../shared/undo';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import type { McpRequestRepository } from '../db/mcp-requests';
-import { PORT_FILE } from '../mcp/bridge';
+import {
+  PORT_FILE,
+  processAlive,
+  readPortFile,
+  type PortFile,
+} from '../mcp/bridge';
 import { createMcpClients } from '../mcp/clients';
 import {
   listenError,
@@ -79,14 +85,22 @@ export function registerMcp(
   // Starts and stops run one after another, never interleaved.
   let queue = Promise.resolve();
 
-  const writePortFile = (port: number) => {
+  // The user's only: it holds the key the bridge checks the server with.
+  // `mode` applies only when the file is created, so it is set again.
+  const writePortFile = (file: PortFile) => {
     try {
-      writeFileSync(portFile, JSON.stringify({ port }));
+      writeFileSync(portFile, JSON.stringify(file), { mode: 0o600 });
+      chmodSync(portFile, 0o600);
     } catch (error) {
       log(`MCP: could not write ${PORT_FILE}: ${String(error)}`);
     }
   };
   const removePortFile = () => rmSync(portFile, { force: true });
+
+  // Left by an app that crashed (or an older version): it would point the
+  // bridge at a port anything may take now. Another running instance's is kept.
+  const stale = readPortFile(portFile);
+  if (!stale || !processAlive(stale.pid)) removePortFile();
 
   const stop = async () => {
     const current = server;
@@ -97,10 +111,13 @@ export function registerMcp(
 
   /** Starts listening; false when it couldn't (the error is published). */
   const start = async (mode: McpServeMode, port: number) => {
+    // A fresh key per listen: a bridge proves each server before its token.
+    const key = randomBytes(32).toString('hex');
     try {
       server = await startMcpHttpServer({
         port,
         mode,
+        proofKey: key,
         toolset,
         version: app.getVersion(),
         authenticate: (token) => clients.authenticate(token),
@@ -112,7 +129,7 @@ export function registerMcp(
         },
         log,
       });
-      writePortFile(server.port);
+      writePortFile({ port: server.port, pid: process.pid, key });
       publish({ listening: true, port: server.port, error: undefined });
       return true;
     } catch (error) {

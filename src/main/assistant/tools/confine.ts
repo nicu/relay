@@ -7,30 +7,83 @@ import { git } from './run';
 
 const MAX_FILE_BYTES = 1024 * 1024;
 
-/** File names never read, listed, searched or diffed. */
+/**
+ * File and folder names never read, listed, searched or diffed: env files,
+ * keys and keystores, credentials of package managers, clouds, databases
+ * and VPNs, secrets files, Terraform state and variables. A folder's name
+ * (`.aws`, `.ssh`, `.gnupg`) refuses everything under it.
+ */
 const SECRET_NAMES = [
   /^\.env(\..*)?$/i,
   /\.pem$/i,
   /\.key$/i,
   /\.p12$/i,
   /\.pfx$/i,
+  /\.p8$/i,
+  /\.keystore$/i,
+  /\.jks$/i,
+  /\.kdbx$/i,
+  /\.ovpn$/i,
   /^id_rsa/i,
   /^id_ed25519/i,
   /^id_ecdsa/i,
+  /^\.npmrc$/i,
+  /^[._]netrc$/i,
+  /^\.pgpass$/i,
+  /^\.git-credentials$/i,
+  /^\.htpasswd$/i,
+  /^credentials\.json$/i,
+  /^service-account.*\.json$/i,
+  /^secrets\.(json|ya?ml)$/i,
+  /\.tfvars(\.json)?$/i,
+  /\.tfstate(\.backup)?$/i,
+  /^\.aws$/i,
+  /^\.ssh$/i,
+  /^\.gnupg$/i,
 ];
+
+/** Paths never touched though neither part is a secret name on its own. */
+const SECRET_PATHS = [/(^|\/)\.docker\/config\.json$/i];
+
+// SECRET_PATHSPECS and SECRET_GLOBS say the same as the two lists above;
+// change all of them together.
 
 /** The same, as git pathspecs that leave them out of logs and diffs (any case). */
 export const SECRET_PATHSPECS = [
-  ':(exclude,glob,icase)**/.env',
-  ':(exclude,glob,icase)**/.env.*',
-  ':(exclude,glob,icase)**/*.pem',
-  ':(exclude,glob,icase)**/*.key',
-  ':(exclude,glob,icase)**/*.p12',
-  ':(exclude,glob,icase)**/*.pfx',
-  ':(exclude,glob,icase)**/id_rsa*',
-  ':(exclude,glob,icase)**/id_ed25519*',
-  ':(exclude,glob,icase)**/id_ecdsa*',
-];
+  '**/.env',
+  '**/.env.*',
+  '**/*.pem',
+  '**/*.key',
+  '**/*.p12',
+  '**/*.pfx',
+  '**/*.p8',
+  '**/*.keystore',
+  '**/*.jks',
+  '**/*.kdbx',
+  '**/*.ovpn',
+  '**/id_rsa*',
+  '**/id_ed25519*',
+  '**/id_ecdsa*',
+  '**/.npmrc',
+  '**/.netrc',
+  '**/_netrc',
+  '**/.pgpass',
+  '**/.git-credentials',
+  '**/.htpasswd',
+  '**/credentials.json',
+  '**/service-account*.json',
+  '**/secrets.json',
+  '**/secrets.yml',
+  '**/secrets.yaml',
+  '**/*.tfvars',
+  '**/*.tfvars.json',
+  '**/*.tfstate',
+  '**/*.tfstate.backup',
+  '**/.aws/**',
+  '**/.ssh/**',
+  '**/.gnupg/**',
+  '**/.docker/config.json',
+].map((glob) => `:(exclude,glob,icase)${glob}`);
 
 /** The same, as ripgrep globs; pass each with `--iglob` (any case). */
 export const SECRET_GLOBS = [
@@ -41,9 +94,33 @@ export const SECRET_GLOBS = [
   '!*.key',
   '!*.p12',
   '!*.pfx',
+  '!*.p8',
+  '!*.keystore',
+  '!*.jks',
+  '!*.kdbx',
+  '!*.ovpn',
   '!id_rsa*',
   '!id_ed25519*',
   '!id_ecdsa*',
+  '!.npmrc',
+  '!.netrc',
+  '!_netrc',
+  '!.pgpass',
+  '!.git-credentials',
+  '!.htpasswd',
+  '!credentials.json',
+  '!service-account*.json',
+  '!secrets.json',
+  '!secrets.yml',
+  '!secrets.yaml',
+  '!*.tfvars',
+  '!*.tfvars.json',
+  '!*.tfstate',
+  '!*.tfstate.backup',
+  '!.aws',
+  '!.ssh',
+  '!.gnupg',
+  '!**/.docker/config.json',
 ];
 
 export function isSecretName(name: string): boolean {
@@ -55,7 +132,8 @@ export function refusal(rel: string): string | null {
   const parts = rel.split('/');
   if (parts.includes('..')) return 'is outside the repository';
   if (parts.includes('.git')) return 'is inside .git';
-  if (parts.some(isSecretName)) return 'may hold secrets';
+  if (parts.some(isSecretName) || SECRET_PATHS.some((p) => p.test(rel)))
+    return 'may hold secrets';
   return null;
 }
 
@@ -155,4 +233,68 @@ export function checkRev(rev: string): string {
   if (!/^[\w./~^@{}-]+$/.test(rev) || rev.startsWith('-'))
     throw new Error(`${rev} is not a revision.`);
   return rev;
+}
+
+/**
+ * The model's revision as a commit: a bare blob or tree hash (a file's
+ * contents, found by any other way) fails instead of being shown.
+ */
+export function commitRev(rev: string): string {
+  return `${checkRev(rev)}^{commit}`;
+}
+
+/** A path from `relPath` as a pathspec that matches only itself: no glob or magic. */
+export function literal(rel: string): string {
+  return `:(literal)${rel}`;
+}
+
+/** Most files git ignores one history output may leave out by name. */
+const MAX_IGNORED = 1000;
+
+/**
+ * Pathspecs that leave out of a history output every file it touches that
+ * git ignores now (untracked and matched by .gitignore): a file committed
+ * once and ignored since stays out of `show` and `diff` as it does out of
+ * `read_file`. `nameArgs` lists those files (`--name-only -z --no-renames`,
+ * with the output's own revisions and pathspecs). Fails closed: an error,
+ * when the files can't be listed or checked, or there are too many.
+ */
+export async function ignoredExcludes(
+  root: string,
+  nameArgs: string[],
+  signal?: AbortSignal,
+): Promise<{ ok: true; excludes: string[] } | { ok: false; error: string }> {
+  const names = await git(root, nameArgs, signal);
+  if (!names.ok) return { ok: false, error: names.stderr.trim() };
+  const files = [
+    ...new Set(
+      names.stdout
+        .split('\0')
+        .map((name) => name.replace(/^\n+/, ''))
+        .filter(Boolean),
+    ),
+  ];
+  if (files.length === 0) return { ok: true, excludes: [] };
+  const check = await git(
+    root,
+    ['check-ignore', '-z', '--stdin'],
+    signal,
+    `${files.join('\0')}\0`,
+  );
+  if (check.code === 1) return { ok: true, excludes: [] };
+  if (check.code !== 0)
+    return {
+      ok: false,
+      error: `Can't check which files git ignores, so none are shown. ${check.stderr.trim()}`,
+    };
+  const ignored = check.stdout.split('\0').filter(Boolean);
+  if (ignored.length > MAX_IGNORED)
+    return {
+      ok: false,
+      error: `It touches ${ignored.length} files git ignores; pass a path.`,
+    };
+  return {
+    ok: true,
+    excludes: ignored.map((file) => `:(exclude,literal)${file}`),
+  };
 }

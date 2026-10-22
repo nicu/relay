@@ -204,6 +204,10 @@
   box-shadow: 0 0 0 var(--focus-ring) var(--sel);
 }
 
+.linkTarget {
+  color: var(--muted);
+}
+
 .tableScroll {
   max-width: 100%;
   overflow-x: auto;

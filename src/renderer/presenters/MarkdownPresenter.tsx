@@ -1,7 +1,9 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
 import { ISSUE_KEY_SOURCE } from '../../shared/issue-key';
 import {
+  inlineText,
   isSafeUrl,
+  linkTargetToShow,
   parseMarkdown,
   type MdBlock,
   type MdInline,
@@ -51,16 +53,24 @@ export function embeddedFile(
 
 /**
  * A link in rich text: a link to an issue is drawn as its key; a safe web
- * link opens outside the app; any other is just its text.
+ * link opens outside the app, its real host shown after it when the text
+ * reads as another address (or always, with `revealTarget`); any other is
+ * just its text.
  */
 export function RichLinkPresenter({
   href,
+  label,
+  revealTarget,
   linkFor,
   onOpenUrl,
   issueRef,
   children,
 }: {
   href: string;
+  /** The link's text, as plain text: checked against where it goes. */
+  label: string;
+  /** Show the host after every web link (text a model wrote). */
+  revealTarget?: boolean;
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
   /** Keys drawn as rows draw them (`LinkedTextPresenter`'s `issueRef`). */
@@ -85,7 +95,11 @@ export function RichLinkPresenter({
   }
   if (!isSafeUrl(href)) return <>{children}</>;
   return (
-    <ProseLink url={href} onOpen={() => onOpenUrl(href)}>
+    <ProseLink
+      url={href}
+      target={linkTargetToShow(href, label, revealTarget) || undefined}
+      onOpen={() => onOpenUrl(href)}
+    >
       {children}
     </ProseLink>
   );
@@ -101,6 +115,8 @@ interface MarkdownPresenterProps {
   renderAttachment?: RenderAttachment;
   /** Keys drawn as rows draw them (an Assistant answer). */
   issueRef?: (key: string) => IssueRefView | undefined;
+  /** Show the host after every web link: text a model wrote. */
+  revealLinkTargets?: boolean;
   boxed?: boolean;
 }
 
@@ -115,6 +131,7 @@ export function MarkdownPresenter({
   onOpenUrl,
   renderAttachment,
   issueRef,
+  revealLinkTargets,
   boxed,
 }: MarkdownPresenterProps) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
@@ -153,6 +170,8 @@ export function MarkdownPresenter({
             <RichLinkPresenter
               key={index}
               href={node.href}
+              label={inlineText(node.children)}
+              revealTarget={revealLinkTargets}
               linkFor={linkFor}
               onOpenUrl={onOpenUrl}
               issueRef={issueRef}

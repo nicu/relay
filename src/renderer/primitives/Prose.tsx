@@ -160,18 +160,21 @@ export function ProseDel({ children }: { children: ReactNode }) {
  * A web link from Jira content. It has no `href`, so middle-click, ⌘-click,
  * dragging or "open in new window" can never navigate the app: the only way
  * out is `onOpen` (click or Enter), which the caller sends through the
- * `app.openExternal` command. The URL shows in its tooltip.
+ * `app.openExternal` command. The URL shows in its tooltip; `target` (its
+ * host, when the text could mislead) shows muted after it.
  */
 export function ProseLink({
   url,
+  target,
   onOpen,
   children,
 }: {
   url: string;
+  target?: string;
   onOpen: () => void;
   children: ReactNode;
 }) {
-  return (
+  const link = (
     <span
       role="link"
       tabIndex={0}
@@ -193,6 +196,13 @@ export function ProseLink({
     >
       {children}
     </span>
+  );
+  if (!target) return link;
+  return (
+    <>
+      {link}
+      <span className={styles.linkTarget}> ({target})</span>
+    </>
   );
 }
 

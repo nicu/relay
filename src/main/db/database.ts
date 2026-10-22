@@ -1,3 +1,4 @@
+import { chmodSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import init from './migrations/0001_init.sql?raw';
 import issues from './migrations/0002_issues.sql?raw';
@@ -113,8 +114,21 @@ export function openDatabase(file: string): Database {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode = WAL');
   db.exec('PRAGMA foreign_keys = ON');
+  makePrivate(file);
   migrate(db);
   return db;
+}
+
+/** The database and its WAL files readable and writable by this user only. */
+function makePrivate(file: string) {
+  if (process.platform === 'win32' || file === ':memory:') return;
+  for (const suffix of ['', '-wal', '-shm']) {
+    try {
+      chmodSync(file + suffix, 0o600);
+    } catch {
+      // Not there yet (no WAL written) or not ours to change.
+    }
+  }
 }
 
 function migrate(db: DatabaseSync) {

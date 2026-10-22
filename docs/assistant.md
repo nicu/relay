@@ -144,12 +144,20 @@ The card is stored with its answer (`ConversationMessage.rule`, column `rule`), 
 ### Confinement
 
 - Every path is resolved with `realpath` and must stay inside its repository; symlinks out of it are refused.
-- Never read, listed, searched or diffed: anything under `.git`, `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*` (in any case: git pathspecs with `icase`, ripgrep's `--iglob`), files git ignores, binary files (a null byte in the first 8 KB) and files over 1 MB.
+- Never read, listed, searched or diffed (in any case: git pathspecs with `icase`, ripgrep's `--iglob`; the lists in `confine.ts` say the same three ways):
+  - anything under `.git`, `.aws`, `.ssh` or `.gnupg`, and `.docker/config.json`;
+  - env files and keys: `.env*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.p8`, `*.keystore`, `*.jks`, `*.kdbx`, `*.ovpn`, `id_rsa*`, `id_ed25519*`, `id_ecdsa*`;
+  - credentials: `.npmrc`, `.netrc` (`_netrc`), `.pgpass`, `.git-credentials`, `.htpasswd`, `credentials.json`, `service-account*.json`, `secrets.json`, `secrets.yml`, `secrets.yaml`;
+  - Terraform: `*.tfvars`, `*.tfvars.json`, `*.tfstate`, `*.tfstate.backup`;
+  - files git ignores, binary files (a null byte in the first 8 KB) and files over 1 MB.
 - Whether git ignores a file is asked with `git check-ignore`, and only its two answers count: 0 ignored, 1 not. Anything else (git missing, an error) refuses the file.
+- History leaves out files git ignores now, too: `git_show`, `git_diff` and the issue's own diff first list the files they touch (`--name-only --no-renames`, every parent of a merge), ask `git check-ignore --stdin` which are ignored, and exclude those by name. A file committed once and ignored since shows in no diff, as it can't be read. When git can't say, or over 1,000 are ignored, the tool fails (pass a path) and the issue's diff is left out.
 - The model's glob for `search` never reaches ripgrep, where a later glob could bring back what the secret globs and .gitignore leave out: ripgrep runs with the secret globs only, and its results are filtered by the glob afterwards. Every file it reports passes the same checks as `read_file` before a line of it is shown.
-- Revisions must look like plain revisions (no leading `-`, no `rev:path`) and are passed after `--end-of-options`.
+- Revisions must look like plain revisions (no leading `-`, no `rev:path`), are passed after `--end-of-options`, and resolve as commits (`rev^{commit}`, both ends of a `git_diff`): a bare blob or tree hash is refused.
+- A path the model names reaches git as `:(literal)path`, so `*`, `?` or pathspec magic in it match only that name; the secret and ignored exclusions are the only pathspec magic git sees.
 - git and ripgrep run through `execFile` with a timeout and the turn's abort signal, never through a shell.
-- git runs with `-c diff.external= -c core.fsmonitor=false`, and diffs (`show`, `diff`) with `--no-ext-diff --no-textconv`, so a linked repository's config can't run a program. Output over 32 MB is cut and shown with a note.
+- A linked repository's config can't run a program: git runs with `--no-pager` and command-line config, which wins over the repository's: `diff.external=`, `diff.submodule=short`, `core.fsmonitor=false`, `core.hooksPath=/dev/null`, `core.pager=cat`, `core.sshCommand=false`, `log.showSignature=false` (no `gpg.program`) and `protocol.allow=never`; diffs (`show`, `diff`) add `--no-ext-diff --no-textconv`. Its environment adds `GIT_NO_LAZY_FETCH=1`, `GIT_TERMINAL_PROMPT=0`, `GIT_OPTIONAL_LOCKS=0` and `GIT_PAGER=cat`. A partial clone (`--filter=blob:none`) would fetch a missing object from its remote, running `remote.*.uploadpack`, `core.sshCommand` or a remote helper; with lazy fetch off and every transport refused, the object is an error instead, and the tool says so.
+- Output over 32 MB is cut and shown with a note.
 - A refusal or failure comes back to the model as text, so the turn goes on.
 
 ## In code

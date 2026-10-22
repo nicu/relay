@@ -214,7 +214,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
           draft: entered,
           error: siteUrl
             ? 'Enter your email and API token.'
-            : 'Enter your Jira site, like your-team.atlassian.net.',
+            : 'Enter your Atlassian site, like your-team.atlassian.net.',
         });
         return;
       }

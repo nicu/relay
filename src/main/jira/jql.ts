@@ -45,7 +45,7 @@ export function jqlSyntaxError(error: unknown): string | null {
 }
 
 /** `"…"` for JQL: backslashes and quotes escaped. */
-const jqlString = (text: string) =>
+export const jqlString = (text: string) =>
   `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 
 /**

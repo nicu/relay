@@ -1,16 +1,37 @@
 // Triage tools: Inbox's read, done, not mine, snooze and wake. They run
-// directly (no approval) and are never recorded for undo.
+// directly and are never recorded for undo, except that done, not mine and
+// snooze on more than a few items at once go through approval when it's on
+// (approved, they're the user's action and undoable).
 
 import { z } from 'zod';
 import type { SnoozeCondition } from '../../../shared/data/inbox';
 import type { McpWriteCall } from '../../db/mcp-requests';
 import type { McpCaller, McpToolDef } from '../types';
-import { dateTime, ok, read, runNow, tool, type McpToolDeps } from './shared';
+import {
+  dateTime,
+  ok,
+  read,
+  runNow,
+  tool,
+  writeOrAsk,
+  type McpToolDeps,
+} from './shared';
+
+/** Ids per call: a client can't sweep Inbox in one go. */
+const MAX_IDS = 20;
+/** More items than this leaving Inbox at once asks first (when approval is on). */
+const ASK_ABOVE = 3;
+
+/** What a clearing tool's description adds. */
+const MANY = ` More than ${ASK_ABOVE} items at once may wait for the user's approval (\`status: "pending"\`, see get_request).`;
 
 const ids = z
   .array(z.string().min(1))
   .min(1)
-  .describe('Inbox item ids, as get_inbox returns them (`issue:ONE-12`, ...).');
+  .max(MAX_IDS)
+  .describe(
+    `Inbox item ids, as get_inbox returns them (\`issue:ONE-12\`, ...); at most ${MAX_IDS}.`,
+  );
 
 export function writeTools(deps: McpToolDeps): McpToolDef[] {
   /** The ids that are in Inbox (listed or snoozed); throws when none are. */
@@ -39,15 +60,27 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
     wanted: string[],
     call: (found: string[]) => McpWriteCall,
     phrase: (what: string) => string,
+    /** Items leave Inbox: many at once go through approval when it's on. */
+    clears?: { tool: string; args: unknown },
   ) => {
     const { found, missing } = known(wanted);
     const what = found.length === 1 ? found[0] : `${found.length} items`;
-    const done = await runNow(deps, caller, call(found), phrase(what));
-    return ok({
-      ...done,
+    const extra = {
       ids: found,
       ...(missing.length ? { notInNeedsMe: missing } : {}),
-    });
+    };
+    if (clears && found.length > ASK_ABOVE) {
+      const result = await writeOrAsk(deps, caller, {
+        ...clears,
+        call: call(found),
+        summary: phrase(what),
+      });
+      return result.ok
+        ? ok({ ...(result.data as Record<string, unknown>), ...extra })
+        : result;
+    }
+    const done = await runNow(deps, caller, call(found), phrase(what));
+    return ok({ ...done, ...extra });
   };
 
   return [
@@ -82,7 +115,8 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
       name: 'inbox_done',
       mode: 'write',
       description:
-        "Marks Inbox items done: they leave Inbox until something new happens on them. Use inbox_dismiss instead when the item isn't the user's to handle.",
+        "Marks Inbox items done: they leave Inbox until something new happens on them. Use inbox_dismiss instead when the item isn't the user's to handle." +
+        MANY,
       input: { ids },
       run: ({ ids }, caller) =>
         triage(
@@ -93,13 +127,15 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
             params: { ids: found, how: 'done' },
           }),
           (w) => `mark ${w} as done`,
+          { tool: 'inbox_done', args: { ids } },
         ),
     }),
     tool({
       name: 'inbox_dismiss',
       mode: 'write',
       description:
-        'Dismisses Inbox items as "not mine": they leave Inbox until something new happens on them, logged as dismissed rather than done.',
+        'Dismisses Inbox items as "not mine": they leave Inbox until something new happens on them, logged as dismissed rather than done.' +
+        MANY,
       input: { ids },
       run: ({ ids }, caller) =>
         triage(
@@ -110,13 +146,15 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
             params: { ids: found, how: 'dismissed' },
           }),
           (w) => `dismiss ${w}`,
+          { tool: 'inbox_dismiss', args: { ids } },
         ),
     }),
     tool({
       name: 'inbox_snooze',
       mode: 'write',
       description:
-        'Hides Inbox items until a time, until something happens on the issue, or both (whichever comes first). They show under `snoozed` in get_inbox meanwhile; inbox_wake brings them back early.',
+        'Hides Inbox items until a time, until something happens on the issue, or both (whichever comes first). They show under `snoozed` in get_inbox meanwhile; inbox_wake brings them back early.' +
+        MANY,
       input: {
         ids,
         until: z
@@ -155,6 +193,7 @@ export function writeTools(deps: McpToolDeps): McpToolDef[] {
             params: { ids: found, until: at, condition: snoozeCondition },
           }),
           (w) => `snooze ${w}`,
+          { tool: 'inbox_snooze', args: { ids, until, condition } },
         );
       },
     }),

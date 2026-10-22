@@ -133,10 +133,9 @@ export function registerRepositories(context: AppContext) {
   const save = (repositories: Repository[]) =>
     commands.run('settings.set', { key: 'repositories', value: repositories });
 
-  commands.handle('assistant.addRepository', async (params) => {
-    const chosen = params?.path
-      ? path.resolve(params.path)
-      : await askFolder('Add a repository');
+  // The folder always comes from the dialog: a page can't link one by path.
+  commands.handle('assistant.addRepository', async () => {
+    const chosen = await askFolder('Add a repository');
     if (!chosen) return null;
     const repositories = current();
     // The same folder again: it's linked already.

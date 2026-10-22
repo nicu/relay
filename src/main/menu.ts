@@ -250,7 +250,8 @@ export function installAppMenu(
           { type: 'separator' },
           // ⌘R is the page's Refresh (view.refresh).
           { role: 'reload', accelerator: 'Shift+CmdOrCtrl+R' },
-          { role: 'toggleDevTools' },
+          // Packaged builds offer no devtools (windows/manager.ts closes them).
+          ...(options.develop ? [{ role: 'toggleDevTools' as const }] : []),
           { type: 'separator' },
           { role: 'resetZoom' },
           { role: 'zoomIn' },

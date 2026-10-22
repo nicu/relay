@@ -41,7 +41,9 @@ import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
 import { registerAssistant } from './main/features/assistant';
+import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
 import { registerWindowIpc } from './main/windows/ipc';
+import { restrictPermissions } from './main/windows/permissions';
 import { WindowManager } from './main/windows/manager';
 
 // `Relay --mcp-bridge`: the MCP stdio bridge for Claude Desktop
@@ -68,13 +70,22 @@ function startApp() {
     app.quit();
   }
 
-  // Set before the menu is built: "About / Hide / Quit Relay" read it. The
-  // data kept under the old name moves first, before anything reads it.
+  // Set before the menu is built: "About / Hide / Quit Relay" read it.
   app.setName(APP_NAME);
+
+  // One app at a time (the MCP bridge above never gets here): a second launch
+  // quits and the running one comes forward ('second-instance' below).
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+  }
+
+  // The data kept under the old name moves first, before anything reads it.
   moveLegacyUserData(app.getPath('appData'));
 
-  // Custom schemes must be declared before the app is ready.
-  registerImageSchemes();
+  // Custom schemes must be declared before the app is ready, in one call:
+  // the renderer bundle's (windows/app-url.ts) and the images'.
+  registerImageSchemes([APP_SCHEME_PRIVILEGES]);
 
   // Packaged builds get their icon from the bundle (forge.config.mts); in dev the
   // Electron binary's own icon would show, so point it at ours.
@@ -83,6 +94,8 @@ function startApp() {
     : path.join(app.getAppPath(), 'assets/icons/icon.png');
 
   app.whenReady().then(() => {
+    restrictPermissions();
+    serveAppBundle();
     // The macOS variant carries the Dock's standard padding; the plain icon would look oversized.
     if (devIcon) {
       app.dock?.setIcon(
@@ -110,6 +123,8 @@ function startApp() {
       windows: new WindowManager({
         preloadPath: path.join(__dirname, 'preload.cjs'),
         icon: devIcon,
+        openLink: (url, from) =>
+          void context.commands.run('app.openExternal', { url }, from),
       }),
       db,
       settings,
@@ -228,6 +243,8 @@ function startApp() {
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) openStartWindow();
     });
+    // Launched again: show this one's window instead.
+    app.on('second-instance', () => openStartWindow());
   });
 
   // Quit when all windows are closed, except on macOS. There, it's common

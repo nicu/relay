@@ -37,6 +37,8 @@ interface RichTextPresenterProps {
   onOpenUrl: (url: string) => void;
   /** Draws an embedded file, named by its file name; a quiet chip without it. */
   renderAttachment?: RenderAttachment;
+  /** Show the host after every web link: text a model wrote. */
+  revealLinkTargets?: boolean;
   boxed?: boolean;
 }
 
@@ -92,6 +94,7 @@ export function RichTextPresenter({
   linkFor,
   onOpenUrl,
   renderAttachment,
+  revealLinkTargets,
   boxed,
 }: RichTextPresenterProps) {
   const doc =
@@ -114,6 +117,7 @@ export function RichTextPresenter({
 
     const marked = (
       content: ReactNode,
+      label: string,
       marks: RichMark[],
       key: number,
     ): ReactNode => {
@@ -131,6 +135,8 @@ export function RichTextPresenter({
         <RichLinkPresenter
           key={key}
           href={href}
+          label={label}
+          revealTarget={revealLinkTargets}
           linkFor={linkFor}
           onOpenUrl={onOpenUrl}
         >
@@ -149,7 +155,12 @@ export function RichTextPresenter({
             const marks = node.marks ?? [];
             const value = node.text ?? '';
             if (marks.some((mark) => mark.type === 'code')) {
-              return marked(<ProseCode>{value}</ProseCode>, marks, index);
+              return marked(
+                <ProseCode>{value}</ProseCode>,
+                value,
+                marks,
+                index,
+              );
             }
             const linked = marks.some((mark) => mark.type === 'link');
             return marked(
@@ -158,6 +169,7 @@ export function RichTextPresenter({
               ) : (
                 <LinkedTextPresenter text={value} linkFor={linkFor} />
               ),
+              value,
               marks,
               index,
             );
@@ -196,6 +208,8 @@ export function RichTextPresenter({
               <RichLinkPresenter
                 key={index}
                 href={url}
+                label={url}
+                revealTarget={revealLinkTargets}
                 linkFor={linkFor}
                 onOpenUrl={onOpenUrl}
               >
@@ -351,6 +365,8 @@ export function RichTextPresenter({
             <ProseParagraph key={index}>
               <RichLinkPresenter
                 href={url}
+                label={url}
+                revealTarget={revealLinkTargets}
                 linkFor={linkFor}
                 onOpenUrl={onOpenUrl}
               >
@@ -380,6 +396,7 @@ export function RichTextPresenter({
         linkFor={linkFor}
         onOpenUrl={onOpenUrl}
         renderAttachment={renderAttachment}
+        revealLinkTargets={revealLinkTargets}
         boxed={boxed}
       />
     );

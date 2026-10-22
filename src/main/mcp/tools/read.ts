@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { isoDate, startOfWeek } from '../../../shared/calendar';
 import { searchOperatorsText } from '../../../shared/issue-search';
 import { MCP_REQUEST_TTL } from '../../../shared/mcp';
+import type { PreferenceKey } from '../../../shared/settings';
 import { topics } from '../../../shared/data/topics';
 import { runQuery } from '../../data/queries';
 import type { McpToolDef } from '../types';
@@ -20,6 +21,25 @@ import {
   tool,
   type McpToolDeps,
 } from './shared';
+
+/**
+ * The preferences settings_get shows: what reading issues, worklogs and rules
+ * needs (the calendar, sync and keep windows). Never the MCP server's own
+ * settings, the Assistant's, linked repositories or anything else with a path
+ * or a URL.
+ */
+const SHOWN_PREFERENCES = [
+  'weekStartsOn',
+  'timeFormat',
+  'workingHours',
+  'breakMinutes',
+  'workingDays',
+  'daysOff',
+  'syncEveryMinutes',
+  'keepDays',
+  'rulesRunAfterSync',
+  'notifyFor',
+] as const satisfies readonly PreferenceKey[];
 
 /** How long get_issue waits for a first fetch of the description and comments. */
 const FIRST_FETCH_WAIT = 8_000;
@@ -265,13 +285,17 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       name: 'settings_get',
       mode: 'read',
       description:
-        "The app's preferences (sync interval, notifications, rule options, MCP mode, ...). Read only: the user changes them in Settings; no tool can.",
+        "The user's calendar and sync preferences: week start, time format, working hours, break, working days, days off, sync interval, how many days data is kept, whether rules run after sync, and what notifies. Read only: the user changes them in Settings; no tool can.",
       input: {},
-      run: () =>
-        ok({
-          preferences: deps.stores.get('app.preferences'),
+      run: () => {
+        const prefs = deps.stores.get('app.preferences');
+        return ok({
+          preferences: Object.fromEntries(
+            SHOWN_PREFERENCES.map((key) => [key, prefs[key]]),
+          ),
           syncedAt: now(),
-        }),
+        });
+      },
     }),
 
     tool({

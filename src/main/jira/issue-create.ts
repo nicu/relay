@@ -4,7 +4,7 @@
 import type { AdfDoc } from '../../shared/rich-text';
 import type { IssueRow } from '../db/issues';
 import type { JiraClient } from './client';
-import { searchJql } from './jql';
+import { jqlString, searchJql } from './jql';
 
 /** An issue type the form offers. */
 export interface IssueTypeRef {
@@ -58,7 +58,7 @@ export async function findCreated(
 ): Promise<IssueRow | null> {
   const rows = await searchJql(
     client,
-    `project = "${projectKey.replace(/"/g, '')}" AND reporter = currentUser() AND created >= -1d ORDER BY created DESC`,
+    `project = ${jqlString(projectKey)} AND reporter = currentUser() AND created >= -1d ORDER BY created DESC`,
     20,
   );
   return (

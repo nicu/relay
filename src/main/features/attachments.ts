@@ -17,7 +17,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { app, net, protocol } from 'electron';
+import { app, net, protocol, type CustomScheme } from 'electron';
 import {
   ATTACHMENT_SCHEME,
   MAX_VIDEO_BYTES,
@@ -83,13 +83,15 @@ let rangeIgnored = false;
 let rangeLogged = false;
 
 /**
- * Must run before the app is ready, once for every scheme: attachments and
+ * Must run before the app is ready, once for every scheme (`others`: the
+ * renderer bundle's, windows/app-url.ts): attachments and
  * avatars (features/avatars.ts) serve images to `<img>` like any secure
  * origin's, and nothing else (no fetch, no service workers). Attachments
  * also stream videos to `<video>`, which needs `stream`.
  */
-export function registerImageSchemes() {
+export function registerImageSchemes(others: CustomScheme[] = []) {
   protocol.registerSchemesAsPrivileged([
+    ...others,
     {
       scheme: ATTACHMENT_SCHEME,
       privileges: { standard: true, secure: true, stream: true },

@@ -2,7 +2,7 @@
 // it, the commits that mention it, and what they changed.
 
 import type { IssueCode } from './index';
-import { SECRET_PATHSPECS } from './confine';
+import { ignoredExcludes, SECRET_PATHSPECS } from './confine';
 import { git, NO_DRIVERS, trim } from './run';
 
 const MAX_COMMITS = 30;
@@ -136,39 +136,84 @@ export async function findIssueCodeIn(
   let diff = '';
   const base = branch ? await baseFor(repo, branch) : undefined;
   if (branch && base) {
-    const range = `${base}...${branch}`;
-    const [names, patch] = await Promise.all([
-      git(repo, ['diff', ...NO_DRIVERS, '--name-only', range, '--', ...NOISE]),
-      git(repo, ['diff', ...NO_DRIVERS, range, '--', ...NOISE]),
+    const range = `${base}^{commit}...${branch}^{commit}`;
+    const ignored = await ignoredExcludes(repo, [
+      'diff',
+      '--name-only',
+      '-z',
+      '--no-renames',
+      '--end-of-options',
+      range,
+      '--',
+      ...NOISE,
     ]);
-    files = lines(names.stdout);
-    diff = patch.stdout;
+    // Files git ignores now can't be left out: no diff rather than theirs.
+    if (ignored.ok) {
+      const [names, patch] = await Promise.all([
+        git(repo, [
+          'diff',
+          ...NO_DRIVERS,
+          '--name-only',
+          '--end-of-options',
+          range,
+          '--',
+          ...NOISE,
+          ...ignored.excludes,
+        ]),
+        git(repo, [
+          'diff',
+          ...NO_DRIVERS,
+          '--end-of-options',
+          range,
+          '--',
+          ...NOISE,
+          ...ignored.excludes,
+        ]),
+      ]);
+      files = lines(names.stdout);
+      diff = patch.stdout;
+    }
   }
   if (files.length === 0 && commits.length > 0) {
     // No branch, or one already merged (or committed straight to main): the
     // commits' own changes, oldest first.
     const shas = commits.map((commit) => commit.sha).reverse();
-    const [names, patch] = await Promise.all([
-      git(repo, [
-        'show',
-        ...NO_DRIVERS,
-        '--name-only',
-        '--format=',
-        ...shas,
-        '--',
-        ...NOISE,
-      ]),
-      git(repo, [
-        'show',
-        ...NO_DRIVERS,
-        '--format=commit %h %s',
-        ...shas,
-        '--',
-        ...NOISE,
-      ]),
+    const ignored = await ignoredExcludes(repo, [
+      'show',
+      '-m',
+      '--name-only',
+      '-z',
+      '--no-renames',
+      '--format=',
+      ...shas,
+      '--',
+      ...NOISE,
     ]);
-    files = [...new Set(lines(names.stdout))];
-    diff = patch.stdout;
+    if (ignored.ok) {
+      const [names, patch] = await Promise.all([
+        git(repo, [
+          'show',
+          ...NO_DRIVERS,
+          '--name-only',
+          '--format=',
+          ...shas,
+          '--',
+          ...NOISE,
+          ...ignored.excludes,
+        ]),
+        git(repo, [
+          'show',
+          ...NO_DRIVERS,
+          '--format=commit %h %s',
+          ...shas,
+          '--',
+          ...NOISE,
+          ...ignored.excludes,
+        ]),
+      ]);
+      files = [...new Set(lines(names.stdout))];
+      diff = patch.stdout;
+    }
   }
 
   return {

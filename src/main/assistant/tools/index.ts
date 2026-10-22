@@ -7,7 +7,9 @@
 import { tool, type ToolSet } from 'ai';
 import { z } from 'zod';
 import {
-  checkRev,
+  commitRev,
+  ignoredExcludes,
+  literal,
   readText,
   realRepo,
   refusal,
@@ -382,7 +384,7 @@ export function createCodeTools(
         answer(() =>
           each(path, async (place, rest) => {
             const root = await realRepo(place.folder);
-            const paths = rest ? ['--', relPath(root, rest)] : [];
+            const paths = rest ? ['--', literal(relPath(root, rest))] : [];
             const result = await git(
               root,
               [
@@ -417,7 +419,29 @@ export function createCodeTools(
             `${rev} is in none of the repositories.`,
             async (place, rest) => {
               const root = await realRepo(place.folder);
-              const paths = rest ? [relPath(root, rest)] : [];
+              const target = commitRev(rev);
+              const paths = [
+                ...(rest ? [literal(relPath(root, rest))] : []),
+                ...SECRET_PATHSPECS,
+              ];
+              const ignored = await ignoredExcludes(
+                root,
+                [
+                  'show',
+                  '-m',
+                  '--name-only',
+                  '-z',
+                  '--no-renames',
+                  '--format=',
+                  '--end-of-options',
+                  target,
+                  '--',
+                  ...paths,
+                ],
+                abortSignal,
+              );
+              if (!ignored.ok)
+                return { ok: false, text: `git_show failed: ${ignored.error}` };
               const result = await git(
                 root,
                 [
@@ -428,10 +452,10 @@ export function createCodeTools(
                   '--format=commit %H%nAuthor: %an%nDate: %ad%n%n%B',
                   '--date=short',
                   '--end-of-options',
-                  checkRev(rev),
+                  target,
                   '--',
                   ...paths,
-                  ...SECRET_PATHSPECS,
+                  ...ignored.excludes,
                 ],
                 abortSignal,
               );
@@ -470,7 +494,26 @@ export function createCodeTools(
             `No repository has both ${base} and ${head}.`,
             async (place, rest) => {
               const root = await realRepo(place.folder);
-              const paths = rest ? [relPath(root, rest)] : [];
+              const range = `${commitRev(base)}...${commitRev(head)}`;
+              const paths = [
+                ...(rest ? [literal(relPath(root, rest))] : []),
+                ...SECRET_PATHSPECS,
+              ];
+              const ignored = await ignoredExcludes(
+                root,
+                [
+                  'diff',
+                  '--name-only',
+                  '-z',
+                  '--no-renames',
+                  range,
+                  '--',
+                  ...paths,
+                ],
+                abortSignal,
+              );
+              if (!ignored.ok)
+                return { ok: false, text: `git_diff failed: ${ignored.error}` };
               const result = await git(
                 root,
                 [
@@ -478,10 +521,10 @@ export function createCodeTools(
                   ...NO_DRIVERS,
                   '--stat',
                   '--patch',
-                  `${checkRev(base)}...${checkRev(head)}`,
+                  range,
                   '--',
                   ...paths,
-                  ...SECRET_PATHSPECS,
+                  ...ignored.excludes,
                 ],
                 abortSignal,
               );

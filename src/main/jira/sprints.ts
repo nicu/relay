@@ -4,7 +4,7 @@
 
 import type { JiraClient } from './client';
 import { isOfflineError } from './issues';
-import { searchJql } from './jql';
+import { jqlString, searchJql } from './jql';
 
 /**
  * A sprint as the app keeps it, and the sprint field's value in a field
@@ -134,7 +134,7 @@ async function issueSprints(
 ): Promise<SprintRef[]> {
   const rows = await searchJql(
     client,
-    `project = "${projectKey.replace(/"/g, '')}" AND sprint in (openSprints(), futureSprints())`,
+    `project = ${jqlString(projectKey)} AND sprint in (openSprints(), futureSprints())`,
     200,
     [field],
   );

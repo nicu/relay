@@ -1,9 +1,9 @@
 import {
+  app,
   BrowserWindow,
   type BrowserWindowConstructorOptions,
   type WebContents,
 } from 'electron';
-import path from 'node:path';
 import type { WindowFrameInfo, WindowKind } from '../../shared/window-frame';
 import {
   resolveWindowFrame,
@@ -11,7 +11,7 @@ import {
   type FramePreview,
   type FrameStyle,
 } from './frame';
-import { hardenContents } from './app-url';
+import { appEntryUrl, hardenContents } from './app-url';
 import { forwardWindowState } from './ipc';
 
 const KIND_OPTIONS: Record<WindowKind, BrowserWindowConstructorOptions> = {
@@ -36,7 +36,12 @@ export class WindowManager {
   private frame: FrameStyle = resolveWindowFrame();
 
   constructor(
-    private readonly options: { preloadPath: string; icon?: string },
+    private readonly options: {
+      preloadPath: string;
+      icon?: string;
+      /** Where links leaving a window go (`app.openExternal`). */
+      openLink: (url: string, from: BrowserWindow) => void;
+    },
   ) {}
 
   frameInfo(contents: WebContents): WindowFrameInfo {
@@ -88,9 +93,18 @@ export class WindowManager {
       ...bounds,
       icon: this.options.icon,
       ...windowFrameOptions(this.frame, kind),
-      webPreferences: { preload: this.options.preloadPath },
+      webPreferences: {
+        preload: this.options.preloadPath,
+        // Packaged builds have no devtools.
+        devTools: !app.isPackaged,
+      },
     });
-    hardenContents(win.webContents);
+    hardenContents(win.webContents, (url) => this.options.openLink(url, win));
+    if (app.isPackaged) {
+      win.webContents.on('devtools-opened', () =>
+        win.webContents.closeDevTools(),
+      );
+    }
     this.kinds.set(win.webContents, kind);
     this.windows.set(kind, win);
     win.on('closed', () => {
@@ -110,13 +124,7 @@ export class WindowManager {
     });
     forwardWindowState(win);
 
-    if (MAIN_WINDOW_VITE_DEV_SERVER_URL) {
-      win.loadURL(MAIN_WINDOW_VITE_DEV_SERVER_URL);
-    } else {
-      win.loadFile(
-        path.join(__dirname, `../renderer/${MAIN_WINDOW_VITE_NAME}/index.html`),
-      );
-    }
+    void win.loadURL(appEntryUrl());
     return win;
   }
 }

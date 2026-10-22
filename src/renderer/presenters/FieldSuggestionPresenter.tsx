@@ -62,6 +62,7 @@ export function FieldSuggestionPresenter({
           text={text}
           linkFor={linkFor}
           onOpenUrl={onOpenUrl}
+          revealLinkTargets
         />
       )}
     </SuggestionBlock>

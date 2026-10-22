@@ -13,6 +13,14 @@ const PAGE = (title: string, body: string) => `<!doctype html>
 <div><h1 style="font-size:20px;margin:0 0 8px">${title}</h1><p style="margin:0;opacity:.7">${body}</p></div>`;
 
 /**
+ * Where the browser lands after the callback: the code-free page that says
+ * sign-in worked, so the authorization code isn't left in the tab's history.
+ */
+const DONE_PATH = '/done';
+/** How long the server waits for the browser to follow that redirect. */
+const DONE_GRACE_MS = 5_000;
+
+/**
  * Serves the OAuth redirect URI on loopback for the duration of one sign-in.
  * Rejects with `port-in-use` before returning if the port is taken.
  */
@@ -38,17 +46,36 @@ export async function listenForCallback(options: {
   // The caller may never await `code` (for example after cancel).
   code.catch(() => undefined);
 
+  // A code arrived: /done shows the success page, and the server stays up
+  // until the browser has loaded it.
+  let received = false;
+  let stopped = false;
+  let grace: NodeJS.Timeout | undefined;
+
   const server = http.createServer((request, response) => {
     const url = new URL(request.url ?? '/', target);
+    const reply = (status: number, title: string, body: string) =>
+      response
+        .writeHead(status, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+        })
+        .end(PAGE(title, body));
+
+    if (url.pathname === DONE_PATH && received) {
+      response.on('finish', stop);
+      reply(
+        200,
+        "You're connected",
+        'You can close this tab and return to Relay.',
+      );
+      return;
+    }
     if (url.pathname !== target.pathname) {
       response.writeHead(404).end();
       return;
     }
     const params = url.searchParams;
-    const reply = (status: number, title: string, body: string) =>
-      response
-        .writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' })
-        .end(PAGE(title, body));
 
     if (params.get('state') !== options.state) {
       reply(400, 'Sign-in link expired', 'Start again from Relay.');
@@ -88,11 +115,12 @@ export async function listenForCallback(options: {
       );
       return;
     }
-    reply(
-      200,
-      "You're connected",
-      'You can close this tab and return to Relay.',
-    );
+    // Redirected to a page without the code, so the browser's history
+    // keeps no copy of it.
+    received = true;
+    response
+      .writeHead(303, { Location: DONE_PATH, 'Cache-Control': 'no-store' })
+      .end();
     resolveCode(value);
   });
 
@@ -116,12 +144,24 @@ export async function listenForCallback(options: {
     options.timeoutMs,
   );
 
-  const close = () => {
+  function stop() {
+    if (stopped) return;
+    stopped = true;
     clearTimeout(timer);
+    clearTimeout(grace);
     server.close();
     server.closeAllConnections();
+  }
+
+  const close = () => {
+    clearTimeout(timer);
     if (!settled)
       rejectCode(new JiraAuthError('cancelled', 'Sign-in was cancelled.'));
+    if (!received) stop();
+    else if (!stopped && !grace) {
+      grace = setTimeout(stop, DONE_GRACE_MS);
+      grace.unref();
+    }
   };
   code.finally(close).catch(() => undefined);
 

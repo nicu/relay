@@ -28,19 +28,27 @@ export function stopAll() {
 /** The worker's stop signal, for anything else that should end with it. */
 export const stopSignal = stopping.signal;
 
+/** What else a run gets: environment overrides and text for its stdin. */
+export interface RunExtra {
+  env?: Record<string, string>;
+  input?: string;
+}
+
 /** Runs `file args` in `cwd`; never throws. */
 export function run(
   file: string,
   args: string[],
   cwd: string,
   signal?: AbortSignal,
+  extra: RunExtra = {},
 ): Promise<RunResult> {
   return new Promise((resolve) => {
-    execFile(
+    const child = execFile(
       file,
       args,
       {
         cwd,
+        env: extra.env ? { ...process.env, ...extra.env } : process.env,
         timeout: TIMEOUT_MS,
         maxBuffer: MAX_BUFFER,
         signal: signal ? AbortSignal.any([signal, stopSignal]) : stopSignal,
@@ -77,28 +85,64 @@ export function run(
         });
       },
     );
+    if (extra.input != null) {
+      // A child that exits before reading all of it is not an error here.
+      child.stdin?.on('error', () => {});
+      child.stdin?.end(extra.input);
+    }
   });
 }
 
 /**
- * Repo config that would run a program (external diff, fsmonitor), off: a
- * linked repository's config must not execute anything.
+ * Every setting through which a linked repository's config could run a
+ * program, overridden (command-line config wins over the repository's):
+ * external diff, fsmonitor, hooks, pager, signature checks, submodule
+ * diffs, and any transport. A partial clone fetches missing objects from
+ * its remote on demand, running `remote.*.uploadpack`, `core.sshCommand` or
+ * a remote helper; `protocol.allow=never` refuses every transport, so a
+ * missing object is an error instead.
  */
 const SAFE_CONFIG = [
-  '-c',
-  'core.quotepath=off',
-  '-c',
-  'diff.external=',
-  '-c',
-  'core.fsmonitor=false',
+  '--no-pager',
+  ...[
+    'core.quotepath=off',
+    'diff.external=',
+    'diff.submodule=short',
+    'core.fsmonitor=false',
+    'core.hooksPath=/dev/null',
+    'core.pager=cat',
+    'core.sshCommand=false',
+    'protocol.allow=never',
+    'log.showSignature=false',
+  ].flatMap((setting) => ['-c', setting]),
 ];
+
+/**
+ * The same through the environment, for what config can't say: no lazy
+ * fetch of a partial clone's objects (git 2.44+; older ones still meet
+ * `protocol.allow`), no prompts, no optional index writes.
+ */
+const SAFE_ENV = {
+  GIT_NO_LAZY_FETCH: '1',
+  GIT_TERMINAL_PROMPT: '0',
+  GIT_OPTIONAL_LOCKS: '0',
+  GIT_PAGER: 'cat',
+};
 
 /** Flags for anything that prints a diff: no external diff or textconv drivers. */
 export const NO_DRIVERS = ['--no-ext-diff', '--no-textconv'];
 
-/** `git args` in the repository. */
-export function git(repo: string, args: string[], signal?: AbortSignal) {
-  return run('git', [...SAFE_CONFIG, ...args], repo, signal);
+/** `git args` in the repository; `input` goes to its stdin. */
+export function git(
+  repo: string,
+  args: string[],
+  signal?: AbortSignal,
+  input?: string,
+) {
+  return run('git', [...SAFE_CONFIG, ...args], repo, signal, {
+    env: SAFE_ENV,
+    input,
+  });
 }
 
 /** Cuts `text` to `max` characters on a line break, saying how much was left out. */

@@ -4,6 +4,7 @@
 // userData says which folder is whose and which one is open.
 
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -17,6 +18,20 @@ const FILE = 'accounts.json';
 export const DB_FILE = 'relay.db';
 /** The database's name before the app was Relay. */
 const LEGACY_DB_FILE = 'jira-assistant.db';
+
+/**
+ * Creates a data folder readable by this user only (issues, comments and
+ * attachments are in it), and tightens one made before that.
+ */
+function makePrivateDir(dir: string) {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (process.platform === 'win32') return;
+  try {
+    chmodSync(dir, 0o700);
+  } catch {
+    // Not ours to change (a shared or read-only folder): left as it is.
+  }
+}
 
 /** A folder's database file, renamed from its old name the first time. */
 function dbIn(dir: string) {
@@ -78,7 +93,8 @@ export function openAccounts(userData: string): Accounts {
   } catch {
     // First launch with accounts: the data so far lives in userData itself.
   }
-  const save = () => writeFileSync(file, JSON.stringify(state, null, 2));
+  const save = () =>
+    writeFileSync(file, JSON.stringify(state, null, 2), { mode: 0o600 });
 
   // A folder name from the owner: readable, and nothing that escapes it.
   const folderFor = (owner: string) =>
@@ -99,7 +115,8 @@ export function openAccounts(userData: string): Accounts {
     : unowned;
   const absolute = (dir: string) => path.resolve(userData, dir);
   const dataDir = absolute(openDir);
-  mkdirSync(dataDir, { recursive: true });
+  makePrivateDir(userData);
+  makePrivateDir(dataDir);
 
   const accounts: Accounts = {
     dataDir,
@@ -117,7 +134,7 @@ export function openAccounts(userData: string): Accounts {
       const dir = state.dirs[owner] ?? folderFor(owner);
       state = { ...state, dirs: { ...state.dirs, [owner]: dir } };
       save();
-      mkdirSync(absolute(dir), { recursive: true });
+      makePrivateDir(absolute(dir));
       return {
         here: false,
         dataDir: absolute(dir),

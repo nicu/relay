@@ -3,6 +3,7 @@
 // the app's HTTP endpoint, answers on stdout. Plain Node: it runs both inside
 // the app binary (`Relay --mcp-bridge`) and as the dev script.
 
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -10,8 +11,29 @@ import { createInterface } from 'node:readline';
 
 export const BRIDGE_FLAG = '--mcp-bridge';
 
-/** Main writes `{ port }` here while the server listens. */
+/**
+ * Main writes {@link PortFile} here while the server listens, readable by the
+ * user only.
+ */
 export const PORT_FILE = 'mcp.json';
+
+/** The server's address and how the bridge checks it before sending a token. */
+export interface PortFile {
+  port: number;
+  /** The app's main process: the file is stale once it has exited. */
+  pid: number;
+  /** A fresh secret per listen; the server proves it knows it on `/proof`. */
+  key: string;
+}
+
+/** The path the server answers a bridge's nonce on, without a token. */
+export const PROOF_PATH = '/proof';
+export const NONCE_HEADER = 'x-relay-nonce';
+export const PROOF_HEADER = 'x-relay-proof';
+
+/** The server's answer to a nonce: HMAC-SHA256 keyed by the port file's key. */
+export const proofOf = (key: string, nonce: string) =>
+  createHmac('sha256', key).update(nonce).digest('hex');
 
 const NOT_RUNNING = 'Open Relay to use its tools.';
 
@@ -34,14 +56,31 @@ export function resolveUserData(appName = 'Relay') {
   }
 }
 
-function readPort(userData: string): number | null {
+/** The port file at this path, or null when it's missing or malformed. */
+export function readPortFile(file: string): PortFile | null {
   try {
-    const { port } = JSON.parse(
-      readFileSync(path.join(userData, PORT_FILE), 'utf8'),
-    ) as { port?: unknown };
-    return Number.isInteger(port) ? (port as number) : null;
+    const { port, pid, key } = JSON.parse(readFileSync(file, 'utf8')) as {
+      port?: unknown;
+      pid?: unknown;
+      key?: unknown;
+    };
+    if (!Number.isInteger(port) || !Number.isInteger(pid)) return null;
+    if (typeof key !== 'string' || !key) return null;
+    return { port: port as number, pid: pid as number, key };
   } catch {
     return null;
+  }
+}
+
+/** Whether a process with this id runs as this user. */
+export function processAlive(pid: number) {
+  if (pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    // ESRCH: gone. EPERM: another user's process, so not the app.
+    return false;
   }
 }
 
@@ -87,6 +126,42 @@ export function runMcpBridge(options: {
   // Sent back once `initialize` negotiates it, as the HTTP transport expects.
   let protocolVersion: string | undefined;
 
+  // A port file's server, checked once: it must prove it knows the file's key
+  // before the token goes to it, so a process that took the port of an app
+  // that crashed never sees the token.
+  type Proof = 'proven' | 'unreachable' | 'refused';
+  const proven = new Map<string, Promise<Proof>>();
+  const prove = ({ port, key }: PortFile) => {
+    const id = `${port}:${key}`;
+    let check = proven.get(id);
+    if (!check) {
+      check = (async () => {
+        const nonce = randomBytes(32).toString('hex');
+        let response: Response;
+        try {
+          response = await fetch(`http://127.0.0.1:${port}${PROOF_PATH}`, {
+            method: 'POST',
+            headers: { [NONCE_HEADER]: nonce },
+          });
+        } catch {
+          return 'unreachable';
+        }
+        await response.body?.cancel();
+        const got = Buffer.from(response.headers.get(PROOF_HEADER) ?? '');
+        const want = Buffer.from(proofOf(key, nonce));
+        return got.length === want.length && timingSafeEqual(got, want)
+          ? 'proven'
+          : 'refused';
+      })();
+      proven.set(id, check);
+      // A failed check is tried again on the next message.
+      void check.then((proof) => {
+        if (proof !== 'proven') proven.delete(id);
+      });
+    }
+    return check;
+  };
+
   const fail = (message: Message, code: number, text: string) => {
     // Notifications get no answer.
     if (message.id === undefined || message.method === undefined) return;
@@ -102,8 +177,22 @@ export function runMcpBridge(options: {
       );
       return;
     }
-    const port = readPort(options.userData);
-    if (port === null) return fail(message, -32000, NOT_RUNNING);
+    const file = readPortFile(path.join(options.userData, PORT_FILE));
+    if (!file) return fail(message, -32000, NOT_RUNNING);
+    if (!processAlive(file.pid)) {
+      warn(`${PORT_FILE} is stale: process ${file.pid} has exited.`);
+      return fail(message, -32000, NOT_RUNNING);
+    }
+    const { port } = file;
+    const proof = await prove(file);
+    if (proof === 'unreachable') return fail(message, -32000, NOT_RUNNING);
+    if (proof === 'refused') {
+      return fail(
+        message,
+        -32000,
+        `Whatever listens on port ${port} isn't Relay, so the token wasn't sent. Quit and reopen Relay.`,
+      );
+    }
 
     let response: Response;
     try {

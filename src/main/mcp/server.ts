@@ -13,17 +13,25 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { McpClient } from '../../shared/mcp';
+import { NONCE_HEADER, PROOF_HEADER, PROOF_PATH, proofOf } from './bridge';
 import type { McpCaller, McpToolDef, McpToolResult, McpToolset } from './types';
 
 export type McpServeMode = 'read' | 'read-write';
 
 /** Requests larger than this are refused (413). */
 const MAX_BODY = 4 * 1024 * 1024;
+/** JSON-RPC batches longer than this are refused. */
+const MAX_BATCH = 20;
 
 export interface McpHttpOptions {
   port: number;
   mode: McpServeMode;
   toolset: McpToolset;
+  /**
+   * The port file's key: `POST /proof` answers a bridge's nonce with its HMAC,
+   * so the bridge knows it talks to this app before it sends a token.
+   */
+  proofKey: string;
   /** The server's version in `initialize` (the app version). */
   version: string;
   /** The client this bearer token belongs to. */
@@ -106,21 +114,34 @@ function initializeInfo(body: unknown) {
   return null;
 }
 
-function readBody(req: IncomingMessage): Promise<string | null> {
-  return new Promise((resolve, reject) => {
+/** The body as text, or why there is none. */
+function readBody(
+  req: IncomingMessage,
+): Promise<{ text: string } | { error: 'too-large' | 'gone' }> {
+  return new Promise((resolve) => {
     const chunks: Buffer[] = [];
     let size = 0;
-    req.on('data', (chunk: Buffer) => {
+    let settled = false;
+    const settle = (body: Buffer | 'too-large' | 'gone') => {
+      if (settled) return;
+      settled = true;
+      req.off('data', onData);
+      resolve(
+        typeof body === 'string'
+          ? { error: body }
+          : { text: body.toString('utf8') },
+      );
+    };
+    const onData = (chunk: Buffer) => {
       size += chunk.length;
-      if (size > MAX_BODY) {
-        resolve(null);
-        req.destroy();
-        return;
-      }
+      if (size > MAX_BODY) return settle('too-large');
       chunks.push(chunk);
-    });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', reject);
+    };
+    req.on('data', onData);
+    req.on('end', () => settle(Buffer.concat(chunks)));
+    req.on('aborted', () => settle('gone'));
+    req.on('close', () => settle('gone'));
+    req.on('error', () => settle('gone'));
   });
 }
 
@@ -166,6 +187,16 @@ export function startMcpHttpServer(
       log('MCP: refused a request with an Origin header.');
       return end(res, 403);
     }
+    // The bridge's check before it sends a token: no token needed here.
+    if (url.pathname === PROOF_PATH && req.method === 'POST') {
+      const nonce = req.headers[NONCE_HEADER];
+      if (typeof nonce !== 'string' || !/^[0-9a-f]{16,128}$/.test(nonce)) {
+        return end(res, 400);
+      }
+      return end(res, 204, {
+        [PROOF_HEADER]: proofOf(options.proofKey, nonce),
+      });
+    }
     if (url.pathname !== '/mcp') return end(res, 404);
 
     const auth = req.headers.authorization ?? '';
@@ -181,14 +212,27 @@ export function startMcpHttpServer(
     // Stateless: no standalone SSE stream (GET) and no sessions to end (DELETE).
     if (req.method !== 'POST') return end(res, 405, { Allow: 'POST' });
 
-    const raw = await readBody(req);
-    if (raw === null)
+    const read = await readBody(req);
+    if ('error' in read && read.error === 'gone') return;
+    if ('error' in read) {
+      // The rest of the body isn't read: the connection ends with the answer.
+      res.on('finish', () => req.destroy());
+      res.setHeader('Connection', 'close');
       return jsonRpcError(res, 413, -32600, 'Request too large.');
+    }
     let body: unknown;
     try {
-      body = JSON.parse(raw);
+      body = JSON.parse(read.text);
     } catch {
       return jsonRpcError(res, 400, -32700, 'Parse error.');
+    }
+    if (Array.isArray(body) && body.length > MAX_BATCH) {
+      return jsonRpcError(
+        res,
+        400,
+        -32600,
+        `Batches of more than ${MAX_BATCH} messages are refused.`,
+      );
     }
 
     options.onRequest?.(client);

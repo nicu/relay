@@ -367,7 +367,7 @@ export function parseMarkdown(source: string): MdBlock[] {
 }
 
 /** Inline Markdown as plain text: no marks, files left out, breaks as spaces. */
-function inlineText(inlines: MdInline[]): string {
+export function inlineText(inlines: MdInline[]): string {
   return inlines
     .map((inline) => {
       switch (inline.kind) {
@@ -402,4 +402,50 @@ export function leadParagraph(source: string): string {
 /** Only these open outside the app; anything else is drawn as plain text. */
 export function isSafeUrl(href: string) {
   return /^(https?:|mailto:)/i.test(href);
+}
+
+/** Where a link really goes: a web link's host, a mail link's address. */
+function targetOf(href: string): string {
+  try {
+    const url = new URL(href);
+    if (url.protocol === 'mailto:') {
+      return decodeURIComponent(url.pathname).toLowerCase();
+    }
+    return /^https?:$/.test(url.protocol) ? url.hostname.toLowerCase() : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Text that reads as a web address or a mail address: its host or address. */
+function claimedTarget(label: string): string {
+  const text = label.trim();
+  if (/^mailto:/i.test(text)) return targetOf(text);
+  if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(text)) return text.toLowerCase();
+  if (
+    !/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(text)
+  ) {
+    return '';
+  }
+  return targetOf(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+}
+
+const bare = (host: string) => host.replace(/^www\./, '');
+
+/**
+ * The real target to show after a link's text, or `''` when the text says
+ * it already: shown when the text reads as an address other than the
+ * link's own, and after every link that isn't its own address when
+ * `always` (text written by a model).
+ */
+export function linkTargetToShow(
+  href: string,
+  label: string,
+  always = false,
+): string {
+  const target = targetOf(href);
+  if (!target) return '';
+  const claimed = claimedTarget(label);
+  if (claimed) return bare(claimed) === bare(target) ? '' : target;
+  return always ? target : '';
 }

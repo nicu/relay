@@ -369,6 +369,7 @@ export function ConversationMessagePresenter({
               onOpenUrl={onOpenUrl}
               issueRef={issueRef}
               renderAttachment={renderAttachment}
+              revealLinkTargets
             />
           )
         }

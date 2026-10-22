@@ -715,12 +715,12 @@ export function registerConversations(
     // Rules, with or without code.
     tools = [...tools, ...ruleTools];
 
-    // An issue's chat, or a general one about issues or an epic, reads the
+    // A plain question in any chat, and a recipe that reads code in an
+    // issue's chat or a general one about issues or an epic, reads the
     // linked repositories (preference `useCode`; any general chat with its
-    // Code), unless a recipe doesn't read code or a repository question was
-    // answered without code. Which ones: the chat's pick, else the only
-    // one, else those whose code names the issue, else it asks (the
-    // worker's `resolveRepos`).
+    // Code), unless a repository question was answered without code. Which
+    // ones: the chat's pick, else the only one, else those whose code names
+    // the issue, else it asks (the worker's `resolveRepos`).
     let code: StartTurn['code'] = null;
     const linked = new Set(prefs.repositories.map((r) => r.id));
     // Picked repositories no longer linked: Auto again.
@@ -736,7 +736,8 @@ export function registerConversations(
       conversation.scope?.kind === 'issues' ||
       conversation.scope?.kind === 'epic';
     const wantsCode =
-      (aboutIssues && prefs.useCode && (!recipe || recipeReadsCode(recipe))) ||
+      (prefs.useCode &&
+        (!recipe || (aboutIssues && recipeReadsCode(recipe)))) ||
       (!repoIssue && parts.includes('code'));
     if (wantsCode && !withoutCode(choice)) {
       if (prefs.repositories.length > 0) {

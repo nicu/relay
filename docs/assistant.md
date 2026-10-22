@@ -49,7 +49,7 @@ Settings › Assistant sets what the side panel offers ([settings.md](settings.m
 
 A linked repository is a local folder the Assistant reads and never changes: its name (which prefixes its paths in the code tools) and its folder, nothing else (Settings › Model › Repositories). Nothing says what a repository is for; when a chat can't tell which to read, it asks.
 
-An issue's chat reads code while Use code is on (`useCode`) and the turn reads code (a plain question, or a recipe that reads code); so does a general chat about issues or an epic (picked with `#`), and any general chat whose context has Code. Which repositories, in order:
+While Use code is on (`useCode`), a plain question reads code in any chat, an issue's or a general one (My work, no scope); a recipe that reads code does in an issue's chat, a general chat about issues or an epic (picked with `#`), and any general chat whose context has Code. A plain question that doesn't read code yet is told the linked repositories' names, so the model never says it has none. Which repositories, in order:
 
 1. The chat's pick (`Conversation.repos`): ids, `all` (every linked repository, those linked later too), or `[]` (without code). Ids no longer linked count as no pick.
 2. **Auto** (`repoCandidates`, then the worker's `resolveRepos`): the only one linked; else the ones whose branch or commits name the issue's key; else it asks.

@@ -34,9 +34,12 @@ import { stopAll, stopSignal } from './tools/run';
 
 /** Model calls per turn: reading turns, then the answer. */
 const MAX_STEPS = 12;
-/** Said to the model when the repositories weren't read for a plain question. */
-const CODE_ON_DEMAND =
-  "No repository code was read for this question. Answer from the issue and Relay's tools; only if the answer needs the code, call ask_for_repository.";
+/**
+ * Said to the model when the repositories weren't read for a plain
+ * question: which are linked, so it never says it has no code.
+ */
+const codeOnDemandNote = (names: string[]) =>
+  `Linked repositories: ${names.join(', ')}. No code was read for this question yet. Answer from Jira and Relay's tools; when the answer needs their code, call ask_for_repository and the user picks which to read.`;
 
 /** A tool result kept for later turns is cut to this. */
 const KEPT_OUTPUT = 6000;
@@ -173,8 +176,8 @@ async function runTurn(turn: StartTurn) {
     const request =
       resolved && resolved.repos.length > 0
         ? `${turn.request}\n\n${codeSection(issueKey, found, resolved.note)}`
-        : codeOnDemand
-          ? `${turn.request}\n\n${CODE_ON_DEMAND}`
+        : codeOnDemand && turn.code
+          ? `${turn.request}\n\n${codeOnDemandNote(searchedNames(turn.code))}`
           : turn.request;
     const provider = createOpenAICompatible({
       name: 'assistant',

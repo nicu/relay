@@ -5,8 +5,12 @@
 }
 
 .sources {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  /* Side by side in equal columns, fewer per row as the room narrows. */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(var(--heat-source-min-w), 1fr)
+  );
   gap: var(--sp-16) var(--sp-32);
 }
 
@@ -14,6 +18,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-8);
+  min-width: 0;
 }
 
 .name {
@@ -36,10 +41,10 @@
 
 .row {
   display: grid;
-  grid-template-columns: var(--heat-row-label-w) max-content;
+  grid-template-columns: var(--heat-row-label-w) minmax(0, 1fr);
   align-items: center;
   gap: var(--sp-6);
-  /* Labels as tall as a dot, so rows keep the dots' rhythm. */
-  height: var(--heat-dot);
   text-align: right;
+  /* A label never makes its row taller than the dots. */
+  line-height: 1;
 }

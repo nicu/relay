@@ -395,8 +395,12 @@
 
   /* Activity heatmap (reference/heatmap): a dot per bucket, brighter with
      more in it, one hue per source (the same in both themes). */
-  --heat-dot: 14px;
+  /* A dot grows with the room its heatmap has, between these. */
+  --heat-dot-min: 8px;
+  --heat-dot-max: 14px;
   --heat-gap: 4px;
+  /* A source's weeks grid, side by side with the others until narrower. */
+  --heat-source-min-w: 200px;
   --radius-heat-square: 4px;
   --heat-lane-name-w: 150px;
   --heat-lane-count-w: 64px;

@@ -15,8 +15,8 @@ export interface HeatCell {
 
 /**
  * One row of an activity heatmap (reference/heatmap): a dot per bucket in
- * its source's hue, brighter with more in it; `square` for a calendar's
- * days. A dot with something in it (or `pickable`) picks on click.
+ * its source's hue, brighter with more in it, as large as the room allows
+ * (between the dot tokens); `square` for a calendar's days. A dot with something in it (or `pickable`) picks on click.
  */
 export function HeatRow({
   cells,

@@ -1,14 +1,18 @@
 .row,
 .axis {
   display: grid;
-  grid-template-columns: repeat(var(--heat-cols), var(--heat-dot));
+  /* Each column grows with the room, from the smallest dot to the largest. */
+  grid-template-columns: repeat(
+    var(--heat-cols),
+    minmax(var(--heat-dot-min), var(--heat-dot-max))
+  );
   gap: var(--heat-gap);
 }
 
 .dot {
   display: block;
-  width: var(--heat-dot);
-  height: var(--heat-dot);
+  width: 100%;
+  aspect-ratio: 1;
   padding: 0;
   border: 0;
   border-radius: 50%;

@@ -13,7 +13,8 @@
 
 .lane {
   display: grid;
-  grid-template-columns: var(--heat-lane-name-w) max-content var(
+  /* The dots take the room between the name and the count. */
+  grid-template-columns: var(--heat-lane-name-w) minmax(0, 1fr) var(
       --heat-lane-count-w
     );
   align-items: center;

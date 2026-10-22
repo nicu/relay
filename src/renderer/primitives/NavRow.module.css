@@ -44,16 +44,6 @@
   margin-right: calc(-1 * var(--sp-4));
 }
 
-/* A pill and a quiet count together (Inbox: unread, then all): the pill
-   keeps its place before the count. */
-.badge:has(+ .trailing) {
-  margin-right: 0;
-}
-
-.badge + .trailing {
-  margin-left: var(--sp-4);
-}
-
 .trailing {
   margin-left: auto;
   font-family: var(--font-mono);

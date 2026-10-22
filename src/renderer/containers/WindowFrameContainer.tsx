@@ -308,7 +308,10 @@ export function WindowFrameContainer() {
     if (!assistantOn && assistantPage) navigation.go('needs-me');
   }, [assistantOn, assistantPage, navigation]);
 
-  // Inbox counts what needs you; My work, everything open on your plate.
+  // Inbox counts what needs you: the unread as its pill, all of it as a
+  // quiet count beside; My work, everything open on your plate.
+  const inboxItems = inbox.data?.items ?? [];
+  const inboxUnread = inboxItems.filter((item) => item.unread).length;
   // Recipes and the Assistant only once a model is set up.
   const navItems = navigation.items
     .filter(
@@ -317,7 +320,13 @@ export function WindowFrameContainer() {
     )
     .map((item) =>
       item.id === 'needs-me'
-        ? { ...item, badge: inbox.data?.items.length ?? 0 }
+        ? {
+            ...item,
+            badge: inboxUnread,
+            ...(inboxItems.length
+              ? { trailing: String(inboxItems.length) }
+              : {}),
+          }
         : item.id === 'my-work'
           ? { ...item, trailing: String(open.length) }
           : item,

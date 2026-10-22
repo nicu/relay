@@ -13,6 +13,8 @@ export interface MonthChipSlot {
   id: string;
   label: string;
   selected: boolean;
+  /** Grows by this (its seconds) to fill the day; the token's height when not given. */
+  grow?: number;
   /** None on a draft: shown, never selected or opened. */
   onMouseDown?: (event: MouseEvent) => void;
   onDoubleClick?: () => void;
@@ -29,6 +31,8 @@ export interface MonthDaySlot {
   chips: MonthChipSlot[];
   /** `+N more` when not every worklog fits. */
   more?: ReactNode;
+  /** Room left empty below the chips, in their `grow` units (time not logged). */
+  spare?: number;
 }
 
 interface MonthCalendarLayoutProps {
@@ -102,7 +106,10 @@ export function MonthCalendarLayout({
                   role={chip.onMouseDown ? 'option' : undefined}
                   aria-selected={chip.onMouseDown ? chip.selected : undefined}
                   aria-label={chip.label}
-                  className={styles.chip}
+                  className={
+                    chip.grow ? `${styles.chip} ${styles.grow}` : styles.chip
+                  }
+                  style={chip.grow ? { flex: `${chip.grow} 1 0` } : undefined}
                   onMouseDown={(event) => {
                     if (!chip.onMouseDown) return;
                     event.stopPropagation();
@@ -114,6 +121,13 @@ export function MonthCalendarLayout({
                   {chip.content}
                 </div>
               ))}
+              {!!day.spare && (
+                <div
+                  className={styles.spare}
+                  style={{ flex: `${day.spare} 1 0` }}
+                  aria-hidden="true"
+                />
+              )}
               {day.more}
             </div>
           </MonthCell>

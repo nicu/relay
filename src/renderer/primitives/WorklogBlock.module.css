@@ -18,6 +18,10 @@
   padding: var(--sp-2) var(--sp-8);
 }
 
+.top {
+  justify-content: flex-start;
+}
+
 .plain {
   background: var(--widget);
 }

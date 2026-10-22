@@ -126,8 +126,20 @@ export function WeekPageContainer() {
     );
   };
   useCommandHandler('week.toggleDisplayOptions', () => {
-    // Stacking only applies to the time grid (day and week).
-    if (cursor.range === 'month') return;
+    // The month sizes its entries; the time grid (day and week) stacks them.
+    if (cursor.range === 'month') {
+      void displayMenu.show([
+        {
+          label: 'Size Entries by Time',
+          checked: display.proportional,
+          run: () =>
+            void runCommand('week.setDisplay', {
+              change: { proportional: !display.proportional },
+            }),
+        },
+      ]);
+      return;
+    }
     const from = formatClockTime(workStart, timeFormat);
     void displayMenu.show([
       {
@@ -270,6 +282,7 @@ export function WeekPageContainer() {
     ) : cursor.range === 'month' ? (
       <MonthCalendarContainer
         date={cursor.date}
+        proportional={display.proportional}
         worklogs={all}
         drafts={drafts}
         onDraftMenu={onDraftMenu}
@@ -307,8 +320,7 @@ export function WeekPageContainer() {
           onPrevious={() => void runCommand('week.previous', undefined)}
           onToday={() => void runCommand('week.today', undefined)}
           onNext={() => void runCommand('week.next', undefined)}
-          // Stacking only applies to the time grid (day and week).
-          showDisplay={cursor.range !== 'month'}
+          showDisplay
           displayOpen={displayMenu.open}
           displayButtonRef={displayMenu.buttonRef}
           onToggleDisplay={() =>

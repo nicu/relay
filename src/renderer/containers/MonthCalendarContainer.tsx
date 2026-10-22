@@ -38,6 +38,8 @@ type Entry = Worklog | WorklogDraft;
 interface MonthCalendarContainerProps {
   /** Any day in the month to show. */
   date: string;
+  /** Entries as tall as their time (`week.display`'s `proportional`). */
+  proportional: boolean;
   worklogs: Worklog[];
   /** Timesheet drafts: listed after the day's worklogs, selected and opened as they are. */
   drafts?: WorklogDraft[];
@@ -64,12 +66,15 @@ interface DayPlan {
 }
 
 /**
- * A month of worklogs: each day lists its worklogs as chips in start order,
- * as many as fit, with `+N more` opening the day. Keyboard and selection as
- * on the week grid.
+ * A month of worklogs: each day lists its worklogs (and drafts) in start
+ * order. `proportional`: each as tall as its time, a working day's hours
+ * filling the cell (its total, when more), so a short day shows its gap;
+ * else a line each, as many as fit, with `+N more` opening the day.
+ * Keyboard and selection as on the week grid.
  */
 export function MonthCalendarContainer({
   date,
+  proportional,
   worklogs,
   drafts = [],
   onDraftMenu,
@@ -87,16 +92,19 @@ export function MonthCalendarContainer({
   const rowsRef = useRef<HTMLDivElement>(null);
   const rowsHeight = useElementHeight(rowsRef);
 
-  const { weekStartsOn } = useCalendarPrefs();
+  const { weekStartsOn, dayHours } = useCalendarPrefs();
   // Each row starts on the user's first day of the week.
   const weeks = monthWeeksOn(date, weekStartsOn);
   const month = parseIsoDate(date).getMonth();
   const rowHeight = rowsHeight / Math.max(1, weeks.length);
-  // Chips that fit under a day's header; never fewer than one.
-  const capacity = Math.max(
-    1,
-    Math.floor((rowHeight - headerPx - insetPx + gapPx) / (chipPx + gapPx)),
-  );
+  // One line each: the chips that fit under a day's header, one at least.
+  // Sized by time, every one fits.
+  const capacity = proportional
+    ? Infinity
+    : Math.max(
+        1,
+        Math.floor((rowHeight - headerPx - insetPx + gapPx) / (chipPx + gapPx)),
+      );
 
   const plans = useMemo<DayPlan[]>(() => {
     const byDay = new Map<string, Entry[]>();
@@ -107,7 +115,9 @@ export function MonthCalendarContainer({
     return weeks.flatMap((week) =>
       Array.from({ length: 7 }, (_, index) => {
         const day = addDays(week, index);
-        const list = byDay.get(day) ?? [];
+        const list = (byDay.get(day) ?? []).sort(
+          (a, b) => a.startedAt - b.startedAt,
+        );
         return {
           date: day,
           outside: parseIsoDate(day).getMonth() !== month,
@@ -122,7 +132,7 @@ export function MonthCalendarContainer({
     );
   }, [worklogs, drafts, weeks.join(), month, capacity]);
 
-  // Keyboard order: day by day, the visible chips in start order.
+  // Keyboard order: day by day, the chips in start order.
   const ordered = useMemo(
     () =>
       plans.flatMap((plan, dayIndex) =>
@@ -138,12 +148,20 @@ export function MonthCalendarContainer({
     selection,
     onSelectionChange,
     onActivate,
-    pageSize: capacity,
+    pageSize: proportional ? 5 : capacity,
     onMenu: (entry, anchor) => {
       if (isWorklogDraft(entry)) onDraftMenu?.(entry, anchor);
     },
   });
   const { navigation, keys, focusedKey } = grid;
+
+  // A day's hours span its chips' room: each chip grows by its time, and
+  // what isn't logged or drafted stays empty below them (none past the hours).
+  const spareOf = (plan: DayPlan) =>
+    Math.max(
+      0,
+      dayHours * 3600 - plan.worklogs.reduce((sum, w) => sum + w.seconds, 0),
+    );
 
   const slots: MonthDaySlot[] = plans.map((plan) => {
     const day = parseIsoDate(plan.date);
@@ -151,6 +169,7 @@ export function MonthCalendarContainer({
       id: plan.date,
       today: plan.date === today,
       outside: plan.outside,
+      ...(proportional ? { spare: spareOf(plan) } : {}),
       header: (
         <DayHeaderPresenter
           label={
@@ -166,6 +185,7 @@ export function MonthCalendarContainer({
         const index = keys.indexOf(worklog.id);
         const handlers = {
           key: worklog.id,
+          ...(proportional ? { grow: worklog.seconds } : {}),
           id: grid.elementId(worklog.id),
           selected: selection.has(worklog.id),
           onMouseDown: (event: MouseEvent) =>
@@ -189,6 +209,7 @@ export function MonthCalendarContainer({
                 duration={duration}
                 epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
                 compact
+                top={proportional}
                 selected={selection.has(worklog.id)}
                 focused={grid.active && focusedKey === worklog.id}
                 draft
@@ -196,12 +217,8 @@ export function MonthCalendarContainer({
             ),
           };
         return {
-          key: worklog.id,
-          id: grid.elementId(worklog.id),
+          ...handlers,
           label: `${worklog.issueKey} ${worklog.issueSummary}, ${duration}`,
-          selected: selection.has(worklog.id),
-          onMouseDown: (event) => navigation.onPointerDown(index, event),
-          onDoubleClick: () => navigation.onDoubleClick(index),
           content: (
             <WorklogBlockPresenter
               issueKey={worklog.issueKey}
@@ -210,6 +227,7 @@ export function MonthCalendarContainer({
               duration={duration}
               epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
               compact
+              top={proportional}
               selected={selection.has(worklog.id)}
               focused={grid.active && focusedKey === worklog.id}
               mark={syncMarkView('worklog', worklog)}

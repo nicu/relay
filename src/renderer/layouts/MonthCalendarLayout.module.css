@@ -39,6 +39,7 @@
 
 .chips {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--month-chip-gap);
   min-height: 0;
@@ -50,4 +51,16 @@
   flex: none;
   height: var(--month-chip-h);
   scroll-margin-top: var(--month-weekday-h);
+}
+
+/* Sized by its time: it grows by its share of the day (flex), never below a
+   sliver; the spare room is the time not logged. */
+.grow {
+  height: auto;
+  min-height: var(--month-chip-min-h);
+  overflow: hidden;
+}
+
+.spare {
+  min-height: 0;
 }

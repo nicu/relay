@@ -28,9 +28,17 @@ export interface WeekDisplay {
    * another from the start of the work day, one per row, never side by side.
    */
   stacked: boolean;
+  /**
+   * The month's entries as tall as their time (a working day fills the
+   * cell, a short day shows its gap), not one line each.
+   */
+  proportional: boolean;
 }
 
-export const BUILT_IN_WEEK_DISPLAY: WeekDisplay = { stacked: false };
+export const BUILT_IN_WEEK_DISPLAY: WeekDisplay = {
+  stacked: false,
+  proportional: true,
+};
 
 /** Coerces untrusted input (IPC params, stored JSON) into valid options. */
 export function normalizeWeekDisplay(value: unknown): WeekDisplay {
@@ -40,6 +48,10 @@ export function normalizeWeekDisplay(value: unknown): WeekDisplay {
       typeof input.stacked === 'boolean'
         ? input.stacked
         : BUILT_IN_WEEK_DISPLAY.stacked,
+    proportional:
+      typeof input.proportional === 'boolean'
+        ? input.proportional
+        : BUILT_IN_WEEK_DISPLAY.proportional,
   };
 }
 

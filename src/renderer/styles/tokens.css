@@ -389,6 +389,8 @@
   --month-row-min-h: 104px;
   --month-chip-h: 22px;
   --month-chip-gap: 2px;
+  /* A month chip sized by its time is never shorter (a few minutes). */
+  --month-chip-min-h: 4px;
   --radius-swatch: 2px;
 
   /* Activity heatmap (reference/heatmap): a dot per bucket, brighter with

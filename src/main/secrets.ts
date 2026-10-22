@@ -5,11 +5,17 @@ import { APP_NAME, LEGACY_APP_NAME } from './app-name';
 // Manager, Linux Secret Service. Only main reads or writes them.
 const SERVICE = APP_NAME;
 
+// All of them are one entry (`vault`, a JSON object by name), read once and
+// kept in memory: macOS asks for each entry an app opens, so one entry is
+// one question ("Always Allow" answers it for good). Entries from before
+// the vault move into it when first read.
+const VAULT = 'vault';
+
 // Windows Credential Manager keeps at most 2560 bytes per entry, stored as
-// UTF-16: an OAuth refresh token is longer. A longer value goes into parts
-// (`name#1`, `name#2`, …) under the same service, and the entry itself holds
-// only how many; values that fit stay one entry, on every platform.
-const PART_CHARS = 1000;
+// UTF-16: an OAuth refresh token is longer. There a longer value goes into
+// parts (`name#1`, `name#2`, …) under the same service, and the entry itself
+// holds only how many. Elsewhere one entry holds any length.
+const PART_CHARS = process.platform === 'win32' ? 1000 : Infinity;
 const PARTS = 'relay-parts:';
 
 /** The Jira API token, and one token per MCP client (docs/mcp-server.md). */
@@ -29,7 +35,7 @@ export interface Secrets {
 
 export function createSecrets(): Secrets {
   const entry = (name: string) => new Entry(SERVICE, name);
-  const legacy = (name: SecretName) => new Entry(LEGACY_APP_NAME, name);
+  const legacy = (name: string) => new Entry(LEGACY_APP_NAME, name);
   const partsOf = (stored: string | null) =>
     stored?.startsWith(PARTS) ? Number(stored.slice(PARTS.length)) || 0 : 0;
   const forget = (stored: Entry) => {
@@ -40,7 +46,7 @@ export function createSecrets(): Secrets {
     }
   };
   // The value an entry holds, its parts joined; null if one is missing.
-  const read = (name: SecretName) => {
+  const read = (name: string) => {
     const value = entry(name).getPassword();
     const parts = partsOf(value);
     if (!parts) return value;
@@ -52,7 +58,7 @@ export function createSecrets(): Secrets {
     }
     return joined;
   };
-  const dropParts = (name: SecretName) => {
+  const dropParts = (name: string) => {
     let stored: string | null = null;
     try {
       stored = entry(name).getPassword();
@@ -62,7 +68,7 @@ export function createSecrets(): Secrets {
     for (let part = 1; part <= partsOf(stored); part++)
       forget(entry(`${name}#${part}`));
   };
-  const write = (name: SecretName, value: string) => {
+  const write = (name: string, value: string) => {
     dropParts(name);
     if (value.length <= PART_CHARS) {
       entry(name).setPassword(value);
@@ -76,27 +82,68 @@ export function createSecrets(): Secrets {
     // Last, so a reader never finds the count before its parts.
     entry(name).setPassword(`${PARTS}${parts}`);
   };
+
+  // The vault, once read; a keychain that can't be read throws, and is
+  // tried again on the next call.
+  let vault: Record<string, string> | null = null;
+  // Names looked up outside the vault and not found: not asked again.
+  const absent = new Set<string>();
+  const load = () => {
+    if (vault) return vault;
+    const stored = read(VAULT);
+    let parsed: unknown = null;
+    try {
+      parsed = stored ? JSON.parse(stored) : null;
+    } catch {
+      parsed = null;
+    }
+    const values: Record<string, string> = {};
+    if (parsed && typeof parsed === 'object') {
+      for (const [name, value] of Object.entries(parsed)) {
+        if (typeof value === 'string') values[name] = value;
+      }
+    }
+    vault = values;
+    return vault;
+  };
+  const save = () => write(VAULT, JSON.stringify(load()));
+  // An entry from before the vault (or the old app name), moved into it.
+  const adopt = (name: SecretName) => {
+    if (absent.has(name)) return null;
+    const value = read(name) ?? legacy(name).getPassword();
+    if (value === null) {
+      absent.add(name);
+      return null;
+    }
+    load()[name] = value;
+    save();
+    dropParts(name);
+    forget(entry(name));
+    forget(legacy(name));
+    return value;
+  };
+
   return {
     get(name) {
       try {
-        const value = read(name);
-        if (value !== null) return value;
-        // Stored under the old app name: moved to the new one once.
-        const old = legacy(name).getPassword();
-        if (old !== null) {
-          write(name, old);
-          legacy(name).deleteCredential();
-        }
-        return old;
+        return load()[name] ?? adopt(name);
       } catch {
         // Locked or unavailable keychain reads as "not stored".
         return null;
       }
     },
     set(name, value) {
-      write(name, value);
+      load()[name] = value;
+      absent.delete(name);
+      save();
     },
     delete(name) {
+      const values = load();
+      if (name in values) {
+        delete values[name];
+        save();
+      }
+      absent.add(name);
       dropParts(name);
       forget(entry(name));
       forget(legacy(name));

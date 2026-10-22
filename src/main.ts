@@ -70,6 +70,15 @@ function startApp() {
     app.quit();
   }
 
+  // The terminal that started the app may be gone (closed, or the dev
+  // server stopped): a log line written to it then fails with EPIPE, which
+  // isn't the app's problem.
+  for (const stream of [process.stdout, process.stderr]) {
+    stream.on('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'EPIPE') throw error;
+    });
+  }
+
   // Set before the menu is built: "About / Hide / Quit Relay" read it.
   app.setName(APP_NAME);
 

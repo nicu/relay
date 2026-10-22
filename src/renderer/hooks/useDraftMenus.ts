@@ -1,0 +1,83 @@
+import { useCallback } from 'react';
+import type { WorklogDraft } from '../../shared/data/models';
+import { runCommand } from './useCommands';
+import type { MenuEntry } from './useContextMenu';
+import { usePlatform } from './usePlatform';
+
+const counted = (n: number) => `${n} ${n === 1 ? 'Draft' : 'Drafts'}`;
+
+/**
+ * The timesheet drafts' menus, each entry its command: the Timesheet's
+ * Drafts menu (generate for what it shows, accept or discard all of it) and
+ * a draft's own (it, then its day's).
+ */
+export function useDraftMenus() {
+  const { acceleratorFor } = usePlatform();
+
+  /** The header's Drafts menu: `generateLabel` names what it generates for. */
+  const rangeEntries = useCallback(
+    (
+      generateLabel: string,
+      generate: () => void,
+      shown: number,
+    ): MenuEntry[] => [
+      {
+        label: generateLabel,
+        accelerator: acceleratorFor('timesheet.generate'),
+        run: generate,
+      },
+      { separator: true },
+      {
+        label: `Accept ${shown > 0 ? `All ${counted(shown)}` : 'All Drafts'}`,
+        accelerator: acceleratorFor('timesheet.acceptAllDrafts'),
+        enabled: shown > 0,
+        run: () => void runCommand('timesheet.acceptAllDrafts', undefined),
+      },
+      {
+        label: `Discard ${shown > 0 ? `All ${counted(shown)}` : 'All Drafts'}`,
+        accelerator: acceleratorFor('timesheet.discardAllDrafts'),
+        enabled: shown > 0,
+        run: () => void runCommand('timesheet.discardAllDrafts', undefined),
+      },
+    ],
+    [acceleratorFor],
+  );
+
+  /** A draft's right-click menu: it, then every draft on its day. */
+  const draftEntries = useCallback(
+    (draft: WorklogDraft, dayDrafts: readonly WorklogDraft[]): MenuEntry[] => {
+      const day = { ids: dayDrafts.map((d) => d.id) };
+      return [
+        { header: draft.issueKey },
+        {
+          label: 'Accept',
+          accelerator: acceleratorFor('timesheet.acceptDrafts'),
+          run: () =>
+            void runCommand('timesheet.acceptDrafts', { ids: [draft.id] }),
+        },
+        {
+          label: 'Edit…',
+          run: () => void runCommand('timesheet.editDraft', { draft }),
+        },
+        {
+          label: 'Discard',
+          accelerator: acceleratorFor('worklog.delete'),
+          run: () =>
+            void runCommand('timesheet.discardDrafts', { ids: [draft.id] }),
+        },
+        { separator: true },
+        {
+          label: `Accept the Day’s ${counted(dayDrafts.length)}`,
+          run: () => void runCommand('timesheet.acceptDrafts', day),
+        },
+        {
+          label: `Discard the Day’s ${counted(dayDrafts.length)}`,
+          run: () => void runCommand('timesheet.discardDrafts', day),
+        },
+      ];
+    },
+    [acceleratorFor],
+  );
+
+  return { rangeEntries, draftEntries };
+}

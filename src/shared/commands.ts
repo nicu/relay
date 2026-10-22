@@ -68,6 +68,8 @@ export interface CommandMap {
   'app.undo': Spec<{ app?: boolean } | undefined>;
   /** Re-applies the last undone app action; `app` as for `app.undo`. */
   'app.redo': Spec<{ app?: boolean } | undefined>;
+  /** Shows a message in the window's toast (a window's write that failed). */
+  'app.toast': Spec<{ message: string }>;
   /**
    * A window saw the connection come back (its `online` event; main has no
    * event of its own): refresh what went stale, send waiting changes.
@@ -433,9 +435,15 @@ export interface CommandMap {
   /**
    * Makes timesheet drafts from the activity signals (docs/plans/activity.md
    * › Timesheet generation) for a month (any day of it, or `last`; default
-   * this month) and shows it on the Timesheet.
+   * this month), shown on the Timesheet's month; or for the days from `from`
+   * up to `to` (YYYY-MM-DD, `to` not included: the Timesheet's day or week),
+   * leaving the Timesheet on them.
    */
-  'timesheet.generate': Spec<{ month?: string } | undefined>;
+  'timesheet.generate': Spec<
+    { month?: string } | { from: string; to: string } | undefined
+  >;
+  /** The Timesheet's Drafts menu: generate, accept or discard what it shows. */
+  'timesheet.draftsMenu': Spec;
   /** Opens a draft in the Log time dialog: its issue, time and start, to accept as changed. */
   'timesheet.editDraft': Spec<{ draft: WorklogDraft }>;
   /** Logs drafts as worklogs: these, else the Timesheet's selected ones (A). */
@@ -932,6 +940,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       entries: [{ title: 'Undo', params: { app: true } }],
     },
   },
+  'app.toast': { host: 'main', title: 'Show Message' },
   'app.redo': {
     host: 'main',
     title: 'Redo',
@@ -1558,6 +1567,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'worklog.edit': { host: 'window', title: 'Edit Worklog…' },
   'timesheet.editDraft': { host: 'window', title: 'Edit Draft…' },
+  'timesheet.draftsMenu': {
+    host: 'window',
+    title: 'Drafts…',
+    palette: {
+      section: 'calendar',
+      keywords: 'timesheet generate accept discard',
+    },
+  },
   'timesheet.acceptDrafts': {
     host: 'window',
     title: 'Accept Drafts',

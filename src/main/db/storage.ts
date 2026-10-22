@@ -54,6 +54,7 @@ export function clearDataSizes(
     worklogs: sum('worklogs'),
     activity: sum('inbox_events', 'event_levels'),
     kept: sum('activity_events', 'git_commits'),
+    drafts: sum('worklog_drafts'),
     searched,
     seen: sum('issue_seen'),
     needsMe: sum('inbox_state', 'rule_matches'),

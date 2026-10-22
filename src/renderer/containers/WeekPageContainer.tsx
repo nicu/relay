@@ -5,7 +5,6 @@ import {
   isoDate,
   parseIsoDate,
   rangeDaysOn,
-  startOfMonth,
   startOfWeekOn,
   type CalendarRange,
 } from '../../shared/calendar';
@@ -21,10 +20,11 @@ import { openIssues } from '../hooks/openIssues';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
-import { usePlatform } from '../hooks/usePlatform';
 import { useSelectedDraft } from '../hooks/useSelectedDraft';
 import { usePaletteContext } from '../hooks/usePaletteContext';
-import { useMenuButton } from '../hooks/useContextMenu';
+import { generateParams } from '../../shared/timesheet';
+import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
+import { useDraftMenus } from '../hooks/useDraftMenus';
 import { useStore } from '../hooks/useStore';
 import { useWeekCursor } from '../hooks/useWeekCursor';
 import { useIssueCursor, WEEK_CURSOR_VIEW } from '../hooks/useIssueCursor';
@@ -81,7 +81,6 @@ export function WeekPageContainer() {
   const span = rangeDaysOn(cursor.range, cursor.date, weekStartsOn);
   const drafts =
     useWorklogDrafts(span[0], addDays(span[span.length - 1], 1)).data ?? [];
-  const { shortcutFor } = usePlatform();
   const now = useNow();
   const today = isoDate(new Date(now));
   const [selection, setSelectionState] = useState<ReadonlySet<string>>(
@@ -108,6 +107,24 @@ export function WeekPageContainer() {
   };
   const display = useStore('week.display');
   const displayMenu = useMenuButton();
+  // Drafts: for the month, or the days the day or week grid spans.
+  const draftsMenu = useMenuButton();
+  const { rangeEntries, draftEntries } = useDraftMenus();
+  const openMenu = useContextMenu();
+  // A draft's menu: it, then every draft on its day.
+  const onDraftMenu = (
+    draft: WorklogDraft,
+    at: { x: number; y: number } | Element,
+  ) => {
+    const day = isoDate(new Date(draft.startedAt));
+    void openMenu(
+      draftEntries(
+        draft,
+        drafts.filter((d) => isoDate(new Date(d.startedAt)) === day),
+      ),
+      at,
+    );
+  };
   useCommandHandler('week.toggleDisplayOptions', () => {
     // Stacking only applies to the time grid (day and week).
     if (cursor.range === 'month') return;
@@ -185,26 +202,53 @@ export function WeekPageContainer() {
   const shownDrafts = drafts.filter((d) =>
     dates.includes(isoDate(new Date(d.startedAt))),
   );
+  useCommandHandler('timesheet.draftsMenu', () => {
+    const generate = () =>
+      void runCommand(
+        'timesheet.generate',
+        generateParams(cursor.range, cursor.date, weekStartsOn),
+      );
+    void draftsMenu.show(
+      rangeEntries(
+        `Generate Drafts for ${title}`,
+        generate,
+        shownDrafts.length,
+      ),
+    );
+  });
+  // A failure says so, in the toast.
+  const report = async (verb: string, done: Promise<string | undefined>) => {
+    const error = await done;
+    if (error)
+      void runCommand('app.toast', {
+        message: `Couldn’t ${verb} drafts: ${error.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`,
+      });
+  };
   const draftIds = (params?: { ids: string[] }) =>
     params?.ids ?? pickedDrafts.map((d) => d.id);
   useCommandHandler(
     'timesheet.acceptDrafts',
-    (params) => void accept.run({ ids: draftIds(params) }),
+    (params) => void report('accept', accept.run({ ids: draftIds(params) })),
     pickedDrafts.length > 0,
   );
   useCommandHandler(
     'timesheet.discardDrafts',
-    (params) => void discard.run({ ids: draftIds(params) }),
+    (params) => void report('discard', discard.run({ ids: draftIds(params) })),
     pickedDrafts.length > 0,
   );
   useCommandHandler(
     'timesheet.acceptAllDrafts',
-    () => void accept.run({ ids: shownDrafts.map((d) => d.id) }),
+    () =>
+      void report('accept', accept.run({ ids: shownDrafts.map((d) => d.id) })),
     shownDrafts.length > 0,
   );
   useCommandHandler(
     'timesheet.discardAllDrafts',
-    () => void discard.run({ ids: shownDrafts.map((d) => d.id) }),
+    () =>
+      void report(
+        'discard',
+        discard.run({ ids: shownDrafts.map((d) => d.id) }),
+      ),
     shownDrafts.length > 0,
   );
 
@@ -228,6 +272,7 @@ export function WeekPageContainer() {
         date={cursor.date}
         worklogs={all}
         drafts={drafts}
+        onDraftMenu={onDraftMenu}
         today={today}
         selection={selection}
         onSelectionChange={setSelection}
@@ -239,6 +284,7 @@ export function WeekPageContainer() {
         days={days}
         worklogs={shown}
         drafts={drafts}
+        onDraftMenu={onDraftMenu}
         now={now}
         selection={selection}
         onSelectionChange={setSelection}
@@ -268,15 +314,11 @@ export function WeekPageContainer() {
           onToggleDisplay={() =>
             void runCommand('week.toggleDisplayOptions', undefined)
           }
-          onGenerate={
-            cursor.range === 'month'
-              ? () =>
-                  void runCommand('timesheet.generate', {
-                    month: startOfMonth(cursor.date),
-                  })
-              : undefined
+          onToggleDrafts={() =>
+            void runCommand('timesheet.draftsMenu', undefined)
           }
-          generateShortcut={shortcutFor('timesheet.generate')}
+          draftsOpen={draftsMenu.open}
+          draftsButtonRef={draftsMenu.buttonRef}
         />
       }
       body={body}

@@ -1455,6 +1455,7 @@ export type ClearDataTarget =
   | 'worklogs'
   | 'activity'
   | 'kept'
+  | 'drafts'
   | 'searched'
   | 'seen'
   | 'needsMe'
@@ -1511,6 +1512,12 @@ export const CLEAR_DATA: ClearDataChoice[] = [
     label: 'Kept activity',
     description:
       'Older Jira changes, your own activity and your commits, for the Activity page.',
+    kind: 'yours',
+  },
+  {
+    id: 'drafts',
+    label: 'Timesheet drafts',
+    description: 'Drafts not accepted or discarded yet, in every month.',
     kind: 'yours',
   },
   {

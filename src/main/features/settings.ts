@@ -15,6 +15,7 @@ import type { McpFeature } from './mcp';
 import type { IssueData } from './issues';
 import type { TabsFeature } from './tabs';
 import { createActivityRepository } from '../db/activity';
+import { createWorklogDraftRepository } from '../db/worklog-drafts';
 import { createConversationsRepository } from '../db/conversations';
 
 /**
@@ -217,6 +218,10 @@ export function registerSettings(
           createActivityRepository(context.db).clear();
           data.syncState.forget(topics.activity());
           touched.add(topics.activity());
+        }
+        if (what.has('drafts')) {
+          createWorklogDraftRepository(context.db).clear();
+          touched.add(topics.drafts());
         }
         if (what.has('history')) {
           inbox.rules.prune(Infinity);

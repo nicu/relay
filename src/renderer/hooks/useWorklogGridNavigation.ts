@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Worklog, WorklogDraft } from '../../shared/data/models';
 import { viewCommandForKeyPress, WEEK_KEYS } from '../../shared/keymap';
 import { runCommand } from './useCommands';
+import { isMenuKey } from '../primitives';
 import { useListNavigation } from './useListNavigation';
 import { usePlatform } from './usePlatform';
 
@@ -27,6 +28,7 @@ export function useWorklogGridNavigation({
   onActivate,
   pageSize,
   fallbackStart,
+  onMenu,
 }: {
   ordered: WorklogGridEntry[];
   dayCount: number;
@@ -36,6 +38,8 @@ export function useWorklogGridNavigation({
   pageSize: number;
   /** Where ← → measure from when no worklog has the cursor. */
   fallbackStart?: number;
+  /** The cursor's entry's menu, from the Menu key or ⇧F10 (a draft's). */
+  onMenu?: (entry: Worklog | WorklogDraft, anchor: Element) => void;
 }) {
   const { platform, keymap } = usePlatform();
   const [active, setActive] = useState(false);
@@ -81,6 +85,17 @@ export function useWorklogGridNavigation({
   }, [focusedKey]);
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // The Menu key or ⇧F10: the cursor's entry's menu, under it.
+    const focusedEntry = ordered[navigation.focusedIndex]?.worklog;
+    if (focusedEntry && onMenu && isMenuKey(event)) {
+      const element = document.getElementById(elementId(focusedEntry.id));
+      if (element) {
+        event.preventDefault();
+        event.stopPropagation();
+        onMenu(focusedEntry, element);
+        return;
+      }
+    }
     // ⌫ (the keymap's `worklog.delete`): the selection, else the cursor's.
     if (viewCommandForKeyPress(event, platform, ['worklog.delete'], keymap)) {
       const focused = ordered[navigation.focusedIndex]?.worklog.id;

@@ -22,6 +22,8 @@ export interface CalendarBlockSlot {
   /** None on a draft: shown, never selected or opened. */
   onMouseDown?: (event: MouseEvent) => void;
   onDoubleClick?: () => void;
+  /** Its menu (a draft's), from a right-click. */
+  onContextMenu?: (event: MouseEvent) => void;
   content: ReactNode;
 }
 
@@ -132,6 +134,7 @@ export function WeekCalendarLayout({
                       block.onMouseDown(event);
                     }}
                     onDoubleClick={block.onDoubleClick}
+                    onContextMenu={block.onContextMenu}
                   >
                     {block.content}
                   </div>

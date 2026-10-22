@@ -7,17 +7,23 @@ import { isIssueKey } from '../../shared/issue-key';
 import type { Preferences } from '../../shared/settings';
 import {
   addDays,
+  addMonths,
   clockHours,
   isoDate,
   isWorkingDay,
   parseIsoDate,
+  roundToStep,
   startOfWeek,
   workingHoursPerDay,
 } from '../../shared/calendar';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
-import { generateDrafts } from '../../shared/timesheet';
+import {
+  generateDrafts,
+  loggedByDay,
+  weighedSignalIds,
+} from '../../shared/timesheet';
 import type { IssueRepository } from '../db/issues';
-import type { WorklogDraftRepository } from '../db/worklog-drafts';
+import type { DraftRun, WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
 import type { Queries } from './queries';
 import type { MutationImpl } from './mutations';
@@ -36,6 +42,20 @@ const monthYear = new Intl.DateTimeFormat(undefined, {
   month: 'long',
   year: 'numeric',
 });
+const dayMonth = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+  month: 'short',
+});
+
+/** `October 2026` for a whole month, else `Oct 19 – Oct 25` (`Oct 22` for a day). */
+function rangeLabel(from: string, to: string) {
+  if (from.endsWith('-01') && addMonths(from, 1) === to)
+    return monthYear.format(parseIsoDate(from));
+  const last = addDays(to, -1);
+  return last === from
+    ? dayMonth.format(parseIsoDate(from))
+    : `${dayMonth.format(parseIsoDate(from))} – ${dayMonth.format(parseIsoDate(last))}`;
+}
 
 export function createDraftMutations(deps: {
   drafts: WorklogDraftRepository;
@@ -49,13 +69,23 @@ export function createDraftMutations(deps: {
   /** The signed-in user's account id: only their issues carry. */
   me: () => string | null;
 }): DraftMutations {
-  /** The range's new drafts; days to come are left out. */
+  /**
+   * The range's new drafts (days to come are left out), and what they were
+   * made from, for telling later whether they still hold.
+   */
   const generated = ({ from, to }: MutationParams<'worklogDraftsGenerate'>) => {
     const today = isoDate(new Date());
     const last = to <= today ? to : addDays(today, 1);
     const days: string[] = [];
     for (let day = from; day < last; day = addDays(day, 1)) days.push(day);
-    if (days.length === 0) return [];
+    const run: DraftRun = {
+      from,
+      to,
+      madeAt: Date.now(),
+      signals: [],
+      logged: {},
+    };
+    if (days.length === 0) return { rows: [], run };
     const prefs = deps.preferences();
     const { signals } = deps.activity({
       from: addDays(from, -LOOKBACK),
@@ -85,22 +115,34 @@ export function createDraftMutations(deps: {
         );
       },
     });
-    return plans.map((plan) => ({ ...plan, id: `draft-${randomUUID()}` }));
+    run.signals = weighedSignalIds(signals, from, last);
+    run.logged = loggedByDay(logged, from, last);
+    return {
+      rows: plans.map((plan) => ({ ...plan, id: `draft-${randomUUID()}` })),
+      run,
+    };
   };
 
   const plan = (
     params: MutationParams<'worklogDraftsGenerate'>,
   ): UndoPlan | null => {
-    const rows = generated(params);
-    const month = monthYear.format(parseIsoDate(params.from));
+    const { rows, run } = generated(params);
+    const what = rangeLabel(params.from, params.to);
     return {
-      label: `Generate Timesheet Drafts for ${month}`,
-      done: `Made ${rows.length} timesheet ${rows.length === 1 ? 'draft' : 'drafts'} for ${month}`,
+      label: `Generate Timesheet Drafts for ${what}`,
+      done: `Made ${rows.length} timesheet ${rows.length === 1 ? 'draft' : 'drafts'} for ${what}`,
       capture: () => {
         const before = deps.drafts.range(params.from, params.to);
-        return () => deps.drafts.replaceRange(params.from, params.to, before);
+        const runs = deps.drafts.runs(params.from, params.to);
+        return () => {
+          deps.drafts.replaceRange(params.from, params.to, before);
+          deps.drafts.replaceRuns(params.from, params.to, runs);
+        };
       },
-      apply: () => deps.drafts.replaceRange(params.from, params.to, rows),
+      apply: () => {
+        deps.drafts.replaceRange(params.from, params.to, rows);
+        deps.drafts.putRun(run);
+      },
     };
   };
 
@@ -121,6 +163,27 @@ export function createDraftMutations(deps: {
       })),
     };
   };
+  /**
+   * Accepted time is what the generations expected to be logged: added to
+   * their record, so it doesn't read as a change (`draftsStale`).
+   */
+  const credit = (logs: { startedAt: number; seconds: number }[]) => {
+    const step = deps.preferences().worklogStepMinutes;
+    for (const log of logs) {
+      const day = isoDate(new Date(log.startedAt));
+      for (const run of deps.drafts.runs(day, addDays(day, 1))) {
+        run.logged[day] =
+          (run.logged[day] ?? 0) + roundToStep(log.seconds, step);
+        deps.drafts.putRun(run);
+      }
+    }
+  };
+  /** The days `logs` fall on, as a range (for snapshotting their runs). */
+  const daysOf = (logs: { startedAt: number }[]) => {
+    const days = logs.map((log) => isoDate(new Date(log.startedAt))).sort();
+    return { from: days[0], to: addDays(days[days.length - 1], 1) };
+  };
+
   const counted = (n: number) => `${n} ${n === 1 ? 'draft' : 'drafts'}`;
 
   return {
@@ -129,6 +192,7 @@ export function createDraftMutations(deps: {
         const { rows, logs } = toLog(params);
         for (const log of logs) deps.logTime.run(log);
         deps.drafts.remove(rows.map((row) => row.id));
+        credit(logs);
       },
       undoable: (params) => {
         const { rows, logs } = toLog(params);
@@ -146,14 +210,18 @@ export function createDraftMutations(deps: {
           done: `Logged ${what}`,
           capture: () => {
             const reverts = plans.map((plan) => plan.capture());
+            const span = daysOf(logs);
+            const runs = deps.drafts.runs(span.from, span.to);
             return () => {
               for (const revert of reverts.reverse()) revert();
               deps.drafts.put(rows);
+              deps.drafts.replaceRuns(span.from, span.to, runs);
             };
           },
           apply: () => {
             for (const plan of plans) plan.apply();
             deps.drafts.remove(rows.map((row) => row.id));
+            credit(logs);
           },
         };
       },
@@ -172,8 +240,11 @@ export function createDraftMutations(deps: {
       },
     },
     worklogDraftsGenerate: {
-      run: (params) =>
-        deps.drafts.replaceRange(params.from, params.to, generated(params)),
+      run: (params) => {
+        const { rows, run } = generated(params);
+        deps.drafts.replaceRange(params.from, params.to, rows);
+        deps.drafts.putRun(run);
+      },
       undoable: plan,
     },
   };

@@ -1,4 +1,6 @@
 import {
+  Button,
+  Note,
   ProportionBar,
   Swatch,
   Text,
@@ -14,21 +16,36 @@ export interface SummaryRow {
   time: string;
 }
 
+/** The timesheet drafts in view: how many, what accepting them would make, and what to do. */
+export interface SummaryDrafts {
+  /** `12 drafts · 46h → 128h 30m of 176h if accepted`. */
+  text: string;
+  /** Set when what they were made from changed since: why. */
+  stale?: string;
+  acceptShortcut?: string;
+  discardShortcut?: string;
+  onAccept: () => void;
+  onDiscard: () => void;
+  onRegenerate: () => void;
+}
+
 interface WeekSummaryPresenterProps {
   heading: string;
   logged: string;
   target: string;
   segments: ProportionSegment[];
   rows: SummaryRow[];
+  drafts?: SummaryDrafts;
 }
 
-/** Logged time against the target, split by epic. */
+/** Logged time against the target, split by epic, and the drafts in view. */
 export function WeekSummaryPresenter({
   heading,
   logged,
   target,
   segments,
   rows,
+  drafts,
 }: WeekSummaryPresenterProps) {
   return (
     <section className={styles.summary} aria-label={heading}>
@@ -40,6 +57,34 @@ export function WeekSummaryPresenter({
         <Text variant="meta">of {target}</Text>
       </span>
       <ProportionBar segments={segments} label="Logged time by epic" />
+      {drafts && (
+        <div className={styles.drafts}>
+          <Text variant="meta">{drafts.text}</Text>
+          {drafts.stale && (
+            <Note
+              icon="warning"
+              action={{ label: 'Regenerate', onClick: drafts.onRegenerate }}
+            >
+              {drafts.stale}
+            </Note>
+          )}
+          <span className={styles.draftActions}>
+            <Button
+              variant="primary"
+              shortcut={drafts.acceptShortcut}
+              onClick={drafts.onAccept}
+            >
+              Accept All
+            </Button>
+            <Button
+              shortcut={drafts.discardShortcut}
+              onClick={drafts.onDiscard}
+            >
+              Discard All
+            </Button>
+          </span>
+        </div>
+      )}
       {rows.length === 0 ? (
         <Text variant="meta">Nothing logged yet.</Text>
       ) : (

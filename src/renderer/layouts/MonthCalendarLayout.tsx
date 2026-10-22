@@ -16,6 +16,8 @@ export interface MonthChipSlot {
   /** None on a draft: shown, never selected or opened. */
   onMouseDown?: (event: MouseEvent) => void;
   onDoubleClick?: () => void;
+  /** Its menu (a draft's), from a right-click. */
+  onContextMenu?: (event: MouseEvent) => void;
   content: ReactNode;
 }
 
@@ -107,6 +109,7 @@ export function MonthCalendarLayout({
                     chip.onMouseDown(event);
                   }}
                   onDoubleClick={chip.onDoubleClick}
+                  onContextMenu={chip.onContextMenu}
                 >
                   {chip.content}
                 </div>

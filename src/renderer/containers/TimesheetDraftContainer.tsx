@@ -49,7 +49,8 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
                 when: `${weekday.format(at)} ${at.getDate()}, ${formatClock(at, timeFormat)}`,
                 kind: KINDS[signal.kind],
                 label: signal.label,
-                weight: `×${signal.weight}`,
+                // A worklog's says its hours in its label.
+                weight: signal.kind === 'worklog' ? '' : `×${signal.weight}`,
                 ...(signal.commit
                   ? {
                       // The branch first: it's the part that gives way.

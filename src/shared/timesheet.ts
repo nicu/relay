@@ -5,7 +5,15 @@
 // time already logged. Pure and deterministic: main runs it, tests can too.
 
 import type { ActivityKind, ActivitySignal, CommitSource } from './activity';
-import { addDays, dayStart, HOUR_MS, isoDate } from './calendar';
+import {
+  addDays,
+  dayStart,
+  HOUR_MS,
+  isoDate,
+  rangeDaysOn,
+  startOfMonth,
+  type CalendarRange,
+} from './calendar';
 
 /** How much each kind of signal says about where the time went. Revisit once tried. */
 export const SIGNAL_WEIGHTS: Record<ActivityKind, number> = {
@@ -21,6 +29,20 @@ export const SIGNAL_WEIGHTS: Record<ActivityKind, number> = {
   // Already time: subtracted from the day, never weighed.
   worklog: 0,
 };
+
+/**
+ * What `timesheet.generate` makes drafts for in a Timesheet view: its month,
+ * or the days its day or week grid spans.
+ */
+export function generateParams(
+  range: CalendarRange,
+  date: string,
+  weekStartsOn: number,
+): { month: string } | { from: string; to: string } {
+  if (range === 'month') return { month: startOfMonth(date) };
+  const days = rangeDaysOn(range, date, weekStartsOn);
+  return { from: days[0], to: addDays(days[days.length - 1], 1) };
+}
 
 /** A draft's id: `draft-` and a uuid, never a worklog's. */
 export const isDraftId = (id: string) => id.startsWith('draft-');
@@ -196,28 +218,92 @@ const shortDay = new Intl.DateTimeFormat(undefined, {
   month: 'short',
 });
 
+/**
+ * What a later day without signals may carry from `day`: its weighed issues,
+ * and the issues time was logged on (weighed by the hours).
+ */
+function carriableOn(day: string, signals: readonly ActivitySignal[]) {
+  const issues = issuesOn(day, signals);
+  for (const signal of signals) {
+    if (signal.kind !== 'worklog' || !signal.issueKey || !signal.seconds)
+      continue;
+    if (isoDate(new Date(signal.at)) !== day) continue;
+    const hours = signal.seconds / 3600;
+    const issue: IssueDay = issues.get(signal.issueKey) ?? {
+      key: signal.issueKey,
+      weight: 0,
+      first: signal.at,
+      kinds: new Map(),
+      evidence: [],
+    };
+    issue.weight += hours;
+    issue.evidence.push({
+      at: signal.at,
+      kind: 'worklog',
+      label: signal.label,
+      weight: hours,
+    });
+    issues.set(issue.key, issue);
+  }
+  return [...issues.values()].sort((a, b) => a.first - b.first);
+}
+
+/**
+ * A day without signals carries the latest earlier day (within
+ * `CARRY_DAYS`) that has issues still the user's and not done.
+ */
+function carryTo(
+  day: string,
+  history: readonly { day: string; issues: IssueDay[] }[],
+  canCarry: (key: string) => boolean,
+) {
+  const earliest = addDays(day, -CARRY_DAYS);
+  for (let i = history.length - 1; i >= 0; i--) {
+    const from = history[i];
+    if (from.day >= day) continue;
+    if (from.day < earliest) break;
+    const issues = from.issues.filter((issue) => canCarry(issue.key));
+    if (issues.length === 0) continue;
+    const reason = `Carried from ${shortDay.format(new Date(dayStart(from.day)))}`;
+    return issues.map((issue) => ({
+      key: issue.key,
+      weight: issue.weight,
+      reason,
+      evidence: issue.evidence,
+    }));
+  }
+  return [];
+}
+
 /** The drafts that fill `input.days`. */
 export function generateDrafts(input: DraftInput): DraftPlan[] {
   const drafts: DraftPlan[] = [];
   const step = Math.max(1, input.stepMinutes) * 60;
   const minSteps = Math.ceil(MIN_SECONDS / step);
   const dayCapacity = Math.round((input.dayHours * 3600) / step) * step;
-  // The last day with weighed issues, for days that have none.
-  let lastIssues: { day: string; issues: IssueDay[] } | null = null;
+  // Earlier days' issues, newest last, for days without signals to carry.
+  const history: { day: string; issues: IssueDay[] }[] = [];
+  const remember = (day: string) => {
+    const issues = carriableOn(day, input.signals);
+    if (issues.length > 0) history.push({ day, issues });
+  };
   for (
     let day = addDays(input.days[0], -CARRY_DAYS);
     day < input.days[0];
     day = addDays(day, 1)
-  ) {
-    const issues = [...issuesOn(day, input.signals).values()];
-    if (issues.length > 0) lastIssues = { day, issues };
-  }
+  )
+    remember(day);
 
   for (const day of input.days) {
     const issues = issuesOn(day, input.signals);
     const own = [...issues.values()].sort((a, b) => a.first - b.first);
-    if (own.length > 0) lastIssues = { day, issues: own };
-    if (!input.isWorkingDay(day)) continue;
+    const working = input.isWorkingDay(day);
+    // Remembered after this day is filled: it carries to later ones only.
+    const later = () => remember(day);
+    if (!working) {
+      later();
+      continue;
+    }
 
     const midnight = dayStart(day);
     const busy = input.logged
@@ -228,25 +314,21 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
       .sort((a, b) => a.start - b.start);
     const logged = busy.reduce((sum, b) => sum + (b.end - b.start) / 1000, 0);
     const steps = Math.floor(Math.max(0, dayCapacity - logged) / step);
-    if (steps < minSteps) continue;
+    if (steps < minSteps) {
+      later();
+      continue;
+    }
 
     const carried = own.length === 0;
-    const from = lastIssues?.day;
     const picked = carried
-      ? (lastIssues?.issues ?? [])
-          .filter((issue) => input.canCarry(issue.key))
-          .map((issue) => ({
-            key: issue.key,
-            weight: 1,
-            reason: `Carried from ${shortDay.format(new Date(dayStart(from!)))}`,
-            evidence: issue.evidence,
-          }))
+      ? carryTo(day, history, input.canCarry)
       : own.map((issue) => ({
           key: issue.key,
           weight: issue.weight,
           reason: reasonOf(issue),
           evidence: issue.evidence,
         }));
+    later();
     if (picked.length === 0) continue;
 
     const shares = shareSteps(
@@ -272,4 +354,70 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
     });
   }
   return drafts;
+}
+
+/** The ids of the signals a generation weighs on the days from `from` up to `to`. */
+export function weighedSignalIds(
+  signals: readonly ActivitySignal[],
+  from: string,
+  to: string,
+): string[] {
+  return signals
+    .filter((signal) => {
+      const day = isoDate(new Date(signal.at));
+      return (
+        !!signal.issueKey &&
+        SIGNAL_WEIGHTS[signal.kind] > 0 &&
+        day >= from &&
+        day < to
+      );
+    })
+    .map((signal) => signal.id);
+}
+
+/** Seconds logged per day on the days from `from` up to `to`. */
+export function loggedByDay(
+  logged: readonly { startedAt: number; seconds: number }[],
+  from: string,
+  to: string,
+): Record<string, number> {
+  const days: Record<string, number> = {};
+  for (const worklog of logged) {
+    const day = isoDate(new Date(worklog.startedAt));
+    if (day >= from && day < to) days[day] = (days[day] ?? 0) + worklog.seconds;
+  }
+  return days;
+}
+
+/**
+ * Why drafts made from `before` are out of date now: signals weighed now
+ * that weren't then, and days whose logged time changed other than by
+ * accepting drafts. Null while they still hold.
+ */
+export function draftsStale(
+  before: { signals: readonly string[]; logged: Record<string, number> },
+  now: { signals: readonly string[]; logged: Record<string, number> },
+): string | null {
+  const known = new Set(before.signals);
+  const added = now.signals.filter((id) => !known.has(id)).length;
+  const days = new Set([
+    ...Object.keys(before.logged),
+    ...Object.keys(now.logged),
+  ]);
+  const changed = [...days].filter(
+    (day) => (before.logged[day] ?? 0) !== (now.logged[day] ?? 0),
+  ).length;
+  if (added === 0 && changed === 0) return null;
+  const parts = [
+    ...(added > 0
+      ? [`${added} new ${added === 1 ? 'signal' : 'signals'}`]
+      : []),
+    ...(changed > 0
+      ? [`logged time changed on ${changed} ${changed === 1 ? 'day' : 'days'}`]
+      : []),
+  ];
+  return `${parts.join(' and ')} since these drafts were made.`.replace(
+    /^./,
+    (c) => c.toUpperCase(),
+  );
 }

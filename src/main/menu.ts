@@ -232,6 +232,16 @@ export function installAppMenu(
           item('timesheet.generate', undefined, {
             label: 'Timesheet: Generate Drafts for This Month',
           }),
+          item('timesheet.acceptAllDrafts', undefined, {
+            label: 'Timesheet: Accept All Drafts in View',
+            // Handled by the Timesheet, while it shows.
+            enabled: stores.get('app.page') === 'week',
+          }),
+          item('timesheet.discardAllDrafts', undefined, {
+            label: 'Timesheet: Discard All Drafts in View',
+            // Handled by the Timesheet, while it shows.
+            enabled: stores.get('app.page') === 'week',
+          }),
           item('week.toggleDisplayOptions', undefined, {
             label: 'Timesheet View Options…',
           }),

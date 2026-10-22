@@ -98,6 +98,14 @@ export interface QueryMap {
   /** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included), by start. */
   worklogDrafts: Spec<{ from: string; to: string }, WorklogDraft[]>;
   /**
+   * Whether the drafts in a range still hold: why not (new signals, logged
+   * time changed other than by accepting them), or null.
+   */
+  worklogDraftsStatus: Spec<
+    { from: string; to: string },
+    { stale: string | null }
+  >;
+  /**
    * Full-text search of stored issues: every word of `text` in the key,
    * summary, description or comments (the last word as a prefix), best
    * first, with an excerpt when the match is in the description or comments.
@@ -279,6 +287,7 @@ export const QUERY_TOPICS: {
   inbox: () => topics.inbox(),
   activity: () => topics.activity(),
   worklogDrafts: () => topics.drafts(),
+  worklogDraftsStatus: () => topics.drafts(),
   searchIssues: () => topics.search(),
   findIssues: () => topics.search(),
   rules: () => topics.rules(),

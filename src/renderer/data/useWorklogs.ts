@@ -59,3 +59,11 @@ export function useWorklogDrafts(
 ): ReadResult<WorklogDraft[]> {
   return useDataQuery('worklogDrafts', { from, to });
 }
+
+/** Whether the drafts from `from` up to `to` still hold (`stale`: why not). */
+export function useWorklogDraftsStatus(
+  from: string,
+  to: string,
+): ReadResult<{ stale: string | null }> {
+  return useDataQuery('worklogDraftsStatus', { from, to });
+}

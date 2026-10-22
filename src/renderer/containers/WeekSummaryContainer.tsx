@@ -1,8 +1,10 @@
 import {
+  addDays,
   countWorkingDays,
   formatDuration,
   isoDate,
   parseIsoDate,
+  rangeDaysOn,
   startOfMonth,
   startOfWeekOn,
   weekDaysOn,
@@ -10,7 +12,14 @@ import {
 } from '../../shared/calendar';
 import { formatDay } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
-import { useWorklogsInView } from '../data/useWorklogs';
+import { generateParams } from '../../shared/timesheet';
+import {
+  useWorklogDrafts,
+  useWorklogDraftsStatus,
+  useWorklogsInView,
+} from '../data/useWorklogs';
+import { runCommand } from '../hooks/useCommands';
+import { usePlatform } from '../hooks/usePlatform';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useNow } from '../hooks/useNow';
 import { useWeekCursor } from '../hooks/useWeekCursor';
@@ -27,7 +36,7 @@ export function WeekSummaryContainer() {
   const now = useNow();
   const calendar = useCalendarPrefs();
   const { weekStartsOn } = calendar;
-  const { shown, logged } = useWorklogsInView(
+  const { shown, logged, dates } = useWorklogsInView(
     cursor.range,
     cursor.date,
     weekStartsOn,
@@ -64,6 +73,18 @@ export function WeekSummaryContainer() {
     .map((row) => ({ ...row, time: formatDuration(row.seconds) }));
   const scale = Math.max(target, logged);
 
+  // The drafts in view, and the total if they were accepted.
+  const span = rangeDaysOn(cursor.range, cursor.date, weekStartsOn);
+  const drafts = (
+    useWorklogDrafts(span[0], addDays(span[span.length - 1], 1)).data ?? []
+  ).filter((d) => dates.includes(isoDate(new Date(d.startedAt))));
+  const drafted = drafts.reduce((sum, d) => sum + d.seconds, 0);
+  const status = useWorklogDraftsStatus(
+    span[0],
+    addDays(span[span.length - 1], 1),
+  ).data;
+  const { shortcutFor } = usePlatform();
+
   const today = isoDate(new Date(now));
   const heading =
     cursor.range === 'month'
@@ -90,6 +111,25 @@ export function WeekSummaryContainer() {
         fraction: row.seconds / scale,
       }))}
       rows={rows}
+      drafts={
+        drafts.length > 0
+          ? {
+              text: `${drafts.length} ${drafts.length === 1 ? 'draft' : 'drafts'} · ${formatDuration(drafted)} → ${formatDuration(logged + drafted)} of ${formatDuration(target)} if accepted`,
+              ...(status?.stale ? { stale: status.stale } : {}),
+              acceptShortcut: shortcutFor('timesheet.acceptAllDrafts'),
+              discardShortcut: shortcutFor('timesheet.discardAllDrafts'),
+              onAccept: () =>
+                void runCommand('timesheet.acceptAllDrafts', undefined),
+              onDiscard: () =>
+                void runCommand('timesheet.discardAllDrafts', undefined),
+              onRegenerate: () =>
+                void runCommand(
+                  'timesheet.generate',
+                  generateParams(cursor.range, cursor.date, weekStartsOn),
+                ),
+            }
+          : undefined
+      }
     />
   );
 }

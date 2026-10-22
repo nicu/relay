@@ -105,10 +105,13 @@ export function registerActivity(
   });
 
   // Own events arrive with the inbox too, worklogs by week.
+  // Drafts' status reads the same signals and worklogs.
   sync.relate((changed) =>
     changed === topics.inbox() || changed.startsWith('worklogs:')
-      ? [topic]
-      : [],
+      ? [topic, topics.drafts()]
+      : changed === topic
+        ? [topics.drafts()]
+        : [],
   );
 
   commands.handle('activity.refresh', async (params) => {

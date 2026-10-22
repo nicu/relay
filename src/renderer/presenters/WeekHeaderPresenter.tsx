@@ -31,9 +31,10 @@ interface WeekHeaderPresenterProps {
   displayOpen?: boolean;
   displayButtonRef?: Ref<HTMLButtonElement>;
   onToggleDisplay?: () => void;
-  /** Generate Drafts, where the range is a month. */
-  onGenerate?: () => void;
-  generateShortcut?: string;
+  /** The Drafts menu (generate, accept or discard what the range shows). */
+  onToggleDrafts?: () => void;
+  draftsOpen?: boolean;
+  draftsButtonRef?: Ref<HTMLButtonElement>;
 }
 
 /**
@@ -55,20 +56,23 @@ export function WeekHeaderPresenter({
   displayOpen,
   displayButtonRef,
   onToggleDisplay,
-  onGenerate,
-  generateShortcut,
+  onToggleDrafts,
+  draftsOpen,
+  draftsButtonRef,
 }: WeekHeaderPresenterProps) {
   return (
     <HeaderBar
       controls
       actions={
         <>
-          {onGenerate && (
+          {onToggleDrafts && (
             <GhostButton
-              icon="sparkle"
-              label="Generate Drafts"
-              shortcut={generateShortcut}
-              onClick={onGenerate}
+              icon="pencil"
+              label="Drafts"
+              popup="menu"
+              pressed={draftsOpen ?? false}
+              buttonRef={draftsButtonRef}
+              onClick={onToggleDrafts}
             />
           )}
           {showDisplay && (

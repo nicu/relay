@@ -41,6 +41,11 @@ interface MonthCalendarContainerProps {
   worklogs: Worklog[];
   /** Timesheet drafts: listed after the day's worklogs, selected and opened as they are. */
   drafts?: WorklogDraft[];
+  /** A draft's menu (right-click, the Menu key, ⇧F10), at a point or under its block. */
+  onDraftMenu?: (
+    draft: WorklogDraft,
+    at: { x: number; y: number } | Element,
+  ) => void;
   today: string;
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
@@ -67,6 +72,7 @@ export function MonthCalendarContainer({
   date,
   worklogs,
   drafts = [],
+  onDraftMenu,
   today,
   selection,
   onSelectionChange,
@@ -133,6 +139,9 @@ export function MonthCalendarContainer({
     onSelectionChange,
     onActivate,
     pageSize: capacity,
+    onMenu: (entry, anchor) => {
+      if (isWorklogDraft(entry)) onDraftMenu?.(entry, anchor);
+    },
   });
   const { navigation, keys, focusedKey } = grid;
 
@@ -166,6 +175,11 @@ export function MonthCalendarContainer({
         if (isWorklogDraft(worklog))
           return {
             ...handlers,
+            onContextMenu: (event: MouseEvent) => {
+              event.preventDefault();
+              navigation.onPointerDown(index, event);
+              onDraftMenu?.(worklog, { x: event.clientX, y: event.clientY });
+            },
             label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${duration} (${worklog.reason})`,
             content: (
               <WorklogBlockPresenter

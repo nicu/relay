@@ -11,10 +11,16 @@ import type { Repository } from '../../shared/assistant';
 import {
   addDays,
   formatDuration,
+  isoDate,
   parseIsoDate,
   startOfWeek,
 } from '../../shared/calendar';
 import { inKnownProject, issueKeyProject } from '../../shared/issue-key';
+import {
+  draftsStale,
+  loggedByDay,
+  weighedSignalIds,
+} from '../../shared/timesheet';
 import type { Queries } from './queries';
 import type { ActivityRepository, CommitRow } from '../db/activity';
 import type { StoredEvent } from '../db/inbox';
@@ -109,8 +115,8 @@ export function createActivityQueries(deps: {
   /** The projects the user can browse: keys outside them aren't issues. */
   projects: () => readonly string[];
   drafts: WorklogDraftRepository;
-}): Pick<Queries, 'activity' | 'worklogDrafts'> {
-  return {
+}): Pick<Queries, 'activity' | 'worklogDrafts' | 'worklogDraftsStatus'> {
+  const queries: Pick<Queries, 'activity' | 'worklogDrafts'> = {
     worklogDrafts: ({ from, to }) => {
       const rows = deps.drafts.range(from, to);
       const issues = deps.issues.byKeys([
@@ -216,6 +222,31 @@ export function createActivityQueries(deps: {
         data,
         syncedAt: deps.syncState.get(topics.activity()).lastSyncedAt,
       };
+    },
+  };
+  return {
+    ...queries,
+    // Whether the drafts in a range still hold: each generation's record
+    // against today's signals and logged time.
+    worklogDraftsStatus: ({ from, to }) => {
+      const today = isoDate(new Date());
+      const reasons = deps.drafts.runs(from, to).flatMap((run) => {
+        const last = run.to <= today ? run.to : addDays(today, 1);
+        const { signals } = queries.activity({ from: run.from, to: last }).data;
+        const logged = [];
+        for (
+          let week = startOfWeek(run.from);
+          week < last;
+          week = addDays(week, 7)
+        )
+          logged.push(...deps.worklogs.week(week));
+        const stale = draftsStale(run, {
+          signals: weighedSignalIds(signals, run.from, last),
+          logged: loggedByDay(logged, run.from, last),
+        });
+        return stale ? [stale] : [];
+      });
+      return { data: { stale: reasons[0] ?? null }, syncedAt: null };
     },
   };
 }

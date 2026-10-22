@@ -39,9 +39,11 @@
 .badge {
   display: inline-flex;
   margin-left: auto;
-  /* Into the row's padding by the pill's own, so its number ends where a
-     trailing count does. */
-  margin-right: calc(-1 * var(--sp-4));
+  /* Into the row's padding by the pill's own, so its last digit ends where
+     a trailing count's does (the pill's font, for its `ch`). */
+  margin-right: calc(-1 * var(--badge-pad));
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
 }
 
 .trailing {

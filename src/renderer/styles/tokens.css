@@ -100,6 +100,9 @@
   --tool-h: 28px;
   --field-h: 28px;
   --badge-h: 18px;
+  /* A count pill's sides, in its mono digits: one digit makes it round,
+     more grow it, and the last digit always ends this far in. */
+  --badge-pad: calc((var(--badge-h) - 1ch) / 2);
   --badge-h-compact: 14px;
   --badge-pad-compact: 3px;
   --dot: 6px;

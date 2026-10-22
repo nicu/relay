@@ -79,7 +79,10 @@
 .badge {
   display: inline-flex;
   margin-left: auto;
-  margin-right: calc(-1 * var(--sp-4));
+  /* Its last digit ends where a trailing count's does (NavRow's). */
+  margin-right: calc(-1 * var(--badge-pad));
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
 }
 
 .trailing {

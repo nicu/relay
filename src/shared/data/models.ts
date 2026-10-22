@@ -140,6 +140,26 @@ export interface IssueWorklog extends SyncMarkers {
   comment?: string;
 }
 
+/**
+ * Time a timesheet draft proposes (docs/plans/activity.md › Timesheet
+ * generation): made from activity signals, local until the user accepts it.
+ */
+export interface WorklogDraft {
+  id: string;
+  issueKey: string;
+  /** The issue's summary as stored; empty when it isn't. */
+  issueSummary: string;
+  issueType?: string;
+  epic?: IssueRef;
+  /** Epoch milliseconds. */
+  startedAt: number;
+  seconds: number;
+  /** From an earlier working day: its own had no signals. */
+  carried: boolean;
+  /** Why: `3 commits, 1 comment`, `Carried from Mon 19 Oct`. */
+  reason: string;
+}
+
 /** Time the user logged on an issue. */
 export interface Worklog extends SyncMarkers {
   id: string;

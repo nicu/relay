@@ -7,6 +7,7 @@ import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
 import { useMutation } from '../data/useMutation';
 import { useCommandHandler } from '../hooks/useCommands';
+import { useTimesheetCommands } from '../hooks/useTimesheetCommands';
 import { useInboxWideCommands } from '../hooks/useInboxCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
 import { useIssueOpenCommands } from '../hooks/useIssueOpenCommands';
@@ -263,6 +264,7 @@ export function WindowFrameContainer() {
   useIssueWriteCommands();
   useViewRefresh();
   useInboxWideCommands();
+  useTimesheetCommands(() => navigation.go('week'));
   useIssueOpenCommands({
     navigation,
     tabs: tabs.view,

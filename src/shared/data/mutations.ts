@@ -173,6 +173,12 @@ export interface MutationMap {
   }>;
   /** Deletes one of the user's worklogs, through the outbox. */
   worklogDelete: Spec<{ id: string }>;
+  /**
+   * Makes timesheet drafts from the activity signals for the working days
+   * from `from` up to `to` (YYYY-MM-DD, `to` not included; days to come left
+   * out), replacing the drafts there. Local only, undoable.
+   */
+  worklogDraftsGenerate: Spec<{ from: string; to: string }>;
   /** Runs an MCP client's waiting write as the user's action. */
   mcpRequestApprove: Spec<{ id: string }>;
   /** Discards an MCP client's waiting write. */
@@ -258,6 +264,7 @@ export const MUTATION_TOPICS: {
   worklogAdd: [],
   worklogEdit: [],
   worklogDelete: [],
+  worklogDraftsGenerate: [topics.drafts()],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
   recipeCreate: [topics.recipes()],

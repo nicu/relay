@@ -7,7 +7,11 @@ import { buildInbox, openItemEvents, type BuiltInbox } from '../data/inbox';
 import { createMutations, type Mutations } from '../data/mutations';
 import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
+import { createActivityQueries } from '../data/activity-queries';
+import { createDraftMutations } from '../data/draft-mutations';
 import { createRecipeMutations } from '../data/recipe-mutations';
+import { createActivityRepository } from '../db/activity';
+import { createWorklogDraftRepository } from '../db/worklog-drafts';
 import { createConversationMutations } from '../data/conversation-mutations';
 import { createIssueMutations } from '../data/issue-mutations';
 import { createWorklogMutations } from '../data/worklog-mutations';
@@ -391,6 +395,21 @@ export function registerInbox(
       requests,
     }),
     // The Assistant's (docs/assistant.md): local only.
+    ...createDraftMutations({
+      drafts: createWorklogDraftRepository(context.db),
+      issues,
+      worklogs,
+      activity: createActivityQueries({
+        activity: createActivityRepository(context.db),
+        issues,
+        worklogs,
+        syncState,
+        drafts: createWorklogDraftRepository(context.db),
+        repositories: () => stores.get('app.preferences').repositories,
+        projects: () => stores.get('jira.projects'),
+      }).activity,
+      preferences: () => stores.get('app.preferences'),
+    }),
     ...createRecipeMutations({ db: context.db }),
     ...createConversationMutations({ db: context.db }),
   };

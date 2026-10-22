@@ -27,6 +27,7 @@ import repoQuestions from './migrations/0025_repo_questions.sql?raw';
 import ruleCards from './migrations/0026_rule_cards.sql?raw';
 import summaryMatches from './migrations/0027_summary_matches.sql?raw';
 import activity from './migrations/0028_activity.sql?raw';
+import worklogDrafts from './migrations/0029_worklog_drafts.sql?raw';
 
 /**
  * 0024: the columns 0023 adds, on a database that recorded 0023 before it
@@ -77,6 +78,7 @@ const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
   ruleCards,
   summaryMatches,
   activity,
+  worklogDrafts,
 ];
 
 export type Database = DatabaseSync;

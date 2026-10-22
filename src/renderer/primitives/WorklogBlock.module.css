@@ -54,3 +54,13 @@
 .focused:hover {
   box-shadow: inset 0 0 0 var(--focus-ring) var(--sel);
 }
+
+/* A timesheet draft: the tint thinner, a dashed edge, quieter text. */
+.draft,
+.draft:hover {
+  background-color: color-mix(in srgb, var(--widget) 35%, transparent);
+  color: var(--muted);
+  outline: var(--hairline) dashed var(--faint);
+  outline-offset: calc(-1 * var(--hairline));
+  box-shadow: none;
+}

@@ -9,15 +9,18 @@ interface WorklogBlockProps {
   compact?: boolean;
   selected?: boolean;
   focused?: boolean;
+  /** Proposed, not logged: a timesheet draft, drawn dashed and fainter. */
+  draft?: boolean;
   children: ReactNode;
 }
 
-/** A block of logged time on the calendar, tinted by its epic. Fills its slot. */
+/** A block of logged (or `draft`: proposed) time on the calendar, tinted by its epic. Fills its slot. */
 export function WorklogBlock({
   tone,
   compact,
   selected,
   focused,
+  draft,
   children,
 }: WorklogBlockProps) {
   const className = [
@@ -26,6 +29,7 @@ export function WorklogBlock({
     compact && styles.compact,
     selected && styles.selected,
     focused && styles.focused,
+    draft && styles.draft,
   ]
     .filter(Boolean)
     .join(' ');

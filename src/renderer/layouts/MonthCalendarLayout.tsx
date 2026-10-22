@@ -13,8 +13,9 @@ export interface MonthChipSlot {
   id: string;
   label: string;
   selected: boolean;
-  onMouseDown: (event: MouseEvent) => void;
-  onDoubleClick: () => void;
+  /** None on a draft: shown, never selected or opened. */
+  onMouseDown?: (event: MouseEvent) => void;
+  onDoubleClick?: () => void;
   content: ReactNode;
 }
 
@@ -96,11 +97,12 @@ export function MonthCalendarLayout({
                 <div
                   key={chip.key}
                   id={chip.id}
-                  role="option"
-                  aria-selected={chip.selected}
+                  role={chip.onMouseDown ? 'option' : undefined}
+                  aria-selected={chip.onMouseDown ? chip.selected : undefined}
                   aria-label={chip.label}
                   className={styles.chip}
                   onMouseDown={(event) => {
+                    if (!chip.onMouseDown) return;
                     event.stopPropagation();
                     chip.onMouseDown(event);
                   }}

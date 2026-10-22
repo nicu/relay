@@ -19,8 +19,9 @@ export interface CalendarBlockSlot {
   lanes: number;
   label: string;
   selected: boolean;
-  onMouseDown: (event: MouseEvent) => void;
-  onDoubleClick: () => void;
+  /** None on a draft: shown, never selected or opened. */
+  onMouseDown?: (event: MouseEvent) => void;
+  onDoubleClick?: () => void;
   content: ReactNode;
 }
 
@@ -113,8 +114,10 @@ export function WeekCalendarLayout({
                   <div
                     key={block.key}
                     id={block.id}
-                    role="option"
-                    aria-selected={block.selected}
+                    role={block.onMouseDown ? 'option' : undefined}
+                    aria-selected={
+                      block.onMouseDown ? block.selected : undefined
+                    }
                     aria-label={block.label}
                     className={styles.block}
                     style={{
@@ -124,6 +127,7 @@ export function WeekCalendarLayout({
                       width: `calc(100% / ${block.lanes} - var(--block-gap))`,
                     }}
                     onMouseDown={(event) => {
+                      if (!block.onMouseDown) return;
                       event.stopPropagation();
                       block.onMouseDown(event);
                     }}

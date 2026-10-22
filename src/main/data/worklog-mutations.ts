@@ -16,9 +16,12 @@ import type { MutationImpl } from './mutations';
 import { revertOutboxWrite } from './undo';
 
 export type WorklogMutations = {
-  [M in Extract<MutationName, `worklog${string}`>]: MutationImpl<
-    MutationParams<M>
-  >;
+  [
+    M in Exclude<
+      Extract<MutationName, `worklog${string}`>,
+      `worklogDrafts${string}`
+    >
+  ]: MutationImpl<MutationParams<M>>;
 };
 
 /** A day's worth: no single worklog is longer. */

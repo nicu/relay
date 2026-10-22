@@ -229,6 +229,9 @@ export function installAppMenu(
           item('week.today', undefined, { label: 'Timesheet: Today' }),
           item('week.previous', undefined, { label: 'Timesheet: Previous' }),
           item('week.next', undefined, { label: 'Timesheet: Next' }),
+          item('timesheet.generate', undefined, {
+            label: 'Timesheet: Generate Drafts for This Month',
+          }),
           item('week.toggleDisplayOptions', undefined, {
             label: 'Timesheet View Options…',
           }),

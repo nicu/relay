@@ -33,6 +33,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.recipes': 'Mod+5',
   'nav.assistant': 'Mod+6',
   'nav.activity': 'Mod+7',
+  'timesheet.generate': 'Mod+Shift+G',
   'view.quickOpen': 'Mod+P',
   'tabs.closeActive': 'Mod+W',
   'tabs.next': 'Mod+Shift+]',

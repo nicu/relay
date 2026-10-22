@@ -6,7 +6,7 @@ import {
   monthWeeksOn,
   parseIsoDate,
 } from '../../shared/calendar';
-import type { Worklog } from '../../shared/data/models';
+import type { Worklog, WorklogDraft } from '../../shared/data/models';
 import { epicTone } from '../../shared/workflow';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useElementHeight } from '../hooks/useElementHeight';
@@ -28,10 +28,16 @@ const dayMonth = new Intl.DateTimeFormat(undefined, {
   month: 'short',
 });
 
+/** What a day lists: logged time, then timesheet drafts. */
+type Entry = Worklog | WorklogDraft;
+const isDraft = (entry: Entry): entry is WorklogDraft => 'carried' in entry;
+
 interface MonthCalendarContainerProps {
   /** Any day in the month to show. */
   date: string;
   worklogs: Worklog[];
+  /** Timesheet drafts: listed after the day's worklogs, never selected or opened. */
+  drafts?: WorklogDraft[];
   today: string;
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
@@ -42,9 +48,10 @@ interface MonthCalendarContainerProps {
 interface DayPlan {
   date: string;
   outside: boolean;
-  worklogs: Worklog[];
+  worklogs: Entry[];
   /** How many of `worklogs` get a chip; the rest are `+N more`. */
   shown: number;
+  /** Logged seconds; drafts don't count. */
   total: number;
 }
 
@@ -56,6 +63,7 @@ interface DayPlan {
 export function MonthCalendarContainer({
   date,
   worklogs,
+  drafts = [],
   today,
   selection,
   onSelectionChange,
@@ -82,8 +90,8 @@ export function MonthCalendarContainer({
   );
 
   const plans = useMemo<DayPlan[]>(() => {
-    const byDay = new Map<string, Worklog[]>();
-    for (const worklog of worklogs) {
+    const byDay = new Map<string, Entry[]>();
+    for (const worklog of [...worklogs, ...drafts]) {
       const day = isoDate(new Date(worklog.startedAt));
       byDay.set(day, [...(byDay.get(day) ?? []), worklog]);
     }
@@ -96,11 +104,11 @@ export function MonthCalendarContainer({
           outside: parseIsoDate(day).getMonth() !== month,
           worklogs: list,
           shown: list.length <= capacity ? list.length : capacity - 1,
-          total: list.reduce((sum, w) => sum + w.seconds, 0),
+          total: list.reduce((sum, w) => sum + (isDraft(w) ? 0 : w.seconds), 0),
         };
       }),
     );
-  }, [worklogs, weeks.join(), month, capacity]);
+  }, [worklogs, drafts, weeks.join(), month, capacity]);
 
   // Keyboard order: day by day, the visible chips in start order.
   const ordered = useMemo(
@@ -108,7 +116,9 @@ export function MonthCalendarContainer({
       plans.flatMap((plan, dayIndex) =>
         plan.worklogs
           .slice(0, plan.shown)
-          .map((worklog) => ({ worklog, dayIndex })),
+          .flatMap((worklog) =>
+            isDraft(worklog) ? [] : [{ worklog, dayIndex }],
+          ),
       ),
     [plans],
   );
@@ -139,8 +149,28 @@ export function MonthCalendarContainer({
         />
       ),
       chips: plan.worklogs.slice(0, plan.shown).map((worklog) => {
-        const index = keys.indexOf(worklog.id);
         const duration = formatDuration(worklog.seconds);
+        if (isDraft(worklog))
+          return {
+            key: worklog.id,
+            id: grid.elementId(worklog.id),
+            label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${duration} (${worklog.reason})`,
+            selected: false,
+            content: (
+              <WorklogBlockPresenter
+                issueKey={worklog.issueKey}
+                type={issueTypeView(worklog.issueType)}
+                title={worklog.issueSummary || worklog.reason}
+                duration={duration}
+                epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
+                compact
+                selected={false}
+                focused={false}
+                draft
+              />
+            ),
+          };
+        const index = keys.indexOf(worklog.id);
         return {
           key: worklog.id,
           id: grid.elementId(worklog.id),

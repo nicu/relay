@@ -4,7 +4,7 @@ import {
   weeksInRangeOn,
   type CalendarRange,
 } from '../../shared/calendar';
-import type { Worklog } from '../../shared/data/models';
+import type { Worklog, WorklogDraft } from '../../shared/data/models';
 import { useDataQueries, useDataQuery, type ReadResult } from './useDataQuery';
 
 /** The user's worklogs in the week starting `week` (Monday, YYYY-MM-DD). */
@@ -50,4 +50,12 @@ export function useWorklogsInView(
   );
   const logged = shown.reduce((sum, w) => sum + w.seconds, 0);
   return { ...result, all, dates, shown, logged };
+}
+
+/** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included). */
+export function useWorklogDrafts(
+  from: string,
+  to: string,
+): ReadResult<WorklogDraft[]> {
+  return useDataQuery('worklogDrafts', { from, to });
 }

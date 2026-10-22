@@ -62,7 +62,10 @@ export type AssistantQueryName =
   | 'richTextFields'
   | 'issueFieldAssistant';
 
-export type CoreQueries = Omit<Queries, AssistantQueryName | 'activity'>;
+export type CoreQueries = Omit<
+  Queries,
+  AssistantQueryName | 'activity' | 'worklogDrafts'
+>;
 
 export function createQueries(deps: {
   issues: IssueRepository;

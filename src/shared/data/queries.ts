@@ -17,6 +17,7 @@ import type {
   IssueWebLink,
   RelatedIssue,
   Worklog,
+  WorklogDraft,
 } from './models';
 import type { NotificationEntry } from './notifications';
 import type {
@@ -94,6 +95,8 @@ export interface QueryMap {
    * included): own Jira events, worklogs and commits (docs/plans/activity.md).
    */
   activity: Spec<{ from: string; to: string }, Activity>;
+  /** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included), by start. */
+  worklogDrafts: Spec<{ from: string; to: string }, WorklogDraft[]>;
   /**
    * Full-text search of stored issues: every word of `text` in the key,
    * summary, description or comments (the last word as a prefix), best
@@ -275,6 +278,7 @@ export const QUERY_TOPICS: {
   worklogs: ({ week }) => topics.worklogs(week),
   inbox: () => topics.inbox(),
   activity: () => topics.activity(),
+  worklogDrafts: () => topics.drafts(),
   searchIssues: () => topics.search(),
   findIssues: () => topics.search(),
   rules: () => topics.rules(),

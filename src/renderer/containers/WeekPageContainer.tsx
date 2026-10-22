@@ -4,16 +4,19 @@ import {
   addMonths,
   isoDate,
   parseIsoDate,
+  rangeDaysOn,
+  startOfMonth,
   startOfWeekOn,
   type CalendarRange,
 } from '../../shared/calendar';
 import type { Worklog } from '../../shared/data/models';
 import { formatClockTime, formatDay } from '../../shared/format';
-import { useWorklogsInView } from '../data/useWorklogs';
+import { useWorklogDrafts, useWorklogsInView } from '../data/useWorklogs';
 import { openIssues } from '../hooks/openIssues';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
+import { usePlatform } from '../hooks/usePlatform';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
@@ -68,6 +71,11 @@ export function WeekPageContainer() {
     workingDays,
   );
   const { all, dates, shown } = worklogs;
+  // Timesheet drafts on the days the range's grid spans.
+  const span = rangeDaysOn(cursor.range, cursor.date, weekStartsOn);
+  const drafts =
+    useWorklogDrafts(span[0], addDays(span[span.length - 1], 1)).data ?? [];
+  const { shortcutFor } = usePlatform();
   const now = useNow();
   const today = isoDate(new Date(now));
   const [selection, setSelectionState] = useState<ReadonlySet<string>>(
@@ -166,6 +174,7 @@ export function WeekPageContainer() {
       <MonthCalendarContainer
         date={cursor.date}
         worklogs={all}
+        drafts={drafts}
         today={today}
         selection={selection}
         onSelectionChange={setSelection}
@@ -176,6 +185,7 @@ export function WeekPageContainer() {
       <WeekCalendarContainer
         days={days}
         worklogs={shown}
+        drafts={drafts}
         now={now}
         selection={selection}
         onSelectionChange={setSelection}
@@ -205,6 +215,15 @@ export function WeekPageContainer() {
           onToggleDisplay={() =>
             void runCommand('week.toggleDisplayOptions', undefined)
           }
+          onGenerate={
+            cursor.range === 'month'
+              ? () =>
+                  void runCommand('timesheet.generate', {
+                    month: startOfMonth(cursor.date),
+                  })
+              : undefined
+          }
+          generateShortcut={shortcutFor('timesheet.generate')}
         />
       }
       body={body}

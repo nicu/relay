@@ -15,7 +15,8 @@ export type Topic =
   | 'settings'
   | 'recipes'
   | 'conversations'
-  | 'activity';
+  | 'activity'
+  | 'drafts';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -43,4 +44,6 @@ export const topics = {
    * scans the linked repositories and reads the user's own Jira activity.
    */
   activity: (): Topic => 'activity',
+  /** Timesheet drafts made from the activity signals (local only). */
+  drafts: (): Topic => 'drafts',
 };

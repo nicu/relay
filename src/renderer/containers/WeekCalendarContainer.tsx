@@ -6,7 +6,7 @@ import {
   placeDay,
   type Placed,
 } from '../../shared/calendar';
-import type { Worklog } from '../../shared/data/models';
+import type { Worklog, WorklogDraft } from '../../shared/data/models';
 import { formatClock } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
@@ -28,9 +28,15 @@ export interface CalendarDay {
   today: boolean;
 }
 
+/** What the grid places: logged time, and timesheet drafts beside it. */
+type Entry = Worklog | WorklogDraft;
+const isDraft = (entry: Entry): entry is WorklogDraft => 'carried' in entry;
+
 interface WeekCalendarContainerProps {
   days: CalendarDay[];
   worklogs: Worklog[];
+  /** Timesheet drafts: placed with the worklogs, never selected or opened. */
+  drafts?: WorklogDraft[];
   now: number;
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
@@ -49,7 +55,8 @@ interface WeekCalendarContainerProps {
 
 interface DayPlan {
   day: CalendarDay;
-  placed: Placed<Worklog>[];
+  placed: Placed<Entry>[];
+  /** Logged seconds; drafts don't count. */
   total: number;
 }
 
@@ -61,6 +68,7 @@ interface DayPlan {
 export function WeekCalendarContainer({
   days,
   worklogs,
+  drafts = [],
   now,
   selection,
   onSelectionChange,
@@ -82,11 +90,21 @@ export function WeekCalendarContainer({
   // Place each day's worklogs in hours from its midnight.
   const plans = useMemo<DayPlan[]>(
     () =>
-      days.map((day) => ({
-        day,
-        ...placeDay(day.date, worklogs, { stacked, from: workFrom }),
-      })),
-    [days, worklogs, stacked, workFrom],
+      days.map((day) => {
+        const { placed } = placeDay<Entry>(day.date, [...worklogs, ...drafts], {
+          stacked,
+          from: workFrom,
+        });
+        return {
+          day,
+          placed,
+          total: placed.reduce(
+            (sum, p) => sum + (isDraft(p.item) ? 0 : p.item.seconds),
+            0,
+          ),
+        };
+      }),
+    [days, worklogs, drafts, stacked, workFrom],
   );
 
   const all = plans.flatMap((plan) => plan.placed);
@@ -111,11 +129,11 @@ export function WeekCalendarContainer({
       plans.flatMap((plan, dayIndex) =>
         [...plan.placed]
           .sort((a, b) => a.start - b.start || a.lane - b.lane)
-          .map((placed) => ({
-            worklog: placed.item,
-            dayIndex,
-            start: placed.start,
-          })),
+          .flatMap((placed) =>
+            isDraft(placed.item)
+              ? []
+              : [{ worklog: placed.item, dayIndex, start: placed.start }],
+          ),
       ),
     [plans],
   );
@@ -165,19 +183,41 @@ export function WeekCalendarContainer({
         : undefined,
     blocks: plan.placed.map((placed) => {
       const worklog = placed.item;
-      const index = keys.indexOf(worklog.id);
       const blockHeight = Math.max(
         minBlock,
         (placed.end - placed.start) * hourPx - 3,
       );
       const duration = formatDuration(worklog.seconds);
-      return {
+      const geometry = {
         key: worklog.id,
         id: grid.elementId(worklog.id),
         top: (placed.start - fromHour) * hourPx + 1,
         height: blockHeight,
         lane: placed.lane,
         lanes: placed.lanes,
+      };
+      if (isDraft(worklog))
+        return {
+          ...geometry,
+          label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration} (${worklog.reason})`,
+          selected: false,
+          content: (
+            <WorklogBlockPresenter
+              issueKey={worklog.issueKey}
+              type={issueTypeView(worklog.issueType)}
+              title={worklog.issueSummary || worklog.reason}
+              duration={`${duration} · ${worklog.reason}`}
+              epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
+              compact={blockHeight < compactBelow}
+              selected={false}
+              focused={false}
+              draft
+            />
+          ),
+        };
+      const index = keys.indexOf(worklog.id);
+      return {
+        ...geometry,
         label: `${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration}`,
         selected: selection.has(worklog.id),
         onMouseDown: (event) => navigation.onPointerDown(index, event),

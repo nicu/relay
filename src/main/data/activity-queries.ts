@@ -20,8 +20,17 @@ import type { ActivityRepository, CommitRow } from '../db/activity';
 import type { StoredEvent } from '../db/inbox';
 import type { IssueRepository } from '../db/issues';
 import type { SyncStateRepository } from '../db/sync-state';
+import type { WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
 import { topics } from '../../shared/data/topics';
+
+/** Fields Jira changes when time is logged, not work of their own. */
+const WORKLOG_FIELDS = new Set([
+  'timespent',
+  'timeestimate',
+  'timeoriginalestimate',
+  'worklogid',
+]);
 
 /** What one of the user's own events is, or null when it isn't their work. */
 function eventSignal(event: StoredEvent): ActivitySignal | null {
@@ -44,7 +53,10 @@ function eventSignal(event: StoredEvent): ActivitySignal | null {
     case 'assigned':
       return signal('assigned', 'assigned to self');
     case 'field':
-      return signal('field', event.field ?? 'field');
+      // Logging time changes these; the worklog itself is the signal.
+      return WORKLOG_FIELDS.has((event.field ?? '').toLowerCase())
+        ? null
+        : signal('field', event.field ?? 'field');
     default:
       // A linked issue's move is already its own issue's status change.
       return null;
@@ -93,8 +105,32 @@ export function createActivityQueries(deps: {
   repositories: () => Repository[];
   /** The projects the user can browse: keys outside them aren't issues. */
   projects: () => readonly string[];
-}): Pick<Queries, 'activity'> {
+  drafts: WorklogDraftRepository;
+}): Pick<Queries, 'activity' | 'worklogDrafts'> {
   return {
+    worklogDrafts: ({ from, to }) => {
+      const rows = deps.drafts.range(from, to);
+      const issues = deps.issues.byKeys([
+        ...new Set(rows.map((row) => row.issueKey)),
+      ]);
+      return {
+        data: rows.map((row) => {
+          const issue = issues.get(row.issueKey);
+          return {
+            id: row.id,
+            issueKey: row.issueKey,
+            issueSummary: issue?.summary ?? '',
+            ...(issue ? { issueType: issue.type } : {}),
+            ...(issue?.epic ? { epic: issue.epic } : {}),
+            startedAt: row.startedAt,
+            seconds: row.seconds,
+            carried: row.carried,
+            reason: row.reason,
+          };
+        }),
+        syncedAt: null,
+      };
+    },
     activity: ({ from, to }) => {
       const start = parseIsoDate(from).getTime();
       const end = parseIsoDate(to).getTime();

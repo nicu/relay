@@ -23,9 +23,11 @@ interface WorklogBlockPresenterProps {
   focused: boolean;
   /** Not in Jira yet, or refused. */
   mark?: SyncMarkView;
+  /** A timesheet draft, not logged time. */
+  draft?: boolean;
 }
 
-/** A worklog on the calendar: key, issue title and duration. */
+/** A worklog (or a timesheet draft) on the calendar: key, issue title and duration. */
 export function WorklogBlockPresenter({
   issueKey,
   type,
@@ -36,6 +38,7 @@ export function WorklogBlockPresenter({
   selected,
   focused,
   mark,
+  draft,
 }: WorklogBlockPresenterProps) {
   const syncMark = mark && <SyncMark {...mark} size="xs" />;
   // Each in its own box, so a narrow block can drop it.
@@ -55,6 +58,7 @@ export function WorklogBlockPresenter({
       compact={compact}
       selected={selected}
       focused={focused}
+      draft={draft}
     >
       {compact ? (
         <span className={styles.line}>

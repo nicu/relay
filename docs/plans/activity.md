@@ -11,13 +11,13 @@ A page that shows what the user did, from Jira and from their linked repositorie
 - **Whose commits**: an exact match of the author email against the repository's `user.email` (as git resolves it there, local or global). No name or substring matching.
 - **Which issue a commit is for**: keys in its message first; else the key in the name of a local branch the commit is only on (not reachable from main, master or develop). A key of a project the user can browse wins; failing that, one whose project names a branch or several issues in the repository's commits (so `UTF-8` is no issue). Commits without a key still count for their repository's lane.
 - **The page** has no range switch of its own:
-  - _Weeks_: per source (Jira, then each repository, empty ones too), a grid of weekdays × the 13 weeks up to the selected day's week, small square dots; weekend rows dim unless something happened. Clicking a day selects it.
+  - _Weeks_: per source (Jira, then each repository, empty ones too), a calendar of the 13 weeks up to today's: a row per week, Mon→Sun across, 16px squares; weekends dim unless something happened. Clicking a day selects it and the grid stays put; stepping before its first week moves it.
   - _Day_: the selected day as lanes (Jira, Git summing its repositories, each repository), a dot per half hour from 08:00 to 21:00, wider for activity outside.
   - ‹ Today › and ⌥← ⌥→ T step the selected day; the side panel lists its signals by issue (a picked half hour narrows it).
 
 ## Timesheet generation (next)
 
-- **Drafts, never straight to Jira**: `timesheet.generate { from, to }` (⌘K: This month, Last month; a button on the Timesheet's month) makes draft worklogs kept locally, shown on the Timesheet as ghost blocks. Accepting one is a `worklogAdd` through the outbox, so undo and offline work as for any worklog.
+- **Drafts, never straight to Jira**: `timesheet.generate { month }` (⇧⌘G for this month; ⌘K: This Month, Last Month; Generate Drafts on the Timesheet's month) runs `worklogDraftsGenerate { from, to }`, which makes draft worklogs kept locally (`worklog_drafts`, replacing the range's; undoable), shown on the Timesheet as dashed blocks beside the worklogs, never selected or opened; the day's total counts only logged time. Accepting one is a `worklogAdd` through the outbox, so undo and offline work as for any worklog.
 - **Each working day filled to its hours** (working hours less the break), less what is already logged; days off and non-working days skipped.
 - **Shares by signal weight**: commit 1, comment 1, status move 1, created 1, other field change 0.5; existing worklogs are subtracted, not weighed. _Revisit once tried on real months._
 - **15-minute steps, at least 30 minutes per issue a day**: the smallest issues fold into the larger ones.

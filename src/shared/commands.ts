@@ -430,6 +430,12 @@ export interface CommandMap {
   'worklog.edit': Spec<{ worklog: Worklog }>;
   /** Deletes worklogs (the Timesheet's selection, ⌫). */
   'worklog.delete': Spec<{ ids: string[] }>;
+  /**
+   * Makes timesheet drafts from the activity signals (docs/plans/activity.md
+   * › Timesheet generation) for a month (any day of it, or `last`; default
+   * this month) and shows it on the Timesheet.
+   */
+  'timesheet.generate': Spec<{ month?: string } | undefined>;
   'issue.assignToMe': Spec<{ key: string }>;
   'issue.unassign': Spec<{ key: string }>;
 
@@ -1510,6 +1516,21 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'outbox.keepMine': { host: 'main', title: 'Keep Mine' },
+  'timesheet.generate': {
+    host: 'window',
+    title: 'Generate Timesheet Drafts',
+    palette: {
+      section: 'calendar',
+      keywords: 'worklogs fill month activity auto',
+      entries: [
+        { title: 'Generate Timesheet Drafts: This Month', params: undefined },
+        {
+          title: 'Generate Timesheet Drafts: Last Month',
+          params: { month: 'last' },
+        },
+      ],
+    },
+  },
   'worklog.log': {
     host: 'window',
     title: 'Log Time…',

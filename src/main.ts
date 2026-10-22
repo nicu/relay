@@ -24,6 +24,7 @@ import { createConversationQueries } from './main/data/conversation-queries';
 import { createFieldQueries } from './main/data/field-queries';
 import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
 import { createActivityQueries } from './main/data/activity-queries';
+import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
 import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
@@ -218,6 +219,7 @@ function startApp() {
         syncState: data.syncState,
         repositories: () => context.stores.get('app.preferences').repositories,
         projects: () => context.stores.get('jira.projects'),
+        drafts: createWorklogDraftRepository(db),
       }),
     };
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);

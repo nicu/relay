@@ -89,18 +89,16 @@ export function RepoQuestionContainer({
               run: () => setTicked(pick === 'all' ? [] : 'all'),
             },
             { separator: true },
-            ...candidates.map(
-              (c): MenuEntry => ({
-                label: c.name,
-                checked: selected.includes(c.id),
-                run: () =>
-                  setTicked(
-                    selected.includes(c.id)
-                      ? selected.filter((id) => id !== c.id)
-                      : [...selected, c.id],
-                  ),
-              }),
-            ),
+            ...candidates.map((c): MenuEntry => ({
+              label: c.name,
+              checked: selected.includes(c.id),
+              run: () =>
+                setTicked(
+                  selected.includes(c.id)
+                    ? selected.filter((id) => id !== c.id)
+                    : [...selected, c.id],
+                ),
+            })),
             { separator: true },
             linkFolder,
             question.kind === 'notFound'

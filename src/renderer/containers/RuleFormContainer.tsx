@@ -374,13 +374,11 @@ export function RuleFormContainer({
     if (row.field === 'loggedTime') {
       entries.push(
         { separator: true },
-        ...FIELDS[row.field].ops.map(
-          (op): MenuEntry => ({
-            label: `${OP_LABELS[op]} ${workdayText(workdayHours)}`,
-            checked: row.op === op && row.value === WORKDAY,
-            run: () => setRow(path, { ...row, op, value: WORKDAY }),
-          }),
-        ),
+        ...FIELDS[row.field].ops.map((op): MenuEntry => ({
+          label: `${OP_LABELS[op]} ${workdayText(workdayHours)}`,
+          checked: row.op === op && row.value === WORKDAY,
+          run: () => setRow(path, { ...row, op, value: WORKDAY }),
+        })),
       );
     }
     void openMenu(entries, menuAt(event));

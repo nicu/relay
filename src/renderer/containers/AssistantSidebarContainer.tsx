@@ -131,15 +131,13 @@ export function AssistantSidebarContainer({
   useCommandHandler('assistant.history', () => {
     const entries: MenuEntry[] = [
       { header: `Chats on ${key}` },
-      ...chats.map(
-        (chat): MenuEntry => ({
-          label: chat.conversation.title || 'Untitled chat',
-          meta: formatAge(chat.last?.at ?? chat.conversation.updatedAt, now),
-          status: chatMark(chat),
-          checked: chat.conversation.id === conversation?.id,
-          run: () => showInSidebar(chat.conversation.id, key),
-        }),
-      ),
+      ...chats.map((chat): MenuEntry => ({
+        label: chat.conversation.title || 'Untitled chat',
+        meta: formatAge(chat.last?.at ?? chat.conversation.updatedAt, now),
+        status: chatMark(chat),
+        checked: chat.conversation.id === conversation?.id,
+        run: () => showInSidebar(chat.conversation.id, key),
+      })),
       ...(chats.length > 0 ? [{ separator: true } as const] : []),
       {
         label: 'New chat',

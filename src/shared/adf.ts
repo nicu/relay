@@ -225,7 +225,7 @@ function inlineAtom(node: AdfAny): string {
 /** Inline content; neighbouring text with the same marks is merged first. */
 function inline(nodes: AdfAny[]): string {
   let out = '';
-  for (let index = 0; index < nodes.length; ) {
+  for (let index = 0; index < nodes.length;) {
     const node = nodes[index];
     if (node.type === 'text' && typeof node.text === 'string') {
       const key = marksKey(node.marks);

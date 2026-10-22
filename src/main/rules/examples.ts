@@ -198,9 +198,8 @@ export function verdictOf(subject: Subject, ctx: VerdictContext): Verdict {
   const { draftId, me, now } = ctx;
   // On one issue, a summary rule does what a state rule does: it matches
   // the issue or not, and its actions say what that issue adds.
-  const rules = ctx.rules.map(
-    (r): Rule =>
-      r.when.kind === 'summary' ? { ...r, when: { kind: 'state' } } : r,
+  const rules = ctx.rules.map((r): Rule =>
+    r.when.kind === 'summary' ? { ...r, when: { kind: 'state' } } : r,
   );
   const byId = new Map(rules.map((r) => [r.id, r]));
   const { result, effects } = runRules({

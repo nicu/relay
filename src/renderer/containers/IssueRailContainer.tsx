@@ -82,28 +82,24 @@ function devRows(dev: IssueDevelopment, now: number): DevRowView[] {
   const open = (url?: string) =>
     url ? () => void runCommand('app.openExternal', { url }) : undefined;
   const rows: DevRowView[] = [
-    ...dev.branches.map(
-      (branch): DevRowView => ({
-        id: `branch:${branch.repo ?? ''}:${branch.name}`,
-        kind: 'branch',
-        label: branch.name,
-        mono: true,
-        onOpen: open(branch.url),
-      }),
-    ),
-    ...dev.pullRequests.map(
-      (pr): DevRowView => ({
-        id: `pr:${pr.id}`,
-        kind: 'pull-request',
-        label: `${pr.id.startsWith('#') ? pr.id : `#${pr.id}`} ${pr.title}`,
-        // An open PR shows its review; a closed one how it closed.
-        pill:
-          pr.status === 'open' && pr.review
-            ? REVIEW_PILLS[pr.review]
-            : STATUS_PILLS[pr.status],
-        onOpen: open(pr.url),
-      }),
-    ),
+    ...dev.branches.map((branch): DevRowView => ({
+      id: `branch:${branch.repo ?? ''}:${branch.name}`,
+      kind: 'branch',
+      label: branch.name,
+      mono: true,
+      onOpen: open(branch.url),
+    })),
+    ...dev.pullRequests.map((pr): DevRowView => ({
+      id: `pr:${pr.id}`,
+      kind: 'pull-request',
+      label: `${pr.id.startsWith('#') ? pr.id : `#${pr.id}`} ${pr.title}`,
+      // An open PR shows its review; a closed one how it closed.
+      pill:
+        pr.status === 'open' && pr.review
+          ? REVIEW_PILLS[pr.review]
+          : STATUS_PILLS[pr.status],
+      onOpen: open(pr.url),
+    })),
   ];
   if (dev.commits.count > 0) {
     const latest = dev.commits.latest;

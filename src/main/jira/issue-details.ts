@@ -211,7 +211,7 @@ async function allWorklogs(
   let dtos = page?.worklogs ?? [];
   if ((page?.total ?? dtos.length) > dtos.length) {
     dtos = [];
-    for (let startAt = 0; startAt < MAX_WORKLOGS; ) {
+    for (let startAt = 0; startAt < MAX_WORKLOGS;) {
       const next = await client.issueWorklogs.getIssueWorklog({
         issueIdOrKey: key,
         startAt,

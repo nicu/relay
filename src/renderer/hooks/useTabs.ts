@@ -64,16 +64,14 @@ export function useTabs() {
             accelerator: acceleratorFor('tabs.group'),
             run: () => void runCommand('tabs.group', { keys: [key] }),
           },
-          ...groups.map(
-            (group): MenuEntry => ({
-              label: `Add to “${group.name}”`,
-              run: () =>
-                void runCommand('tabs.group', {
-                  keys: [key],
-                  groupId: group.id,
-                }),
-            }),
-          ),
+          ...groups.map((group): MenuEntry => ({
+            label: `Add to “${group.name}”`,
+            run: () =>
+              void runCommand('tabs.group', {
+                keys: [key],
+                groupId: group.id,
+              }),
+          })),
           ...(tab?.groupId
             ? [
                 {

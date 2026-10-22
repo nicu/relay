@@ -14,6 +14,7 @@ import type { InboxFeature } from './inbox';
 import type { McpFeature } from './mcp';
 import type { IssueData } from './issues';
 import type { TabsFeature } from './tabs';
+import { createActivityRepository } from '../db/activity';
 import { createConversationsRepository } from '../db/conversations';
 
 /**
@@ -201,6 +202,12 @@ export function registerSettings(
         } else if (what.has('activity')) {
           // Open items keep their events: Inbox doesn't expire.
           inbox.forgetClosedEvents();
+        }
+        if (what.has('kept')) {
+          // The next read goes back the whole first window again.
+          createActivityRepository(context.db).clear();
+          data.syncState.forget(topics.activity());
+          touched.add(topics.activity());
         }
         if (what.has('history')) {
           inbox.rules.prune(Infinity);

@@ -1421,6 +1421,7 @@ export type ClearDataTarget =
   | 'attachments'
   | 'worklogs'
   | 'activity'
+  | 'kept'
   | 'searched'
   | 'seen'
   | 'needsMe'
@@ -1469,8 +1470,15 @@ export const CLEAR_DATA: ClearDataChoice[] = [
   {
     id: 'activity',
     label: 'Activity history',
-    description: 'Changes and comments outside Inbox.',
+    description: 'Changes and comments outside Inbox (Activity keeps them).',
     kind: 'jira',
+  },
+  {
+    id: 'kept',
+    label: 'Kept activity',
+    description:
+      'Older Jira changes, your own activity and your commits, for the Activity page.',
+    kind: 'yours',
   },
   {
     id: 'needsMe',

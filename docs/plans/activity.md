@@ -1,0 +1,31 @@
+# Activity
+
+A page that shows what the user did, from Jira and from their linked repositories, as heatmaps (visual spec `reference/heatmap/`). The same signals later fill timesheets, so they are kept by time, issue and source, not only drawn.
+
+## Decisions
+
+- **Its own page for now**: Activity in the sidebar, under Timesheet (⌘7, `nav.activity`). Later the two may sit together under one Activity heading.
+- **One signal shape for every source** (`ActivitySignal`, `shared/activity.ts`): when, which source and lane (Jira, or one repository), the issue key when known, what kind (commit, comment, status, created, field, worklog), a one-line label, and seconds for a worklog. Timesheet generation reads the same list.
+- **Jira events are never deleted by retention.** What Inbox's _Keep history for_ lets go moves to `activity_events`, a table Activity reads, cleared only by Settings › Data › Clear data › Kept activity. The user's own activity is also read for Activity directly (topic `activity`: `issue in updatedBy("<account id>")` and watched issues; the function refuses `currentUser()`): at least the last 62 days on first sync, then incrementally, stored in the same table. Its rows never reach the rules or Inbox.
+- **Git is cached in SQLite** (`git_commits`). The repositories are the Assistant's linked ones. A scan runs in the background only while the Activity page is shown (on visit, when older than two minutes) or on `activity.refresh` (⌘R on the page, ⌘K); the page shows what is stored, the title bar's sync status meanwhile. A scan rereads the last 92 days of every local branch.
+- **Whose commits**: an exact match of the author email against the repository's `user.email` (as git resolves it there, local or global). No name or substring matching.
+- **Which issue a commit is for**: keys in its message first; else the key in the name of a local branch the commit is only on (not reachable from main, master or develop). A key of a project the user can browse wins; failing that, one whose project names a branch or several issues in the repository's commits (so `UTF-8` is no issue). Commits without a key still count for their repository's lane.
+- **The page** has no range switch of its own:
+  - _Weeks_: per source (Jira, then each repository, empty ones too), a grid of weekdays × the 13 weeks up to the selected day's week, small square dots; weekend rows dim unless something happened. Clicking a day selects it.
+  - _Day_: the selected day as lanes (Jira, Git summing its repositories, each repository), a dot per half hour from 08:00 to 21:00, wider for activity outside.
+  - ‹ Today › and ⌥← ⌥→ T step the selected day; the side panel lists its signals by issue (a picked half hour narrows it).
+
+## Timesheet generation (next)
+
+- **Drafts, never straight to Jira**: `timesheet.generate { from, to }` (⌘K: This month, Last month; a button on the Timesheet's month) makes draft worklogs kept locally, shown on the Timesheet as ghost blocks. Accepting one is a `worklogAdd` through the outbox, so undo and offline work as for any worklog.
+- **Each working day filled to its hours** (working hours less the break), less what is already logged; days off and non-working days skipped.
+- **Shares by signal weight**: commit 1, comment 1, status move 1, created 1, other field change 0.5; existing worklogs are subtracted, not weighed. _Revisit once tried on real months._
+- **15-minute steps, at least 30 minutes per issue a day**: the smallest issues fold into the larger ones.
+- **Stacked from the start of the work day**, issues in the order of their first signal that day.
+- **Commits naming no issue are never guessed**: they show as unassigned time to drag onto an issue.
+- **Working days without signals carry over** the previous working day's issues not moved to Done, marked as carried.
+
+## Later
+
+- Local timers that sync, as in the Raycast `jira-worklogs-2` extension.
+- The mockup's floating tooltip, the inline strip on an issue, other sources (calendar).

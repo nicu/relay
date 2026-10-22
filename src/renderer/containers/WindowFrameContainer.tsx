@@ -79,6 +79,8 @@ import { EpicPanelContainer } from './EpicPanelContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
+import { ActivityPageContainer } from './ActivityPageContainer';
+import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
 
 // Named gaps: filled by real screens and the Inspector/Assistant later.
@@ -200,6 +202,7 @@ export function WindowFrameContainer() {
     issuesPage ||
     pageIssue ||
     navigation.activeId === 'week' ||
+    navigation.activeId === 'activity' ||
     navigation.activeId === 'rules' ||
     navigation.activeId === 'assistant' ||
     navigation.activeId === 'recipes'
@@ -248,6 +251,7 @@ export function WindowFrameContainer() {
   useCommandHandler('nav.inbox', () => navigation.go('needs-me'));
   useCommandHandler('nav.myWork', () => navigation.go('my-work'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
+  useCommandHandler('nav.activity', () => navigation.go('activity'));
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.recipes', () => navigation.go('recipes'));
@@ -406,6 +410,8 @@ export function WindowFrameContainer() {
     );
   } else if (navigation.activeId === 'week') {
     main = <WeekPageContainer />;
+  } else if (navigation.activeId === 'activity') {
+    main = <ActivityPageContainer />;
   } else if (navigation.activeId === 'rules') {
     main = <RulesPageContainer />;
   } else if (navigation.activeId === 'assistant') {
@@ -498,6 +504,8 @@ export function WindowFrameContainer() {
             />
           ) : navigation.activeId === 'week' ? (
             <WeekPanelContainer />
+          ) : navigation.activeId === 'activity' ? (
+            <ActivityPanelContainer />
           ) : navigation.activeId === 'rules' ? (
             <RuleEditorContainer />
           ) : navigation.activeId === 'assistant' ? (

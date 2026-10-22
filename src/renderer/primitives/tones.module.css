@@ -47,3 +47,29 @@
 .epic6 {
   background: var(--epic-6);
 }
+
+/* Activity's sources (shared/activity.ts › SourceTone). */
+.jira {
+  background: var(--source-jira);
+}
+.sum {
+  background: var(--source-sum);
+}
+.s1 {
+  background: var(--source-1);
+}
+.s2 {
+  background: var(--source-2);
+}
+.s3 {
+  background: var(--source-3);
+}
+.s4 {
+  background: var(--source-4);
+}
+.s5 {
+  background: var(--source-5);
+}
+.s6 {
+  background: var(--source-6);
+}

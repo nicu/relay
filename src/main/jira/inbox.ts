@@ -634,3 +634,62 @@ function withoutBodies(
     if (!extraFields.includes(field.id)) delete fields[field.id];
   return { ...dto, fields };
 }
+
+/** Created by the user. */
+function ownCreatedEvent(
+  key: string,
+  dto: IssueDto,
+  me: string,
+): StoredEvent | null {
+  const reporter = toActor(dto.fields?.reporter);
+  if (reporter?.id !== me) return null;
+  return {
+    id: `n:${key}`,
+    issueKey: key,
+    type: 'created',
+    actor: reporter,
+    at: time(dto.fields?.created),
+    self: true,
+  };
+}
+
+/**
+ * The user's own activity since `since`, for Activity (docs/plans/activity.md):
+ * their status and field changes, comments and created issues, on any issue
+ * they changed (`updatedBy`, which takes an account id, not
+ * `currentUser()`) or watch. A site that refuses `updatedBy` is
+ * asked about watched issues only.
+ */
+export async function fetchOwnActivity(
+  client: JiraClient,
+  me: string,
+  since: number,
+): Promise<StoredEvent[]> {
+  const date = jqlDate(since);
+  const watched = `(watcher = currentUser() OR reporter = currentUser()) AND updated >= "${date}"`;
+  const fields = ['created', 'reporter', 'comment'];
+  let dtos: IssueDto[];
+  try {
+    dtos = await search(
+      client,
+      `(issue in updatedBy("${me}", "${date}") OR ${watched}) ORDER BY updated DESC`,
+      fields,
+    );
+  } catch (error) {
+    console.warn('[jira] updatedBy refused; reading watched issues', error);
+    dtos = await search(client, `${watched} ORDER BY updated DESC`, fields);
+  }
+  const events: StoredEvent[] = [];
+  const add = (event: StoredEvent | null) => {
+    if (event?.self && event.at >= since) events.push(event);
+  };
+  await mapLimit(dtos, CONCURRENCY, async (dto) => {
+    const key = dto.key;
+    if (!key) return;
+    changelogEvents(key, dto, me).events.forEach(add);
+    add(ownCreatedEvent(key, dto, me));
+    const { comments } = await issueComments(client, key, dto.fields?.comment);
+    commentEvents(key, comments, me, since).forEach(add);
+  });
+  return events;
+}

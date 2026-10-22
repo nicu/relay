@@ -1,0 +1,175 @@
+// The Activity page's read (docs/plans/activity.md): the user's own Jira
+// events, their worklogs and their commits in a range, as one list of
+// signals, read from SQLite only. features/activity.ts keeps them current.
+
+import type {
+  Activity,
+  ActivityKind,
+  ActivitySignal,
+} from '../../shared/activity';
+import type { Repository } from '../../shared/assistant';
+import {
+  addDays,
+  formatDuration,
+  parseIsoDate,
+  startOfWeek,
+} from '../../shared/calendar';
+import { inKnownProject, issueKeyProject } from '../../shared/issue-key';
+import type { Queries } from './queries';
+import type { ActivityRepository, CommitRow } from '../db/activity';
+import type { StoredEvent } from '../db/inbox';
+import type { IssueRepository } from '../db/issues';
+import type { SyncStateRepository } from '../db/sync-state';
+import type { WorklogRepository } from '../db/worklogs';
+import { topics } from '../../shared/data/topics';
+
+/** What one of the user's own events is, or null when it isn't their work. */
+function eventSignal(event: StoredEvent): ActivitySignal | null {
+  const signal = (kind: ActivityKind, label: string): ActivitySignal => ({
+    id: event.id,
+    source: 'jira',
+    lane: 'jira',
+    at: event.at,
+    kind,
+    issueKey: event.issueKey,
+    label,
+  });
+  switch (event.type) {
+    case 'status':
+      return signal('status', `${event.from ?? '?'} → ${event.to ?? '?'}`);
+    case 'comment':
+      return signal('comment', 'comment');
+    case 'created':
+      return signal('created', 'created');
+    case 'assigned':
+      return signal('assigned', 'assigned to self');
+    case 'field':
+      return signal('field', event.field ?? 'field');
+    default:
+      // A linked issue's move is already its own issue's status change.
+      return null;
+  }
+}
+
+/** Prefixes of things written like keys that are never issues (`UTF-8`). */
+const NOT_PROJECTS = new Set([
+  'AES',
+  'CVE',
+  'HTTP',
+  'ISO',
+  'MD',
+  'RFC',
+  'SHA',
+  'TLS',
+  'UTF',
+]);
+
+/**
+ * Projects the commits give reason to believe in: one a branch is named
+ * for, or one with several issues among their keys.
+ */
+function likelyProjects(commits: CommitRow[]): Set<string> {
+  const numbers = new Map<string, Set<string>>();
+  const named = new Set<string>();
+  for (const commit of commits) {
+    for (const key of commit.issueKeys) {
+      const project = issueKeyProject(key);
+      if (commit.branch?.includes(key)) named.add(project);
+      numbers.set(project, (numbers.get(project) ?? new Set()).add(key));
+    }
+  }
+  const likely = new Set(named);
+  for (const [project, keys] of numbers)
+    if (keys.size >= 3) likely.add(project);
+  for (const project of NOT_PROJECTS) likely.delete(project);
+  return likely;
+}
+
+export function createActivityQueries(deps: {
+  activity: ActivityRepository;
+  issues: IssueRepository;
+  worklogs: WorklogRepository;
+  syncState: SyncStateRepository;
+  repositories: () => Repository[];
+  /** The projects the user can browse: keys outside them aren't issues. */
+  projects: () => readonly string[];
+}): Pick<Queries, 'activity'> {
+  return {
+    activity: ({ from, to }) => {
+      const start = parseIsoDate(from).getTime();
+      const end = parseIsoDate(to).getTime();
+      const repos = deps.repositories();
+      const projects = deps.projects();
+      const signals: ActivitySignal[] = [];
+
+      for (const event of deps.activity.ownEvents(start, end)) {
+        const signal = eventSignal(event);
+        if (signal) signals.push(signal);
+      }
+
+      // Worklogs are kept by Monday week.
+      for (let week = startOfWeek(from); week < to; week = addDays(week, 7)) {
+        for (const worklog of deps.worklogs.week(week)) {
+          if (worklog.startedAt < start || worklog.startedAt >= end) continue;
+          signals.push({
+            id: `w:${worklog.id}`,
+            source: 'jira',
+            lane: 'jira',
+            at: worklog.startedAt,
+            kind: 'worklog',
+            issueKey: worklog.issueKey,
+            label: `worklog ${formatDuration(worklog.seconds)}`,
+            seconds: worklog.seconds,
+          });
+        }
+      }
+
+      const linked = new Set(repos.map((repo) => repo.id));
+      const commits = deps.activity
+        .commits(start, end)
+        .filter((commit) => linked.has(commit.repoId));
+      const likely = likelyProjects(commits);
+      for (const commit of commits) {
+        // A key of a project the user can browse first; else one whose
+        // project looks like a project (a repository shared with another
+        // site's projects), never `UTF-8`.
+        const key =
+          commit.issueKeys.find((k) => inKnownProject(k, projects)) ??
+          commit.issueKeys.find((k) => likely.has(issueKeyProject(k)));
+        signals.push({
+          id: `g:${commit.repoId}:${commit.sha}`,
+          source: 'git',
+          lane: commit.repoId,
+          at: commit.at,
+          kind: 'commit',
+          ...(key ? { issueKey: key } : {}),
+          label: commit.subject,
+        });
+      }
+
+      signals.sort((a, b) => a.at - b.at);
+      const keys = [
+        ...new Set(signals.flatMap((s) => (s.issueKey ? [s.issueKey] : []))),
+      ];
+      const summaries: Record<string, string> = {};
+      for (const [key, issue] of deps.issues.byKeys(keys))
+        summaries[key] = issue.summary;
+      const data: Activity = {
+        lanes: [
+          { id: 'jira', source: 'jira', name: 'Jira' },
+          ...repos.map((repo) => ({
+            id: repo.id,
+            source: 'git' as const,
+            name: repo.name,
+          })),
+        ],
+        signals,
+        summaries,
+      };
+      return {
+        data,
+        syncedAt: deps.syncState.get(topics.activity()).lastSyncedAt,
+      };
+    },
+  };
+}

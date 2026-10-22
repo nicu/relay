@@ -1,0 +1,89 @@
+.row,
+.axis {
+  display: grid;
+  grid-template-columns: repeat(var(--heat-cols), var(--heat-dot));
+  gap: var(--heat-gap);
+}
+
+.dot {
+  display: block;
+  width: var(--heat-dot);
+  height: var(--heat-dot);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--heat-empty);
+}
+
+.square .dot {
+  border-radius: var(--radius-heat-square);
+}
+
+.muted {
+  opacity: 0.45;
+}
+
+button.dot:hover {
+  outline: var(--hairline) solid var(--muted);
+  outline-offset: 1.5px;
+}
+
+.selected,
+button.selected:hover {
+  /* Over the next row, which would cover the ring's lower half. */
+  position: relative;
+  z-index: var(--z-sticky);
+  outline: 1.5px solid var(--text);
+  outline-offset: 1.5px;
+}
+
+/* The source's hue, by level, mixed into the card it sits on. */
+.jira {
+  --heat-hue: var(--source-jira);
+}
+.sum {
+  --heat-hue: var(--source-sum);
+}
+.s1 {
+  --heat-hue: var(--source-1);
+}
+.s2 {
+  --heat-hue: var(--source-2);
+}
+.s3 {
+  --heat-hue: var(--source-3);
+}
+.s4 {
+  --heat-hue: var(--source-4);
+}
+.s5 {
+  --heat-hue: var(--source-5);
+}
+.s6 {
+  --heat-hue: var(--source-6);
+}
+
+.l1 {
+  background: color-mix(in srgb, var(--heat-hue) 28%, var(--region));
+}
+.l2 {
+  background: color-mix(in srgb, var(--heat-hue) 52%, var(--region));
+}
+.l3 {
+  background: color-mix(in srgb, var(--heat-hue) 76%, var(--region));
+}
+.l4 {
+  background: var(--heat-hue);
+}
+
+.axis {
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+  color: var(--faint);
+}
+
+.axis span {
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible;
+}

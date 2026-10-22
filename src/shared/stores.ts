@@ -2,6 +2,7 @@
 // window. Read it with `useStore(id)`; change it only through commands.
 // See docs/commands.md.
 
+import type { ActivityScan } from './activity';
 import type { AssistantTurn } from './assistant';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay } from './data/inbox';
@@ -54,6 +55,8 @@ export interface StoreMap {
    */
   'issues.preview': string | null;
   'week.display': WeekDisplay;
+  /** The Activity page's git scan (docs/plans/activity.md). */
+  'activity.scan': ActivityScan;
   'inbox.display': InboxDisplay;
   /** What Undo / Redo would do now (menus, ⌘K). */
   'app.undo': UndoState;

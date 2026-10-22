@@ -14,7 +14,8 @@ export type Topic =
   | 'notifications'
   | 'settings'
   | 'recipes'
-  | 'conversations';
+  | 'conversations'
+  | 'activity';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -37,4 +38,9 @@ export const topics = {
   recipes: (): Topic => 'recipes',
   /** The Assistant's conversations and their messages (local only). */
   conversations: (): Topic => 'conversations',
+  /**
+   * The Activity page's signals: own events, worklogs and commits. Its sync
+   * scans the linked repositories and reads the user's own Jira activity.
+   */
+  activity: (): Topic => 'activity',
 };

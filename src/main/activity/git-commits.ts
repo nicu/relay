@@ -1,0 +1,108 @@
+// The user's commits in one linked repository (docs/plans/activity.md): every
+// local branch since a date, by the author email git resolves there, each
+// with the issue keys of its message, or else of the branch it alone is on.
+// Git runs with the Assistant's safe settings, so a repository's config
+// never runs a program.
+
+import { issueKeysIn } from '../../shared/issue-key';
+import { git } from '../assistant/tools/run';
+import type { CommitRow } from '../db/activity';
+import { mapLimit } from '../jira/worklogs';
+
+/** Branches that collect everyone's work: a commit on them names no branch. */
+const BASE_BRANCHES = ['main', 'master', 'develop'];
+const CONCURRENCY = 4;
+
+const FIELD = '\x1f';
+const RECORD = '\x1e';
+
+/** Git's output, or an error with git's own words. */
+async function gitOut(repo: string, args: string[]): Promise<string> {
+  const result = await git(repo, args);
+  if (!result.ok)
+    throw new Error(result.stderr.trim() || `git ${args[0]} failed`);
+  return result.stdout;
+}
+
+const escapeRegex = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Commits in `repo` by its `user.email` since `since` (epoch ms). */
+export async function scanCommits(
+  repoId: string,
+  repo: string,
+  since: number,
+): Promise<CommitRow[]> {
+  const email = (
+    await gitOut(repo, ['config', '--get', 'user.email']).catch(() => '')
+  )
+    .trim()
+    .toLowerCase();
+  if (!email) throw new Error('Git has no user.email set for this repository.');
+  const after = `--since=${new Date(since).toISOString()}`;
+
+  const log = await gitOut(repo, [
+    'log',
+    '--branches',
+    after,
+    `--author=<${escapeRegex(email)}>`,
+    '--regexp-ignore-case',
+    `--format=%H${FIELD}%aI${FIELD}%ae${FIELD}%s${FIELD}%b${RECORD}`,
+  ]);
+  const commits: CommitRow[] = [];
+  for (const record of log.split(RECORD)) {
+    const [sha, date, author, subject = '', body = ''] = record
+      .trim()
+      .split(FIELD);
+    // `--author` is a pattern; only the exact address counts.
+    if (!sha || author?.toLowerCase() !== email) continue;
+    commits.push({
+      repoId,
+      sha,
+      at: Date.parse(date),
+      subject,
+      issueKeys: issueKeysIn(`${subject}\n${body}`),
+      branch: null,
+    });
+  }
+
+  const unkeyed = new Map(
+    commits.filter((c) => c.issueKeys.length === 0).map((c) => [c.sha, c]),
+  );
+  if (unkeyed.size === 0) return commits;
+
+  // Branches named for an issue, changed since `since`: their own commits
+  // (not on a base branch) take the branch's key.
+  const refs = await gitOut(repo, [
+    'for-each-ref',
+    `--format=%(refname:short)${FIELD}%(committerdate:unix)`,
+    'refs/heads',
+  ]);
+  const branches: { name: string; keys: string[] }[] = [];
+  const bases: string[] = [];
+  for (const line of refs.split('\n')) {
+    const [name, date] = line.split(FIELD);
+    if (!name) continue;
+    if (BASE_BRANCHES.includes(name)) bases.push(name);
+    else if (Number(date) * 1000 >= since) {
+      const keys = issueKeysIn(name);
+      if (keys.length > 0) branches.push({ name, keys });
+    }
+  }
+  await mapLimit(branches, CONCURRENCY, async (branch) => {
+    const own = await gitOut(repo, [
+      'rev-list',
+      after,
+      branch.name,
+      ...bases.map((base) => `^${base}`),
+      '--',
+    ]).catch(() => '');
+    for (const sha of own.split('\n')) {
+      const commit = unkeyed.get(sha.trim());
+      if (!commit || commit.branch) continue;
+      commit.issueKeys = branch.keys;
+      commit.branch = branch.name;
+    }
+  });
+  return commits;
+}

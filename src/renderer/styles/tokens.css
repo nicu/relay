@@ -13,8 +13,8 @@
 
 :root {
   /* Type */
-  --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+  --font-sans: "Geist", system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
   /*
    * Base text size in px (preference fontSize: 12 · 13 · 14, set as
    * data-font-size on <html>). Every text token is its 13px value times
@@ -391,6 +391,25 @@
   --month-chip-gap: 2px;
   --radius-swatch: 2px;
 
+  /* Activity heatmap (reference/heatmap): a dot per bucket, brighter with
+     more in it, one hue per source (the same in both themes). */
+  --heat-dot: 14px;
+  --heat-gap: 4px;
+  --radius-heat-square: 4px;
+  --heat-lane-name-w: 150px;
+  --heat-lane-count-w: 64px;
+  --heat-row-label-w: 44px;
+  --source-jira: #7b83eb;
+  --source-1: #b8851c;
+  --source-2: #2e9e6a;
+  --source-3: #c9589e;
+  --source-4: #4fa3c7;
+  --source-5: #c98e5c;
+  --source-6: #9cc06a;
+  /* A lane that sums others (Git over its repositories): grey, so it
+     never claims one's colour. */
+  --source-sum: #8a8a96;
+
   /* Command palette (⌘K): a translucent sheet over the window. */
   --palette-w: 640px;
   --palette-top: 96px;
@@ -622,19 +641,20 @@
 }
 
 /* Preferences (AppContainer): base text size and row density. */
-:root[data-font-size='12'] {
+:root[data-font-size="12"] {
   --font-size: 12;
 }
 
-:root[data-font-size='14'] {
+:root[data-font-size="14"] {
   --font-size: 14;
 }
 
-:root[data-density='comfortable'] {
+:root[data-density="comfortable"] {
   --density: 1;
 }
 
-:root[data-theme='graphite'] {
+:root[data-theme="graphite"] {
+  --heat-empty: #323236;
   color-scheme: dark;
   --desk: #121213;
   --win: #1e1e20;
@@ -709,7 +729,8 @@
   --chat-answer-bg: var(--area);
 }
 
-:root[data-theme='paper'] {
+:root[data-theme="paper"] {
+  --heat-empty: var(--inset);
   color-scheme: light;
   --desk: #dcdce0;
   --win: #ececef;
@@ -817,7 +838,7 @@
   --preview-accent: #5e6ad2;
 }
 
-:root[data-theme='graphite'] {
+:root[data-theme="graphite"] {
   --settings-scrim: rgba(10, 10, 12, 0.5);
   --settings-shadow: 0 0 0 1px var(--line), 0 24px 64px rgba(0, 0, 0, 0.5);
   --settings-control-shadow:
@@ -825,7 +846,7 @@
   --settings-input-bg: var(--area);
 }
 
-:root[data-theme='paper'] {
+:root[data-theme="paper"] {
   --settings-scrim: rgba(20, 20, 32, 0.22);
   --settings-shadow: 0 0 0 1px var(--wline), 0 24px 64px rgba(0, 0, 0, 0.18);
   --settings-control-shadow: inset 0 0 0 1px var(--wline);
@@ -856,7 +877,7 @@
  * default above. A light accent (mint) takes dark green text on its fills,
  * not white.
  */
-:root[data-accent='mint'] {
+:root[data-accent="mint"] {
   --sel: #9fe8c4;
   --sel-ink: #8fdfb8;
   --sel-soft: rgba(159, 232, 196, 0.16);
@@ -878,7 +899,7 @@
   --avatar-to: #2f7d62;
 }
 
-:root[data-theme='paper'][data-accent='mint'] {
+:root[data-theme="paper"][data-accent="mint"] {
   --sel: #8ee3b9;
   --sel-ink: #1b7a50;
   --sel-soft: rgba(80, 200, 140, 0.16);

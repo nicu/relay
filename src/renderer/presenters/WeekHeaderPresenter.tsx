@@ -18,18 +18,19 @@ const RANGES: SegmentedOption<CalendarRange>[] = [
 
 interface WeekHeaderPresenterProps {
   title: string;
-  range: CalendarRange;
+  /** The range switch; none on a page that steps by day only (Activity). */
+  range?: CalendarRange;
   previousLabel: string;
   nextLabel: string;
-  onRangeChange: (range: CalendarRange) => void;
+  onRangeChange?: (range: CalendarRange) => void;
   onPrevious: () => void;
   onToday: () => void;
   onNext: () => void;
   /** Whether the View button applies to this range. */
-  showDisplay: boolean;
-  displayOpen: boolean;
+  showDisplay?: boolean;
+  displayOpen?: boolean;
   displayButtonRef?: Ref<HTMLButtonElement>;
-  onToggleDisplay: () => void;
+  onToggleDisplay?: () => void;
 }
 
 /**
@@ -62,17 +63,19 @@ export function WeekHeaderPresenter({
               icon="sliders"
               label="View"
               popup="menu"
-              pressed={displayOpen}
+              pressed={displayOpen ?? false}
               buttonRef={displayButtonRef}
               onClick={onToggleDisplay}
             />
           )}
-          <Segmented
-            label="Range"
-            options={RANGES}
-            value={range}
-            onChange={onRangeChange}
-          />
+          {range && onRangeChange && (
+            <Segmented
+              label="Range"
+              options={RANGES}
+              value={range}
+              onChange={onRangeChange}
+            />
+          )}
         </>
       }
     >

@@ -1,0 +1,136 @@
+// Activity (docs/plans/activity.md): keeps the signals the Activity page
+// reads current. Its topic syncs when the page reads it (a family topic,
+// never in the background sweep): a git scan of the linked repositories, the
+// user's own Jira activity since the last read, and recent worklog weeks.
+// `activity.refresh` runs the same from ⌘K, and scans git even offline.
+
+import { net } from 'electron';
+import {
+  GIT_SCAN_DAYS,
+  OWN_ACTIVITY_DAYS,
+  type ActivityScan,
+} from '../../shared/activity';
+import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
+import { topics } from '../../shared/data/topics';
+import { scanCommits } from '../activity/git-commits';
+import type { AppContext } from '../core/context';
+import { createActivityRepository } from '../db/activity';
+import { fetchOwnActivity } from '../jira/inbox';
+import { mapLimit } from '../jira/worklogs';
+import { FRESH_FOR } from '../sync/engine';
+import type { IssueData } from './issues';
+import type { JiraService } from './jira-connection';
+
+const DAY = 24 * 60 * 60 * 1000;
+/** Jira's search is by minute in the profile's zone: read a little early. */
+const OVERLAP = 60 * 60 * 1000;
+/** Repositories scanned at once. */
+const SCANS = 2;
+
+export function registerActivity(
+  { commands, stores, settings, db }: AppContext,
+  jira: JiraService,
+  data: IssueData,
+) {
+  const { sync, syncState } = data;
+  const activity = createActivityRepository(db);
+  const topic = topics.activity();
+
+  const idle: ActivityScan = { scanning: false, scannedAt: null, errors: [] };
+  stores.define('activity.scan', idle);
+
+  let scanning: Promise<void> | null = null;
+  /** Every linked repository's commits of the last `GIT_SCAN_DAYS`. */
+  const scanGit = (force: boolean) => {
+    const { scannedAt } = stores.get('activity.scan');
+    if (scanning) return scanning;
+    if (!force && scannedAt && Date.now() - scannedAt < FRESH_FOR)
+      return Promise.resolve();
+    stores.set('activity.scan', {
+      ...stores.get('activity.scan'),
+      scanning: true,
+    });
+    const since = Date.now() - GIT_SCAN_DAYS * DAY;
+    const errors: ActivityScan['errors'] = [];
+    const repos = stores.get('app.preferences').repositories;
+    scanning = mapLimit(repos, SCANS, async (repo) => {
+      try {
+        activity.replaceCommits(
+          repo.id,
+          since,
+          await scanCommits(repo.id, repo.path, since),
+        );
+      } catch (error) {
+        errors.push({
+          repo: repo.name,
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    })
+      .then(() => {
+        stores.set('activity.scan', {
+          scanning: false,
+          scannedAt: Date.now(),
+          errors,
+        });
+        sync.changed([topic]);
+      })
+      .finally(() => {
+        scanning = null;
+      });
+    return scanning;
+  };
+
+  // The page's topic: git, then the user's own Jira activity since the last
+  // read (the first one goes back `OWN_ACTIVITY_DAYS`), kept for Activity.
+  sync.registerFamily(topic, () => async (stale) => {
+    await scanGit(false);
+    const client = jira.client();
+    const account = settings.get('jira.account');
+    if (!client || !account) return;
+    const cursor = Number(syncState.cursor(topic));
+    const since =
+      cursor > 0 ? cursor - OVERLAP : Date.now() - OWN_ACTIVITY_DAYS * DAY;
+    const started = Date.now();
+    const events = await fetchOwnActivity(client, account.id, since);
+    if (stale()) return;
+    activity.keepEvents(events);
+    syncState.setCursor(topic, String(started));
+    // Worklogs of the weeks the first window covers, each by its own topic.
+    const today = isoDate(new Date());
+    let week = startOfWeek(addDays(today, -OWN_ACTIVITY_DAYS));
+    const weeks: string[] = [];
+    for (; week <= today; week = addDays(week, 7)) weeks.push(week);
+    await Promise.all(weeks.map((w) => sync.refresh(topics.worklogs(w))));
+  });
+
+  // Own events arrive with the inbox too, worklogs by week.
+  sync.relate((changed) =>
+    changed === topics.inbox() || changed.startsWith('worklogs:')
+      ? [topic]
+      : [],
+  );
+
+  commands.handle('activity.refresh', async (params) => {
+    const force = params?.force ?? false;
+    // Git needs no connection; the topic's sync does.
+    if (!net.isOnline()) await scanGit(force);
+    await sync.refresh(topic, { force });
+  });
+
+  // Repositories linked or unlinked: scan again when next read.
+  let repos = stores.get('app.preferences').repositories;
+  stores.subscribe((id) => {
+    if (id !== 'app.preferences') return;
+    const next = stores.get('app.preferences').repositories;
+    if (next === repos) return;
+    repos = next;
+    stores.set('activity.scan', {
+      ...stores.get('activity.scan'),
+      scannedAt: null,
+    });
+    sync.changed([topic]);
+  });
+
+  return { activity };
+}

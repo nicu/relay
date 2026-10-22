@@ -1,0 +1,45 @@
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-10);
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-16) var(--sp-32);
+}
+
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.count {
+  margin-left: auto;
+  padding-left: var(--sp-16);
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--heat-gap);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--heat-row-label-w) max-content;
+  align-items: center;
+  gap: var(--sp-6);
+  /* Labels as tall as a dot, so rows keep the dots' rhythm. */
+  height: var(--heat-dot);
+  text-align: right;
+}

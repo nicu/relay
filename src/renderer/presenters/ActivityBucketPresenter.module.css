@@ -1,0 +1,44 @@
+.bucket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.groups,
+.items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.groups {
+  gap: var(--sp-14);
+  margin-top: var(--sp-8);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+
+.issue {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.items {
+  gap: var(--sp-4);
+}
+
+.item {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--sp-8);
+}

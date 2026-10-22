@@ -44,7 +44,8 @@ export interface ItemState {
   snoozeCondition: SnoozeCondition | null;
 }
 
-interface EventRow {
+/** A row of `inbox_events` or `activity_events`. */
+export interface EventRow {
   id: string;
   issue_key: string;
   type: string;
@@ -68,7 +69,7 @@ interface StateRow {
   snooze_condition: string | null;
 }
 
-const toEvent = (row: EventRow): StoredEvent => {
+export const toEvent = (row: EventRow): StoredEvent => {
   const payload = JSON.parse(row.payload) as Pick<
     InboxEvent,
     | 'from'
@@ -101,6 +102,48 @@ const toEvent = (row: EventRow): StoredEvent => {
     ...payload,
   };
 };
+
+/** An event's column values, in `EVENT_COLUMNS` order. */
+export function eventValues(event: StoredEvent) {
+  const {
+    from,
+    to,
+    fromId,
+    toId,
+    body,
+    linkedKey,
+    linkType,
+    linkRelation,
+    field,
+    fieldId,
+  } = event;
+  return [
+    event.id,
+    event.issueKey,
+    event.type,
+    event.actor?.id ?? null,
+    event.actor?.name ?? null,
+    event.actor?.avatarUrl ?? null,
+    event.at,
+    JSON.stringify({
+      from,
+      to,
+      fromId,
+      toId,
+      body,
+      linkedKey,
+      linkType,
+      linkRelation,
+      field,
+      fieldId,
+      self: event.self,
+    }),
+  ] as const;
+}
+
+/** The columns `inbox_events` and `activity_events` share. */
+export const EVENT_COLUMNS =
+  'id, issue_key, type, actor_id, actor_name, actor_avatar, at, payload';
 
 const toState = (row: StateRow): ItemState => ({
   itemId: row.item_id,
@@ -135,7 +178,10 @@ export interface InboxRepository {
   /** Which of these ids are not stored yet. */
   unknownIds(ids: string[]): Set<string>;
   upsertEvents(events: StoredEvent[]): void;
-  /** Drops events older than `before` (epoch ms), except the `keep` ids. */
+  /**
+   * Moves events older than `before` (epoch ms), except the `keep` ids, out
+   * of Inbox into `activity_events`, where Activity keeps them.
+   */
   pruneEvents(before: number, keep: Set<string>): void;
   states(): Map<string, ItemState>;
   saveState(state: ItemState): void;
@@ -155,6 +201,10 @@ export function createInboxRepository(db: Database): InboxRepository {
   );
   const selectOld = db.prepare('SELECT id FROM inbox_events WHERE at < ?');
   const deleteEvent = db.prepare('DELETE FROM inbox_events WHERE id = ?');
+  const archiveEvent = db.prepare(
+    `INSERT OR REPLACE INTO activity_events (${EVENT_COLUMNS})
+     SELECT ${EVENT_COLUMNS} FROM inbox_events WHERE id = ?`,
+  );
   const exists = db.prepare('SELECT 1 FROM inbox_events WHERE id = ?');
   const selectStates = db.prepare('SELECT * FROM inbox_state');
   const upsertState = db.prepare(
@@ -179,48 +229,17 @@ export function createInboxRepository(db: Database): InboxRepository {
     },
     upsertEvents(events) {
       transaction(db, () => {
-        for (const event of events) {
-          const {
-            from,
-            to,
-            fromId,
-            toId,
-            body,
-            linkedKey,
-            linkType,
-            linkRelation,
-            field,
-            fieldId,
-          } = event;
-          upsertEvent.run(
-            event.id,
-            event.issueKey,
-            event.type,
-            event.actor?.id ?? null,
-            event.actor?.name ?? null,
-            event.actor?.avatarUrl ?? null,
-            event.at,
-            JSON.stringify({
-              from,
-              to,
-              fromId,
-              toId,
-              body,
-              linkedKey,
-              linkType,
-              linkRelation,
-              field,
-              fieldId,
-              self: event.self,
-            }),
-          );
-        }
+        for (const event of events) upsertEvent.run(...eventValues(event));
       });
     },
     pruneEvents(before, keep) {
       const old = selectOld.all(before) as unknown as { id: string }[];
       transaction(db, () => {
-        for (const { id } of old) if (!keep.has(id)) deleteEvent.run(id);
+        for (const { id } of old) {
+          if (keep.has(id)) continue;
+          archiveEvent.run(id);
+          deleteEvent.run(id);
+        }
       });
     },
     states() {
@@ -250,6 +269,11 @@ export function createInboxRepository(db: Database): InboxRepository {
     },
     clear() {
       transaction(db, () => {
+        // Inbox starts over; Activity keeps the events.
+        db.exec(
+          `INSERT OR REPLACE INTO activity_events (${EVENT_COLUMNS})
+           SELECT ${EVENT_COLUMNS} FROM inbox_events`,
+        );
         db.exec('DELETE FROM inbox_events');
         db.exec('DELETE FROM inbox_state');
       });

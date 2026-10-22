@@ -2,6 +2,7 @@
 // Main implements every entry (src/main/data); renderers call them by name
 // through data hooks, MCP tools through the same implementations.
 
+import type { Activity } from '../activity';
 import type { EditableField } from './mutations';
 import type { SyncMarkers } from './outbox';
 import type { Inbox, InboxEvent } from './inbox';
@@ -88,6 +89,11 @@ export interface QueryMap {
   worklogs: Spec<{ week: string }, Worklog[]>;
   /** The inbox, as of now. */
   inbox: Spec<Record<string, never>, Inbox>;
+  /**
+   * The user's activity from `from` up to `to` (YYYY-MM-DD, `to` not
+   * included): own Jira events, worklogs and commits (docs/plans/activity.md).
+   */
+  activity: Spec<{ from: string; to: string }, Activity>;
   /**
    * Full-text search of stored issues: every word of `text` in the key,
    * summary, description or comments (the last word as a prefix), best
@@ -268,6 +274,7 @@ export const QUERY_TOPICS: {
   issueList: ({ view }) => topics.list(view),
   worklogs: ({ week }) => topics.worklogs(week),
   inbox: () => topics.inbox(),
+  activity: () => topics.activity(),
   searchIssues: () => topics.search(),
   findIssues: () => topics.search(),
   rules: () => topics.rules(),

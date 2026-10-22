@@ -113,6 +113,7 @@ export { StatusIcon } from './StatusIcon';
 export { StatusPill } from './StatusPill';
 export { Surface, type SurfaceEdge, type SurfaceTone } from './Surface';
 export { Swatch } from './Swatch';
+export { HeatAxis, HeatRow, type HeatCell } from './HeatRow';
 export { Switch } from './Switch';
 export { SyncMark, type SyncMarkView } from './SyncMark';
 export {

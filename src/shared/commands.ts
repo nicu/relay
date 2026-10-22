@@ -463,6 +463,12 @@ export interface CommandMap {
   'issues.fetchEverything': Spec<{ keys?: string[] } | undefined, number>;
   /** Stops a running Fetch Everything after the request in flight. */
   'issues.cancelFetchEverything': Spec;
+  /**
+   * Scans the linked repositories for the user's commits and reads their own
+   * Jira activity (docs/plans/activity.md); unless `force`, only what is
+   * older than a couple of minutes.
+   */
+  'activity.refresh': Spec<{ force?: boolean } | undefined>;
   /** Online only: runs JQL on Jira, stores the results, returns them. */
   'issues.jqlSearch': Spec<{ jql: string; limit?: number }, Issue[]>;
   /**
@@ -574,10 +580,11 @@ export interface CommandMap {
   'nav.forward': Spec;
   /** Shows a page by id (`needs-me`, `my-work`, `week`, `epic:ONE-12`). */
   'nav.open': Spec<{ page: string }>;
-  /** The pages, each its own command so each has a shortcut (⌘1–⌘4). */
+  /** The pages, each its own command so each has a shortcut (⌘1–⌘7). */
   'nav.inbox': Spec;
   'nav.myWork': Spec;
   'nav.timesheet': Spec;
+  'nav.activity': Spec;
   'nav.rules': Spec;
   'nav.assistant': Spec;
   /** The Recipes page (Assistant › Recipes). */
@@ -1560,6 +1567,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'sync.dismiss': { host: 'main', title: 'Dismiss Sync Error' },
+  'activity.refresh': {
+    host: 'main',
+    title: 'Refresh Activity',
+    palette: {
+      section: 'app',
+      title: 'Refresh Activity (Git and Jira)',
+      keywords: 'scan commits repositories heatmap',
+    },
+  },
   'issues.fetchEverything': {
     host: 'main',
     title: 'Fetch Everything',
@@ -1624,6 +1640,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Timesheet',
     palette: { section: 'go' },
+  },
+  'nav.activity': {
+    host: 'window',
+    title: 'Activity',
+    palette: { section: 'go', keywords: 'heatmap commits git signals' },
   },
   'nav.rules': {
     host: 'window',

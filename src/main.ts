@@ -23,6 +23,7 @@ import { createRecipeQueries } from './main/data/recipe-queries';
 import { createConversationQueries } from './main/data/conversation-queries';
 import { createFieldQueries } from './main/data/field-queries';
 import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
+import { createActivityQueries } from './main/data/activity-queries';
 import { keepWindow } from './shared/settings';
 import { registerDataIpc } from './main/ipc/data';
 import { registerJiraConnection } from './main/features/jira-connection';
@@ -35,6 +36,7 @@ import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerTabs } from './main/features/tabs';
 import { registerUndo } from './main/features/undo';
 import { registerWeek } from './main/features/week';
+import { registerActivity } from './main/features/activity';
 import { installAppMenu } from './main/menu';
 import { APP_NAME, moveLegacyUserData } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -175,6 +177,7 @@ function startApp() {
     const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
     registerRules(context, jira, data, inbox);
     registerWeek(context);
+    const activity = registerActivity(context, jira, data);
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     const coreQueries = createQueries({
@@ -208,6 +211,14 @@ function startApp() {
       ...createConversationQueries({ db, queries: () => queries }),
       ...createFieldQueries({ data, outbox }),
       ...createFieldSuggestionQueries({ db }),
+      ...createActivityQueries({
+        activity: activity.activity,
+        issues: data.issues,
+        worklogs: data.worklogs,
+        syncState: data.syncState,
+        repositories: () => context.stores.get('app.preferences').repositories,
+        projects: () => context.stores.get('jira.projects'),
+      }),
     };
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
     const mcpTools = createMcpToolset({

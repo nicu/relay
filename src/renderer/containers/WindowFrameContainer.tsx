@@ -7,6 +7,7 @@ import { useInbox } from '../data/useInbox';
 import { useIssueList } from '../data/useIssueList';
 import { useMutation } from '../data/useMutation';
 import { useCommandHandler } from '../hooks/useCommands';
+import { isDraftId } from '../../shared/timesheet';
 import { useTimesheetCommands } from '../hooks/useTimesheetCommands';
 import { useInboxWideCommands } from '../hooks/useInboxCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
@@ -125,9 +126,16 @@ export function WindowFrameContainer() {
     renamedSeen.current = renamed.seq;
   }, [renamed]);
   const deleteWorklog = useMutation('worklogDelete');
+  const discardDrafts = useMutation('worklogDraftsDiscard');
   useCommandHandler('worklog.edit', ({ worklog }) => setLogTime({ worklog }));
+  useCommandHandler('timesheet.editDraft', ({ draft }) =>
+    setLogTime({ draft }),
+  );
+  // ⌫ on the Timesheet: worklogs are deleted, drafts dropped.
   useCommandHandler('worklog.delete', ({ ids }) => {
-    for (const id of ids) void deleteWorklog.run({ id });
+    const drafts = ids.filter(isDraftId);
+    if (drafts.length > 0) void discardDrafts.run({ ids: drafts });
+    for (const id of ids) if (!isDraftId(id)) void deleteWorklog.run({ id });
   });
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
   const tabs = useTabs();

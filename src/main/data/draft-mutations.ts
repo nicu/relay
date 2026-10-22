@@ -3,6 +3,7 @@
 // drafts the range had.
 
 import { randomUUID } from 'node:crypto';
+import { isIssueKey } from '../../shared/issue-key';
 import type { Preferences } from '../../shared/settings';
 import {
   addDays,
@@ -14,7 +15,7 @@ import {
   workingHoursPerDay,
 } from '../../shared/calendar';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
-import { generateDrafts } from '../../shared/timesheet';
+import { generateDrafts, UNASSIGNED } from '../../shared/timesheet';
 import type { IssueRepository } from '../db/issues';
 import type { WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
@@ -42,6 +43,8 @@ export function createDraftMutations(deps: {
   worklogs: WorklogRepository;
   /** The Activity page's read: the signals drafts are made from. */
   activity: Queries['activity'];
+  /** Logging time, through the outbox (worklog-mutations.ts). */
+  logTime: MutationImpl<MutationParams<'worklogAdd'>>;
   preferences: () => Preferences;
 }): DraftMutations {
   /** The range's new drafts; days to come are left out. */
@@ -92,7 +95,74 @@ export function createDraftMutations(deps: {
     };
   };
 
+  /** What accepting logs: each draft with an issue, or the one changed. */
+  const toLog = ({ ids, change }: MutationParams<'worklogDraftsAccept'>) => {
+    const rows = deps.drafts.byIds(ids);
+    if (change && rows.length === 1) {
+      const key = change.key.trim().toUpperCase();
+      if (!isIssueKey(key)) throw new Error('Pick the issue, like PAY-12.');
+      return { rows, logs: [{ ...change, key }] };
+    }
+    const assigned = rows.filter((row) => row.issueKey !== UNASSIGNED);
+    return {
+      rows: assigned,
+      logs: assigned.map((row) => ({
+        key: row.issueKey,
+        startedAt: row.startedAt,
+        seconds: row.seconds,
+      })),
+    };
+  };
+  const counted = (n: number) => `${n} ${n === 1 ? 'draft' : 'drafts'}`;
+
   return {
+    worklogDraftsAccept: {
+      run: (params) => {
+        const { rows, logs } = toLog(params);
+        for (const log of logs) deps.logTime.run(log);
+        deps.drafts.remove(rows.map((row) => row.id));
+      },
+      undoable: (params) => {
+        const { rows, logs } = toLog(params);
+        if (rows.length === 0) return null;
+        const plans = logs.flatMap((log) => {
+          const plan = deps.logTime.undoable?.(log);
+          return plan ? [plan] : [];
+        });
+        const what =
+          rows.length === 1 && plans.length === 1
+            ? plans[0].label.replace(/^Log /, '')
+            : counted(rows.length);
+        return {
+          label: `Accept ${what}`,
+          done: `Logged ${what}`,
+          capture: () => {
+            const reverts = plans.map((plan) => plan.capture());
+            return () => {
+              for (const revert of reverts.reverse()) revert();
+              deps.drafts.put(rows);
+            };
+          },
+          apply: () => {
+            for (const plan of plans) plan.apply();
+            deps.drafts.remove(rows.map((row) => row.id));
+          },
+        };
+      },
+    },
+    worklogDraftsDiscard: {
+      run: ({ ids }) => deps.drafts.remove(ids),
+      undoable: ({ ids }) => {
+        const rows = deps.drafts.byIds(ids);
+        if (rows.length === 0) return null;
+        return {
+          label: `Discard ${counted(rows.length)}`,
+          done: `Discarded ${counted(rows.length)}`,
+          capture: () => () => deps.drafts.put(rows),
+          apply: () => deps.drafts.remove(rows.map((row) => row.id)),
+        };
+      },
+    },
     worklogDraftsGenerate: {
       run: (params) =>
         deps.drafts.replaceRange(params.from, params.to, generated(params)),

@@ -160,6 +160,11 @@ export interface WorklogDraft {
   reason: string;
 }
 
+/** Whether a calendar entry is a draft rather than logged time. */
+export const isWorklogDraft = (
+  entry: Worklog | WorklogDraft,
+): entry is WorklogDraft => 'carried' in entry;
+
 /** Time the user logged on an issue. */
 export interface Worklog extends SyncMarkers {
   id: string;

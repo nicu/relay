@@ -22,8 +22,23 @@ export interface WorklogDraftRepository {
   range(from: string, to: string): DraftRow[];
   /** Makes `rows` the drafts from `from` up to `to`. */
   replaceRange(from: string, to: string, rows: DraftRow[]): void;
+  /** These drafts, those still stored. */
+  byIds(ids: readonly string[]): DraftRow[];
+  remove(ids: readonly string[]): void;
+  /** Puts drafts back as they were (an undo). */
+  put(rows: readonly DraftRow[]): void;
   clear(): void;
 }
+
+const toRow = (row: StoredDraft): DraftRow => ({
+  id: row.id,
+  day: row.day,
+  issueKey: row.issue_key,
+  startedAt: row.started_at,
+  seconds: row.seconds,
+  carried: row.carried === 1,
+  reason: row.reason,
+});
 
 export function createWorklogDraftRepository(
   db: Database,
@@ -34,35 +49,46 @@ export function createWorklogDraftRepository(
   const remove = db.prepare(
     'DELETE FROM worklog_drafts WHERE day >= ? AND day < ?',
   );
+  const selectOne = db.prepare('SELECT * FROM worklog_drafts WHERE id = ?');
+  const removeOne = db.prepare('DELETE FROM worklog_drafts WHERE id = ?');
   const insert = db.prepare(
     `INSERT OR REPLACE INTO worklog_drafts (id, day, issue_key, started_at, seconds, carried, reason)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
   );
+  const write = (row: DraftRow) =>
+    insert.run(
+      row.id,
+      row.day,
+      row.issueKey,
+      row.startedAt,
+      row.seconds,
+      row.carried ? 1 : 0,
+      row.reason,
+    );
   return {
     range(from, to) {
-      return (select.all(from, to) as unknown as StoredDraft[]).map((row) => ({
-        id: row.id,
-        day: row.day,
-        issueKey: row.issue_key,
-        startedAt: row.started_at,
-        seconds: row.seconds,
-        carried: row.carried === 1,
-        reason: row.reason,
-      }));
+      return (select.all(from, to) as unknown as StoredDraft[]).map(toRow);
     },
     replaceRange(from, to, rows) {
       transaction(db, () => {
         remove.run(from, to);
-        for (const row of rows)
-          insert.run(
-            row.id,
-            row.day,
-            row.issueKey,
-            row.startedAt,
-            row.seconds,
-            row.carried ? 1 : 0,
-            row.reason,
-          );
+        for (const row of rows) write(row);
+      });
+    },
+    byIds(ids) {
+      return ids.flatMap((id) => {
+        const row = selectOne.get(id) as StoredDraft | undefined;
+        return row ? [toRow(row)] : [];
+      });
+    },
+    remove(ids) {
+      transaction(db, () => {
+        for (const id of ids) removeOne.run(id);
+      });
+    },
+    put(rows) {
+      transaction(db, () => {
+        for (const row of rows) write(row);
       });
     },
     clear() {

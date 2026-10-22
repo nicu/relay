@@ -1,13 +1,13 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
-import type { Worklog } from '../../shared/data/models';
+import type { Worklog, WorklogDraft } from '../../shared/data/models';
 import { viewCommandForKeyPress, WEEK_KEYS } from '../../shared/keymap';
 import { runCommand } from './useCommands';
 import { useListNavigation } from './useListNavigation';
 import { usePlatform } from './usePlatform';
 
-/** A worklog on the grid, in keyboard order. */
+/** A worklog or a timesheet draft on the grid, in keyboard order. */
 export interface WorklogGridEntry {
-  worklog: Worklog;
+  worklog: Worklog | WorklogDraft;
   /** Which day (column or cell) it is on. */
   dayIndex: number;
   /** Hours from its day's midnight: ← → land nearest in time; else first. */
@@ -32,7 +32,7 @@ export function useWorklogGridNavigation({
   dayCount: number;
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
-  onActivate: (worklogs: Worklog[]) => void;
+  onActivate: (worklogs: (Worklog | WorklogDraft)[]) => void;
   pageSize: number;
   /** Where ← → measure from when no worklog has the cursor. */
   fallbackStart?: number;
@@ -58,7 +58,9 @@ export function useWorklogGridNavigation({
     onSelectionChange,
     onActivate: (ids) =>
       onActivate(
-        ids.map((id) => byId.get(id)).filter((w): w is Worklog => !!w),
+        ids
+          .map((id) => byId.get(id))
+          .filter((w): w is Worklog | WorklogDraft => !!w),
       ),
     platform,
     pageSize: () => pageSize,

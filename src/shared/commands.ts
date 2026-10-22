@@ -19,7 +19,7 @@ import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay, IssueProperty } from './issue-display';
 import type { Rule } from './rules/model';
-import type { Issue, Worklog } from './data/models';
+import type { Issue, Worklog, WorklogDraft } from './data/models';
 import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
@@ -436,6 +436,16 @@ export interface CommandMap {
    * this month) and shows it on the Timesheet.
    */
   'timesheet.generate': Spec<{ month?: string } | undefined>;
+  /** Opens a draft in the Log time dialog: its issue, time and start, to accept as changed. */
+  'timesheet.editDraft': Spec<{ draft: WorklogDraft }>;
+  /** Logs drafts as worklogs: these, else the Timesheet's selected ones (A). */
+  'timesheet.acceptDrafts': Spec<{ ids: string[] } | undefined>;
+  /** Drops drafts: these, else the Timesheet's selected ones (⌫). */
+  'timesheet.discardDrafts': Spec<{ ids: string[] } | undefined>;
+  /** Every draft the Timesheet shows (the day, week or month), logged (⇧A). */
+  'timesheet.acceptAllDrafts': Spec;
+  /** Every draft the Timesheet shows, dropped (⇧⌫). */
+  'timesheet.discardAllDrafts': Spec;
   'issue.assignToMe': Spec<{ key: string }>;
   'issue.unassign': Spec<{ key: string }>;
 
@@ -1542,6 +1552,27 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'worklog.edit': { host: 'window', title: 'Edit Worklog…' },
+  'timesheet.editDraft': { host: 'window', title: 'Edit Draft…' },
+  'timesheet.acceptDrafts': {
+    host: 'window',
+    title: 'Accept Drafts',
+    palette: { section: 'calendar', keywords: 'log worklog timesheet' },
+  },
+  'timesheet.discardDrafts': {
+    host: 'window',
+    title: 'Discard Drafts',
+    palette: { section: 'calendar', keysOf: 'worklog.delete' },
+  },
+  'timesheet.acceptAllDrafts': {
+    host: 'window',
+    title: 'Accept All Drafts in View',
+    palette: { section: 'calendar', keywords: 'log worklogs timesheet' },
+  },
+  'timesheet.discardAllDrafts': {
+    host: 'window',
+    title: 'Discard All Drafts in View',
+    palette: { section: 'calendar' },
+  },
   'worklog.delete': { host: 'window', title: 'Delete Worklog' },
   'issue.changeAssignee': {
     host: 'window',

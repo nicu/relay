@@ -9,8 +9,13 @@ import {
   startOfWeekOn,
   type CalendarRange,
 } from '../../shared/calendar';
-import type { Worklog } from '../../shared/data/models';
+import {
+  isWorklogDraft,
+  type Worklog,
+  type WorklogDraft,
+} from '../../shared/data/models';
 import { formatClockTime, formatDay } from '../../shared/format';
+import { useMutation } from '../data/useMutation';
 import { useWorklogDrafts, useWorklogsInView } from '../data/useWorklogs';
 import { openIssues } from '../hooks/openIssues';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
@@ -86,7 +91,10 @@ export function WeekPageContainer() {
   const [, setIssueCursor] = useIssueCursor();
   const setSelection = (next: ReadonlySet<string>) => {
     setSelectionState(next);
-    const only = next.size === 1 ? all.find((w) => next.has(w.id)) : undefined;
+    const only =
+      next.size === 1
+        ? [...all, ...drafts].find((w) => next.has(w.id))
+        : undefined;
     setIssueCursor({ view: WEEK_CURSOR_VIEW, key: only?.issueKey ?? null });
   };
   const display = useStore('week.display');
@@ -146,14 +154,50 @@ export function WeekPageContainer() {
         },
   );
 
-  // One worklog opens to edit (double-click, Enter); several, their issues.
-  const onActivate = (chosen: Worklog[]) =>
-    chosen.length === 1
-      ? void runCommand('worklog.edit', { worklog: chosen[0] })
-      : openIssues(
-          chosen.map((w) => w.issueKey),
-          'browser',
-        );
+  // One worklog or draft opens to edit (double-click, Enter); several,
+  // their issues.
+  const onActivate = (chosen: (Worklog | WorklogDraft)[]) => {
+    const [first] = chosen;
+    if (chosen.length === 1 && isWorklogDraft(first))
+      void runCommand('timesheet.editDraft', { draft: first });
+    else if (chosen.length === 1)
+      void runCommand('worklog.edit', { worklog: first });
+    else
+      openIssues(
+        [...new Set(chosen.flatMap((w) => (w.issueKey ? [w.issueKey] : [])))],
+        'browser',
+      );
+  };
+
+  // Drafts: the selected ones (A, ⌫), or all the range shows (⇧A, ⇧⌫).
+  const accept = useMutation('worklogDraftsAccept');
+  const discard = useMutation('worklogDraftsDiscard');
+  const pickedDrafts = drafts.filter((d) => selection.has(d.id));
+  const shownDrafts = drafts.filter((d) =>
+    dates.includes(isoDate(new Date(d.startedAt))),
+  );
+  const draftIds = (params?: { ids: string[] }) =>
+    params?.ids ?? pickedDrafts.map((d) => d.id);
+  useCommandHandler(
+    'timesheet.acceptDrafts',
+    (params) => void accept.run({ ids: draftIds(params) }),
+    pickedDrafts.length > 0,
+  );
+  useCommandHandler(
+    'timesheet.discardDrafts',
+    (params) => void discard.run({ ids: draftIds(params) }),
+    pickedDrafts.length > 0,
+  );
+  useCommandHandler(
+    'timesheet.acceptAllDrafts',
+    () => void accept.run({ ids: shownDrafts.map((d) => d.id) }),
+    shownDrafts.length > 0,
+  );
+  useCommandHandler(
+    'timesheet.discardAllDrafts',
+    () => void discard.run({ ids: shownDrafts.map((d) => d.id) }),
+    shownDrafts.length > 0,
+  );
 
   const title =
     cursor.range === 'month'

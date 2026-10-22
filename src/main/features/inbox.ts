@@ -344,6 +344,13 @@ export function registerInbox(
     }
   });
 
+  const worklogMutations = createWorklogMutations({
+    issues,
+    worklogs,
+    issueDetails: data.issueDetails,
+    outbox,
+    me: () => settings.get('jira.account') ?? null,
+  });
   const mutations: Mutations = {
     ...createMutations({ inbox, current }),
     ...createRuleMutations({ rules, statuses, service: rulesService }),
@@ -382,13 +389,7 @@ export function registerInbox(
         return known.find((status) => status.id === statusId) ?? null;
       },
     }),
-    ...createWorklogMutations({
-      issues,
-      worklogs,
-      issueDetails: data.issueDetails,
-      outbox,
-      me: () => settings.get('jira.account') ?? null,
-    }),
+    ...worklogMutations,
     ...createMcpMutations({
       mutations: () => mutations,
       commands,
@@ -409,6 +410,7 @@ export function registerInbox(
         projects: () => stores.get('jira.projects'),
       }).activity,
       preferences: () => stores.get('app.preferences'),
+      logTime: worklogMutations.worklogAdd,
     }),
     ...createRecipeMutations({ db: context.db }),
     ...createConversationMutations({ db: context.db }),

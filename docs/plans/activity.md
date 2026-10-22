@@ -22,7 +22,8 @@ A page that shows what the user did, from Jira and from their linked repositorie
 - **Shares by signal weight**: commit 1, comment 1, status move 1, created 1, other field change 0.5; existing worklogs are subtracted, not weighed. _Revisit once tried on real months._
 - **15-minute steps, at least 30 minutes per issue a day**: the smallest issues fold into the larger ones.
 - **Stacked from the start of the work day**, issues in the order of their first signal that day.
-- **Commits naming no issue are never guessed**: they show as unassigned time to drag onto an issue.
+- **Commits naming no issue are never guessed**: they make an Unassigned draft (weighed like any commit, never carried), which takes its issue when edited.
+- **Review on the Timesheet**: drafts are selected and walked like worklogs. ↵ or double-click opens one in the Log time dialog with an Issue field (`timesheet.editDraft`; Accept logs it as changed, Discard drops it); A accepts the selected (`timesheet.acceptDrafts`), ⌫ discards them, ⇧A and ⇧⌫ accept or discard every draft in view (a day in the Day range). Accepting is `worklogDraftsAccept`: each draft's `worklogAdd` plan, undone together; Unassigned drafts are skipped until they have an issue.
 - **Working days without signals carry over** the previous working day's issues not moved to Done, marked as carried.
 
 ## Later

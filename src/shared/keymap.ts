@@ -99,6 +99,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'week.showDay': 'D',
   'week.showWeek': 'W',
   'week.showMonth': 'M',
+  'timesheet.acceptDrafts': 'A',
+  'timesheet.acceptAllDrafts': 'Shift+A',
+  'timesheet.discardAllDrafts': 'Shift+Backspace',
   // The Rules page: handled by the rules page while it is open.
   'rules.save': 'Mod+S',
   'rules.duplicate': 'Mod+D',
@@ -197,6 +200,9 @@ export const WEEK_KEYS: readonly CommandId[] = [
   'week.showDay',
   'week.showWeek',
   'week.showMonth',
+  'timesheet.acceptDrafts',
+  'timesheet.acceptAllDrafts',
+  'timesheet.discardAllDrafts',
 ];
 
 /** Overrides on top of KEYMAP: a binding, or null to unbind. */

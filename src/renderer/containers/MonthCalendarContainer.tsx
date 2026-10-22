@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type MouseEvent } from 'react';
 import {
   addDays,
   formatDuration,
@@ -6,7 +6,11 @@ import {
   monthWeeksOn,
   parseIsoDate,
 } from '../../shared/calendar';
-import type { Worklog, WorklogDraft } from '../../shared/data/models';
+import {
+  isWorklogDraft,
+  type Worklog,
+  type WorklogDraft,
+} from '../../shared/data/models';
 import { epicTone } from '../../shared/workflow';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useElementHeight } from '../hooks/useElementHeight';
@@ -30,18 +34,17 @@ const dayMonth = new Intl.DateTimeFormat(undefined, {
 
 /** What a day lists: logged time, then timesheet drafts. */
 type Entry = Worklog | WorklogDraft;
-const isDraft = (entry: Entry): entry is WorklogDraft => 'carried' in entry;
 
 interface MonthCalendarContainerProps {
   /** Any day in the month to show. */
   date: string;
   worklogs: Worklog[];
-  /** Timesheet drafts: listed after the day's worklogs, never selected or opened. */
+  /** Timesheet drafts: listed after the day's worklogs, selected and opened as they are. */
   drafts?: WorklogDraft[];
   today: string;
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
-  onActivate: (worklogs: Worklog[]) => void;
+  onActivate: (worklogs: Entry[]) => void;
   onOpenDay: (date: string) => void;
 }
 
@@ -104,7 +107,10 @@ export function MonthCalendarContainer({
           outside: parseIsoDate(day).getMonth() !== month,
           worklogs: list,
           shown: list.length <= capacity ? list.length : capacity - 1,
-          total: list.reduce((sum, w) => sum + (isDraft(w) ? 0 : w.seconds), 0),
+          total: list.reduce(
+            (sum, w) => sum + (isWorklogDraft(w) ? 0 : w.seconds),
+            0,
+          ),
         };
       }),
     );
@@ -116,9 +122,7 @@ export function MonthCalendarContainer({
       plans.flatMap((plan, dayIndex) =>
         plan.worklogs
           .slice(0, plan.shown)
-          .flatMap((worklog) =>
-            isDraft(worklog) ? [] : [{ worklog, dayIndex }],
-          ),
+          .map((worklog) => ({ worklog, dayIndex })),
       ),
     [plans],
   );
@@ -150,27 +154,33 @@ export function MonthCalendarContainer({
       ),
       chips: plan.worklogs.slice(0, plan.shown).map((worklog) => {
         const duration = formatDuration(worklog.seconds);
-        if (isDraft(worklog))
+        const index = keys.indexOf(worklog.id);
+        const handlers = {
+          key: worklog.id,
+          id: grid.elementId(worklog.id),
+          selected: selection.has(worklog.id),
+          onMouseDown: (event: MouseEvent) =>
+            navigation.onPointerDown(index, event),
+          onDoubleClick: () => navigation.onDoubleClick(index),
+        };
+        if (isWorklogDraft(worklog))
           return {
-            key: worklog.id,
-            id: grid.elementId(worklog.id),
-            label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${duration} (${worklog.reason})`,
-            selected: false,
+            ...handlers,
+            label: `Draft: ${worklog.issueKey || 'Unassigned'} ${worklog.issueSummary}, ${duration} (${worklog.reason})`,
             content: (
               <WorklogBlockPresenter
-                issueKey={worklog.issueKey}
+                issueKey={worklog.issueKey || 'Unassigned'}
                 type={issueTypeView(worklog.issueType)}
                 title={worklog.issueSummary || worklog.reason}
                 duration={duration}
                 epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
                 compact
-                selected={false}
-                focused={false}
+                selected={selection.has(worklog.id)}
+                focused={grid.active && focusedKey === worklog.id}
                 draft
               />
             ),
           };
-        const index = keys.indexOf(worklog.id);
         return {
           key: worklog.id,
           id: grid.elementId(worklog.id),

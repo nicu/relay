@@ -10,15 +10,18 @@ export interface LogTimeValues {
   /** `HH:MM`. */
   time: string;
   comment: string;
+  /** A draft's issue key, as typed; undefined where the issue is fixed. */
+  issue?: string;
 }
 
-/** Log time on an issue, or change a worklog: how long, when, and a note. */
+/** Log time on an issue, change a worklog, or accept a draft: (its issue,) how long, when, and a note. */
 export function LogTimePresenter({
   title,
   issueTitle,
   values,
   error,
   submitLabel,
+  deleteLabel = 'Delete',
   onChange,
   onSubmit,
   onDelete,
@@ -31,6 +34,8 @@ export function LogTimePresenter({
   /** Why it can't be saved as typed. */
   error?: string;
   submitLabel: string;
+  /** The delete button's words: Delete a worklog, Discard a draft. */
+  deleteLabel?: string;
   onChange: (change: Partial<LogTimeValues>) => void;
   onSubmit: () => void;
   /** Set when editing: deletes the worklog. */
@@ -52,7 +57,7 @@ export function LogTimePresenter({
         <>
           {onDelete && (
             <Button variant="flat" onClick={onDelete}>
-              Delete
+              {deleteLabel}
             </Button>
           )}
           <span className={styles.start} />
@@ -66,11 +71,20 @@ export function LogTimePresenter({
       }
     >
       <div className={styles.form} onKeyDown={onKeyDown}>
+        {values.issue !== undefined && (
+          <TextField
+            label="Issue"
+            value={values.issue}
+            placeholder="PAY-12"
+            autoFocus={values.issue === ''}
+            onChange={(issue) => onChange({ issue })}
+          />
+        )}
         <TextField
           label="Time spent"
           value={values.duration}
           placeholder="1h 30m"
-          autoFocus
+          autoFocus={values.issue !== ''}
           onChange={(duration) => onChange({ duration })}
         />
         <div className={styles.when}>

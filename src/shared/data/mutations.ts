@@ -179,6 +179,22 @@ export interface MutationMap {
    * out), replacing the drafts there. Local only, undoable.
    */
   worklogDraftsGenerate: Spec<{ from: string; to: string }>;
+  /**
+   * Logs these drafts as worklogs (through the outbox) and drops them;
+   * `change` (one draft) logs it as edited, on its issue when it had none.
+   * Drafts naming no issue are left without one. Undoable.
+   */
+  worklogDraftsAccept: Spec<{
+    ids: string[];
+    change?: {
+      key: string;
+      startedAt: number;
+      seconds: number;
+      comment?: string;
+    };
+  }>;
+  /** Drops these drafts. Local only, undoable. */
+  worklogDraftsDiscard: Spec<{ ids: string[] }>;
   /** Runs an MCP client's waiting write as the user's action. */
   mcpRequestApprove: Spec<{ id: string }>;
   /** Discards an MCP client's waiting write. */
@@ -265,6 +281,9 @@ export const MUTATION_TOPICS: {
   worklogEdit: [],
   worklogDelete: [],
   worklogDraftsGenerate: [topics.drafts()],
+  // The worklogs' weeks are announced by the outbox.
+  worklogDraftsAccept: [topics.drafts()],
+  worklogDraftsDiscard: [topics.drafts()],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],
   recipeCreate: [topics.recipes()],

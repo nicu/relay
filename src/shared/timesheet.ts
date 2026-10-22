@@ -19,6 +19,9 @@ export const SIGNAL_WEIGHTS: Record<ActivityKind, number> = {
   worklog: 0,
 };
 
+/** A draft's id: `draft-` and a uuid, never a worklog's. */
+export const isDraftId = (id: string) => id.startsWith('draft-');
+
 const STEP = 15 * 60;
 const MIN_STEPS = 2;
 /** How far back a day without signals looks for the issues to carry. */
@@ -27,6 +30,7 @@ const CARRY_DAYS = 14;
 /** One draft as generated, before it is stored. */
 export interface DraftPlan {
   day: string;
+  /** `UNASSIGNED` for commits naming no issue. */
   issueKey: string;
   /** Epoch ms. */
   startedAt: number;
@@ -70,15 +74,23 @@ interface IssueDay {
   kinds: Map<ActivityKind, number>;
 }
 
-/** The weighed issues of one day, by key. */
+/**
+ * The key of time no issue claims: a commit naming none. Its draft waits for
+ * the user to pick the issue; it is never carried.
+ */
+export const UNASSIGNED = '';
+
+/** The weighed issues of one day, by key; `UNASSIGNED` for keyless commits. */
 function issuesOn(day: string, signals: readonly ActivitySignal[]) {
   const issues = new Map<string, IssueDay>();
   for (const signal of signals) {
     const weight = SIGNAL_WEIGHTS[signal.kind];
-    if (!signal.issueKey || weight === 0) continue;
+    const key =
+      signal.issueKey ?? (signal.kind === 'commit' ? UNASSIGNED : undefined);
+    if (key === undefined || weight === 0) continue;
     if (isoDate(new Date(signal.at)) !== day) continue;
-    const issue = issues.get(signal.issueKey) ?? {
-      key: signal.issueKey,
+    const issue = issues.get(key) ?? {
+      key,
       weight: 0,
       first: signal.at,
       kinds: new Map(),
@@ -94,7 +106,11 @@ function issuesOn(day: string, signals: readonly ActivitySignal[]) {
 const reasonOf = (issue: IssueDay) =>
   [...issue.kinds]
     .map(([kind, n]) => `${n} ${NOUNS[kind][n === 1 ? 0 : 1]}`)
-    .join(', ');
+    .join(', ') + (issue.key === UNASSIGNED ? ' naming no issue' : '');
+
+/** The keys a later day without signals carries: real issues only. */
+const carriable = (issues: Map<string, IssueDay>) =>
+  [...issues.keys()].filter((key) => key !== UNASSIGNED);
 
 /**
  * `steps` shared by weight, largest remainders first; then, while an issue
@@ -164,14 +180,15 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
     day < input.days[0];
     day = addDays(day, 1)
   ) {
-    const issues = issuesOn(day, input.signals);
-    if (issues.size > 0) lastIssues = { day, keys: [...issues.keys()] };
+    const keys = carriable(issuesOn(day, input.signals));
+    if (keys.length > 0) lastIssues = { day, keys };
   }
 
   for (const day of input.days) {
     const issues = issuesOn(day, input.signals);
     const own = [...issues.values()].sort((a, b) => a.first - b.first);
-    if (own.length > 0) lastIssues = { day, keys: own.map((i) => i.key) };
+    const keys = own.map((i) => i.key).filter((key) => key !== UNASSIGNED);
+    if (keys.length > 0) lastIssues = { day, keys };
     if (!input.isWorkingDay(day)) continue;
 
     const midnight = dayStart(day);

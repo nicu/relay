@@ -35,6 +35,14 @@ export function registerSpotlight(context: AppContext) {
       made = win;
       // A click into another app, or the Dock, puts it away.
       win.on('blur', () => win.hide());
+      // On every space, over full-screen apps too; once, and without
+      // macOS's process switch, which would hide the main window and the
+      // Dock icon each time.
+      win.setVisibleOnAllWorkspaces(true, {
+        visibleOnFullScreen: true,
+        skipTransformProcessType: true,
+      });
+      win.setAlwaysOnTop(true, 'pop-up-menu');
     }
     return win;
   };
@@ -50,7 +58,6 @@ export function registerSpotlight(context: AppContext) {
       Math.round(x + (width - w) / 2),
       Math.round(y + height * FROM_TOP),
     );
-    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     win.show();
     win.focus();
     void commands.run('spotlight.shown', undefined, win);

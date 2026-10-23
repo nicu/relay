@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { bindingLabel } from '../../shared/keymap';
 import { markdownAdf } from '../../shared/markdown-adf';
@@ -67,6 +67,10 @@ export function ConversationComposerContainer({
 }) {
   const { platform } = usePlatform();
   const turns = useStore('assistant.turns');
+  // A chat in view: have the model loaded before the question comes.
+  useEffect(() => {
+    void runCommand('assistant.warmUp', undefined);
+  }, []);
   const hasRepos = (useStore('app.preferences')?.repositories.length ?? 0) > 0;
   const openMenu = useContextMenu();
   const candidates = useIssueCandidates();

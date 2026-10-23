@@ -40,6 +40,7 @@ import {
   type ConversationEntryView,
 } from '../view/assistantShape';
 import { RepoQuestionContainer } from './RepoQuestionContainer';
+import { TurnCallsContainer } from './TurnCallsContainer';
 import { RuleCardContainer } from './RuleCardContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 
@@ -464,6 +465,17 @@ export function ConversationContainer({
                 messageId={entry.id}
               />
             )
+          }
+          calls={
+            entry.kind === 'turn' ? (
+              <TurnCallsContainer calls={entry.calls} />
+            ) : entry.kind === 'answer' && !entry.error ? (
+              <TurnCallsContainer
+                calls={entry.calls}
+                timing={entry.timing}
+                folded
+              />
+            ) : undefined
           }
           editor={
             editing?.id === entry.id && (

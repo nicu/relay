@@ -125,7 +125,30 @@ export interface DraftBasis {
    */
   reads?: ('issue' | 'comments' | 'fields' | 'epic')[];
   model: string;
+  /** The whole turn, from starting to answering. */
   ms: number;
+  /** From asking the model to its first words or tool call. */
+  firstMs?: number;
+  /** Spent running tools (calls in one step run together, so overlapping). */
+  toolMs?: number;
+  /** How many times the model was called (one per step). */
+  modelCalls?: number;
+}
+
+/** A tool the model called in a turn, as the chat lists it. */
+export interface TurnCall {
+  /** The model's call id. */
+  id: string;
+  name: string;
+  /** In words: "Searching issues for blocked", "Reading src/app.ts". */
+  label: string;
+  input: unknown;
+  /** What it returned, cut for showing; absent while it runs. */
+  output?: string;
+  /** How long it ran; absent while it runs. */
+  ms?: number;
+  /** It threw: `output` is the error. */
+  failed?: boolean;
 }
 
 /** Who started a turn: the user in the app, a rule's action, or a scheduled rule. */
@@ -162,6 +185,15 @@ export interface AssistantTurn {
   endedAt?: number;
   /** What it's doing, newest last ("Reading branch PAY-776…"). */
   steps: string[];
+  /** The tools it called so far, in order, each with its output once back. */
+  calls?: TurnCall[];
+  /**
+   * The answer as the model writes it (the current step's words; a step
+   * that ends in tool calls starts the next one empty).
+   */
+  text?: string;
+  /** When the model's first words or tool call came. */
+  firstAt?: number;
   /** The message it wrote (done, failed with the reason, or its repository question while waiting). */
   messageId?: string;
   /** Why it failed, in words for the user. */

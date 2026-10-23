@@ -4,6 +4,7 @@ import {
   type ChatState,
   type DraftBasis,
   type RepoResolution,
+  type TurnCall,
 } from '../../shared/assistant';
 import type {
   ContextPart,
@@ -22,6 +23,8 @@ import { isIconName, type IconName } from '../primitives/Icon';
 
 /** Steps a running answer lists: the newest few, the last one live. */
 const STEPS_SHOWN = 4;
+/** A tool call's output shows this many lines, then how many more. */
+const OUTPUT_LINES = 40;
 /** A row's last message, cut to one line's worth. */
 const LAST_CHARS = 140;
 /** A pause this long before a question shows its age over it. */
@@ -374,6 +377,10 @@ export type ConversationEntryView =
       error?: string;
       /** The fix is in Settings › Model: a model, or a repository. */
       fix?: 'model' | 'repo';
+      /** The tools it called, in order. */
+      calls: TurnCallView[];
+      /** How long it took: "12s · first words after 3s · 4 model calls". */
+      timing?: string;
     }
   | {
       kind: 'turn';
@@ -384,6 +391,10 @@ export type ConversationEntryView =
       earlier: string[];
       current: string;
       elapsed: string;
+      /** The tools called so far; the last may still run. */
+      calls: TurnCallView[];
+      /** The answer so far, as it's written. */
+      text?: string;
     }
   | {
       /** The last turn was stopped before it answered (`■ Stopped · Continue`). */
@@ -410,13 +421,20 @@ export function conversationEntries(
   const recipeName = (id: string | undefined) =>
     id ? recipes?.find((recipe) => recipe.id === id)?.name : undefined;
   let previous: number | null = null;
+  // The tool calls since the last question, for the answer they led to.
+  let calls: TurnCallView[] = [];
   return messages.flatMap((message): ConversationEntryView[] => {
     const age = formatAge(message.createdAt, now);
+    if (message.role === 'tool') {
+      if (message.tool) calls.push(storedCallView(message, calls.length));
+      return [];
+    }
     if (message.role === 'system') {
       if (!message.repoQuestion) return [];
       return [{ kind: 'repoQuestion', id: message.id }];
     }
     if (message.role === 'user') {
+      calls = [];
       const paused =
         previous !== null && message.createdAt - previous >= PAUSE_MS;
       previous = message.createdAt;
@@ -434,6 +452,9 @@ export function conversationEntries(
     }
     if (message.role === 'assistant') previous = message.createdAt;
     if (message.role !== 'assistant') return [];
+    const answerCalls = calls;
+    calls = [];
+    const timing = message.basis && timingText(message.basis);
     return [
       {
         kind: 'answer',
@@ -452,9 +473,111 @@ export function conversationEntries(
             : message.reason === 'no-model'
               ? 'model'
               : undefined,
+        calls: answerCalls,
+        ...(timing ? { timing } : {}),
       },
     ];
   });
+}
+
+/** A tool call as the chat lists it: what it did, how long, what went in and out. */
+export interface TurnCallView {
+  id: string;
+  /** In words: "Searching issues for blocked". */
+  label: string;
+  /** "0.3s", "running…", "failed · 0.3s". */
+  detail: string;
+  running: boolean;
+  failed: boolean;
+  /** The tool and its input, as code. */
+  input: string;
+  /** What it returned, as code (its first lines); absent while it runs. */
+  output?: string;
+}
+
+/** A duration as the chat says it: "0.3s", "12s", "1m 05s". */
+function seconds(ms: number) {
+  return ms < 10_000 ? `${(ms / 1000).toFixed(1)}s` : formatElapsed(ms);
+}
+
+/** The tool and its input, as the call's first code block. */
+function callInput(name: string, input: unknown) {
+  const args = input === undefined ? '' : JSON.stringify(input, null, 2);
+  return args && args !== '{}' ? `${name} ${args}` : name;
+}
+
+/** Output pretty when it's JSON, cut to its first lines. */
+function callOutput(output: string) {
+  let text = output;
+  try {
+    text = JSON.stringify(JSON.parse(output), null, 2);
+  } catch {
+    // Text (a file, a diff, an error): as it came.
+  }
+  const lines = text.split('\n');
+  return lines.length > OUTPUT_LINES
+    ? `${lines.slice(0, OUTPUT_LINES).join('\n')}\n… ${plural(lines.length - OUTPUT_LINES, 'more line')}`
+    : text;
+}
+
+/** A call of the running turn. */
+export function callView(call: TurnCall): TurnCallView {
+  const running = call.output === undefined;
+  const ms = call.ms === undefined ? '' : seconds(call.ms);
+  return {
+    id: call.id,
+    label: call.label,
+    detail: running ? 'running…' : call.failed ? `failed · ${ms}` : ms,
+    running,
+    failed: !!call.failed,
+    input: callInput(call.name, call.input),
+    ...(running ? {} : { output: callOutput(call.output ?? '') }),
+  };
+}
+
+/** A call kept with an answer (a `tool` message). */
+function storedCallView(
+  message: ConversationMessage,
+  index: number,
+): TurnCallView {
+  const tool = message.tool!;
+  return {
+    id: `${message.id}:${index}`,
+    label: callLabel(tool.name, tool.input),
+    detail: tool.ms === undefined ? '' : seconds(tool.ms),
+    running: false,
+    failed: message.text.startsWith('Error:'),
+    input: callInput(tool.name, tool.input),
+    output: callOutput(message.text),
+  };
+}
+
+/** A stored call in words, from its tool and the input's main value. */
+function callLabel(name: string, input: unknown) {
+  const args = (input ?? {}) as Record<string, unknown>;
+  const main = ['path', 'key', 'text', 'pattern', 'query', 'jql', 'rev'].find(
+    (key) => typeof args[key] === 'string' && args[key],
+  );
+  const words = name.replace(/_/g, ' ');
+  return main ? `${words} · ${String(args[main])}` : words;
+}
+
+/**
+ * How long an answer took, from its basis: "12s · first words after 3.1s
+ * · 4 model calls · tools 0.8s"; null for answers from before timings.
+ */
+export function timingText(basis: DraftBasis): string | null {
+  if (basis.modelCalls === undefined) return null;
+  return [
+    seconds(basis.ms),
+    basis.firstMs !== undefined &&
+      `first words after ${seconds(basis.firstMs)}`,
+    plural(basis.modelCalls, 'model call'),
+    basis.toolMs ? `tools ${seconds(basis.toolMs)}` : '',
+    basis.model,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /**
@@ -486,18 +609,31 @@ export function turnEntry(
   turn: AssistantTurn,
   now: number,
 ): ConversationEntryView {
-  const steps = turn.steps.slice(-STEPS_SHOWN);
+  // Tool calls show as their own rows, not as steps too.
+  const calls = turn.calls ?? [];
+  const labels = new Set(calls.map((call) => call.label));
+  const steps = turn.steps
+    .filter((step) => !labels.has(step))
+    .slice(-STEPS_SHOWN);
   const running = turn.state === 'running';
+  // After the first tool call: running tools, or the model reading them.
+  const toolsRunning = calls.some((call) => call.output === undefined);
   return {
     kind: 'turn',
     id: `turn:${turn.id}`,
     state: running ? 'running' : 'queued',
     recipe: turn.recipeName,
     earlier: running ? steps.slice(0, -1) : [],
-    current: running
-      ? (steps.at(-1) ?? 'Starting…')
-      : 'Waiting for the answer before it…',
+    current: !running
+      ? 'Waiting for the answer before it…'
+      : calls.length === 0
+        ? (steps.at(-1) ?? 'Starting…')
+        : toolsRunning
+          ? 'Running tools…'
+          : 'Reading the results…',
     elapsed: formatElapsed(now - (turn.startedAt ?? turn.queuedAt)),
+    calls: calls.map(callView),
+    ...(turn.text ? { text: turn.text } : {}),
   };
 }
 

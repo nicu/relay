@@ -223,8 +223,8 @@ export interface ConversationMessage {
   basis?: DraftBasis;
   /** On an answer: the steps it took, as shown while running. */
   steps?: string[];
-  /** On a `tool` message: which tool and its input. */
-  tool?: { name: string; input: unknown };
+  /** On a `tool` message: which tool, its input, and how long it ran. */
+  tool?: { name: string; input: unknown; ms?: number };
   /** On a failed answer: why, in words for the user. */
   error?: string;
   /**

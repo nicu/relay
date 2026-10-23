@@ -195,6 +195,27 @@ export class SyncEngine {
     );
   }
 
+  /**
+   * A read of `topic` made outside its fetcher (Fetch Everything's bulk
+   * details) failed: recorded as its own refresh's failure would be, so
+   * the title bar's list shows it with Try again. Offline isn't a failure.
+   */
+  recordFailure(topic: Topic, error: unknown) {
+    if (this.isOfflineError(error)) return;
+    const { lastSyncedAt } = this.syncState.get(topic);
+    const message = jiraMessage(error) || 'Sync with Jira failed.';
+    this.syncState.markError(topic, message);
+    this.setStatus({ topic, state: 'error', lastSyncedAt, error: message });
+  }
+
+  /** Such a read succeeded: a failure recorded for `topic` goes. */
+  recordSuccess(topic: Topic) {
+    if (this.statuses.get(topic)?.state !== 'error') return;
+    const at = Date.now();
+    this.syncState.markSynced(topic, at);
+    this.setStatus({ topic, state: 'idle', lastSyncedAt: at });
+  }
+
   /** Topics whose last sync failed. */
   failed(): Topic[] {
     return [...this.statuses.values()]

@@ -14,6 +14,27 @@ const PARALLEL = 4;
 
 type Phase = FetchPhase;
 
+/** What a run couldn't read, in words: "3 issues and 2 images". */
+function failureWords(failed: Partial<Record<Phase, number>>) {
+  const nouns: Record<Phase, [string, string]> = {
+    epics: ['epic', 'epics'],
+    details: [
+      'issue (see Sync failed in the title bar)',
+      'issues (see Sync failed in the title bar)',
+    ],
+    links: ["issue's links", "issues' links"],
+    images: ['image', 'images'],
+    avatars: ['avatar', 'avatars'],
+  };
+  const parts = (Object.keys(failed) as Phase[]).map((phase) => {
+    const count = failed[phase] ?? 0;
+    return `${count} ${nouns[phase][count === 1 ? 0 : 1]}`;
+  });
+  return parts.length > 1
+    ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+    : (parts[0] ?? '');
+}
+
 /** A phase as a stopped run's message names it. */
 const PHASE_WORDS: Record<Phase, string> = {
   epics: 'epics',
@@ -39,14 +60,17 @@ async function each<T>(
   work: (item: T) => Promise<unknown>,
   onDone: () => void,
   stop: () => boolean,
+  onFailed?: () => void,
 ) {
   let next = 0;
   const worker = async () => {
     while (next < items.length && !stop()) {
       const item = items[next++];
-      // One failure (a deleted file, a 403) never stops the rest.
+      // One failure (a deleted file, a 403) never stops the rest; it's
+      // counted, and the run says so when it ends.
       await work(item).catch((error: unknown) => {
         console.warn('[offline] skipped', item, error);
+        onFailed?.();
       });
       onDone();
     }
@@ -132,6 +156,12 @@ export function registerOffline(
     let done = 0;
     let total = 0;
     let finished: Partial<Record<Phase, number>> = {};
+    // What each phase couldn't read (issues: also in the title bar's
+    // Sync failed list, with Try again).
+    let failed: Partial<Record<Phase, number>> = {};
+    const countFailure = (count = 1) => {
+      failed = { ...failed, [phase]: (failed[phase] ?? 0) + count };
+    };
     const report = () =>
       stores.set('issues.fetchEverything', {
         running: true,
@@ -140,6 +170,7 @@ export function registerOffline(
         total,
         phases: chosen,
         finished,
+        failed,
       });
     const finish = (stored: number) => {
       // Gone offline part way: say how far it got, here and in a toast.
@@ -153,11 +184,16 @@ export function registerOffline(
         total,
         phases: chosen,
         finished,
+        failed,
         ...(error ? { error } : {}),
       });
       if (error) {
         void commands.run('app.toast', {
           message: `Fetch Everything stopped: ${error}`,
+        });
+      } else if (Object.keys(failed).length > 0) {
+        void commands.run('app.toast', {
+          message: `Fetch Everything couldn't read ${failureWords(failed)}.`,
         });
       }
       return stored;
@@ -181,6 +217,7 @@ export function registerOffline(
             report();
           },
           stop,
+          () => countFailure(),
         );
         if (stop()) return finish(0);
       }
@@ -206,6 +243,8 @@ export function registerOffline(
           stop,
         );
         if (stop()) return finish(stored);
+        // Each one Jira wouldn't give is in the title bar's Sync failed list.
+        if (stored < keys.length) countFailure(keys.length - stored);
       }
 
       if (runs('links')) {
@@ -218,6 +257,7 @@ export function registerOffline(
             report();
           },
           stop,
+          () => countFailure(),
         );
         if (stop()) return finish(stored);
       }
@@ -236,6 +276,7 @@ export function registerOffline(
             report();
           },
           stop,
+          () => countFailure(),
         );
         if (stop()) return finish(stored);
       }
@@ -262,6 +303,7 @@ export function registerOffline(
           report();
         },
         stop,
+        () => countFailure(),
       );
 
       return finish(stored);

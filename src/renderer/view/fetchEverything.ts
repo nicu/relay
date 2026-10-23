@@ -43,15 +43,20 @@ export function fetchHeading(state: StoreMap['issues.fetchEverything']): {
       ? `Fetching ${state.phases.map((phase) => PHASES[phase].toLowerCase()).join(', ')}`
       : 'Fetching everything',
     sentence: 'Everything the rules look at, kept for offline.',
-    steps: order.map((phase, index) => ({
-      label: PHASES[phase],
-      state: index < at ? 'done' : index === at ? 'running' : 'waiting',
-      count:
+    steps: order.map((phase, index) => {
+      const count =
         index < at
           ? String(state.finished?.[phase] ?? '')
           : index === at
             ? `${state.done} / ${state.total}`
-            : '',
-    })),
+            : '';
+      // What it couldn't read, beside the count: "184 · 3 failed".
+      const failed = state.failed?.[phase];
+      return {
+        label: PHASES[phase],
+        state: index < at ? 'done' : index === at ? 'running' : 'waiting',
+        count: failed ? `${count} · ${failed} failed` : count,
+      };
+    }),
   };
 }

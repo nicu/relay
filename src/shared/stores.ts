@@ -65,6 +65,8 @@ export interface StoreMap {
     phases?: FetchPhase[];
     /** What each phase read once it was over. */
     finished?: Partial<Record<FetchPhase, number>>;
+    /** What each phase couldn't read (issues: in the Sync failed list too). */
+    failed?: Partial<Record<FetchPhase, number>>;
     error?: string;
   };
   /** Open issue tabs, their groups and pins, recent issues (shared/tabs.ts). */

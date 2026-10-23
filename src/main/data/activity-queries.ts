@@ -54,21 +54,23 @@ function eventSignal(event: StoredEvent): ActivitySignal | null {
   switch (event.type) {
     case 'status':
       return signal('status', `${event.from ?? '?'} → ${event.to ?? '?'}`);
-    case 'comment':
-      return signal('comment', 'comment');
+    case 'comment': {
+      const line = event.body?.trim().split('\n')[0];
+      return signal('comment', line ? `Comment: ${line}` : 'Comment');
+    }
     case 'created':
-      return signal('created', 'created');
+      return signal('created', 'Created the issue');
     case 'assigned':
-      return signal('assigned', 'assigned to self');
+      return signal('assigned', 'Assigned to you');
     case 'field':
       // Assigned to someone else (to the user is `assigned`).
       if ((event.field ?? '').toLowerCase() === 'assignee')
-        return signal('handoff', `assigned to ${event.to ?? 'nobody'}`);
+        return signal('handoff', `Handed to ${event.to ?? 'nobody'}`);
       // Logging time changes these; the worklog itself is the signal.
       return WORKLOG_FIELDS.has((event.field ?? '').toLowerCase())
         ? null
         : {
-            ...signal('field', event.field ?? 'field'),
+            ...signal('field', `Edited ${event.field ?? 'a field'}`),
             ...(event.field ? { field: event.field } : {}),
           };
     default:

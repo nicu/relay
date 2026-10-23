@@ -138,19 +138,15 @@ export function withoutKey(label: string, issueKey: string): string {
   return stripped || label;
 }
 
-/**
- * Status moves as one path (`Open → Approved → Code Review`), from their
- * `from → to` labels; a gap between moves keeps both ends.
- */
-export function statusPath(signals: readonly DraftEvidence[]): string {
-  const path: string[] = [];
-  for (const signal of signals) {
-    const [from, to] = signal.label.split(' → ');
-    if (path.at(-1) !== from) path.push(from);
-    if (to !== undefined) path.push(to);
-  }
-  return path.join(' → ');
+/** `6 status moves → Ready to test`: how many, and where they ended. */
+export function statusMovesLabel(signals: readonly DraftEvidence[]): string {
+  const last = signals.at(-1)?.label.split(' → ').at(-1);
+  return `${signals.length} status moves${last ? ` → ${last}` : ''}`;
 }
+
+/** A label as a sentence starts (signals of drafts made before were lower case). */
+export const sentence = (label: string) =>
+  label.charAt(0).toUpperCase() + label.slice(1);
 
 /** `13 commits on feature/PAY-995`: the branch when they share one. */
 export function commitsLabel(signals: readonly DraftEvidence[]): string {

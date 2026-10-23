@@ -21,7 +21,8 @@ import {
   draftSummary,
   evidenceTone,
   KINDS,
-  statusPath,
+  sentence,
+  statusMovesLabel,
   withoutKey,
   type DraftKind,
 } from '../view/draftShape';
@@ -113,7 +114,9 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
     />
   );
   const labelOf = (signal: DraftEvidence) =>
-    signal.commit ? withoutKey(signal.label, draft.issueKey) : signal.label;
+    signal.commit
+      ? withoutKey(signal.label, draft.issueKey)
+      : sentence(signal.label);
 
   /** One signal in its submenu, with its time (and a commit's short sha), in mono so they line up. */
   const signalRow = (signal: DraftEvidence): MenuEntry => ({
@@ -146,7 +149,7 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
         kind === 'commit'
           ? commitsLabel(signals)
           : kind === 'status'
-            ? statusPath(signals)
+            ? statusMovesLabel(signals)
             : `${signals.length} ${KINDS[kind].many}`,
       lead: lead(first),
       wide: true,
@@ -170,14 +173,6 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
   const entries = (): MenuEntry[] => [
     ...draftKinds(draft).map(kindRow),
     { separator: true },
-    {
-      label: 'Show on Activity',
-      lead: <Icon name="history" size="sm" />,
-      run: () =>
-        void runCommand('activity.showDay', {
-          day: isoDate(new Date(signalsDay)),
-        }),
-    },
     {
       label: 'Not right? Change the issue or day…',
       lead: <Icon name="pencil" size="sm" />,

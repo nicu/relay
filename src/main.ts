@@ -44,6 +44,9 @@ import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
+import { DEMO_DIR, demoSecrets, prepareDemo } from './main/demo';
+import { runDemoScript } from './main/demo/driver';
+import { seedDemo } from './main/demo/seed';
 import { registerAssistant } from './main/features/assistant';
 import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
 import { registerWindowIpc } from './main/windows/ipc';
@@ -84,6 +87,8 @@ function startApp() {
 
   // Set before the menu is built: "About / Hide / Quit Relay" read it.
   app.setName(APP_NAME);
+  // Demo mode: its own folder (and so its own lock), offline.
+  prepareDemo();
 
   // One app at a time (the MCP bridge above never gets here): a second launch
   // quits and the running one comes forward ('second-instance' below).
@@ -137,7 +142,7 @@ function startApp() {
       }),
       db,
       settings,
-      secrets: createSecrets(),
+      secrets: DEMO_DIR ? demoSecrets() : createSecrets(),
       accounts,
       // Dev: the bridge script under the plain Electron binary (its RunAsNode
       // fuse is on). Packaged: the app binary itself, with BRIDGE_FLAG.
@@ -153,6 +158,7 @@ function startApp() {
             },
     };
 
+    if (DEMO_DIR) seedDemo(context);
     // Feature modules register their commands and stores. Add new ones here.
     registerAppFeature(context);
     // Before the features that read the preferences at startup.
@@ -260,6 +266,7 @@ function startApp() {
     const connected =
       context.stores.get('jira.connection').status === 'connected';
     if (!connected || !openedAtLogin()) openStartWindow();
+    void runDemoScript(context);
 
     // On macOS, re-open a window when the Dock icon is clicked and none are open.
     app.on('activate', () => {

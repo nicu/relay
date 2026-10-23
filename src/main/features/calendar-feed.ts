@@ -1,3 +1,4 @@
+import { net } from 'electron';
 import {
   NO_CALENDAR_FEED,
   withFeedDaysOff,
@@ -54,7 +55,8 @@ export function registerCalendarFeed(context: AppContext) {
   let reading: Promise<void> | null = null;
   const read = async () => {
     const stored = secrets.get('calendar.feedUrl');
-    if (stored === null) return;
+    // Offline: the days read before stand.
+    if (stored === null || !net.isOnline()) return;
     const url = feedUrl(stored);
     if (!url) {
       update({ error: 'That isn’t a web address.' });

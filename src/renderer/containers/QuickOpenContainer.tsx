@@ -54,7 +54,16 @@ interface Row extends QuickOpenRowView {
  * completed as they're typed, and where else each matched), then Jira. A
  * number alone jumps to that issue in your project (2318 → ONE-2318).
  */
-export function QuickOpenContainer() {
+export function QuickOpenContainer({
+  standalone = false,
+}: {
+  /**
+   * In the spotlight's window (⌥Space from anywhere): always shown, reset
+   * as the window shows; closing hides the window, and a picked issue
+   * shows in the main window.
+   */
+  standalone?: boolean;
+} = {}) {
   // The key bar follows Show key hints (⌘/), as every list's does.
   const keyHintsShown = useStore('app.preferences')?.keyHints !== false;
   const { platform } = usePlatform();
@@ -63,7 +72,11 @@ export function QuickOpenContainer() {
   const { view } = useTabs();
   const connection = useStore('jira.connection');
   const me = connection.status === 'connected' ? connection.account.id : null;
-  const sheet = usePaletteSheet();
+  const palette = usePaletteSheet();
+  // In the spotlight, closing puts the window away.
+  const sheet = standalone
+    ? { ...palette, close: () => void runCommand('spotlight.hide', undefined) }
+    : palette;
   const { open, close, setActiveId } = sheet;
   const [groupId, setGroupId] = useState<string>();
   const [query, setQuery] = useState('');
@@ -87,8 +100,30 @@ export function QuickOpenContainer() {
     setFilter('all');
     sheet.show();
   };
-  useCommandHandler('view.quickOpen', (params) =>
-    open ? close() : show(params?.groupId),
+  useCommandHandler(
+    'view.quickOpen',
+    (params) => (open ? close() : show(params?.groupId)),
+    !standalone,
+  );
+  // The spotlight: shown from the start, and empty and focused each time
+  // its window shows.
+  const focusField = () =>
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>('[data-autofocus]')?.focus(),
+    );
+  useEffect(() => {
+    if (!standalone) return;
+    show();
+    focusField();
+    // Once, as the spotlight's window mounts.
+  }, []);
+  useCommandHandler(
+    'spotlight.shown',
+    () => {
+      show();
+      focusField();
+    },
+    standalone,
   );
 
   // Jira, once typing pauses: what isn't stored yet.
@@ -197,7 +232,8 @@ export function QuickOpenContainer() {
       meta: suggestion.hint,
       complete: suggestion.query,
     }));
-    if (suggestions.length > 0 || operators) {
+    // Settings opens in the main window, out of the spotlight's sight.
+    if ((suggestions.length > 0 || operators) && !standalone) {
       operatorRows.push({
         id: 'operators',
         key: '',
@@ -245,6 +281,8 @@ export function QuickOpenContainer() {
       void runCommand('issue.openInBrowser', { key: row.key });
     } else if (how === 'background') {
       void runCommand('tabs.open', { key: row.key, groupId });
+    } else if (standalone) {
+      void runCommand('spotlight.openIssue', { key: row.key });
     } else {
       void runCommand('issue.open', { key: row.key, groupId });
     }
@@ -329,6 +367,10 @@ export function QuickOpenContainer() {
         if (row) openRow(row, 'show');
       }}
       onDismiss={close}
+      // The window has the system's frosted glass on macOS and Windows.
+      inline={
+        standalone ? (platform === 'linux' ? 'solid' : 'glass') : undefined
+      }
     />
   );
 }

@@ -12,6 +12,8 @@ const TITLE_BAR_HEIGHT: Record<WindowKind, Record<Platform, number>> = {
   main: { macos: 44, windows: 40, linux: 46 },
   // The setup dialog uses one compact bar everywhere.
   setup: { macos: 40, windows: 40, linux: 40 },
+  // The spotlight has none.
+  spotlight: { macos: 0, windows: 0, linux: 0 },
 };
 
 // Mirrors --side / --text / --area from tokens.css so the very first frame
@@ -71,6 +73,19 @@ export function windowFrameOptions(
   frame: FrameStyle,
   kind: WindowKind,
 ): BrowserWindowConstructorOptions {
+  // The spotlight: no frame, and the system's frosted glass behind it where
+  // there is one (macOS vibrancy, Windows 11 acrylic; by the real OS, not a
+  // simulated frame); elsewhere see-through around its own opaque panel.
+  if (kind === 'spotlight') {
+    const clear = { frame: false, backgroundColor: '#00000000' };
+    if (process.platform === 'darwin') {
+      return { ...clear, vibrancy: 'popover', visualEffectState: 'active' };
+    }
+    if (process.platform === 'win32') {
+      return { ...clear, backgroundMaterial: 'acrylic' };
+    }
+    return { ...clear, transparent: true };
+  }
   const height = TITLE_BAR_HEIGHT[kind][frame.platform];
   const colors = firstPaintColors();
   const base: BrowserWindowConstructorOptions = {

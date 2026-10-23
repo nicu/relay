@@ -13,8 +13,11 @@ export type Platform = 'macos' | 'windows' | 'linux';
  */
 export type CaptionMode = 'overlay' | 'drawn' | 'frame';
 
-/** Which window this renderer is: the main app or the setup dialog. */
-export type WindowKind = 'main' | 'setup';
+/**
+ * Which window this renderer is: the main app, the setup dialog, or the
+ * spotlight (the issue palette from anywhere, ⌥Space).
+ */
+export type WindowKind = 'main' | 'setup' | 'spotlight';
 
 export interface WindowFrameInfo {
   platform: Platform;

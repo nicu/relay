@@ -41,6 +41,15 @@ export type NotifyFor = 'inbox' | 'rules' | 'off';
 export interface Preferences {
   // General
   openAtLogin: boolean;
+  /**
+   * The global shortcut that shows the spotlight (⌘P's issue palette from
+   * any app), as an Electron accelerator; `off`: none.
+   */
+  spotlightShortcut:
+    | 'off'
+    | 'Alt+Space'
+    | 'Control+Space'
+    | 'Shift+CommandOrControl+Space';
   /** `last`: where the window was when the app last closed. */
   openTo: 'last' | 'needs-me' | 'my-work' | 'week' | 'rules';
   showInMenuBar: boolean;
@@ -171,6 +180,7 @@ export const keepWindow = (prefs: Pick<Preferences, 'keepDays'>) =>
 /** Today's behaviour: a fresh install changes nothing. */
 export const DEFAULT_PREFERENCES: Preferences = {
   openAtLogin: false,
+  spotlightShortcut: 'Alt+Space',
   openTo: 'last',
   showInMenuBar: false,
   dockBadge: 'unread',
@@ -390,6 +400,11 @@ export function normalizePreferences(value: unknown): Preferences {
   }
   return {
     openAtLogin: bool(v.openAtLogin, d.openAtLogin),
+    spotlightShortcut: oneOf(
+      v.spotlightShortcut,
+      ['off', 'Alt+Space', 'Control+Space', 'Shift+CommandOrControl+Space'],
+      d.spotlightShortcut,
+    ),
     openTo: oneOf(
       // The Rules page was called Flow.
       v.openTo === 'flow' ? 'rules' : v.openTo,
@@ -674,6 +689,23 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Open at login',
             description: 'Start in the background when you log in.',
             control: { type: 'toggle', pref: 'openAtLogin' },
+          },
+          {
+            id: 'general.spotlightShortcut',
+            label: 'Search from anywhere',
+            paletteLabel: 'Global search shortcut',
+            description:
+              'Opens Go to issue over any app, while Relay runs: comments, operators and all.',
+            control: {
+              type: 'segmented',
+              pref: 'spotlightShortcut',
+              options: [
+                { label: 'Off', value: 'off' },
+                { label: '⌥Space', value: 'Alt+Space' },
+                { label: '⌃Space', value: 'Control+Space' },
+                { label: '⇧⌘Space', value: 'Shift+CommandOrControl+Space' },
+              ],
+            },
           },
           {
             id: 'general.openTo',

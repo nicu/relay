@@ -19,13 +19,31 @@ import styles from './Palette.module.css';
  */
 export function PaletteDialog({
   label,
+  inline,
   onDismiss,
   children,
 }: {
   label: string;
+  /**
+   * The window's whole content instead (the spotlight), no scrim: `glass`
+   * over the window's native frosted glass (a light tint, the window's own
+   * corners and shadow), `solid` where there is none.
+   */
+  inline?: 'glass' | 'solid';
   onDismiss: () => void;
   children: ReactNode;
 }) {
+  if (inline) {
+    return (
+      <div
+        role="dialog"
+        aria-label={label}
+        className={`${styles.dialog} ${styles.inline} ${styles[inline]}`}
+      >
+        {children}
+      </div>
+    );
+  }
   return (
     <Floating
       anchor="sheet"

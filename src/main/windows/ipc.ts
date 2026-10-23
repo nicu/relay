@@ -68,8 +68,9 @@ export function registerWindowIpc(
     const win = senderWindow(event);
     if (!win) return;
     nativeTheme.themeSource = colors.themeSource;
-    win.setBackgroundColor(colors.background);
     const frame = frameOf(event.sender);
+    // The spotlight keeps a clear background: its glass shows through.
+    if (frame.kind !== 'spotlight') win.setBackgroundColor(colors.background);
     if (frame.platform === 'windows' && frame.captions === 'overlay') {
       win.setTitleBarOverlay({
         color: colors.surface,

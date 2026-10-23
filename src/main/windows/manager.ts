@@ -24,6 +24,21 @@ const KIND_OPTIONS: Record<WindowKind, BrowserWindowConstructorOptions> = {
     maximizable: false,
     fullscreenable: false,
   },
+  // Over everything, everywhere, never in the Dock or taskbar; shown and
+  // hidden by the spotlight feature.
+  // As tall as its palette (`spotlight.resize`): the glass behind fits it.
+  spotlight: {
+    width: 680,
+    height: 120,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: true,
+    ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
+  },
 };
 
 /**
@@ -71,6 +86,11 @@ export class WindowManager {
     return this.create(kind);
   }
 
+  /** The window of this kind, created (and left hidden) if needed. */
+  prepare(kind: WindowKind) {
+    return this.get(kind) ?? this.create(kind);
+  }
+
   close(kind: WindowKind) {
     this.get(kind)?.close();
   }
@@ -110,7 +130,10 @@ export class WindowManager {
     win.on('closed', () => {
       if (this.windows.get(kind) === win) this.windows.delete(kind);
     });
-    win.once('ready-to-show', () => win.show());
+    // The spotlight stays hidden until its shortcut shows it.
+    win.once('ready-to-show', () => {
+      if (kind !== 'spotlight') win.show();
+    });
     // A renderer that throws before devtools open leaves only a blank
     // window; its errors land in the terminal instead.
     win.webContents.on('console-message', (event) => {

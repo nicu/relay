@@ -615,6 +615,20 @@ export interface CommandMap {
   'issue.addLink': Spec;
   /** ⌘P: go to an issue, recent first; `groupId` opens the pick into a group. */
   'view.quickOpen': Spec<{ groupId?: string } | undefined>;
+  /**
+   * The spotlight (preference `spotlightShortcut`, ⌥Space from anywhere):
+   * ⌘P's issue palette in its own window over everything; shows it, or
+   * hides it when it has focus.
+   */
+  'spotlight.toggle': Spec;
+  /** Hides the spotlight (Esc, a click elsewhere). */
+  'spotlight.hide': Spec;
+  /** From the spotlight: hides it and shows the issue in the main window. */
+  'spotlight.openIssue': Spec<{ key: string }>;
+  /** Sent to the spotlight as it shows: the palette starts empty, focused. */
+  'spotlight.shown': Spec;
+  /** The spotlight's palette is this tall: its window (and glass) follows. */
+  'spotlight.resize': Spec<{ height: number }>;
 
   // Window UI
   'view.toggleSidebar': Spec;
@@ -1116,6 +1130,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Go to Issue…',
     palette: { section: 'go' },
   },
+  'spotlight.toggle': { host: 'main', title: 'Search Issues from Anywhere' },
+  'spotlight.hide': { host: 'main', title: 'Hide Search' },
+  'spotlight.openIssue': { host: 'main', title: 'Open Issue' },
+  'spotlight.shown': { host: 'window', title: 'Search Shown' },
+  'spotlight.resize': { host: 'main', title: 'Fit Search' },
   'issue.copyKey': {
     host: 'main',
     title: 'Copy Key',

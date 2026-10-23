@@ -584,6 +584,16 @@ export function registerIssues(
         const rows = [...results.values()].filter(
           (row): row is IssueDetailsRow => !(row instanceof Error),
         );
+        // A key Jira wouldn't give is listed as the issue's failed read,
+        // as its own refresh's would be; one read now clears an earlier one.
+        for (const [key, result] of results) {
+          if (result instanceof Error) {
+            console.warn(`[fetch] ${key} could not be read`, result.message);
+            sync.recordFailure(topics.issue(key), result);
+          } else {
+            sync.recordSuccess(topics.issue(key));
+          }
+        }
         // Rows refresh in place; one not stored (an open tab whose row was
         // cleared) is stored, as when it's read on its own.
         const fetched = rows.flatMap((row) => (row.issue ? [row.issue] : []));

@@ -7,6 +7,7 @@ const MATCH_LABELS = {
   description: 'Description',
   comments: 'Comments',
   field: 'Field',
+  activity: 'Activity',
 };
 
 /** The key bar's tip while searching: operators narrow the issues. */

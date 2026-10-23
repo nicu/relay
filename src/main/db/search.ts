@@ -3,6 +3,7 @@ import type {
   Issue,
   IssueSearchResult,
 } from '../../shared/data/models';
+import { formatDuration } from '../../shared/calendar';
 import { parseSearch } from '../../shared/issue-search';
 import { transaction, type Database } from './database';
 import { ISSUE_COLUMNS, toIssue, type IssueRow } from './issues';
@@ -71,6 +72,44 @@ function excerptOf(text: string, needles: string[]): ExcerptRun[] | null {
     );
 }
 
+/**
+ * One thing someone did on an issue, in a few words: "logged 2h",
+ * "Status: To Do → Done", "assigned to Ana Pop", their comment's start.
+ */
+function activityText(kind: string, detail: string): string | null {
+  if (kind === 'worklog') {
+    const seconds = Number(detail);
+    return seconds > 0 ? `logged ${formatDuration(seconds)}` : 'logged work';
+  }
+  let payload: Record<string, unknown> = {};
+  try {
+    payload = JSON.parse(detail) as Record<string, unknown>;
+  } catch {
+    // An event without its details: its kind still says what happened.
+  }
+  const text = (key: string) =>
+    typeof payload[key] === 'string' ? (payload[key] as string) : '';
+  switch (kind) {
+    case 'status':
+      return `Status: ${text('from')} → ${text('to')}`;
+    case 'comment':
+    case 'mention': {
+      const excerpt = excerptOf(text('body'), []);
+      return excerpt ? excerpt.map((run) => run.text).join('') : 'commented';
+    }
+    case 'assigned':
+      return text('to') ? `assigned to ${text('to')}` : 'changed the assignee';
+    case 'created':
+      return 'created it';
+    case 'link':
+      return text('linkedKey') ? `linked ${text('linkedKey')}` : 'linked it';
+    case 'field':
+      return text('field') ? `changed ${text('field')}` : 'changed it';
+    default:
+      return null;
+  }
+}
+
 export interface SearchRepository {
   /**
    * Stored issues matching `text`: its words in their key, summary,
@@ -96,6 +135,7 @@ type SearchRow = IssueRow & {
   description_hit?: string;
   comments_hit?: string;
   from_hit?: string | null;
+  from_act?: string | null;
   rich_fields?: string | null;
   field_screen?: string | null;
 };
@@ -189,6 +229,7 @@ export function createSearchRepository(
           ]
         : []),
       ...(plan.fromComment ? [`${plan.fromComment} AS from_hit`] : []),
+      ...(plan.fromActivity ? [`${plan.fromActivity} AS from_act`] : []),
       ...(plan.field
         ? [
             '(SELECT rich_fields FROM issue_details WHERE key = i.key) AS rich_fields',
@@ -251,6 +292,20 @@ export function createSearchRepository(
         ],
       };
     };
+    // No comment by them: what they did last (logged work, a change).
+    const activity = () => {
+      if (!row.from_act) return undefined;
+      const [author, kind, detail = ''] = row.from_act.split('\u0001');
+      const what = activityText(kind, detail);
+      if (!what) return undefined;
+      return {
+        field: 'activity' as const,
+        excerpt: [
+          ...(author ? [{ text: author, hit: true }, { text: ': ' }] : []),
+          { text: what },
+        ],
+      };
+    };
     const description = () => {
       const excerpt = row.description_hit && runs(row.description_hit);
       return excerpt ? { field: 'description' as const, excerpt } : undefined;
@@ -267,6 +322,7 @@ export function createSearchRepository(
         : []),
       ...(plan.scoped.has('description') ? [description] : []),
       from,
+      activity,
     ];
     for (const find of asked) {
       const found = find();

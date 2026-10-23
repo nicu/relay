@@ -252,7 +252,7 @@ export function startMcpHttpServer(
       options.mode === 'read-write' && client.access === 'read-write';
     const tools = options.toolset
       .tools()
-      .filter((tool) => tool.mode === 'read' || canWrite)
+      .filter((tool) => tool.mode !== 'write' || canWrite)
       .filter((tool) => tool.available?.() ?? true);
     registerTools(server, tools, { client, canWrite }, log);
 

@@ -21,6 +21,13 @@ export function TurnCallsContainer({
 }) {
   const [open, setOpen] = useState(false);
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(new Set());
+  const [rawIds, setRawIds] = useState<ReadonlySet<string>>(new Set());
+  const flip = (id: string) => (was: ReadonlySet<string>) => {
+    const next = new Set(was);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  };
   if (calls.length === 0 && !timing) return null;
   return (
     <TurnCallsPresenter
@@ -35,15 +42,10 @@ export function TurnCallsContainer({
       }
       open={open}
       openIds={openIds}
+      rawIds={rawIds}
       onToggle={() => setOpen((was) => !was)}
-      onToggleCall={(id) =>
-        setOpenIds((was) => {
-          const next = new Set(was);
-          if (next.has(id)) next.delete(id);
-          else next.add(id);
-          return next;
-        })
-      }
+      onToggleCall={(id) => setOpenIds(flip(id))}
+      onToggleRaw={(id) => setRawIds(flip(id))}
     />
   );
 }

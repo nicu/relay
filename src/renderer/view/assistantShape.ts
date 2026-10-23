@@ -489,11 +489,32 @@ export interface TurnCallView {
   detail: string;
   running: boolean;
   failed: boolean;
-  /** The tool and its input, as code. */
+  /** Its input, readable: `from 2026-10-23 · to 2026-10-24`. */
+  args: string;
+  /** What it returned, readable: values, rows, or text; absent while it runs. */
+  result?: CallValueView[];
+  /** The tool and its input, as code (Raw). */
   input: string;
-  /** What it returned, as code (its first lines); absent while it runs. */
+  /** What it returned, as code (its first lines; Raw); absent while it runs. */
   output?: string;
 }
+
+/** A piece of a tool's result, drawn readable (`TurnCallsPresenter`). */
+export type CallValueView =
+  /** Plain values: `total 3`, `from 2026-10-23`. */
+  | { kind: 'fields'; fields: { name: string; value: string }[] }
+  /** A list of things (issues, drafts, worklogs), a row each. */
+  | {
+      kind: 'rows';
+      title: string;
+      rows: { lead?: string; text: string; meta?: string }[];
+      /** How many more than shown. */
+      more: number;
+    }
+  /** An empty list: "No drafts". */
+  | { kind: 'empty'; text: string }
+  /** Text that isn't JSON (a file, a diff, an error): as code. */
+  | { kind: 'text'; text: string };
 
 /** A duration as the chat says it: "0.3s", "12s", "1m 05s". */
 function seconds(ms: number) {
@@ -520,6 +541,125 @@ function callOutput(output: string) {
     : text;
 }
 
+/** Rows a list shows, then `+N more`. */
+const ROWS_SHOWN = 12;
+/** A value cut to this in a field or a row. */
+const VALUE_CHARS = 120;
+
+/** A scalar as words: dates and times stay, booleans read yes/no. */
+function scalar(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  if (typeof value === 'boolean') return value ? 'yes' : 'no';
+  if (typeof value === 'number') return String(value);
+  if (typeof value === 'string') {
+    const text = value.replace(/\s+/g, ' ').trim();
+    return text.length > VALUE_CHARS ? `${text.slice(0, VALUE_CHARS)}…` : text;
+  }
+  // A small object with a name (a status, a person): its name.
+  if (typeof value === 'object' && !Array.isArray(value)) {
+    const named = value as Record<string, unknown>;
+    for (const key of ['name', 'label', 'title', 'key']) {
+      if (typeof named[key] === 'string') return scalar(named[key]);
+    }
+  }
+  return null;
+}
+
+/** `startedAt` → `started at`, `totalSeconds` → `total seconds`. */
+const words = (name: string) =>
+  name
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .toLowerCase();
+
+/** The input as one line: `from 2026-10-23 · to 2026-10-24`. */
+function argsLine(input: unknown) {
+  if (!input || typeof input !== 'object') return scalar(input) ?? '';
+  return Object.entries(input as Record<string, unknown>)
+    .flatMap(([name, value]) => {
+      const text = Array.isArray(value)
+        ? plural(value.length, 'item')
+        : scalar(value);
+      return text ? [`${words(name)} ${text}`] : [];
+    })
+    .join(' · ');
+}
+
+/** Fields whose value leads a row, then its text. */
+const LEAD_FIELDS = ['key', 'issueKey', 'id', 'sha'];
+const TEXT_FIELDS = [
+  'summary',
+  'title',
+  'name',
+  'subject',
+  'label',
+  'path',
+  'message',
+  'text',
+  'body',
+];
+
+/** One thing in a list as a row: its key, its summary, a few other values. */
+function rowOf(item: unknown) {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) {
+    return { text: scalar(item) ?? JSON.stringify(item) };
+  }
+  const record = item as Record<string, unknown>;
+  const lead = LEAD_FIELDS.find((name) => typeof record[name] === 'string');
+  const textName = TEXT_FIELDS.find((name) => scalar(record[name]));
+  const meta = Object.entries(record)
+    .filter(([name]) => name !== lead && name !== textName)
+    .flatMap(([name, value]) => {
+      const text = scalar(value);
+      return text && text.length <= 40 ? [`${words(name)} ${text}`] : [];
+    })
+    .slice(0, 3)
+    .join(' · ');
+  return {
+    ...(lead ? { lead: String(record[lead]) } : {}),
+    text: textName ? (scalar(record[textName]) ?? '') : '',
+    ...(meta ? { meta } : {}),
+  };
+}
+
+/** A list as rows (or "No …"), titled by what it holds. */
+function listOf(title: string, items: unknown[]): CallValueView {
+  if (items.length === 0) return { kind: 'empty', text: `No ${words(title)}` };
+  return {
+    kind: 'rows',
+    title: words(title),
+    rows: items.slice(0, ROWS_SHOWN).map(rowOf),
+    more: Math.max(0, items.length - ROWS_SHOWN),
+  };
+}
+
+/** What a tool returned, readable: its values, its lists, or its text. */
+export function resultView(output: string): CallValueView[] {
+  let value: unknown;
+  try {
+    value = JSON.parse(output);
+  } catch {
+    return [{ kind: 'text', text: callOutput(output) }];
+  }
+  if (Array.isArray(value)) return [listOf('results', value)];
+  if (!value || typeof value !== 'object') {
+    return [{ kind: 'text', text: String(value) }];
+  }
+  const fields: { name: string; value: string }[] = [];
+  const lists: CallValueView[] = [];
+  for (const [name, item] of Object.entries(value as Record<string, unknown>)) {
+    if (Array.isArray(item)) lists.push(listOf(name, item));
+    else {
+      const text = scalar(item);
+      if (text) fields.push({ name: words(name), value: text });
+    }
+  }
+  return [
+    ...(fields.length ? [{ kind: 'fields' as const, fields }] : []),
+    ...lists,
+  ];
+}
+
 /** A call of the running turn. */
 export function callView(call: TurnCall): TurnCallView {
   const running = call.output === undefined;
@@ -530,8 +670,16 @@ export function callView(call: TurnCall): TurnCallView {
     detail: running ? 'running…' : call.failed ? `failed · ${ms}` : ms,
     running,
     failed: !!call.failed,
+    args: argsLine(call.input),
     input: callInput(call.name, call.input),
-    ...(running ? {} : { output: callOutput(call.output ?? '') }),
+    ...(running
+      ? {}
+      : {
+          result: call.failed
+            ? [{ kind: 'text' as const, text: call.output ?? '' }]
+            : resultView(call.output ?? ''),
+          output: callOutput(call.output ?? ''),
+        }),
   };
 }
 
@@ -547,6 +695,8 @@ function storedCallView(
     detail: tool.ms === undefined ? '' : seconds(tool.ms),
     running: false,
     failed: message.text.startsWith('Error:'),
+    args: argsLine(tool.input),
+    result: resultView(message.text),
     input: callInput(tool.name, tool.input),
     output: callOutput(message.text),
   };

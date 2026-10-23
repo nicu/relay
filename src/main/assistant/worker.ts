@@ -39,7 +39,7 @@ const MAX_STEPS = 12;
  * question: which are linked, so it never says it has no code.
  */
 const codeOnDemandNote = (names: string[]) =>
-  `Linked repositories: ${names.join(', ')}. No code was read for this question yet. Answer from Jira and Relay's tools; when the answer needs their code, call ask_for_repository and the user picks which to read.`;
+  `Linked repositories: ${names.join(', ')}. No code was read for this question yet. Answer from Jira and Relay's tools; when the answer needs their code, call ask_for_repository and the user picks which to read. Never ask which repository in your answer: only ask_for_repository shows the user the choice.`;
 
 /** A tool result kept for later turns (and shown with the answer) is cut to this. */
 const KEPT_OUTPUT = 4000;
@@ -163,7 +163,7 @@ async function runTurn(turn: StartTurn) {
     if (codeOnDemand) {
       tools.ask_for_repository = dynamicTool({
         description:
-          "Call only when answering needs the linked repositories' code (what the code does, a change, a file). The user is asked which repository to read and the question is answered again with it. Don't call it for anything Jira or Relay's tools answer (issues, comments, rules).",
+          "Call only when answering needs the linked repositories' code (what the code does, a change, a file). The user picks which repository to read in a picker and the question is answered again with it; never ask them in words. Don't call it for anything Jira or Relay's tools answer (issues, comments, rules, worklogs, timesheet drafts).",
         inputSchema: jsonSchema({ type: 'object', properties: {} }),
         execute: () => {
           wantsCode = true;
@@ -463,6 +463,16 @@ function describeCall(tool: string, input: unknown) {
       return 'Listing issues';
     case 'get_worklogs':
       return 'Reading worklogs';
+    case 'get_activity':
+      return 'Reading your activity';
+    case 'get_timesheet_drafts':
+      return 'Reading timesheet drafts';
+    case 'generate_timesheet_drafts':
+      return 'Making timesheet drafts';
+    case 'add_timesheet_drafts':
+      return 'Adding timesheet drafts';
+    case 'discard_timesheet_drafts':
+      return 'Discarding timesheet drafts';
     case 'rules_list':
     case 'rules_get':
       return 'Reading the rules';

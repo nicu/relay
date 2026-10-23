@@ -152,6 +152,14 @@ export interface Preferences {
   quickActions: QuickActionPref[] | null;
   /** Answers and drafts may read the linked repositories. */
   useCode: boolean;
+  /**
+   * What the Assistant may change: `read` (the default) only reads;
+   * `read-write` also gets the MCP server's write tools (timesheet drafts,
+   * Jira changes, Inbox triage), whatever the MCP server's own mode.
+   */
+  assistantAccess: 'read' | 'read-write';
+  /** With `read-write`: its writes wait in Inbox for your OK, as MCP's do. */
+  assistantAskBeforeWrite: boolean;
 }
 
 export type PreferenceKey = keyof Preferences;
@@ -217,6 +225,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   projectRepos: {},
   quickActions: null,
   useCode: true,
+  assistantAccess: 'read',
+  assistantAskBeforeWrite: true,
 };
 
 const isTime = (value: unknown): value is ClockTime =>
@@ -493,6 +503,15 @@ export function normalizePreferences(value: unknown): Preferences {
     projectRepos: projectRepos(v.projectRepos),
     quickActions: quickActions(v.quickActions),
     useCode: bool(v.useCode, d.useCode),
+    assistantAccess: oneOf(
+      v.assistantAccess,
+      ['read', 'read-write'],
+      d.assistantAccess,
+    ),
+    assistantAskBeforeWrite: bool(
+      v.assistantAskBeforeWrite,
+      d.assistantAskBeforeWrite,
+    ),
   };
 }
 
@@ -1298,6 +1317,33 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'Lets answers and drafts read branches, commits and files linked to the issue.',
             control: { type: 'toggle', pref: 'useCode' },
+          },
+        ],
+      },
+      {
+        title: 'Changes',
+        rows: [
+          {
+            id: 'assistant.access',
+            label: 'Assistant can',
+            paletteLabel: 'Assistant access',
+            description:
+              'Read & write lets it make timesheet drafts, change issues, comment, log work and triage Inbox, as an MCP client with write access can.',
+            control: {
+              type: 'segmented',
+              pref: 'assistantAccess',
+              options: [
+                { label: 'Read', value: 'read' },
+                { label: 'Read & write', value: 'read-write' },
+              ],
+            },
+          },
+          {
+            id: 'assistant.askBeforeWrite',
+            label: 'Ask before changes',
+            description:
+              'Its changes wait in Inbox for your OK. Timesheet drafts and triage run directly: drafts stay here until you accept them.',
+            control: { type: 'toggle', pref: 'assistantAskBeforeWrite' },
           },
         ],
       },

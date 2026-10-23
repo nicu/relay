@@ -1,7 +1,8 @@
 // Auto's last step, in the worker (git never runs in main): of the
 // repositories main sent (repositories.ts › repoCandidates), the only one
 // linked, or those whose branch name or commits name the issue; else it
-// asks (`unsure`), or for a turn nobody can be asked about, reads all.
+// asks (`unsure`, an issue's chat), or reads all (a general chat, or a turn
+// nobody can be asked about).
 
 import type {
   Repository,
@@ -73,11 +74,15 @@ export async function resolveRepos(
       return { repos: withKey.map(codeRepo), resolution: 'key' };
   }
   if (askWhenUnsure) return { repos: [], resolution: 'none', unsure: true };
+  // No issue to look for (a general chat): all of them, as expected, so
+  // nothing to say.
   return {
     repos: repos.map(codeRepo),
     resolution: 'all',
-    note: issueKey
-      ? `No code mentions ${issueKey.trim()} yet; read every linked repository.`
-      : 'Read every linked repository.',
+    ...(issueKey
+      ? {
+          note: `No code mentions ${issueKey.trim()} yet; read every linked repository.`,
+        }
+      : {}),
   };
 }

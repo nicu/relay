@@ -58,7 +58,7 @@ const messageOf = (error: unknown) =>
 export function tool<S extends ZodRawShape>(def: {
   name: string;
   description: string;
-  mode: 'read' | 'write';
+  mode: McpToolDef['mode'];
   /** False: switched off in Settings; the sentence says how to turn it on. */
   available?: { now: () => boolean; off: string };
   input: S;
@@ -171,7 +171,8 @@ const READ_ONLY =
 export function requireWriteMode(deps: McpToolDeps, caller: McpCaller) {
   if (
     !caller.canWrite ||
-    deps.stores.get('app.preferences').mcpMode !== 'read-write'
+    (!caller.local &&
+      deps.stores.get('app.preferences').mcpMode !== 'read-write')
   ) {
     throw new Error(READ_ONLY);
   }
@@ -188,7 +189,10 @@ export async function writeOrAsk(
   input: { tool: string; args: unknown; call: McpWriteCall; summary: string },
 ): Promise<McpToolResult> {
   requireWriteMode(deps, caller);
-  if (!deps.stores.get('app.preferences').mcpAskBeforeWrite) {
+  const askFirst =
+    caller.local?.askFirst ??
+    deps.stores.get('app.preferences').mcpAskBeforeWrite;
+  if (!askFirst) {
     return ok(await performMcpCall(callDeps(deps), input.call, input.summary));
   }
   const request = deps.requests.create({
@@ -207,6 +211,18 @@ export async function writeOrAsk(
     requestId: request.id,
     message: `Nothing changed yet: ${input.summary} waits for the user's approval in Inbox. Check it with get_request { "id": "${request.id}" }; it expires after 24 hours if nobody decides.`,
   });
+}
+
+/**
+ * A change that stays in Relay (timesheet drafts): runs for any caller,
+ * read-only ones too, since nothing reaches Jira.
+ */
+export function runLocal(
+  deps: McpToolDeps,
+  call: McpWriteCall,
+  summary: string,
+) {
+  return performMcpCall(callDeps(deps), call, summary);
 }
 
 /** A write that runs directly (triage). */

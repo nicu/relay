@@ -33,6 +33,11 @@ export type MenuEntry =
       find?: (query: string) => Promise<MenuEntry[]>;
       /** Its submenu as wide as a menu with a summary (long rows: commits). */
       wide?: boolean;
+      /**
+       * An overflow submenu (More recipes): a search through it leaves its
+       * name out of what it finds's path, which says only where things are.
+       */
+      overflow?: boolean;
       run: () => void;
     }
   | { separator: true }

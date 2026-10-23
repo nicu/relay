@@ -168,9 +168,10 @@ function MenuContainer({ request }: { request: MenuRequest }) {
   );
 }
 
-/** A search result: an entry, with the submenus it's in before its label. */
+/** A search result: an entry, with the submenus it's in (`Status › …`). */
 interface Found {
   entry: Item;
+  /** The submenus it's in, outermost first; empty at this level. */
   path: string;
 }
 
@@ -182,20 +183,22 @@ async function search(
   entries: MenuEntry[],
   needle: string,
   load: (item: Item) => Promise<MenuEntry[]>,
-  path = '',
+  path: string[] = [],
   depth = 2,
 ): Promise<Found[]> {
   const found: Found[] = [];
   for (const entry of entries) {
     if (!isItem(entry)) continue;
-    if (entry.label.toLowerCase().includes(needle)) found.push({ entry, path });
+    if (entry.label.toLowerCase().includes(needle))
+      found.push({ entry, path: path.join(' › ') });
     if (entry.submenu && depth > 0) {
       found.push(
         ...(await search(
           await load(entry),
           needle,
           load,
-          `${path}${entry.label} › `,
+          // An overflow submenu (More recipes) says nothing of where.
+          entry.overflow ? path : [...path, entry.label],
           depth - 1,
         )),
       );
@@ -477,7 +480,8 @@ function MenuLevel({
               {entry.header}
             </PaletteHeading>
           );
-        const label = `${path}${entry.label}`;
+        // Where it lives first, quieter and shortening; what was found whole.
+        const label = entry.label;
         return (
           <PaletteItem
             key={index}
@@ -490,6 +494,7 @@ function MenuLevel({
             issueKey={entry.issueKey}
             label={label}
             match={needle ? matchIn(label, needle) : undefined}
+            path={path || undefined}
             meta={entry.meta}
             metaMono={entry.metaMono}
             status={entry.status}

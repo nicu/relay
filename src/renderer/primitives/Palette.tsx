@@ -178,6 +178,7 @@ export function PaletteItem({
   keyLead,
   label,
   match,
+  path,
   excerpt,
   meta,
   metaMono,
@@ -202,6 +203,12 @@ export function PaletteItem({
   label: string;
   /** The matched run of `label`, `[start, end)`, drawn in the accent. */
   match?: [number, number];
+  /**
+   * Where a found row lives (a searched menu's submenus: `Status`,
+   * `Ask the Assistant`), before the label and quieter; only it shortens,
+   * so the label stays whole.
+   */
+  path?: string;
   /** "Description", and its words around the match (`hit` drawn in the accent). */
   excerpt?: { label: string; runs: { text: string; hit?: boolean }[] };
   meta?: string;
@@ -230,7 +237,10 @@ export function PaletteItem({
           </span>
         </span>
       )}
-      <span className={styles.label}>{labelRuns(label, match)}</span>
+      {path && <span className={styles.where}>{`${path} ›`}</span>}
+      <span className={path ? `${styles.label} ${styles.found}` : styles.label}>
+        {labelRuns(label, match)}
+      </span>
     </>
   );
   const classes = [

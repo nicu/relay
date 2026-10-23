@@ -254,6 +254,23 @@
   color: var(--muted);
 }
 
+/* Where a found row lives (`Ask the Assistant ›`), before its label and
+   quieter: the only part that shortens, so what's found stays whole. */
+.where {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* After a path: never squeezed by it, only cut at the row's width. */
+.found {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
 .mark {
   background: none;
   color: var(--sel-ink);

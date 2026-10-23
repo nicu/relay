@@ -96,12 +96,14 @@ export function registerOffline(
     let phase: Phase = 'details';
     let done = 0;
     let total = keys.length;
+    let finished: Partial<Record<Phase, number>> = {};
     const report = () =>
       stores.set('issues.fetchEverything', {
         running: true,
         phase,
         done,
         total,
+        finished,
       });
     const finish = (stored: number) => {
       stores.set('issues.fetchEverything', {
@@ -109,10 +111,12 @@ export function registerOffline(
         phase,
         done,
         total,
+        finished,
       });
       return stored;
     };
     const start = (next: Phase, count: number) => {
+      if (next !== phase) finished = { ...finished, [phase]: done };
       phase = next;
       done = 0;
       total = count;
@@ -188,6 +192,7 @@ export function registerOffline(
         phase,
         done,
         total,
+        finished,
         error: error instanceof Error ? error.message : String(error),
       });
       throw error;

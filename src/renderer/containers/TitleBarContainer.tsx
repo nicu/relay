@@ -14,7 +14,7 @@ import { HistoryNavPresenter } from '../presenters/HistoryNavPresenter';
 import { PanelTogglePresenter } from '../presenters/PanelTogglePresenter';
 import { SyncStatusPresenter } from '../presenters/SyncStatusPresenter';
 import { OutboxPopoverPresenter } from '../presenters/OutboxPopoverPresenter';
-import { fetchProgress } from '../view/fetchEverything';
+import { fetchHeading, fetchProgress } from '../view/fetchEverything';
 import {
   outboxHeading,
   outboxRows,
@@ -53,11 +53,13 @@ export function TitleBarContainer({
   );
   const waiting = outbox.entries.length;
   const listed = waiting + failures.length;
+  // Fetch Everything's progress opens from the status too, on every page.
+  const openable = listed > 0 || fetchAll.running;
 
-  // The changes not in Jira and what failed to sync, under the status; it
-  // closes once they're all in.
+  // The changes not in Jira and what failed to sync, and Fetch Everything's
+  // progress, under the status; it closes once they're all done.
   const [open, setOpen] = useState(false);
-  const shown = open && listed > 0;
+  const shown = open && openable;
   const popoverRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLSpanElement>(null);
   const [statusAt, setStatusAt] = useState<HTMLSpanElement | null>(null);
@@ -68,9 +70,11 @@ export function TitleBarContainer({
       setStatusAt(statusRef.current);
       setOpen((was) => !was);
     },
-    listed > 0,
+    openable,
   );
-  const heading = outboxHeading(syncState, outbox, failures.length);
+  const heading = fetchAll.running
+    ? fetchHeading(fetchAll)
+    : outboxHeading(syncState, outbox, failures.length);
 
   // macOS: traffic lights sit over the sidebar column (hidden in fullscreen).
   // Windows / GNOME: app mark + ≡ menu on the left, window buttons on the right.
@@ -169,11 +173,20 @@ export function TitleBarContainer({
                     if (failures.length)
                       void runCommand('sync.retryFailed', undefined);
                   }}
+                  onStop={
+                    fetchAll.running
+                      ? () =>
+                          void runCommand(
+                            'issues.cancelFetchEverything',
+                            undefined,
+                          )
+                      : undefined
+                  }
                 />
               )
             }
             onOpen={
-              listed
+              openable
                 ? () => void runCommand('outbox.showChanges', undefined)
                 : undefined
             }

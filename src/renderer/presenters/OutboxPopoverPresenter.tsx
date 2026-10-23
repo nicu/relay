@@ -2,14 +2,18 @@ import type { Ref } from 'react';
 import {
   Button,
   ChangeRow,
+  Dot,
   Icon,
+  Spinner,
   Popover,
   SyncMark,
   Text,
+  ToneIcon,
   type IconName,
   type FloatingAnchor,
 } from '../primitives';
 import type { Topic } from '../../shared/data/topics';
+import type { FetchStepView } from '../view/fetchEverything';
 import styles from './OutboxPopoverPresenter.module.css';
 
 export interface OutboxRowView {
@@ -50,7 +54,8 @@ export interface SyncFailureRowView {
 /**
  * The changes not in Jira yet, under the title bar's status: what the state
  * means, each change (open it, retry it, discard it), what failed to sync
- * (try it again, dismiss it), and Try now.
+ * (try it again, dismiss it), and Try now. While Fetch Everything runs it
+ * leads with that run's progress, and Stop.
  */
 export function OutboxPopoverPresenter({
   anchor,
@@ -58,6 +63,7 @@ export function OutboxPopoverPresenter({
   title,
   meta,
   sentence,
+  steps,
   rows,
   failures,
   popoverRef,
@@ -69,12 +75,15 @@ export function OutboxPopoverPresenter({
   onRetryFailure,
   onDismissFailure,
   onTryNow,
+  onStop,
 }: {
   icon: IconName;
   /** "Offline", "Sending", "Not saved". */
   title: string;
   meta?: string;
   sentence: string;
+  /** A long run's phases (Fetch Everything), each with how far it got. */
+  steps?: FetchStepView[];
   rows: OutboxRowView[];
   failures: SyncFailureRowView[];
   /** Under the title bar's status, right-aligned with it. */
@@ -91,6 +100,8 @@ export function OutboxPopoverPresenter({
   /** Forgets the failure (an issue that's gone) until it's refreshed by hand. */
   onDismissFailure: (topic: Topic) => void;
   onTryNow: () => void;
+  /** A long run under way (Fetch Everything): stops it. */
+  onStop?: () => void;
 }) {
   return (
     <Popover
@@ -104,11 +115,20 @@ export function OutboxPopoverPresenter({
           <Text variant="age">
             {rows.length
               ? 'Order is kept. Each change is sent in turn.'
-              : 'Each read again on its own.'}
+              : failures.length
+                ? 'Each read again on its own.'
+                : 'Stops after the request in flight.'}
           </Text>
-          <Button size="xs" variant="flat" onClick={onTryNow}>
-            Try now
-          </Button>
+          {(rows.length > 0 || failures.length > 0) && (
+            <Button size="xs" variant="flat" onClick={onTryNow}>
+              Try now
+            </Button>
+          )}
+          {onStop && (
+            <Button size="xs" variant="flat" onClick={onStop}>
+              Stop
+            </Button>
+          )}
         </>
       }
     >
@@ -124,6 +144,31 @@ export function OutboxPopoverPresenter({
       <p className={styles.sentence}>
         <Text variant="detailMuted">{sentence}</Text>
       </p>
+      {steps && (
+        <ul className={styles.steps}>
+          {steps.map((step) => (
+            <li key={step.label} className={styles.step}>
+              <span className={styles.stepMark}>
+                {step.state === 'done' ? (
+                  <ToneIcon name="check" tone="ok" size="sm" />
+                ) : step.state === 'running' ? (
+                  <Spinner label={`${step.label}: ${step.count}`} quiet />
+                ) : (
+                  <Dot tone="muted" />
+                )}
+              </span>
+              <Text
+                variant={step.state === 'waiting' ? 'detailMuted' : 'detail'}
+              >
+                {step.label}
+              </Text>
+              <span className={styles.stepCount}>
+                <Text variant="age">{step.count}</Text>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {rows.map((row) => (
         <ChangeRow
           key={row.id}

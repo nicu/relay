@@ -13,3 +13,30 @@
   margin: 0;
   padding: 0 var(--sp-14) var(--sp-10);
 }
+
+/* A long run's phases, a row each: mark, name, count at the end. */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0 var(--sp-14) var(--sp-12);
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+/* Every mark in one width, so the names line up. */
+.stepMark {
+  display: inline-flex;
+  justify-content: center;
+  width: var(--icon-sm);
+}
+
+.stepCount {
+  margin-left: auto;
+}

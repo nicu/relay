@@ -281,7 +281,6 @@ export function RecipesPageContainer() {
         getKey={(recipe) => recipe.id}
         estimateSize={() => rowHeight}
         measure
-        vimKeys
         multiple={false}
         label="Recipes"
         getLabel={(recipe) => recipe.name}

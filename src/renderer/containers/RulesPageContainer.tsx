@@ -299,7 +299,6 @@ export function RulesPageContainer() {
         getKey={(row) => (row.kind === 'rule' ? row.entry.rule.id : SPECIFIC)}
         estimateSize={() => rowHeight}
         measure
-        vimKeys
         multiple={false}
         isSelectable={(row) => row.kind === 'rule'}
         skipUnselectable

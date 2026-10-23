@@ -573,10 +573,8 @@ export function InboxPageContainer() {
       stopPicking();
       return true;
     }
-    // Shift+↑↓ / Shift+J K: the list moves (and opens); the move then ticks.
-    const extendKey = ['ArrowDown', 'ArrowUp', 'j', 'J', 'k', 'K'].includes(
-      event.key,
-    );
+    // Shift+↑↓: the list moves (and opens); the move then ticks.
+    const extendKey = ['ArrowDown', 'ArrowUp'].includes(event.key);
     if (event.shiftKey && extendKey && item) {
       extendFrom.current = item.id;
       return false;
@@ -750,7 +748,6 @@ export function InboxPageContainer() {
         rowSize={(row) => (row.kind === 'group' ? headerHeight : rowHeight)}
         isSelectable={(row) => row.kind === 'item'}
         skipUnselectable
-        vimKeys
         multiple={false}
         onKeyDown={onKeyDown}
         onItemMouseDown={onItemMouseDown}

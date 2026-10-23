@@ -117,10 +117,6 @@ const RESERVED: { bindings: string[]; use: string }[] = [
   },
   {
     bindings: [
-      'J',
-      'K',
-      'Shift+J',
-      'Shift+K',
       'ArrowUp',
       'ArrowDown',
       'ArrowLeft',

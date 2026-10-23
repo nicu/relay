@@ -252,7 +252,6 @@ export function AssistantPageContainer() {
         rowSize={(node) => (node.kind === 'group' ? headerHeight : rowHeight)}
         isSelectable={(node) => node.kind === 'chat'}
         skipUnselectable
-        vimKeys
         multiple={false}
         label="Chats"
         getLabel={(node) =>

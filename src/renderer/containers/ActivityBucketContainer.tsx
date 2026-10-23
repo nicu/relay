@@ -142,7 +142,6 @@ export function ActivityBucketContainer() {
                 ? `${node.key} ${node.summary}`
                 : node.signal.label
             }
-            vimKeys
             multiple={false}
             label="Signals"
             selection={selected}

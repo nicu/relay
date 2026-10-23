@@ -13,6 +13,8 @@
   "main": ".vite/build/main.cjs",
   "scripts": {
     "start": "electron-forge start",
+    "demo": "RELAY_DEMO=.demo electron-forge start",
+    "demo:reset": "rm -rf .demo .demo-captures",
     "demo:timesheet": "rm -rf .demo && RELAY_DEMO=.demo RELAY_DEMO_SCRIPT=timesheet RELAY_DEMO_OUT=.demo-captures electron-forge start",
     "package": "electron-forge package",
     "make": "electron-forge make",

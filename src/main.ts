@@ -158,7 +158,7 @@ function startApp() {
             },
     };
 
-    if (DEMO_DIR) seedDemo(context);
+    if (DEMO_DIR) seedDemo(context, DEMO_DIR);
     // Feature modules register their commands and stores. Add new ones here.
     registerAppFeature(context);
     // Before the features that read the preferences at startup.

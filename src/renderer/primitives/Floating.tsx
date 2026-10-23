@@ -32,6 +32,12 @@ export function floatingLayerOf(target: EventTarget | null): Element | null {
   return target instanceof Element ? target.closest('[popover]') : null;
 }
 
+/**
+ * Sent on the window when a sheet (a palette) opens: it takes over, so the
+ * floats and popups already open close, as a press outside them would.
+ */
+export const SHEET_OPENS = 'relay:sheet-opens';
+
 /** How many floats are open (`data-floating` on the root while any is). */
 let floating = 0;
 
@@ -85,6 +91,7 @@ export function Floating({
     floating += 1;
     document.documentElement.dataset.floating = '';
     element.showPopover();
+    if (sheet) window.dispatchEvent(new Event(SHEET_OPENS));
     // Its content mounted while it was hidden, so a field that asked for
     // focus didn't get it: it gets it now.
     element
@@ -184,6 +191,10 @@ export function Floating({
       dismiss.current();
     };
     const onBlur = () => dismiss.current();
+    // A palette opening (⌘K, ⌘P) closes the menus under it.
+    const onSheet = () => {
+      if (anchorRef.current !== 'sheet') dismiss.current();
+    };
     // Nothing under it scrolls while it's open, as with a native menu: it
     // would slide away from what the float belongs to. Its own rows scroll.
     const onScrollGesture = (event: Event) => {
@@ -194,11 +205,13 @@ export function Floating({
     const blocking = { capture: true, passive: false } as const;
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('blur', onBlur);
+    window.addEventListener(SHEET_OPENS, onSheet);
     window.addEventListener('wheel', onScrollGesture, blocking);
     window.addEventListener('touchmove', onScrollGesture, blocking);
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('blur', onBlur);
+      window.removeEventListener(SHEET_OPENS, onSheet);
       window.removeEventListener('wheel', onScrollGesture, blocking);
       window.removeEventListener('touchmove', onScrollGesture, blocking);
     };

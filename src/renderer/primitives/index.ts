@@ -182,7 +182,12 @@ export { ShortcutKeys } from './ShortcutKeys';
 export { ModalSheet } from './Sheet';
 export { ChipFaces, FilterChip } from './FilterChip';
 export { FilterBar, FilterCount, FilterSeparator } from './FilterBar';
-export { Floating, floatingLayerOf, type FloatingAnchor } from './Floating';
+export {
+  Floating,
+  floatingLayerOf,
+  SHEET_OPENS,
+  type FloatingAnchor,
+} from './Floating';
 export { MenuEmpty, MenuSurface } from './Menu';
 
 // The Assistant redesign (reference/assistant): each part adds its new

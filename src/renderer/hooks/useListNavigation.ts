@@ -35,8 +35,6 @@ export interface ListNavigationOptions {
   platform: Platform;
   /** Arrow keys step over rows that can't be selected (group headers). */
   skipUnselectable?: boolean;
-  /** J / K move down / up, like arrows (lists without type-to-find). */
-  vimKeys?: boolean;
   /**
    * Plain arrows move the cursor only, keeping a picked set (items ticked
    * for a bulk action) instead of replacing it.
@@ -79,7 +77,6 @@ export function useListNavigation({
   pageSize,
   platform,
   skipUnselectable = false,
-  vimKeys = false,
   stickySelection = false,
 }: ListNavigationOptions): ListNavigation {
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
@@ -211,15 +208,7 @@ export function useListNavigation({
       };
       const first = step(-1, 1);
       const final = step(last + 1, -1);
-      const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
-      const key =
-        vimKeys && plain && (event.key === 'j' || event.key === 'J')
-          ? 'ArrowDown'
-          : vimKeys && plain && (event.key === 'k' || event.key === 'K')
-            ? 'ArrowUp'
-            : event.key;
-
-      switch (key) {
+      switch (event.key) {
         case 'ArrowDown':
           if (isMac && event.metaKey) return go(final);
           return go(current < 0 ? first : step(current, 1));
@@ -282,7 +271,6 @@ export function useListNavigation({
       getLabel,
       find,
       skipUnselectable,
-      vimKeys,
       stickySelection,
       isSelectable,
     ],

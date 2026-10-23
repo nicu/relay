@@ -136,7 +136,7 @@ The page is **Rules** (sidebar and ⌘K: Go › Rules, page `rules`, `nav.rules`
 - **Switching kind** is deliberate: when the new kind can't keep some rows or actions, a confirm names them first ("Switching drops: What happened (2 rows), Hide"), then the rule is made coherent with it (`switchWhen` in factory.ts: a change rule starts What happened with an unfinished row; a Notify title still as made follows the kind). A rule turned off for having no When is settled by picking one.
 - The rule as a sentence (`ruleSentence`) opens by kind: "When the change is …", "While status is …", "On a workday with …", "Weekdays at 9:00, issues where …". Footer: Delete, and while edited Restore and Save ⌘S, with the stored-changes question above them when it applies. Edits stay unsaved until Save; ⌘Z steps through them.
 - ⋯ → Re-check Inbox, Import (preview: new / replaces / unchanged, per-rule checkbox) and Export.
-- Keyboard: J/K, Space toggles, ↵ edits, ⌘D duplicate, ⌘⌫ delete. ⌘K: edit, toggle, re-check Inbox, import, export.
+- Keyboard: ↑ ↓, Space toggles, ↵ edits, ⌘D duplicate, ⌘⌫ delete. ⌘K: edit, toggle, re-check Inbox, import, export.
 
 ## Heads-up
 

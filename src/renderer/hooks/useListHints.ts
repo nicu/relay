@@ -20,7 +20,7 @@ export function useListHints() {
     return keys ? [{ keys: [keys], label }] : [];
   };
   const hints = (extra: KeyHint[]): KeyHint[] => [
-    { keys: ['J', 'K'], label: 'Move' },
+    { keys: ['↑', '↓'], label: 'Move' },
     ...hint('list.toggleSelect', 'Select'),
     { keys: ['↵'], label: 'Open' },
     ...hint('issue.openInBrowser', 'In browser'),

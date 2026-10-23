@@ -50,7 +50,6 @@ export interface VirtualTreeProps<T> {
   isSelectable?: (item: T) => boolean;
   getLabel?: (item: T) => string;
   skipUnselectable?: boolean;
-  vimKeys?: boolean;
   stickySelection?: boolean;
   onItemContextMenu?: (
     item: T,
@@ -129,7 +128,6 @@ export function VirtualTreeContainer<T>({
   isSelectable,
   getLabel,
   skipUnselectable,
-  vimKeys,
   stickySelection,
   onItemContextMenu,
   onKeyDown: onKeyDownBefore,
@@ -252,7 +250,6 @@ export function VirtualTreeContainer<T>({
       isSelectable={selectable}
       getLabel={getLabel ? (node) => getLabel(node.item) : undefined}
       skipUnselectable={skipUnselectable}
-      vimKeys={vimKeys}
       stickySelection={stickySelection}
       onItemContextMenu={
         onItemContextMenu

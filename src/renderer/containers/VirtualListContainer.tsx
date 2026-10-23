@@ -93,8 +93,6 @@ export interface VirtualListProps<T> {
   getLabel?: (item: T) => string;
   /** Arrow keys skip unselectable rows (group headers). */
   skipUnselectable?: boolean;
-  /** J / K act as ↓ / ↑. */
-  vimKeys?: boolean;
   /** Plain arrows move the cursor without replacing the selection. */
   stickySelection?: boolean;
   /**
@@ -167,7 +165,6 @@ export function VirtualListContainer<T>({
   isSelectable,
   getLabel,
   skipUnselectable,
-  vimKeys,
   stickySelection,
   onItemContextMenu,
   selection,
@@ -217,7 +214,6 @@ export function VirtualListContainer<T>({
     multiple,
     platform,
     skipUnselectable,
-    vimKeys,
     stickySelection,
     pageSize: () => {
       const rowSize = virtual.sizeOf(Math.max(0, navigation.focusedIndex)) || 1;

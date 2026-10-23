@@ -111,7 +111,6 @@ export function IssueListContainer({
       }
       rowSize={(row) => (row.kind === 'group' ? headerHeight : rowHeight)}
       isSelectable={(row) => row.kind === 'issue'}
-      vimKeys
       getLabel={(row) =>
         row.kind === 'group' ? row.group.title : row.issue.title
       }

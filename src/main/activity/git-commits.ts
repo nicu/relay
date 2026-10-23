@@ -109,3 +109,54 @@ export async function scanCommits(
   });
   return commits;
 }
+
+/**
+ * The repository's `origin` as a web address (`https://github.com/o/r`);
+ * null without one.
+ */
+export async function remoteWebUrl(repo: string): Promise<string | null> {
+  const url = await gitOut(repo, ['remote', 'get-url', 'origin']).catch(
+    () => '',
+  );
+  return webUrlOf(url.trim());
+}
+
+/**
+ * A remote's url (https, ssh or scp-like) as its site's address. Azure
+ * DevOps' ssh form (`ssh.dev.azure.com:v3/org/project/repo`) becomes its
+ * `dev.azure.com/org/project/_git/repo`.
+ */
+export function webUrlOf(url: string): string | null {
+  const match =
+    /^(?:https?|ssh|git):\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/(.+?)(?:\.git)?\/?$/.exec(
+      url,
+    ) ?? /^(?:[^@]+@)?([^:/]+):(?!\/)(.+?)(?:\.git)?\/?$/.exec(url);
+  if (!match) return null;
+  const [, host, path] = match;
+  const azureSsh = /^v3\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(path);
+  if (
+    azureSsh &&
+    /(^|\.)(ssh\.dev\.azure\.com|vs-ssh\.visualstudio\.com)$/.test(host)
+  ) {
+    const [, org, project, name] = azureSsh;
+    return `https://dev.azure.com/${org}/${project}/_git/${name}`;
+  }
+  return `https://${host}/${path}`;
+}
+
+/**
+ * A commit's or branch's page on the remote's site: GitHub's and GitLab's
+ * paths, Bitbucket's, Azure DevOps' (`?version=GB<branch>`).
+ */
+export function remotePage(
+  web: string,
+  page: { sha: string } | { branch: string },
+): string {
+  const host = new URL(web).hostname;
+  const azure = host === 'dev.azure.com' || host.endsWith('.visualstudio.com');
+  const bitbucket = host.includes('bitbucket');
+  if ('sha' in page)
+    return `${web}/${bitbucket ? 'commits' : 'commit'}/${page.sha}`;
+  if (azure) return `${web}?version=GB${encodeURIComponent(page.branch)}`;
+  return `${web}/${bitbucket ? 'branch' : 'tree'}/${encodeURIComponent(page.branch).replace(/%2F/g, '/')}`;
+}

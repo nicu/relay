@@ -17,6 +17,8 @@ export type MenuEntry =
       lead?: ReactNode;
       issueKey?: string;
       meta?: string;
+      /** `meta` in mono: rows of the same shape line up (a commit's time and sha). */
+      metaMono?: boolean;
       /**
        * Drawn right after the label, before the check and `meta` (a chat's
        * state in History: `ChatStatePresenter`).
@@ -29,6 +31,8 @@ export type MenuEntry =
       submenu?: () => Promise<MenuEntry[]> | MenuEntry[];
       /** A submenu's search beyond its rows (people in Jira). */
       find?: (query: string) => Promise<MenuEntry[]>;
+      /** Its submenu as wide as a menu with a summary (long rows: commits). */
+      wide?: boolean;
       run: () => void;
     }
   | { separator: true }

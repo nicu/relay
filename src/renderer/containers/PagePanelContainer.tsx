@@ -6,7 +6,10 @@ import { useSwitchedPane } from '../hooks/useSwitchedPane';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { SwitchedPanelHeaderPresenter } from '../presenters/SwitchedPanelHeaderPresenter';
 import type { SegmentedOption } from '../primitives';
-import { IssueInspectorContainer } from './IssueInspectorContainer';
+import {
+  IssueInspectorContainer,
+  type InspectorFocus,
+} from './IssueInspectorContainer';
 
 export type PagePane = 'page' | 'issue';
 
@@ -59,6 +62,7 @@ export function PagePanelContainer({
   selected,
   selectedLead,
   selectedReason,
+  selectedFocus,
   toolsKey,
 }: {
   /**
@@ -73,6 +77,8 @@ export function PagePanelContainer({
   selectedLead?: ReactNode;
   /** Over the selected issue's description: why it's selected (a timesheet draft). */
   selectedReason?: ReactNode;
+  /** An event the selected issue opens at (a draft's signal). */
+  selectedFocus?: InspectorFocus | null;
   /** Whose actions the header has on the page's pane (the epic's); none: none. */
   toolsKey?: string;
 }) {
@@ -115,6 +121,7 @@ export function PagePanelContainer({
             issueKey={selected}
             bare
             reason={selectedReason}
+            focus={selectedFocus}
           />
         ) : (
           page.body

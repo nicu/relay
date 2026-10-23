@@ -1,7 +1,11 @@
 import type { WorklogDraft } from '../../shared/data/models';
-import { formatDuration } from '../../shared/calendar';
+import { formatDuration, isoDate } from '../../shared/calendar';
 import { formatClock } from '../../shared/format';
-import { draftStrength, STRENGTH_NAMES } from '../../shared/timesheet';
+import {
+  draftStrength,
+  STRENGTH_NAMES,
+  type DraftEvidence,
+} from '../../shared/timesheet';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
@@ -9,13 +13,17 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { DraftSummaryPresenter } from '../presenters/DraftSummaryPresenter';
 import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
-import { GhostButton, Icon, SourceIcon, WeightPill } from '../primitives';
+import { GhostButton, Icon, SourceIcon } from '../primitives';
 import {
-  draftGroups,
+  commitsLabel,
+  draftKinds,
   draftLanes,
   draftSummary,
   evidenceTone,
   KINDS,
+  statusPath,
+  withoutKey,
+  type DraftKind,
 } from '../view/draftShape';
 
 const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
@@ -80,32 +88,96 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
     );
   };
 
+  // What a signal's row does: a commit opens on its remote, a Jira change
+  // opens in the issue's activity, a worklog shows its day on Activity.
+  const open = (signal: DraftEvidence) => () => {
+    if (signal.commit)
+      void runCommand('activity.openCommit', {
+        repo: signal.commit.repo,
+        sha: signal.commit.sha,
+      });
+    else if (signal.kind === 'worklog')
+      void runCommand('activity.showDay', {
+        day: isoDate(new Date(signal.at)),
+      });
+    else
+      void runCommand('timesheet.showSignal', {
+        ...(signal.id ? { id: signal.id } : {}),
+        at: signal.at,
+      });
+  };
+  const lead = (signal: DraftEvidence) => (
+    <SourceIcon
+      name={KINDS[signal.kind].icon}
+      tone={evidenceTone(signal, repos)}
+    />
+  );
+  const labelOf = (signal: DraftEvidence) =>
+    signal.commit ? withoutKey(signal.label, draft.issueKey) : signal.label;
+
+  /** One signal in its submenu, with its time (and a commit's short sha), in mono so they line up. */
+  const signalRow = (signal: DraftEvidence): MenuEntry => ({
+    label: labelOf(signal),
+    lead: lead(signal),
+    meta: signal.commit
+      ? `${clock(signal.at)} · ${signal.commit.sha.slice(0, 7)}`
+      : clock(signal.at),
+    metaMono: true,
+    run: open(signal),
+  });
+
+  /** A kind: its one signal, or `N commits ›` / the status path › and the rest. */
+  const kindRow = ({ kind, signals }: DraftKind): MenuEntry => {
+    const [first] = signals;
+    if (signals.length === 1)
+      return {
+        label: labelOf(first),
+        lead: lead(first),
+        run: open(first),
+      };
+    const branch =
+      kind === 'commit' &&
+      new Set(signals.map((s) => s.commit?.branch)).size === 1 &&
+      first.commit?.branch
+        ? { repo: first.commit.repo, branch: first.commit.branch }
+        : null;
+    return {
+      label:
+        kind === 'commit'
+          ? commitsLabel(signals)
+          : kind === 'status'
+            ? statusPath(signals)
+            : `${signals.length} ${KINDS[kind].many}`,
+      lead: lead(first),
+      wide: true,
+      submenu: () => [
+        ...(branch
+          ? [
+              {
+                label: `Open ${branch.branch} in Browser`,
+                lead: <Icon name="branch" size="sm" />,
+                run: () => void runCommand('activity.openBranch', branch),
+              },
+              { separator: true as const },
+            ]
+          : []),
+        ...signals.map(signalRow),
+      ],
+      run: () => {},
+    };
+  };
+
   const entries = (): MenuEntry[] => [
-    ...draftGroups(draft).flatMap((group): MenuEntry[] => {
-      const first = clock(group.signals[0].at);
-      const last = clock(group.signals.at(-1)!.at);
-      return [
-        {
-          header: `${group.name} · ${first === last ? first : `${first} – ${last}`}`,
-        },
-        ...group.signals.map((signal): MenuEntry => ({
-          label: signal.label,
-          lead: (
-            <SourceIcon
-              name={KINDS[signal.kind].icon}
-              tone={evidenceTone(signal, repos)}
-            />
-          ),
-          // A worklog's says its hours in its label.
-          ...(signal.kind === 'worklog'
-            ? {}
-            : { status: <WeightPill weight={signal.weight} /> }),
-          meta: clock(signal.at),
-          run: () => {},
-        })),
-      ];
-    }),
+    ...draftKinds(draft).map(kindRow),
     { separator: true },
+    {
+      label: 'Show on Activity',
+      lead: <Icon name="history" size="sm" />,
+      run: () =>
+        void runCommand('activity.showDay', {
+          day: isoDate(new Date(signalsDay)),
+        }),
+    },
     {
       label: 'Not right? Change the issue or day…',
       lead: <Icon name="pencil" size="sm" />,

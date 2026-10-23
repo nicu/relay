@@ -156,6 +156,8 @@ export interface DraftPlan {
 
 /** One signal behind a draft, with the weight it got. */
 export interface DraftEvidence {
+  /** The signal's id (a Jira event's, `w:…`, `g:…`); drafts made before it have none. */
+  id?: string;
   at: number;
   kind: ActivityKind;
   label: string;
@@ -167,16 +169,22 @@ export interface DraftEvidence {
 /** How much a draft rests on (reference/why-draft): 3 strong, 2 medium, 1 weak. */
 export type DraftStrength = 1 | 2 | 3;
 
+/** The weight from one source that makes a draft strong on its own. */
+const STRONG_WEIGHT = 5;
+
 /**
- * Strong when git and Jira both point at it, medium when one source has
- * several signals, weak on a single one.
+ * Strong when git and Jira both point at it, or one of them a lot (13
+ * commits); medium when there are several signals, weak on a single one.
  */
 export function draftStrength(
   evidence: readonly DraftEvidence[],
 ): DraftStrength {
-  const git = evidence.filter((e) => e.commit).length;
-  const jira = evidence.length - git;
-  if (git > 0 && jira > 0) return 3;
+  const git = evidence.filter((e) => e.commit);
+  const jira = evidence.filter((e) => !e.commit);
+  const weight = (list: DraftEvidence[]) =>
+    list.reduce((sum, e) => sum + e.weight, 0);
+  if (git.length > 0 && jira.length > 0) return 3;
+  if (Math.max(weight(git), weight(jira)) >= STRONG_WEIGHT) return 3;
   return evidence.length > 1 ? 2 : 1;
 }
 
@@ -255,6 +263,7 @@ function issuesOn(
     issue.first = Math.min(issue.first, signal.at);
     issue.kinds.set(signal.kind, (issue.kinds.get(signal.kind) ?? 0) + 1);
     issue.evidence.push({
+      id: signal.id,
       at: signal.at,
       kind: signal.kind,
       label: signal.label,
@@ -362,6 +371,7 @@ function carriableOn(
     };
     issue.weight += hours;
     issue.evidence.push({
+      id: signal.id,
       at: signal.at,
       kind: 'worklog',
       label: signal.label,

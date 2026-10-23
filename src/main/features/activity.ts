@@ -4,6 +4,8 @@
 // user's own Jira activity since the last read, and recent worklog weeks.
 // `activity.refresh` (the page's visit, ⌘K) scans git whenever the last scan
 // is older than a couple of minutes, online or not, then syncs the topic.
+// `activity.openCommit` / `openBranch` show a commit or branch on its
+// repository's remote site.
 
 import {
   GIT_SCAN_DAYS,
@@ -12,7 +14,7 @@ import {
 } from '../../shared/activity';
 import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
 import { topics } from '../../shared/data/topics';
-import { scanCommits } from '../activity/git-commits';
+import { remotePage, remoteWebUrl, scanCommits } from '../activity/git-commits';
 import type { AppContext } from '../core/context';
 import { createActivityRepository } from '../db/activity';
 import { fetchOwnActivity } from '../jira/inbox';
@@ -121,6 +123,33 @@ export function registerActivity(
     await scanGit(force);
     await sync.refresh(topic, { force });
   });
+
+  // A commit or branch on its remote's site; without one (or a repository
+  // no longer linked), its sha or name is copied instead.
+  const openOnRemote = async (
+    name: string,
+    page: { sha: string } | { branch: string },
+  ) => {
+    const repo = stores
+      .get('app.preferences')
+      .repositories.find((r) => r.name === name);
+    const web = repo ? await remoteWebUrl(repo.path) : null;
+    if (web) {
+      await commands.run('app.openExternal', { url: remotePage(web, page) });
+      return;
+    }
+    const text = 'sha' in page ? page.sha : page.branch;
+    await commands.run('app.copyText', { text });
+    await commands.run('app.toast', {
+      message: `${name} has no web remote: copied ${'sha' in page ? 'the commit’s sha' : 'the branch name'}.`,
+    });
+  };
+  commands.handle('activity.openCommit', ({ repo, sha }) =>
+    openOnRemote(repo, { sha }),
+  );
+  commands.handle('activity.openBranch', ({ repo, branch }) =>
+    openOnRemote(repo, { branch }),
+  );
 
   // Repositories linked or unlinked: scan again when next read.
   let repos = stores.get('app.preferences').repositories;

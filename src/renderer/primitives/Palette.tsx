@@ -180,6 +180,7 @@ export function PaletteItem({
   match,
   excerpt,
   meta,
+  metaMono,
   aside,
   mark,
   status,
@@ -204,6 +205,8 @@ export function PaletteItem({
   /** "Description", and its words around the match (`hit` drawn in the accent). */
   excerpt?: { label: string; runs: { text: string; hit?: boolean }[] };
   meta?: string;
+  /** `meta` in mono, so rows of the same shape line up (`15:02 · a93dcf8`). */
+  metaMono?: boolean;
   /** Drawn before `meta` (an epic's swatch and name). */
   aside?: ReactNode;
   /** Before `meta`: the issue has a tab (a dot) or is pinned (a star). */
@@ -300,7 +303,15 @@ export function PaletteItem({
               <Icon name="star-filled" size="xs" />
             </span>
           )}
-          {meta && <span className={styles.meta}>{meta}</span>}
+          {meta && (
+            <span
+              className={
+                metaMono ? `${styles.meta} ${styles.mono}` : styles.meta
+              }
+            >
+              {meta}
+            </span>
+          )}
           {menu
             ? // A menu's shortcut reads as text, as a native menu's does:
               // `⇧⌘C`, or `Ctrl+Shift+C` where keys are words.

@@ -281,6 +281,11 @@
   font-size: var(--text-meta);
 }
 
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+}
+
 /* Shortens before the label does; its last child (the text) ellipsizes. */
 .aside {
   display: inline-flex;

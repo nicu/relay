@@ -49,6 +49,8 @@ interface Level {
   lit?: boolean;
   /** The root's summary over its rows. */
   banner?: ReactNode;
+  /** Wide without one (a submenu of long rows). */
+  wide?: boolean;
 }
 
 /**
@@ -131,6 +133,7 @@ function MenuContainer({ request }: { request: MenuRequest }) {
                 label: item.label,
                 from: item,
                 find: item.find,
+                wide: item.wide,
                 lit,
               },
             ]
@@ -452,6 +455,7 @@ function MenuLevel({
       onKeyDown={onKeyDown}
       onDismiss={onDismiss}
       banner={needle ? undefined : level.banner}
+      wide={!!level.banner || level.wide}
     >
       {rows.length === 0 && (
         <MenuEmpty>
@@ -487,6 +491,7 @@ function MenuLevel({
             label={label}
             match={needle ? matchIn(label, needle) : undefined}
             meta={entry.meta}
+            metaMono={entry.metaMono}
             status={entry.status}
             keys={
               entry.accelerator

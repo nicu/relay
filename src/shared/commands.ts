@@ -444,6 +444,11 @@ export interface CommandMap {
   >;
   /** The selected draft's signals, in a popover from its card. */
   'timesheet.draftSignals': Spec;
+  /**
+   * A draft's Jira signal in its issue's side panel: the Activity tab (a
+   * comment's, Comments) scrolled to it; by id, else by time (older drafts).
+   */
+  'timesheet.showSignal': Spec<{ id?: string; at: number }>;
   /** The Timesheet's Drafts menu: generate, accept or discard what it shows. */
   'timesheet.draftsMenu': Spec;
   /** Opens a draft in the Log time dialog: its issue, time and start, to accept as changed. */
@@ -495,6 +500,12 @@ export interface CommandMap {
    * older than a couple of minutes.
    */
   'activity.refresh': Spec<{ force?: boolean } | undefined>;
+  /** The Activity page on a day (`YYYY-MM-DD`). */
+  'activity.showDay': Spec<{ day: string }>;
+  /** A commit (a linked repository's, by name) on its remote's site; its sha copied without one. */
+  'activity.openCommit': Spec<{ repo: string; sha: string }>;
+  /** A branch on its remote's site; its name copied without one. */
+  'activity.openBranch': Spec<{ repo: string; branch: string }>;
   /** Online only: runs JQL on Jira, stores the results, returns them. */
   'issues.jqlSearch': Spec<{ jql: string; limit?: number }, Issue[]>;
   /**
@@ -1574,6 +1585,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Show the Draft’s Signals',
     palette: { section: 'calendar', keywords: 'why reason commits timesheet' },
   },
+  'timesheet.showSignal': { host: 'window', title: 'Show Signal in Activity' },
   'timesheet.draftsMenu': {
     host: 'window',
     title: 'Drafts…',
@@ -1648,6 +1660,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'sync.dismiss': { host: 'main', title: 'Dismiss Sync Error' },
+  'activity.showDay': { host: 'window', title: 'Show on Activity' },
+  'activity.openCommit': { host: 'main', title: 'Open Commit in Browser' },
+  'activity.openBranch': { host: 'main', title: 'Open Branch in Browser' },
   'activity.refresh': {
     host: 'main',
     title: 'Refresh Activity',

@@ -119,6 +119,8 @@ interface IssuePanelContainerProps {
    * Comments tab, any other change on Activity.
    */
   focusEvent?: InboxEvent;
+  /** The tab it opens on without a `focusEvent` (a signal no longer stored: Activity). */
+  startTab?: IssueTab;
   /** The issue's own page (a tab): a wide centred column. */
   page?: boolean;
 }
@@ -162,6 +164,7 @@ function IssueWithDetails({
   reason,
   eventMenu,
   focusEvent,
+  startTab,
   page,
 }: IssuePanelContainerProps & { issueKey: string }) {
   const details = useIssueDetails(issueKey);
@@ -181,7 +184,11 @@ function IssueWithDetails({
   const focusComment = commentOf(focusEvent);
   const focusChange = focusEvent && !focusComment ? focusEvent.id : null;
   const [tab, setTab] = useState<IssueTab>(
-    focusChange ? 'activity' : 'comments',
+    focusChange
+      ? 'activity'
+      : focusComment
+        ? 'comments'
+        : (startTab ?? 'comments'),
   );
 
   // The comment being written (rich text): kept per issue while shown.

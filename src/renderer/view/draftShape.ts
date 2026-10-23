@@ -107,22 +107,54 @@ export function draftLanes(draft: WorklogDraft, repos: readonly string[]) {
   };
 }
 
-const PARTS = [
-  { name: 'Morning', until: 12 },
-  { name: 'Afternoon', until: 17 },
-  { name: 'Evening', until: 24 },
-];
+/** A draft's signals of one kind, in time order. */
+export interface DraftKind {
+  kind: ActivityKind;
+  signals: DraftEvidence[];
+}
 
-/** The signals by part of the day, in time order. */
-export function draftGroups(draft: WorklogDraft) {
-  const sorted = [...draft.evidence].sort((a, b) => a.at - b.at);
-  return PARTS.map((part, index) => ({
-    name: part.name,
-    signals: sorted.filter((s) => {
-      const hour = new Date(s.at).getHours();
-      return (
-        hour < part.until && (index === 0 || hour >= PARTS[index - 1].until)
-      );
-    }),
-  })).filter((group) => group.signals.length > 0);
+/** The signals by kind (commits first), each kind in time order. */
+export function draftKinds(draft: WorklogDraft): DraftKind[] {
+  return (Object.keys(KINDS) as ActivityKind[])
+    .map((kind) => {
+      const signals = draft.evidence
+        .filter((s) => s.kind === kind)
+        .sort((a, b) => a.at - b.at);
+      return { kind, signals };
+    })
+    .filter((group) => group.signals.length > 0);
+}
+
+/**
+ * A commit's subject without the issue key it opens with (`[PAY-995]: `,
+ * `PAY-995 - `): the menu is about that issue already.
+ */
+export function withoutKey(label: string, issueKey: string): string {
+  const key = issueKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const stripped = label.replace(
+    new RegExp(`^\\s*\\[?${key}\\]?\\s*[:\\-–]?\\s*`, 'i'),
+    '',
+  );
+  return stripped || label;
+}
+
+/**
+ * Status moves as one path (`Open → Approved → Code Review`), from their
+ * `from → to` labels; a gap between moves keeps both ends.
+ */
+export function statusPath(signals: readonly DraftEvidence[]): string {
+  const path: string[] = [];
+  for (const signal of signals) {
+    const [from, to] = signal.label.split(' → ');
+    if (path.at(-1) !== from) path.push(from);
+    if (to !== undefined) path.push(to);
+  }
+  return path.join(' → ');
+}
+
+/** `13 commits on feature/PAY-995`: the branch when they share one. */
+export function commitsLabel(signals: readonly DraftEvidence[]): string {
+  const branches = new Set(signals.map((s) => s.commit?.branch));
+  const [branch] = branches;
+  return `${signals.length} commits${branches.size === 1 && branch ? ` on ${branch}` : ''}`;
 }

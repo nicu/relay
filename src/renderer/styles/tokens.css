@@ -410,8 +410,6 @@
   --heat-strip-gap: 3px;
   /* A draft's summary over its signals: the source names' column. */
   --draft-lane-name-w: 76px;
-  /* A signal's weight (×0.5), all the same width in a list. */
-  --weight-pill-min-w: 44px;
   /* A menu with a summary over its rows (a draft's signals). */
   --menu-wide-w: 380px;
   /* A draft's strength (reference/why-draft): three rising bars. */

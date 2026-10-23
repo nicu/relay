@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import {
   addDays,
   addMonths,
@@ -21,6 +21,7 @@ import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { useSelectedDraft } from '../hooks/useSelectedDraft';
+import { useTimesheetSelection } from '../hooks/useTimesheetSelection';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { generateParams } from '../../shared/timesheet';
 import { useContextMenu, useMenuButton } from '../hooks/useContextMenu';
@@ -83,9 +84,7 @@ export function WeekPageContainer() {
     useWorklogDrafts(span[0], addDays(span[span.length - 1], 1)).data ?? [];
   const now = useNow();
   const today = isoDate(new Date(now));
-  const [selection, setSelectionState] = useState<ReadonlySet<string>>(
-    new Set(),
-  );
+  const [selection, setSelectionState] = useTimesheetSelection();
   // One worklog selected: its issue shows in the right panel, as on an
   // epic's page; none or several: the week's summary.
   const [, setIssueCursor] = useIssueCursor();

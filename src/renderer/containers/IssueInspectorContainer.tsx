@@ -21,6 +21,7 @@ export function IssueInspectorContainer({
   bare,
   sideSwitch,
   reason,
+  focus,
 }: {
   issueKey: string | null;
   bare?: boolean;
@@ -28,6 +29,8 @@ export function IssueInspectorContainer({
   sideSwitch?: ReactNode;
   /** Over the description: why the page shows it (a timesheet draft). */
   reason?: ReactNode;
+  /** An event to open at (a draft's signal), by id or else time. */
+  focus?: InspectorFocus | null;
 }) {
   if (!issueKey) return <EmptyPanelPresenter kind="issue" />;
   return (
@@ -37,8 +40,16 @@ export function IssueInspectorContainer({
       bare={bare}
       sideSwitch={sideSwitch}
       reason={reason}
+      focus={focus}
     />
   );
+}
+
+/** An event the inspector opens at; a new `n` opens it again. */
+export interface InspectorFocus {
+  id?: string;
+  at: number;
+  n: number;
 }
 
 function IssueInspector({
@@ -46,11 +57,13 @@ function IssueInspector({
   bare,
   sideSwitch,
   reason,
+  focus,
 }: {
   issueKey: string;
   bare?: boolean;
   sideSwitch?: ReactNode;
   reason?: ReactNode;
+  focus?: InspectorFocus | null;
 }) {
   const details = useIssueDetails(issueKey);
   const linkFor = useIssueLinks();
@@ -70,11 +83,20 @@ function IssueInspector({
     );
   }
 
+  // The event by id, else the one at that time (drafts made before ids).
+  const activity = details.data?.activity ?? [];
+  const focusEvent = focus
+    ? (activity.find((e) => e.id === focus.id) ??
+      activity.find((e) => e.at === focus.at))
+    : undefined;
   return (
     <IssuePanelContainer
+      key={focus?.n ?? 0}
       view="issue"
       issueKey={issueKey}
       reason={reason}
+      focusEvent={focusEvent}
+      startTab={focus ? 'activity' : undefined}
       header={
         !bare && (
           <InboxDetailHeaderPresenter

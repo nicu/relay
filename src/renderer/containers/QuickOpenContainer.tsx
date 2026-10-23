@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { Issue } from '../../shared/data/models';
+import type { Issue, IssueSearchResult } from '../../shared/data/models';
 import { formatAge } from '../../shared/format';
 import { isIssueKey } from '../../shared/issue-key';
-import { hasSearchOperators, searchFreeText } from '../../shared/issue-search';
+import {
+  hasSearchOperators,
+  searchFreeText,
+  searchSuggestions,
+} from '../../shared/issue-search';
 import {
   bindingKeys,
   matchesBinding,
@@ -25,6 +29,7 @@ import {
   type QuickOpenSectionView,
 } from '../presenters/QuickOpenPresenter';
 import { issueTypeView } from '../view/issueShape';
+import { matchExcerpt, SEARCH_NOTE } from '../view/issueSearchShape';
 
 const LIST_ID = 'quick-open-list';
 const MAX_RECENT = 8;
@@ -37,12 +42,17 @@ const NUMBER = /^\d+$/;
 interface Row extends QuickOpenRowView {
   /** The issue it opens; a lookup row opens a key Jira may not have. */
   key: string;
+  /** A search operator's row: the query it completes to, staying open. */
+  complete?: string;
+  /** All search operators…: Settings › Search. */
+  operators?: true;
 }
 
 /**
  * ⌘P Go to issue: recently opened issues first, each marked open or pinned,
- * then My work; typing searches stored issues, then Jira. A number alone
- * jumps to that issue in your project (2318 → ONE-2318).
+ * then My work; typing searches stored issues as ⌘K does (operators,
+ * completed as they're typed, and where else each matched), then Jira. A
+ * number alone jumps to that issue in your project (2318 → ONE-2318).
  */
 export function QuickOpenContainer() {
   // The key bar follows Show key hints (⌘/), as every list's does.
@@ -61,7 +71,11 @@ export function QuickOpenContainer() {
   const [jira, setJira] = useState<{ query: string; issues: Issue[] }>();
   const assigned = useIssueList('assigned');
   const needle = query.trim().toLowerCase();
-  const search = useIssueSearch(open && !NUMBER.test(needle) ? needle : '', 20);
+  // The same search as ⌘K's, on what was typed.
+  const search = useIssueSearch(
+    open && !NUMBER.test(needle) ? query.trim() : '',
+    20,
+  );
   // Operators (`from:me`, `is:open`) filter what's stored; Jira's text
   // search can't take them, and summaries highlight the words alone.
   const operators = hasSearchOperators(needle);
@@ -107,7 +121,7 @@ export function QuickOpenContainer() {
     (filter === 'open' && tabs.has(issue.key)) ||
     (filter === 'pinned' && !!tabs.get(issue.key)?.pinned);
 
-  const rowOf = (issue: Issue, section: string): Row => {
+  const rowOf = (issue: Issue | IssueSearchResult, section: string): Row => {
     const tab = tabs.get(issue.key);
     const at = recentAt.get(issue.key);
     return {
@@ -118,6 +132,7 @@ export function QuickOpenContainer() {
       status: statusKind(issue.status),
       label: issue.summary,
       match: words ? matchIn(issue.summary, words) : undefined,
+      excerpt: 'match' in issue ? matchExcerpt(issue) : undefined,
       epic: issue.epic && epicView(issue.epic),
       mark: tab ? (tab.pinned ? 'pinned' : 'open') : undefined,
       meta: at ? formatAge(at, now) : undefined,
@@ -172,7 +187,33 @@ export function QuickOpenContainer() {
       jira?.query === needle
         ? jira.issues.filter((i) => !shown.has(i.key) && passes(i))
         : [];
+    // The operator or value being typed, completed in place, as in ⌘K.
+    const suggestions = searchSuggestions(query);
+    const operatorRows: Row[] = suggestions.map((suggestion) => ({
+      id: `operator:${suggestion.label}`,
+      key: '',
+      icon: 'filter',
+      label: suggestion.label,
+      meta: suggestion.hint,
+      complete: suggestion.query,
+    }));
+    if (suggestions.length > 0 || operators) {
+      operatorRows.push({
+        id: 'operators',
+        key: '',
+        icon: 'info',
+        label: 'All search operators…',
+        operators: true,
+      });
+    }
+    const operatorSection = {
+      id: 'operators',
+      title: 'Search operators',
+      rows: operatorRows,
+    };
+    const completing = /\S*:\S*$/.test(query);
     sections.push(
+      ...(completing ? [operatorSection] : []),
       { id: 'jump', title: 'Go to', rows: top },
       {
         id: 'best',
@@ -184,12 +225,22 @@ export function QuickOpenContainer() {
         title: 'In Jira',
         rows: remote.map((i) => rowOf(i, 'jira')),
       },
+      ...(completing ? [] : [operatorSection]),
     );
   }
   const visible = sections.filter((s) => s.rows.length > 0);
   const flat = visible.flatMap((s) => s.rows as Row[]);
   const openRow = (row: Row, how: 'show' | 'background' | 'jira') => {
+    if (row.complete !== undefined) {
+      setQuery(row.complete);
+      setActiveId(undefined);
+      return;
+    }
     close();
+    if (row.operators) {
+      void runCommand('settings.open', { section: 'search' });
+      return;
+    }
     if (how === 'jira') {
       void runCommand('issue.openInBrowser', { key: row.key });
     } else if (how === 'background') {
@@ -213,12 +264,12 @@ export function QuickOpenContainer() {
     onKey: (event, row) => {
       if (pressed(tabBinding, event)) {
         event.preventDefault();
-        if (row) openRow(row, 'background');
+        if (row?.key) openRow(row, 'background');
         return true;
       }
       if (!pressed(pinBinding, event)) return false;
       event.preventDefault();
-      if (row) {
+      if (row?.key) {
         void runCommand('tabs.setPinned', {
           key: row.key,
           pinned: !tabs.get(row.key)?.pinned,
@@ -251,7 +302,13 @@ export function QuickOpenContainer() {
       sections={visible}
       activeId={active?.id}
       hints={keyHintsShown ? hints : undefined}
-      note={project ? `Type 2318 to jump to ${project}-2318` : undefined}
+      note={
+        needle
+          ? SEARCH_NOTE
+          : project
+            ? `Type 2318 to jump to ${project}-2318`
+            : undefined
+      }
       placeholder={
         groupId
           ? `Open an issue in “${view.groups.find((g) => g.id === groupId)?.name ?? 'the group'}”…`

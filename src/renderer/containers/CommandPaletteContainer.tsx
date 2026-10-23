@@ -14,6 +14,7 @@ import {
 import { statusKind } from '../../shared/workflow';
 import { issueRecipes } from '../../shared/recipes';
 import { scoreOf } from '../../shared/text-match';
+import { matchExcerpt, SEARCH_NOTE } from '../view/issueSearchShape';
 import { useIssueSearch } from '../data/useIssueSearch';
 import { hasWaitingSuggestion } from '../hooks/useFieldTabRequest';
 import { useRecipes } from '../data/useRecipes';
@@ -43,13 +44,6 @@ import { recipeIcon } from '../view/assistantShape';
 
 const LIST_ID = 'command-palette-list';
 /** Where an issue matched, before its excerpt. */
-const MATCH_LABELS = {
-  description: 'Description',
-  comments: 'Comments',
-  field: 'Field',
-};
-/** The key bar's tip while searching: operators narrow the issues. */
-const SEARCH_NOTE = 'Narrow issues: from:me comment: is:open updated:>7d';
 /** Opening many browser tabs at once is never what a stray Enter meant. */
 const MAX_RUN = 5;
 const MAX_RECENT = 3;
@@ -389,10 +383,7 @@ export function CommandPaletteContainer() {
           issueKey: issue.key,
           type: issueTypeView(issue.type),
           label: issue.summary,
-          excerpt: issue.match && {
-            label: issue.match.name ?? MATCH_LABELS[issue.match.field],
-            runs: issue.match.excerpt,
-          },
+          excerpt: matchExcerpt(issue),
           meta: issue.status.name,
           keys: [],
           global: false,

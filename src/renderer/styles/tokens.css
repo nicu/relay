@@ -432,6 +432,8 @@
 
   /* Command palette (⌘K): a translucent sheet over the window. */
   --palette-w: 640px;
+  /* The spotlight's palette at its tallest; its window follows its height. */
+  --spotlight-max-h: 560px;
   --palette-top: 96px;
   --palette-input-h: 52px;
   --palette-item-h: var(--row-h);
@@ -731,6 +733,8 @@
   --on-sel-line: rgba(255, 255, 255, 0.3);
   --scrim: rgba(10, 10, 12, 0.32);
   --palette-bg: rgba(44, 44, 48, 0.68);
+  /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
+  --spotlight-tint: rgba(30, 30, 33, 0.3);
   --palette-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 64px rgba(0, 0, 0, 0.5);
@@ -813,6 +817,8 @@
   --on-sel-line: rgba(255, 255, 255, 0.3);
   --scrim: rgba(20, 20, 32, 0.12);
   --palette-bg: rgba(255, 255, 255, 0.7);
+  /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
+  --spotlight-tint: rgba(255, 255, 255, 0.3);
   --palette-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8),
     0 24px 64px rgba(0, 0, 0, 0.18);

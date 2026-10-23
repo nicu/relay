@@ -10,6 +10,7 @@ import { useTheme } from '../hooks/useTheme';
 import { HeaderMenuContext } from '../primitives';
 import { CommandPaletteContainer } from './CommandPaletteContainer';
 import { MenuHostContainer } from './MenuHostContainer';
+import { SpotlightContainer } from './SpotlightContainer';
 import { SetupContainer } from './SetupContainer';
 import { WindowFrameContainer } from './WindowFrameContainer';
 
@@ -41,10 +42,13 @@ export function AppContainer() {
     root.dataset.density = density;
     root.dataset.fontSize = String(fontSize);
     root.dataset.accent = accent;
-    // base.css styles scrollbars per platform.
+    // base.css styles scrollbars per platform, and the spotlight's window
+    // see-through.
     root.dataset.platform = platform;
-  }, [density, fontSize, accent, platform]);
+    root.dataset.window = kind;
+  }, [density, fontSize, accent, platform, kind]);
 
+  if (kind === 'spotlight') return <SpotlightContainer />;
   if (kind === 'setup')
     return (
       <>

@@ -52,6 +52,7 @@ export function QuickOpenPresenter({
   onHover,
   onRun,
   onDismiss,
+  inline,
 }: {
   query: string;
   filter: QuickOpenFilter;
@@ -68,9 +69,11 @@ export function QuickOpenPresenter({
   onHover: (id: string) => void;
   onRun: (id: string) => void;
   onDismiss: () => void;
+  /** The spotlight's window: the palette is its whole content (`glass` over native glass). */
+  inline?: 'glass' | 'solid';
 }) {
   return (
-    <PaletteDialog label="Go to issue" onDismiss={onDismiss}>
+    <PaletteDialog label="Go to issue" inline={inline} onDismiss={onDismiss}>
       <PaletteInput
         label="Go to issue"
         placeholder={placeholder}

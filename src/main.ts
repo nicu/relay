@@ -1,4 +1,4 @@
-import { app, BrowserWindow, net } from 'electron';
+import { app, net } from 'electron';
 import { statSync } from 'node:fs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
@@ -37,6 +37,7 @@ import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerTabs } from './main/features/tabs';
 import { registerUndo } from './main/features/undo';
 import { registerCalendarFeed } from './main/features/calendar-feed';
+import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { installAppMenu } from './main/menu';
@@ -177,6 +178,7 @@ function startApp() {
     const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
     registerRules(context, jira, data, inbox);
     registerWeek(context);
+    registerSpotlight(context);
     const activity = registerActivity(context, jira, data);
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
@@ -261,9 +263,11 @@ function startApp() {
       context.stores.get('jira.connection').status === 'connected';
     if (!connected || !openedAtLogin()) openStartWindow();
 
-    // On macOS, re-open a window when the Dock icon is clicked and none are open.
+    // On macOS, re-open a window when the Dock icon is clicked and none are
+    // open (the hidden spotlight doesn't count).
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) openStartWindow();
+      if (!context.windows.get('main') && !context.windows.get('setup'))
+        openStartWindow();
     });
     // Launched again: show this one's window instead.
     app.on('second-instance', () => openStartWindow());

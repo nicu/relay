@@ -29,6 +29,11 @@ body {
   user-select: none;
 }
 
+/* The spotlight's window is see-through around its palette. */
+:root[data-window='spotlight'] body {
+  background: transparent;
+}
+
 button,
 input {
   font: inherit;

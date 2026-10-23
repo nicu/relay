@@ -1,5 +1,5 @@
 import { Entry } from '@napi-rs/keyring';
-import { APP_NAME, LEGACY_APP_NAME } from './app-name';
+import { APP_NAME } from './app-name';
 
 // Secrets live in the OS credential store: macOS Keychain, Windows Credential
 // Manager, Linux Secret Service. Only main reads or writes them.
@@ -35,7 +35,6 @@ export interface Secrets {
 
 export function createSecrets(): Secrets {
   const entry = (name: string) => new Entry(SERVICE, name);
-  const legacy = (name: string) => new Entry(LEGACY_APP_NAME, name);
   const partsOf = (stored: string | null) =>
     stored?.startsWith(PARTS) ? Number(stored.slice(PARTS.length)) || 0 : 0;
   const forget = (stored: Entry) => {
@@ -107,10 +106,10 @@ export function createSecrets(): Secrets {
     return vault;
   };
   const save = () => write(VAULT, JSON.stringify(load()));
-  // An entry from before the vault (or the old app name), moved into it.
+  // An entry from before the vault, moved into it.
   const adopt = (name: SecretName) => {
     if (absent.has(name)) return null;
-    const value = read(name) ?? legacy(name).getPassword();
+    const value = read(name);
     if (value === null) {
       absent.add(name);
       return null;
@@ -119,7 +118,6 @@ export function createSecrets(): Secrets {
     save();
     dropParts(name);
     forget(entry(name));
-    forget(legacy(name));
     return value;
   };
 
@@ -146,7 +144,6 @@ export function createSecrets(): Secrets {
       absent.add(name);
       dropParts(name);
       forget(entry(name));
-      forget(legacy(name));
     },
   };
 }

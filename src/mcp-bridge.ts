@@ -6,7 +6,6 @@ import { resolveUserData, runMcpBridge } from './main/mcp/bridge';
 
 runMcpBridge({
   userData: resolveUserData(),
-  // The old name's variable, for clients set up before the rename.
-  token: process.env.RELAY_MCP_TOKEN ?? process.env.JIRA_ASSISTANT_MCP_TOKEN,
+  token: process.env.RELAY_MCP_TOKEN,
   exit: (code) => process.exit(code),
 });

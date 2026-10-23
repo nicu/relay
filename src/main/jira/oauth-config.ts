@@ -7,7 +7,7 @@ export const OAUTH_CLIENT_ID = 'ouJlfiGb1keFghAMU1lyKUYnyEYSHYv4';
 
 /** The token broker (server/auth-broker), with no trailing slash. */
 export const AUTH_BROKER_URL =
-  'https://jira-assistant-auth-broker.nicolae-ciocan.workers.dev';
+  'https://relay-auth-broker.nicolae-ciocan.workers.dev';
 
 /** Whether this build can sign in through the browser. */
 export const oauthConfigured = () => !!OAUTH_CLIENT_ID && !!AUTH_BROKER_URL;

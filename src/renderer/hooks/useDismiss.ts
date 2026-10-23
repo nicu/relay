@@ -1,10 +1,11 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { floatingLayerOf } from '../primitives';
+import { floatingLayerOf, SHEET_OPENS } from '../primitives';
 
 /**
  * Closes a popup on a click outside `inside` (the popup and the button that
- * opens it) or on Escape, before anything underneath sees the key. What
- * happens in another float over it (a menu it opened) is that float's.
+ * opens it), on Escape, before anything underneath sees the key, or when a
+ * palette opens over it (⌘K, ⌘P). What happens in another float over it (a
+ * menu it opened) is that float's.
  */
 export function useDismiss(
   open: boolean,
@@ -42,11 +43,14 @@ export function useDismiss(
       event.stopPropagation();
       latest.current('escape');
     };
+    const onSheet = () => latest.current('outside');
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener(SHEET_OPENS, onSheet);
     return () => {
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener(SHEET_OPENS, onSheet);
     };
   }, [open]);
 }

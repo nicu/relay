@@ -39,17 +39,17 @@ export interface StoreMap {
   'jira.projects': string[];
   'issues.display': IssueDisplayState;
   /**
-   * Progress of `issues.fetchEverything`: its phase (details, then links and
+   * Progress of `issues.fetchEverything`: its phase (epics, details, then links and
    * development, then images, then avatars) and how much of it is done.
    */
   'issues.fetchEverything': {
     running: boolean;
-    phase: 'details' | 'links' | 'images' | 'avatars';
+    phase: 'epics' | 'details' | 'links' | 'images' | 'avatars';
     done: number;
     total: number;
     /** What each phase read once it was over (they run in `phase`'s order). */
     finished?: Partial<
-      Record<'details' | 'links' | 'images' | 'avatars', number>
+      Record<'epics' | 'details' | 'links' | 'images' | 'avatars', number>
     >;
     error?: string;
   };

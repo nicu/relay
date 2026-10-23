@@ -1,5 +1,6 @@
 import { net } from 'electron';
-import { RULE_SCOPE } from '../../shared/data/queries';
+import { epicList, RULE_SCOPE } from '../../shared/data/queries';
+import { topics } from '../../shared/data/topics';
 import { isIssueKey } from '../../shared/issue-key';
 import type { AppContext } from '../core/context';
 import type { AttachmentsFeature } from './attachments';
@@ -10,7 +11,7 @@ import type { JiraService } from './jira-connection';
 /** Per-issue reads (links, development, images) in flight at once. */
 const PARALLEL = 4;
 
-type Phase = 'details' | 'links' | 'images' | 'avatars';
+type Phase = 'epics' | 'details' | 'links' | 'images' | 'avatars';
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -45,9 +46,10 @@ async function each<T>(
 
 /**
  * Fetch Everything (docs/data-layer.md): makes every listed issue's page
- * work offline, like downloading an offline map. Three phases, each skipping
- * what is already fresh, so running it again is cheap: details and comment
- * threads in bulk, then each issue's links and development, then its image
+ * work offline, like downloading an offline map. Five phases, each skipping
+ * what is already fresh, so running it again is cheap: the sidebar's epics'
+ * issue lists (their pages, and those issues join the rest), details and
+ * comment threads in bulk, then each issue's links and development, then its image
  * attachments (thumbnail and full file) into the attachment cache, then the
  * avatars of the people on them (assignee, reporter, commenters, you).
  */
@@ -78,7 +80,7 @@ export function registerOffline(
     const client = jira.client();
     if (!client) throw new Error('Not connected to Jira.');
     if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
-    const keys = [
+    const listed = [
       ...new Set(
         (
           requested ??
@@ -93,9 +95,21 @@ export function registerOffline(
     // Cancelled, disconnected or switched account: stop at the next step.
     cancelled = false;
     const stop = () => cancelled || jira.client() !== client;
-    let phase: Phase = 'details';
+    // The sidebar's epics (My work's), unless asked for given issues: each
+    // epic's page waits for its whole issue list.
+    const epics = requested
+      ? []
+      : [
+          ...new Set(
+            data.issues
+              .list('assigned')
+              .flatMap((issue) => (issue.epic ? [issue.epic.key] : [])),
+          ),
+        ];
+    let keys = listed;
+    let phase: Phase = 'epics';
     let done = 0;
-    let total = keys.length;
+    let total = epics.length;
     let finished: Partial<Record<Phase, number>> = {};
     const report = () =>
       stores.set('issues.fetchEverything', {
@@ -123,6 +137,27 @@ export function registerOffline(
       report();
     };
     try {
+      report();
+      await each(
+        epics,
+        (key) => data.sync.refresh(topics.list(epicList(key)), { force: true }),
+        () => {
+          done++;
+          report();
+        },
+        stop,
+      );
+      if (stop()) return finish(0);
+      // The epics and every issue in them are read in full with the rest.
+      keys = [
+        ...new Set([
+          ...listed,
+          ...epics.flatMap((key) => [
+            key,
+            ...data.issues.list(epicList(key)).map((issue) => issue.key),
+          ]),
+        ]),
+      ];
       start('details', keys.length);
       const stored = await data.storeDetails(
         keys,

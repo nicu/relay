@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { assistantSetUp } from '../../shared/assistant';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useConversationTab } from '../hooks/useConversationCursor';
@@ -31,7 +31,8 @@ const DETAILS = 'details';
  * only (none for one pane).
  *
  * Which pane shows lasts until `reset` changes, then `preferred` (as
- * `useSwitchedPane`). Handles `assistant.toggleSidebar` (⌘J)
+ * `useSwitchedPane`); a new selection (`reset` set and changed) also leaves
+ * the Assistant, so selecting another issue shows that issue. Handles `assistant.toggleSidebar` (⌘J)
  * while mounted, and `panel.showPage` / `panel.showIssue` (⌥⌘1, ⌥⌘2)
  * while its panes offer both.
  */
@@ -61,6 +62,13 @@ export function SidePanelSwitchContainer({
     panes.map((p) => p.value),
     { preferred, reset },
   );
+  // Another issue selected: its own pane, not the Assistant.
+  const lastReset = useRef(reset);
+  useEffect(() => {
+    if (lastReset.current === reset) return;
+    lastReset.current = reset;
+    if (reset !== null && reset !== undefined) showSide('details');
+  }, [reset]);
   // `issue.openConversation` for the issue in scope shows the Assistant,
   // on the issue's newest chat (where `issue.runRecipe` runs).
   useConversationTab(assistantOn ? (scope?.key ?? '') : '', () => {

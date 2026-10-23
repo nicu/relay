@@ -43,6 +43,8 @@ export async function issueRecipeEntries(key: string): Promise<MenuEntry[]> {
       ? [
           {
             label: quick.length > 0 ? 'More recipes' : 'Recipes',
+            // "More" is no place: found recipes read `Ask the Assistant`.
+            overflow: quick.length > 0,
             submenu: () => others.map(entryOf),
             run: () => {},
           },

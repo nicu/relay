@@ -39,7 +39,7 @@ import { registerUndo } from './main/features/undo';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { installAppMenu } from './main/menu';
-import { APP_NAME, moveLegacyUserData } from './main/app-name';
+import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
@@ -59,8 +59,7 @@ if (process.argv.includes(BRIDGE_FLAG)) {
   app.dock?.hide();
   runMcpBridge({
     userData: app.getPath('userData'),
-    // The old name's variable, for clients set up before the rename.
-    token: process.env.RELAY_MCP_TOKEN ?? process.env.JIRA_ASSISTANT_MCP_TOKEN,
+    token: process.env.RELAY_MCP_TOKEN,
     exit: (code) => app.exit(code),
   });
 } else {
@@ -91,9 +90,6 @@ function startApp() {
     app.quit();
     return;
   }
-
-  // The data kept under the old name moves first, before anything reads it.
-  moveLegacyUserData(app.getPath('appData'));
 
   // Custom schemes must be declared before the app is ready, in one call:
   // the renderer bundle's (windows/app-url.ts) and the images'.

@@ -385,7 +385,6 @@ export function normalizeRule(value: unknown): Rule | null {
 
 /** The file Export writes and Import reads. */
 export interface RulesFile {
-  /** `jira-assistant` in files exported before the app was Relay. */
   app: 'relay';
   kind: 'rules';
   version: 1;

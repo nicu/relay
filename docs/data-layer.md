@@ -27,12 +27,11 @@ One main process, one database connection, many renderers. Every renderer is a c
 - Each Jira account (site and account id) keeps its own folder: its database and attachment images. userData and the account folders are `0700` (tightened at startup if made earlier), `accounts.json` `0600`; Windows keeps its default per-user permissions. `userData/accounts.json` maps accounts to folders (relative to userData) and names the open one. Data from before accounts existed stays in userData itself and is claimed at startup by whoever its settings say signed in.
 - Signing out deletes nothing; signing back in to the same account carries on. Connecting another account writes its site, email and account into that account's folder (created if new) and relaunches into it, so one running app only ever holds one account's data.
 - "Sign out and remove all data" deletes the open account's database and images, then relaunches unowned; other accounts' folders stay.
-- The app was called JiraAssistant: on first launch as Relay its userData folder, each account's `jira-assistant.db`, its keychain entries and the windows' saved view state (`jiraAssistant.*` keys) move to the new names (`src/main/app-name.ts`, `accounts.ts`, `secrets.ts`, `renderer/legacyStorage.ts`); MCP clients set up with `JIRA_ASSISTANT_MCP_TOKEN` keep working.
 - App-wide files stay in userData: `accounts.json`, the MCP port file, logs. The API token and the OAuth refresh token are kept in the keychain's vault, replaced on each connect.
 
 ### SQLite (`src/main/db/`)
 
-- `node:sqlite` (`DatabaseSync`, built into Electron's Node). One connection, opened at startup, file `relay.db` (renamed from `jira-assistant.db` on first launch) in the open account's folder (see Accounts), `journal_mode = WAL`, `foreign_keys = ON`. The file and its `-wal` / `-shm` files are made `0600` on open (not on Windows).
+- `node:sqlite` (`DatabaseSync`, built into Electron's Node). One connection, opened at startup, file `relay.db` in the open account's folder (see Accounts), `journal_mode = WAL`, `foreign_keys = ON`. The file and its `-wal` / `-shm` files are made `0600` on open (not on Windows).
 - Schema changes are numbered migrations in `db/migrations/` (`0001_init.sql`, ...), applied in order, tracked with `PRAGMA user_version`. A shipped migration is never edited; add a new one.
 - One repository per entity (`issues`, `comments`, `attachments`, `worklogs`, `projects`, `users`, `issue-links`). Repositories are the only code that writes SQL.
 - Rows keep the modelled columns the UI queries on, plus a `raw` JSON column with the full Jira payload, so new fields can be surfaced without a resync.

@@ -5,10 +5,8 @@
 
 import {
   chmodSync,
-  existsSync,
   mkdirSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -16,8 +14,6 @@ import path from 'node:path';
 
 const FILE = 'accounts.json';
 export const DB_FILE = 'relay.db';
-/** The database's name before the app was Relay. */
-const LEGACY_DB_FILE = 'jira-assistant.db';
 
 /**
  * Creates a data folder readable by this user only (issues, comments and
@@ -33,18 +29,8 @@ function makePrivateDir(dir: string) {
   }
 }
 
-/** A folder's database file, renamed from its old name the first time. */
-function dbIn(dir: string) {
-  const file = path.join(dir, DB_FILE);
-  const legacy = path.join(dir, LEGACY_DB_FILE);
-  if (!existsSync(file) && existsSync(legacy)) {
-    for (const suffix of ['', '-wal', '-shm']) {
-      if (existsSync(legacy + suffix))
-        renameSync(legacy + suffix, file + suffix);
-    }
-  }
-  return file;
-}
+/** A folder's database file. */
+const dbIn = (dir: string) => path.join(dir, DB_FILE);
 
 interface AccountsFile {
   /** The account whose folder is open; null until one is known. */

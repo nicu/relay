@@ -1,7 +1,8 @@
 // Fetch Everything's progress as the views word it: My work's ⋯ menu and
-// status line, and the title bar's sync status.
+// status line, and the title bar's sync status and its list.
 
 import type { StoreMap } from '../../shared/stores';
+import type { IconName } from '../primitives';
 
 const PHASES = {
   details: 'Issues',
@@ -13,4 +14,41 @@ const PHASES = {
 /** "Images 12 / 85": the phase it's in, and how far along. */
 export function fetchProgress(state: StoreMap['issues.fetchEverything']) {
   return `${PHASES[state.phase]} ${state.done} / ${state.total}`;
+}
+
+/** One phase in the title bar's list: done, under way or still to come. */
+export interface FetchStepView {
+  label: string;
+  state: 'done' | 'running' | 'waiting';
+  /** "24 / 70" under way, "70" done, empty to come. */
+  count: string;
+}
+
+/**
+ * The title bar's list while Fetch Everything runs: a row per phase in the
+ * order they run, each with how far it got.
+ */
+export function fetchHeading(state: StoreMap['issues.fetchEverything']): {
+  icon: IconName;
+  title: string;
+  sentence: string;
+  steps: FetchStepView[];
+} {
+  const order = Object.keys(PHASES) as (keyof typeof PHASES)[];
+  const at = order.indexOf(state.phase);
+  return {
+    icon: 'syncing',
+    title: 'Fetching everything',
+    sentence: 'Everything the rules look at, kept for offline.',
+    steps: order.map((phase, index) => ({
+      label: PHASES[phase],
+      state: index < at ? 'done' : index === at ? 'running' : 'waiting',
+      count:
+        index < at
+          ? String(state.finished?.[phase] ?? '')
+          : index === at
+            ? `${state.done} / ${state.total}`
+            : '',
+    })),
+  };
 }

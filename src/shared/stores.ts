@@ -47,6 +47,10 @@ export interface StoreMap {
     phase: 'details' | 'links' | 'images' | 'avatars';
     done: number;
     total: number;
+    /** What each phase read once it was over (they run in `phase`'s order). */
+    finished?: Partial<
+      Record<'details' | 'links' | 'images' | 'avatars', number>
+    >;
     error?: string;
   };
   /** Open issue tabs, their groups and pins, recent issues (shared/tabs.ts). */

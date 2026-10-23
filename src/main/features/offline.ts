@@ -14,6 +14,15 @@ const PARALLEL = 4;
 
 type Phase = FetchPhase;
 
+/** A phase as a stopped run's message names it. */
+const PHASE_WORDS: Record<Phase, string> = {
+  epics: 'epics',
+  details: 'issues',
+  links: 'links',
+  images: 'images',
+  avatars: 'avatars',
+};
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
@@ -93,9 +102,14 @@ export function registerOffline(
           .filter((key) => isIssueKey(key)),
       ),
     ];
-    // Cancelled, disconnected or switched account: stop at the next step.
+    // Cancelled, disconnected, switched account or offline: stop at the
+    // next step. Offline, every read would fail at once and count as done.
     cancelled = false;
-    const stop = () => cancelled || jira.client() !== client;
+    let wentOffline = false;
+    const stop = () => {
+      if (!cancelled && !net.isOnline()) wentOffline = true;
+      return cancelled || wentOffline || jira.client() !== client;
+    };
     // The sidebar's epics (My work's), unless asked for given issues: each
     // epic's page waits for its whole issue list.
     const epics = requested
@@ -128,6 +142,10 @@ export function registerOffline(
         finished,
       });
     const finish = (stored: number) => {
+      // Gone offline part way: say how far it got, here and in a toast.
+      const error = wentOffline
+        ? `Went offline at ${PHASE_WORDS[phase]} ${done} / ${total}. What was read stays; run it again once back online.`
+        : undefined;
       stores.set('issues.fetchEverything', {
         running: false,
         phase,
@@ -135,7 +153,13 @@ export function registerOffline(
         total,
         phases: chosen,
         finished,
+        ...(error ? { error } : {}),
       });
+      if (error) {
+        void commands.run('app.toast', {
+          message: `Fetch Everything stopped: ${error}`,
+        });
+      }
       return stored;
     };
     const start = (next: Phase, count: number) => {

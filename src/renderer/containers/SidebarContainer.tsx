@@ -223,17 +223,8 @@ export function SidebarContainer({
               : rowHeight
           }
           isSelectable={(row) => row.kind !== 'heading' && row.kind !== 'group'}
-          getLabel={(row) =>
-            row.kind === 'nav'
-              ? row.item.label
-              : row.kind === 'epic'
-                ? row.item.name
-                : row.kind === 'issue'
-                  ? (view.issues[row.key]?.summary ?? row.key)
-                  : row.kind === 'group'
-                    ? row.name
-                    : row.label
-          }
+          // No type-to-select: picking a row here changes the page, so a
+          // letter typed with the sidebar focused would leave Inbox.
           selection={selection}
           onSelectionChange={(next) => {
             const [id] = next;

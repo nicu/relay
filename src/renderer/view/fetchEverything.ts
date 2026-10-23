@@ -1,7 +1,7 @@
 // Fetch Everything's progress as the views word it: My work's ⋯ menu and
 // status line, and the title bar's sync status and its list.
 
-import type { StoreMap } from '../../shared/stores';
+import { FETCH_PHASES, type StoreMap } from '../../shared/stores';
 import type { IconName } from '../primitives';
 
 const PHASES = {
@@ -26,8 +26,8 @@ export interface FetchStepView {
 }
 
 /**
- * The title bar's list while Fetch Everything runs: a row per phase in the
- * order they run, each with how far it got.
+ * The title bar's list while Fetch Everything runs: a row per phase it does
+ * (all, or the one ⌘K asked for), in order, each with how far it got.
  */
 export function fetchHeading(state: StoreMap['issues.fetchEverything']): {
   icon: IconName;
@@ -35,11 +35,13 @@ export function fetchHeading(state: StoreMap['issues.fetchEverything']): {
   sentence: string;
   steps: FetchStepView[];
 } {
-  const order = Object.keys(PHASES) as (keyof typeof PHASES)[];
+  const order = state.phases ?? FETCH_PHASES;
   const at = order.indexOf(state.phase);
   return {
     icon: 'syncing',
-    title: 'Fetching everything',
+    title: state.phases
+      ? `Fetching ${state.phases.map((phase) => PHASES[phase].toLowerCase()).join(', ')}`
+      : 'Fetching everything',
     sentence: 'Everything the rules look at, kept for offline.',
     steps: order.map((phase, index) => ({
       label: PHASES[phase],

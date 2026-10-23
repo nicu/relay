@@ -16,6 +16,20 @@ import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
 import type { Toast, UndoState } from './undo';
 
+/**
+ * Fetch Everything's phases, in the order they run: the sidebar's epics'
+ * issue lists, issue details and comments, links and development, image
+ * attachments, avatars. Each also runs on its own (⌘K › Fetch Links).
+ */
+export const FETCH_PHASES = [
+  'epics',
+  'details',
+  'links',
+  'images',
+  'avatars',
+] as const;
+export type FetchPhase = (typeof FETCH_PHASES)[number];
+
 export interface StoreMap {
   'app.theme': ThemePreference;
   /** The page the main window shows (`nav.shown`): `needs-me`, `issue:ONE-12`… */
@@ -39,18 +53,18 @@ export interface StoreMap {
   'jira.projects': string[];
   'issues.display': IssueDisplayState;
   /**
-   * Progress of `issues.fetchEverything`: its phase (epics, details, then links and
-   * development, then images, then avatars) and how much of it is done.
+   * Progress of `issues.fetchEverything`: its phase (`FETCH_PHASES`, in
+   * that order) and how much of it is done.
    */
   'issues.fetchEverything': {
     running: boolean;
-    phase: 'epics' | 'details' | 'links' | 'images' | 'avatars';
+    phase: FetchPhase;
     done: number;
     total: number;
-    /** What each phase read once it was over (they run in `phase`'s order). */
-    finished?: Partial<
-      Record<'epics' | 'details' | 'links' | 'images' | 'avatars', number>
-    >;
+    /** The phases this run does; absent: all of them. */
+    phases?: FetchPhase[];
+    /** What each phase read once it was over. */
+    finished?: Partial<Record<FetchPhase, number>>;
     error?: string;
   };
   /** Open issue tabs, their groups and pins, recent issues (shared/tabs.ts). */

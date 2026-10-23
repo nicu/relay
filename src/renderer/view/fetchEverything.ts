@@ -5,6 +5,7 @@ import type { StoreMap } from '../../shared/stores';
 import type { IconName } from '../primitives';
 
 const PHASES = {
+  epics: 'Epics',
   details: 'Issues',
   links: 'Links',
   images: 'Images',

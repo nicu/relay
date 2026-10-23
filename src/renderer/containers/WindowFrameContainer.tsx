@@ -486,6 +486,8 @@ export function WindowFrameContainer() {
           ) : pageIssue ? (
             <SidePanelSwitchContainer
               scope={assistantScope}
+              // Another issue's page: its Details, not the Assistant.
+              reset={pageIssue}
               details={(sideSwitch) => (
                 <IssueRailContainer
                   issueKey={pageIssue}
@@ -497,6 +499,9 @@ export function WindowFrameContainer() {
             <SidePanelSwitchContainer
               firstLabel="Issue"
               scope={assistantScope}
+              // Another item: its issue, not the Assistant (an item with a
+              // draft to review opens the Assistant again, above).
+              reset={inboxItem?.id ?? null}
               details={(sideSwitch) => (
                 <InboxDetailContainer sideSwitch={sideSwitch} />
               )}
@@ -505,6 +510,8 @@ export function WindowFrameContainer() {
             <SidePanelSwitchContainer
               firstLabel="Issue"
               scope={assistantScope}
+              // Another issue selected: it, not the Assistant.
+              reset={listIssue}
               details={(sideSwitch) => (
                 <IssueInspectorContainer
                   issueKey={listIssue}

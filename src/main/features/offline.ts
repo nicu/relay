@@ -1,6 +1,7 @@
 import { net } from 'electron';
 import { epicList, RULE_SCOPE } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
+import { FETCH_PHASES, type FetchPhase } from '../../shared/stores';
 import { isIssueKey } from '../../shared/issue-key';
 import type { AppContext } from '../core/context';
 import type { AttachmentsFeature } from './attachments';
@@ -11,7 +12,7 @@ import type { JiraService } from './jira-connection';
 /** Per-issue reads (links, development, images) in flight at once. */
 const PARALLEL = 4;
 
-type Phase = 'epics' | 'details' | 'links' | 'images' | 'avatars';
+type Phase = FetchPhase;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -76,7 +77,7 @@ export function registerOffline(
   });
 
   let cancelled = false;
-  const run = async (requested?: string[]): Promise<number> => {
+  const run = async (requested?: string[], only?: Phase[]): Promise<number> => {
     const client = jira.client();
     if (!client) throw new Error('Not connected to Jira.');
     if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
@@ -106,10 +107,16 @@ export function registerOffline(
               .flatMap((issue) => (issue.epic ? [issue.epic.key] : [])),
           ),
         ];
+    // Only the phases asked for (⌘K › Fetch Links), in their usual order.
+    const phases = FETCH_PHASES.filter(
+      (name) => !only?.length || only.includes(name),
+    );
+    const runs = (name: Phase) => phases.includes(name);
+    const chosen = phases.length < FETCH_PHASES.length ? phases : undefined;
     let keys = listed;
-    let phase: Phase = 'epics';
+    let phase: Phase = phases[0] ?? 'epics';
     let done = 0;
-    let total = epics.length;
+    let total = 0;
     let finished: Partial<Record<Phase, number>> = {};
     const report = () =>
       stores.set('issues.fetchEverything', {
@@ -117,6 +124,7 @@ export function registerOffline(
         phase,
         done,
         total,
+        phases: chosen,
         finished,
       });
     const finish = (stored: number) => {
@@ -125,6 +133,7 @@ export function registerOffline(
         phase,
         done,
         total,
+        phases: chosen,
         finished,
       });
       return stored;
@@ -137,18 +146,21 @@ export function registerOffline(
       report();
     };
     try {
-      report();
-      await each(
-        epics,
-        (key) => data.sync.refresh(topics.list(epicList(key)), { force: true }),
-        () => {
-          done++;
-          report();
-        },
-        stop,
-      );
-      if (stop()) return finish(0);
-      // The epics and every issue in them are read in full with the rest.
+      if (runs('epics')) {
+        start('epics', epics.length);
+        await each(
+          epics,
+          (key) =>
+            data.sync.refresh(topics.list(epicList(key)), { force: true }),
+          () => {
+            done++;
+            report();
+          },
+          stop,
+        );
+        if (stop()) return finish(0);
+      }
+      // The epics and every issue in them (as last read) join the rest.
       keys = [
         ...new Set([
           ...listed,
@@ -158,45 +170,53 @@ export function registerOffline(
           ]),
         ]),
       ];
-      start('details', keys.length);
-      const stored = await data.storeDetails(
-        keys,
-        (count) => {
-          done = count;
-          report();
-        },
-        stop,
-      );
+      let stored = 0;
+      if (runs('details')) {
+        start('details', keys.length);
+        stored = await data.storeDetails(
+          keys,
+          (count) => {
+            done = count;
+            report();
+          },
+          stop,
+        );
+        if (stop()) return finish(stored);
+      }
 
-      if (stop()) return finish(stored);
-      start('links', keys.length);
-      await each(
-        keys,
-        (key) => data.storeExtras(key),
-        () => {
-          done++;
-          report();
-        },
-        stop,
-      );
+      if (runs('links')) {
+        start('links', keys.length);
+        await each(
+          keys,
+          (key) => data.storeExtras(key),
+          () => {
+            done++;
+            report();
+          },
+          stop,
+        );
+        if (stop()) return finish(stored);
+      }
 
-      if (stop()) return finish(stored);
-      // After the details: they bring the attachment lists.
-      const images = keys.flatMap((key) =>
-        data.issueDetails.attachments(key).map((attachment) => attachment.id),
-      );
-      start('images', images.length);
-      await each(
-        images,
-        (id) => attachments.cache(id),
-        () => {
-          done++;
-          report();
-        },
-        stop,
-      );
+      if (runs('images')) {
+        // From the stored details: they hold the attachment lists.
+        const images = keys.flatMap((key) =>
+          data.issueDetails.attachments(key).map((attachment) => attachment.id),
+        );
+        start('images', images.length);
+        await each(
+          images,
+          (id) => attachments.cache(id),
+          () => {
+            done++;
+            report();
+          },
+          stop,
+        );
+        if (stop()) return finish(stored);
+      }
 
-      if (stop()) return finish(stored);
+      if (!runs('avatars')) return finish(stored);
       const people = new Set<string>();
       const add = (url: string | undefined) => url && people.add(url);
       add(settings.get('jira.account')?.avatarUrl);
@@ -240,7 +260,7 @@ export function registerOffline(
 
   let running: Promise<number> | undefined;
   commands.handle('issues.fetchEverything', (params) => {
-    running ??= run(params?.keys).finally(() => {
+    running ??= run(params?.keys, params?.phases).finally(() => {
       running = undefined;
     });
     return running;

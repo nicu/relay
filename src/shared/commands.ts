@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import type { FetchPhase } from './stores';
 import type {
   RepoChoice,
   RepoStatus,
@@ -490,9 +491,13 @@ export interface CommandMap {
   /**
    * Everything an issue page shows, ready for offline: details and comment
    * threads, links and development, attachment images (default: every issue
-   * in the assigned and involved lists); returns how many issues were stored.
+   * in the assigned and involved lists, and in the sidebar's epics); only
+   * `phases` when given (`FETCH_PHASES`); returns how many issues were stored.
    */
-  'issues.fetchEverything': Spec<{ keys?: string[] } | undefined, number>;
+  'issues.fetchEverything': Spec<
+    { keys?: string[]; phases?: FetchPhase[] } | undefined,
+    number
+  >;
   /** Stops a running Fetch Everything after the request in flight. */
   'issues.cancelFetchEverything': Spec;
   /**
@@ -1693,10 +1698,18 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.fetchEverything': {
     host: 'main',
     title: 'Fetch Everything',
+    // Every phase, then each on its own.
     palette: {
       section: 'app',
-      title: 'Fetch everything',
       keywords: 'refresh sync download offline all',
+      entries: [
+        { title: 'Fetch Everything', params: undefined },
+        { title: 'Fetch Epics', params: { phases: ['epics'] } },
+        { title: 'Fetch Issues', params: { phases: ['details'] } },
+        { title: 'Fetch Links', params: { phases: ['links'] } },
+        { title: 'Fetch Images', params: { phases: ['images'] } },
+        { title: 'Fetch Avatars', params: { phases: ['avatars'] } },
+      ],
     },
   },
   'issues.cancelFetchEverything': {

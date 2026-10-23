@@ -32,8 +32,6 @@ import { createCodeTools, findIssueCode } from './tools';
 import { resolveRepos, type ResolvedRepos } from './tools/resolve';
 import { stopAll, stopSignal } from './tools/run';
 
-/** Model calls per turn: reading turns, then the answer. */
-const MAX_STEPS = 12;
 /**
  * Said to the model when the repositories weren't read for a plain
  * question: which are linked, so it never says it has no code.
@@ -222,10 +220,10 @@ async function runTurn(turn: StartTurn) {
       ...(hasTools ? { tools } : {}),
       temperature: 0.2,
       abortSignal: turnAbort.signal,
-      stopWhen: isStepCount(MAX_STEPS),
+      stopWhen: isStepCount(turn.maxSteps),
       // The last call may only write: a small model can keep reading.
       prepareStep: ({ stepNumber, messages }) =>
-        hasTools && stepNumber === MAX_STEPS - 1
+        hasTools && stepNumber === turn.maxSteps - 1
           ? {
               toolChoice: 'none',
               activeTools: [],

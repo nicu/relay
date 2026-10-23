@@ -150,6 +150,14 @@ const callerOf = (prefs: Preferences): McpCaller => ({
   local: { askFirst: prefs.assistantAskBeforeWrite },
 });
 
+/**
+ * Model calls a turn may make, the last one without tools: a recipe reads
+ * code for a while (Testing instructions, Description from code); a
+ * question mostly needs a few reads, fewer still with no code to read.
+ */
+const stepLimit = (recipe: boolean, code: boolean) =>
+  recipe ? 12 : code ? 8 : 5;
+
 /** A turn that can't start, with why in words for the user (and what fixes it). */
 class TurnError extends Error {
   constructor(
@@ -817,6 +825,7 @@ export function registerConversations(
       requireChange:
         !!repoIssue && !!recipe && recipeReadsCode(recipe) && !!code,
       dataTools: tools.map(toolSpec),
+      maxSteps: stepLimit(!!recipe, code !== null),
     };
     return { message, tools, read };
   };

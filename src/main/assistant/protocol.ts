@@ -92,6 +92,11 @@ export type ToWorker =
       requireChange: boolean;
       /** Relay's data tools the model may call (general conversations). */
       dataTools: DataToolSpec[];
+      /**
+       * Model calls the turn may make, the last one without tools: more for
+       * a recipe's code work than for a question (`stepLimit`).
+       */
+      maxSteps: number;
     }
   /** The answer to a `tool` request. */
   | { type: 'toolResult'; callId: string; text: string }

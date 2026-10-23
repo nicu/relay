@@ -106,11 +106,28 @@ export interface TurnToolCall {
   input: unknown;
   /** What the tool returned, trimmed. */
   output: string;
+  /** How long it ran. */
+  ms?: number;
 }
 
 export type FromWorker =
   /** What it's doing now, in words for the user. */
   | { type: 'step'; text: string }
+  /**
+   * The answer's words as they come, a few at a time; `reset`: a new step
+   * began (the last one ended in tool calls), so start over.
+   */
+  | { type: 'delta'; text: string; reset?: boolean }
+  /** A tool call began. */
+  | { type: 'call'; id: string; name: string; label: string; input: unknown }
+  /** That tool call ended: its output (cut for showing), how long it ran. */
+  | {
+      type: 'callEnd';
+      id: string;
+      output: string;
+      ms: number;
+      failed?: boolean;
+    }
   /** Run one of Relay's data tools; main answers with `toolResult`. */
   | { type: 'tool'; callId: string; name: string; input: unknown }
   | {
@@ -128,6 +145,12 @@ export type FromWorker =
       resolution?: RepoResolution;
       note?: string;
       toolCalls: TurnToolCall[];
+      /** From asking the model to its first words or tool call. */
+      firstMs?: number;
+      /** Spent running tools. */
+      toolMs: number;
+      /** How many times the model was called. */
+      modelCalls: number;
     }
   /** `error` is already in words for the user. */
   | { type: 'failed'; error: string }

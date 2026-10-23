@@ -131,6 +131,12 @@ export interface CommandMap {
   >;
   /** Stores (or with null, clears) the endpoint's API key in the keychain. */
   'assistant.setApiKey': Spec<{ key: string | null }>;
+  /**
+   * Has the model server load the model now (a one-token request), so the
+   * next question doesn't wait for it; at most every few minutes, never
+   * while a turn runs. A chat coming into view runs it.
+   */
+  'assistant.warmUp': Spec;
 
   // Calendar feed (docs/settings.md › Days off): out-of-office days.
   /** Stores (or with null, clears) the feed's URL in the keychain, then reads it. */
@@ -1142,6 +1148,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'assistant.testConnection': { host: 'main', title: 'Test Model Connection' },
   'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
+  'assistant.warmUp': { host: 'main', title: 'Load the Model' },
   'calendar.setFeedUrl': { host: 'main', title: 'Set Calendar Feed' },
   'calendar.refreshFeed': {
     host: 'main',

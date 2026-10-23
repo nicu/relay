@@ -72,6 +72,7 @@ import {
   repoCandidates,
   type RepoIssue,
 } from './repositories';
+import { lean } from './lean';
 import { assistantRuleTools, RULE_TOOL_PREFIX } from './rule-tools';
 
 export interface ConversationDeps {
@@ -95,10 +96,13 @@ const STOP_GRACE_MS = 2000;
 const KEEP_FINISHED = 20;
 
 /** A data tool's answer is cut to this for the model. */
-const DATA_TOOL_MAX = 30_000;
+const DATA_TOOL_MAX = 16_000;
 
-/** Earlier tool results replayed to the model, newest kept. */
-const HISTORY_TOOLS = 8;
+/**
+ * Earlier tool results replayed to the model, newest kept: each is re-read
+ * on every step of every later turn, which a local model pays for.
+ */
+const HISTORY_TOOLS = 4;
 
 /** Earlier messages replayed to the model, newest kept. */
 const HISTORY_MAX = 40;
@@ -577,7 +581,11 @@ export function registerConversations(
         addMessage(job.conversationId, {
           role: 'tool',
           text: call.output,
-          tool: { name: call.name, input: call.input },
+          tool: {
+            name: call.name,
+            input: call.input,
+            ...(call.ms !== undefined ? { ms: call.ms } : {}),
+          },
         });
       }
       const written = addMessage(job.conversationId, {
@@ -597,6 +605,9 @@ export function registerConversations(
           ...read,
           model,
           ms: Date.now() - (turn.startedAt ?? turn.queuedAt),
+          ...(reply.firstMs !== undefined ? { firstMs: reply.firstMs } : {}),
+          toolMs: reply.toolMs,
+          modelCalls: reply.modelCalls,
         },
         steps: turn.steps,
       });
@@ -794,8 +805,9 @@ export function registerConversations(
       const parsed = z.object(tool.input).safeParse(input ?? {});
       if (!parsed.success) return `Error: ${z.prettifyError(parsed.error)}`;
       const result = await tool.run(parsed.data, CALLER);
+      // Lean: a local model re-reads every result on each step.
       const text = result.ok
-        ? (JSON.stringify(result.data) ?? 'null')
+        ? (JSON.stringify(lean(result.data)) ?? 'null')
         : `Error: ${result.error}`;
       return text.length > DATA_TOOL_MAX
         ? `${text.slice(0, DATA_TOOL_MAX)}\n… (cut)`
@@ -886,6 +898,43 @@ export function registerConversations(
           updateTurn(job.turnId, (turn) => ({
             ...turn,
             steps: [...turn.steps, reply.text],
+          }));
+          break;
+        case 'delta':
+          updateTurn(job.turnId, (turn) => ({
+            ...turn,
+            text: (reply.reset ? '' : (turn.text ?? '')) + reply.text,
+            firstAt: turn.firstAt ?? Date.now(),
+          }));
+          break;
+        case 'call':
+          updateTurn(job.turnId, (turn) => ({
+            ...turn,
+            calls: [
+              ...(turn.calls ?? []),
+              {
+                id: reply.id,
+                name: reply.name,
+                label: reply.label,
+                input: reply.input,
+              },
+            ],
+            firstAt: turn.firstAt ?? Date.now(),
+          }));
+          break;
+        case 'callEnd':
+          updateTurn(job.turnId, (turn) => ({
+            ...turn,
+            calls: (turn.calls ?? []).map((call) =>
+              call.id === reply.id
+                ? {
+                    ...call,
+                    output: reply.output,
+                    ms: reply.ms,
+                    ...(reply.failed ? { failed: true } : {}),
+                  }
+                : call,
+            ),
           }));
           break;
         case 'tool':

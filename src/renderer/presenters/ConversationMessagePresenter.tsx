@@ -71,6 +71,8 @@ interface ConversationMessagePresenterProps {
   repoQuestion?: ReactNode;
   /** An answer's proposed rule, under its card (`RuleCardContainer`). */
   ruleCard?: ReactNode;
+  /** The tools the turn called, with their timing (`TurnCallsContainer`). */
+  calls?: ReactNode;
 }
 
 /**
@@ -114,6 +116,7 @@ export function ConversationMessagePresenter({
   onContinue,
   repoQuestion,
   ruleCard,
+  calls,
 }: ConversationMessagePresenterProps) {
   const row = (label: string, children: ReactNode) => (
     <EventBlock
@@ -212,16 +215,32 @@ export function ConversationMessagePresenter({
           )
         }
       >
-        <ol className={styles.steps}>
-          {view.earlier.map((step, index) => (
-            <li key={index}>
-              <Text variant="detailFaint">{step}</Text>
-            </li>
-          ))}
-          <li aria-live="polite">
-            <Loader size="inline" label={view.current} />
-          </li>
-        </ol>
+        {view.earlier.length > 0 && (
+          <ol className={styles.steps}>
+            {view.earlier.map((step, index) => (
+              <li key={index}>
+                <Text variant="detailFaint">{step}</Text>
+              </li>
+            ))}
+          </ol>
+        )}
+        {calls}
+        {
+          // The answer as it's written; until its first words, what it's on.
+          view.text ? (
+            <MarkdownPresenter
+              text={view.text}
+              linkFor={linkFor}
+              onOpenUrl={onOpenUrl}
+              issueRef={issueRef}
+              renderAttachment={renderAttachment}
+            />
+          ) : (
+            <div aria-live="polite">
+              <Loader size="inline" label={view.current} />
+            </div>
+          )
+        }
       </ChatAnswer>,
     );
   }
@@ -373,6 +392,7 @@ export function ConversationMessagePresenter({
             />
           )
         }
+        {calls}
       </ChatAnswer>
       {event}
       {ruleCard}

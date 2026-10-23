@@ -12,11 +12,11 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import {
   APICallError,
   dynamicTool,
-  generateText,
   isStepCount,
   jsonSchema,
   type JSONSchema7,
   type ModelMessage,
+  streamText,
   type ToolSet,
 } from 'ai';
 import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
@@ -41,8 +41,12 @@ const MAX_STEPS = 12;
 const codeOnDemandNote = (names: string[]) =>
   `Linked repositories: ${names.join(', ')}. No code was read for this question yet. Answer from Jira and Relay's tools; when the answer needs their code, call ask_for_repository and the user picks which to read.`;
 
-/** A tool result kept for later turns is cut to this. */
-const KEPT_OUTPUT = 6000;
+/** A tool result kept for later turns (and shown with the answer) is cut to this. */
+const KEPT_OUTPUT = 4000;
+/** A tool result shown in the chat while the turn runs is cut to this. */
+const SHOWN_OUTPUT = 4000;
+/** How often the answer's new words go to main (store updates reach every window). */
+const DELTA_MS = 100;
 
 const port = process.parentPort;
 const send = (message: FromWorker) => port.postMessage(message);
@@ -121,12 +125,15 @@ async function runTurn(turn: StartTurn) {
       if (!resolved) {
         // Answered without code, below.
       } else if (issueKey) {
-        for (const repo of resolved.repos) {
-          found.push({
-            name: repo.name,
-            code: await findIssueCode(repo.path, issueKey),
-          });
-        }
+        // Every repository's branch and commits at once.
+        found.push(
+          ...(await Promise.all(
+            resolved.repos.map(async (repo) => ({
+              name: repo.name,
+              code: await findIssueCode(repo.path, issueKey),
+            })),
+          )),
+        );
         send({ type: 'step', text: codeStep(issueKey, found) });
         if (
           turn.requireChange &&
@@ -186,7 +193,26 @@ async function runTurn(turn: StartTurn) {
     });
     send({ type: 'step', text: `Asking ${endpoint.model}…` });
     const hasTools = Object.keys(tools).length > 0;
-    const result = await generateText({
+    const asked = Date.now();
+    let firstMs: number | undefined;
+    const first = () => {
+      firstMs ??= Date.now() - asked;
+    };
+    let toolMs = 0;
+    const callMs = new Map<string, number>();
+    // The words so far go to main at most every DELTA_MS.
+    let pending = '';
+    let reset = false;
+    let flushTimer: ReturnType<typeof setTimeout> | null = null;
+    const flush = () => {
+      if (flushTimer) clearTimeout(flushTimer);
+      flushTimer = null;
+      if (!pending && !reset) return;
+      send({ type: 'delta', text: pending, ...(reset ? { reset } : {}) });
+      pending = '';
+      reset = false;
+    };
+    const result = streamText({
       model: provider(endpoint.model),
       instructions: turn.instructions,
       messages: [
@@ -207,22 +233,71 @@ async function runTurn(turn: StartTurn) {
             }
           : undefined,
       onToolExecutionStart: ({ toolCall }) => {
+        first();
+        const label = describeCall(toolCall.toolName, toolCall.input);
+        send({ type: 'step', text: label });
         send({
-          type: 'step',
-          text: describeCall(toolCall.toolName, toolCall.input),
+          type: 'call',
+          id: toolCall.toolCallId,
+          name: toolCall.toolName,
+          label,
+          input: toolCall.input,
+        });
+      },
+      onToolExecutionEnd: ({ toolCall, toolExecutionMs, toolOutput }) => {
+        toolMs += toolExecutionMs;
+        callMs.set(toolCall.toolCallId, Math.round(toolExecutionMs));
+        const failed = toolOutput.type === 'tool-error';
+        send({
+          type: 'callEnd',
+          id: toolCall.toolCallId,
+          ms: Math.round(toolExecutionMs),
+          output: shown(failed ? String(toolOutput.error) : toolOutput.output),
+          ...(failed ? { failed } : {}),
         });
       },
     });
-    const text = result.text.trim();
+    let modelCalls = 0;
+    let streamError: unknown = null;
+    for await (const part of result.fullStream) {
+      if (part.type === 'start-step') {
+        modelCalls++;
+        // A new step: what the last one said before its tool calls goes.
+        if (modelCalls > 1) {
+          pending = '';
+          reset = true;
+          flush();
+        }
+      } else if (part.type === 'text-delta' && part.text) {
+        first();
+        pending += part.text;
+        flushTimer ??= setTimeout(flush, DELTA_MS);
+      } else if (part.type === 'error') {
+        streamError = part.error;
+      }
+    }
+    flush();
+    // A stream that was aborted ends instead of throwing: the model asked
+    // for code (main asks which repository), or the turn was stopped.
+    if (turnAbort.signal.aborted) {
+      if (wantsCode && !stopSignal.aborted) send({ type: 'unsure' });
+      return;
+    }
+    if (streamError) throw streamError;
+    const steps = await result.steps;
+    const text = (await result.text).trim();
     if (!text) {
       send({ type: 'failed', error: `${endpoint.model} gave no answer.` });
       return;
     }
-    const toolCalls: TurnToolCall[] = result.steps.flatMap((step) =>
+    const toolCalls: TurnToolCall[] = steps.flatMap((step) =>
       step.toolResults.map((call) => ({
         name: call.toolName,
         input: call.input,
         output: keep(call.output),
+        ...(callMs.has(call.toolCallId)
+          ? { ms: callMs.get(call.toolCallId) }
+          : {}),
       })),
     );
     send({
@@ -244,6 +319,9 @@ async function runTurn(turn: StartTurn) {
       resolution: resolved?.resolution,
       note: resolved?.note,
       toolCalls,
+      ...(firstMs !== undefined ? { firstMs } : {}),
+      toolMs: Math.round(toolMs),
+      modelCalls,
     });
   } catch (error) {
     // The model asked for code: main asks which repository, then runs the
@@ -307,6 +385,15 @@ function keep(output: unknown) {
     typeof output === 'string' ? output : (JSON.stringify(output) ?? '');
   return text.length > KEPT_OUTPUT
     ? `${text.slice(0, KEPT_OUTPUT)}\n… (cut)`
+    : text;
+}
+
+/** A tool's output as shown in the chat while the turn runs. */
+function shown(output: unknown) {
+  const text =
+    typeof output === 'string' ? output : (JSON.stringify(output) ?? '');
+  return text.length > SHOWN_OUTPUT
+    ? `${text.slice(0, SHOWN_OUTPUT)}\n… (cut)`
     : text;
 }
 

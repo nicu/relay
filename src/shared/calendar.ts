@@ -201,6 +201,60 @@ export function isDayOff(day: string, daysOff: readonly DayOff[]) {
   return daysOff.some((off) => off.start <= day && day <= off.end);
 }
 
+/** A day off read from the calendar feed, with its event's title. */
+export interface FeedDayOff extends DayOff {
+  title: string;
+}
+
+/**
+ * The calendar feed (Settings › General › Days off; store `calendar.feed`):
+ * the days its out-of-office events cover, as last read. The feed's URL
+ * stays in main's keychain.
+ */
+export interface CalendarFeed {
+  /** Whether a feed URL is stored. */
+  connected: boolean;
+  reading: boolean;
+  /** When it was last read without error (epoch ms). */
+  readAt: number | null;
+  /** Why the last read failed; the days read before it stay. */
+  error: string | null;
+  daysOff: FeedDayOff[];
+}
+
+export const NO_CALENDAR_FEED: CalendarFeed = {
+  connected: false,
+  reading: false,
+  readAt: null,
+  error: null,
+  daysOff: [],
+};
+
+/**
+ * Preferences with the calendar feed's days added to the days off: what
+ * every reader of working days gets, so a day out of office is one the
+ * Timesheet, its drafts and the rules don't count.
+ */
+export function withFeedDaysOff<T extends WorkCalendar>(
+  prefs: T,
+  feed: readonly DayOff[],
+): T {
+  if (feed.length === 0) return prefs;
+  return { ...prefs, daysOff: [...prefs.daysOff, ...feed] };
+}
+
+/**
+ * What a day off is called on the Timesheet: its calendar event's title,
+ * else "Day off"; null when the day isn't one.
+ */
+export function dayOffName(
+  day: string,
+  daysOff: readonly (DayOff & { title?: string })[],
+) {
+  const off = daysOff.find((range) => range.start <= day && day <= range.end);
+  return off ? off.title || 'Day off' : null;
+}
+
 /** A worked weekday that isn't a day off. */
 export function isWorkingDay(day: string, calendar: WorkCalendar) {
   return (

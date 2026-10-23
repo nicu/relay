@@ -12,7 +12,7 @@ import type {
   SettingRow,
   SettingsInfo,
 } from '../../shared/settings';
-import { SHORT_DAY_NAMES } from '../../shared/calendar';
+import { SHORT_DAY_NAMES, type CalendarFeed } from '../../shared/calendar';
 import { formatAgo, plural } from '../../shared/format';
 import { siteHost } from '../../shared/jira-connection';
 import type { McpStatus } from '../../shared/mcp';
@@ -95,6 +95,23 @@ function mcpStatusLine(status: McpStatus, mode: Preferences['mcpMode']) {
   return { tone: 'muted' as const, text: 'Starting…' };
 }
 
+/** The calendar feed's line: reading, what it found, or why it failed. */
+function feedStatusLine(feed: CalendarFeed, now: number) {
+  if (!feed.connected) return { tone: 'muted' as const, text: 'No feed' };
+  if (feed.reading) return { tone: 'muted' as const, text: 'Reading…' };
+  if (feed.error) return { tone: 'bad' as const, text: feed.error };
+  const days = feed.daysOff.length;
+  const found = days
+    ? `${plural(days, 'day off', 'days off')} found`
+    : 'No days out of office';
+  return {
+    tone: 'ok' as const,
+    text: feed.readAt
+      ? `${found} · read ${formatAgo(feed.readAt, now)}`
+      : found,
+  };
+}
+
 /** Test connection, as the Model page shows it (kept by the modal). */
 export interface ModelTest {
   testing: boolean;
@@ -171,6 +188,7 @@ export function SettingsRowContainer({
   const theme = useStore('app.theme');
   const connection = useStore('jira.connection');
   const mcpStatus = useStore('mcp.status');
+  const feed = useStore('calendar.feed');
   const control = row.control;
   const soon = row.available === false ? 'Coming soon' : undefined;
 
@@ -276,6 +294,35 @@ export function SettingsRowContainer({
           <SettingsDaysOffContainer daysOff={prefs.daysOff} now={now} />
         </SettingsBlock>
       );
+
+    case 'calendar-feed': {
+      if (control.part === 'url') {
+        return plain(
+          <SettingsSecretContainer
+            label={row.label}
+            stored={feed.connected}
+            save={(url) => void runCommand('calendar.setFeedUrl', { url })}
+          />,
+        );
+      }
+      const line = feedStatusLine(feed, now);
+      return plain(
+        <>
+          <SettingsStatusPresenter tone={line.tone} text={line.text} />
+          {feed.connected && (
+            <SettingsActionsPresenter
+              actions={[
+                {
+                  label: 'Refresh',
+                  onClick: () =>
+                    void runCommand('calendar.refreshFeed', undefined),
+                },
+              ]}
+            />
+          )}
+        </>,
+      );
+    }
 
     case 'quiet-hours':
       return plain(
@@ -609,8 +656,10 @@ export function SettingsRowContainer({
         return plain(
           <SettingsSecretContainer
             label={row.label}
-            hasKey={result?.hasKey}
-            onSaved={onTestModel}
+            stored={result?.hasKey}
+            save={(key) =>
+              void runCommand('assistant.setApiKey', { key }).then(onTestModel)
+            }
           />,
           'Kept in the keychain and never shown again. Local servers need none.',
         );

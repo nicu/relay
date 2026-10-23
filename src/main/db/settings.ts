@@ -1,4 +1,4 @@
-import type { WeekDisplay } from '../../shared/calendar';
+import type { FeedDayOff, WeekDisplay } from '../../shared/calendar';
 import type { InboxDisplay } from '../../shared/data/inbox';
 import type { IssueDisplayState } from '../../shared/issue-display';
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
@@ -47,6 +47,8 @@ export interface SettingsMap {
   /** Where the main window was: page, open item (shared/place.ts). */
   'app.place': Place;
   'week.display': WeekDisplay;
+  /** The calendar feed's out-of-office days as last read, and when. */
+  'calendar.feed': { daysOff: FeedDayOff[]; readAt: number };
   'inbox.display': InboxDisplay;
   /** Upgrades to the built-in rules already applied (rules/service.ts). */
   'rules.upgrades': string[];

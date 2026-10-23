@@ -131,6 +131,12 @@ export interface CommandMap {
   /** Stores (or with null, clears) the endpoint's API key in the keychain. */
   'assistant.setApiKey': Spec<{ key: string | null }>;
 
+  // Calendar feed (docs/settings.md › Days off): out-of-office days.
+  /** Stores (or with null, clears) the feed's URL in the keychain, then reads it. */
+  'calendar.setFeedUrl': Spec<{ url: string | null }>;
+  /** Reads the calendar feed again now. */
+  'calendar.refreshFeed': Spec;
+
   // Assistant v2: repositories (main; preference `repositories`).
   /**
    * Adds a repository: asks for its folder in the native dialog (never a
@@ -1131,6 +1137,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'assistant.testConnection': { host: 'main', title: 'Test Model Connection' },
   'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
+  'calendar.setFeedUrl': { host: 'main', title: 'Set Calendar Feed' },
+  'calendar.refreshFeed': {
+    host: 'main',
+    title: 'Refresh Calendar Feed',
+    palette: {
+      section: 'calendar',
+      keywords: 'ics ical out of office days off holiday vacation',
+    },
+  },
   'assistant.addRepository': {
     host: 'main',
     title: 'Add Repository…',

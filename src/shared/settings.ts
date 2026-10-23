@@ -528,6 +528,8 @@ export type SettingControl =
   | { type: 'weekdays'; pref: 'workingDays' }
   /** daysOff: the list of days and ranges, with Add and Remove. */
   | { type: 'days-off'; pref: 'daysOff' }
+  /** The calendar feed (store `calendar.feed`): its URL, or how its last read went. */
+  | { type: 'calendar-feed'; part: 'url' | 'status' }
   /** quietHours: on/off, start–end, weekends. */
   | { type: 'quiet-hours'; pref: 'quietHours' }
   /** digest: on/off, days, time. */
@@ -760,6 +762,19 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Days off',
             description: 'Holidays and leave: not working days.',
             control: { type: 'days-off', pref: 'daysOff' },
+          },
+          {
+            id: 'general.calendarFeed',
+            label: 'Calendar feed',
+            description:
+              'Your calendar’s private iCal address (Google: Secret address in iCal format; Outlook: a published calendar’s ICS link). Days it shows you out of office are days off.',
+            control: { type: 'calendar-feed', part: 'url' },
+          },
+          {
+            id: 'general.calendarFeedStatus',
+            label: 'Out of office',
+            description: 'Read hourly and when you Refresh.',
+            control: { type: 'calendar-feed', part: 'status' },
           },
         ],
       },

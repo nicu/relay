@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import {
   clockHours,
+  withFeedDaysOff,
   workingHoursPerDay,
   type WorkCalendar,
 } from '../../shared/calendar';
@@ -20,11 +22,19 @@ export interface CalendarPrefs extends WorkCalendar {
   dayHours: number;
 }
 
-/** The preferences the calendars and time labels follow (`app.preferences`). */
+/**
+ * The preferences the calendars and time labels follow (`app.preferences`),
+ * the calendar feed's out-of-office days among the days off.
+ */
 export function useCalendarPrefs(): CalendarPrefs {
   const prefs = useStore('app.preferences');
-  const { weekStartsOn, timeFormat, workingHours, workingDays, daysOff } =
-    prefs;
+  const feed = useStore('calendar.feed');
+  const { weekStartsOn, timeFormat, workingHours, workingDays } = prefs;
+  // One array while neither changes, for the memos that read it.
+  const daysOff = useMemo(
+    () => withFeedDaysOff(prefs, feed.daysOff).daysOff,
+    [prefs, feed.daysOff],
+  );
   const workFrom = clockHours(workingHours.start);
   const workTo = clockHours(workingHours.end);
   return {

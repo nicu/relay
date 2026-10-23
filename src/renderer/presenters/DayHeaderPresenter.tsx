@@ -5,20 +5,28 @@ interface DayHeaderPresenterProps {
   label: string;
   total: string;
   today: boolean;
+  /** A day off's name (its calendar event's title, else "Day off"). */
+  off?: string | null;
   /** Opens this day on its own; absent when already showing one day. */
   onOpen?: () => void;
 }
 
-/** `Mon 5 ……… 6h 45m` above a day's column. */
+/** `Mon 5 ……… 6h 45m` above a day's column; a day off's name after the date. */
 export function DayHeaderPresenter({
   label,
   total,
   today,
+  off,
   onOpen,
 }: DayHeaderPresenterProps) {
   const content = (
     <>
       <Text variant={today ? 'dayLabelToday' : 'dayLabel'}>{label}</Text>
+      {off && (
+        <Text variant="detailFaint" truncate>
+          {off}
+        </Text>
+      )}
       <span className={styles.total}>
         <Text variant="total">{total}</Text>
       </span>
@@ -27,7 +35,7 @@ export function DayHeaderPresenter({
   return onOpen ? (
     <Pressable
       className={styles.header}
-      title={`Show ${label}`}
+      title={off ? `Show ${label} · ${off}` : `Show ${label}`}
       isolate
       onClick={onOpen}
     >

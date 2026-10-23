@@ -36,6 +36,7 @@ import { registerRules } from './main/features/rules';
 import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerTabs } from './main/features/tabs';
 import { registerUndo } from './main/features/undo';
+import { registerCalendarFeed } from './main/features/calendar-feed';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { installAppMenu } from './main/menu';
@@ -171,6 +172,8 @@ function startApp() {
     const avatars = registerAvatars(context);
     registerOffline(context, { jira, data, attachments, avatars });
     const outbox = registerOutbox(context, jira, data, pendingFiles);
+    // Before the rules and drafts, which read its days off.
+    registerCalendarFeed(context);
     const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
     registerRules(context, jira, data, inbox);
     registerWeek(context);

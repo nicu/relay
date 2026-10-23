@@ -155,7 +155,7 @@ export const SEARCH_OPERATORS: readonly SearchOperatorSpec[] = [
     hint: 'Commented, logged or acted on by someone (me)',
     syntax: 'from:person',
     detail:
-      'Someone commented, logged work or changed something on it. The excerpt shows their newest comment.',
+      'Someone commented, logged work or changed something on it. The excerpt shows their newest comment, else what they did last (logged work, a change).',
     examples: ['from:me', 'from:"Ana Pop" comment:review'],
   },
   {

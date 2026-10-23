@@ -40,6 +40,12 @@ export interface SearchPlan {
    * matching comment, "Author\u0001body", for the excerpt.
    */
   fromComment: string | null;
+  /**
+   * `from:` alone: a column naming what that person did last on it, for
+   * when they never commented: "Name\u0001worklog\u0001seconds" or
+   * "Name\u0001<event type>\u0001<event payload JSON>".
+   */
+  fromActivity: string | null;
   /** Words to mark in excerpts built here (field, from). */
   needles: string[];
 }
@@ -326,6 +332,7 @@ export function planSearch(
     (term) => term.kind === 'operator' && term.name === 'from' && !term.negated,
   );
   let fromComment: string | null = null;
+  let fromActivity: string | null = null;
   if (from?.kind === 'operator' && from.value) {
     const words = commentWords
       .map((word) => ` AND instr(lower(c.body_md), ${param(word)}) > 0`)
@@ -337,6 +344,19 @@ export function planSearch(
                      ORDER BY c.created_at DESC LIMIT 1`;
     if (words) where.push(`EXISTS (${newest})`);
     fromComment = `(${newest})`;
+    // Matched by their work log or a change instead: the newest of those.
+    if (!words) {
+      const logged = person('w.author_id', 'w.author_name', from.value);
+      const acted = person('e.actor_id', 'e.actor_name', from.value);
+      fromActivity = `(SELECT name || char(1) || kind || char(1) || detail FROM (
+          SELECT coalesce(w.author_name, '') AS name, 'worklog' AS kind,
+                 w.seconds AS detail, w.started_at AS at
+            FROM issue_worklogs w WHERE w.issue_key = i.key AND ${logged}
+          UNION ALL
+          SELECT coalesce(e.actor_name, ''), e.type, e.payload, e.at
+            FROM inbox_events e WHERE e.issue_key = i.key AND ${acted}
+        ) ORDER BY at DESC LIMIT 1)`;
+    }
   }
 
   const first = fieldTerms[0];
@@ -355,6 +375,7 @@ export function planSearch(
           }
         : null,
     fromComment,
+    fromActivity,
     needles: [...fieldWords, ...commentWords],
   };
 }

@@ -49,8 +49,11 @@ export interface ExcerptRun {
 /** A local search result: the issue, and where it matched beyond its key and summary. */
 export interface IssueSearchResult extends Issue {
   match?: {
-    /** `field`: a rich-text custom field, named by `name`. */
-    field: 'description' | 'comments' | 'field';
+    /**
+     * `field`: a rich-text custom field, named by `name`; `activity`: what
+     * the `from:` person did last (logged work, a change), with no comment.
+     */
+    field: 'description' | 'comments' | 'field' | 'activity';
     name?: string;
     /** A few words around the match, "…" where text was cut. */
     excerpt: ExcerptRun[];

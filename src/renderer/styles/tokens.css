@@ -707,6 +707,8 @@
   --today-tint: rgba(94, 106, 210, 0.07);
   /* A day off's column and cell: a faint red, --bad's hue. */
   --off-tint: rgba(235, 87, 87, 0.06);
+  /* A day not worked (a weekend): barely set apart. */
+  --rest-tint: rgba(255, 255, 255, 0.02);
   --on-sel: #ffffff;
   --turn: #8f98f0;
   --ok: #4cb782;
@@ -788,6 +790,8 @@
   --today-tint: rgba(94, 106, 210, 0.05);
   /* A day off's column and cell: a faint red, --bad's hue. */
   --off-tint: rgba(201, 60, 60, 0.05);
+  /* A day not worked (a weekend): barely set apart. */
+  --rest-tint: rgba(0, 0, 0, 0.025);
   --on-sel: #ffffff;
   --turn: #4650b5;
   --ok: #2f8a5b;

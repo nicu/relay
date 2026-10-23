@@ -93,7 +93,7 @@ export function MonthCalendarContainer({
   const rowsRef = useRef<HTMLDivElement>(null);
   const rowsHeight = useElementHeight(rowsRef);
 
-  const { weekStartsOn, dayHours, daysOff } = useCalendarPrefs();
+  const { weekStartsOn, dayHours, daysOff, workingDays } = useCalendarPrefs();
   // Each row starts on the user's first day of the week.
   const weeks = monthWeeksOn(date, weekStartsOn);
   const month = parseIsoDate(date).getMonth();
@@ -172,6 +172,7 @@ export function MonthCalendarContainer({
       today: plan.date === today,
       outside: plan.outside,
       off: off !== null,
+      rest: !workingDays.includes(day.getDay()),
       // A day off owes no hours: nothing left empty for them.
       ...(proportional ? { spare: off === null ? spareOf(plan) : 0 } : {}),
       header: (

@@ -36,7 +36,7 @@ export interface SearchPlan {
   /** `field:`: the field ids it names and the words looked for in them. */
   field: { ids: string[]; name: string; words: string[] } | null;
   /**
-   * `from:` (and `comment:` with it): a column naming that person's newest
+   * `from:` or `by:` (and `comment:` with it): a column naming that person's newest
    * matching comment, "Author\u0001body", for the excerpt.
    */
   fromComment: string | null;
@@ -168,6 +168,12 @@ export function planSearch(
                  OR ${exists('issue_worklogs', 'issue_key', ` AND ${worklog}`)}
                  OR ${exists('inbox_events', 'issue_key', ` AND ${event}`)})`;
       }
+      case 'by':
+        return exists(
+          'issue_comments',
+          'issue_key',
+          ` AND ${person('x.author_id', 'x.author_name', value)}`,
+        );
       case 'mentions': {
         const mine = value.toLowerCase() === 'me';
         if (mine && !me) return '0';
@@ -327,10 +333,15 @@ export function planSearch(
     where.push(term.negated ? `NOT coalesce((${sql}), 0)` : sql);
   }
 
-  // `from:` with `comment:`: one comment by them holding the words.
-  const from = terms.find(
-    (term) => term.kind === 'operator' && term.name === 'from' && !term.negated,
-  );
+  // `by:` or `from:` (with `comment:`, one comment by them holding
+  // the words): their newest such comment for the excerpt. Only `from:`
+  // falls back to what else they did.
+  const byPerson = (name: SearchOperatorName) =>
+    terms.find(
+      (term) => term.kind === 'operator' && term.name === name && !term.negated,
+    );
+  const by = byPerson('by');
+  const from = by ?? byPerson('from');
   let fromComment: string | null = null;
   let fromActivity: string | null = null;
   if (from?.kind === 'operator' && from.value) {
@@ -345,7 +356,7 @@ export function planSearch(
     if (words) where.push(`EXISTS (${newest})`);
     fromComment = `(${newest})`;
     // Matched by their work log or a change instead: the newest of those.
-    if (!words) {
+    if (!words && !by) {
       const logged = person('w.author_id', 'w.author_name', from.value);
       const acted = person('e.actor_id', 'e.actor_name', from.value);
       fromActivity = `(SELECT name || char(1) || kind || char(1) || detail FROM (

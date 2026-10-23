@@ -27,6 +27,7 @@ export type SearchOperatorName =
   | 'comment'
   | 'field'
   | 'from'
+  | 'by'
   | 'mentions'
   | 'assignee'
   | 'reporter'
@@ -119,7 +120,7 @@ export const SEARCH_OPERATORS: readonly SearchOperatorSpec[] = [
     hint: 'Words in a comment',
     syntax: 'comment:words',
     detail:
-      'The words in a comment (stemmed). With from:, one comment by that person holds them.',
+      'The words in a comment (stemmed). With from: or by:, one comment by that person holds them.',
     examples: ['comment:"refresh token"', 'from:me comment:deploy'],
   },
   {
@@ -157,6 +158,15 @@ export const SEARCH_OPERATORS: readonly SearchOperatorSpec[] = [
     detail:
       'Someone commented, logged work or changed something on it. The excerpt shows their newest comment, else what they did last (logged work, a change).',
     examples: ['from:me', 'from:"Ana Pop" comment:review'],
+  },
+  {
+    name: 'by',
+    group: 'people',
+    hint: 'Comments by someone (me)',
+    syntax: 'by:person',
+    detail:
+      'Someone commented on it; unlike from:, assigning, logging work or other changes don’t count. The excerpt shows their newest comment.',
+    examples: ['by:me', 'by:"Ana Pop" comment:review'],
   },
   {
     name: 'mentions',

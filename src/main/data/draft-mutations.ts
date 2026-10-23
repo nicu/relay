@@ -189,6 +189,23 @@ export function createDraftMutations(deps: {
 
   const counted = (n: number) => `${n} ${n === 1 ? 'draft' : 'drafts'}`;
 
+  /** Drafts given as they are (an agent's), as rows to store. */
+  const added = ({ drafts }: MutationParams<'worklogDraftsAdd'>) => {
+    const step = deps.preferences().worklogStepMinutes;
+    return drafts
+      .filter((draft) => isIssueKey(draft.key) && draft.seconds > 0)
+      .map((draft) => ({
+        id: `draft-${randomUUID()}`,
+        day: isoDate(new Date(draft.startedAt)),
+        issueKey: draft.key,
+        startedAt: draft.startedAt,
+        seconds: roundToStep(draft.seconds, step),
+        carried: false,
+        reason: draft.reason?.trim() || 'Added by the Assistant',
+        evidence: [],
+      }));
+  };
+
   return {
     worklogDraftsAccept: {
       run: (params) => {
@@ -239,6 +256,19 @@ export function createDraftMutations(deps: {
           done: `Discarded ${counted(rows.length)}`,
           capture: () => () => deps.drafts.put(rows),
           apply: () => deps.drafts.remove(rows.map((row) => row.id)),
+        };
+      },
+    },
+    worklogDraftsAdd: {
+      run: (params) => deps.drafts.put(added(params)),
+      undoable: (params) => {
+        const rows = added(params);
+        if (rows.length === 0) return null;
+        return {
+          label: `Add ${counted(rows.length)}`,
+          done: `Added ${counted(rows.length)}`,
+          capture: () => () => deps.drafts.remove(rows.map((row) => row.id)),
+          apply: () => deps.drafts.put(rows),
         };
       },
     },

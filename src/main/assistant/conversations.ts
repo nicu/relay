@@ -42,6 +42,7 @@ import {
   type Recipe,
 } from '../../shared/recipes';
 import type { RichTextField } from '../../shared/rich-fields';
+import type { Preferences } from '../../shared/settings';
 import { adfToEditor, editorToAdf } from '../../shared/rich-text';
 import type { AppContext } from '../core/context';
 import type { Mutations, RecordUndo } from '../data/mutations';
@@ -121,20 +122,33 @@ const DATA_TOOLS_LEFT_OUT = new Set([
   'tabs_list',
 ]);
 
-/** The Assistant as an MCP caller: read-only, so write tools refuse. */
-const CALLER: McpCaller = {
+/**
+ * Write tools a conversation never gets even with write access: rules are
+ * its own (`rules_propose`'s card), tabs are app plumbing.
+ */
+const WRITE_TOOLS_LEFT_OUT = (name: string) =>
+  name.startsWith(RULE_TOOL_PREFIX) || name.startsWith('tabs_');
+
+/**
+ * The Assistant as an MCP caller, by Settings › Assistant › Changes:
+ * read-only by default (write tools refuse; drafts, being local, run);
+ * with Read & write its writes wait for approval when Ask before changes
+ * is on, whatever the MCP server's own mode.
+ */
+const callerOf = (prefs: Preferences): McpCaller => ({
   client: {
     id: 'relay-assistant',
     kind: 'other',
     label: 'Relay Assistant',
-    access: 'read',
+    access: prefs.assistantAccess,
     createdAt: 0,
     lastUsedAt: null,
     reportedName: null,
     reportedVersion: null,
   },
-  canWrite: false,
-};
+  canWrite: prefs.assistantAccess === 'read-write',
+  local: { askFirst: prefs.assistantAskBeforeWrite },
+});
 
 /** A turn that can't start, with why in words for the user (and what fixes it). */
 class TurnError extends Error {
@@ -299,19 +313,25 @@ export function registerConversations(
     id ? (recipes().find((recipe) => recipe.id === id) ?? null) : null;
 
   /**
-   * The MCP server's read tools a general conversation may call; its rule
-   * tools are the Assistant's own set (`ruleTools`).
+   * The MCP server's tools a general conversation may call: its read ones
+   * and the local ones (timesheet drafts) always, its write ones with
+   * Settings › Assistant › Changes on Read & write; its rule tools are the
+   * Assistant's own set (`ruleTools`).
    */
-  const dataTools = () =>
-    deps.mcpTools
+  const dataTools = () => {
+    const writes =
+      stores.get('app.preferences').assistantAccess === 'read-write';
+    return deps.mcpTools
       .tools()
       .filter(
         (tool) =>
-          tool.mode === 'read' &&
+          (tool.mode !== 'write' ||
+            (writes && !WRITE_TOOLS_LEFT_OUT(tool.name))) &&
           !DATA_TOOLS_LEFT_OUT.has(tool.name) &&
           !tool.name.startsWith(RULE_TOOL_PREFIX) &&
           (tool.available?.() ?? true),
       );
+  };
 
   /**
    * The rule tools every conversation gets, code or not (docs/assistant.md
@@ -721,7 +741,11 @@ export function registerConversations(
     } else {
       tools = dataTools();
       instructions = (withCode) =>
-        generalInstructions(conversation.scope, withCode);
+        generalInstructions(
+          conversation.scope,
+          withCode,
+          stores.get('app.preferences').assistantAccess === 'read-write',
+        );
     }
     // Rules, with or without code.
     tools = [...tools, ...ruleTools];
@@ -783,8 +807,9 @@ export function registerConversations(
           : requestText(request, key),
       issueKey: key,
       code,
-      // Only the user can be asked.
-      askWhenUnsure: origin.kind === 'app' && code !== null,
+      // Only the user can be asked, and only about an issue's code: a
+      // general chat (My work, an epic) reads every linked repository.
+      askWhenUnsure: origin.kind === 'app' && code !== null && key !== null,
       // A plain question asks only once the model says it needs code.
       askOnlyIfNeeded: !recipe,
       // A recipe that reads code never runs on a guess: no change found,
@@ -804,7 +829,10 @@ export function registerConversations(
       // The worker doesn't validate: bounds and defaults apply here.
       const parsed = z.object(tool.input).safeParse(input ?? {});
       if (!parsed.success) return `Error: ${z.prettifyError(parsed.error)}`;
-      const result = await tool.run(parsed.data, CALLER);
+      const result = await tool.run(
+        parsed.data,
+        callerOf(stores.get('app.preferences')),
+      );
       // Lean: a local model re-reads every result on each step.
       const text = result.ok
         ? (JSON.stringify(lean(result.data)) ?? 'null')

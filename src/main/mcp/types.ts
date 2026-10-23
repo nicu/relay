@@ -10,6 +10,12 @@ export interface McpCaller {
   client: McpClient;
   /** The server is read-write and so is this client. */
   canWrite: boolean;
+  /**
+   * Relay's own Assistant, not an MCP client: its write access is its own
+   * setting (`assistantAccess`), whatever the MCP server's mode, and
+   * `askFirst` says whether its writes wait for approval.
+   */
+  local?: { askFirst: boolean };
 }
 
 /** What a tool call returns; the server turns it into MCP content. */
@@ -23,9 +29,11 @@ export interface McpToolDef {
   description: string;
   /**
    * `read` tools are listed to every client; `write` ones only to a client
-   * that may write (the server and the client both read-write).
+   * that may write (the server and the client both read-write). `local`
+   * ones change only what stays in Relay and never reaches Jira (timesheet
+   * drafts), so every client that reads gets them too.
    */
-  mode: 'read' | 'write';
+  mode: 'read' | 'local' | 'write';
   /** False: switched off in Settings, so not listed (and refused if called). */
   available?: () => boolean;
   /** zod shape of the arguments. */

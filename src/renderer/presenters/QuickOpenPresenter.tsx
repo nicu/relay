@@ -14,10 +14,13 @@ import styles from './QuickOpenPresenter.module.css';
 
 export interface QuickOpenRowView extends Omit<
   PaletteListRowView,
-  'icon' | 'excerpt' | 'keys'
+  'icon' | 'keys'
 > {
-  /** Rows that aren't an issue (look up a key in Jira). */
-  icon?: 'search';
+  /**
+   * Rows that aren't an issue: look up a key in Jira, complete a search
+   * operator, all the operators.
+   */
+  icon?: 'search' | 'filter' | 'info';
   /** When it was last opened ("2h"), or a note. */
   meta?: string;
 }

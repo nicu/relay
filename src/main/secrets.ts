@@ -25,7 +25,9 @@ export type SecretName =
   | 'jira.refreshToken'
   | `mcp.client.${string}`
   /** The Assistant's model endpoint key, when it needs one. */
-  | 'assistant.apiKey';
+  | 'assistant.apiKey'
+  /** The calendar feed's private URL: whoever has it reads the calendar. */
+  | 'calendar.feedUrl';
 
 export interface Secrets {
   get(name: SecretName): string | null;

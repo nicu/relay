@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type MouseEvent } from 'react';
 import {
+  dayOffName,
   dayStart,
   formatDuration,
   HOUR_MS,
@@ -94,7 +95,7 @@ export function WeekCalendarContainer({
   const headerPx = useTokenPx('--day-header-h');
   // Working hours are always shown; the grid grows to fit worklogs outside
   // them. Stacked worklogs start at the start of the work day.
-  const { timeFormat, workFrom, workTo } = useCalendarPrefs();
+  const { timeFormat, workFrom, workTo, daysOff } = useCalendarPrefs();
 
   // Place each day's worklogs in hours from its midnight.
   const plans = useMemo<DayPlan[]>(
@@ -177,88 +178,93 @@ export function WeekCalendarContainer({
   const nowHours =
     (now - dayStart(days.find((d) => d.today)?.date ?? '1970-01-01')) / HOUR_MS;
 
-  const slots: CalendarDaySlot[] = plans.map((plan) => ({
-    id: plan.day.date,
-    today: plan.day.today,
-    header: (
-      <DayHeaderPresenter
-        label={plan.day.label}
-        total={plan.total > 0 ? formatDuration(plan.total) : ''}
-        today={plan.day.today}
-        onOpen={onOpenDay ? () => onOpenDay(plan.day.date) : undefined}
-      />
-    ),
-    // Stacked blocks no longer sit at real times, so "now" means nothing there.
-    nowTop:
-      !stacked && plan.day.today && nowHours >= fromHour && nowHours <= toHour
-        ? (nowHours - fromHour) * hourPx
-        : undefined,
-    blocks: plan.placed.map((placed) => {
-      const worklog = placed.item;
-      const blockHeight = Math.max(
-        minBlock,
-        (placed.end - placed.start) * hourPx - 3,
-      );
-      const duration = formatDuration(worklog.seconds);
-      const geometry = {
-        key: worklog.id,
-        id: grid.elementId(worklog.id),
-        top: (placed.start - fromHour) * hourPx + 1,
-        height: blockHeight,
-        lane: placed.lane,
-        lanes: placed.lanes,
-      };
-      const index = keys.indexOf(worklog.id);
-      const handlers = {
-        selected: selection.has(worklog.id),
-        onMouseDown: (event: MouseEvent) =>
-          navigation.onPointerDown(index, event),
-        onDoubleClick: () => navigation.onDoubleClick(index),
-      };
-      if (isWorklogDraft(worklog))
+  const slots: CalendarDaySlot[] = plans.map((plan) => {
+    const off = dayOffName(plan.day.date, daysOff);
+    return {
+      id: plan.day.date,
+      today: plan.day.today,
+      off: off !== null,
+      header: (
+        <DayHeaderPresenter
+          label={plan.day.label}
+          total={plan.total > 0 ? formatDuration(plan.total) : ''}
+          today={plan.day.today}
+          off={off}
+          onOpen={onOpenDay ? () => onOpenDay(plan.day.date) : undefined}
+        />
+      ),
+      // Stacked blocks no longer sit at real times, so "now" means nothing there.
+      nowTop:
+        !stacked && plan.day.today && nowHours >= fromHour && nowHours <= toHour
+          ? (nowHours - fromHour) * hourPx
+          : undefined,
+      blocks: plan.placed.map((placed) => {
+        const worklog = placed.item;
+        const blockHeight = Math.max(
+          minBlock,
+          (placed.end - placed.start) * hourPx - 3,
+        );
+        const duration = formatDuration(worklog.seconds);
+        const geometry = {
+          key: worklog.id,
+          id: grid.elementId(worklog.id),
+          top: (placed.start - fromHour) * hourPx + 1,
+          height: blockHeight,
+          lane: placed.lane,
+          lanes: placed.lanes,
+        };
+        const index = keys.indexOf(worklog.id);
+        const handlers = {
+          selected: selection.has(worklog.id),
+          onMouseDown: (event: MouseEvent) =>
+            navigation.onPointerDown(index, event),
+          onDoubleClick: () => navigation.onDoubleClick(index),
+        };
+        if (isWorklogDraft(worklog))
+          return {
+            ...geometry,
+            ...handlers,
+            onContextMenu: (event: MouseEvent) => {
+              event.preventDefault();
+              navigation.onPointerDown(index, event);
+              onDraftMenu?.(worklog, { x: event.clientX, y: event.clientY });
+            },
+            label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration} (${worklog.reason})`,
+            content: (
+              <WorklogBlockPresenter
+                issueKey={worklog.issueKey}
+                type={issueTypeView(worklog.issueType)}
+                title={worklog.issueSummary || worklog.reason}
+                duration={`${duration} · ${worklog.reason}`}
+                epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
+                compact={blockHeight < compactBelow}
+                selected={selection.has(worklog.id)}
+                focused={grid.active && focusedKey === worklog.id}
+                draft
+              />
+            ),
+          };
         return {
           ...geometry,
           ...handlers,
-          onContextMenu: (event: MouseEvent) => {
-            event.preventDefault();
-            navigation.onPointerDown(index, event);
-            onDraftMenu?.(worklog, { x: event.clientX, y: event.clientY });
-          },
-          label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration} (${worklog.reason})`,
+          label: `${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration}`,
           content: (
             <WorklogBlockPresenter
               issueKey={worklog.issueKey}
               type={issueTypeView(worklog.issueType)}
-              title={worklog.issueSummary || worklog.reason}
-              duration={`${duration} · ${worklog.reason}`}
+              title={worklog.issueSummary}
+              duration={duration}
               epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
               compact={blockHeight < compactBelow}
               selected={selection.has(worklog.id)}
               focused={grid.active && focusedKey === worklog.id}
-              draft
+              mark={syncMarkView('worklog', worklog)}
             />
           ),
         };
-      return {
-        ...geometry,
-        ...handlers,
-        label: `${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration}`,
-        content: (
-          <WorklogBlockPresenter
-            issueKey={worklog.issueKey}
-            type={issueTypeView(worklog.issueType)}
-            title={worklog.issueSummary}
-            duration={duration}
-            epicTone={worklog.epic ? epicTone(worklog.epic.key) : undefined}
-            compact={blockHeight < compactBelow}
-            selected={selection.has(worklog.id)}
-            focused={grid.active && focusedKey === worklog.id}
-            mark={syncMarkView('worklog', worklog)}
-          />
-        ),
-      };
-    }),
-  }));
+      }),
+    };
+  });
 
   const hours = [];
   for (let hour = fromHour + 1; hour < toHour; hour++) {

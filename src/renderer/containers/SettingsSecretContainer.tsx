@@ -1,27 +1,25 @@
-import { runCommand } from '../hooks/useCommands';
 import { useDraftField } from '../hooks/useDraftField';
 import { InlineInput } from '../primitives';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 
 /**
- * The model's API key, write-only: what's typed goes to the keychain on
- * Enter or blur and the field empties; a stored key is never shown.
+ * A secret, write-only (the model's API key, the calendar feed's URL):
+ * what's typed goes to the keychain through `save` on Enter or blur and the
+ * field empties; a stored one is never shown, only Remove (`save(null)`).
  */
 export function SettingsSecretContainer({
   label,
-  hasKey,
-  onSaved,
+  stored,
+  save,
 }: {
   label: string;
-  /** Whether one is stored; unknown until the endpoint is tested. */
-  hasKey: boolean | undefined;
-  onSaved: () => void;
+  /** Whether one is stored; undefined while unknown. */
+  stored: boolean | undefined;
+  save: (value: string | null) => void;
 }) {
   const field = useDraftField('', (draft) => {
-    const key = draft.trim();
-    if (key) {
-      void runCommand('assistant.setApiKey', { key }).then(onSaved);
-    }
+    const value = draft.trim();
+    if (value) save(value);
     return '';
   });
 
@@ -33,23 +31,16 @@ export function SettingsSecretContainer({
         label={label}
         value={field.draft}
         placeholder={
-          hasKey ? 'Stored in the keychain' : hasKey === false ? 'None' : ''
+          stored ? 'Stored in the keychain' : stored === false ? 'None' : ''
         }
         onChange={field.setDraft}
         onBlur={field.onBlur}
         onKeyDown={field.onKeyDown}
       />
-      {hasKey && (
+      {stored && (
         <SettingsActionsPresenter
           actions={[
-            {
-              label: 'Remove',
-              danger: true,
-              onClick: () =>
-                void runCommand('assistant.setApiKey', { key: null }).then(
-                  onSaved,
-                ),
-            },
+            { label: 'Remove', danger: true, onClick: () => save(null) },
           ]}
         />
       )}

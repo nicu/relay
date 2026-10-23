@@ -1,6 +1,7 @@
 import { useMemo, useRef, type MouseEvent } from 'react';
 import {
   addDays,
+  dayOffName,
   formatDuration,
   isoDate,
   monthWeeksOn,
@@ -92,7 +93,7 @@ export function MonthCalendarContainer({
   const rowsRef = useRef<HTMLDivElement>(null);
   const rowsHeight = useElementHeight(rowsRef);
 
-  const { weekStartsOn, dayHours } = useCalendarPrefs();
+  const { weekStartsOn, dayHours, daysOff } = useCalendarPrefs();
   // Each row starts on the user's first day of the week.
   const weeks = monthWeeksOn(date, weekStartsOn);
   const month = parseIsoDate(date).getMonth();
@@ -165,11 +166,14 @@ export function MonthCalendarContainer({
 
   const slots: MonthDaySlot[] = plans.map((plan) => {
     const day = parseIsoDate(plan.date);
+    const off = dayOffName(plan.date, daysOff);
     return {
       id: plan.date,
       today: plan.date === today,
       outside: plan.outside,
-      ...(proportional ? { spare: spareOf(plan) } : {}),
+      off: off !== null,
+      // A day off owes no hours: nothing left empty for them.
+      ...(proportional ? { spare: off === null ? spareOf(plan) : 0 } : {}),
       header: (
         <DayHeaderPresenter
           label={
@@ -177,6 +181,7 @@ export function MonthCalendarContainer({
           }
           total={plan.total > 0 ? formatDuration(plan.total) : ''}
           today={plan.date === today}
+          off={off}
           onOpen={() => onOpenDay(plan.date)}
         />
       ),

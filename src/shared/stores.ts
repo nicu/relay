@@ -4,7 +4,7 @@
 
 import type { ActivityScan } from './activity';
 import type { AssistantTurn } from './assistant';
-import type { WeekDisplay } from './calendar';
+import type { CalendarFeed, WeekDisplay } from './calendar';
 import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
@@ -29,6 +29,8 @@ export interface StoreMap {
   'app.preferences': Preferences;
   /** The MCP server: listening, port, clients (docs/mcp-server.md). */
   'mcp.status': McpStatus;
+  /** The calendar feed's out-of-office days and how its last read went. */
+  'calendar.feed': CalendarFeed;
   'jira.connection': JiraConnection;
   /**
    * The keys of the projects the user can browse; empty until first read.

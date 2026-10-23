@@ -705,6 +705,8 @@
   --sel-soft: rgba(94, 106, 210, 0.2);
   /* Today's column in the week and month: a hint, not a block. */
   --today-tint: rgba(94, 106, 210, 0.07);
+  /* A day off's column and cell: a faint red, --bad's hue. */
+  --off-tint: rgba(235, 87, 87, 0.06);
   --on-sel: #ffffff;
   --turn: #8f98f0;
   --ok: #4cb782;
@@ -784,6 +786,8 @@
   --sel-soft: rgba(94, 106, 210, 0.1);
   /* Today's column in the week and month: a hint, not a block. */
   --today-tint: rgba(94, 106, 210, 0.05);
+  /* A day off's column and cell: a faint red, --bad's hue. */
+  --off-tint: rgba(201, 60, 60, 0.05);
   --on-sel: #ffffff;
   --turn: #4650b5;
   --ok: #2f8a5b;

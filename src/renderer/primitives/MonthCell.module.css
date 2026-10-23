@@ -7,6 +7,10 @@
   border-bottom: var(--hairline) solid var(--line);
 }
 
+.off {
+  background: var(--off-tint);
+}
+
 .today {
   background: var(--today-tint);
 }

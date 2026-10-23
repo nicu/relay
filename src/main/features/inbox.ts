@@ -8,6 +8,7 @@ import { createMutations, type Mutations } from '../data/mutations';
 import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
 import { createActivityQueries } from '../data/activity-queries';
+import { workPreferences } from './calendar-feed';
 import { createDraftMutations } from '../data/draft-mutations';
 import { createRecipeMutations } from '../data/recipe-mutations';
 import { createActivityRepository } from '../db/activity';
@@ -112,7 +113,7 @@ export function registerInbox(
     notifications,
     me: () => settings.get('jira.account')?.id ?? null,
     testField: () => data.testStepsField(),
-    preferences: () => stores.get('app.preferences'),
+    preferences: () => workPreferences(stores),
     notify: (batch) => notifier(batch),
   });
   rulesService.ensureBuiltIns();
@@ -411,7 +412,7 @@ export function registerInbox(
         projects: () => stores.get('jira.projects'),
         preferences: () => stores.get('app.preferences'),
       }).activity,
-      preferences: () => stores.get('app.preferences'),
+      preferences: () => workPreferences(stores),
       logTime: worklogMutations.worklogAdd,
       me: () => settings.get('jira.account')?.id ?? null,
     }),

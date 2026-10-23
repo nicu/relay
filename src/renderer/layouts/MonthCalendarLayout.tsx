@@ -28,6 +28,8 @@ export interface MonthDaySlot {
   header: ReactNode;
   today: boolean;
   outside: boolean;
+  /** A day off. */
+  off?: boolean;
   chips: MonthChipSlot[];
   /** `+N more` when not every worklog fits. */
   more?: ReactNode;
@@ -96,7 +98,12 @@ export function MonthCalendarLayout({
         }}
       >
         {weeks.flat().map((day) => (
-          <MonthCell key={day.id} today={day.today} outside={day.outside}>
+          <MonthCell
+            key={day.id}
+            today={day.today}
+            outside={day.outside}
+            off={day.off}
+          >
             <div className={styles.header}>{day.header}</div>
             <div className={styles.chips}>
               {day.chips.map((chip) => (

@@ -9,6 +9,10 @@
   );
 }
 
+.off {
+  background-color: var(--off-tint);
+}
+
 .today {
   background-color: var(--today-tint);
 }

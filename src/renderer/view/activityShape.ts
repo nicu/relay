@@ -8,11 +8,12 @@ import {
   slotStart,
   SLOT_MINUTES,
   type Activity,
+  type ActivityKind,
   type ActivitySignal,
   type SourceTone,
 } from '../../shared/activity';
 import { addDays, isoDate, parseIsoDate } from '../../shared/calendar';
-import type { HeatCell } from '../primitives';
+import type { HeatCell, IconName } from '../primitives';
 
 /** A picked dot: a lane (`git`: every repository) on a day, at a slot or all day. */
 export interface ActivityBucket {
@@ -295,4 +296,32 @@ export function laneTone(
       repos.findIndex((lane) => lane.id === signal.lane),
     ),
   );
+}
+
+/** A kind's icon and how a count of it reads. */
+export const KINDS: Record<
+  ActivityKind,
+  { icon: IconName; one: string; many: string }
+> = {
+  commit: { icon: 'commit', one: 'commit', many: 'commits' },
+  comment: { icon: 'comment', one: 'comment', many: 'comments' },
+  status: { icon: 'status-change', one: 'status move', many: 'status moves' },
+  created: { icon: 'plus', one: 'issue created', many: 'issues created' },
+  assigned: { icon: 'person', one: 'assignment', many: 'assignments' },
+  handoff: { icon: 'person', one: 'hand-off', many: 'hand-offs' },
+  field: { icon: 'pencil', one: 'field change', many: 'field changes' },
+  worklog: { icon: 'clock', one: 'worklog', many: 'worklogs' },
+};
+
+/**
+ * A commit's subject without the issue key it opens with (`[PAY-995]: `,
+ * `PAY-995 - `): the menu is about that issue already.
+ */
+export function withoutKey(label: string, issueKey: string): string {
+  const key = issueKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const stripped = label.replace(
+    new RegExp(`^\\s*\\[?${key}\\]?\\s*[:\\-–]?\\s*`, 'i'),
+    '',
+  );
+  return stripped || label;
 }

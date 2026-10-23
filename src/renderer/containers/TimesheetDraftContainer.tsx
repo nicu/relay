@@ -1,5 +1,5 @@
 import type { WorklogDraft } from '../../shared/data/models';
-import { formatDuration, isoDate } from '../../shared/calendar';
+import { formatDuration } from '../../shared/calendar';
 import { formatClock } from '../../shared/format';
 import {
   draftStrength,
@@ -90,21 +90,19 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
   };
 
   // What a signal's row does: a commit opens on its remote, a Jira change
-  // opens in the issue's activity, a worklog shows its day on Activity.
+  // opens in the issue's activity, a worklog on its Worklogs tab.
   const open = (signal: DraftEvidence) => () => {
     if (signal.commit)
       void runCommand('activity.openCommit', {
         repo: signal.commit.repo,
         sha: signal.commit.sha,
       });
-    else if (signal.kind === 'worklog')
-      void runCommand('activity.showDay', {
-        day: isoDate(new Date(signal.at)),
-      });
     else
-      void runCommand('timesheet.showSignal', {
+      void runCommand('panel.showEvent', {
+        key: draft.issueKey,
         ...(signal.id ? { id: signal.id } : {}),
         at: signal.at,
+        ...(signal.kind === 'worklog' ? { tab: 'worklogs' as const } : {}),
       });
   };
   const lead = (signal: DraftEvidence) => (

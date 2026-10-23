@@ -45,10 +45,14 @@ export function IssueInspectorContainer({
   );
 }
 
-/** An event the inspector opens at; a new `n` opens it again. */
+/**
+ * An event the inspector opens at; a new `n` opens it again. `tab`: where
+ * to open when there's no event to find (a worklog: Worklogs).
+ */
 export interface InspectorFocus {
   id?: string;
   at: number;
+  tab?: 'activity' | 'worklogs';
   n: number;
 }
 
@@ -96,7 +100,7 @@ function IssueInspector({
       issueKey={issueKey}
       reason={reason}
       focusEvent={focusEvent}
-      startTab={focus ? 'activity' : undefined}
+      startTab={focus ? (focus.tab ?? 'activity') : undefined}
       header={
         !bare && (
           <InboxDetailHeaderPresenter

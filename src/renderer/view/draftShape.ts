@@ -15,21 +15,9 @@ import {
 import type { WorklogDraft } from '../../shared/data/models';
 import type { DraftEvidence } from '../../shared/timesheet';
 import type { HeatCell, IconName } from '../primitives';
+import { KINDS } from './activityShape';
 
-/** A kind's icon and how a count of it reads. */
-export const KINDS: Record<
-  ActivityKind,
-  { icon: IconName; one: string; many: string }
-> = {
-  commit: { icon: 'commit', one: 'commit', many: 'commits' },
-  comment: { icon: 'comment', one: 'comment', many: 'comments' },
-  status: { icon: 'status-change', one: 'status move', many: 'status moves' },
-  created: { icon: 'plus', one: 'issue created', many: 'issues created' },
-  assigned: { icon: 'person', one: 'assignment', many: 'assignments' },
-  handoff: { icon: 'person', one: 'hand-off', many: 'hand-offs' },
-  field: { icon: 'pencil', one: 'field change', many: 'field changes' },
-  worklog: { icon: 'clock', one: 'worklog', many: 'worklogs' },
-};
+export { KINDS, withoutKey } from './activityShape';
 
 /** `1 commit, 4 status moves`: counts by kind, commits first. */
 export function draftSummary(draft: WorklogDraft): string {
@@ -123,19 +111,6 @@ export function draftKinds(draft: WorklogDraft): DraftKind[] {
       return { kind, signals };
     })
     .filter((group) => group.signals.length > 0);
-}
-
-/**
- * A commit's subject without the issue key it opens with (`[PAY-995]: `,
- * `PAY-995 - `): the menu is about that issue already.
- */
-export function withoutKey(label: string, issueKey: string): string {
-  const key = issueKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const stripped = label.replace(
-    new RegExp(`^\\s*\\[?${key}\\]?\\s*[:\\-–]?\\s*`, 'i'),
-    '',
-  );
-  return stripped || label;
 }
 
 /** `6 status moves → Ready to test`: how many, and where they ended. */

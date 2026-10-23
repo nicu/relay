@@ -81,7 +81,6 @@ import { EpicPanelContainer } from './EpicPanelContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
-import { useActivityCursor } from '../hooks/useActivityCursor';
 import { ActivityPageContainer } from './ActivityPageContainer';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
@@ -262,11 +261,6 @@ export function WindowFrameContainer() {
   useCommandHandler('nav.myWork', () => navigation.go('my-work'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
   useCommandHandler('nav.activity', () => navigation.go('activity'));
-  const [, setActivityCursor] = useActivityCursor();
-  useCommandHandler('activity.showDay', ({ day }) => {
-    setActivityCursor({ day, picked: null });
-    navigation.go('activity');
-  });
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.recipes', () => navigation.go('recipes'));

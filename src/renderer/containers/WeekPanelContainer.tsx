@@ -12,7 +12,7 @@ import { WeekSummaryContainer } from './WeekSummaryContainer';
  * The Timesheet's right panel: `Week` (time logged in view, by epic) and,
  * while one worklog or draft is selected, its issue; a selected draft says
  * what it proposes and why over the issue, and opens it at one of its Jira
- * signals (`timesheet.showSignal`).
+ * signals (`panel.showEvent`).
  */
 export function WeekPanelContainer() {
   const [cursor] = useIssueCursor();
@@ -23,11 +23,12 @@ export function WeekPanelContainer() {
     (InspectorFocus & { draft: string }) | null
   >(null);
   useCommandHandler(
-    'timesheet.showSignal',
-    ({ id, at }) => {
+    'panel.showEvent',
+    ({ id, at, tab }) => {
       if (!draft) return;
       setFocus((last) => ({
         ...(id ? { id } : {}),
+        ...(tab ? { tab } : {}),
         at,
         n: (last?.n ?? 0) + 1,
         draft: draft.id,

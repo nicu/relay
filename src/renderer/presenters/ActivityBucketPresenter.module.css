@@ -1,44 +1,22 @@
 .bucket {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--sp-8);
+  min-height: 0;
 }
 
-.groups,
-.items {
+.head {
   display: flex;
   flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: var(--sp-8);
+  padding: var(--panel-pad-top) var(--panel-pad-x) var(--sp-14);
 }
 
-.groups {
-  gap: var(--sp-14);
-  margin-top: var(--sp-8);
-}
-
-.group {
+/* The tree, edge to edge as My work's list, scrolling on its own. */
+.list {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--sp-6);
-  min-width: 0;
-}
-
-.issue {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-8);
-  min-width: 0;
-}
-
-.items {
-  gap: var(--sp-4);
-}
-
-.item {
-  display: grid;
-  grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
-  align-items: center;
-  gap: var(--sp-8);
+  min-height: 0;
+  border-top: var(--hairline) solid var(--line);
 }

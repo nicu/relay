@@ -444,11 +444,6 @@ export interface CommandMap {
   >;
   /** The selected draft's signals, in a popover from its card. */
   'timesheet.draftSignals': Spec;
-  /**
-   * A draft's Jira signal in its issue's side panel: the Activity tab (a
-   * comment's, Comments) scrolled to it; by id, else by time (older drafts).
-   */
-  'timesheet.showSignal': Spec<{ id?: string; at: number }>;
   /** The Timesheet's Drafts menu: generate, accept or discard what it shows. */
   'timesheet.draftsMenu': Spec;
   /** Opens a draft in the Log time dialog: its issue, time and start, to accept as changed. */
@@ -500,8 +495,6 @@ export interface CommandMap {
    * older than a couple of minutes.
    */
   'activity.refresh': Spec<{ force?: boolean } | undefined>;
-  /** The Activity page on a day (`YYYY-MM-DD`). */
-  'activity.showDay': Spec<{ day: string }>;
   /** A commit (a linked repository's, by name) on its remote's site; its sha copied without one. */
   'activity.openCommit': Spec<{ repo: string; sha: string }>;
   /** A branch on its remote's site; its name copied without one. */
@@ -699,6 +692,18 @@ export interface CommandMap {
   'panel.showPage': Spec;
   /** A page's right panel: the issue selected on the page. */
   'panel.showIssue': Spec;
+  /**
+   * An issue's event in the page's side panel (a draft's or the Activity
+   * page's signal): its Activity tab (a comment's, Comments) scrolled to it,
+   * by id, else by time (drafts made before ids); `tab` for one with no event
+   * there (a worklog: Worklogs).
+   */
+  'panel.showEvent': Spec<{
+    key: string;
+    id?: string;
+    at: number;
+    tab?: 'activity' | 'worklogs';
+  }>;
   'issues.toggleDisplayOptions': Spec;
   /**
    * Flips the shown issue view's ordering between ascending and descending
@@ -1585,7 +1590,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Show the Draft’s Signals',
     palette: { section: 'calendar', keywords: 'why reason commits timesheet' },
   },
-  'timesheet.showSignal': { host: 'window', title: 'Show Signal in Activity' },
   'timesheet.draftsMenu': {
     host: 'window',
     title: 'Drafts…',
@@ -1660,7 +1664,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'sync.dismiss': { host: 'main', title: 'Dismiss Sync Error' },
-  'activity.showDay': { host: 'window', title: 'Show on Activity' },
   'activity.openCommit': { host: 'main', title: 'Open Commit in Browser' },
   'activity.openBranch': { host: 'main', title: 'Open Branch in Browser' },
   'activity.refresh': {
@@ -1883,6 +1886,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Selected Issue',
     palette: { section: 'view', title: 'Show Selected Issue in Side Panel' },
   },
+  'panel.showEvent': { host: 'window', title: 'Show in Side Panel' },
   'issue.toggleThreadOrder': {
     host: 'main',
     title: 'Reverse Comments and Activity Order',

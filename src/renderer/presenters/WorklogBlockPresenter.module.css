@@ -46,11 +46,11 @@
   white-space: normal;
 }
 
-/* Narrower lanes keep what the worklog is (its title) and how long: the key
-   goes first, then the type icon, then the epic swatch. Titles end in "…";
-   the duration always shows. */
-@container (max-width: 180px) {
-  .dropKey {
+/* Narrower lanes keep which issue it is and how long: beside the key the
+   title goes first, then the type icon, then the epic swatch. Text ends in
+   "…"; the duration always shows. */
+@container (max-width: 150px) {
+  .dropTitle {
     display: none;
   }
 }

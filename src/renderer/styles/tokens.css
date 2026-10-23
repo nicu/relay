@@ -562,6 +562,8 @@
   --disabled-opacity: 0.45;
   --disabled-opacity-quiet: 0.4;
   --dim-opacity: 0.45;
+  /* A timesheet draft beside logged time: a little faded until picked. */
+  --draft-opacity: 0.75;
 
   /* Motion: short state changes (a chevron turning, a switch sliding). */
   --dur-fast: 120ms;

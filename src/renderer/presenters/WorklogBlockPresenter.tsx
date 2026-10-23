@@ -29,7 +29,10 @@ interface WorklogBlockPresenterProps {
   draft?: boolean;
 }
 
-/** A worklog (or a timesheet draft) on the calendar: key, issue title and duration. */
+/**
+ * A worklog (or a timesheet draft) on the calendar: its key, issue title
+ * and duration; a narrow one keeps the key.
+ */
 export function WorklogBlockPresenter({
   issueKey,
   type,
@@ -68,12 +71,12 @@ export function WorklogBlockPresenter({
         <span className={styles.line}>
           {swatch}
           {typeIcon}
-          <span className={`${styles.key} ${styles.dropKey}`}>
+          <span className={styles.key}>
             <Text variant="blockKey" truncate>
               {issueKey}
             </Text>
           </span>
-          <span className={styles.title}>
+          <span className={`${styles.title} ${styles.dropTitle}`}>
             <Text variant="blockTitle" truncate>
               {title}
             </Text>
@@ -88,7 +91,7 @@ export function WorklogBlockPresenter({
           <span className={styles.line}>
             {swatch}
             {typeIcon}
-            <span className={`${styles.key} ${styles.dropKey}`}>
+            <span className={styles.key}>
               <Text variant="blockKey" truncate>
                 {issueKey}
               </Text>

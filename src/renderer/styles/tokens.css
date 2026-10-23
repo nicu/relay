@@ -735,6 +735,10 @@
   --float-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.45);
   --palette-line: rgba(255, 255, 255, 0.07);
+  /* A separator on the glass: translucent, so it lightens with whatever
+     shows through, as a native menu's does (a solid line darkens over a
+     light picture behind). */
+  --glass-separator: rgba(255, 255, 255, 0.1);
   --row-active: var(--sel);
   --on-row-active: var(--on-sel);
   /* A menu's lit row: neutral, not the accent (on trial; the accent is
@@ -807,6 +811,7 @@
   --float-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.16);
   --palette-line: rgba(0, 0, 0, 0.07);
+  --glass-separator: rgba(0, 0, 0, 0.1);
   --row-active: var(--sel);
   --on-row-active: var(--on-sel);
   --menu-row-active: rgba(0, 0, 0, 0.07);

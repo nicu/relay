@@ -187,7 +187,7 @@
   flex: none;
   height: var(--hairline);
   margin: var(--sp-4) var(--sp-8);
-  background: var(--line);
+  background: var(--glass-separator);
 }
 
 /* A row with an excerpt: two lines. */

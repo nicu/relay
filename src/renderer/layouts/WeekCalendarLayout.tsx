@@ -33,6 +33,8 @@ export interface CalendarDaySlot {
   today: boolean;
   /** A day off. */
   off?: boolean;
+  /** A day not worked (a weekend). */
+  rest?: boolean;
   blocks: CalendarBlockSlot[];
   /** px from the top where the now line sits, if it is in this day. */
   nowTop?: number;
@@ -112,7 +114,7 @@ export function WeekCalendarLayout({
         </div>
         {days.map((day) => (
           <div key={day.id} className={styles.day} style={{ height }}>
-            <TimeColumn today={day.today} off={day.off}>
+            <TimeColumn today={day.today} off={day.off} rest={day.rest}>
               <div className={styles.blocks}>
                 {day.blocks.map((block) => (
                   <div

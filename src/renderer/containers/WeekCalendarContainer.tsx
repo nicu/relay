@@ -4,6 +4,7 @@ import {
   dayStart,
   formatDuration,
   HOUR_MS,
+  parseIsoDate,
   placeDay,
   type Placed,
 } from '../../shared/calendar';
@@ -95,7 +96,8 @@ export function WeekCalendarContainer({
   const headerPx = useTokenPx('--day-header-h');
   // Working hours are always shown; the grid grows to fit worklogs outside
   // them. Stacked worklogs start at the start of the work day.
-  const { timeFormat, workFrom, workTo, daysOff } = useCalendarPrefs();
+  const { timeFormat, workFrom, workTo, daysOff, workingDays } =
+    useCalendarPrefs();
 
   // Place each day's worklogs in hours from its midnight.
   const plans = useMemo<DayPlan[]>(
@@ -184,6 +186,7 @@ export function WeekCalendarContainer({
       id: plan.day.date,
       today: plan.day.today,
       off: off !== null,
+      rest: !workingDays.includes(parseIsoDate(plan.day.date).getDay()),
       header: (
         <DayHeaderPresenter
           label={plan.day.label}

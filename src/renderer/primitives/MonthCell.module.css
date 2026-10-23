@@ -7,6 +7,10 @@
   border-bottom: var(--hairline) solid var(--line);
 }
 
+.rest {
+  background: var(--rest-tint);
+}
+
 .off {
   background: var(--off-tint);
 }

@@ -9,6 +9,10 @@
   );
 }
 
+.rest {
+  background-color: var(--rest-tint);
+}
+
 .off {
   background-color: var(--off-tint);
 }

@@ -1,0 +1,8 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-tile);
+  background: var(--inset);
+  color: var(--muted);
+}

@@ -205,3 +205,7 @@ export {
   QuickActionRow,
   SettingsLines,
 } from './SettingsLines';
+export { StrengthMark } from './StrengthMark';
+export { InsetCard } from './InsetCard';
+export { SourceIcon } from './SourceIcon';
+export { WeightPill } from './WeightPill';

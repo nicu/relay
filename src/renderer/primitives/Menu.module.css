@@ -12,6 +12,17 @@
   backdrop-filter: var(--palette-blur);
 }
 
+.wide {
+  width: var(--menu-wide-w);
+  max-width: none;
+}
+
+/* What a menu says over its rows, in its padding. */
+.banner {
+  flex: none;
+  padding: var(--menu-pad) var(--menu-pad) 0;
+}
+
 /* The field over a menu's rows: no box, its text where the rows' text
    starts, a hairline under it (as Linear's). */
 .searchRow {

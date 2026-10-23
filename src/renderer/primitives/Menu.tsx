@@ -18,10 +18,13 @@ export function MenuSurface({
   listRef,
   onKeyDown,
   onDismiss,
+  banner,
   children,
 }: {
   anchor: FloatingAnchor;
   label: string;
+  /** Drawn over the rows, the menu wider for it (a draft's summary). */
+  banner?: ReactNode;
   /** A field that filters the rows (long menus: people, versions). */
   search?: {
     value: string;
@@ -41,9 +44,10 @@ export function MenuSurface({
     <Floating
       anchor={anchor}
       label={label}
-      className={styles.menu}
+      className={banner ? `${styles.menu} ${styles.wide}` : styles.menu}
       onDismiss={onDismiss}
     >
+      {banner && <div className={styles.banner}>{banner}</div>}
       {search && (
         <div className={styles.searchRow}>
           <div className={styles.field}>

@@ -442,6 +442,8 @@ export interface CommandMap {
   'timesheet.generate': Spec<
     { month?: string } | { from: string; to: string } | undefined
   >;
+  /** The selected draft's signals, in a popover from its card. */
+  'timesheet.draftSignals': Spec;
   /** The Timesheet's Drafts menu: generate, accept or discard what it shows. */
   'timesheet.draftsMenu': Spec;
   /** Opens a draft in the Log time dialog: its issue, time and start, to accept as changed. */
@@ -1567,6 +1569,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'worklog.edit': { host: 'window', title: 'Edit Worklog…' },
   'timesheet.editDraft': { host: 'window', title: 'Edit Draft…' },
+  'timesheet.draftSignals': {
+    host: 'window',
+    title: 'Show the Draft’s Signals',
+    palette: { section: 'calendar', keywords: 'why reason commits timesheet' },
+  },
   'timesheet.draftsMenu': {
     host: 'window',
     title: 'Drafts…',

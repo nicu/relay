@@ -80,6 +80,12 @@ button.selected:hover {
   background: var(--heat-hue);
 }
 
+/* One small row of fixed dots (a draft's strip). */
+.strip {
+  grid-template-columns: repeat(var(--heat-cols), var(--heat-strip-dot));
+  gap: var(--heat-strip-gap);
+}
+
 .axis {
   font-family: var(--font-mono);
   font-size: var(--text-kbd);

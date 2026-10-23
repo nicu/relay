@@ -18,6 +18,7 @@ import {
 } from '../../shared/calendar';
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import {
+  draftRules,
   generateDrafts,
   loggedByDay,
   weighedSignalIds,
@@ -95,8 +96,10 @@ export function createDraftMutations(deps: {
     // Worklogs are kept by Monday week.
     for (let week = startOfWeek(from); week < last; week = addDays(week, 7))
       logged.push(...deps.worklogs.week(week));
+    const rules = draftRules(prefs);
     const plans = generateDrafts({
       days,
+      rules,
       isWorkingDay: (day) => isWorkingDay(day, prefs),
       dayHours: workingHoursPerDay({
         workingHours: prefs.workingHours,
@@ -115,7 +118,7 @@ export function createDraftMutations(deps: {
         );
       },
     });
-    run.signals = weighedSignalIds(signals, from, last);
+    run.signals = weighedSignalIds(signals, from, last, rules);
     run.logged = loggedByDay(logged, from, last);
     return {
       rows: plans.map((plan) => ({ ...plan, id: `draft-${randomUUID()}` })),

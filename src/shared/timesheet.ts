@@ -15,7 +15,10 @@ import {
   type CalendarRange,
 } from './calendar';
 
-/** How much each kind of signal says about where the time went. Revisit once tried. */
+/**
+ * How much each kind of signal says about where the time went, until
+ * Settings › Timesheet changes them (`draftRules`).
+ */
 export const SIGNAL_WEIGHTS: Record<ActivityKind, number> = {
   commit: 1,
   comment: 1,
@@ -29,6 +32,90 @@ export const SIGNAL_WEIGHTS: Record<ActivityKind, number> = {
   // Already time: subtracted from the day, never weighed.
   worklog: 0,
 };
+
+/** What weighs a signal (Settings › Timesheet): its kind's weight, unless ignored. */
+export interface DraftRules {
+  weights: Record<ActivityKind, number>;
+  /** Field names (lower case) whose changes are no signal: `rank`, `sprint`. */
+  ignoredFields: readonly string[];
+  /** Projects (`SUPPORT`) and issues (`PAY-12`, upper case) that never get drafts. */
+  excluded: readonly string[];
+}
+
+export const DEFAULT_DRAFT_RULES: DraftRules = {
+  weights: SIGNAL_WEIGHTS,
+  ignoredFields: [],
+  excluded: [],
+};
+
+/** A comma- or line-separated list as its items, trimmed, none empty. */
+const listOf = (text: string | null | undefined) =>
+  (text ?? '')
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+/** The weights' preferences (Settings › Timesheet), one per kind it offers. */
+export const WEIGHT_PREFS = {
+  commit: 'weightCommit',
+  comment: 'weightComment',
+  status: 'weightStatus',
+  created: 'weightCreated',
+  assigned: 'weightAssigned',
+  handoff: 'weightHandoff',
+  field: 'weightField',
+} as const satisfies Partial<Record<ActivityKind, string>>;
+
+type WeightPrefs = Record<
+  (typeof WEIGHT_PREFS)[keyof typeof WEIGHT_PREFS],
+  number
+>;
+
+/** The rules the preferences set (weights per kind, ignored fields, excluded). */
+export function draftRules(
+  prefs: WeightPrefs & { draftIgnoredFields: string; draftExcluded: string },
+): DraftRules {
+  const weights = { ...SIGNAL_WEIGHTS };
+  for (const [kind, pref] of Object.entries(WEIGHT_PREFS))
+    weights[kind as ActivityKind] = prefs[pref];
+  return {
+    weights,
+    ignoredFields: listOf(prefs.draftIgnoredFields).map((f) => f.toLowerCase()),
+    excluded: listOf(prefs.draftExcluded).map((k) => k.toUpperCase()),
+  };
+}
+
+/** Whether an issue never gets drafts: it, or its project, is excluded. */
+export function isExcluded(key: string, rules: DraftRules) {
+  const upper = key.toUpperCase();
+  return rules.excluded.some(
+    (entry) => entry === upper || upper.startsWith(`${entry}-`),
+  );
+}
+
+/** A signal's weight under the rules, before repeats fade (0: no signal). */
+function weightOf(signal: ActivitySignal, rules: DraftRules) {
+  if (!signal.issueKey || isExcluded(signal.issueKey, rules)) return 0;
+  if (
+    signal.kind === 'field' &&
+    signal.field &&
+    rules.ignoredFields.includes(signal.field.toLowerCase())
+  )
+    return 0;
+  return rules.weights[signal.kind];
+}
+
+/**
+ * Kinds that repeat without more work behind them (walking a workflow,
+ * saving a description again): on one issue in a day, each after the first
+ * counts half the one before.
+ */
+const FADING = new Set<ActivityKind>([
+  'status',
+  'field',
+  'assigned',
+  'handoff',
+]);
 
 /**
  * What `timesheet.generate` makes drafts for in a Timesheet view: its month,
@@ -77,6 +164,28 @@ export interface DraftEvidence {
   commit?: CommitSource;
 }
 
+/** How much a draft rests on (reference/why-draft): 3 strong, 2 medium, 1 weak. */
+export type DraftStrength = 1 | 2 | 3;
+
+/**
+ * Strong when git and Jira both point at it, medium when one source has
+ * several signals, weak on a single one.
+ */
+export function draftStrength(
+  evidence: readonly DraftEvidence[],
+): DraftStrength {
+  const git = evidence.filter((e) => e.commit).length;
+  const jira = evidence.length - git;
+  if (git > 0 && jira > 0) return 3;
+  return evidence.length > 1 ? 2 : 1;
+}
+
+export const STRENGTH_NAMES: Record<DraftStrength, string> = {
+  1: 'Weak',
+  2: 'Medium',
+  3: 'Strong',
+};
+
 export interface DraftInput {
   /** The days to fill (YYYY-MM-DD), in order. */
   days: readonly string[];
@@ -93,6 +202,8 @@ export interface DraftInput {
   logged: readonly { startedAt: number; seconds: number }[];
   /** Whether an issue may be carried: still the user's, not done. */
   canCarry: (key: string) => boolean;
+  /** Weights, ignored fields and excluded issues (`DEFAULT_DRAFT_RULES`). */
+  rules?: DraftRules;
 }
 
 const NOUNS: Record<ActivityKind, [string, string]> = {
@@ -118,13 +229,21 @@ interface IssueDay {
  * The weighed issues of one day, by key. A signal naming no issue (a commit
  * without a key) counts toward none: timesheets are made from issues only.
  */
-function issuesOn(day: string, signals: readonly ActivitySignal[]) {
+function issuesOn(
+  day: string,
+  signals: readonly ActivitySignal[],
+  rules: DraftRules,
+) {
   const issues = new Map<string, IssueDay>();
-  for (const signal of signals) {
-    const weight = SIGNAL_WEIGHTS[signal.kind];
+  const ordered = signals
+    .filter((signal) => isoDate(new Date(signal.at)) === day)
+    .sort((a, b) => a.at - b.at);
+  for (const signal of ordered) {
     const key = signal.issueKey;
-    if (!key || weight === 0) continue;
-    if (isoDate(new Date(signal.at)) !== day) continue;
+    const full = weightOf(signal, rules);
+    if (!key || full === 0) continue;
+    const seen = issues.get(key)?.kinds.get(signal.kind) ?? 0;
+    const weight = FADING.has(signal.kind) ? full / 2 ** seen : full;
     const issue: IssueDay = issues.get(key) ?? {
       key,
       weight: 0,
@@ -222,11 +341,16 @@ const shortDay = new Intl.DateTimeFormat(undefined, {
  * What a later day without signals may carry from `day`: its weighed issues,
  * and the issues time was logged on (weighed by the hours).
  */
-function carriableOn(day: string, signals: readonly ActivitySignal[]) {
-  const issues = issuesOn(day, signals);
+function carriableOn(
+  day: string,
+  signals: readonly ActivitySignal[],
+  rules: DraftRules,
+) {
+  const issues = issuesOn(day, signals, rules);
   for (const signal of signals) {
     if (signal.kind !== 'worklog' || !signal.issueKey || !signal.seconds)
       continue;
+    if (isExcluded(signal.issueKey, rules)) continue;
     if (isoDate(new Date(signal.at)) !== day) continue;
     const hours = signal.seconds / 3600;
     const issue: IssueDay = issues.get(signal.issueKey) ?? {
@@ -278,13 +402,14 @@ function carryTo(
 /** The drafts that fill `input.days`. */
 export function generateDrafts(input: DraftInput): DraftPlan[] {
   const drafts: DraftPlan[] = [];
+  const rules = input.rules ?? DEFAULT_DRAFT_RULES;
   const step = Math.max(1, input.stepMinutes) * 60;
   const minSteps = Math.ceil(MIN_SECONDS / step);
   const dayCapacity = Math.round((input.dayHours * 3600) / step) * step;
   // Earlier days' issues, newest last, for days without signals to carry.
   const history: { day: string; issues: IssueDay[] }[] = [];
   const remember = (day: string) => {
-    const issues = carriableOn(day, input.signals);
+    const issues = carriableOn(day, input.signals, rules);
     if (issues.length > 0) history.push({ day, issues });
   };
   for (
@@ -295,7 +420,7 @@ export function generateDrafts(input: DraftInput): DraftPlan[] {
     remember(day);
 
   for (const day of input.days) {
-    const issues = issuesOn(day, input.signals);
+    const issues = issuesOn(day, input.signals, rules);
     const own = [...issues.values()].sort((a, b) => a.first - b.first);
     const working = input.isWorkingDay(day);
     // Remembered after this day is filled: it carries to later ones only.
@@ -361,16 +486,12 @@ export function weighedSignalIds(
   signals: readonly ActivitySignal[],
   from: string,
   to: string,
+  rules: DraftRules = DEFAULT_DRAFT_RULES,
 ): string[] {
   return signals
     .filter((signal) => {
       const day = isoDate(new Date(signal.at));
-      return (
-        !!signal.issueKey &&
-        SIGNAL_WEIGHTS[signal.kind] > 0 &&
-        day >= from &&
-        day < to
-      );
+      return weightOf(signal, rules) > 0 && day >= from && day < to;
     })
     .map((signal) => signal.id);
 }

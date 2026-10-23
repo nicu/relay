@@ -220,6 +220,7 @@ function startApp() {
         repositories: () => context.stores.get('app.preferences').repositories,
         projects: () => context.stores.get('jira.projects'),
         drafts: createWorklogDraftRepository(db),
+        preferences: () => context.stores.get('app.preferences'),
       }),
     };
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);

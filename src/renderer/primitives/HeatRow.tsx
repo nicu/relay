@@ -16,22 +16,25 @@ export interface HeatCell {
 /**
  * One row of an activity heatmap (reference/heatmap): a dot per bucket in
  * its source's hue, brighter with more in it, as large as the room allows
- * (between the dot tokens); `square` for a calendar's days. A dot with something in it (or `pickable`) picks on click.
+ * (between the dot tokens); `square` for a calendar's days; `strip`: small
+ * fixed dots (a draft's day by source). A dot with something in it (or `pickable`) picks on click.
  */
 export function HeatRow({
   cells,
   tone,
   square,
+  strip,
   onPick,
 }: {
   cells: readonly HeatCell[];
   tone: SourceTone;
   square?: boolean;
+  strip?: boolean;
   onPick?: (index: number) => void;
 }) {
   return (
     <div
-      className={`${styles.row} ${styles[tone]} ${square ? styles.square : ''}`}
+      className={`${styles.row} ${styles[tone]} ${square ? styles.square : ''} ${strip ? styles.strip : ''}`}
       style={{ ['--heat-cols' as string]: cells.length }}
     >
       {cells.map((cell, index) =>
@@ -62,10 +65,17 @@ export function HeatRow({
  * Labels under a heatmap's columns, in its grid: a label where given, the
  * others empty (hours every other column, days every few).
  */
-export function HeatAxis({ labels }: { labels: readonly (string | null)[] }) {
+export function HeatAxis({
+  labels,
+  strip,
+}: {
+  labels: readonly (string | null)[];
+  /** Under a `strip` row. */
+  strip?: boolean;
+}) {
   return (
     <div
-      className={styles.axis}
+      className={`${styles.axis} ${strip ? styles.strip : ''}`}
       style={{ ['--heat-cols' as string]: labels.length }}
       aria-hidden="true"
     >

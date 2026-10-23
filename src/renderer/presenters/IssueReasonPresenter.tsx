@@ -10,8 +10,17 @@ export interface ReasonAction {
 }
 
 interface IssueReasonPresenterProps {
-  /** Why the item is here ("status changed by someone else"), and a way to edit the rule. */
-  reason?: { text: string; onEdit?: () => void };
+  /**
+   * Why the item is here ("status changed by someone else"), and a way to
+   * edit the rule; `lead` for other words than `Here because:` (a timesheet
+   * draft's `Drafted because:`, `Carried over from`), `end` for a control at the bar's end.
+   */
+  reason?: {
+    text: string;
+    lead?: string;
+    onEdit?: () => void;
+    end?: ReactNode;
+  };
   /** An ask: the Jira change a rule wants, and why the app can't make it. */
   ask?: { text: string; note: string };
   /** More after the ask (an MCP request's details). */
@@ -20,8 +29,8 @@ interface IssueReasonPresenterProps {
 }
 
 /**
- * Why a Inbox item is here, and the item's own actions (approve, log time)
- * when it has any. Sits above the description; the changes are in Activity.
+ * Why a Inbox item (or a timesheet draft) is here, and its own actions
+ * (approve, log time; accept a draft) when it has any. Sits above the description; the changes are in Activity.
  */
 export function IssueReasonPresenter({
   reason,
@@ -35,8 +44,9 @@ export function IssueReasonPresenter({
         <Note
           icon="rule"
           action={reason.onEdit && { label: 'Edit', onClick: reason.onEdit }}
+          end={reason.end}
         >
-          Here because: {reason.text}
+          {reason.lead ?? 'Here because:'} {reason.text}
         </Note>
       )}
       {ask && (

@@ -1,0 +1,39 @@
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+  font-size: var(--text-small);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--strength-bar-gap);
+}
+
+.bars span {
+  width: var(--strength-bar-w);
+  border-radius: var(--radius-strength-bar);
+  background: var(--line);
+}
+
+.bars span:nth-child(1) {
+  height: var(--strength-bar-1);
+}
+.bars span:nth-child(2) {
+  height: var(--strength-bar-2);
+}
+.bars span:nth-child(3) {
+  height: var(--strength-bar-3);
+}
+
+.s3 .bars span,
+.s2 .bars span:nth-child(-n + 2) {
+  background: var(--sel);
+}
+
+.s1 .bars span:nth-child(1) {
+  background: var(--faint);
+}

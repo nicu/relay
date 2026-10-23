@@ -21,6 +21,7 @@ import {
 } from './calendar';
 import type { CommandId } from './commands';
 import type { QuickActionPref } from './recipes';
+import { SIGNAL_WEIGHTS } from './timesheet';
 
 /** "HH:MM", local time. */
 export type ClockTime = string;
@@ -56,6 +57,21 @@ export interface Preferences {
    * 1: any minute.
    */
   worklogStepMinutes: 1 | 5 | 10 | 15 | 30;
+  /**
+   * Timesheet drafts (Settings › Timesheet): how much each kind of signal
+   * weighs when a day's time is shared out (shared/timesheet.ts).
+   */
+  weightCommit: number;
+  weightComment: number;
+  weightStatus: number;
+  weightCreated: number;
+  weightAssigned: number;
+  weightHandoff: number;
+  weightField: number;
+  /** Fields whose changes are no signal, comma-separated (`Rank, Sprint`). */
+  draftIgnoredFields: string;
+  /** Projects and issues that never get drafts, comma-separated (`SUPPORT, PAY-12`). */
+  draftExcluded: string;
   /** Weekdays worked (0 = Sunday … 6 = Saturday); shared/calendar.ts reads them. */
   workingDays: number[];
   /** Holidays and leave: single days or inclusive ranges of ISO dates. */
@@ -155,6 +171,15 @@ export const DEFAULT_PREFERENCES: Preferences = {
   workingHours: { start: '09:00', end: '18:00' },
   breakMinutes: 60,
   worklogStepMinutes: 15,
+  weightCommit: SIGNAL_WEIGHTS.commit,
+  weightComment: SIGNAL_WEIGHTS.comment,
+  weightStatus: SIGNAL_WEIGHTS.status,
+  weightCreated: SIGNAL_WEIGHTS.created,
+  weightAssigned: SIGNAL_WEIGHTS.assigned,
+  weightHandoff: SIGNAL_WEIGHTS.handoff,
+  weightField: SIGNAL_WEIGHTS.field,
+  draftIgnoredFields: 'Rank, Sprint',
+  draftExcluded: '',
   workingDays: WORK_WEEK,
   daysOff: [],
   autoUpdate: true,
@@ -199,6 +224,14 @@ const isTime = (value: unknown): value is ClockTime =>
 
 const oneOf = <T>(value: unknown, options: readonly T[], fallback: T): T =>
   options.includes(value as T) ? (value as T) : fallback;
+
+/** What a signal can weigh (Settings › Timesheet's choices). */
+const WEIGHTS = [0, 0.25, 0.5, 1, 2, 3] as const;
+
+const WEIGHT_OPTIONS: SettingOption[] = WEIGHTS.map((w) => ({
+  label: w === 0 ? 'None' : `×${w}`,
+  value: w,
+}));
 
 const bool = (value: unknown, fallback: boolean) =>
   typeof value === 'boolean' ? value : fallback;
@@ -368,6 +401,19 @@ export function normalizePreferences(value: unknown): Preferences {
       [1, 5, 10, 15, 30] as const,
       d.worklogStepMinutes,
     ),
+    weightCommit: oneOf(v.weightCommit, WEIGHTS, d.weightCommit),
+    weightComment: oneOf(v.weightComment, WEIGHTS, d.weightComment),
+    weightStatus: oneOf(v.weightStatus, WEIGHTS, d.weightStatus),
+    weightCreated: oneOf(v.weightCreated, WEIGHTS, d.weightCreated),
+    weightAssigned: oneOf(v.weightAssigned, WEIGHTS, d.weightAssigned),
+    weightHandoff: oneOf(v.weightHandoff, WEIGHTS, d.weightHandoff),
+    weightField: oneOf(v.weightField, WEIGHTS, d.weightField),
+    draftIgnoredFields:
+      typeof v.draftIgnoredFields === 'string'
+        ? v.draftIgnoredFields
+        : d.draftIgnoredFields,
+    draftExcluded:
+      typeof v.draftExcluded === 'string' ? v.draftExcluded : d.draftExcluded,
     // Nobody works no days: an empty list is the default.
     workingDays: days(v.workingDays, []).length
       ? days(v.workingDays, [])
@@ -460,6 +506,7 @@ export type SettingsSectionId =
   | 'search'
   | 'jira'
   | 'flow'
+  | 'timesheet'
   | 'assistant'
   | 'model'
   | 'integrations'
@@ -587,7 +634,7 @@ export const SETTINGS_NAV: {
     name: 'App',
     sections: ['general', 'appearance', 'notifications', 'keyboard', 'search'],
   },
-  { name: 'Jira', sections: ['jira', 'flow'] },
+  { name: 'Jira', sections: ['jira', 'flow', 'timesheet'] },
   { name: 'Assistant', sections: ['assistant', 'model', 'integrations'] },
   { name: 'Data', sections: ['data', 'about'] },
 ];
@@ -694,23 +741,6 @@ export const SETTINGS: SettingsSection[] = [
                 { label: '45 min', value: 45 },
                 { label: '1h', value: 60 },
                 { label: '1h 30', value: 90 },
-              ],
-            },
-          },
-          {
-            id: 'general.worklogStepMinutes',
-            label: 'Worklog steps',
-            description:
-              'Time logged or changed here rounds to the nearest step; so do timesheet drafts. Worklogs already in Jira keep theirs.',
-            control: {
-              type: 'select',
-              pref: 'worklogStepMinutes',
-              options: [
-                { label: 'Any minute', value: 1 },
-                { label: '5 min', value: 5 },
-                { label: '10 min', value: 10 },
-                { label: '15 min', value: 15 },
-                { label: '30 min', value: 30 },
               ],
             },
           },
@@ -1030,6 +1060,142 @@ export const SETTINGS: SettingsSection[] = [
               label: 'Sync now',
               command: 'issues.refresh',
               detail: 'lastSync',
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'timesheet',
+    title: 'Timesheet',
+    description: 'How timesheet drafts share out a day from your activity.',
+    groups: [
+      {
+        title: 'Drafts',
+        rows: [
+          {
+            id: 'timesheet.worklogStepMinutes',
+            label: 'Worklog steps',
+            description:
+              'Time logged or changed here rounds to the nearest step; so do timesheet drafts. Worklogs already in Jira keep theirs.',
+            control: {
+              type: 'select',
+              pref: 'worklogStepMinutes',
+              options: [
+                { label: 'Any minute', value: 1 },
+                { label: '5 min', value: 5 },
+                { label: '10 min', value: 10 },
+                { label: '15 min', value: 15 },
+                { label: '30 min', value: 30 },
+              ],
+            },
+          },
+          {
+            id: 'timesheet.draftExcluded',
+            label: 'Never draft time for',
+            description:
+              'Projects or issues, comma-separated: SUPPORT is every SUPPORT issue, PAY-12 just that one.',
+            control: {
+              type: 'text',
+              pref: 'draftExcluded',
+              placeholder: 'SUPPORT, PAY-12',
+            },
+          },
+          {
+            id: 'timesheet.draftIgnoredFields',
+            label: 'Ignore changes to',
+            description:
+              'Fields, comma-separated, whose changes are no signal.',
+            control: {
+              type: 'text',
+              pref: 'draftIgnoredFields',
+              placeholder: 'Rank, Sprint',
+            },
+          },
+        ],
+      },
+      {
+        title: 'Signal weights',
+        note: 'a day’s time is shared by these',
+        rows: [
+          {
+            id: 'timesheet.weightCommit',
+            label: 'Commit',
+            paletteLabel: 'Commit weight',
+            description: 'A commit of yours naming the issue.',
+            control: {
+              type: 'select',
+              pref: 'weightCommit',
+              options: WEIGHT_OPTIONS,
+            },
+          },
+          {
+            id: 'timesheet.weightComment',
+            label: 'Comment',
+            paletteLabel: 'Comment weight',
+            description: 'A comment you wrote.',
+            control: {
+              type: 'select',
+              pref: 'weightComment',
+              options: WEIGHT_OPTIONS,
+            },
+          },
+          {
+            id: 'timesheet.weightStatus',
+            label: 'Status move',
+            paletteLabel: 'Status move weight',
+            description:
+              'Each further move the same day counts half the one before.',
+            control: {
+              type: 'select',
+              pref: 'weightStatus',
+              options: WEIGHT_OPTIONS,
+            },
+          },
+          {
+            id: 'timesheet.weightCreated',
+            label: 'Created',
+            paletteLabel: 'Created weight',
+            description: 'An issue you created.',
+            control: {
+              type: 'select',
+              pref: 'weightCreated',
+              options: WEIGHT_OPTIONS,
+            },
+          },
+          {
+            id: 'timesheet.weightAssigned',
+            label: 'Assigned to you',
+            paletteLabel: 'Assigned to you weight',
+            description: 'Fades like status moves.',
+            control: {
+              type: 'select',
+              pref: 'weightAssigned',
+              options: WEIGHT_OPTIONS,
+            },
+          },
+          {
+            id: 'timesheet.weightHandoff',
+            label: 'Hand-off',
+            paletteLabel: 'Hand-off weight',
+            description:
+              'Assigning it to someone else; only alongside other work that day. Fades like status moves.',
+            control: {
+              type: 'select',
+              pref: 'weightHandoff',
+              options: WEIGHT_OPTIONS,
+            },
+          },
+          {
+            id: 'timesheet.weightField',
+            label: 'Other field change',
+            paletteLabel: 'Other field change weight',
+            description: 'Fades like status moves.',
+            control: {
+              type: 'select',
+              pref: 'weightField',
+              options: WEIGHT_OPTIONS,
             },
           },
         ],

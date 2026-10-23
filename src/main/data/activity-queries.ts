@@ -16,9 +16,11 @@ import {
   startOfWeek,
 } from '../../shared/calendar';
 import { inKnownProject, issueKeyProject } from '../../shared/issue-key';
+import type { Preferences } from '../../shared/settings';
 import {
   draftsStale,
   loggedByDay,
+  draftRules,
   weighedSignalIds,
 } from '../../shared/timesheet';
 import type { Queries } from './queries';
@@ -65,7 +67,10 @@ function eventSignal(event: StoredEvent): ActivitySignal | null {
       // Logging time changes these; the worklog itself is the signal.
       return WORKLOG_FIELDS.has((event.field ?? '').toLowerCase())
         ? null
-        : signal('field', event.field ?? 'field');
+        : {
+            ...signal('field', event.field ?? 'field'),
+            ...(event.field ? { field: event.field } : {}),
+          };
     default:
       // A linked issue's move is already its own issue's status change.
       return null;
@@ -115,6 +120,8 @@ export function createActivityQueries(deps: {
   /** The projects the user can browse: keys outside them aren't issues. */
   projects: () => readonly string[];
   drafts: WorklogDraftRepository;
+  /** Settings › Timesheet's rules, for whether drafts still hold. */
+  preferences: () => Preferences;
 }): Pick<Queries, 'activity' | 'worklogDrafts' | 'worklogDraftsStatus'> {
   const queries: Pick<Queries, 'activity' | 'worklogDrafts'> = {
     worklogDrafts: ({ from, to }) => {
@@ -230,6 +237,7 @@ export function createActivityQueries(deps: {
     // against today's signals and logged time.
     worklogDraftsStatus: ({ from, to }) => {
       const today = isoDate(new Date());
+      const rules = draftRules(deps.preferences());
       const reasons = deps.drafts.runs(from, to).flatMap((run) => {
         const last = run.to <= today ? run.to : addDays(today, 1);
         const { signals } = queries.activity({ from: run.from, to: last }).data;
@@ -241,7 +249,7 @@ export function createActivityQueries(deps: {
         )
           logged.push(...deps.worklogs.week(week));
         const stale = draftsStale(run, {
-          signals: weighedSignalIds(signals, run.from, last),
+          signals: weighedSignalIds(signals, run.from, last, rules),
           logged: loggedByDay(logged, run.from, last),
         });
         return stale ? [stale] : [];

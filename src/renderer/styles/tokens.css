@@ -405,6 +405,22 @@
   --heat-lane-name-w: 150px;
   --heat-lane-count-w: 64px;
   --heat-row-label-w: 44px;
+  /* A draft's one merged row (reference/why-draft): small, fixed dots. */
+  --heat-strip-dot: 6px;
+  --heat-strip-gap: 3px;
+  /* A draft's summary over its signals: the source names' column. */
+  --draft-lane-name-w: 76px;
+  /* A signal's weight (×0.5), all the same width in a list. */
+  --weight-pill-min-w: 44px;
+  /* A menu with a summary over its rows (a draft's signals). */
+  --menu-wide-w: 380px;
+  /* A draft's strength (reference/why-draft): three rising bars. */
+  --strength-bar-w: 3px;
+  --strength-bar-1: 6px;
+  --strength-bar-2: 9px;
+  --strength-bar-3: 12px;
+  --strength-bar-gap: 2px;
+  --radius-strength-bar: 1px;
   --source-jira: #7b83eb;
   --source-1: #b8851c;
   --source-2: #2e9e6a;

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
 import { bindingKeys, fromAccelerator } from '../../shared/keymap';
 import { matchIn } from '../../shared/text-match';
@@ -46,6 +47,8 @@ interface Level {
   find?: (query: string) => Promise<MenuEntry[]>;
   /** Opened from the keyboard (→, ↵): its first row starts lit. */
   lit?: boolean;
+  /** The root's summary over its rows. */
+  banner?: ReactNode;
 }
 
 /**
@@ -73,6 +76,7 @@ function MenuContainer({ request }: { request: MenuRequest }) {
       label: request.options.label ?? headerOf(request.entries) ?? 'Menu',
       search: request.options.search,
       find: request.options.find,
+      banner: request.options.banner,
     },
   ]);
   // A live menu's rows again when the outbox moves on (a change landed, or
@@ -447,6 +451,7 @@ function MenuLevel({
       listRef={listRef}
       onKeyDown={onKeyDown}
       onDismiss={onDismiss}
+      banner={needle ? undefined : level.banner}
     >
       {rows.length === 0 && (
         <MenuEmpty>

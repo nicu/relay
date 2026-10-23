@@ -409,6 +409,7 @@ export function registerInbox(
         drafts: createWorklogDraftRepository(context.db),
         repositories: () => stores.get('app.preferences').repositories,
         projects: () => stores.get('jira.projects'),
+        preferences: () => stores.get('app.preferences'),
       }).activity,
       preferences: () => stores.get('app.preferences'),
       logTime: worklogMutations.worklogAdd,

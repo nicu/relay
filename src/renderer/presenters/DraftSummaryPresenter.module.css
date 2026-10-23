@@ -1,0 +1,38 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  padding: var(--sp-8) var(--sp-10) 0;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.lanes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  padding: var(--sp-8) var(--sp-10) var(--sp-10);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: var(--draft-lane-name-w) auto;
+  justify-content: start;
+  align-items: center;
+  gap: var(--sp-6) var(--sp-8);
+}
+
+/* Each row's two cells sit in the grid's columns. */
+.row {
+  display: contents;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-6);
+  min-width: 0;
+}

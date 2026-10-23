@@ -50,6 +50,8 @@ export interface MenuOptions {
   reload?: () => Promise<MenuEntry[] | null>;
   /** What assistive tech calls it; the first header, else "Menu". */
   label?: string;
+  /** Drawn over its rows (a draft's summary over its signals). */
+  banner?: ReactNode;
 }
 
 /**

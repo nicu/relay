@@ -34,3 +34,18 @@
   outline: none;
   box-shadow: 0 0 0 var(--focus-ring) var(--sel);
 }
+
+.text {
+  min-width: 0;
+}
+
+.end {
+  flex: none;
+  margin-left: auto;
+}
+
+.note:has(.end) .text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

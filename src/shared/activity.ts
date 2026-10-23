@@ -30,6 +30,8 @@ export interface ActivitySignal {
   label: string;
   /** A worklog's time. */
   seconds?: number;
+  /** A field change's field (`Rank`, `description`), for ignoring some. */
+  field?: string;
   /** A commit's whereabouts: its repository's name, its sha, the branch it was found on. */
   commit?: CommitSource;
 }

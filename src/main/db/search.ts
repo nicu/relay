@@ -2,6 +2,7 @@ import type {
   ExcerptRun,
   Issue,
   IssueSearchResult,
+  SearchPerson,
 } from '../../shared/data/models';
 import { formatDuration } from '../../shared/calendar';
 import { parseSearch } from '../../shared/issue-search';
@@ -127,6 +128,12 @@ export interface SearchRepository {
    * where `search` takes a third of a second on a short prefix.
    */
   find(text: string, limit: number): Issue[];
+  /**
+   * People on stored issues (assignees, reporters, commenters) whose name
+   * starts with `text` or has a word that does, the most seen first: a
+   * search pill's person (⌘P › By…).
+   */
+  people(text: string, limit: number): SearchPerson[];
 }
 
 type SearchRow = IssueRow & {
@@ -206,6 +213,27 @@ export function createSearchRepository(
     }
     return statement;
   };
+
+  const selectPeople = db.prepare(
+    `WITH seen (id, name, avatar) AS (
+       SELECT author_id, author_name, author_avatar FROM issue_comments
+       UNION ALL
+       SELECT json_extract(raw, '$.fields.assignee.accountId'),
+              json_extract(raw, '$.fields.assignee.displayName'),
+              json_extract(raw, '$.fields.assignee.avatarUrls."48x48"')
+         FROM issues
+       UNION ALL
+       SELECT json_extract(raw, '$.fields.reporter.accountId'),
+              json_extract(raw, '$.fields.reporter.displayName'),
+              json_extract(raw, '$.fields.reporter.avatarUrls."48x48"')
+         FROM issues)
+     SELECT id, name, max(avatar) AS avatar FROM seen
+      WHERE name IS NOT NULL
+        AND (name LIKE :start ESCAPE '\\' OR name LIKE :word ESCAPE '\\')
+      GROUP BY coalesce(id, name)
+      ORDER BY count(*) DESC, name
+      LIMIT :limit`,
+  );
 
   const catchUp = () => {
     if (!hasDirty.get()) return;
@@ -387,6 +415,19 @@ export function createSearchRepository(
       return (finder(words.length).all(params) as unknown as IssueRow[]).map(
         toIssue,
       );
+    },
+    people(text, limit) {
+      const typed = text.trim().replace(/[\\%_]/g, '\\$&');
+      const rows = selectPeople.all({
+        start: `${typed}%`,
+        word: `% ${typed}%`,
+        limit,
+      }) as { id: string | null; name: string; avatar: string | null }[];
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        avatarUrl: row.avatar,
+      }));
     },
   };
 }

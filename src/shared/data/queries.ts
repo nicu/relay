@@ -12,6 +12,7 @@ import type {
   IssueComment,
   IssueDevelopment,
   IssueSearchResult,
+  SearchPerson,
   IssueStatus,
   IssueWorklog,
   IssueWebLink,
@@ -116,6 +117,11 @@ export interface QueryMap {
    * typed first, then the newest: a menu's field (`#`), fast as you type.
    */
   findIssues: Spec<{ text: string; limit?: number }, Issue[]>;
+  /**
+   * People on stored issues (assignees, reporters, commenters) whose name
+   * or a word of it starts with `text`, the most seen first: ⌘P's By….
+   */
+  findPeople: Spec<{ text: string; limit?: number }, SearchPerson[]>;
   /** Every rule in list order, with match counts (Keep history for), and recent runs. */
   rules: Spec<Record<string, never>, RulesData>;
   /** One rule's matches within Keep history for, newest first. */
@@ -290,6 +296,7 @@ export const QUERY_TOPICS: {
   worklogDraftsStatus: () => topics.drafts(),
   searchIssues: () => topics.search(),
   findIssues: () => topics.search(),
+  findPeople: () => topics.search(),
   rules: () => topics.rules(),
   projectStatuses: () => topics.statuses(),
   notifications: () => topics.notifications(),

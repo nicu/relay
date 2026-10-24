@@ -18,28 +18,29 @@ export interface QuickOpenRowView extends Omit<
 > {
   /**
    * Rows that aren't an issue: look up a key in Jira, complete a search
-   * operator, all the operators.
+   * operator, all the operators, a person to pick.
    */
-  icon?: 'search' | 'filter' | 'info';
+  icon?: 'search' | 'filter' | 'info' | 'person';
   /** When it was last opened ("2h"), or a note. */
   meta?: string;
 }
 
 export type QuickOpenSectionView = PaletteListSectionView<QuickOpenRowView>;
 
-export type QuickOpenFilter = 'all' | 'mine' | 'open' | 'pinned';
-
-const FILTERS: { id: QuickOpenFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'mine', label: 'Mine' },
-  { id: 'open', label: 'Open tabs' },
-  { id: 'pinned', label: 'Pinned' },
-];
+/** A search pill: Comments, By Ana Pop ×, Not done. */
+export interface QuickOpenPillView {
+  id: string;
+  label: string;
+  selected: boolean;
+  /** Holds a value (a person): an × takes it off. */
+  removable?: boolean;
+}
 
 /** ⌘P Go to issue (reference/issue-page 5, 6): recent first, then matches. */
 export function QuickOpenPresenter({
   query,
-  filter,
+  pills,
+  pillCursor,
   listId,
   sections,
   activeId,
@@ -47,7 +48,7 @@ export function QuickOpenPresenter({
   note,
   placeholder,
   onQueryChange,
-  onFilterChange,
+  onPill,
   onKeyDown,
   onHover,
   onRun,
@@ -55,7 +56,10 @@ export function QuickOpenPresenter({
   inline,
 }: {
   query: string;
-  filter: QuickOpenFilter;
+  /** The pills under the field, in groups (where, who, which). */
+  pills: QuickOpenPillView[][];
+  /** The pill Tab is on. */
+  pillCursor?: string;
   listId: string;
   sections: QuickOpenSectionView[];
   activeId?: string;
@@ -64,7 +68,7 @@ export function QuickOpenPresenter({
   note?: string;
   placeholder: string;
   onQueryChange: (query: string) => void;
-  onFilterChange: (filter: QuickOpenFilter) => void;
+  onPill: (id: string) => void;
   onKeyDown: KeyboardEventHandler<HTMLInputElement>;
   onHover: (id: string) => void;
   onRun: (id: string) => void;
@@ -83,20 +87,24 @@ export function QuickOpenPresenter({
         onChange={onQueryChange}
         onKeyDown={onKeyDown}
       />
-      {query.trim() && (
-        // Keep the caret in the field while picking a filter.
-        <div className={styles.filters} onMouseDown={(e) => e.preventDefault()}>
-          {FILTERS.map((option) => (
-            <Chip
-              key={option.id}
-              selected={filter === option.id}
-              onToggle={() => onFilterChange(option.id)}
-            >
-              {option.label}
-            </Chip>
-          ))}
-        </div>
-      )}
+      {/* Keep the caret in the field while picking a pill. */}
+      <div className={styles.filters} onMouseDown={(e) => e.preventDefault()}>
+        {pills.map((group) => (
+          <div key={group[0]?.id} className={styles.group}>
+            {group.map((pill) => (
+              <Chip
+                key={pill.id}
+                selected={pill.selected}
+                removable={pill.removable}
+                active={pill.id === pillCursor}
+                onToggle={() => onPill(pill.id)}
+              >
+                {pill.label}
+              </Chip>
+            ))}
+          </div>
+        ))}
+      </div>
       <PaletteListPresenter
         listId={listId}
         sections={sections}

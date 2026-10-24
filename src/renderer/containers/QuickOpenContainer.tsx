@@ -15,7 +15,7 @@ import {
 import { matchIn } from '../../shared/text-match';
 import { epicView, statusKind } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
-import { useIssueSearch } from '../data/useIssueSearch';
+import { useIssueSearch, usePeopleSearch } from '../data/useIssueSearch';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
 import { usePaletteRows, usePaletteSheet } from '../hooks/usePaletteSheet';
@@ -24,12 +24,23 @@ import { useStore } from '../hooks/useStore';
 import { useTabs } from '../hooks/useTabs';
 import {
   QuickOpenPresenter,
-  type QuickOpenFilter,
+  type QuickOpenPillView,
   type QuickOpenRowView,
   type QuickOpenSectionView,
 } from '../presenters/QuickOpenPresenter';
 import { issueTypeView } from '../view/issueShape';
 import { matchExcerpt, SEARCH_NOTE } from '../view/issueSearchShape';
+import {
+  hasPills,
+  NO_PILLS,
+  PERSON_PILLS,
+  pillQuery,
+  SCOPES,
+  withoutLast,
+  type PersonOperator,
+  type PickedPerson,
+  type SearchPills,
+} from '../view/searchPills';
 
 const LIST_ID = 'quick-open-list';
 const MAX_RECENT = 8;
@@ -38,6 +49,10 @@ const MAX_MATCHES = 12;
 /** Jira is asked once typing pauses this long. */
 const JIRA_DELAY = 350;
 const NUMBER = /^\d+$/;
+const MAX_PEOPLE = 8;
+
+/** Which issues show: all, or only those with a tab (or pinned). */
+type TabFilter = 'all' | 'open' | 'pinned';
 
 interface Row extends QuickOpenRowView {
   /** The issue it opens; a lookup row opens a key Jira may not have. */
@@ -46,6 +61,10 @@ interface Row extends QuickOpenRowView {
   complete?: string;
   /** All search operators…: Settings › Search. */
   operators?: true;
+  /** A pill it puts on (Look for … in Comments). */
+  pill?: string;
+  /** The person a By… pill is picking. */
+  person?: PickedPerson;
 }
 
 /**
@@ -53,6 +72,10 @@ interface Row extends QuickOpenRowView {
  * then My work; typing searches stored issues as ⌘K does (operators,
  * completed as they're typed, and where else each matched), then Jira. A
  * number alone jumps to that issue in your project (2318 → ONE-2318).
+ * Pills under the field add operators without typing them: where the
+ * words match, who (picked from the people on stored issues) and which
+ * issues; Tab walks them, ↵ toggles, ⌫ in an empty field takes the last
+ * one off.
  */
 export function QuickOpenContainer({
   standalone = false,
@@ -71,7 +94,6 @@ export function QuickOpenContainer({
   const now = useNow();
   const { view } = useTabs();
   const connection = useStore('jira.connection');
-  const me = connection.status === 'connected' ? connection.account.id : null;
   const palette = usePaletteSheet();
   // In the spotlight, closing puts the window away.
   const sheet = standalone
@@ -80,24 +102,39 @@ export function QuickOpenContainer({
   const { open, close, setActiveId } = sheet;
   const [groupId, setGroupId] = useState<string>();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<QuickOpenFilter>('all');
+  const [filter, setFilter] = useState<TabFilter>('all');
+  const [pills, setPills] = useState<SearchPills>(NO_PILLS);
+  // A By… pill choosing its person: the field filters people meanwhile,
+  // the words typed before wait here.
+  const [picking, setPicking] = useState<{
+    operator: PersonOperator;
+    words: string;
+  }>();
+  const [pillCursor, setPillCursor] = useState<string>();
   const [jira, setJira] = useState<{ query: string; issues: Issue[] }>();
   const assigned = useIssueList('assigned');
-  const needle = query.trim().toLowerCase();
-  // The same search as ⌘K's, on what was typed.
+  const typed = picking ? picking.words : query;
+  const needle = typed.trim().toLowerCase();
+  const effective = pillQuery(typed, pills).trim();
+  const searching = !!needle || hasPills(pills);
+  // The same search as ⌘K's, on what was typed and the pills.
   const search = useIssueSearch(
-    open && !NUMBER.test(needle) ? query.trim() : '',
+    open && !picking && !NUMBER.test(needle) ? effective : '',
     20,
   );
+  const people = usePeopleSearch(picking ? query : '', MAX_PEOPLE);
   // Operators (`from:me`, `is:open`) filter what's stored; Jira's text
   // search can't take them, and summaries highlight the words alone.
-  const operators = hasSearchOperators(needle);
-  const words = operators ? searchFreeText(needle) : needle;
+  const operators = hasSearchOperators(effective);
+  const words = hasSearchOperators(needle) ? searchFreeText(needle) : needle;
 
   const show = (group?: string) => {
     setGroupId(group);
     setQuery('');
     setFilter('all');
+    setPills(NO_PILLS);
+    setPicking(undefined);
+    setPillCursor(undefined);
     sheet.show();
   };
   useCommandHandler(
@@ -152,7 +189,6 @@ export function QuickOpenContainer({
 
   const passes = (issue: Issue) =>
     filter === 'all' ||
-    (filter === 'mine' && !!me && issue.assigneeId === me) ||
     (filter === 'open' && tabs.has(issue.key)) ||
     (filter === 'pinned' && !!tabs.get(issue.key)?.pinned);
 
@@ -174,8 +210,107 @@ export function QuickOpenContainer({
     };
   };
 
+  // The pills, in groups: where the words match, who, which issues.
+  const pillGroups: QuickOpenPillView[][] = [
+    SCOPES.map((scope) => ({
+      id: `scope:${scope.id}`,
+      label: scope.label,
+      selected: pills.scope === scope.id,
+    })),
+    PERSON_PILLS.map((pill) => {
+      const person = pills.people[pill.id];
+      return {
+        id: `person:${pill.id}`,
+        label: person ? `${pill.prefix} ${person.name}` : pill.label,
+        selected: !!person || picking?.operator === pill.id,
+        removable: !!person,
+      };
+    }),
+    [
+      { id: 'state:open', label: 'Not done', selected: pills.notDone },
+      { id: 'tabs:open', label: 'In tabs', selected: filter === 'open' },
+      { id: 'tabs:pinned', label: 'Pinned', selected: filter === 'pinned' },
+    ],
+  ];
+  const pillIds = pillGroups.flat().map((pill) => pill.id);
+
+  const endPicking = () => {
+    if (picking) setQuery(picking.words);
+    setPicking(undefined);
+    setActiveId(undefined);
+  };
+  const togglePill = (id: string) => {
+    const [kind, value] = id.split(':');
+    setActiveId(undefined);
+    if (kind === 'scope') {
+      const scope = value as SearchPills['scope'];
+      setPills({ ...pills, scope: pills.scope === scope ? undefined : scope });
+    } else if (kind === 'person') {
+      const operator = value as PersonOperator;
+      if (picking) endPicking();
+      if (pills.people[operator]) {
+        const { [operator]: _, ...rest } = pills.people;
+        setPills({ ...pills, people: rest });
+      } else if (picking?.operator !== operator) {
+        setPicking({ operator, words: picking?.words ?? query });
+        setQuery('');
+      }
+    } else if (kind === 'state') {
+      setPills({ ...pills, notDone: !pills.notDone });
+    } else {
+      const next = value as TabFilter;
+      setFilter(filter === next ? 'all' : next);
+    }
+  };
+  const pickPerson = (person: PickedPerson) => {
+    if (!picking) return;
+    setPills({
+      ...pills,
+      people: { ...pills.people, [picking.operator]: person },
+    });
+    endPicking();
+  };
+
   const sections: QuickOpenSectionView[] = [];
-  if (open && !needle) {
+  const pickingPill = PERSON_PILLS.find((p) => p.id === picking?.operator);
+  if (open && pickingPill) {
+    // You first, as `me`, then the people on stored issues.
+    const typedName = query.trim().toLowerCase();
+    const account =
+      connection.status === 'connected' ? connection.account : null;
+    const mine =
+      account &&
+      (!typedName ||
+        'me'.startsWith(typedName) ||
+        account.name
+          .toLowerCase()
+          .split(/\s+/)
+          .some((word) => word.startsWith(typedName)))
+        ? [
+            {
+              id: 'person:me',
+              key: '',
+              icon: 'person' as const,
+              label: `${account.name} (you)`,
+              person: { value: 'me', name: 'me' },
+            },
+          ]
+        : [];
+    const others = (people.data ?? [])
+      .filter((person) => !account || person.id !== account.id)
+      .map((person): Row => ({
+        id: `person:${person.id ?? person.name}`,
+        key: '',
+        icon: 'person',
+        label: person.name,
+        person: { value: person.name, name: person.name },
+      }));
+    sections.push({
+      id: 'people',
+      title: pickingPill.title,
+      rows: [...mine, ...others],
+    });
+  } else if (open && !searching) {
     const recent = view.recent
       .map((r) => view.issues[r.key])
       .filter((issue): issue is Issue => !!issue)
@@ -247,6 +382,30 @@ export function QuickOpenContainer({
       title: 'Search operators',
       rows: operatorRows,
     };
+    // Plain words, no place for them yet: offer the places, as rows.
+    const where: Row[] =
+      words && !pills.scope
+        ? [
+            ...SCOPES.map((scope): Row => ({
+              id: `where:${scope.id}`,
+              key: '',
+              icon: 'filter',
+              label: `“${words}” in ${scope.label.toLowerCase()}`,
+              pill: `scope:${scope.id}`,
+            })),
+            ...(pills.people.by
+              ? []
+              : [
+                  {
+                    id: 'where:by',
+                    key: '',
+                    icon: 'filter' as const,
+                    label: `“${words}” in comments by someone…`,
+                    pill: 'person:by',
+                  },
+                ]),
+          ]
+        : [];
     const completing = /\S*:\S*$/.test(query);
     sections.push(
       ...(completing ? [operatorSection] : []),
@@ -262,11 +421,24 @@ export function QuickOpenContainer({
         rows: remote.map((i) => rowOf(i, 'jira')),
       },
       ...(completing ? [] : [operatorSection]),
+      { id: 'where', title: 'Look for', rows: where },
     );
   }
   const visible = sections.filter((s) => s.rows.length > 0);
   const flat = visible.flatMap((s) => s.rows as Row[]);
   const openRow = (row: Row, how: 'show' | 'background' | 'jira') => {
+    if (row.person) {
+      pickPerson(row.person);
+      return;
+    }
+    if (row.pill) {
+      // Comments by someone…: the words become comment words, then who.
+      if (row.pill === 'person:by') {
+        setPills({ ...pills, scope: 'comment' });
+      }
+      togglePill(row.pill);
+      return;
+    }
     if (row.complete !== undefined) {
       setQuery(row.complete);
       setActiveId(undefined);
@@ -300,6 +472,45 @@ export function QuickOpenContainer({
       openRow(row, pressed(browserBinding, event) ? 'jira' : 'show');
     },
     onKey: (event, row) => {
+      // Tab walks the pills, ↵ toggles the one it's on; ↑↓ go back to rows.
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        const index = pillCursor ? pillIds.indexOf(pillCursor) : -1;
+        const step = event.shiftKey ? -1 : 1;
+        const next =
+          index < 0
+            ? step === 1
+              ? 0
+              : pillIds.length - 1
+            : (index + step + pillIds.length) % pillIds.length;
+        setPillCursor(pillIds[next]);
+        return true;
+      }
+      if (pillCursor && event.key === 'Enter') {
+        event.preventDefault();
+        togglePill(pillCursor);
+        return true;
+      }
+      if (pillCursor && /^Arrow(Up|Down)$/.test(event.key)) {
+        setPillCursor(undefined);
+        return false;
+      }
+      if (event.key === 'Escape' && (pillCursor || picking)) {
+        event.preventDefault();
+        if (pillCursor) setPillCursor(undefined);
+        else endPicking();
+        return true;
+      }
+      // ⌫ in an empty field: back out of picking, else the last pill off.
+      if (event.key === 'Backspace' && query === '') {
+        if (picking) endPicking();
+        else if (hasPills(pills)) setPills(withoutLast(pills));
+        else if (filter !== 'all') setFilter('all');
+        else return false;
+        event.preventDefault();
+        setActiveId(undefined);
+        return true;
+      }
       if (pressed(tabBinding, event)) {
         event.preventDefault();
         if (row?.key) openRow(row, 'background');
@@ -320,22 +531,30 @@ export function QuickOpenContainer({
   if (!open) return null;
 
   const caps = (binding: string) => bindingKeys(binding, platform);
-  const hints = [
-    { keys: ['↑', '↓'], label: 'Move' },
-    { keys: ['↵'], label: 'Open' },
-    ...(tabBinding
-      ? [{ keys: caps(tabBinding), label: 'Background tab' }]
-      : []),
-    ...(pinBinding ? [{ keys: caps(pinBinding), label: 'Pin' }] : []),
-    ...(browserBinding
-      ? [{ keys: caps(browserBinding), label: 'Open in browser' }]
-      : []),
-  ];
+  const hints = picking
+    ? [
+        { keys: ['↑', '↓'], label: 'Move' },
+        { keys: ['↵'], label: 'Pick' },
+        { keys: ['esc'], label: 'Back' },
+      ]
+    : [
+        { keys: ['↑', '↓'], label: 'Move' },
+        { keys: ['↵'], label: 'Open' },
+        { keys: ['⇥'], label: 'Filters' },
+        ...(tabBinding
+          ? [{ keys: caps(tabBinding), label: 'Background tab' }]
+          : []),
+        ...(pinBinding ? [{ keys: caps(pinBinding), label: 'Pin' }] : []),
+        ...(browserBinding
+          ? [{ keys: caps(browserBinding), label: 'Open in browser' }]
+          : []),
+      ];
 
   return (
     <QuickOpenPresenter
       query={query}
-      filter={filter}
+      pills={pillGroups}
+      pillCursor={pillCursor}
       listId={LIST_ID}
       sections={visible}
       activeId={active?.id}
@@ -348,18 +567,18 @@ export function QuickOpenContainer({
             : undefined
       }
       placeholder={
-        groupId
-          ? `Open an issue in “${view.groups.find((g) => g.id === groupId)?.name ?? 'the group'}”…`
-          : 'Go to issue…'
+        pickingPill
+          ? `${pickingPill.title}… (a name)`
+          : groupId
+            ? `Open an issue in “${view.groups.find((g) => g.id === groupId)?.name ?? 'the group'}”…`
+            : 'Go to issue…'
       }
       onQueryChange={(next) => {
         setQuery(next);
+        setPillCursor(undefined);
         setActiveId(undefined);
       }}
-      onFilterChange={(next) => {
-        setFilter(next);
-        setActiveId(undefined);
-      }}
+      onPill={togglePill}
       onKeyDown={onKeyDown}
       onHover={setActiveId}
       onRun={(id) => {

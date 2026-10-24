@@ -37,7 +37,33 @@ export type TimelinePace =
   | { kind: 'stalled' }
   /** Too few done lately (under `PACE_MIN_FINISHED`) to give a date. */
   | { kind: 'thin'; finished: number; left: number }
-  | { kind: 'at'; day: string; finished: number; left: number };
+  | {
+      kind: 'at';
+      day: string;
+      finished: number;
+      left: number;
+      /**
+       * The finish at the slowest and the fastest of those weeks: a range,
+       * not a promise (`early` = `late` when every week was alike; `late`
+       * absent when the slowest did nothing).
+       */
+      early: string;
+      late?: string;
+    };
+
+/** A week (or now) on the burn-up, for its hover readout. */
+export interface TimelineStop {
+  x: number;
+  /** The day it stands for (YYYY-MM-DD). */
+  day: string;
+  scope: number;
+  done: number;
+  /** Where they are up the chart, 0–1. */
+  scopeY: number;
+  doneY: number;
+  /** Ahead of now: on the pace line, not done yet. */
+  projected?: boolean;
+}
 
 export interface EpicTimeline {
   unit: EpicProgress['unit'];
@@ -52,6 +78,13 @@ export interface EpicTimeline {
   done: ChartPoint[];
   /** From done now to where it meets scope (cut at the axis' end). */
   projection: ChartPoint[];
+  /**
+   * Where done may be ahead, between the slowest and the fastest of the
+   * pace's weeks: the fast edge then the slow one back, a closed shape.
+   */
+  band: ChartPoint[];
+  /** The weeks up to now, now, and the pace's weeks ahead: what hover reads. */
+  stops: TimelineStop[];
   pace: TimelinePace | null;
   scopeNow: number;
   doneNow: number;
@@ -127,6 +160,14 @@ export function epicTimeline(
     return at !== undefined && at > now - paceSpan && at <= now;
   }).length;
   const left = scopeNow - doneNow;
+  // Each of the pace's weeks on its own: the slowest and the fastest.
+  const weekSpan = 7 * DAY_MS;
+  const weekRates = Array.from({ length: PACE_WEEKS }, (_, index) => {
+    const to = now - index * weekSpan;
+    return (doneAt(to) - doneAt(to - weekSpan)) / weekSpan;
+  });
+  const slowest = Math.min(...weekRates);
+  const fastest = Math.max(...weekRates);
   let pace: TimelinePace | null = null;
   let projectedAt: number | undefined;
   if (scopeNow > 0) {
@@ -141,6 +182,10 @@ export function epicTimeline(
         day: isoDate(new Date(projectedAt)),
         finished,
         left,
+        early: isoDate(new Date(now + left / fastest)),
+        ...(slowest > 0
+          ? { late: isoDate(new Date(now + left / slowest)) }
+          : {}),
       };
     }
   }
@@ -185,12 +230,42 @@ export function epicTimeline(
   ];
   const done = past.map((at) => point(at, doneAt(at)));
   let projection: ChartPoint[] = [];
+  let band: ChartPoint[] = [];
+  const stops: TimelineStop[] = past.map((at) => ({
+    x: x(at),
+    day: isoDate(new Date(at)),
+    scope: scopeAt(at),
+    done: doneAt(at),
+    scopeY: scopeAt(at) / top,
+    doneY: doneAt(at) / top,
+  }));
   if (projectedAt !== undefined) {
     const until = Math.min(projectedAt, end);
     projection = [
       point(now, doneNow),
       point(until, doneNow + rate * (until - now)),
     ];
+    // Sampled at now, each week ahead and the axis' end, held under scope.
+    const ahead = [now, ...weeks.map(dayStart).filter((at) => at > now), end];
+    const at = (speed: number, when: number) =>
+      Math.min(scopeNow, doneNow + speed * (when - now));
+    band = [
+      ...ahead.map((when) => point(when, at(fastest, when))),
+      ...[...ahead].reverse().map((when) => point(when, at(slowest, when))),
+    ];
+    // The weeks ahead on the pace line, until it meets scope.
+    for (const when of ahead.slice(1, -1)) {
+      if (when > until) break;
+      stops.push({
+        x: x(when),
+        day: isoDate(new Date(when)),
+        scope: scopeNow,
+        done: at(rate, when),
+        scopeY: scopeNow / top,
+        doneY: at(rate, when) / top,
+        projected: true,
+      });
+    }
   }
 
   const bars: Record<string, GanttBar> = {};
@@ -211,6 +286,8 @@ export function epicTimeline(
     scope,
     done,
     projection,
+    band,
+    stops,
     pace,
     scopeNow,
     doneNow,

@@ -1,7 +1,12 @@
+.frame {
+  position: relative;
+  height: var(--burnup-h);
+}
+
 .chart {
   display: block;
   width: 100%;
-  height: var(--burnup-h);
+  height: 100%;
 }
 
 .line,
@@ -16,15 +21,105 @@
 }
 
 .sel {
-  stroke: var(--sel);
+  --tone: var(--sel);
 }
 
 .muted {
-  stroke: var(--faint);
+  --tone: var(--faint);
 }
 
 .bad {
-  stroke: var(--bad);
+  --tone: var(--bad);
+}
+
+.line,
+.marker {
+  stroke: var(--tone);
+}
+
+/* Under the record, and the range ahead: the line's colour, faint. */
+.area,
+.band {
+  fill: var(--tone);
+  stroke: none;
+}
+
+.area {
+  opacity: var(--chart-area);
+}
+
+.band {
+  opacity: var(--chart-band);
+}
+
+/* Past a limit: thin stripes of its colour, under everything. */
+.region {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--tone) 0 var(--hairline),
+    transparent var(--hairline) var(--chart-hatch)
+  );
+  opacity: var(--chart-hatch-faded);
+  pointer-events: none;
+}
+
+.guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: var(--hairline) dashed var(--faint);
+  pointer-events: none;
+}
+
+.dot {
+  position: absolute;
+  width: var(--chart-hover-dot);
+  height: var(--chart-hover-dot);
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 var(--focus-ring) var(--card);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  display: grid;
+  gap: var(--sp-2);
+  margin-left: var(--sp-8);
+  padding: var(--sp-6) var(--sp-8);
+  border-radius: var(--radius-md);
+  background: var(--pop);
+  box-shadow: var(--float-shadow);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tipLeft {
+  transform: translateX(calc(-100% - 2 * var(--sp-8)));
+}
+
+.tipRow {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--sp-6);
+}
+
+.tipRow > :last-child {
+  justify-self: end;
+  margin-left: var(--sp-8);
+}
+
+.key {
+  width: var(--chart-key);
+  height: var(--chart-key);
+  border-radius: var(--radius-sm);
+  background: var(--tone);
 }
 
 .solid {

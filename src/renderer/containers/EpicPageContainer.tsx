@@ -254,6 +254,7 @@ export function EpicPageContainer({
                 tone: 'sel',
                 style: 'solid',
                 points: timeline.done,
+                area: true,
               },
               {
                 key: 'pace',
@@ -275,9 +276,59 @@ export function EpicPageContainer({
                   ]
                 : []),
             ]}
+            bands={[{ key: 'range', tone: 'sel', points: timeline.band }]}
+            regions={
+              timeline.target && timeline.target.x < 1
+                ? [
+                    {
+                      key: 'late',
+                      from: timeline.target.x,
+                      to: 1,
+                      tone: 'bad',
+                    },
+                  ]
+                : []
+            }
+            stops={timeline.stops.map((stop, index) => ({
+              key: stop.day,
+              x: stop.x,
+              title: stop.projected
+                ? `${formatDayMonth(dayStart(stop.day))} at ${whose} pace`
+                : index === timeline.stops.length - 1 ||
+                    timeline.stops[index + 1]?.projected
+                  ? 'Today'
+                  : `Week of ${formatDayMonth(dayStart(stop.day))}`,
+              rows: [
+                {
+                  label: 'Done',
+                  value: unit(stop.done),
+                  tone: 'sel',
+                },
+                { label: 'Scope', value: unit(stop.scope), tone: 'muted' },
+                {
+                  label: 'Left',
+                  value: unit(Math.max(0, stop.scope - stop.done)),
+                  tone: 'muted',
+                },
+              ],
+              dots: [
+                { y: stop.doneY, tone: 'sel' },
+                { y: stop.scopeY, tone: 'muted' },
+              ],
+            }))}
             legend={[
-              { key: 'done', tone: 'sel', label: 'Done' },
-              { key: 'scope', tone: 'muted', label: 'Scope' },
+              {
+                key: 'done',
+                tone: 'sel',
+                label: 'Done',
+                value: unit(timeline.doneNow),
+              },
+              {
+                key: 'scope',
+                tone: 'muted',
+                label: 'Scope',
+                value: unit(timeline.scopeNow),
+              },
               ...(timeline.target
                 ? [
                     {
@@ -288,8 +339,11 @@ export function EpicPageContainer({
                   ]
                 : []),
             ]}
-            pace={paceText(pace, whose, (day) =>
-              formatDayTitle(dayStart(day), now, { otherYear: true }),
+            pace={paceText(
+              pace,
+              whose,
+              (day) => formatDayTitle(dayStart(day), now, { otherYear: true }),
+              (day) => formatDayMonth(dayStart(day)),
             )}
             paceDetail={
               pace && (pace.kind === 'at' || pace.kind === 'thin')
@@ -467,16 +521,28 @@ export function EpicPageContainer({
 
 type PaceOf = 'this' | 'your' | 'their';
 
-/** `At this pace: 24 Nov`, `At your pace: …`, or why there's no date. */
+/**
+ * `At this pace: 24 Nov (18 Nov – 2 Dec)`, `At your pace: …`, or why
+ * there's no date.
+ */
 function paceText(
   pace: TimelinePace | null,
   whose: PaceOf,
   day: (iso: string) => string,
+  short: (iso: string) => string,
 ) {
   const lead = `At ${whose} pace`;
   switch (pace?.kind) {
-    case 'at':
-      return `${lead}: ${day(pace.day)}`;
+    case 'at': {
+      // The slowest and fastest weeks' finish, when they differ: the band.
+      const range =
+        pace.late === undefined
+          ? ` (${short(pace.early)} or later)`
+          : pace.early !== pace.late
+            ? ` (${short(pace.early)} – ${short(pace.late)})`
+            : '';
+      return `${lead}: ${day(pace.day)}${range}`;
+    }
     case 'thin':
       return `${lead}: too little done lately to give a date`;
     case 'stalled':

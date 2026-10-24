@@ -483,6 +483,14 @@
   --chart-dot: 2 4;
   --chart-marker-dash: 3 3;
   --chart-faded: 0.6;
+  /* Under done, the pace's range ahead, and the stripes past the target
+     (their period); hover's dots on the lines and a tip's colour keys. */
+  --chart-area: 0.12;
+  --chart-band: 0.1;
+  --chart-hatch: 6px;
+  --chart-hatch-faded: 0.35;
+  --chart-hover-dot: 7px;
+  --chart-key: 8px;
   --timeline-label-w: 260px;
   /* Narrow, the issue column shrinks to the key's room. */
   --timeline-label-min-w: 120px;

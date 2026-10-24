@@ -44,8 +44,11 @@ export { Label } from './Label';
 export { ListRow, type RowLead } from './ListRow';
 export {
   LineChart,
+  type ChartBand,
   type ChartLine,
   type ChartMarker,
+  type ChartRegion,
+  type ChartStop,
   type LinePoint,
 } from './LineChart';
 export { EntryRow } from './EntryRow';

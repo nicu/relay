@@ -18,37 +18,39 @@
   );
 }
 
+/* A row on the accent sets `--glyph-ink` (its text colour) so the glyph
+   holds on its fill, as the key's `--key-ink`. */
 .epic {
-  color: var(--type-epic);
+  color: var(--glyph-ink, var(--type-epic));
 }
 .bug {
-  color: var(--type-bug);
+  color: var(--glyph-ink, var(--type-bug));
 }
 .story {
-  color: var(--type-story);
+  color: var(--glyph-ink, var(--type-story));
 }
 .task {
-  color: var(--type-task);
+  color: var(--glyph-ink, var(--type-task));
 }
 .subtask {
-  color: var(--type-subtask);
+  color: var(--glyph-ink, var(--type-subtask));
 }
 
 .epic1 {
-  color: var(--epic-1);
+  color: var(--glyph-ink, var(--epic-1));
 }
 .epic2 {
-  color: var(--epic-2);
+  color: var(--glyph-ink, var(--epic-2));
 }
 .epic3 {
-  color: var(--epic-3);
+  color: var(--glyph-ink, var(--epic-3));
 }
 .epic4 {
-  color: var(--epic-4);
+  color: var(--glyph-ink, var(--epic-4));
 }
 .epic5 {
-  color: var(--epic-5);
+  color: var(--glyph-ink, var(--epic-5));
 }
 .epic6 {
-  color: var(--epic-6);
+  color: var(--glyph-ink, var(--epic-6));
 }

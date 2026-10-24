@@ -5,24 +5,26 @@
   height: var(--status-icon);
 }
 
+/* A row on the accent sets `--glyph-ink` (its text colour) and `--on-glyph`
+   (its fill) so the glyph holds on it. */
 .todo {
-  color: var(--faint);
+  color: var(--glyph-ink, var(--faint));
 }
 .inProgress,
 .inQA {
-  color: var(--status-progress);
+  color: var(--glyph-ink, var(--status-progress));
 }
 .inReview {
-  color: var(--rev);
+  color: var(--glyph-ink, var(--rev));
 }
 .ready {
-  color: var(--ok);
+  color: var(--glyph-ink, var(--ok));
 }
 .changesRequested {
-  color: var(--sel);
+  color: var(--glyph-ink, var(--sel));
 }
 .failedQA {
-  color: var(--bad);
+  color: var(--glyph-ink, var(--bad));
 }
 
 .ring {
@@ -37,18 +39,18 @@
 
 .check {
   fill: none;
-  stroke: var(--on-status);
+  stroke: var(--on-glyph, var(--on-status));
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .bang {
-  stroke: var(--on-status);
+  stroke: var(--on-glyph, var(--on-status));
   stroke-width: 1.7;
   stroke-linecap: round;
 }
 
 .dot {
-  fill: var(--on-status);
+  fill: var(--on-glyph, var(--on-status));
 }

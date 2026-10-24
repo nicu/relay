@@ -9,6 +9,36 @@ export interface Place {
   inboxItem?: string | null;
   /** The issue open in an issue list's panel, and the list (`view`) it was opened on. */
   issue?: { view: string | null; key: string | null } | null;
+  /** Back and forward: the pages visited, oldest first, and the one shown. */
+  history?: PlaceHistory | null;
+}
+
+export interface PlaceHistory {
+  stack: string[];
+  index: number;
+}
+
+/** Pages kept for back and forward across restarts, around the one shown. */
+export const HISTORY_KEPT = 50;
+
+/**
+ * A history trimmed to `HISTORY_KEPT` pages (the oldest go first, then the
+ * newest past the shown one); null when it isn't one.
+ */
+export function normalizeHistory(value: unknown): PlaceHistory | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  if (!Array.isArray(v.stack) || typeof v.index !== 'number') return null;
+  const stack = v.stack.filter(
+    (page): page is string => typeof page === 'string' && page !== '',
+  );
+  if (stack.length === 0 || stack.length !== v.stack.length) return null;
+  let index = Math.min(Math.max(0, Math.floor(v.index)), stack.length - 1);
+  let start = Math.max(0, index - (HISTORY_KEPT - 1));
+  const end = Math.min(stack.length, start + HISTORY_KEPT);
+  start = Math.max(0, end - HISTORY_KEPT);
+  index -= start;
+  return { stack: stack.slice(start, end), index };
 }
 
 export function normalizePlace(value: unknown): Place | null {
@@ -26,5 +56,6 @@ export function normalizePlace(value: unknown): Place | null {
             key: typeof issue.key === 'string' ? issue.key : null,
           }
         : null,
+    history: normalizeHistory(v.history),
   };
 }

@@ -95,15 +95,21 @@ export function WindowFrameContainer() {
   const prefs =
     (useStore('app.preferences') as Preferences | undefined) ??
     DEFAULT_PREFERENCES;
-  // Read once: the window opens on the "Open to" page, or where it was.
+  // Read once: the window opens on the "Open to" page, or where it was,
+  // with back and forward as they were.
+  // The Notifications page is gone: a window left there opens Inbox. Flow
+  // is now Rules.
+  const currentPage = (page: string) =>
+    page.replace(/^notifications$/, 'needs-me').replace(/^flow$/, 'rules');
+  const place = prefs.openTo === 'last' ? readStore('app.place') : null;
   const navigation = useNavigation(
     prefs.openTo === 'last'
-      ? // The Notifications page is gone: a window left there opens Inbox.
-        // Flow is now Rules.
-        (readStore('app.place')
-          ?.page?.replace(/^notifications$/, 'needs-me')
-          .replace(/^flow$/, 'rules') ?? 'needs-me')
+      ? currentPage(place?.page ?? 'needs-me')
       : prefs.openTo,
+    place?.history && {
+      stack: place.history.stack.map(currentPage),
+      index: place.history.index,
+    },
   );
   useRememberSelection(prefs.openTo === 'last');
   const [settings, setSettings] = useState<SettingsRequest | null>(null);

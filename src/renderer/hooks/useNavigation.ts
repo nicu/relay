@@ -20,13 +20,18 @@ interface History {
 
 /**
  * In-window navigation with back/forward history, starting on `initialId`
- * (the "Open to" setting) or Inbox.
+ * (the "Open to" setting) or Inbox, or on a history kept from before (a
+ * reload or restart, "Where you left off") when it ends on that page.
  */
-export function useNavigation(initialId: string = NAV_ITEMS[0].id) {
-  const [history, setHistory] = useState<History>(() => ({
-    stack: [initialId],
-    index: 0,
-  }));
+export function useNavigation(
+  initialId: string = NAV_ITEMS[0].id,
+  restored?: History | null,
+) {
+  const [history, setHistory] = useState<History>(() =>
+    restored && restored.stack[restored.index] === initialId
+      ? restored
+      : { stack: [initialId], index: 0 },
+  );
   const activeId = history.stack[history.index];
 
   const go = useCallback((id: string) => {
@@ -96,5 +101,7 @@ export function useNavigation(initialId: string = NAV_ITEMS[0].id) {
     rename,
     canGoBack: history.index > 0,
     canGoForward: history.index < history.stack.length - 1,
+    /** Back and forward as they stand, for keeping across restarts. */
+    history,
   };
 }

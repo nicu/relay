@@ -1,3 +1,4 @@
+import { useViewerChrome } from '../hooks/useTheme';
 import { useEffect, useRef, useState } from 'react';
 import { attachmentUrl, viewerKind } from '../../shared/attachments';
 import type { Attachment } from '../../shared/data/models';
@@ -24,6 +25,8 @@ export function AttachmentViewerContainer({
   onClose: () => void;
 }) {
   const now = useNow();
+  // Dark from edge to edge: Windows' caption buttons too.
+  useViewerChrome();
   const [id, setId] = useState(startId);
   const index = items.findIndex((item) => item.id === id);
   const item = items[index];

@@ -40,7 +40,14 @@
 }
 
 /* PR references and epic names keep the surrounding text's face. */
+/* A name as a link (an epic's in a breadcrumb): a box of its own, so it
+   brings no line of the surrounding font and sits exactly as the name
+   would unlinked (no padding either); it can shrink, its text cut by the
+   name. */
 .ref {
+  display: inline-flex;
+  min-width: 0;
+  padding: 0;
   font-family: inherit;
   font-size: inherit;
 }

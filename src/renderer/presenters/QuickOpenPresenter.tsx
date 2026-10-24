@@ -36,6 +36,10 @@ export interface QuickOpenPillView {
   removable?: boolean;
 }
 
+/** A pill's element id: the people menu drops from it. */
+export const pillDomId = (id: string) =>
+  `quick-open-pill-${id.replace(':', '-')}`;
+
 /** ⌘P Go to issue (reference/issue-page 5, 6): recent first, then matches. */
 export function QuickOpenPresenter({
   query,
@@ -94,6 +98,7 @@ export function QuickOpenPresenter({
             {group.map((pill) => (
               <Chip
                 key={pill.id}
+                id={pillDomId(pill.id)}
                 selected={pill.selected}
                 removable={pill.removable}
                 active={pill.id === pillCursor}

@@ -250,10 +250,6 @@ export function createQueries(deps: {
       data: deps.search.find(text, Math.min(limit ?? 8, 50)),
       syncedAt: null,
     }),
-    findPeople: ({ text, limit }) => ({
-      data: deps.search.people(text, Math.min(limit ?? 8, 50)),
-      syncedAt: null,
-    }),
     worklogs: (params) => ({
       data: withWorklogMarkers(worklogs.week(params.week)),
       syncedAt: syncState.get(QUERY_TOPICS.worklogs(params)).lastSyncedAt,

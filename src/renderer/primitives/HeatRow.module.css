@@ -10,6 +10,7 @@
 }
 
 .dot {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 1;
@@ -39,6 +40,29 @@ button.selected:hover {
   z-index: var(--z-sticky);
   outline: 1.5px solid var(--text);
   outline-offset: 1.5px;
+}
+
+/* The busiest: a ring inside, as a densest bin is outlined. */
+.peak {
+  box-shadow: inset 0 0 0 var(--heat-peak-ring) var(--text);
+}
+
+/* What's in a dot, over it: the day, then its figure. */
+.tip {
+  position: absolute;
+  bottom: calc(100% + var(--sp-6));
+  left: 50%;
+  z-index: var(--z-float);
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-6) var(--sp-8);
+  border-radius: var(--radius-md);
+  background: var(--pop);
+  box-shadow: var(--float-shadow);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: left;
+  pointer-events: none;
 }
 
 /* The source's hue, by level, mixed into the card it sits on. */

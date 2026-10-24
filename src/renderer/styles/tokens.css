@@ -584,6 +584,9 @@
   --cap-shadow: inset 0 0 0 var(--hairline) var(--wline);
   --edge: inset 0 0 0 var(--hairline) var(--line);
   --raised-accent-sm: none;
+  /* A board card's lift under its ring: hovered, then selected or focused. */
+  --tile-lift: 0 0 0 transparent;
+  --tile-lift-on: 0 0 0 transparent;
   /* Scrollbars outside macOS (base.css): the strip they keep, and the
      thumb's inset inside it, so the thumb reads as a slim pill. */
   --scrollbar-size: 10px;
@@ -1100,6 +1103,10 @@
   --shadow:
     -3px -3px 8px rgba(255, 255, 255, 0.7), 4px 5px 14px rgba(110, 88, 58, 0.16);
   --tile-shadow: var(--raised);
+  --tile-lift: var(--raised);
+  --tile-lift-on:
+    -4px -4px 10px rgba(255, 255, 255, 0.85),
+    5px 8px 18px rgba(110, 88, 58, 0.24);
   --pop-shadow:
     -4px -4px 12px rgba(255, 255, 255, 0.6),
     6px 10px 28px rgba(110, 88, 58, 0.22);

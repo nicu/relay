@@ -92,6 +92,7 @@ export function registerOutbox(
         if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
       }, REFUSED_TOAST_MS);
     },
+    discarded: (keys) => void commands.run('tabs.forget', { keys }),
     renamed: (from, to) => {
       void commands.run('tabs.renameIssue', { from, to });
       const now = stores.get('issues.renamed');

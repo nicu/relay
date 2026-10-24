@@ -425,6 +425,8 @@ export interface CommandMap {
   'issue.create': Spec<{ projectKey?: string; epicKey?: string } | undefined>;
   /** An issue created in the app got its Jira key: its tabs follow it. */
   'tabs.renameIssue': Spec<{ from: string; to: string }>;
+  /** Issues gone (a draft discarded): their tabs close, not as an undo step. */
+  'tabs.forget': Spec<{ keys: string[] }>;
   /** Opens one of the user's comments for editing, where it is shown. */
   'comment.edit': Spec<{ key: string; id: string }>;
   /** Deletes a comment (undoable). */
@@ -1543,6 +1545,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'people.search': { host: 'main', title: 'Find People' },
   'tabs.renameIssue': { host: 'main', title: 'Rename Issue Tab' },
+  'tabs.forget': { host: 'main', title: 'Forget Issue Tabs' },
   'issues.createOptions': { host: 'main', title: 'New Issue Options' },
   'issues.newDraftKey': { host: 'main', title: 'New Draft Key' },
   'issues.sprintChoices': { host: 'main', title: 'Sprint Choices' },

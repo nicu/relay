@@ -1,19 +1,34 @@
 import styles from './AppMark.module.css';
 
 interface AppMarkProps {
-  src: string;
-  /** `sm`: 18px title-bar mark. `lg`: 64px hero icon. */
+  /** `sm`: 18px title-bar mark. `lg`: 64px hero icon, with its spark. */
   size?: 'sm' | 'lg';
 }
 
-export function AppMark({ src, size = 'sm' }: AppMarkProps) {
+/**
+ * The app's mark (assets/icons/icon.svg) drawn inline, so its colours are
+ * tokens (`--mark-*`) and follow the theme; the Dock and taskbar icons stay
+ * the files.
+ */
+export function AppMark({ size = 'sm' }: AppMarkProps) {
   return (
-    <img
+    <svg
       className={`${styles.mark} ${styles[size]}`}
-      src={src}
-      alt=""
+      viewBox="0 0 64 64"
       aria-hidden="true"
-      draggable={false}
-    />
+    >
+      <rect width="64" height="64" rx="14" className={styles.tile} />
+      <path
+        d="M18 18h28a4 4 0 0 1 4 4v6a4 4 0 0 0 0 8v6a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4v-6a4 4 0 0 0 0-8v-6a4 4 0 0 1 4-4z"
+        className={styles.ticket}
+      />
+      <path d="M23.5 32.5l5.5 5.5 11.5-12" className={styles.check} />
+      {size === 'lg' && (
+        <path
+          d="M50 6c1 5.5 2.5 7 8 8-5.5 1-7 2.5-8 8-1-5.5-2.5-7-8-8 5.5-1 7-2.5 8-8z"
+          className={styles.spark}
+        />
+      )}
+    </svg>
   );
 }

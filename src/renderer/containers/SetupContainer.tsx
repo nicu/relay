@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ATLASSIAN_API_TOKEN_URL } from '../../shared/jira-connection';
 import type { Platform } from '../../shared/window-frame';
-import appIcon from '../../../assets/icons/icon.svg';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
@@ -45,7 +44,6 @@ export function SetupContainer() {
       case 'start':
         return (
           <SetupConnectPresenter
-            iconSrc={appIcon}
             onConnect={
               connection.browser
                 ? () => runCommand('jira.signIn', undefined)

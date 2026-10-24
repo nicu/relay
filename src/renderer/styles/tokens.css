@@ -170,6 +170,11 @@
   --light-zoom: #62c554;
   --caption-close-hover: #c42b1c;
   --on-caption-close: #ffffff;
+  /* The app's mark (AppMark, assets/icons/icon.svg): its tile, ticket and
+     spark. The Dock and taskbar icons are the files, in these colours. */
+  --mark-bg: #5e6ad2;
+  --mark-ink: #ffffff;
+  --mark-spark: #f2c94c;
 
   /* Avatar fallback (initials) */
   --avatar-from: #5a7fbf;
@@ -1040,7 +1045,7 @@
   --rev-soft: rgba(169, 147, 224, 0.15);
   --info: #e0b84a;
   --info-soft: rgba(224, 184, 74, 0.14);
-  --pin: #e8b931;
+  --pin: color-mix(in oklch, #e8b931 88%, var(--seed));
   --on-status: #ffffff;
   --knob: #f1ebe2;
   /* A faint warm light from the top left, deep shade to the bottom right. */
@@ -1335,7 +1340,7 @@
   --rev-soft: rgba(106, 84, 184, 0.1);
   --info: color-mix(in oklch, #a47a06 88%, var(--seed));
   --info-soft: rgba(164, 122, 6, 0.1);
-  --pin: #c99a10;
+  --pin: color-mix(in oklch, #c99a10 88%, var(--seed));
   --on-status: #ffffff;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.05);
   --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -1365,14 +1370,71 @@
   --frag-line: inset 0 0 0 1px var(--wline);
   --chat-bubble-bg: var(--inset);
   --chat-answer-bg: var(--region);
-  /* Epics, review and avatars as the default palette (an accent picked
-     for the other themes doesn't reach here); avatars in the seed's hue. */
-  --epic-1: #c27ba0;
-  --epic-2: #4fb0a3;
-  --epic-3: #8e8cd8;
-  --epic-4: #d9b44a;
-  --epic-5: #7fa6d9;
-  --epic-6: #c98e5c;
+  /* Identity colours (epics, issue types, sources) keep their hues, with
+     a little of the seed (12%, as status colours), at one lightness, so
+     they sit with it and read alike; an accent picked for the other
+     themes doesn't reach here. Avatars in the seed's hue. */
+  --epic-1: oklch(
+    from color-mix(in oklch, #c27ba0 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --epic-2: oklch(
+    from color-mix(in oklch, #4fb0a3 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --epic-3: oklch(
+    from color-mix(in oklch, #8e8cd8 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --epic-4: oklch(
+    from color-mix(in oklch, #d9b44a 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --epic-5: oklch(
+    from color-mix(in oklch, #7fa6d9 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --epic-6: oklch(
+    from color-mix(in oklch, #c98e5c 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --type-epic: oklch(
+    from color-mix(in oklch, #9b7fe0 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --type-bug: oklch(
+    from color-mix(in oklch, #ff5157 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --type-story: oklch(
+    from color-mix(in oklch, #57b26d 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --type-task: oklch(
+    from color-mix(in oklch, #4e93e0 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --type-subtask: var(--type-task);
+  --source-jira: oklch(
+    from color-mix(in oklch, #7b83eb 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --source-1: oklch(
+    from color-mix(in oklch, #b8851c 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --source-2: oklch(
+    from color-mix(in oklch, #2e9e6a 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --source-3: oklch(
+    from color-mix(in oklch, #c9589e 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --source-4: oklch(
+    from color-mix(in oklch, #4fa3c7 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --source-5: oklch(
+    from color-mix(in oklch, #c98e5c 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  --source-6: oklch(
+    from color-mix(in oklch, #9cc06a 88%, var(--seed)) 0.62 min(c, 0.15) h
+  );
+  /* Neutrals lean to the seed, as the surfaces do. */
+  --source-sum: oklch(from var(--seed) 0.62 0.02 h);
+  --prio-highest: var(--bad);
+  --prio-low: oklch(from var(--seed) 0.62 0.015 h);
+  --prio-lowest: var(--prio-low);
+  /* The mark: the seed at the light theme's accent tone in both, so its
+     white ticket holds; the spark with a little of the seed. */
+  --mark-bg: oklch(from var(--seed) 0.55 min(c, 0.17) h);
+  --mark-spark: color-mix(in oklch, #f2c94c 88%, var(--seed));
   --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
   --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
   --preview-accent: var(--sel);
@@ -1462,14 +1524,71 @@
   /* The Assistant's chat: the user's bubble and an answer's card. */
   --chat-bubble-bg: var(--widget-hi);
   --chat-answer-bg: var(--area);
-  /* Epics, review and avatars as the default palette (an accent picked
-     for the other themes doesn't reach here); avatars in the seed's hue. */
-  --epic-1: #c27ba0;
-  --epic-2: #4fb0a3;
-  --epic-3: #8e8cd8;
-  --epic-4: #d9b44a;
-  --epic-5: #7fa6d9;
-  --epic-6: #c98e5c;
+  /* Identity colours (epics, issue types, sources) keep their hues, with
+     a little of the seed (12%, as status colours), at one lightness, so
+     they sit with it and read alike; an accent picked for the other
+     themes doesn't reach here. Avatars in the seed's hue. */
+  --epic-1: oklch(
+    from color-mix(in oklch, #c27ba0 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --epic-2: oklch(
+    from color-mix(in oklch, #4fb0a3 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --epic-3: oklch(
+    from color-mix(in oklch, #8e8cd8 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --epic-4: oklch(
+    from color-mix(in oklch, #d9b44a 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --epic-5: oklch(
+    from color-mix(in oklch, #7fa6d9 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --epic-6: oklch(
+    from color-mix(in oklch, #c98e5c 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --type-epic: oklch(
+    from color-mix(in oklch, #9b7fe0 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --type-bug: oklch(
+    from color-mix(in oklch, #ff5157 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --type-story: oklch(
+    from color-mix(in oklch, #57b26d 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --type-task: oklch(
+    from color-mix(in oklch, #4e93e0 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --type-subtask: var(--type-task);
+  --source-jira: oklch(
+    from color-mix(in oklch, #7b83eb 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --source-1: oklch(
+    from color-mix(in oklch, #b8851c 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --source-2: oklch(
+    from color-mix(in oklch, #2e9e6a 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --source-3: oklch(
+    from color-mix(in oklch, #c9589e 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --source-4: oklch(
+    from color-mix(in oklch, #4fa3c7 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --source-5: oklch(
+    from color-mix(in oklch, #c98e5c 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  --source-6: oklch(
+    from color-mix(in oklch, #9cc06a 88%, var(--seed)) 0.74 min(c, 0.14) h
+  );
+  /* Neutrals lean to the seed, as the surfaces do. */
+  --source-sum: oklch(from var(--seed) 0.74 0.02 h);
+  --prio-highest: var(--bad);
+  --prio-low: oklch(from var(--seed) 0.74 0.015 h);
+  --prio-lowest: var(--prio-low);
+  /* The mark: the seed at the light theme's accent tone in both, so its
+     white ticket holds; the spark with a little of the seed. */
+  --mark-bg: oklch(from var(--seed) 0.55 min(c, 0.17) h);
+  --mark-spark: color-mix(in oklch, #f2c94c 88%, var(--seed));
   --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
   --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
   --preview-accent: var(--sel);

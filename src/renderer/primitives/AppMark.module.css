@@ -12,3 +12,26 @@
   width: var(--app-icon);
   height: var(--app-icon);
 }
+
+.tile {
+  fill: var(--mark-bg);
+}
+
+.ticket {
+  fill: var(--mark-ink);
+}
+
+.check {
+  fill: none;
+  stroke: var(--mark-bg);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.spark {
+  fill: var(--mark-spark);
+  stroke: var(--mark-bg);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}

@@ -57,6 +57,9 @@
   background: var(--sel);
   box-shadow: var(--raised-accent-sm);
   color: var(--on-sel);
+  /* Type and status glyphs (IssueTypeIcon, StatusIcon) hold on the fill. */
+  --glyph-ink: var(--on-sel);
+  --on-glyph: var(--sel);
 }
 
 .hits {

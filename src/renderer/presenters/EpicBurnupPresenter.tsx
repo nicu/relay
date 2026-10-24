@@ -1,20 +1,22 @@
-import type { GroupTone } from '../../shared/workflow';
 import {
   Card,
+  ChartKey,
   LineChart,
-  Swatch,
   Text,
   type ChartBand,
   type ChartLine,
   type ChartMarker,
   type ChartRegion,
   type ChartStop,
+  type ChartTone,
 } from '../primitives';
 import styles from './EpicBurnupPresenter.module.css';
 
 export interface BurnupLegendItem {
   key: string;
-  tone: GroupTone;
+  /** Its line's colour and dash, as the chart draws it. */
+  tone: ChartTone;
+  line: ChartLine['style'];
   label: string;
   /** Its figure now (`9 pts`), after the label. */
   value?: string;
@@ -70,7 +72,7 @@ export function EpicBurnupPresenter({
       <div className={styles.foot}>
         {legend.map((item) => (
           <span key={item.key} className={styles.item}>
-            <Swatch tone={item.tone} />
+            <ChartKey tone={item.tone} style={item.line} />
             <Text variant="meta">{item.label}</Text>
             {item.value && <Text variant="mono">{item.value}</Text>}
           </span>

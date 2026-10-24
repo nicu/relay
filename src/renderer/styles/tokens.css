@@ -493,6 +493,9 @@
   --chart-hatch-faded: 0.35;
   --chart-hover-dot: 7px;
   --chart-key: 8px;
+  /* A legend's line sample: as long as a dash and a gap and a dash. */
+  --chart-legend-key-w: 16px;
+  --chart-legend-key-h: 4px;
   /* A histogram (Settings › Model's answer times): its bars' height, the
      room over them for marker labels, the gap between bars and their
      strength (the dotted bin at full). */

@@ -1,3 +1,11 @@
+.legendKey {
+  display: block;
+  flex: none;
+  width: var(--chart-legend-key-w);
+  height: var(--chart-legend-key-h);
+  overflow: visible;
+}
+
 .frame {
   position: relative;
   height: var(--burnup-h);

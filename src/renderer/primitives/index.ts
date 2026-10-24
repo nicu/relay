@@ -43,12 +43,14 @@ export { KeyStrip } from './KeyStrip';
 export { Label } from './Label';
 export { ListRow, type RowLead } from './ListRow';
 export {
+  ChartKey,
   LineChart,
   type ChartBand,
   type ChartLine,
   type ChartMarker,
   type ChartRegion,
   type ChartStop,
+  type ChartTone,
   type LinePoint,
 } from './LineChart';
 export { EntryRow } from './EntryRow';

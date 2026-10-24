@@ -541,6 +541,7 @@ export type SettingsSectionId =
   | 'jira'
   | 'flow'
   | 'timesheet'
+  | 'repositories'
   | 'assistant'
   | 'model'
   | 'integrations'
@@ -670,7 +671,7 @@ export const SETTINGS_NAV: {
     name: 'App',
     sections: ['general', 'appearance', 'notifications', 'keyboard', 'search'],
   },
-  { name: 'Jira', sections: ['jira', 'flow', 'timesheet'] },
+  { name: 'Jira', sections: ['jira', 'flow', 'timesheet', 'repositories'] },
   { name: 'Assistant', sections: ['assistant', 'model', 'integrations'] },
   { name: 'Data', sections: ['data', 'about'] },
 ];
@@ -1435,15 +1436,23 @@ export const SETTINGS: SettingsSection[] = [
           },
         ],
       },
+    ],
+  },
+  {
+    id: 'repositories',
+    title: 'Repositories',
+    description:
+      'Your local clones, for this account. Relay reads them and never changes them.',
+    groups: [
       {
-        title: 'Repositories',
+        title: 'Linked',
         rows: [
           {
-            id: 'model.repos',
+            id: 'repositories.repos',
             label: 'Repositories',
             paletteLabel: 'Linked repositories',
             description:
-              'Local folders the assistant reads, never changes. With several, a chat reads the ones whose branches or commits name its issue, or asks which (the last pick comes ticked).',
+              'Activity and timesheet drafts read your commits in them; the Assistant reads their code (with several, a chat about an issue reads the ones whose branches or commits name it, or asks which).',
             control: { type: 'repos' },
           },
         ],

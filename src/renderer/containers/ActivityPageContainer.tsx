@@ -112,8 +112,8 @@ export function ActivityPageContainer() {
             label="Link Repositories…"
             onClick={() =>
               void runCommand('settings.open', {
-                section: 'model',
-                row: 'model.repos',
+                section: 'repositories',
+                row: 'repositories.repos',
               })
             }
           />

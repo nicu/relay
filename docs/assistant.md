@@ -10,7 +10,7 @@ The Assistant is optional, and hidden until a model is set up (Settings › Mode
 
 1. Run a server with an OpenAI-compatible API, on this computer or remote, and load a model that supports tool calls with a context of 32k tokens or more. Small models often ignore tools or the output format, and a smaller context cuts long diffs silently.
 2. Settings › Model: Provider **OpenAI-compatible**, the server's base URL as Endpoint (usually ending in `/v1`), press **Test**, then pick the model from the list. A remote endpoint can take an API key, which is stored in the keychain (`assistant.apiKey`), never in preferences. The key is sent only over https, or over http to this computer (localhost, `*.localhost`, 127.0.0.0/8, ::1); otherwise Test and turns fail with a message instead of sending it.
-3. Settings › Model › Repositories: add the local clones of your code ([settings.md](settings.md)). With several, a chat asks which to read when it can't tell.
+3. Settings › Repositories: add the local clones of your code ([settings.md](settings.md)). With several, a chat asks which to read when it can't tell.
 
 What leaves the computer: nothing while the endpoint is on this machine. With a remote endpoint, the context the conversation gives (the issue, its comments and fields, the epic), excerpts of the repositories it reads and, in a general conversation, what Relay's data tools return go to it.
 
@@ -47,7 +47,7 @@ Settings › Assistant sets what the side panel offers ([settings.md](settings.m
 
 ## Repositories
 
-A linked repository is a local folder the Assistant reads and never changes: its name (which prefixes its paths in the code tools) and its folder, nothing else (Settings › Model › Repositories). Nothing says what a repository is for; when a chat can't tell which to read, it asks.
+A linked repository is a local folder the Assistant reads and never changes: its name (which prefixes its paths in the code tools) and its folder, nothing else (Settings › Repositories). Nothing says what a repository is for; when a chat can't tell which to read, it asks.
 
 While Use code is on (`useCode`), a plain question reads code in any chat, an issue's or a general one (My work, no scope); a recipe that reads code does in an issue's chat, a general chat about issues or an epic (picked with `#`), and any general chat whose context has Code. A plain question that doesn't read code yet is told the linked repositories' names, so the model never says it has none. Which repositories, in order:
 

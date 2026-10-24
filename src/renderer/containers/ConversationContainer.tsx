@@ -213,10 +213,12 @@ export function ConversationContainer({
       });
   };
   const openSettings = (fix: 'model' | 'repo' | undefined) =>
-    void runCommand('settings.open', {
-      section: 'model',
-      row: fix === 'repo' ? 'model.repos' : 'model.model',
-    });
+    void runCommand(
+      'settings.open',
+      fix === 'repo'
+        ? { section: 'repositories', row: 'repositories.repos' }
+        : { section: 'model', row: 'model.model' },
+    );
 
   // The shown conversation's commands (⌘K and keys), on its newest
   // waiting draft, its newest answer, or the turn in progress.

@@ -1,4 +1,8 @@
-import type { Issue, IssueSearchResult } from '../../shared/data/models';
+import type {
+  Issue,
+  IssueSearchResult,
+  SearchPerson,
+} from '../../shared/data/models';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
 /**
@@ -26,4 +30,15 @@ export async function findIssuesOnce(
     limit,
   });
   return snapshot.data ?? [];
+}
+
+/**
+ * People on stored issues whose name (or a word of it) starts with `text`,
+ * the most seen first: ⌘P's By… pill.
+ */
+export function usePeopleSearch(
+  text: string,
+  limit = 8,
+): ReadResult<SearchPerson[]> {
+  return useDataQuery('findPeople', { text: text.trim(), limit });
 }

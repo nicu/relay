@@ -9,7 +9,7 @@ export interface LinePoint {
 }
 
 /** `sel`: the measure; `muted`: what it's measured against; `bad`: a limit. */
-type ChartTone = 'sel' | 'muted' | 'bad';
+export type ChartTone = 'sel' | 'muted' | 'bad';
 
 export interface ChartLine {
   key: string;
@@ -63,6 +63,30 @@ const SIZE = 1000;
 const PAD = 40;
 const px = (x: number) => x * SIZE;
 const py = (y: number) => SIZE - PAD - y * (SIZE - 2 * PAD);
+
+/**
+ * A line's sample for a legend: its colour and dash, as the chart draws
+ * it (solid done, dashed scope or target, dotted pace).
+ */
+export function ChartKey({
+  tone,
+  style,
+}: {
+  tone: ChartTone;
+  style: ChartLine['style'];
+}) {
+  return (
+    <svg className={styles.legendKey} viewBox="0 0 16 4" aria-hidden="true">
+      <line
+        className={`${styles.line} ${styles[tone]} ${styles[style]}`}
+        x1={1}
+        x2={15}
+        y1={2}
+        y2={2}
+      />
+    </svg>
+  );
+}
 
 const percent = (fraction: number) => `${fraction * 100}%`;
 const points = (list: LinePoint[]) =>

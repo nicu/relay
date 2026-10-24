@@ -320,20 +320,33 @@ export function EpicPageContainer({
               {
                 key: 'done',
                 tone: 'sel',
+                line: 'solid',
                 label: 'Done',
                 value: unit(timeline.doneNow),
               },
               {
                 key: 'scope',
                 tone: 'muted',
+                line: 'dashed',
                 label: 'Scope',
                 value: unit(timeline.scopeNow),
               },
+              ...(timeline.projection.length > 1
+                ? [
+                    {
+                      key: 'pace',
+                      tone: 'sel' as const,
+                      line: 'dotted' as const,
+                      label: 'Pace',
+                    },
+                  ]
+                : []),
               ...(timeline.target
                 ? [
                     {
                       key: 'target',
                       tone: 'bad' as const,
+                      line: 'dashed' as const,
                       label: `Target ${formatDayMonth(dayStart(timeline.target.day))}`,
                     },
                   ]
@@ -343,7 +356,13 @@ export function EpicPageContainer({
               pace,
               whose,
               (day) => formatDayTitle(dayStart(day), now, { otherYear: true }),
-              (day) => formatDayMonth(dayStart(day)),
+              // With its year when it isn't this year's.
+              (day) =>
+                formatDayMonth(dayStart(day), {
+                  year:
+                    new Date(dayStart(day)).getFullYear() !==
+                    new Date(now).getFullYear(),
+                }),
             )}
             paceDetail={
               pace && (pace.kind === 'at' || pace.kind === 'thin')
@@ -522,8 +541,8 @@ export function EpicPageContainer({
 type PaceOf = 'this' | 'your' | 'their';
 
 /**
- * `At this pace: 24 Nov (18 Nov – 2 Dec)`, `At your pace: …`, or why
- * there's no date.
+ * `At this pace: 24 Nov (18 Nov – 2 Dec)`, `… (3 Mar 2027 at the
+ * earliest)`, `At your pace: …`, or why there's no date.
  */
 function paceText(
   pace: TimelinePace | null,
@@ -534,10 +553,11 @@ function paceText(
   const lead = `At ${whose} pace`;
   switch (pace?.kind) {
     case 'at': {
-      // The slowest and fastest weeks' finish, when they differ: the band.
+      // The fastest and slowest weeks' finish, when they differ: the band.
+      // A week with nothing done gives no latest, only the earliest.
       const range =
         pace.late === undefined
-          ? ` (${short(pace.early)} or later)`
+          ? ` (${short(pace.early)} at the earliest)`
           : pace.early !== pace.late
             ? ` (${short(pace.early)} – ${short(pace.late)})`
             : '';

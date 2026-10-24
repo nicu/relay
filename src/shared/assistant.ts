@@ -158,6 +158,8 @@ export interface TurnCall {
   output?: string;
   /** How long it ran; absent while it runs. */
   ms?: number;
+  /** When it began, from the turn's start: the waterfall's offset. */
+  at?: number;
   /** It threw: `output` is the error. */
   failed?: boolean;
 }

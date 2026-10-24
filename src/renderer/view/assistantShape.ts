@@ -421,12 +421,19 @@ export function conversationEntries(
   const recipeName = (id: string | undefined) =>
     id ? recipes?.find((recipe) => recipe.id === id)?.name : undefined;
   let previous: number | null = null;
-  // The tool calls since the last question, for the answer they led to.
-  let calls: TurnCallView[] = [];
+  // The tool calls since the last question, for the answer they led to,
+  // with when each ran (for its bar along the answer's time).
+  let calls: { view: TurnCallView; at?: number; ms?: number }[] = [];
   return messages.flatMap((message): ConversationEntryView[] => {
     const age = formatAge(message.createdAt, now);
     if (message.role === 'tool') {
-      if (message.tool) calls.push(storedCallView(message, calls.length));
+      if (message.tool) {
+        calls.push({
+          view: storedCallView(message, calls.length),
+          at: message.tool.at,
+          ms: message.tool.ms,
+        });
+      }
       return [];
     }
     if (message.role === 'system') {
@@ -452,7 +459,16 @@ export function conversationEntries(
     }
     if (message.role === 'assistant') previous = message.createdAt;
     if (message.role !== 'assistant') return [];
-    const answerCalls = calls;
+    // Each call's bar: when it ran, along the whole answer's time.
+    const total = message.basis?.ms;
+    const answerCalls = calls.map(({ view, at, ms }) =>
+      total && at !== undefined && ms !== undefined
+        ? {
+            ...view,
+            span: { from: at / total, to: Math.min(1, (at + ms) / total) },
+          }
+        : view,
+    );
     calls = [];
     const timing = message.basis && timingText(message.basis);
     return [
@@ -497,6 +513,11 @@ export interface TurnCallView {
   input: string;
   /** What it returned, as code (its first lines; Raw); absent while it runs. */
   output?: string;
+  /**
+   * When it ran along the answer's whole time (0–1): a finished answer's
+   * waterfall; none for calls stored before timings or still running.
+   */
+  span?: { from: number; to: number };
 }
 
 /** A piece of a tool's result, drawn readable (`TurnCallsPresenter`). */

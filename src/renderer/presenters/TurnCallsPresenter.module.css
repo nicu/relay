@@ -11,6 +11,19 @@
   min-width: 0;
 }
 
+/* Its row, then its bar at the end, the bars lined up in one column. */
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  min-width: 0;
+}
+
+.head > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
 /* A call's input line, what it returned, Raw: under its row. */
 .body {
   display: flex;

@@ -1,4 +1,11 @@
-import { Button, FoldButton, Prose, ProseCodeBlock, Text } from '../primitives';
+import {
+  Button,
+  FoldButton,
+  Prose,
+  ProseCodeBlock,
+  SpanBar,
+  Text,
+} from '../primitives';
 import type { CallValueView, TurnCallView } from '../view/assistantShape';
 import styles from './TurnCallsPresenter.module.css';
 
@@ -62,7 +69,9 @@ function ResultPart({ part }: { part: CallValueView }) {
 /**
  * The tools an answer called, a folding row each (`› Searching issues for
  * blocked · 0.3s`): open, its input in a line, then what it returned
- * readable (values, rows, text), or with Raw the JSON. `summary` folds
+ * readable (values, rows, text), or with Raw the JSON; once answered, a
+ * bar beside each shows when it ran in the answer's time (a waterfall:
+ * what ran long, what ran together). `summary` folds
  * the whole list behind one row (a finished answer's `› 3 tool calls ·
  * 12s`); without it the rows show (the turn running).
  */
@@ -94,13 +103,23 @@ export function TurnCallsPresenter({
         const raw = rawIds.has(call.id);
         return (
           <div key={call.id} className={styles.call}>
-            <FoldButton
-              expanded={expanded}
-              detail={call.detail || undefined}
-              onToggle={() => onToggleCall(call.id)}
-            >
-              {call.label}
-            </FoldButton>
+            <div className={styles.head}>
+              <FoldButton
+                expanded={expanded}
+                detail={call.detail || undefined}
+                onToggle={() => onToggleCall(call.id)}
+              >
+                {call.label}
+              </FoldButton>
+              {call.span && (
+                <SpanBar
+                  from={call.span.from}
+                  to={call.span.to}
+                  tone={call.failed ? 'bad' : 'sel'}
+                  label={`${call.label}: ${call.detail}`}
+                />
+              )}
+            </div>
             {expanded && (
               <div className={styles.body}>
                 {call.args && <Text variant="detailFaint">{call.args}</Text>}

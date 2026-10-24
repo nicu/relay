@@ -8,6 +8,7 @@
   padding: 0 var(--sp-10);
   border-radius: var(--radius-field);
   background: var(--inset);
+  box-shadow: var(--well);
   color: var(--muted);
   overflow: hidden;
 }

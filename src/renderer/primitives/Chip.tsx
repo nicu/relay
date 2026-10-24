@@ -6,6 +6,8 @@ interface ChipProps {
   selected: boolean;
   onToggle: () => void;
   children: ReactNode;
+  /** Its element's id (a menu dropping from it). */
+  id?: string;
   /** The keyboard is on it while focus stays elsewhere (⌘P's Tab). */
   active?: boolean;
   /** Selected with a value: an × says a click takes it off. */
@@ -17,6 +19,7 @@ export function Chip({
   selected,
   onToggle,
   children,
+  id,
   active = false,
   removable = false,
 }: ChipProps) {
@@ -30,6 +33,7 @@ export function Chip({
   return (
     <button
       type="button"
+      id={id}
       aria-pressed={selected}
       className={className}
       onClick={onToggle}

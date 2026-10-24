@@ -46,13 +46,6 @@ export interface ExcerptRun {
   hit?: boolean;
 }
 
-/** Someone on stored issues, as a search pill picks them (⌘P › By…). */
-export interface SearchPerson {
-  id: string | null;
-  name: string;
-  avatarUrl: string | null;
-}
-
 /** A local search result: the issue, and where it matched beyond its key and summary. */
 export interface IssueSearchResult extends Issue {
   match?: {

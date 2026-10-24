@@ -10,7 +10,6 @@ import {
 import { readIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import {
-  Avatar,
   Icon,
   PropDotMark,
   StatusIcon,
@@ -20,13 +19,7 @@ import {
 import { runCommand } from './useCommands';
 import { issueMenuEntry } from './useIssueCandidates';
 import type { MenuEntry, MenuOptions } from './useContextMenu';
-import { useStore } from './useStore';
-
-interface Person {
-  id: string;
-  name: string;
-  avatarUrl?: string;
-}
+import { usePeopleMenu } from './usePeopleMenu';
 
 /** One of an issue's fields as a menu: its rows, and how it opens. */
 export interface FieldMenu {
@@ -53,8 +46,7 @@ export function useIssueFieldMenus() {
   const transition = useMutation('issueTransition');
   const assign = useMutation('issueAssign');
   const setField = useMutation('issueSetField');
-  const connection = useStore('jira.connection');
-  const me = connection?.status === 'connected' ? connection.account : null;
+  const peopleMenu = usePeopleMenu();
 
   // Where it can move: Jira's transitions for it (read now when not known
   // or stale), grouped like the board's columns (Blocked split out), in the
@@ -262,63 +254,25 @@ export function useIssueFieldMenus() {
     };
   };
 
-  // The assignee and the reporter: you, Unassigned (an assignee), then the
-  // people the app knows, most seen first; typing finds anyone in Jira.
+  // The assignee and the reporter: the people menu, Unassigned for an
+  // assignee.
   const people = async (
     key: string,
     role: 'assignee' | 'reporter',
   ): Promise<FieldMenu | null> => {
-    const [details, known] = await Promise.all([
-      readIssueDetails(key),
-      runCommand('people.search', { query: '', limit: 10 }),
-    ]);
+    const details = await readIssueDetails(key);
     if (!details) return null;
-    const current =
-      (role === 'assignee' ? details.assignee : details.reporter)?.id ?? null;
-    const pick = (person: Person | null) =>
-      role === 'assignee'
-        ? void assign.run({ key, accountId: person?.id ?? null })
-        : person &&
-          void setField.run({ key, field: 'reporter', value: person });
-    const row = (person: Person): MenuEntry => ({
-      label: person.id === me?.id ? `${person.name} (you)` : person.name,
-      lead: createElement(Avatar, {
-        name: person.name,
-        src: person.avatarUrl,
-        size: 'sm',
-      }),
-      checked: person.id === current,
-      run: () => pick(person),
+    return peopleMenu({
+      label: role === 'assignee' ? `Assign ${key} to` : `Reporter of ${key}`,
+      current:
+        (role === 'assignee' ? details.assignee : details.reporter)?.id ?? null,
+      nobody: role === 'assignee' ? 'Unassigned' : undefined,
+      pick: (person) =>
+        role === 'assignee'
+          ? void assign.run({ key, accountId: person?.id ?? null })
+          : person &&
+            void setField.run({ key, field: 'reporter', value: person }),
     });
-    return {
-      entries: [
-        ...(me ? [row(me)] : []),
-        ...(role === 'assignee'
-          ? [
-              {
-                label: 'Unassigned',
-                lead: createElement(Avatar, {
-                  name: 'Unassigned',
-                  size: 'sm',
-                  empty: true,
-                }),
-                checked: current === null,
-                run: () => pick(null),
-              },
-            ]
-          : []),
-        { separator: true },
-        ...(known ?? []).filter((person) => person.id !== me?.id).map(row),
-      ],
-      options: {
-        label: role === 'assignee' ? `Assign ${key} to` : `Reporter of ${key}`,
-        search: 'Find someone…',
-        find: async (query) =>
-          ((await runCommand('people.search', { query, limit: 12 })) ?? []).map(
-            row,
-          ),
-      },
-    };
   };
 
   const menus = { status, priority, epic, sprint, fixVersions, people };

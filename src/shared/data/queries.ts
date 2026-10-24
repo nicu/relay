@@ -3,6 +3,7 @@
 // through data hooks, MCP tools through the same implementations.
 
 import type { Activity } from '../activity';
+import type { TurnTiming } from '../assistant';
 import type { EditableField } from './mutations';
 import type { SyncMarkers } from './outbox';
 import type { Inbox, InboxEvent } from './inbox';
@@ -148,6 +149,8 @@ export interface QueryMap {
   recipes: Spec<Record<string, never>, Recipe[]>;
   /** Conversations, most recently updated first, filtered for the Assistant page. */
   conversations: Spec<{ filter?: ConversationFilter }, ConversationSummary[]>;
+  /** The newest answers' timings, newest first: Settings › Model. */
+  turnTimings: Spec<{ limit?: number }, TurnTiming[]>;
   /** One conversation with its messages; null when it's gone. */
   conversation: Spec<{ id: string }, ConversationDetail | null>;
   /** An issue's conversation (its most recent), for its Assistant tab; null: none yet. */
@@ -299,6 +302,7 @@ export const QUERY_TOPICS: {
   epicPage: ({ key }) => topics.list(epicList(key)),
   recipes: () => topics.recipes(),
   conversations: () => topics.conversations(),
+  turnTimings: () => topics.conversations(),
   conversation: () => topics.conversations(),
   issueConversation: () => topics.conversations(),
   issueRichFields: ({ key }) => topics.issue(key),

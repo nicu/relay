@@ -624,6 +624,8 @@ export type AssistantPart =
   | 'apiKey'
   | 'status'
   | 'privacy'
+  /** How long its answers take: a histogram of the model in use's. */
+  | 'timings'
   /** The quick actions checklist: drag to reorder, needs code, Custom prompt…. */
   | 'quickActions';
 
@@ -1434,6 +1436,19 @@ export const SETTINGS: SettingsSection[] = [
             id: 'model.privacy',
             label: 'What leaves this computer',
             control: { type: 'assistant', part: 'privacy' },
+          },
+        ],
+      },
+      {
+        title: 'Speed',
+        rows: [
+          {
+            id: 'model.timings',
+            label: 'Answer times',
+            paletteLabel: 'Model answer times',
+            description:
+              'How long the model in use took to answer lately, whole turns: compare models or settings.',
+            control: { type: 'assistant', part: 'timings' },
           },
         ],
       },

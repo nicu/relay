@@ -517,7 +517,7 @@ export type CallValueView =
   | { kind: 'text'; text: string };
 
 /** A duration as the chat says it: "0.3s", "12s", "1m 05s". */
-function seconds(ms: number) {
+export function seconds(ms: number) {
   return ms < 10_000 ? `${(ms / 1000).toFixed(1)}s` : formatElapsed(ms);
 }
 

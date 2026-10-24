@@ -1,5 +1,5 @@
 // Conversation reads (queries `conversations`, `conversation`,
-// `issueConversation`) from the `conversations` and `conversation_messages`
+// `issueConversation`, `turnTimings`) from the `conversations` and `conversation_messages`
 // tables (0022_conversations.sql). Local only, so `syncedAt` is null.
 // See docs/assistant.md › Conversations.
 
@@ -19,7 +19,7 @@ import type { Queries } from './queries';
 
 export type ConversationQueries = Pick<
   Queries,
-  'conversations' | 'conversation' | 'issueConversation'
+  'conversations' | 'conversation' | 'issueConversation' | 'turnTimings'
 >;
 
 /** How much of the newest message the list shows. */
@@ -109,6 +109,10 @@ export function createConversationQueries(deps: {
   return {
     conversations: ({ filter }) => ({
       data: listConversations(repo, filter),
+      syncedAt: null,
+    }),
+    turnTimings: ({ limit }) => ({
+      data: repo.turnTimings(Math.min(limit ?? 200, 1000)),
       syncedAt: null,
     }),
     conversation: ({ id }) => ({

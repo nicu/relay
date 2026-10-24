@@ -8,6 +8,7 @@ import type {
   Conversation,
   ConversationMessage,
 } from '../../shared/conversations';
+import type { DraftBasis, TurnTiming } from '../../shared/assistant';
 import { transaction, type Database } from './database';
 
 /** A conversation with every message row, to put back on undo. */
@@ -48,6 +49,8 @@ export interface ConversationsRepository {
   issueSummaries(
     keys: string[],
   ): Map<string, { summary: string; type: string }>;
+  /** The newest answers' timings (those that kept them), newest first. */
+  turnTimings(limit: number): TurnTiming[];
   snapshot(ids: string[]): ConversationSnapshot[];
   /** Puts snapshots back as they were (replacing what's there now). */
   restore(snapshots: ConversationSnapshot[]): void;
@@ -212,6 +215,12 @@ export function createConversationsRepository(
     `SELECT DISTINCT conversation_id FROM conversation_messages
       WHERE draft IS NOT NULL AND json_extract(draft, '$.state') = 'draft'`,
   );
+  const selectTimings = db.prepare(
+    `SELECT basis, created_at FROM conversation_messages
+      WHERE role = 'assistant' AND basis IS NOT NULL
+        AND json_extract(basis, '$.modelCalls') IS NOT NULL
+      ORDER BY created_at DESC LIMIT ?`,
+  );
   const selectMatching = db.prepare(
     `SELECT DISTINCT conversation_id FROM conversation_messages
       WHERE role IN ('user', 'assistant') AND text LIKE ? ESCAPE '\\'`,
@@ -353,6 +362,26 @@ export function createConversationsRepository(
       }
       return snapshots;
     },
+    turnTimings: (limit) =>
+      (
+        selectTimings.all(limit) as { basis: string; created_at: number }[]
+      ).flatMap((row) => {
+        try {
+          const basis = JSON.parse(row.basis) as DraftBasis;
+          return [
+            {
+              at: row.created_at,
+              model: basis.model,
+              ms: basis.ms,
+              ...(basis.firstMs !== undefined
+                ? { firstMs: basis.firstMs }
+                : {}),
+            },
+          ];
+        } catch {
+          return [];
+        }
+      }),
     restore: (snapshots) => {
       transaction(db, () => {
         for (const { conversation, messages } of snapshots) {

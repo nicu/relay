@@ -142,6 +142,7 @@ const DRAFT_TOOLS = new Set([
   'list_issue_drafts',
   'discard_issue_drafts',
   'set_field',
+  'set_fields',
   'assign_issue',
   'add_comment',
 ]);

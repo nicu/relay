@@ -16,9 +16,10 @@ import { isIssueKey } from '../../../shared/issue-key';
 import { isDraftIssueKey } from '../../../shared/new-issue';
 import { runQuery } from '../../data/queries';
 import type { McpWriteCall } from '../../db/mcp-requests';
-import type { McpCaller, McpToolDef } from '../types';
+import type { McpCaller, McpToolDef, McpToolResult } from '../types';
 import {
   dateTime,
+  fail,
   issueKey,
   JIRA_SYNC,
   notStored,
@@ -52,6 +53,18 @@ const startedAt = z
   .string()
   .describe(
     'When the work started, as an ISO 8601 date-time with offset (2026-10-12T09:00:00+02:00).',
+  );
+
+/** A field's new value, as set_field and set_fields take it. */
+const fieldInput = z
+  .union([z.string(), z.array(z.string()), z.number(), z.null()])
+  .describe('The new value, or null to clear it.');
+
+/** Several fields at once: by name, each with its value. */
+const fieldsInput = z
+  .record(z.string(), fieldInput)
+  .describe(
+    'Fields by name (as set_field takes them, rich-text ones by name too) and their values: {"priority": "High", "labels": ["api"], "points": 3, "Testing instructions": "1. …"}.',
   );
 
 const FIELDS = [
@@ -156,6 +169,86 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       },
       () => ({ key, field: field.name, value: text }),
     );
+  };
+
+  /**
+   * One field of an issue, as set_field takes it (a built-in field or a
+   * rich-text one by name): set_field, set_fields, create_issue_draft.
+   */
+  const setOneField = async (
+    caller: McpCaller,
+    key: string,
+    asked: string,
+    value: string | string[] | number | null,
+  ): Promise<McpToolResult> => {
+    const issue = details(key);
+    const { key: upper } = issue.issue;
+    if (!(FIELDS as readonly string[]).includes(asked)) {
+      return setRichField(caller, upper, asked, value);
+    }
+    const field = asked as (typeof FIELDS)[number];
+    const sprints =
+      field === 'sprint' && value !== null
+        ? ((
+            await deps.commands.run(
+              'issues.sprintChoices',
+              { key: upper },
+              null,
+            )
+          )?.sprints ?? [])
+        : [];
+    const versions =
+      field === 'fixVersions' && value !== null
+        ? ((
+            await deps.commands.run(
+              'issues.versionChoices',
+              { key: upper },
+              null,
+            )
+          )?.versions ?? [])
+        : [];
+    const resolved = fieldValue(issue, field, value, sprints, versions);
+    const name = FIELD_NAMES[field];
+    return write(
+      caller,
+      {
+        tool: 'set_field',
+        args: { key: upper, field, value },
+        call: {
+          mutation: 'issueSetField',
+          params: { key: upper, field, value: resolved?.value ?? null },
+        },
+        summary: resolved
+          ? `Set the ${name} of ${upper} to ${resolved.shown}`
+          : `Clear the ${name} of ${upper}`,
+      },
+      () => {
+        const fresh = details(upper);
+        return {
+          key: upper,
+          field,
+          value: fieldNow(fresh, field),
+          pending: fresh.pending.fields[field],
+        };
+      },
+    );
+  };
+
+  /** Several fields of one issue, in order; each one's outcome. */
+  const setManyFields = async (
+    caller: McpCaller,
+    key: string,
+    fields: Record<string, string | string[] | number | null>,
+  ) => {
+    const results: Record<string, unknown> = {};
+    for (const [field, value] of Object.entries(fields)) {
+      const result = await setOneField(caller, key, field, value).catch(
+        (error: unknown) =>
+          fail(error instanceof Error ? error.message : String(error)),
+      );
+      results[field] = result.ok ? result.data : { error: result.error };
+    }
+    return results;
   };
 
   const unchanged = (message: string) =>
@@ -334,7 +427,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       name: 'create_issue_draft',
       mode: 'local',
       description:
-        "Makes a draft issue: shown in the app (My work's Drafts) under a `D-…` (D-1, D-2) key, nothing sent to Jira until the user publishes it, so any agent may make one, read-only too. Give the project's key, the issue type's name (Task, Bug, Story…; the project's own), a title, and optionally a description (Markdown), an epic's key and whether it's the user's. Fill its other fields afterwards with set_field, assign_issue and add_comment on the key it returns (no approval on drafts). Suggest several drafts from a conversation by calling it once each.",
+        "Makes a draft issue: shown in the app (My work's Drafts) under a `D-…` (D-1, D-2) key, nothing sent to Jira until the user publishes it, so any agent may make one, read-only too. Give the project's key, the issue type's name (Task, Bug, Story…; the project's own), a title, and optionally a description (Markdown), an epic's key, who it's for, and its other fields at once (`fields`, as set_fields takes them): one call makes a whole draft. Change it later with set_fields, assign_issue and add_comment on the key it returns (no approval on drafts). Suggest several drafts from a conversation by calling it once each.",
       input: {
         project: z.string().min(1).describe("The project's key, e.g. PAY."),
         type: z
@@ -354,8 +447,19 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
           .boolean()
           .optional()
           .describe('Assign it to the user (default: unassigned).'),
+        assignee: z
+          .string()
+          .optional()
+          .describe(
+            'Assign it to someone else: an account id from find_people.',
+          ),
+        fields: fieldsInput
+          .optional()
+          .describe(
+            'Its other fields at once, as set_fields takes them: {"priority": "High", "labels": ["api"], "Testing instructions": "…"}.',
+          ),
       },
-      run: async (args) => {
+      run: async (args, caller) => {
         const projectKey = args.project.trim().toUpperCase();
         const options = await deps.commands.run(
           'issues.createOptions',
@@ -376,6 +480,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
           undefined,
           null,
         );
+        if (!key) throw new Error('Relay gave no key for the draft.');
         await runLocal(
           deps,
           {
@@ -392,7 +497,27 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
           },
           `Draft ${type.name} in ${projectKey}: ${quote(args.summary)}`,
         );
-        return ok({ key, status: 'draft', note: DRAFT_NOTE });
+        if (args.assignee && !args.assignToMe) {
+          const accountId = args.assignee === 'me' ? me().id : args.assignee;
+          await runLocal(
+            deps,
+            { mutation: 'issueAssign', params: { key, accountId } },
+            `Assign ${key}`,
+          );
+        }
+        const fields = args.fields
+          ? await setManyFields(
+              caller,
+              key,
+              args.fields as Record<string, string | string[] | number | null>,
+            )
+          : undefined;
+        return ok({
+          key,
+          status: 'draft',
+          ...(fields ? { fields } : {}),
+          note: DRAFT_NOTE,
+        });
       },
     }),
 
@@ -604,62 +729,29 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
           .describe(
             `Which field: ${FIELDS.join(', ')}, or a rich-text field's name or id.`,
           ),
-        value: z
-          .union([z.string(), z.array(z.string()), z.number(), z.null()])
-          .describe('The new value, or null to clear it.'),
+        value: fieldInput,
       },
-      run: async ({ key, field: asked, value }, caller) => {
-        const issue = details(key);
-        const { key: upper } = issue.issue;
-        if (!(FIELDS as readonly string[]).includes(asked)) {
-          return setRichField(caller, upper, asked, value);
-        }
-        const field = asked as (typeof FIELDS)[number];
-        const sprints =
-          field === 'sprint' && value !== null
-            ? ((
-                await deps.commands.run(
-                  'issues.sprintChoices',
-                  { key: upper },
-                  null,
-                )
-              )?.sprints ?? [])
-            : [];
-        const versions =
-          field === 'fixVersions' && value !== null
-            ? ((
-                await deps.commands.run(
-                  'issues.versionChoices',
-                  { key: upper },
-                  null,
-                )
-              )?.versions ?? [])
-            : [];
-        const resolved = fieldValue(issue, field, value, sprints, versions);
-        const name = FIELD_NAMES[field];
-        return write(
-          caller,
-          {
-            tool: 'set_field',
-            args: { key: upper, field, value },
-            call: {
-              mutation: 'issueSetField',
-              params: { key: upper, field, value: resolved?.value ?? null },
-            },
-            summary: resolved
-              ? `Set the ${name} of ${upper} to ${resolved.shown}`
-              : `Clear the ${name} of ${upper}`,
-          },
-          () => {
-            const fresh = details(upper);
-            return {
-              key: upper,
-              field,
-              value: fieldNow(fresh, field),
-              pending: fresh.pending.fields[field],
-            };
-          },
-        );
+      run: ({ key, field, value }, caller) =>
+        setOneField(caller, key, field, value),
+    }),
+
+    tool({
+      name: 'set_fields',
+      // As set_field: any caller on a draft; others need write mode.
+      mode: 'local',
+      description:
+        "Changes several fields of one issue in one call, each as set_field takes it (title, description, labels, priority, points, epic, sprint, dates, reporter, fix versions, rich-text fields by name). Prefer it to several set_field calls. Returns each field's outcome; one that can't be set doesn't stop the others. On a draft issue (D-1, D-2…) they just change the draft; on others each may wait for approval.",
+      input: { key: issueKey, fields: fieldsInput },
+      run: async ({ key, fields }, caller) => {
+        const upper = details(key).issue.key;
+        return ok({
+          key: upper,
+          fields: await setManyFields(
+            caller,
+            upper,
+            fields as Record<string, string | string[] | number | null>,
+          ),
+        });
       },
     }),
 

@@ -476,6 +476,10 @@ function describeCall(tool: string, input: unknown) {
       const summary = arg('summary');
       return summary ? `Drafting “${summary}”` : 'Drafting an issue';
     }
+    case 'set_fields': {
+      const key = arg('key');
+      return key ? `Setting fields of ${key}` : 'Setting fields';
+    }
     case 'list_issue_drafts':
       return 'Reading the issue drafts';
     case 'publish_issue_drafts':

@@ -164,7 +164,7 @@ export function SettingsBlock({
   );
 }
 
-export type ThemePreview = 'system' | 'graphite' | 'paper';
+export type ThemePreview = 'system' | 'graphite' | 'paper' | 'clay';
 
 /** A theme to pick: a miniature window in its colours, then a radio and name. */
 export function SettingsThemeCard({

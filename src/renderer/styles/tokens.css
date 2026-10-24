@@ -565,6 +565,12 @@
 
   /* Lines: borders, separators and outline rings. */
   --hairline: 1px;
+  /* How a surface stands: raised (a card, a button) or sunken (a field);
+     an accent fill raised (a primary button). A hairline in Graphite and
+     Paper; soft light-and-shade in Clay. */
+  --raised: inset 0 0 0 var(--hairline) var(--wline);
+  --sunken: inset 0 0 0 var(--hairline) var(--wline);
+  --raised-accent: none;
   /* Scrollbars outside macOS (base.css): the strip they keep, and the
      thumb's inset inside it, so the thumb reads as a slim pill. */
   --scrollbar-size: 10px;
@@ -895,6 +901,10 @@
   --preview-paper-area: #fbfbfc;
   --preview-paper-bar: #d8d8dd;
   --preview-paper-line: #e9e9ec;
+  --preview-clay-side: #e6dfd3;
+  --preview-clay-area: #efe9df;
+  --preview-clay-bar: #d6ccbc;
+  --preview-clay-line: #e2d9cb;
   --preview-system-bar: #3c3c40;
   --preview-accent: #5e6ad2;
 }
@@ -960,7 +970,8 @@
   --avatar-to: #2f7d62;
 }
 
-:root[data-theme='paper'][data-accent='mint'] {
+:root[data-theme='paper'][data-accent='mint'],
+:root[data-theme='clay'][data-accent='mint'] {
   --sel: #8ee3b9;
   --sel-ink: #1b7a50;
   --sel-soft: rgba(80, 200, 140, 0.16);
@@ -990,7 +1001,8 @@
   --avatar-to: #1e5c41;
 }
 
-:root[data-theme='paper'][data-accent='emerald'] {
+:root[data-theme='paper'][data-accent='emerald'],
+:root[data-theme='clay'][data-accent='emerald'] {
   --sel: #2fc777;
   --sel-ink: #157a47;
   --sel-soft: rgba(47, 199, 119, 0.14);
@@ -998,4 +1010,110 @@
   --on-sel: #04230f;
   --on-sel-line: rgba(4, 35, 15, 0.25);
   --turn: #157a47;
+}
+
+/*
+ * Clay: soft UI on warm paper. Surfaces are one cream, set apart by light
+ * from the top left and shade to the bottom right instead of lines: cards
+ * and buttons stand out of the page, fields sink into it. Corners round
+ * more; the accent is a deep teal (Indigo's place: the Mint and Emerald
+ * accents still apply).
+ */
+:root[data-theme='clay'] {
+  --heat-empty: var(--inset);
+  color-scheme: light;
+  --desk: #ddd5c8;
+  --win: #e9e2d7;
+  --side: #e6dfd3;
+  --area: #efe9df;
+  --region: #f2ece3;
+  --card: #f4eee5;
+  --hover: #e8e1d5;
+  --widget: #f2ece3;
+  --widget-hi: #f7f2ea;
+  --wline: #d9cfbf;
+  --pop: #f4eee5;
+  --inset: #e5ddd0;
+  --sep: #dcd3c5;
+  --line: #e0d7c9;
+  --skel: #e2d9cb;
+  --scrollbar-thumb: rgba(70, 55, 35, 0.22);
+  --scrollbar-thumb-hover: rgba(70, 55, 35, 0.36);
+  --skel-hi: var(--widget-hi);
+  --text: #2b2722;
+  --muted: #625a50;
+  --faint: #776e62;
+  --sel: #0f5257;
+  --sel-ink: #0f5257;
+  --sel-soft: rgba(15, 82, 87, 0.1);
+  --today-tint: rgba(15, 82, 87, 0.05);
+  --off-tint: rgba(196, 72, 60, 0.06);
+  --rest-tint: rgba(70, 55, 35, 0.03);
+  --on-sel: #ffffff;
+  --turn: #0f5257;
+  --ok: #2f7d5a;
+  --ok-soft: rgba(47, 125, 90, 0.12);
+  --bad: #c4483c;
+  --bad-soft: rgba(196, 72, 60, 0.1);
+  --rev: #7559a8;
+  --rev-soft: rgba(117, 89, 168, 0.1);
+  --info: #a07508;
+  --info-soft: rgba(160, 117, 8, 0.12);
+  --pin: #c08f12;
+  --on-status: #ffffff;
+  --on-sel-line: rgba(255, 255, 255, 0.3);
+  --knob: #fbf8f3;
+  /* Light from the top left, shade to the bottom right. */
+  --raised:
+    -3px -3px 8px rgba(255, 255, 255, 0.75),
+    3px 4px 10px rgba(110, 88, 58, 0.16);
+  --sunken:
+    inset 2px 2px 5px rgba(110, 88, 58, 0.16),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.7);
+  --raised-accent:
+    -2px -2px 6px rgba(255, 255, 255, 0.6), 3px 4px 10px rgba(15, 82, 87, 0.28);
+  --shadow:
+    -3px -3px 8px rgba(255, 255, 255, 0.7), 4px 5px 14px rgba(110, 88, 58, 0.16);
+  --tile-shadow: var(--raised);
+  --pop-shadow:
+    -4px -4px 12px rgba(255, 255, 255, 0.6),
+    6px 10px 28px rgba(110, 88, 58, 0.22);
+  --bulk-shadow: var(--pop-shadow);
+  --pop-foot: #ece5da;
+  --scrim: rgba(60, 45, 25, 0.12);
+  --palette-bg: rgba(242, 236, 227, 0.86);
+  --spotlight-tint: rgba(242, 236, 227, 0.4);
+  --palette-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    -6px -6px 18px rgba(255, 255, 255, 0.5),
+    10px 16px 48px rgba(110, 88, 58, 0.26);
+  --float-shadow:
+    -4px -4px 12px rgba(255, 255, 255, 0.55),
+    6px 10px 28px rgba(110, 88, 58, 0.22);
+  --palette-line: rgba(70, 55, 35, 0.08);
+  --glass-separator: rgba(70, 55, 35, 0.1);
+  --row-active: var(--sel);
+  --on-row-active: var(--on-sel);
+  --menu-row-active: rgba(70, 55, 35, 0.08);
+  --row-chosen: rgba(70, 55, 35, 0.06);
+  --palette-chip: rgba(70, 55, 35, 0.07);
+  --key-cap-bg: rgba(70, 55, 35, 0.07);
+  --rule-tok: var(--inset);
+  --frag-line: var(--raised);
+  --chat-bubble-bg: var(--inset);
+  --chat-answer-bg: var(--region);
+  --settings-scrim: rgba(60, 45, 25, 0.2);
+  --settings-shadow: var(--palette-shadow);
+  --settings-control-shadow: var(--raised);
+  --settings-input-bg: var(--area);
+  /* Rounder all round. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-field: 12px;
+  --radius-xl: 12px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --radius-tile: 12px;
+  --radius-menu: 14px;
 }

@@ -31,7 +31,7 @@ export interface WindowState {
   focused: boolean;
 }
 
-export type ThemePreference = 'system' | 'graphite' | 'paper';
+export type ThemePreference = 'system' | 'graphite' | 'paper' | 'clay';
 
 export interface ChromeColors {
   themeSource: 'system' | 'dark' | 'light';

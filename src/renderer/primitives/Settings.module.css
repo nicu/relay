@@ -236,6 +236,22 @@
   background: var(--preview-graphite-line);
 }
 
+.clay .previewSide {
+  background: var(--preview-clay-side);
+}
+
+.clay .previewMain {
+  background: var(--preview-clay-area);
+}
+
+.clay .previewBar {
+  background: var(--preview-clay-bar);
+}
+
+.clay .previewLine {
+  background: var(--preview-clay-line);
+}
+
 .themeName {
   display: flex;
   align-items: center;

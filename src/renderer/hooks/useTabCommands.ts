@@ -74,10 +74,14 @@ export function useTabCommands({
     if (key) void openIssueLinks([key]);
   });
   // Main knows the page shown: undo returns to it, and tab commands that
-  // name no tab (⌘K, MCP) act on the one shown.
+  // name no tab (⌘K, MCP) act on the one shown. Back and forward go with
+  // it, so a reload or restart keeps them ("Where you left off").
   useEffect(() => {
-    void runCommand('nav.shown', { page: navigation.activeId });
-  }, [navigation.activeId]);
+    void runCommand('nav.shown', {
+      page: navigation.activeId,
+      history: navigation.history,
+    });
+  }, [navigation.activeId, navigation.history]);
   // Undo / redo, back to where the step was made. A tab closed since is
   // gone: its step just undoes where you are.
   useCommandHandler('nav.revisit', ({ page }) => {

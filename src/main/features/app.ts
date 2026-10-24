@@ -7,7 +7,7 @@ import {
 } from 'electron';
 import { isIP } from 'node:net';
 import type { AppContext } from '../core/context';
-import { normalizePlace } from '../../shared/place';
+import { normalizeHistory, normalizePlace } from '../../shared/place';
 
 /** App-level commands: windows, theme, links, clipboard. */
 export function registerAppFeature({
@@ -39,9 +39,16 @@ export function registerAppFeature({
     settings.set('app.place', merged);
     stores.set('app.place', merged);
   };
-  commands.handle('nav.shown', ({ page }) => {
+  // The page shown, and back and forward (kept for "Where you left off").
+  commands.handle('nav.shown', ({ page, history }) => {
     stores.set('app.page', page);
-    if (stores.get('app.place')?.page !== page) remember({ page });
+    const kept = history ? normalizeHistory(history) : undefined;
+    const current = stores.get('app.place');
+    const same =
+      current?.page === page &&
+      JSON.stringify(current?.history ?? null) === JSON.stringify(kept ?? null);
+    if (!same)
+      remember({ page, ...(kept !== undefined ? { history: kept } : {}) });
   });
   commands.handle('nav.rememberSelection', (selection) => remember(selection));
 

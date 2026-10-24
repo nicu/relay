@@ -4,6 +4,7 @@
 // MCP tool, another command. Triggers only know the id; the handler lives in
 // one feature module. See docs/commands.md.
 
+import type { PlaceHistory } from './place';
 import type { FetchPhase } from './stores';
 import type {
   RepoChoice,
@@ -662,7 +663,7 @@ export interface CommandMap {
    * The main window tells main which page it shows (store `app.page`): undo
    * returns to it, tab commands without a key act on its tab.
    */
-  'nav.shown': Spec<{ page: string }>;
+  'nav.shown': Spec<{ page: string; history?: PlaceHistory }>;
   /** What is open on the page (the Inbox item, a list's issue), kept for the next launch. */
   'nav.rememberSelection': Spec<Omit<Place, 'page'>>;
   /** Undo / redo going back to where a step was made; a closed tab's page is skipped. */

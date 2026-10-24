@@ -63,6 +63,9 @@ export function PanelTabs<V extends string>({
               role="tab"
               aria-selected={on}
               className={on ? `${styles.tab} ${styles.on}` : styles.tab}
+              // A click switches tabs without taking focus (no ring);
+              // the keyboard still reaches them.
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => onChange(tab.value)}
             >
               {tab.lead}

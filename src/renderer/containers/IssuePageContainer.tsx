@@ -1,3 +1,4 @@
+import { isDraftIssueKey } from '../../shared/new-issue';
 import { useEffect, useState } from 'react';
 import { epicTone, epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
@@ -133,6 +134,16 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       onOpenInTab={preview ? openInTab : undefined}
       onOpenInJira={() =>
         void runCommand('issue.openInBrowser', { key: issueKey })
+      }
+      draft={
+        isDraftIssueKey(issueKey)
+          ? {
+              onPublish: () =>
+                void runCommand('issue.publishDraft', { key: issueKey }),
+              onDiscard: () =>
+                void runCommand('issue.discardDraft', { key: issueKey }),
+            }
+          : undefined
       }
     />
   );

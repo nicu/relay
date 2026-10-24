@@ -73,8 +73,8 @@ const isAdfDoc = (value: unknown): value is AdfDoc =>
 export const isSprintValue = (value: FieldValue): value is SprintRef =>
   !!value && typeof value === 'object' && 'sprintId' in value;
 
-/** The value as Jira takes it in `PUT /issue/{key}` `fields`. */
-function toJira(field: string, value: FieldValue): unknown {
+/** The value as Jira takes it in `PUT /issue/{key}` `fields` (and `POST /issue`'s). */
+export function toJira(field: string, value: FieldValue): unknown {
   if (field === 'description') {
     if (value && typeof value === 'object' && 'type' in value) return value;
     return typeof value === 'string' && value.trim()

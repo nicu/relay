@@ -45,8 +45,10 @@ import {
   isSprintValue,
   readField,
   sameFieldValue,
+  toJira,
   type FieldValue,
 } from '../jira/issue-edits';
+import { isDraftIssueKey, publishedKey } from '../../shared/new-issue';
 import { jiraMessage } from '../jira/errors';
 import { withSprint } from '../jira/sprints';
 import {
@@ -340,7 +342,16 @@ export interface IssueCreatePayload {
   assignee: JiraAccount | null;
   reporter: JiraAccount | null;
   epic: { key: string; summary: string } | null;
+  /**
+   * Other fields, by Jira field id, in the app's shapes: a draft's, set
+   * before it was published (folded in, so Jira gets them on creation).
+   */
+  fields?: Record<string, FieldValue>;
 }
+
+/** Fields a draft's edits go to Jira with on creation; the rest as edits after. */
+const foldsIntoCreate = (field: string) =>
+  field !== 'description' && !isRichFieldId(field);
 
 /** An `attachment.add` op's payload: the file as the Attachments list shows it. */
 export interface AttachmentAddPayload {
@@ -758,6 +769,11 @@ export class Outbox {
         p.description,
         op.createdAt,
       );
+      for (const [field, value] of Object.entries(p.fields ?? {})) {
+        setField(op.target, field, value);
+      }
+      // A draft is listed in Drafts until it's published.
+      if (isDraftIssueKey(op.target)) issues.joinList('drafts', op.target);
       // Where Jira would list it: My work when it's yours, its epic's page.
       if (p.assignee && p.assignee.id === deps.me()) {
         issues.joinList('assigned', op.target);
@@ -804,6 +820,12 @@ export class Outbox {
               description,
               assigneeId: p.assignee?.id,
               epicKey: p.epic?.key,
+              fields: Object.fromEntries(
+                Object.entries(p.fields ?? {}).map(([field, value]) => [
+                  field,
+                  toJira(field, value),
+                ]),
+              ),
             }),
           );
         },
@@ -1369,7 +1391,8 @@ export class Outbox {
 
   /** What every window shows: each waiting change and whether pushing waits. */
   status(): OutboxStatus {
-    const entries: OutboxEntry[] = this.deps.outbox.all().map((op) => ({
+    // A draft's changes aren't waiting for Jira: they wait for Publish.
+    const entries: OutboxEntry[] = this.waiting().map((op) => ({
       id: op.id,
       issueKey: op.issueKey,
       kind: op.kind,
@@ -1386,6 +1409,7 @@ export class Outbox {
   /** Markers for the rows of one issue the waiting changes touch, by target id. */
   markers(issueKey: string): Map<string, SyncMarkers> {
     const markers = new Map<string, SyncMarkers>();
+    if (isDraftIssueKey(issueKey)) return markers;
     for (const op of this.deps.outbox.byIssues([issueKey])) {
       const failed = op.state === 'failed' || op.state === 'conflict';
       const marker = markers.get(op.target) ?? {};
@@ -1399,7 +1423,7 @@ export class Outbox {
   /** Markers of every worklog with a change waiting, by its id. */
   worklogMarkers(): Map<string, SyncMarkers> {
     const markers = new Map<string, SyncMarkers>();
-    for (const op of this.deps.outbox.all()) {
+    for (const op of this.waiting()) {
       if (!op.kind.startsWith('worklog.')) continue;
       const marker = markers.get(op.target) ?? {};
       if (op.state === 'failed' || op.state === 'conflict')
@@ -1413,7 +1437,7 @@ export class Outbox {
   /** Status and assignee markers of every issue with such a change waiting. */
   issuePending(): Map<string, NonNullable<Issue['pending']>> {
     const pending = new Map<string, NonNullable<Issue['pending']>>();
-    for (const op of this.deps.outbox.all()) {
+    for (const op of this.waiting()) {
       if (op.kind !== 'transition' && op.kind !== 'assign') continue;
       const field = op.kind === 'transition' ? 'status' : 'assignee';
       const failed = op.state === 'failed' || op.state === 'conflict';
@@ -1424,6 +1448,103 @@ export class Outbox {
       pending.set(op.issueKey, entry);
     }
     return pending;
+  }
+
+  /** Every op waiting for Jira: all but drafts'. */
+  private waiting() {
+    return this.deps.outbox.all().filter((op) => !isDraftIssueKey(op.issueKey));
+  }
+
+  /**
+   * Publishes drafts: each goes to Jira as a new issue (renamed to its
+   * `NEW-` key, so tabs and pages follow it), its field and assignee edits
+   * folded into the create, so Jira gets them on creation (its required
+   * fields too, and one "created" for watchers instead of edits after);
+   * rich text, comments, files and status moves go after, in order.
+   * Returns the new keys.
+   */
+  publishDrafts(keys: string[]): string[] {
+    const { db, issues, outbox } = this.deps;
+    const published: [string, string][] = [];
+    transaction(db, () => {
+      for (const key of keys) {
+        if (!isDraftIssueKey(key)) continue;
+        const ops = outbox.byIssues([key]);
+        const create = ops.find((op) => op.kind === 'issue.create');
+        if (!create) continue;
+        const payload = { ...(create.payload as IssueCreatePayload) };
+        const fields = { ...payload.fields };
+        for (const op of ops) {
+          if (op.kind === 'assign') {
+            payload.assignee = op.payload as AssignPayload;
+          } else if (op.kind === 'field' && foldsIntoCreate(op.target)) {
+            const value = op.payload as FieldValue;
+            if (op.target === 'summary') payload.summary = String(value ?? '');
+            else if (op.target === 'parent') {
+              payload.epic =
+                value && typeof value === 'object' && 'key' in value
+                  ? {
+                      key: String(value.key),
+                      summary: String(
+                        (value as { summary?: unknown }).summary ?? value.key,
+                      ),
+                    }
+                  : null;
+            } else fields[op.target] = value;
+          } else continue;
+          outbox.remove(op.id);
+        }
+        outbox.setPayload(create.id, { ...payload, fields });
+        const to = publishedKey(key);
+        issues.rename(key, to, to);
+        outbox.renameIssue(key, to);
+        issues.leaveList('drafts', to);
+        this.reapply([to]);
+        published.push([key, to]);
+      }
+    });
+    for (const [from, to] of published) this.deps.renamed?.(from, to);
+    if (published.length) {
+      this.deps.changed(published.flatMap(([from, to]) => [from, to]));
+      this.kick();
+    }
+    return published.map(([, to]) => to);
+  }
+
+  /**
+   * Discards drafts: every change under them and the issue itself. Returns
+   * the ops as they were, for `restoreDrafts` (undo).
+   */
+  discardDrafts(keys: string[]): NewOutboxOp[] {
+    const drafts = keys.filter(isDraftIssueKey);
+    const ops = this.deps.outbox.byIssues(drafts);
+    transaction(this.deps.db, () => {
+      for (const op of [...ops].reverse()) this.cancelOp(op);
+      for (const key of drafts) {
+        this.deps.issues.leaveList('drafts', key);
+        this.deps.issues.forget(key);
+      }
+    });
+    this.deps.changed(drafts, this.topicsOf(...ops));
+    return ops.map((op) => ({
+      issueKey: op.issueKey,
+      kind: op.kind,
+      target: op.target,
+      payload: op.payload,
+      base: op.base,
+      origin: op.origin,
+      createdAt: op.createdAt,
+    }));
+  }
+
+  /** Puts discarded drafts back, their changes in their order. */
+  restoreDrafts(ops: NewOutboxOp[]) {
+    const keys = [...new Set(ops.map((op) => op.issueKey))];
+    transaction(this.deps.db, () => {
+      for (const op of ops) this.deps.outbox.add(op);
+      this.reapply(keys);
+    });
+    this.deps.changed(keys, this.topicsOf(...ops));
   }
 
   /** Issues with waiting changes: kept stored whatever the lists let go. */
@@ -1479,6 +1600,8 @@ export class Outbox {
     const now = this.now();
     const byIssue = new Map<string, OutboxOp[]>();
     for (const op of this.deps.outbox.all()) {
+      // A draft waits for Publish.
+      if (isDraftIssueKey(op.issueKey)) continue;
       byIssue.set(op.issueKey, [...(byIssue.get(op.issueKey) ?? []), op]);
     }
     // An issue's ops go in order: one that failed holds the rest back.

@@ -79,6 +79,7 @@ const ISSUE_ROW_TOPICS: Topic[] = [
   topics.list('mentioned'),
   topics.list('jql'),
   topics.list('searched'),
+  topics.list('drafts'),
   topics.inbox(),
 ];
 

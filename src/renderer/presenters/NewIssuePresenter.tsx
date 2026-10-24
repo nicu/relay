@@ -13,7 +13,8 @@ export interface NewIssuePick {
 
 /**
  * New issue: project, type and epic pickers, the title, the description
- * (a rich text editor) and "Assign to me"; Create saves (⌘↵ in any field).
+ * (a rich text editor) and "Assign to me"; Create saves (⌘↵ in any field),
+ * Save as draft keeps it here until it's published (⇧⌘↵).
  */
 export function NewIssuePresenter({
   project,
@@ -24,10 +25,12 @@ export function NewIssuePresenter({
   assignToMe,
   error,
   createShortcut,
+  draftShortcut,
   canCreate,
   onSummary,
   onAssignToMe,
   onCreate,
+  onDraft,
   onCancel,
 }: {
   project: NewIssuePick;
@@ -40,10 +43,13 @@ export function NewIssuePresenter({
   assignToMe: boolean;
   error?: string;
   createShortcut?: string;
+  draftShortcut?: string;
   canCreate: boolean;
   onSummary: (summary: string) => void;
   onAssignToMe: (assign: boolean) => void;
   onCreate: () => void;
+  /** Save as draft: made here, in Jira only once published. */
+  onDraft: () => void;
   onCancel: () => void;
 }) {
   const pick = (p: NewIssuePick) => (
@@ -73,6 +79,13 @@ export function NewIssuePresenter({
             Cancel
           </Button>
           <Button
+            shortcut={draftShortcut}
+            disabled={!canCreate}
+            onClick={onDraft}
+          >
+            Save as draft
+          </Button>
+          <Button
             variant="primary"
             shortcut={createShortcut}
             disabled={!canCreate}
@@ -88,7 +101,8 @@ export function NewIssuePresenter({
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
-            onCreate();
+            if (event.shiftKey) onDraft();
+            else onCreate();
           }
         }}
       >

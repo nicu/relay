@@ -1,3 +1,4 @@
+import { isDraftIssueKey } from '../../shared/new-issue';
 import { useState } from 'react';
 import {
   COMMANDS,
@@ -53,6 +54,12 @@ const HINTS = [
   { keys: ['↵'], label: 'Run' },
   { keys: ['Esc'], label: 'Close' },
 ];
+
+// Shown only while a selected issue is a draft.
+const DRAFT_COMMANDS = new Set<CommandId>([
+  'issue.publishDraft',
+  'issue.discardDraft',
+]);
 
 // Shown for the selected issue only while a suggestion waits for it.
 const SUGGESTION_COMMANDS = new Set<CommandId>([
@@ -303,7 +310,14 @@ export function CommandPaletteContainer() {
           !hasWaitingSuggestion(selection.issueKeys[0] ?? '')
         )
           continue;
-        const issueKeys = selection.issueKeys.slice(0, MAX_RUN);
+        if (
+          DRAFT_COMMANDS.has(id) &&
+          !selection.issueKeys.some(isDraftIssueKey)
+        )
+          continue;
+        const issueKeys = selection.issueKeys
+          .filter((key) => !DRAFT_COMMANDS.has(id) || isDraftIssueKey(key))
+          .slice(0, MAX_RUN);
         rows.push({
           id: `palette:${id}`,
           section: 'selection',

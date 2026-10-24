@@ -155,6 +155,8 @@ export interface IssueRepository {
   rename(from: string, to: string, id: string): void;
   /** Puts an issue in a list (its row stored), not as a sync does. */
   joinList(view: IssueListView, key: string): void;
+  /** Takes an issue off a list (a draft published leaves Drafts). */
+  leaveList(view: IssueListView, key: string): void;
   /** Forgets one issue and what's filed under its key (a create discarded). */
   forget(key: string): void;
   /** Projects of stored issues, the most issues first. */
@@ -443,6 +445,11 @@ export function createIssueRepository(db: Database): IssueRepository {
     },
     joinList(view, key) {
       joinList.run(view, key);
+    },
+    leaveList(view, key) {
+      db.prepare(
+        'DELETE FROM issue_lists WHERE list = ? AND issue_key = ?',
+      ).run(view, key);
     },
     forget(key) {
       transaction(db, () => {

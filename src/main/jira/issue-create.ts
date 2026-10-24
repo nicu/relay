@@ -22,6 +22,8 @@ export interface NewIssueFields {
   assigneeId?: string | null;
   /** The epic it goes in (`parent`). */
   epicKey?: string | null;
+  /** Any other fields, as Jira takes them (a draft's, set before publishing). */
+  fields?: Record<string, unknown>;
 }
 
 export async function createIssue(
@@ -38,6 +40,7 @@ export async function createIssue(
         ? { assignee: { accountId: fields.assigneeId } }
         : {}),
       ...(fields.epicKey ? { parent: { key: fields.epicKey } } : {}),
+      ...fields.fields,
     },
   } as never);
   if (!created.id || !created.key) {

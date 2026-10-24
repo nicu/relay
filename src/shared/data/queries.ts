@@ -50,6 +50,8 @@ export type IssueListView =
   | 'mentioned'
   | 'jql'
   | 'searched'
+  /** Draft issues (shared/new-issue.ts): made here, held until published. */
+  | 'drafts'
   /** Open tabs and recent issues (shared/tabs.ts): kept stored while listed. */
   | 'tabs'
   /**

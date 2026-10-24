@@ -290,6 +290,7 @@ async function runTurn(turn: StartTurn) {
     }
     const toolCalls: TurnToolCall[] = steps.flatMap((step) =>
       step.toolResults.map((call) => ({
+        id: call.toolCallId,
         name: call.toolName,
         input: call.input,
         output: keep(call.output),

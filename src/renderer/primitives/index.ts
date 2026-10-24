@@ -53,6 +53,7 @@ export {
 } from './LineChart';
 export { EntryRow } from './EntryRow';
 export { Histogram, type HistogramMarker } from './Histogram';
+export { SpanBar } from './SpanBar';
 export { Loader, type LoaderSize } from './Loader';
 export { MenuButton } from './MenuButton';
 export {

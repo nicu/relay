@@ -1,0 +1,26 @@
+.track {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--span-bar-w);
+  height: var(--span-bar-h);
+  border-radius: var(--span-bar-h);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: var(--span-bar-h);
+  border-radius: var(--span-bar-h);
+}
+
+.sel {
+  background: var(--sel);
+}
+
+.bad {
+  background: var(--bad);
+}

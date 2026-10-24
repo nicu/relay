@@ -500,6 +500,9 @@
   --histogram-head: 16px;
   --histogram-gap: 2px;
   --histogram-bar: 0.7;
+  /* A tool call's bar beside it (an answer's waterfall): its track. */
+  --span-bar-w: 96px;
+  --span-bar-h: 4px;
   --timeline-label-w: 260px;
   /* Narrow, the issue column shrinks to the key's room. */
   --timeline-label-min-w: 120px;

@@ -107,6 +107,8 @@ export type StartTurn = Extract<ToWorker, { type: 'turn' }>;
 
 /** A tool call the turn made, kept as a `tool` message for later turns. */
 export interface TurnToolCall {
+  /** The model's call id. */
+  id: string;
   name: string;
   input: unknown;
   /** What the tool returned, trimmed. */

@@ -606,6 +606,7 @@ export function registerConversations(
     const { model, read, proposal } = running;
     const message = transaction(context.db, () => {
       for (const call of reply.toolCalls) {
+        const at = turn.calls?.find((c) => c.id === call.id)?.at;
         addMessage(job.conversationId, {
           role: 'tool',
           text: call.output,
@@ -613,6 +614,7 @@ export function registerConversations(
             name: call.name,
             input: call.input,
             ...(call.ms !== undefined ? { ms: call.ms } : {}),
+            ...(at !== undefined ? { at } : {}),
           },
         });
       }
@@ -954,6 +956,7 @@ export function registerConversations(
                 name: reply.name,
                 label: reply.label,
                 input: reply.input,
+                at: Date.now() - (turn.startedAt ?? turn.queuedAt),
               },
             ],
             firstAt: turn.firstAt ?? Date.now(),

@@ -32,7 +32,7 @@ export interface TimeRange {
 }
 
 /** The accent colours there are (tokens.css › Accents). */
-export const ACCENTS = ['indigo', 'mint'] as const;
+export const ACCENTS = ['indigo', 'mint', 'emerald'] as const;
 export type Accent = (typeof ACCENTS)[number];
 
 /** What shows a desktop notification (`notifyFor`). */
@@ -880,6 +880,7 @@ export const SETTINGS: SettingsSection[] = [
               options: [
                 { label: 'Indigo', value: 'indigo' },
                 { label: 'Mint', value: 'mint' },
+                { label: 'Emerald', value: 'emerald' },
               ],
             },
           },

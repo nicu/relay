@@ -915,8 +915,8 @@
  * Accents (preference accent, data-accent on <html>): every variant replaces
  * the same tokens, per theme, and moves the rest of the palette (epics,
  * review, avatars) away from colours that clash with it. Indigo is the
- * default above. A light accent (mint) takes dark green text on its fills,
- * not white.
+ * default above. A light accent (mint, emerald) takes dark green text on
+ * its fills, not white.
  */
 :root[data-accent='mint'] {
   --sel: #9fe8c4;
@@ -950,4 +950,32 @@
   --turn: #1b7a50;
   --rev: #2b7fa6;
   --rev-soft: rgba(43, 127, 166, 0.1);
+}
+
+/* Emerald: a vivid green on near-black, as observability dashboards draw
+   it. The epics give up their teal and sage for coral and pink, so no epic
+   reads as the accent; review stays violet. */
+:root[data-accent='emerald'] {
+  --sel: #3ddc84;
+  --sel-ink: #5fe39d;
+  --sel-soft: rgba(61, 220, 132, 0.15);
+  --today-tint: rgba(61, 220, 132, 0.05);
+  --on-sel: #04230f;
+  --on-sel-line: rgba(4, 35, 15, 0.25);
+  --turn: #5fe39d;
+  --preview-accent: #3ddc84;
+  --epic-1: #e0877a;
+  --epic-2: #c27ba0;
+  --avatar-from: #2fa36b;
+  --avatar-to: #1e5c41;
+}
+
+:root[data-theme='paper'][data-accent='emerald'] {
+  --sel: #2fc777;
+  --sel-ink: #157a47;
+  --sel-soft: rgba(47, 199, 119, 0.14);
+  --today-tint: rgba(47, 199, 119, 0.06);
+  --on-sel: #04230f;
+  --on-sel-line: rgba(4, 35, 15, 0.25);
+  --turn: #157a47;
 }

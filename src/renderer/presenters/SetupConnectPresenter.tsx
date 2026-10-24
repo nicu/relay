@@ -2,7 +2,6 @@ import { AppMark, Button, Text } from '../primitives';
 import styles from './SetupConnectPresenter.module.css';
 
 interface SetupConnectPresenterProps {
-  iconSrc: string;
   /** Set when this build signs in through the browser: the main way. */
   onConnect?: () => void;
   onCreateToken: () => void;
@@ -16,7 +15,6 @@ interface SetupConnectPresenterProps {
  * is the other way); without browser sign-in, create or enter a token.
  */
 export function SetupConnectPresenter({
-  iconSrc,
   onConnect,
   onCreateToken,
   onEnterToken,
@@ -24,7 +22,7 @@ export function SetupConnectPresenter({
 }: SetupConnectPresenterProps) {
   return (
     <div className={styles.step}>
-      <AppMark src={iconSrc} size="lg" />
+      <AppMark size="lg" />
       <div className={styles.copy}>
         <Text variant="title" as="h1">
           Connect to Jira

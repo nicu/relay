@@ -1,4 +1,3 @@
-import appIcon from '../../../assets/icons/icon-small.svg';
 import { useRef, useState } from 'react';
 import { useSyncFailures, useSyncStatus } from '../data/useSyncStatus';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -83,7 +82,6 @@ export function TitleBarContainer({
       <WindowCaptionsContainer side="lead" />
     ) : (
       <AppMenuPresenter
-        icon={appIcon}
         menuLabel={platform === 'windows' ? 'Menu' : 'Main menu'}
         onOpenMenu={controls.showMenu}
       />

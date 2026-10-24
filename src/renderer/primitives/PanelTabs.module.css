@@ -79,6 +79,7 @@
 
 .on {
   background: var(--widget);
+  box-shadow: var(--raised-sm-only);
   color: var(--text);
 }
 

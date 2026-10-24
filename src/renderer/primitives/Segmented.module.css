@@ -4,6 +4,7 @@
   padding: var(--sp-2);
   border-radius: var(--radius-lg);
   background: var(--inset);
+  box-shadow: var(--well);
 }
 
 .segment {
@@ -34,7 +35,7 @@
 
 .on {
   background: var(--widget);
-  box-shadow: 0 0 0 0.5px var(--wline);
+  box-shadow: var(--raised-sm);
   color: var(--text);
 }
 

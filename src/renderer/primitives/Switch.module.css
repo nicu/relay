@@ -8,6 +8,7 @@
   border: 0;
   border-radius: var(--radius-round);
   background: var(--widget-hi);
+  box-shadow: var(--well);
 }
 
 .knob {
@@ -15,6 +16,7 @@
   height: var(--switch-knob);
   border-radius: var(--radius-round);
   background: var(--knob);
+  box-shadow: var(--knob-shadow);
   transition: transform var(--dur-base);
 }
 

@@ -289,7 +289,6 @@ export function WindowFrameContainer() {
     tabs: tabs.view,
     activeIssue,
     onEditGroup: setEditingGroup,
-    onCloseWindow: controls.close,
   });
   useRuleCommands({
     navigation,

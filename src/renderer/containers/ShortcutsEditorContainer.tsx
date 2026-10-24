@@ -112,8 +112,8 @@ const RESERVED: { bindings: string[]; use: string }[] = [
     use: 'copy, paste and select all',
   },
   {
-    bindings: ['Mod+Q', 'Mod+Shift+W'],
-    use: 'closing the window and quitting',
+    bindings: ['Mod+Q'],
+    use: 'quitting',
   },
   {
     bindings: [

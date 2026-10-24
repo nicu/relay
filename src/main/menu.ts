@@ -160,11 +160,9 @@ export function installAppMenu(
             : item('app.openSetupWindow', undefined),
           { type: 'separator' },
           item('tabs.closeActive', undefined),
-          // ⌘W closes the tab (the window when no tab shows), so the window
-          // gets ⇧⌘W.
-          isMac
-            ? { role: 'close', accelerator: 'Shift+Cmd+W' }
-            : { role: 'quit' },
+          // A command, so its key is the keymap's (⌘W) and can be changed.
+          item('window.close', undefined),
+          ...(isMac ? [] : [{ role: 'quit' } as MenuItemConstructorOptions]),
         ],
       },
       {

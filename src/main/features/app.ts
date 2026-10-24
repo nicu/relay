@@ -88,6 +88,13 @@ export function registerAppFeature({
     windows.close('setup');
   });
 
+  // The window it's run from; the spotlight only hides (it's kept ready).
+  commands.handle('window.close', (_params, { window }) => {
+    if (!window || window.isDestroyed()) return;
+    if (window === windows.get('spotlight')) window.hide();
+    else window.close();
+  });
+
   commands.handle('app.openSetupWindow', () => {
     windows.open('setup');
   });

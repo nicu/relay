@@ -1,3 +1,4 @@
+import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
 import { useCallback } from 'react';
 import type { CommandId } from '../../shared/commands';
 import { inKnownProject } from '../../shared/issue-key';
@@ -160,8 +161,10 @@ export interface IssueMenuParts {
 }
 
 /**
- * An issue's whole menu: header · fields · Open in tab, Open in browser,
- * Peek · Copy key, Copy link · Ask the Assistant ▸, the same everywhere,
+ * An issue's whole menu: header · fields · (a draft: Publish, Discard) ·
+ * Open in tab, Open in browser, Peek · Copy key, Copy link · Ask the
+ * Assistant ▸, the same everywhere (a draft or new issue without the
+ * browser and link entries),
  * then the surface's actions and its last section. A surface changes what an
  * entry does (Inbox's Peek opens its item), never where it is.
  */
@@ -170,10 +173,27 @@ export function issueMenu(
   entries: IssueEntries,
   { fields = [], actions = [], trailing = [] }: IssueMenuParts = {},
 ): MenuEntry[] {
+  // A draft or new issue isn't Jira's yet: no browser page or link; a
+  // draft offers Publish and Discard after its fields.
+  const local = isLocalIssueKey(key);
   const sections = [
     fields,
-    [entries.openInTab, entries.openInBrowser, entries.peek],
-    [entries.copyKey, entries.copyLink],
+    isDraftIssueKey(key)
+      ? [
+          {
+            label: 'Publish draft',
+            run: () => void runCommand('issue.publishDraft', { key }),
+          },
+          {
+            label: 'Discard draft',
+            run: () => void runCommand('issue.discardDraft', { key }),
+          },
+        ]
+      : [],
+    local
+      ? [entries.openInTab, entries.peek]
+      : [entries.openInTab, entries.openInBrowser, entries.peek],
+    local ? [entries.copyKey] : [entries.copyKey, entries.copyLink],
     // Only once a model is set up.
     assistantReady() ? [entries.askAssistant] : [],
     // After the shared block, before the surface's own.

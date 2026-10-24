@@ -99,6 +99,26 @@
 
 .line .on {
   background: transparent;
+  box-shadow: none;
+}
+
+/* The ring hugs the label, not the bar-high tab: the strip's overflow and
+   fades would clip that. The strip lends the ring room at its ends. */
+.line .tabs {
+  margin-inline: calc(-1 * var(--sp-6));
+  padding-inline: var(--sp-6);
+}
+
+.line .tab:focus-visible {
+  box-shadow: none;
+}
+
+.line .tab:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: var(--sp-8) calc(-1 * var(--sp-6));
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 var(--focus-ring) var(--sel);
 }
 
 .line .on::after {

@@ -44,6 +44,7 @@ const THEMES: { id: ThemePreference; name: string }[] = [
   { id: 'graphite', name: 'Graphite' },
   { id: 'paper', name: 'Paper' },
   { id: 'clay', name: 'Clay' },
+  { id: 'clay-dark', name: 'Clay Dark' },
 ];
 
 const FIND_BY_NAME = 'Find by name';

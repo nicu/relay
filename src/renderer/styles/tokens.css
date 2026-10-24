@@ -921,6 +921,10 @@
   --preview-clay-area: #efe9df;
   --preview-clay-bar: #d6ccbc;
   --preview-clay-line: #e2d9cb;
+  --preview-clay-dark-side: #23201c;
+  --preview-clay-dark-area: #282420;
+  --preview-clay-dark-bar: #3d3731;
+  --preview-clay-dark-line: #35302a;
   --preview-system-bar: #3c3c40;
   --preview-accent: #5e6ad2;
 }
@@ -955,6 +959,126 @@
   --shortcut-ring: 2px;
   --shortcut-cap-bg: var(--inset);
   --shortcut-cap-edge: inset 0 -1px 0 var(--wline);
+}
+
+/* Clay and Clay Dark: rounder all round. */
+:root[data-theme='clay'],
+:root[data-theme='clay-dark'] {
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-field: 12px;
+  --radius-xl: 12px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --radius-tile: 12px;
+  --radius-menu: 14px;
+}
+
+/*
+ * Clay Dark: Clay at night. Warm umber surfaces, one tone, set apart by
+ * a faint warm light from the top left and deep shade to the bottom right;
+ * the accent a soft teal with dark text on its fills. Before the accents,
+ * so Mint and Emerald replace it as on Graphite.
+ */
+:root[data-theme='clay-dark'] {
+  --heat-empty: var(--inset);
+  color-scheme: dark;
+  --desk: #161412;
+  --win: #1f1c19;
+  --side: #23201c;
+  --area: #282420;
+  --region: #2b2723;
+  --card: #2f2a25;
+  --hover: #322d28;
+  --widget: #2f2b26;
+  --widget-hi: #38332d;
+  --wline: rgba(255, 240, 220, 0.07);
+  --pop: #2f2a25;
+  --inset: #221f1b;
+  --sep: #1a1714;
+  --line: #35302a;
+  --skel: #36312b;
+  --scrollbar-thumb: rgba(255, 240, 220, 0.2);
+  --scrollbar-thumb-hover: rgba(255, 240, 220, 0.34);
+  --skel-hi: var(--widget-hi);
+  --text: #ece6dc;
+  --muted: #b3aa9d;
+  --faint: #978e82;
+  --sel: #4fb3a8;
+  --sel-ink: #7fd0c6;
+  --sel-soft: rgba(79, 179, 168, 0.16);
+  --today-tint: rgba(79, 179, 168, 0.06);
+  --off-tint: rgba(224, 112, 95, 0.07);
+  --rest-tint: rgba(255, 240, 220, 0.025);
+  --on-sel: #062320;
+  --on-sel-line: rgba(6, 35, 32, 0.25);
+  --turn: #7fd0c6;
+  --ok: #5bb98a;
+  --ok-soft: rgba(91, 185, 138, 0.14);
+  --bad: #e0705f;
+  --bad-soft: rgba(224, 112, 95, 0.14);
+  --rev: #a993e0;
+  --rev-soft: rgba(169, 147, 224, 0.15);
+  --info: #e0b84a;
+  --info-soft: rgba(224, 184, 74, 0.14);
+  --pin: #e8b931;
+  --on-status: #ffffff;
+  --knob: #f1ebe2;
+  /* A faint warm light from the top left, deep shade to the bottom right. */
+  --raised:
+    -3px -3px 8px rgba(255, 240, 220, 0.045), 4px 5px 12px rgba(0, 0, 0, 0.42);
+  --sunken:
+    inset 2px 2px 5px rgba(0, 0, 0, 0.42),
+    inset -2px -2px 5px rgba(255, 240, 220, 0.04);
+  --raised-accent:
+    -2px -2px 6px rgba(255, 240, 220, 0.04), 3px 4px 10px rgba(0, 0, 0, 0.45);
+  --raised-sm:
+    -1px -1px 3px rgba(255, 240, 220, 0.05), 1px 2px 4px rgba(0, 0, 0, 0.4);
+  --raised-sm-only: var(--raised-sm);
+  --well:
+    inset 1px 2px 4px rgba(0, 0, 0, 0.4),
+    inset -1px -1px 3px rgba(255, 240, 220, 0.04);
+  --knob-shadow: 1px 2px 4px rgba(0, 0, 0, 0.45);
+  --chat-bubble-shadow: var(--raised);
+  --cap-shadow: var(--raised-sm);
+  --edge: var(--raised-sm);
+  --raised-accent-sm:
+    -1px -1px 3px rgba(255, 240, 220, 0.04), 1px 2px 5px rgba(0, 0, 0, 0.45);
+  --shadow:
+    -3px -3px 8px rgba(255, 240, 220, 0.04), 4px 5px 14px rgba(0, 0, 0, 0.45);
+  --tile-shadow: var(--raised);
+  --tile-lift: var(--raised);
+  --tile-lift-on:
+    -4px -4px 10px rgba(255, 240, 220, 0.06), 5px 8px 18px rgba(0, 0, 0, 0.55);
+  --pop-shadow:
+    0 0 0 1px rgba(255, 240, 220, 0.06), 6px 10px 28px rgba(0, 0, 0, 0.5);
+  --bulk-shadow: var(--pop-shadow);
+  --pop-foot: #2a2621;
+  --scrim: rgba(8, 6, 4, 0.36);
+  --palette-bg: rgba(47, 42, 37, 0.8);
+  --spotlight-tint: rgba(40, 36, 32, 0.35);
+  --palette-shadow:
+    0 0 0 1px rgba(255, 240, 220, 0.07),
+    inset 0 1px 0 rgba(255, 240, 220, 0.05), 10px 16px 48px rgba(0, 0, 0, 0.55);
+  --float-shadow:
+    0 0 0 1px rgba(255, 240, 220, 0.07), 6px 10px 28px rgba(0, 0, 0, 0.5);
+  --palette-line: rgba(255, 240, 220, 0.07);
+  --glass-separator: rgba(255, 240, 220, 0.1);
+  --row-active: var(--sel);
+  --on-row-active: var(--on-sel);
+  --menu-row-active: rgba(255, 240, 220, 0.09);
+  --row-chosen: rgba(255, 240, 220, 0.07);
+  --palette-chip: rgba(255, 240, 220, 0.08);
+  --key-cap-bg: rgba(255, 240, 220, 0.07);
+  --rule-tok: var(--widget);
+  --frag-line: var(--raised);
+  --chat-bubble-bg: var(--widget-hi);
+  --chat-answer-bg: var(--area);
+  --settings-scrim: rgba(8, 6, 4, 0.5);
+  --settings-shadow: var(--palette-shadow);
+  --settings-control-shadow: var(--raised);
+  --settings-input-bg: var(--area);
 }
 
 /*
@@ -1138,14 +1262,4 @@
   --settings-shadow: var(--palette-shadow);
   --settings-control-shadow: var(--raised);
   --settings-input-bg: var(--area);
-  /* Rounder all round. */
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-field: 12px;
-  --radius-xl: 12px;
-  --radius-card: 16px;
-  --radius-pill: 999px;
-  --radius-tile: 12px;
-  --radius-menu: 14px;
 }

@@ -17,6 +17,8 @@ import type { Database } from './database';
 /** Every non-secret setting the app persists, with its type. */
 export interface SettingsMap {
   'app.theme': ThemePreference;
+  /** The next draft issue's number (`D-<n>`, shared/new-issue.ts): never reused. */
+  'drafts.next': number;
   'app.preferences': Preferences;
   'jira.email': string;
   /** How the app signs in: the browser (OAuth) or an API token (absent: token). */

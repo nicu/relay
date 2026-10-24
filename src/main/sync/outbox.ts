@@ -48,7 +48,7 @@ import {
   toJira,
   type FieldValue,
 } from '../jira/issue-edits';
-import { isDraftIssueKey, publishedKey } from '../../shared/new-issue';
+import { isDraftIssueKey, newIssueKey } from '../../shared/new-issue';
 import { jiraMessage } from '../jira/errors';
 import { withSprint } from '../jira/sprints';
 import {
@@ -1495,7 +1495,7 @@ export class Outbox {
           outbox.remove(op.id);
         }
         outbox.setPayload(create.id, { ...payload, fields });
-        const to = publishedKey(key);
+        const to = newIssueKey();
         issues.rename(key, to, to);
         outbox.renameIssue(key, to);
         issues.leaveList('drafts', to);

@@ -3,7 +3,7 @@
 // then runs the same mutation the app does: it changes the local rows at once
 // and syncs to Jira in the background, offline too. Every one goes through
 // approval when "Ask before write tools" is on. `find_people` finds who to
-// assign. On a draft issue (`DRAFT-…`), set_field, assign_issue and
+// assign. On a draft issue (`D-…` (D-1, D-2)), set_field, assign_issue and
 // add_comment run at once for any caller, read-only too: nothing of a
 // draft reaches Jira until the user publishes it. Drafts are made, listed,
 // published and discarded with the issue draft tools below.
@@ -13,7 +13,7 @@ import { formatDuration, parseDuration } from '../../../shared/calendar';
 import type { IssueDetails } from '../../../shared/data/queries';
 import type { EditableField } from '../../../shared/data/mutations';
 import { isIssueKey } from '../../../shared/issue-key';
-import { draftIssueKey, isDraftIssueKey } from '../../../shared/new-issue';
+import { isDraftIssueKey } from '../../../shared/new-issue';
 import { runQuery } from '../../data/queries';
 import type { McpWriteCall } from '../../db/mcp-requests';
 import type { McpCaller, McpToolDef } from '../types';
@@ -334,7 +334,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       name: 'create_issue_draft',
       mode: 'local',
       description:
-        "Makes a draft issue: shown in the app (My work's Drafts) under a `DRAFT-…` key, nothing sent to Jira until the user publishes it, so any agent may make one, read-only too. Give the project's key, the issue type's name (Task, Bug, Story…; the project's own), a title, and optionally a description (Markdown), an epic's key and whether it's the user's. Fill its other fields afterwards with set_field, assign_issue and add_comment on the key it returns (no approval on drafts). Suggest several drafts from a conversation by calling it once each.",
+        "Makes a draft issue: shown in the app (My work's Drafts) under a `D-…` (D-1, D-2) key, nothing sent to Jira until the user publishes it, so any agent may make one, read-only too. Give the project's key, the issue type's name (Task, Bug, Story…; the project's own), a title, and optionally a description (Markdown), an epic's key and whether it's the user's. Fill its other fields afterwards with set_field, assign_issue and add_comment on the key it returns (no approval on drafts). Suggest several drafts from a conversation by calling it once each.",
       input: {
         project: z.string().min(1).describe("The project's key, e.g. PAY."),
         type: z
@@ -371,7 +371,11 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
               : `No issue types known for ${projectKey}; is the project key right?`,
           );
         }
-        const key = draftIssueKey();
+        const key = await deps.commands.run(
+          'issues.newDraftKey',
+          undefined,
+          null,
+        );
         await runLocal(
           deps,
           {
@@ -396,7 +400,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       name: 'list_issue_drafts',
       mode: 'read',
       description:
-        "The draft issues the app holds (made in the app or by agents, not in Jira yet), newest last: each one's `DRAFT-…` key, type, title, assignee and epic. get_issue reads one in full.",
+        "The draft issues the app holds (made in the app or by agents, not in Jira yet), newest last: each one's `D-…` (D-1, D-2) key, type, title, assignee and epic. get_issue reads one in full.",
       input: {},
       run: () => {
         const { data } = runQuery(deps.queries, 'issueList', {
@@ -416,7 +420,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
           .array(z.string().min(1))
           .min(1)
           .max(20)
-          .describe('Draft keys (DRAFT-…), as list_issue_drafts gives them.'),
+          .describe('Draft keys (D-1, D-2…), as list_issue_drafts gives them.'),
       },
       run: (args, caller) => {
         const keys = args.keys.map((k) => k.trim().toUpperCase());
@@ -441,7 +445,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
           .array(z.string().min(1))
           .min(1)
           .max(20)
-          .describe('Draft keys (DRAFT-…).'),
+          .describe('Draft keys (D-1, D-2…).'),
       },
       run: async (args) => {
         const keys = args.keys
@@ -537,7 +541,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       // Any caller on a draft; on others it needs write mode (in `write`).
       mode: 'local',
       description:
-        'Assigns an issue to someone (an account id from find_people, or "me"), or unassigns it (null). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (DRAFT-…) it just changes the draft.',
+        'Assigns an issue to someone (an account id from find_people, or "me"), or unassigns it (null). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (D-1, D-2…) it just changes the draft.',
       input: {
         key: issueKey,
         accountId: z
@@ -591,7 +595,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       // Any caller on a draft; on others it needs write mode (in `write`).
       mode: 'local',
       description:
-        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog), `startDate` (YYYY-MM-DD), `reporter` (an account id, from find_people) or `fixVersions` (a list of the project's version names or ids; replaces them); or a rich-text field by its name or id (Testing instructions, Acceptance criteria: Markdown). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (DRAFT-…) it just changes the draft, so fill a draft's fields with it.",
+        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog), `startDate` (YYYY-MM-DD), `reporter` (an account id, from find_people) or `fixVersions` (a list of the project's version names or ids; replaces them); or a rich-text field by its name or id (Testing instructions, Acceptance criteria: Markdown). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (D-1, D-2…) it just changes the draft, so fill a draft's fields with it.",
       input: {
         key: issueKey,
         field: z
@@ -664,7 +668,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       // Any caller on a draft; on others it needs write mode (in `write`).
       mode: 'local',
       description:
-        'Comments on an issue as the user. Shows in the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (DRAFT-…) it waits with the draft and is posted after it is created.',
+        'Comments on an issue as the user. Shows in the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (D-1, D-2…) it waits with the draft and is posted after it is created.',
       input: { key: issueKey, body: markdown('The comment') },
       run: ({ key, body }, caller) => {
         const issue = details(key);

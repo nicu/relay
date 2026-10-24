@@ -46,7 +46,7 @@ const READ_ONLY = `You can't change Jira; suggest changes in words (a rule as a 
 const READ_WRITE = `When the user asks, you may change Jira with the write tools (status, assignee, fields, comments, worklogs, Inbox). A change may wait for the user's approval in Inbox: when a tool says so, tell them. Suggest rules as a card.`;
 
 /** Issue drafts: local until published, so every conversation may make them. */
-const ISSUE_DRAFTS = `When the user asks for issues to be made (from a conversation, a list, a comment), make them as drafts: create_issue_draft once per issue, then set_field, assign_issue and add_comment on its DRAFT- key for anything else (priority, labels, points, sprint, reporter, testing instructions…). Drafts stay in Relay, in My work's Drafts, until the user publishes them; they need no approval and change nothing in Jira. Say which drafts you made, with their titles.`;
+const ISSUE_DRAFTS = `When the user asks for issues to be made (from a conversation, a list, a comment), make them as drafts: create_issue_draft once per issue, then set_field, assign_issue and add_comment on its D- key (D-1, D-2: drafts can name each other by it) for anything else (priority, labels, points, sprint, reporter, testing instructions…). Drafts stay in Relay, in My work's Drafts, until the user publishes them; they need no approval and change nothing in Jira. Say which drafts you made, with their titles.`;
 
 /** Timesheets: drafts are local, so every conversation may make them. */
 const TIMESHEET = `To fill the user's timesheet: generate_timesheet_drafts for the days (made from their activity: Jira changes, comments and the commits in every linked repository, so no repository needs choosing), then add_timesheet_drafts for time they name that no activity shows. get_activity lists that activity itself (what they did, when, on which issue): read it to explain a draft or what a day held. A working day holds its hours (working hours less the break, 8h by default), less what's logged and drafted: the draft tools' \`days\` say each day's target and the room left; never draft past it, and nothing on days not worked. Drafts stay in Relay until the user accepts them on the Timesheet; say how many you made and for which days.`;
@@ -54,7 +54,7 @@ const TIMESHEET = `To fill the user's timesheet: generate_timesheet_drafts for t
 /**
  * The system prompt of an issue's conversation: role, rules, the issue.
  * `withCode` false: no repository is linked, so the answer comes from Jira
- * only and the role says so. A draft's (`DRAFT-…`): help write it, with
+ * only and the role says so. A draft's (`D-…` (D-1, D-2)): help write it, with
  * the tools that fill its fields.
  */
 export function issueInstructions(

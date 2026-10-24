@@ -369,6 +369,8 @@ export interface CommandMap {
    * used first), and for `projectKey` (default: the first) its issue types
    * and epics. Online, the types come from Jira and are kept for offline.
    */
+  /** The next draft issue's key (`D-<n>`), its number taken for good. */
+  'issues.newDraftKey': Spec<undefined, string>;
   'issues.createOptions': Spec<
     { projectKey?: string } | undefined,
     {
@@ -1542,6 +1544,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'people.search': { host: 'main', title: 'Find People' },
   'tabs.renameIssue': { host: 'main', title: 'Rename Issue Tab' },
   'issues.createOptions': { host: 'main', title: 'New Issue Options' },
+  'issues.newDraftKey': { host: 'main', title: 'New Draft Key' },
   'issues.sprintChoices': { host: 'main', title: 'Sprint Choices' },
   'issues.priorities': { host: 'main', title: 'Priorities' },
   'issues.transitions': { host: 'main', title: 'Status Choices' },

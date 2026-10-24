@@ -1,7 +1,7 @@
 import { SettingsThemeCard, type ThemePreview } from '../primitives';
 import styles from './SettingsThemesPresenter.module.css';
 
-/** The three theme cards; picking one applies it at once. */
+/** The theme cards, three to a row; picking one applies it at once. */
 export function SettingsThemesPresenter({
   themes,
   onSelect,

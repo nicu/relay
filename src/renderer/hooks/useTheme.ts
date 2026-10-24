@@ -1,7 +1,7 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { useStore } from './useStore';
 
-export type Theme = 'graphite' | 'paper' | 'clay';
+export type Theme = 'graphite' | 'paper' | 'clay' | 'clay-dark';
 
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -15,6 +15,7 @@ const THEME_SOURCE = {
   graphite: 'dark',
   paper: 'light',
   clay: 'light',
+  'clay-dark': 'dark',
 } as const;
 
 /** Resolves the theme, applies it to <html> and tints the native chrome to match. */

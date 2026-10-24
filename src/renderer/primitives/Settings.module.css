@@ -252,6 +252,22 @@
   background: var(--preview-clay-line);
 }
 
+.clay-dark .previewSide {
+  background: var(--preview-clay-dark-side);
+}
+
+.clay-dark .previewMain {
+  background: var(--preview-clay-dark-area);
+}
+
+.clay-dark .previewBar {
+  background: var(--preview-clay-dark-bar);
+}
+
+.clay-dark .previewLine {
+  background: var(--preview-clay-dark-line);
+}
+
 .themeName {
   display: flex;
   align-items: center;

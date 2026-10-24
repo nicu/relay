@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { bindingLabel } from '../../shared/keymap';
-import { newIssueKey } from '../../shared/new-issue';
+import { draftIssueKey, newIssueKey } from '../../shared/new-issue';
 import {
   adfToEditor,
   editorToAdf,
@@ -88,7 +88,8 @@ export function NewIssueContainer({
   const epic = options?.epics.find((e) => e.key === epicKey) ?? null;
   const canCreate = !!projectKey && !!type && summary.trim().length > 0;
 
-  const submit = () => {
+  // Create, or Save as draft (in Jira only once published).
+  const submit = (draft = false) => {
     if (!projectKey || !type) {
       setError('Pick a project and a type.');
       return;
@@ -97,7 +98,7 @@ export function NewIssueContainer({
       setError('A new issue needs a title.');
       return;
     }
-    const key = newIssueKey();
+    const key = draft ? draftIssueKey() : newIssueKey();
     const adf = editorToAdf(description);
     onClose();
     void create
@@ -176,20 +177,22 @@ export function NewIssueContainer({
           initial={description}
           placeholder="Description (optional). Type @ to mention someone."
           onChange={setDescription}
-          onSubmit={submit}
+          onSubmit={() => submit()}
           {...mentions}
         />
       }
       assignToMe={assignToMe}
       error={error}
       createShortcut={bindingLabel('Mod+Enter', platform)}
+      draftShortcut={bindingLabel('Mod+Shift+Enter', platform)}
       canCreate={canCreate}
       onSummary={(next) => {
         setError(undefined);
         setSummary(next);
       }}
       onAssignToMe={setAssignToMe}
-      onCreate={submit}
+      onCreate={() => submit()}
+      onDraft={() => submit(true)}
       onCancel={onClose}
     />
   );

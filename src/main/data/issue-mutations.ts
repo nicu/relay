@@ -26,7 +26,7 @@ import { adfMarkdown } from '../../shared/adf';
 import { markdownAdf } from '../../shared/markdown-adf';
 import type { AdfDoc } from '../../shared/rich-text';
 import { isLocalAttachment } from '../../shared/attachments';
-import { isNewIssueKey } from '../../shared/new-issue';
+import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
 import type { PendingFileStore } from '../sync/pending-files';
 import type { SprintRef } from '../jira/sprints';
 import type { VersionRef } from '../jira/issue-edits';
@@ -551,7 +551,9 @@ export function createIssueMutations(deps: {
     // While it waits, the list of changes can discard it.
     issueCreate: {
       run: (params) => {
-        if (!isNewIssueKey(params.key)) throw new Error('Not a new issue key.');
+        if (!isLocalIssueKey(params.key)) {
+          throw new Error('Not a new issue key.');
+        }
         const summary = params.summary.replace(/\s+/g, ' ').trim();
         if (!summary) throw new Error('A new issue needs a title.');
         const projectKey = params.projectKey.trim().toUpperCase();
@@ -584,6 +586,38 @@ export function createIssueMutations(deps: {
           base: null,
           origin: 'app',
         });
+      },
+    },
+    // Once queued for Jira, a published draft is a new issue like any.
+    issueDraftPublish: {
+      run: ({ keys }) => {
+        if (deps.outbox.publishDrafts(keys).length === 0) {
+          throw new Error('No draft to publish.');
+        }
+      },
+    },
+    issueDraftDiscard: {
+      run: ({ keys }) => void deps.outbox.discardDrafts(keys),
+      undoable: ({ keys }) => {
+        const drafts = keys.filter(isDraftIssueKey);
+        if (drafts.length === 0) return null;
+        const name =
+          drafts.length === 1
+            ? `draft “${deps.issues.byKeys(drafts).get(drafts[0])?.summary ?? 'Untitled'}”`
+            : `${drafts.length} drafts`;
+        let ops: ReturnType<typeof deps.outbox.discardDrafts> = [];
+        return {
+          label: `Discard ${name}`,
+          done: `Discarded ${name}`,
+          capture: () => () => deps.outbox.restoreDrafts(ops),
+          apply: () => {
+            ops = deps.outbox.discardDrafts(drafts);
+          },
+          afterUndo:
+            drafts.length === 1
+              ? { id: 'issue.open', params: { key: drafts[0] } }
+              : undefined,
+        };
       },
     },
     issueAttachmentAdd: {

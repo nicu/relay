@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { EpicTone, IssueTypeKind } from '../../shared/workflow';
 import {
+  Button,
   Divider,
   HeaderBar,
   Icon,
@@ -55,11 +56,14 @@ interface IssuePageHeaderPresenterProps {
   onOpenInJira: () => void;
   /** An epic's page: New issue, last. */
   controls?: IssueViewControls;
+  /** A draft: Discard and Publish first (nothing of it is in Jira yet). */
+  draft?: { onPublish: () => void; onDiscard: () => void };
 }
 
 /**
  * `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ◷ ▷ 🔗 | ↗ ⧉` atop an
- * issue's page; an epic's adds `| + New issue` (its Display, sort and
+ * issue's page; a draft's starts with `🗑 [Publish] |`; an epic's adds
+ * `| + New issue` (its Display, sort and
  * layout switch are in its filter bar, by the list). The key's menu has
  * the rest (Copy key, the tab's actions).
  */
@@ -80,11 +84,26 @@ export function IssuePageHeaderPresenter({
   onOpenInTab,
   onOpenInJira,
   controls,
+  draft,
 }: IssuePageHeaderPresenterProps) {
   return (
     <HeaderBar
       actions={
         <>
+          {draft && (
+            <>
+              <ToolButton
+                size="header"
+                icon="trash"
+                label="Discard draft"
+                onClick={draft.onDiscard}
+              />
+              <Button variant="primary" size="sm" onClick={draft.onPublish}>
+                Publish
+              </Button>
+              <Divider vertical />
+            </>
+          )}
           <ToolButton
             size="header"
             icon={pinned ? 'star-filled' : 'star'}

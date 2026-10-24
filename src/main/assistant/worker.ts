@@ -472,6 +472,16 @@ function describeCall(tool: string, input: unknown) {
       return 'Adding timesheet drafts';
     case 'discard_timesheet_drafts':
       return 'Discarding timesheet drafts';
+    case 'create_issue_draft': {
+      const summary = arg('summary');
+      return summary ? `Drafting “${summary}”` : 'Drafting an issue';
+    }
+    case 'list_issue_drafts':
+      return 'Reading the issue drafts';
+    case 'publish_issue_drafts':
+      return 'Publishing issue drafts';
+    case 'discard_issue_drafts':
+      return 'Discarding issue drafts';
     case 'rules_list':
     case 'rules_get':
       return 'Reading the rules';

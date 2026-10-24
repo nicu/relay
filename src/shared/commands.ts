@@ -471,6 +471,10 @@ export interface CommandMap {
   /** Every draft the Timesheet shows, dropped (⇧⌫). */
   'timesheet.discardAllDrafts': Spec;
   'issue.assignToMe': Spec<{ key: string }>;
+  /** A draft goes to Jira as a new issue, with its fields (`issueDraftPublish`). */
+  'issue.publishDraft': Spec<{ key: string }>;
+  /** Drops a draft and everything under it; undoable (`issueDraftDiscard`). */
+  'issue.discardDraft': Spec<{ key: string }>;
   'issue.unassign': Spec<{ key: string }>;
 
   // Changes not in Jira yet (docs/data-layer.md › Outbox)
@@ -1698,6 +1702,19 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Unassign',
     palette: { appliesTo: 'issue', title: 'Unassign {key}' },
+  },
+  'issue.publishDraft': {
+    host: 'window',
+    title: 'Publish Draft',
+    palette: {
+      appliesTo: 'issue',
+      keywords: 'draft send create jira submit',
+    },
+  },
+  'issue.discardDraft': {
+    host: 'window',
+    title: 'Discard Draft',
+    palette: { appliesTo: 'issue', keywords: 'draft delete remove' },
   },
   'outbox.retry': { host: 'main', title: 'Retry' },
   'outbox.retryAll': {

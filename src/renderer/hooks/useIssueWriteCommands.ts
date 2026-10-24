@@ -1,3 +1,4 @@
+import { isDraftIssueKey } from '../../shared/new-issue';
 import { useMutation } from '../data/useMutation';
 import { menuOrigin } from './menuHost';
 import { setCommentEditing } from './useCommentEditing';
@@ -55,5 +56,15 @@ export function useIssueWriteCommands() {
   );
   useCommandHandler('issue.unassign', ({ key }) => {
     void assign.run({ key, accountId: null });
+  });
+
+  // Drafts: Publish sends one to Jira; Discard drops it (undoable).
+  const publish = useMutation('issueDraftPublish');
+  const discard = useMutation('issueDraftDiscard');
+  useCommandHandler('issue.publishDraft', ({ key }) => {
+    if (isDraftIssueKey(key)) void publish.run({ keys: [key] });
+  });
+  useCommandHandler('issue.discardDraft', ({ key }) => {
+    if (isDraftIssueKey(key)) void discard.run({ keys: [key] });
   });
 }

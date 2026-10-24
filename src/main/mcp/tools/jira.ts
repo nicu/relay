@@ -3,13 +3,17 @@
 // then runs the same mutation the app does: it changes the local rows at once
 // and syncs to Jira in the background, offline too. Every one goes through
 // approval when "Ask before write tools" is on. `find_people` finds who to
-// assign.
+// assign. On a draft issue (`DRAFT-…`), set_field, assign_issue and
+// add_comment run at once for any caller, read-only too: nothing of a
+// draft reaches Jira until the user publishes it. Drafts are made, listed,
+// published and discarded with the issue draft tools below.
 
 import { z } from 'zod';
 import { formatDuration, parseDuration } from '../../../shared/calendar';
 import type { IssueDetails } from '../../../shared/data/queries';
 import type { EditableField } from '../../../shared/data/mutations';
 import { isIssueKey } from '../../../shared/issue-key';
+import { draftIssueKey, isDraftIssueKey } from '../../../shared/new-issue';
 import { runQuery } from '../../data/queries';
 import type { McpWriteCall } from '../../db/mcp-requests';
 import type { McpCaller, McpToolDef } from '../types';
@@ -19,10 +23,15 @@ import {
   JIRA_SYNC,
   notStored,
   ok,
+  runLocal,
   tool,
   writeOrAsk,
   type McpToolDeps,
 } from './shared';
+
+/** What a draft's tools say about it. */
+const DRAFT_NOTE =
+  'A draft: only in the app until the user publishes it (publish_issue_drafts asks them).';
 
 const markdown = (what: string) =>
   z.string().min(1).describe(`${what}, as Markdown.`);
@@ -96,6 +105,12 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
     input: { tool: string; args: unknown; call: McpWriteCall; summary: string },
     after: () => Record<string, unknown>,
   ) => {
+    // A draft's changes stay here until it's published: no approval.
+    const params = input.call.params as { key?: unknown };
+    if (typeof params.key === 'string' && isDraftIssueKey(params.key)) {
+      await runLocal(deps, input.call, input.summary);
+      return ok({ status: 'done', local: after(), draft: DRAFT_NOTE });
+    }
     const result = await writeOrAsk(deps, caller, input);
     if (!result.ok || (result.data as { status?: string }).status !== 'done')
       return result;
@@ -275,6 +290,133 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
 
   return [
     tool({
+      name: 'create_issue_draft',
+      mode: 'local',
+      description:
+        "Makes a draft issue: shown in the app (My work's Drafts) under a `DRAFT-…` key, nothing sent to Jira until the user publishes it, so any agent may make one, read-only too. Give the project's key, the issue type's name (Task, Bug, Story…; the project's own), a title, and optionally a description (Markdown), an epic's key and whether it's the user's. Fill its other fields afterwards with set_field, assign_issue and add_comment on the key it returns (no approval on drafts). Suggest several drafts from a conversation by calling it once each.",
+      input: {
+        project: z.string().min(1).describe("The project's key, e.g. PAY."),
+        type: z
+          .string()
+          .min(1)
+          .describe('The issue type, by name: Task, Bug, Story…'),
+        summary: z.string().min(1).describe('The title.'),
+        description: z
+          .string()
+          .optional()
+          .describe('The description, as Markdown.'),
+        epic: z
+          .string()
+          .optional()
+          .describe("The epic's key it goes in, e.g. PAY-760."),
+        assignToMe: z
+          .boolean()
+          .optional()
+          .describe('Assign it to the user (default: unassigned).'),
+      },
+      run: async (args) => {
+        const projectKey = args.project.trim().toUpperCase();
+        const options = await deps.commands.run(
+          'issues.createOptions',
+          { projectKey },
+          null,
+        );
+        const types = options?.types ?? [];
+        const type = types.find((t) => same(t.name, args.type));
+        if (!type) {
+          throw new Error(
+            types.length
+              ? `${projectKey} has no type "${args.type}"; it has ${types.map((t) => t.name).join(', ')}.`
+              : `No issue types known for ${projectKey}; is the project key right?`,
+          );
+        }
+        const key = draftIssueKey();
+        await runLocal(
+          deps,
+          {
+            mutation: 'issueCreate',
+            params: {
+              key,
+              projectKey,
+              type: { id: type.id, name: type.name },
+              summary: args.summary,
+              description: args.description ?? null,
+              assignToMe: args.assignToMe ?? false,
+              epicKey: args.epic?.trim().toUpperCase() || null,
+            },
+          },
+          `Draft ${type.name} in ${projectKey}: ${quote(args.summary)}`,
+        );
+        return ok({ key, status: 'draft', note: DRAFT_NOTE });
+      },
+    }),
+
+    tool({
+      name: 'list_issue_drafts',
+      mode: 'read',
+      description:
+        "The draft issues the app holds (made in the app or by agents, not in Jira yet), newest last: each one's `DRAFT-…` key, type, title, assignee and epic. get_issue reads one in full.",
+      input: {},
+      run: () => {
+        const { data } = runQuery(deps.queries, 'issueList', {
+          view: 'drafts',
+        });
+        return ok({ count: data.length, drafts: data });
+      },
+    }),
+
+    tool({
+      name: 'publish_issue_drafts',
+      mode: 'write',
+      description:
+        'Publishes draft issues: each goes to Jira as a new issue with the fields set on it (its comments, files and status after), and gets its Jira key. May wait for approval.',
+      input: {
+        keys: z
+          .array(z.string().min(1))
+          .min(1)
+          .max(20)
+          .describe('Draft keys (DRAFT-…), as list_issue_drafts gives them.'),
+      },
+      run: (args, caller) => {
+        const keys = args.keys.map((k) => k.trim().toUpperCase());
+        const bad = keys.filter((k) => !isDraftIssueKey(k));
+        if (bad.length) throw new Error(`Not drafts: ${bad.join(', ')}.`);
+        return writeOrAsk(deps, caller, {
+          tool: 'publish_issue_drafts',
+          args: { keys },
+          call: { mutation: 'issueDraftPublish', params: { keys } },
+          summary: `Publish ${keys.length === 1 ? 'a draft issue' : `${keys.length} draft issues`} to Jira`,
+        });
+      },
+    }),
+
+    tool({
+      name: 'discard_issue_drafts',
+      mode: 'local',
+      description:
+        'Discards draft issues and everything on them (the user can undo it). Only drafts: nothing in Jira changes.',
+      input: {
+        keys: z
+          .array(z.string().min(1))
+          .min(1)
+          .max(20)
+          .describe('Draft keys (DRAFT-…).'),
+      },
+      run: async (args) => {
+        const keys = args.keys
+          .map((k) => k.trim().toUpperCase())
+          .filter(isDraftIssueKey);
+        if (keys.length === 0) throw new Error('No draft keys given.');
+        await runLocal(
+          deps,
+          { mutation: 'issueDraftDiscard', params: { keys } },
+          `Discard ${keys.length === 1 ? 'a draft issue' : `${keys.length} draft issues`}`,
+        );
+        return ok({ status: 'done', discarded: keys });
+      },
+    }),
+
+    tool({
       name: 'find_people',
       mode: 'read',
       description:
@@ -351,9 +493,10 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'assign_issue',
-      mode: 'write',
+      // Any caller on a draft; on others it needs write mode (in `write`).
+      mode: 'local',
       description:
-        'Assigns an issue to someone (an account id from find_people, or "me"), or unassigns it (null). Changes the app at once and syncs to Jira in the background. May wait for approval.',
+        'Assigns an issue to someone (an account id from find_people, or "me"), or unassigns it (null). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (DRAFT-…) it just changes the draft.',
       input: {
         key: issueKey,
         accountId: z
@@ -404,9 +547,10 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'set_field',
-      mode: 'write',
+      // Any caller on a draft; on others it needs write mode (in `write`).
+      mode: 'local',
       description:
-        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog), `startDate` (YYYY-MM-DD), `reporter` (an account id, from find_people) or `fixVersions` (a list of the project's version names or ids; replaces them). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval.",
+        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog), `startDate` (YYYY-MM-DD), `reporter` (an account id, from find_people) or `fixVersions` (a list of the project's version names or ids; replaces them). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (DRAFT-…) it just changes the draft, so fill a draft's fields with it.",
       input: {
         key: issueKey,
         field: z.enum(FIELDS).describe('Which field.'),
@@ -467,9 +611,10 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
 
     tool({
       name: 'add_comment',
-      mode: 'write',
+      // Any caller on a draft; on others it needs write mode (in `write`).
+      mode: 'local',
       description:
-        'Comments on an issue as the user. Shows in the app at once and syncs to Jira in the background. May wait for approval.',
+        'Comments on an issue as the user. Shows in the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (DRAFT-…) it waits with the draft and is posted after it is created.',
       input: { key: issueKey, body: markdown('The comment') },
       run: ({ key, body }, caller) => {
         const issue = details(key);

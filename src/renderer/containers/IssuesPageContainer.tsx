@@ -38,6 +38,8 @@ export function IssuesPageContainer({
 }: IssuesPageContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const list = useIssueList('assigned');
+  // Drafts first, in their own group, whoever they're for.
+  const drafts = useIssueList('drafts');
   const now = useNow();
   const [mode, setMode] = usePersistentState<IssuesViewMode>(
     'relay.issues.mode',
@@ -80,7 +82,17 @@ export function IssuesPageContainer({
   useCommandHandler('issues.showBoard', () => setMode('board'));
 
   const { sort } = view;
-  const issues = useMemo(() => sort(list.data ?? []), [list.data, sort]);
+  const draftIssues = useMemo(
+    () => sort(drafts.data ?? []),
+    [drafts.data, sort],
+  );
+  const issues = useMemo(() => {
+    const drafted = new Set(draftIssues.map((issue) => issue.key));
+    return [
+      ...draftIssues,
+      ...sort(list.data ?? []).filter((issue) => !drafted.has(issue.key)),
+    ];
+  }, [list.data, draftIssues, sort]);
 
   // The command palette offers issue commands for the selected issues.
   const selected = issues.filter((issue) => selection.has(issue.key));
@@ -99,11 +111,29 @@ export function IssuesPageContainer({
 
   const groups = useMemo<IssueViewGroup[]>(() => {
     const shown = new Set(display.properties);
-    return groupIssues(issues, display.grouping).map((group) => ({
-      ...group,
-      issues: group.issues.map((issue) => toViewItem(issue, now, shown)),
-    }));
-  }, [issues, display.grouping, display.properties, now]);
+    const drafted = new Set(draftIssues.map((issue) => issue.key));
+    const draftGroup: IssueViewGroup[] =
+      draftIssues.length > 0
+        ? [
+            {
+              id: 'drafts',
+              title: 'Drafts',
+              marker: { kind: 'dot', tone: 'muted' },
+              issues: draftIssues.map((issue) => toViewItem(issue, now, shown)),
+            },
+          ]
+        : [];
+    return [
+      ...draftGroup,
+      ...groupIssues(
+        issues.filter((issue) => !drafted.has(issue.key)),
+        display.grouping,
+      ).map((group) => ({
+        ...group,
+        issues: group.issues.map((issue) => toViewItem(issue, now, shown)),
+      })),
+    ];
+  }, [issues, draftIssues, display.grouping, display.properties, now]);
 
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);

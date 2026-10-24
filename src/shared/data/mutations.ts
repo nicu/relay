@@ -106,7 +106,8 @@ export interface MutationMap {
   /**
    * Creates an issue, through the outbox: shown at once under `key`, the
    * caller's temporary key (`NEW-…`, shared/new-issue.ts), which becomes
-   * Jira's when it's created.
+   * Jira's when it's created. A `DRAFT-…` key makes a draft instead: held
+   * until `issueDraftPublish`, nothing of it reaching Jira before.
    */
   issueCreate: Spec<{
     key: string;
@@ -117,6 +118,14 @@ export interface MutationMap {
     assignToMe?: boolean;
     epicKey?: string | null;
   }>;
+  /**
+   * Publishes drafts: each goes to Jira as a new issue, its fields with it
+   * (docs/data-layer.md › Draft issues). Not undoable: once in Jira it isn't
+   * taken back from here; while it waits, the changes list can discard it.
+   */
+  issueDraftPublish: Spec<{ keys: string[] }>;
+  /** Drops drafts and everything under them; undo puts them back. */
+  issueDraftDiscard: Spec<{ keys: string[] }>;
   /** Changes a comment's text (ADF, or Markdown), through the outbox. */
   issueCommentEdit: Spec<{ key: string; id: string; body: string | AdfDoc }>;
   /** Deletes a comment, through the outbox. */
@@ -286,7 +295,18 @@ export const MUTATION_TOPICS: {
   issueCreate: ({ key, epicKey }) => [
     topics.issue(key),
     topics.list('assigned'),
+    topics.list('drafts'),
     ...(epicKey ? [topics.list(`epic:${epicKey}`)] : []),
+  ],
+  issueDraftPublish: ({ keys }) => [
+    ...keys.map((key) => topics.issue(key)),
+    topics.list('drafts'),
+    topics.list('assigned'),
+  ],
+  issueDraftDiscard: ({ keys }) => [
+    ...keys.map((key) => topics.issue(key)),
+    topics.list('drafts'),
+    topics.list('assigned'),
   ],
   issueCommentDelete: ({ key }) => [topics.issue(key)],
   issueAttachmentAdd: ({ key }) => [topics.issue(key)],

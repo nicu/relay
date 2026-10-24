@@ -7,6 +7,7 @@
 // / `conversation_messages`. Rules run recipes headless through
 // `assistant.runRecipe` and watch `assistant.turns` for theirs finishing.
 
+import { issueTypeKind } from '../../shared/workflow';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
@@ -144,6 +145,46 @@ const DRAFT_TOOLS = new Set([
   'assign_issue',
   'add_comment',
 ]);
+
+/**
+ * Where a chat's issue drafts go: an issue's chat, the issue's project and
+ * epic (an epic's chat, that epic); a general chat about an epic, that
+ * epic; any other general chat, nowhere in particular.
+ */
+interface DraftHome {
+  project: string;
+  epic?: string;
+}
+
+/** `create_issue_draft` with the chat's project and epic unless given. */
+const withDraftHome = (
+  tools: McpToolDef[],
+  home: DraftHome | null,
+): McpToolDef[] =>
+  home
+    ? tools.map((tool) =>
+        tool.name !== 'create_issue_draft'
+          ? tool
+          : {
+              ...tool,
+              run: (args, caller) =>
+                tool.run(
+                  {
+                    project: home.project,
+                    ...(home.epic ? { epic: home.epic } : {}),
+                    ...(args as object),
+                  },
+                  caller,
+                ),
+            },
+      )
+    : tools;
+
+/** The chat's draft home, in its instructions. */
+const draftHomeText = (home: DraftHome | null) =>
+  home
+    ? `# Drafts here\nIssue drafts made in this chat go in project ${home.project}${home.epic ? `, epic ${home.epic}` : ''} (create_issue_draft fills that in), unless the user says otherwise.`
+    : "# Drafts here\nIssue drafts made in this chat go in no epic unless the user names one; ask which project when it isn't clear.";
 
 const WRITE_TOOLS_LEFT_OUT = (name: string) =>
   name.startsWith(RULE_TOOL_PREFIX) || name.startsWith('tabs_');
@@ -757,9 +798,22 @@ export function registerConversations(
       if (!details)
         throw new TurnError(`${key} isn't in Relay yet. Open it first.`);
       const issue = gatherIssueContext(deps.queries, key, parts);
-      instructions = (withCode) => issueInstructions(issue, key, withCode);
+      // Drafts made here go with this issue: its project and epic (an
+      // epic's chat: the epic itself).
+      const home: DraftHome = {
+        project: details.issue.projectKey,
+        epic:
+          issueTypeKind(details.issue.type) === 'epic'
+            ? key
+            : details.issue.epic?.key,
+      };
+      instructions = (withCode) =>
+        `${issueInstructions(issue, key, withCode)}\n\n${draftHomeText(home)}`;
       // Issue drafts: made from any issue's chat, a draft's own filled.
-      tools = dataTools().filter((tool) => DRAFT_TOOLS.has(tool.name));
+      tools = withDraftHome(
+        dataTools().filter((tool) => DRAFT_TOOLS.has(tool.name)),
+        home,
+      );
       const reads = parts.filter(
         (part): part is NonNullable<DraftBasis['reads']>[number] =>
           part !== 'code',
@@ -770,13 +824,19 @@ export function registerConversations(
       };
       repoIssue = { key, projectKey: details.issue.projectKey };
     } else {
-      tools = dataTools();
+      // A general chat about an epic makes its drafts in it.
+      const scope = conversation.scope;
+      const home: DraftHome | null =
+        scope?.kind === 'epic'
+          ? { project: projectOf(scope.key), epic: scope.key }
+          : null;
+      tools = withDraftHome(dataTools(), home);
       instructions = (withCode) =>
-        generalInstructions(
+        `${generalInstructions(
           conversation.scope,
           withCode,
           stores.get('app.preferences').assistantAccess === 'read-write',
-        );
+        )}\n\n${draftHomeText(home)}`;
     }
     // Rules, with or without code.
     tools = [...tools, ...ruleTools];

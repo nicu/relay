@@ -1,3 +1,4 @@
+import { keyInText } from '../../shared/new-issue';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { useIssuesDetails } from '../data/useAssistantContext';
 import type { IssueRefView } from '../presenters/IssueKeyPresenter';
@@ -275,7 +276,11 @@ export function ConversationContainer({
   if (!started) {
     return (
       <ConversationStartPresenter
-        title={issueKey ? `Ask about ${issueKey}` : 'Ask about your Jira work'}
+        title={
+          issueKey
+            ? `Ask about ${keyInText(issueKey)}`
+            : 'Ask about your Jira work'
+        }
         detail={
           issueKey
             ? `The Assistant reads this issue${hasRepos ? ' and its code' : ''}, then drafts for you to review. Nothing reaches Jira until you post or save it.`

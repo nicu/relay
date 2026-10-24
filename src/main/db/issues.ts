@@ -190,6 +190,8 @@ const RENAMES = [
   'UPDATE issue_local_links SET issue_key = ? WHERE issue_key = ?',
   'UPDATE issue_seen SET key = ? WHERE key = ?',
   'UPDATE issue_transitions SET key = ? WHERE key = ?',
+  // Its Assistant chats follow it (a draft's, a new issue's).
+  'UPDATE conversations SET issue_key = ? WHERE issue_key = ?',
 ];
 
 export function createIssueRepository(db: Database): IssueRepository {

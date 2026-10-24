@@ -1,3 +1,4 @@
+import { keyInText } from '../../shared/new-issue';
 import { useEffect, useRef } from 'react';
 import type { Issue } from '../../shared/data/models';
 import { bindingLabel } from '../../shared/keymap';
@@ -234,7 +235,7 @@ export function ConversationComposerContainer({
           initial={draft ?? adfToEditor(null)}
           placeholder={
             subject
-              ? `Ask about ${subject}…`
+              ? `Ask about ${keyInText(subject)}…`
               : newChat
                 ? 'Ask about your Jira work…'
                 : 'Ask a follow-up…'

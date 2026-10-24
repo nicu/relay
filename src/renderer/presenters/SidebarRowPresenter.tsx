@@ -1,3 +1,4 @@
+import { shownKey } from '../../shared/new-issue';
 import type { Issue } from '../../shared/data/models';
 import { plural } from '../../shared/format';
 import {
@@ -125,8 +126,8 @@ export function SidebarRowPresenter({
           label={issue?.summary ?? row.key}
           tooltip={
             issue
-              ? `${row.key} · ${issue.summary} · ${issue.status.name}`
-              : row.key
+              ? `${shownKey(row.key)} · ${issue.summary} · ${issue.status.name}`
+              : shownKey(row.key)
           }
           nested={row.nested}
           active={selected}

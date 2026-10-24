@@ -33,6 +33,14 @@ export function draftIssueKey() {
 /** The key a draft takes when it's published. */
 export const publishedKey = (draft: string) => draft.replace(/^DRAFT-/, 'NEW-');
 
+/** The issue named in a sentence: `PAY-12`, "this draft", "this new issue". */
+export const keyInText = (key: string) =>
+  isNewIssueKey(key)
+    ? 'this new issue'
+    : isDraftIssueKey(key)
+      ? 'this draft'
+      : key;
+
 /** The key as shown: "New" or "Draft" for one Jira hasn't given yet. */
 export const shownKey = (key: string) =>
   isNewIssueKey(key) ? 'New' : isDraftIssueKey(key) ? 'Draft' : key;

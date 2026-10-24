@@ -1,3 +1,4 @@
+import { keyInText } from '../../shared/new-issue';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   attachmentUrl,
@@ -568,7 +569,7 @@ function IssueWithDetails({
   const placeholder =
     view === 'needs-me' && lastOther?.author
       ? `Reply to ${lastOther.author.name.split(/\s+/)[0]}…`
-      : `Comment on ${issueKey}…`;
+      : `Comment on ${keyInText(issueKey)}…`;
 
   const epic = issue?.epic;
   return (

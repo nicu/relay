@@ -305,6 +305,8 @@ interface Deps {
   files: PendingFiles;
   /** An issue created in the app got its Jira key (tabs, pages follow it). */
   renamed?: (from: string, to: string) => void;
+  /** Drafts discarded: their tabs close. */
+  discarded?: (keys: string[]) => void;
   /**
    * A status move Jira won't make: it was undone (the issue is back where it
    * was); says so, with Jira's reason.
@@ -1526,6 +1528,7 @@ export class Outbox {
       }
     });
     this.deps.changed(drafts, this.topicsOf(...ops));
+    this.deps.discarded?.(drafts);
     return ops.map((op) => ({
       issueKey: op.issueKey,
       kind: op.kind,

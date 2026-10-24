@@ -281,6 +281,23 @@ export function registerTabs(
     });
   });
 
+  // An issue gone for good (a draft discarded): its tab and its recent
+  // entry go quietly; undoing the discard opens it again.
+  commands.handle('tabs.forget', ({ keys }) => {
+    const gone = new Set(keys);
+    if (preview && gone.has(preview)) setPreview(null);
+    if (
+      !state.tabs.some((tab) => gone.has(tab.key)) &&
+      !state.recent.some((entry) => gone.has(entry.key))
+    )
+      return;
+    const closed = closeTabs(state, keys);
+    save({
+      ...closed,
+      recent: closed.recent.filter((entry) => !gone.has(entry.key)),
+    });
+  });
+
   commands.handle('tabs.close', (params, origin) => {
     let keys = keysOr(params?.keys);
     // Closing the preview empties its slot (⌘W on it); not an undo step.

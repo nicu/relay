@@ -1,4 +1,4 @@
-import { draftKey, draftNumber } from '../../shared/new-issue';
+import { draftKey, draftNumber, isLocalIssueKey } from '../../shared/new-issue';
 import { app, net, powerMonitor } from 'electron';
 import { isApiError } from 'jira.js';
 import type { Issue } from '../../shared/data/models';
@@ -927,6 +927,8 @@ export function registerIssues(
 
   // One issue, now, however fresh its stored copy is.
   commands.handle('issue.refresh', async ({ key }) => {
+    // A draft or a new issue isn't Jira's yet: nothing to read.
+    if (isLocalIssueKey(key)) return false;
     if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
     const stored = await storeDetails(
       [key],

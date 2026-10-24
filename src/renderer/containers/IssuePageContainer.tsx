@@ -1,4 +1,4 @@
-import { isDraftIssueKey } from '../../shared/new-issue';
+import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
 import { useEffect, useState } from 'react';
 import { epicTone, epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
@@ -57,6 +57,18 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   }, [lastSyncedAt]);
   useEffect(() => {
     if (!missing || lookup) return;
+    // Made here and gone (a draft discarded, a new issue dropped): Jira
+    // never had it, so there's nothing to ask.
+    if (isLocalIssueKey(issueKey)) {
+      setLookup({
+        state: 'failed',
+        error: isDraftIssueKey(issueKey)
+          ? 'This draft was discarded. Undo (⌘Z) brings it back.'
+          : 'This new issue was discarded before Jira had it.',
+        retry: false,
+      });
+      return;
+    }
     setLookup({ state: 'running' });
     runCommand('issue.refresh', { key: issueKey }).then(
       (found) =>

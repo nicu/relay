@@ -16,6 +16,9 @@ const TITLE_BAR_HEIGHT: Record<WindowKind, Record<Platform, number>> = {
   spotlight: { macos: 0, windows: 0, linux: 0 },
 };
 
+/** The title bar's bottom border (tokens.css --hairline). */
+const TITLE_BAR_HAIRLINE = 1;
+
 // Mirrors --side / --text / --area from tokens.css so the very first frame
 // (before the renderer reports its real colours) already matches the theme.
 const FIRST_PAINT = {
@@ -114,7 +117,9 @@ export function windowFrameOptions(
     titleBarOverlay: {
       color: colors.surface,
       symbolColor: colors.symbol,
-      height,
+      // The title bar's bottom hairline is inside its height: the caption
+      // buttons stop above it, so it runs on under them.
+      height: height - TITLE_BAR_HAIRLINE,
     },
   };
 }

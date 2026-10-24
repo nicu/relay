@@ -9,7 +9,11 @@ import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
 import { createActivityQueries } from '../data/activity-queries';
 import { workPreferences } from './calendar-feed';
-import { createDraftMutations } from '../data/draft-mutations';
+import {
+  createDraftMutations,
+  dropForeignDrafts,
+  siteIssue,
+} from '../data/draft-mutations';
 import { createRecipeMutations } from '../data/recipe-mutations';
 import { createActivityRepository } from '../db/activity';
 import { createWorklogDraftRepository } from '../db/worklog-drafts';
@@ -415,10 +419,25 @@ export function registerInbox(
       preferences: () => workPreferences(stores),
       logTime: worklogMutations.worklogAdd,
       me: () => settings.get('jira.account')?.id ?? null,
+      projects: () => stores.get('jira.projects'),
     }),
     ...createRecipeMutations({ db: context.db }),
     ...createConversationMutations({ db: context.db }),
   };
+
+  // Drafts of another site's issues (made before drafts kept to this
+  // site's) go, once the site's projects are known, and as they change.
+  const ownIssue = siteIssue(() => stores.get('jira.projects'), issues);
+  const dropForeign = () => {
+    if (stores.get('jira.projects').length === 0) return;
+    const drafts = createWorklogDraftRepository(context.db);
+    if (dropForeignDrafts(drafts, ownIssue) > 0)
+      sync.changed([topics.drafts()]);
+  };
+  dropForeign();
+  stores.subscribe((id) => {
+    if (id === 'jira.projects') dropForeign();
+  });
 
   return {
     current,

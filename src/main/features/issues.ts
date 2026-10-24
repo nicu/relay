@@ -713,6 +713,17 @@ export function registerIssues(
     }
   });
 
+  // A draft's or new issue's read that failed (asked of Jira before such
+  // keys were left alone) can never succeed: forgotten.
+  for (const topic of sync.failed()) {
+    if (
+      topic.startsWith('issue:') &&
+      isLocalIssueKey(topic.slice('issue:'.length))
+    ) {
+      sync.dismiss(topic);
+    }
+  }
+
   // Draft keys: D-1, D-2…, each number used once (past the drafts there
   // are, should the setting be lost).
   commands.handle('issues.newDraftKey', () => {

@@ -68,6 +68,7 @@ export function issueInstructions(
       : withCode
         ? ISSUE_ROLE
         : ISSUE_ROLE_NO_CODE,
+    ISSUE_DRAFTS,
     RULES,
     RULE_STEPS,
     issue

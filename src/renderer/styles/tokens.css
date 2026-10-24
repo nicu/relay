@@ -395,6 +395,8 @@
 
   /* Activity heatmap (reference/heatmap): a dot per bucket, brighter with
      more in it, one hue per source (the same in both themes). */
+  /* The ring on a heatmap's busiest dot. */
+  --heat-peak-ring: 1.5px;
   /* A dot grows with the room its heatmap has, between these. */
   --heat-dot-min: 8px;
   --heat-dot-max: 14px;

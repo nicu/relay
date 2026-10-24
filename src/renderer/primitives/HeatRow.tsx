@@ -1,11 +1,18 @@
+import { useState } from 'react';
 import type { SourceTone } from '../../shared/activity';
+import { Text } from './Text';
 import styles from './HeatRow.module.css';
 
 export interface HeatCell {
   /** 0 (nothing) to 4 (the busiest). */
   level: number;
-  /** What's in it, for the tooltip and screen readers. */
+  /**
+   * What's in it, for the tip and screen readers: `Tue 21 Oct · 6
+   * commits`, the part after ` · ` the tip's figure.
+   */
   label: string;
+  /** The busiest of its row's set (a source's): ringed. */
+  peak?: boolean;
   selected?: boolean;
   /** Quieter: a weekend with nothing on it, a day still to come. */
   muted?: boolean;
@@ -18,6 +25,8 @@ export interface HeatCell {
  * its source's hue, brighter with more in it, as large as the room allows
  * (between the dot tokens); `square` for a calendar's days; `strip`: small
  * fixed dots (a draft's day by source). A dot with something in it (or `pickable`) picks on click.
+ * Hover shows what's in a dot in a tip over it (not the system's tooltip,
+ * which comes late and small); the busiest is ringed.
  */
 export function HeatRow({
   cells,
@@ -32,6 +41,33 @@ export function HeatRow({
   strip?: boolean;
   onPick?: (index: number) => void;
 }) {
+  const [hovered, setHovered] = useState<number>();
+  const tip = (cell: HeatCell, index: number) => {
+    if (hovered !== index || strip) return null;
+    const [title, ...rest] = cell.label.split(' · ');
+    return (
+      <span className={styles.tip} role="presentation">
+        <Text variant="meta">{title}</Text>
+        {rest.length > 0 && <Text variant="mono">{rest.join(' · ')}</Text>}
+        {cell.peak && <Text variant="meta">Busiest</Text>}
+      </span>
+    );
+  };
+  const classes = (cell: HeatCell, pick: boolean) =>
+    [
+      styles.dot,
+      cell.level > 0 && styles[`l${cell.level}`],
+      cell.muted && styles.muted,
+      !strip && cell.peak && styles.peak,
+      pick && cell.selected && styles.selected,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  const hover = (index: number) => ({
+    onPointerEnter: () => setHovered(index),
+    onPointerLeave: () =>
+      setHovered((current) => (current === index ? undefined : current)),
+  });
   return (
     <div
       className={`${styles.row} ${styles[tone]} ${square ? styles.square : ''} ${strip ? styles.strip : ''}`}
@@ -43,18 +79,23 @@ export function HeatRow({
             key={index}
             type="button"
             tabIndex={-1}
-            className={`${styles.dot} ${cell.level > 0 ? styles[`l${cell.level}`] : ''} ${cell.muted ? styles.muted : ''} ${cell.selected ? styles.selected : ''}`}
-            title={cell.label}
+            className={classes(cell, true)}
             aria-label={cell.label}
             aria-pressed={cell.selected ?? false}
             onClick={() => onPick(index)}
-          />
+            {...hover(index)}
+          >
+            {tip(cell, index)}
+          </button>
         ) : (
           <span
             key={index}
-            className={`${styles.dot} ${cell.level > 0 ? styles[`l${cell.level}`] : ''} ${cell.muted ? styles.muted : ''}`}
-            title={cell.level > 0 ? cell.label : undefined}
-          />
+            className={classes(cell, false)}
+            aria-label={cell.level > 0 ? cell.label : undefined}
+            {...(cell.level > 0 ? hover(index) : {})}
+          >
+            {cell.level > 0 && tip(cell, index)}
+          </span>
         ),
       )}
     </div>

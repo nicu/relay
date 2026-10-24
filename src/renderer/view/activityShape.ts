@@ -157,6 +157,7 @@ function laneCells(
       level: heatLevel(count, max),
       label: label(index, count),
       selected: picked(index),
+      peak: max > 1 && count === max,
     })),
   };
 }
@@ -233,6 +234,7 @@ export function weekGrids(
         const future = day > today;
         return {
           level: future ? 0 : heatLevel(count, max),
+          peak: max > 1 && count === max,
           label: `${dayLabel(day)} ${monthName.format(parseIsoDate(day))} · ${counted(count, lane.noun)}`,
           selected: day === selected,
           muted:

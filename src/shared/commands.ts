@@ -980,6 +980,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
         { title: 'Theme: Match System', params: { theme: 'system' } },
         { title: 'Theme: Graphite (Dark)', params: { theme: 'graphite' } },
         { title: 'Theme: Paper (Light)', params: { theme: 'paper' } },
+        { title: 'Theme: Clay (Soft)', params: { theme: 'clay' } },
       ],
     },
   },

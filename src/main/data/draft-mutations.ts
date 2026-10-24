@@ -3,7 +3,7 @@
 // drafts the range had.
 
 import { randomUUID } from 'node:crypto';
-import { isIssueKey } from '../../shared/issue-key';
+import { isIssueKey, issueKeyProject } from '../../shared/issue-key';
 import type { Preferences } from '../../shared/settings';
 import {
   addDays,
@@ -58,6 +58,34 @@ function rangeLabel(from: string, to: string) {
     : `${dayMonth.format(parseIsoDate(from))} – ${dayMonth.format(parseIsoDate(last))}`;
 }
 
+/**
+ * Whether a key is an issue of this site: its project is one the user can
+ * browse here, or the issue is stored. Unlike Activity's looser reading, a
+ * key of a project not yet known counts only once stored.
+ */
+export function siteIssue(
+  projects: () => readonly string[],
+  issues: Pick<IssueRepository, 'byKeys'>,
+) {
+  return (key: string) =>
+    projects().includes(issueKeyProject(key)) || issues.byKeys([key]).has(key);
+}
+
+/**
+ * Drops drafts of other sites' issues (made before drafts kept to this
+ * site's); returns how many went.
+ */
+export function dropForeignDrafts(
+  drafts: Pick<WorklogDraftRepository, 'range' | 'remove'>,
+  ours: (key: string) => boolean,
+) {
+  const foreign = drafts
+    .range('0000-01-01', '9999-12-31')
+    .filter((draft) => !ours(draft.issueKey));
+  if (foreign.length > 0) drafts.remove(foreign.map((draft) => draft.id));
+  return foreign.length;
+}
+
 export function createDraftMutations(deps: {
   drafts: WorklogDraftRepository;
   issues: IssueRepository;
@@ -69,7 +97,10 @@ export function createDraftMutations(deps: {
   preferences: () => Preferences;
   /** The signed-in user's account id: only their issues carry. */
   me: () => string | null;
+  /** The projects the user can browse on this site (`jira.projects`). */
+  projects: () => readonly string[];
 }): DraftMutations {
+  const ours = siteIssue(deps.projects, deps.issues);
   /**
    * The range's new drafts (days to come are left out), and what they were
    * made from, for telling later whether they still hold.
@@ -88,10 +119,16 @@ export function createDraftMutations(deps: {
     };
     if (days.length === 0) return { rows: [], run };
     const prefs = deps.preferences();
-    const { signals } = deps.activity({
-      from: addDays(from, -LOOKBACK),
-      to: last,
-    }).data;
+    // Only this site's issues make time: a commit in a repository shared
+    // with another site names its keys (PAY-995), which Activity still shows.
+    const signals = deps
+      .activity({
+        from: addDays(from, -LOOKBACK),
+        to: last,
+      })
+      .data.signals.filter(
+        (signal) => !signal.issueKey || ours(signal.issueKey),
+      );
     const logged = [];
     // Worklogs are kept by Monday week.
     for (let week = startOfWeek(from); week < last; week = addDays(week, 7))

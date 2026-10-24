@@ -493,6 +493,13 @@
   --chart-hatch-faded: 0.35;
   --chart-hover-dot: 7px;
   --chart-key: 8px;
+  /* A histogram (Settings › Model's answer times): its bars' height, the
+     room over them for marker labels, the gap between bars and their
+     strength (the dotted bin at full). */
+  --histogram-h: 96px;
+  --histogram-head: 16px;
+  --histogram-gap: 2px;
+  --histogram-bar: 0.7;
   --timeline-label-w: 260px;
   /* Narrow, the issue column shrinks to the key's room. */
   --timeline-label-min-w: 120px;

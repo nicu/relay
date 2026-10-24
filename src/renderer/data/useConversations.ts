@@ -25,3 +25,8 @@ export function useIssueConversation(
 ): ReadResult<ConversationDetail | null> {
   return useDataQuery('issueConversation', { key });
 }
+
+/** The newest answers' timings, newest first (Settings › Model). */
+export function useTurnTimings(limit = 200) {
+  return useDataQuery('turnTimings', { limit });
+}

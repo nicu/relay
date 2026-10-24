@@ -1,0 +1,68 @@
+.figure {
+  display: grid;
+  gap: var(--sp-6);
+  margin: 0;
+}
+
+/* Bars share the width; markers stand over them from the top. */
+.plot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--histogram-gap);
+  height: var(--histogram-h);
+  padding-top: var(--histogram-head);
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.bar {
+  position: relative;
+  width: 100%;
+  min-height: var(--hairline);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--sel);
+  opacity: var(--histogram-bar);
+}
+
+/* No values: a baseline tick, so the axis reads as continuous. */
+.empty {
+  background: var(--line);
+  opacity: 1;
+}
+
+/* The dotted bin at full strength; its dot over it stays opaque. */
+.marked {
+  opacity: 1;
+}
+
+.dot {
+  position: absolute;
+  bottom: calc(100% + var(--sp-2));
+  left: 50%;
+  width: var(--chart-hover-dot);
+  height: var(--chart-hover-dot);
+  border-radius: 50%;
+  background: var(--text);
+  transform: translateX(-50%);
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding-left: var(--sp-4);
+  border-left: var(--hairline) solid var(--text);
+  pointer-events: none;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+}

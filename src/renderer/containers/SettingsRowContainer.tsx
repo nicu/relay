@@ -32,6 +32,7 @@ import { SettingsDaysOffContainer } from './SettingsDaysOffContainer';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsQuickActionsContainer } from './SettingsQuickActionsContainer';
+import { SettingsAnswerTimesContainer } from './SettingsAnswerTimesContainer';
 import { SettingsReposContainer } from './SettingsReposContainer';
 import { SettingsSecretContainer } from './SettingsSecretContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
@@ -676,6 +677,13 @@ export function SettingsRowContainer({
           line.detail,
         );
       }
+
+      case 'timings':
+        return (
+          <SettingsBlock rowId={row.id} flash={flash}>
+            <SettingsAnswerTimesContainer model={assistant.model} />
+          </SettingsBlock>
+        );
 
       case 'quickActions':
         return (

@@ -52,6 +52,7 @@ export {
   type LinePoint,
 } from './LineChart';
 export { EntryRow } from './EntryRow';
+export { Histogram, type HistogramMarker } from './Histogram';
 export { Loader, type LoaderSize } from './Loader';
 export { MenuButton } from './MenuButton';
 export {

@@ -17,6 +17,10 @@ export type TextVariant =
   | 'detailMuted'
   | 'detailFaint'
   | 'mono'
+  /** A measure's headline figure (`6.4 s`): large, mono. */
+  | 'figure'
+  /** Its note beside it (`median`), in the accent's ink. */
+  | 'figureNote'
   | 'error'
   | 'windowTitle'
   | 'viewTitle'

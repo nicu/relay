@@ -27,7 +27,13 @@ import { SettingsSchedulePresenter } from '../presenters/SettingsSchedulePresent
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
 import { SettingsThemesPresenter } from '../presenters/SettingsThemesPresenter';
 import { SettingsTimeRangePresenter } from '../presenters/SettingsTimeRangePresenter';
-import { Segmented, SettingsBlock, SettingsRow, Switch } from '../primitives';
+import {
+  SeedPicker,
+  Segmented,
+  SettingsBlock,
+  SettingsRow,
+  Switch,
+} from '../primitives';
 import { SettingsDaysOffContainer } from './SettingsDaysOffContainer';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
@@ -45,6 +51,8 @@ const THEMES: { id: ThemePreference; name: string }[] = [
   { id: 'paper', name: 'Paper' },
   { id: 'clay', name: 'Clay' },
   { id: 'clay-dark', name: 'Clay Dark' },
+  { id: 'dynamic', name: 'Dynamic' },
+  { id: 'dynamic-dark', name: 'Dynamic Dark' },
 ];
 
 const FIND_BY_NAME = 'Find by name';
@@ -227,6 +235,15 @@ export function SettingsRowContainer({
           onSelect={(value) =>
             void setPref(control.pref, value as Preferences[PreferenceKey])
           }
+        />,
+      );
+
+    case 'seed':
+      return plain(
+        <SeedPicker
+          label={row.label}
+          value={prefs.seed}
+          onChange={(value) => void setPref('seed', value)}
         />,
       );
 

@@ -982,6 +982,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
         { title: 'Theme: Paper (Light)', params: { theme: 'paper' } },
         { title: 'Theme: Clay (Soft)', params: { theme: 'clay' } },
         { title: 'Theme: Clay Dark (Soft)', params: { theme: 'clay-dark' } },
+        {
+          title: 'Theme: Dynamic (From a Colour)',
+          params: { theme: 'dynamic' },
+        },
+        {
+          title: 'Theme: Dynamic Dark (From a Colour)',
+          params: { theme: 'dynamic-dark' },
+        },
       ],
     },
   },

@@ -1,0 +1,47 @@
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+}
+
+.swatch {
+  position: relative;
+  width: var(--seed-swatch);
+  height: var(--seed-swatch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  box-shadow: inset 0 0 0 var(--hairline) var(--wline);
+  cursor: pointer;
+}
+
+/* The one picked: a ring around it, apart from it by the page's colour. */
+.swatch[aria-checked='true'] {
+  outline: var(--focus-ring) solid var(--text);
+  outline-offset: var(--focus-offset);
+}
+
+.swatch:focus-visible {
+  outline: var(--focus-ring) solid var(--sel);
+  outline-offset: var(--focus-offset);
+}
+
+/* Any colour: the wheel until one is picked, then that colour. */
+.custom {
+  background: conic-gradient(
+    oklch(0.7 0.15 0),
+    oklch(0.7 0.15 90),
+    oklch(0.7 0.15 180),
+    oklch(0.7 0.15 270),
+    oklch(0.7 0.15 360)
+  );
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}

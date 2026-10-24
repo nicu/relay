@@ -496,6 +496,8 @@
   /* A legend's line sample: as long as a dash and a gap and a dash. */
   --chart-legend-key-w: 16px;
   --chart-legend-key-h: 4px;
+  /* A seed's swatch (Settings › Appearance, the Dynamic themes). */
+  --seed-swatch: 22px;
   /* A histogram (Settings › Model's answer times): its bars' height, the
      room over them for marker labels, the gap between bars and their
      strength (the dotted bin at full). */
@@ -930,9 +932,19 @@
   --preview-clay-dark-line: #35302a;
   --preview-system-bar: #3c3c40;
   --preview-accent: #5e6ad2;
+  --preview-dynamic-side: oklch(from var(--seed) 0.95 0.011 h);
+  --preview-dynamic-area: oklch(from var(--seed) 0.975 0.008 h);
+  --preview-dynamic-bar: oklch(from var(--seed) 0.86 0.02 h);
+  --preview-dynamic-line: oklch(from var(--seed) 0.92 0.014 h);
+  --preview-dynamic-dark-side: oklch(from var(--seed) 0.205 0.012 h);
+  --preview-dynamic-dark-area: oklch(from var(--seed) 0.22 0.012 h);
+  --preview-dynamic-dark-bar: oklch(from var(--seed) 0.36 0.016 h);
+  --preview-dynamic-dark-line: oklch(from var(--seed) 0.27 0.013 h);
+  --seed: #5e6ad2;
 }
 
-:root[data-theme='graphite'] {
+:root[data-theme='graphite'],
+:root[data-theme='dynamic-dark'] {
   --settings-scrim: rgba(10, 10, 12, 0.5);
   --settings-shadow: 0 0 0 1px var(--line), 0 24px 64px rgba(0, 0, 0, 0.5);
   --settings-control-shadow:
@@ -940,7 +952,8 @@
   --settings-input-bg: var(--area);
 }
 
-:root[data-theme='paper'] {
+:root[data-theme='paper'],
+:root[data-theme='dynamic'] {
   --settings-scrim: rgba(20, 20, 32, 0.22);
   --settings-shadow: 0 0 0 1px var(--wline), 0 24px 64px rgba(0, 0, 0, 0.18);
   --settings-control-shadow: inset 0 0 0 1px var(--wline);
@@ -1265,4 +1278,196 @@
   --settings-shadow: var(--palette-shadow);
   --settings-control-shadow: var(--raised);
   --settings-input-bg: var(--area);
+}
+
+/*
+ * Dynamic and Dynamic Dark (Material's dynamic colour): every colour comes
+ * from one seed (preference `seed`, `--seed` on <html>), by tone, in
+ * OKLCH: surfaces are near-greys leaning to its hue, each at a fixed
+ * lightness, so contrast holds whatever the seed; the accent is the seed's
+ * hue at a fixed lightness, its strength capped so a loud seed stays
+ * calm. Status colours stay as Paper's and Graphite's. After the accents:
+ * the seed replaces them.
+ */
+:root[data-theme='dynamic'] {
+  --heat-empty: var(--inset);
+  color-scheme: light;
+  --desk: oklch(from var(--seed) 0.88 0.018 h);
+  --win: oklch(from var(--seed) 0.93 0.012 h);
+  --side: oklch(from var(--seed) 0.95 0.011 h);
+  --area: oklch(from var(--seed) 0.975 0.008 h);
+  --region: oklch(from var(--seed) 0.99 0.005 h);
+  --card: oklch(from var(--seed) 0.995 0.004 h);
+  --hover: oklch(from var(--seed) 0.95 0.014 h);
+  --widget: oklch(from var(--seed) 0.99 0.005 h);
+  --widget-hi: oklch(from var(--seed) 0.955 0.012 h);
+  --wline: oklch(from var(--seed) 0.86 0.02 h);
+  --pop: oklch(from var(--seed) 0.99 0.005 h);
+  --inset: oklch(from var(--seed) 0.93 0.014 h);
+  --sep: oklch(from var(--seed) 0.88 0.018 h);
+  --line: oklch(from var(--seed) 0.92 0.014 h);
+  --skel: oklch(from var(--seed) 0.92 0.014 h);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.2);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.34);
+  --skel-hi: var(--widget);
+  --text: oklch(from var(--seed) 0.22 0.02 h);
+  --muted: oklch(from var(--seed) 0.44 0.025 h);
+  --faint: oklch(from var(--seed) 0.52 0.022 h);
+  --sel: oklch(from var(--seed) 0.55 min(c, 0.17) h);
+  --sel-ink: oklch(from var(--seed) 0.45 min(c, 0.15) h);
+  --sel-soft: oklch(from var(--seed) 0.55 min(c, 0.17) h / 0.1);
+  /* Today's column in the week and month: a hint, not a block. */
+  --today-tint: oklch(from var(--seed) 0.55 min(c, 0.17) h / 0.05);
+  /* A day off's column and cell: a faint red, --bad's hue. */
+  --off-tint: rgba(201, 60, 60, 0.05);
+  /* A day not worked (a weekend): barely set apart. */
+  --rest-tint: rgba(0, 0, 0, 0.025);
+  --on-sel: #ffffff;
+  --turn: oklch(from var(--seed) 0.45 min(c, 0.15) h);
+  --ok: #2f8a5b;
+  --ok-soft: rgba(47, 138, 91, 0.11);
+  --bad: #c93c3c;
+  --bad-soft: rgba(201, 60, 60, 0.09);
+  --rev: #6a54b8;
+  --rev-soft: rgba(106, 84, 184, 0.1);
+  --info: #a47a06;
+  --info-soft: rgba(164, 122, 6, 0.1);
+  --pin: #c99a10;
+  --on-status: #ffffff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.05);
+  --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.12);
+  --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.14);
+  --pop-foot: oklch(from var(--seed) 0.97 0.008 h);
+  --knob: #ffffff;
+  --on-sel-line: rgba(255, 255, 255, 0.3);
+  --scrim: rgba(20, 20, 32, 0.12);
+  --palette-bg: rgba(255, 255, 255, 0.7);
+  /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
+  --spotlight-tint: rgba(255, 255, 255, 0.3);
+  --palette-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 24px 64px rgba(0, 0, 0, 0.18);
+  --float-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.16);
+  --palette-line: rgba(0, 0, 0, 0.07);
+  --glass-separator: rgba(0, 0, 0, 0.1);
+  --row-active: var(--sel);
+  --on-row-active: var(--on-sel);
+  --menu-row-active: rgba(0, 0, 0, 0.07);
+  --row-chosen: rgba(0, 0, 0, 0.05);
+  --palette-chip: rgba(0, 0, 0, 0.06);
+  --key-cap-bg: rgba(0, 0, 0, 0.06);
+  --rule-tok: var(--inset);
+  --frag-line: inset 0 0 0 1px var(--wline);
+  --chat-bubble-bg: var(--inset);
+  --chat-answer-bg: var(--region);
+  /* Epics, review and avatars as the default palette (an accent picked
+     for the other themes doesn't reach here); avatars in the seed's hue. */
+  --epic-1: #c27ba0;
+  --epic-2: #4fb0a3;
+  --epic-3: #8e8cd8;
+  --epic-4: #d9b44a;
+  --epic-5: #7fa6d9;
+  --epic-6: #c98e5c;
+  --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
+  --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
+  --preview-accent: var(--sel);
+}
+
+:root[data-theme='dynamic-dark'] {
+  --heat-empty: oklch(from var(--seed) 0.27 0.013 h);
+  color-scheme: dark;
+  --desk: oklch(from var(--seed) 0.14 0.01 h);
+  --win: oklch(from var(--seed) 0.19 0.012 h);
+  --side: oklch(from var(--seed) 0.205 0.012 h);
+  --area: oklch(from var(--seed) 0.22 0.012 h);
+  --region: oklch(from var(--seed) 0.24 0.012 h);
+  --card: oklch(from var(--seed) 0.25 0.013 h);
+  --hover: oklch(from var(--seed) 0.25 0.015 h);
+  --widget: oklch(from var(--seed) 0.28 0.014 h);
+  --widget-hi: oklch(from var(--seed) 0.32 0.015 h);
+  --wline: rgba(255, 255, 255, 0.07);
+  --pop: oklch(from var(--seed) 0.26 0.013 h);
+  --inset: oklch(from var(--seed) 0.19 0.012 h);
+  --sep: oklch(from var(--seed) 0.15 0.01 h);
+  --line: oklch(from var(--seed) 0.27 0.013 h);
+  --skel: oklch(from var(--seed) 0.3 0.014 h);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.22);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.36);
+  /* The light that sweeps across a skeleton while it loads. */
+  --skel-hi: var(--widget-hi);
+  --text: oklch(from var(--seed) 0.93 0.01 h);
+  --muted: oklch(from var(--seed) 0.74 0.015 h);
+  --faint: oklch(from var(--seed) 0.66 0.016 h);
+  --sel: oklch(from var(--seed) 0.76 min(c, 0.14) h);
+  --sel-ink: oklch(from var(--seed) 0.82 min(c, 0.12) h);
+  --sel-soft: oklch(from var(--seed) 0.76 min(c, 0.14) h / 0.18);
+  /* Today's column in the week and month: a hint, not a block. */
+  --today-tint: oklch(from var(--seed) 0.76 min(c, 0.14) h / 0.07);
+  /* A day off's column and cell: a faint red, --bad's hue. */
+  --off-tint: rgba(235, 87, 87, 0.06);
+  /* A day not worked (a weekend): barely set apart. */
+  --rest-tint: rgba(255, 255, 255, 0.02);
+  --on-sel: oklch(from var(--seed) 0.22 0.05 h);
+  --turn: oklch(from var(--seed) 0.82 min(c, 0.12) h);
+  --ok: #4cb782;
+  --ok-soft: rgba(76, 183, 130, 0.14);
+  --bad: #eb5757;
+  --bad-soft: rgba(235, 87, 87, 0.14);
+  --rev: #9b87e0;
+  --rev-soft: rgba(155, 135, 224, 0.15);
+  --info: #e2b93b;
+  --info-soft: rgba(226, 185, 59, 0.14);
+  /* A pinned issue's star. */
+  --pin: #e8b931;
+  --on-status: #ffffff;
+  --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.15);
+  --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.4);
+  --pop-foot: oklch(from var(--seed) 0.23 0.012 h);
+  --knob: #ffffff;
+  --on-sel-line: oklch(from var(--seed) 0.22 0.05 h / 0.3);
+  --scrim: rgba(10, 10, 12, 0.32);
+  --palette-bg: rgba(44, 44, 48, 0.68);
+  /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
+  --spotlight-tint: rgba(30, 30, 33, 0.3);
+  --palette-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 64px rgba(0, 0, 0, 0.5);
+  /* Menus and popovers: the palette's ring and depth, without its top
+     highlight (on a small panel the two read as a double line). */
+  --float-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 40px rgba(0, 0, 0, 0.45);
+  --palette-line: rgba(255, 255, 255, 0.07);
+  /* A separator on the glass: translucent, so it lightens with whatever
+     shows through, as a native menu's does (a solid line darkens over a
+     light picture behind). */
+  --glass-separator: rgba(255, 255, 255, 0.1);
+  --row-active: var(--sel);
+  --on-row-active: var(--on-sel);
+  /* A menu's lit row: neutral, not the accent (on trial; the accent is
+     `var(--row-active)`). */
+  --menu-row-active: rgba(255, 255, 255, 0.1);
+  /* A chosen row (checked) that isn't under the pointer: a neutral tint. */
+  --row-chosen: rgba(255, 255, 255, 0.08);
+  --palette-chip: rgba(255, 255, 255, 0.08);
+  --key-cap-bg: rgba(255, 255, 255, 0.07);
+  --rule-tok: var(--widget);
+  --frag-line: inset 0 0 0 0.5px var(--wline);
+  /* The Assistant's chat: the user's bubble and an answer's card. */
+  --chat-bubble-bg: var(--widget-hi);
+  --chat-answer-bg: var(--area);
+  /* Epics, review and avatars as the default palette (an accent picked
+     for the other themes doesn't reach here); avatars in the seed's hue. */
+  --epic-1: #c27ba0;
+  --epic-2: #4fb0a3;
+  --epic-3: #8e8cd8;
+  --epic-4: #d9b44a;
+  --epic-5: #7fa6d9;
+  --epic-6: #c98e5c;
+  --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
+  --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
+  --preview-accent: var(--sel);
 }

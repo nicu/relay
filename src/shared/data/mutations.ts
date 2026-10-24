@@ -238,8 +238,12 @@ export interface MutationMap {
     repos?: RepoChoice;
     context?: ContextPart[];
   }>;
-  /** Deletes conversations with their messages (a running turn is stopped). */
-  conversationDelete: Spec<{ ids: string[] }>;
+  /**
+   * Deletes conversations with their messages (a running turn is stopped).
+   * `reopen`: the chat to open on the Assistant page when it's undone (the
+   * page's own delete, so undo puts you back on it).
+   */
+  conversationDelete: Spec<{ ids: string[]; reopen?: string }>;
   /** Replaces a draft's text, or a plain answer's (Edit). */
   messageDraftEdit: Spec<{ id: string; text: string }>;
   /** Removes an answer from its conversation (a plain answer's Discard). */

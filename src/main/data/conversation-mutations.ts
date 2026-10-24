@@ -119,6 +119,7 @@ export function createConversationMutations(deps: {
     },
     conversationDelete: ({
       ids,
+      reopen,
     }: MutationParams<'conversationDelete'>): UndoPlan | null => {
       const present = ids.filter((id) => repo.get(id));
       if (present.length === 0) return null;
@@ -126,6 +127,11 @@ export function createConversationMutations(deps: {
       return {
         label: `Delete ${name}`,
         done: `Deleted ${name}`,
+        // Back, the chat it was on opens again.
+        afterUndo:
+          reopen && present.includes(reopen)
+            ? { id: 'assistant.openConversation', params: { id: reopen } }
+            : undefined,
         capture: () => {
           const snapshots = repo.snapshot(present);
           return () => repo.restore(snapshots);

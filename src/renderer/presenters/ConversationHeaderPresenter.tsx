@@ -20,6 +20,9 @@ interface ConversationHeaderPresenterProps {
   /** New chat (`assistant.newConversation`). */
   onNew: () => void;
   newShortcut?: string;
+  /** Delete chat (`assistant.deleteConversation`); none for a new chat. */
+  onDelete?: () => void;
+  deleteShortcut?: string;
   /** The page's list of chats shows (`assistant.toggleHistory`). */
   historyOpen: boolean;
   onToggleHistory: () => void;
@@ -28,7 +31,8 @@ interface ConversationHeaderPresenterProps {
 
 /**
  * Over the Assistant page's chat: the list of chats' toggle (pressed while
- * it shows), `☑ PAY-12 Title` (or `✦ Title`) … `+` (New chat).
+ * it shows), `☑ PAY-12 Title` (or `✦ Title`) … 🗑 (Delete chat) `+` (New
+ * chat).
  */
 export function ConversationHeaderPresenter({
   title,
@@ -37,6 +41,8 @@ export function ConversationHeaderPresenter({
   keyLink,
   onNew,
   newShortcut,
+  onDelete,
+  deleteShortcut,
   historyOpen,
   onToggleHistory,
   historyShortcut,
@@ -45,13 +51,24 @@ export function ConversationHeaderPresenter({
     <HeaderBar
       controls
       actions={
-        <ToolButton
-          size="header"
-          icon="plus"
-          label="New chat"
-          shortcut={newShortcut}
-          onClick={onNew}
-        />
+        <>
+          {onDelete && (
+            <ToolButton
+              size="header"
+              icon="trash"
+              label="Delete chat"
+              shortcut={deleteShortcut}
+              onClick={onDelete}
+            />
+          )}
+          <ToolButton
+            size="header"
+            icon="plus"
+            label="New chat"
+            shortcut={newShortcut}
+            onClick={onNew}
+          />
+        </>
       }
     >
       <PanelTogglePresenter

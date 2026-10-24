@@ -46,6 +46,15 @@ export function registerOutbox(
 
   // Set once the outbox exists; its constructor reports nothing.
   let publish = () => undefined as void;
+  // Windows move pages and selections from a key to its next (null: gone).
+  const announce = (from: string, to: string | null) => {
+    const now = stores.get('issues.renamed');
+    const seq = now.seq + 1;
+    stores.set('issues.renamed', {
+      seq,
+      recent: [...now.recent, { seq, from, to }].slice(-RECENT_RENAMES),
+    });
+  };
   const outbox = new Outbox({
     db,
     outbox: createOutboxRepository(db),
@@ -92,15 +101,13 @@ export function registerOutbox(
         if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
       }, REFUSED_TOAST_MS);
     },
-    discarded: (keys) => void commands.run('tabs.forget', { keys }),
+    discarded: (keys) => {
+      void commands.run('tabs.forget', { keys });
+      for (const key of keys) announce(key, null);
+    },
     renamed: (from, to) => {
       void commands.run('tabs.renameIssue', { from, to });
-      const now = stores.get('issues.renamed');
-      const seq = now.seq + 1;
-      stores.set('issues.renamed', {
-        seq,
-        recent: [...now.recent, { seq, from, to }].slice(-RECENT_RENAMES),
-      });
+      announce(from, to);
     },
   });
 

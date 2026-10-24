@@ -118,14 +118,16 @@ export function WindowFrameContainer() {
   const [logTime, setLogTime] = useState<LogTimeRequest | null>(null);
   const [newIssue, setNewIssue] = useState<NewIssueRequest | null>(null);
   // An issue created in the app got its Jira key: its page and selection
-  // follow (its tab moves in main).
+  // follow (its tab moves in main); a draft discarded: they go.
   const renamed = useStore('issues.renamed');
   // Those before this window opened aren't its to apply.
   const renamedSeen = useRef(renamed.seq);
   useEffect(() => {
     for (const { seq, from, to } of renamed.recent) {
       if (seq <= renamedSeen.current) continue;
-      navigation.rename(issuePage(from), issuePage(to));
+      // Gone (a draft discarded): its page leaves the history.
+      if (to === null) navigation.remove([issuePage(from)]);
+      else navigation.rename(issuePage(from), issuePage(to));
       const cursor = readIssueCursor();
       if (cursor.key === from) setIssueCursor({ ...cursor, key: to });
     }

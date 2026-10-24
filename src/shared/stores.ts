@@ -88,11 +88,12 @@ export interface StoreMap {
    * Issues created in the app that got their Jira key, the latest few,
    * numbered: each window moves pages and selections from the temporary key
    * for those it hasn't applied yet (a window opened later skips them). A
-   * list, so two quick renames never merge into one notice.
+   * list, so two quick renames never merge into one notice. `to` null: the
+   * issue is gone (a draft discarded): its pages and selection go.
    */
   'issues.renamed': {
     seq: number;
-    recent: { seq: number; from: string; to: string }[];
+    recent: { seq: number; from: string; to: string | null }[];
   };
   /** Changes made in the app that Jira hasn't taken yet (docs/data-layer.md › Outbox). */
   outbox: OutboxStatus;

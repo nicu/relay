@@ -99,6 +99,12 @@ export function AssistantChatContainer({
       keyLink={key ? linkFor(key) : undefined}
       onNew={() => void runCommand('assistant.newConversation', undefined)}
       newShortcut={shortcutFor('assistant.newConversation')}
+      onDelete={
+        id && detail
+          ? () => void runCommand('assistant.deleteConversation', undefined)
+          : undefined
+      }
+      deleteShortcut={shortcutFor('assistant.deleteConversation')}
       historyOpen={historyOpen}
       onToggleHistory={() =>
         void runCommand('assistant.toggleHistory', undefined)

@@ -183,7 +183,10 @@ export function AssistantPageContainer() {
     if (!summary) return;
     const index = ordered.indexOf(summary);
     const next = ordered[index + 1] ?? ordered[index - 1];
-    void remove.run({ ids: [summary.conversation.id] });
+    void remove.run({
+      ids: [summary.conversation.id],
+      reopen: summary.conversation.id,
+    });
     open(next && next !== summary ? next.conversation.id : null);
   };
   useCommandHandler(

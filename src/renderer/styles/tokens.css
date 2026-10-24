@@ -359,6 +359,8 @@
   --attachment-play: 32px;
   --radius-attachment: 6px;
   --viewer-scrim: rgba(8, 8, 10, 0.9);
+  /* Windows' caption buttons over the viewer: its scrim, opaque. */
+  --viewer-caption: #0d0d10;
   --viewer-ink: #f2f2f4;
   --viewer-muted: rgba(242, 242, 244, 0.6);
   --viewer-button: rgba(255, 255, 255, 0.1);

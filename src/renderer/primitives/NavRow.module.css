@@ -55,6 +55,7 @@
 
 .active {
   background: var(--sel);
+  box-shadow: var(--raised-accent-sm);
   color: var(--on-sel);
 }
 

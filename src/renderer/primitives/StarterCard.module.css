@@ -7,7 +7,7 @@
   border: 0;
   border-radius: var(--radius-card);
   background: var(--side);
-  box-shadow: 0 0 0 var(--hairline) var(--line);
+  box-shadow: var(--edge);
   color: var(--text);
   font-size: var(--text-control);
   text-align: left;

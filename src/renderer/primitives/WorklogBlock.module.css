@@ -8,6 +8,7 @@
   /* Its content fits itself to the block's width (side-by-side lanes). */
   container-type: inline-size;
   border-radius: var(--radius-block);
+  box-shadow: var(--raised-sm-only);
   color: var(--text);
   font-size: var(--text-small);
   line-height: 1.35;

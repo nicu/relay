@@ -1,4 +1,5 @@
 import type { DragEvent, ReactNode } from 'react';
+import { shownKey } from '../../shared/new-issue';
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import { Badge } from './Badge';
 import { Disclosure } from './Disclosure';
@@ -154,7 +155,7 @@ export function SideRow({
       {!compact && issueKey && (
         <span className={styles.keyGroup}>
           {keyLead}
-          <span className={styles.key}>{issueKey}</span>
+          <span className={styles.key}>{shownKey(issueKey)}</span>
         </span>
       )}
       {!compact && <span className={styles.label}>{label}</span>}

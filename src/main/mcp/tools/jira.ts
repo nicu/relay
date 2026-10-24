@@ -117,6 +117,47 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
     return ok({ ...(result.data as object), local: after(), jira: JIRA_SYNC });
   };
 
+  /**
+   * A rich-text custom field (Testing instructions), by its name or id: the
+   * issue's own edit screen's, else the site's (a draft has no screen yet).
+   */
+  const setRichField = (
+    caller: McpCaller,
+    key: string,
+    asked: string,
+    value: unknown,
+  ) => {
+    const own = runQuery(deps.queries, 'issueRichFields', { key }).data;
+    const site = runQuery(deps.queries, 'richTextFields', {}).data;
+    const field = [...own, ...site].find(
+      (f) => f.id === asked || same(f.name, asked),
+    );
+    if (!field) {
+      throw new Error(
+        `No field "${asked}". It takes ${FIELDS.join(', ')}${site.length ? `, or a rich-text field: ${site.map((f) => f.name).join(', ')}` : ''}.`,
+      );
+    }
+    if (value !== null && typeof value !== 'string') {
+      throw new Error(`${field.name} takes Markdown text, or null.`);
+    }
+    const text = value === null || !value.trim() ? null : value;
+    return write(
+      caller,
+      {
+        tool: 'set_field',
+        args: { key, field: asked, value },
+        call: {
+          mutation: 'issueSetField',
+          params: { key, field: field.id, value: text },
+        },
+        summary: text
+          ? `Set the ${field.name} of ${key}: ${quote(text)}`
+          : `Clear the ${field.name} of ${key}`,
+      },
+      () => ({ key, field: field.name, value: text }),
+    );
+  };
+
   const unchanged = (message: string) =>
     ok({ status: 'done', message: `Nothing to change: ${message}` });
 
@@ -550,17 +591,26 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       // Any caller on a draft; on others it needs write mode (in `write`).
       mode: 'local',
       description:
-        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog), `startDate` (YYYY-MM-DD), `reporter` (an account id, from find_people) or `fixVersions` (a list of the project's version names or ids; replaces them). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (DRAFT-…) it just changes the draft, so fill a draft's fields with it.",
+        "Changes one field of an issue: `summary` (the title), `description` (Markdown), `labels` (a list, or one string split on spaces and commas), `duedate` (YYYY-MM-DD), `priority` (name or id, from get_issue's `priorityChoices`), `points` (story points, a number), `epic` (key or name, from `epicChoices`) or `sprint` (an open sprint's name or id; null: the backlog), `startDate` (YYYY-MM-DD), `reporter` (an account id, from find_people) or `fixVersions` (a list of the project's version names or ids; replaces them); or a rich-text field by its name or id (Testing instructions, Acceptance criteria: Markdown). null clears it (not the title). Changes the app at once and syncs to Jira in the background. May wait for approval; on a draft issue (DRAFT-…) it just changes the draft, so fill a draft's fields with it.",
       input: {
         key: issueKey,
-        field: z.enum(FIELDS).describe('Which field.'),
+        field: z
+          .string()
+          .min(1)
+          .describe(
+            `Which field: ${FIELDS.join(', ')}, or a rich-text field's name or id.`,
+          ),
         value: z
           .union([z.string(), z.array(z.string()), z.number(), z.null()])
           .describe('The new value, or null to clear it.'),
       },
-      run: async ({ key, field, value }, caller) => {
+      run: async ({ key, field: asked, value }, caller) => {
         const issue = details(key);
         const { key: upper } = issue.issue;
+        if (!(FIELDS as readonly string[]).includes(asked)) {
+          return setRichField(caller, upper, asked, value);
+        }
+        const field = asked as (typeof FIELDS)[number];
         const sprints =
           field === 'sprint' && value !== null
             ? ((

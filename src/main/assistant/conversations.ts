@@ -7,6 +7,7 @@
 // / `conversation_messages`. Rules run recipes headless through
 // `assistant.runRecipe` and watch `assistant.turns` for theirs finishing.
 
+import { isDraftIssueKey } from '../../shared/new-issue';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { utilityProcess, type UtilityProcess } from 'electron';
@@ -126,6 +127,19 @@ const DATA_TOOLS_LEFT_OUT = new Set([
  * Write tools a conversation never gets even with write access: rules are
  * its own (`rules_propose`'s card), tabs are app plumbing.
  */
+/**
+ * A draft issue's chat: the tools that read and fill it (on a draft they
+ * run at once, change nothing in Jira and need no approval).
+ */
+const DRAFT_TOOLS = new Set([
+  'get_issue',
+  'set_field',
+  'assign_issue',
+  'add_comment',
+  'find_people',
+  'search_issues',
+]);
+
 const WRITE_TOOLS_LEFT_OUT = (name: string) =>
   name.startsWith(RULE_TOOL_PREFIX) || name.startsWith('tabs_');
 
@@ -739,6 +753,10 @@ export function registerConversations(
         throw new TurnError(`${key} isn't in Relay yet. Open it first.`);
       const issue = gatherIssueContext(deps.queries, key, parts);
       instructions = (withCode) => issueInstructions(issue, key, withCode);
+      // A draft's chat fills its fields.
+      if (isDraftIssueKey(key)) {
+        tools = dataTools().filter((tool) => DRAFT_TOOLS.has(tool.name));
+      }
       const reads = parts.filter(
         (part): part is NonNullable<DraftBasis['reads']>[number] =>
           part !== 'code',
@@ -780,8 +798,10 @@ export function registerConversations(
       !!repoIssue ||
       conversation.scope?.kind === 'issues' ||
       conversation.scope?.kind === 'epic';
+    // A draft has no code yet: nothing names its key.
     const wantsCode =
-      (prefs.useCode &&
+      (!(key && isDraftIssueKey(key)) &&
+        prefs.useCode &&
         (!recipe || (aboutIssues && recipeReadsCode(recipe)))) ||
       (!repoIssue && parts.includes('code'));
     if (wantsCode && !withoutCode(choice)) {

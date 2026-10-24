@@ -4,6 +4,7 @@
 // (an issue or a general conversation's scope) and the code found for the
 // issue's key.
 
+import { isDraftIssueKey } from '../../shared/new-issue';
 import type { ConversationScope } from '../../shared/conversations';
 import type { DraftTarget, Recipe } from '../../shared/recipes';
 import { trimText } from './context';
@@ -36,6 +37,8 @@ const ISSUE_ROLE = `You are the Assistant in Relay, a Jira app. You help the use
 
 const ISSUE_ROLE_NO_CODE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below. You have no access to its code: work from the issue, its fields, comments and epic.`;
 
+const DRAFT_ROLE = `You are the Assistant in Relay, a Jira app. You help the user write one draft issue, shown below: it is only in Relay, not in Jira, until the user publishes it, and has no code yet. When asked to fill or change it, do it with the tools, never only in words: set_field for the title, description, labels, due date, priority, points, epic, sprint, start date, reporter, fix versions and rich-text fields (Testing instructions…), assign_issue for the assignee (find_people for someone's account id, or "me"), add_comment for a comment. On a draft they apply at once, need no approval and change nothing in Jira. Say what you set, briefly.`;
+
 const GENERAL_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with their Jira work, described below. Read it with the tools: they answer from what Relay holds, and some reach Jira.`;
 
 /** What a general conversation may change (Settings › Assistant › Changes). */
@@ -51,7 +54,8 @@ const TIMESHEET = `To fill the user's timesheet: generate_timesheet_drafts for t
 /**
  * The system prompt of an issue's conversation: role, rules, the issue.
  * `withCode` false: no repository is linked, so the answer comes from Jira
- * only and the role says so.
+ * only and the role says so. A draft's (`DRAFT-…`): help write it, with
+ * the tools that fill its fields.
  */
 export function issueInstructions(
   issue: IssueContext | null,
@@ -59,7 +63,11 @@ export function issueInstructions(
   withCode = true,
 ) {
   return [
-    withCode ? ISSUE_ROLE : ISSUE_ROLE_NO_CODE,
+    isDraftIssueKey(key)
+      ? DRAFT_ROLE
+      : withCode
+        ? ISSUE_ROLE
+        : ISSUE_ROLE_NO_CODE,
     RULES,
     RULE_STEPS,
     issue

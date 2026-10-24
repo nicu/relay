@@ -1110,10 +1110,14 @@ export class Outbox {
     issueDetails.onSynced((keys) => this.reapply(keys));
     issues.onSynced((keys) => {
       this.reapply(keys);
-      // A list replaced from Jira leaves out the issues it doesn't have yet.
-      for (const op of this.deps.outbox.all()) {
-        if (op.kind === 'issue.create') this.kinds[op.kind].apply(op);
-      }
+      // A list replaced from Jira leaves out the issues it doesn't have
+      // yet: they go back, each with its later changes over it (the create
+      // alone would put back a draft's first state, its fields lost).
+      const created = this.deps.outbox
+        .all()
+        .filter((op) => op.kind === 'issue.create')
+        .map((op) => op.issueKey);
+      if (created.length > 0) this.reapply(created);
     });
     worklogs.onSynced(() => this.reapplyWorklogs());
   }

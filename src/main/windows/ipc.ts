@@ -71,7 +71,12 @@ export function registerWindowIpc(
     const frame = frameOf(event.sender);
     // The spotlight keeps a clear background: its glass shows through.
     if (frame.kind !== 'spotlight') win.setBackgroundColor(colors.background);
-    if (frame.platform === 'windows' && frame.captions === 'overlay') {
+    // The spotlight has no title bar, so no overlay to tint (Windows throws).
+    if (
+      frame.kind !== 'spotlight' &&
+      frame.platform === 'windows' &&
+      frame.captions === 'overlay'
+    ) {
       win.setTitleBarOverlay({
         color: colors.surface,
         symbolColor: colors.symbol,

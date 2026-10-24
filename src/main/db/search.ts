@@ -342,11 +342,14 @@ export function createSearchRepository(
       if (!plan.match && plan.where.length === 0) return [];
       const typed = text.trim();
       const plain = parsed.terms.every((term) => term.kind === 'text');
+      // A draft's key as typed: d1, d-1, D-1 all find D-1 (and D-10…).
+      const draft = /^d-?(\d+)$/i.exec(typed);
+      const prefix = draft ? `D-${draft[1]}` : typed.replace(/_/g, '\\_');
       const byKey =
-        plain && KEY_PREFIX.test(typed)
+        plain && (draft || KEY_PREFIX.test(typed))
           ? (
               selectKeyPrefix.all({
-                prefix: `${typed.replace(/_/g, '\\_')}%`,
+                prefix: `${prefix}%`,
                 limit,
               }) as unknown as IssueRow[]
             ).map(toIssue)

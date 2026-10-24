@@ -1286,7 +1286,8 @@
  * OKLCH: surfaces are near-greys leaning to its hue, each at a fixed
  * lightness, so contrast holds whatever the seed; the accent is the seed's
  * hue at a fixed lightness, its strength capped so a loud seed stays
- * calm. Status colours stay as Paper's and Graphite's. After the accents:
+ * calm. Status colours are Paper's and Graphite's with a little of the
+ * seed mixed in (12%), so they sit with it and still read. After the accents:
  * the seed replaces them.
  */
 :root[data-theme='dynamic'] {
@@ -1324,13 +1325,13 @@
   --rest-tint: rgba(0, 0, 0, 0.025);
   --on-sel: #ffffff;
   --turn: oklch(from var(--seed) 0.45 min(c, 0.15) h);
-  --ok: #2f8a5b;
+  --ok: color-mix(in oklch, #2f8a5b 88%, var(--seed));
   --ok-soft: rgba(47, 138, 91, 0.11);
-  --bad: #c93c3c;
+  --bad: color-mix(in oklch, #c93c3c 88%, var(--seed));
   --bad-soft: rgba(201, 60, 60, 0.09);
-  --rev: #6a54b8;
+  --rev: color-mix(in oklch, #6a54b8 88%, var(--seed));
   --rev-soft: rgba(106, 84, 184, 0.1);
-  --info: #a47a06;
+  --info: color-mix(in oklch, #a47a06 88%, var(--seed));
   --info-soft: rgba(164, 122, 6, 0.1);
   --pin: #c99a10;
   --on-status: #ffffff;
@@ -1411,13 +1412,13 @@
   --rest-tint: rgba(255, 255, 255, 0.02);
   --on-sel: oklch(from var(--seed) 0.22 0.05 h);
   --turn: oklch(from var(--seed) 0.82 min(c, 0.12) h);
-  --ok: #4cb782;
+  --ok: color-mix(in oklch, #4cb782 88%, var(--seed));
   --ok-soft: rgba(76, 183, 130, 0.14);
-  --bad: #eb5757;
+  --bad: color-mix(in oklch, #eb5757 88%, var(--seed));
   --bad-soft: rgba(235, 87, 87, 0.14);
-  --rev: #9b87e0;
+  --rev: color-mix(in oklch, #9b87e0 88%, var(--seed));
   --rev-soft: rgba(155, 135, 224, 0.15);
-  --info: #e2b93b;
+  --info: color-mix(in oklch, #e2b93b 88%, var(--seed));
   --info-soft: rgba(226, 185, 59, 0.14);
   /* A pinned issue's star. */
   --pin: #e8b931;

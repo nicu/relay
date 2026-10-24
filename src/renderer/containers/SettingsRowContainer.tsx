@@ -19,6 +19,7 @@ import type { McpStatus } from '../../shared/mcp';
 import type { ThemePreference } from '../../shared/window-frame';
 import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
+import { isDarkTheme, useResolvedTheme } from '../hooks/useTheme';
 import { SettingsAccountPresenter } from '../presenters/SettingsAccountPresenter';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsDaysPresenter } from '../presenters/SettingsDaysPresenter';
@@ -197,6 +198,7 @@ export function SettingsRowContainer({
   onClose: () => void;
 }) {
   const theme = useStore('app.theme');
+  const { theme: resolvedTheme } = useResolvedTheme();
   const connection = useStore('jira.connection');
   const mcpStatus = useStore('mcp.status');
   const feed = useStore('calendar.feed');
@@ -243,7 +245,16 @@ export function SettingsRowContainer({
         <SeedPicker
           label={row.label}
           value={prefs.seed}
-          onChange={(value) => void setPref('seed', value)}
+          onChange={(value) => {
+            void setPref('seed', value);
+            // Only the Dynamic themes use it: picking one shows it, in the
+            // Dynamic theme as light or dark as the one shown.
+            if (!resolvedTheme.startsWith('dynamic')) {
+              void runCommand('app.setTheme', {
+                theme: isDarkTheme(resolvedTheme) ? 'dynamic-dark' : 'dynamic',
+              });
+            }
+          }}
         />,
       );
 

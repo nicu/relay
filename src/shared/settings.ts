@@ -89,6 +89,11 @@ export interface Preferences {
   // Appearance
   /** The accent colour (selection, primary actions): `ACCENTS`. */
   accent: Accent;
+  /**
+   * The Dynamic themes' seed (`#rrggbb`): every colour they use is derived
+   * from it (tokens.css › Dynamic).
+   */
+  seed: string;
   density: 'compact' | 'comfortable';
   fontSize: 12 | 13 | 14;
   sidebarEpics: boolean;
@@ -202,6 +207,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   daysOff: [],
   autoUpdate: true,
   accent: 'indigo',
+  seed: '#5e6ad2',
   density: 'compact',
   fontSize: 13,
   sidebarEpics: true,
@@ -446,6 +452,10 @@ export function normalizePreferences(value: unknown): Preferences {
     daysOff: normalizeDaysOff(v.daysOff),
     autoUpdate: bool(v.autoUpdate, d.autoUpdate),
     accent: oneOf(v.accent, ACCENTS, d.accent),
+    seed:
+      typeof v.seed === 'string' && /^#[0-9a-f]{6}$/i.test(v.seed)
+        ? v.seed.toLowerCase()
+        : d.seed,
     density: oneOf(v.density, ['compact', 'comfortable'], d.density),
     fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
@@ -571,6 +581,8 @@ export type SettingControl =
   | { type: 'schedule'; pref: 'digest' }
   /** The theme cards (store `app.theme`). */
   | { type: 'themes' }
+  /** The Dynamic themes' colour (preference `seed`): presets and any colour. */
+  | { type: 'seed' }
   /** The Jira account card. */
   | { type: 'account' }
   /** The keymap editor: every bindable command, grouped. */
@@ -873,9 +885,18 @@ export const SETTINGS: SettingsSection[] = [
             control: { type: 'themes' },
           },
           {
+            id: 'appearance.seed',
+            label: 'Dynamic colour',
+            paletteLabel: 'Dynamic theme colour',
+            description:
+              'The Dynamic themes derive every colour from this one: surfaces lean to its hue, the accent is it.',
+            control: { type: 'seed' },
+          },
+          {
             id: 'appearance.accent',
             label: 'Accent',
-            description: 'Selection, primary buttons and highlights.',
+            description:
+              'Selection, primary buttons and highlights. The Dynamic themes use their own colour instead.',
             control: {
               type: 'segmented',
               pref: 'accent',

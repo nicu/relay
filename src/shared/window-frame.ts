@@ -36,7 +36,9 @@ export type ThemePreference =
   | 'graphite'
   | 'paper'
   | 'clay'
-  | 'clay-dark';
+  | 'clay-dark'
+  | 'dynamic'
+  | 'dynamic-dark';
 
 export interface ChromeColors {
   themeSource: 'system' | 'dark' | 'light';

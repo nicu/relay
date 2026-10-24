@@ -31,6 +31,8 @@ const THEMES: { theme: ThemePreference; label: string }[] = [
   { theme: 'paper', label: 'Paper' },
   { theme: 'clay', label: 'Clay' },
   { theme: 'clay-dark', label: 'Clay Dark' },
+  { theme: 'dynamic', label: 'Dynamic' },
+  { theme: 'dynamic-dark', label: 'Dynamic Dark' },
 ];
 
 /**

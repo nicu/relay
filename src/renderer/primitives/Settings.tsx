@@ -169,7 +169,9 @@ export type ThemePreview =
   | 'graphite'
   | 'paper'
   | 'clay'
-  | 'clay-dark';
+  | 'clay-dark'
+  | 'dynamic'
+  | 'dynamic-dark';
 
 /** A theme to pick: a miniature window in its colours, then a radio and name. */
 export function SettingsThemeCard({

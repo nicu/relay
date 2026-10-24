@@ -1,0 +1,68 @@
+import styles from './SeedPicker.module.css';
+
+/** Seeds to start from: hues around the wheel, each calm enough as a seed. */
+const PRESETS = [
+  { name: 'Indigo', value: '#5e6ad2' },
+  { name: 'Blue', value: '#2f7fd8' },
+  { name: 'Teal', value: '#0f8b8d' },
+  { name: 'Green', value: '#2e9e5b' },
+  { name: 'Olive', value: '#7d8a2e' },
+  { name: 'Amber', value: '#d69a1f' },
+  { name: 'Orange', value: '#e0663a' },
+  { name: 'Rose', value: '#d9485f' },
+  { name: 'Magenta', value: '#c2549d' },
+  { name: 'Violet', value: '#8a5cd1' },
+  { name: 'Brown', value: '#8b6b4a' },
+  { name: 'Slate', value: '#5b6b7a' },
+];
+
+/**
+ * A colour to derive a theme from (the Dynamic themes' seed): a swatch per
+ * preset, then any colour from the system's picker. The swatches show the
+ * colours themselves, so they're the one place a primitive paints a value
+ * it's given.
+ */
+export function SeedPicker({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  /** `#rrggbb`. */
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const custom = !PRESETS.some((preset) => preset.value === value);
+  return (
+    <div className={styles.picker} role="radiogroup" aria-label={label}>
+      {PRESETS.map((preset) => (
+        <button
+          key={preset.value}
+          type="button"
+          role="radio"
+          aria-checked={preset.value === value}
+          aria-label={preset.name}
+          title={preset.name}
+          className={styles.swatch}
+          style={{ background: preset.value }}
+          onClick={() => onChange(preset.value)}
+        />
+      ))}
+      <label
+        className={`${styles.swatch} ${styles.custom}`}
+        title="Any colour"
+        aria-checked={custom}
+        role="radio"
+        style={custom ? { background: value } : undefined}
+      >
+        <input
+          type="color"
+          className={styles.input}
+          aria-label="Any colour"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </label>
+    </div>
+  );
+}

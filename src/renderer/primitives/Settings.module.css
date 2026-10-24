@@ -268,6 +268,38 @@
   background: var(--preview-clay-dark-line);
 }
 
+.dynamic .previewSide {
+  background: var(--preview-dynamic-side);
+}
+
+.dynamic .previewMain {
+  background: var(--preview-dynamic-area);
+}
+
+.dynamic .previewBar {
+  background: var(--preview-dynamic-bar);
+}
+
+.dynamic .previewLine {
+  background: var(--preview-dynamic-line);
+}
+
+.dynamic-dark .previewSide {
+  background: var(--preview-dynamic-dark-side);
+}
+
+.dynamic-dark .previewMain {
+  background: var(--preview-dynamic-dark-area);
+}
+
+.dynamic-dark .previewBar {
+  background: var(--preview-dynamic-dark-bar);
+}
+
+.dynamic-dark .previewLine {
+  background: var(--preview-dynamic-dark-line);
+}
+
 .themeName {
   display: flex;
   align-items: center;

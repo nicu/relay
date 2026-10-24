@@ -889,7 +889,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Dynamic colour',
             paletteLabel: 'Dynamic theme colour',
             description:
-              'The Dynamic themes derive every colour from this one: surfaces lean to its hue, the accent is it.',
+              'The Dynamic themes derive every colour from this one: surfaces lean to its hue, the accent is it. Picking one switches to Dynamic.',
             control: { type: 'seed' },
           },
           {

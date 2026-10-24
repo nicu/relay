@@ -87,6 +87,25 @@ function termText(term: SearchTerm, scope?: SearchScope): string {
 }
 
 /**
+ * Typed text as its plain words (`ana pop`) and the rest (operators,
+ * negations), so a pill picked after typing takes the words as its value.
+ */
+export function splitWords(text: string): { words: string; rest: string } {
+  const terms = parseSearch(text).terms;
+  const isWord = (term: SearchTerm) => term.kind === 'text' && !term.negated;
+  return {
+    words: terms
+      .filter(isWord)
+      .map((term) => (term as { text: string }).text)
+      .join(' '),
+    rest: terms
+      .filter((term) => !isWord(term))
+      .map((term) => termText(term))
+      .join(' '),
+  };
+}
+
+/**
  * The query the pills and the typed text make: the pills' operators first
  * and the typed words last, so the word being typed still matches as a
  * prefix; with a scope, each plain word goes there (`comment:refresh

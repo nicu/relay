@@ -36,6 +36,7 @@ import {
   PERSON_PILLS,
   pillQuery,
   SCOPES,
+  splitWords,
   withoutLast,
   type PersonOperator,
   type PickedPerson,
@@ -248,9 +249,18 @@ export function QuickOpenContainer({
     } else if (kind === 'person') {
       const operator = value as PersonOperator;
       if (picking) endPicking();
+      // Words typed first are who: By with `ana` typed is by:ana.
+      const typedWords = picking ? null : splitWords(query);
       if (pills.people[operator]) {
         const { [operator]: _, ...rest } = pills.people;
         setPills({ ...pills, people: rest });
+      } else if (typedWords?.words) {
+        const name = typedWords.words;
+        setPills({
+          ...pills,
+          people: { ...pills.people, [operator]: { value: name, name } },
+        });
+        setQuery(typedWords.rest && `${typedWords.rest} `);
       } else if (picking?.operator !== operator) {
         setPicking({ operator, words: picking?.words ?? query });
         setQuery('');
@@ -382,30 +392,28 @@ export function QuickOpenContainer({
       title: 'Search operators',
       rows: operatorRows,
     };
-    // Plain words, no place for them yet: offer the places, as rows.
-    const where: Row[] =
-      words && !pills.scope
-        ? [
-            ...SCOPES.map((scope): Row => ({
-              id: `where:${scope.id}`,
+    // Plain words: what they could be, as rows (the pills, by keyboard).
+    const shownWords = splitWords(typed).words;
+    const where: Row[] = shownWords
+      ? [
+          ...(pills.scope ? [] : SCOPES).map((scope): Row => ({
+            id: `where:${scope.id}`,
+            key: '',
+            icon: 'filter',
+            label: `“${shownWords}” in ${scope.label.toLowerCase()}`,
+            pill: `scope:${scope.id}`,
+          })),
+          ...PERSON_PILLS.filter((pill) => !pills.people[pill.id]).map(
+            (pill): Row => ({
+              id: `where:${pill.id}`,
               key: '',
-              icon: 'filter',
-              label: `“${words}” in ${scope.label.toLowerCase()}`,
-              pill: `scope:${scope.id}`,
-            })),
-            ...(pills.people.by
-              ? []
-              : [
-                  {
-                    id: 'where:by',
-                    key: '',
-                    icon: 'filter' as const,
-                    label: `“${words}” in comments by someone…`,
-                    pill: 'person:by',
-                  },
-                ]),
-          ]
-        : [];
+              icon: 'person',
+              label: `${pill.title} “${shownWords}”`,
+              pill: `person:${pill.id}`,
+            }),
+          ),
+        ]
+      : [];
     const completing = /\S*:\S*$/.test(query);
     sections.push(
       ...(completing ? [operatorSection] : []),
@@ -432,10 +440,6 @@ export function QuickOpenContainer({
       return;
     }
     if (row.pill) {
-      // Comments by someone…: the words become comment words, then who.
-      if (row.pill === 'person:by') {
-        setPills({ ...pills, scope: 'comment' });
-      }
       togglePill(row.pill);
       return;
     }

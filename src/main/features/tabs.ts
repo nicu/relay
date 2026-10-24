@@ -1,3 +1,4 @@
+import { isLocalIssueKey } from '../../shared/new-issue';
 import { randomUUID } from 'node:crypto';
 import type { Issue } from '../../shared/data/models';
 import {
@@ -68,6 +69,23 @@ export function registerTabs(
 ): TabsFeature {
   const { commands, stores, settings } = context;
   let state = normalizeTabs(settings.get('issues.tabs'));
+  // Tabs of drafts or new issues no longer stored (discarded before their
+  // tabs closed with them) go: Jira never had them.
+  {
+    const local = [
+      ...state.tabs.map((tab) => tab.key),
+      ...state.recent.map((entry) => entry.key),
+    ].filter(isLocalIssueKey);
+    const stored = data.issues.byKeys(local);
+    const gone = new Set(local.filter((key) => !stored.has(key)));
+    if (gone.size > 0) {
+      state = {
+        ...closeTabs(state, [...gone]),
+        recent: state.recent.filter((entry) => !gone.has(entry.key)),
+      };
+      settings.set('issues.tabs', state);
+    }
+  }
   // The preview slot (preference `issuePreview`): an issue shown without a
   // tab. In memory only; a tab for it (opened, pinned) empties it.
   let preview: string | null = null;

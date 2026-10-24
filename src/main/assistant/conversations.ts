@@ -128,16 +128,21 @@ const DATA_TOOLS_LEFT_OUT = new Set([
  * its own (`rules_propose`'s card), tabs are app plumbing.
  */
 /**
- * A draft issue's chat: the tools that read and fill it (on a draft they
- * run at once, change nothing in Jira and need no approval).
+ * Every issue's chat makes issue drafts from it (follow-ups, a split) and
+ * fills them; a draft's own chat fills itself the same way. On a draft
+ * these run at once, change nothing in Jira and need no approval; on any
+ * other issue the field tools follow Settings › Assistant › Changes.
  */
 const DRAFT_TOOLS = new Set([
   'get_issue',
+  'search_issues',
+  'find_people',
+  'create_issue_draft',
+  'list_issue_drafts',
+  'discard_issue_drafts',
   'set_field',
   'assign_issue',
   'add_comment',
-  'find_people',
-  'search_issues',
 ]);
 
 const WRITE_TOOLS_LEFT_OUT = (name: string) =>
@@ -753,10 +758,8 @@ export function registerConversations(
         throw new TurnError(`${key} isn't in Relay yet. Open it first.`);
       const issue = gatherIssueContext(deps.queries, key, parts);
       instructions = (withCode) => issueInstructions(issue, key, withCode);
-      // A draft's chat fills its fields.
-      if (isDraftIssueKey(key)) {
-        tools = dataTools().filter((tool) => DRAFT_TOOLS.has(tool.name));
-      }
+      // Issue drafts: made from any issue's chat, a draft's own filled.
+      tools = dataTools().filter((tool) => DRAFT_TOOLS.has(tool.name));
       const reads = parts.filter(
         (part): part is NonNullable<DraftBasis['reads']>[number] =>
           part !== 'code',

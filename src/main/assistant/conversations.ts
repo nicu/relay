@@ -793,7 +793,7 @@ export function registerConversations(
         // The user is asked; a rule's turn can't be, so it fails.
         if (origin.kind === 'app') throw new RepoMissing(project);
         throw new TurnError(
-          'No repository is linked. Add one in Settings › Model › Repositories.',
+          'No repository is linked. Add one in Settings › Repositories.',
           'no-repo',
         );
       }

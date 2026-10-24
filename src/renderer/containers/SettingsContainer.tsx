@@ -57,6 +57,7 @@ const ICONS: Record<SettingsSectionId, IconName> = {
   jira: 'sync',
   flow: 'flow',
   timesheet: 'calendar',
+  repositories: 'repo',
   assistant: 'sparkle',
   model: 'sparkle',
   integrations: 'plug',

@@ -591,7 +591,10 @@ export interface CommandMap {
   'tabs.toggleGroupByEpic': Spec;
   // Issue tabs (window).
   /** Closes the shown issue's tab; with none shown, the window (⌘W). */
+  /** Closes the shown issue's tab (none shown: nothing). */
   'tabs.closeActive': Spec;
+  /** Closes the window it's run from (the spotlight: hides it). */
+  'window.close': Spec;
   'tabs.next': Spec;
   'tabs.previous': Spec;
   /** Pins or unpins the shown issue (its page, or the one in the panel). */
@@ -1079,6 +1082,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Close Tab',
     palette: { section: 'tabs' },
   },
+  'window.close': { host: 'main', title: 'Close Window' },
   'tabs.next': {
     host: 'window',
     title: 'Next Tab',

@@ -15,25 +15,28 @@ import { openIssueLinks } from './useTabs';
  * The window's tab handlers (⌘W, next / previous, a group's commands), and
  * the history kept in step with the tabs: main hears the page shown, undo
  * revisits pages, closed tabs leave the history. `onEditGroup` opens a
- * group's editor; `onCloseWindow` is ⌘W with no tab shown.
+ * group's editor.
  */
 export function useTabCommands({
   navigation,
   tabs,
   activeIssue,
   onEditGroup,
-  onCloseWindow,
 }: {
   navigation: ReturnType<typeof useNavigation>;
   tabs: TabsView;
   activeIssue: string | null;
   onEditGroup: (id: string) => void;
-  onCloseWindow: () => void;
 }) {
-  useCommandHandler('tabs.closeActive', () => {
-    if (activeIssue) void runCommand('tabs.close', { keys: [activeIssue] });
-    else onCloseWindow();
-  });
+  // Only with a tab shown, so ⌘K doesn't offer it otherwise; the window
+  // has its own command (⌘W).
+  useCommandHandler(
+    'tabs.closeActive',
+    () => {
+      if (activeIssue) void runCommand('tabs.close', { keys: [activeIssue] });
+    },
+    !!activeIssue,
+  );
   const stepTab = (step: 1 | -1) => {
     const keys = tabs.tabs.map((tab) => tab.key);
     if (keys.length === 0) return;

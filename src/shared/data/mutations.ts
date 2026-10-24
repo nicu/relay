@@ -106,7 +106,7 @@ export interface MutationMap {
   /**
    * Creates an issue, through the outbox: shown at once under `key`, the
    * caller's temporary key (`NEW-…`, shared/new-issue.ts), which becomes
-   * Jira's when it's created. A `DRAFT-…` key makes a draft instead: held
+   * Jira's when it's created. A `D-…` (D-1, D-2) key makes a draft instead: held
    * until `issueDraftPublish`, nothing of it reaching Jira before.
    */
   issueCreate: Spec<{

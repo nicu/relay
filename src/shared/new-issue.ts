@@ -2,12 +2,15 @@
 // (`NEW-` and upper-case hex, like any key once upper-cased, never a Jira key, so no sync asks Jira for it), shown as
 // "New" until Jira gives the real one (docs/data-layer.md › Outbox).
 //
-// A draft is one held back until it's published: `DRAFT-` and hex, shown
-// as "Draft". Nothing of it goes to Jira; publishing renames it to `NEW-`
-// with the same hex, and it goes as a new issue does.
+// A draft is one held back until it's published: `D-` and a number (D-1,
+// D-2), never reused, so drafts can name each other ("blocked by D-2") and
+// agents can tell them apart; never a Jira key either (a project's key has
+// two letters at least). Nothing of it goes to Jira; publishing renames it
+// to a `NEW-` key, and it goes as a new issue does. (`DRAFT-` and hex: the
+// first drafts' keys, still read.)
 
 const NEW_KEY = /^NEW-[0-9A-F]{8}$/;
-const DRAFT_KEY = /^DRAFT-[0-9A-F]{8}$/;
+const DRAFT_KEY = /^(?:D-[1-9]\d*|DRAFT-[0-9A-F]{8})$/;
 
 export const isNewIssueKey = (key: string) => NEW_KEY.test(key);
 
@@ -17,30 +20,21 @@ export const isDraftIssueKey = (key: string) => DRAFT_KEY.test(key);
 export const isLocalIssueKey = (key: string) =>
   isNewIssueKey(key) || isDraftIssueKey(key);
 
-const hex = () =>
-  crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
-
 /** A fresh temporary key, made by whoever creates the issue. */
 export function newIssueKey() {
-  return `NEW-${hex()}`;
+  return `NEW-${crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
 }
 
-/** A fresh draft's key. */
-export function draftIssueKey() {
-  return `DRAFT-${hex()}`;
-}
+/** The draft with this number's key (main hands numbers out: `issues.newDraftKey`). */
+export const draftKey = (n: number) => `D-${n}`;
 
-/** The key a draft takes when it's published. */
-export const publishedKey = (draft: string) => draft.replace(/^DRAFT-/, 'NEW-');
+/** A draft key's number; 0 for the old hex ones. */
+export const draftNumber = (key: string) =>
+  /^D-(\d+)$/.exec(key) ? Number(key.slice(2)) : 0;
 
-/** The issue named in a sentence: `PAY-12`, "this draft", "this new issue". */
+/** The issue named in a sentence: `PAY-12`, `D-2`, "this new issue". */
 export const keyInText = (key: string) =>
-  isNewIssueKey(key)
-    ? 'this new issue'
-    : isDraftIssueKey(key)
-      ? 'this draft'
-      : key;
+  isNewIssueKey(key) ? 'this new issue' : key;
 
-/** The key as shown: "New" or "Draft" for one Jira hasn't given yet. */
-export const shownKey = (key: string) =>
-  isNewIssueKey(key) ? 'New' : isDraftIssueKey(key) ? 'Draft' : key;
+/** The key as shown: "New" for one Jira hasn't given yet; a draft's own. */
+export const shownKey = (key: string) => (isNewIssueKey(key) ? 'New' : key);

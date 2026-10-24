@@ -1,3 +1,4 @@
+import { draftKey, draftNumber } from '../../shared/new-issue';
 import { app, net, powerMonitor } from 'electron';
 import { isApiError } from 'jira.js';
 import type { Issue } from '../../shared/data/models';
@@ -710,6 +711,18 @@ export function registerIssues(
         console.warn('[jira] priorities not read', error);
       return kept;
     }
+  });
+
+  // Draft keys: D-1, D-2…, each number used once (past the drafts there
+  // are, should the setting be lost).
+  commands.handle('issues.newDraftKey', () => {
+    const highest = Math.max(
+      0,
+      ...issues.list('drafts').map((issue) => draftNumber(issue.key)),
+    );
+    const next = Math.max(settings.get('drafts.next') ?? 1, highest + 1);
+    settings.set('drafts.next', next + 1);
+    return draftKey(next);
   });
 
   // The New issue form's choices. Issue types come from Jira when it's

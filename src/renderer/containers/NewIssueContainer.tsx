@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { bindingLabel } from '../../shared/keymap';
-import { draftIssueKey, newIssueKey } from '../../shared/new-issue';
+import { newIssueKey } from '../../shared/new-issue';
 import {
   adfToEditor,
   editorToAdf,
@@ -98,20 +98,29 @@ export function NewIssueContainer({
       setError('A new issue needs a title.');
       return;
     }
-    const key = draft ? draftIssueKey() : newIssueKey();
     const adf = editorToAdf(description);
     onClose();
-    void create
-      .run({
-        key,
-        projectKey,
-        type,
-        summary,
-        description: isEmptyAdf(adf) ? null : adf,
-        assignToMe,
-        epicKey,
+    // A draft's key is main's to hand out (D-1, D-2, never reused).
+    void (
+      draft
+        ? runCommand('issues.newDraftKey', undefined)
+        : Promise.resolve(null)
+    )
+      .then((drafted) => {
+        const key = drafted ?? newIssueKey();
+        return create
+          .run({
+            key,
+            projectKey,
+            type,
+            summary,
+            description: isEmptyAdf(adf) ? null : adf,
+            assignToMe,
+            epicKey,
+          })
+          .then(() => key);
       })
-      .then(() => void runCommand('issue.open', { key }));
+      .then((key) => void runCommand('issue.open', { key }));
   };
 
   return (

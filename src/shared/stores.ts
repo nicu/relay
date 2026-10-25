@@ -51,6 +51,11 @@ export interface StoreMap {
    * A key-shaped word whose project isn't one of them is plain text.
    */
   'jira.projects': string[];
+  /**
+   * Which optional fields the site has (from its custom fields, kept for
+   * offline): menus offer Points and Start only where they can be set.
+   */
+  'jira.siteFields': { points: boolean; startDate: boolean };
   'issues.display': IssueDisplayState;
   /**
    * Progress of `issues.fetchEverything`: its phase (`FETCH_PHASES`, in

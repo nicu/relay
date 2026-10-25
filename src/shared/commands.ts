@@ -421,6 +421,14 @@ export interface CommandMap {
   'issue.changeFixVersions': Spec<{ key: string }>;
   /** Opens the people picker for an issue's reporter. */
   'issue.changeReporter': Spec<{ key: string }>;
+  /** Opens an issue's story points menu (the usual sizes, or one typed). */
+  'issue.changePoints': Spec<{ key: string }>;
+  /** Opens an issue's labels menu (its labels to take off, one typed to add). */
+  'issue.changeLabels': Spec<{ key: string }>;
+  /** Opens an issue's due date menu (near days, or one typed). */
+  'issue.changeDueDate': Spec<{ key: string }>;
+  /** Opens an issue's start date menu, where the site has the field. */
+  'issue.changeStartDate': Spec<{ key: string }>;
   /**
    * Opens the menu of an issue's fields its labels leave out (reporter,
    * type, sprint, fix versions, points, labels, dates), each with its value.
@@ -1631,6 +1639,46 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       single: true,
       title: 'Change reporter of {key}…',
       keywords: 'person creator',
+    },
+  },
+  'issue.changePoints': {
+    host: 'window',
+    title: 'Change Points…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change story points of {key}…',
+      keywords: 'estimate size story points',
+    },
+  },
+  'issue.changeLabels': {
+    host: 'window',
+    title: 'Change Labels…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change labels of {key}…',
+      keywords: 'tag label',
+    },
+  },
+  'issue.changeDueDate': {
+    host: 'window',
+    title: 'Change Due Date…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change due date of {key}…',
+      keywords: 'deadline target day',
+    },
+  },
+  'issue.changeStartDate': {
+    host: 'window',
+    title: 'Change Start Date…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Change start date of {key}…',
+      keywords: 'begin day',
     },
   },
   'issue.showFields': {

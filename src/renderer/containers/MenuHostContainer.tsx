@@ -45,6 +45,8 @@ interface Level {
   /** Always has its field (people): the placeholder. */
   search?: string;
   find?: (query: string) => Promise<MenuEntry[]>;
+  /** Its field takes a value (`MenuEntry.field`): `find` runs at once. */
+  value?: boolean;
   /** Opened from the keyboard (→, ↵): its first row starts lit. */
   lit?: boolean;
   /** The root's summary over its rows. */
@@ -76,7 +78,8 @@ function MenuContainer({ request }: { request: MenuRequest }) {
       entries: request.entries,
       anchor: request.anchor,
       label: request.options.label ?? headerOf(request.entries) ?? 'Menu',
-      search: request.options.search,
+      search: request.options.field ?? request.options.search,
+      value: request.options.field !== undefined,
       find: request.options.find,
       banner: request.options.banner,
     },
@@ -132,6 +135,8 @@ function MenuContainer({ request }: { request: MenuRequest }) {
                 anchor: { element: row, side: true },
                 label: item.label,
                 from: item,
+                search: item.field,
+                value: item.field !== undefined,
                 find: item.find,
                 wide: item.wide,
                 lit,
@@ -241,7 +246,8 @@ function MenuLevel({
   const listId = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
-  const needle = query.trim().toLowerCase();
+  // A value (a label) keeps its case; a search doesn't care.
+  const needle = level.value ? query.trim() : query.trim().toLowerCase();
   const searching = level.search !== undefined || query !== '';
 
   // What's typed: `find`'s rows once typing pauses, else this level's and
@@ -260,7 +266,7 @@ function MenuLevel({
     };
     const timer = setTimeout(
       () => void run().catch(() => current && setFound({ needle, rows: [] })),
-      level.find ? FIND_DELAY : 0,
+      level.find && !level.value ? FIND_DELAY : 0,
     );
     return () => {
       current = false;
@@ -391,7 +397,8 @@ function MenuLevel({
       setActive(index);
     } else if (key === 'Enter' || (key === ' ' && !searching)) {
       handled();
-      choose(at, true);
+      // A value's rows are a moment behind what's typed: not a stale pick.
+      if (!(level.value && busy)) choose(at, true);
     } else if (
       key === 'ArrowRight' &&
       entry &&
@@ -493,7 +500,7 @@ function MenuLevel({
             lead={entry.lead}
             issueKey={entry.issueKey}
             label={label}
-            match={needle ? matchIn(label, needle) : undefined}
+            match={needle && !level.value ? matchIn(label, needle) : undefined}
             path={path || undefined}
             meta={entry.meta}
             metaMono={entry.metaMono}

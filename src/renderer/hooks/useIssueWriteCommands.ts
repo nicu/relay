@@ -43,6 +43,18 @@ export function useIssueWriteCommands() {
   useCommandHandler('issue.changeReporter', ({ key }) => {
     void menus.people(key, 'reporter').then(show);
   });
+  useCommandHandler('issue.changePoints', ({ key }) => {
+    void menus.points(key).then(show);
+  });
+  useCommandHandler('issue.changeLabels', ({ key }) => {
+    void menus.labels(key).then(show);
+  });
+  useCommandHandler('issue.changeDueDate', ({ key }) => {
+    void menus.date(key, 'duedate').then(show);
+  });
+  useCommandHandler('issue.changeStartDate', ({ key }) => {
+    void menus.date(key, 'startDate').then(show);
+  });
   useCommandHandler('issue.showFields', ({ key }) => {
     void menus.fields(key).then(show);
   });

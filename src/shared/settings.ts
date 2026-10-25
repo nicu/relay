@@ -99,6 +99,8 @@ export interface Preferences {
    * greys, or tinted with the seed's hue (tokens.css › Dynamic).
    */
   surfaces: 'neutral' | 'tinted';
+  /** The Dynamic themes in Clay's shape: soft raised surfaces, rounder corners. */
+  clay: boolean;
   density: 'compact' | 'comfortable';
   fontSize: 12 | 13 | 14;
   sidebarEpics: boolean;
@@ -214,6 +216,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   accent: 'indigo',
   seed: '#5e6ad2',
   surfaces: 'neutral',
+  clay: false,
   density: 'compact',
   fontSize: 13,
   sidebarEpics: true,
@@ -463,6 +466,7 @@ export function normalizePreferences(value: unknown): Preferences {
         ? v.seed.toLowerCase()
         : d.seed,
     surfaces: oneOf(v.surfaces, ['neutral', 'tinted'], d.surfaces),
+    clay: bool(v.clay, d.clay),
     density: oneOf(v.density, ['compact', 'comfortable'], d.density),
     fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
@@ -933,6 +937,14 @@ export const SETTINGS: SettingsSection[] = [
                 { label: 'Tinted', value: 'tinted' },
               ],
             },
+          },
+          {
+            id: 'appearance.clay',
+            label: 'Clay',
+            paletteLabel: 'Dynamic theme Clay',
+            description:
+              'Soft raised surfaces and sunken fields instead of lines, rounder corners and pills, as the Clay themes.',
+            control: { type: 'toggle', pref: 'clay' },
           },
         ],
       },

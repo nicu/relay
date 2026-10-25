@@ -14,6 +14,7 @@ import type {
 import type { Issue, IssueStatus } from '../../shared/data/models';
 import type { JiraAccount } from '../../shared/jira-connection';
 import { formatDuration, isoDate, startOfWeek } from '../../shared/calendar';
+import { epicList } from '../../shared/data/queries';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AdfDoc } from '../../shared/rich-text';
 import { isRichFieldId } from '../../shared/rich-fields';
@@ -371,7 +372,7 @@ interface KindImpl {
   /** Puts back what `apply` changed (discard, cancel). */
   revert(op: OutboxOp): void;
   /** Topics besides the issue's that it changes (a worklog's weeks). */
-  topics?(op: Pick<OutboxOp, 'payload' | 'base'>): Topic[];
+  topics?(op: Pick<OutboxOp, 'target' | 'payload' | 'base'>): Topic[];
   /** Sends it; on success, settles the local rows with Jira's answer. */
   push(client: JiraClient, op: OutboxOp): Promise<void>;
   /**
@@ -598,6 +599,18 @@ export class Outbox {
           // Only epics are offered as a parent here.
           const epic =
             value && typeof value === 'object' && 'key' in value ? value : null;
+          // It moves to its new epic's page, as Jira would list it (a
+          // draft's or new issue's only way there: Jira's list leaves it out,
+          // and this goes back over each refresh with the create's ops). It
+          // stays on the old one when no other list would keep its row.
+          if (epic) issues.joinList(epicList(epic.key), key);
+          if (
+            row.epic_key &&
+            row.epic_key !== epic?.key &&
+            issues.listsHolding(key, '').length > 1
+          ) {
+            issues.leaveList(epicList(row.epic_key), key);
+          }
           row.epic_key = epic?.key ?? null;
           row.epic_summary = epic?.summary ?? null;
           fields.parent = epic
@@ -906,6 +919,15 @@ export class Outbox {
         apply: (op) =>
           setField(op.issueKey, op.target, op.payload as FieldValue),
         revert: (op) => setField(op.issueKey, op.target, op.base as FieldValue),
+        // A new epic moves it between the epics' pages.
+        topics: (op) =>
+          op.target === 'parent'
+            ? [op.payload, op.base].flatMap((value) =>
+                value && typeof value === 'object' && 'key' in value
+                  ? [topics.list(epicList(String(value.key)))]
+                  : [],
+              )
+            : [],
         push: async (client, op) => {
           const mine = op.payload as FieldValue;
           const theirs = await readField(client, op.issueKey, op.target);
@@ -1323,7 +1345,9 @@ export class Outbox {
   }
 
   /** The topics besides their issues' that these ops touch. */
-  private topicsOf(...ops: Pick<OutboxOp, 'kind' | 'payload' | 'base'>[]) {
+  private topicsOf(
+    ...ops: Pick<OutboxOp, 'kind' | 'target' | 'payload' | 'base'>[]
+  ) {
     return ops.flatMap((op) => this.kinds[op.kind].topics?.(op) ?? []);
   }
 

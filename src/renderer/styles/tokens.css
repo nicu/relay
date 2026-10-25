@@ -965,8 +965,9 @@
   );
   /* The Dynamic themes' colour (preference `seed`), and what their
      surfaces take from it (preference `surfaces`): neutral, Graphite's cool
-     grey with none of the seed; tinted, the seed's hue, leaning `--lean`
-     further, with `--seed-mix` of it in statuses and identity colours. */
+     grey with none of the seed; warm, Clay's cream; tinted, the seed's hue,
+     leaning `--lean` further, with `--seed-mix` of it in statuses and
+     identity colours. */
   --seed: #5e6ad2;
   --surface-seed: oklch(0.5 0.01 286);
   --lean: 0;
@@ -1321,11 +1322,12 @@
 /*
  * Dynamic and Dynamic Dark: Paper and Graphite with one colour of your own
  * (preference `seed`, `--seed` on <html>), in OKLCH. The accent is the
- * seed's hue at Graphite's accent tone, its strength capped so a loud seed
- * stays calm. Surfaces and text are Paper's and Graphite's tones on
- * `--surface-seed`'s hue: neutral, Graphite's own cool grey; tinted
- * (preference `surfaces`), the seed's, `--lean` stronger, with statuses and
- * identity colours taking `--seed-mix` of it too. After the accents: the
+ * seed as picked; accent text on the page keeps at least Paper's and
+ * Graphite's ink contrast. Surfaces and text are Paper's and Graphite's
+ * tones on `--surface-seed`'s hue: neutral, Graphite's own cool grey; warm,
+ * Clay's cream; tinted (preference `surfaces`), the seed's, `--lean`
+ * stronger, with statuses and identity colours taking `--seed-mix` of it
+ * too. After the accents: the
  * seed replaces them.
  */
 :root[data-theme='dynamic'] {
@@ -1352,16 +1354,17 @@
   --text: oklch(from var(--surface-seed) 0.224 calc(0.0077 + var(--lean)) h);
   --muted: oklch(from var(--surface-seed) 0.456 calc(0.0129 + var(--lean)) h);
   --faint: oklch(from var(--surface-seed) 0.52 calc(0.0125 + var(--lean)) h);
-  --sel: oklch(from var(--seed) 0.567 min(c, 0.17) h);
-  --sel-ink: oklch(from var(--seed) 0.481 min(c, 0.17) h);
-  --sel-soft: oklch(from var(--seed) 0.567 min(c, 0.17) h / 0.1);
+  --sel: var(--seed);
+  /* Accent text on the page: the seed, or Paper's ink tone when it's
+     lighter, so a pale or vivid seed still reads. */
+  --sel-ink: oklch(from var(--seed) min(l, 0.481) min(c, 0.17) h);
+  --sel-soft: oklch(from var(--seed) l c h / 0.1);
   /* Today's column in the week and month: a hint, not a block. */
-  --today-tint: oklch(from var(--seed) 0.567 min(c, 0.17) h / 0.05);
+  --today-tint: oklch(from var(--seed) l c h / 0.05);
   /* A day off's column and cell: a faint red, --bad's hue. */
   --off-tint: rgba(201, 60, 60, 0.05);
   /* A day not worked (a weekend): barely set apart. */
   --rest-tint: rgba(0, 0, 0, 0.025);
-  --on-sel: #ffffff;
   --turn: var(--sel-ink);
   --ok: color-mix(in oklch, #2f8a5b, var(--seed) var(--seed-mix));
   --ok-soft: rgba(47, 138, 91, 0.11);
@@ -1381,7 +1384,6 @@
     from var(--surface-seed) 0.974 calc(0.0026 + var(--lean)) h
   );
   --knob: #ffffff;
-  --on-sel-line: rgba(255, 255, 255, 0.3);
   --scrim: rgba(20, 20, 32, 0.12);
   --palette-bg: rgba(255, 255, 255, 0.7);
   /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
@@ -1437,18 +1439,18 @@
   --text: oklch(from var(--surface-seed) 0.932 calc(0.0027 + var(--lean)) h);
   --muted: oklch(from var(--surface-seed) 0.721 calc(0.0086 + var(--lean)) h);
   --faint: oklch(from var(--surface-seed) 0.646 calc(0.0103 + var(--lean)) h);
-  /* Graphite's accent: a mid tone with white text on it, its ink lighter. */
-  --sel: oklch(from var(--seed) 0.567 min(c, 0.17) h);
-  --sel-ink: oklch(from var(--seed) 0.764 calc(min(c, 0.17) * 0.67) h);
-  --sel-soft: oklch(from var(--seed) 0.567 min(c, 0.17) h / 0.2);
+  --sel: var(--seed);
+  /* Accent text on the page: the seed, or Graphite's ink tone when it's
+     darker, so a deep seed still reads. */
+  --sel-ink: oklch(from var(--seed) max(l, 0.764) min(c, 0.106) h);
+  --sel-soft: oklch(from var(--seed) l c h / 0.2);
   /* Today's column in the week and month: a hint, not a block. */
-  --today-tint: oklch(from var(--seed) 0.567 min(c, 0.17) h / 0.07);
+  --today-tint: oklch(from var(--seed) l c h / 0.07);
   /* A day off's column and cell: a faint red, --bad's hue. */
   --off-tint: rgba(235, 87, 87, 0.06);
   /* A day not worked (a weekend): barely set apart. */
   --rest-tint: rgba(255, 255, 255, 0.02);
-  --on-sel: #ffffff;
-  --turn: oklch(from var(--seed) 0.709 calc(min(c, 0.17) * 0.81) h);
+  --turn: oklch(from var(--seed) max(l, 0.709) min(c, 0.128) h);
   --ok: color-mix(in oklch, #4cb782, var(--seed) var(--seed-mix));
   --ok-soft: rgba(76, 183, 130, 0.14);
   --bad: color-mix(in oklch, #eb5757, var(--seed) var(--seed-mix));
@@ -1466,7 +1468,6 @@
   --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.4);
   --pop-foot: oklch(from var(--surface-seed) 0.29 calc(0.0054 + var(--lean)) h);
   --knob: #ffffff;
-  --on-sel-line: rgba(255, 255, 255, 0.3);
   --scrim: rgba(10, 10, 12, 0.32);
   --palette-bg: oklch(
     from var(--surface-seed) 0.295 calc(0.0072 + var(--lean)) h / 0.68
@@ -1506,10 +1507,19 @@
   --identity-c: 0.14;
 }
 
-/* Both Dynamic themes: the mark is the seed at the accent's tone, so its
-   white ticket holds; avatars in the seed's hue, as an accent sets them. */
+/* Both Dynamic themes: the accent is the seed as picked, and what sits on
+   it is white on a mid or deep seed, a dark shade of its hue on a light
+   one (past L 0.68), as Mint and Emerald were. The mark is the seed with
+   its ticket in that ink; avatars in the seed's hue, as an accent sets
+   them. */
 :root:is([data-theme='dynamic'], [data-theme='dynamic-dark']) {
-  --mark-bg: oklch(from var(--seed) 0.567 min(c, 0.17) h);
+  --on-sel: oklch(
+    from var(--seed) clamp(0.24, (0.68 - l) * 1000, 1)
+      clamp(0, (l - 0.68) * 1000, 0.045) h
+  );
+  --on-sel-line: oklch(from var(--on-sel) l c h / 0.3);
+  --mark-bg: var(--seed);
+  --mark-ink: var(--on-sel);
   --mark-spark: color-mix(in oklch, #f2c94c, var(--seed) var(--seed-mix));
   --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
   --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);

@@ -162,7 +162,11 @@ const setPref = <K extends PreferenceKey>(key: K, value: Preferences[K]) =>
   runCommand('settings.set', { key, value });
 
 /** Preferences only the Dynamic themes read: changing one shows Dynamic. */
-const DYNAMIC_PREFS: ReadonlySet<PreferenceKey> = new Set(['seed', 'surfaces']);
+const DYNAMIC_PREFS: ReadonlySet<PreferenceKey> = new Set([
+  'seed',
+  'surfaces',
+  'clay',
+]);
 
 const run = (command: CommandId) => runCommand(command, undefined as never);
 

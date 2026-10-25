@@ -94,6 +94,11 @@ export interface Preferences {
    * from it (tokens.css › Dynamic).
    */
   seed: string;
+  /**
+   * The Dynamic themes' surfaces and text: Graphite's and Paper's neutral
+   * greys, or tinted with the seed's hue (tokens.css › Dynamic).
+   */
+  surfaces: 'neutral' | 'tinted';
   density: 'compact' | 'comfortable';
   fontSize: 12 | 13 | 14;
   sidebarEpics: boolean;
@@ -208,6 +213,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   autoUpdate: true,
   accent: 'indigo',
   seed: '#5e6ad2',
+  surfaces: 'neutral',
   density: 'compact',
   fontSize: 13,
   sidebarEpics: true,
@@ -456,6 +462,7 @@ export function normalizePreferences(value: unknown): Preferences {
       typeof v.seed === 'string' && /^#[0-9a-f]{6}$/i.test(v.seed)
         ? v.seed.toLowerCase()
         : d.seed,
+    surfaces: oneOf(v.surfaces, ['neutral', 'tinted'], d.surfaces),
     density: oneOf(v.density, ['compact', 'comfortable'], d.density),
     fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
@@ -885,14 +892,6 @@ export const SETTINGS: SettingsSection[] = [
             control: { type: 'themes' },
           },
           {
-            id: 'appearance.seed',
-            label: 'Dynamic colour',
-            paletteLabel: 'Dynamic theme colour',
-            description:
-              'The Dynamic themes derive every colour from this one: surfaces lean to its hue, the accent is it. Picking one switches to Dynamic.',
-            control: { type: 'seed' },
-          },
-          {
             id: 'appearance.accent',
             label: 'Accent',
             description:
@@ -904,6 +903,34 @@ export const SETTINGS: SettingsSection[] = [
                 { label: 'Indigo', value: 'indigo' },
                 { label: 'Mint', value: 'mint' },
                 { label: 'Emerald', value: 'emerald' },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        title: 'Dynamic theme',
+        rows: [
+          {
+            id: 'appearance.seed',
+            label: 'Colour',
+            paletteLabel: 'Dynamic theme colour',
+            description:
+              'The accent, and with tinted surfaces the hue everything leans to.',
+            control: { type: 'seed' },
+          },
+          {
+            id: 'appearance.surfaces',
+            label: 'Surfaces',
+            paletteLabel: 'Dynamic theme surfaces',
+            description:
+              "Neutral keeps Graphite's and Paper's greys; tinted leans them, statuses and labels to the colour.",
+            control: {
+              type: 'segmented',
+              pref: 'surfaces',
+              options: [
+                { label: 'Neutral', value: 'neutral' },
+                { label: 'Tinted', value: 'tinted' },
               ],
             },
           },

@@ -19,7 +19,7 @@ const PRESETS = [
 ];
 
 /**
- * A colour to derive a theme from (the Dynamic themes' seed): a swatch per
+ * The theme's colour (preference `seed`): a swatch per
  * preset, then any colour from the system's picker. The swatches show the
  * colours themselves, so they're the one place a primitive paints a value
  * it's given.

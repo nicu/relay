@@ -11,26 +11,16 @@ function subscribe(onChange: () => void) {
   return () => darkQuery.removeEventListener('change', onChange);
 }
 
-const THEME_SOURCE = {
-  system: 'system',
-  graphite: 'dark',
-  paper: 'light',
-  clay: 'light',
-  'clay-dark': 'dark',
-  dynamic: 'light',
-  'dynamic-dark': 'dark',
-} as const;
-
 /** Whether a theme is a dark one (the native chrome's too). */
-export const isDarkTheme = (theme: Theme) => THEME_SOURCE[theme] === 'dark';
+export const isDarkTheme = (theme: Theme) => theme === 'dark';
 
-/** The theme shown: the preference, System as Graphite or Paper. */
+/** The theme shown: the preference, System as Light or Dark. */
 export function useResolvedTheme() {
   // App-wide: every window follows the same preference (command app.setTheme).
   const preference = useStore('app.theme');
   const systemDark = useSyncExternalStore(subscribe, () => darkQuery.matches);
   const theme: Theme =
-    preference === 'system' ? (systemDark ? 'graphite' : 'paper') : preference;
+    preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
   return { theme, preference };
 }
 
@@ -43,7 +33,7 @@ function applyChrome() {
   const css = getComputedStyle(document.documentElement);
   const token = (name: string) => css.getPropertyValue(name).trim();
   window.relay.window.setChrome({
-    themeSource: THEME_SOURCE[shownPreference],
+    themeSource: shownPreference,
     surface: tints > 0 ? token('--viewer-caption') : token('--side'),
     symbol: tints > 0 ? token('--viewer-ink') : token('--text'),
     background: token('--area'),

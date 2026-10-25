@@ -7,7 +7,10 @@ import {
 } from 'electron';
 import { isIP } from 'node:net';
 import type { AppContext } from '../core/context';
+import type { Settings } from '../db/settings';
+import type { Preferences } from '../../shared/settings';
 import { normalizeHistory, normalizePlace } from '../../shared/place';
+import type { ThemePreference } from '../../shared/window-frame';
 
 /** App-level commands: windows, theme, links, clipboard. */
 export function registerAppFeature({
@@ -16,7 +19,7 @@ export function registerAppFeature({
   windows,
   settings,
 }: AppContext) {
-  stores.define('app.theme', settings.get('app.theme') ?? 'system');
+  stores.define('app.theme', migrateTheme(settings));
 
   // Trackpad back / forward (macOS: System Settings › Trackpad › Swipe
   // between pages, set to three fingers, or two or three): the same
@@ -166,4 +169,76 @@ function checkLink(
     confirm: local || parsed.protocol === 'http:',
     local,
   };
+}
+
+/**
+ * The fixed themes before there was one (Graphite, Paper, Clay, Clay Dark,
+ * Dynamic): each becomes Light or Dark with the colour, surfaces and Clay
+ * that look most like it, its Mint or Emerald accent as the colour. Read
+ * once, before the preferences load; Light, Dark and System pass through.
+ */
+const OLD_THEMES: Record<
+  string,
+  {
+    theme: Exclude<ThemePreference, 'system'>;
+    looks?: Pick<Preferences, 'surfaces' | 'clay'> & {
+      seed: Record<string, string>;
+    };
+  }
+> = {
+  graphite: {
+    theme: 'dark',
+    looks: {
+      surfaces: 'neutral',
+      clay: false,
+      seed: { indigo: '#5e6ad2', mint: '#9fe8c4', emerald: '#3ddc84' },
+    },
+  },
+  paper: {
+    theme: 'light',
+    looks: {
+      surfaces: 'neutral',
+      clay: false,
+      seed: { indigo: '#5e6ad2', mint: '#8ee3b9', emerald: '#2fc777' },
+    },
+  },
+  clay: {
+    theme: 'light',
+    looks: {
+      surfaces: 'warm',
+      clay: true,
+      seed: { indigo: '#0f5257', mint: '#8ee3b9', emerald: '#2fc777' },
+    },
+  },
+  'clay-dark': {
+    theme: 'dark',
+    looks: {
+      surfaces: 'warm',
+      clay: true,
+      seed: { indigo: '#4fb3a8', mint: '#9fe8c4', emerald: '#3ddc84' },
+    },
+  },
+  dynamic: { theme: 'light' },
+  'dynamic-dark': { theme: 'dark' },
+};
+
+function migrateTheme(settings: Settings): ThemePreference {
+  const stored: string = settings.get('app.theme') ?? 'system';
+  if (stored === 'system' || stored === 'light' || stored === 'dark') {
+    return stored;
+  }
+  const old = OLD_THEMES[stored];
+  const theme = old?.theme ?? 'system';
+  if (old?.looks) {
+    const { accent, ...prefs } = (settings.get('app.preferences') ??
+      {}) as Partial<Preferences> & { accent?: string };
+    const { seed, ...looks } = old.looks;
+    settings.set('app.preferences', {
+      ...prefs,
+      ...looks,
+      seed: seed[accent ?? 'indigo'] ?? seed.indigo,
+    } as Preferences);
+  }
+  settings.set('app.theme', theme);
+  return theme;
 }

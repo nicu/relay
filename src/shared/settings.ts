@@ -31,10 +31,6 @@ export interface TimeRange {
   end: ClockTime;
 }
 
-/** The accent colours there are (tokens.css › Accents). */
-export const ACCENTS = ['indigo', 'mint', 'emerald'] as const;
-export type Accent = (typeof ACCENTS)[number];
-
 /** What shows a desktop notification (`notifyFor`). */
 export type NotifyFor = 'inbox' | 'rules' | 'off';
 
@@ -87,20 +83,17 @@ export interface Preferences {
   daysOff: DayOff[];
   autoUpdate: boolean;
   // Appearance
-  /** The accent colour (selection, primary actions): `ACCENTS`. */
-  accent: Accent;
   /**
-   * The Dynamic themes' seed (`#rrggbb`): every colour they use is derived
-   * from it (tokens.css › Dynamic).
+   * The theme's colour (`#rrggbb`): the accent, and every colour derived
+   * from it (tokens.css › Light and Dark).
    */
   seed: string;
   /**
-   * The Dynamic themes' surfaces and text: Graphite's and Paper's neutral
-   * greys, Clay's warm cream, or tinted with the seed's hue (tokens.css ›
-   * Dynamic).
+   * The theme's surfaces and text: neutral greys, a warm cream, or tinted
+   * with the colour's hue (tokens.css › Light and Dark).
    */
   surfaces: 'neutral' | 'warm' | 'tinted';
-  /** The Dynamic themes in Clay's shape: soft raised surfaces, rounder corners. */
+  /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: boolean;
   density: 'compact' | 'comfortable';
   fontSize: 12 | 13 | 14;
@@ -214,7 +207,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   workingDays: WORK_WEEK,
   daysOff: [],
   autoUpdate: true,
-  accent: 'indigo',
   seed: '#5e6ad2',
   surfaces: 'neutral',
   clay: false,
@@ -461,7 +453,6 @@ export function normalizePreferences(value: unknown): Preferences {
       : d.workingDays,
     daysOff: normalizeDaysOff(v.daysOff),
     autoUpdate: bool(v.autoUpdate, d.autoUpdate),
-    accent: oneOf(v.accent, ACCENTS, d.accent),
     seed:
       typeof v.seed === 'string' && /^#[0-9a-f]{6}$/i.test(v.seed)
         ? v.seed.toLowerCase()
@@ -593,7 +584,7 @@ export type SettingControl =
   | { type: 'schedule'; pref: 'digest' }
   /** The theme cards (store `app.theme`). */
   | { type: 'themes' }
-  /** The Dynamic themes' colour (preference `seed`): presets and any colour. */
+  /** The theme's colour (preference `seed`): presets and any colour. */
   | { type: 'seed' }
   /** The Jira account card. */
   | { type: 'account' }
@@ -897,39 +888,19 @@ export const SETTINGS: SettingsSection[] = [
             control: { type: 'themes' },
           },
           {
-            id: 'appearance.accent',
-            label: 'Accent',
-            description:
-              'Selection, primary buttons and highlights. The Dynamic themes use their own colour instead.',
-            control: {
-              type: 'segmented',
-              pref: 'accent',
-              options: [
-                { label: 'Indigo', value: 'indigo' },
-                { label: 'Mint', value: 'mint' },
-                { label: 'Emerald', value: 'emerald' },
-              ],
-            },
-          },
-        ],
-      },
-      {
-        title: 'Dynamic theme',
-        rows: [
-          {
             id: 'appearance.seed',
             label: 'Colour',
-            paletteLabel: 'Dynamic theme colour',
+            paletteLabel: 'Theme colour',
             description:
-              'The accent, as picked: light colours take dark text. With tinted surfaces, the hue everything leans to.',
+              'Selection, primary buttons and highlights, as picked: light colours take dark text. With tinted surfaces, the hue everything leans to.',
             control: { type: 'seed' },
           },
           {
             id: 'appearance.surfaces',
             label: 'Surfaces',
-            paletteLabel: 'Dynamic theme surfaces',
+            paletteLabel: 'Theme surfaces',
             description:
-              "Neutral keeps Graphite's and Paper's greys, Warm takes Clay's cream, Tinted leans them, statuses and labels to the colour.",
+              'Neutral greys, a warm cream, or tinted: surfaces, statuses and labels leaning to the colour.',
             control: {
               type: 'segmented',
               pref: 'surfaces',
@@ -943,9 +914,9 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'appearance.clay',
             label: 'Clay',
-            paletteLabel: 'Dynamic theme Clay',
+            paletteLabel: 'Theme Clay',
             description:
-              'Soft raised surfaces and sunken fields instead of lines, rounder corners and pills, as the Clay themes.',
+              'Soft raised surfaces and sunken fields instead of lines, rounder corners and pills.',
             control: { type: 'toggle', pref: 'clay' },
           },
         ],

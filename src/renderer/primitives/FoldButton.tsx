@@ -36,7 +36,7 @@ export function FoldButton({
       ) : (
         <Disclosure expanded={!!expanded} />
       )}
-      <span className={detail ? styles.named : undefined}>{children}</span>
+      <span className={detail ? styles.named : styles.label}>{children}</span>
       {detail && <span className={styles.detail}>{detail}</span>}
     </button>
   );

@@ -3,6 +3,7 @@ import { topics } from '../../shared/data/topics';
 import { TOAST_MS } from '../../shared/undo';
 import type { AppContext } from '../core/context';
 import type { IssueStatus } from '../../shared/data/models';
+import { isLocalIssueKey } from '../../shared/new-issue';
 import { createOutboxRepository } from '../db/outbox';
 import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
@@ -193,6 +194,23 @@ export function registerOutbox(
   commands.handle('issues.transitions', async ({ key }) => {
     const issue = issues.byKeys([key]).get(key);
     if (!issue) return { state: 'failed', moves: [] };
+    // With the status it's in, so the menu shows it in its place, checked.
+    const ordered = (moves: IssueStatus[]) =>
+      [
+        issue.status,
+        ...moves.filter((status) => status.id !== issue.status.id),
+      ].sort(workflowOrder(issue.projectKey));
+    // A draft or a new issue isn't in Jira, so has no transitions: any of
+    // its project's statuses (each move waits for it to be created, and Jira
+    // takes the path there then).
+    if (isLocalIssueKey(key)) {
+      const project = statuses
+        .all()
+        .find((known) => known.projectKey === issue.projectKey);
+      return project && project.statuses.length > 0
+        ? { state: 'ready', moves: ordered(project.statuses) }
+        : { state: net.isOnline() ? 'failed' : 'offline', moves: [] };
+    }
     const waiting = outbox
       .status()
       .entries.some(
@@ -202,12 +220,6 @@ export function registerOutbox(
           entry.state !== 'failed',
       );
     if (waiting) return { state: 'waiting', moves: [] };
-    // With the status it's in, so the menu shows it in its place, checked.
-    const ordered = (moves: IssueStatus[]) =>
-      [
-        issue.status,
-        ...moves.filter((status) => status.id !== issue.status.id),
-      ].sort(workflowOrder(issue.projectKey));
     const stored = data.issueDetails.transitionSet(key);
     const forNow = stored?.from === issue.status.id ? stored : null;
     if (forNow && Date.now() - forNow.syncedAt < TRANSITIONS_FRESH)

@@ -415,6 +415,7 @@ export function EpicPageContainer({
         onActivate={onActivate}
         onIssueMenu={listKeys.onIssueMenu}
         onKeyDown={listKeys.onKeyDown}
+        columns={display.grouping === 'status' ? EPIC_COLUMNS : undefined}
       />
     );
   } else {

@@ -57,6 +57,15 @@ const POINTS_FIELD = 'Points, as a number';
 const LABELS_FIELD = 'Add a label';
 const DAY_FIELD = 'A day: 2026-11-14, +3, 2w';
 
+/** Why an issue's moves aren't known (`issues.transitions` not `ready`). */
+export function movesUnknown(state: 'waiting' | 'offline' | 'failed') {
+  return state === 'waiting'
+    ? 'Waiting for Jira to take the last change…'
+    : state === 'offline'
+      ? 'Offline: Jira says where it can move once connected'
+      : 'Couldn’t ask Jira where it can move';
+}
+
 /** A menu row that runs (not a separator or header). */
 type MenuItem = Extract<MenuEntry, { run: () => void }>;
 
@@ -118,8 +127,12 @@ export function useIssueFieldMenus() {
   // or stale), grouped like the board's columns (Blocked split out), in the
   // project's workflow order, the status it's in checked in its group.
   // Never guessed: while a status change waits for Jira, or when Jira can't
-  // be asked, the menu says so instead.
-  const status = async (key: string): Promise<FieldMenu | null> => {
+  // be asked, the menu says so instead. `only`: just those moves (a board
+  // drop's, into one column).
+  const status = async (
+    key: string,
+    only?: (to: IssueStatus) => boolean,
+  ): Promise<FieldMenu | null> => {
     const [details, choices] = await Promise.all([
       readIssueDetails(key),
       runCommand('issues.transitions', { key }),
@@ -142,7 +155,8 @@ export function useIssueFieldMenus() {
         ? workflowColumns(EPIC_COLUMNS).flatMap((column) => {
             const here = choices.moves.filter(
               (to) =>
-                (columnOf(to, EPIC_COLUMNS) ?? EPIC_COLUMNS[0]) === column,
+                (columnOf(to, EPIC_COLUMNS) ?? EPIC_COLUMNS[0]) === column &&
+                (only?.(to) ?? true),
             );
             return here.length
               ? [{ header: column.title }, ...here.map(row)]
@@ -151,13 +165,7 @@ export function useIssueFieldMenus() {
         : [
             row(current),
             { separator: true },
-            note(
-              choices.state === 'waiting'
-                ? 'Waiting for Jira to take the last change…'
-                : choices.state === 'offline'
-                  ? 'Offline: Jira says where it can move once connected'
-                  : 'Couldn’t ask Jira where it can move',
-            ),
+            note(movesUnknown(choices.state)),
           ];
     return {
       entries,
@@ -167,7 +175,7 @@ export function useIssueFieldMenus() {
         reload:
           choices.state === 'ready'
             ? undefined
-            : async () => (await status(key))?.entries ?? null,
+            : async () => (await status(key, only))?.entries ?? null,
       },
     };
   };

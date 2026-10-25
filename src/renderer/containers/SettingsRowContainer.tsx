@@ -161,6 +161,9 @@ function modelTestLine(test: ModelTest) {
 const setPref = <K extends PreferenceKey>(key: K, value: Preferences[K]) =>
   runCommand('settings.set', { key, value });
 
+/** Preferences only the Dynamic themes read: changing one shows Dynamic. */
+const DYNAMIC_PREFS: ReadonlySet<PreferenceKey> = new Set(['seed', 'surfaces']);
+
 const run = (command: CommandId) => runCommand(command, undefined as never);
 
 /**
@@ -205,6 +208,16 @@ export function SettingsRowContainer({
   const control = row.control;
   const soon = row.available === false ? 'Coming soon' : undefined;
 
+  // A Dynamic theme's preference changed: show it, in the Dynamic theme as
+  // light or dark as the one shown.
+  const showDynamic = (key: PreferenceKey) => {
+    if (DYNAMIC_PREFS.has(key) && !resolvedTheme.startsWith('dynamic')) {
+      void runCommand('app.setTheme', {
+        theme: isDarkTheme(resolvedTheme) ? 'dynamic-dark' : 'dynamic',
+      });
+    }
+  };
+
   const plain = (children: ReactNode, description = row.description) => (
     <SettingsRow
       rowId={row.id}
@@ -224,7 +237,10 @@ export function SettingsRowContainer({
         <Switch
           label={row.label}
           checked={prefs[control.pref] === true}
-          onChange={(checked) => void setPref(control.pref, checked)}
+          onChange={(checked) => {
+            void setPref(control.pref, checked);
+            showDynamic(control.pref);
+          }}
         />,
       );
 
@@ -247,13 +263,7 @@ export function SettingsRowContainer({
           value={prefs.seed}
           onChange={(value) => {
             void setPref('seed', value);
-            // Only the Dynamic themes use it: picking one shows it, in the
-            // Dynamic theme as light or dark as the one shown.
-            if (!resolvedTheme.startsWith('dynamic')) {
-              void runCommand('app.setTheme', {
-                theme: isDarkTheme(resolvedTheme) ? 'dynamic-dark' : 'dynamic',
-              });
-            }
+            showDynamic('seed');
           }}
         />,
       );
@@ -276,6 +286,7 @@ export function SettingsRowContainer({
                 control.pref,
                 option.value as Preferences[PreferenceKey],
               );
+              showDynamic(control.pref);
             }
           }}
         />,

@@ -19,7 +19,6 @@ import type { McpStatus } from '../../shared/mcp';
 import type { ThemePreference } from '../../shared/window-frame';
 import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
-import { isDarkTheme, useResolvedTheme } from '../hooks/useTheme';
 import { SettingsAccountPresenter } from '../presenters/SettingsAccountPresenter';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsDaysPresenter } from '../presenters/SettingsDaysPresenter';
@@ -48,12 +47,8 @@ import { SettingsTextContainer } from './SettingsTextContainer';
 
 const THEMES: { id: ThemePreference; name: string }[] = [
   { id: 'system', name: 'System' },
-  { id: 'graphite', name: 'Graphite' },
-  { id: 'paper', name: 'Paper' },
-  { id: 'clay', name: 'Clay' },
-  { id: 'clay-dark', name: 'Clay Dark' },
-  { id: 'dynamic', name: 'Dynamic' },
-  { id: 'dynamic-dark', name: 'Dynamic Dark' },
+  { id: 'light', name: 'Light' },
+  { id: 'dark', name: 'Dark' },
 ];
 
 const FIND_BY_NAME = 'Find by name';
@@ -161,13 +156,6 @@ function modelTestLine(test: ModelTest) {
 const setPref = <K extends PreferenceKey>(key: K, value: Preferences[K]) =>
   runCommand('settings.set', { key, value });
 
-/** Preferences only the Dynamic themes read: changing one shows Dynamic. */
-const DYNAMIC_PREFS: ReadonlySet<PreferenceKey> = new Set([
-  'seed',
-  'surfaces',
-  'clay',
-]);
-
 const run = (command: CommandId) => runCommand(command, undefined as never);
 
 /**
@@ -205,22 +193,11 @@ export function SettingsRowContainer({
   onClose: () => void;
 }) {
   const theme = useStore('app.theme');
-  const { theme: resolvedTheme } = useResolvedTheme();
   const connection = useStore('jira.connection');
   const mcpStatus = useStore('mcp.status');
   const feed = useStore('calendar.feed');
   const control = row.control;
   const soon = row.available === false ? 'Coming soon' : undefined;
-
-  // A Dynamic theme's preference changed: show it, in the Dynamic theme as
-  // light or dark as the one shown.
-  const showDynamic = (key: PreferenceKey) => {
-    if (DYNAMIC_PREFS.has(key) && !resolvedTheme.startsWith('dynamic')) {
-      void runCommand('app.setTheme', {
-        theme: isDarkTheme(resolvedTheme) ? 'dynamic-dark' : 'dynamic',
-      });
-    }
-  };
 
   const plain = (children: ReactNode, description = row.description) => (
     <SettingsRow
@@ -241,10 +218,7 @@ export function SettingsRowContainer({
         <Switch
           label={row.label}
           checked={prefs[control.pref] === true}
-          onChange={(checked) => {
-            void setPref(control.pref, checked);
-            showDynamic(control.pref);
-          }}
+          onChange={(checked) => void setPref(control.pref, checked)}
         />,
       );
 
@@ -265,10 +239,7 @@ export function SettingsRowContainer({
         <SeedPicker
           label={row.label}
           value={prefs.seed}
-          onChange={(value) => {
-            void setPref('seed', value);
-            showDynamic('seed');
-          }}
+          onChange={(value) => void setPref('seed', value)}
         />,
       );
 
@@ -290,7 +261,6 @@ export function SettingsRowContainer({
                 control.pref,
                 option.value as Preferences[PreferenceKey],
               );
-              showDynamic(control.pref);
             }
           }}
         />,

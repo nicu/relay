@@ -198,106 +198,42 @@
 }
 
 .system .previewSide,
-.graphite .previewSide {
-  background: var(--preview-graphite-side);
+.dark .previewSide {
+  background: var(--preview-dark-side);
+}
+
+.dark .previewMain {
+  background: var(--preview-dark-area);
+}
+
+.dark .previewBar {
+  background: var(--preview-dark-bar);
+}
+
+.dark .previewLine {
+  background: var(--preview-dark-line);
+}
+
+.light .previewSide {
+  background: var(--preview-light-side);
 }
 
 .system .previewMain,
-.paper .previewMain {
-  background: var(--preview-paper-area);
-}
-
-.graphite .previewMain {
-  background: var(--preview-graphite-area);
-}
-
-.paper .previewSide {
-  background: var(--preview-paper-side);
+.light .previewMain {
+  background: var(--preview-light-area);
 }
 
 .system .previewBar {
   background: var(--preview-system-bar);
 }
 
-.graphite .previewBar {
-  background: var(--preview-graphite-bar);
-}
-
-.paper .previewBar {
-  background: var(--preview-paper-bar);
+.light .previewBar {
+  background: var(--preview-light-bar);
 }
 
 .system .previewLine,
-.paper .previewLine {
-  background: var(--preview-paper-line);
-}
-
-.graphite .previewLine {
-  background: var(--preview-graphite-line);
-}
-
-.clay .previewSide {
-  background: var(--preview-clay-side);
-}
-
-.clay .previewMain {
-  background: var(--preview-clay-area);
-}
-
-.clay .previewBar {
-  background: var(--preview-clay-bar);
-}
-
-.clay .previewLine {
-  background: var(--preview-clay-line);
-}
-
-.clay-dark .previewSide {
-  background: var(--preview-clay-dark-side);
-}
-
-.clay-dark .previewMain {
-  background: var(--preview-clay-dark-area);
-}
-
-.clay-dark .previewBar {
-  background: var(--preview-clay-dark-bar);
-}
-
-.clay-dark .previewLine {
-  background: var(--preview-clay-dark-line);
-}
-
-.dynamic .previewSide {
-  background: var(--preview-dynamic-side);
-}
-
-.dynamic .previewMain {
-  background: var(--preview-dynamic-area);
-}
-
-.dynamic .previewBar {
-  background: var(--preview-dynamic-bar);
-}
-
-.dynamic .previewLine {
-  background: var(--preview-dynamic-line);
-}
-
-.dynamic-dark .previewSide {
-  background: var(--preview-dynamic-dark-side);
-}
-
-.dynamic-dark .previewMain {
-  background: var(--preview-dynamic-dark-area);
-}
-
-.dynamic-dark .previewBar {
-  background: var(--preview-dynamic-dark-bar);
-}
-
-.dynamic-dark .previewLine {
-  background: var(--preview-dynamic-dark-line);
+.light .previewLine {
+  background: var(--preview-light-line);
 }
 
 .themeName {

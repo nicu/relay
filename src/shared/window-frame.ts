@@ -31,14 +31,8 @@ export interface WindowState {
   focused: boolean;
 }
 
-export type ThemePreference =
-  | 'system'
-  | 'graphite'
-  | 'paper'
-  | 'clay'
-  | 'clay-dark'
-  | 'dynamic'
-  | 'dynamic-dark';
+/** Light, Dark, or whichever the system shows (the default). */
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 export interface ChromeColors {
   themeSource: 'system' | 'dark' | 'light';

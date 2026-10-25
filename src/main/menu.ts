@@ -27,12 +27,8 @@ const FRAME_PREVIEWS: { id: FramePreview; label: string }[] = [
 
 const THEMES: { theme: ThemePreference; label: string }[] = [
   { theme: 'system', label: 'Match System' },
-  { theme: 'graphite', label: 'Graphite' },
-  { theme: 'paper', label: 'Paper' },
-  { theme: 'clay', label: 'Clay' },
-  { theme: 'clay-dark', label: 'Clay Dark' },
-  { theme: 'dynamic', label: 'Dynamic' },
-  { theme: 'dynamic-dark', label: 'Dynamic Dark' },
+  { theme: 'light', label: 'Light' },
+  { theme: 'dark', label: 'Dark' },
 ];
 
 /**

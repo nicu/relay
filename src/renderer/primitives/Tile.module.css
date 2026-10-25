@@ -9,7 +9,7 @@
 }
 
 /* The ring over its lift: hovered as it stands, selected or focused a
-   little higher (the same in Graphite and Paper, where there's none). */
+   little higher (the same without Clay, where there's none). */
 .tile:hover {
   box-shadow:
     0 0 0 var(--hairline) var(--sel),

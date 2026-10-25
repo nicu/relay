@@ -96,9 +96,10 @@ export interface Preferences {
   seed: string;
   /**
    * The Dynamic themes' surfaces and text: Graphite's and Paper's neutral
-   * greys, or tinted with the seed's hue (tokens.css › Dynamic).
+   * greys, Clay's warm cream, or tinted with the seed's hue (tokens.css ›
+   * Dynamic).
    */
-  surfaces: 'neutral' | 'tinted';
+  surfaces: 'neutral' | 'warm' | 'tinted';
   /** The Dynamic themes in Clay's shape: soft raised surfaces, rounder corners. */
   clay: boolean;
   density: 'compact' | 'comfortable';
@@ -465,7 +466,7 @@ export function normalizePreferences(value: unknown): Preferences {
       typeof v.seed === 'string' && /^#[0-9a-f]{6}$/i.test(v.seed)
         ? v.seed.toLowerCase()
         : d.seed,
-    surfaces: oneOf(v.surfaces, ['neutral', 'tinted'], d.surfaces),
+    surfaces: oneOf(v.surfaces, ['neutral', 'warm', 'tinted'], d.surfaces),
     clay: bool(v.clay, d.clay),
     density: oneOf(v.density, ['compact', 'comfortable'], d.density),
     fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
@@ -920,7 +921,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Colour',
             paletteLabel: 'Dynamic theme colour',
             description:
-              'The accent, and with tinted surfaces the hue everything leans to.',
+              'The accent, as picked: light colours take dark text. With tinted surfaces, the hue everything leans to.',
             control: { type: 'seed' },
           },
           {
@@ -928,12 +929,13 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Surfaces',
             paletteLabel: 'Dynamic theme surfaces',
             description:
-              "Neutral keeps Graphite's and Paper's greys; tinted leans them, statuses and labels to the colour.",
+              "Neutral keeps Graphite's and Paper's greys, Warm takes Clay's cream, Tinted leans them, statuses and labels to the colour.",
             control: {
               type: 'segmented',
               pref: 'surfaces',
               options: [
                 { label: 'Neutral', value: 'neutral' },
+                { label: 'Warm', value: 'warm' },
                 { label: 'Tinted', value: 'tinted' },
               ],
             },

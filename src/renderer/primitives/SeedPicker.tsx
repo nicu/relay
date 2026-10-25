@@ -1,12 +1,14 @@
 import styles from './SeedPicker.module.css';
 
-/** Seeds to start from: hues around the wheel, each calm enough as a seed. */
+/** Seeds to start from: hues around the wheel, light ones (Mint, Yellow) too. */
 const PRESETS = [
   { name: 'Indigo', value: '#5e6ad2' },
   { name: 'Blue', value: '#2f7fd8' },
   { name: 'Teal', value: '#0f8b8d' },
+  { name: 'Mint', value: '#8ee3b9' },
   { name: 'Green', value: '#2e9e5b' },
   { name: 'Olive', value: '#7d8a2e' },
+  { name: 'Yellow', value: '#ffd43b' },
   { name: 'Amber', value: '#d69a1f' },
   { name: 'Orange', value: '#e0663a' },
   { name: 'Rose', value: '#d9485f' },

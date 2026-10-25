@@ -939,15 +939,44 @@
   --preview-clay-dark-line: #35302a;
   --preview-system-bar: #3c3c40;
   --preview-accent: #5e6ad2;
-  --preview-dynamic-side: oklch(from var(--seed) 0.95 0.011 h);
-  --preview-dynamic-area: oklch(from var(--seed) 0.975 0.008 h);
-  --preview-dynamic-bar: oklch(from var(--seed) 0.86 0.02 h);
-  --preview-dynamic-line: oklch(from var(--seed) 0.92 0.014 h);
-  --preview-dynamic-dark-side: oklch(from var(--seed) 0.205 0.012 h);
-  --preview-dynamic-dark-area: oklch(from var(--seed) 0.22 0.012 h);
-  --preview-dynamic-dark-bar: oklch(from var(--seed) 0.36 0.016 h);
-  --preview-dynamic-dark-line: oklch(from var(--seed) 0.27 0.013 h);
+  --preview-dynamic-side: oklch(
+    from var(--surface-seed) 0.959 calc(0.0027 + var(--lean)) h
+  );
+  --preview-dynamic-area: oklch(
+    from var(--surface-seed) 0.988 calc(0.0013 + var(--lean)) h
+  );
+  --preview-dynamic-bar: oklch(
+    from var(--surface-seed) 0.884 calc(0.0068 + var(--lean)) h
+  );
+  --preview-dynamic-line: oklch(
+    from var(--surface-seed) 0.935 calc(0.004 + var(--lean)) h
+  );
+  --preview-dynamic-dark-side: oklch(
+    from var(--surface-seed) 0.257 calc(0.0037 + var(--lean)) h
+  );
+  --preview-dynamic-dark-area: oklch(
+    from var(--surface-seed) 0.282 calc(0.0036 + var(--lean)) h
+  );
+  --preview-dynamic-dark-bar: oklch(
+    from var(--surface-seed) 0.396 calc(0.0083 + var(--lean)) h
+  );
+  --preview-dynamic-dark-line: oklch(
+    from var(--surface-seed) 0.326 calc(0.0052 + var(--lean)) h
+  );
+  /* The Dynamic themes' colour (preference `seed`), and what their
+     surfaces take from it (preference `surfaces`): neutral, Graphite's cool
+     grey with none of the seed; tinted, the seed's hue, leaning `--lean`
+     further, with `--seed-mix` of it in statuses and identity colours. */
   --seed: #5e6ad2;
+  --surface-seed: oklch(0.5 0.01 286);
+  --lean: 0;
+  --seed-mix: 0%;
+}
+
+:root[data-surfaces='tinted'] {
+  --surface-seed: var(--seed);
+  --lean: 0.009;
+  --seed-mix: 12%;
 }
 
 :root[data-theme='graphite'],
@@ -1109,9 +1138,10 @@
  * the same tokens, per theme, and moves the rest of the palette (epics,
  * review, avatars) away from colours that clash with it. Indigo is the
  * default above. A light accent (mint, emerald) takes dark green text on
- * its fills, not white.
+ * its fills, not white. The Dynamic themes take none: their seed is the
+ * accent.
  */
-:root[data-accent='mint'] {
+:root:not([data-theme^='dynamic'])[data-accent='mint'] {
   --sel: #9fe8c4;
   --sel-ink: #8fdfb8;
   --sel-soft: rgba(159, 232, 196, 0.16);
@@ -1149,7 +1179,7 @@
 /* Emerald: a vivid green on near-black, as observability dashboards draw
    it. The epics give up their teal and sage for coral and pink, so no epic
    reads as the accent; review stays violet. */
-:root[data-accent='emerald'] {
+:root:not([data-theme^='dynamic'])[data-accent='emerald'] {
   --sel: #3ddc84;
   --sel-ink: #5fe39d;
   --sel-soft: rgba(61, 220, 132, 0.15);
@@ -1288,65 +1318,67 @@
 }
 
 /*
- * Dynamic and Dynamic Dark (Material's dynamic colour): every colour comes
- * from one seed (preference `seed`, `--seed` on <html>), by tone, in
- * OKLCH: surfaces are near-greys leaning to its hue, each at a fixed
- * lightness, so contrast holds whatever the seed; the accent is the seed's
- * hue at a fixed lightness, its strength capped so a loud seed stays
- * calm. Status colours are Paper's and Graphite's with a little of the
- * seed mixed in (12%), so they sit with it and still read. After the accents:
- * the seed replaces them.
+ * Dynamic and Dynamic Dark: Paper and Graphite with one colour of your own
+ * (preference `seed`, `--seed` on <html>), in OKLCH. The accent is the
+ * seed's hue at Graphite's accent tone, its strength capped so a loud seed
+ * stays calm. Surfaces and text are Paper's and Graphite's tones on
+ * `--surface-seed`'s hue: neutral, Graphite's own cool grey; tinted
+ * (preference `surfaces`), the seed's, `--lean` stronger, with statuses and
+ * identity colours taking `--seed-mix` of it too. After the accents: the
+ * seed replaces them.
  */
 :root[data-theme='dynamic'] {
   --heat-empty: var(--inset);
   color-scheme: light;
-  --desk: oklch(from var(--seed) 0.88 0.018 h);
-  --win: oklch(from var(--seed) 0.93 0.012 h);
-  --side: oklch(from var(--seed) 0.95 0.011 h);
-  --area: oklch(from var(--seed) 0.975 0.008 h);
-  --region: oklch(from var(--seed) 0.99 0.005 h);
-  --card: oklch(from var(--seed) 0.995 0.004 h);
-  --hover: oklch(from var(--seed) 0.95 0.014 h);
-  --widget: oklch(from var(--seed) 0.99 0.005 h);
-  --widget-hi: oklch(from var(--seed) 0.955 0.012 h);
-  --wline: oklch(from var(--seed) 0.86 0.02 h);
-  --pop: oklch(from var(--seed) 0.99 0.005 h);
-  --inset: oklch(from var(--seed) 0.93 0.014 h);
-  --sep: oklch(from var(--seed) 0.88 0.018 h);
-  --line: oklch(from var(--seed) 0.92 0.014 h);
-  --skel: oklch(from var(--seed) 0.92 0.014 h);
+  --desk: oklch(from var(--surface-seed) 0.896 calc(0.0054 + var(--lean)) h);
+  --win: oklch(from var(--surface-seed) 0.944 calc(0.004 + var(--lean)) h);
+  --side: oklch(from var(--surface-seed) 0.959 calc(0.0027 + var(--lean)) h);
+  --area: oklch(from var(--surface-seed) 0.988 calc(0.0013 + var(--lean)) h);
+  --region: #ffffff;
+  --card: #ffffff;
+  --hover: oklch(from var(--surface-seed) 0.962 calc(0.0027 + var(--lean)) h);
+  --widget: #ffffff;
+  --widget-hi: var(--hover);
+  --wline: oklch(from var(--surface-seed) 0.884 calc(0.0068 + var(--lean)) h);
+  --pop: #ffffff;
+  --inset: var(--win);
+  --sep: var(--desk);
+  --line: oklch(from var(--surface-seed) 0.935 calc(0.004 + var(--lean)) h);
+  --skel: var(--line);
   --scrollbar-thumb: rgba(0, 0, 0, 0.2);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.34);
   --skel-hi: var(--widget);
-  --text: oklch(from var(--seed) 0.22 0.02 h);
-  --muted: oklch(from var(--seed) 0.44 0.025 h);
-  --faint: oklch(from var(--seed) 0.52 0.022 h);
-  --sel: oklch(from var(--seed) 0.55 min(c, 0.17) h);
-  --sel-ink: oklch(from var(--seed) 0.45 min(c, 0.15) h);
-  --sel-soft: oklch(from var(--seed) 0.55 min(c, 0.17) h / 0.1);
+  --text: oklch(from var(--surface-seed) 0.224 calc(0.0077 + var(--lean)) h);
+  --muted: oklch(from var(--surface-seed) 0.456 calc(0.0129 + var(--lean)) h);
+  --faint: oklch(from var(--surface-seed) 0.52 calc(0.0125 + var(--lean)) h);
+  --sel: oklch(from var(--seed) 0.567 min(c, 0.17) h);
+  --sel-ink: oklch(from var(--seed) 0.481 min(c, 0.17) h);
+  --sel-soft: oklch(from var(--seed) 0.567 min(c, 0.17) h / 0.1);
   /* Today's column in the week and month: a hint, not a block. */
-  --today-tint: oklch(from var(--seed) 0.55 min(c, 0.17) h / 0.05);
+  --today-tint: oklch(from var(--seed) 0.567 min(c, 0.17) h / 0.05);
   /* A day off's column and cell: a faint red, --bad's hue. */
   --off-tint: rgba(201, 60, 60, 0.05);
   /* A day not worked (a weekend): barely set apart. */
   --rest-tint: rgba(0, 0, 0, 0.025);
   --on-sel: #ffffff;
-  --turn: oklch(from var(--seed) 0.45 min(c, 0.15) h);
-  --ok: color-mix(in oklch, #2f8a5b 88%, var(--seed));
+  --turn: var(--sel-ink);
+  --ok: color-mix(in oklch, #2f8a5b, var(--seed) var(--seed-mix));
   --ok-soft: rgba(47, 138, 91, 0.11);
-  --bad: color-mix(in oklch, #c93c3c 88%, var(--seed));
+  --bad: color-mix(in oklch, #c93c3c, var(--seed) var(--seed-mix));
   --bad-soft: rgba(201, 60, 60, 0.09);
-  --rev: color-mix(in oklch, #6a54b8 88%, var(--seed));
+  --rev: color-mix(in oklch, #6a54b8, var(--seed) var(--seed-mix));
   --rev-soft: rgba(106, 84, 184, 0.1);
-  --info: color-mix(in oklch, #a47a06 88%, var(--seed));
+  --info: color-mix(in oklch, #a47a06, var(--seed) var(--seed-mix));
   --info-soft: rgba(164, 122, 6, 0.1);
-  --pin: color-mix(in oklch, #c99a10 88%, var(--seed));
+  --pin: color-mix(in oklch, #c99a10, var(--seed) var(--seed-mix));
   --on-status: #ffffff;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.05);
   --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.06);
   --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.12);
   --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.14);
-  --pop-foot: oklch(from var(--seed) 0.97 0.008 h);
+  --pop-foot: oklch(
+    from var(--surface-seed) 0.974 calc(0.0026 + var(--lean)) h
+  );
   --knob: #ffffff;
   --on-sel-line: rgba(255, 255, 255, 0.3);
   --scrim: rgba(20, 20, 32, 0.12);
@@ -1370,134 +1402,78 @@
   --frag-line: inset 0 0 0 1px var(--wline);
   --chat-bubble-bg: var(--inset);
   --chat-answer-bg: var(--region);
-  /* Identity colours (epics, issue types, sources) keep their hues, with
-     a little of the seed (12%, as status colours), at one lightness, so
-     they sit with it and read alike; an accent picked for the other
-     themes doesn't reach here. Avatars in the seed's hue. */
-  --epic-1: oklch(
-    from color-mix(in oklch, #c27ba0 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --epic-2: oklch(
-    from color-mix(in oklch, #4fb0a3 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --epic-3: oklch(
-    from color-mix(in oklch, #8e8cd8 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --epic-4: oklch(
-    from color-mix(in oklch, #d9b44a 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --epic-5: oklch(
-    from color-mix(in oklch, #7fa6d9 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --epic-6: oklch(
-    from color-mix(in oklch, #c98e5c 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --type-epic: oklch(
-    from color-mix(in oklch, #9b7fe0 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --type-bug: oklch(
-    from color-mix(in oklch, #ff5157 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --type-story: oklch(
-    from color-mix(in oklch, #57b26d 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --type-task: oklch(
-    from color-mix(in oklch, #4e93e0 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --type-subtask: var(--type-task);
-  --source-jira: oklch(
-    from color-mix(in oklch, #7b83eb 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --source-1: oklch(
-    from color-mix(in oklch, #b8851c 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --source-2: oklch(
-    from color-mix(in oklch, #2e9e6a 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --source-3: oklch(
-    from color-mix(in oklch, #c9589e 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --source-4: oklch(
-    from color-mix(in oklch, #4fa3c7 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --source-5: oklch(
-    from color-mix(in oklch, #c98e5c 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  --source-6: oklch(
-    from color-mix(in oklch, #9cc06a 88%, var(--seed)) 0.62 min(c, 0.15) h
-  );
-  /* Neutrals lean to the seed, as the surfaces do. */
-  --source-sum: oklch(from var(--seed) 0.62 0.02 h);
-  --prio-highest: var(--bad);
-  --prio-low: oklch(from var(--seed) 0.62 0.015 h);
-  --prio-lowest: var(--prio-low);
-  /* The mark: the seed at the light theme's accent tone in both, so its
-     white ticket holds; the spark with a little of the seed. */
-  --mark-bg: oklch(from var(--seed) 0.55 min(c, 0.17) h);
-  --mark-spark: color-mix(in oklch, #f2c94c 88%, var(--seed));
-  --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
-  --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
-  --preview-accent: var(--sel);
+  /* Tinted identity colours: Paper's tone. */
+  --identity-l: 0.62;
+  --identity-c: 0.15;
 }
 
 :root[data-theme='dynamic-dark'] {
-  --heat-empty: oklch(from var(--seed) 0.27 0.013 h);
+  --heat-empty: oklch(
+    from var(--surface-seed) 0.319 calc(0.007 + var(--lean)) h
+  );
   color-scheme: dark;
-  --desk: oklch(from var(--seed) 0.14 0.01 h);
-  --win: oklch(from var(--seed) 0.19 0.012 h);
-  --side: oklch(from var(--seed) 0.205 0.012 h);
-  --area: oklch(from var(--seed) 0.22 0.012 h);
-  --region: oklch(from var(--seed) 0.24 0.012 h);
-  --card: oklch(from var(--seed) 0.25 0.013 h);
-  --hover: oklch(from var(--seed) 0.25 0.015 h);
-  --widget: oklch(from var(--seed) 0.28 0.014 h);
-  --widget-hi: oklch(from var(--seed) 0.32 0.015 h);
+  --desk: oklch(from var(--surface-seed) 0.183 calc(0.002 + var(--lean)) h);
+  --win: oklch(from var(--surface-seed) 0.236 calc(0.0038 + var(--lean)) h);
+  --side: oklch(from var(--surface-seed) 0.257 calc(0.0037 + var(--lean)) h);
+  --area: oklch(from var(--surface-seed) 0.282 calc(0.0036 + var(--lean)) h);
+  --region: oklch(from var(--surface-seed) 0.306 calc(0.0053 + var(--lean)) h);
+  --card: oklch(from var(--surface-seed) 0.314 calc(0.0053 + var(--lean)) h);
+  --hover: oklch(from var(--surface-seed) 0.31 calc(0.0053 + var(--lean)) h);
+  --widget: oklch(from var(--surface-seed) 0.358 calc(0.0068 + var(--lean)) h);
+  --widget-hi: oklch(
+    from var(--surface-seed) 0.396 calc(0.0083 + var(--lean)) h
+  );
   --wline: rgba(255, 255, 255, 0.07);
-  --pop: oklch(from var(--seed) 0.26 0.013 h);
-  --inset: oklch(from var(--seed) 0.19 0.012 h);
-  --sep: oklch(from var(--seed) 0.15 0.01 h);
-  --line: oklch(from var(--seed) 0.27 0.013 h);
-  --skel: oklch(from var(--seed) 0.3 0.014 h);
+  --pop: oklch(from var(--surface-seed) 0.318 calc(0.0053 + var(--lean)) h);
+  --inset: var(--win);
+  --sep: oklch(from var(--surface-seed) 0.201 calc(0.002 + var(--lean)) h);
+  --line: oklch(from var(--surface-seed) 0.326 calc(0.0052 + var(--lean)) h);
+  --skel: var(--widget);
   --scrollbar-thumb: rgba(255, 255, 255, 0.22);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.36);
   /* The light that sweeps across a skeleton while it loads. */
   --skel-hi: var(--widget-hi);
-  --text: oklch(from var(--seed) 0.93 0.01 h);
-  --muted: oklch(from var(--seed) 0.74 0.015 h);
-  --faint: oklch(from var(--seed) 0.66 0.016 h);
-  --sel: oklch(from var(--seed) 0.76 min(c, 0.14) h);
-  --sel-ink: oklch(from var(--seed) 0.82 min(c, 0.12) h);
-  --sel-soft: oklch(from var(--seed) 0.76 min(c, 0.14) h / 0.18);
+  --text: oklch(from var(--surface-seed) 0.932 calc(0.0027 + var(--lean)) h);
+  --muted: oklch(from var(--surface-seed) 0.721 calc(0.0086 + var(--lean)) h);
+  --faint: oklch(from var(--surface-seed) 0.646 calc(0.0103 + var(--lean)) h);
+  /* Graphite's accent: a mid tone with white text on it, its ink lighter. */
+  --sel: oklch(from var(--seed) 0.567 min(c, 0.17) h);
+  --sel-ink: oklch(from var(--seed) 0.764 calc(min(c, 0.17) * 0.67) h);
+  --sel-soft: oklch(from var(--seed) 0.567 min(c, 0.17) h / 0.2);
   /* Today's column in the week and month: a hint, not a block. */
-  --today-tint: oklch(from var(--seed) 0.76 min(c, 0.14) h / 0.07);
+  --today-tint: oklch(from var(--seed) 0.567 min(c, 0.17) h / 0.07);
   /* A day off's column and cell: a faint red, --bad's hue. */
   --off-tint: rgba(235, 87, 87, 0.06);
   /* A day not worked (a weekend): barely set apart. */
   --rest-tint: rgba(255, 255, 255, 0.02);
-  --on-sel: oklch(from var(--seed) 0.22 0.05 h);
-  --turn: oklch(from var(--seed) 0.82 min(c, 0.12) h);
-  --ok: color-mix(in oklch, #4cb782 88%, var(--seed));
+  --on-sel: #ffffff;
+  --turn: oklch(from var(--seed) 0.709 calc(min(c, 0.17) * 0.81) h);
+  --ok: color-mix(in oklch, #4cb782, var(--seed) var(--seed-mix));
   --ok-soft: rgba(76, 183, 130, 0.14);
-  --bad: color-mix(in oklch, #eb5757 88%, var(--seed));
+  --bad: color-mix(in oklch, #eb5757, var(--seed) var(--seed-mix));
   --bad-soft: rgba(235, 87, 87, 0.14);
-  --rev: color-mix(in oklch, #9b87e0 88%, var(--seed));
+  --rev: color-mix(in oklch, #9b87e0, var(--seed) var(--seed-mix));
   --rev-soft: rgba(155, 135, 224, 0.15);
-  --info: color-mix(in oklch, #e2b93b 88%, var(--seed));
+  --info: color-mix(in oklch, #e2b93b, var(--seed) var(--seed-mix));
   --info-soft: rgba(226, 185, 59, 0.14);
   /* A pinned issue's star. */
-  --pin: #e8b931;
+  --pin: color-mix(in oklch, #e8b931, var(--seed) var(--seed-mix));
   --on-status: #ffffff;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   --tile-shadow: 0 0 0 0.5px var(--wline), 0 1px 2px rgba(0, 0, 0, 0.15);
   --pop-shadow: 0 0 0 0.5px var(--wline), 0 10px 30px rgba(0, 0, 0, 0.35);
   --bulk-shadow: 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.4);
-  --pop-foot: oklch(from var(--seed) 0.23 0.012 h);
+  --pop-foot: oklch(from var(--surface-seed) 0.29 calc(0.0054 + var(--lean)) h);
   --knob: #ffffff;
-  --on-sel-line: oklch(from var(--seed) 0.22 0.05 h / 0.3);
+  --on-sel-line: rgba(255, 255, 255, 0.3);
   --scrim: rgba(10, 10, 12, 0.32);
-  --palette-bg: rgba(44, 44, 48, 0.68);
+  --palette-bg: oklch(
+    from var(--surface-seed) 0.295 calc(0.0072 + var(--lean)) h / 0.68
+  );
   /* Over the spotlight's frosted glass: a tint, so text holds on busy backgrounds. */
-  --spotlight-tint: rgba(30, 30, 33, 0.3);
+  --spotlight-tint: oklch(
+    from var(--surface-seed) 0.236 calc(0.0057 + var(--lean)) h / 0.3
+  );
   --palette-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 64px rgba(0, 0, 0, 0.5);
@@ -1524,72 +1500,103 @@
   /* The Assistant's chat: the user's bubble and an answer's card. */
   --chat-bubble-bg: var(--widget-hi);
   --chat-answer-bg: var(--area);
-  /* Identity colours (epics, issue types, sources) keep their hues, with
-     a little of the seed (12%, as status colours), at one lightness, so
-     they sit with it and read alike; an accent picked for the other
-     themes doesn't reach here. Avatars in the seed's hue. */
-  --epic-1: oklch(
-    from color-mix(in oklch, #c27ba0 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --epic-2: oklch(
-    from color-mix(in oklch, #4fb0a3 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --epic-3: oklch(
-    from color-mix(in oklch, #8e8cd8 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --epic-4: oklch(
-    from color-mix(in oklch, #d9b44a 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --epic-5: oklch(
-    from color-mix(in oklch, #7fa6d9 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --epic-6: oklch(
-    from color-mix(in oklch, #c98e5c 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --type-epic: oklch(
-    from color-mix(in oklch, #9b7fe0 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --type-bug: oklch(
-    from color-mix(in oklch, #ff5157 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --type-story: oklch(
-    from color-mix(in oklch, #57b26d 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --type-task: oklch(
-    from color-mix(in oklch, #4e93e0 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --type-subtask: var(--type-task);
-  --source-jira: oklch(
-    from color-mix(in oklch, #7b83eb 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --source-1: oklch(
-    from color-mix(in oklch, #b8851c 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --source-2: oklch(
-    from color-mix(in oklch, #2e9e6a 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --source-3: oklch(
-    from color-mix(in oklch, #c9589e 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --source-4: oklch(
-    from color-mix(in oklch, #4fa3c7 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --source-5: oklch(
-    from color-mix(in oklch, #c98e5c 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  --source-6: oklch(
-    from color-mix(in oklch, #9cc06a 88%, var(--seed)) 0.74 min(c, 0.14) h
-  );
-  /* Neutrals lean to the seed, as the surfaces do. */
-  --source-sum: oklch(from var(--seed) 0.74 0.02 h);
-  --prio-highest: var(--bad);
-  --prio-low: oklch(from var(--seed) 0.74 0.015 h);
-  --prio-lowest: var(--prio-low);
-  /* The mark: the seed at the light theme's accent tone in both, so its
-     white ticket holds; the spark with a little of the seed. */
-  --mark-bg: oklch(from var(--seed) 0.55 min(c, 0.17) h);
-  --mark-spark: color-mix(in oklch, #f2c94c 88%, var(--seed));
+  /* Tinted identity colours: Graphite's tone. */
+  --identity-l: 0.74;
+  --identity-c: 0.14;
+}
+
+/* Both Dynamic themes: the mark is the seed at the accent's tone, so its
+   white ticket holds; avatars in the seed's hue, as an accent sets them. */
+:root:is([data-theme='dynamic'], [data-theme='dynamic-dark']) {
+  --mark-bg: oklch(from var(--seed) 0.567 min(c, 0.17) h);
+  --mark-spark: color-mix(in oklch, #f2c94c, var(--seed) var(--seed-mix));
   --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
   --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
   --preview-accent: var(--sel);
+}
+
+/*
+ * Tinted: identity colours (epics, issue types, sources) keep their hues,
+ * with the seed mixed in (`--seed-mix`, as statuses), at one tone per theme,
+ * so they sit with it and read alike; an accent picked for the other
+ * themes doesn't reach here. Neutral keeps Graphite's own.
+ */
+:root:is(
+    [data-theme='dynamic'],
+    [data-theme='dynamic-dark']
+  )[data-surfaces='tinted'] {
+  --epic-1: oklch(
+    from color-mix(in oklch, #c27ba0, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --epic-2: oklch(
+    from color-mix(in oklch, #4fb0a3, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --epic-3: oklch(
+    from color-mix(in oklch, #8e8cd8, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --epic-4: oklch(
+    from color-mix(in oklch, #d9b44a, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --epic-5: oklch(
+    from color-mix(in oklch, #7fa6d9, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --epic-6: oklch(
+    from color-mix(in oklch, #c98e5c, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --type-epic: oklch(
+    from color-mix(in oklch, #9b7fe0, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --type-bug: oklch(
+    from color-mix(in oklch, #ff5157, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --type-story: oklch(
+    from color-mix(in oklch, #57b26d, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --type-task: oklch(
+    from color-mix(in oklch, #4e93e0, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --type-subtask: var(--type-task);
+  --source-jira: oklch(
+    from color-mix(in oklch, #7b83eb, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --source-1: oklch(
+    from color-mix(in oklch, #b8851c, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --source-2: oklch(
+    from color-mix(in oklch, #2e9e6a, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --source-3: oklch(
+    from color-mix(in oklch, #c9589e, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --source-4: oklch(
+    from color-mix(in oklch, #4fa3c7, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --source-5: oklch(
+    from color-mix(in oklch, #c98e5c, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  --source-6: oklch(
+    from color-mix(in oklch, #9cc06a, var(--seed) var(--seed-mix))
+      var(--identity-l) min(c, var(--identity-c)) h
+  );
+  /* Neutrals lean to the seed, as the surfaces do. */
+  --source-sum: var(--faint);
+  --prio-highest: var(--bad);
+  --prio-low: var(--faint);
+  --prio-lowest: var(--faint);
 }

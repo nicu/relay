@@ -43,6 +43,9 @@ export function useIssueWriteCommands() {
   useCommandHandler('issue.changeReporter', ({ key }) => {
     void menus.people(key, 'reporter').then(show);
   });
+  useCommandHandler('issue.showFields', ({ key }) => {
+    void menus.fields(key).then(show);
+  });
 
   const deleteComment = useMutation('issueCommentDelete');
   useCommandHandler('comment.edit', ({ id }) => setCommentEditing(id));

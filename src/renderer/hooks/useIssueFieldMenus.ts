@@ -1,8 +1,11 @@
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import type { IssueStatus } from '../../shared/data/models';
+import type { IssueDetails } from '../../shared/data/queries';
 import {
   columnOf,
   EPIC_COLUMNS,
+  epicTone,
+  issueTypeKind,
   priorityLevel,
   statusKind,
   workflowColumns,
@@ -11,6 +14,7 @@ import { readIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import {
   Icon,
+  IssueTypeIcon,
   PropDotMark,
   StatusIcon,
   type IconName,
@@ -36,6 +40,28 @@ const note = (label: string): MenuEntry => ({
   enabled: false,
   run: nothing,
 });
+
+/**
+ * A field's submenu row (Status ▸), its value as `meta` where known; loaded
+ * on first open (or search), once.
+ */
+function sub(
+  label: string,
+  name: IconName,
+  load: () => Promise<FieldMenu | null>,
+  meta?: string,
+): MenuEntry {
+  let loaded: Promise<FieldMenu | null> | undefined;
+  const menu = () => (loaded ??= load());
+  return {
+    label,
+    lead: icon(name),
+    meta,
+    submenu: async () => (await menu())?.entries ?? [],
+    find: async (query) => (await (await menu())?.options.find?.(query)) ?? [],
+    run: nothing,
+  };
+}
 
 /**
  * An issue's field menus (status, priority, assignee, …): the same rows for
@@ -281,34 +307,91 @@ export function useIssueFieldMenus() {
    * The issue menu's field submenus (Status ▸, Priority ▸, …), each loaded
    * when it opens or a search reaches into it.
    */
-  const fieldEntries = (key: string): MenuEntry[] => {
-    const sub = (
+  const fieldEntries = (key: string): MenuEntry[] => [
+    sub('Status', 'status-change', () => menus.status(key)),
+    sub('Priority', 'sliders', () => menus.priority(key)),
+    sub('Assignee', 'person', () => menus.people(key, 'assignee')),
+    sub('Epic', 'branch', () => menus.epic(key)),
+    sub('Sprint', 'clock', () => menus.sprint(key)),
+    sub('Fix versions', 'release', () => menus.fixVersions(key)),
+    sub('Reporter', 'person', () => menus.people(key, 'reporter')),
+  ];
+
+  // The fields an issue's labels leave out, as its Details lists them, each
+  // with its value: the pickers open beside their row; points, labels and
+  // dates are edited in place on the issue page's Details.
+  const fields = async (key: string): Promise<FieldMenu | null> => {
+    const details = await readIssueDetails(key);
+    if (!details) return null;
+    const person = (who: IssueDetails['reporter']) =>
+      who ? (who.isMe ? 'You' : who.name) : 'None';
+    const value = (
       label: string,
-      name: IconName,
-      load: () => Promise<FieldMenu | null>,
-    ): MenuEntry => {
-      // Loaded on first open (or search), once.
-      let loaded: Promise<FieldMenu | null> | undefined;
-      const menu = () => (loaded ??= load());
-      return {
-        label,
-        lead: icon(name),
-        submenu: async () => (await menu())?.entries ?? [],
-        find: async (query) =>
-          (await (await menu())?.options.find?.(query)) ?? [],
-        run: nothing,
-      };
+      lead: ReactNode,
+      meta: string,
+    ): MenuEntry => ({ label, lead, meta, enabled: false, run: nothing });
+    const kind = issueTypeKind(details.issue.type);
+    const { points } = details;
+    return {
+      entries: [
+        { header: key },
+        sub(
+          'Reporter',
+          'person',
+          () => menus.people(key, 'reporter'),
+          person(details.reporter),
+        ),
+        value(
+          'Type',
+          createElement(IssueTypeIcon, {
+            kind,
+            label: details.issue.type,
+            tone: kind === 'epic' ? epicTone(key) : undefined,
+          }),
+          details.issue.type,
+        ),
+        ...(details.sprint || details.canSprint
+          ? [
+              sub(
+                'Sprint',
+                'clock',
+                () => menus.sprint(key),
+                details.sprint ?? 'Backlog',
+              ),
+            ]
+          : []),
+        sub(
+          'Fix versions',
+          'release',
+          () => menus.fixVersions(key),
+          details.fixVersions.length > 0
+            ? details.fixVersions.join(', ')
+            : 'None',
+        ),
+        ...(points
+          ? [
+              value(
+                'Points',
+                icon('diamond-hollow'),
+                points.value === null ? 'None' : String(points.value),
+              ),
+            ]
+          : details.estimate
+            ? [value('Estimate', icon('clock'), details.estimate)]
+            : []),
+        value(
+          'Labels',
+          icon('list'),
+          details.labels.length > 0 ? details.labels.join(', ') : 'None',
+        ),
+        ...(details.hasStartDate || details.startDate
+          ? [value('Start', icon('calendar'), details.startDate ?? 'None')]
+          : []),
+        value('Due', icon('calendar'), details.dueDate ?? 'None'),
+      ],
+      options: { label: `Fields of ${key}` },
     };
-    return [
-      sub('Status', 'status-change', () => menus.status(key)),
-      sub('Priority', 'sliders', () => menus.priority(key)),
-      sub('Assignee', 'person', () => menus.people(key, 'assignee')),
-      sub('Epic', 'branch', () => menus.epic(key)),
-      sub('Sprint', 'clock', () => menus.sprint(key)),
-      sub('Fix versions', 'release', () => menus.fixVersions(key)),
-      sub('Reporter', 'person', () => menus.people(key, 'reporter')),
-    ];
   };
 
-  return { ...menus, fieldEntries };
+  return { ...menus, fieldEntries, fields };
 }

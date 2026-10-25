@@ -643,6 +643,11 @@ function IssueWithDetails({
                 ? () => void runCommand('issue.changeSprint', { key: issueKey })
                 : undefined
             }
+            onMore={
+              data
+                ? () => void runCommand('issue.showFields', { key: issueKey })
+                : undefined
+            }
             sprintSync={syncMarkView('sprint', data?.pending.fields.sprint)}
             prioritySync={syncMarkView(
               'priority',

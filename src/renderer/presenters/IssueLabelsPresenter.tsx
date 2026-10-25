@@ -1,6 +1,7 @@
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
   Avatar,
+  Icon,
   PropChip,
   SyncMark,
   type PriorityLevel,
@@ -33,6 +34,8 @@ interface IssueLabelsPresenterProps {
   onEpic?: () => void;
   /** Set where the sprint can change: the chip opens the sprint menu. */
   onSprint?: () => void;
+  /** Set where the issue's other fields show: a last chip opens their menu. */
+  onMore?: () => void;
   /** A change not in Jira yet, or refused (and why). */
   statusSync?: SyncMarkView;
   assigneeSync?: SyncMarkView;
@@ -62,6 +65,7 @@ export function IssueLabelsPresenter({
   onPriority,
   onEpic,
   onSprint,
+  onMore,
   prioritySync,
   epicSync,
   sprintSync,
@@ -75,7 +79,8 @@ export function IssueLabelsPresenter({
     !sprint &&
     !target &&
     fixVersions.length === 0 &&
-    !size
+    !size &&
+    !onMore
   )
     return null;
   const assigneeName = assignee?.isMe ? 'You' : assignee?.name;
@@ -159,6 +164,11 @@ export function IssueLabelsPresenter({
         </PropChip>
       ))}
       {size && <PropChip title="Size">{size}</PropChip>}
+      {onMore && (
+        <PropChip title="More fields" onClick={onMore}>
+          <Icon name="more" size="sm" />
+        </PropChip>
+      )}
     </div>
   );
 }

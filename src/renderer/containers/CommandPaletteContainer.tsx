@@ -94,6 +94,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issue.changeSprint': 'clock',
   'issue.changeFixVersions': 'release',
   'issue.changeReporter': 'person',
+  'issue.showFields': 'more',
   'issue.assignToMe': 'person',
   'issue.unassign': 'person',
   'outbox.retry': 'sync',

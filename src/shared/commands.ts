@@ -421,6 +421,11 @@ export interface CommandMap {
   'issue.changeFixVersions': Spec<{ key: string }>;
   /** Opens the people picker for an issue's reporter. */
   'issue.changeReporter': Spec<{ key: string }>;
+  /**
+   * Opens the menu of an issue's fields its labels leave out (reporter,
+   * type, sprint, fix versions, points, labels, dates), each with its value.
+   */
+  'issue.showFields': Spec<{ key: string }>;
   /** Opens the New issue form; `projectKey` and `epicKey` preset it. */
   'issue.create': Spec<{ projectKey?: string; epicKey?: string } | undefined>;
   /** An issue created in the app got its Jira key: its tabs follow it. */
@@ -1626,6 +1631,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       single: true,
       title: 'Change reporter of {key}…',
       keywords: 'person creator',
+    },
+  },
+  'issue.showFields': {
+    host: 'window',
+    title: 'More Fields…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Show all fields of {key}…',
+      keywords: 'details reporter type sprint version points labels due start',
     },
   },
   'outbox.keepMine': { host: 'main', title: 'Keep Mine' },

@@ -32,10 +32,17 @@
   max-height: none;
 }
 
+/* Each item keeps to one line; short of room, the row wraps whole items
+   (Ask stays at the end) instead of breaking the hint into a column. */
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-6);
+}
+
+.row > * {
+  white-space: nowrap;
 }
 
 .spacer {

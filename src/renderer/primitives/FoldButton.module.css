@@ -26,15 +26,27 @@
   flex: none;
 }
 
-.named {
-  flex: none;
-  font-weight: var(--weight-medium);
-}
-
+/* One line: the detail takes the room the name leaves and is cut first (a
+   field's long preview); the name is cut only when it alone is too long
+   (a call's long label). */
+.label,
+.named,
 .detail {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.label,
+.named {
+  flex: 0 1 auto;
+}
+
+.named {
+  font-weight: var(--weight-medium);
+}
+
+.detail {
+  flex: 1 1 0;
 }

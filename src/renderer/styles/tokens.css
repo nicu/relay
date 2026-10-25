@@ -974,6 +974,12 @@
   --seed-mix: 0%;
 }
 
+/* Warm: Clay's cream hue and strength, whatever the colour. */
+:root[data-surfaces='warm'] {
+  --surface-seed: oklch(0.5 0.05 80);
+  --lean: 0.012;
+}
+
 :root[data-surfaces='tinted'] {
   --surface-seed: var(--seed);
   --lean: 0.009;

@@ -31,6 +31,11 @@ export type MenuEntry =
       submenu?: () => Promise<MenuEntry[]> | MenuEntry[];
       /** A submenu's search beyond its rows (people in Jira). */
       find?: (query: string) => Promise<MenuEntry[]>;
+      /**
+       * Its submenu opens on a field (this placeholder) for a value to set,
+       * not a search: what's typed goes to `find` at once (points, a date).
+       */
+      field?: string;
       /** Its submenu as wide as a menu with a summary (long rows: commits). */
       wide?: boolean;
       /**
@@ -47,6 +52,8 @@ export type MenuEntry =
 export interface MenuOptions {
   /** A field over the rows that filters them (long lists): its placeholder. */
   search?: string;
+  /** A field over the rows for a value to set (`MenuEntry.field`): its placeholder. */
+  field?: string;
   /**
    * The rows for what's typed in the field, in place of filtering the
    * entries (people from Jira); the entries show while it's empty.

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { SideRowDrag } from './SideRow';
 import styles from './Surface.module.css';
 
 export type SurfaceTone =
@@ -21,6 +22,10 @@ interface SurfaceProps {
   /** Arrangement class supplied by a Layout. */
   className?: string;
   label?: string;
+  /** Drag and drop: what drops on it (a board column takes cards). */
+  drop?: SideRowDrag;
+  /** A drag over it would land here: tinted with the accent. */
+  dropHint?: boolean;
   children?: ReactNode;
 }
 
@@ -32,6 +37,8 @@ export function Surface({
   as: Tag = 'div',
   className,
   label,
+  drop,
+  dropHint,
   children,
 }: SurfaceProps) {
   const classes = [
@@ -39,12 +46,13 @@ export function Surface({
     styles[tone],
     edge && styles[edge],
     edge && edgeTone === 'line' && styles.lineEdge,
+    dropHint && styles.dropHint,
     className,
   ]
     .filter(Boolean)
     .join(' ');
   return (
-    <Tag className={classes} aria-label={label}>
+    <Tag className={classes} aria-label={label} {...drop}>
       {children}
     </Tag>
   );

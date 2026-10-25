@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
-import { Surface } from '../primitives';
+import { Surface, type SideRowDrag } from '../primitives';
 import styles from './BoardLayout.module.css';
 
 export interface BoardColumnSlot {
   id: string;
   header: ReactNode;
   body: ReactNode;
+  /** Cards dropped on the column. */
+  drop?: SideRowDrag;
+  /** A card dragged over it would land here. */
+  dropHint?: boolean;
 }
 
 /** Equal columns side by side, scrolling sideways when the window is narrow. */
@@ -25,6 +29,8 @@ export function BoardLayout({ columns }: { columns: BoardColumnSlot[] }) {
             edge={index < columns.length - 1 ? 'right' : undefined}
             edgeTone="line"
             className={styles.column}
+            drop={column.drop}
+            dropHint={column.dropHint}
           >
             {column.header}
             {column.body}

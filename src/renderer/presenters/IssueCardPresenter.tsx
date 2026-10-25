@@ -1,4 +1,12 @@
-import { Avatar, Label, StatusIcon, SyncMark, Text, Tile } from '../primitives';
+import {
+  Avatar,
+  Label,
+  StatusIcon,
+  SyncMark,
+  Text,
+  Tile,
+  type SideRowDrag,
+} from '../primitives';
 import type { IssueSummaryProps } from './IssueRowPresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueCardPresenter.module.css';
@@ -19,9 +27,13 @@ export function IssueCardPresenter({
   assignee,
   statusMark,
   assigneeMark,
-}: IssueSummaryProps) {
+  drag,
+}: IssueSummaryProps & {
+  /** Dragged to another column (its status). */
+  drag?: SideRowDrag;
+}) {
   return (
-    <Tile selected={selected} focused={focused}>
+    <Tile selected={selected} focused={focused} drag={drag}>
       <span className={styles.top}>
         <StatusIcon kind={status} />
         <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />

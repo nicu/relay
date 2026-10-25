@@ -354,6 +354,20 @@ export interface CommandMap {
   'issue.comment': Spec<{ key: string }>;
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
   'issue.changeStatus': Spec<{ key: string }>;
+  /**
+   * Moves the issue on the board shown into a column (`status:in-review`):
+   * to the one status of that column Jira's workflow leads to from where it
+   * is, a menu of them when there are several, a toast when none. `at`: where
+   * a menu opens (the drop).
+   */
+  'issue.moveToColumn': Spec<{
+    key: string;
+    column: string;
+    at?: { x: number; y: number };
+  }>;
+  /** The same, into the board's next or previous column. */
+  'issue.moveToNextColumn': Spec<{ key: string }>;
+  'issue.moveToPreviousColumn': Spec<{ key: string }>;
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
   'issue.changeAssignee': Spec<{ key: string }>;
   /**
@@ -1544,6 +1558,27 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       single: true,
       title: 'Change status of {key}…',
       keywords: 'transition move',
+    },
+  },
+  'issue.moveToColumn': { host: 'window', title: 'Move to Column' },
+  'issue.moveToNextColumn': {
+    host: 'window',
+    title: 'Move to Next Column',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Move {key} to the next column',
+      keywords: 'board status transition right',
+    },
+  },
+  'issue.moveToPreviousColumn': {
+    host: 'window',
+    title: 'Move to Previous Column',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Move {key} to the previous column',
+      keywords: 'board status transition left',
     },
   },
   'people.search': { host: 'main', title: 'Find People' },

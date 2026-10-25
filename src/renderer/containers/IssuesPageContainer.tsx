@@ -1,7 +1,7 @@
 import { usePlatform } from '../hooks/usePlatform';
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
-import { groupIssues } from '../../shared/workflow';
+import { DEFAULT_COLUMNS, groupIssues } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
@@ -176,6 +176,9 @@ export function IssuesPageContainer({
               onActivate={onActivate}
               onIssueMenu={listKeys.onIssueMenu}
               onKeyDown={listKeys.onKeyDown}
+              columns={
+                display.grouping === 'status' ? DEFAULT_COLUMNS : undefined
+              }
             />
           ) : (
             <IssueListContainer

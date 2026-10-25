@@ -1,5 +1,12 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { isModPress } from '../../shared/keymap';
+import {
+  BOARD_KEYS,
+  isModPress,
+  viewCommandForKeyPress,
+} from '../../shared/keymap';
+import type { IssueColumn } from '../../shared/workflow';
+import { useBoardMoves } from '../hooks/useBoardMoves';
+import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import type { ListNavigation } from '../hooks/useListNavigation';
 import { usePlatform } from '../hooks/usePlatform';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -25,11 +32,18 @@ interface IssueBoardContainerProps {
    * issue under the cursor; true when handled.
    */
   onKeyDown?: (event: KeyboardEvent, focused: string | undefined) => boolean;
+  /**
+   * The status columns its groups are (`status:<id>`), when grouped by
+   * status: then cards move between them (drag, ⇧← ⇧→), changing status.
+   */
+  columns?: readonly IssueColumn[];
 }
 
 /**
  * Issues as a board: one virtual column per group, sharing one selection.
- * ← → move between columns, landing on the card at the same height.
+ * ← → move between columns, landing on the card at the same height. With
+ * status `columns`, a card dragged to another column, or moved with ⇧← ⇧→,
+ * changes status (`useBoardMoves`).
  */
 export function IssueBoardContainer({
   groups,
@@ -38,8 +52,25 @@ export function IssueBoardContainer({
   onActivate,
   onIssueMenu,
   onKeyDown: onViewKeyDown,
+  columns,
 }: IssueBoardContainerProps) {
-  const { platform } = usePlatform();
+  const { platform, keymap } = usePlatform();
+  const moves = useBoardMoves(columns);
+  useCommandHandler(
+    'issue.moveToColumn',
+    ({ key, column, at }) => void moves.moveTo(key, column, at),
+    moves.enabled,
+  );
+  useCommandHandler(
+    'issue.moveToNextColumn',
+    ({ key }) => void moves.moveBy(key, 1),
+    moves.enabled,
+  );
+  useCommandHandler(
+    'issue.moveToPreviousColumn',
+    ({ key }) => void moves.moveBy(key, -1),
+    moves.enabled,
+  );
   const handles = useRef<(VirtualListHandle | null)[]>([]);
   const linkFor = useIssueLinks();
   const cardGuess = useTokenPx('--list-row-h') * 2.5;
@@ -51,6 +82,17 @@ export function IssueBoardContainer({
     (column: number) => (event: KeyboardEvent, navigation: ListNavigation) => {
       const focused = groups[column]?.issues[navigation.focusedIndex];
       if (onViewKeyDown?.(event, focused?.issueKey)) return true;
+      const move =
+        moves.enabled &&
+        viewCommandForKeyPress(event, platform, BOARD_KEYS, keymap);
+      if (move) {
+        event.preventDefault();
+        if (focused)
+          void runCommand(move as 'issue.moveToNextColumn', {
+            key: focused.issueKey,
+          });
+        return true;
+      }
       const mod = isModPress(event, platform);
       if (mod && !event.shiftKey && !event.altKey && event.key === 'a') {
         event.preventDefault();
@@ -94,6 +136,8 @@ export function IssueBoardContainer({
     <BoardLayout
       columns={groups.map((group, column) => ({
         id: group.id,
+        drop: moves.columnDrop(group.id),
+        dropHint: moves.dropHint(group.id),
         header: (
           <BoardColumnHeaderPresenter
             title={group.title}
@@ -129,6 +173,7 @@ export function IssueBoardContainer({
                 selected={state.selected}
                 focused={state.focused}
                 keyLink={linkFor(issue.issueKey)}
+                drag={moves.cardDrag(issue.issueKey, group.id)}
               />
             )}
           />

@@ -85,6 +85,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issue.changeStatus': 'S',
   'issue.changeAssignee': 'A',
   'issue.changePriority': 'P',
+  // A board's: the card under the cursor a column on.
+  'issue.moveToNextColumn': 'Shift+ArrowRight',
+  'issue.moveToPreviousColumn': 'Shift+ArrowLeft',
   // View keys: the inbox list handles them while it has focus. They act on
   // its ticked rows, else the open item. ⇧ is the same on all of them.
   'inbox.markAllRead': 'Shift+U',
@@ -164,6 +167,15 @@ export const LIST_KEYS: readonly CommandId[] = [
   'issue.changeStatus',
   'issue.changeAssignee',
   'issue.changePriority',
+];
+
+/**
+ * A board's own view keys (My work's, an epic's), while one of its columns
+ * has focus: ⇧← ⇧→ move the card under the cursor a column.
+ */
+export const BOARD_KEYS: readonly CommandId[] = [
+  'issue.moveToNextColumn',
+  'issue.moveToPreviousColumn',
 ];
 
 /**
@@ -362,6 +374,7 @@ export function isEditingBinding(binding: string) {
 export function isViewKey(id: CommandId) {
   return (
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
+    BOARD_KEYS.includes(id) ||
     WEEK_KEYS.includes(id)
   );
 }

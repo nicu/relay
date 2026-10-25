@@ -31,6 +31,7 @@ import { runCommand } from './useCommands';
 import { issueMenuEntry } from './useIssueCandidates';
 import type { MenuEntry, MenuOptions } from './useContextMenu';
 import { usePeopleMenu } from './usePeopleMenu';
+import { useStore } from './useStore';
 
 /** One of an issue's fields as a menu: its rows, and how it opens. */
 export interface FieldMenu {
@@ -111,6 +112,7 @@ export function useIssueFieldMenus() {
   const assign = useMutation('issueAssign');
   const setField = useMutation('issueSetField');
   const peopleMenu = usePeopleMenu();
+  const site = useStore('jira.siteFields');
 
   // Where it can move: Jira's transitions for it (read now when not known
   // or stale), grouped like the board's columns (Blocked split out), in the
@@ -503,7 +505,30 @@ export function useIssueFieldMenus() {
     sub('Sprint', 'clock', () => menus.sprint(key)),
     sub('Fix versions', 'release', () => menus.fixVersions(key)),
     sub('Reporter', 'person', () => menus.people(key, 'reporter')),
+    // Points and Start where the site has the field.
+    ...(site.points
+      ? [
+          sub(
+            'Points',
+            'diamond-hollow',
+            () => menus.points(key),
+            undefined,
+            POINTS_FIELD,
+          ),
+        ]
+      : []),
     sub('Labels', 'list', () => menus.labels(key), undefined, LABELS_FIELD),
+    ...(site.startDate
+      ? [
+          sub(
+            'Start date',
+            'calendar',
+            () => menus.date(key, 'startDate'),
+            undefined,
+            DAY_FIELD,
+          ),
+        ]
+      : []),
     sub(
       'Due date',
       'calendar',

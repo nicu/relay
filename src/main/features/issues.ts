@@ -259,6 +259,7 @@ export function registerIssues(
     siteFields = undefined;
     fieldsRead = false;
     stores.set('jira.projects', []);
+    stores.set('jira.siteFields', siteFieldsShown());
   });
   const loadFields = (client: JiraClient) => {
     if (fieldsRead) return Promise.resolve();
@@ -278,6 +279,7 @@ export function registerIssues(
         siteFields = fields;
         fieldsRead = true;
         settings.set('jira.fields', fields);
+        stores.set('jira.siteFields', siteFieldsShown());
         sync.changed([topics.settings()]);
       })
       .catch(() => undefined)
@@ -302,6 +304,12 @@ export function registerIssues(
     siteFields ? findStartDateField(siteFields) : null;
   const richTextFields = () =>
     siteFields ? findRichTextFields(siteFields) : [];
+  // What the menus offer: the fields the site has, whenever they're read.
+  const siteFieldsShown = () => ({
+    points: storyPointFields().length > 0,
+    startDate: startDateField() !== null,
+  });
+  stores.define('jira.siteFields', siteFieldsShown());
   const richFieldIds = () => richTextFields().map((field) => field.id);
   const extraIssueFields = () => [
     ...[testStepsField(), sprintField(), startDateField()].filter(

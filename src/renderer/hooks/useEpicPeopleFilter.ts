@@ -1,35 +1,29 @@
 import { useStore } from './useStore';
 import { useCommandHandler } from './useCommands';
-import { usePersistentState } from './usePersistentState';
+import { useIssueFilters } from './useIssueFilters';
 
 /**
  * Whose issues an epic's page shows: the people chosen (account ids, or
- * `none` for unassigned), kept per epic across launches. Runs the filter's
+ * `none` for unassigned), its filters' `assignee` (`issues.filters`, kept
+ * per epic across launches, each change undoable). Runs the filter's
  * commands while the page is shown: a face's toggle, ⌥M only mine, clear.
  */
 export function useEpicPeopleFilter(epicKey: string) {
-  const [byEpic, setByEpic] = usePersistentState<Record<string, string[]>>(
-    'relay.epic.people',
-    {},
-  );
-  const chosen = byEpic[epicKey] ?? [];
+  const { filters, set } = useIssueFilters(`epic:${epicKey}`);
+  const chosen = filters.assignee ?? [];
   const connection = useStore('jira.connection');
   const me = connection?.status === 'connected' ? connection.account.id : null;
 
-  const set = (next: string[]) =>
-    setByEpic((current) => {
-      const { [epicKey]: _dropped, ...rest } = current;
-      return next.length > 0 ? { ...rest, [epicKey]: next } : rest;
-    });
   const toggle = (id: string) =>
     set(
+      'assignee',
       chosen.includes(id)
         ? chosen.filter((other) => other !== id)
         : [...chosen, id],
     );
-  const clear = () => set([]);
+  const clear = () => set('assignee', []);
   const onlyMine = () =>
-    me && set(chosen.length === 1 && chosen[0] === me ? [] : [me]);
+    me && set('assignee', chosen.length === 1 && chosen[0] === me ? [] : [me]);
 
   useCommandHandler('epic.togglePerson', ({ id }) => toggle(id));
   useCommandHandler('epic.clearPeople', clear, chosen.length > 0);

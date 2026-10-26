@@ -1,4 +1,7 @@
 import { usePlatform } from '../hooks/usePlatform';
+import { filterIssues } from '../../shared/issue-filters';
+import { useIssueFilters } from '../hooks/useIssueFilters';
+import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
 import { groupIssues, statusColumns } from '../../shared/workflow';
@@ -115,10 +118,17 @@ export function IssuesPageContainer({
 
   // Drafts apart; the rest by the view's grouping, in its status columns
   // (the app's, or one per Jira status) when grouped by status.
-  const rest = useMemo(() => {
+  const filters = useIssueFilters(viewId);
+  // Yours apart from drafts, and those the filter bar lets through (drafts
+  // always show, in their own group).
+  const yours = useMemo(() => {
     const drafted = new Set(draftIssues.map((issue) => issue.key));
     return issues.filter((issue) => !drafted.has(issue.key));
   }, [issues, draftIssues]);
+  const rest = useMemo(
+    () => filterIssues(yours, filters.filters, now),
+    [yours, filters.filters, now],
+  );
   const columns = useMemo(
     () => statusColumns(display.grouping, rest),
     [display.grouping, rest],
@@ -153,6 +163,14 @@ export function IssuesPageContainer({
         title="Couldn’t load issues"
         detail={list.error}
         tone="error"
+      />
+    );
+  } else if (issues.length > 0 && draftIssues.length + rest.length === 0) {
+    body = (
+      <MessagePresenter
+        title="No issues match these filters"
+        detail="Change a filter, or clear them."
+        tone="quiet"
       />
     );
   } else if (issues.length === 0) {
@@ -196,8 +214,21 @@ export function IssuesPageContainer({
     );
   }
 
+  const toolbar = issues.length > 0 && (
+    <IssueFilterBarContainer
+      issues={yours}
+      filters={filters.filters}
+      onToggle={filters.toggle}
+      onClearField={(field) => filters.set(field, [])}
+      onClearAll={filters.clear}
+      total={issues.length}
+      shown={draftIssues.length + rest.length}
+    />
+  );
+
   return (
     <IssuesViewLayout
+      toolbar={toolbar}
       header={
         <IssuesViewHeaderPresenter
           title={title}

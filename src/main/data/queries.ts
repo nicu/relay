@@ -243,10 +243,24 @@ export function createQueries(deps: {
     }
   };
   return {
-    issueList: (params) => ({
-      data: withPending(issues.list(params.view)),
-      syncedAt: syncState.get(QUERY_TOPICS.issueList(params)).lastSyncedAt,
-    }),
+    issueList: (params) => {
+      const list = issues.list(params.view);
+      // Each one's pull request, for the Has PR filter.
+      const developments = deps.issueDetails.developments(
+        list.map((issue) => issue.key),
+      );
+      return {
+        data: withPending(
+          list.map((issue) => {
+            const pullRequest = pullRequestOf(
+              developments.get(issue.key) ?? null,
+            );
+            return pullRequest ? { ...issue, pullRequest } : issue;
+          }),
+        ),
+        syncedAt: syncState.get(QUERY_TOPICS.issueList(params)).lastSyncedAt,
+      };
+    },
     inbox: (params) => {
       const { ruleNames, items, snoozed, clearedToday } = deps.inbox();
       return {

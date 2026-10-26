@@ -3,7 +3,7 @@ import { isDraftIssueKey } from '../../shared/new-issue';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { formatPoints } from '../../shared/epic';
-import { byPeople, epicPeople } from '../../shared/epic-people';
+import { epicPeople } from '../../shared/epic-people';
 import {
   epicTimeline,
   PACE_MIN_FINISHED,
@@ -55,7 +55,9 @@ import {
   type IssueViewGroup,
 } from '../view/issueShape';
 import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
-import { EpicFilterBarContainer } from './EpicFilterBarContainer';
+import { IssueFilterBarContainer } from './IssueFilterBarContainer';
+import { useIssueFilters } from '../hooks/useIssueFilters';
+import { filterIssues } from '../../shared/issue-filters';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
 
@@ -115,15 +117,16 @@ export function EpicPageContainer({
     },
   });
 
-  // All its issues (the counts), the people's whose issues show (the
-  // filter bar), and those shown, in the view's order.
+  // All its issues (the counts), those the filter bar lets through (its
+  // people, then its fields), in the view's order.
   const all = useMemo(() => epic.data?.children ?? [], [epic.data]);
   const people = useEpicPeopleFilter(issueKey);
+  const filters = useIssueFilters(`epic:${issueKey}`);
   const everyone = useMemo(() => epicPeople(all), [all]);
-  // Drafts always show, whoever they're for: their own column is how
-  // they're found before they're published.
+  // Drafts always show, whoever they're for and whatever they are: their
+  // own column is how they're found before they're published.
   const theirs = useMemo(() => {
-    const chosen = byPeople(all, people.chosen);
+    const chosen = filterIssues(all, filters.filters, now);
     const shown = new Set(chosen.map((child) => child.key));
     return [
       ...chosen,
@@ -131,7 +134,7 @@ export function EpicPageContainer({
         (child) => isDraftIssueKey(child.key) && !shown.has(child.key),
       ),
     ];
-  }, [all, people.chosen]);
+  }, [all, filters.filters, now]);
   const children = useMemo(() => sort(theirs), [theirs, sort]);
   const progress = epic.data?.progress;
   const { issue } = details;
@@ -236,8 +239,8 @@ export function EpicPageContainer({
   } else if (theirs.length === 0) {
     body = (
       <MessagePresenter
-        title="No issues for these people"
-        detail="Choose someone else, or clear the filter."
+        title="No issues match these filters"
+        detail="Change a filter, or clear them."
         tone="quiet"
       />
     );
@@ -531,13 +534,20 @@ export function EpicPageContainer({
         )
       }
       toolbar={
-        <EpicFilterBarContainer
-          people={everyone}
-          chosen={people.chosen}
+        <IssueFilterBarContainer
+          issues={all}
+          filters={filters.filters}
+          onToggle={filters.toggle}
+          onClearField={(field) => filters.set(field, [])}
+          onClearAll={filters.clear}
+          people={{
+            people: everyone,
+            chosen: people.chosen,
+            onToggle: people.toggle,
+            onClear: people.clear,
+          }}
           total={all.length}
           shown={theirs.length}
-          onToggle={people.toggle}
-          onClear={people.clear}
           controls={{
             display: {
               open: view.menuOpen,

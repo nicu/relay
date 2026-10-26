@@ -6,6 +6,7 @@ import type {
   StatusKind,
 } from '../../shared/workflow';
 import styles from './PropChip.module.css';
+import { Icon, type IconName } from './Icon';
 import { StatusIcon } from './StatusIcon';
 
 export type { PriorityLevel };
@@ -40,34 +41,74 @@ function Lead({ dot }: { dot: PropDot }) {
 
 /**
  * One of an issue's labels under its title: `● Changes requested`,
- * `(Yo) You`, `● High`, `Sprint 42`. A leading dot or avatar, or neither.
+ * `(Yo) You`, `● High`, `Sprint 42`. A leading dot, avatar or icon, or
+ * neither.
  */
 export function PropChip({
   dot,
   avatar,
+  icon,
   title,
   mark,
   onClick,
+  onRemove,
+  removeLabel = 'Remove',
   children,
 }: {
   dot?: PropDot;
   /** An `Avatar size="xs"` in place of the dot. */
   avatar?: ReactNode;
+  /** An icon in place of the dot (a filter's field). */
+  icon?: IconName;
   /** Tooltip ("Assignee", "Priority"). */
   title?: string;
   /** A mark after the value (a change not in Jira yet: `SyncMark`). */
   mark?: ReactNode;
   /** Set when the value can change here: a button with a hover. */
   onClick?: () => void;
+  /** Set when it can be taken away: a × at its end (a filter in place). */
+  onRemove?: () => void;
+  /** The ×'s name and tooltip ("Remove the status filter"). */
+  removeLabel?: string;
   children: ReactNode;
 }) {
   const content = (
     <>
-      {avatar ?? (dot && <Lead dot={dot} />)}
+      {avatar ??
+        (icon ? <Icon name={icon} size="sm" /> : dot && <Lead dot={dot} />)}
       <span className={styles.text}>{children}</span>
       {mark}
     </>
   );
+  if (onRemove) {
+    return (
+      <span className={`${styles.chip} ${styles.removable}`}>
+        {onClick ? (
+          <button
+            type="button"
+            className={`${styles.part} ${styles.partPressable}`}
+            title={title}
+            onClick={onClick}
+          >
+            {content}
+          </button>
+        ) : (
+          <span className={styles.part} title={title}>
+            {content}
+          </span>
+        )}
+        <button
+          type="button"
+          className={styles.remove}
+          aria-label={removeLabel}
+          title={removeLabel}
+          onClick={onRemove}
+        >
+          <Icon name="close" size="xs" />
+        </button>
+      </span>
+    );
+  }
   return onClick ? (
     <button
       type="button"

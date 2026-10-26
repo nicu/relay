@@ -8,6 +8,7 @@ import type { TabsState } from '../../shared/tabs';
 import type { ThemePreference } from '../../shared/window-frame';
 import type { HeldNotification } from '../rules/hold';
 import type { IssueLinkType } from '../../shared/data/models';
+import type { FiltersByView } from '../../shared/issue-filters';
 import type { PriorityRef } from '../jira/issue-edits';
 import type { SiteField } from '../jira/fields';
 import type { SprintRef } from '../jira/sprints';
@@ -48,6 +49,8 @@ export interface SettingsMap {
   /** Each project's open sprints, for the sprint menu offline. */
   'jira.sprints': Record<string, SprintRef[]>;
   'issues.display': IssueDisplayState;
+  /** Each issue view's filters (store `issues.filters`). */
+  'issues.filters': FiltersByView;
   'issues.tabs': TabsState;
   /** Where the main window was: page, open item (shared/place.ts). */
   'app.place': Place;

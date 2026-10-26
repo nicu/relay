@@ -40,6 +40,17 @@ export interface Issue {
   pending?: { status?: SyncMarkers; assignee?: SyncMarkers };
   /** What blocks it and isn't done, by key (its Blocks links, as last read). */
   blockedBy?: string[];
+  /** What it blocks that isn't done, by key. */
+  blocks?: string[];
+  /** How many issue links it has. */
+  links?: number;
+  /** Its priority's name. */
+  priority?: string;
+  reporter?: { id: string; name: string; avatarUrl?: string };
+  /** The due date (YYYY-MM-DD). */
+  dueDate?: string;
+  /** Its open (else first) pull request (`#1493`), once its development was read. */
+  pullRequest?: string;
 }
 
 /** A run of an excerpt; `hit` marks the words the search matched. */

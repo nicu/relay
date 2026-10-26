@@ -25,6 +25,49 @@
   color: var(--text);
 }
 
+/* With a ×: the value and the × each a part of the one chip. */
+.removable {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.part {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-5);
+  min-width: 0;
+  height: 100%;
+  padding: var(--prop-chip-pad);
+  padding-right: var(--sp-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-small);
+}
+
+.partPressable:hover {
+  background: var(--widget);
+  color: var(--text);
+}
+
+.remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 100%;
+  padding: 0 var(--sp-6);
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+}
+
+.remove:hover {
+  background: var(--widget);
+  color: var(--text);
+}
+
 .text {
   overflow: hidden;
   text-overflow: ellipsis;

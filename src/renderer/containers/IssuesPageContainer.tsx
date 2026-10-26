@@ -1,11 +1,7 @@
 import { usePlatform } from '../hooks/usePlatform';
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
-import {
-  DEFAULT_COLUMNS,
-  groupIssues,
-  statusColumns,
-} from '../../shared/workflow';
+import { groupIssues, statusColumns } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
@@ -124,19 +120,17 @@ export function IssuesPageContainer({
     return issues.filter((issue) => !drafted.has(issue.key));
   }, [issues, draftIssues]);
   const columns = useMemo(
-    () => statusColumns(display.grouping, rest, DEFAULT_COLUMNS),
+    () => statusColumns(display.grouping, rest),
     [display.grouping, rest],
   );
   const groups = useMemo<IssueViewGroup[]>(() => {
     const shown = new Set(display.properties);
     return [
       ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now, shown))),
-      ...groupIssues(rest, columns ? 'status' : display.grouping, columns).map(
-        (group) => ({
-          ...group,
-          issues: group.issues.map((issue) => toViewItem(issue, now, shown)),
-        }),
-      ),
+      ...groupIssues(rest, display.grouping, columns).map((group) => ({
+        ...group,
+        issues: group.issues.map((issue) => toViewItem(issue, now, shown)),
+      })),
     ];
   }, [rest, draftIssues, columns, display.grouping, display.properties, now]);
 

@@ -265,17 +265,36 @@ export function jiraStatusColumns(
 }
 
 /**
- * The columns issues are grouped into by status (one per Jira status they
- * are in, and `statuses` besides); none for other groupings.
+ * The status menu's groups (`EPIC_COLUMNS`: To do, In progress, Blocked, In
+ * review, Done) that the issues' statuses, or `statuses` besides, land in;
+ * a status no group takes lands in the first, as `groupIssues` puts it.
+ */
+export function statusGroupColumns(
+  issues: readonly Pick<Issue, 'status'>[],
+  statuses: readonly IssueStatus[] = [],
+): IssueColumn[] {
+  const ordered = workflowColumns(EPIC_COLUMNS);
+  const used = new Set(
+    [...issues.map((issue) => issue.status), ...statuses].map(
+      (status) => columnOf(status, ordered) ?? ordered[0],
+    ),
+  );
+  return ordered.filter((column) => used.has(column));
+}
+
+/**
+ * The columns issues are grouped into by status: one per Jira status they
+ * are in (`status`) or per status group (`statusGroup`), and those of
+ * `statuses` besides; none for other groupings.
  */
 export function statusColumns(
   grouping: IssueGrouping,
   issues: readonly Pick<Issue, 'status'>[],
   statuses: readonly IssueStatus[] = [],
 ): readonly IssueColumn[] | undefined {
-  return grouping === 'status'
-    ? jiraStatusColumns(issues, statuses)
-    : undefined;
+  if (grouping === 'status') return jiraStatusColumns(issues, statuses);
+  if (grouping === 'statusGroup') return statusGroupColumns(issues, statuses);
+  return undefined;
 }
 
 /** The statuses of the issues' projects, as stored (for empty columns). */
@@ -389,7 +408,8 @@ export function groupIssues<T extends Issue>(
   columns: readonly IssueColumn[] = jiraStatusColumns(issues),
 ): IssueGroup<T>[] {
   switch (grouping) {
-    case 'status': {
+    case 'status':
+    case 'statusGroup': {
       // Workflow order whatever order the columns were listed in.
       const ordered = workflowColumns(columns);
       const groups: IssueGroup<T>[] = ordered.map((column) => ({

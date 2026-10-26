@@ -986,15 +986,16 @@ export function registerIssues(
     stores.set('issues.display', state);
   };
 
-  commands.handle('issues.setDisplay', ({ view, change, toggleProperty }) => {
+  commands.handle('issues.setDisplay', ({ view, change, toggleStatus }) => {
     // Merged here, against the current state, so quick successive changes
     // from any window never overwrite each other.
     const state = stores.get('issues.display');
     const current = { ...displayFor(state, view), ...change };
-    if (toggleProperty) {
-      current.properties = current.properties.includes(toggleProperty)
-        ? current.properties.filter((p) => p !== toggleProperty)
-        : [...current.properties, toggleProperty];
+    if (toggleStatus) {
+      const name = toggleStatus.trim().toLowerCase();
+      current.hiddenStatuses = current.hiddenStatuses.includes(name)
+        ? current.hiddenStatuses.filter((hidden) => hidden !== name)
+        : [...current.hiddenStatuses, name];
     }
     const display = normalizeDisplay(current);
     saveDisplay({ ...state, views: { ...state.views, [view]: display } });

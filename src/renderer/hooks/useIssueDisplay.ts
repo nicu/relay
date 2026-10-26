@@ -4,12 +4,16 @@ import {
   displayFor,
   ISSUE_GROUPINGS,
   ISSUE_ORDERINGS,
-  ISSUE_PROPERTIES,
   sortIssues,
   type IssueDisplay,
   type IssueGrouping,
 } from '../../shared/issue-display';
-import { statusOrder } from '../../shared/workflow';
+import {
+  jiraStatusColumns,
+  projectsStatuses,
+  statusOrder,
+  workflowColumns,
+} from '../../shared/workflow';
 import { useProjectStatuses } from '../data/useProjectStatuses';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton, type MenuEntry } from './useContextMenu';
@@ -18,11 +22,13 @@ import { useStore } from './useStore';
 
 /**
  * An issue view's options (store `issues.display`, per view): the View
- * menu (grouping, ordering and its direction, what rows show) and the sort
+ * menu (grouping, ordering and its direction, a board's columns) and the sort
  * direction (⇧⌘O), each a command (`issues.toggleDisplayOptions`,
  * `issues.toggleSortDirection`) handled while the view is shown. `sort`
  * orders issues as the options say; Status follows the projects' workflows
- * as stored. `extra`: the view's own rows, last before Reset (My work's
+ * as stored. `emptyStatuses` gives a board its empty columns (Empty Status
+ * Columns, less those unchecked under Columns). `boardIssues`: the issues
+ * whose projects' statuses the board can show, for Columns. `extra`: the view's own rows, last before Reset (My work's
  * Sync submenu). `groupings`: the ones the view offers (an epic's page has
  * no Epic or Parent: its issues share both); a grouping it doesn't offer
  * shows as its first.
@@ -42,6 +48,7 @@ export function useIssueDisplay(
   viewId: string,
   extra?: () => MenuEntry[],
   groupings: readonly IssueGrouping[] = ISSUE_GROUPINGS.map((g) => g.value),
+  boardIssues?: () => readonly Pick<Issue, 'projectKey'>[],
 ) {
   const displayState = useStore('issues.display');
   const stored = displayFor(displayState, viewId);
@@ -106,26 +113,52 @@ export function useIssueDisplay(
         run: () => {},
       },
       {
-        // Which extra parts each row or card shows.
-        label: 'Show',
-        submenu: () =>
-          ISSUE_PROPERTIES.map(({ value, label }) => ({
-            label,
-            checked: display.properties.includes(value),
-            run: () =>
-              void runCommand('issues.setDisplay', {
-                view: viewId,
-                toggleProperty: value,
-              }),
-          })),
-        run: () => {},
-      },
-      {
         // A board's status columns: every status, so any can take a card.
         label: 'Empty Status Columns',
         checked: display.emptyColumns,
         run: () => setDisplay({ emptyColumns: !display.emptyColumns }),
       },
+      ...(boardIssues
+        ? [
+            {
+              // Which of them: each status of the board's projects, in
+              // workflow order; one with issues shows whatever is checked.
+              label: 'Columns',
+              enabled: display.emptyColumns,
+              submenu: () => {
+                const columns = workflowColumns(
+                  jiraStatusColumns(
+                    [],
+                    projectsStatuses(boardIssues(), statuses.data ?? []),
+                  ),
+                ).map(({ title, statuses: names }) => ({
+                  title,
+                  name: names?.[0] ?? '',
+                }));
+                return [
+                  ...columns.map(({ title, name }) => ({
+                    label: title,
+                    checked: !display.hiddenStatuses.includes(name),
+                    run: () =>
+                      void runCommand('issues.setDisplay', {
+                        view: viewId,
+                        toggleStatus: name,
+                      }),
+                  })),
+                  { separator: true } as const,
+                  {
+                    label: 'Show All',
+                    enabled: columns.some(({ name }) =>
+                      display.hiddenStatuses.includes(name),
+                    ),
+                    run: () => setDisplay({ hiddenStatuses: [] }),
+                  },
+                ];
+              },
+              run: () => {},
+            },
+          ]
+        : []),
       { separator: true },
       ...(extra ? [...extra(), { separator: true } as const] : []),
       {
@@ -143,6 +176,18 @@ export function useIssueDisplay(
     ]);
   });
 
+  const { emptyColumns, hiddenStatuses } = display;
+  const emptyStatuses = useCallback(
+    (issues: readonly Pick<Issue, 'projectKey'>[]) =>
+      emptyColumns
+        ? projectsStatuses(issues, statuses.data ?? []).filter(
+            (status) =>
+              !hiddenStatuses.includes(status.name.trim().toLowerCase()),
+          )
+        : [],
+    [emptyColumns, hiddenStatuses, statuses.data],
+  );
+
   const { ordering, direction } = display;
   const sort = useCallback(
     <T extends Issue>(issues: readonly T[]) =>
@@ -153,6 +198,8 @@ export function useIssueDisplay(
   return {
     display,
     sort,
+    /** A board's empty status columns, for `statusColumns`. */
+    emptyStatuses,
     /** The View button: its menu's anchor and pressed state. */
     menuOpen: menu.open,
     menuButtonRef: menu.buttonRef,

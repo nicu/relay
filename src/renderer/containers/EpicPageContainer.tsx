@@ -1,5 +1,4 @@
 import { usePlatform } from '../hooks/usePlatform';
-import { useProjectStatuses } from '../data/useProjectStatuses';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
@@ -17,7 +16,6 @@ import { leadParagraph } from '../../shared/markdown';
 import {
   epicTone,
   groupIssues,
-  projectsStatuses,
   statusColumns,
   statusView,
 } from '../../shared/workflow';
@@ -89,7 +87,13 @@ export function EpicPageContainer({
     'list',
   );
   // No Epic or Parent grouping: every issue here shares both.
-  const view = useIssueDisplay('epic', undefined, ['status', 'none']);
+  // Its board's statuses: those of its issues' projects and its own.
+  const view = useIssueDisplay(
+    'epic',
+    undefined,
+    ['status', 'statusGroup', 'none'],
+    () => [...all, { projectKey: details.issue.projectKey }],
+  );
   const { display, sort } = view;
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
     'relay.epic.collapsed',
@@ -164,34 +168,21 @@ export function EpicPageContainer({
     [children],
   );
   // On the board, every status of the epic's projects (Empty Status
-  // Columns), so a card can be dragged to any of them.
-  const projects = useProjectStatuses().data;
+  // Columns, those checked), so a card can be dragged to any of them.
+  const { emptyStatuses } = view;
   const columns = useMemo(
     () =>
       statusColumns(
         display.grouping,
         rest,
-        mode === 'board' && display.emptyColumns
-          ? projectsStatuses(
-              [...all, { projectKey: issue.projectKey }],
-              projects ?? [],
-            )
+        mode === 'board'
+          ? emptyStatuses([...all, { projectKey: issue.projectKey }])
           : [],
       ),
-    [
-      display.grouping,
-      display.emptyColumns,
-      rest,
-      mode,
-      all,
-      issue.projectKey,
-      projects,
-    ],
+    [display.grouping, rest, mode, all, issue.projectKey, emptyStatuses],
   );
   const groups = useMemo<IssueViewGroup[]>(() => {
-    const shown = new Set(display.properties);
-    const item = (child: (typeof children)[number]) =>
-      toViewItem(child, now, shown);
+    const item = (child: (typeof children)[number]) => toViewItem(child, now);
     return [
       ...draftsGroup(
         children.filter((child) => isDraftIssueKey(child.key)).map(item),
@@ -201,7 +192,7 @@ export function EpicPageContainer({
         issues: group.issues.map(item),
       })),
     ];
-  }, [children, rest, columns, display.grouping, display.properties, now]);
+  }, [children, rest, columns, display.grouping, now]);
 
   // The Timeline: every issue's weeks, with the epic's due date as target.
   const timeline = useMemo(

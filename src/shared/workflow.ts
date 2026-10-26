@@ -68,6 +68,10 @@ export interface IssueColumn {
    * done (the epic page's Blocked, out of To do and In progress).
    */
   names?: RegExp;
+  /** Statuses by their exact name (any case): one Jira status's column. */
+  statuses?: readonly string[];
+  /** Its place in the workflow when its kinds don't say (Jira status columns). */
+  rank?: number;
 }
 
 export const DEFAULT_COLUMNS: IssueColumn[] = [
@@ -128,6 +132,7 @@ const KIND_ORDER: readonly StatusKind[] = [
  * only by name (Blocked) is work started and stopped: after In progress.
  */
 function columnRank(column: IssueColumn): number {
+  if (column.rank !== undefined) return column.rank;
   if (column.kinds.length === 0) return KIND_ORDER.indexOf('inProgress') + 0.5;
   return Math.min(...column.kinds.map((kind) => KIND_ORDER.indexOf(kind)));
 }
@@ -189,12 +194,86 @@ export function columnOf(
   status: IssueStatus,
   columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
 ): IssueColumn | undefined {
+  const name = status.name.trim().toLowerCase();
+  const exact = columns.find((column) => column.statuses?.includes(name));
+  if (exact) return exact;
   const named = columns.find(
     (column) => status.category !== 'done' && column.names?.test(status.name),
   );
   if (named) return named;
   const kind = statusKind(status);
   return columns.find((column) => column.kinds.includes(kind));
+}
+
+/**
+ * Where a status name sits within its category, for statuses Jira gives no
+ * order for (without a board, Jira's own order is arbitrary): its stage
+ * (backlog, requirements, design, building, blocked, review, ready to
+ * test, testing, tested), after its environment (none, DEV, UAT, PROD), so
+ * each environment's testing follows the last.
+ */
+export function stageRank(name: string): number {
+  const text = name.toLowerCase();
+  const env = /\bprod/.test(text)
+    ? 3
+    : /\buat\b|\bstag/.test(text)
+      ? 2
+      : /\bdev\b|\bqa\b/.test(text)
+        ? 1
+        : 0;
+  const stages: [RegExp, number][] = [
+    [/backlog/, 0],
+    [/\bopen\b|to ?do|\bnew\b/, 1],
+    [/requirement|analys|refine/, 2],
+    [/approved|ready for dev|selected/, 3],
+    [/design/, 4],
+    [/construct|develop|progress|implement|build/, 5],
+    [/block|imped|hold/, 6],
+    [/review/, 7],
+    [/ready (to|for) (test|qa)|to test/, 8],
+    [/complete|passed|tested|verified|done/, 10],
+    [/test|qa|verif/, 9],
+  ];
+  const stage = stages.find(([pattern]) => pattern.test(text))?.[1] ?? 5.5;
+  return env * 20 + stage;
+}
+
+/**
+ * One column per Jira status the issues are in (by name, so a status
+ * several projects share is one column), in workflow order: To do, In
+ * progress, Done, each by stage (`stageRank`). Each takes its status's
+ * tone, as the status columns do.
+ */
+export function jiraStatusColumns(
+  issues: readonly Pick<Issue, 'status'>[],
+): IssueColumn[] {
+  const byName = new Map<string, IssueStatus>();
+  for (const { status } of issues) {
+    const name = status.name.trim().toLowerCase();
+    if (!byName.has(name)) byName.set(name, status);
+  }
+  return [...byName].map(([name, status]) => ({
+    id: `jira:${name}`,
+    title: status.name,
+    tone: (columnOf(status, EPIC_COLUMNS) ?? DEFAULT_COLUMNS[0]).tone,
+    kinds: [],
+    statuses: [name],
+    rank: CATEGORY_ORDER.indexOf(status.category) * 100 + stageRank(name),
+  }));
+}
+
+/**
+ * The columns issues are grouped into by status: the given ones for
+ * `status`, one per Jira status for `jiraStatus`; none for other groupings.
+ */
+export function statusColumns(
+  grouping: IssueGrouping,
+  issues: readonly Pick<Issue, 'status'>[],
+  columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
+): readonly IssueColumn[] | undefined {
+  if (grouping === 'status') return columns;
+  if (grouping === 'jiraStatus') return jiraStatusColumns(issues);
+  return undefined;
 }
 
 /** Epic colours only mark identity: a stable pick of the six epic swatches. */
@@ -297,6 +376,8 @@ export function groupIssues<T extends Issue>(
   columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
 ): IssueGroup<T>[] {
   switch (grouping) {
+    case 'jiraStatus':
+      return groupIssues(issues, 'status', jiraStatusColumns(issues));
     case 'status': {
       // Workflow order whatever order the columns were listed in.
       const ordered = workflowColumns(columns);

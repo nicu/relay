@@ -20,6 +20,7 @@ export function IssueCardPresenter({
   issueKey,
   title,
   status,
+  statusName,
   parentKey,
   epic,
   age,
@@ -40,7 +41,7 @@ export function IssueCardPresenter({
   return (
     <Tile selected={selected} focused={focused} drag={drag}>
       <span className={styles.top}>
-        <StatusIcon kind={status} />
+        <StatusIcon kind={status} label={statusName} />
         <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
         {parentKey && <Text variant="count">› {parentKey}</Text>}
         {(statusMark || blocked) && (

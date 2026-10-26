@@ -5,7 +5,7 @@ import type { MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 
 /**
- * The inbox-wide commands (⇧U, ⇧⌫, Mark All and Clear in the Display menu
+ * The inbox-wide commands (⇧⌥U, ⇧⌫, Mark All and Clear in the Display menu
  * and the sidebar's Inbox menu), handled by the window frame, so they run
  * from any page.
  */

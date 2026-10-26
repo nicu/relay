@@ -4,12 +4,13 @@
 // Binding syntax: modifiers joined with `+`, then the key, e.g. `Mod+Alt+\`.
 // `Mod` is ⌘ on macOS and Ctrl elsewhere.
 //
-// Only bindings with Mod are window-wide. Bindings without it (D, Z, ⇧U,
-// ⇧⌫, ...) are view keys: listed here so menus, tooltips and ⌘K show them,
-// but only the focused view that owns them acts on them
-// (`viewCommandForKeyPress`). A stray letter typed while no field has focus
-// must never change data. The lists' keys (`LIST_KEYS`) are view keys
-// whatever their modifiers: ⌘C copies the rows' keys only in a list.
+// Only bindings with Mod are window-wide. Bindings without it (⌥D, ⌥Z,
+// ⇧⌥U, ⇧⌫, ...) are view keys: listed here so menus, tooltips and ⌘K show
+// them, but only the focused view that owns them acts on them
+// (`viewCommandForKeyPress`). No binding is a bare letter or digit (with or
+// without ⇧, `isLetterKey`): a stray key typed while no field has focus must
+// never do anything. The lists' keys (`LIST_KEYS`) are view keys whatever
+// their modifiers: ⌘C copies the rows' keys only in a list.
 
 import type { CommandId } from './commands';
 import type { Platform } from './window-frame';
@@ -78,38 +79,38 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // View keys of every list (Inbox, issue lists and boards), handled by
   // the list with focus: the row under the cursor, or the selection. Open
   // in browser and Copy link also work on the issue the window shows.
-  'list.toggleSelect': 'X',
+  'list.toggleSelect': 'Alt+X',
   'issue.peek': 'Space',
   'issue.openInBrowser': 'Mod+Enter',
   'issue.copyKey': 'Mod+C',
   'issue.copyLink': 'Mod+Shift+C',
-  // A row's fields, by their letter.
-  'issue.changeStatus': 'S',
-  'issue.changeAssignee': 'A',
-  'issue.changePriority': 'P',
-  'issue.addBlocker': 'B',
+  // A row's fields, by their letter with ⌥.
+  'issue.changeStatus': 'Alt+S',
+  'issue.changeAssignee': 'Alt+A',
+  'issue.changePriority': 'Alt+P',
+  'issue.addBlocker': 'Alt+B',
   // A board's: the card under the cursor a column on.
   'issue.moveToNextColumn': 'Shift+ArrowRight',
   'issue.moveToPreviousColumn': 'Shift+ArrowLeft',
   // View keys: the inbox list handles them while it has focus. They act on
   // its ticked rows, else the open item. ⇧ is the same on all of them.
-  'inbox.markAllRead': 'Shift+U',
+  'inbox.markAllRead': 'Alt+Shift+U',
   'inbox.clearRead': 'Shift+Backspace',
-  'inbox.done': 'D',
-  'inbox.snooze': 'Z',
-  'inbox.dismiss': 'N',
-  'inbox.comment': 'C',
-  'inbox.toggleRead': 'U',
+  'inbox.done': 'Alt+D',
+  'inbox.snooze': 'Alt+Z',
+  'inbox.dismiss': 'Alt+N',
+  'inbox.comment': 'Alt+C',
+  'inbox.toggleRead': 'Alt+U',
   // View keys of the Timesheet: handled by its calendar while it has focus.
   'worklog.delete': 'Backspace',
   'week.previous': 'Alt+ArrowLeft',
   'week.next': 'Alt+ArrowRight',
-  'week.today': 'T',
-  'week.showDay': 'D',
-  'week.showWeek': 'W',
-  'week.showMonth': 'M',
-  'timesheet.acceptDrafts': 'A',
-  'timesheet.acceptAllDrafts': 'Shift+A',
+  'week.today': 'Alt+T',
+  'week.showDay': 'Alt+D',
+  'week.showWeek': 'Alt+W',
+  'week.showMonth': 'Alt+M',
+  'timesheet.acceptDrafts': 'Alt+A',
+  'timesheet.acceptAllDrafts': 'Alt+Shift+A',
   'timesheet.discardAllDrafts': 'Shift+Backspace',
   // The Rules page: handled by the rules page while it is open.
   'rules.save': 'Mod+S',
@@ -193,8 +194,8 @@ export const SHOWN_ISSUE_KEYS: readonly CommandId[] = [
 
 /**
  * The Inbox list's view keys: the lists' own, then its items'. It runs
- * these from its own key handler while it has focus, so their bindings may
- * be bare letters. Every other command's binding needs Mod to do anything.
+ * these from its own key handler while it has focus, so their bindings need
+ * no Mod (but never a bare letter). Every other command's needs Mod.
  */
 export const INBOX_LIST_KEYS: readonly CommandId[] = [
   ...LIST_KEYS,
@@ -246,7 +247,9 @@ export function effectiveKeymap(overrides?: ShortcutOverrides): Keymap {
       string | null | undefined,
     ][]) {
       if (binding === null) delete keymap[id];
-      else if (typeof binding === 'string' && binding) keymap[id] = binding;
+      // A bare letter saved before they were refused stays the default.
+      else if (typeof binding === 'string' && binding && !isLetterKey(binding))
+        keymap[id] = binding;
     }
     effective.set(overrides, keymap);
   }
@@ -422,6 +425,15 @@ export function viewCommandForKeyPress(
     const binding = keymap[id];
     return !!binding && matchesBinding(binding, press, platform);
   });
+}
+
+/**
+ * A bare letter or digit, with or without ⇧ (`D`, `Shift+U`): never a
+ * shortcut, since it's what typing presses. Space, ⌫ and arrows are fine.
+ */
+export function isLetterKey(binding: string) {
+  const { mod, alt, key } = parse(binding);
+  return !mod && !alt && /^[a-z0-9]$/.test(key);
 }
 
 /** Window-wide (has Mod), as opposed to a view key. */

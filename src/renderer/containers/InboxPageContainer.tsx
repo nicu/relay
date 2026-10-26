@@ -554,7 +554,7 @@ export function InboxPageContainer() {
       return true;
     }
     // Every list's keys (X, Space, S, A, P, ⌘↵, ⌘C, ⇧⌘C) and Inbox's own
-    // (D, Z, N, C, U, ⇧U, ⇧⌫): only while the list has focus.
+    // (⌥D, ⌥Z, ⌥N, ⌥C, ⌥U, ⇧⌥U, ⇧⌫): only while the list has focus.
     const command = viewCommandForKeyPress(
       event,
       platform,

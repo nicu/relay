@@ -6,6 +6,7 @@ import {
   bindingLabel,
   bindingMatchesQuery,
   isEditingBinding,
+  isLetterKey,
   isViewKey,
   isWindowWide,
   KEYMAP,
@@ -32,7 +33,8 @@ import { Button, SearchField, SettingsEmpty, ToolButton } from '../primitives';
 /**
  * Where a binding works. `window`: anywhere in the window, so it needs Mod
  * (a stray letter must never run a command). `view`: only while a list
- * (Inbox, an issue list or board) has focus, so bare letters are fine.
+ * (Inbox, an issue list or board) has focus, so ⌥ or ⇧ with a key is
+ * enough. A bare letter is never a shortcut (`isLetterKey`).
  */
 type Scope = 'window' | 'view';
 
@@ -150,10 +152,14 @@ function problemWith(binding: string, id: CommandId, platform: Platform) {
   if (isEditingBinding(binding) && !own) {
     return `${label} is used for moving the caret and deleting text.`;
   }
+  if (isLetterKey(binding)) {
+    const alt = platform === 'macos' ? '⌥' : 'Alt';
+    return `Add ${alt} or another modifier: a key on its own is typing, never a shortcut.`;
+  }
   const scope = scopeOf(id);
   if (scope === 'window' && !isWindowWide(binding)) {
     const mod = platform === 'macos' ? '⌘' : 'Ctrl';
-    return `Add ${mod}: shortcuts that work everywhere need it, so typing never runs a command. Single keys only work in Lists and Inbox.`;
+    return `Add ${mod}: shortcuts that work everywhere need it, so typing never runs a command. Keys without it only work in Lists, Inbox and the Timesheet.`;
   }
   return undefined;
 }

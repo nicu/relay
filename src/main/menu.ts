@@ -63,8 +63,8 @@ export function installAppMenu(
   // Shortcuts are handled in the renderer (so they also work where the menu
   // lives behind ≡); the menu only shows them. macOS ignores
   // `registerAccelerator: false`: a key shown there is live, even while
-  // typing. So it shows only ⌘ combos a text field doesn't use; a bare
-  // letter (Timesheet's D) or ⌥← would fire from any field.
+  // typing. So it shows only ⌘ combos a text field doesn't use; ⌥D (the
+  // Timesheet's Day) or ⌥← would fire from any field.
   const shownKey = (binding: string | undefined) =>
     binding &&
     (process.platform !== 'darwin' ||

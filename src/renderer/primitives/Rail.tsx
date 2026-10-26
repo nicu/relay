@@ -194,7 +194,8 @@ export function ReleaseMark({ done }: { done: boolean }) {
 
 /**
  * A pull request's state: open, changes requested, merged, …; a field's
- * `✦ Suggestion` (`icon` leads it).
+ * `✦ Suggestion` (`icon` leads it). The icon alone, without words, is a
+ * round mark (a board card's Blocked).
  */
 export function StatePill({
   tone,
@@ -203,10 +204,12 @@ export function StatePill({
 }: {
   tone: 'ok' | 'sel' | 'rev' | 'bad' | 'muted';
   icon?: IconName;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <span className={`${styles.pill} ${styles[`pill_${tone}`]}`}>
+    <span
+      className={`${styles.pill} ${styles[`pill_${tone}`]} ${children === undefined ? styles.pillIcon : ''}`}
+    >
       {icon && <Icon name={icon} size="xs" />}
       {children}
     </span>

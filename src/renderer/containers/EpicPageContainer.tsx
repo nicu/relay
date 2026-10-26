@@ -14,7 +14,6 @@ import { dayStart } from '../../shared/calendar';
 import { formatDayMonth, formatDayTitle, plural } from '../../shared/format';
 import { leadParagraph } from '../../shared/markdown';
 import {
-  EPIC_COLUMNS,
   epicTone,
   groupIssues,
   statusColumns,
@@ -85,7 +84,8 @@ export function EpicPageContainer({
     'relay.epic.mode',
     'list',
   );
-  const view = useIssueDisplay('epic');
+  // No Epic or Parent grouping: every issue here shares both.
+  const view = useIssueDisplay('epic', undefined, ['status', 'none']);
   const { display, sort } = view;
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
     'relay.epic.collapsed',
@@ -151,7 +151,7 @@ export function EpicPageContainer({
     [children],
   );
   const columns = useMemo(
-    () => statusColumns(display.grouping, rest, EPIC_COLUMNS),
+    () => statusColumns(display.grouping, rest),
     [display.grouping, rest],
   );
   const groups = useMemo<IssueViewGroup[]>(() => {
@@ -162,9 +162,10 @@ export function EpicPageContainer({
       ...draftsGroup(
         children.filter((child) => isDraftIssueKey(child.key)).map(item),
       ),
-      ...groupIssues(rest, columns ? 'status' : display.grouping, columns).map(
-        (group) => ({ ...group, issues: group.issues.map(item) }),
-      ),
+      ...groupIssues(rest, display.grouping, columns).map((group) => ({
+        ...group,
+        issues: group.issues.map(item),
+      })),
     ];
   }, [children, rest, columns, display.grouping, display.properties, now]);
 

@@ -7,6 +7,7 @@ import {
   ISSUE_PROPERTIES,
   sortIssues,
   type IssueDisplay,
+  type IssueGrouping,
 } from '../../shared/issue-display';
 import { statusOrder } from '../../shared/workflow';
 import { useProjectStatuses } from '../data/useProjectStatuses';
@@ -22,7 +23,9 @@ import { useStore } from './useStore';
  * `issues.toggleSortDirection`) handled while the view is shown. `sort`
  * orders issues as the options say; Status follows the projects' workflows
  * as stored. `extra`: the view's own rows, last before Reset (My work's
- * Sync submenu).
+ * Sync submenu). `groupings`: the ones the view offers (an epic's page has
+ * no Epic or Parent: its issues share both); a grouping it doesn't offer
+ * shows as its first.
  */
 /** Each ordering's two directions, as people say them. */
 const DIRECTION_LABELS: Record<
@@ -35,9 +38,17 @@ const DIRECTION_LABELS: Record<
   key: { asc: 'Lowest Key First', desc: 'Highest Key First' },
 };
 
-export function useIssueDisplay(viewId: string, extra?: () => MenuEntry[]) {
+export function useIssueDisplay(
+  viewId: string,
+  extra?: () => MenuEntry[],
+  groupings: readonly IssueGrouping[] = ISSUE_GROUPINGS.map((g) => g.value),
+) {
   const displayState = useStore('issues.display');
-  const display = displayFor(displayState, viewId);
+  const stored = displayFor(displayState, viewId);
+  const display = groupings.includes(stored.grouping)
+    ? stored
+    : { ...stored, grouping: groupings[0] };
+  const offered = ISSUE_GROUPINGS.filter((g) => groupings.includes(g.value));
   const menu = useMenuButton();
   const { acceleratorFor } = usePlatform();
   const statuses = useProjectStatuses();
@@ -62,9 +73,9 @@ export function useIssueDisplay(viewId: string, extra?: () => MenuEntry[]) {
     void menu.show([
       {
         label: 'Grouping',
-        meta: chosen(ISSUE_GROUPINGS, display.grouping),
+        meta: chosen(offered, display.grouping),
         submenu: () =>
-          ISSUE_GROUPINGS.map(({ value, label }) => ({
+          offered.map(({ value, label }) => ({
             label,
             checked: display.grouping === value,
             run: () => setDisplay({ grouping: value }),

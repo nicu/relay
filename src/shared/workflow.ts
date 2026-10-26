@@ -263,17 +263,14 @@ export function jiraStatusColumns(
 }
 
 /**
- * The columns issues are grouped into by status: the given ones for
- * `status`, one per Jira status for `jiraStatus`; none for other groupings.
+ * The columns issues are grouped into by status (one per Jira status they
+ * are in); none for other groupings.
  */
 export function statusColumns(
   grouping: IssueGrouping,
   issues: readonly Pick<Issue, 'status'>[],
-  columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
 ): readonly IssueColumn[] | undefined {
-  if (grouping === 'status') return columns;
-  if (grouping === 'jiraStatus') return jiraStatusColumns(issues);
-  return undefined;
+  return grouping === 'status' ? jiraStatusColumns(issues) : undefined;
 }
 
 /** Epic colours only mark identity: a stable pick of the six epic swatches. */
@@ -373,11 +370,9 @@ function groupByRef<T extends Issue>(
 export function groupIssues<T extends Issue>(
   issues: readonly T[],
   grouping: IssueGrouping,
-  columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
+  columns: readonly IssueColumn[] = jiraStatusColumns(issues),
 ): IssueGroup<T>[] {
   switch (grouping) {
-    case 'jiraStatus':
-      return groupIssues(issues, 'status', jiraStatusColumns(issues));
     case 'status': {
       // Workflow order whatever order the columns were listed in.
       const ordered = workflowColumns(columns);

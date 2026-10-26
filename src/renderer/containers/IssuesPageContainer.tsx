@@ -1,7 +1,11 @@
 import { usePlatform } from '../hooks/usePlatform';
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
-import { DEFAULT_COLUMNS, groupIssues } from '../../shared/workflow';
+import {
+  DEFAULT_COLUMNS,
+  groupIssues,
+  statusColumns,
+} from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
@@ -113,20 +117,28 @@ export function IssuesPageContainer({
         },
   );
 
+  // Drafts apart; the rest by the view's grouping, in its status columns
+  // (the app's, or one per Jira status) when grouped by status.
+  const rest = useMemo(() => {
+    const drafted = new Set(draftIssues.map((issue) => issue.key));
+    return issues.filter((issue) => !drafted.has(issue.key));
+  }, [issues, draftIssues]);
+  const columns = useMemo(
+    () => statusColumns(display.grouping, rest, DEFAULT_COLUMNS),
+    [display.grouping, rest],
+  );
   const groups = useMemo<IssueViewGroup[]>(() => {
     const shown = new Set(display.properties);
-    const drafted = new Set(draftIssues.map((issue) => issue.key));
     return [
       ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now, shown))),
-      ...groupIssues(
-        issues.filter((issue) => !drafted.has(issue.key)),
-        display.grouping,
-      ).map((group) => ({
-        ...group,
-        issues: group.issues.map((issue) => toViewItem(issue, now, shown)),
-      })),
+      ...groupIssues(rest, columns ? 'status' : display.grouping, columns).map(
+        (group) => ({
+          ...group,
+          issues: group.issues.map((issue) => toViewItem(issue, now, shown)),
+        }),
+      ),
     ];
-  }, [issues, draftIssues, display.grouping, display.properties, now]);
+  }, [rest, draftIssues, columns, display.grouping, display.properties, now]);
 
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);
@@ -169,9 +181,7 @@ export function IssuesPageContainer({
               onActivate={onActivate}
               onIssueMenu={listKeys.onIssueMenu}
               onKeyDown={listKeys.onKeyDown}
-              columns={
-                display.grouping === 'status' ? DEFAULT_COLUMNS : undefined
-              }
+              columns={columns}
             />
           ) : (
             <IssueListContainer

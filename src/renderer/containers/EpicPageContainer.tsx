@@ -17,6 +17,7 @@ import {
   EPIC_COLUMNS,
   epicTone,
   groupIssues,
+  statusColumns,
   statusView,
 } from '../../shared/workflow';
 import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
@@ -143,8 +144,16 @@ export function EpicPageContainer({
   );
 
   // Drafts first, in their own group (as My work's); the rest grouped as
-  // the view says, by status in the epic's columns (Blocked split out), in
-  // workflow order.
+  // the view says, by status in workflow order: the epic's columns (Blocked
+  // split out), or one per Jira status.
+  const rest = useMemo(
+    () => children.filter((child) => !isDraftIssueKey(child.key)),
+    [children],
+  );
+  const columns = useMemo(
+    () => statusColumns(display.grouping, rest, EPIC_COLUMNS),
+    [display.grouping, rest],
+  );
   const groups = useMemo<IssueViewGroup[]>(() => {
     const shown = new Set(display.properties);
     const item = (child: (typeof children)[number]) =>
@@ -153,13 +162,11 @@ export function EpicPageContainer({
       ...draftsGroup(
         children.filter((child) => isDraftIssueKey(child.key)).map(item),
       ),
-      ...groupIssues(
-        children.filter((child) => !isDraftIssueKey(child.key)),
-        display.grouping,
-        EPIC_COLUMNS,
-      ).map((group) => ({ ...group, issues: group.issues.map(item) })),
+      ...groupIssues(rest, columns ? 'status' : display.grouping, columns).map(
+        (group) => ({ ...group, issues: group.issues.map(item) }),
+      ),
     ];
-  }, [children, display.grouping, display.properties, now]);
+  }, [children, rest, columns, display.grouping, display.properties, now]);
 
   // The Timeline: every issue's weeks, with the epic's due date as target.
   const timeline = useMemo(
@@ -427,7 +434,7 @@ export function EpicPageContainer({
         onActivate={onActivate}
         onIssueMenu={listKeys.onIssueMenu}
         onKeyDown={listKeys.onKeyDown}
-        columns={display.grouping === 'status' ? EPIC_COLUMNS : undefined}
+        columns={columns}
       />
     );
   } else {

@@ -37,6 +37,8 @@ export interface IssueViewItem {
   type?: IssueTypeView;
   title: string;
   status: StatusKind;
+  /** Jira's name for its status ("Ready to test - DEV"). */
+  statusName?: string;
   parentKey?: string;
   epic?: { name: string; tone: EpicTone };
   age?: string;
@@ -73,6 +75,7 @@ export function toViewItem(
     type: issueTypeView(issue.type),
     title: issue.summary,
     status: statusKind(issue.status),
+    statusName: issue.status.name,
     parentKey: shown.has('parent') ? issue.parent?.key : undefined,
     epic: shown.has('epic') && issue.epic ? epicView(issue.epic) : undefined,
     age: shown.has('updated') ? formatAge(issue.updatedAt, now) : undefined,

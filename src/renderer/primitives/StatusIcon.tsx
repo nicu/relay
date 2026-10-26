@@ -12,15 +12,23 @@ const LABEL: Record<StatusKind, string> = {
 };
 
 /** 14px status glyph; its colour follows the status meaning. */
-export function StatusIcon({ kind }: { kind: StatusKind }) {
+export function StatusIcon({
+  kind,
+  label,
+}: {
+  kind: StatusKind;
+  /** The status's own name (Jira's "Ready to test - DEV"), as its tooltip. */
+  label?: string;
+}) {
   const ring = <circle cx="7" cy="7" r="5.5" className={styles.ring} />;
   return (
     <svg
       viewBox="0 0 14 14"
       role="img"
-      aria-label={LABEL[kind]}
+      aria-label={label ?? LABEL[kind]}
       className={`${styles.icon} ${styles[kind]}`}
     >
+      {label && <title>{label}</title>}
       {kind === 'todo' && ring}
       {kind === 'inProgress' && (
         <>

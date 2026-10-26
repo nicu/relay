@@ -19,6 +19,8 @@ export interface IssueSummaryProps {
   issueKey: string;
   title: string;
   status: StatusKind;
+  /** Jira's name for its status, the status icon's tooltip. */
+  statusName?: string;
   /** A subtask's parent key, shown as `› KEY`. */
   parentKey?: string;
   epic?: { name: string; tone: EpicTone };
@@ -52,6 +54,7 @@ export function IssueRowPresenter({
   issueKey,
   title,
   status,
+  statusName,
   parentKey,
   epic,
   age,
@@ -69,7 +72,7 @@ export function IssueRowPresenter({
 }: IssueSummaryProps) {
   return (
     <ListRow selected={selected} focused={focused}>
-      <StatusIcon kind={status} />
+      <StatusIcon kind={status} label={statusName} />
       <span
         className={styles.key}
         style={{

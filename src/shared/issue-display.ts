@@ -5,7 +5,13 @@
 import type { Issue } from './data/models';
 import { compareStatus, type StatusOrder } from './workflow';
 
-export type IssueGrouping = 'status' | 'epic' | 'parent' | 'none';
+/** `jiraStatus`: one group per Jira status; `status`: the app's columns. */
+export type IssueGrouping =
+  | 'status'
+  | 'jiraStatus'
+  | 'epic'
+  | 'parent'
+  | 'none';
 
 /** What issues are sorted by, inside their groups. */
 export type IssueOrdering = 'updated' | 'created' | 'status' | 'key';
@@ -31,6 +37,7 @@ export interface IssueDisplayState {
 
 export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'status', label: 'Status' },
+  { value: 'jiraStatus', label: 'Jira status' },
   { value: 'epic', label: 'Epic' },
   { value: 'parent', label: 'Parent' },
   { value: 'none', label: 'None' },

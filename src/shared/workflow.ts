@@ -239,16 +239,18 @@ export function stageRank(name: string): number {
 }
 
 /**
- * One column per Jira status the issues are in (by name, so a status
- * several projects share is one column), in workflow order: To do, In
- * progress, Done, each by stage (`stageRank`). Each takes its status's
+ * One column per Jira status the issues are in, and `statuses` besides
+ * (their projects' others, for a board's empty columns), by name, so a
+ * status several projects share is one column; in workflow order: To do,
+ * In progress, Done, each by stage (`stageRank`). Each takes its status's
  * tone, as the status columns do.
  */
 export function jiraStatusColumns(
   issues: readonly Pick<Issue, 'status'>[],
+  statuses: readonly IssueStatus[] = [],
 ): IssueColumn[] {
   const byName = new Map<string, IssueStatus>();
-  for (const { status } of issues) {
+  for (const status of [...issues.map((issue) => issue.status), ...statuses]) {
     const name = status.name.trim().toLowerCase();
     if (!byName.has(name)) byName.set(name, status);
   }
@@ -264,13 +266,27 @@ export function jiraStatusColumns(
 
 /**
  * The columns issues are grouped into by status (one per Jira status they
- * are in); none for other groupings.
+ * are in, and `statuses` besides); none for other groupings.
  */
 export function statusColumns(
   grouping: IssueGrouping,
   issues: readonly Pick<Issue, 'status'>[],
+  statuses: readonly IssueStatus[] = [],
 ): readonly IssueColumn[] | undefined {
-  return grouping === 'status' ? jiraStatusColumns(issues) : undefined;
+  return grouping === 'status'
+    ? jiraStatusColumns(issues, statuses)
+    : undefined;
+}
+
+/** The statuses of the issues' projects, as stored (for empty columns). */
+export function projectsStatuses(
+  issues: readonly Pick<Issue, 'projectKey'>[],
+  projects: readonly ProjectStatuses[],
+): IssueStatus[] {
+  const keys = new Set(issues.map((issue) => issue.projectKey));
+  return projects
+    .filter((project) => keys.has(project.projectKey))
+    .flatMap((project) => project.statuses);
 }
 
 /** Epic colours only mark identity: a stable pick of the six epic swatches. */

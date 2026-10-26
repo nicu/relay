@@ -25,7 +25,9 @@ const STATUS_GROUP = 'status:';
  * commands run. A move is a transition through the status menu's path
  * (`issueTransition`, the outbox, undo), never a guess: the one status of
  * that column Jira's workflow leads to, a menu of them when several do, a
- * toast saying why when none does or the moves aren't known.
+ * toast saying why when none does or the moves aren't known. While a card
+ * is dragged, once its moves are known, the columns it can't go to are
+ * dimmed and refuse it (`dropOff`).
  */
 export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
   const transition = useMutation('issueTransition');
@@ -35,6 +37,28 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
   // The card being dragged and the column it left; the column it's over.
   const dragging = useRef<{ key: string; from: string } | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  // While a card is dragged: the columns Jira's workflow can move it to
+  // (its own too), once its moves are known; null while they aren't, when
+  // every column takes it and the drop says why if it can't.
+  const [reachable, setReachable] = useState<ReadonlySet<string> | null>(null);
+
+  /** The columns `key` can move to, from its moves as Jira gives them. */
+  const reachableFrom = async (key: string, from: string) => {
+    if (!ordered) return null;
+    const [details, choices] = await Promise.all([
+      readIssueDetails(key),
+      runCommand('issues.transitions', { key }),
+    ]);
+    if (!details || choices?.state !== 'ready') return null;
+    const columnFor = (status: IssueStatus) =>
+      columnOf(status, ordered) ?? ordered[0];
+    return new Set([
+      from,
+      ...choices.moves
+        .filter((to) => to.id !== details.issue.status.id)
+        .map((to) => STATUS_GROUP + columnFor(to).id),
+    ]);
+  };
 
   const toast = (message: string) => void runCommand('app.toast', { message });
 
@@ -106,10 +130,16 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
         dragging.current = { key, from: group };
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData(DRAG_TYPE, key);
+        setReachable(null);
+        void reachableFrom(key, group).then((columns) => {
+          // Still this drag.
+          if (dragging.current?.key === key) setReachable(columns);
+        });
       },
       onDragEnd: () => {
         dragging.current = null;
         setOver(null);
+        setReachable(null);
       },
     };
 
@@ -117,7 +147,9 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
   const columnDrop = (group: string): SideRowDrag | undefined => {
     if (!isColumn(group)) return undefined;
     const takes = (types: readonly string[]) =>
-      types.includes(DRAG_TYPE) && dragging.current?.from !== group;
+      types.includes(DRAG_TYPE) &&
+      dragging.current?.from !== group &&
+      (!reachable || reachable.has(group));
     return {
       onDragOver: (event) => {
         if (!takes(event.dataTransfer.types)) return;
@@ -134,6 +166,7 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
         const dragged = dragging.current;
         dragging.current = null;
         setOver(null);
+        setReachable(null);
         if (dragged && dragged.from !== group)
           void runCommand('issue.moveToColumn', {
             key: dragged.key,
@@ -152,5 +185,8 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
     cardDrag,
     columnDrop,
     dropHint: (group: string) => over === group,
+    /** A card is dragged and Jira's workflow has no move to this column. */
+    dropOff: (group: string) =>
+      !!reachable && isColumn(group) && !reachable.has(group),
   };
 }

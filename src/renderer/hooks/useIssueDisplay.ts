@@ -120,6 +120,12 @@ export function useIssueDisplay(
           })),
         run: () => {},
       },
+      {
+        // A board's status columns: every status, so any can take a card.
+        label: 'Empty Status Columns',
+        checked: display.emptyColumns,
+        run: () => setDisplay({ emptyColumns: !display.emptyColumns }),
+      },
       { separator: true },
       ...(extra ? [...extra(), { separator: true } as const] : []),
       {

@@ -10,6 +10,8 @@ export interface BoardColumnSlot {
   drop?: SideRowDrag;
   /** A card dragged over it would land here. */
   dropHint?: boolean;
+  /** The card dragged can't land here. */
+  dropOff?: boolean;
 }
 
 /** Equal columns side by side, scrolling sideways when the window is narrow. */
@@ -31,6 +33,7 @@ export function BoardLayout({ columns }: { columns: BoardColumnSlot[] }) {
             className={styles.column}
             drop={column.drop}
             dropHint={column.dropHint}
+            dropOff={column.dropOff}
           >
             {column.header}
             {column.body}

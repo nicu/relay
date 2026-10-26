@@ -26,6 +26,8 @@ interface SurfaceProps {
   drop?: SideRowDrag;
   /** A drag over it would land here: tinted with the accent. */
   dropHint?: boolean;
+  /** What's dragged can't land here: dimmed. */
+  dropOff?: boolean;
   children?: ReactNode;
 }
 
@@ -39,6 +41,7 @@ export function Surface({
   label,
   drop,
   dropHint,
+  dropOff,
   children,
 }: SurfaceProps) {
   const classes = [
@@ -47,6 +50,7 @@ export function Surface({
     edge && styles[edge],
     edge && edgeTone === 'line' && styles.lineEdge,
     dropHint && styles.dropHint,
+    dropOff && styles.dropOff,
     className,
   ]
     .filter(Boolean)

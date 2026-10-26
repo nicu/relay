@@ -1,4 +1,5 @@
 import { usePlatform } from '../hooks/usePlatform';
+import { useProjectStatuses } from '../data/useProjectStatuses';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
@@ -16,6 +17,7 @@ import { leadParagraph } from '../../shared/markdown';
 import {
   epicTone,
   groupIssues,
+  projectsStatuses,
   statusColumns,
   statusView,
 } from '../../shared/workflow';
@@ -161,9 +163,30 @@ export function EpicPageContainer({
     () => children.filter((child) => !isDraftIssueKey(child.key)),
     [children],
   );
+  // On the board, every status of the epic's projects (Empty Status
+  // Columns), so a card can be dragged to any of them.
+  const projects = useProjectStatuses().data;
   const columns = useMemo(
-    () => statusColumns(display.grouping, rest),
-    [display.grouping, rest],
+    () =>
+      statusColumns(
+        display.grouping,
+        rest,
+        mode === 'board' && display.emptyColumns
+          ? projectsStatuses(
+              [...all, { projectKey: issue.projectKey }],
+              projects ?? [],
+            )
+          : [],
+      ),
+    [
+      display.grouping,
+      display.emptyColumns,
+      rest,
+      mode,
+      all,
+      issue.projectKey,
+      projects,
+    ],
   );
   const groups = useMemo<IssueViewGroup[]>(() => {
     const shown = new Set(display.properties);

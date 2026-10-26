@@ -42,6 +42,10 @@
 }
 
 /* Over its own tone, whatever it is: the sidebar's drop-into look. */
+.dropOff {
+  opacity: var(--dim-opacity);
+}
+
 .dropHint {
   background-image: linear-gradient(var(--sel-soft), var(--sel-soft));
   box-shadow: inset 0 0 0 var(--hairline) var(--sel);

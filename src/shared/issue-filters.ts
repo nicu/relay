@@ -1,0 +1,279 @@
+// The filters over a list of issues (an epic's page, My work): a chip per
+// field, several values within one (any of them), every chip at once. See
+// docs/ui-structure.md › Filters.
+
+import { addDays, isoDate } from './calendar';
+import type { Issue } from './data/models';
+import { compareStatus, statusKind, type StatusKind } from './workflow';
+
+/**
+ * What a filter bar filters by: the assignee (where people are filtered,
+ * its own pill and submenu), then the fields of its Filter menu.
+ */
+export type FilterField =
+  | 'assignee'
+  | 'status'
+  | 'type'
+  | 'priority'
+  | 'reporter'
+  | 'links'
+  | 'updated'
+  | 'created'
+  | 'due'
+  | 'pr';
+
+/** A value meaning "none set" (no priority, no reporter). */
+export const NONE = 'none';
+
+/**
+ * Values chosen per field; a field with none chosen lets everything
+ * through. `status`, `type` and `priority` hold names (lower case),
+ * `assignee` and `reporter` account ids (`none`: nobody), the rest the
+ * fixed choices below.
+ */
+export type IssueFilters = Partial<Record<FilterField, string[]>>;
+
+/** Which way a filter field reads, and how many values it takes. */
+export interface FilterFieldInfo {
+  field: FilterField;
+  label: string;
+  /** One value at a time (a date window), not several. */
+  single?: boolean;
+}
+
+/** The Filter menu's fields, after the assignee. */
+export const FILTER_FIELDS: readonly FilterFieldInfo[] = [
+  { field: 'status', label: 'Status' },
+  { field: 'type', label: 'Type' },
+  { field: 'priority', label: 'Priority' },
+  { field: 'reporter', label: 'Reporter' },
+  { field: 'links', label: 'Links' },
+  { field: 'updated', label: 'Updated', single: true },
+  { field: 'created', label: 'Created', single: true },
+  { field: 'due', label: 'Due', single: true },
+  { field: 'pr', label: 'Pull request', single: true },
+];
+
+/** The fixed choices of the fields that have them, in their menus' order. */
+export const FIXED_CHOICES: Partial<
+  Record<FilterField, { id: string; label: string }[]>
+> = {
+  links: [
+    { id: 'blocked', label: 'Blocked by an open issue' },
+    { id: 'blocking', label: 'Blocks an open issue' },
+    { id: 'linked', label: 'Has issue links' },
+    { id: 'unlinked', label: 'No issue links' },
+  ],
+  updated: [
+    { id: 'day', label: 'In the last day' },
+    { id: 'week', label: 'In the last 7 days' },
+    { id: 'month', label: 'In the last 30 days' },
+    { id: 'stale', label: 'Not in 30 days' },
+  ],
+  created: [
+    { id: 'day', label: 'In the last day' },
+    { id: 'week', label: 'In the last 7 days' },
+    { id: 'month', label: 'In the last 30 days' },
+  ],
+  due: [
+    { id: 'overdue', label: 'Overdue' },
+    { id: 'week', label: 'In the next 7 days' },
+    { id: 'month', label: 'In the next 30 days' },
+    { id: NONE, label: 'No due date' },
+  ],
+  pr: [
+    { id: 'yes', label: 'Has a pull request' },
+    { id: 'no', label: 'No pull request' },
+  ],
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+const lower = (text: string) => text.trim().toLowerCase();
+
+/** Whether an issue has one of a field's chosen values. */
+function matchesField(
+  issue: Issue,
+  field: FilterField,
+  values: readonly string[],
+  now: number,
+): boolean {
+  const any = (value: string) => values.includes(value);
+  switch (field) {
+    case 'assignee':
+      return any(issue.assigneeId ?? NONE);
+    case 'status':
+      return any(lower(issue.status.name));
+    case 'type':
+      return any(lower(issue.type));
+    case 'priority':
+      return any(issue.priority ? lower(issue.priority) : NONE);
+    case 'reporter':
+      return any(issue.reporter?.id ?? NONE);
+    case 'links':
+      return values.some((value) =>
+        value === 'blocked'
+          ? !!issue.blockedBy?.length
+          : value === 'blocking'
+            ? !!issue.blocks?.length
+            : value === 'linked'
+              ? !!issue.links
+              : !issue.links,
+      );
+    case 'updated':
+    case 'created': {
+      const at = field === 'updated' ? issue.updatedAt : issue.createdAt;
+      return values.some((value) =>
+        value === 'stale'
+          ? at < now - 30 * DAY
+          : at >= now - (value === 'day' ? 1 : value === 'week' ? 7 : 30) * DAY,
+      );
+    }
+    case 'due': {
+      const today = isoDate(new Date(now));
+      const due = issue.dueDate;
+      const done = issue.status.category === 'done';
+      return values.some((value) =>
+        value === NONE
+          ? !due
+          : !!due &&
+            (value === 'overdue'
+              ? !done && due < today
+              : due >= today &&
+                due <= addDays(today, value === 'week' ? 7 : 30)),
+      );
+    }
+    case 'pr':
+      return values.some((value) =>
+        value === 'yes' ? !!issue.pullRequest : !issue.pullRequest,
+      );
+  }
+}
+
+/** The issues every chosen field lets through (each, any of its values). */
+export function filterIssues<T extends Issue>(
+  issues: readonly T[],
+  filters: IssueFilters,
+  now: number,
+): T[] {
+  const active = Object.entries(filters).filter(
+    (entry): entry is [FilterField, string[]] => !!entry[1]?.length,
+  );
+  if (active.length === 0) return [...issues];
+  return issues.filter((issue) =>
+    active.every(([field, values]) => matchesField(issue, field, values, now)),
+  );
+}
+
+/** A field's name, as menus and undo say it ("Status", "Assignee"). */
+export const fieldLabel = (field: FilterField) =>
+  field === 'assignee'
+    ? 'Assignee'
+    : (FILTER_FIELDS.find((info) => info.field === field)?.label ?? field);
+
+/** Every view's filters (store `issues.filters`), by view id (`epic:ONE-12`, `my-work`). */
+export type FiltersByView = Record<string, IssueFilters>;
+
+/** Coerces untrusted input (stored JSON, IPC) into a view's filters. */
+export function normalizeFilters(value: unknown): IssueFilters {
+  const input = (value ?? {}) as Record<string, unknown>;
+  const fields: FilterField[] = [
+    'assignee',
+    ...FILTER_FIELDS.map((info) => info.field),
+  ];
+  const filters: IssueFilters = {};
+  for (const field of fields) {
+    const values = input[field];
+    if (!Array.isArray(values)) continue;
+    const kept = values.filter(
+      (item): item is string => typeof item === 'string',
+    );
+    if (kept.length > 0) filters[field] = kept;
+  }
+  return filters;
+}
+
+/** A value a field's picker offers, and how many of the issues have it. */
+export interface FilterChoice {
+  id: string;
+  label: string;
+  count: number;
+  /** What leads it: a status, a type, a priority, a face. */
+  status?: StatusKind;
+  type?: string;
+  priority?: string;
+  person?: { name: string; avatarUrl?: string };
+}
+
+/**
+ * What a field's picker lists, from the issues it filters: their statuses
+ * in workflow order, types, priorities and reporters by how many have
+ * each (none last), or the field's fixed choices; each with its count.
+ */
+export function filterChoices(
+  issues: readonly Issue[],
+  field: FilterField,
+  now: number,
+): FilterChoice[] {
+  const fixed = FIXED_CHOICES[field];
+  if (fixed) {
+    return fixed.map((choice) => ({
+      ...choice,
+      count: issues.filter((issue) =>
+        matchesField(issue, field, [choice.id], now),
+      ).length,
+    }));
+  }
+  const found = new Map<string, FilterChoice & { sample: Issue }>();
+  for (const issue of issues) {
+    const choice: Omit<FilterChoice, 'count'> =
+      field === 'status'
+        ? {
+            id: lower(issue.status.name),
+            label: issue.status.name,
+            status: statusKind(issue.status),
+          }
+        : field === 'type'
+          ? { id: lower(issue.type), label: issue.type, type: issue.type }
+          : field === 'priority'
+            ? issue.priority
+              ? {
+                  id: lower(issue.priority),
+                  label: issue.priority,
+                  priority: issue.priority,
+                }
+              : { id: NONE, label: 'No priority' }
+            : issue.reporter
+              ? {
+                  id: issue.reporter.id,
+                  label: issue.reporter.name,
+                  person: issue.reporter,
+                }
+              : { id: NONE, label: 'No reporter' };
+    const seen = found.get(choice.id);
+    if (seen) seen.count += 1;
+    else found.set(choice.id, { ...choice, count: 1, sample: issue });
+  }
+  const list = [...found.values()];
+  list.sort((a, b) =>
+    field === 'status'
+      ? compareStatus(a.sample, b.sample)
+      : Number(a.id === NONE) - Number(b.id === NONE) ||
+        b.count - a.count ||
+        a.label.localeCompare(b.label),
+  );
+  return list.map(({ sample: _sample, ...choice }) => choice);
+}
+
+/** What a chip says it filters by: its values' labels, from the choices. */
+export function chosenLabels(
+  field: FilterField,
+  values: readonly string[],
+  choices: readonly FilterChoice[],
+): string[] {
+  return values.map(
+    (value) =>
+      choices.find((choice) => choice.id === value)?.label ??
+      FIXED_CHOICES[field]?.find((choice) => choice.id === value)?.label ??
+      value,
+  );
+}

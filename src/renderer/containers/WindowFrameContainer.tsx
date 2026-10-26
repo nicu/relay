@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMoveOldFilters } from '../hooks/useIssueFilters';
 import { useAttachToIssue } from '../data/useAttachFiles';
 import { pickFiles } from '../hooks/pickFiles';
 import { assistantSetUp } from '../../shared/assistant';
@@ -289,6 +290,7 @@ export function WindowFrameContainer() {
   );
   const showInspector = () => setInspectorOpen(true);
   useIssueWriteCommands();
+  useMoveOldFilters();
   useViewRefresh();
   useInboxWideCommands();
   useTimesheetCommands(() => navigation.go('week'));

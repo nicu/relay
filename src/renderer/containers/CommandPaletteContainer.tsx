@@ -92,6 +92,8 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issue.changePriority': 'sliders',
   'issue.changeEpic': 'branch',
   'issue.addRelation': 'link',
+  'issues.addFilter': 'filter',
+  'issues.clearFilters': 'filter',
   'issue.addBlocker': 'ban',
   'issue.removeRelation': 'link',
   'issue.attachFile': 'paperclip',

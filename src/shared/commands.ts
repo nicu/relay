@@ -5,6 +5,7 @@
 // one feature module. See docs/commands.md.
 
 import type { PlaceHistory } from './place';
+import type { FilterField } from './issue-filters';
 import type { FetchPhase } from './stores';
 import type {
   RepoChoice,
@@ -769,6 +770,23 @@ export interface CommandMap {
   'epic.onlyMine': Spec;
   /** Shows every issue of the epic again. */
   'epic.clearPeople': Spec;
+  /**
+   * Opens the filter bar's Filter menu (an epic's page, My work): the
+   * fields to filter by, each its values; `field` opens that one's.
+   */
+  'issues.addFilter': Spec<{ field?: FilterField } | undefined>;
+  /** Clears every filter of the shown issue view, people included. */
+  'issues.clearFilters': Spec;
+  /** Sets one field's filter values of a view (none: lets all through); undoable. */
+  'issues.setFilter': Spec<{
+    view: string;
+    field: FilterField;
+    values: string[];
+    /** Not an undo step (filters kept from before, moved over). */
+    quiet?: boolean;
+  }>;
+  /** Clears every filter of a view; undoable. */
+  'issues.resetFilters': Spec<{ view: string }>;
   /** Adds someone (an account id, or `none`: unassigned) to the epic's filter, or takes them out. */
   'epic.togglePerson': Spec<{ id: string }>;
   /**
@@ -2093,6 +2111,22 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Show Only My Issues in Epic',
       keywords: 'filter assignee me',
     },
+  },
+  'issues.addFilter': {
+    host: 'window',
+    title: 'Filter Issues…',
+    palette: {
+      section: 'view',
+      keywords:
+        'filter status type priority reporter blocked due updated pull request',
+    },
+  },
+  'issues.setFilter': { host: 'main', title: 'Filter Issues' },
+  'issues.resetFilters': { host: 'main', title: 'Clear Filters' },
+  'issues.clearFilters': {
+    host: 'window',
+    title: 'Clear Filters',
+    palette: { section: 'view', keywords: 'filter reset show all' },
   },
   'epic.clearPeople': {
     host: 'window',

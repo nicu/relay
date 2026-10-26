@@ -3,6 +3,7 @@
 // See docs/commands.md.
 
 import type { ActivityScan } from './activity';
+import type { FiltersByView } from './issue-filters';
 import type { AssistantTurn } from './assistant';
 import type { CalendarFeed, WeekDisplay } from './calendar';
 import type { InboxDisplay } from './data/inbox';
@@ -57,6 +58,8 @@ export interface StoreMap {
    */
   'jira.siteFields': { points: boolean; startDate: boolean };
   'issues.display': IssueDisplayState;
+  /** Each issue view's filters (an epic's page, My work), by view id. */
+  'issues.filters': FiltersByView;
   /**
    * Progress of `issues.fetchEverything`: its phase (`FETCH_PHASES`, in
    * that order) and how much of it is done.

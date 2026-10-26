@@ -50,13 +50,3 @@ export function epicPeople(children: readonly EpicChild[]): EpicPerson[] {
       rank(a) - rank(b) || b.count - a.count || a.name.localeCompare(b.name),
   );
 }
-
-/** The issues of the chosen people; all of them when none is chosen. */
-export function byPeople<T extends EpicChild>(
-  children: readonly T[],
-  chosen: readonly string[],
-): T[] {
-  if (chosen.length === 0) return [...children];
-  const ids = new Set(chosen);
-  return children.filter((child) => ids.has(ownerOf(child)));
-}

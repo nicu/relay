@@ -35,6 +35,7 @@ import { createPendingFiles } from './main/sync/pending-files';
 import { registerRules } from './main/features/rules';
 import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerTabs } from './main/features/tabs';
+import { registerFilters } from './main/features/filters';
 import { registerUndo } from './main/features/undo';
 import { registerCalendarFeed } from './main/features/calendar-feed';
 import { registerSpotlight } from './main/features/spotlight';
@@ -182,6 +183,7 @@ function startApp() {
     const activity = registerActivity(context, jira, data);
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
+    registerFilters(context, undo.record);
     const coreQueries = createQueries({
       ...data,
       outbox,

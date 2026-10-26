@@ -42,39 +42,81 @@ export const ISSUE_COLUMNS = [
   'raw',
 ] as const satisfies readonly (keyof IssueRow)[];
 
+/** What filters read from an issue's stored payload beyond its columns. */
+type PayloadFacts = Pick<
+  Issue,
+  'priority' | 'reporter' | 'dueDate' | 'blockedBy' | 'blocks' | 'links'
+>;
+
+interface LinkEntry {
+  type?: { name?: string; inward?: string; outward?: string };
+  inwardIssue?: LinkedIssue;
+  outwardIssue?: LinkedIssue;
+}
+interface LinkedIssue {
+  key?: string;
+  fields?: { status?: { statusCategory?: { key?: string } } };
+}
+
 /**
- * What blocks an issue and isn't done, from its stored links (the status
- * Jira nests in each). Read only when the payload mentions blocking at all.
+ * Its priority, reporter, due date and issue links (what blocks it and
+ * isn't done, what it blocks that isn't, how many links), from the stored
+ * payload, read once.
  */
-function blockersOf(raw: string): string[] | undefined {
-  if (!/block/i.test(raw)) return undefined;
-  let links: unknown;
+function payloadFacts(raw: string): PayloadFacts {
+  let fields: Record<string, unknown>;
   try {
-    links = (JSON.parse(raw) as { fields?: { issuelinks?: unknown } }).fields
-      ?.issuelinks;
+    fields =
+      (JSON.parse(raw) as { fields?: Record<string, unknown> }).fields ?? {};
   } catch {
-    return undefined;
+    return {};
   }
-  if (!Array.isArray(links)) return undefined;
-  const keys = links.flatMap((link) => {
-    const { type, inwardIssue } = (link ?? {}) as {
-      type?: { name?: string; inward?: string; outward?: string };
-      inwardIssue?: {
-        key?: string;
-        fields?: { status?: { statusCategory?: { key?: string } } };
-      };
+  const facts: PayloadFacts = {};
+  const priority = fields.priority as { name?: unknown } | null | undefined;
+  if (typeof priority?.name === 'string') facts.priority = priority.name;
+  const reporter = fields.reporter as
+    | {
+        accountId?: unknown;
+        displayName?: unknown;
+        avatarUrls?: Record<string, unknown>;
+      }
+    | null
+    | undefined;
+  if (typeof reporter?.accountId === 'string') {
+    const avatar = reporter.avatarUrls?.['48x48'];
+    facts.reporter = {
+      id: reporter.accountId,
+      name:
+        typeof reporter.displayName === 'string'
+          ? reporter.displayName
+          : reporter.accountId,
+      ...(typeof avatar === 'string' ? { avatarUrl: avatar } : {}),
     };
-    if (!type || !inwardIssue?.key || !isBlocksType(type)) return [];
-    const done = inwardIssue.fields?.status?.statusCategory?.key === 'done';
-    return done ? [] : [inwardIssue.key];
-  });
-  return keys.length > 0 ? keys : undefined;
+  }
+  if (typeof fields.duedate === 'string' && fields.duedate)
+    facts.dueDate = fields.duedate.slice(0, 10);
+  const links = Array.isArray(fields.issuelinks)
+    ? (fields.issuelinks as LinkEntry[])
+    : [];
+  if (links.length > 0) facts.links = links.length;
+  // Open ones only: a done blocker no longer blocks.
+  const open = (issue?: LinkedIssue) =>
+    issue?.key && issue.fields?.status?.statusCategory?.key !== 'done'
+      ? [issue.key]
+      : [];
+  const blocking = links.filter(
+    (link) => link?.type && isBlocksType(link.type),
+  );
+  const blockedBy = blocking.flatMap((link) => open(link.inwardIssue));
+  const blocks = blocking.flatMap((link) => open(link.outwardIssue));
+  if (blockedBy.length > 0) facts.blockedBy = blockedBy;
+  if (blocks.length > 0) facts.blocks = blocks;
+  return facts;
 }
 
 export function toIssue(row: IssueRow): Issue {
-  const blockedBy = blockersOf(row.raw);
   return {
-    ...(blockedBy ? { blockedBy } : {}),
+    ...payloadFacts(row.raw),
     key: row.key,
     id: row.id,
     projectKey: row.project_key,

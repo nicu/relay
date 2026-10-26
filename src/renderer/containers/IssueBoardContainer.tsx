@@ -138,6 +138,7 @@ export function IssueBoardContainer({
         id: group.id,
         drop: moves.columnDrop(group.id),
         dropHint: moves.dropHint(group.id),
+        dropOff: moves.dropOff(group.id),
         header: (
           <BoardColumnHeaderPresenter
             title={group.title}

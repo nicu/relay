@@ -22,6 +22,11 @@ export interface IssueDisplay {
   ordering: IssueOrdering;
   direction: SortDirection;
   properties: IssueProperty[];
+  /**
+   * A board grouped by status shows every status of its projects (off:
+   * those with issues only), so a card can be dragged to any of them.
+   */
+  emptyColumns: boolean;
 }
 
 export interface IssueDisplayState {
@@ -55,6 +60,7 @@ export const BUILT_IN_DISPLAY: IssueDisplay = {
   ordering: 'updated',
   direction: 'desc',
   properties: ['epic', 'parent', 'updated'],
+  emptyColumns: true,
 };
 
 export function displayFor(state: IssueDisplayState, view: string) {
@@ -84,6 +90,10 @@ export function normalizeDisplay(value: unknown): IssueDisplay {
     ordering,
     direction,
     properties,
+    emptyColumns:
+      typeof input.emptyColumns === 'boolean'
+        ? input.emptyColumns
+        : BUILT_IN_DISPLAY.emptyColumns,
   };
 }
 

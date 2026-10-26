@@ -4,7 +4,12 @@ import { useIssueFilters } from '../hooks/useIssueFilters';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
-import { groupIssues, statusColumns } from '../../shared/workflow';
+import {
+  groupIssues,
+  projectsStatuses,
+  statusColumns,
+} from '../../shared/workflow';
+import { useProjectStatuses } from '../data/useProjectStatuses';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
@@ -129,9 +134,19 @@ export function IssuesPageContainer({
     () => filterIssues(yours, filters.filters, now),
     [yours, filters.filters, now],
   );
+  // On the board, every status of your issues' projects (Empty Status
+  // Columns), so a card can be dragged to any of them.
+  const projects = useProjectStatuses().data;
   const columns = useMemo(
-    () => statusColumns(display.grouping, rest),
-    [display.grouping, rest],
+    () =>
+      statusColumns(
+        display.grouping,
+        rest,
+        mode === 'board' && display.emptyColumns
+          ? projectsStatuses(yours, projects ?? [])
+          : [],
+      ),
+    [display.grouping, display.emptyColumns, rest, mode, yours, projects],
   );
   const groups = useMemo<IssueViewGroup[]>(() => {
     const shown = new Set(display.properties);

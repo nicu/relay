@@ -475,6 +475,13 @@ export interface CommandMap {
   'issue.addRelation': Spec<{ key: string }>;
   /** The issues to pick one this issue is blocked by (a Blocks link). */
   'issue.addBlocker': Spec<{ key: string }>;
+  /**
+   * Attaches files to an issue, picked from disk (drafts' wait for Publish).
+   * Without a key: the issue the window shows.
+   */
+  'issue.attachFile': Spec<{ key: string } | undefined>;
+  /** Removes a file from an issue, in Jira too; undoable while Jira has it. */
+  'issue.removeAttachment': Spec<{ key: string; id: string }>;
   /** Removes an issue link (`id` as Related lists it), in Jira too; undoable. */
   'issue.removeRelation': Spec<{ key: string; otherKey: string; id: string }>;
   /**
@@ -1666,6 +1673,17 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'issue.removeRelation': { host: 'window', title: 'Remove Link' },
+  'issue.attachFile': {
+    host: 'window',
+    title: 'Attach File…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Attach a file to {key}…',
+      keywords: 'upload attachment image screenshot document',
+    },
+  },
+  'issue.removeAttachment': { host: 'window', title: 'Remove File' },
   'issue.changeSprint': {
     host: 'window',
     title: 'Change Sprint…',

@@ -24,6 +24,8 @@ interface IssuePanelLayoutProps {
   viewer?: ReactNode;
   /** The issue's own page: a wider centred column, composer under it. */
   page?: boolean;
+  /** Files dropped anywhere on it but into a text being written. */
+  onDropFiles?: (files: File[]) => void;
 }
 
 /**
@@ -44,9 +46,30 @@ export function IssuePanelLayout({
   composer,
   viewer,
   page,
+  onDropFiles,
 }: IssuePanelLayoutProps) {
   return (
-    <div className={page ? `${styles.panel} ${styles.page}` : styles.panel}>
+    <div
+      className={page ? `${styles.panel} ${styles.page}` : styles.panel}
+      onDragOver={
+        onDropFiles &&
+        ((event) => {
+          if (event.dataTransfer.types.includes('Files'))
+            event.preventDefault();
+        })
+      }
+      onDrop={
+        onDropFiles &&
+        ((event) => {
+          // An editor took it (into its text) already.
+          if (event.defaultPrevented) return;
+          const files = [...event.dataTransfer.files];
+          if (files.length === 0) return;
+          event.preventDefault();
+          onDropFiles(files);
+        })
+      }
+    >
       {header}
       <div className={styles.scroll}>
         <div className={styles.head}>

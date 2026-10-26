@@ -17,12 +17,15 @@ export interface AttachmentTileView {
 interface IssueAttachmentsPresenterProps {
   items: AttachmentTileView[];
   onOpen: (id: string) => void;
+  /** A tile's menu (Remove file). */
+  onMenu?: (id: string, at?: { x: number; y: number }) => void;
 }
 
 /** An "Attachments" section under the description: a grid of file tiles. */
 export function IssueAttachmentsPresenter({
   items,
   onOpen,
+  onMenu,
 }: IssueAttachmentsPresenterProps) {
   return (
     <section className={styles.section}>
@@ -40,6 +43,7 @@ export function IssueAttachmentsPresenter({
             video={item.video}
             title={`${item.action}: ${item.name}`}
             onOpen={() => onOpen(item.id)}
+            onMenu={onMenu && ((at) => onMenu(item.id, at))}
           />
         ))}
       </div>

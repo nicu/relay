@@ -132,9 +132,11 @@ function IssuePage({ issueKey }: { issueKey: string }) {
           ? undefined
           : () => void runCommand('worklog.log', { key: issueKey })
       }
+      onAttach={() => void runCommand('issue.attachFile', { key: issueKey })}
       shortcuts={{
         pin: shortcutFor('tabs.togglePin'),
         logTime: shortcutFor('worklog.log'),
+        attach: shortcutFor('issue.attachFile'),
         copyLink: shortcutFor('issue.copyLink'),
         openInTab: shortcutFor('issue.openInTab'),
         openInJira: shortcutFor('issue.openInBrowser'),

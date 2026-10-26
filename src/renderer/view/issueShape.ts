@@ -47,6 +47,8 @@ export interface IssueViewItem {
   /** A status or assignee change not in Jira yet, or refused. */
   statusMark?: SyncMarkView;
   assigneeMark?: SyncMarkView;
+  /** What blocks it and isn't done: `Blocked by ONE-12, ONE-14`. */
+  blocked?: string;
 }
 
 export interface IssueViewGroup {
@@ -80,5 +82,6 @@ export function toViewItem(
     assignee: extra?.assignee,
     statusMark: syncMarkView('status', issue.pending?.status),
     assigneeMark: syncMarkView('assignee', issue.pending?.assignee),
+    blocked: issue.blockedBy && `Blocked by ${issue.blockedBy.join(', ')}`,
   };
 }

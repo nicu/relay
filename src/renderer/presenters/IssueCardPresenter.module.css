@@ -6,6 +6,8 @@
 
 .mark {
   display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
   margin-left: auto;
 }
 

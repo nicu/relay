@@ -13,7 +13,10 @@ import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import type { IssueStatus } from '../../shared/data/models';
 import type { JiraAccount } from '../../shared/jira-connection';
 import type { EditableField } from '../../shared/data/mutations';
-import type { IssueDetailsRepository } from '../db/issue-details';
+import type {
+  IssueAttachmentRow,
+  IssueDetailsRepository,
+} from '../db/issue-details';
 import type { IssueLinkRepository, LocalLinkRow } from '../db/issue-links';
 import {
   fromJira,
@@ -106,7 +109,7 @@ export function createIssueMutations(deps: {
   versions: (projectKey: string) => VersionRef[];
   issueDetails: Pick<
     IssueDetailsRepository,
-    'details' | 'commentRow' | 'richFields'
+    'details' | 'commentRow' | 'richFields' | 'attachmentRow'
   >;
   /** Files added in the app, kept on disk until uploaded. */
   files: Pick<PendingFileStore, 'save' | 'hold' | 'take' | 'release'>;
@@ -563,6 +566,35 @@ export function createIssueMutations(deps: {
       payload,
     };
   };
+  /** A file on the issue as listed (Jira's, or one not uploaded yet). */
+  const storedFile = ({ key, id }: MutationParams<'issueAttachmentRemove'>) => {
+    const row = deps.issueDetails.attachmentRow(id);
+    if (!row || row.issue_key !== key.trim().toUpperCase())
+      throw new Error(`No such file on ${key}.`);
+    return row;
+  };
+  /**
+   * Removes it: Jira's through the outbox; one not uploaded yet is dropped,
+   * its file kept on disk (held) so undo can attach it again.
+   */
+  const removeFile = (row: IssueAttachmentRow) => {
+    if (isLocalAttachment(row.id)) {
+      deps.files.release(row.id, {
+        issueKey: row.issue_key,
+        name: row.filename,
+        type: row.mime_type,
+        size: row.size,
+      });
+    }
+    return deps.outbox.enqueue({
+      issueKey: row.issue_key,
+      kind: 'attachment.delete',
+      target: row.id,
+      payload: null,
+      base: null,
+      origin: 'app',
+    });
+  };
   const queueAttachment = (file: ReturnType<typeof newAttachment>) =>
     deps.outbox.enqueue({
       ...file,
@@ -861,6 +893,42 @@ export function createIssueMutations(deps: {
             }),
           apply: () => {
             op = queueRelationDelete(link);
+          },
+        };
+      },
+    },
+    issueAttachmentRemove: {
+      run: (params) => void removeFile(storedFile(params)),
+      undoable: (params) => {
+        const file = storedFile(params);
+        let op: number | null = null;
+        return {
+          label: `Remove ${file.filename} from ${file.issue_key}`,
+          done: `Removed ${file.filename} from ${file.issue_key}`,
+          capture: () =>
+            revertOutboxWrite(() => undefined, {
+              cancelPending: () => op !== null && deps.outbox.cancel(op),
+              // Never sent: it's attached again, from disk. Gone from Jira
+              // already: the app has no copy to send back.
+              queueInverse: () => {
+                const held = isLocalAttachment(file.id)
+                  ? deps.files.take(file.id)
+                  : null;
+                if (!held) return;
+                queueAttachment({
+                  issueKey: file.issue_key,
+                  target: file.id,
+                  payload: {
+                    name: held.name,
+                    type: held.type,
+                    size: held.size,
+                    author: deps.me(),
+                  },
+                });
+              },
+            }),
+          apply: () => {
+            op = removeFile(file);
           },
         };
       },

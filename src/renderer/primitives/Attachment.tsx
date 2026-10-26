@@ -13,6 +13,8 @@ interface AttachmentTileProps {
   /** Shown on hover: what a click does ("Open in Jira"). */
   title: string;
   onOpen: () => void;
+  /** Its menu: right-click, the Menu key or ⇧F10 (at the pointer, or under it). */
+  onMenu?: (at?: { x: number; y: number }) => void;
 }
 
 /** One attachment under a description: a thumbnail (or file icon), name and size. */
@@ -23,6 +25,7 @@ export function AttachmentTile({
   video,
   title,
   onOpen,
+  onMenu,
 }: AttachmentTileProps) {
   const [failed, setFailed] = useState(false);
   return (
@@ -31,6 +34,26 @@ export function AttachmentTile({
       className={styles.tile}
       title={title}
       onClick={onOpen}
+      onContextMenu={
+        onMenu &&
+        ((event) => {
+          event.preventDefault();
+          onMenu();
+        })
+      }
+      onKeyDown={
+        onMenu &&
+        ((event) => {
+          if (
+            event.key !== 'ContextMenu' &&
+            !(event.key === 'F10' && event.shiftKey)
+          )
+            return;
+          event.preventDefault();
+          const box = event.currentTarget.getBoundingClientRect();
+          onMenu({ x: box.left, y: box.bottom });
+        })
+      }
     >
       <span className={styles.thumb}>
         {src && !failed ? (

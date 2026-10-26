@@ -74,6 +74,11 @@ export function useIssueWriteCommands() {
     void removeRelation.run(params);
   });
 
+  const removeAttachment = useMutation('issueAttachmentRemove');
+  useCommandHandler('issue.removeAttachment', (params) => {
+    void removeAttachment.run(params);
+  });
+
   const deleteComment = useMutation('issueCommentDelete');
   useCommandHandler('comment.edit', ({ id }) => setCommentEditing(id));
   useCommandHandler('comment.delete', ({ key, id }) => {

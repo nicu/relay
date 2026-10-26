@@ -2,10 +2,12 @@
   display: flex;
   align-items: center;
   gap: var(--sp-6);
+  min-width: 0;
 }
 
 .mark {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--sp-4);
   margin-left: auto;

@@ -13,7 +13,7 @@ import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueCardPresenter.module.css';
 
 /**
- * One issue as a board card: status and key (Blocked at the end), title,
+ * One issue as a board card: status and key (a Blocked mark at the end), title,
  * then epic, points, age and assignee.
  */
 export function IssueCardPresenter({
@@ -47,10 +47,8 @@ export function IssueCardPresenter({
           <span className={styles.mark}>
             {statusMark && <SyncMark {...statusMark} />}
             {blocked && (
-              <span title={blocked}>
-                <StatePill tone="bad" icon="ban">
-                  Blocked
-                </StatePill>
+              <span title={blocked} aria-label={blocked} role="img">
+                <StatePill tone="bad" icon="ban" />
               </span>
             )}
           </span>

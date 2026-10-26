@@ -85,3 +85,21 @@ export function toViewItem(
     blocked: issue.blockedBy && `Blocked by ${issue.blockedBy.join(', ')}`,
   };
 }
+
+/**
+ * Drafts' own group, first wherever issues are grouped (My work, an epic's
+ * list and board): none when there are no drafts. Not a status column, so
+ * nothing moves into it; a draft dragged out moves to that status.
+ */
+export function draftsGroup(drafts: IssueViewItem[]): IssueViewGroup[] {
+  return drafts.length > 0
+    ? [
+        {
+          id: 'drafts',
+          title: 'Drafts',
+          marker: { kind: 'dot', tone: 'muted' },
+          issues: drafts,
+        },
+      ]
+    : [];
+}

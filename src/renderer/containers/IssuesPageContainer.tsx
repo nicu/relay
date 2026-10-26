@@ -21,7 +21,11 @@ import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
 import { fetchProgress } from '../view/fetchEverything';
-import { toViewItem, type IssueViewGroup } from '../view/issueShape';
+import {
+  draftsGroup,
+  toViewItem,
+  type IssueViewGroup,
+} from '../view/issueShape';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { Loader } from '../primitives';
 
@@ -112,19 +116,8 @@ export function IssuesPageContainer({
   const groups = useMemo<IssueViewGroup[]>(() => {
     const shown = new Set(display.properties);
     const drafted = new Set(draftIssues.map((issue) => issue.key));
-    const draftGroup: IssueViewGroup[] =
-      draftIssues.length > 0
-        ? [
-            {
-              id: 'drafts',
-              title: 'Drafts',
-              marker: { kind: 'dot', tone: 'muted' },
-              issues: draftIssues.map((issue) => toViewItem(issue, now, shown)),
-            },
-          ]
-        : [];
     return [
-      ...draftGroup,
+      ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now, shown))),
       ...groupIssues(
         issues.filter((issue) => !drafted.has(issue.key)),
         display.grouping,

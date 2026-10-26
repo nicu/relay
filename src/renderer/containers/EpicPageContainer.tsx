@@ -1,4 +1,5 @@
 import { usePlatform } from '../hooks/usePlatform';
+import { isDraftIssueKey } from '../../shared/new-issue';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
 import { formatPoints } from '../../shared/epic';
@@ -48,7 +49,11 @@ import {
 } from '../presenters/TimelineRowPresenter';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { Loader } from '../primitives';
-import { toViewItem, type IssueViewGroup } from '../view/issueShape';
+import {
+  draftsGroup,
+  toViewItem,
+  type IssueViewGroup,
+} from '../view/issueShape';
 import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { EpicFilterBarContainer } from './EpicFilterBarContainer';
 import { IssueBoardContainer } from './IssueBoardContainer';
@@ -137,16 +142,23 @@ export function EpicPageContainer({
         },
   );
 
-  // Grouped as the view says; by status, in the epic's columns (Blocked
-  // split out), in workflow order.
+  // Drafts first, in their own group (as My work's); the rest grouped as
+  // the view says, by status in the epic's columns (Blocked split out), in
+  // workflow order.
   const groups = useMemo<IssueViewGroup[]>(() => {
     const shown = new Set(display.properties);
-    return groupIssues(children, display.grouping, EPIC_COLUMNS).map(
-      (group) => ({
-        ...group,
-        issues: group.issues.map((child) => toViewItem(child, now, shown)),
-      }),
-    );
+    const item = (child: (typeof children)[number]) =>
+      toViewItem(child, now, shown);
+    return [
+      ...draftsGroup(
+        children.filter((child) => isDraftIssueKey(child.key)).map(item),
+      ),
+      ...groupIssues(
+        children.filter((child) => !isDraftIssueKey(child.key)),
+        display.grouping,
+        EPIC_COLUMNS,
+      ).map((group) => ({ ...group, issues: group.issues.map(item) })),
+    ];
   }, [children, display.grouping, display.properties, now]);
 
   // The Timeline: every issue's weeks, with the epic's due date as target.

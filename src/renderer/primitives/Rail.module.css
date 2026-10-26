@@ -142,6 +142,18 @@
   font-size: var(--text-small);
 }
 
+/* A group's name: the section heading's look, one step quieter, sitting on
+   the rows under it. */
+.group {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-6);
+  height: 100%;
+  padding: 0 var(--sp-6) var(--sp-4);
+  color: var(--faint);
+  font-size: var(--text-micro);
+}
+
 .hint {
   margin: 0;
   padding-top: var(--sp-6);

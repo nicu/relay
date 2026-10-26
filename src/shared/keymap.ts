@@ -85,6 +85,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issue.changeStatus': 'S',
   'issue.changeAssignee': 'A',
   'issue.changePriority': 'P',
+  'issue.addBlocker': 'B',
   // A board's: the card under the cursor a column on.
   'issue.moveToNextColumn': 'Shift+ArrowRight',
   'issue.moveToPreviousColumn': 'Shift+ArrowLeft',
@@ -167,6 +168,7 @@ export const LIST_KEYS: readonly CommandId[] = [
   'issue.changeStatus',
   'issue.changeAssignee',
   'issue.changePriority',
+  'issue.addBlocker',
 ];
 
 /**

@@ -7,6 +7,7 @@ import type { Preferences } from '../../shared/settings';
 import type { TabsState } from '../../shared/tabs';
 import type { ThemePreference } from '../../shared/window-frame';
 import type { HeldNotification } from '../rules/hold';
+import type { IssueLinkType } from '../../shared/data/models';
 import type { PriorityRef } from '../jira/issue-edits';
 import type { SiteField } from '../jira/fields';
 import type { SprintRef } from '../jira/sprints';
@@ -27,6 +28,8 @@ export interface SettingsMap {
   'jira.account': JiraAccount;
   /** The site's priorities, for the priority menu offline (jira/issue-edits.ts). */
   'jira.priorities': PriorityRef[];
+  /** The site's issue link types, for the link menu offline (jira/issue-links.ts). */
+  'jira.linkTypes': IssueLinkType[];
   /** Each project's issue types for new issues, for the form offline. */
   'jira.issueTypes': Record<string, IssueTypeRef[]>;
   /**

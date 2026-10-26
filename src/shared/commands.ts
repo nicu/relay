@@ -469,6 +469,15 @@ export interface CommandMap {
   /** The project's known epics (and No epic), as a menu; the pick goes to Jira. */
   'issue.changeEpic': Spec<{ key: string }>;
   /**
+   * Links an issue to another: a menu of relations (Blocked by, Blocks,
+   * Relates to…), each opening the issues to pick; the link goes to Jira.
+   */
+  'issue.addRelation': Spec<{ key: string }>;
+  /** The issues to pick one this issue is blocked by (a Blocks link). */
+  'issue.addBlocker': Spec<{ key: string }>;
+  /** Removes an issue link (`id` as Related lists it), in Jira too; undoable. */
+  'issue.removeRelation': Spec<{ key: string; otherKey: string; id: string }>;
+  /**
    * Log time on an issue: a dialog for how long, when, and a comment.
    * Without a key: the issue the window shows (its page, or a panel's).
    */
@@ -1636,6 +1645,27 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'parent move',
     },
   },
+  'issue.addRelation': {
+    host: 'window',
+    title: 'Link to Issue…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Link {key} to an issue…',
+      keywords: 'relates blocks related dependency duplicate',
+    },
+  },
+  'issue.addBlocker': {
+    host: 'window',
+    title: 'Blocked By…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Mark {key} as blocked by…',
+      keywords: 'blocker blocks dependency depends link',
+    },
+  },
+  'issue.removeRelation': { host: 'window', title: 'Remove Link' },
   'issue.changeSprint': {
     host: 'window',
     title: 'Change Sprint…',

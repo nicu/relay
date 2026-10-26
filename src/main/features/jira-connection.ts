@@ -262,6 +262,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
       'jira.fields',
       'jira.projects',
       'jira.priorities',
+      'jira.linkTypes',
       'jira.issueTypes',
       'jira.sprints',
       'jira.versions',

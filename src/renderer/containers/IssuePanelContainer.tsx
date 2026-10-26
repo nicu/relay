@@ -44,6 +44,8 @@ import {
   type AttachmentRefView,
 } from '../presenters/AttachmentRefPresenter';
 import { IssueAttachmentsPresenter } from '../presenters/IssueAttachmentsPresenter';
+import { IssueRelatedContainer } from './IssueRelatedContainer';
+import { openBlockers } from '../../shared/issue-relations';
 import { IssueComposerPresenter } from '../presenters/IssueComposerPresenter';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { IssueTitlePresenter } from '../presenters/IssueTitlePresenter';
@@ -572,6 +574,8 @@ function IssueWithDetails({
       : `Comment on ${keyInText(issueKey)}…`;
 
   const epic = issue?.epic;
+  // What blocks it and isn't done: the chip opens the first.
+  const blockers = data ? openBlockers(data.related) : [];
   return (
     <IssuePanelLayout
       page={page}
@@ -616,6 +620,19 @@ function IssueWithDetails({
             }
             epic={epic ? epicView(epic) : undefined}
             sprint={data?.sprint}
+            blockedBy={
+              blockers[0] && {
+                key: blockers[0].key,
+                more: blockers.length - 1,
+                title: `Blocked by ${blockers
+                  .map((item) => `${item.key} ${item.summary}`.trim())
+                  .join(', ')}`,
+              }
+            }
+            onBlockedBy={
+              blockers[0] &&
+              (() => void runCommand('issue.open', { key: blockers[0].key }))
+            }
             onStatus={
               data
                 ? () => void runCommand('issue.changeStatus', { key: issueKey })
@@ -670,6 +687,17 @@ function IssueWithDetails({
             linkFor={linkFor}
             onOpenUrl={openUrl}
             renderAttachment={attachmentRenderer()}
+          />
+        )
+      }
+      // On the page the rail has it.
+      related={
+        !page &&
+        data && (
+          <IssueRelatedContainer
+            issueKey={issueKey}
+            related={data.related}
+            panel
           />
         )
       }

@@ -85,7 +85,7 @@ export interface Attachment {
 }
 
 /** Another issue this one relates to, for the issue page's Related list. */
-export interface RelatedIssue {
+export interface RelatedIssue extends SyncMarkers {
   key: string;
   summary: string;
   status: IssueStatus;
@@ -96,7 +96,27 @@ export interface RelatedIssue {
    * "Parent", "Blocked by", "Blocks", "Relates to", "Clones"…
    */
   relation: string;
+  /**
+   * The issue link's id (Jira's, or `local:<uuid>` until Jira has it): set
+   * on links, which can be removed; none on the parent and subtasks.
+   */
+  linkId?: string;
+  /** A Blocks link: it blocks this issue (`by`), or this issue blocks it. */
+  blocking?: 'by' | 'blocks';
 }
+
+/**
+ * A kind of issue link on the site (Blocks, Relates, Duplicate…), with how
+ * each side reads it: `inward` "is blocked by", `outward` "blocks".
+ */
+export interface IssueLinkType {
+  name: string;
+  inward: string;
+  outward: string;
+}
+
+/** Which side of a link an issue is on: `inward` reads the inward words. */
+export type LinkSide = 'inward' | 'outward';
 
 /** A web link on an issue: attached in Jira, added in the app, or found in its text. */
 export interface IssueWebLink {

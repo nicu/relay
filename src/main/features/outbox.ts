@@ -128,15 +128,9 @@ export function registerOutbox(
     const status = outbox.status();
     stores.set('outbox', status);
     keep();
-    // Files whose op is gone (sent, discarded) don't wait on disk.
-    files.sweep(
-      new Set(
-        outbox
-          .status()
-          .entries.filter((entry) => entry.kind === 'attachment.add')
-          .map((entry) => entry.target),
-      ),
-    );
+    // Files whose op is gone (sent, discarded) don't wait on disk; drafts'
+    // wait for Publish, held ones for their text.
+    files.sweep(new Set(outbox.fileTargets()));
     const now = new Set(
       status.entries
         .filter((e) => e.state === 'failed' || e.state === 'conflict')

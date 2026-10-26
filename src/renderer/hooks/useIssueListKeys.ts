@@ -9,23 +9,25 @@ import { issueMenu, useIssueEntries, useIssueLinks } from './useIssueLinks';
 import { useListHints } from './useListHints';
 import { usePlatform } from './usePlatform';
 
-/** S, A, P: the row's status, assignee, priority menu. */
+/** S, A, P, B: the row's status, assignee, priority menu; what blocks it. */
 const FIELD_KEYS: readonly CommandId[] = [
   'issue.changeStatus',
   'issue.changeAssignee',
   'issue.changePriority',
+  'issue.addBlocker',
 ];
 type FieldKey =
   | 'issue.changeStatus'
   | 'issue.changeAssignee'
-  | 'issue.changePriority';
+  | 'issue.changePriority'
+  | 'issue.addBlocker';
 
 /**
  * The keys, key strip and row menu of an issue list or board (My work,
  * an epic's Issues and Board), the same as Inbox's where
  * they apply: X adds the row under the cursor to the selection or takes it
  * out, Space peeks at it, S / A / P change its status, assignee or
- * priority, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
+ * priority, B links what blocks it, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
  * copy its keys or links. The bindings are the keymap's `LIST_KEYS`.
  * `open` is the issue the right panel shows (⌘K's Select / Deselect);
  * `peek` shows an issue in it, `issue.peek` unless the view has its own.

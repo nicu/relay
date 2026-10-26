@@ -11,7 +11,13 @@ import type {
   OutboxStatus,
   SyncMarkers,
 } from '../../shared/data/outbox';
-import type { Issue, IssueStatus } from '../../shared/data/models';
+import type {
+  Issue,
+  IssueLinkType,
+  IssueStatus,
+  LinkSide,
+} from '../../shared/data/models';
+import { otherSide, relationOf } from '../../shared/issue-relations';
 import type { JiraAccount } from '../../shared/jira-connection';
 import { formatDuration, isoDate, startOfWeek } from '../../shared/calendar';
 import { epicList } from '../../shared/data/queries';
@@ -49,7 +55,17 @@ import {
   toJira,
   type FieldValue,
 } from '../jira/issue-edits';
-import { isDraftIssueKey, newIssueKey } from '../../shared/new-issue';
+import {
+  isDraftIssueKey,
+  isLocalIssueKey,
+  newIssueKey,
+} from '../../shared/new-issue';
+import {
+  createIssueLink,
+  deleteIssueLink,
+  findIssueLink,
+  type LinkRequest,
+} from '../jira/issue-links';
 import { jiraMessage } from '../jira/errors';
 import { withSprint } from '../jira/sprints';
 import {
@@ -363,6 +379,70 @@ export interface AttachmentAddPayload {
   size: number;
   author: JiraAccount | null;
 }
+
+/** An issue on a link, as the link shows it until Jira's copy is read. */
+export interface RelationRef {
+  key: string;
+  summary: string;
+  status: IssueStatus;
+  type: string | null;
+}
+
+/**
+ * A `relation.add` op's payload, and a `relation.delete`'s (and its base):
+ * the link from the op's issue, on `side`, to `other`.
+ */
+export interface RelationPayload {
+  type: IssueLinkType;
+  side: LinkSide;
+  other: RelationRef;
+}
+
+/** An issue as a link to it shows it, from its stored row. */
+export function relationRef(
+  issues: Pick<IssueRepository, 'row'>,
+  key: string,
+): RelationRef {
+  const row = issues.row(key);
+  return {
+    key,
+    summary: row?.summary ?? '',
+    status: {
+      id: row?.status_id ?? '',
+      name: row?.status_name ?? 'Unknown',
+      category: row?.status_category ?? 'indeterminate',
+    },
+    type: row?.issue_type ?? null,
+  };
+}
+
+/** The files added in the app (`local:` ids) that rich text shows. */
+function localMediaIds(value: unknown): Set<string> {
+  const ids = new Set<string>();
+  const walk = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) return node.forEach(walk);
+    const { type, attrs } = node as {
+      type?: unknown;
+      attrs?: { id?: unknown };
+    };
+    if (
+      type === 'media' &&
+      typeof attrs?.id === 'string' &&
+      attrs.id.startsWith('local:')
+    )
+      ids.add(attrs.id);
+    for (const child of Object.values(node)) walk(child);
+  };
+  walk(value);
+  return ids;
+}
+
+/** The other issue a relation op links the op's issue to. */
+const relationOther = (op: Pick<OutboxOp, 'kind' | 'payload'>) =>
+  op.kind === 'relation.add' || op.kind === 'relation.delete'
+    ? ((op.payload as RelationPayload | null)?.other.key ?? null)
+    : null;
 
 /** What one kind of op does locally, and how it reaches Jira. */
 interface KindImpl {
@@ -725,6 +805,107 @@ export class Outbox {
       return (await fix(doc as unknown as AdfNode))[0] as unknown as T;
     };
 
+    // One issue's copy of a link (by id) put in its raw `issuelinks`, or
+    // taken out: Related reads it there, as Jira lists it.
+    const putLink = (
+      key: string,
+      id: string,
+      link: { type: IssueLinkType; side: LinkSide; to: RelationRef } | null,
+    ) =>
+      patchRow(issues, key, (_row, fields) => {
+        const kept = (
+          Array.isArray(fields.issuelinks) ? fields.issuelinks : []
+        ).filter((entry) => (entry as { id?: unknown } | null)?.id !== id);
+        if (link) {
+          kept.push({
+            id,
+            type: link.type,
+            [link.side === 'inward' ? 'inwardIssue' : 'outwardIssue']: {
+              key: link.to.key,
+              fields: {
+                summary: link.to.summary,
+                status: {
+                  id: link.to.status.id,
+                  name: link.to.status.name,
+                  statusCategory: { key: link.to.status.category },
+                },
+                ...(link.to.type ? { issuetype: { name: link.to.type } } : {}),
+              },
+            },
+          });
+        }
+        fields.issuelinks = kept;
+      });
+    // A link on both its issues (`on`), or on neither.
+    const setRelation = (op: OutboxOp, id: string, on: boolean) => {
+      const p = op.payload as RelationPayload | null;
+      if (!p) return;
+      putLink(
+        op.issueKey,
+        id,
+        on ? { type: p.type, side: p.side, to: p.other } : null,
+      );
+      putLink(
+        p.other.key,
+        id,
+        on
+          ? {
+              type: p.type,
+              side: otherSide(p.side),
+              to: relationRef(issues, op.issueKey),
+            }
+          : null,
+      );
+    };
+    const linkRequest = (op: OutboxOp): LinkRequest => {
+      const p = op.payload as RelationPayload;
+      return {
+        key: op.issueKey,
+        otherKey: p.other.key,
+        type: p.type,
+        side: p.side,
+      };
+    };
+    // Jira has it: the link takes Jira's id on both issues, and so do later
+    // ops on it (a removal).
+    const settleRelation = (op: OutboxOp, id: string) =>
+      transaction(deps.db, () => {
+        const other = (op.payload as RelationPayload).other.key;
+        setRelation(op, op.target, false);
+        outbox.mapId(op.target, id);
+        outbox.remove(op.id);
+        outbox.retarget(op.issueKey, op.target, id);
+        outbox.retarget(other, op.target, id);
+        setRelation(op, id, true);
+        this.reapply([op.issueKey, other]);
+      });
+    // The other issue isn't in Jira yet (a draft, or a new issue still
+    // waiting): the link goes with it instead, after its create, seen from
+    // its side.
+    const moveRelation = (op: OutboxOp) => {
+      const p = op.payload as RelationPayload;
+      transaction(deps.db, () => {
+        outbox.remove(op.id);
+        const id = outbox.add({
+          issueKey: p.other.key,
+          kind: 'relation.add',
+          target: op.target,
+          payload: {
+            type: p.type,
+            side: otherSide(p.side),
+            other: relationRef(issues, op.issueKey),
+          } satisfies RelationPayload,
+          base: null,
+          origin: op.origin,
+          createdAt: op.createdAt,
+        });
+        const moved = outbox.get(id);
+        if (moved) setRelation(moved, moved.target, true);
+      });
+      this.deps.changed([op.issueKey, p.other.key]);
+      queueMicrotask(() => this.kick());
+    };
+
     // An issue created in the app: its row, details and lists, as Jira would
     // have them, until Jira does.
     const localIssue = (op: OutboxOp) => {
@@ -806,6 +987,7 @@ export class Outbox {
         issues.rename(op.target, created.key, created.id);
         outbox.renameIssue(op.target, created.key);
         outbox.mapId(op.target, created.key);
+        this.renameRelated(op.target, created.key);
       });
       deps.renamed?.(op.target, created.key);
       this.deps.changed([created.key]);
@@ -906,6 +1088,46 @@ export class Outbox {
           } catch (error) {
             if (!(isApiError(error) && error.status === 404)) throw error;
           }
+          outbox.remove(op.id);
+        },
+      },
+      'relation.add': {
+        label: (op) => {
+          const p = op.payload as RelationPayload;
+          return `${relationOf(p.type, p.side)} ${p.other.key}`;
+        },
+        apply: (op) => setRelation(op, op.target, true),
+        revert: (op) => setRelation(op, op.target, false),
+        topics: (op) => {
+          const other = relationOther({ kind: 'relation.add', ...op });
+          return other ? [topics.issue(other)] : [];
+        },
+        push: async (client, op) => {
+          if (isLocalIssueKey(linkRequest(op).otherKey)) {
+            moveRelation(op);
+            return;
+          }
+          settleRelation(op, await createIssueLink(client, linkRequest(op)));
+        },
+        adopt: async (client, op) => {
+          const id = await findIssueLink(client, linkRequest(op));
+          if (id) settleRelation(op, id);
+          return !!id;
+        },
+      },
+      'relation.delete': {
+        label: (op) => {
+          const p = op.payload as RelationPayload;
+          return `Link removed: ${relationOf(p.type, p.side)} ${p.other.key}`;
+        },
+        apply: (op) => setRelation(op, op.target, false),
+        revert: (op) => setRelation(op, op.target, true),
+        topics: (op) => {
+          const other = relationOther({ kind: 'relation.delete', ...op });
+          return other ? [topics.issue(other)] : [];
+        },
+        push: async (client, op) => {
+          await deleteIssueLink(client, op.target);
           outbox.remove(op.id);
         },
       },
@@ -1150,7 +1372,24 @@ export class Outbox {
    * (deleting a comment Jira never saw).
    */
   enqueue(op: Omit<NewOutboxOp, 'createdAt'> & { createdAt?: number }) {
+    // A link to a draft from an issue that isn't one waits with the draft.
+    if (op.kind === 'relation.add') op = this.hostRelation(op);
     const id = transaction(this.deps.db, () => {
+      // Removing a link Jira doesn't have yet just drops it.
+      if (op.kind === 'relation.delete') {
+        const add = this.deps.outbox
+          .byIssues([op.issueKey, relationOther(op) ?? op.issueKey])
+          .find(
+            (queued) =>
+              queued.kind === 'relation.add' &&
+              queued.target === op.target &&
+              queued.state !== 'pushing',
+          );
+        if (add) {
+          this.cancelOp(add);
+          return null;
+        }
+      }
       // Removing a file Jira doesn't have yet just drops it.
       if (op.kind === 'attachment.delete') {
         const add = this.deps.outbox
@@ -1206,7 +1445,7 @@ export class Outbox {
             this.deps.outbox.setState(merge.id, 'queued');
             const merged = this.deps.outbox.get(merge.id);
             if (merged) this.kinds[merged.kind].apply(merged);
-            return merge.id;
+            return this.afterFiles(merge.id);
           }
         }
       }
@@ -1230,7 +1469,7 @@ export class Outbox {
           this.deps.outbox.setState(waiting.id, 'queued');
           const merged = this.deps.outbox.get(waiting.id);
           if (merged) this.kinds[merged.kind].apply(merged);
-          return waiting.id;
+          return this.afterFiles(waiting.id);
         }
       }
       // A worklog Jira doesn't have yet takes an edit in its own new value,
@@ -1297,6 +1536,36 @@ export class Outbox {
   }
 
   /**
+   * A text op that took a later edit (a comment not sent yet, a waiting
+   * description) may now show files queued after it: it goes after them, so
+   * they upload first and the text shows them. Returns its id then.
+   */
+  private afterFiles(id: number): number {
+    const op = this.deps.outbox.get(id);
+    if (!op) return id;
+    const shown = localMediaIds(op.payload);
+    const later = this.deps.outbox
+      .byIssues([op.issueKey])
+      .some(
+        (file) =>
+          file.kind === 'attachment.add' &&
+          file.id > op.id &&
+          shown.has(file.target),
+      );
+    if (!later) return id;
+    this.deps.outbox.remove(op.id);
+    return this.deps.outbox.add({
+      issueKey: op.issueKey,
+      kind: op.kind,
+      target: op.target,
+      payload: op.payload,
+      base: op.base,
+      origin: op.origin,
+      createdAt: op.createdAt,
+    });
+  }
+
+  /**
    * Drops an op Jira hasn't taken (queued or failed) and puts back what it
    * changed locally; false once it is being pushed or gone.
    */
@@ -1312,7 +1581,47 @@ export class Outbox {
     this.deps.outbox.remove(op.id);
     this.kinds[op.kind].revert(op);
     this.uncertain.delete(op.id);
-    this.reapply([op.issueKey]);
+    const other = relationOther(op);
+    this.reapply(other ? [op.issueKey, other] : [op.issueKey]);
+  }
+
+  /**
+   * A new link from an issue that isn't a draft to one that is: it's kept
+   * under the draft, seen from its side, so it waits for Publish with it.
+   */
+  private hostRelation<T extends Pick<OutboxOp, 'issueKey' | 'payload'>>(
+    op: T,
+  ): T {
+    const p = op.payload as RelationPayload;
+    if (isDraftIssueKey(op.issueKey) || !isDraftIssueKey(p.other.key))
+      return op;
+    return {
+      ...op,
+      issueKey: p.other.key,
+      payload: {
+        type: p.type,
+        side: otherSide(p.side),
+        other: relationRef(this.deps.issues, op.issueKey),
+      } satisfies RelationPayload,
+    };
+  }
+
+  /**
+   * An issue got a new key (published, or created in Jira): links to it
+   * from other issues' waiting ops name the new one.
+   */
+  private renameRelated(from: string, to: string) {
+    const touched: string[] = [];
+    for (const op of this.deps.outbox.all()) {
+      if (relationOther(op) !== from) continue;
+      const p = op.payload as RelationPayload;
+      this.deps.outbox.setPayload(op.id, {
+        ...p,
+        other: { ...p.other, key: to },
+      });
+      touched.push(op.issueKey);
+    }
+    if (touched.length > 0) this.reapply([...touched, to]);
   }
 
   /** Jira's id for a row the app made, once pushed. */
@@ -1333,7 +1642,18 @@ export class Outbox {
    * given), in push order. Runs inside the sync write's transaction.
    */
   reapply(keys?: string[]) {
-    const ops = keys ? this.deps.outbox.byIssues(keys) : this.deps.outbox.all();
+    if (!keys) {
+      for (const op of this.deps.outbox.all()) this.kinds[op.kind].apply(op);
+      return;
+    }
+    // And links to them waiting under other issues: each issue keeps a copy.
+    const ops = this.deps.outbox
+      .all()
+      .filter(
+        (op) =>
+          keys.includes(op.issueKey) ||
+          keys.includes(relationOther(op) ?? op.issueKey),
+      );
     for (const op of ops) this.kinds[op.kind].apply(op);
   }
 
@@ -1528,6 +1848,7 @@ export class Outbox {
         const to = newIssueKey();
         issues.rename(key, to, to);
         outbox.renameIssue(key, to);
+        this.renameRelated(key, to);
         issues.leaveList('drafts', to);
         this.reapply([to]);
         published.push([key, to]);
@@ -1547,7 +1868,14 @@ export class Outbox {
    */
   discardDrafts(keys: string[]): NewOutboxOp[] {
     const drafts = keys.filter(isDraftIssueKey);
-    const ops = this.deps.outbox.byIssues(drafts);
+    // Theirs, and links to them waiting under other issues.
+    const ops = this.deps.outbox
+      .all()
+      .filter(
+        (op) =>
+          drafts.includes(op.issueKey) ||
+          drafts.includes(relationOther(op) ?? ''),
+      );
     transaction(this.deps.db, () => {
       for (const op of [...ops].reverse()) this.cancelOp(op);
       for (const key of drafts) {
@@ -1555,7 +1883,10 @@ export class Outbox {
         this.deps.issues.forget(key);
       }
     });
-    this.deps.changed(drafts, this.topicsOf(...ops));
+    this.deps.changed(
+      [...new Set([...drafts, ...ops.map((op) => op.issueKey)])],
+      this.topicsOf(...ops),
+    );
     this.deps.discarded?.(drafts);
     return ops.map((op) => ({
       issueKey: op.issueKey,
@@ -1576,6 +1907,14 @@ export class Outbox {
       this.reapply(keys);
     });
     this.deps.changed(keys, this.topicsOf(...ops));
+  }
+
+  /** The local ids of every file waiting to upload, drafts' included. */
+  fileTargets() {
+    return this.deps.outbox
+      .all()
+      .filter((op) => op.kind === 'attachment.add')
+      .map((op) => op.target);
   }
 
   /** Issues with waiting changes: kept stored whatever the lists let go. */

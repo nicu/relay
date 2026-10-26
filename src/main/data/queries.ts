@@ -10,6 +10,7 @@ import { isNoiseChange } from '../../shared/inbox-text';
 import type {
   Issue,
   IssueDevelopment,
+  IssueLinkType,
   Worklog,
   RelatedIssue,
   Snapshot,
@@ -26,7 +27,7 @@ import {
 import type { InboxRepository } from '../db/inbox';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueLinkRepository } from '../db/issue-links';
-import type { IssueRepository } from '../db/issues';
+import type { IssueRepository, IssueRow } from '../db/issues';
 import type { NotificationRepository } from '../db/notifications';
 import type { RulesRepository } from '../db/rules';
 import type { StatusRepository } from '../db/statuses';
@@ -42,6 +43,11 @@ import { mergeLinks, textLinks } from './links';
 import type { Outbox } from '../sync/outbox';
 import type { EditableField } from '../../shared/data/mutations';
 import type { SyncMarkers } from '../../shared/data/outbox';
+import {
+  DEFAULT_LINK_TYPES,
+  isBlocksType,
+  relationWords,
+} from '../../shared/issue-relations';
 
 export type Queries = {
   [Q in QueryName]: (params: QueryParams<Q>) => Snapshot<QueryResult<Q>>;
@@ -89,6 +95,8 @@ export function createQueries(deps: {
   sprintField: () => string | null;
   /** The site's priorities (kept for offline). */
   priorities: () => { id: string; name: string }[];
+  /** The site's issue link types (kept for offline). */
+  linkTypes: () => IssueLinkType[];
   /** The story points field an issue uses, once the site's are known. */
   pointsField: (key: string) => string | null;
   /** The site's story points custom fields, once looked up. */
@@ -187,6 +195,10 @@ export function createQueries(deps: {
       statusChoices: statusChoicesOf(issue, !!status),
       pending: { status, assignee: markers.get('assignee'), fields },
       priorityChoices: deps.priorities(),
+      linkTypes:
+        deps.linkTypes().length > 0
+          ? deps.linkTypes()
+          : [...DEFAULT_LINK_TYPES],
       epicChoices:
         issue.parent || issue.type === 'Epic'
           ? []
@@ -301,7 +313,10 @@ export function createQueries(deps: {
               startDate: dayOf(fields[deps.startDateField() ?? '']),
               dueDate: dayOf(fields.duedate),
               estimate: estimateOf(fields, deps.storyPointFields()),
-              related: relatedOf(fields),
+              related: relatedOf(fields, {
+                stored: (key) => issues.row(key),
+                markers: deps.outbox.markers(params.key),
+              }),
               links: linksOf(params.key, description),
               development: deps.issueDetails.development(params.key),
               seenAt: found.seenAt,
@@ -496,18 +511,22 @@ function relatedRef(value: unknown, relation: string): RelatedIssue | null {
   };
 }
 
-/** "is blocked by" → "Blocked by", "relates to" → "Relates to". */
-function relationWords(text: unknown, fallback: string) {
-  const words =
-    typeof text === 'string' ? text.trim().replace(/^is\s+/i, '') : '';
-  return words ? words[0].toUpperCase() + words.slice(1) : fallback;
-}
-
 /**
  * The parent (unless it's the epic, shown on its own), subtasks, then Jira
- * issue links worded from this issue's side.
+ * issue links worded from this issue's side. An issue the app holds shows
+ * as stored (its status may have moved since this one was read); a link
+ * not in Jira yet carries its sync marker.
  */
-function relatedOf(fields: Fields): RelatedIssue[] {
+function relatedOf(
+  fields: Fields,
+  {
+    stored,
+    markers,
+  }: {
+    stored: (key: string) => IssueRow | null;
+    markers: Map<string, SyncMarkers>;
+  },
+): RelatedIssue[] {
   const related: RelatedIssue[] = [];
   const parent = fields.parent;
   const parentType =
@@ -530,12 +549,40 @@ function relatedOf(fields: Fields): RelatedIssue[] {
     if (!isObject(link)) continue;
     const type = isObject(link.type) ? link.type : {};
     const name = typeof type.name === 'string' ? type.name : 'Linked';
-    const ref = link.inwardIssue
+    const inward = !!link.inwardIssue;
+    const ref = inward
       ? relatedRef(link.inwardIssue, relationWords(type.inward, name))
       : relatedRef(link.outwardIssue, relationWords(type.outward, name));
-    if (ref) related.push(ref);
+    if (!ref) continue;
+    const id = typeof link.id === 'string' ? link.id : undefined;
+    const blocks = isBlocksType({
+      name,
+      inward: typeof type.inward === 'string' ? type.inward : undefined,
+      outward: typeof type.outward === 'string' ? type.outward : undefined,
+    });
+    related.push({
+      ...ref,
+      ...(id ? { linkId: id, ...markers.get(id) } : {}),
+      ...(blocks
+        ? { blocking: inward ? ('by' as const) : ('blocks' as const) }
+        : {}),
+    });
   }
-  return related;
+  // As the app holds them now.
+  return related.map((item) => {
+    const row = stored(item.key);
+    if (!row) return item;
+    return {
+      ...item,
+      summary: row.summary || item.summary,
+      type: row.issue_type || item.type,
+      status: {
+        id: row.status_id || item.status.id,
+        name: row.status_name || item.status.name,
+        category: CATEGORIES[row.status_category] ?? item.status.category,
+      },
+    };
+  });
 }
 
 /** The open sprint's name (active, else future); none: the backlog. */

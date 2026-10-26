@@ -149,6 +149,7 @@ export { ColorDot } from './ColorDot';
 export {
   LinkTile,
   RailField,
+  RailGroup,
   RailHint,
   RailItem,
   RailSection,

@@ -11,6 +11,7 @@ import type { Recipe } from '../recipes';
 import type { RichFieldId } from '../rich-fields';
 import type { AdfDoc } from '../rich-text';
 import type { SnoozeCondition } from './inbox';
+import type { LinkSide } from './models';
 import type { Rule, StatusRef } from '../rules/model';
 import { topics, type Topic } from './topics';
 
@@ -101,6 +102,19 @@ export interface MutationMap {
   issueLinkAdd: Spec<{ key: string; url: string; title?: string }>;
   /** Removes a link added in the app (`id` as listed, `local:…`, or bare). */
   issueLinkRemove: Spec<{ key: string; id: string }>;
+  /**
+   * Links an issue to another in Jira, through the outbox: a link type (by
+   * name) and the side `key` is on (`inward`: it reads the inward words,
+   * "is blocked by" `otherKey`). Drafts too: it goes once both are in Jira.
+   */
+  issueRelationAdd: Spec<{
+    key: string;
+    otherKey: string;
+    type: string;
+    side: LinkSide;
+  }>;
+  /** Removes an issue link (`id` as listed) from both issues, through the outbox. */
+  issueRelationRemove: Spec<{ key: string; otherKey: string; id: string }>;
   /** Comments on an issue (rich text: ADF, or Markdown), through the outbox. */
   issueCommentAdd: Spec<{ key: string; body: string | AdfDoc }>;
   /**
@@ -136,6 +150,19 @@ export interface MutationMap {
    * rich text can refer to the file before Jira has it.
    */
   issueAttachmentAdd: Spec<{
+    key: string;
+    id: string;
+    name: string;
+    type: string;
+    data: Uint8Array;
+  }>;
+  /**
+   * Keeps a file pasted or dropped into text being written (a comment, the
+   * description), shown in the editor by its id but not attached: it's
+   * attached, through the outbox, when text that shows it is saved, and
+   * forgotten otherwise. Local only, never undoable.
+   */
+  issueAttachmentHold: Spec<{
     key: string;
     id: string;
     name: string;
@@ -290,6 +317,14 @@ export const MUTATION_TOPICS: {
   issueMarkSeen: [],
   issueLinkAdd: ({ key }) => [topics.issue(key)],
   issueLinkRemove: ({ key }) => [topics.issue(key)],
+  issueRelationAdd: ({ key, otherKey }) => [
+    topics.issue(key),
+    topics.issue(otherKey),
+  ],
+  issueRelationRemove: ({ key, otherKey }) => [
+    topics.issue(key),
+    topics.issue(otherKey),
+  ],
   issueCommentAdd: ({ key }) => [topics.issue(key)],
   issueCommentEdit: ({ key }) => [topics.issue(key)],
   issueCreate: ({ key, epicKey }) => [
@@ -310,6 +345,7 @@ export const MUTATION_TOPICS: {
   ],
   issueCommentDelete: ({ key }) => [topics.issue(key)],
   issueAttachmentAdd: ({ key }) => [topics.issue(key)],
+  issueAttachmentHold: [],
   issueTransition: ({ key }) => [topics.issue(key)],
   issueAssign: ({ key }) => [topics.issue(key)],
   issueSetField: ({ key }) => [topics.issue(key)],

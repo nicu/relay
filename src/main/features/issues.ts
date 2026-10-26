@@ -64,6 +64,8 @@ import { fetchEditScreenRichFields, findRichTextFields } from '../jira/fields';
 import type { RichTextField } from '../../shared/rich-fields';
 import { fetchTransitions } from '../jira/transitions';
 import { fetchPriorities, type PriorityRef } from '../jira/issue-edits';
+import { fetchLinkTypes } from '../jira/issue-links';
+import type { IssueLinkType } from '../../shared/data/models';
 import { fetchProjectKeys } from '../jira/projects';
 import { fetchIssueTypes } from '../jira/issue-create';
 import { fetchOpenSprints, openSprints, type SprintRef } from '../jira/sprints';
@@ -147,6 +149,8 @@ export interface IssueData {
   richTextFields(): RichTextField[];
   /** The site's priorities, as last looked up (kept for offline). */
   priorities(): PriorityRef[];
+  /** The site's issue link types, as last looked up (kept for offline). */
+  linkTypes(): IssueLinkType[];
   /** A project's open sprints, as last looked up and on stored issues. */
   sprints(projectKey: string): SprintRef[];
   /** A project's unreleased versions as last looked up, and those on stored issues. */
@@ -272,6 +276,13 @@ export function registerIssues(
         .catch((error: unknown) => {
           if (!isOfflineError(error))
             console.warn('[jira] priorities not read', error);
+        }),
+      // The link menu's choices, likewise.
+      fetchLinkTypes(client)
+        .then((list) => settings.set('jira.linkTypes', list))
+        .catch((error: unknown) => {
+          if (!isOfflineError(error))
+            console.warn('[jira] link types not read', error);
         }),
       loadProjects(client),
     ])
@@ -1085,6 +1096,7 @@ export function registerIssues(
     customFields: () => siteFields ?? [],
     richTextFields,
     priorities: () => settings.get('jira.priorities') ?? [],
+    linkTypes: () => settings.get('jira.linkTypes') ?? [],
     sprints: sprintsOf,
     versions: versionsOf,
     fieldName: (id) =>

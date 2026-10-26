@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react';
-import { useIssueFieldMenus } from '../hooks/useIssueFieldMenus';
 import type { IssueDevelopment, IssueWebLink } from '../../shared/data/models';
 import type { IssueDetails } from '../../shared/data/queries';
 import { dayStart } from '../../shared/calendar';
@@ -16,31 +15,27 @@ import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
-import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
 import { useNow } from '../hooks/useNow';
 import { useStore } from '../hooks/useStore';
 import {
   IssueDevelopmentPresenter,
   IssueFieldsPresenter,
   IssueLinksPresenter,
-  IssueRelatedPresenter,
   IssueReleasesPresenter,
   DevRowPresenter,
   LinkRowPresenter,
-  RelatedRowPresenter,
   ReleaseRowPresenter,
   type ReleaseView,
   type DevRowView,
   type FieldView,
   type LinkView,
-  type RelatedView,
 } from '../presenters/IssueRailPresenter';
 import { HeaderBar, InlineInput, Loader, type LinkBrand } from '../primitives';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
 import { RailListContainer } from './RailListContainer';
+import { IssueRelatedContainer } from './IssueRelatedContainer';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
-import { issueTypeView } from '../view/issueShape';
 import { syncMarkView } from '../view/syncStatus';
 
 /** "Open all" opens at most this many links. */
@@ -512,8 +507,6 @@ function RailSections({
 }) {
   const now = useNow();
   const openMenu = useContextMenu();
-  const entriesFor = useIssueEntries();
-  const { fieldEntries } = useIssueFieldMenus();
   const addLink = useMutation('issueLinkAdd');
   const removeLink = useMutation('issueLinkRemove');
   const [adding, setAdding] = useState<string | null>(null);
@@ -539,13 +532,6 @@ function RailSections({
   }));
   const openUrl = (url: string) => void runCommand('app.openExternal', { url });
   const devItems = dev ? devRows(dev, now) : [];
-  const relatedItems: RelatedView[] = data.related.map((r) => ({
-    key: r.key,
-    summary: r.summary,
-    status: statusKind(r.status),
-    type: issueTypeView(r.type),
-    relation: r.relation,
-  }));
 
   const submitLink = () => {
     const url = adding?.trim();
@@ -643,33 +629,7 @@ function RailSections({
         }
       />
       {related && (
-        <IssueRelatedPresenter
-          count={relatedItems.length}
-          list={
-            <RailListContainer<RelatedView>
-              items={relatedItems}
-              getKey={(item) => `${item.relation}:${item.key}`}
-              getLabel={(item) => item.key}
-              label="Related"
-              renderItem={(item, state) => (
-                <RelatedRowPresenter item={item} focused={state.focused} />
-              )}
-              onOpen={(item) =>
-                void runCommand('issue.open', { key: item.key })
-              }
-              onMenu={(item, at) =>
-                void openMenu(
-                  issueMenu(
-                    item.key,
-                    entriesFor(item.key, { localKeys: false }),
-                    { fields: fieldEntries(item.key) },
-                  ),
-                  at,
-                )
-              }
-            />
-          }
-        />
+        <IssueRelatedContainer issueKey={issueKey} related={data.related} />
       )}
     </IssueRailLayout>
   );

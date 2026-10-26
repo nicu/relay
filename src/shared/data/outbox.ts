@@ -13,6 +13,8 @@ export type OutboxKind =
   | 'field'
   | 'attachment.add'
   | 'attachment.delete'
+  | 'relation.add'
+  | 'relation.delete'
   | 'issue.create';
 
 /**

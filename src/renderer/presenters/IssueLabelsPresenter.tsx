@@ -24,6 +24,13 @@ interface IssueLabelsPresenterProps {
   fixVersions?: string[];
   /** How big it is (`10 issues · 27 pts`, an epic's). */
   size?: string;
+  /**
+   * What blocks it and isn't done (its first key, how many more, and the
+   * tooltip naming them all): `● Blocked by ONE-12 +1`.
+   */
+  blockedBy?: { key: string; more: number; title: string };
+  /** Opens what blocks it. */
+  onBlockedBy?: () => void;
   /** Set where the status can change: the chip opens the status menu. */
   onStatus?: () => void;
   /** Set where the assignee can change: the chip (or "Unassigned") opens its menu. */
@@ -58,6 +65,8 @@ export function IssueLabelsPresenter({
   target,
   fixVersions = [],
   size,
+  blockedBy,
+  onBlockedBy,
   onStatus,
   onAssignee,
   statusSync,
@@ -80,6 +89,7 @@ export function IssueLabelsPresenter({
     !target &&
     fixVersions.length === 0 &&
     !size &&
+    !blockedBy &&
     !onMore
   )
     return null;
@@ -164,6 +174,16 @@ export function IssueLabelsPresenter({
         </PropChip>
       ))}
       {size && <PropChip title="Size">{size}</PropChip>}
+      {blockedBy && (
+        <PropChip
+          dot={{ tone: 'bad' }}
+          title={blockedBy.title}
+          onClick={onBlockedBy}
+        >
+          Blocked by {blockedBy.key}
+          {blockedBy.more > 0 && ` +${blockedBy.more}`}
+        </PropChip>
+      )}
       {onMore && (
         <PropChip title="More fields" onClick={onMore}>
           <Icon name="more" size="sm" />

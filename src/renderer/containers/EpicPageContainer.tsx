@@ -120,10 +120,18 @@ export function EpicPageContainer({
   const all = useMemo(() => epic.data?.children ?? [], [epic.data]);
   const people = useEpicPeopleFilter(issueKey);
   const everyone = useMemo(() => epicPeople(all), [all]);
-  const theirs = useMemo(
-    () => byPeople(all, people.chosen),
-    [all, people.chosen],
-  );
+  // Drafts always show, whoever they're for: their own column is how
+  // they're found before they're published.
+  const theirs = useMemo(() => {
+    const chosen = byPeople(all, people.chosen);
+    const shown = new Set(chosen.map((child) => child.key));
+    return [
+      ...chosen,
+      ...all.filter(
+        (child) => isDraftIssueKey(child.key) && !shown.has(child.key),
+      ),
+    ];
+  }, [all, people.chosen]);
   const children = useMemo(() => sort(theirs), [theirs, sort]);
   const progress = epic.data?.progress;
   const { issue } = details;

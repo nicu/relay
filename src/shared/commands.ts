@@ -20,7 +20,7 @@ import type { RichFieldId } from './rich-fields';
 import type { IssueStatus } from './data/models';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
-import type { IssueDisplay, IssueProperty } from './issue-display';
+import type { IssueDisplay } from './issue-display';
 import type { Rule } from './rules/model';
 import type { Issue, Worklog, WorklogDraft } from './data/models';
 import type { Place } from './place';
@@ -581,8 +581,8 @@ export interface CommandMap {
   'issues.setDisplay': Spec<{
     view: string;
     change?: Partial<IssueDisplay>;
-    /** Shows a hidden property or hides a shown one. */
-    toggleProperty?: IssueProperty;
+    /** Hides a status's empty board column, or shows it again (by name). */
+    toggleStatus?: string;
   }>;
   /** Makes a view follow the default options again. */
   'issues.resetDisplay': Spec<{ view: string }>;

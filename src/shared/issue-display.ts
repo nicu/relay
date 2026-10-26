@@ -1,12 +1,21 @@
-// How an issue view is shown (its View menu): grouping, ordering, visible
-// properties. Held in main (store `issues.display`), changed only by `issues.*Display`
+// How an issue view is shown (its View menu): grouping, ordering, a
+// board's status columns. Held in main (store `issues.display`), changed only by `issues.*Display`
 // commands. Each view (`needs-me`, `epic:ONE-12`) may override the default.
 
 import type { Issue } from './data/models';
 import { compareStatus, type StatusOrder } from './workflow';
 
-/** `status`: one group per Jira status, in workflow order. */
-export type IssueGrouping = 'status' | 'epic' | 'parent' | 'none';
+/**
+ * `status`: one group per Jira status, in workflow order; `statusGroup`:
+ * one per group of the status menu (To do, In progress, Blocked, In
+ * review, Done), each with every status in it.
+ */
+export type IssueGrouping =
+  | 'status'
+  | 'statusGroup'
+  | 'epic'
+  | 'parent'
+  | 'none';
 
 /** What issues are sorted by, inside their groups. */
 export type IssueOrdering = 'updated' | 'created' | 'status' | 'key';
@@ -14,19 +23,20 @@ export type IssueOrdering = 'updated' | 'created' | 'status' | 'key';
 /** `asc`: oldest, earliest in the workflow, lowest key first. */
 export type SortDirection = 'asc' | 'desc';
 
-/** Optional parts of a row or card. Key, status and title always show. */
-export type IssueProperty = 'epic' | 'parent' | 'updated';
-
 export interface IssueDisplay {
   grouping: IssueGrouping;
   ordering: IssueOrdering;
   direction: SortDirection;
-  properties: IssueProperty[];
   /**
    * A board grouped by status shows every status of its projects (off:
    * those with issues only), so a card can be dragged to any of them.
    */
   emptyColumns: boolean;
+  /**
+   * Statuses (by name, lower case) whose empty column the board leaves out
+   * (View › Status Columns); a column with issues shows anyway.
+   */
+  hiddenStatuses: string[];
 }
 
 export interface IssueDisplayState {
@@ -37,6 +47,7 @@ export interface IssueDisplayState {
 
 export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'status', label: 'Status' },
+  { value: 'statusGroup', label: 'Status Group' },
   { value: 'epic', label: 'Epic' },
   { value: 'parent', label: 'Parent' },
   { value: 'none', label: 'None' },
@@ -49,18 +60,12 @@ export const ISSUE_ORDERINGS: { value: IssueOrdering; label: string }[] = [
   { value: 'key', label: 'Key' },
 ];
 
-export const ISSUE_PROPERTIES: { value: IssueProperty; label: string }[] = [
-  { value: 'epic', label: 'Epic' },
-  { value: 'parent', label: 'Parent' },
-  { value: 'updated', label: 'Updated' },
-];
-
 export const BUILT_IN_DISPLAY: IssueDisplay = {
   grouping: 'status',
   ordering: 'updated',
   direction: 'desc',
-  properties: ['epic', 'parent', 'updated'],
   emptyColumns: true,
+  hiddenStatuses: [],
 };
 
 export function displayFor(state: IssueDisplayState, view: string) {
@@ -73,11 +78,6 @@ export function normalizeDisplay(value: unknown): IssueDisplay {
   const grouping = ISSUE_GROUPINGS.some((g) => g.value === input.grouping)
     ? (input.grouping as IssueGrouping)
     : BUILT_IN_DISPLAY.grouping;
-  const properties = Array.isArray(input.properties)
-    ? ISSUE_PROPERTIES.map((p) => p.value).filter((p) =>
-        input.properties?.includes(p),
-      )
-    : BUILT_IN_DISPLAY.properties;
   const ordering = ISSUE_ORDERINGS.some((o) => o.value === input.ordering)
     ? (input.ordering as IssueOrdering)
     : BUILT_IN_DISPLAY.ordering;
@@ -89,11 +89,19 @@ export function normalizeDisplay(value: unknown): IssueDisplay {
     grouping,
     ordering,
     direction,
-    properties,
     emptyColumns:
       typeof input.emptyColumns === 'boolean'
         ? input.emptyColumns
         : BUILT_IN_DISPLAY.emptyColumns,
+    hiddenStatuses: Array.isArray(input.hiddenStatuses)
+      ? [
+          ...new Set(
+            input.hiddenStatuses
+              .filter((name): name is string => typeof name === 'string')
+              .map((name) => name.trim().toLowerCase()),
+          ),
+        ]
+      : BUILT_IN_DISPLAY.hiddenStatuses,
   };
 }
 

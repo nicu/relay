@@ -7,7 +7,6 @@ import type { SyncMarkView } from '../primitives';
 import { syncMarkView } from './syncStatus';
 import { formatPoints } from '../../shared/epic';
 import { formatAge } from '../../shared/format';
-import type { IssueProperty } from '../../shared/issue-display';
 import {
   epicView,
   issueTypeKind,
@@ -61,13 +60,12 @@ export interface IssueViewGroup {
 }
 
 /**
- * An issue as a row or card draws it, with only the `shown` properties; an
- * epic's issue adds its PR, points and assignee.
+ * An issue as a row or card draws it; an epic's issue adds its PR, points
+ * and assignee.
  */
 export function toViewItem(
   issue: Issue | EpicChild,
   now: number,
-  shown: ReadonlySet<IssueProperty>,
 ): IssueViewItem {
   const extra = 'fixVersions' in issue ? issue : undefined;
   return {
@@ -76,9 +74,9 @@ export function toViewItem(
     title: issue.summary,
     status: statusKind(issue.status),
     statusName: issue.status.name,
-    parentKey: shown.has('parent') ? issue.parent?.key : undefined,
-    epic: shown.has('epic') && issue.epic ? epicView(issue.epic) : undefined,
-    age: shown.has('updated') ? formatAge(issue.updatedAt, now) : undefined,
+    parentKey: issue.parent?.key,
+    epic: issue.epic ? epicView(issue.epic) : undefined,
+    age: formatAge(issue.updatedAt, now),
     pullRequest: extra?.pullRequest,
     points:
       extra?.points === undefined ? undefined : formatPoints(extra.points),

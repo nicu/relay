@@ -4,12 +4,7 @@ import { useIssueFilters } from '../hooks/useIssueFilters';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
-import {
-  groupIssues,
-  projectsStatuses,
-  statusColumns,
-} from '../../shared/workflow';
-import { useProjectStatuses } from '../data/useProjectStatuses';
+import { groupIssues, statusColumns } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
@@ -68,26 +63,31 @@ export function IssuesPageContainer({
   const fetchAll = useStore('issues.fetchEverything');
   const progress = fetchProgress(fetchAll);
   // Display › Sync: the list's refreshes.
-  const view = useIssueDisplay(viewId, () => [
-    {
-      label: 'Sync',
-      submenu: () => [
-        {
-          label: COMMANDS['view.refresh'].title,
-          accelerator: acceleratorFor('view.refresh'),
-          run: () => void runCommand('view.refresh', undefined),
-        },
-        {
-          label: fetchAll.running
-            ? `Fetching Everything… ${progress}`
-            : COMMANDS['issues.fetchEverything'].title,
-          enabled: !fetchAll.running,
-          run: () => void runCommand('issues.fetchEverything', undefined),
-        },
-      ],
-      run: () => {},
-    },
-  ]);
+  const view = useIssueDisplay(
+    viewId,
+    () => [
+      {
+        label: 'Sync',
+        submenu: () => [
+          {
+            label: COMMANDS['view.refresh'].title,
+            accelerator: acceleratorFor('view.refresh'),
+            run: () => void runCommand('view.refresh', undefined),
+          },
+          {
+            label: fetchAll.running
+              ? `Fetching Everything… ${progress}`
+              : COMMANDS['issues.fetchEverything'].title,
+            enabled: !fetchAll.running,
+            run: () => void runCommand('issues.fetchEverything', undefined),
+          },
+        ],
+        run: () => {},
+      },
+    ],
+    undefined,
+    () => yours,
+  );
   const { display } = view;
 
   useCommandHandler('issues.showList', () => setMode('list'));
@@ -135,29 +135,26 @@ export function IssuesPageContainer({
     [yours, filters.filters, now],
   );
   // On the board, every status of your issues' projects (Empty Status
-  // Columns), so a card can be dragged to any of them.
-  const projects = useProjectStatuses().data;
+  // Columns, those checked), so a card can be dragged to any of them.
+  const { emptyStatuses } = view;
   const columns = useMemo(
     () =>
       statusColumns(
         display.grouping,
         rest,
-        mode === 'board' && display.emptyColumns
-          ? projectsStatuses(yours, projects ?? [])
-          : [],
+        mode === 'board' ? emptyStatuses(yours) : [],
       ),
-    [display.grouping, display.emptyColumns, rest, mode, yours, projects],
+    [display.grouping, rest, mode, yours, emptyStatuses],
   );
   const groups = useMemo<IssueViewGroup[]>(() => {
-    const shown = new Set(display.properties);
     return [
-      ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now, shown))),
+      ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now))),
       ...groupIssues(rest, display.grouping, columns).map((group) => ({
         ...group,
-        issues: group.issues.map((issue) => toViewItem(issue, now, shown)),
+        issues: group.issues.map((issue) => toViewItem(issue, now)),
       })),
     ];
-  }, [rest, draftIssues, columns, display.grouping, display.properties, now]);
+  }, [rest, draftIssues, columns, display.grouping, now]);
 
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);

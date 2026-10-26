@@ -244,3 +244,10 @@ export function SettingsEmpty({
     </div>
   );
 }
+
+/** A license's full text under its package's row, as the package wrote it. */
+export function SettingsLicenseText({ children }: { children: string }) {
+  return (
+    <pre className={`${styles.block} ${styles.licenseText}`}>{children}</pre>
+  );
+}

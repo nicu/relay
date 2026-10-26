@@ -181,6 +181,7 @@ export {
   SettingsEmpty,
   SettingsGroupTitle,
   SettingsIdentity,
+  SettingsLicenseText,
   SettingsPageTitle,
   SettingsRow,
   SettingsSheet,

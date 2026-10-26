@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { licenses } from './scripts/vite-licenses';
 
 /**
  * The renderer's Content Security Policy: our own bundle only, no remote
@@ -43,5 +44,5 @@ const csp = (dev: boolean): Plugin => ({
 
 // https://vitejs.dev/config
 export default defineConfig(({ command }) => ({
-  plugins: [react(), csp(command === 'serve')],
+  plugins: [react(), csp(command === 'serve'), licenses()],
 }));

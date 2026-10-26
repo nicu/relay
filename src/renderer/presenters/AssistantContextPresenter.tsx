@@ -14,7 +14,6 @@ import {
 } from '../primitives';
 import type { FieldStateView } from '../view/assistantPageShape';
 import styles from './AssistantContextPresenter.module.css';
-import { PanelTogglePresenter } from './PanelTogglePresenter';
 
 /** What the context column is about, as its toolbar row says it. */
 export interface ContextScopeView {
@@ -26,22 +25,18 @@ export interface ContextScopeView {
 
 /**
  * The context column's header, `Context`, then its toolbar row: the scope
- * on the left; Open (the issue, the epic, My work) and Hide on the right.
+ * on the left; Open (the issue, the epic, My work) on the right.
  */
 export function AssistantContextHeaderPresenter({
   scope,
   onOpen,
   openLabel,
-  onHide,
-  hideShortcut,
 }: {
   scope: ContextScopeView;
   /** None while there's nothing to open (a new chat, nothing picked). */
   onOpen?: () => void;
   /** Its tooltip ("Open PAY-12"). */
   openLabel?: string;
-  onHide: () => void;
-  hideShortcut?: string;
 }) {
   return (
     <>
@@ -58,14 +53,6 @@ export function AssistantContextHeaderPresenter({
               label={openLabel ?? 'Open'}
               disabled={!onOpen}
               onClick={onOpen}
-            />
-            <PanelTogglePresenter
-              side="right"
-              size="header"
-              label="Hide context"
-              open
-              shortcut={hideShortcut}
-              onToggle={onHide}
             />
           </>
         }

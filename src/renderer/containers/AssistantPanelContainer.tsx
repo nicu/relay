@@ -19,7 +19,6 @@ import { useConversationCursor } from '../hooks/useConversationCursor';
 import { issueMenu, useIssueEntries } from '../hooks/useIssueLinks';
 import { useNewChatScope } from '../hooks/useNewChatScope';
 import { useNow } from '../hooks/useNow';
-import { usePlatform } from '../hooks/usePlatform';
 import { useTabs } from '../hooks/useTabs';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
@@ -108,7 +107,6 @@ function ContextColumn({
   openLabel?: string;
   children?: ReactNode;
 }) {
-  const { shortcutFor } = usePlatform();
   return (
     <DetailPanelLayout
       name="assistant-context"
@@ -117,8 +115,6 @@ function ContextColumn({
           scope={scope}
           onOpen={onOpen}
           openLabel={openLabel}
-          onHide={() => void runCommand('view.toggleInspector', undefined)}
-          hideShortcut={shortcutFor('view.toggleInspector')}
         />
       }
       bare

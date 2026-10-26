@@ -1,4 +1,9 @@
-import type { MouseEvent, ReactNode, Ref } from 'react';
+import type {
+  DragEvent as ReactDragEvent,
+  MouseEvent,
+  ReactNode,
+  Ref,
+} from 'react';
 import styles from './Composer.module.css';
 
 // A press anywhere in the box but its controls (the hint, the padding, the
@@ -16,6 +21,31 @@ const focusEditor = (event: MouseEvent<HTMLDivElement>) => {
   if (!editable) return;
   event.preventDefault();
   editable.focus();
+};
+
+// Files dropped anywhere in the box but the editor (the padding, the empty
+// space under a short draft, the button row) go into the editor too, at
+// the nearest place in its text, so they stay with what's written instead
+// of falling through to what's around the box (the issue panel attaches
+// them to the issue). An editor that takes no files leaves them be.
+const dropInEditor = (event: ReactDragEvent<HTMLDivElement>) => {
+  if (event.defaultPrevented || !event.dataTransfer.types.includes('Files'))
+    return;
+  const editable = event.currentTarget.querySelector<HTMLElement>(
+    '[contenteditable="true"]',
+  );
+  if (!editable || editable.contains(event.target as Node)) return;
+  const box = editable.getBoundingClientRect();
+  const within = (value: number, from: number, to: number) =>
+    Math.min(Math.max(value, from + 1), to - 1);
+  const forwarded = new DragEvent('drop', {
+    cancelable: true,
+    dataTransfer: event.dataTransfer,
+    clientX: within(event.clientX, box.left, box.right),
+    clientY: within(event.clientY, box.top, box.bottom),
+  });
+  editable.dispatchEvent(forwarded);
+  if (forwarded.defaultPrevented) event.preventDefault();
 };
 
 /**
@@ -58,6 +88,7 @@ export function Composer({
         className={disabled ? `${styles.box} ${styles.disabled}` : styles.box}
         title={title}
         onMouseDown={focusEditor}
+        onDrop={dropInEditor}
       >
         <div
           ref={inputRef}

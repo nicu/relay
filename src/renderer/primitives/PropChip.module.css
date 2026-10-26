@@ -54,6 +54,26 @@
   background: var(--prio-lowest);
 }
 
+/* Status tones, as tones.module.css draws them. */
+.tone-muted {
+  background: var(--faint);
+}
+.tone-sel {
+  background: var(--sel);
+}
+.tone-info {
+  background: var(--info);
+}
+.tone-rev {
+  background: var(--rev);
+}
+.tone-ok {
+  background: var(--ok);
+}
+.tone-bad {
+  background: var(--bad);
+}
+
 .epic1 {
   background: var(--epic-1);
 }

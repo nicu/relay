@@ -27,18 +27,26 @@ import { markdownAdf } from '../../shared/markdown-adf';
 import type { AdfDoc } from '../../shared/rich-text';
 import { isLocalAttachment } from '../../shared/attachments';
 import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
-import type { PendingFileStore } from '../sync/pending-files';
+import type { HeldFile, PendingFileStore } from '../sync/pending-files';
 import type { SprintRef } from '../jira/sprints';
 import type { VersionRef } from '../jira/issue-edits';
-import type {
-  IssueCreatePayload,
-  AttachmentAddPayload,
-  AssignPayload,
-  CommentAddPayload,
-  CommentEditPayload,
-  Outbox,
-  TransitionPayload,
+import {
+  relationRef,
+  type IssueCreatePayload,
+  type RelationPayload,
+  type AttachmentAddPayload,
+  type AssignPayload,
+  type CommentAddPayload,
+  type CommentEditPayload,
+  type Outbox,
+  type TransitionPayload,
 } from '../sync/outbox';
+import type { IssueLinkType, LinkSide } from '../../shared/data/models';
+import {
+  DEFAULT_LINK_TYPES,
+  isSymmetric,
+  relationOf,
+} from '../../shared/issue-relations';
 import { urlTitle, webUrl } from './links';
 import type { MutationImpl } from './mutations';
 import { revertOutboxWrite } from './undo';
@@ -58,6 +66,14 @@ const parseAdf = (json: string | null | undefined): AdfDoc | undefined => {
   }
 };
 
+/** A held file a save attached, and its op (null once it merged away). */
+interface AttachedFile {
+  issueKey: string;
+  target: string;
+  file: HeldFile;
+  op: number | null;
+}
+
 /** The largest file attached from the app. */
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
@@ -76,6 +92,8 @@ export function createIssueMutations(deps: {
   firstStatus: (projectKey: string) => IssueStatus;
   /** The site's priorities (the priority field's choices). */
   priorities: () => PriorityRef[];
+  /** The site's issue link types, as last read. */
+  linkTypes: () => IssueLinkType[];
   /** The story points field the issue uses, once the site's are known. */
   pointsField: (key: string) => string | null;
   /** The site's sprint field, once known. */
@@ -91,7 +109,7 @@ export function createIssueMutations(deps: {
     'details' | 'commentRow' | 'richFields'
   >;
   /** Files added in the app, kept on disk until uploaded. */
-  files: Pick<PendingFileStore, 'save'>;
+  files: Pick<PendingFileStore, 'save' | 'hold' | 'take' | 'release'>;
   now?: () => number;
   newId?: () => string;
 }): IssueMutations {
@@ -132,6 +150,65 @@ export function createIssueMutations(deps: {
       ? { body: markdown, adf }
       : null;
   };
+  /**
+   * Attaches the held files a text being saved shows (pasted while it was
+   * written), each before the text, so it uploads first; files pasted and
+   * taken out again before saving never are. `into` collects them, for
+   * undo to take back with the text.
+   */
+  const attachHeld = (
+    issueKey: string,
+    doc: unknown,
+    into?: AttachedFile[],
+  ) => {
+    const ids = new Set<string>();
+    const walk = (node: unknown) => {
+      if (!node || typeof node !== 'object') return;
+      const { type, attrs, content } = node as {
+        type?: unknown;
+        attrs?: { id?: unknown };
+        content?: unknown;
+      };
+      if (type === 'media' && typeof attrs?.id === 'string') ids.add(attrs.id);
+      if (Array.isArray(content)) content.forEach(walk);
+    };
+    walk(doc);
+    for (const id of ids) {
+      const file = isLocalAttachment(id) ? deps.files.take(id) : null;
+      if (!file) continue;
+      const op = queueAttachment({
+        issueKey,
+        target: id,
+        payload: {
+          name: file.name,
+          type: file.type,
+          size: file.size,
+          author: deps.me(),
+        },
+      });
+      into?.push({ issueKey, target: id, file, op });
+    }
+  };
+  /**
+   * Undoing a save takes back the files it attached: one Jira hasn't taken
+   * is held again (redo attaches it anew), one it has is removed there.
+   */
+  const detachFiles = (files: AttachedFile[]) => {
+    for (const { issueKey, target, file, op } of files.splice(0).reverse()) {
+      if (op !== null && deps.outbox.cancel(op)) {
+        deps.files.release(target, file);
+        continue;
+      }
+      deps.outbox.enqueue({
+        issueKey,
+        kind: 'attachment.delete',
+        target: deps.outbox.jiraId(target) ?? target,
+        payload: null,
+        base: null,
+        origin: 'app',
+      });
+    }
+  };
   const newComment = ({ key, body }: MutationParams<'issueCommentAdd'>) => {
     const text = richText(body);
     if (!text) throw new Error('A comment needs some text.');
@@ -142,13 +219,18 @@ export function createIssueMutations(deps: {
       payload,
     };
   };
-  const queueComment = (comment: ReturnType<typeof newComment>) =>
-    deps.outbox.enqueue({
+  const queueComment = (
+    comment: ReturnType<typeof newComment>,
+    files?: AttachedFile[],
+  ) => {
+    attachHeld(comment.issueKey, comment.payload.adf, files);
+    return deps.outbox.enqueue({
       ...comment,
       kind: 'comment.add',
       base: null,
       origin: 'app',
     });
+  };
 
   // The issue's status and assignee as stored now, for undo to put back.
   const currentStatus = (key: string): TransitionPayload | null => {
@@ -354,8 +436,15 @@ export function createIssueMutations(deps: {
       }
     }
   };
-  const queueField = (key: string, id: string, value: FieldValue) =>
-    deps.outbox.enqueue({
+  const queueField = (
+    key: string,
+    id: string,
+    value: FieldValue,
+    files?: AttachedFile[],
+  ) => {
+    // Rich text (the description, Testing instructions): its pasted files.
+    attachHeld(key, value, files);
+    return deps.outbox.enqueue({
       issueKey: key,
       kind: 'field',
       target: id,
@@ -363,6 +452,7 @@ export function createIssueMutations(deps: {
       base: currentField(key, id),
       origin: 'app',
     });
+  };
   const FIELD_NAMES: Record<EditableField, string> = {
     summary: 'title',
     description: 'description',
@@ -432,8 +522,10 @@ export function createIssueMutations(deps: {
     issueKey: string,
     id: string,
     text: CommentEditPayload,
-  ) =>
-    deps.outbox.enqueue({
+    files?: AttachedFile[],
+  ) => {
+    attachHeld(issueKey, text.adf, files);
+    return deps.outbox.enqueue({
       issueKey,
       kind: 'comment.edit',
       target: id,
@@ -441,6 +533,7 @@ export function createIssueMutations(deps: {
       base: null,
       origin: 'app',
     });
+  };
   const queueCommentDelete = (issueKey: string, id: string) =>
     deps.outbox.enqueue({
       issueKey,
@@ -475,6 +568,101 @@ export function createIssueMutations(deps: {
       ...file,
       kind: 'attachment.add',
       base: null,
+      origin: 'app',
+    });
+
+  /** An issue's links as stored (Jira's, and the app's waiting ones). */
+  const storedLinks = (key: string) => {
+    try {
+      const raw = JSON.parse(deps.issues.row(key)?.raw ?? '{}') as {
+        fields?: { issuelinks?: unknown };
+      };
+      const links = raw.fields?.issuelinks;
+      return Array.isArray(links)
+        ? (links as {
+            id?: string;
+            type?: Partial<IssueLinkType>;
+            inwardIssue?: { key?: string };
+            outwardIssue?: { key?: string };
+          }[])
+        : [];
+    } catch {
+      return [];
+    }
+  };
+  // A link to add: its type as the site names it, the other issue as
+  // stored; made once, so redo adds the same.
+  const newRelation = ({
+    key,
+    otherKey,
+    type,
+    side,
+  }: MutationParams<'issueRelationAdd'>) => {
+    const issueKey = key.trim().toUpperCase();
+    const other = otherKey.trim().toUpperCase();
+    if (issueKey === other)
+      throw new Error('An issue can’t be linked to itself.');
+    if (!deps.issues.row(issueKey))
+      throw new Error(`${issueKey} isn’t stored.`);
+    const wanted = type.trim().toLowerCase();
+    const linkType = [...deps.linkTypes(), ...DEFAULT_LINK_TYPES].find(
+      (known) => known.name.toLowerCase() === wanted,
+    );
+    if (!linkType) throw new Error(`No link type “${type}” on this site.`);
+    const there = storedLinks(issueKey).some(
+      (link) =>
+        link.type?.name === linkType.name &&
+        (isSymmetric(linkType)
+          ? link.inwardIssue?.key === other || link.outwardIssue?.key === other
+          : (side === 'inward' ? link.inwardIssue : link.outwardIssue)?.key ===
+            other),
+    );
+    if (there)
+      throw new Error(
+        `${issueKey} is already linked: ${relationOf(linkType, side)} ${other}.`,
+      );
+    const payload: RelationPayload = {
+      type: linkType,
+      side,
+      other: relationRef(deps.issues, other),
+    };
+    return { issueKey, target: `local:${newId()}`, payload };
+  };
+  const queueRelation = (link: ReturnType<typeof newRelation>) =>
+    deps.outbox.enqueue({
+      ...link,
+      kind: 'relation.add',
+      base: null,
+      origin: 'app',
+    });
+  // A stored link to remove, as its issue lists it.
+  const storedRelation = ({
+    key,
+    id,
+  }: MutationParams<'issueRelationRemove'>) => {
+    const issueKey = key.trim().toUpperCase();
+    const link = storedLinks(issueKey).find((entry) => entry.id === id);
+    const side: LinkSide = link?.inwardIssue ? 'inward' : 'outward';
+    const other = (side === 'inward' ? link?.inwardIssue : link?.outwardIssue)
+      ?.key;
+    if (!link || !other) throw new Error(`No such link on ${issueKey}.`);
+    const name = link.type?.name ?? 'Relates';
+    const payload: RelationPayload = {
+      type: {
+        name,
+        inward: link.type?.inward ?? name,
+        outward: link.type?.outward ?? name,
+      },
+      side,
+      other: relationRef(deps.issues, other),
+    };
+    return { issueKey, target: id, payload };
+  };
+  const queueRelationDelete = (link: ReturnType<typeof storedRelation>) =>
+    deps.outbox.enqueue({
+      ...link,
+      kind: 'relation.delete',
+      base: link.payload,
       origin: 'app',
     });
 
@@ -521,11 +709,13 @@ export function createIssueMutations(deps: {
         // Made once, so redo posts the same local comment again.
         const comment = newComment(params);
         let op: number | null = null;
+        // The files it attached go with it.
+        const files: AttachedFile[] = [];
         return {
           label: `Comment on ${comment.issueKey}`,
           done: `Commented on ${comment.issueKey}`,
           capture: () =>
-            revertOutboxWrite(() => undefined, {
+            revertOutboxWrite(() => detachFiles(files), {
               cancelPending: () => op !== null && deps.outbox.cancel(op),
               // Jira has it (or is taking it): delete it there too. A delete
               // queued behind a push in flight follows Jira's id once known.
@@ -542,7 +732,7 @@ export function createIssueMutations(deps: {
               },
             }),
           apply: () => {
-            op = queueComment(comment);
+            op = queueComment(comment, files);
           },
         };
       },
@@ -620,6 +810,72 @@ export function createIssueMutations(deps: {
         };
       },
     },
+    issueRelationAdd: {
+      run: (params) => {
+        queueRelation(newRelation(params));
+      },
+      undoable: (params) => {
+        const link = newRelation(params);
+        const words = `${relationOf(link.payload.type, link.payload.side)} ${link.payload.other.key}`;
+        let op: number | null = null;
+        return {
+          label: `Link ${link.issueKey}: ${words}`,
+          done: `Linked ${link.issueKey}: ${words}`,
+          capture: () =>
+            revertOutboxWrite(() => undefined, {
+              cancelPending: () => op !== null && deps.outbox.cancel(op),
+              // Jira has it (or it moved to the other issue): removed.
+              queueInverse: () =>
+                void queueRelationDelete({
+                  ...link,
+                  target: deps.outbox.jiraId(link.target) ?? link.target,
+                }),
+            }),
+          apply: () => {
+            op = queueRelation(link);
+          },
+        };
+      },
+    },
+    issueRelationRemove: {
+      run: (params) => {
+        queueRelationDelete(storedRelation(params));
+      },
+      undoable: (params) => {
+        const link = storedRelation(params);
+        const words = `${relationOf(link.payload.type, link.payload.side)} ${link.payload.other.key}`;
+        let op: number | null = null;
+        return {
+          label: `Remove link from ${link.issueKey}: ${words}`,
+          done: `Removed link from ${link.issueKey}: ${words}`,
+          capture: () =>
+            revertOutboxWrite(() => undefined, {
+              cancelPending: () => op !== null && deps.outbox.cancel(op),
+              // Gone from Jira (or never sent): linked again.
+              queueInverse: () =>
+                void queueRelation({
+                  issueKey: link.issueKey,
+                  target: `local:${newId()}`,
+                  payload: link.payload,
+                }),
+            }),
+          apply: () => {
+            op = queueRelationDelete(link);
+          },
+        };
+      },
+    },
+    issueAttachmentHold: {
+      run: (params) => {
+        const file = newAttachment(params);
+        deps.files.hold(file.target, params.data, {
+          issueKey: file.issueKey,
+          name: file.payload.name,
+          type: file.payload.type,
+          size: file.payload.size,
+        });
+      },
+    },
     issueAttachmentAdd: {
       run: (params) => {
         const file = newAttachment(params);
@@ -663,6 +919,7 @@ export function createIssueMutations(deps: {
         const row = storedComment(key, id);
         const text = commentText(body);
         if (text.body === row.body_md) return null;
+        const files: AttachedFile[] = [];
         return {
           label: `Edit comment on ${row.issue_key}`,
           done: `Edited comment on ${row.issue_key}`,
@@ -672,9 +929,12 @@ export function createIssueMutations(deps: {
               body: now.body_md,
               adf: parseAdf(now.body_adf),
             };
-            return () => void queueCommentEdit(row.issue_key, id, before);
+            return () => {
+              queueCommentEdit(row.issue_key, id, before);
+              detachFiles(files);
+            };
           },
-          apply: () => void queueCommentEdit(row.issue_key, id, text),
+          apply: () => void queueCommentEdit(row.issue_key, id, text, files),
         };
       },
     },
@@ -718,14 +978,18 @@ export function createIssueMutations(deps: {
       undoable: (params) => {
         const { key, id, value, name } = fieldEdit(params);
         if (sameFieldValue(id, currentField(key, id), value)) return null;
+        const files: AttachedFile[] = [];
         return {
           label: `Change the ${name} of ${key}`,
           done: `Changed the ${name} of ${key}`,
           capture: () => {
             const before = currentField(key, id);
-            return () => void queueField(key, id, before);
+            return () => {
+              queueField(key, id, before);
+              detachFiles(files);
+            };
           },
-          apply: () => void queueField(key, id, value),
+          apply: () => void queueField(key, id, value, files),
         };
       },
     },

@@ -162,6 +162,19 @@ export function RailItem({
 }
 
 /** A quiet note under a section's items. */
+/**
+ * A group's name in a section's list (Related's `Blocked by 2`): a row of
+ * the virtual list, quiet, sitting on the rows under it.
+ */
+export function RailGroup({ title, count }: { title: string; count: number }) {
+  return (
+    <div className={styles.group}>
+      {title}
+      <span className={styles.count}>{count}</span>
+    </div>
+  );
+}
+
 export function RailHint({ children }: { children: ReactNode }) {
   return <p className={styles.hint}>{children}</p>;
 }

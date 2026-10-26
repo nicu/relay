@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { StatusKind } from '../../shared/workflow';
 import {
   Avatar,
+  GhostButton,
   Icon,
   InlineInput,
   IssueTypeIcon,
@@ -9,6 +10,7 @@ import {
   Loader,
   PropDotMark,
   RailField,
+  RailGroup,
   RailHint,
   RailItem,
   RailSection,
@@ -323,26 +325,82 @@ export interface RelatedView {
   /** None for an issue Relay doesn't hold yet: the row is its key alone. */
   status?: StatusKind;
   type?: IssueTypeView;
-  relation: string;
+  /** How it relates, after the summary; none where its group says so. */
+  relation?: string;
+  /** A link not in Jira yet, or refused (and why). */
+  sync?: SyncMarkView;
 }
 
 /**
- * Related: subtasks, the parent and linked issues, as a (virtual) list of
- * `RelatedRowPresenter`s.
+ * Related: the parent, subtasks and linked issues, grouped by how they
+ * relate, as a (virtual) list of `RelatedGroupPresenter`s and
+ * `RelatedRowPresenter`s. `onAdd` links another issue (+). The rail's is a
+ * section, shown empty with a hint; the issue panel's sits under the
+ * description, shown only with issues.
  */
 export function IssueRelatedPresenter({
   count,
   list,
+  onAdd,
+  panel,
 }: {
   count: number;
   list: ReactNode;
+  onAdd?: () => void;
+  panel?: boolean;
 }) {
-  if (count === 0) return null;
+  if (panel) {
+    if (count === 0) return null;
+    return (
+      <section className={styles.related}>
+        <span className={styles.relatedHeading}>
+          <Text variant="heading">Related</Text>
+          <Text variant="count">{count}</Text>
+          {onAdd && (
+            <span className={styles.relatedAdd}>
+              <GhostButton
+                icon="plus"
+                label="Link to issue"
+                iconOnly
+                onClick={onAdd}
+              />
+            </span>
+          )}
+        </span>
+        {list}
+      </section>
+    );
+  }
+  if (count === 0 && !onAdd) return null;
   return (
-    <RailSection title="Related" count={count}>
+    <RailSection
+      title="Related"
+      count={count}
+      actions={
+        onAdd ? [{ label: 'Link to issue', icon: 'plus', onClick: onAdd }] : []
+      }
+    >
       {list}
+      {count === 0 && (
+        <RailHint>
+          <Text variant="meta">
+            Link what blocks this issue, what it blocks, and what it relates to.
+          </Text>
+        </RailHint>
+      )}
     </RailSection>
   );
+}
+
+/** A group of Related: `Blocked by 2`. */
+export function RelatedGroupPresenter({
+  title,
+  count,
+}: {
+  title: string;
+  count: number;
+}) {
+  return <RailGroup title={title} count={count} />;
 }
 
 /** One related issue: status, type and key, summary, how it relates. */
@@ -363,7 +421,12 @@ export function RelatedRowPresenter({
         )
       }
       label={item.summary}
-      meta={item.relation}
+      pill={
+        item.sync && (
+          <SyncMark state={item.sync.state} title={item.sync.title} size="xs" />
+        )
+      }
+      meta={item.relation || undefined}
       interactive
       focused={focused}
     />

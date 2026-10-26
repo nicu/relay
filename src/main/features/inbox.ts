@@ -367,6 +367,7 @@ export function registerInbox(
       me: () => settings.get('jira.account') ?? null,
       files,
       priorities: data.priorities,
+      linkTypes: data.linkTypes,
       // The project's first To do status, else Jira's usual first.
       firstStatus: (projectKey) =>
         statuses

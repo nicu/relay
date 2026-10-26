@@ -24,6 +24,7 @@ export function RailListContainer<T>({
   renderItem,
   onOpen,
   onMenu,
+  isSelectable,
 }: {
   items: readonly T[];
   getKey: (item: T) => string;
@@ -35,6 +36,8 @@ export function RailListContainer<T>({
   /** Opens an item; none for items that only show (Releases). */
   onOpen?: (item: T) => void;
   onMenu?: (item: T, at: MenuPoint | undefined) => void;
+  /** Rows the cursor stops on; others only show (a group's name). */
+  isSelectable?: (item: T) => boolean;
 }) {
   const rowHeight = useTokenPx('--rail-item-h');
   if (items.length === 0) return null;
@@ -47,19 +50,27 @@ export function RailListContainer<T>({
         items={items}
         getKey={getKey}
         estimateSize={() => rowHeight}
-        isSelectable={() => !!onOpen || !!onMenu}
+        isSelectable={(item) =>
+          (!!onOpen || !!onMenu) && (isSelectable?.(item) ?? true)
+        }
         multiple={false}
         selection={NO_SELECTION}
         onSelectionChange={() => undefined}
         onActivate={(keys) => {
           const item = items.find((one) => getKey(one) === keys[0]);
-          if (item) onOpen?.(item);
+          if (item && (isSelectable?.(item) ?? true)) onOpen?.(item);
         }}
         onItemMouseDown={(item, _index, event: MouseEvent) => {
+          if (isSelectable && !isSelectable(item)) return false;
           if (event.button === 0 && !event.shiftKey) onOpen?.(item);
           return false;
         }}
-        onItemContextMenu={onMenu}
+        onItemContextMenu={
+          onMenu &&
+          ((item, at) => {
+            if (!isSelectable || isSelectable(item)) onMenu(item, at);
+          })
+        }
         getLabel={getLabel}
         label={label}
         renderItem={renderItem}

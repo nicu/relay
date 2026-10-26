@@ -5,12 +5,14 @@ import { setCommentEditing } from './useCommentEditing';
 import { useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { type FieldMenu, useIssueFieldMenus } from './useIssueFieldMenus';
+import { useRelationMenus } from './useRelationMenus';
 import { useStore } from './useStore';
 
 /**
- * The window's handlers for changing an issue's status and assignee, from
- * any view (the composer, the labels, ⌘K): each change goes to Jira through
- * the outbox, so it works offline and is undoable. Mount once per window.
+ * The window's handlers for changing an issue's status, assignee, fields
+ * and links, from any view (the composer, the labels, ⌘K): each change goes
+ * to Jira through the outbox, so it works offline and is undoable. Mount
+ * once per window.
  */
 export function useIssueWriteCommands() {
   const assign = useMutation('issueAssign');
@@ -57,6 +59,19 @@ export function useIssueWriteCommands() {
   });
   useCommandHandler('issue.showFields', ({ key }) => {
     void menus.fields(key).then(show);
+  });
+
+  // Issue links: Related's +, B, ⌘K; a row's menu removes one.
+  const relations = useRelationMenus();
+  const removeRelation = useMutation('issueRelationRemove');
+  useCommandHandler('issue.addRelation', ({ key }) => {
+    void relations.relation(key).then(show);
+  });
+  useCommandHandler('issue.addBlocker', ({ key }) => {
+    void relations.blocker(key).then(show);
+  });
+  useCommandHandler('issue.removeRelation', (params) => {
+    void removeRelation.run(params);
   });
 
   const deleteComment = useMutation('issueCommentDelete');

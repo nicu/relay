@@ -253,7 +253,7 @@ export function registerAttachments(
     jira: JiraService;
     issueDetails: IssueDetailsRepository;
     /** Files added in the app, served from disk until uploaded. */
-    pendingFiles: Pick<PendingFileStore, 'pathOf'>;
+    pendingFiles: Pick<PendingFileStore, 'pathOf' | 'held'>;
     /** Announces changed topics (sync.changed): the Settings cache size. */
     changed: (topics: Topic[]) => void;
   },
@@ -846,9 +846,18 @@ export function registerAttachments(
     const asked = parseAttachmentUrl(request.url);
     if (!asked) return refuse(404);
     const { id, variant } = asked;
-    // Only files Jira listed on an issue the app has stored, and only images
-    // and videos.
-    const attachment = issueDetails.attachment(id);
+    // Only files Jira listed on an issue the app has stored (or one held
+    // for text being written), and only images and videos.
+    const held = pendingFiles.held(id);
+    const attachment =
+      issueDetails.attachment(id) ??
+      (held && {
+        id,
+        filename: held.name,
+        mimeType: held.type,
+        size: held.size,
+        createdAt: 0,
+      });
     if (!attachment || (!isImage(attachment) && !isVideo(attachment))) {
       return refuse(404);
     }

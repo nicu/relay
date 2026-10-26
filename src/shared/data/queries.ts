@@ -17,6 +17,7 @@ import type {
   IssueWorklog,
   IssueWebLink,
   RelatedIssue,
+  IssueLinkType,
   Worklog,
   WorklogDraft,
 } from './models';
@@ -237,6 +238,8 @@ export interface IssueDetails {
   descriptionAdf: unknown;
   /** The priority field's choices (the site's, kept for offline). */
   priorityChoices: { id: string; name: string }[];
+  /** The site's issue link types (kept for offline; Jira's defaults until read). */
+  linkTypes: IssueLinkType[];
   /**
    * The epics it can be put in: the project's epics the app knows; empty
    * for a subtask or an epic, which can't.

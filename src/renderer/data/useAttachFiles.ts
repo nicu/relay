@@ -2,10 +2,12 @@ import { isImage } from '../../shared/attachments';
 import { adfToEditor, type RichNode } from '../../shared/rich-text';
 
 /**
- * Files pasted or dropped into an issue's rich text: each is attached to the
- * issue (through the outbox, so offline too) and stands in the text as a
- * reference by its local id, which becomes Jira's media when the text is
- * sent after the file (docs/data-layer.md › Rich text).
+ * Files pasted or dropped into an issue's rich text: each is held (kept and
+ * shown, not attached) and stands in the text as a reference by its local
+ * id. Saving the text attaches the files it still shows, through the
+ * outbox, before the text, whose reference becomes Jira's media when it's
+ * sent; a file whose text is never saved never reaches Jira
+ * (docs/data-layer.md › Rich text).
  */
 export function useAttachFiles(issueKey: string) {
   return async (files: File[]): Promise<RichNode[]> => {
@@ -16,7 +18,7 @@ export function useAttachFiles(issueKey: string) {
       // Only a file the app kept goes into the text: a reference to one it
       // couldn't keep would never reach Jira.
       try {
-        await window.relay.data.mutate('issueAttachmentAdd', {
+        await window.relay.data.mutate('issueAttachmentHold', {
           key: issueKey,
           id,
           name: file.name || 'pasted-image.png',

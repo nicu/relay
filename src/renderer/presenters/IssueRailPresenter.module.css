@@ -3,3 +3,21 @@
   flex-direction: column;
   padding-top: var(--sp-4);
 }
+
+/* Related in the issue panel: under the description, as Attachments. */
+.related {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.relatedHeading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+}
+
+.relatedAdd {
+  margin-left: auto;
+  align-self: center;
+}

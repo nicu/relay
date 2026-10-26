@@ -157,6 +157,12 @@ export interface MutationMap {
     data: Uint8Array;
   }>;
   /**
+   * Removes a file from an issue, through the outbox (Jira's, or one not
+   * uploaded yet, which is just dropped). Undo puts it back while Jira
+   * still has it, or while it was never sent.
+   */
+  issueAttachmentRemove: Spec<{ key: string; id: string }>;
+  /**
    * Keeps a file pasted or dropped into text being written (a comment, the
    * description), shown in the editor by its id but not attached: it's
    * attached, through the outbox, when text that shows it is saved, and
@@ -346,6 +352,7 @@ export const MUTATION_TOPICS: {
   issueCommentDelete: ({ key }) => [topics.issue(key)],
   issueAttachmentAdd: ({ key }) => [topics.issue(key)],
   issueAttachmentHold: [],
+  issueAttachmentRemove: ({ key }) => [topics.issue(key)],
   issueTransition: ({ key }) => [topics.issue(key)],
   issueAssign: ({ key }) => [topics.issue(key)],
   issueSetField: ({ key }) => [topics.issue(key)],

@@ -3,6 +3,7 @@ import { useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   attachmentUrl,
   findAttachment,
+  isLocalAttachment,
   viewerKind,
 } from '../../shared/attachments';
 import type { InboxEvent, InboxIssue } from '../../shared/data/inbox';
@@ -22,7 +23,7 @@ import {
   isEmptyAdf,
   type RichNode,
 } from '../../shared/rich-text';
-import { useAttachFiles } from '../data/useAttachFiles';
+import { useAttachFiles, useAttachToIssue } from '../data/useAttachFiles';
 import { useMentions } from '../hooks/useMentions';
 import { richImageOf } from '../view/richImages';
 import { useIssueDetails } from '../data/useIssueDetails';
@@ -30,7 +31,7 @@ import { useIssueFieldAssistant } from '../data/useFieldAssistant';
 import { useMutation } from '../data/useMutation';
 import { useActivityMenu } from '../hooks/useActivityMenu';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
-import type { MenuEntry } from '../hooks/useContextMenu';
+import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useIssueSeen } from '../hooks/useIssueSeen';
 import { useNow } from '../hooks/useNow';
@@ -174,6 +175,8 @@ function IssueWithDetails({
   const now = useNow();
   const linkFor = useIssueLinks();
   const activityMenu = useActivityMenu();
+  const openMenu = useContextMenu();
+  const attachToIssue = useAttachToIssue();
   const { platform, shortcutFor } = usePlatform();
   const connection = useStore('jira.connection');
   const { keepDays, threadOldestFirst, worklogsMineOnly } =
@@ -280,6 +283,17 @@ function IssueWithDetails({
   const openAttachment = (attachment: Attachment) => {
     if (viewable(attachment)) setViewing(attachment.id);
     else void runCommand('attachments.openInJira', { id: attachment.id });
+  };
+  /** What a click on a file does: view it, play it, or open it in Jira. */
+  const attachmentAction = (attachment: Attachment) => {
+    const kind = viewerKind(attachment);
+    return kind === 'video'
+      ? 'Play'
+      : kind === 'image'
+        ? 'View'
+        : isLocalAttachment(attachment.id)
+          ? 'Not in Jira yet'
+          : 'Open in Jira';
   };
   /** Draws the files a description or comment (posted at `near`) embeds. */
   const attachmentRenderer =
@@ -690,6 +704,10 @@ function IssueWithDetails({
           />
         )
       }
+      // Files dropped on the issue (not into its text) are attached to it.
+      onDropFiles={
+        data ? (files) => void attachToIssue(issueKey, files) : undefined
+      }
       // On the page the rail has it.
       related={
         !page &&
@@ -714,17 +732,35 @@ function IssueWithDetails({
                   ? attachmentUrl(attachment.id, 'thumb')
                   : undefined,
                 video: kind === 'video',
-                action:
-                  kind === 'video'
-                    ? 'Play'
-                    : kind === 'image'
-                      ? 'View'
-                      : 'Open in Jira',
+                action: attachmentAction(attachment),
               };
             })}
             onOpen={(id) => {
               const attachment = attachments.find((a) => a.id === id);
               if (attachment) openAttachment(attachment);
+            }}
+            onMenu={(id, at) => {
+              const attachment = attachments.find((a) => a.id === id);
+              if (!attachment) return;
+              void openMenu(
+                [
+                  { header: attachment.filename },
+                  {
+                    label: attachmentAction(attachment),
+                    run: () => openAttachment(attachment),
+                  },
+                  { separator: true },
+                  {
+                    label: 'Remove file',
+                    run: () =>
+                      void runCommand('issue.removeAttachment', {
+                        key: issueKey,
+                        id,
+                      }),
+                  },
+                ],
+                at,
+              );
             }}
           />
         )

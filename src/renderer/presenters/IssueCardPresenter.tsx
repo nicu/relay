@@ -1,6 +1,7 @@
 import {
   Avatar,
   Label,
+  StatePill,
   StatusIcon,
   SyncMark,
   Text,
@@ -11,7 +12,10 @@ import type { IssueSummaryProps } from './IssueRowPresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './IssueCardPresenter.module.css';
 
-/** One issue as a board card: status and key, title, then epic, points, age and assignee. */
+/**
+ * One issue as a board card: status and key (Blocked at the end), title,
+ * then epic, points, age and assignee.
+ */
 export function IssueCardPresenter({
   issueKey,
   title,
@@ -27,6 +31,7 @@ export function IssueCardPresenter({
   assignee,
   statusMark,
   assigneeMark,
+  blocked,
   drag,
 }: IssueSummaryProps & {
   /** Dragged to another column (its status). */
@@ -38,9 +43,16 @@ export function IssueCardPresenter({
         <StatusIcon kind={status} />
         <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
         {parentKey && <Text variant="count">› {parentKey}</Text>}
-        {statusMark && (
+        {(statusMark || blocked) && (
           <span className={styles.mark}>
-            <SyncMark {...statusMark} />
+            {statusMark && <SyncMark {...statusMark} />}
+            {blocked && (
+              <span title={blocked}>
+                <StatePill tone="bad" icon="ban">
+                  Blocked
+                </StatePill>
+              </span>
+            )}
           </span>
         )}
       </span>

@@ -26,6 +26,7 @@ import {
   isVideo,
   parseAttachmentUrl,
   viewerKind,
+  isLocalAttachment,
   type AttachmentVariant,
   type ImageType,
   type VideoType,
@@ -957,6 +958,14 @@ export function registerAttachments(
     const site = settings.get('jira.site');
     const attachment = issueDetails.attachment(id);
     if (!site || !attachment) return;
+    // Not uploaded yet: Jira has no page for it.
+    if (isLocalAttachment(id)) {
+      stores.set('app.toast', {
+        id: Date.now(),
+        message: `${attachment.filename} isn’t in Jira yet: it opens there once it’s uploaded.`,
+      });
+      return;
+    }
     await commands.run('app.openExternal', {
       url: `${site.url}/secure/attachment/${encodeURIComponent(attachment.id)}/${encodeURIComponent(attachment.filename)}`,
     });

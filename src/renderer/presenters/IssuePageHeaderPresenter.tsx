@@ -43,6 +43,7 @@ interface IssuePageHeaderPresenterProps {
   shortcuts: {
     pin?: string;
     logTime?: string;
+    attach?: string;
     copyLink?: string;
     openInTab?: string;
     openInJira?: string;
@@ -50,6 +51,8 @@ interface IssuePageHeaderPresenterProps {
   onTogglePin: () => void;
   /** Log time on the issue (an epic's page has none). */
   onLogTime?: () => void;
+  /** Attach files from disk. */
+  onAttach?: () => void;
   onCopyLink: () => void;
   /** A preview's page: keep it in a tab. */
   onOpenInTab?: () => void;
@@ -80,6 +83,7 @@ export function IssuePageHeaderPresenter({
   shortcuts,
   onTogglePin,
   onLogTime,
+  onAttach,
   onCopyLink,
   onOpenInTab,
   onOpenInJira,
@@ -120,6 +124,15 @@ export function IssuePageHeaderPresenter({
               label="Log time"
               shortcut={shortcuts.logTime}
               onClick={onLogTime}
+            />
+          )}
+          {onAttach && (
+            <ToolButton
+              size="header"
+              icon="paperclip"
+              label="Attach file"
+              shortcut={shortcuts.attach}
+              onClick={onAttach}
             />
           )}
           {timer && (

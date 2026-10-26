@@ -7,7 +7,7 @@ import { runCommand } from './useCommands';
 import { usePlatform } from './usePlatform';
 
 /**
- * An issue's buttons in a side panel's header: Log time and Copy link, then
+ * An issue's buttons in a side panel's header: Log time, Attach file and Copy link, then
  * the way out (Open in tab, Open in browser).
  */
 export function useIssueTools(
@@ -21,6 +21,12 @@ export function useIssueTools(
         label: 'Log time',
         shortcut: shortcutFor('worklog.log'),
         onClick: () => void runCommand('worklog.log', { key: issueKey }),
+      },
+      {
+        icon: 'paperclip',
+        label: 'Attach file',
+        shortcut: shortcutFor('issue.attachFile'),
+        onClick: () => void runCommand('issue.attachFile', { key: issueKey }),
       },
       {
         // With the way out: the first to fold.

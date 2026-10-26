@@ -27,3 +27,8 @@
   flex: 0 0 var(--age-w);
   justify-content: flex-end;
 }
+
+.blocked {
+  display: inline-flex;
+  flex: none;
+}

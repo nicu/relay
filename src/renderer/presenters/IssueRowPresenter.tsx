@@ -5,6 +5,7 @@ import {
   Label,
   ListRow,
   PullRequestLink,
+  StatePill,
   StatusIcon,
   SyncMark,
   Text,
@@ -39,11 +40,13 @@ export interface IssueSummaryProps {
   /** A status or assignee change not in Jira yet: marked where that shows. */
   statusMark?: SyncMarkView;
   assigneeMark?: SyncMarkView;
+  /** It's blocked: a `Blocked` pill, this its tooltip (`Blocked by ONE-12`). */
+  blocked?: string;
 }
 
 /**
- * One issue as a list row: status, key, title, parent, then the epic, PR,
- * points, assignee and age it has.
+ * One issue as a list row: status, key, title, parent, Blocked, then the
+ * epic, PR, points, assignee and age it has.
  */
 export function IssueRowPresenter({
   issueKey,
@@ -62,6 +65,7 @@ export function IssueRowPresenter({
   assignee,
   statusMark,
   assigneeMark,
+  blocked,
 }: IssueSummaryProps) {
   return (
     <ListRow selected={selected} focused={focused}>
@@ -83,6 +87,13 @@ export function IssueRowPresenter({
         </Text>
         {parentKey && <Text variant="count">› {parentKey}</Text>}
       </span>
+      {blocked && (
+        <span className={styles.blocked} title={blocked}>
+          <StatePill tone="bad" icon="ban">
+            Blocked
+          </StatePill>
+        </span>
+      )}
       <span className={styles.fill} />
       {epic && (
         <span className={styles.epic}>

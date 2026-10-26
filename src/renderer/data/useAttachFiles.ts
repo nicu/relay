@@ -1,4 +1,5 @@
 import { isImage } from '../../shared/attachments';
+import { useMutation } from './useMutation';
 import { adfToEditor, type RichNode } from '../../shared/rich-text';
 
 /**
@@ -43,5 +44,25 @@ export function useAttachFiles(issueKey: string) {
       );
     }
     return nodes;
+  };
+}
+
+/**
+ * Files attached to an issue as they are (picked, dropped on it), not shown
+ * in any text: each goes through the outbox (offline too, a draft's on
+ * Publish) and is its own undo step.
+ */
+export function useAttachToIssue() {
+  const attach = useMutation('issueAttachmentAdd');
+  return async (issueKey: string, files: File[]) => {
+    for (const file of files) {
+      await attach.run({
+        key: issueKey,
+        id: `local:${crypto.randomUUID()}`,
+        name: file.name || 'file',
+        type: file.type,
+        data: new Uint8Array(await file.arrayBuffer()),
+      });
+    }
   };
 }

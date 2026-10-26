@@ -94,6 +94,8 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issue.addRelation': 'link',
   'issue.addBlocker': 'ban',
   'issue.removeRelation': 'link',
+  'issue.attachFile': 'paperclip',
+  'issue.removeAttachment': 'trash',
   'issue.changeSprint': 'clock',
   'issue.changeFixVersions': 'release',
   'issue.changeReporter': 'person',

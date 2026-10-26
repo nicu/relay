@@ -38,6 +38,8 @@ export interface Issue {
   openedAt?: number;
   /** Its status or assignee changed in the app and isn't in Jira yet, or was refused. */
   pending?: { status?: SyncMarkers; assignee?: SyncMarkers };
+  /** What blocks it and isn't done, by key (its Blocks links, as last read). */
+  blockedBy?: string[];
 }
 
 /** A run of an excerpt; `hit` marks the words the search matched. */

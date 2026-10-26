@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAttachToIssue } from '../data/useAttachFiles';
+import { pickFiles } from '../hooks/pickFiles';
 import { assistantSetUp } from '../../shared/assistant';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issueOfPage, issuePage } from '../../shared/tabs';
@@ -187,6 +189,15 @@ export function WindowFrameContainer() {
   useCommandHandler('worklog.log', (params) => {
     const key = params?.key ?? shownIssue();
     if (key) setLogTime({ key });
+  });
+  // Attach files from disk to the issue asked for, else the one shown.
+  const attachToIssue = useAttachToIssue();
+  useCommandHandler('issue.attachFile', (params) => {
+    const key = params?.key ?? shownIssue();
+    if (!key) return;
+    void pickFiles().then((files) => {
+      if (files.length > 0) void attachToIssue(key, files);
+    });
   });
   const [issueCursor] = useIssueCursor();
   const [sidebarMode, setSidebarMode] = usePersistentState<SidebarMode>(

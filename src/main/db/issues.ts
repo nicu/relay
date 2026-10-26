@@ -1,4 +1,5 @@
 import type { Issue, StatusCategory } from '../../shared/data/models';
+import { isBlocksType } from '../../shared/issue-relations';
 import type { IssueListView } from '../../shared/data/queries';
 import { transaction, type Database } from './database';
 
@@ -41,8 +42,39 @@ export const ISSUE_COLUMNS = [
   'raw',
 ] as const satisfies readonly (keyof IssueRow)[];
 
+/**
+ * What blocks an issue and isn't done, from its stored links (the status
+ * Jira nests in each). Read only when the payload mentions blocking at all.
+ */
+function blockersOf(raw: string): string[] | undefined {
+  if (!/block/i.test(raw)) return undefined;
+  let links: unknown;
+  try {
+    links = (JSON.parse(raw) as { fields?: { issuelinks?: unknown } }).fields
+      ?.issuelinks;
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(links)) return undefined;
+  const keys = links.flatMap((link) => {
+    const { type, inwardIssue } = (link ?? {}) as {
+      type?: { name?: string; inward?: string; outward?: string };
+      inwardIssue?: {
+        key?: string;
+        fields?: { status?: { statusCategory?: { key?: string } } };
+      };
+    };
+    if (!type || !inwardIssue?.key || !isBlocksType(type)) return [];
+    const done = inwardIssue.fields?.status?.statusCategory?.key === 'done';
+    return done ? [] : [inwardIssue.key];
+  });
+  return keys.length > 0 ? keys : undefined;
+}
+
 export function toIssue(row: IssueRow): Issue {
+  const blockedBy = blockersOf(row.raw);
   return {
+    ...(blockedBy ? { blockedBy } : {}),
     key: row.key,
     id: row.id,
     projectKey: row.project_key,

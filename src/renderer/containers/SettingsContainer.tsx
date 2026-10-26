@@ -37,6 +37,7 @@ import {
   Text,
   type IconName,
 } from '../primitives';
+import { LicensesContainer } from './LicensesContainer';
 import { SearchOperatorsContainer } from './SearchOperatorsContainer';
 import { ShortcutsEditorContainer } from './ShortcutsEditorContainer';
 import type { SettingsConfirm } from './SettingsConfirmContainer';
@@ -63,6 +64,7 @@ const ICONS: Record<SettingsSectionId, IconName> = {
   integrations: 'plug',
   data: 'database',
   about: 'info',
+  licenses: 'info',
 };
 
 /** Matches the `--settings-flash` animation. */
@@ -288,12 +290,14 @@ export function SettingsContainer({
         ? [{ key: 'shortcuts', bare: true, rows: <ShortcutsEditorContainer /> }]
         : page.id === 'search'
           ? [{ key: 'search', bare: true, rows: <SearchOperatorsContainer /> }]
-          : page.groups.map((group, index) => ({
-              key: `${index}:${group.title}`,
-              title: group.title || undefined,
-              crumb: group.note && `· ${group.note}`,
-              rows: group.rows.map(rowNode),
-            }));
+          : page.id === 'licenses'
+            ? [{ key: 'licenses', bare: true, rows: <LicensesContainer /> }]
+            : page.groups.map((group, index) => ({
+                key: `${index}:${group.title}`,
+                title: group.title || undefined,
+                crumb: group.note && `· ${group.note}`,
+                rows: group.rows.map(rowNode),
+              }));
   }
 
   return (
@@ -323,7 +327,13 @@ export function SettingsContainer({
           nav={
             <SettingsNavPresenter
               groups={nav}
-              activeId={searching ? undefined : section}
+              activeId={
+                searching
+                  ? undefined
+                  : section === 'licenses'
+                    ? 'about'
+                    : section
+              }
               onSelect={showSection}
             />
           }

@@ -559,7 +559,9 @@ export type SettingsSectionId =
   | 'model'
   | 'integrations'
   | 'data'
-  | 'about';
+  | 'about'
+  /** Opened from About › Licenses; not in the nav. */
+  | 'licenses';
 
 export interface SettingOption<V = unknown> {
   label: string;
@@ -592,6 +594,8 @@ export type SettingControl =
   | { type: 'shortcuts' }
   /** The search operators reference (shared/issue-search.ts). */
   | { type: 'search-operators' }
+  /** Shows the Licenses page (the open-source packages Relay ships with). */
+  | { type: 'licenses' }
   /** The MCP server's state (store `mcp.status`): listening, port, error. */
   | { type: 'mcp-status' }
   /** MCP clients: one row each (copy config, regenerate, remove) and Add client. */
@@ -1731,13 +1735,21 @@ export const SETTINGS: SettingsSection[] = [
           },
           {
             id: 'about.licenses',
+            paletteLabel: 'Open-source licenses',
             label: 'Licenses',
-            control: { type: 'value', detail: 'none' },
-            available: false,
+            description: 'The open-source software Relay is built with.',
+            control: { type: 'licenses' },
           },
         ],
       },
     ],
+  },
+  {
+    id: 'licenses',
+    title: 'Licenses',
+    description:
+      'Relay is built with these open-source packages, under their own licenses.',
+    groups: [],
   },
 ];
 

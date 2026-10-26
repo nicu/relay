@@ -435,6 +435,15 @@ export function SettingsRowContainer({
         ),
       );
 
+    case 'licenses':
+      return plain(
+        <SettingsActionsPresenter
+          actions={[
+            { label: 'Show', onClick: () => onShowSection('licenses') },
+          ]}
+        />,
+      );
+
     case 'field-picker': {
       const fields = info?.fields ?? [];
       const chosen = prefs.testField;

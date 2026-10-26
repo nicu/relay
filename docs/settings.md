@@ -5,8 +5,8 @@ One modal over the current screen in the main window (visual spec: `reference/se
 ## Registry (`src/shared/settings.ts`)
 
 - **Sections** in nav order, grouped: App (General, Appearance, Notifications, Keyboard shortcuts, Search) · Jira (Account & sync, Workflow & rules, Timesheet, Repositories) · Assistant (Assistant, Model, MCP & integrations) · Data (Data & privacy, About).
-- **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `weekdays`, `days-off`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`, `assistant`, `repos`), its options, and either a preference key (a stored value) or a command id (a button runs it).
-- **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, GitHub, crash reports, release notes, licenses.
+- **Rows**: `key`, `label`, `description`, `control` (`toggle`, `select`, `segmented`, `time-range`, `weekdays`, `days-off`, `schedule`, `themes`, `account`, `keys`, `button`, `danger`, `link`, `value`, `input`, `assistant`, `repos`, `licenses`), its options, and either a preference key (a stored value) or a command id (a button runs it).
+- **`available: false`** marks a row whose feature doesn't exist yet. It shows disabled with "Coming soon" and is skipped by ⌘K. Today that covers: menu bar tray, auto-update, project prefix on keys, GitHub, crash reports, release notes.
 - A group can carry a quiet `note` beside its title (Quick actions: "· drag to reorder").
 - Search matches label, description, group and section names; results are grouped by section with a breadcrumb, and the nav shows hit counts.
 
@@ -57,7 +57,8 @@ One modal over the current screen in the main window (visual spec: `reference/se
   - What leaves this computer: nothing while off or when the endpoint is local (localhost, 127.x); otherwise the issue and excerpts of its repositories go to the endpoint when the Assistant runs.
 - **MCP & integrations**: the local MCP server (mode, status, ask before write tools, Jira searches, port), its clients, GitHub (coming soon).
 - **Data & privacy**: local database size + Show in Finder; Clear data… (a checklist like a browser's "Clear site data": copies of Jira data — issues, descriptions and comments, attachment images, worklogs, activity history — are ticked and download again; your own data — Searched issues, "New" markers, Inbox with its marks, tabs and pins (every tab, pinned too, their groups and recent issues: `TabsFeature.clear`), Assistant chats (every conversation and its drafts; running turns stop), kept activity (older Jira changes, your own activity and your commits, for the Activity page), timesheet drafts (with what they were made from), run history (rule runs and notifications), and rules (reset to defaults: the user's go, the built-in set comes back) — is unticked; settings and the connection always stay; `CLEAR_DATA` in shared/settings.ts, `settings.clearData`); crash reports (coming soon); reset all settings (keeps the Jira connection and rules); sign out and remove all data.
-- **About**: version and build date; logs (Show in Finder); release notes and licenses (coming soon).
+- **About**: version and build date; logs (Show in Finder); release notes (coming soon); Licenses › Show.
+- **Licenses** (section `licenses`, opened from About, not in the nav, which keeps About lit): every open-source package that ships in the app, grouped by license (most used first), with a filter; Show opens a package's LICENSE / COPYING / NOTICE text in place. The list is `virtual:licenses`, built by `scripts/vite-licenses.ts` from package-lock.json on every renderer build: production packages installed here (another platform's binaries aren't), plus Electron; loaded only when the page opens. Chromium's notices are Electron's own `LICENSES.chromium.html`, which packaging puts beside the app.
 
 ## Opening it
 

@@ -387,9 +387,7 @@ export function createQueries(deps: {
     },
     settingsInfo: (params) => {
       const { about } = deps;
-      const keys = new Map(
-        issues.list('involved').map((issue) => [issue.key, issue.projectKey]),
-      );
+      const keys = new Set(issues.list('involved').map((issue) => issue.key));
       const rules = deps.rules.list();
       const test = deps.rulesService.testInUse();
       return {
@@ -401,7 +399,6 @@ export function createQueries(deps: {
           clearSizes: deps.clearSizes(),
           lastSync: synced(topics.inbox()),
           issueCount: keys.size,
-          projects: [...new Set(keys.values())].sort(),
           ruleCount: rules.length,
           rulesOn: rules.filter((rule) => rule.enabled).length,
           fields: deps.customFields(),

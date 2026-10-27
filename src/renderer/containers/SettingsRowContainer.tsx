@@ -78,8 +78,6 @@ function detailText(
       return info.lastSync === null
         ? 'Not synced yet'
         : `${formatAgo(info.lastSync, now)} · ${plural(info.issueCount, 'issue')}`;
-    case 'projects':
-      return info.projects.length ? info.projects.join(', ') : 'None yet';
     case 'version':
       return info.buildDate
         ? `${info.version} (${info.buildDate})`

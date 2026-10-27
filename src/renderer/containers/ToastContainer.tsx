@@ -24,9 +24,11 @@ export function ToastContainer() {
       onAction={
         action &&
         (() =>
-          void ('params' in action
+          void (action.command === 'issue.changeStatus'
             ? runCommand(action.command, action.params)
-            : runCommand(action.command, { app: true })))
+            : action.command === 'updates.download'
+              ? runCommand(action.command, undefined)
+              : runCommand(action.command, { app: true })))
       }
     />
   );

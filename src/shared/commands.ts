@@ -42,6 +42,7 @@ import type {
 } from './settings';
 import { SETTINGS } from './settings';
 import type { TabGroupColor } from './tabs';
+import type { Toast } from './undo';
 import type { ThemePreference } from './window-frame';
 
 /**
@@ -72,7 +73,22 @@ export interface CommandMap {
   /** Re-applies the last undone app action; `app` as for `app.undo`. */
   'app.redo': Spec<{ app?: boolean } | undefined>;
   /** Shows a message in the window's toast (a window's write that failed). */
-  'app.toast': Spec<{ message: string }>;
+  'app.toast': Spec<{ message: string; action?: Toast['action'] }>;
+  /** Opens a new issue in the public releases repository (shared/updates.ts). */
+  'app.reportIssue': Spec;
+
+  // Updates (features/updates.ts, docs/updates.md)
+  /** Asks the releases repository for its latest release now. */
+  'updates.check': Spec;
+  /**
+   * Gets the update found: downloads the zip to Downloads (macOS), lets
+   * Squirrel download it (Windows), or opens its release page (Linux).
+   */
+  'updates.download': Spec;
+  /** The update downloaded: shows the zip in Finder, or restarts into it (Windows). */
+  'updates.install': Spec;
+  /** Opens the release page of the version running. */
+  'updates.openReleaseNotes': Spec;
   /**
    * A window saw the connection come back (its `online` event; main has no
    * event of its own): refresh what went stale, send waiting changes.
@@ -919,7 +935,6 @@ export interface CommandMap {
   'settings.removeAllData': Spec;
   'settings.showDatabase': Spec;
   'settings.showLogs': Spec;
-  'settings.checkForUpdates': Spec;
 
   // Attachments (features/attachments.ts): images show in the app, every
   // other file opens in Jira in the browser.
@@ -1063,6 +1078,27 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'app.toast': { host: 'main', title: 'Show Message' },
+  'app.reportIssue': {
+    host: 'main',
+    title: 'Report an Issue…',
+    palette: { section: 'app', keywords: 'bug feedback github problem' },
+  },
+  'updates.check': {
+    host: 'main',
+    title: 'Check for Updates…',
+    palette: { section: 'app', keywords: 'upgrade version new release' },
+  },
+  'updates.download': {
+    host: 'main',
+    title: 'Download Update',
+    palette: { section: 'app', keywords: 'upgrade version new release' },
+  },
+  'updates.install': { host: 'main', title: 'Install Update' },
+  'updates.openReleaseNotes': {
+    host: 'main',
+    title: 'Release Notes',
+    palette: { section: 'app', keywords: 'changelog version what’s new' },
+  },
   'app.redo': {
     host: 'main',
     title: 'Redo',
@@ -2235,7 +2271,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'settings.showDatabase': { host: 'main', title: 'Show Database in Finder' },
   'settings.showLogs': { host: 'main', title: 'Show Logs in Finder' },
-  'settings.checkForUpdates': { host: 'main', title: 'Check for Updates' },
   'attachments.openInJira': { host: 'main', title: 'Open Attachment in Jira' },
   'attachments.clearOld': {
     host: 'main',

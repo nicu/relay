@@ -6,6 +6,7 @@ import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
 import { MakerDeb } from '@electron-forge/maker-deb';
 import { MakerRpm } from '@electron-forge/maker-rpm';
+import { PublisherGitHub } from '@electron-forge/publisher-github';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-natives';
@@ -103,6 +104,19 @@ const config: ForgeConfig = {
     new MakerZIP({}, ['darwin']),
     new MakerRpm({ options: { icon: 'assets/icons/icon.png' } }),
     new MakerDeb({ options: { icon: 'assets/icons/icon.png' } }),
+  ],
+  // `npm run publish` uploads what `make` built to a draft release of the
+  // public releases repository (no source there, only releases and issues;
+  // docs/updates.md). Publishing the draft is what reaches users: the app
+  // reads the latest published release. Needs GITHUB_TOKEN with write access
+  // to that repository.
+  publishers: [
+    new PublisherGitHub({
+      // RELEASES_REPO in src/shared/updates.ts, which the app checks.
+      repository: { owner: 'nicu', name: 'relay-releases' },
+      draft: true,
+      prerelease: false,
+    }),
   ],
   plugins: [
     // Native .node binaries can't load from inside the asar archive.

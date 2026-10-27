@@ -16,6 +16,7 @@ import type { Preferences } from './settings';
 import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
 import type { Toast, UndoState } from './undo';
+import type { UpdateStatus } from './updates';
 
 /**
  * Fetch Everything's phases, in the order they run: the sidebar's epics'
@@ -90,6 +91,8 @@ export interface StoreMap {
   'inbox.display': InboxDisplay;
   /** What Undo / Redo would do now (menus, ⌘K). */
   'app.undo': UndoState;
+  /** The releases repository's latest release and getting it (docs/updates.md). */
+  'app.update': UpdateStatus;
   /** The transient message at the bottom of the window, if any. */
   'app.toast': Toast | null;
   /**

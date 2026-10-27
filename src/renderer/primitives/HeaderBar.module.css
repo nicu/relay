@@ -38,21 +38,18 @@
 }
 
 /* The tabs keep their width while actions can still fold; then they
-   scroll sideways. */
+   scroll sideways, fading at the edges. */
 .tabs {
+  composes: scroll from './scrollStrip.module.css';
   display: flex;
   flex: none;
   align-items: center;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
-.tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.squeezed .tabs {
+/* No actions after them (nothing to fold first): they give way at once. */
+.squeezed .tabs,
+.tabs:last-child {
   flex-shrink: 1;
 }
 

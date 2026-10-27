@@ -161,6 +161,8 @@ export function InboxPageContainer() {
         void runCommand('issue.open', { key });
         return;
       }
+      // Shown under Unread too, as an item read on this visit is.
+      setReadHere((ids) => new Set(ids).add(item.id));
       setCursor({ current: item.id, snoozeMenu: false });
       void runCommand('view.showInspector', undefined);
     },
@@ -231,6 +233,17 @@ export function InboxPageContainer() {
     checkedStart.current = true;
     if (cursor.current === null || gone) setCursor({ current: order[0] });
   }, [cursor.current, order.join()]);
+  // The open item is always a shown row: one the filter hides (Unread)
+  // moves the cursor to the first row, or to nothing when none show, so the
+  // panel never shows an item the list doesn't.
+  const shown =
+    cursor.current === null ||
+    items.some((item) => item.id === cursor.current) ||
+    (showSnoozed && snoozed.some((item) => item.id === cursor.current));
+  useEffect(() => {
+    if (!inbox.data || shown) return;
+    setCursor({ current: order[0] ?? null, snoozeMenu: false });
+  }, [inbox.data, shown]);
   const currentItem = all.find((item) => item.id === cursor.current);
   // Arriving at an item marks it read; marking it unread while on it sticks.
   useEffect(() => {

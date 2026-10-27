@@ -410,7 +410,10 @@ export function WindowFrameContainer() {
   // ⌘J with the side panel hidden: it opens on the
   // Assistant. While it shows, `SidePanelSwitchContainer` handles it.
   const switchedPanel =
-    !!pageIssue || navigation.activeId === 'needs-me' || issuesPage;
+    !!pageIssue ||
+    navigation.activeId === 'needs-me' ||
+    issuesPage ||
+    navigation.activeId === 'rules';
   // `issue.openConversation` with the side panel hidden: the panel it opens
   // shows this scope, so it takes the request instead of opening the issue.
   useConversationTab(

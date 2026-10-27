@@ -78,11 +78,17 @@ export function ConversationComposerContainer({
   const mentions = useMentions();
   const [{ about }, setScope] = useNewChatScope();
   const id = place.detail?.conversation.id;
+  // A general chat about this, not made yet (a rule's, beside it).
+  const scope =
+    !place.detail && !place.issueKey && 'scope' in place
+      ? place.scope
+      : undefined;
   // A chat not started yet, about nothing but what `#` picks.
-  const newChat = !place.detail && !place.issueKey;
+  const newChat = !place.detail && !place.issueKey && !scope;
   const turn = conversationTurn(turns, place);
   // An issue's box stays the same once its conversation starts.
-  const owner = place.issueKey ?? id ?? '';
+  const owner =
+    place.issueKey ?? id ?? (scope ? `scope:${JSON.stringify(scope)}` : '');
   const [draft, setDraft] = useComposerDraft(owner);
   const editor = useRef<RichTextEditorHandle>(null);
   const adf = draft ? editorToAdf(draft) : null;
@@ -110,6 +116,10 @@ export function ConversationComposerContainer({
         issueKey: place.issueKey,
         text,
       }).then((made) => started(made?.conversationId));
+    } else if (scope) {
+      void runCommand('assistant.startConversation', { scope, text }).then(
+        (made) => started(made?.conversationId),
+      );
     } else void startNewChat({ text }).then(started);
   };
   const stop = () => {
@@ -199,7 +209,12 @@ export function ConversationComposerContainer({
   );
 
   const subject =
-    place.issueKey ?? (newChat && about.kind !== 'myWork' ? about.key : null);
+    place.subject ??
+    (place.issueKey
+      ? keyInText(place.issueKey)
+      : newChat && about.kind !== 'myWork'
+        ? keyInText(about.key)
+        : null);
   return (
     <ConversationComposerPresenter
       shortcut={bindingLabel('Mod+Enter', platform)}
@@ -235,7 +250,7 @@ export function ConversationComposerContainer({
           initial={draft ?? adfToEditor(null)}
           placeholder={
             subject
-              ? `Ask about ${keyInText(subject)}…`
+              ? `Ask about ${subject}…`
               : newChat
                 ? 'Ask about your Jira work…'
                 : 'Ask a follow-up…'

@@ -1,5 +1,5 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
-import { ISSUE_KEY_SOURCE } from '../../shared/issue-key';
+import { ISSUE_KEY_SOURCE, isIssueKey } from '../../shared/issue-key';
 import {
   inlineText,
   isSafeUrl,
@@ -152,7 +152,17 @@ export function MarkdownPresenter({
         case 'break':
           return <br key={index} />;
         case 'code':
-          return <ProseCode key={index}>{node.text}</ProseCode>;
+          // A key in backticks (models often write `PAY-12`) is still a key.
+          return isIssueKey(node.text) ? (
+            <LinkedTextPresenter
+              key={index}
+              text={node.text}
+              linkFor={linkFor}
+              issueRef={issueRef}
+            />
+          ) : (
+            <ProseCode key={index}>{node.text}</ProseCode>
+          );
         case 'strong':
           return <ProseStrong key={index}>{inline(node.children)}</ProseStrong>;
         case 'em':

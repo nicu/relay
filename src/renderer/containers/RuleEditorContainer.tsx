@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { RuleEntry } from '../../shared/data/rules';
 import type { Rule } from '../../shared/rules/model';
 import { saveImpactKeys, saveImpactText } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
 import { useSaveImpact } from '../data/useSaveImpact';
+import { ruleScope } from '../hooks/useAssistantSide';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useLocalUndo } from '../hooks/useLocalUndo';
 import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
@@ -26,10 +27,15 @@ import { useRulesCursor } from '../hooks/useRulesCursor';
 import { RuleFormContainer } from './RuleFormContainer';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { Loader } from '../primitives';
+import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 
 const SAVED_FLASH = 1500;
 
-/** The right panel on the Rules page: the open rule's editor. */
+/**
+ * The right panel on the Rules page: the open rule's editor, under the
+ * side panel's switch (`Rule · ✦ Assistant`, docs/ui-structure.md ›
+ * Switched side panels); the Assistant side is the rule's chats.
+ */
 export function RuleEditorContainer() {
   const cursor = useRulesCursor();
   const rules = useRules();
@@ -48,11 +54,20 @@ export function RuleEditorContainer() {
     );
   }
   return (
-    <RuleEditor
-      key={entry.rule.id}
-      entry={entry}
-      all={all}
-      focusEditor={cursor.focusEditor}
+    <SidePanelSwitchContainer
+      firstLabel="Rule"
+      scope={ruleScope(entry.rule.id)}
+      // Another rule opened: its editor, not the Assistant.
+      reset={entry.rule.id}
+      details={(sideSwitch) => (
+        <RuleEditor
+          key={entry.rule.id}
+          entry={entry}
+          all={all}
+          focusEditor={cursor.focusEditor}
+          sideSwitch={sideSwitch}
+        />
+      )}
     />
   );
 }
@@ -61,10 +76,13 @@ function RuleEditor({
   entry,
   all,
   focusEditor,
+  sideSwitch,
 }: {
   entry: RuleEntry;
   all: RuleEntry[];
   focusEditor: number;
+  /** The side panel's switch, for the header. */
+  sideSwitch: ReactNode;
 }) {
   const { shortcutFor } = usePlatform();
   const save = useMutation('ruleSave');
@@ -121,7 +139,14 @@ function RuleEditor({
     <DetailPanelLayout
       name="rule-editor"
       onKeyDown={keepDeleteInTextFields}
-      header={<EditorHeaderPresenter icon="rule" title="Rule" saved={saved} />}
+      header={
+        <EditorHeaderPresenter
+          icon="rule"
+          title="Rule"
+          saved={saved}
+          sideSwitch={sideSwitch}
+        />
+      }
       body={
         <RuleFormContainer
           rule={draft}

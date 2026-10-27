@@ -134,7 +134,8 @@ export interface InboxAsk {
   /**
    * Ask the Assistant: a draft waiting in a conversation, "Test instructions
    * ready to review". Clears itself once the draft is posted, saved or
-   * discarded. Opening the item opens the conversation.
+   * discarded; a note's answer ("Standup notes ready") only on Done.
+   * Opening the item opens the conversation.
    */
   review?: InboxReview;
 }

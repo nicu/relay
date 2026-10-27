@@ -1,6 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { chatState } from '../../shared/assistant';
-import type { ConversationDetail } from '../../shared/conversations';
+import {
+  RULE_QUESTIONS,
+  type Conversation,
+  type ConversationDetail,
+  type ConversationScope,
+} from '../../shared/conversations';
 import { formatAge } from '../../shared/format';
 import {
   useConversation,
@@ -9,8 +14,10 @@ import {
 } from '../data/useConversations';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
+import { useRules } from '../data/useRules';
 import {
   clearChosenChat,
+  scopeIssueOf,
   showInSidebar,
   showNewChat,
   showSide,
@@ -42,9 +49,10 @@ import {
  * the chat (its starter cards while empty), and its composer. It shows the
  * chat picked for the issue (History, Move to sidebar, New chat), the same
  * in every view that selects it, else the issue's newest; a general chat
- * moved here shows until the selection changes. The chat and its box are
- * the ones the
- * Assistant page draws. Handles `assistant.history`,
+ * moved here shows until the selection changes. A rule (the Rules page)
+ * has its own chats the same way: general ones scoped to it, started by a
+ * question or one of `RULE_QUESTIONS`. The chat and its box are the ones
+ * the Assistant page draws. Handles `assistant.history`,
  * `assistant.newSidebarChat`, `assistant.deleteSidebarChat`,
  * `assistant.openInMain` and, through
  * `useAssistantRecipes`, `assistant.recipes` (`/` in the box, ⌘K).
@@ -58,8 +66,18 @@ export function AssistantSidebarContainer({
   sideSwitch: ReactNode;
 }) {
   const key = scope.key;
+  const issueKey = scopeIssueOf(scope);
+  const ruleId = scope.kind === 'rule' ? scope.ruleId : undefined;
+  const rule = useRules().data?.rules.find(
+    (entry) => entry.rule.id === ruleId,
+  )?.rule;
+  // A rule's chats are general ones scoped to it.
+  const ruleChat: ConversationScope | undefined = ruleId
+    ? { kind: 'rule', id: ruleId }
+    : undefined;
   const { shortcutFor } = usePlatform();
-  const chats = useConversations({ issueKey: key }).data ?? [];
+  const chats =
+    useConversations(ruleId ? { ruleId } : { issueKey: key }).data ?? [];
   const now = useNow(60_000);
 
   // The chat shown: a general one moved beside the selection, else the
@@ -72,7 +90,11 @@ export function AssistantSidebarContainer({
         ? { conversationId: side.chats[key] }
         : null;
   const fresh = !!pick && pick.conversationId === null;
-  const latest = useIssueConversation(key);
+  const latestOfIssue = useIssueConversation(issueKey ?? '');
+  const latestOfRule = useConversation(
+    ruleId ? (chats[0]?.conversation.id ?? '') : '',
+  );
+  const latest = ruleId ? latestOfRule : latestOfIssue;
   const picked = useConversation(pick?.conversationId ?? '');
   const pickGone =
     !!pick?.conversationId && picked.status === 'ready' && !picked.data;
@@ -96,30 +118,75 @@ export function AssistantSidebarContainer({
     if (pickGone) clearChosenChat(key);
   }, [pickGone, key]);
 
+  // A rule's chat names the rule; one moved here about something else
+  // doesn't.
+  const ofRule = (c: Conversation | undefined) =>
+    !c || (c.scope?.kind === 'rule' && c.scope.id === ruleId);
+  const subject = rule && ofRule(conversation) ? `“${rule.name}”` : undefined;
   const place: ConversationPlace = conversation?.issueKey
     ? { issueKey: conversation.issueKey, detail }
     : detail
-      ? { issueKey: undefined, detail }
-      : {
-          issueKey: key,
-          detail: null,
-          // Picked but not loaded yet: that chat's turn, not the issue's.
-          conversationId: pick?.conversationId ?? undefined,
-          fresh,
-        };
-  // A chat started here (a new one, or the issue's first) stays shown.
+      ? { issueKey: undefined, detail, subject }
+      : ruleChat
+        ? {
+            issueKey: undefined,
+            detail: null,
+            scope: ruleChat,
+            conversationId: pick?.conversationId ?? undefined,
+            fresh,
+            subject,
+          }
+        : {
+            issueKey: key,
+            detail: null,
+            // Picked but not loaded yet: that chat's turn, not the issue's.
+            conversationId: pick?.conversationId ?? undefined,
+            fresh,
+          };
+  // A chat started here (a new one, the issue's or the rule's first) stays
+  // shown.
   const keepShown = (id: string) => {
-    if (fresh) showInSidebar(id, key);
+    if (fresh || (ruleChat && !detail)) showInSidebar(id, key);
   };
 
   // Recipes: the empty chat's starter cards, and `/` for every one; each
   // runs in the chat shown (a new chat starts with it).
   const recipes = useAssistantRecipes({
-    place: scope.kind === 'inboxItem' ? 'inbox' : 'issue',
-    issueKey: key,
+    place:
+      scope.kind === 'inboxItem'
+        ? 'inbox'
+        : scope.kind === 'rule'
+          ? 'general'
+          : 'issue',
+    issueKey,
     conversation,
     onStarted: keepShown,
+    // A rule's first chat starts with the recipe, scoped to the rule.
+    start: ruleChat
+      ? (recipeId) =>
+          void runCommand('assistant.startConversation', {
+            scope: ruleChat,
+            recipeId,
+          }).then((made) => made && keepShown(made.conversationId))
+      : undefined,
   });
+  // A rule's starters are its questions, asked as written.
+  const askRule = (questionId: string) => {
+    const text = RULE_QUESTIONS.find((q) => q.id === questionId)?.name;
+    if (!text || !ruleChat) return;
+    if (conversation) {
+      void runCommand('assistant.send', {
+        conversationId: conversation.id,
+        text,
+      });
+      return;
+    }
+    void runCommand('assistant.startConversation', {
+      scope: ruleChat,
+      text,
+    }).then((made) => made && keepShown(made.conversationId));
+  };
+  const starters = ruleChat ? [...RULE_QUESTIONS] : recipes.starters;
 
   // History: this issue's chats, each with its state; the pick shows here.
   const turns = useStore('assistant.turns');
@@ -128,9 +195,10 @@ export function AssistantSidebarContainer({
     return state && <ChatStatePresenter state={state} />;
   };
   const history = useMenuButton();
+  const chatsOn = `Chats on ${issueKey ?? (rule ? `“${rule.name}”` : 'this rule')}`;
   useCommandHandler('assistant.history', () => {
     const entries: MenuEntry[] = [
-      { header: `Chats on ${key}` },
+      { header: chatsOn },
       ...chats.map((chat): MenuEntry => ({
         label: chat.conversation.title || 'Untitled chat',
         meta: formatAge(chat.last?.at ?? chat.conversation.updatedAt, now),
@@ -144,7 +212,7 @@ export function AssistantSidebarContainer({
         run: () => void runCommand('assistant.newSidebarChat', undefined),
       },
     ];
-    void history.show(entries, { label: `Chats on ${key}` });
+    void history.show(entries, { label: chatsOn });
   });
   useCommandHandler('assistant.newSidebarChat', () => showNewChat(key));
   // The toolbar's Delete: the chat shown goes (an undo step) and the next
@@ -173,7 +241,7 @@ export function AssistantSidebarContainer({
   );
 
   // The toolbar's issue: its type leads the key.
-  const toolbarKey = conversation ? conversation.issueKey : key;
+  const toolbarKey = conversation ? conversation.issueKey : issueKey;
   const toolbarIssue = useIssueDetails(toolbarKey ?? '').data?.issue;
 
   return (
@@ -184,6 +252,7 @@ export function AssistantSidebarContainer({
         <AssistantToolbarPresenter
           issueKey={toolbarKey}
           type={issueTypeView(toolbarIssue?.type)}
+          ruleName={subject && rule?.name}
           title={(!fresh && conversation?.title) || 'new chat'}
           newChatShortcut={shortcutFor('assistant.newSidebarChat')}
           onNewChat={() =>
@@ -208,8 +277,8 @@ export function AssistantSidebarContainer({
       messages={
         <ConversationContainer
           {...place}
-          starters={recipes.starters}
-          onStarter={recipes.run}
+          starters={starters}
+          onStarter={ruleChat ? askRule : recipes.run}
         />
       }
       composer={

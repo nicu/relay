@@ -41,6 +41,7 @@ const aboutKey = (c: Conversation) =>
 export function listConversations(
   repo: ConversationsRepository,
   filter: ConversationFilter = {},
+  ruleNames: ReadonlyMap<string, string> = new Map(),
 ): ConversationSummary[] {
   let list = repo.all();
   if (filter.kind === 'issue') list = list.filter((c) => c.issueKey);
@@ -51,12 +52,20 @@ export function listConversations(
   if (filter.issueKey) {
     list = list.filter((c) => c.issueKey === filter.issueKey);
   }
+  if (filter.ruleId) {
+    list = list.filter(
+      (c) => c.scope?.kind === 'rule' && c.scope.id === filter.ruleId,
+    );
+  }
   const issues = repo.issueSummaries(
     list.flatMap((c) => {
       const key = aboutKey(c);
       return key ? [key] : [];
     }),
   );
+  // A rule chat's rule, by name (gone: none).
+  const ruleName = (c: Conversation) =>
+    c.scope?.kind === 'rule' ? ruleNames.get(c.scope.id) : undefined;
   const text = filter.text?.trim().toLowerCase();
   if (text) {
     const inMessages = repo.matchingMessages(text);
@@ -65,6 +74,7 @@ export function listConversations(
       return (
         inMessages.has(c.id) ||
         c.title.toLowerCase().includes(text) ||
+        ruleName(c)?.toLowerCase().includes(text) ||
         key?.toLowerCase().includes(text) ||
         (key && issues.get(key)?.summary.toLowerCase().includes(text))
       );
@@ -76,6 +86,7 @@ export function listConversations(
     const newest = last.get(conversation.id);
     const key = aboutKey(conversation);
     const issue = key ? issues.get(key) : undefined;
+    const rule = ruleName(conversation);
     return {
       conversation,
       group: conversationGroup(
@@ -83,6 +94,7 @@ export function listConversations(
         conversation.issueKey ? issue?.type : undefined,
       ),
       ...(issue ? { issueSummary: issue.summary, issueType: issue.type } : {}),
+      ...(rule !== undefined ? { ruleName: rule } : {}),
       ...(newest ? { last: { ...newest, text: shorten(newest.text) } } : {}),
       hasDraft: drafts.has(conversation.id),
     };
@@ -102,13 +114,25 @@ export function conversationDetail(
 
 export function createConversationQueries(deps: {
   db: Database;
-  /** For the list's issue summaries and search (read from the issues table instead). */
-  queries: () => Pick<Queries, 'issueDetails'>;
+  /**
+   * For the list's issue summaries and search (read from the issues table
+   * instead), and rule chats' rule names.
+   */
+  queries: () => Pick<Queries, 'issueDetails' | 'rules'>;
 }): ConversationQueries {
   const repo = createConversationsRepository(deps.db);
   return {
     conversations: ({ filter }) => ({
-      data: listConversations(repo, filter),
+      data: listConversations(
+        repo,
+        filter,
+        new Map(
+          deps
+            .queries()
+            .rules({})
+            .data.rules.map(({ rule }) => [rule.id, rule.name]),
+        ),
+      ),
       syncedAt: null,
     }),
     turnTimings: ({ limit }) => ({

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useConversation } from '../data/useConversations';
 import { useMutation } from '../data/useMutation';
+import { clearRuleDraft } from '../hooks/useRuleDrafts';
 import { useRules } from '../data/useRules';
 import { runCommand } from '../hooks/useCommands';
 import { RuleCardPresenter } from '../presenters/RuleCardPresenter';
@@ -52,7 +53,10 @@ export function RuleCardContainer({
       }
       onCreate={() =>
         void (proposal.replaces && saved
-          ? save.run({ rule, apply: applying })
+          ? // Saved over: the editor shows it, not an older unsaved edit.
+            save
+              .run({ rule, apply: applying })
+              .then(() => clearRuleDraft(rule.id))
           : create.run({ rule, apply: applying }))
       }
       onEdit={() => void runCommand('rules.openDraft', { rule })}

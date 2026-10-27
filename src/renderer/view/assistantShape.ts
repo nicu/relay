@@ -62,6 +62,8 @@ export function scopeLabel(scope: ConversationScope | undefined): string {
       return scope.name ? `Sprint ${scope.name}` : 'Current sprint';
     case 'jql':
       return `JQL: ${scope.jql}`;
+    case 'rule':
+      return 'Rule';
     default:
       return 'General';
   }

@@ -100,6 +100,22 @@ export interface RunLogEntry {
   summary: RunSummary;
 }
 
+/**
+ * One rule's part of a logged run (query `ruleRuns`): the subjects it
+ * matched, with its trace. A run logs only the rules that matched, so a
+ * rule absent from a run didn't.
+ */
+export interface RuleRunEntry {
+  id: number;
+  at: number;
+  trigger: string;
+  source: string;
+  dryRun: boolean;
+  matches: (Pick<SubjectResult, 'subject' | 'title' | 'level'> & {
+    outcome: RuleOutcome;
+  })[];
+}
+
 /** "3 issues · 2 rules matched, 5 actions". */
 export function summaryText(summary: RunSummary) {
   return `${plural(summary.subjects, 'subject')} · ${plural(summary.matched, 'match', 'matches')}, ${plural(summary.actions, 'action')}${summary.skipped ? ` · ${summary.skipped} skipped` : ''}`;

@@ -33,6 +33,7 @@ import type { Recipe } from '../recipes';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
+import type { RuleRunEntry } from '../rules/run';
 import { topics, type Topic } from './topics';
 
 /**
@@ -122,6 +123,8 @@ export interface QueryMap {
   findIssues: Spec<{ text: string; limit?: number }, Issue[]>;
   /** Every rule in list order, with match counts (Keep history for), and recent runs. */
   rules: Spec<Record<string, never>, RulesData>;
+  /** The newest applied runs one rule matched in, newest first (a rule chat's context). */
+  ruleRuns: Spec<{ id: string; limit?: number }, RuleRunEntry[]>;
   /** One rule's matches within Keep history for, newest first. */
   /** What re-sorting stored events with the current rules would change. */
   /** Statuses of the projects the user has issues in. */
@@ -296,6 +299,7 @@ export const QUERY_TOPICS: {
   searchIssues: () => topics.search(),
   findIssues: () => topics.search(),
   rules: () => topics.rules(),
+  ruleRuns: () => topics.rules(),
   projectStatuses: () => topics.statuses(),
   notifications: () => topics.notifications(),
   issueActivity: () => topics.inbox(),

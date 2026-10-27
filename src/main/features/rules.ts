@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BrowserWindow, dialog, Notification } from 'electron';
+import { BrowserWindow, dialog, Notification, powerMonitor } from 'electron';
 import type { AssistantTurn } from '../../shared/assistant';
 import type { RulesImportPreview } from '../../shared/commands';
 import { RULE_SCOPE } from '../../shared/data/queries';
@@ -15,7 +15,7 @@ import {
 import type { AppContext } from '../core/context';
 import { fetchProjectStatuses } from '../jira/statuses';
 import { handleRuleAgent } from '../rules/agent';
-import { holdReason, type HeldNotification } from '../rules/hold';
+import { holdReason, nextRelease, type HeldNotification } from '../rules/hold';
 import type { PendingNotification } from '../rules/service';
 import type { InboxFeature } from './inbox';
 import type { IssueData } from './issues';
@@ -23,8 +23,11 @@ import type { JiraService } from './jira-connection';
 
 /** A project's statuses are read again after this long (they rarely change). */
 const STATUSES_FRESH_FOR = 60 * 60_000;
-/** How often the scheduler looks for due summary rules (and held notifications). */
-const TICK = 30_000;
+/**
+ * The scheduler's longest sleep: a backstop for what moves a slot without
+ * telling it (the clock or time zone changing, a timer late after sleep).
+ */
+const MAX_SLEEP = 60 * 60_000;
 /** macOS system sound for Settings → Sound "Subtle". */
 const SUBTLE_SOUND = 'Tink';
 /** A slot older than this when first noticed was missed while the app was closed. */
@@ -38,6 +41,20 @@ export function lastSlot(days: number[], at: string, now: number) {
     date.setDate(date.getDate() - back);
     date.setHours(hours, minutes, 0, 0);
     if (days.includes(date.getDay()) && date.getTime() <= now) {
+      return date.getTime();
+    }
+  }
+  return null;
+}
+
+/** The first time after `now` that a summary rule's slot comes. */
+export function nextSlot(days: number[], at: string, now: number) {
+  const [hours, minutes] = at.split(':').map(Number);
+  for (let ahead = 0; ahead <= 7; ahead++) {
+    const date = new Date(now);
+    date.setDate(date.getDate() + ahead);
+    date.setHours(hours, minutes, 0, 0);
+    if (days.includes(date.getDay()) && date.getTime() > now) {
       return date.getTime();
     }
   }
@@ -126,6 +143,8 @@ export function registerRules(
         reason,
       }));
       settings.set('notifications.held', [...held(), ...waiting]);
+      // The scheduler wakes when the hold may lift.
+      setImmediate(wake);
       return;
     }
     show(batch);
@@ -322,11 +341,12 @@ export function registerRules(
   );
 
   // The scheduler: due summary rules run together; slots missed while the
-  // app was closed merge into one catch-up run.
+  // app was closed (or the computer slept) merge into one catch-up run.
   const tick = () => {
     if (!settings.get('jira.account')) return;
     const now = Date.now();
-    const last = { ...settings.get('rules.lastScheduled') };
+    const stored = settings.get('rules.lastScheduled') ?? {};
+    const last = { ...stored };
     const due: string[] = [];
     let late = false;
     const list = rules.list();
@@ -356,7 +376,9 @@ export function registerRules(
         last[rule.id] = now;
       }
     }
-    settings.set('rules.lastScheduled', last);
+    if (JSON.stringify(last) !== JSON.stringify(stored)) {
+      settings.set('rules.lastScheduled', last);
+    }
     if (due.length === 0) return;
     rulesService.run({
       trigger: 'schedule',
@@ -366,12 +388,35 @@ export function registerRules(
     });
     sync.changed([topics.rules(), topics.inbox()]);
   };
-  tick();
-  releaseHeld();
-  setInterval(() => {
+  // One timer, set for the next thing due: the earliest summary slot, or
+  // the moment held notifications may show. Waking, the system resuming or
+  // unlocking, and rules, preferences or the connection changing all check
+  // what is due now and set it again.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const wake = () => {
+    clearTimeout(timer);
     tick();
     releaseHeld();
-  }, TICK);
+    const now = Date.now();
+    let next = now + MAX_SLEEP;
+    for (const rule of rules.list()) {
+      if (!rule.enabled || rule.when.kind !== 'summary') continue;
+      const slot = nextSlot(rule.when.days, rule.when.at, now);
+      if (slot !== null) next = Math.min(next, slot);
+    }
+    if (held().length > 0) {
+      const release = nextRelease(context.stores.get('app.preferences'), now);
+      if (release !== null) next = Math.min(next, release);
+    }
+    timer = setTimeout(wake, next - now);
+  };
+  wake();
+  powerMonitor.on('resume', wake);
+  powerMonitor.on('unlock-screen', wake);
+  // Deferred: a scheduled run itself announces `rules`.
+  sync.onChanged((changed) => {
+    if (changed.includes(topics.rules())) setImmediate(wake);
+  });
 
   // Ask the Assistant (docs/rules.md): a run's requests queue in the
   // background through the Assistant's own command, no window needed.
@@ -422,13 +467,14 @@ export function registerRules(
       reviewTurns(value as Record<string, AssistantTurn>);
       return;
     }
+    // Signed in or out: the scheduler starts or stops.
+    if (id === 'jira.connection') wake();
     if (id !== 'app.preferences') return;
     // Notifications turned off: what was waiting is only kept in history.
     if ((value as Preferences).notifyFor === 'off') {
       settings.delete('notifications.held');
-    } else {
-      // Quiet hours or the digest may have just been turned off.
-      releaseHeld();
     }
+    // Quiet hours or the digest may have just changed or been turned off.
+    wake();
   });
 }

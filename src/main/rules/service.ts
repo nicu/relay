@@ -773,14 +773,14 @@ export function createRulesService(deps: RulesServiceDeps) {
   };
 
   /**
-   * A rule's Assistant turn finished (store `assistant.turns`): its draft
-   * becomes an Inbox item that opens the conversation, and notifies. A
-   * failed one says so. Returns whether an item was added.
+   * A rule's Assistant turn finished (store `assistant.turns`): its draft,
+   * or its answer when the recipe writes a note, becomes an Inbox item that
+   * opens the conversation, and notifies. A failed one says so. Returns
+   * whether an item was added.
    */
   const reviewTurn = (turn: AssistantTurn): boolean => {
     if (turn.origin.kind === 'app') return false;
     if (turn.state !== 'done' && turn.state !== 'failed') return false;
-    if (turn.state === 'done' && !turn.drafts) return false;
     const { ruleId } = turn.origin;
     const id = `assistant:${turn.id}`;
     if (repo.asks().some((ask) => ask.id === id)) return false;
@@ -795,6 +795,7 @@ export function createRulesService(deps: RulesServiceDeps) {
     const scope = action?.do === 'assistant' ? action.scope : undefined;
     const at = turn.endedAt ?? now();
     const failed = turn.state === 'failed';
+    const note = !failed && !turn.drafts;
     repo.addAsk({
       id,
       ruleId,
@@ -811,6 +812,7 @@ export function createRulesService(deps: RulesServiceDeps) {
         ...(!turn.issueKey && scope ? { title: scopeText(scope) } : {}),
         ...(failed ? { error: turn.error ?? 'The Assistant failed' } : {}),
         ...(failed && turn.reason === 'no-change' ? { noChange: true } : {}),
+        ...(note ? { note: true } : {}),
       },
       createdAt: at,
       resolvedAt: null,
@@ -836,7 +838,9 @@ export function createRulesService(deps: RulesServiceDeps) {
             ? turn.reason === 'no-change'
               ? noChangeText(recipeName, turn.issueKey)
               : `${recipeName} failed: ${turn.error ?? 'the Assistant failed'}`
-            : `${recipeName} ready to review`,
+            : note
+              ? `${recipeName} ready`
+              : `${recipeName} ready to review`,
           issueKey: turn.issueKey,
           ruleId,
         },

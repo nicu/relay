@@ -47,7 +47,8 @@ export const historyGroupKey = (group: ConversationGroup) => `group:${group}`;
 
 /**
  * A chat as its history row draws it: an issue's or epic's chat leads with
- * its key and the issue's summary; a general one with its title.
+ * its key and the issue's summary; a rule's is the rule's name; a general
+ * one its title.
  */
 export function historyRow(
   summary: ConversationSummary,
@@ -63,7 +64,11 @@ export function historyRow(
   return {
     ...row,
     issueKey: key,
-    title: titled ? summary.issueSummary! : row.title,
+    title: titled
+      ? summary.issueSummary!
+      : summary.group === 'rules' && summary.ruleName
+        ? summary.ruleName
+        : row.title,
     group: summary.group,
     type:
       summary.group === 'epics'

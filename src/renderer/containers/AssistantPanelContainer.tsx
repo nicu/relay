@@ -4,6 +4,8 @@ import type {
   ConversationScope,
 } from '../../shared/conversations';
 import type { Issue, IssueRef } from '../../shared/data/models';
+import { formatAge } from '../../shared/format';
+import { ruleSentence } from '../../shared/rules/text';
 import { epicView, statusKind } from '../../shared/workflow';
 import {
   useEpicsProgress,
@@ -13,6 +15,7 @@ import { useConversation } from '../data/useConversations';
 import { useIssueFieldAssistant } from '../data/useFieldAssistant';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useIssueRichFields } from '../data/useRichFields';
+import { useRuleRuns, useRules } from '../data/useRules';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { useConversationCursor } from '../hooks/useConversationCursor';
@@ -26,6 +29,7 @@ import {
   AssistantContextHeaderPresenter,
   ContextIssueCardPresenter,
   ContextListPresenter,
+  ContextRuleCardPresenter,
   EpicProgressRowPresenter,
   FieldStateRowPresenter,
   type ContextScopeView,
@@ -73,6 +77,8 @@ function openScope(scope: ConversationScope | undefined) {
         : undefined;
     case 'myWork':
       return () => void runCommand('nav.myWork', undefined);
+    case 'rule':
+      return () => void runCommand('rules.edit', { id: scope.id });
     default:
       return undefined;
   }
@@ -82,7 +88,8 @@ function openScope(scope: ConversationScope | undefined) {
  * The Assistant page's right panel: the open chat's context, under
  * `Context` and a toolbar row with its scope, Open and Hide. An issue
  * chat: its issue, its text fields' state, and what the answers read from
- * code. A general chat: the issues and epics its answers mention. A new
+ * code. A general chat: the issues and epics its answers mention (a
+ * rule's: the rule first, its sentence and when it last matched). A new
  * chat: the recently open issues to @-mention.
  */
 export function AssistantPanelContainer() {
@@ -259,13 +266,38 @@ function GeneralChatContext({ detail }: { detail: ConversationDetail }) {
     };
   });
 
-  const label = scopeLabel(conversation.scope);
+  const scope = conversation.scope;
+  const rule = useRules().data?.rules.find(
+    (entry) => scope?.kind === 'rule' && entry.rule.id === scope.id,
+  )?.rule;
+  const lastRun = useRuleRuns(scope?.kind === 'rule' ? scope.id : '').data?.[0];
+  const now = useNow(60_000);
+  const label = rule ? rule.name : scopeLabel(scope);
   return (
     <ContextColumn
       scope={{ label }}
-      onOpen={openScope(conversation.scope)}
+      onOpen={openScope(scope)}
       openLabel={`Open ${label}`}
     >
+      {rule && (
+        <ContextRuleCardPresenter
+          rule={{
+            name: rule.name,
+            tokens: ruleSentence(rule),
+            enabled: rule.enabled,
+            lastMatched: lastRun
+              ? `Last matched · ${formatAge(lastRun.at, now)}`
+              : 'No match in the runs kept',
+          }}
+        />
+      )}
+      {scope?.kind === 'rule' && !rule && (
+        <ContextListPresenter
+          title="Rule"
+          list={null}
+          hint="This rule was deleted."
+        />
+      )}
       {mentioned.length > 0 && (
         <ContextListPresenter
           title="Mentioned"

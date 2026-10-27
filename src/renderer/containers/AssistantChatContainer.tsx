@@ -2,6 +2,7 @@ import type { ConversationSummary } from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
 import { useAssistantRecipes } from '../hooks/useAssistantRecipes';
 import {
+  ruleScope,
   showInSidebar,
   showNewChat,
   showSide,
@@ -59,15 +60,27 @@ export function AssistantChatContainer({
   const detail = id ? (read.data ?? null) : null;
   const view = summary && historyRow(summary, 0);
   const key = view?.issueKey;
+  const scope = detail?.conversation.scope;
+  const ruleId = scope?.kind === 'rule' ? scope.id : undefined;
   const place: ConversationPlace = detail?.conversation.issueKey
     ? { issueKey: detail.conversation.issueKey, detail }
-    : { issueKey: undefined, detail };
+    : {
+        issueKey: undefined,
+        detail,
+        subject:
+          ruleId && summary?.ruleName ? `“${summary.ruleName}”` : undefined,
+      };
   const started = conversationStarted(turns, place);
 
-  // Back next to its issue (an epic's chat: the epic); a general chat goes
-  // back to the page it came from. A new chat about an issue or epic goes
-  // to its side panel, still new.
+  // Back next to its issue (an epic's chat: the epic); a rule's beside its
+  // rule; a general chat goes back to the page it came from. A new chat
+  // about an issue or epic goes to its side panel, still new.
   const moveToSidebar = () => {
+    if (id && ruleId) {
+      showInSidebar(id, ruleScope(ruleId).key);
+      void runCommand('rules.edit', { id: ruleId });
+      return;
+    }
     const beside = id ? key : about.kind === 'myWork' ? undefined : about.key;
     if (id) showInSidebar(id, key ?? null);
     else if (beside) showNewChat(beside);
@@ -95,7 +108,8 @@ export function AssistantChatContainer({
     <ConversationHeaderPresenter
       title={view?.title ?? 'New chat'}
       issueKey={key}
-      type={view?.type}
+      type={ruleId ? undefined : view?.type}
+      icon={ruleId ? 'rule' : undefined}
       keyLink={key ? linkFor(key) : undefined}
       onNew={() => void runCommand('assistant.newConversation', undefined)}
       newShortcut={shortcutFor('assistant.newConversation')}

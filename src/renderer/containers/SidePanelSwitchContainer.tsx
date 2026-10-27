@@ -4,6 +4,7 @@ import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useConversationTab } from '../hooks/useConversationCursor';
 import {
   clearChosenChat,
+  scopeIssueOf,
   showSide,
   useAssistantSide,
   type AssistantScope,
@@ -26,7 +27,8 @@ const DETAILS = 'details';
  * rail (`Details`), Inbox's item and My work's issue (`Issue`), an epic
  * page's panel (`Epic · PAY-776`, its `panes`). `details` draws the shown
  * pane with the switch first in its header (none while nothing is
- * selected); the Assistant side is the scope's chat. Until a model is set
+ * selected); the Assistant side is the scope's chat. The Rules page's
+ * editor (`Rule`) is one too, its Assistant about the open rule. Until a model is set
  * up there is no Assistant side: the switch holds the first side's panes
  * only (none for one pane).
  *
@@ -44,7 +46,7 @@ export function SidePanelSwitchContainer({
   scope,
   details,
 }: {
-  firstLabel?: 'Details' | 'Issue';
+  firstLabel?: 'Details' | 'Issue' | 'Rule';
   /** The first side's panes; none: one pane, `firstLabel`. */
   panes?: readonly SegmentedOption<string>[];
   preferred?: string;
@@ -71,7 +73,7 @@ export function SidePanelSwitchContainer({
   }, [reset]);
   // `issue.openConversation` for the issue in scope shows the Assistant,
   // on the issue's newest chat (where `issue.runRecipe` runs).
-  useConversationTab(assistantOn ? (scope?.key ?? '') : '', () => {
+  useConversationTab(assistantOn ? (scopeIssueOf(scope) ?? '') : '', () => {
     clearChosenChat(scope?.key);
     showSide('assistant');
   });

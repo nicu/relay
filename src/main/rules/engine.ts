@@ -3,7 +3,7 @@
 // caller's (features/rules.ts), so dry runs and applied runs share one path.
 
 import type { TurnOrigin } from '../../shared/assistant';
-import type { ConversationScope } from '../../shared/conversations';
+import type { WorkScope } from '../../shared/conversations';
 import { plural } from '../../shared/format';
 import { JIRA_ACTIONS, type Action, type Rule } from '../../shared/rules/model';
 import type {
@@ -71,7 +71,7 @@ export interface AssistantRequest {
   /** Each matched issue's own run. */
   issueKey?: string;
   /** A general run, once per rule and run. */
-  scope?: ConversationScope;
+  scope?: WorkScope;
   origin: TurnOrigin;
 }
 
@@ -280,7 +280,7 @@ export function runRules(input: EngineInput): {
             subject.kind === 'day'
               ? { kind: 'schedule', ruleId: rule.id }
               : { kind: 'rule', ruleId: rule.id };
-          const scope: ConversationScope | undefined =
+          const scope: WorkScope | undefined =
             action.scope ??
             (subject.kind === 'day' ? { kind: 'myWork' } : undefined);
           const name = `“${action.recipeName}”`;
@@ -298,8 +298,8 @@ export function runRules(input: EngineInput): {
             out(
               doneStatus,
               dryRun
-                ? `Would draft ${name} on ${key}`
-                : `Drafting ${name}; it waits for you in Inbox`,
+                ? `Would ask for ${name} on ${key}`
+                : `Asked for ${name}; it waits for you in Inbox when ready`,
             );
             break;
           }
@@ -329,8 +329,8 @@ export function runRules(input: EngineInput): {
           out(
             doneStatus,
             dryRun
-              ? `Would draft ${name} for ${scopeText(request.scope!)}`
-              : `Drafting ${name}; it waits for you in Inbox`,
+              ? `Would ask for ${name} for ${scopeText(request.scope!)}`
+              : `Asked for ${name}; it waits for you in Inbox when ready`,
           );
           break;
         }
@@ -481,13 +481,16 @@ export function runRules(input: EngineInput): {
   }
 
   // Summary rules: once per rule, over the issues matching now. Nothing
-  // when none do, and every slot that has matches, not only the first.
+  // when none do, and every slot that has matches, not only the first. One
+  // with no If rows is a plain timer: its actions run at every slot, on no
+  // issues (a recipe on My work, a reminder).
   for (const rule of input.rules) {
     if (!runs(rule) || rule.when.kind !== 'summary') continue;
     evaluated++;
+    const timer = rule.if.conditions.length === 0;
     const traces: ConditionTrace[] = [];
     const matched: IssueFacts[] = [];
-    for (const issue of input.issues) {
+    for (const issue of timer ? [] : input.issues) {
       const { matched: hit, trace } = evaluate(
         rule,
         { kind: 'issue', issue },
@@ -511,7 +514,7 @@ export function runRules(input: EngineInput): {
       slot,
       keys: rule.then.some((a) => a.do === 'needs_me') ? keys : [],
     });
-    if (keys.length === 0) continue;
+    if (keys.length === 0 && !timer) continue;
     const outcome: RuleOutcome = {
       ruleId: rule.id,
       ruleName: rule.name,
@@ -531,14 +534,15 @@ export function runRules(input: EngineInput): {
         });
       switch (action.do) {
         case 'needs_me':
-          out(doneStatus);
+          if (timer) out('skipped', 'No issues matched');
+          else out(doneStatus);
           break;
         case 'notify':
           apply({
             kind: 'notify',
             title:
               fillPlaceholders(action.title, values).trim() ||
-              `${rule.name} · ${count}`,
+              (timer ? rule.name : `${rule.name} · ${count}`),
             body: action.body
               ? fillPlaceholders(action.body, values)
               : values.keys,
@@ -556,11 +560,15 @@ export function runRules(input: EngineInput): {
             break;
           }
           // One general run: its own scope, else the issues matched now.
-          const scope: ConversationScope =
+          const scope: WorkScope =
             action.scope &&
             !(action.scope.kind === 'issues' && action.scope.keys.length === 0)
               ? action.scope
               : { kind: 'issues', keys };
+          if (scope.kind === 'issues' && scope.keys.length === 0) {
+            out('skipped', 'No issues matched');
+            break;
+          }
           apply({
             kind: 'assistant',
             request: {
@@ -574,8 +582,8 @@ export function runRules(input: EngineInput): {
           out(
             doneStatus,
             dryRun
-              ? `Would draft “${action.recipeName}” for ${scopeText(scope)}`
-              : `Drafting “${action.recipeName}”; it waits for you in Inbox`,
+              ? `Would ask for “${action.recipeName}” for ${scopeText(scope)}`
+              : `Asked for “${action.recipeName}”; it waits for you in Inbox when ready`,
           );
           break;
         }
@@ -587,8 +595,8 @@ export function runRules(input: EngineInput): {
       effects.push({ kind: 'hit', ruleId: rule.id, subject: keys.join(', ') });
     }
     subjects.push({
-      subject: keys.join(', '),
-      title: `${rule.name} · ${count}`,
+      subject: timer ? rule.name : keys.join(', '),
+      title: timer ? rule.name : `${rule.name} · ${count}`,
       rules: [outcome],
     });
   }

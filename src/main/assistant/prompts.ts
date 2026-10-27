@@ -7,7 +7,10 @@
 import { isDraftIssueKey } from '../../shared/new-issue';
 import type { ConversationScope } from '../../shared/conversations';
 import type { DraftTarget, Recipe } from '../../shared/recipes';
-import { trimText } from './context';
+import { ruleSentence } from '../../shared/rules/text';
+import { summaryText } from '../../shared/rules/run';
+import { trimText, type RuleContext } from './context';
+import { when } from './lean';
 import type { IssueContext } from './protocol';
 import type { IssueCode } from './tools';
 
@@ -77,11 +80,16 @@ export function issueInstructions(
   ].join('\n\n');
 }
 
-/** The system prompt of a general conversation: role, rules, the scope. */
+/**
+ * The system prompt of a general conversation: role, rules, the scope. A
+ * rule chat's (scope `rule`) adds the rule and its runs (`rule`, null when
+ * it's gone).
+ */
 export function generalInstructions(
   scope: ConversationScope | undefined,
   withCode: boolean,
   writes = false,
+  rule?: RuleContext | null,
 ) {
   return [
     GENERAL_ROLE,
@@ -96,8 +104,62 @@ export function generalInstructions(
     RULES,
     RULE_STEPS,
     `# Scope\n${scopeText(scope)}`,
+    ...(scope?.kind === 'rule'
+      ? [RULE_CHAT, rule ? ruleSection(rule) : 'That rule no longer exists.']
+      : []),
     `Today is ${new Date().toISOString().slice(0, 10)}.`,
   ].join('\n\n');
+}
+
+/** A rule chat's steps: explain the rule, why it fired or didn't, change it. */
+const RULE_CHAT = `# This rule
+The user asks about one of their rules, shown below with the runs it matched in.
+- Explain it from its sentence and JSON, in plain words: what it catches, when it runs, what it does.
+- Why it fired or didn't: its When decides which runs look at it. "When something changes" runs on each new change from Jira; "while an issue is …" and "each workday" after each sync; "every … at …" at its days and time (trigger schedule, or catch-up when Relay was closed then). A disabled rule never runs. A rule above with Stop can take a change first. A run lists only the rules that matched, so a run without this rule means it didn't match; its conditions show what the engine saw when it did. rules_check this rule's JSON for what it would match now (its examples) and its warnings. Say only what these show; when they can't tell, say so.
+- To change it: rules_get it by its id, change only what the user asked for in that JSON (keep its id), rules_check it, then rules_propose it. The card saves over this rule once the user accepts; nothing changes before.`;
+
+/** The rule, as a sentence and as stored, and its recent runs. */
+function ruleSection({ rule, position, count, runs, latest }: RuleContext) {
+  const sentence = ruleSentence(rule)
+    .map((token) => token.text)
+    .join(' ');
+  const lines = [
+    `# Rule “${rule.name}” (id ${rule.id})`,
+    `${rule.enabled ? 'On' : 'Off'}. Number ${position} of ${count} in the list (rules run in list order).`,
+    sentence,
+    '',
+    '## As stored',
+    '```json',
+    JSON.stringify(rule),
+    '```',
+    '',
+    '## Runs it matched in (newest first)',
+  ];
+  if (runs.length === 0) lines.push('None in the runs Relay keeps.');
+  for (const run of runs) {
+    for (const match of run.matches) {
+      const actions = match.outcome.actions
+        .map(
+          (action) =>
+            `${action.label}: ${action.status}${action.reason ? ` (${action.reason})` : ''}`,
+        )
+        .join('; ');
+      const conditions = match.outcome.conditions
+        .map((c) => `${c.label} ${c.ok ? '✓' : '✗'} (saw ${c.seen})`)
+        .join('; ');
+      lines.push(
+        `- ${when(run.at)} · ${run.source}: ${match.title}${actions ? ` → ${actions}` : ''}${conditions ? `\n  ${conditions}` : ''}`,
+      );
+    }
+  }
+  lines.push('', '## Latest runs of all rules (newest first)');
+  if (latest.length === 0) lines.push('None yet.');
+  for (const run of latest) {
+    lines.push(
+      `- ${when(run.at)} · ${run.trigger} (${run.source})${run.dryRun ? ' · dry run' : ''}: ${summaryText(run.summary)}`,
+    );
+  }
+  return lines.join('\n');
 }
 
 /** A recipe's turn: its prompt, and where the answer goes. */
@@ -159,6 +221,8 @@ function scopeWhat(scope: ConversationScope | undefined) {
         : 'The open sprint of the user’s issues. Find them with jql_search ("sprint in openSprints() AND assignee = currentUser()").';
     case 'jql':
       return `The issues of this JQL query: ${scope.jql}\nRun it with jql_search.`;
+    case 'rule':
+      return 'One of the user’s rules (below), and the issues and changes it acts on. Find issues with search_issues or jql_search, and read one with get_issue.';
     default:
       return 'Whatever the user asks about. Find issues with search_issues or jql_search, and read one with get_issue.';
   }

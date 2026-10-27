@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import type { ThirdPartyLicense } from '../src/shared/licenses';
+import type { ThirdPartyLicense } from '../src/shared/licenses.ts';
 
 const ID = 'virtual:licenses';
 const RESOLVED = `\0${ID}`;

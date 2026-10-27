@@ -1,7 +1,7 @@
 /**
  * One open-source package that ships inside Relay, with its license as the
  * package states it. Collected at build time from package-lock.json
- * (`scripts/vite-licenses.ts`) and read by Settings › Licenses.
+ * (`scripts/vite-licenses.mts`) and read by Settings › Licenses.
  */
 export interface ThirdPartyLicense {
   name: string;

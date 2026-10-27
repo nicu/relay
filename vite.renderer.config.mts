@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { licenses } from './scripts/vite-licenses';
+import { licenses } from './scripts/vite-licenses.mts';
 
 /**
  * The renderer's Content Security Policy: our own bundle only, no remote

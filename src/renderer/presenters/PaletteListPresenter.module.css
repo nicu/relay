@@ -6,6 +6,10 @@
   padding: var(--sp-6);
 }
 
+.flushTop {
+  padding-top: 0;
+}
+
 .empty {
   padding: var(--sp-14) var(--sp-10);
 }

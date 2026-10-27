@@ -16,6 +16,8 @@ const CLOSE = '\u0003';
 const EXCERPT_WORDS = 14;
 /** A key or the start of one: `CARS`, `cars-2`, `ONE-12`. */
 const KEY_PREFIX = /^[A-Za-z][A-Za-z0-9_]*(-\d*)?$/;
+/** A key's number alone: `404` (PAY-404, ONE-404). */
+const KEY_NUMBER = /^\d+$/;
 /** Statements kept for searches of different shapes (operators, words). */
 const MAX_STATEMENTS = 64;
 
@@ -117,7 +119,8 @@ export interface SearchRepository {
    * `is:open`, ...; shared/issue-search.ts); best first (key and summary
    * weigh most), the newest first when no words rank them. Text that looks
    * like a key lists the issues whose key starts with it first, as stemmed
-   * prefixes ("cars" → "car*") would rank them lower.
+   * prefixes ("cars" → "car*") would rank them lower; a number alone lists
+   * the issues it numbers in any project first, then the text holding it.
    */
   search(text: string, limit: number): IssueSearchResult[];
   /**
@@ -169,6 +172,12 @@ export function createSearchRepository(
     `SELECT ${ISSUE_COLUMNS.join(', ')} FROM issues
       WHERE key LIKE :prefix ESCAPE '\\'
       ORDER BY length(key), key
+      LIMIT :limit`,
+  );
+  const selectKeyNumber = db.prepare(
+    `SELECT ${ISSUE_COLUMNS.join(', ')} FROM issues
+      WHERE key LIKE '%-' || :number
+      ORDER BY updated_at DESC
       LIMIT :limit`,
   );
 
@@ -345,15 +354,15 @@ export function createSearchRepository(
       // A draft's key as typed: d1, d-1, D-1 all find D-1 (and D-10…).
       const draft = /^d-?(\d+)$/i.exec(typed);
       const prefix = draft ? `D-${draft[1]}` : typed.replace(/_/g, '\\_');
-      const byKey =
-        plain && (draft || KEY_PREFIX.test(typed))
-          ? (
-              selectKeyPrefix.all({
-                prefix: `${prefix}%`,
-                limit,
-              }) as unknown as IssueRow[]
-            ).map(toIssue)
-          : [];
+      const byKey = (
+        (!plain
+          ? []
+          : KEY_NUMBER.test(typed)
+            ? selectKeyNumber.all({ number: typed, limit })
+            : draft || KEY_PREFIX.test(typed)
+              ? selectKeyPrefix.all({ prefix: `${prefix}%`, limit })
+              : []) as unknown as IssueRow[]
+      ).map(toIssue);
       const keys = new Set(byKey.map((issue) => issue.key));
       if (plan.fts) catchUp();
       const rows = statement(sqlOf(plan)).all({

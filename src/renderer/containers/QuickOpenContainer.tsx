@@ -72,7 +72,8 @@ interface Row extends QuickOpenRowView {
  * ⌘P Go to issue: recently opened issues first, each marked open or pinned,
  * then My work; typing searches stored issues as ⌘K does (operators,
  * completed as they're typed, and where else each matched), then Jira. A
- * number alone jumps to that issue in your project (2318 → ONE-2318).
+ * number alone offers that issue in your project first (2318 → ONE-2318),
+ * then the issues it numbers elsewhere and the text holding it.
  * Pills under the field add operators without typing them: where the
  * words match, who (what was typed, else the people menu) and which
  * issues. Tab steps into them (← → move, ↵ or Space toggles, ⌫ takes one
@@ -118,10 +119,7 @@ export function QuickOpenContainer({
   const effective = pillQuery(query, pills).trim();
   const searching = !!needle || hasPills(pills);
   // The same search as ⌘K's, on what was typed and the pills.
-  const search = useIssueSearch(
-    open && !NUMBER.test(needle) ? effective : '',
-    20,
-  );
+  const search = useIssueSearch(open ? effective : '', 20);
   // Operators (`from:me`, `is:open`) filter what's stored; Jira's text
   // search can't take them, and summaries highlight the words alone.
   const operators = hasSearchOperators(effective);
@@ -163,7 +161,7 @@ export function QuickOpenContainer({
 
   // Jira, once typing pauses: what isn't stored yet.
   useEffect(() => {
-    if (!open || needle.length < 2 || NUMBER.test(needle) || operators) return;
+    if (!open || needle.length < 2 || operators) return;
     const timer = setTimeout(() => {
       runCommand('issues.textSearch', { text: needle })
         .then((issues) => setJira({ query: needle, issues: issues ?? [] }))
@@ -309,18 +307,24 @@ export function QuickOpenContainer({
     const top: Row[] = [];
     if (NUMBER.test(needle) && project) {
       const key = `${project}-${needle}`;
-      const issue = view.issues[key];
-      top.push(
-        issue
-          ? rowOf(issue, 'jump')
-          : { id: `jump:${key}`, key, icon: 'search', label: `Go to ${key}` },
-      );
+      const issue = view.issues[key] ?? search.data?.find((i) => i.key === key);
+      // Not stored: a guess, offered only while no stored issue has that
+      // number (PAY-404 for 404).
+      const numbered = search.data?.some((i) => i.key.endsWith(`-${needle}`));
+      if (issue) top.push(rowOf(issue, 'jump'));
+      else if (!numbered)
+        top.push({
+          id: `jump:${key}`,
+          key,
+          icon: 'search',
+          label: `Go to ${key}`,
+        });
     }
-    const matches = (search.data ?? []).filter(passes).slice(0, MAX_MATCHES);
-    const shown = new Set([
-      ...top.map((r) => r.key),
-      ...matches.map((i) => i.key),
-    ]);
+    const jumped = new Set(top.map((r) => r.key));
+    const matches = (search.data ?? [])
+      .filter((i) => !jumped.has(i.key) && passes(i))
+      .slice(0, MAX_MATCHES);
+    const shown = new Set([...jumped, ...matches.map((i) => i.key)]);
     if (isIssueKey(needle.toUpperCase()) && !shown.has(needle.toUpperCase())) {
       const key = needle.toUpperCase();
       top.push({

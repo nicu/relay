@@ -68,7 +68,8 @@ const config: ForgeConfig = {
     name: 'Relay',
     executableName: 'Relay',
     appBundleId: 'com.nicuciocan.relay',
-    // Electron Packager appends .icns (macOS) or .ico (Windows).
+    // Electron Packager appends .icns (macOS) or .ico (Windows). On macOS it
+    // also compiles icon.icon (Icon Composer's, for macOS 26 and later) with Xcode 26+'s actool, keeping icon.icns for older macOS.
     icon: 'assets/icons/icon',
     ignore: (file) => !keepInPackage(file),
   },

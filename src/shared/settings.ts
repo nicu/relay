@@ -653,7 +653,6 @@ export type SettingDetail =
   | 'dbSize'
   | 'attachmentCache'
   | 'lastSync'
-  | 'projects'
   | 'version'
   | 'ruleCount'
   | 'none';
@@ -1136,13 +1135,6 @@ export const SETTINGS: SettingsSection[] = [
             id: 'jira.syncOnWake',
             label: 'Sync when the computer wakes',
             control: { type: 'toggle', pref: 'syncOnWake' },
-          },
-          {
-            id: 'jira.projects',
-            label: 'Projects',
-            description:
-              'Projects of the issues you’re involved in: assigned, reported or watched.',
-            control: { type: 'value', detail: 'projects' },
           },
           {
             id: 'jira.keepDays',
@@ -1904,7 +1896,6 @@ export interface SettingsInfo {
   clearSizes: Record<ClearDataTarget, number>;
   lastSync: number | null;
   issueCount: number;
-  projects: string[];
   ruleCount: number;
   rulesOn: number;
   /** Custom fields the testing instructions picker offers. */

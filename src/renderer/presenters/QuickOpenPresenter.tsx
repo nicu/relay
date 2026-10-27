@@ -115,6 +115,7 @@ export function QuickOpenPresenter({
         sections={sections}
         activeId={activeId}
         empty="No matching issues"
+        flushTop
         onHover={onHover}
         onRun={onRun}
       />

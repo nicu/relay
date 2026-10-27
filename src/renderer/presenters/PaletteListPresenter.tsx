@@ -51,6 +51,7 @@ export function PaletteListPresenter({
   empty,
   onHover,
   onRun,
+  flushTop,
 }: {
   listId: string;
   sections: PaletteListSectionView[];
@@ -59,9 +60,15 @@ export function PaletteListPresenter({
   empty: string;
   onHover: (id: string) => void;
   onRun: (id: string) => void;
+  /** What sits above keeps the gap (Go to issue's pills), so scrolled rows never touch it. */
+  flushTop?: boolean;
 }) {
   return (
-    <div className={styles.list} id={listId} role="listbox">
+    <div
+      className={`${styles.list} ${flushTop ? styles.flushTop : ''}`}
+      id={listId}
+      role="listbox"
+    >
       {sections.length === 0 && (
         <div className={styles.empty}>
           <Text variant="meta">{empty}</Text>

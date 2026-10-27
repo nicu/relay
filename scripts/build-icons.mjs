@@ -5,6 +5,10 @@
 //   icon.svg            → icon.png (512), icon.ico (16–256)
 //   icon-macos.svg      → icon-macos.png (1024), icon.icns (16–1024)
 //   tray/tray-template.svg → tray/trayTemplate.png (16), @2x (32)
+//
+// The logo is a black tile with a white ticket. icon.icon, the same for
+// macOS 26 and later, is its own source: Icon Composer opens it, and
+// packaging compiles it.
 
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

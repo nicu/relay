@@ -11,6 +11,7 @@ import { openDatabase } from './main/db/database';
 import { clearDataSizes } from './main/db/storage';
 import { createSettings } from './main/db/settings';
 import { registerAppFeature } from './main/features/app';
+import { registerAppIcon } from './main/features/app-icon';
 import {
   registerAttachments,
   registerImageSchemes,
@@ -159,6 +160,7 @@ function startApp() {
     registerAppFeature(context);
     // Before the features that read the preferences at startup.
     const preferences = registerSettings(context, { dbFile });
+    registerAppIcon(context);
     const jira = registerJiraConnection(context);
     const data = registerIssues(context, jira);
     // Files added in the app, on disk until Jira has them.

@@ -28,6 +28,8 @@ export function ConversationRowPresenter({
   const icon =
     view.group === 'scheduled' ? (
       <ToneIcon name="calendar" tone="faint" size="row" />
+    ) : view.group === 'rules' ? (
+      <ToneIcon name="rule" tone="faint" size="row" />
     ) : view.type ? (
       <IssueTypeIcon kind={view.type.kind} label={view.type.name} />
     ) : (

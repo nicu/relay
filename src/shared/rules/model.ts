@@ -2,7 +2,7 @@
 // Shared by main (the engine, storage, import/export) and the renderer (the
 // editor). Nothing here runs a rule; it only describes one.
 
-import type { ConversationScope } from '../conversations';
+import type { WorkScope } from '../conversations';
 import { ROLE_LABELS } from '../involvement';
 
 /**
@@ -197,7 +197,7 @@ export type Action =
       recipeId: string;
       /** The recipe's name when picked, shown if it's gone. */
       recipeName: string;
-      scope?: ConversationScope;
+      scope?: WorkScope;
     }
   // Jira: each asks first (an Inbox item) until Jira writes exist
   | { do: 'transition'; to: StatusRef | null }
@@ -254,7 +254,10 @@ export interface Rule {
    * least one row; `any` is the explicit "every change". Empty otherwise.
    */
   event: Conditions;
-  /** On issues where (change rules, may be empty), else If (at least one row). */
+  /**
+   * On issues where (change rules, may be empty), else If (at least one row;
+   * a summary's may be empty: it then runs at every slot, on no issues).
+   */
   if: Conditions;
   then: Action[];
   options: RuleOptions;

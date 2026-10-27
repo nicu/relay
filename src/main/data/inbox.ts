@@ -392,7 +392,9 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
               )
             : review?.error
               ? `${ask.action.do === 'assistant' ? ask.action.recipeName || 'Draft' : 'Draft'} failed`
-              : askText(ask.action),
+              : review?.note && ask.action.do === 'assistant'
+                ? `${ask.action.recipeName || 'Answer'} ready`
+                : askText(ask.action),
           target:
             ask.action.do === 'transition' ? ask.action.to?.name : undefined,
           ...(review

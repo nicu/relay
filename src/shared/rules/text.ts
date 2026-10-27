@@ -3,7 +3,7 @@
 // list, the editor, ⌘K and exported files.
 
 import { formatDuration, SHORT_DAY_NAMES } from '../calendar';
-import type { ConversationScope } from '../conversations';
+import type { WorkScope } from '../conversations';
 import { isRole, ROLE_LABELS } from '../involvement';
 import type { RuleWarning, SaveImpact } from './check';
 import {
@@ -273,6 +273,7 @@ export function ruleSentence(rule: Rule): RuleToken[] {
     );
   } else if (when.kind === 'change') word('When');
   else if (when.kind === 'state') word('While');
+  else if (rule.if.conditions.length === 0) word(slotText(when.days, when.at));
   else word(`${slotText(when.days, when.at)}, issues where`);
 
   const block = ({ match, conditions }: Conditions) => {
@@ -304,7 +305,7 @@ export function ruleSentence(rule: Rule): RuleToken[] {
     if (
       rule.if.conditions.length === 0 &&
       keys.length === 0 &&
-      rule.when.kind !== 'day'
+      rule.when.kind === 'state'
     ) {
       word('nothing yet');
     }
@@ -419,7 +420,7 @@ export const dayPlaceholders = (
 });
 
 /** A general run's scope in words: "My work", "The matched issues". */
-export function scopeText(scope: ConversationScope): string {
+export function scopeText(scope: WorkScope): string {
   switch (scope.kind) {
     case 'issues':
       return scope.keys.length > 0

@@ -56,7 +56,7 @@ import {
 } from '../db/conversations';
 import { transaction } from '../db/database';
 import type { McpCaller, McpToolDef, McpToolset } from '../mcp/types';
-import { gatherIssueContext } from './context';
+import { gatherIssueContext, gatherRuleContext } from './context';
 import {
   fieldRequest,
   generalInstructions,
@@ -297,6 +297,8 @@ function scopeTitle(scope: ConversationScope | undefined): string {
       return scope.name ?? 'Open sprint';
     case 'jql':
       return titleFrom(`JQL: ${scope.jql}`);
+    case 'rule':
+      return 'About a rule';
     default:
       return 'New conversation';
   }
@@ -832,11 +834,17 @@ export function registerConversations(
           ? { project: projectOf(scope.key), epic: scope.key }
           : null;
       tools = withDraftHome(dataTools(), home);
+      // A rule chat: the rule and its runs, read as the turn starts.
+      const rule =
+        scope?.kind === 'rule'
+          ? gatherRuleContext(deps.queries, scope.id)
+          : undefined;
       instructions = (withCode) =>
         `${generalInstructions(
           conversation.scope,
           withCode,
           stores.get('app.preferences').assistantAccess === 'read-write',
+          rule,
         )}\n\n${draftHomeText(home)}`;
     }
     // Rules, with or without code.

@@ -3,13 +3,26 @@ import { createLocalStore, useLocalStore } from './localStore';
 /**
  * What a side panel's Assistant is about: what the page has selected. An
  * issue (its page, My work's row, an epic's selected issue), an epic (its
- * page with nothing selected) or an Inbox item (its issue). Switching the
- * selection switches the chat.
+ * page with nothing selected), an Inbox item (its issue) or a rule (the
+ * Rules page's open rule; `key` is `ruleScope`'s, never an issue key).
+ * Switching the selection switches the chat.
  */
 export type AssistantScope =
   | { kind: 'issue'; key: string }
   | { kind: 'epic'; key: string }
-  | { kind: 'inboxItem'; key: string; itemId: string };
+  | { kind: 'inboxItem'; key: string; itemId: string }
+  | { kind: 'rule'; key: string; ruleId: string };
+
+/** The Rules page's open rule as a side panel scope. */
+export const ruleScope = (ruleId: string): AssistantScope => ({
+  kind: 'rule',
+  key: `rule:${ruleId}`,
+  ruleId,
+});
+
+/** The issue a scope is about; none for a rule. */
+export const scopeIssueOf = (scope: AssistantScope | null) =>
+  scope && scope.kind !== 'rule' ? scope.key : undefined;
 
 /** The side panel's two sides: Details (Issue on lists) and the Assistant. */
 export type PanelSide = 'details' | 'assistant';
@@ -31,7 +44,7 @@ export interface AssistantSideState {
   general: string | null;
 }
 
-/** The issue a scope is about: the chat's key, and what `chosen` matches. */
+/** A scope's key: its issue's, or a rule's; what `chats` is keyed by. */
 export const scopeKeyOf = (scope: AssistantScope) => scope.key;
 
 const state = createLocalStore<AssistantSideState>({
@@ -60,7 +73,8 @@ export function showSide(side: PanelSide) {
 
 /**
  * Shows the Assistant with `conversationId` in the side panel (History's
- * pick, Move to sidebar); `scopeKey` is its issue, null for a general chat.
+ * pick, Move to sidebar); `scopeKey` is its issue (or rule, `ruleScope`),
+ * null for a general chat.
  */
 export function showInSidebar(conversationId: string, scopeKey: string | null) {
   if (scopeKey === null) {

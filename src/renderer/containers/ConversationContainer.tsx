@@ -5,7 +5,10 @@ import type { IssueRefView } from '../presenters/IssueKeyPresenter';
 import { mentionedKeys } from '../view/assistantPageShape';
 import { issueTypeView } from '../view/issueShape';
 import { activeTurnOf, type AssistantTurn } from '../../shared/assistant';
-import type { ConversationDetail } from '../../shared/conversations';
+import type {
+  ConversationDetail,
+  ConversationScope,
+} from '../../shared/conversations';
 import { bindingLabel } from '../../shared/keymap';
 import { markdownAdf } from '../../shared/markdown-adf';
 import {
@@ -55,8 +58,22 @@ const openUrl = (url: string) => void runCommand('app.openExternal', { url });
  */
 export type ConversationPlace = (
   | { issueKey: string; detail: ConversationDetail | null }
-  | { issueKey?: undefined; detail: ConversationDetail | null }
-) & { conversationId?: string; fresh?: boolean };
+  | {
+      issueKey?: undefined;
+      detail: ConversationDetail | null;
+      /**
+       * A general chat about this, made by its first question or starter
+       * (a rule's, beside it on the Rules page); none: a new chat, about
+       * what `#` picks.
+       */
+      scope?: ConversationScope;
+    }
+) & {
+  conversationId?: string;
+  fresh?: boolean;
+  /** What the start state and the box name instead (`“Summary”`). */
+  subject?: string;
+};
 
 /**
  * The conversation's turn in progress: its own, by id once known; an
@@ -277,14 +294,19 @@ export function ConversationContainer({
     return (
       <ConversationStartPresenter
         title={
-          issueKey
-            ? `Ask about ${keyInText(issueKey)}`
-            : 'Ask about your Jira work'
+          place.subject
+            ? `Ask about ${place.subject}`
+            : issueKey
+              ? `Ask about ${keyInText(issueKey)}`
+              : 'Ask about your Jira work'
         }
         detail={
           issueKey
             ? `The Assistant reads this issue${hasRepos ? ' and its code' : ''}, then drafts for you to review. Nothing reaches Jira until you post or save it.`
-            : undefined
+            : detail?.conversation.scope?.kind === 'rule' ||
+                ('scope' in place && place.scope?.kind === 'rule')
+              ? 'The Assistant reads this rule and its recent runs. A change comes as a card; nothing is saved until you accept it.'
+              : undefined
         }
         box={box}
         starters={starters}

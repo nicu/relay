@@ -79,8 +79,11 @@ export function notFoundText(issueKey: string, searched: string[]): string {
     : `No branch or commits mention ${issueKey}`;
 }
 
-/** What a general conversation is about, instead of one issue. */
-export type ConversationScope =
+/**
+ * Jira work a general conversation (or a rule's Ask the Assistant) is
+ * about: what the New conversation dialog and a rule pick.
+ */
+export type WorkScope =
   | { kind: 'issues'; keys: string[] }
   /** `since: 'week'`: what moved since the week began (the new chat's This week). */
   | { kind: 'epic'; key: string; since?: 'week' }
@@ -89,8 +92,15 @@ export type ConversationScope =
   | { kind: 'sprint'; name?: string }
   | { kind: 'jql'; jql: string };
 
-/** A scope's kind: what the New conversation dialog and a rule pick. */
-export type ScopeKind = ConversationScope['kind'];
+/**
+ * What a general conversation is about, instead of one issue: Jira work,
+ * or one of the user's rules (the Rules page's ✦ Assistant side; its
+ * chats are that rule's).
+ */
+export type ConversationScope = WorkScope | { kind: 'rule'; id: string };
+
+/** A work scope's kind: what the New conversation dialog and a rule pick. */
+export type ScopeKind = WorkScope['kind'];
 
 /** Each kind's name, in the pickers' order. */
 export const SCOPE_KINDS: Record<ScopeKind, string> = {
@@ -105,10 +115,7 @@ export const SCOPE_KINDS: Record<ScopeKind, string> = {
 const keysIn = (text: string) => issueKeysIn(text.toUpperCase());
 
 /** The scope a kind and its typed value describe; null while incomplete. */
-export function scopeOf(
-  kind: ScopeKind,
-  value: string,
-): ConversationScope | null {
+export function scopeOf(kind: ScopeKind, value: string): WorkScope | null {
   const text = value.trim();
   switch (kind) {
     case 'myWork':
@@ -243,15 +250,22 @@ export interface ConversationMessage {
 
 /**
  * The Assistant page's history groups, in its order: an issue's chats, an
- * epic's (its own chats, and general ones scoped to it), general ones, and
- * those a rule or a schedule started (origin other than the app).
+ * epic's (its own chats, and general ones scoped to it), general ones, a
+ * rule's (asked about from the Rules page), and those a rule or a schedule
+ * started (origin other than the app).
  */
-export type ConversationGroup = 'issues' | 'epics' | 'general' | 'scheduled';
+export type ConversationGroup =
+  | 'issues'
+  | 'epics'
+  | 'general'
+  | 'rules'
+  | 'scheduled';
 
 export const CONVERSATION_GROUPS: Record<ConversationGroup, string> = {
   issues: 'Issues',
   epics: 'Epics',
   general: 'General',
+  rules: 'Rules',
   scheduled: 'Scheduled',
 };
 
@@ -264,7 +278,14 @@ export function conversationGroup(
   if (conversation.issueKey) {
     return issueType?.trim().toLowerCase() === 'epic' ? 'epics' : 'issues';
   }
-  return conversation.scope?.kind === 'epic' ? 'epics' : 'general';
+  switch (conversation.scope?.kind) {
+    case 'epic':
+      return 'epics';
+    case 'rule':
+      return 'rules';
+    default:
+      return 'general';
+  }
 }
 
 /** A conversation as the Assistant page lists it. */
@@ -279,6 +300,8 @@ export interface ConversationSummary {
   issueSummary?: string;
   /** That issue's type name ("Story", "Epic"), for the row's icon. */
   issueType?: string;
+  /** A rule's chat: the rule's name, while it exists. */
+  ruleName?: string;
   /** The newest user or assistant message, shortened. */
   last?: { role: 'user' | 'assistant'; text: string; at: number };
   /** An answer has a draft still waiting (state `draft`). */
@@ -290,9 +313,37 @@ export interface ConversationFilter {
   kind?: 'issue' | 'general' | 'scheduled';
   /** One issue's conversations. */
   issueKey?: string;
+  /** One rule's conversations (scope `rule`). */
+  ruleId?: string;
   /** Words in the title, the issue key or summary, or the messages. */
   text?: string;
 }
+
+/**
+ * A rule chat's starter questions (the Rules page's ✦ Assistant side):
+ * asked as written, about the rule the chat is scoped to.
+ */
+export const RULE_QUESTIONS: readonly {
+  id: string;
+  name: string;
+  detail: string;
+}[] = [
+  {
+    id: 'why-not',
+    name: 'Why didn’t this fire?',
+    detail: 'From its recent runs and what matches now',
+  },
+  {
+    id: 'explain',
+    name: 'Explain this rule',
+    detail: 'What it catches, when it runs and what it does',
+  },
+  {
+    id: 'improve',
+    name: 'Suggest improvements',
+    detail: 'A changed rule as a card, to save over this one',
+  },
+];
 
 /** One conversation in full, oldest message first. */
 export interface ConversationDetail {

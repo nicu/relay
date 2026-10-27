@@ -1,6 +1,11 @@
 import { normalizeRule } from '../../shared/rules/normalize';
 import type { Action, Rule } from '../../shared/rules/model';
-import type { Level, RunLogEntry, RunResult } from '../../shared/rules/run';
+import type {
+  Level,
+  RuleRunEntry,
+  RunLogEntry,
+  RunResult,
+} from '../../shared/rules/run';
 import { transaction, type Database } from './database';
 
 export interface EventLevel {
@@ -39,6 +44,8 @@ export interface AskReview {
   error?: string;
   /** A recipe that reads code found no branch or commit for the issue. */
   noChange?: boolean;
+  /** The answer is a note to read, not a draft: only Done clears it. */
+  note?: boolean;
 }
 
 export interface RuleAsk {
@@ -79,6 +86,8 @@ export interface RulesRepository {
 
   logRun(result: RunResult): number;
   runs(limit: number): RunLogEntry[];
+  /** The newest applied runs this rule matched in, newest first. */
+  ruleRuns(ruleId: string, limit: number): RuleRunEntry[];
   addHits(hits: RuleHit[], runId: number): void;
 
   asks(): RuleAsk[];
@@ -158,6 +167,11 @@ export function createRulesRepository(db: Database): RulesRepository {
   );
   const selectRuns = db.prepare(
     'SELECT id, at, trigger, source, dry_run, summary FROM rule_runs ORDER BY id DESC LIMIT ?',
+  );
+  // A run's result names each rule that matched by its id.
+  const selectRuleRuns = db.prepare(
+    `SELECT id, at, trigger, source, dry_run, result FROM rule_runs
+     WHERE dry_run = 0 AND instr(result, ?) > 0 ORDER BY id DESC LIMIT ?`,
   );
   const insertHit = db.prepare(
     'INSERT INTO rule_hits (rule_id, subject, event_id, at, run_id) VALUES (?, ?, ?, ?, ?)',
@@ -350,6 +364,32 @@ export function createRulesRepository(db: Database): RulesRepository {
         summary: JSON.parse(row.summary) as RunLogEntry['summary'],
       }));
     },
+    ruleRuns(ruleId, limit) {
+      const rows = selectRuleRuns.all(
+        `"ruleId":${JSON.stringify(ruleId)}`,
+        limit,
+      ) as unknown as (Omit<RunRow, 'summary'> & { result: string })[];
+      return rows.map((row) => {
+        const result = JSON.parse(row.result) as RunResult;
+        return {
+          id: row.id,
+          at: row.at,
+          trigger: row.trigger,
+          source: row.source,
+          dryRun: row.dry_run === 1,
+          matches: result.subjects.flatMap((subject) =>
+            subject.rules
+              .filter((outcome) => outcome.ruleId === ruleId)
+              .map((outcome) => ({
+                subject: subject.subject,
+                title: subject.title,
+                ...(subject.level ? { level: subject.level } : {}),
+                outcome,
+              })),
+          ),
+        };
+      });
+    },
     addHits(hits, runId) {
       transaction(db, () => {
         for (const hit of hits) {
@@ -378,10 +418,11 @@ export function createRulesRepository(db: Database): RulesRepository {
       return readAsks()
         .filter((ask) => ask.review && ask.resolvedAt === null)
         .filter((ask) => {
-          const { conversationId, messageId, error } = ask.review!;
+          const { conversationId, messageId, error, note } = ask.review!;
           if (!selectConversation.get(conversationId)) return true;
-          // A failed run has no draft: only Done or deleting clears it.
-          if (error || !messageId) return false;
+          // A failed run or a note has no draft: only Done or deleting
+          // clears it.
+          if (error || note || !messageId) return false;
           const row = selectDraft.get(messageId) as
             | { draft: string | null }
             | undefined;

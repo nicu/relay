@@ -83,6 +83,25 @@ export function inDigestWindow(
   return now >= start;
 }
 
+/**
+ * The next time a hold may lift (quiet hours ending, a weekend's midnight,
+ * the digest), or null when nothing can hold. The notifier checks again then.
+ */
+export function nextRelease(prefs: Preferences, now: number) {
+  const times: number[] = [];
+  const { quietHours: quiet, digest } = prefs;
+  if (quiet.enabled) {
+    const end = at(now, quiet.end);
+    times.push(end > now ? end : at(now, quiet.end, 1));
+    if (quiet.weekends) times.push(at(now, '00:00', 1));
+  }
+  if (digest.enabled) {
+    const next = nextDigest(digest, now);
+    if (next !== null) times.push(next);
+  }
+  return times.length > 0 ? Math.min(...times) : null;
+}
+
 /** Why a notification shown now would wait, or null to show it. */
 export function holdReason(prefs: Preferences, now: number): HoldReason | null {
   if (inQuietHours(prefs.quietHours, now)) return 'quiet';

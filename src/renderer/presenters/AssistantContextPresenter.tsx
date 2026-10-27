@@ -7,11 +7,14 @@ import {
   RailHint,
   RailItem,
   RailSection,
+  RuleSentence,
+  RuleToken,
   StatePill,
   Swatch,
   Text,
   ToolButton,
 } from '../primitives';
+import type { RuleToken as RuleTokenView } from '../../shared/rules/text';
 import type { FieldStateView } from '../view/assistantPageShape';
 import styles from './AssistantContextPresenter.module.css';
 
@@ -110,6 +113,37 @@ export function ContextIssueCardPresenter({
               {version}
             </PropChip>
           ))}
+        </span>
+      </div>
+    </RailSection>
+  );
+}
+
+/** A rule chat's rule (the Rules page's ✦ Assistant): as its row reads it. */
+export interface ContextRuleView {
+  name: string;
+  tokens: RuleTokenView[];
+  enabled: boolean;
+  /** "Last matched 2h ago", or that it hasn't in the runs kept. */
+  lastMatched: string;
+}
+
+/** A rule chat's rule: its name, its sentence, On or Off, when it last matched. */
+export function ContextRuleCardPresenter({ rule }: { rule: ContextRuleView }) {
+  return (
+    <RailSection label="Rule">
+      <div className={styles.card}>
+        <Text variant="heading">{rule.name}</Text>
+        <RuleSentence dim={!rule.enabled}>
+          {rule.tokens.map((token, index) => (
+            <RuleToken key={index} kind={token.kind}>
+              {token.text}
+            </RuleToken>
+          ))}
+        </RuleSentence>
+        <span className={styles.chips}>
+          <PropChip title="State">{rule.enabled ? 'On' : 'Off'}</PropChip>
+          <Text variant="age">{rule.lastMatched}</Text>
         </span>
       </div>
     </RailSection>

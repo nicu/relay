@@ -1,18 +1,20 @@
 import type { Ref } from 'react';
-import { Divider, Text, ToolButton } from '../primitives';
+import { Divider, Icon, Text, ToolButton } from '../primitives';
 import type { IssueTypeView } from '../view/issueShape';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './AssistantToolbarPresenter.module.css';
 
 /**
  * The side panel Assistant's toolbar row (reference/assistant-current §1):
- * `☑ KEY · chat title` on the left (the key as rows draw it, not a link);
+ * `☑ KEY · chat title` on the left (the key as rows draw it, not a link;
+ * a rule's chat: `≡ Rule name · chat title`);
  * New chat, History (this scope's chats), Delete (the chat shown) and Open
  * in main area (⇧⌘A) on the right.
  */
 export function AssistantToolbarPresenter({
   issueKey,
   type,
+  ruleName,
   title,
   newChatShortcut,
   onNewChat,
@@ -27,6 +29,8 @@ export function AssistantToolbarPresenter({
   issueKey?: string;
   /** Its issue's type, when Relay holds the issue: the icon before the key. */
   type?: IssueTypeView;
+  /** A rule's chat: the rule's name, where an issue's chat has its key. */
+  ruleName?: string;
   /** The chat's title, or `new chat`. */
   title: string;
   newChatShortcut?: string;
@@ -49,6 +53,17 @@ export function AssistantToolbarPresenter({
             <Text variant="detailFaint">·</Text>
           </>
         )}
+        {ruleName !== undefined && (
+          <>
+            <Icon name="rule" size="sm" />
+            <span className={styles.title}>
+              <Text variant="detail" truncate>
+                {ruleName}
+              </Text>
+            </span>
+            <Text variant="detailFaint">·</Text>
+          </>
+        )}
         <span className={styles.title}>
           <Text variant="detailFaint" truncate>
             {title}
@@ -66,7 +81,13 @@ export function AssistantToolbarPresenter({
         <ToolButton
           size="header"
           icon="history"
-          label={issueKey ? `Chats for ${issueKey}` : 'Chats'}
+          label={
+            issueKey
+              ? `Chats for ${issueKey}`
+              : ruleName !== undefined
+                ? `Chats for “${ruleName}”`
+                : 'Chats'
+          }
           popup
           expanded={historyOpen}
           buttonRef={historyRef}

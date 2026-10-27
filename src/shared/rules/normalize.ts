@@ -4,7 +4,7 @@
 // never guessed at; what the rule's When doesn't allow is stripped
 // (docs/rules.md › Model).
 
-import type { ConversationScope } from '../conversations';
+import type { WorkScope } from '../conversations';
 import { isRole } from '../involvement';
 import {
   allowsAction,
@@ -222,7 +222,7 @@ function splitBlocks(old: Conditions): { event: Conditions; if: Conditions } {
 }
 
 /** A general run's scope; anything else is no scope (each matched issue). */
-function scope(value: unknown): ConversationScope | undefined {
+function scope(value: unknown): WorkScope | undefined {
   if (!isObject(value)) return undefined;
   switch (value.kind) {
     case 'issues':

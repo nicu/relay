@@ -5,6 +5,7 @@ import {
   IssueTypeIcon,
   Text,
   ToolButton,
+  type IconName,
   type IssueLinkActions,
 } from '../primitives';
 import type { IssueTypeView } from '../view/issueShape';
@@ -17,6 +18,8 @@ interface ConversationHeaderPresenterProps {
   issueKey?: string;
   type?: IssueTypeView;
   keyLink?: IssueLinkActions & { href: string };
+  /** Without an issue type: what leads the title (✦; a rule's chat ≡). */
+  icon?: IconName;
   /** New chat (`assistant.newConversation`). */
   onNew: () => void;
   newShortcut?: string;
@@ -38,6 +41,7 @@ export function ConversationHeaderPresenter({
   title,
   issueKey,
   type,
+  icon = 'sparkle',
   keyLink,
   onNew,
   newShortcut,
@@ -82,7 +86,7 @@ export function ConversationHeaderPresenter({
       {type ? (
         <IssueTypeIcon kind={type.kind} label={type.name} size="header" />
       ) : (
-        <Icon name="sparkle" size="header" />
+        <Icon name={icon} size="header" />
       )}
       {issueKey && (
         <Text variant="issueKey">

@@ -9,7 +9,7 @@ import {
 import {
   SCOPE_KINDS,
   scopeOf,
-  type ConversationScope,
+  type WorkScope,
   type ScopeKind,
 } from '../../shared/conversations';
 import type { Issue } from '../../shared/data/models';
@@ -882,7 +882,9 @@ export function RuleFormContainer({
             ? undefined
             : block === 'if' && isEventRule(draft)
               ? 'Any issue you’re involved in.'
-              : 'Nothing yet: the rule never matches.'
+              : draft.when.kind === 'summary'
+                ? 'None: it runs at the time, on no issues.'
+                : 'Nothing yet: the rule never matches.'
         }
       >
         {blockRows(block)}
@@ -1003,8 +1005,8 @@ export function RuleFormContainer({
   }));
   const ruleScope = (
     kind: ScopeKind,
-    from: ConversationScope | undefined,
-  ): ConversationScope =>
+    from: WorkScope | undefined,
+  ): WorkScope =>
     kind === 'issues'
       ? { kind: 'issues', keys: [] }
       : kind === 'jql'

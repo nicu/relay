@@ -290,6 +290,10 @@ export function createQueries(deps: {
         syncedAt: synced(QUERY_TOPICS.rules(params)),
       };
     },
+    ruleRuns: (params) => ({
+      data: deps.rules.ruleRuns(params.id, Math.min(params.limit ?? 10, 50)),
+      syncedAt: synced(QUERY_TOPICS.ruleRuns(params)),
+    }),
     projectStatuses: (params) => ({
       data: deps.statuses.all(),
       syncedAt: synced(QUERY_TOPICS.projectStatuses(params)),

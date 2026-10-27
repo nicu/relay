@@ -1,9 +1,11 @@
 // The issue as the Assistant's prompt sees it, gathered in main from local
 // data (the worker has no database). Trimmed for a small model's context.
 // Which parts go in is the conversation's context chips, narrowed by the
-// recipe's reads.
+// recipe's reads. A rule chat's rule and its runs, likewise.
 
 import type { ContextPart } from '../../shared/conversations';
+import type { Rule } from '../../shared/rules/model';
+import type { RuleRunEntry, RunLogEntry } from '../../shared/rules/run';
 import type { Queries } from '../data/queries';
 import type { IssueContext } from './protocol';
 
@@ -72,4 +74,37 @@ export function gatherIssueContext(
     };
   }
   return context;
+}
+
+/** Runs the rule matched in, and runs of every rule, the prompt lists. */
+const RULE_RUNS = 8;
+const LATEST_RUNS = 8;
+
+/** A rule chat's rule as the prompt sees it (docs/assistant.md › Conversations). */
+export interface RuleContext {
+  rule: Rule;
+  /** Its place in the list, from 1, and how many there are. */
+  position: number;
+  count: number;
+  /** The newest applied runs it matched in. */
+  runs: RuleRunEntry[];
+  /** The newest runs of every rule: when the engine last looked. */
+  latest: RunLogEntry[];
+}
+
+/** The rule and its recent runs; null when it's gone. */
+export function gatherRuleContext(
+  queries: Pick<Queries, 'rules' | 'ruleRuns'>,
+  id: string,
+): RuleContext | null {
+  const data = queries.rules({}).data;
+  const at = data.rules.findIndex((entry) => entry.rule.id === id);
+  if (at < 0) return null;
+  return {
+    rule: data.rules[at].rule,
+    position: at + 1,
+    count: data.rules.length,
+    runs: queries.ruleRuns({ id, limit: RULE_RUNS }).data,
+    latest: data.runs.slice(0, LATEST_RUNS),
+  };
 }

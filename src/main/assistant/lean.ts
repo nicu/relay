@@ -5,7 +5,7 @@
 const DROPPED = new Set(['avatarUrl', 'iconUrl', 'adf', 'self', 'pending']);
 
 /** Epoch ms as the model reads a time: "2026-10-23 14:05", local. */
-function when(ms: number) {
+export function when(ms: number) {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;

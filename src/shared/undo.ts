@@ -19,7 +19,9 @@ export interface Toast {
   /** Undo / Redo, or what to do about it (a refused move: Change status…). */
   action?:
     | { label: string; command: Extract<CommandId, 'app.undo' | 'app.redo'> }
-    | { label: string; command: 'issue.changeStatus'; params: { key: string } };
+    | { label: string; command: 'issue.changeStatus'; params: { key: string } }
+    /** An update was found (features/updates.ts): Download. */
+    | { label: string; command: 'updates.download'; params: undefined };
 }
 
 /** How long a toast stays up. */

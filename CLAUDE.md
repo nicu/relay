@@ -63,6 +63,12 @@ Read [docs/mcp-server.md](docs/mcp-server.md) before touching MCP tools, its tra
 
 Read [docs/assistant.md](docs/assistant.md) before touching the Assistant, its worker or code tools, the Model settings, linked repositories, or the suggestion card.
 
+## Updates: a public releases repository
+
+- Builds publish to `nicu/relay-releases` (releases and issues, no source); the app checks its latest release. macOS downloads the zip (no Developer ID yet), Windows installs with Squirrel, Linux opens the release page.
+
+Read [docs/updates.md](docs/updates.md) before touching updates, publishing, or the releases repository.
+
 ## Checks
 
 Run `npm run typecheck` and `npm run lint` after every change.

@@ -16,11 +16,15 @@ import { SHORT_DAY_NAMES, type CalendarFeed } from '../../shared/calendar';
 import { formatAgo, plural } from '../../shared/format';
 import { siteHost } from '../../shared/jira-connection';
 import type { McpStatus } from '../../shared/mcp';
+import type { UpdateStatus } from '../../shared/updates';
 import type { ThemePreference } from '../../shared/window-frame';
 import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
 import { SettingsAccountPresenter } from '../presenters/SettingsAccountPresenter';
-import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
+import {
+  SettingsActionsPresenter,
+  type SettingsAction,
+} from '../presenters/SettingsActionsPresenter';
 import { SettingsDaysPresenter } from '../presenters/SettingsDaysPresenter';
 import { SettingsQuietHoursPresenter } from '../presenters/SettingsQuietHoursPresenter';
 import { SettingsSchedulePresenter } from '../presenters/SettingsSchedulePresenter';
@@ -117,6 +121,92 @@ function feedStatusLine(feed: CalendarFeed, now: number) {
   };
 }
 
+/** The update's line: checking, up to date, what was found, how getting it goes. */
+function updateStatusLine(update: UpdateStatus, now: number) {
+  const latest = update.latest?.version;
+  switch (update.state) {
+    case 'idle':
+      return { tone: 'muted' as const, text: 'Not checked yet' };
+    case 'checking':
+      return { tone: 'muted' as const, text: 'Checking…' };
+    case 'current':
+      return {
+        tone: 'ok' as const,
+        text: update.checkedAt
+          ? `Up to date · checked ${formatAgo(update.checkedAt, now)}`
+          : 'Up to date',
+      };
+    case 'available':
+      return { tone: 'info' as const, text: `Relay ${latest} is available` };
+    case 'downloading':
+      return {
+        tone: 'muted' as const,
+        text:
+          update.progress === null
+            ? 'Downloading…'
+            : `Downloading… ${Math.round(update.progress * 100)}%`,
+      };
+    case 'ready':
+      return {
+        tone: 'ok' as const,
+        text:
+          update.method === 'install'
+            ? `Relay ${latest} is ready`
+            : `Relay ${latest} is in Downloads: quit Relay and replace it`,
+      };
+    case 'error':
+      return { tone: 'bad' as const, text: update.error ?? 'Update failed' };
+  }
+}
+
+/** What the update's row offers in each state. */
+function updateActions(update: UpdateStatus): SettingsAction[] {
+  const check = {
+    label: 'Check now',
+    onClick: () => void runCommand('updates.check', undefined),
+  };
+  const notes = update.latest && {
+    label: 'What’s new',
+    icon: 'arrow-up-right' as const,
+    onClick: () =>
+      void runCommand('app.openExternal', { url: update.latest!.url }),
+  };
+  switch (update.state) {
+    case 'checking':
+    case 'downloading':
+      return [];
+    case 'available':
+      return [
+        {
+          label: update.method === 'page' ? 'Open release' : 'Download',
+          onClick: () => void runCommand('updates.download', undefined),
+        },
+        ...(notes ? [notes] : []),
+      ];
+    case 'ready':
+      return [
+        {
+          label:
+            update.method === 'install'
+              ? 'Restart to update'
+              : 'Show in Finder',
+          onClick: () => void runCommand('updates.install', undefined),
+        },
+      ];
+    case 'error':
+      return update.latest
+        ? [
+            {
+              label: 'Try again',
+              onClick: () => void runCommand('updates.download', undefined),
+            },
+          ]
+        : [check];
+    default:
+      return [check];
+  }
+}
+
 /** Test connection, as the Model page shows it (kept by the modal). */
 export interface ModelTest {
   testing: boolean;
@@ -194,6 +284,7 @@ export function SettingsRowContainer({
   const connection = useStore('jira.connection');
   const mcpStatus = useStore('mcp.status');
   const feed = useStore('calendar.feed');
+  const update = useStore('app.update');
   const control = row.control;
   const soon = row.available === false ? 'Coming soon' : undefined;
 
@@ -503,6 +594,17 @@ export function SettingsRowContainer({
       const line = mcpStatusLine(mcpStatus, prefs.mcpMode);
       return plain(
         <SettingsStatusPresenter tone={line.tone} text={line.text} />,
+      );
+    }
+
+    case 'update': {
+      const line = updateStatusLine(update, now);
+      return plain(
+        <>
+          <SettingsStatusPresenter tone={line.tone} text={line.text} />
+          <SettingsActionsPresenter actions={updateActions(update)} />
+        </>,
+        detailText('version', info, now),
       );
     }
 

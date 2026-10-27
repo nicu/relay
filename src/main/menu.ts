@@ -129,6 +129,24 @@ export function installAppMenu(
     const connected = stores.get('jira.connection').status === 'connected';
     const theme = stores.get('app.theme');
     const undo = stores.get('app.undo');
+    // Check for Updates…, or what to do about the update found.
+    const update = stores.get('app.update');
+    const updateItem =
+      update.state === 'ready'
+        ? item('updates.install', undefined, {
+            label:
+              update.method === 'install'
+                ? `Restart to Update to Relay ${update.latest?.version}`
+                : `Show Relay ${update.latest?.version} in Finder`,
+          })
+        : update.state === 'available'
+          ? item('updates.download', undefined, {
+              label: `Download Relay ${update.latest?.version}…`,
+            })
+          : item('updates.check', undefined, {
+              enabled:
+                update.state !== 'checking' && update.state !== 'downloading',
+            });
 
     const template: MenuItemConstructorOptions[] = [
       // macOS: the app menu, with Settings… where macOS puts it.
@@ -138,6 +156,7 @@ export function installAppMenu(
               role: 'appMenu',
               submenu: [
                 { role: 'about' },
+                updateItem,
                 { type: 'separator' },
                 item('settings.open', undefined, { click: openSettings }),
                 { type: 'separator' },
@@ -346,13 +365,30 @@ export function installAppMenu(
           ]
         : []),
       { role: 'windowMenu' },
+      {
+        role: 'help',
+        submenu: [
+          // macOS has it in the app menu.
+          ...(isMac ? [] : [updateItem, { type: 'separator' } as const]),
+          item('updates.openReleaseNotes', undefined),
+          item('app.reportIssue', undefined),
+        ],
+      },
     ];
 
     Menu.setApplicationMenu(Menu.buildFromTemplate(template));
   };
 
   build();
+  // The update's state, not each percent of a download.
+  let updateState = stores.get('app.update').state;
   stores.subscribe((id) => {
+    if (id === 'app.update') {
+      if (stores.get('app.update').state === updateState) return;
+      updateState = stores.get('app.update').state;
+      build();
+      return;
+    }
     if (
       id === 'jira.connection' ||
       id === 'app.theme' ||

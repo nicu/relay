@@ -148,9 +148,6 @@ export function registerSettings(
     if (error) throw new Error(error);
   });
 
-  // Auto-update doesn't exist yet; its row is "Coming soon".
-  commands.handle('settings.checkForUpdates', () => undefined);
-
   return {
     attachData({ data, inbox, mcp, attachments, avatars, tabs }) {
       const { sync } = data;

@@ -62,6 +62,8 @@ export interface SettingsMap {
   'rules.upgrades': string[];
   /** When each schedule rule last ran (epoch ms), by rule id. */
   'rules.lastScheduled': Record<string, number>;
+  /** The newest version a found-update toast was shown for (once each). */
+  'updates.announced': string;
   /** Notifications waiting for quiet hours or the digest to end. */
   'notifications.held': HeldNotification[];
 }

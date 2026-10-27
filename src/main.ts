@@ -39,6 +39,7 @@ import { registerTabs } from './main/features/tabs';
 import { registerFilters } from './main/features/filters';
 import { registerUndo } from './main/features/undo';
 import { registerCalendarFeed } from './main/features/calendar-feed';
+import { registerUpdates } from './main/features/updates';
 import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
@@ -178,6 +179,7 @@ function startApp() {
     const outbox = registerOutbox(context, jira, data, pendingFiles);
     // Before the rules and drafts, which read its days off.
     registerCalendarFeed(context);
+    registerUpdates(context);
     const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
     registerRules(context, jira, data, inbox);
     registerWeek(context);

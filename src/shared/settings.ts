@@ -602,6 +602,8 @@ export type SettingControl =
   | { type: 'licenses' }
   /** The MCP server's state (store `mcp.status`): listening, port, error. */
   | { type: 'mcp-status' }
+  /** The version, the latest release and getting it (store `app.update`). */
+  | { type: 'update' }
   /** MCP clients: one row each (copy config, regenerate, remove) and Add client. */
   | { type: 'mcp-clients' }
   /** A whole number (e.g. a port). */
@@ -859,22 +861,16 @@ export const SETTINGS: SettingsSection[] = [
         rows: [
           {
             id: 'general.autoUpdate',
-            label: 'Update automatically',
+            label: 'Check for updates automatically',
             description:
-              'Downloads in the background and installs when you quit.',
+              'At startup and every few hours, from GitHub. Nothing downloads until you ask.',
             control: { type: 'toggle', pref: 'autoUpdate' },
-            available: false,
           },
           {
             id: 'general.version',
+            paletteLabel: 'Check for Updates',
             label: 'Version',
-            control: {
-              type: 'button',
-              label: 'Check now',
-              command: 'settings.checkForUpdates',
-              detail: 'version',
-            },
-            available: false,
+            control: { type: 'update' },
           },
         ],
       },
@@ -1733,8 +1729,22 @@ export const SETTINGS: SettingsSection[] = [
           {
             id: 'about.releaseNotes',
             label: 'Release notes',
-            control: { type: 'value', detail: 'none' },
-            available: false,
+            description: 'What changed in this version.',
+            control: {
+              type: 'button',
+              label: 'Open',
+              command: 'updates.openReleaseNotes',
+            },
+          },
+          {
+            id: 'about.reportIssue',
+            label: 'Report an issue',
+            description: 'A bug or an idea, on GitHub.',
+            control: {
+              type: 'button',
+              label: 'Open',
+              command: 'app.reportIssue',
+            },
           },
           {
             id: 'about.licenses',

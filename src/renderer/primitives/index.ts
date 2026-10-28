@@ -168,7 +168,7 @@ export {
   RuleActionIcon,
   type RuleActionTone,
 } from './FragRow';
-export { InlineInput, InlineInputText } from './InlineInput';
+export { InlineInput, InlineInputArea, InlineInputText } from './InlineInput';
 export { Notice } from './Notice';
 export { PickerHeading, PickerItem } from './PickerItem';
 export { Pressable } from './Pressable';

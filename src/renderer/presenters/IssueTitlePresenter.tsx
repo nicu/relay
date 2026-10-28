@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 import {
-  InlineInput,
+  InlineInputArea,
   InlineInputText,
   SyncMark,
   Text,
@@ -9,9 +9,9 @@ import {
 import styles from './IssueTitlePresenter.module.css';
 
 /**
- * An issue's title over its panel or page. Editable, it is text (cut with
- * an ellipsis, whole on hover) until clicked; then an input: Enter or
- * leaving it saves, Esc puts it back.
+ * An issue's title over its panel or page, wrapped onto as many lines as it
+ * takes. Editable, it is text until clicked; then a field that grows with
+ * it: Enter or leaving it saves, Esc puts it back.
  */
 export function IssueTitlePresenter({
   text,
@@ -44,7 +44,7 @@ export function IssueTitlePresenter({
     );
   }
   const variant = page ? 'pageTitle' : 'title';
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
       event.currentTarget.blur();
@@ -57,7 +57,7 @@ export function IssueTitlePresenter({
   return (
     <div className={styles.title}>
       {editing ? (
-        <InlineInput
+        <InlineInputArea
           label="Title"
           variant={variant}
           value={text}

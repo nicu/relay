@@ -1,5 +1,4 @@
 import type { KeyboardEvent, Ref } from 'react';
-import { showCutText } from './Text';
 import styles from './InlineInput.module.css';
 
 interface InlineInputProps {
@@ -76,8 +75,47 @@ export function InlineInput({
 }
 
 /**
- * What a `title` or `pageTitle` input edits, until it's clicked: the same
- * box and type, one line cut with an ellipsis (hover shows it all).
+ * A `title` or `pageTitle` edited in place over as many lines as it takes,
+ * growing with the text. It stays one paragraph: a newline typed or pasted
+ * becomes a space, so the caller's Enter can save.
+ */
+export function InlineInputArea({
+  label,
+  value,
+  variant,
+  autoFocus,
+  onChange,
+  onKeyDown,
+  onBlur,
+}: {
+  label: string;
+  value: string;
+  variant: 'title' | 'pageTitle';
+  autoFocus?: boolean;
+  onChange: (value: string) => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
+  onBlur?: () => void;
+}) {
+  return (
+    <textarea
+      className={`${styles[variant]} ${styles.wrap}`}
+      aria-label={label}
+      value={value}
+      rows={1}
+      autoFocus={autoFocus}
+      data-autofocus={autoFocus || undefined}
+      spellCheck={false}
+      autoComplete="off"
+      onChange={(event) => onChange(event.target.value.replace(/\r?\n/g, ' '))}
+      onKeyDown={onKeyDown}
+      onBlur={onBlur}
+    />
+  );
+}
+
+/**
+ * What an `InlineInputArea` edits, until it's clicked: the same box and
+ * type, the whole text wrapped onto as many lines as it takes.
  */
 export function InlineInputText({
   label,
@@ -93,9 +131,8 @@ export function InlineInputText({
   return (
     <button
       type="button"
-      className={`${styles[variant]} ${styles.text}`}
+      className={`${styles[variant]} ${styles.wrap} ${styles.text}`}
       aria-label={`${label}: ${value}`}
-      onMouseEnter={showCutText}
       onClick={onEdit}
     >
       {value}

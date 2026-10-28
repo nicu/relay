@@ -114,7 +114,7 @@ export function gmailErrorText(error: unknown): string {
   if (error instanceof GmailError) {
     if (error.status === 0) return error.message;
     if (error.rateLimited) {
-      return 'Gmail asks Relay to slow down. Trying again in a few minutes.';
+      return 'Gmail’s per-minute limit was reached. Carrying on in a minute.';
     }
     if (error.status === 403) {
       return `Gmail refused: ${error.message}`;

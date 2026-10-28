@@ -1,21 +1,30 @@
 // Gmail's REST API (v1), read-only, over HTTPS to gmail.googleapis.com
 // only. Every call is a GET: `gmail.readonly` allows nothing else anyway.
-// A refused access token is refreshed once and the call tried again; rate
-// limits (429, `rateLimitExceeded`) and Google's 5xx wait and try again a
-// few times, as long as Google says when it says. No token is ever logged.
+// A refused access token is refreshed once and the call tried again.
+// Calls spend from a budget of Gmail's quota units per minute, well under
+// its per-user limit; a rate limit anyway pauses every call for a minute
+// (the read stops and the poll comes back after it). Google's 5xx wait and
+// try again a few times. No token is ever logged.
 
 import type { DevLog } from '../../core/dev-log';
 import type { TokenSession } from '../../oauth/token-session';
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const REQUEST_TIMEOUT_MS = 30_000;
-/** Tries per call for rate limits and Google's own failures. */
-const ATTEMPTS = 6;
+/** Tries per call for Google's own failures (5xx). */
+const ATTEMPTS = 4;
 /**
- * Least time between two calls starting: about 33 a second, a message read
- * costing 5 of Gmail's 250 quota units a user may spend each second.
+ * Quota units spent in any minute: Gmail allows a user 15,000; this leaves
+ * room for the window's edges and anything else signed in as them.
  */
+export const UNITS_PER_MINUTE = 6_000;
+const MINUTE_MS = 60_000;
+/** Least time between two calls starting, so a burst spreads out. */
 const MIN_GAP_MS = 30;
+/** After a rate limit, every call waits this long (the quota is per minute). */
+export const RATE_PAUSE_MS = 60_000;
+/** Each call's cost in quota units, as Gmail counts them. */
+const COST = { profile: 1, labels: 1, list: 5, message: 5, history: 2 };
 /** First wait when Google doesn't say; doubles each try. */
 const BACKOFF_MS = 1_000;
 /** Longest wait inside one call; longer ones go back to the poll's pause. */
@@ -174,17 +183,62 @@ export function createGmailApi(options: {
   const fetchImpl = options.fetch ?? fetch;
   const sleep = options.sleep ?? sleepFor;
   const log = options.log;
-  // Calls start in turn, MIN_GAP_MS apart, however many run at once.
+  // What was spent, when: the last minute's sum is the budget's use.
+  let spent: { at: number; units: number }[] = [];
   let nextStart = 0;
-  const paced = async () => {
-    const now = Date.now();
-    const at = Math.max(now, nextStart);
-    nextStart = at + MIN_GAP_MS;
-    if (at > now) await sleep(at - now);
+  let pausedUntil = 0;
+  const spentInMinute = (now: number) => {
+    spent = spent.filter((s) => s.at > now - MINUTE_MS);
+    return spent.reduce((sum, s) => sum + s.units, 0);
   };
+  /** When enough of the minute's spending has aged out for `units` more. */
+  const budgetFreeAt = (used: number, units: number) => {
+    let left = used;
+    for (const s of spent) {
+      left -= s.units;
+      if (left + units <= UNITS_PER_MINUTE) return s.at + MINUTE_MS;
+    }
+    return Date.now();
+  };
+  const paused = (now: number) =>
+    new GmailError(
+      'Gmail’s per-minute limit was reached.',
+      429,
+      'rateLimitExceeded',
+      pausedUntil - now,
+    );
+
+  /**
+   * Waits for a turn: past a rate limit's pause (else fails at once, so a
+   * read stops and its poll comes back), within the minute's budget, and
+   * MIN_GAP_MS after the call before. Calls run in turn, however many wait.
+   */
+  async function spend(units: number) {
+    for (;;) {
+      const now = Date.now();
+      if (now < pausedUntil) throw paused(now);
+      const used = spentInMinute(now);
+      const at = Math.max(now, nextStart);
+      const freeAt =
+        used + units <= UNITS_PER_MINUTE ? at : budgetFreeAt(used, units);
+      if (freeAt <= now) {
+        nextStart = now + MIN_GAP_MS;
+        spent.push({ at: now, units });
+        return;
+      }
+      if (freeAt - now > 1_000)
+        log?.debug('mail.gmail', 'Waiting for the budget', {
+          ms: freeAt - now,
+          spentLastMinute: used,
+          budget: UNITS_PER_MINUTE,
+        });
+      await sleep(freeAt - now);
+    }
+  }
 
   async function get<T>(
     path: string,
+    units: number,
     query: [string, string][] = [],
   ): Promise<T> {
     const url = new URL(`${API}${path}`);
@@ -192,7 +246,7 @@ export function createGmailApi(options: {
     let refreshed = false;
     for (let attempt = 1; ; attempt++) {
       const token = await options.session.accessToken();
-      await paced();
+      await spend(units);
       const started = Date.now();
       let response: Response;
       try {
@@ -210,6 +264,8 @@ export function createGmailApi(options: {
       if (response.ok) {
         log?.debug('mail.gmail', `GET ${path} ${response.status}`, {
           ms: Date.now() - started,
+          units,
+          spentLastMinute: spentInMinute(Date.now()),
           query: Object.fromEntries(query),
         });
         return (await response.json()) as T;
@@ -237,8 +293,17 @@ export function createGmailApi(options: {
         options.session.invalidate();
         continue;
       }
+      // Over the quota anyway: every call waits out the minute.
+      if (error.rateLimited) {
+        const now = Date.now();
+        pausedUntil = now + Math.max(wait ?? 0, RATE_PAUSE_MS);
+        log?.warn('mail.gmail', 'Paused for Gmail’s rate limit', {
+          ms: pausedUntil - now,
+          spentLastMinute: spentInMinute(now),
+        });
+        throw paused(now);
+      }
       const retryable =
-        error.rateLimited ||
         response.status === 500 ||
         response.status === 502 ||
         response.status === 503 ||
@@ -252,11 +317,12 @@ export function createGmailApi(options: {
   }
 
   return {
-    profile: () => get<GmailProfile>('/profile'),
+    profile: () => get<GmailProfile>('/profile', COST.profile),
     labels: async () =>
-      (await get<{ labels?: GmailLabel[] }>('/labels')).labels ?? [],
+      (await get<{ labels?: GmailLabel[] }>('/labels', COST.labels)).labels ??
+      [],
     listMessages: ({ labelId, q, pageToken }) =>
-      get('/messages', [
+      get('/messages', COST.list, [
         ['labelIds', labelId],
         ['maxResults', '500'],
         ...(q ? ([['q', q]] as [string, string][]) : []),
@@ -265,7 +331,7 @@ export function createGmailApi(options: {
           : []),
       ]),
     message: (id, format) =>
-      get(`/messages/${encodeURIComponent(id)}`, [
+      get(`/messages/${encodeURIComponent(id)}`, COST.message, [
         ['format', format],
         ...(format === 'metadata'
           ? METADATA_HEADERS.map((h): [string, string] => [
@@ -275,7 +341,7 @@ export function createGmailApi(options: {
           : []),
       ]),
     history: ({ startHistoryId, pageToken }) =>
-      get('/history', [
+      get('/history', COST.history, [
         ['startHistoryId', startHistoryId],
         ['maxResults', '500'],
         ['historyTypes', 'messageAdded'],

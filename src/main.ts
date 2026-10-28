@@ -44,6 +44,8 @@ import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
 import { registerMail } from './main/features/mail';
+import { registerAnalysis } from './main/features/analysis';
+import { registerMailAnalysis } from './main/features/mail-analysis';
 import { createMailQueries } from './main/data/mail-queries';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
@@ -182,7 +184,17 @@ function startApp() {
     // Before the rules and drafts, which read its days off.
     registerCalendarFeed(context);
     registerUpdates(context);
-    const inbox = registerInbox(context, jira, data, outbox, pendingFiles);
+    // The analyzer's vocabulary and cache (docs/plans/text-analysis.md):
+    // comments are read at ingest, before the rules see them.
+    const analysis = registerAnalysis(context, data);
+    const inbox = registerInbox(
+      context,
+      jira,
+      data,
+      outbox,
+      pendingFiles,
+      analysis,
+    );
     registerRules(context, jira, data, inbox);
     registerWeek(context);
     registerSpotlight(context);
@@ -190,6 +202,13 @@ function startApp() {
     // Mail beside Jira (docs/plans/email.md); intake reads the rules.
     const mail = registerMail(context, {
       rules: inbox.rules,
+      sync: data.sync,
+    });
+    // Each message read: analysed, linked, decided by the message rules.
+    registerMailAnalysis(context, {
+      mail,
+      analysis,
+      inbox,
       sync: data.sync,
     });
     const undo = registerUndo(context, data.sync);

@@ -14,7 +14,12 @@ import type {
   MailThreadDetail,
   MailThreadSummary,
 } from '../../shared/mail';
-import type { Reference, ToneValue, UrgencyValue } from '../../shared/analysis';
+import type {
+  Analysis,
+  Reference,
+  ToneValue,
+  UrgencyValue,
+} from '../../shared/analysis';
 import type { ThreadCandidate, ThreadLookups } from '../mail/threading';
 import { transaction, type Database } from './database';
 
@@ -66,6 +71,30 @@ export interface StoredEnvelope extends EnvelopeInput {
   pickedBy: string | null;
   removedAt: number | null;
   hasBody: boolean;
+}
+
+/** A thread's roll-up, the analyzer's (docs/plans/email.md › Messages and threads). */
+export type MailRollUp = Pick<
+  MailThreadSummary,
+  'openAction' | 'urgency' | 'tone' | 'due' | 'gist' | 'refs'
+>;
+
+/** A reference the analyzer found, to keep as a thread's link. */
+export interface LinkInput {
+  targetKind: string;
+  targetId: string;
+  tier: number;
+  evidence: unknown;
+}
+
+/** A live message message rules sent to Inbox. */
+export interface MailInboxMessage {
+  id: string;
+  threadId: string;
+  sentAt: number;
+  from?: MailAddress;
+  subject: string;
+  ruleIds: string[];
 }
 
 export interface BodyInput {
@@ -183,7 +212,8 @@ const MESSAGE_SELECT = `
 
 /**
  * Threads the Mail page lists: those with a message intake picked, or a
- * link (a stub whose messages are gone).
+ * link (a stub whose messages are gone). A suggestion is no link: it keeps
+ * nothing.
  */
 const THREAD_SELECT = `
   SELECT t.*,
@@ -199,7 +229,7 @@ const THREAD_SELECT = `
     AND (EXISTS (SELECT 1 FROM mail_messages m
                    WHERE m.thread_id = t.id AND m.intake = 'picked')
          OR EXISTS (SELECT 1 FROM mail_links l
-                   WHERE l.thread_id = t.id AND l.state != 'dismissed'))`;
+                   WHERE l.thread_id = t.id AND l.state IN ('auto', 'confirmed')))`;
 
 export interface MailRepository {
   /** The account (one for now), or null before connecting. */
@@ -268,6 +298,32 @@ export interface MailRepository {
   isTracked(threadId: string): boolean;
   /** The user's reply answered it (the latest reply kept). */
   setAnswered(threadId: string, at: number): void;
+
+  /** A picked message with its body, as the analyzer reads it; null without one. */
+  messageToAnalyse(
+    id: string,
+  ): { envelope: StoredEnvelope; text: string } | null;
+  setRollUp(threadId: string, rollUp: MailRollUp): void;
+  /**
+   * Keeps the analyzer's references as links: tier 1 `auto`, else
+   * `suggested`. A suggestion found again as tier 1 is linked; one the user
+   * confirmed or dismissed, and links already made, stay as they are.
+   */
+  addLinks(threadId: string, links: LinkInput[]): void;
+  /** Where message rules put a message (decided once, when analysed). */
+  setLevel(
+    messageId: string,
+    level: 'needs_me' | 'hidden',
+    ruleIds: string[],
+  ): void;
+  /** Whether message rules decided it already. */
+  hasLevel(messageId: string): boolean;
+  /** Forgets these messages' levels (their bodies went). */
+  clearLevels(ids: readonly string[]): void;
+  /** The threads these messages are in. */
+  threadsOf(ids: readonly string[]): string[];
+  /** Live messages message rules sent to Inbox, oldest first. */
+  inboxMessages(accountId: string): MailInboxMessage[];
 
   /** Threads the Mail page lists, newest first. */
   listThreads(accountId: string): MailThreadSummary[];
@@ -367,19 +423,19 @@ export function createMailRepository(db: Database): MailRepository {
   const pruneRemoved = db.prepare(
     `DELETE FROM mail_messages
      WHERE account_id = ? AND removed_at IS NOT NULL
-       AND thread_id NOT IN (SELECT thread_id FROM mail_links WHERE state != 'dismissed')`,
+       AND thread_id NOT IN (SELECT thread_id FROM mail_links WHERE state IN ('auto', 'confirmed'))`,
   );
   const pruneSkipped = db.prepare(
     `DELETE FROM mail_messages
      WHERE account_id = ? AND intake = 'skipped' AND sent_at < ?
        AND thread_id NOT IN (SELECT thread_id FROM mail_messages WHERE intake = 'picked')
-       AND thread_id NOT IN (SELECT thread_id FROM mail_links WHERE state != 'dismissed')`,
+       AND thread_id NOT IN (SELECT thread_id FROM mail_links WHERE state IN ('auto', 'confirmed'))`,
   );
   const pruneThreads = db.prepare(
     `DELETE FROM mail_threads
      WHERE account_id = ?
        AND id NOT IN (SELECT thread_id FROM mail_messages)
-       AND id NOT IN (SELECT thread_id FROM mail_links WHERE state != 'dismissed')`,
+       AND id NOT IN (SELECT thread_id FROM mail_links WHERE state IN ('auto', 'confirmed'))`,
   );
   const pruneFolders = db.prepare(
     `DELETE FROM mail_folders
@@ -424,12 +480,51 @@ export function createMailRepository(db: Database): MailRepository {
     'SELECT * FROM mail_links WHERE thread_id IN (SELECT value FROM json_each(?))',
   );
   const selectMessages = db.prepare(
-    `SELECT m.*, f.path, f.role, b.text, b.attachments
+    `SELECT m.*, f.path, f.role, b.text, b.attachments, a.analysis
      FROM mail_messages m JOIN mail_folders f ON f.id = m.folder_id
      LEFT JOIN mail_bodies b ON b.message_id = m.id
+     LEFT JOIN text_analyses a
+       ON a.source_kind = 'mail' AND a.source_id = m.id AND b.message_id IS NOT NULL
      WHERE m.thread_id = ? ORDER BY m.sent_at, m.uid`,
   );
   const selectBodyIds = db.prepare('SELECT message_id FROM mail_bodies');
+  const selectToAnalyse = db.prepare(
+    `SELECT m.*, f.path, f.role, 1 AS has_body, b.text
+     FROM mail_messages m JOIN mail_folders f ON f.id = m.folder_id
+     JOIN mail_bodies b ON b.message_id = m.id
+     WHERE m.id = ? AND m.removed_at IS NULL`,
+  );
+  const updateRollUp = db.prepare(
+    `UPDATE mail_threads SET open_action = ?, urgency = ?, tone = ?, due = ?,
+       gist = ?, refs = ? WHERE id = ?`,
+  );
+  const upsertLink = db.prepare(
+    `INSERT INTO mail_links (thread_id, target_kind, target_id, tier, state, evidence, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (thread_id, target_kind, target_id) DO UPDATE SET
+       tier = excluded.tier, state = excluded.state, evidence = excluded.evidence
+     WHERE mail_links.state = 'suggested' AND excluded.tier < mail_links.tier`,
+  );
+  const updateLevel = db.prepare(
+    'UPDATE mail_messages SET level = ?, level_rules = ? WHERE id = ?',
+  );
+  const selectLevel = db.prepare(
+    'SELECT level FROM mail_messages WHERE id = ? AND level IS NOT NULL',
+  );
+  const resetLevels = db.prepare(
+    `UPDATE mail_messages SET level = NULL, level_rules = NULL
+     WHERE id IN (SELECT value FROM json_each(?))`,
+  );
+  const selectThreadsOf = db.prepare(
+    `SELECT DISTINCT thread_id FROM mail_messages
+     WHERE id IN (SELECT value FROM json_each(?))`,
+  );
+  const selectInbox = db.prepare(
+    `SELECT id, thread_id, sent_at, from_name, from_address, subject, level_rules
+     FROM mail_messages
+     WHERE account_id = ? AND level = 'needs_me' AND removed_at IS NULL
+     ORDER BY sent_at`,
+  );
 
   const linksOf = (threadIds: string[]) => {
     const byThread = new Map<string, MailLink[]>();
@@ -713,6 +808,74 @@ export function createMailRepository(db: Database): MailRepository {
       updateAnswered.run(at, threadId);
     },
 
+    messageToAnalyse(id) {
+      const row = selectToAnalyse.get(id) as
+        | (MessageRow & { text: string })
+        | undefined;
+      return row ? { envelope: toEnvelope(row), text: row.text } : null;
+    },
+    setRollUp(threadId, r) {
+      updateRollUp.run(
+        r.openAction ? JSON.stringify(r.openAction) : null,
+        r.urgency,
+        r.tone,
+        r.due,
+        r.gist ? JSON.stringify(r.gist) : null,
+        r.refs ? JSON.stringify(r.refs) : null,
+        threadId,
+      );
+    },
+    addLinks(threadId, links) {
+      const at = Date.now();
+      transaction(db, () => {
+        for (const link of links) {
+          upsertLink.run(
+            threadId,
+            link.targetKind,
+            link.targetId,
+            link.tier,
+            link.tier === 1 ? 'auto' : 'suggested',
+            JSON.stringify(link.evidence ?? null),
+            at,
+          );
+        }
+      });
+    },
+    setLevel(messageId, level, ruleIds) {
+      updateLevel.run(level, JSON.stringify(ruleIds), messageId);
+    },
+    hasLevel(messageId) {
+      return selectLevel.get(messageId) !== undefined;
+    },
+    clearLevels(ids) {
+      if (ids.length > 0) resetLevels.run(JSON.stringify(ids));
+    },
+    threadsOf(ids) {
+      return (
+        selectThreadsOf.all(JSON.stringify(ids)) as { thread_id: string }[]
+      ).map((r) => r.thread_id);
+    },
+    inboxMessages(accountId) {
+      return (
+        selectInbox.all(accountId) as {
+          id: string;
+          thread_id: string;
+          sent_at: number;
+          from_name: string | null;
+          from_address: string | null;
+          subject: string;
+          level_rules: string | null;
+        }[]
+      ).map((row) => ({
+        id: row.id,
+        threadId: row.thread_id,
+        sentAt: row.sent_at,
+        from: fromOf(row.from_name, row.from_address),
+        subject: row.subject,
+        ruleIds: json<string[]>(row.level_rules, []),
+      }));
+    },
+
     listThreads(accountId) {
       const rows = selectThreads.all(accountId) as unknown as ThreadRow[];
       const links = linksOf(rows.map((r) => r.id));
@@ -732,6 +895,7 @@ export function createMailRepository(db: Database): MailRepository {
         selectMessages.all(id) as unknown as (MessageRow & {
           text: string | null;
           attachments: string | null;
+          analysis: string | null;
         })[]
       ).map((m): MailMessage => ({
         id: m.id,
@@ -747,8 +911,10 @@ export function createMailRepository(db: Database): MailRepository {
         text: m.removed_at === null ? m.text : null,
         attachments: json<MailAttachment[]>(m.attachments, []),
         removed: m.removed_at !== null,
-        // Filled from text_analyses once the analyzer is wired in.
-        analysis: null,
+        analysis:
+          m.removed_at === null
+            ? json<Analysis | null>(m.analysis, null)
+            : null,
       }));
       return { ...toSummary(row, allLinks), messages, allLinks };
     },

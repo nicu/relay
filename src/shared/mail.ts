@@ -111,8 +111,12 @@ export const NO_MAIL_STATUS: MailStatus = {
 /** Whether intake rules read a message: picked ones get their body fetched. */
 export type MailIntake = 'pending' | 'picked' | 'skipped';
 
-/** A link between a thread and Jira: `auto` for tier 1, else waiting on the user. */
-export type MailLinkState = 'auto' | 'confirmed' | 'dismissed';
+/**
+ * A link between a thread and Jira: `auto` for tier 1 (linked at once);
+ * `suggested` for tiers 2 and 3, waiting on the user, who `confirmed` or
+ * `dismissed` it (dismissed ones don't come back).
+ */
+export type MailLinkState = 'auto' | 'suggested' | 'confirmed' | 'dismissed';
 
 export interface MailLink {
   /** `issue`, `epic`, `component`… as the analyzer names its references. */

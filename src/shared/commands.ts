@@ -191,6 +191,12 @@ export interface CommandMap {
   'mail.setFolders': Spec<{ folders: string[] }>;
   /** The server's folders, read now; empty while not connected. */
   'mail.listFolders': Spec<undefined, MailServerFolder[]>;
+  /**
+   * Analyses every stored message again (docs/plans/text-analysis.md), the
+   * vocabulary built afresh: links, roll-ups and where the message rules
+   * put each message, silently. Returns how many were read.
+   */
+  'mail.reanalyse': Spec<undefined, { messages: number }>;
 
   // Assistant v2: repositories (main; preference `repositories`).
   /**
@@ -1349,6 +1355,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'mail.setFolders': { host: 'main', title: 'Choose Mail Folders' },
   'mail.listFolders': { host: 'main', title: 'List Mail Folders' },
+  'mail.reanalyse': {
+    host: 'main',
+    title: 'Analyse Mail Again',
+    palette: {
+      section: 'mail',
+      keywords: 'reanalyse reanalyze analysis email references action',
+    },
+  },
   'calendar.refreshFeed': {
     host: 'main',
     title: 'Refresh Calendar Feed',

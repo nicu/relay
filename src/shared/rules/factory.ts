@@ -1,6 +1,6 @@
 // New rules: a blank one, one from an inbox event ("Hide changes like
-// this"), one for an issue ("Notify me when…"), and each action kind's
-// defaults. Used by the Rules page.
+// this"), one for an issue ("Notify me when…"), mail's first Inbox rule,
+// and each action kind's defaults. Used by the Rules page and Mail.
 
 import type { InboxEvent } from '../data/inbox';
 import {
@@ -197,6 +197,31 @@ export function followIssueStatus(before: Rule, after: Rule): Rule {
         ? { ...action, reason: forIssueReason(to) }
         : action,
     ),
+  };
+}
+
+/** What mail's first Inbox rule says, for Inbox's "Here because". */
+export const ASKS_YOU = 'Asks you';
+
+/**
+ * Mail's first Inbox rule (docs/plans/email.md › Rules and Inbox), added
+ * when an account is first connected: a message that asks something of the
+ * user brings its thread to Inbox. An ordinary rule: changed or deleted
+ * like any other.
+ */
+export function mailInboxRule(): Rule {
+  return {
+    id: newRuleId(),
+    name: 'Mail that asks me something',
+    enabled: true,
+    when: { kind: 'message' },
+    event: { match: 'all', conditions: [] },
+    if: {
+      match: 'all',
+      conditions: [{ field: 'actionRequired', op: 'is', value: ['yes'] }],
+    },
+    then: [{ do: 'needs_me', reason: ASKS_YOU }],
+    options: { ...DEFAULT_OPTIONS },
   };
 }
 

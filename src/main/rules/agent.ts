@@ -6,7 +6,7 @@
 
 import { findStatuses, ruleFromSpec } from '../../shared/rules/agent';
 import { normalizeRule } from '../../shared/rules/normalize';
-import { isMailRule, type Rule } from '../../shared/rules/model';
+import { isMailRule, isMessageRule, type Rule } from '../../shared/rules/model';
 import type { CommandBus } from '../core/commands';
 import type { RulesRepository } from '../db/rules';
 import type { StatusRepository } from '../db/statuses';
@@ -38,7 +38,8 @@ export function handleRuleAgent(
     if (!draft) throw new Error("That isn't a rule.");
     // An intake rule decides which mail is read, not Jira's changes: its
     // dry run is the Preview (query `mailIntakePreview`), not a heads-up.
-    if (isMailRule(draft)) {
+    // A message rule looks at mail too: none of Jira's changes to weigh.
+    if (isMailRule(draft) || isMessageRule(draft)) {
       return {
         warnings: [],
         examples: [],

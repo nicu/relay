@@ -1,7 +1,14 @@
 // Condition evaluation: one rule against one subject, with a trace of every
 // row (✓/✗ and the value seen). Pure.
 
-import { formatDuration, workingDaysBetween } from '../../shared/calendar';
+import {
+  addDays,
+  formatDuration,
+  isoDate,
+  isWorkingDay,
+  workingDaysBetween,
+  type WorkCalendar,
+} from '../../shared/calendar';
 import { rolesOf, ROLE_LABELS } from '../../shared/involvement';
 import { addressDomain, type MailAddress } from '../../shared/mail';
 import { matchesGlob } from '../../shared/rules/glob';
@@ -21,15 +28,29 @@ import {
 import type { ConditionTrace } from '../../shared/rules/run';
 import { valueText } from '../../shared/rules/text';
 import type { StoredEvent } from '../db/inbox';
-import type { DayFacts, EnvelopeFacts, IssueFacts, WorkContext } from './facts';
+import type {
+  DayFacts,
+  EnvelopeFacts,
+  IssueFacts,
+  MessageFacts,
+  TextFacts,
+  WorkContext,
+} from './facts';
 
 export type Subject =
-  | { kind: 'event'; issue: IssueFacts; event: StoredEvent }
+  /** `text`: what the analyzer read in a comment or mention, when it has. */
+  | { kind: 'event'; issue: IssueFacts; event: StoredEvent; text?: TextFacts }
   | { kind: 'issue'; issue: IssueFacts }
   | { kind: 'day'; day: DayFacts };
 
 /** A new message, for intake rules (rules/intake.ts); the engine never sees one. */
 export type MailSubject = { kind: 'mail'; mail: EnvelopeFacts };
+
+/** An analysed message, for message rules (rules/message.ts). */
+export type MessageSubject = { kind: 'message'; message: MessageFacts };
+
+/** Whatever a rule can look at. */
+type AnySubject = Subject | MailSubject | MessageSubject;
 
 export interface EvalContext {
   /** The user's account id. */
@@ -204,6 +225,73 @@ function mailSeen(row: ConditionRow, mail: EnvelopeFacts): Seen {
   }
 }
 
+/** Working days from today to `day`: 0 for today or before. */
+function workingDaysTo(day: string, today: string, calendar: WorkCalendar) {
+  let count = 0;
+  for (
+    let d = addDays(today, 1), steps = 0;
+    d <= day && steps < 366;
+    d = addDays(d, 1), steps++
+  ) {
+    if (isWorkingDay(d, calendar)) count++;
+  }
+  return count;
+}
+
+/** What the analyzer read in a text: its signals, due day and references. */
+function textSeen(row: ConditionRow, text: TextFacts, ctx: EvalContext): Seen {
+  const signal = (value: string) =>
+    oneOf(value, (r) => (r.value as string[]).includes(value));
+  switch (row.field) {
+    case 'actionRequired':
+      return signal(text.actionRequired);
+    case 'urgency':
+      return signal(text.urgency);
+    case 'tone':
+      return signal(text.tone);
+    case 'due': {
+      const { due } = text;
+      const today = isoDate(new Date(ctx.now));
+      return {
+        text: due ?? '—',
+        test: (r) => {
+          switch (r.op) {
+            case 'isEmpty':
+              return !due;
+            case 'isNotEmpty':
+              return !!due;
+            case 'overdue':
+              return !!due && due < today;
+            default:
+              // Within N working days: overdue ones too.
+              return (
+                !!due &&
+                typeof r.value === 'number' &&
+                workingDaysTo(due, today, ctx.work.calendar) <= r.value
+              );
+          }
+        },
+      };
+    }
+    case 'references':
+      return listFact(text.references);
+    default:
+      return undefined;
+  }
+}
+
+/** An analysed message: its envelope, its text and its thread's links. */
+function messageSeen(
+  row: ConditionRow,
+  message: MessageFacts,
+  ctx: EvalContext,
+): Seen {
+  if (row.field === 'linkedIssue') return listFact(message.linkedIssues);
+  return FIELDS[row.field].scope === 'mail'
+    ? mailSeen(row, message.mail)
+    : textSeen(row, message.text, ctx);
+}
+
 function boolFact(value: boolean): Seen {
   return {
     text: value ? 'yes' : 'no',
@@ -219,13 +307,10 @@ function idleText(days: number) {
   return `${rounded} working ${rounded === 1 ? 'day' : 'days'}`;
 }
 
-function seen(
-  row: ConditionRow,
-  subject: Subject | MailSubject,
-  ctx: EvalContext,
-): Seen {
+function seen(row: ConditionRow, subject: AnySubject, ctx: EvalContext): Seen {
   const { me, now, work } = ctx;
   if (subject.kind === 'mail') return mailSeen(row, subject.mail);
+  if (subject.kind === 'message') return messageSeen(row, subject.message, ctx);
   if (subject.kind === 'day') {
     const { day } = subject;
     switch (row.field) {
@@ -345,6 +430,15 @@ function seen(
       const days = workingDaysBetween(issue.updatedAt, now, work.calendar);
       return compare(days, idleText(days));
     }
+    case 'actionRequired':
+    case 'urgency':
+    case 'tone':
+    case 'due':
+    case 'references':
+      // A comment's or mention's text, once analysed; other changes have none.
+      return subject.kind === 'event' && subject.text
+        ? textSeen(row, subject.text, ctx)
+        : undefined;
     case 'testInstructions':
       if (issue.testInstructions === 'unknown') return undefined;
       return {
@@ -366,7 +460,7 @@ export function rowLabel(row: ConditionRow) {
 
 function traceRow(
   row: ConditionRow,
-  subject: Subject | MailSubject,
+  subject: AnySubject,
   ctx: EvalContext,
 ): ConditionTrace {
   const fact = seen(row, subject, ctx);
@@ -382,7 +476,7 @@ function traceRow(
 /** One block's conditions against the subject: whether they hold, and why. */
 function evaluateBlock(
   block: Conditions,
-  subject: Subject | MailSubject,
+  subject: AnySubject,
   ctx: EvalContext,
 ): { matched: boolean; trace: ConditionTrace[] } {
   const trace = block.conditions.map((condition): ConditionTrace => {
@@ -416,7 +510,7 @@ function evaluateBlock(
  */
 export function evaluate(
   rule: Rule,
-  subject: Subject | MailSubject,
+  subject: AnySubject,
   ctx: EvalContext,
 ): { matched: boolean; trace: ConditionTrace[] } {
   if (!isEventRule(rule)) return evaluateBlock(rule.if, subject, ctx);

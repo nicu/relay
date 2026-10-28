@@ -11,6 +11,13 @@ import {
 } from '../../shared/calendar';
 import type { Issue, IssueStatus, Worklog } from '../../shared/data/models';
 import type { Preferences } from '../../shared/settings';
+import type {
+  ActionValue,
+  Analysis,
+  ToneValue,
+  UrgencyValue,
+  Vocabulary,
+} from '../../shared/analysis';
 import type { MailAddress } from '../../shared/mail';
 import type { StoredEvent } from '../db/inbox';
 import { adfText, isEmptyField } from '../../shared/adf';
@@ -52,6 +59,60 @@ export const envelopeFacts = (envelope: EnvelopeFacts): EnvelopeFacts => ({
   cc: envelope.cc,
   subject: envelope.subject,
 });
+
+/**
+ * What the analyzer read in a text, as rules see it (docs/plans/text-
+ * analysis.md › Where it's used): values, never the words; the evidence
+ * stays with the analysis, for _Why is this here?_.
+ */
+export interface TextFacts {
+  actionRequired: ActionValue;
+  urgency: UrgencyValue;
+  tone: ToneValue;
+  /** YYYY-MM-DD, local. */
+  due?: string;
+  /**
+   * What it's about, tiers 1 and 2 (tier 3 is only a suggestion): issue
+   * and epic keys, component, label and version names.
+   */
+  references: string[];
+}
+
+/** An analysis's facts; names looked up in the vocabulary it was made with. */
+export function textFacts(
+  analysis: Analysis,
+  vocabulary?: Pick<Vocabulary, 'components' | 'labels' | 'versions'>,
+): TextFacts {
+  const names = new Map(
+    [
+      ...(vocabulary?.components ?? []),
+      ...(vocabulary?.labels ?? []),
+      ...(vocabulary?.versions ?? []),
+    ].map((n) => [n.id, n.name]),
+  );
+  const references = analysis.references
+    .filter((r) => r.tier < 3)
+    .map((r) =>
+      r.kind === 'issue' || r.kind === 'epic'
+        ? r.id
+        : (names.get(r.id) ?? r.id),
+    );
+  return {
+    actionRequired: analysis.actionRequired.value,
+    urgency: analysis.urgency.value,
+    tone: analysis.tone.value,
+    ...(analysis.due ? { due: analysis.due.day } : {}),
+    references: [...new Set(references)],
+  };
+}
+
+/** An analysed message as message rules see it: its envelope, its text, its thread. */
+export interface MessageFacts {
+  mail: EnvelopeFacts;
+  text: TextFacts;
+  /** Issues the thread is linked to (tier 1, or confirmed). */
+  linkedIssues: string[];
+}
 
 export interface DayFacts {
   /** ISO date. */

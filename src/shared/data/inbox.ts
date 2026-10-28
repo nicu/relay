@@ -3,6 +3,7 @@
 // with what happened (see inbox-text.ts). Assistants may add their own layer
 // on top, but never change these items.
 
+import type { MailAddress } from '../mail';
 import type { Level } from '../rules/run';
 import type { IssueRef, IssueStatus } from './models';
 
@@ -101,6 +102,8 @@ export interface InboxCheck {
 /** List groups, in display order. */
 export type InboxGroup =
   | 'ask'
+  /** A mail thread a message rule sent to Inbox. */
+  | 'mail'
   | 'status'
   | 'comment'
   | 'assign'
@@ -109,6 +112,7 @@ export type InboxGroup =
   | 'check';
 export const INBOX_GROUPS: InboxGroup[] = [
   'ask',
+  'mail',
   'status',
   'comment',
   'assign',
@@ -152,6 +156,32 @@ export interface InboxReview {
   error?: string;
 }
 
+/**
+ * A mail thread's item (`mail:<threadId>`, docs/plans/email.md › Rules and
+ * Inbox): one per thread, from its latest message a rule sent to Inbox.
+ * Done clears it; so does the user's reply. A later message a rule sends
+ * there brings it back.
+ */
+export interface InboxMail {
+  threadId: string;
+  subject: string;
+  /** Who wrote the message that brought it. */
+  from?: MailAddress;
+  /** That message. */
+  messageId: string;
+  /** The thread still asks the user something (its open action). */
+  asks: boolean;
+  /** The nearest due day, YYYY-MM-DD. */
+  due?: string;
+  /** Issue keys it is linked to or names, tier 1 first. */
+  keys: string[];
+  /**
+   * Why is this here: the words that made it so, verbatim (the asking
+   * sentence, the deadline phrase, the matched key).
+   */
+  evidence: string[];
+}
+
 export interface InboxIssue {
   key: string;
   summary: string;
@@ -176,8 +206,9 @@ export interface Snooze {
 export interface InboxItem {
   /**
    * `issue:ONE-12`; a state or day rule's `rule:<ruleId>:ONE-12` /
-   * `rule:<ruleId>:2026-10-07`; a Jira ask `ask:<ruleId>:<event>`; or an
-   * Ask the Assistant draft `assistant:<turnId>`.
+   * `rule:<ruleId>:2026-10-07`; a Jira ask `ask:<ruleId>:<event>`; an
+   * Ask the Assistant draft `assistant:<turnId>`; or a mail thread
+   * `mail:<threadId>`.
    */
   id: string;
   group: InboxGroup;
@@ -194,6 +225,8 @@ export interface InboxItem {
   rule?: InboxRule;
   /** Set on `ask:` items. */
   ask?: InboxAsk;
+  /** Set on `mail:<threadId>` items. */
+  mail?: InboxMail;
   /** Set on `request:<id>` items: an MCP client's write waiting for approval. */
   request?: {
     id: string;

@@ -90,6 +90,17 @@ const GLYPHS = {
       </>
     ),
   },
+  // An envelope: mail (Inbox's Mail group).
+  mail: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
+      </>
+    ),
+  },
   inbox: {
     viewBox: '0 0 24 24',
     stroke: 1.8,

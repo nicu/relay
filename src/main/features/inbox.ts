@@ -3,7 +3,15 @@ import { normalizeInboxDisplay } from '../../shared/data/inbox';
 import { keepWindow } from '../../shared/settings';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
-import { buildInbox, openItemEvents, type BuiltInbox } from '../data/inbox';
+import {
+  buildInbox,
+  openItemEvents,
+  type BuiltInbox,
+  type MailInboxInput,
+} from '../data/inbox';
+import { textFacts } from '../rules/facts';
+import type { StoredEvent } from '../db/inbox';
+import type { AnalysisFeature } from './analysis';
 import { createMutations, type Mutations } from '../data/mutations';
 import { createMcpMutations } from '../data/mcp-mutations';
 import { createRuleMutations } from '../data/rule-mutations';
@@ -65,6 +73,10 @@ export interface InboxFeature {
   requests: McpRequestRepository;
   /** Set by the rules feature: shows a run's notifications. */
   setNotifier(notify: (batch: PendingNotification[]) => void): void;
+  /** Shows notifications as the rules do (mail's Inbox rules). */
+  notify(batch: PendingNotification[]): void;
+  /** Set by mail: the threads its Inbox rules sent to Inbox. */
+  setMailItems(source: () => MailInboxInput[]): void;
   /**
    * The next first (full) inbox sync applies rules without notifying (after
    * Clear data, or a longer "Keep history for").
@@ -89,6 +101,7 @@ export function registerInbox(
   data: IssueData,
   outbox: Outbox,
   files: PendingFileStore,
+  analysis: AnalysisFeature,
 ): InboxFeature {
   const { db, settings, stores, commands } = context;
   const { issues, worklogs, syncState, sync } = data;
@@ -105,7 +118,36 @@ export function registerInbox(
   requests.expire(Date.now());
   setInterval(() => requests.expire(Date.now()), REQUEST_EXPIRY_CHECK);
   let notifier: (batch: PendingNotification[]) => void = () => undefined;
+  let mailItems: () => MailInboxInput[] = () => [];
   let quietNext = false;
+
+  /**
+   * Comments and mentions analysed as they're stored (docs/plans/text-
+   * analysis.md › Where it's used), before the rules see them; the cache
+   * keeps those read before.
+   */
+  const analyseTexts = (events: StoredEvent[]) => {
+    const texts = events.filter(
+      (e) => (e.type === 'comment' || e.type === 'mention') && e.body?.trim(),
+    );
+    if (texts.length === 0) return;
+    const summaries = issues.byKeys([...new Set(texts.map((e) => e.issueKey))]);
+    const base = analysis.context();
+    for (const event of texts) {
+      try {
+        analysis.service.analyse('comment', event.id, {
+          kind: 'comment',
+          text: event.body ?? '',
+          subject: summaries.get(event.issueKey)?.summary,
+          sentAt: event.at,
+          ...base,
+          ...(event.type === 'mention' ? { addressedToMe: 'mention' } : {}),
+        });
+      } catch (error) {
+        console.error('Could not analyse a comment:', error);
+      }
+    }
+  };
 
   const rulesService = createRulesService({
     db,
@@ -119,6 +161,15 @@ export function registerInbox(
     testField: () => data.testStepsField(),
     preferences: () => workPreferences(stores),
     notify: (batch) => notifier(batch),
+    textOf: (ids) => {
+      const vocabulary = analysis.service.vocabulary();
+      return new Map(
+        [...analysis.service.many('comment', ids)].map(([id, read]) => [
+          id,
+          textFacts(read, vocabulary),
+        ]),
+      );
+    },
   });
   rulesService.ensureBuiltIns();
   settings.set(
@@ -128,7 +179,11 @@ export function registerInbox(
   rulesService.backfill();
 
   const current = (): BuiltInbox =>
-    buildInbox({ ...rulesService.inboxInputs(), requests: requests.pending() });
+    buildInbox({
+      ...rulesService.inboxInputs(),
+      requests: requests.pending(),
+      mail: mailItems(),
+    });
 
   sync.register(inboxTopic, async (stale) => {
     const client = jira.client();
@@ -193,6 +248,7 @@ export function registerInbox(
     }
     issues.addToList('mentioned', activity.mentioned);
     inbox.upsertEvents(activity.events);
+    analyseTexts(activity.events.filter((e) => fresh.has(e.id)));
     // Issues whose details are stored keep their thread current; the rest
     // get theirs when opened or by Fetch Everything.
     for (const thread of activity.threads) {
@@ -227,6 +283,11 @@ export function registerInbox(
         levels: rules.levels(),
         states: inbox.states(),
       }),
+    );
+    // Analyses of comments pruned with their events.
+    analysis.service.keep(
+      'comment',
+      inbox.events().map((e) => e.id),
     );
     keepMentioned();
     sync.changed([
@@ -451,6 +512,12 @@ export function registerInbox(
     requests,
     setNotifier(notify) {
       notifier = notify;
+    },
+    notify(batch) {
+      notifier(batch);
+    },
+    setMailItems(source) {
+      mailItems = source;
     },
     syncQuietly() {
       quietNext = true;

@@ -7,9 +7,11 @@ import type {
   InboxEvent,
   InboxGroup,
   InboxItem,
+  InboxMail,
   SnoozeCondition,
 } from './data/inbox';
 import { formatDay, plural } from './format';
+import { addressName } from './mail';
 
 /** The Jira comment id of a comment event (`c:<id>`), else null. */
 export function commentIdOf(event: { id: string }): string | null {
@@ -158,6 +160,7 @@ export const CHECK_RULES: Record<InboxCheck['rule'], string> = {
 
 export const GROUP_TITLES: Record<InboxGroup, string> = {
   ask: 'Asks first',
+  mail: 'Mail',
   status: 'Status changes',
   comment: 'Comments and mentions',
   assign: 'Assigned to you',
@@ -190,10 +193,34 @@ export function replacedLabel(label: string) {
   return builtIn ? `“${builtIn[1]}” (built-in)` : `“${label}”`;
 }
 
-/** What an item's row says: the request, the ask, the headline event, the check, or the rule. */
+/** Most keys a mail line names. */
+const MAIL_KEYS = 2;
+
+/**
+ * A mail thread's line, from fixed sentences: who, whether it asks the
+ * user, when it's due, which issues ("Ana Lee asks you · due Fri, 6 Nov ·
+ * PAY-404"). The mail's own words stay in its evidence.
+ */
+export function mailText(mail: InboxMail) {
+  const who = mail.from ? addressName(mail.from) : 'Someone';
+  const keys =
+    mail.keys.length > MAIL_KEYS
+      ? `${mail.keys.slice(0, MAIL_KEYS).join(', ')} +${mail.keys.length - MAIL_KEYS}`
+      : mail.keys.join(', ');
+  return [
+    mail.asks ? `${who} asks you` : `${who} wrote`,
+    mail.due ? `due ${formatDay(parseIsoDate(mail.due))}` : '',
+    keys,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** What an item's row says: the request, the ask, the mail, the headline event, the check, or the rule. */
 export function itemText(item: InboxItem) {
   if (item.request) return requestText(item.request);
   if (item.ask) return item.ask.text;
+  if (item.mail) return mailText(item.mail);
   if (item.headline) return eventText(item.headline, item.issue?.type);
   if (item.check) return checkText(item.check);
   return item.rule ? item.rule.reason || item.rule.name : '';

@@ -13,6 +13,7 @@ import {
   fitsBlock,
   isGroup,
   NOTIFY_TITLES,
+  SIGNAL_VALUES,
   type Action,
   type Condition,
   type ConditionBlock,
@@ -88,6 +89,7 @@ function readWhen(value: Loose): { when: RuleWhen; missing?: boolean } {
       case 'state':
       case 'day':
       case 'mail':
+      case 'message':
         return { when: { kind: value.when.kind } };
       case 'summary':
         return { when: { kind: 'summary', ...slot(value.when) } };
@@ -125,6 +127,17 @@ function conditionValue(field: FieldKey, value: unknown): ConditionValue {
     case 'category':
     case 'text':
       return list(value, (v) => (typeof v === 'string' && v ? v : null));
+    case 'signal': {
+      // Only the analyzer's own values, once each.
+      const known = SIGNAL_VALUES[field] ?? [];
+      return [
+        ...new Set(
+          list(value, (v) =>
+            typeof v === 'string' && known.includes(v) ? v : null,
+          ),
+        ),
+      ];
+    }
     case 'role':
       return [...new Set(list(value, (v) => (isRole(v) ? v : null)))];
     case 'duration':
@@ -340,11 +353,11 @@ export function coherentRule(rule: Rule): Rule {
     if: fitBlock(kind, 'if', rule.if),
     then: rule.then
       .filter((a) => allowsAction(kind, a.do))
-      // An issue's title says nothing on a day or a summary ("2026-10-20
-      // 2026-10-20"): the kind's own default instead.
+      // An issue's title says nothing on a day, a summary or a mail
+      // ("2026-10-20 2026-10-20"): the kind's own default instead.
       .map((a) =>
         a.do === 'notify' &&
-        (kind === 'day' || kind === 'summary') &&
+        (kind === 'day' || kind === 'summary' || kind === 'message') &&
         a.title === NOTIFY_TITLES.change
           ? { ...a, title: NOTIFY_TITLES[kind] }
           : a,

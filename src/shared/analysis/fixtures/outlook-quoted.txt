@@ -1,0 +1,12 @@
+Subject: RE: Release 2.4
+Date: 2026-11-03T10:00:00+00:00
+To: jordan@example.org
+
+Thanks, that's fine by me. Ship it.
+
+From: Jordan Lee <jordan@example.org>
+Sent: Monday, November 2, 2026 4:10 PM
+To: Alex Morgan <alex.morgan@example.com>
+Subject: Release 2.4
+
+Could you please approve the release by tomorrow? This is urgent.

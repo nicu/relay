@@ -1,0 +1,9 @@
+Kind: description
+Subject: CSV export times out for large workspaces
+Date: 2026-11-03T10:00:00+00:00
+
+When a workspace has more than 50 000 invoices, the CSV export times out after 30 seconds and the user gets an empty file.
+
+The export query loads every invoice line into memory before streaming. Workspaces on the enterprise plan hit this first.
+
+Streaming the CSV export in batches of 1 000 invoices should fix the timeout. The invoice lines can be read with a cursor instead.

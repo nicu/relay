@@ -1,0 +1,6 @@
+Subject: Contract
+Date: 2026-11-03T10:00:00+00:00
+Order: dmy
+To: alex.morgan@example.com
+
+Please send the signed contract by 6/11 so legal can file it. Roughly 1/2 of the clauses changed.

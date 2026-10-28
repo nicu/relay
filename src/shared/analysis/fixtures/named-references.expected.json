@@ -1,0 +1,9 @@
+{
+  "references": [
+    "epic:PAY-100@2",
+    "component:10001@2",
+    "component:10002@2",
+    "version:10200@2"
+  ],
+  "notReferences": ["component:10003"]
+}

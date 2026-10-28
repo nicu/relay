@@ -1,0 +1,8 @@
+{
+  "actionRequired": "yes",
+  "due": "2026-11-05",
+  "urgency": "medium",
+  "tone": "neutral",
+  "notInSpans": ["confidential", "account manager", "immediately"],
+  "notKeywords": ["Riley Chen", "Northwind Example"]
+}

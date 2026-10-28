@@ -1,0 +1,9 @@
+Subject: Release notes
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+Hi Alex,
+
+No need to review the release notes this time, Sam already approved them. I won't need your input on the rollout either.
+
+The deployment goes out on Thursday as planned.

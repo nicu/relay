@@ -1,0 +1,7 @@
+Subject: Context for the board
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+See https://acme.atlassian.net/browse/WEB-77 for the original report.
+
+The board view is at https://acme.atlassian.net/jira/software/projects/WEB/boards/3?selectedIssue=WEB-78 if you want the rest.

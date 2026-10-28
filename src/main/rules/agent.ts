@@ -6,7 +6,7 @@
 
 import { findStatuses, ruleFromSpec } from '../../shared/rules/agent';
 import { normalizeRule } from '../../shared/rules/normalize';
-import type { Rule } from '../../shared/rules/model';
+import { isMailRule, type Rule } from '../../shared/rules/model';
 import type { CommandBus } from '../core/commands';
 import type { RulesRepository } from '../db/rules';
 import type { StatusRepository } from '../db/statuses';
@@ -36,6 +36,15 @@ export function handleRuleAgent(
   commands.handle('rules.check', async ({ rule: raw, replaces: given }) => {
     const draft = normalizeRule(raw);
     if (!draft) throw new Error("That isn't a rule.");
+    // An intake rule decides which mail is read, not Jira's changes: its
+    // dry run is the Preview (query `mailIntakePreview`), not a heads-up.
+    if (isMailRule(draft)) {
+      return {
+        warnings: [],
+        examples: [],
+        impact: { comesIn: 0, leaves: 0, comesInKeys: [], leavesKeys: [] },
+      };
+    }
     const saved = rules.list();
     const replaces =
       given && saved.some((r) => r.id === given)

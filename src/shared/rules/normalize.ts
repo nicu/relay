@@ -8,6 +8,7 @@ import type { WorkScope } from '../conversations';
 import { isRole } from '../involvement';
 import {
   allowsAction,
+  canStop,
   FIELDS,
   fitsBlock,
   isGroup,
@@ -86,6 +87,7 @@ function readWhen(value: Loose): { when: RuleWhen; missing?: boolean } {
       case 'change':
       case 'state':
       case 'day':
+      case 'mail':
         return { when: { kind: value.when.kind } };
       case 'summary':
         return { when: { kind: 'summary', ...slot(value.when) } };
@@ -297,6 +299,8 @@ function action(value: unknown): Action | null {
         do: 'add_to_release',
         version: str(value.version, 'next_unreleased'),
       };
+    case 'analyse':
+      return { do: 'analyse' };
   }
   return null;
 }
@@ -323,9 +327,9 @@ const NONE: Conditions = { match: 'all', conditions: [] };
 /**
  * The rule as its When allows (docs/rules.md › Model): What happened only on
  * change rules, each block only its kind's fields, only the kind's actions
- * (Hide and Clear on change rules, no Jira or Mark read on day rules, ...),
- * Stop other rules only on change rules. Used on every rule read, and when
- * the editor switches kind.
+ * (Hide and Clear on change rules, no Jira or Mark read on day rules, only
+ * Analyse on mail rules, ...), Stop other rules only on change and mail
+ * rules. Used on every rule read, and when the editor switches kind.
  */
 export function coherentRule(rule: Rule): Rule {
   const kind = rule.when.kind;
@@ -345,7 +349,7 @@ export function coherentRule(rule: Rule): Rule {
           ? { ...a, title: NOTIFY_TITLES[kind] }
           : a,
       ),
-    options: { stopOnMatch: change && rule.options.stopOnMatch },
+    options: { stopOnMatch: canStop(kind) && rule.options.stopOnMatch },
   };
 }
 

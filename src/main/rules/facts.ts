@@ -11,6 +11,7 @@ import {
 } from '../../shared/calendar';
 import type { Issue, IssueStatus, Worklog } from '../../shared/data/models';
 import type { Preferences } from '../../shared/settings';
+import type { MailAddress } from '../../shared/mail';
 import type { StoredEvent } from '../db/inbox';
 import { adfText, isEmptyField } from '../../shared/adf';
 
@@ -33,6 +34,24 @@ export interface IssueFacts {
   /** `unknown` when the site has no testing instructions field. */
   testInstructions: 'filled' | 'unfilled' | 'unknown';
 }
+
+/** A message's envelope as intake rules see it (docs/plans/email.md › Intake rules). */
+export interface EnvelopeFacts {
+  folder: string;
+  from?: MailAddress;
+  to: MailAddress[];
+  cc: MailAddress[];
+  subject: string;
+}
+
+/** An envelope's facts: what intake rules may look at, and nothing more. */
+export const envelopeFacts = (envelope: EnvelopeFacts): EnvelopeFacts => ({
+  folder: envelope.folder,
+  ...(envelope.from ? { from: envelope.from } : {}),
+  to: envelope.to,
+  cc: envelope.cc,
+  subject: envelope.subject,
+});
 
 export interface DayFacts {
   /** ISO date. */

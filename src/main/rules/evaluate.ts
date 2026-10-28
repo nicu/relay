@@ -3,6 +3,8 @@
 
 import { formatDuration, workingDaysBetween } from '../../shared/calendar';
 import { rolesOf, ROLE_LABELS } from '../../shared/involvement';
+import { addressDomain, type MailAddress } from '../../shared/mail';
+import { matchesGlob } from '../../shared/rules/glob';
 import {
   FIELDS,
   OP_LABELS,
@@ -19,12 +21,15 @@ import {
 import type { ConditionTrace } from '../../shared/rules/run';
 import { valueText } from '../../shared/rules/text';
 import type { StoredEvent } from '../db/inbox';
-import type { DayFacts, IssueFacts, WorkContext } from './facts';
+import type { DayFacts, EnvelopeFacts, IssueFacts, WorkContext } from './facts';
 
 export type Subject =
   | { kind: 'event'; issue: IssueFacts; event: StoredEvent }
   | { kind: 'issue'; issue: IssueFacts }
   | { kind: 'day'; day: DayFacts };
+
+/** A new message, for intake rules (rules/intake.ts); the engine never sees one. */
+export type MailSubject = { kind: 'mail'; mail: EnvelopeFacts };
 
 export interface EvalContext {
   /** The user's account id. */
@@ -144,6 +149,61 @@ function compare(
   };
 }
 
+/**
+ * is / isNot / contains / matches over text: any of the row's values
+ * against any of the candidates (an address and its name), ignoring case.
+ * `matches` is a glob, never a regex: mail is text from strangers.
+ */
+function textFact(text: string, candidates: string[]): Seen {
+  return {
+    text: text || '—',
+    test: (row) => {
+      const values = (row.value as string[]).map(lower).filter(Boolean);
+      const hit = (candidate: string) =>
+        values.some((value) =>
+          row.op === 'contains'
+            ? candidate.toLowerCase().includes(value)
+            : row.op === 'matches'
+              ? matchesGlob(value, candidate)
+              : lower(candidate) === value,
+        );
+      const any = candidates.some(hit);
+      return row.op === 'isNot' ? !any : any;
+    },
+  };
+}
+
+const addressText = (people: MailAddress[]) =>
+  people
+    .map((p) => (p.name ? `${p.name} <${p.address}>` : p.address))
+    .join(', ');
+
+const addressCandidates = (people: MailAddress[]) =>
+  people.flatMap((p) => (p.name ? [p.address, p.name] : [p.address]));
+
+/** A message's envelope fields (intake rules). */
+function mailSeen(row: ConditionRow, mail: EnvelopeFacts): Seen {
+  const from = mail.from ? [mail.from] : [];
+  switch (row.field) {
+    case 'mailFolder':
+      return textFact(mail.folder, [mail.folder]);
+    case 'mailFrom':
+      return textFact(addressText(from), addressCandidates(from));
+    case 'mailFromDomain': {
+      const domain = mail.from ? addressDomain(mail.from.address) : '';
+      return textFact(domain, domain ? [domain] : []);
+    }
+    case 'mailTo':
+      return textFact(addressText(mail.to), addressCandidates(mail.to));
+    case 'mailCc':
+      return textFact(addressText(mail.cc), addressCandidates(mail.cc));
+    case 'mailSubject':
+      return textFact(mail.subject, [mail.subject]);
+    default:
+      return undefined;
+  }
+}
+
 function boolFact(value: boolean): Seen {
   return {
     text: value ? 'yes' : 'no',
@@ -159,8 +219,13 @@ function idleText(days: number) {
   return `${rounded} working ${rounded === 1 ? 'day' : 'days'}`;
 }
 
-function seen(row: ConditionRow, subject: Subject, ctx: EvalContext): Seen {
+function seen(
+  row: ConditionRow,
+  subject: Subject | MailSubject,
+  ctx: EvalContext,
+): Seen {
   const { me, now, work } = ctx;
+  if (subject.kind === 'mail') return mailSeen(row, subject.mail);
   if (subject.kind === 'day') {
     const { day } = subject;
     switch (row.field) {
@@ -301,7 +366,7 @@ export function rowLabel(row: ConditionRow) {
 
 function traceRow(
   row: ConditionRow,
-  subject: Subject,
+  subject: Subject | MailSubject,
   ctx: EvalContext,
 ): ConditionTrace {
   const fact = seen(row, subject, ctx);
@@ -317,7 +382,7 @@ function traceRow(
 /** One block's conditions against the subject: whether they hold, and why. */
 function evaluateBlock(
   block: Conditions,
-  subject: Subject,
+  subject: Subject | MailSubject,
   ctx: EvalContext,
 ): { matched: boolean; trace: ConditionTrace[] } {
   const trace = block.conditions.map((condition): ConditionTrace => {
@@ -351,7 +416,7 @@ function evaluateBlock(
  */
 export function evaluate(
   rule: Rule,
-  subject: Subject,
+  subject: Subject | MailSubject,
   ctx: EvalContext,
 ): { matched: boolean; trace: ConditionTrace[] } {
   if (!isEventRule(rule)) return evaluateBlock(rule.if, subject, ctx);

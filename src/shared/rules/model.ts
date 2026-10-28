@@ -44,11 +44,23 @@ export type RuleWhen =
    * Every … at …: at `at` (HH:MM, local) on the given weekdays (0 = Sunday),
    * the issues matching then, together.
    */
-  | { kind: 'summary'; days: number[]; at: string };
+  | { kind: 'summary'; days: number[]; at: string }
+  /**
+   * When mail arrives: each new message's envelope in a watched folder
+   * (an intake rule, docs/plans/email.md › Intake rules). Its one action,
+   * Analyse, decides which messages Relay reads at all.
+   */
+  | { kind: 'mail' };
 
 export type WhenKind = RuleWhen['kind'];
 
-export const WHEN_KINDS: WhenKind[] = ['change', 'state', 'day', 'summary'];
+export const WHEN_KINDS: WhenKind[] = [
+  'change',
+  'state',
+  'day',
+  'summary',
+  'mail',
+];
 
 /** Weekdays at 09:00: a new summary rule's slot. */
 export const DEFAULT_SUMMARY: RuleWhen = {
@@ -109,7 +121,14 @@ export type FieldKey =
   // A workday
   | 'loggedTime'
   | 'workingDay'
-  | 'workingDaysAgo';
+  | 'workingDaysAgo'
+  // A mail's envelope (intake rules)
+  | 'mailFolder'
+  | 'mailFrom'
+  | 'mailFromDomain'
+  | 'mailTo'
+  | 'mailCc'
+  | 'mailSubject';
 
 export type Op =
   | 'is'
@@ -119,7 +138,11 @@ export type Op =
   | 'has'
   | 'hasNot'
   | 'moreThan'
-  | 'lessThan';
+  | 'lessThan'
+  /** Text holds the value, ignoring case. */
+  | 'contains'
+  /** Text is the glob (`*` any run, `?` one character; shared/rules/glob.ts), ignoring case. */
+  | 'matches';
 
 /**
  * Logged time's other value: the length of a working day, from Settings ›
@@ -203,7 +226,9 @@ export type Action =
   | { do: 'transition'; to: StatusRef | null }
   | { do: 'comment'; text: string }
   | { do: 'set_field'; field: string; value: string }
-  | { do: 'add_to_release'; version: string };
+  | { do: 'add_to_release'; version: string }
+  // Intake (mail rules): Relay reads the message's body
+  | { do: 'analyse' };
 
 export type ActionKind = Action['do'];
 
@@ -232,13 +257,14 @@ export const KIND_ACTIONS: Record<WhenKind, ActionKind[]> = {
   state: ['needs_me', 'notify', 'snooze', 'assistant', ...JIRA_ACTIONS],
   day: ['needs_me', 'notify', 'snooze', 'assistant'],
   summary: ['needs_me', 'notify', 'assistant'],
+  mail: ['analyse'],
 };
 
 export const allowsAction = (kind: WhenKind, action: ActionKind) =>
   KIND_ACTIONS[kind].includes(action);
 
 export interface RuleOptions {
-  /** Stop other rules on match: change rules only (one event at a time). */
+  /** Stop other rules on match: change and mail rules only (one subject at a time). */
   stopOnMatch: boolean;
 }
 
@@ -287,6 +313,13 @@ export const isEventRule = (rule: Pick<Rule, 'when'>) =>
 /** Does the rule look at workdays rather than issues? */
 export const isDayRule = (rule: Pick<Rule, 'when'>) => rule.when.kind === 'day';
 
+/** Does the rule decide which mail Relay reads (an intake rule)? */
+export const isMailRule = (rule: Pick<Rule, 'when'>) =>
+  rule.when.kind === 'mail';
+
+/** Stop other rules on match: change and mail rules, one subject at a time. */
+export const canStop = (kind: WhenKind) => kind === 'change' || kind === 'mail';
+
 /** The blocks a rule uses: What happened and On issues where, or just If. */
 export const ruleBlocks = (rule: Pick<Rule, 'when'>): ConditionBlock[] =>
   isEventRule(rule) ? ['event', 'if'] : ['if'];
@@ -306,7 +339,7 @@ export function conditionRows(
  * every row there must hold. Empty: a general rule.
  */
 export function ruleIssueKeys(rule: Pick<Rule, 'when' | 'if'>): string[] {
-  if (isDayRule(rule)) return [];
+  if (isDayRule(rule) || isMailRule(rule)) return [];
   const { match, conditions } = rule.if;
   if (match === 'any' && conditions.length > 1) return [];
   const keys = conditions.flatMap((c) =>
@@ -357,8 +390,11 @@ export type FieldKind =
 export interface FieldSpec {
   label: string;
   kind: FieldKind;
-  /** `event`: change rules' What happened; `issue`: issue conditions; `day`: day rules. */
-  scope: 'event' | 'issue' | 'day';
+  /**
+   * `event`: change rules' What happened; `issue`: issue conditions; `day`:
+   * day rules; `mail`: a mail's envelope (intake rules).
+   */
+  scope: 'event' | 'issue' | 'day' | 'mail';
   ops: Op[];
 }
 
@@ -513,6 +549,42 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     scope: 'day',
     ops: ['lessThan', 'moreThan'],
   },
+  mailFolder: {
+    label: 'Folder',
+    kind: 'text',
+    scope: 'mail',
+    ops: ['is', 'isNot', 'contains', 'matches'],
+  },
+  mailFrom: {
+    label: 'From',
+    kind: 'text',
+    scope: 'mail',
+    ops: ['is', 'isNot', 'contains', 'matches'],
+  },
+  mailFromDomain: {
+    label: 'Sender’s domain',
+    kind: 'text',
+    scope: 'mail',
+    ops: ['is', 'isNot', 'contains', 'matches'],
+  },
+  mailTo: {
+    label: 'To',
+    kind: 'text',
+    scope: 'mail',
+    ops: ['is', 'isNot', 'contains', 'matches'],
+  },
+  mailCc: {
+    label: 'Cc',
+    kind: 'text',
+    scope: 'mail',
+    ops: ['is', 'isNot', 'contains', 'matches'],
+  },
+  mailSubject: {
+    label: 'Subject',
+    kind: 'text',
+    scope: 'mail',
+    ops: ['contains', 'matches', 'is', 'isNot'],
+  },
 };
 
 export const OP_LABELS: Record<Op, string> = {
@@ -524,6 +596,8 @@ export const OP_LABELS: Record<Op, string> = {
   hasNot: 'has not',
   moreThan: 'more than',
   lessThan: 'less than',
+  contains: 'contains',
+  matches: 'matches',
 };
 
 export const CHANGE_LABELS: Record<ChangeKind, string> = {
@@ -562,11 +636,16 @@ export const CATEGORY_LABELS = {
 
 /**
  * The fields a block offers: event fields in What happened, day fields on
- * day rules, else issue fields. A change bumps its issue's update time, so
- * On issues where has no _No update for_.
+ * day rules, envelope fields on mail rules, else issue fields. A change
+ * bumps its issue's update time, so On issues where has no _No update for_.
  */
 export function fieldsFor(kind: WhenKind, block: ConditionBlock) {
-  const scope = kind === 'day' ? 'day' : block === 'event' ? 'event' : 'issue';
+  const scope =
+    kind === 'day' || kind === 'mail'
+      ? kind
+      : block === 'event'
+        ? 'event'
+        : 'issue';
   return (Object.keys(FIELDS) as FieldKey[]).filter(
     (key) =>
       FIELDS[key].scope === scope &&
@@ -612,6 +691,7 @@ export const PLACEHOLDERS: Record<WhenKind, string[]> = {
   state: ['key', 'title', 'status'],
   day: ['day', 'logged', 'hours'],
   summary: ['count', 'keys'],
+  mail: [],
 };
 
 /**
@@ -623,4 +703,5 @@ export const NOTIFY_TITLES: Record<WhenKind, string> = {
   state: '{key} {title}',
   day: '{logged} logged on {day}',
   summary: '{count} matching: {keys}',
+  mail: '',
 };

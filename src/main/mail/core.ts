@@ -6,12 +6,21 @@
 
 import type { DevLog } from '../core/dev-log';
 import { randomUUID } from 'node:crypto';
-import type { MailAddress, MailServerFolder } from '../../shared/mail';
+import {
+  addressDomain,
+  type MailAddress,
+  type MailServerFolder,
+} from '../../shared/mail';
 import type { Rule } from '../../shared/rules/model';
 import { transaction, type Database } from '../db/database';
-import type { MailAccountRow, MailFolderRow, MailRepository } from '../db/mail';
+import type {
+  MailAccountRow,
+  MailFolderRow,
+  MailRepository,
+  StoredEnvelope,
+} from '../db/mail';
 import { envelopeFacts } from '../rules/facts';
-import { intakeOf } from '../rules/intake';
+import { intakeOf, type IntakeDecision } from '../rules/intake';
 import {
   findThread,
   mergePeople,
@@ -88,6 +97,8 @@ export interface MailCoreDeps {
   stored: (messageId: string, info: MailStoredInfo) => void;
   /** These messages lost their body: what was made from them goes too. */
   dropped: (messageIds: string[]) => void;
+  /** The Jira site's host (`acme.atlassian.net`): its own mail is skipped. */
+  jiraHost: () => string | undefined;
   /** The Logs page (development builds). */
   log?: DevLog;
 }
@@ -103,11 +114,35 @@ const peopleOf = (e: MailEnvelope) => [
 ];
 
 export class MailCore {
-  /** The intake rules last decided with (their JSON). */
+  /**
+   * The intake rules and Jira host last decided with (their JSON); none at
+   * first, so the first `redecide` reads every stored envelope again.
+   */
   private decidedWith = '';
 
-  constructor(private deps: MailCoreDeps) {
-    this.decidedWith = JSON.stringify(deps.rules());
+  constructor(private deps: MailCoreDeps) {}
+
+  private decidedKey(rules: Rule[]) {
+    return JSON.stringify({ rules, jira: this.deps.jiraHost() ?? null });
+  }
+
+  /**
+   * Intake for one envelope. Mail the Jira site sends itself (an issue
+   * assigned, a comment) is never read: Relay has the change from Jira,
+   * and reading it too would bring it to Inbox twice.
+   */
+  private decide(
+    rules: Rule[],
+    envelope: StoredEnvelope,
+  ): IntakeDecision & {
+    fromJira?: boolean;
+  } {
+    const host = this.deps.jiraHost();
+    const from = envelope.from?.address;
+    if (host && from && addressDomain(from) === host) {
+      return { picked: false, fromJira: true };
+    }
+    return intakeOf(rules, envelopeFacts(envelope));
   }
 
   /** A watched folder's envelope, in its thread, waiting for intake. */
@@ -240,12 +275,12 @@ export class MailCore {
   decidePending(accountId: string) {
     const { repo } = this.deps;
     const rules = this.deps.rules();
-    this.decidedWith = JSON.stringify(rules);
+    this.decidedWith = this.decidedKey(rules);
     let picked = 0;
     let skipped = 0;
     transaction(this.deps.db, () => {
       for (const envelope of repo.pending(accountId)) {
-        const decision = intakeOf(rules, envelopeFacts(envelope));
+        const decision = this.decide(rules, envelope);
         repo.setIntake(
           envelope.id,
           decision.picked ? 'picked' : 'skipped',
@@ -261,6 +296,7 @@ export class MailCore {
             from: envelope.from?.address,
             sentAt: new Date(envelope.sentAt).toISOString(),
             rule: decision.ruleId ?? null,
+            ...(decision.fromJira && { why: 'Sent by the Jira site' }),
           },
         );
       }
@@ -276,7 +312,7 @@ export class MailCore {
    */
   redecide(account: MailAccountRow, backfillDays: number): boolean {
     const rules = this.deps.rules();
-    const key = JSON.stringify(rules);
+    const key = this.decidedKey(rules);
     if (key === this.decidedWith) return false;
     this.decidedWith = key;
     const { repo } = this.deps;
@@ -284,7 +320,7 @@ export class MailCore {
     const dropped: string[] = [];
     transaction(this.deps.db, () => {
       for (const envelope of repo.envelopes(account.id, 0)) {
-        const decision = intakeOf(rules, envelopeFacts(envelope));
+        const decision = this.decide(rules, envelope);
         if (decision.picked) {
           if (envelope.intake === 'picked' || envelope.sentAt >= window) {
             repo.setIntake(envelope.id, 'picked', decision.ruleId ?? null);

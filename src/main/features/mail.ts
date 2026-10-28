@@ -38,6 +38,7 @@ import {
 } from '../mail/gmail/oauth';
 import { GmailSync } from '../mail/gmail/sync';
 import { createTokenSession, type AccessToken } from '../oauth/token-session';
+import { hostOf } from '../analysis/vocabulary';
 import { intakeRules } from '../rules/intake';
 import type { SyncEngine } from '../sync/engine';
 
@@ -145,6 +146,7 @@ export function registerMail(
     db,
     repo,
     rules: () => intakeRules(deps.rules.list()),
+    jiraHost: () => hostOf(context.settings.get('jira.site')?.url),
     log: context.log,
     changed,
     stored: (id, info) => {
@@ -334,7 +336,12 @@ export function registerMail(
   app.on('browser-window-focus', () => mail.focusChanged());
   app.on('browser-window-blur', () => mail.focusChanged());
 
-  if (gmailAccount() && api()) mail.start();
+  if (gmailAccount() && api()) {
+    mail.start();
+    // Stored mail is decided again once (core.decidedWith starts empty):
+    // what intake no longer reads, the Jira site's own mail, lets go.
+    void mail.rulesChanged();
+  }
 
   return {
     onMailStored(hook) {

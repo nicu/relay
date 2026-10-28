@@ -77,6 +77,11 @@ export const WHEN_CHOICES: Record<
     label: 'Every … at …',
     description: 'At a set time, the issues that match then, together',
   },
+  mail: {
+    label: 'When mail arrives',
+    description:
+      'Each new message in the folders you watch: which ones Relay reads',
+  },
 };
 
 export const userName = (user: UserRef) =>
@@ -223,6 +228,8 @@ export function actionTokens(action: Action): RuleToken[] {
       return [{ text: `Set ${action.field || 'field'}`, kind: 'jira' }];
     case 'add_to_release':
       return [{ text: 'Add to release', kind: 'jira' }];
+    case 'analyse':
+      return [{ text: 'Analyse', kind: 'flow' }];
   }
 }
 
@@ -273,6 +280,7 @@ export function ruleSentence(rule: Rule): RuleToken[] {
     );
   } else if (when.kind === 'change') word('When');
   else if (when.kind === 'state') word('While');
+  else if (when.kind === 'mail') word('When mail arrives where');
   else if (rule.if.conditions.length === 0) word(slotText(when.days, when.at));
   else word(`${slotText(when.days, when.at)}, issues where`);
 
@@ -305,7 +313,7 @@ export function ruleSentence(rule: Rule): RuleToken[] {
     if (
       rule.if.conditions.length === 0 &&
       keys.length === 0 &&
-      rule.when.kind === 'state'
+      (rule.when.kind === 'state' || rule.when.kind === 'mail')
     ) {
       word('nothing yet');
     }
@@ -344,6 +352,8 @@ export function actionSummary(action: Action): string {
       return `${action.field || 'Field'} = ${action.value} · asks first`;
     case 'add_to_release':
       return `${action.version === 'next_unreleased' ? 'Next unreleased' : action.version} · asks first`;
+    case 'analyse':
+      return 'Reads the message’s text';
   }
 }
 
@@ -359,6 +369,7 @@ export const ACTION_LABELS: Record<Action['do'], string> = {
   comment: 'Comment',
   set_field: 'Set field',
   add_to_release: 'Add to release',
+  analyse: 'Analyse',
 };
 
 /** Every placeholder name any kind fills (model.ts › PLACEHOLDERS). */

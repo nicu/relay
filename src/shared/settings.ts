@@ -20,6 +20,11 @@ import {
   type DayOff,
 } from './calendar';
 import type { CommandId } from './commands';
+import {
+  DEFAULT_MAIL_SETTINGS,
+  normalizeMailSettings,
+  type MailSettings,
+} from './mail';
 import type { QuickActionPref } from './recipes';
 import { SIGNAL_WEIGHTS } from './timesheet';
 
@@ -177,6 +182,8 @@ export interface Preferences {
   assistantAccess: 'read' | 'read-write';
   /** With `read-write`: its writes wait in Inbox for your OK, as MCP's do. */
   assistantAskBeforeWrite: boolean;
+  // Mail (docs/plans/email.md); the app password is in the keychain, not here.
+  mail: MailSettings;
 }
 
 export type PreferenceKey = keyof Preferences;
@@ -248,6 +255,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   useCode: true,
   assistantAccess: 'read',
   assistantAskBeforeWrite: true,
+  mail: DEFAULT_MAIL_SETTINGS,
 };
 
 const isTime = (value: unknown): value is ClockTime =>
@@ -544,6 +552,7 @@ export function normalizePreferences(value: unknown): Preferences {
       v.assistantAskBeforeWrite,
       d.assistantAskBeforeWrite,
     ),
+    mail: normalizeMailSettings(v.mail),
   };
 }
 

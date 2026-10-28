@@ -119,6 +119,7 @@ export function registerInbox(
     testField: () => data.testStepsField(),
     preferences: () => workPreferences(stores),
     notify: (batch) => notifier(batch),
+    log: context.log,
   });
   rulesService.ensureBuiltIns();
   settings.set(

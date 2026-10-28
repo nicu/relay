@@ -1,6 +1,7 @@
 import { net, webContents } from 'electron';
 import { DATA_IPC, type TopicSyncStatus } from '../../shared/data/sync';
 import type { Topic } from '../../shared/data/topics';
+import type { DevLog } from '../core/dev-log';
 import type { SyncStateRepository } from '../db/sync-state';
 import { jiraMessage } from '../jira/errors';
 import { countRequests } from '../jira/requests';
@@ -49,6 +50,7 @@ export class SyncEngine {
   constructor(
     private readonly syncState: SyncStateRepository,
     private readonly isOfflineError: (error: unknown) => boolean,
+    private readonly log?: DevLog,
   ) {
     for (const row of syncState.all()) {
       this.statuses.set(row.topic, {
@@ -154,10 +156,16 @@ export class SyncEngine {
     this.setStatus({ topic, state: 'syncing', lastSyncedAt });
     const generation = this.generation;
     const stale = () => generation !== this.generation;
+    const started = Date.now();
+    this.log?.debug('sync', `Refreshing ${topic}`, {
+      force: !!options.force,
+      lastSyncedAt,
+    });
     const run = countRequests(topic, () => fetcher(stale))
       .then(() => {
         if (stale()) return;
         const at = Date.now();
+        this.log?.info('sync', `Refreshed ${topic}`, { ms: at - started });
         this.syncState.markSynced(topic, at);
         this.setStatus({ topic, state: 'idle', lastSyncedAt: at });
         this.changed([topic]);
@@ -165,11 +173,16 @@ export class SyncEngine {
       .catch((error: unknown) => {
         if (stale()) return;
         if (this.isOfflineError(error)) {
+          this.log?.warn('sync', `Offline refreshing ${topic}`);
           this.setStatus({ topic, state: 'offline', lastSyncedAt });
           return;
         }
         // Jira's own words (the title bar's list shows them), not the request.
         const message = jiraMessage(error) || 'Sync with Jira failed.';
+        this.log?.error('sync', `Couldn't refresh ${topic}: ${message}`, {
+          ms: Date.now() - started,
+          error,
+        });
         this.syncState.markError(topic, message);
         this.setStatus({ topic, state: 'error', lastSyncedAt, error: message });
       })

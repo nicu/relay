@@ -40,6 +40,7 @@ import type {
   Preferences,
   SettingsSectionId,
 } from './settings';
+import type { LogLevel } from './dev-logs';
 import { SETTINGS } from './settings';
 import type { TabGroupColor } from './tabs';
 import type { Toast } from './undo';
@@ -990,6 +991,17 @@ export interface CommandMap {
   /** A new token; the old one stops working. */
   'mcp.regenerateToken': Spec<{ id: string }>;
   'mcp.removeClient': Spec<{ id: string }>;
+
+  // Logs (development builds only, `needsDevelop`).
+  'nav.logs': Spec;
+  /** Empties the log buffer. */
+  'logs.clear': Spec;
+  /** By scope or one flat list, newest first. */
+  'logs.toggleGrouping': Spec;
+  /** Shows entries of this level and above. */
+  'logs.setLevel': Spec<{ level: LogLevel }>;
+  /** Hides or shows one scope's entries. */
+  'logs.toggleScope': Spec<{ scope: string }>;
 }
 
 /** One rule of an import file, against the current list. */
@@ -2392,6 +2404,35 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Export This Rule…',
     palette: { appliesTo: 'rule' },
   },
+  'nav.logs': {
+    host: 'window',
+    title: 'Logs',
+    palette: { section: 'go', keywords: 'debug develop console' },
+  },
+  'logs.clear': {
+    host: 'main',
+    title: 'Clear Logs',
+    palette: { section: 'app', keywords: 'debug develop' },
+  },
+  'logs.toggleGrouping': {
+    host: 'window',
+    title: 'Group Logs by Scope',
+    palette: { section: 'view', keywords: 'debug flat' },
+  },
+  'logs.setLevel': {
+    host: 'window',
+    title: 'Log Level',
+    palette: {
+      section: 'view',
+      entries: [
+        { title: 'Logs: All Levels', params: { level: 'debug' } },
+        { title: 'Logs: Info and Above', params: { level: 'info' } },
+        { title: 'Logs: Warnings and Errors', params: { level: 'warn' } },
+        { title: 'Logs: Errors Only', params: { level: 'error' } },
+      ],
+    },
+  },
+  'logs.toggleScope': { host: 'window', title: 'Show Scope' },
 };
 
 export function isCommandId(value: unknown): value is CommandId {
@@ -2432,4 +2473,12 @@ export function needsAssistant(id: CommandId): boolean {
     id.startsWith('recipes.') ||
     ASSISTANT_ENTRIES.has(id)
   );
+}
+
+/**
+ * The Logs page's commands: only in development builds (store `dev.logs`
+ * `enabled`); elsewhere no palette, menu, shortcut or click runs them.
+ */
+export function needsDevelop(id: CommandId): boolean {
+  return id === 'nav.logs' || id.startsWith('logs.');
 }

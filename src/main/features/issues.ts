@@ -200,7 +200,7 @@ export function registerIssues(
   });
   const worklogs = createWorklogRepository(db);
   const syncState = createSyncStateRepository(db);
-  const sync = new SyncEngine(syncState, isOfflineError);
+  const sync = new SyncEngine(syncState, isOfflineError, context.log);
   // Issue search reads every stored issue, description and comment: the
   // lists bring issues in, opening one its details, Inbox new comments.
   sync.relate((topic) =>

@@ -13,6 +13,7 @@ import {
   type SaveImpact,
 } from '../../shared/rules/check';
 import { RULE_SCOPE } from '../../shared/data/queries';
+import type { DevLog } from '../core/dev-log';
 import { noChangeText, scopeText } from '../../shared/rules/text';
 import {
   ASSIGNED_OR_REPORTED,
@@ -148,6 +149,8 @@ export interface RulesServiceDeps {
   >;
   /** Shows a batch of notifications (one per run at most). */
   notify: (batch: PendingNotification[]) => void;
+  /** Debug entries for the Logs page (development builds). */
+  log?: DevLog;
   now?: () => number;
 }
 
@@ -500,6 +503,11 @@ export function createRulesService(deps: RulesServiceDeps) {
       holding: holding(),
       noDrafts: input.noDrafts,
     });
+    deps.log?.debug(
+      'rules',
+      `${input.dryRun ? 'Dry run' : 'Run'} on ${input.trigger} from ${input.source}`,
+      { ...result.summary, events: events.length, issues: issues.length },
+    );
     if (input.dryRun) return result;
     // A run over part of the issues doesn't know what else still holds.
     const applied = keys

@@ -87,6 +87,7 @@ import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
 import { ActivityPageContainer } from './ActivityPageContainer';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
+import { LogsPageContainer } from './LogsPageContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
 
 // Named gaps: filled by real screens and the Inspector/Assistant later.
@@ -288,6 +289,7 @@ export function WindowFrameContainer() {
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.recipes', () => navigation.go('recipes'));
+  useCommandHandler('nav.logs', () => navigation.go('logs'));
   useAssistantCommands(
     () => navigation.go('assistant'),
     navigation.activeId === 'assistant',
@@ -347,6 +349,12 @@ export function WindowFrameContainer() {
   useEffect(() => {
     if (!assistantOn && assistantPage) navigation.go('needs-me');
   }, [assistantOn, assistantPage, navigation]);
+  // Logs only in development builds (a place restored in a packaged one).
+  const logsOn = useStore('dev.logs').enabled;
+  const logsPage = navigation.activeId === 'logs';
+  useEffect(() => {
+    if (!logsOn && logsPage) navigation.go('needs-me');
+  }, [logsOn, logsPage, navigation]);
 
   // Inbox counts what's new for you (its unread); My work, everything open
   // on your plate.
@@ -357,7 +365,8 @@ export function WindowFrameContainer() {
   const navItems = navigation.items
     .filter(
       (item) =>
-        assistantOn || (item.id !== 'assistant' && item.id !== 'recipes'),
+        (assistantOn || (item.id !== 'assistant' && item.id !== 'recipes')) &&
+        (logsOn || item.id !== 'logs'),
     )
     .map((item) =>
       item.id === 'needs-me'
@@ -455,6 +464,8 @@ export function WindowFrameContainer() {
     main = <AssistantPageContainer />;
   } else if (navigation.activeId === 'recipes') {
     main = <RecipesPageContainer />;
+  } else if (logsPage && logsOn) {
+    main = <LogsPageContainer />;
   } else if (pageIssue) {
     main = <IssuePageContainer issueKey={pageIssue} />;
   } else {

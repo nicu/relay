@@ -27,3 +27,10 @@ export function useMailIntakePreview(
 ): ReadResult<MailIntakePreview> {
   return useDataQuery('mailIntakePreview', { rule });
 }
+
+/** An issue's Conversations: the threads linked to it, newest first. */
+export function useIssueMailThreads(
+  key: string,
+): ReadResult<MailThreadSummary[]> {
+  return useDataQuery('issueMailThreads', { key });
+}

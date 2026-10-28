@@ -7,6 +7,7 @@ import {
   EventBlock,
   MenuButton,
   Prose,
+  ProseMark,
   ProseParagraph,
   Text,
   ThreadEntryFrame,
@@ -32,6 +33,11 @@ export type ThreadEntryBody =
       renderAttachment?: RenderAttachment;
     }
   | { kind: 'text'; text: string }
+  /** Plain text with words marked (a mail's evidence). */
+  | {
+      kind: 'marked';
+      runs: { text: string; mark?: 'turn' | 'info' | 'sel'; title?: string }[];
+    }
   | { kind: 'diff'; runs: DiffRun[] };
 
 interface ThreadEntryPresenterProps {
@@ -68,6 +74,8 @@ interface ThreadEntryPresenterProps {
   focused?: boolean;
   /** A hairline above it: an entry follows another. */
   separated?: boolean;
+  /** A quiet line under the body (a mail's attachments). */
+  footnote?: string;
 }
 
 /** One entry of a thread or of "What happened": who, what, when, what they wrote, and its menu. */
@@ -91,6 +99,7 @@ export function ThreadEntryPresenter({
   linkFor,
   focused,
   separated,
+  footnote,
 }: ThreadEntryPresenterProps) {
   return (
     <EventBlock
@@ -140,6 +149,25 @@ export function ThreadEntryPresenter({
             </ProseParagraph>
           </Prose>
         )}
+        {body?.kind === 'marked' && body.runs.length > 0 && (
+          <Prose boxed plain>
+            <ProseParagraph>
+              {body.runs.map((run, index) =>
+                run.mark ? (
+                  <ProseMark key={index} tone={run.mark} title={run.title}>
+                    <LinkedTextPresenter text={run.text} linkFor={linkFor} />
+                  </ProseMark>
+                ) : (
+                  <LinkedTextPresenter
+                    key={index}
+                    text={run.text}
+                    linkFor={linkFor}
+                  />
+                ),
+              )}
+            </ProseParagraph>
+          </Prose>
+        )}
         {body?.kind === 'diff' && (
           <Prose boxed plain>
             <ProseParagraph>
@@ -147,6 +175,7 @@ export function ThreadEntryPresenter({
             </ProseParagraph>
           </Prose>
         )}
+        {footnote && <Text variant="age">{footnote}</Text>}
       </ThreadEntryFrame>
     </EventBlock>
   );

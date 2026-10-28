@@ -26,7 +26,7 @@ import type { Issue, Worklog, WorklogDraft } from './data/models';
 import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
-import type { MailServerFolder } from './mail';
+import type { MailLinkTarget, MailServerFolder } from './mail';
 import type {
   RuleCheck,
   RuleDraftResult,
@@ -191,6 +191,18 @@ export interface CommandMap {
   'mail.setFolders': Spec<{ folders: string[] }>;
   /** The server's folders, read now; empty while not connected. */
   'mail.listFolders': Spec<undefined, MailServerFolder[]>;
+  /** Shows a thread on the Mail page (an issue's Conversations, an undo). */
+  'mail.openThread': Spec<{ id: string }>;
+  /**
+   * Confirms a suggested link (tier 2 or 3) between a thread and Jira;
+   * without params, the open thread's first suggestion. Undoable.
+   */
+  'mail.confirmLink': Spec<MailLinkTarget | undefined>;
+  /**
+   * Dismisses a thread's link or suggestion: it doesn't come back for that
+   * thread. Without params, the open thread's first suggestion. Undoable.
+   */
+  'mail.dismissLink': Spec<MailLinkTarget | undefined>;
 
   // Assistant v2: repositories (main; preference `repositories`).
   /**
@@ -780,6 +792,8 @@ export interface CommandMap {
   'nav.assistant': Spec;
   /** The Recipes page (Assistant › Recipes). */
   'nav.recipes': Spec;
+  /** The Mail page (docs/plans/email.md › UI). */
+  'nav.mail': Spec;
   /**
    * A list key pressed outside a list (⌘↵, ⇧⌘C): runs it on the issue the
    * window shows, its page's or its open panel's.
@@ -1046,7 +1060,13 @@ export interface CommandSpec<K extends CommandId = CommandId> {
 }
 
 /** What a selection command acts on (see `PaletteSpec.appliesTo`). */
-export type SelectionKind = 'inboxItem' | 'issue' | 'rule' | 'recipe';
+export type SelectionKind =
+  | 'inboxItem'
+  | 'issue'
+  | 'rule'
+  | 'recipe'
+  /** The Mail page's open thread. */
+  | 'mailThread';
 
 /** The palette's sections for global commands, in display order. */
 export const PALETTE_SECTIONS = {
@@ -1349,6 +1369,17 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'mail.setFolders': { host: 'main', title: 'Choose Mail Folders' },
   'mail.listFolders': { host: 'main', title: 'List Mail Folders' },
+  'mail.openThread': { host: 'window', title: 'Open Thread' },
+  'mail.confirmLink': {
+    host: 'window',
+    title: 'Confirm Link',
+    palette: { appliesTo: 'mailThread', single: true, keywords: 'issue' },
+  },
+  'mail.dismissLink': {
+    host: 'window',
+    title: 'Dismiss Link',
+    palette: { appliesTo: 'mailThread', single: true, keywords: 'issue' },
+  },
   'calendar.refreshFeed': {
     host: 'main',
     title: 'Refresh Calendar Feed',
@@ -2113,6 +2144,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Recipes',
     palette: { section: 'go', keywords: 'assistant prompts' },
+  },
+  'nav.mail': {
+    host: 'window',
+    title: 'Mail',
+    palette: { section: 'go', keywords: 'email imap threads conversations' },
   },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },

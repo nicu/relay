@@ -39,6 +39,7 @@ import {
   Switch,
 } from '../primitives';
 import { SettingsDaysOffContainer } from './SettingsDaysOffContainer';
+import { SettingsMailContainer } from './SettingsMailContainer';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsQuickActionsContainer } from './SettingsQuickActionsContainer';
@@ -706,6 +707,16 @@ export function SettingsRowContainer({
 
     case 'assistant':
       return assistantRow(control.part);
+
+    case 'mail':
+      return plain(
+        <SettingsMailContainer
+          part={control.part}
+          label={row.label}
+          saved={prefs.mail}
+          now={now}
+        />,
+      );
 
     case 'repos':
       return (

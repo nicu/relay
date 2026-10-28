@@ -152,6 +152,27 @@ export function ProseChip({
   );
 }
 
+/**
+ * Words a reading picked out of plain text (a mail's evidence): what asks
+ * you (`turn`), a deadline (`info`), a reference (`sel`), on a soft tint
+ * of their colour that bleeds past the letters.
+ */
+export function ProseMark({
+  tone,
+  title,
+  children,
+}: {
+  tone: 'turn' | 'info' | 'sel';
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <mark className={`${styles.mark} ${styles[`mark-${tone}`]}`} title={title}>
+      {children}
+    </mark>
+  );
+}
+
 export function ProseDel({ children }: { children: ReactNode }) {
   return <del className={styles.del}>{children}</del>;
 }

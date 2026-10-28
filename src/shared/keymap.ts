@@ -34,6 +34,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.recipes': 'Mod+5',
   'nav.assistant': 'Mod+6',
   'nav.activity': 'Mod+7',
+  'nav.mail': 'Mod+8',
   'timesheet.generate': 'Mod+Shift+G',
   // ⇧⌘M: check mail now, from any page.
   'mail.sync': 'Mod+Shift+M',
@@ -103,6 +104,10 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'inbox.dismiss': 'Alt+N',
   'inbox.comment': 'Alt+C',
   'inbox.toggleRead': 'Alt+U',
+  // View keys of the Mail page's list: the open thread's first suggested
+  // link, confirmed or dismissed.
+  'mail.confirmLink': 'Alt+L',
+  'mail.dismissLink': 'Alt+K',
   // View keys of the Timesheet: handled by its calendar while it has focus.
   'worklog.delete': 'Backspace',
   'week.previous': 'Alt+ArrowLeft',
@@ -211,6 +216,15 @@ export const INBOX_LIST_KEYS: readonly CommandId[] = [
   'inbox.clearRead',
   'inbox.clearAll',
   'inbox.toggleSnoozed',
+];
+
+/**
+ * The Mail page's list keys, on the open thread: run from its key handler
+ * while the list has focus.
+ */
+export const MAIL_LIST_KEYS: readonly CommandId[] = [
+  'mail.confirmLink',
+  'mail.dismissLink',
 ];
 
 /** The Timesheet calendar's view keys, while it has focus. */
@@ -383,6 +397,7 @@ export function isEditingBinding(binding: string) {
 export function isViewKey(id: CommandId) {
   return (
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
+    MAIL_LIST_KEYS.includes(id) ||
     BOARD_KEYS.includes(id) ||
     WEEK_KEYS.includes(id)
   );

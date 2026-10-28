@@ -1,6 +1,6 @@
 // Mail's reads (docs/plans/email.md): threads, one thread's messages as
-// text, and an intake rule's dry run, from the mail tables
-// (0033_mail.sql). Local only, so `syncedAt` is null.
+// text, an issue's Conversations, and an intake rule's dry run, from the
+// mail tables (0033_mail.sql). Local only, so `syncedAt` is null.
 
 import type { MailIntakePreview } from '../../shared/mail';
 import { normalizeRule } from '../../shared/rules/normalize';
@@ -9,7 +9,7 @@ import type { MailRepository } from '../db/mail';
 import type { RulesRepository } from '../db/rules';
 import { envelopeFacts } from '../rules/facts';
 import { previewIntake } from '../rules/intake';
-import type { Queries } from './queries';
+import type { MailQueryName, Queries } from './queries';
 
 /** What an intake rule's Preview reads back. */
 export const PREVIEW_DAYS = 30;
@@ -17,10 +17,7 @@ const DAY_MS = 24 * 60 * 60_000;
 /** The Preview lists this many of its picks. */
 const EXAMPLES = 20;
 
-export type MailQueries = Pick<
-  Queries,
-  'mailThreads' | 'mailThread' | 'mailIntakePreview'
->;
+export type MailQueries = Pick<Queries, MailQueryName>;
 
 export function createMailQueries(deps: {
   mail: MailRepository;
@@ -40,6 +37,13 @@ export function createMailQueries(deps: {
       data: intakePreview(mail, rules, rule),
       syncedAt: null,
     }),
+    issueMailThreads: ({ key }) => {
+      const account = mail.account();
+      return {
+        data: account ? mail.issueThreads(account.id, key) : [],
+        syncedAt: null,
+      };
+    },
   };
 }
 

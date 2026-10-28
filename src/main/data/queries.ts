@@ -70,7 +70,11 @@ export type AssistantQueryName =
   | 'issueFieldAssistant';
 
 /** Mail's queries (mail-queries.ts), composed in main.ts. */
-export type MailQueryName = 'mailThreads' | 'mailThread' | 'mailIntakePreview';
+export type MailQueryName =
+  | 'mailThreads'
+  | 'mailThread'
+  | 'mailIntakePreview'
+  | 'issueMailThreads';
 
 export type CoreQueries = Omit<
   Queries,

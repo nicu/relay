@@ -9,6 +9,7 @@ import type {
   MailIntake,
   MailLink,
   MailLinkState,
+  MailLinkTarget,
   MailMessage,
   MailOpenAction,
   MailThreadDetail,
@@ -276,6 +277,13 @@ export interface MailRepository {
   bodyIds(): string[];
   /** Everything mail stored, every account. */
   clear(): void;
+
+  /** An issue's (or epic's) threads, links not dismissed, newest first. */
+  issueThreads(accountId: string, key: string): MailThreadSummary[];
+  /** One link's state; null when the thread has no such link. */
+  linkState(target: MailLinkTarget): MailLinkState | null;
+  /** Sets a link's state (the user confirming or dismissing it). */
+  setLinkState(target: MailLinkTarget, state: MailLinkState): void;
 }
 
 export function createMailRepository(db: Database): MailRepository {
@@ -430,6 +438,21 @@ export function createMailRepository(db: Database): MailRepository {
      WHERE m.thread_id = ? ORDER BY m.sent_at, m.uid`,
   );
   const selectBodyIds = db.prepare('SELECT message_id FROM mail_bodies');
+  const selectIssueThreads = db.prepare(
+    `${THREAD_SELECT}
+       AND t.id IN (SELECT thread_id FROM mail_links
+                      WHERE target_kind IN ('issue', 'epic') AND target_id = ?
+                        AND state != 'dismissed')
+     ORDER BY t.last_at DESC`,
+  );
+  const selectLinkState = db.prepare(
+    `SELECT state FROM mail_links
+     WHERE thread_id = ? AND target_kind = ? AND target_id = ?`,
+  );
+  const updateLinkState = db.prepare(
+    `UPDATE mail_links SET state = ?
+     WHERE thread_id = ? AND target_kind = ? AND target_id = ?`,
+  );
 
   const linksOf = (threadIds: string[]) => {
     const byThread = new Map<string, MailLink[]>();
@@ -766,6 +789,23 @@ export function createMailRepository(db: Database): MailRepository {
         db.exec('DELETE FROM mail_folders');
         db.exec('DELETE FROM mail_accounts');
       });
+    },
+    issueThreads(accountId, key) {
+      const rows = selectIssueThreads.all(
+        accountId,
+        key,
+      ) as unknown as ThreadRow[];
+      const links = linksOf(rows.map((r) => r.id));
+      return rows.map((row) => toSummary(row, links.get(row.id) ?? []));
+    },
+    linkState({ threadId, targetKind, targetId }) {
+      const row = selectLinkState.get(threadId, targetKind, targetId) as
+        | { state: string }
+        | undefined;
+      return row ? (row.state as MailLinkState) : null;
+    },
+    setLinkState({ threadId, targetKind, targetId }, state) {
+      updateLinkState.run(state, threadId, targetKind, targetId);
     },
   };
 }

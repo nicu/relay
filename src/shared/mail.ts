@@ -126,6 +126,17 @@ export interface MailLink {
   evidence: unknown;
 }
 
+/** One link of a thread, by what it names (`mail.confirmLink`, `mail.dismissLink`). */
+export interface MailLinkTarget {
+  threadId: string;
+  targetKind: string;
+  targetId: string;
+}
+
+/** A tier 2 or 3 reference waiting for Confirm or Dismiss. */
+export const isSuggestedLink = (link: MailLink) =>
+  link.tier > 1 && link.state === 'auto';
+
 /** An attachment as listed: its content is fetched only when opened. */
 export interface MailAttachment {
   name: string;

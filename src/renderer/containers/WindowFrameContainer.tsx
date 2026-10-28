@@ -34,6 +34,7 @@ import {
   WEEK_CURSOR_VIEW,
 } from '../hooks/useIssueCursor';
 import { isNewIssueKey } from '../../shared/new-issue';
+import { setMailCursor } from '../hooks/useMailCursor';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { readStore, useStore } from '../hooks/useStore';
@@ -64,6 +65,8 @@ import { MoveIssueContainer, type MoveRequest } from './MoveIssueContainer';
 import { NewIssueContainer, type NewIssueRequest } from './NewIssueContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
+import { MailPageContainer } from './MailPageContainer';
+import { MailThreadContainer } from './MailThreadContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssueRailContainer } from './IssueRailContainer';
@@ -238,7 +241,8 @@ export function WindowFrameContainer() {
     navigation.activeId === 'activity' ||
     navigation.activeId === 'rules' ||
     navigation.activeId === 'assistant' ||
-    navigation.activeId === 'recipes'
+    navigation.activeId === 'recipes' ||
+    navigation.activeId === 'mail'
       ? 'detail'
       : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');
@@ -288,6 +292,14 @@ export function WindowFrameContainer() {
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.recipes', () => navigation.go('recipes'));
+  useCommandHandler('nav.mail', () => navigation.go('mail'));
+  // A thread from anywhere (an issue's Conversations, an undo): the Mail
+  // page, that thread open in its panel.
+  useCommandHandler('mail.openThread', ({ id }) => {
+    setMailCursor({ current: id });
+    navigation.go('mail');
+    setInspectorOpen(true);
+  });
   useAssistantCommands(
     () => navigation.go('assistant'),
     navigation.activeId === 'assistant',
@@ -353,11 +365,14 @@ export function WindowFrameContainer() {
   const inboxUnread = (inbox.data?.items ?? []).filter(
     (item) => item.unread,
   ).length;
-  // Recipes and the Assistant only once a model is set up.
+  // Recipes and the Assistant only once a model is set up; Mail once an
+  // account is (⌘8 still shows the page, which says how to connect).
+  const mailOn = !!useStore('mail.status').account;
   const navItems = navigation.items
     .filter(
       (item) =>
-        assistantOn || (item.id !== 'assistant' && item.id !== 'recipes'),
+        (assistantOn || (item.id !== 'assistant' && item.id !== 'recipes')) &&
+        (mailOn || item.id !== 'mail'),
     )
     .map((item) =>
       item.id === 'needs-me'
@@ -455,6 +470,8 @@ export function WindowFrameContainer() {
     main = <AssistantPageContainer />;
   } else if (navigation.activeId === 'recipes') {
     main = <RecipesPageContainer />;
+  } else if (navigation.activeId === 'mail') {
+    main = <MailPageContainer />;
   } else if (pageIssue) {
     main = <IssuePageContainer issueKey={pageIssue} />;
   } else {
@@ -556,6 +573,8 @@ export function WindowFrameContainer() {
             <AssistantPanelContainer />
           ) : navigation.activeId === 'recipes' ? (
             <RecipeEditorContainer />
+          ) : navigation.activeId === 'mail' ? (
+            <MailThreadContainer />
           ) : (
             <PlaceholderPresenter
               lines={INSPECTOR_PLACEHOLDER}

@@ -16,6 +16,8 @@ export interface PaletteSelection {
   title?: string;
   /** What `issue` commands run on, once each. */
   issueKeys: string[];
+  /** The page's own issue, not one picked in a list: no Open or Peek. */
+  page?: boolean;
 }
 
 // One window, one shown page: the last page to publish wins.

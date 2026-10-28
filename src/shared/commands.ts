@@ -1121,7 +1121,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issue.openInBrowser': {
     host: 'main',
     title: 'Open in Browser',
-    palette: { appliesTo: 'issue', title: 'Open in Browser' },
+    palette: { appliesTo: 'issue', title: 'Open {key} in Browser' },
   },
   'issue.open': {
     host: 'window',
@@ -1248,12 +1248,12 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issue.copyKey': {
     host: 'main',
     title: 'Copy Key',
-    palette: { appliesTo: 'issue', single: true },
+    palette: { appliesTo: 'issue', single: true, title: 'Copy {key}' },
   },
   'issue.copyLink': {
     host: 'main',
     title: 'Copy Link',
-    palette: { appliesTo: 'issue', single: true },
+    palette: { appliesTo: 'issue', single: true, title: 'Copy Link to {key}' },
   },
   'issues.jqlSearch': { host: 'main', title: 'Search Jira with JQL' },
   'issues.lookup': { host: 'main', title: 'Look Up Issue in Jira' },

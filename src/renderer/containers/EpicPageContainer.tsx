@@ -145,11 +145,20 @@ export function EpicPageContainer({
   const progress = epic.data?.progress;
   const { issue } = details;
 
-  // The command palette offers issue commands for the selected issues.
+  // The command palette offers issue commands for the selected issues,
+  // else for the epic itself.
   const selected = children.filter((child) => selection.has(child.key));
   usePaletteContext(
     selected.length === 0
-      ? null
+      ? {
+          kinds: ['issue'],
+          count: 1,
+          key: issueKey,
+          type: issue.type,
+          title: issue.summary,
+          issueKeys: [issueKey],
+          page: true,
+        }
       : {
           kinds: ['issue'],
           count: selected.length,

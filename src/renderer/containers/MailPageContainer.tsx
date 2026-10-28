@@ -257,6 +257,21 @@ export function MailPageContainer() {
       },
       { separator: true },
       {
+        label: COMMANDS['mail.openInGmail'].title,
+        accelerator: acceleratorFor('mail.openInGmail'),
+        run: () => void runCommand('mail.openInGmail', { id: thread.id }),
+      },
+      ...(platform === 'macos'
+        ? [
+            {
+              label: COMMANDS['mail.openInMail'].title,
+              accelerator: acceleratorFor('mail.openInMail'),
+              run: () => void runCommand('mail.openInMail', { id: thread.id }),
+            },
+          ]
+        : []),
+      { separator: true },
+      {
         label: 'Copy Subject',
         run: () => void runCommand('app.copyText', { text: thread.subject }),
       },
@@ -285,6 +300,7 @@ export function MailPageContainer() {
       ...hint('mail.createIssue', 'Issue'),
       ...hint('mail.confirmLink', 'Link'),
       ...hint('mail.dismissLink', 'Dismiss'),
+      ...hint('mail.openInGmail', 'Gmail'),
       ...hint('mail.sync', 'Check mail'),
     ],
     false,

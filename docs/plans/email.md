@@ -83,6 +83,7 @@ Mail as a source beside Jira, to close the gap of conversations that happen outs
 ## UI
 
 - **Mail** in the sidebar (`nav.mail`), a page like My work and Inbox: the shared virtual list, one row per thread (sender, subject, gist, chips for Action, urgency, Due, linked keys), the same keyboard navigation, key hints, context menus and persisted view state. The side panel shows the thread: each message as text, its evidence highlighted, references to confirm, proposals waiting.
+- **Open in Gmail** (`mail.openInGmail`, ⌥G on the Mail list) and, on macOS, **Open in Mail** (`mail.openInMail`, ⌥O): on the thread's row menu, its side panel's header, an Inbox mail item (Gmail) and ⌘K; without params the open thread. Main builds the link (`mail.openElsewhere`): Gmail at `mail.google.com/mail/u/<address>/#all/<thread id>` (else `#search/rfc822msgid:<Message-ID>`) through `app.openExternal`; Apple Mail at `message://<Message-ID>` of the newest message. Nothing is changed in the mailbox.
 - **Conversations** in an issue's rail: the threads linked to it, newest first, each opening on the Mail page.
 - Every action is a command with a palette entry and a shortcut (docs/commands.md): `mail.signIn`, `mail.disconnect`, `mail.sync`, `mail.openThread`, `mail.markDone`, `mail.reanalyse`, and the ones above.
 

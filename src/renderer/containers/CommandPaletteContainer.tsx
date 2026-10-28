@@ -204,6 +204,8 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'mail.comment': 'comment',
   'mail.link': 'link',
   'mail.markDone': 'check-circle',
+  'mail.openInGmail': 'arrow-up-right',
+  'mail.openInMail': 'mail',
   'issue.openConversation': 'sparkle',
   'issue.askAssistant': 'sparkle',
   'issue.runRecipe': 'sparkle',

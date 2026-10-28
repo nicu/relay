@@ -12,10 +12,12 @@
 // `onMailDropped` when messages lose it.
 
 import { randomUUID } from 'node:crypto';
-import { app, BrowserWindow, powerMonitor } from 'electron';
+import { app, BrowserWindow, powerMonitor, shell } from 'electron';
 import { topics } from '../../shared/data/topics';
 import {
+  appleMailUrl,
   DEFAULT_MAIL_SETTINGS,
+  gmailUrl,
   NO_MAIL_STATUS,
   normalizeMailSettings,
   type MailSettings,
@@ -288,6 +290,28 @@ export function registerMail(
   });
 
   commands.handle('mail.sync', () => mail.syncNow());
+
+  // Where the user reads it: Gmail through the usual link check, Apple Mail
+  // by its own scheme (macOS; a Message-ID only, nothing else in the URL).
+  commands.handle('mail.openElsewhere', async ({ threadId, app: where }) => {
+    const account = repo.account();
+    const origin = repo.threadOrigin(threadId);
+    if (!account || !origin) return;
+    if (where === 'gmail') {
+      const url = gmailUrl(account.address, {
+        threadId: origin.providerId,
+        messageId: origin.messageId,
+      });
+      if (url) await commands.run('app.openExternal', { url });
+      return;
+    }
+    if (process.platform !== 'darwin' || !origin.messageId) return;
+    try {
+      await shell.openExternal(appleMailUrl(origin.messageId));
+    } catch {
+      // Apple Mail doesn't have it: nothing to open.
+    }
+  });
 
   // Saving them reads them again (below): roles come from the settings.
   commands.handle('mail.setFolders', async ({ folders }) => {

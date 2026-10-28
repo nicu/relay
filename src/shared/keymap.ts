@@ -113,6 +113,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'mail.comment': 'Alt+C',
   'mail.createIssue': 'Alt+I',
   'mail.link': 'Alt+R',
+  // …and where the user reads it: Gmail, Apple Mail (macOS).
+  'mail.openInGmail': 'Alt+G',
+  'mail.openInMail': 'Alt+O',
   // View keys of the Timesheet: handled by its calendar while it has focus.
   'worklog.delete': 'Backspace',
   'week.previous': 'Alt+ArrowLeft',
@@ -241,6 +244,8 @@ export const MAIL_LIST_KEYS: readonly CommandId[] = [
   'mail.comment',
   'mail.createIssue',
   'mail.link',
+  'mail.openInGmail',
+  'mail.openInMail',
 ];
 
 /** The Timesheet calendar's view keys, while it has focus. */

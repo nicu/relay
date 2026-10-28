@@ -222,6 +222,16 @@ export interface CommandMap {
    * message (undoable). Without params, the open thread.
    */
   'mail.markDone': Spec<{ id: string } | undefined>;
+  /** The thread in Gmail, in the browser. Without params, the open thread. */
+  'mail.openInGmail': Spec<{ id: string } | undefined>;
+  /** macOS: the thread's newest message in Apple Mail. Without params, the open thread. */
+  'mail.openInMail': Spec<{ id: string } | undefined>;
+  /**
+   * Main: opens a thread where the user reads mail: Gmail (by Gmail's
+   * thread id, else its newest message's Message-ID) or Apple Mail
+   * (`message:` by Message-ID, macOS).
+   */
+  'mail.openElsewhere': Spec<{ threadId: string; app: 'gmail' | 'mail' }>;
   /**
    * Analyses every stored message again (docs/plans/text-analysis.md), the
    * vocabulary built afresh: links, roll-ups and where the message rules
@@ -1467,6 +1477,25 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'done clear inbox email action',
     },
   },
+  'mail.openInGmail': {
+    host: 'window',
+    title: 'Open in Gmail',
+    palette: {
+      appliesTo: 'mailThread',
+      single: true,
+      keywords: 'browser web google email thread',
+    },
+  },
+  'mail.openInMail': {
+    host: 'window',
+    title: 'Open in Mail',
+    palette: {
+      appliesTo: 'mailThread',
+      single: true,
+      keywords: 'apple mail app email client message',
+    },
+  },
+  'mail.openElsewhere': { host: 'main', title: 'Open Mail' },
   'mail.recheck': { host: 'main', title: 'Re-check Mail' },
   'mail.reanalyse': {
     host: 'main',

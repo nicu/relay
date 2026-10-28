@@ -352,3 +352,27 @@ export const threadProposalText = (thread: MailThreadSummary) =>
     from: thread.from,
     date: thread.lastAt,
   });
+
+/**
+ * A thread in Gmail on the web, in the signed-in account (`/u/<address>`
+ * picks it among several): by Gmail's thread id, else by its message's
+ * Message-ID (`rfc822msgid:`, which Gmail opens at that message).
+ */
+export function gmailUrl(
+  address: string,
+  where: { threadId?: string | null; messageId?: string | null },
+): string | null {
+  // The address as Gmail writes it there: its `@` plain.
+  const account = encodeURIComponent(address).replace('%40', '@');
+  const base = `https://mail.google.com/mail/u/${account}/`;
+  if (where.threadId)
+    return `${base}#all/${encodeURIComponent(where.threadId)}`;
+  if (where.messageId) {
+    return `${base}#search/${encodeURIComponent(`rfc822msgid:${where.messageId}`)}`;
+  }
+  return null;
+}
+
+/** A message in Apple Mail (macOS), by its Message-ID: `message://%3C…%3E`. */
+export const appleMailUrl = (messageId: string) =>
+  `message://${encodeURIComponent(`<${messageId}>`)}`;

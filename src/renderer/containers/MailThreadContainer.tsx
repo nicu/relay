@@ -1,3 +1,4 @@
+import { COMMANDS } from '../../shared/commands';
 import { useState } from 'react';
 import { formatAge } from '../../shared/format';
 import {
@@ -78,7 +79,7 @@ function MailThread({ id }: { id: string }) {
 
 function MailThreadBody({ thread }: { thread: MailThreadDetail }) {
   const now = useNow();
-  const { shortcutFor } = usePlatform();
+  const { platform, shortcutFor } = usePlatform();
   const linkFor = useIssueLinks();
   const openMenu = useContextMenu();
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -234,6 +235,26 @@ function MailThreadBody({ thread }: { thread: MailThreadDetail }) {
           icon="mail"
           title={<MarkedTextPresenter runs={subjectRuns(thread)} />}
           saved={false}
+          tools={[
+            {
+              icon: 'arrow-up-right',
+              label: COMMANDS['mail.openInGmail'].title,
+              shortcut: shortcutFor('mail.openInGmail'),
+              onClick: () =>
+                void runCommand('mail.openInGmail', { id: thread.id }),
+            },
+            ...(platform === 'macos'
+              ? [
+                  {
+                    icon: 'mail' as const,
+                    label: COMMANDS['mail.openInMail'].title,
+                    shortcut: shortcutFor('mail.openInMail'),
+                    onClick: () =>
+                      void runCommand('mail.openInMail', { id: thread.id }),
+                  },
+                ]
+              : []),
+          ]}
         />
       }
       body={

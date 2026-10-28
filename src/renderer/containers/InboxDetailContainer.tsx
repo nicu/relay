@@ -1,3 +1,4 @@
+import { COMMANDS } from '../../shared/commands';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   InboxActor,
@@ -92,6 +93,10 @@ function actionsFor(
       {
         label: 'Open Thread',
         onClick: () => void runCommand('mail.openThread', { id: threadId }),
+      },
+      {
+        label: COMMANDS['mail.openInGmail'].title,
+        onClick: () => void runCommand('mail.openInGmail', { id: threadId }),
       },
       done,
     ];

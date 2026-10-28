@@ -307,6 +307,13 @@ export interface MailRepository {
   }): void;
   thread(id: string): ThreadCandidate | null;
   touchThread(id: string, lastAt: number, participants: MailAddress[]): void;
+  /**
+   * Where a thread is in Gmail: its thread id, and its newest message's
+   * Message-ID (a live one first); null when the thread is gone.
+   */
+  threadOrigin(
+    threadId: string,
+  ): { providerId: string | null; messageId: string | null } | null;
   /** Does a message of this thread hold a picked message (Relay tracks it)? */
   isTracked(threadId: string): boolean;
   /** The user's reply answered it (the latest reply kept). */
@@ -577,6 +584,13 @@ export function createMailRepository(db: Database): MailRepository {
      ON CONFLICT (thread_id, target_kind, target_id) DO UPDATE SET
        tier = excluded.tier, state = excluded.state, evidence = excluded.evidence
      WHERE mail_links.state = 'suggested' AND excluded.tier < mail_links.tier`,
+  );
+  const selectThreadOrigin = db.prepare(
+    `SELECT t.provider_id,
+            (SELECT m.message_id FROM mail_messages m
+              WHERE m.thread_id = t.id AND m.message_id IS NOT NULL
+              ORDER BY m.removed_at IS NOT NULL, m.sent_at DESC LIMIT 1) AS message_id
+       FROM mail_threads t WHERE t.id = ?`,
   );
   const deleteStaleSuggestions = db.prepare(
     `DELETE FROM mail_links
@@ -920,6 +934,14 @@ export function createMailRepository(db: Database): MailRepository {
           );
         }
       });
+    },
+    threadOrigin(threadId) {
+      const row = selectThreadOrigin.get(threadId) as
+        | { provider_id: string | null; message_id: string | null }
+        | undefined;
+      return row
+        ? { providerId: row.provider_id, messageId: row.message_id }
+        : null;
     },
     dropStaleSuggestions(threadId, keep) {
       deleteStaleSuggestions.run(threadId, JSON.stringify(keep));

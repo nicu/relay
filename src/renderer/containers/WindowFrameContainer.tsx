@@ -35,6 +35,7 @@ import {
 } from '../hooks/useIssueCursor';
 import { isNewIssueKey } from '../../shared/new-issue';
 import { setMailCursor } from '../hooks/useMailCursor';
+import { useMailOpenCommands } from '../hooks/useMailOpenCommands';
 import { useNavigation } from '../hooks/useNavigation';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { readStore, useStore } from '../hooks/useStore';
@@ -306,6 +307,7 @@ export function WindowFrameContainer() {
     navigation.go('mail');
     setInspectorOpen(true);
   });
+  useMailOpenCommands();
   useCommandHandler('nav.logs', () => navigation.go('logs'));
   useCommandHandler('nav.analyzer', () => navigation.go('analyzer'));
   useAssistantCommands(

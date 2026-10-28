@@ -10,6 +10,7 @@ import {
   DEADLINE_BEFORE,
   NEED_BEFORE,
   NUMBERS,
+  UNTIL,
 } from './lexicons/en';
 import { spanOf, type Sentence } from './segment';
 import type { AnalysisInput, DateOrder, FoundDate } from './types';
@@ -401,6 +402,12 @@ function cued(sentence: Sentence, raw: Raw) {
   );
 }
 
+/** `until`, `till`, `til` right before a span: the end of a window. */
+function windowEnd(sentence: Sentence, raw: Raw) {
+  const before = sentence.words.filter((w) => w.end <= raw.start).at(-1);
+  return !!before && UNTIL.has(before.lower);
+}
+
 /** Every date in the sentences, and the earliest with a deadline cue. */
 export function findDates(
   sentences: Sentence[],
@@ -414,8 +421,9 @@ export function findDates(
     if (sentence.code) continue;
     const { days, loose } = merge(sentence, rawIn(sentence, cal));
     // A time alone is a date (the day sent) only as a deadline: `by 5pm`.
+    // `until 11:30 AM` is a window (a check-out, opening hours), not one.
     const timed = loose
-      .filter((t) => cued(sentence, t))
+      .filter((t) => cued(sentence, t) && !windowEnd(sentence, t))
       .map((t) => ({ ...t, day: cal.today }));
     const all = [...days, ...timed].sort((a, b) => a.start - b.start);
     for (const raw of all) {

@@ -401,8 +401,8 @@ export function registerMailAnalysis(
     connected = now;
   });
 
-  commands.handle('mail.reanalyse', async () => {
-    analysis.service.rebuild();
+  /** Every stored message decided again, quietly, a few per tick. */
+  const decideAll = async () => {
     const ids = repo.bodyIds();
     for (let at = 0; at < ids.length; at += REANALYSE_PER_TICK) {
       for (const id of ids.slice(at, at + REANALYSE_PER_TICK)) {
@@ -410,6 +410,27 @@ export function registerMailAnalysis(
       }
       await new Promise((resolve) => setImmediate(resolve));
     }
-    return { messages: ids.length };
+    return ids.length;
+  };
+
+  // Message rules changed (saved, toggled, imported…): stored mail is
+  // decided again, as Inbox would show it had the rules always been so.
+  // Quiet: nothing notifies or proposes.
+  let decidedWith = JSON.stringify(messageRules(inbox.rules.list()));
+  sync.onChanged((changed) => {
+    if (!changed.includes(topics.rules())) return;
+    const now = JSON.stringify(messageRules(inbox.rules.list()));
+    if (now === decidedWith) return;
+    decidedWith = now;
+    void decideAll().then((messages) =>
+      context.log.info('mail.rules', 'Rules changed: decided again', {
+        messages,
+      }),
+    );
+  });
+
+  commands.handle('mail.reanalyse', async () => {
+    analysis.service.rebuild();
+    return { messages: await decideAll() };
   });
 }

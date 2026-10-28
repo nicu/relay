@@ -11,6 +11,7 @@ import {
 } from '../../shared/calendar';
 import { rolesOf, ROLE_LABELS } from '../../shared/involvement';
 import { addressDomain, type MailAddress } from '../../shared/mail';
+import { threadSubject } from '../mail/threading';
 import { matchesGlob } from '../../shared/rules/glob';
 import {
   FIELDS,
@@ -234,8 +235,13 @@ function mailSeen(row: ConditionRow, mail: EnvelopeFacts): Seen {
       return textFact(addressText(mail.to), addressCandidates(mail.to));
     case 'mailCc':
       return textFact(addressText(mail.cc), addressCandidates(mail.cc));
+    // As it came and as the thread shows it (no `Re:`, no `[DEV]`), so a
+    // rule may name either: `does not start with Purchase Confirmation`.
     case 'mailSubject':
-      return textFact(mail.subject, [mail.subject]);
+      return textFact(mail.subject, [
+        mail.subject,
+        threadSubject(mail.subject),
+      ]);
     default:
       return undefined;
   }

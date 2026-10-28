@@ -37,6 +37,19 @@ export const REQUESTS: Phrase[] = [
   // Polite forms that hand over information rather than ask.
   ...list(0, 'please find', 'please see', 'please note', 'please ignore'),
   ...list(0, 'please disregard', 'please be aware', "please don't"),
+  // A sender's courtesy, not an ask: `please feel free to contact us`.
+  ...list(
+    0,
+    'please feel free',
+    'please do not hesitate',
+    "please don't hesitate",
+  ),
+  ...list(0, 'please contact us', 'please reach out', 'please keep this'),
+  ...list(
+    0.2,
+    'should you have any questions',
+    'if you should have any questions',
+  ),
   ...list(0.2, 'let me know if you have any questions', 'feel free to'),
   ...list(0.2, 'let me know if you need anything', 'if you have any questions'),
 ];
@@ -50,6 +63,15 @@ export const NO_ACTION: Phrase[] = [
   ...list(-1.6, 'just letting you know', 'just a heads up', 'heads up'),
   ...list(-1.4, 'just so you know', 'for reference', 'no reply needed'),
   ...list(-1.4, 'for the record', 'nothing needed from you'),
+  // Where to read more, in a notice or a confirmation: `For more details,
+  // please contact the property`.
+  ...list(
+    -1,
+    'for more details',
+    'for more information',
+    'for further details',
+  ),
+  ...list(-1, 'for further information', 'more details can be found'),
 ];
 
 /**
@@ -205,6 +227,9 @@ export const NO_TONE = new Set([
 
 /** Second-person words: a question with one is asked of the reader. */
 export const SECOND_PERSON = new Set(['you', 'your', 'yours', 'yourself', 'u']);
+
+/** A window's end before a time alone: `until 11:30 AM` is no deadline. */
+export const UNTIL = new Set(['until', 'till', 'til']);
 
 /** A deadline cue before a date: `by Friday`, `due 3 Nov`. */
 export const DEADLINE_BEFORE = new Set([

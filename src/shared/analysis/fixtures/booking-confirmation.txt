@@ -1,0 +1,20 @@
+Kind: mail
+Subject: [DEV] Purchase Confirmation ABC-0083547
+Date: 2026-10-28T09:00:00+00:00
+To: alex.morgan@example.com
+
+You're going to Seaside Resort, Coral Bay
+
+Check-in
+Friday,
+April 23, 2027
+3:00 PM - 11:30 PM
+
+Check-out
+Wednesday,
+April 28, 2027
+until 11:30 AM
+
+Front desk staff will greet guests on arrival. For more details, please contact the property using the information on the booking confirmation.
+
+If you should have any questions, please feel free to contact us at: support@example.com

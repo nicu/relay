@@ -38,6 +38,8 @@
   --leading: 1.45;
   --leading-lead: 1.55;
   --leading-card: 1.4;
+  /* A title wrapped onto several lines (an issue's). */
+  --leading-title: 1.25;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-strong: 600;

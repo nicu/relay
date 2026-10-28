@@ -38,13 +38,25 @@
   background: var(--hover);
 }
 
-/* Not editing: the text, cut with an ellipsis, in the input's box. */
-.text {
+/* A title over as many lines as it takes (InlineInputArea and its text). */
+.wrap {
   display: block;
-  overflow: hidden;
+  height: auto;
+  padding-block: var(--sp-4);
+  line-height: var(--leading-title);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  resize: none;
+  field-sizing: content;
+}
+
+.pageTitle.wrap {
+  padding-block: var(--sp-3);
+}
+
+/* Not editing: the text, in the input's box. */
+.text {
   text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   cursor: text;
 }
 

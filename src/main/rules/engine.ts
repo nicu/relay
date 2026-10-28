@@ -27,7 +27,7 @@ import {
 import type { StoredEvent } from '../db/inbox';
 import type { RuleAsk } from '../db/rules';
 import { evaluate, type EvalContext, type Subject } from './evaluate';
-import type { DayFacts, IssueFacts, WorkContext } from './facts';
+import type { DayFacts, IssueFacts, TextFacts, WorkContext } from './facts';
 
 export interface EngineInput {
   /** Which kinds run (`RunTrigger`): change, state and day, summary, or all. */
@@ -48,8 +48,11 @@ export interface EngineInput {
   rules: Rule[];
   /** Only these rules run (the summaries due, or a check of some rules). */
   only?: string[];
-  /** Event subjects (new events on `change`; stored ones on a check). */
-  events: { event: StoredEvent; issue: IssueFacts }[];
+  /**
+   * Event subjects (new events on `change`; stored ones on a check), with
+   * what the analyzer read in a comment's or mention's text.
+   */
+  events: { event: StoredEvent; issue: IssueFacts; text?: TextFacts }[];
   /** Issue subjects for state and summary rules. */
   issues: IssueFacts[];
   /** Day subjects for day rules. */
@@ -407,8 +410,8 @@ export function runRules(input: EngineInput): {
     (rule) => runs(rule) && rule.when.kind === 'change',
   );
   if (eventRules.length > 0 || trigger === 'change') {
-    for (const { event, issue } of input.events) {
-      const subject: Subject = { kind: 'event', issue, event };
+    for (const { event, issue, text } of input.events) {
+      const subject: Subject = { kind: 'event', issue, event, text };
       const { levels, matched } = process(eventRules, subject, () => false);
       // Inbox wins over clearing, clearing over hiding.
       const level: Level =

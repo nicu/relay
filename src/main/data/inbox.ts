@@ -14,11 +14,12 @@ import {
   type InboxGroup,
   type InboxIssue,
   type InboxItem,
+  type InboxMail,
   type InboxRule,
   type Snooze,
 } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
-import { checkText, eventText } from '../../shared/inbox-text';
+import { checkText, eventText, mailText } from '../../shared/inbox-text';
 import type { Rule } from '../../shared/rules/model';
 import {
   askText,
@@ -70,7 +71,18 @@ export interface InboxInputs {
   work: WorkContext;
   /** MCP clients' writes waiting for approval (pending ones only). */
   requests?: StoredMcpRequest[];
+  /** Mail threads message rules sent to Inbox (features/mail-analysis.ts). */
+  mail?: MailInboxInput[];
   now: number;
+}
+
+/** A mail thread's item, as mail's Inbox rules left it. */
+export interface MailInboxInput {
+  mail: InboxMail;
+  /** The latest message a rule sent to Inbox: the item's signature. */
+  at: number;
+  /** The rule that sent it. */
+  ruleId?: string;
 }
 
 export interface BuiltInbox extends Inbox {
@@ -235,6 +247,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
     labels.set(item.id, {
       label:
         item.request?.clientLabel ??
+        (item.mail ? 'Mail' : undefined) ??
         item.issue?.key ??
         (item.ask?.review
           ? 'Assistant'
@@ -245,10 +258,12 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         ? `${item.headline.actor?.name ?? ''} ${eventText(item.headline, item.issue?.type)}`.trim()
         : item.check
           ? checkText(item.check)
-          : (item.request?.summary ??
-            item.ask?.text ??
-            item.rule?.reason ??
-            ''),
+          : item.mail
+            ? mailText(item.mail)
+            : (item.request?.summary ??
+              item.ask?.text ??
+              item.rule?.reason ??
+              ''),
     });
     if (
       state?.clearedThrough !== null &&
@@ -440,6 +455,26 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         readThrough: 0,
       },
       request.createdAt,
+      [],
+    );
+  }
+
+  // Mail: one item per thread, its latest message a rule sent to Inbox.
+  // Done clears it through that message; a later one brings it back.
+  for (const thread of input.mail ?? []) {
+    place(
+      {
+        id: `mail:${thread.mail.threadId}`,
+        group: 'mail',
+        events: [],
+        mail: thread.mail,
+        rule: inboxRule(rulesById.get(thread.ruleId ?? '')),
+        at: thread.at,
+        unread: false,
+        unreadFrom: 0,
+        readThrough: 0,
+      },
+      thread.at,
       [],
     );
   }

@@ -203,6 +203,12 @@ export interface CommandMap {
    * thread. Without params, the open thread's first suggestion. Undoable.
    */
   'mail.dismissLink': Spec<MailLinkTarget | undefined>;
+  /**
+   * Analyses every stored message again (docs/plans/text-analysis.md), the
+   * vocabulary built afresh: links, roll-ups and where the message rules
+   * put each message, silently. Returns how many were read.
+   */
+  'mail.reanalyse': Spec<undefined, { messages: number }>;
 
   // Assistant v2: repositories (main; preference `repositories`).
   /**
@@ -1379,6 +1385,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Dismiss Link',
     palette: { appliesTo: 'mailThread', single: true, keywords: 'issue' },
+  },
+  'mail.reanalyse': {
+    host: 'main',
+    title: 'Analyse Mail Again',
+    palette: {
+      section: 'mail',
+      keywords: 'reanalyse reanalyze analysis email references action',
+    },
   },
   'calendar.refreshFeed': {
     host: 'main',

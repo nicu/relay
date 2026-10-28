@@ -22,6 +22,7 @@ import type { IconName, IconTone } from '../primitives';
 
 export const GROUP_ICONS: Record<InboxGroup, IconName> = {
   ask: 'check-circle',
+  mail: 'mail',
   status: 'status-change',
   comment: 'comment',
   assign: 'person',
@@ -58,14 +59,20 @@ export function itemRow(item: InboxItem, now: number) {
   return {
     issueKey: item.request
       ? 'MCP'
-      : general
-        ? 'Assistant'
-        : summary
-          ? 'Summary'
-          : (item.issue?.key ?? 'Worklog'),
-    type: item.request || general ? undefined : issueTypeView(item.issue?.type),
+      : item.mail
+        ? 'Mail'
+        : general
+          ? 'Assistant'
+          : summary
+            ? 'Summary'
+            : (item.issue?.key ?? 'Worklog'),
+    type:
+      item.request || item.mail || general
+        ? undefined
+        : issueTypeView(item.issue?.type),
     title:
       item.request?.summary ??
+      item.mail?.subject ??
       item.issue?.summary ??
       (general
         ? (review.title ?? review.issueKey ?? 'Assistant')

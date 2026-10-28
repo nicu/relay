@@ -50,7 +50,13 @@ export type RuleWhen =
    * (an intake rule, docs/plans/email.md › Intake rules). Its one action,
    * Analyse, decides which messages Relay reads at all.
    */
-  | { kind: 'mail' };
+  | { kind: 'mail' }
+  /**
+   * When mail is read: each message intake picked, once analysed (an Inbox
+   * rule on mail, docs/plans/email.md › Rules and Inbox). Its envelope, the
+   * analyzer's signals and the thread's links; Inbox puts the thread there.
+   */
+  | { kind: 'message' };
 
 export type WhenKind = RuleWhen['kind'];
 
@@ -60,6 +66,7 @@ export const WHEN_KINDS: WhenKind[] = [
   'day',
   'summary',
   'mail',
+  'message',
 ];
 
 /** Weekdays at 09:00: a new summary rule's slot. */
@@ -128,7 +135,15 @@ export type FieldKey =
   | 'mailFromDomain'
   | 'mailTo'
   | 'mailCc'
-  | 'mailSubject';
+  | 'mailSubject'
+  // What the analyzer read in a text (comment events and mail)
+  | 'actionRequired'
+  | 'urgency'
+  | 'tone'
+  | 'due'
+  | 'references'
+  // A mail's thread (message rules)
+  | 'linkedIssue';
 
 export type Op =
   | 'is'
@@ -142,7 +157,11 @@ export type Op =
   /** Text holds the value, ignoring case. */
   | 'contains'
   /** Text is the glob (`*` any run, `?` one character; shared/rules/glob.ts), ignoring case. */
-  | 'matches';
+  | 'matches'
+  /** A day within this many working days from today, today included (0: today or before). */
+  | 'within'
+  /** A day before today. */
+  | 'overdue';
 
 /**
  * Logged time's other value: the length of a working day, from Settings ›
@@ -258,13 +277,14 @@ export const KIND_ACTIONS: Record<WhenKind, ActionKind[]> = {
   day: ['needs_me', 'notify', 'snooze', 'assistant'],
   summary: ['needs_me', 'notify', 'assistant'],
   mail: ['analyse'],
+  message: ['needs_me', 'notify'],
 };
 
 export const allowsAction = (kind: WhenKind, action: ActionKind) =>
   KIND_ACTIONS[kind].includes(action);
 
 export interface RuleOptions {
-  /** Stop other rules on match: change and mail rules only (one subject at a time). */
+  /** Stop other rules on match: change, mail and message rules only (one subject at a time). */
   stopOnMatch: boolean;
 }
 
@@ -317,8 +337,13 @@ export const isDayRule = (rule: Pick<Rule, 'when'>) => rule.when.kind === 'day';
 export const isMailRule = (rule: Pick<Rule, 'when'>) =>
   rule.when.kind === 'mail';
 
-/** Stop other rules on match: change and mail rules, one subject at a time. */
-export const canStop = (kind: WhenKind) => kind === 'change' || kind === 'mail';
+/** Does the rule put mail in Inbox (a message rule)? */
+export const isMessageRule = (rule: Pick<Rule, 'when'>) =>
+  rule.when.kind === 'message';
+
+/** Stop other rules on match: change, mail and message rules, one subject at a time. */
+export const canStop = (kind: WhenKind) =>
+  kind === 'change' || kind === 'mail' || kind === 'message';
 
 /** The blocks a rule uses: What happened and On issues where, or just If. */
 export const ruleBlocks = (rule: Pick<Rule, 'when'>): ConditionBlock[] =>
@@ -339,7 +364,7 @@ export function conditionRows(
  * every row there must hold. Empty: a general rule.
  */
 export function ruleIssueKeys(rule: Pick<Rule, 'when' | 'if'>): string[] {
-  if (isDayRule(rule) || isMailRule(rule)) return [];
+  if (isDayRule(rule) || isMailRule(rule) || isMessageRule(rule)) return [];
   const { match, conditions } = rule.if;
   if (match === 'any' && conditions.length > 1) return [];
   const keys = conditions.flatMap((c) =>
@@ -385,16 +410,20 @@ export type FieldKind =
   /** Working days (Settings › Region), a number. */
   | 'days'
   | 'number'
-  | 'filled';
+  | 'filled'
+  /** One of the analyzer's values (`SIGNAL_VALUES`): yes, high, negative… */
+  | 'signal';
 
 export interface FieldSpec {
   label: string;
   kind: FieldKind;
   /**
    * `event`: change rules' What happened; `issue`: issue conditions; `day`:
-   * day rules; `mail`: a mail's envelope (intake rules).
+   * day rules; `mail`: a mail's envelope (intake and message rules);
+   * `analysis`: what the analyzer read in a text (comment events in What
+   * happened, and message rules); `message`: a mail's thread (message rules).
    */
-  scope: 'event' | 'issue' | 'day' | 'mail';
+  scope: 'event' | 'issue' | 'day' | 'mail' | 'analysis' | 'message';
   ops: Op[];
 }
 
@@ -585,6 +614,52 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     scope: 'mail',
     ops: ['contains', 'matches', 'is', 'isNot'],
   },
+  actionRequired: {
+    label: 'Action required',
+    kind: 'signal',
+    scope: 'analysis',
+    ops: ['is', 'isNot'],
+  },
+  urgency: {
+    label: 'Urgency',
+    kind: 'signal',
+    scope: 'analysis',
+    ops: ['is', 'isNot'],
+  },
+  tone: {
+    label: 'Tone',
+    kind: 'signal',
+    scope: 'analysis',
+    ops: ['is', 'isNot'],
+  },
+  due: {
+    label: 'Due',
+    kind: 'days',
+    scope: 'analysis',
+    ops: ['within', 'overdue', 'isEmpty', 'isNotEmpty'],
+  },
+  references: {
+    label: 'Mentions',
+    kind: 'text',
+    scope: 'analysis',
+    ops: ['has', 'hasNot', 'isEmpty', 'isNotEmpty'],
+  },
+  linkedIssue: {
+    label: 'Linked issue',
+    kind: 'text',
+    scope: 'message',
+    ops: ['has', 'hasNot', 'isEmpty', 'isNotEmpty'],
+  },
+};
+
+/**
+ * The values a `signal` field offers, as the analyzer names them
+ * (shared/analysis/types.ts); `unknown`: too little to tell.
+ */
+export const SIGNAL_VALUES: Partial<Record<FieldKey, readonly string[]>> = {
+  actionRequired: ['yes', 'no', 'unknown'],
+  urgency: ['high', 'medium', 'low', 'unknown'],
+  tone: ['negative', 'neutral', 'positive', 'unknown'],
 };
 
 export const OP_LABELS: Record<Op, string> = {
@@ -598,6 +673,8 @@ export const OP_LABELS: Record<Op, string> = {
   lessThan: 'less than',
   contains: 'contains',
   matches: 'matches',
+  within: 'within',
+  overdue: 'is overdue',
 };
 
 export const CHANGE_LABELS: Record<ChangeKind, string> = {
@@ -635,20 +712,24 @@ export const CATEGORY_LABELS = {
 } as const;
 
 /**
- * The fields a block offers: event fields in What happened, day fields on
- * day rules, envelope fields on mail rules, else issue fields. A change
- * bumps its issue's update time, so On issues where has no _No update for_.
+ * The fields a block offers: event fields (and what the analyzer read in a
+ * comment) in What happened, day fields on day rules, envelope fields on
+ * mail rules, the envelope, the analyzer's and the thread's on message
+ * rules, else issue fields. A change bumps its issue's update time, so On
+ * issues where has no _No update for_.
  */
 export function fieldsFor(kind: WhenKind, block: ConditionBlock) {
-  const scope =
+  const scopes: FieldSpec['scope'][] =
     kind === 'day' || kind === 'mail'
-      ? kind
-      : block === 'event'
-        ? 'event'
-        : 'issue';
+      ? [kind]
+      : kind === 'message'
+        ? ['mail', 'analysis', 'message']
+        : block === 'event'
+          ? ['event', 'analysis']
+          : ['issue'];
   return (Object.keys(FIELDS) as FieldKey[]).filter(
     (key) =>
-      FIELDS[key].scope === scope &&
+      scopes.includes(FIELDS[key].scope) &&
       !(kind === 'change' && block === 'if' && key === 'noUpdateDays'),
   );
 }
@@ -676,7 +757,8 @@ export function emptyValue(field: FieldKey): ConditionValue {
   }
 }
 
-export const needsValue = (op: Op) => op !== 'isEmpty' && op !== 'isNotEmpty';
+export const needsValue = (op: Op) =>
+  op !== 'isEmpty' && op !== 'isNotEmpty' && op !== 'overdue';
 
 export const DEFAULT_OPTIONS: RuleOptions = {
   stopOnMatch: false,
@@ -692,6 +774,7 @@ export const PLACEHOLDERS: Record<WhenKind, string[]> = {
   day: ['day', 'logged', 'hours'],
   summary: ['count', 'keys'],
   mail: [],
+  message: ['from', 'subject'],
 };
 
 /**
@@ -704,4 +787,5 @@ export const NOTIFY_TITLES: Record<WhenKind, string> = {
   day: '{logged} logged on {day}',
   summary: '{count} matching: {keys}',
   mail: '',
+  message: '{from}: {subject}',
 };

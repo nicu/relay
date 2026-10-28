@@ -121,3 +121,10 @@ interface Span {
 - User phrases on top of the built-in lexicons (Settings), in the same format.
 - Other languages (detection, a lexicon each).
 - Topic labels of the user's own (a phrase list per topic), if components and labels turn out not to be enough.
+
+## As built (deviations)
+
+- **Region**: Settings › Region has no time zone or date order; the system's are used.
+- **Content hash** covers the user's side of the input too (sent time, zone, names, how it was addressed), so a change there redoes the analysis. The **vocabulary hash** covers keys, host and names, not word counts; the vocabulary is rebuilt at most once a minute after issues change.
+- **Tier 3** evidence has no place in the text (`start` = `end` = 0); its text is the words searched. It runs for mail only.
+- **Comments** are analysed when a sync first stores them; ones stored before aren't. Their analyses go when their events are pruned.

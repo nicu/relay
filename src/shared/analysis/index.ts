@@ -23,6 +23,7 @@ import { urgency } from './urgency';
 export { clean, type Cleaned } from './clean';
 export { toFacts } from './facts';
 export { similarityTerms } from './references';
+export { saysSettled } from './settled';
 export { workingDaysUntil } from './dates';
 export * from './types';
 

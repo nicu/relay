@@ -58,6 +58,7 @@ import {
   workContext,
   type FactsContext,
   type IssueFacts,
+  type TextFacts,
 } from './facts';
 
 /** Why a first sync doesn't draft: every stored change is new to the app then. */
@@ -148,6 +149,11 @@ export interface RulesServiceDeps {
   >;
   /** Shows a batch of notifications (one per run at most). */
   notify: (batch: PendingNotification[]) => void;
+  /**
+   * What the analyzer read in these events' texts (comments and mentions
+   * analysed at ingest), by event id.
+   */
+  textOf?: (eventIds: string[]) => Map<string, TextFacts>;
   now?: () => number;
 }
 
@@ -363,10 +369,23 @@ export function createRulesService(deps: RulesServiceDeps) {
   };
   type Snapshot = ReturnType<typeof snapshot>;
 
-  const subjectsOf = (events: StoredEvent[], facts: Snapshot['facts']) =>
-    events
-      .filter((e) => facts.has(e.issueKey))
-      .map((event) => ({ event, issue: facts.get(event.issueKey)! }));
+  const subjectsOf = (events: StoredEvent[], facts: Snapshot['facts']) => {
+    const known = events.filter((e) => facts.has(e.issueKey));
+    const texts =
+      deps.textOf?.(
+        known
+          .filter((e) => e.type === 'comment' || e.type === 'mention')
+          .map((e) => e.id),
+      ) ?? new Map<string, TextFacts>();
+    return known.map((event) => {
+      const text = texts.get(event.id);
+      return {
+        event,
+        issue: facts.get(event.issueKey)!,
+        ...(text ? { text } : {}),
+      };
+    });
+  };
 
   const holding = () => {
     const map = new Map<string, Set<string>>();

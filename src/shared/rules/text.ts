@@ -82,6 +82,11 @@ export const WHEN_CHOICES: Record<
     description:
       'Each new message in the folders you watch: which ones Relay reads',
   },
+  message: {
+    label: 'When mail is read',
+    description:
+      'Each message Relay reads, once analysed: which threads reach Inbox',
+  },
 };
 
 export const userName = (user: UserRef) =>
@@ -139,6 +144,8 @@ export function valueText(row: ConditionRow): string {
       return value ? 'yes' : 'no';
     case 'filled':
       return '';
+    case 'signal':
+      return (value as string[]).join(', ');
   }
 }
 
@@ -182,6 +189,12 @@ function rowTokens(row: ConditionRow): RuleToken[] {
       return [
         words(row.value === !negated ? 'a working day' : 'not a working day'),
       ];
+    case 'due':
+      // "due within 2 working days", "overdue", "no due date".
+      if (row.op === 'overdue') return [words('overdue')];
+      if (row.op === 'isEmpty') return [words('no due date')];
+      if (row.op === 'isNotEmpty') return [words('has a due date')];
+      return [words('due within'), tok(value)];
   }
   if (spec.kind === 'filled') {
     return [
@@ -281,6 +294,7 @@ export function ruleSentence(rule: Rule): RuleToken[] {
   } else if (when.kind === 'change') word('When');
   else if (when.kind === 'state') word('While');
   else if (when.kind === 'mail') word('When mail arrives where');
+  else if (when.kind === 'message') word('When mail is read where');
   else if (rule.if.conditions.length === 0) word(slotText(when.days, when.at));
   else word(`${slotText(when.days, when.at)}, issues where`);
 
@@ -313,7 +327,9 @@ export function ruleSentence(rule: Rule): RuleToken[] {
     if (
       rule.if.conditions.length === 0 &&
       keys.length === 0 &&
-      (rule.when.kind === 'state' || rule.when.kind === 'mail')
+      (rule.when.kind === 'state' ||
+        rule.when.kind === 'mail' ||
+        rule.when.kind === 'message')
     ) {
       word('nothing yet');
     }
@@ -385,7 +401,9 @@ export type PlaceholderName =
   | 'logged'
   | 'hours'
   | 'count'
-  | 'keys';
+  | 'keys'
+  | 'from'
+  | 'subject';
 
 /**
  * Fills placeholders in action text ({key}, {status.to}, {count}, ...);
@@ -396,7 +414,7 @@ export function fillPlaceholders(
   values: Partial<Record<PlaceholderName, string>>,
 ) {
   return text.replace(
-    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|hours|count|keys)\}/g,
+    /\{(key|title|actor|status\.from|status\.to|lastComment|status|day|logged|hours|count|keys|from|subject)\}/g,
     (_, name: PlaceholderName) => values[name] ?? '',
   );
 }

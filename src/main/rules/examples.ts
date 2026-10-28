@@ -23,6 +23,7 @@ import {
   isEventRule,
   isGroup,
   ruleBlocks,
+  SIGNAL_VALUES,
   type ChangeKind,
   type Condition,
   type ConditionRow,
@@ -36,7 +37,7 @@ import type { NotifyFor } from '../../shared/settings';
 import type { StoredEvent } from '../db/inbox';
 import { runRules } from './engine';
 import { evaluate, rowLabel, type Subject } from './evaluate';
-import type { DayFacts, IssueFacts, WorkContext } from './facts';
+import type { DayFacts, IssueFacts, TextFacts, WorkContext } from './facts';
 
 /** At most this many examples (docs/rules.md › Heads-up). */
 const MAX_EXAMPLES = 6;
@@ -213,7 +214,7 @@ export function verdictOf(subject: Subject, ctx: VerdictContext): Verdict {
     rules,
     events:
       subject.kind === 'event'
-        ? [{ event: subject.event, issue: subject.issue }]
+        ? [{ event: subject.event, issue: subject.issue, text: subject.text }]
         : [],
     issues: subject.kind === 'issue' ? [subject.issue] : [],
     days: subject.kind === 'day' ? [subject.day] : [],
@@ -343,6 +344,8 @@ export function subjectText(
 interface Draft {
   issue: IssueFacts;
   event: StoredEvent;
+  /** What the analyzer read in the change's text (comment and mention rows). */
+  text: TextFacts;
   day: DayFacts;
   madeUp: boolean;
   /** A change row chose the kind: other rows don't change it. */
@@ -573,7 +576,7 @@ function force(
   const { me } = ctx;
   const subject: Subject = isDayRule(ctx.draft)
     ? { kind: 'day', day: d.day }
-    : { kind: 'event', issue: d.issue, event: d.event };
+    : { kind: 'event', issue: d.issue, event: d.event, text: d.text };
   if (holds(row, subject, ctx).matched === want) return;
   const positive = row.op === 'is' || row.op === 'has';
   /** The value should be among the row's (else outside them). */
@@ -886,8 +889,56 @@ function force(
       d.day.workingDaysAgo = Math.max(0, Math.round(amount(row, want)));
       d.dayTouched = true;
       return;
+    case 'actionRequired':
+    case 'urgency':
+    case 'tone': {
+      const values = SIGNAL_VALUES[row.field] ?? [];
+      const value = values.find(
+        (v) => (list as string[]).includes(v) === wantIn,
+      );
+      if (value) Object.assign(d.text, { [row.field]: value });
+      return;
+    }
+    case 'due': {
+      const today = isoDate(new Date(ctx.now));
+      const within = typeof row.value === 'number' ? row.value : 0;
+      const due =
+        row.op === 'isEmpty' || row.op === 'isNotEmpty'
+          ? wantEmpty
+            ? undefined
+            : today
+          : row.op === 'overdue'
+            ? addDays(today, want ? -1 : 1)
+            : want
+              ? today
+              : addDays(today, 7 * (within + 2));
+      if (due) d.text.due = due;
+      else delete d.text.due;
+      return;
+    }
+    case 'references': {
+      const wanted = list as string[];
+      if (row.op === 'isEmpty' || row.op === 'isNotEmpty') {
+        d.text.references = wantEmpty ? [] : [issue.key];
+      } else if (wantIn) {
+        if (wanted[0]) d.text.references = [...d.text.references, wanted[0]];
+      } else {
+        d.text.references = d.text.references.filter(
+          (r) => !wanted.some((w) => lower(w) === lower(r)),
+        );
+      }
+      return;
+    }
   }
 }
+
+/** What an example's text says before a row sets it: nothing known. */
+const UNREAD_TEXT: TextFacts = {
+  actionRequired: 'unknown',
+  urgency: 'unknown',
+  tone: 'unknown',
+  references: [],
+};
 
 const userNameOf = (user: UserRef) =>
   user.id === 'me' ? 'me' : (user as { name: string }).name;
@@ -1054,6 +1105,7 @@ export function ruleExamples(ctx: ExampleContext): RuleExample[] {
           at: now,
           actor: someone,
         },
+        text: clone(UNREAD_TEXT),
         day: found?.day ? clone(found.day) : m.madeUpDay(),
         madeUp: !found,
         kindForced: false,
@@ -1100,7 +1152,7 @@ export function ruleExamples(ctx: ExampleContext): RuleExample[] {
     const subject: Subject = dayRule
       ? { kind: 'day', day: d.day }
       : eventRule
-        ? { kind: 'event', issue: d.issue, event: d.event }
+        ? { kind: 'event', issue: d.issue, event: d.event, text: d.text }
         : { kind: 'issue', issue: d.issue };
     if (!matchBase) matchBase = d;
     // A condition that can't be made to fail (Any change) has no near miss.

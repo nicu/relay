@@ -49,6 +49,31 @@ export const NO_ACTION: Phrase[] = [
   ...list(-1.4, 'for the record', 'nothing needed from you'),
 ];
 
+/**
+ * Saying an earlier ask is settled: a thread's open action ends at a later
+ * message with one (docs/plans/email.md › Messages and threads).
+ */
+export const SETTLED: Phrase[] = [
+  ...list(
+    1,
+    'never mind',
+    'nevermind',
+    'no longer needed',
+    'not needed anymore',
+  ),
+  ...list(1, 'all sorted', 'sorted it', 'sorted now', 'figured it out'),
+  ...list(1, 'already done', 'all done', 'it is done', "it's done"),
+  ...list(1, 'this is done', "that's done", 'done now', 'taken care of'),
+  ...list(
+    1,
+    'resolved now',
+    'has been resolved',
+    'is resolved',
+    'problem solved',
+  ),
+  ...list(1, 'please ignore my', 'disregard my previous', 'ignore my previous'),
+];
+
 /** How pressing the text says it is. */
 export const URGENCY: Phrase[] = [
   ...list(2.5, 'urgent', 'urgently', 'asap', 'as soon as possible'),

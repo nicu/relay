@@ -3,6 +3,7 @@ import type {
   InboxActor,
   InboxEvent,
   InboxItem,
+  InboxProposal,
   SnoozeCondition,
 } from '../../shared/data/inbox';
 import { plural } from '../../shared/format';
@@ -20,6 +21,7 @@ import {
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useIssueTools } from '../hooks/useIssueTools';
 import { useInboxCursor } from '../hooks/useInboxCursor';
+import { useMailActions } from '../hooks/useMailActions';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
@@ -54,10 +56,46 @@ import {
 function actionsFor(
   item: InboxItem,
   request: { approve: (id: string) => void; deny: (id: string) => void },
+  mail: ReturnType<typeof useMailActions>,
+  onApprove: (id: string) => void,
 ): ReasonAction[] {
   const key = item.issue?.key;
   const openInJira = () =>
     key && void runCommand('issue.openInBrowser', { key });
+  const done: ReasonAction = {
+    label: 'Done',
+    shortcut: 'E',
+    onClick: () => void runCommand('inbox.done', undefined),
+  };
+  const proposal = item.ask?.proposal;
+  if (item.ask && proposal) {
+    const { id } = item.ask;
+    return [
+      {
+        label: 'Approve',
+        onClick: () => {
+          onApprove(id);
+          mail.approve(id, proposal);
+        },
+      },
+      {
+        label: 'Edit',
+        onClick: () =>
+          mail.editProposal(proposal, !!key && key === proposal.key),
+      },
+      { label: 'Dismiss', onClick: () => mail.dismiss(id, proposal) },
+    ];
+  }
+  if (item.mail) {
+    const { threadId } = item.mail;
+    return [
+      {
+        label: 'Open Thread',
+        onClick: () => void runCommand('mail.openThread', { id: threadId }),
+      },
+      done,
+    ];
+  }
   if (item.request) {
     const { id } = item.request;
     return [
@@ -84,22 +122,11 @@ function actionsFor(
             },
           ]
         : []),
-      {
-        label: 'Done',
-        shortcut: 'E',
-        onClick: () => void runCommand('inbox.done', undefined),
-      },
+      done,
     ];
   }
   if (item.ask) {
-    return [
-      { label: 'Approve in Jira', onClick: openInJira },
-      {
-        label: 'Done',
-        shortcut: 'E',
-        onClick: () => void runCommand('inbox.done', undefined),
-      },
-    ];
+    return [{ label: 'Approve in Jira', onClick: openInJira }, done];
   }
   if (item.check?.rule === 'underLogged') {
     const day = item.check.day;
@@ -159,13 +186,20 @@ function snoozeOptions(
   return { times, conditions };
 }
 
-/** "Here because: <reason>", editable when the rule is known. */
-function ruleNote(item: InboxItem) {
+/**
+ * "Here because: <reason>", editable when the rule is known; a mail's
+ * quotes the words that brought it (Why is this here?).
+ */
+export function ruleNote(item: InboxItem) {
   const rule = item.rule;
+  const quotes = item.mail?.evidence.length
+    ? { quotes: item.mail.evidence }
+    : {};
   if (rule) {
     return {
       text: rule.reason || rule.name,
       onEdit: () => void runCommand('rules.edit', { id: rule.id }),
+      ...quotes,
     };
   }
   return item.check ? { text: CHECK_RULES[item.check.rule] } : undefined;
@@ -179,6 +213,13 @@ function reviewNote(error: string | undefined) {
   return error
     ? `The Assistant couldn’t draft it: ${error}`
     : 'A rule asked the Assistant for this draft. Nothing is posted until you post or save it in the conversation; this clears itself then, or when you discard it.';
+}
+
+function proposalNote(kind: InboxProposal['kind'], error?: string) {
+  if (error) return error;
+  return kind === 'createIssue'
+    ? 'A rule made this draft from a mail: Approve publishes it to Jira, Edit opens the draft, Dismiss discards it.'
+    : 'A rule proposed this from a mail: nothing changes until you approve it, and you can undo an approval.';
 }
 
 function askNote(target: string | undefined) {
@@ -231,6 +272,9 @@ export function InboxDetailContainer({
     },
   };
   const [detailsFor, setDetailsFor] = useState<string | null>(null);
+  const mail = useMailActions();
+  // Which proposal was last approved, so its failure shows on it alone.
+  const [approved, setApproved] = useState<string | null>(null);
 
   const items = inbox.data?.items ?? [];
   const snoozed = inbox.data?.snoozed ?? [];
@@ -401,14 +445,22 @@ export function InboxDetailContainer({
               : item.ask
                 ? {
                     text: item.ask.text,
-                    note: item.ask.review
-                      ? reviewNote(item.ask.review.error)
-                      : askNote(item.ask.target),
+                    note: item.ask.proposal
+                      ? proposalNote(
+                          item.ask.proposal.kind,
+                          approved === item.ask.id
+                            ? mail.approveError &&
+                                cleanIpcError(mail.approveError)
+                            : undefined,
+                        )
+                      : item.ask.review
+                        ? reviewNote(item.ask.review.error)
+                        : askNote(item.ask.target),
                   }
                 : undefined
           }
           extra={requestPanel}
-          actions={actionsFor(item, requestActions)}
+          actions={actionsFor(item, requestActions, mail, setApproved)}
         />
       }
     />

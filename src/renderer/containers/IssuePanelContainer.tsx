@@ -16,6 +16,7 @@ import { formatDuration } from '../../shared/calendar';
 import { formatAge, formatBytes, plural } from '../../shared/format';
 import { commentIdOf } from '../../shared/inbox-text';
 import { bindingLabel } from '../../shared/keymap';
+import { markdownAdf } from '../../shared/markdown-adf';
 import { epicView, priorityLevel, statusView } from '../../shared/workflow';
 import {
   adfToEditor,
@@ -24,6 +25,7 @@ import {
   type RichNode,
 } from '../../shared/rich-text';
 import { useAttachFiles, useAttachToIssue } from '../data/useAttachFiles';
+import { useCommentPrefill } from '../hooks/useCommentPrefill';
 import { useMentions } from '../hooks/useMentions';
 import { richImageOf } from '../view/richImages';
 import { useIssueDetails } from '../data/useIssueDetails';
@@ -231,6 +233,13 @@ function IssueWithDetails({
   });
   useCommandHandler('issue.comment', ({ key }) => {
     if (key === issueKey) composer.current?.focus();
+  });
+  // A comment asked for elsewhere (a mail's): the box opens with its text.
+  useCommentPrefill(issueKey, (markdown) => {
+    const doc = adfToEditor(markdownAdf(markdown));
+    setDraft({ key: issueKey, doc });
+    composer.current?.setContent(doc);
+    composer.current?.focus();
   });
 
   const data = details.data ?? undefined;

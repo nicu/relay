@@ -108,6 +108,11 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // link, confirmed or dismissed.
   'mail.confirmLink': 'Alt+L',
   'mail.dismissLink': 'Alt+K',
+  // …and the open thread's own: Done and Comment as Inbox's, Issue, Relate.
+  'mail.markDone': 'Alt+D',
+  'mail.comment': 'Alt+C',
+  'mail.createIssue': 'Alt+I',
+  'mail.link': 'Alt+R',
   // View keys of the Timesheet: handled by its calendar while it has focus.
   'worklog.delete': 'Backspace',
   'week.previous': 'Alt+ArrowLeft',
@@ -157,6 +162,9 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['rules.duplicate', 'recipes.duplicate'],
   ['rules.delete', 'recipes.delete', 'assistant.deleteConversation'],
   ['assistant.openInMain', 'assistant.moveToSidebar'],
+  // Inbox's item and the Mail page's thread: the same verbs.
+  ['inbox.done', 'mail.markDone'],
+  ['inbox.comment', 'mail.comment'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */
@@ -225,6 +233,10 @@ export const INBOX_LIST_KEYS: readonly CommandId[] = [
 export const MAIL_LIST_KEYS: readonly CommandId[] = [
   'mail.confirmLink',
   'mail.dismissLink',
+  'mail.markDone',
+  'mail.comment',
+  'mail.createIssue',
+  'mail.link',
 ];
 
 /** The Timesheet calendar's view keys, while it has focus. */

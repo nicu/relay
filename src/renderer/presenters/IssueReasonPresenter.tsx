@@ -14,12 +14,15 @@ interface IssueReasonPresenterProps {
    * Why the item is here ("status changed by someone else"), and a way to
    * edit the rule; `lead` for other words than `Here because:` (a timesheet
    * draft's `Drafted because:`, `Carried over from`), `end` for a control at the bar's end.
+   * `quotes`: the words that made it so, verbatim (a mail's asking
+   * sentence, its deadline, the key it names).
    */
   reason?: {
     text: string;
     lead?: string;
     onEdit?: () => void;
     end?: ReactNode;
+    quotes?: string[];
   };
   /** An ask: the Jira change a rule wants, and why the app can't make it. */
   ask?: { text: string; note: string };
@@ -47,6 +50,7 @@ export function IssueReasonPresenter({
           end={reason.end}
         >
           {reason.lead ?? 'Here because:'} {reason.text}
+          {reason.quotes?.map((quote) => ` · “${quote}”`).join('')}
         </Note>
       )}
       {ask && (

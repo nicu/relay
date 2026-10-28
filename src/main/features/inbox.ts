@@ -172,6 +172,7 @@ export function registerInbox(
         ]),
       );
     },
+    log: context.log,
   });
   rulesService.ensureBuiltIns();
   settings.set(

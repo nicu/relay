@@ -149,6 +149,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // side handling its own.
   'assistant.openInMain': 'Mod+Shift+A',
   'assistant.moveToSidebar': 'Mod+Shift+A',
+  // Development builds' Logs page.
+  'nav.logs': 'Mod+Alt+Shift+L',
+  'logs.clear': 'Mod+Shift+K',
 };
 
 /**

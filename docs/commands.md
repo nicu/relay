@@ -73,3 +73,11 @@ A feature is one file in `src/main/features/` exporting `registerXxx(context: Ap
 3. Trigger it from wherever it belongs (`runCommand` in a container, a menu item, a keymap entry). Presenters stay unaware: they receive callbacks, and the container's callback runs the command.
 
 Done when the command works from every trigger it was given, and `npm run typecheck` and `npm run lint` pass.
+
+## Logs (development builds)
+
+A debug log for main-side features, shown live on the Logs page (Develop › Logs, `nav.logs` ⌥⇧⌘L, ⌘K › Go to). Nothing of it exists in packaged builds: `dev.logs` `enabled` is false, every write does nothing, and `needsDevelop` keeps its commands out of ⌘K, menus and shortcuts, as `needsAssistant` does.
+
+- **Writing**: `context.log.debug(scope, message, data?)` (and `info`, `warn`, `error`; `src/main/core/dev-log.ts`). The scope names the feature, dotted (`sync`, `rules`, `mail.sync`); `data` is anything JSON holds (errors keep their message and stack, long data is cut). A module without the context takes the `DevLog` as an optional dependency (`SyncEngine`, the rules service).
+- **Keeping**: a ring buffer of the newest `LOG_LIMIT` entries in memory, never in SQLite; published as the `dev.logs` store at most every 150 ms. `logs.clear` (⇧⌘K) empties it.
+- **The page** (`LogsPageContainer`): newest first in a `VirtualTreeContainer`, by scope (group headers that fold) or flat (`logs.toggleGrouping`); an entry with data unfolds into its JSON lines. `logs.setLevel` and `logs.toggleScope` filter; the level, hidden scopes, grouping and folds are kept per window (`usePersistentState`). A row's menu copies the entry or its data (`app.copyText`); ⌘C copies the row under the cursor.

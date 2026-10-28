@@ -4,6 +4,7 @@ import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerBusIpc } from './main/core/bus-ipc';
 import { CommandBus } from './main/core/commands';
+import { createDevLog } from './main/core/dev-log';
 import type { AppContext } from './main/core/context';
 import { StoreHub } from './main/core/stores';
 import { openAccounts, ownerKey } from './main/accounts';
@@ -49,6 +50,7 @@ import { registerMailAnalysis } from './main/features/mail-analysis';
 import { createMailFactsQueries } from './main/data/mail-facts';
 import { createMailQueries } from './main/data/mail-queries';
 import { modelQueries } from './main/data/model-queries';
+import { registerDevLogs } from './main/features/dev-logs';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -136,9 +138,11 @@ function startApp() {
     if (owner.site && owner.account) {
       accounts.claim(ownerKey(owner.site.url, owner.account.id));
     }
+    const stores = new StoreHub();
     const context: AppContext = {
       commands: new CommandBus(),
-      stores: new StoreHub(),
+      stores,
+      log: createDevLog(stores, !app.isPackaged),
       windows: new WindowManager({
         preloadPath: path.join(__dirname, 'preload.cjs'),
         icon: devIcon,
@@ -165,6 +169,7 @@ function startApp() {
 
     // Feature modules register their commands and stores. Add new ones here.
     registerAppFeature(context);
+    registerDevLogs(context);
     // Before the features that read the preferences at startup.
     const preferences = registerSettings(context, { dbFile });
     registerAppIcon(context);

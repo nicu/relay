@@ -349,6 +349,9 @@ export function installAppMenu(
             {
               label: 'Develop',
               submenu: [
+                item('nav.logs', undefined),
+                item('logs.clear', undefined),
+                { type: 'separator' as const },
                 {
                   label: 'Window Frame',
                   submenu: FRAME_PREVIEWS.map(({ id, label }) => ({

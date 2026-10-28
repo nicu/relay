@@ -6,6 +6,7 @@ import type { ActivityScan } from './activity';
 import type { FiltersByView } from './issue-filters';
 import type { AssistantTurn } from './assistant';
 import type { CalendarFeed, WeekDisplay } from './calendar';
+import type { DevLogs } from './dev-logs';
 import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
@@ -117,6 +118,8 @@ export interface StoreMap {
    * for the turns they started.
    */
   'assistant.turns': Record<string, AssistantTurn>;
+  /** Debug log entries for the Logs page, in development builds only. */
+  'dev.logs': DevLogs;
 }
 
 export type StoreId = keyof StoreMap;

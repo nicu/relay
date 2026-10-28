@@ -90,6 +90,7 @@ import { ToastContainer } from './ToastContainer';
 import { WeekPageContainer } from './WeekPageContainer';
 import { ActivityPageContainer } from './ActivityPageContainer';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
+import { LogsPageContainer } from './LogsPageContainer';
 import { WeekPanelContainer } from './WeekPanelContainer';
 
 // Named gaps: filled by real screens and the Inspector/Assistant later.
@@ -300,6 +301,7 @@ export function WindowFrameContainer() {
     navigation.go('mail');
     setInspectorOpen(true);
   });
+  useCommandHandler('nav.logs', () => navigation.go('logs'));
   useAssistantCommands(
     () => navigation.go('assistant'),
     navigation.activeId === 'assistant',
@@ -359,6 +361,12 @@ export function WindowFrameContainer() {
   useEffect(() => {
     if (!assistantOn && assistantPage) navigation.go('needs-me');
   }, [assistantOn, assistantPage, navigation]);
+  // Logs only in development builds (a place restored in a packaged one).
+  const logsOn = useStore('dev.logs').enabled;
+  const logsPage = navigation.activeId === 'logs';
+  useEffect(() => {
+    if (!logsOn && logsPage) navigation.go('needs-me');
+  }, [logsOn, logsPage, navigation]);
 
   // Inbox counts what's new for you (its unread); My work, everything open
   // on your plate.
@@ -372,7 +380,8 @@ export function WindowFrameContainer() {
     .filter(
       (item) =>
         (assistantOn || (item.id !== 'assistant' && item.id !== 'recipes')) &&
-        (mailOn || item.id !== 'mail'),
+        (mailOn || item.id !== 'mail') &&
+        (logsOn || item.id !== 'logs'),
     )
     .map((item) =>
       item.id === 'needs-me'
@@ -472,6 +481,8 @@ export function WindowFrameContainer() {
     main = <RecipesPageContainer />;
   } else if (navigation.activeId === 'mail') {
     main = <MailPageContainer />;
+  } else if (logsPage && logsOn) {
+    main = <LogsPageContainer />;
   } else if (pageIssue) {
     main = <IssuePageContainer issueKey={pageIssue} />;
   } else {

@@ -3,6 +3,7 @@ import { assistantSetUp } from '../../shared/assistant';
 import {
   COMMANDS,
   needsAssistant,
+  needsDevelop,
   type CommandId,
   type CommandParams,
   type CommandResult,
@@ -55,8 +56,12 @@ export function assistantReady() {
   return assistantSetUp(readStore('app.preferences').assistant);
 }
 
-/** The Assistant's commands only once a model is set up (`needsAssistant`). */
+/**
+ * The Assistant's commands only once a model is set up (`needsAssistant`);
+ * the Logs page's only in development builds (`needsDevelop`).
+ */
 function offered(id: CommandId) {
+  if (needsDevelop(id) && !readStore('dev.logs').enabled) return false;
   return !needsAssistant(id) || assistantReady();
 }
 

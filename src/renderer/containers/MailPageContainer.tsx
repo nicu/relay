@@ -190,6 +190,11 @@ export function MailPageContainer() {
         enabled: !!status.account,
         run: () => void runCommand('mail.sync', undefined),
       },
+      {
+        label: `${COMMANDS['rules.resort'].title}…`,
+        accelerator: acceleratorFor('rules.resort'),
+        run: () => void runCommand('rules.resort', undefined),
+      },
       { separator: true },
       {
         label: 'Edit Intake Rules…',

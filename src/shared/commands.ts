@@ -228,6 +228,14 @@ export interface CommandMap {
    * put each message, silently. Returns how many were read.
    */
   'mail.reanalyse': Spec<undefined, { messages: number }>;
+  /**
+   * Stored mail decided again by the message rules as they are now (Re-check
+   * Inbox): how many threads come to Inbox and leave it; `dryRun` only counts.
+   */
+  'mail.recheck': Spec<
+    { dryRun?: boolean } | undefined,
+    { toInbox: number; fromInbox: number }
+  >;
 
   // Assistant v2: repositories (main; preference `repositories`).
   /**
@@ -1459,6 +1467,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'done clear inbox email action',
     },
   },
+  'mail.recheck': { host: 'main', title: 'Re-check Mail' },
   'mail.reanalyse': {
     host: 'main',
     title: 'Analyse Mail Again',

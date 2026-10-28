@@ -329,8 +329,8 @@ export interface MailRepository {
     level: 'needs_me' | 'hidden',
     ruleIds: string[],
   ): void;
-  /** Whether message rules decided it already. */
-  hasLevel(messageId: string): boolean;
+  /** Where message rules put it; null until they decided. */
+  levelOf(messageId: string): 'needs_me' | 'hidden' | null;
   /** Forgets these messages' levels (their bodies went). */
   clearLevels(ids: readonly string[]): void;
   /** The threads these messages are in. */
@@ -913,8 +913,9 @@ export function createMailRepository(db: Database): MailRepository {
     setLevel(messageId, level, ruleIds) {
       updateLevel.run(level, JSON.stringify(ruleIds), messageId);
     },
-    hasLevel(messageId) {
-      return selectLevel.get(messageId) !== undefined;
+    levelOf(messageId) {
+      const row = selectLevel.get(messageId) as { level: string } | undefined;
+      return row ? (row.level === 'needs_me' ? 'needs_me' : 'hidden') : null;
     },
     clearLevels(ids) {
       if (ids.length > 0) resetLevels.run(JSON.stringify(ids));

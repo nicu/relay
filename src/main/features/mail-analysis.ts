@@ -7,6 +7,7 @@
 // reply; the first connect's read never notifies. `mail.reanalyse` runs it
 // all again over the stored mail.
 
+import type { Analysis } from '../../shared/analysis';
 import { topics } from '../../shared/data/topics';
 import type { InboxMail } from '../../shared/data/inbox';
 import { mailInboxRule } from '../../shared/rules/factory';
@@ -22,7 +23,11 @@ import type { MailInboxInput } from '../data/inbox';
 import { createIssueRepository } from '../db/issues';
 import type { StoredEnvelope } from '../db/mail';
 import { propose, type ProposalDeps } from '../mail/proposals';
-import { decideMessage, messageRules } from '../rules/message';
+import {
+  decideMessage,
+  messageRules,
+  type MessageDecision,
+} from '../rules/message';
 import { textFacts, workContext } from '../rules/facts';
 import type { PendingNotification } from '../rules/service';
 import type { SyncEngine } from '../sync/engine';
@@ -125,6 +130,48 @@ export function registerMailAnalysis(
     return 'bcc';
   };
 
+  /** Where the message rules put a message now; nothing is stored. */
+  const decide = (
+    envelope: StoredEnvelope,
+    read: Analysis,
+    mine: string[],
+  ): MessageDecision => {
+    // The user's own message never asks them anything.
+    if (isMine(envelope.from?.address, mine)) {
+      return { level: 'hidden', ruleIds: [], notify: [], propose: [] };
+    }
+    const thread = repo.threadDetail(envelope.threadId);
+    const linkedIssues = (thread?.links ?? [])
+      .filter(
+        (l) =>
+          l.targetKind === 'issue' &&
+          (l.state === 'auto' || l.state === 'confirmed'),
+      )
+      .map((l) => l.targetId);
+    const from = envelope.from ? addressName(envelope.from) : 'Someone';
+    const prefs = stores.get('app.preferences');
+    return decideMessage(
+      messageRules(inbox.rules.list()),
+      {
+        mail: {
+          folder: envelope.folder,
+          ...(envelope.from ? { from: envelope.from } : {}),
+          to: envelope.to,
+          cc: envelope.cc,
+          subject: envelope.subject,
+        },
+        text: textFacts(read, analysis.service.vocabulary()),
+        linkedIssues,
+      },
+      {
+        me: settings.get('jira.account')?.id ?? '',
+        now: Date.now(),
+        work: workContext(prefs),
+      },
+      { from, subject: envelope.subject },
+    );
+  };
+
   /**
    * One message through the analyzer, its thread's links and the message
    * rules. `decide`: rules decide it again even when they already had
@@ -179,42 +226,8 @@ export function registerMailAnalysis(
     touched.add(envelope.threadId);
     later();
 
-    if (!options.decide && repo.hasLevel(id)) return;
-    // The user's own message never asks them anything.
-    if (isMine(envelope.from?.address, mine)) {
-      repo.setLevel(id, 'hidden', []);
-      return;
-    }
-    const thread = repo.threadDetail(envelope.threadId);
-    const linkedIssues = (thread?.links ?? [])
-      .filter(
-        (l) =>
-          l.targetKind === 'issue' &&
-          (l.state === 'auto' || l.state === 'confirmed'),
-      )
-      .map((l) => l.targetId);
-    const from = envelope.from ? addressName(envelope.from) : 'Someone';
-    const prefs = stores.get('app.preferences');
-    const decision = decideMessage(
-      messageRules(inbox.rules.list()),
-      {
-        mail: {
-          folder: envelope.folder,
-          ...(envelope.from ? { from: envelope.from } : {}),
-          to: envelope.to,
-          cc: envelope.cc,
-          subject: envelope.subject,
-        },
-        text: textFacts(read, analysis.service.vocabulary()),
-        linkedIssues,
-      },
-      {
-        me: settings.get('jira.account')?.id ?? '',
-        now: Date.now(),
-        work: workContext(prefs),
-      },
-      { from, subject: envelope.subject },
-    );
+    if (!options.decide && repo.levelOf(id) !== null) return;
+    const decision = decide(envelope, read, mine);
     repo.setLevel(id, decision.level, decision.ruleIds);
     context.log.debug('mail.rules', envelope.subject || '(no subject)', {
       messageId: id,
@@ -262,8 +275,9 @@ export function registerMailAnalysis(
     if (
       decision.level === 'needs_me' &&
       notes.length === 0 &&
-      prefs.notifyFor === 'inbox'
+      stores.get('app.preferences').notifyFor === 'inbox'
     ) {
+      const from = envelope.from ? addressName(envelope.from) : 'Someone';
       notes.push({
         title: envelope.subject || '(no subject)',
         body: `${from} ${read.actionRequired.value === 'yes' ? 'asks you' : 'wrote'}${
@@ -401,8 +415,68 @@ export function registerMailAnalysis(
     connected = now;
   });
 
-  /** Every stored message decided again, quietly, a few per tick. */
-  const decideAll = async () => {
+  /**
+   * Re-check (Re-check Inbox, rules changed): every analysed message
+   * decided again by the message rules as they are now, from its stored
+   * analysis. How many threads that brings to Inbox and takes out of it;
+   * `dryRun` stores nothing. Quiet: nothing notifies or proposes.
+   */
+  const recheck = (dryRun: boolean) => {
+    const mine = myAddresses();
+    const before = new Map<string, boolean>();
+    const after = new Map<string, boolean>();
+    const moved: { id: string; decision: MessageDecision }[] = [];
+    for (const id of repo.bodyIds()) {
+      const row = repo.messageToAnalyse(id);
+      const read = analysis.service.get('mail', id);
+      if (!row || !read) continue;
+      const thread = row.envelope.threadId;
+      const was = repo.levelOf(id);
+      const decision = decide(row.envelope, read, mine);
+      before.set(thread, (before.get(thread) ?? false) || was === 'needs_me');
+      after.set(
+        thread,
+        (after.get(thread) ?? false) || decision.level === 'needs_me',
+      );
+      if (was !== decision.level) moved.push({ id, decision });
+    }
+    let toInbox = 0;
+    let fromInbox = 0;
+    for (const [thread, now] of after) {
+      if (now && !before.get(thread)) toInbox++;
+      if (!now && before.get(thread)) fromInbox++;
+    }
+    if (!dryRun && moved.length > 0) {
+      for (const { id, decision } of moved) {
+        repo.setLevel(id, decision.level, decision.ruleIds);
+      }
+      for (const thread of repo.threadsOf(moved.map((m) => m.id))) {
+        touched.add(thread);
+      }
+      later();
+      context.log.info('mail.rules', 'Decided again', {
+        messages: moved.length,
+        toInbox,
+        fromInbox,
+      });
+    }
+    return { toInbox, fromInbox };
+  };
+
+  // Message rules changed (saved, toggled, imported…): stored mail follows.
+  let decidedWith = JSON.stringify(messageRules(inbox.rules.list()));
+  sync.onChanged((changed) => {
+    if (!changed.includes(topics.rules())) return;
+    const now = JSON.stringify(messageRules(inbox.rules.list()));
+    if (now === decidedWith) return;
+    decidedWith = now;
+    recheck(false);
+  });
+
+  commands.handle('mail.recheck', (params) => recheck(!!params?.dryRun));
+
+  commands.handle('mail.reanalyse', async () => {
+    analysis.service.rebuild();
     const ids = repo.bodyIds();
     for (let at = 0; at < ids.length; at += REANALYSE_PER_TICK) {
       for (const id of ids.slice(at, at + REANALYSE_PER_TICK)) {
@@ -410,27 +484,6 @@ export function registerMailAnalysis(
       }
       await new Promise((resolve) => setImmediate(resolve));
     }
-    return ids.length;
-  };
-
-  // Message rules changed (saved, toggled, imported…): stored mail is
-  // decided again, as Inbox would show it had the rules always been so.
-  // Quiet: nothing notifies or proposes.
-  let decidedWith = JSON.stringify(messageRules(inbox.rules.list()));
-  sync.onChanged((changed) => {
-    if (!changed.includes(topics.rules())) return;
-    const now = JSON.stringify(messageRules(inbox.rules.list()));
-    if (now === decidedWith) return;
-    decidedWith = now;
-    void decideAll().then((messages) =>
-      context.log.info('mail.rules', 'Rules changed: decided again', {
-        messages,
-      }),
-    );
-  });
-
-  commands.handle('mail.reanalyse', async () => {
-    analysis.service.rebuild();
-    return { messages: await decideAll() };
+    return { messages: ids.length };
   });
 }

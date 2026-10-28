@@ -6,6 +6,7 @@ import { useSyncStatus } from '../data/useSyncStatus';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useTabs } from '../hooks/useTabs';
@@ -39,6 +40,22 @@ function IssuePage({ issueKey }: { issueKey: string }) {
   const linkFor = useIssueLinks();
   const pinned = view.tabs.some((tab) => tab.key === issueKey && tab.pinned);
   const isEpic = issueTypeKind(issue?.type) === 'epic';
+
+  // The command palette offers issue commands for this issue (an epic's
+  // page publishes its own: the epic, or its selected issues).
+  usePaletteContext(
+    issue && !isEpic
+      ? {
+          kinds: ['issue'],
+          count: 1,
+          key: issueKey,
+          type: issue.type,
+          title: issue.summary,
+          issueKeys: [issueKey],
+          page: true,
+        }
+      : null,
+  );
 
   // Not stored and nothing fetching it (its last read was moments ago):
   // ask Jira for it now, once, rather than waiting out the freshness window.

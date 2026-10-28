@@ -61,6 +61,9 @@ const DRAFT_COMMANDS = new Set<CommandId>([
   'issue.discardDraft',
 ]);
 
+// Already where they'd take you on the issue's own page.
+const LIST_ONLY_COMMANDS = new Set<CommandId>(['issue.open', 'issue.peek']);
+
 // Shown for the selected issue only while a suggestion waits for it.
 const SUGGESTION_COMMANDS = new Set<CommandId>([
   'issue.acceptSuggestion',
@@ -270,9 +273,13 @@ export function CommandPaletteContainer() {
     'relay.palette.recent',
     [],
   );
-  const search = useIssueSearch(open ? query : '');
+  // A leading `>` searches commands only, as VS Code's: no issues,
+  // operators or Jira lookup; the text after it is what's matched.
+  const commandsOnly = query.trimStart().startsWith('>');
+  const typed = commandsOnly ? query.trimStart().slice(1) : query;
+  const search = useIssueSearch(open && !commandsOnly ? query : '');
   // Operators (`comment:`, `is:open`) make the query an issue search only.
-  const operators = hasSearchOperators(query);
+  const operators = !commandsOnly && hasSearchOperators(query);
   const recipes = useRecipes().data;
   const offline = useSyncStatus().state === 'offline';
   const [lookup, setLookup] = useState<Lookup | null>(null);
@@ -316,6 +323,7 @@ export function CommandPaletteContainer() {
       if (palette.appliesTo) {
         if (!selection?.kinds.includes(palette.appliesTo)) continue;
         if (palette.single && selection.count !== 1) continue;
+        if (selection.page && LIST_ONLY_COMMANDS.has(id)) continue;
         // A suggestion's commands: only while one waits for the issue.
         if (
           SUGGESTION_COMMANDS.has(id) &&
@@ -399,7 +407,7 @@ export function CommandPaletteContainer() {
         });
       }
     }
-    if (query.trim()) {
+    if (query.trim() && !commandsOnly) {
       for (const issue of search.data ?? []) {
         rows.push({
           id: `palette:issue:${issue.key}`,
@@ -482,7 +490,7 @@ export function CommandPaletteContainer() {
     'operators',
   ];
 
-  const needle = query.trim().toLowerCase();
+  const needle = typed.trim().toLowerCase();
   // What an issue's summary is highlighted by: the words, not operators.
   const words = operators ? searchFreeText(query).toLowerCase() : needle;
   let sections: PaletteSectionView[];
@@ -640,12 +648,12 @@ export function CommandPaletteContainer() {
     <CommandPalettePresenter
       chip={chip}
       query={query}
-      placeholder="Type a command or search…"
+      placeholder="Search, or type > for commands…"
       listId={LIST_ID}
       sections={sections}
       activeId={active?.id}
       hints={keyHintsShown ? HINTS : undefined}
-      note={needle ? SEARCH_NOTE : undefined}
+      note={needle && !commandsOnly ? SEARCH_NOTE : undefined}
       onQueryChange={(next) => {
         setQuery(next);
         setActiveId(undefined);

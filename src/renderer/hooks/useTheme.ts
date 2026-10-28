@@ -29,14 +29,32 @@ export function useResolvedTheme() {
 // fills the window (the attachment viewer).
 let shownPreference: ThemePreference = 'system';
 let tints = 0;
+
+// Electron parses only hex, rgb() and hsl(), while the tokens are relative
+// oklch(): a probe resolves the var() and calc(), a pixel turns it into hex.
+const probe = document.createElement('i');
+const pixel = document
+  .createElement('canvas')
+  .getContext('2d', { willReadFrequently: true });
+function tokenHex(name: string) {
+  probe.style.color = `var(${name})`;
+  document.documentElement.append(probe);
+  const resolved = getComputedStyle(probe).color;
+  probe.remove();
+  if (!pixel) return resolved;
+  pixel.clearRect(0, 0, 1, 1);
+  pixel.fillStyle = resolved;
+  pixel.fillRect(0, 0, 1, 1);
+  const [r, g, b] = pixel.getImageData(0, 0, 1, 1).data;
+  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
 function applyChrome() {
-  const css = getComputedStyle(document.documentElement);
-  const token = (name: string) => css.getPropertyValue(name).trim();
   window.relay.window.setChrome({
     themeSource: shownPreference,
-    surface: tints > 0 ? token('--viewer-caption') : token('--side'),
-    symbol: tints > 0 ? token('--viewer-ink') : token('--text'),
-    background: token('--area'),
+    surface: tints > 0 ? tokenHex('--viewer-caption') : tokenHex('--side'),
+    symbol: tints > 0 ? tokenHex('--viewer-ink') : tokenHex('--text'),
+    background: tokenHex('--area'),
   });
 }
 

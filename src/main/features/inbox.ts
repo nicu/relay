@@ -1,6 +1,7 @@
 import { app } from 'electron';
 import { normalizeInboxDisplay } from '../../shared/data/inbox';
 import { keepWindow } from '../../shared/settings';
+import { sameStatus } from '../../shared/rules/model';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { AppContext } from '../core/context';
 import {
@@ -419,6 +420,17 @@ export function registerInbox(
     me: () => settings.get('jira.account') ?? null,
     stepMinutes: () => stores.get('app.preferences').worklogStepMinutes,
   });
+  // The statuses an issue can be in: its transitions, then its project's.
+  const knownStatuses = (key: string) => {
+    const projectKey = issues.byKeys([key]).get(key)?.projectKey;
+    return [
+      ...(data.issueDetails.transitions(key) ?? []),
+      ...statuses
+        .all()
+        .filter((project) => project.projectKey === projectKey)
+        .flatMap((project) => project.statuses),
+    ];
+  };
   const mutations: Mutations = {
     ...createMutations({ inbox, current }),
     ...createRuleMutations({ rules, statuses, service: rulesService }),
@@ -446,17 +458,8 @@ export function registerInbox(
       startDateField: data.startDateField,
       versions: data.versions,
       issueDetails: data.issueDetails,
-      statusOf: (key, statusId) => {
-        const projectKey = issues.byKeys([key]).get(key)?.projectKey;
-        const known = [
-          ...(data.issueDetails.transitions(key) ?? []),
-          ...statuses
-            .all()
-            .filter((project) => project.projectKey === projectKey)
-            .flatMap((project) => project.statuses),
-        ];
-        return known.find((status) => status.id === statusId) ?? null;
-      },
+      statusOf: (key, statusId) =>
+        knownStatuses(key).find((status) => status.id === statusId) ?? null,
     }),
     ...worklogMutations,
     ...createMcpMutations({
@@ -486,7 +489,16 @@ export function registerInbox(
     }),
     ...createRecipeMutations({ db: context.db }),
     ...createConversationMutations({ db: context.db }),
-    ...createMailMutations({ db: context.db }),
+    ...createMailMutations({
+      db: context.db,
+      inbox,
+      rules,
+      issues,
+      mutations: () => mutations,
+      // By id, else by name (a rule that saved only the name).
+      statusId: (key, to) =>
+        knownStatuses(key).find((status) => sameStatus(status, to))?.id ?? null,
+    }),
   };
 
   // Drafts of another site's issues (made before drafts kept to this

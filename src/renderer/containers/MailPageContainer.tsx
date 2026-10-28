@@ -17,6 +17,7 @@ import {
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useListHints } from '../hooks/useListHints';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { commentTarget, useMailActions } from '../hooks/useMailActions';
 import { useMailCursor } from '../hooks/useMailCursor';
 import { useNow } from '../hooks/useNow';
 import { usePaletteContext } from '../hooks/usePaletteContext';
@@ -78,6 +79,7 @@ export function MailPageContainer() {
   const linkFor = useIssueLinks();
   const confirm = useMutation('mailLinkConfirm');
   const dismiss = useMutation('mailLinkDismiss');
+  const mail = useMailActions();
 
   const all = useMemo(() => threads.data ?? [], [threads.data]);
   const shown = useMemo(
@@ -125,6 +127,42 @@ export function MailPageContainer() {
       if (target) void dismiss.run(target);
     },
     (current?.links.length ?? 0) > 0,
+  );
+
+  // The flows by hand, on the thread named (a row's menu) or the open one.
+  const threadOf = (params: { id: string } | undefined) =>
+    params ? all.find((thread) => thread.id === params.id) : current;
+  useCommandHandler(
+    'mail.createIssue',
+    (params) => {
+      const thread = threadOf(params);
+      if (thread) void mail.createIssue(thread);
+    },
+    !!current,
+  );
+  useCommandHandler(
+    'mail.comment',
+    (params) => {
+      const thread = threadOf(params);
+      if (thread) mail.comment(thread);
+    },
+    !!commentTarget(current),
+  );
+  useCommandHandler(
+    'mail.link',
+    (params) => {
+      const thread = threadOf(params);
+      if (thread) mail.link(thread);
+    },
+    !!current,
+  );
+  useCommandHandler(
+    'mail.markDone',
+    (params) => {
+      const thread = threadOf(params);
+      if (thread) mail.done(thread.id);
+    },
+    !!current,
   );
 
   const openThread = (id: string) => {
@@ -180,6 +218,28 @@ export function MailPageContainer() {
         : []),
       { separator: true },
       {
+        label: COMMANDS['mail.markDone'].title,
+        accelerator: acceleratorFor('mail.markDone'),
+        run: () => mail.done(thread.id),
+      },
+      {
+        label: COMMANDS['mail.createIssue'].title,
+        accelerator: acceleratorFor('mail.createIssue'),
+        run: () => void mail.createIssue(thread),
+      },
+      {
+        label: COMMANDS['mail.comment'].title,
+        accelerator: acceleratorFor('mail.comment'),
+        enabled: !!commentTarget(thread),
+        run: () => mail.comment(thread),
+      },
+      {
+        label: COMMANDS['mail.link'].title,
+        accelerator: acceleratorFor('mail.link'),
+        run: () => mail.link(thread, at),
+      },
+      { separator: true },
+      {
         label: 'Copy Subject',
         run: () => void runCommand('app.copyText', { text: thread.subject }),
       },
@@ -203,6 +263,9 @@ export function MailPageContainer() {
 
   const keyHints = hints(
     [
+      ...hint('mail.markDone', 'Done'),
+      ...hint('mail.comment', 'Comment'),
+      ...hint('mail.createIssue', 'Issue'),
       ...hint('mail.confirmLink', 'Link'),
       ...hint('mail.dismissLink', 'Dismiss'),
       ...hint('mail.sync', 'Check mail'),

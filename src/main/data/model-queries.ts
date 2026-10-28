@@ -23,20 +23,40 @@ export type ModelQueries = Pick<Queries, ModelQueryName>;
 
 /** A mail item keeps its thread id, whether it asks, its due day and keys. */
 const withoutMailWords = (item: InboxItem): InboxItem =>
-  item.mail
-    ? {
-        ...item,
-        mail: {
-          threadId: item.mail.threadId,
-          messageId: item.mail.messageId,
-          asks: item.mail.asks,
-          ...(item.mail.due ? { due: item.mail.due } : {}),
-          keys: item.mail.keys,
-          subject: '',
-          evidence: [],
-        },
-      }
-    : item;
+  withoutProposalWords(
+    item.mail
+      ? {
+          ...item,
+          mail: {
+            threadId: item.mail.threadId,
+            messageId: item.mail.messageId,
+            asks: item.mail.asks,
+            ...(item.mail.due ? { due: item.mail.due } : {}),
+            keys: item.mail.keys,
+            subject: '',
+            evidence: [],
+          },
+        }
+      : item,
+  );
+
+/**
+ * A proposal's ask is made of the mail's words (its subject, main ideas
+ * and sender): it keeps its kind, thread, the issue it changes and target.
+ */
+const withoutProposalWords = (item: InboxItem): InboxItem => {
+  const proposal = item.ask?.proposal;
+  if (!item.ask || !proposal) return item;
+  const { text: _text, ...rest } = proposal;
+  return {
+    ...item,
+    ask: {
+      ...item.ask,
+      text: `Proposes ${proposal.kind}${proposal.key ? ` on ${proposal.key}` : ''}`,
+      proposal: { ...rest, subject: '' },
+    },
+  };
+};
 
 export function modelQueries(queries: Queries): ModelQueries {
   const kept = Object.fromEntries(

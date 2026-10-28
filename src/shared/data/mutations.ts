@@ -309,6 +309,36 @@ export interface MutationMap {
   mailLinkConfirm: Spec<MailLinkTarget>;
   /** Dismisses a thread's link or suggestion; it doesn't come back. */
   mailLinkDismiss: Spec<MailLinkTarget>;
+  /** Links a thread to an issue the user picked (`mail.link`). */
+  mailLinkAdd: Spec<{ threadId: string; key: string }>;
+  /**
+   * Done on a thread (`mail.markDone`): its Inbox item and open action end
+   * through its newest message; a later one brings them back.
+   */
+  mailMarkDone: Spec<{ threadId: string }>;
+  /**
+   * A draft issue (`D-…`, the caller's key from `issues.newDraftKey`) made
+   * from a thread and linked to it, as `issueCreate` makes one; undo
+   * discards it. `mail.createIssue`, and a rule's Create issue proposal.
+   */
+  mailIssueDraft: Spec<{
+    threadId: string;
+    key: string;
+    projectKey: string;
+    type: { id: string; name: string };
+    summary: string;
+    description?: string | null;
+    epicKey?: string | null;
+  }>;
+  /**
+   * A message rule's proposal (`ask:…`) runs as the user's own action: the
+   * draft published, the comment posted, the link confirmed, the issue
+   * moved or its field set, through the outbox. `key`: the issue it changes
+   * (the item's), for the topics. Undoable but a publish.
+   */
+  mailProposalApprove: Spec<{ id: string; key: string }>;
+  /** Drops a proposal; a Create issue's draft is discarded with it. Undoable. */
+  mailProposalDismiss: Spec<{ id: string; key: string }>;
 }
 
 export type MutationName = keyof MutationMap;
@@ -398,7 +428,29 @@ export const MUTATION_TOPICS: {
   messageDelete: [topics.conversations()],
   mailLinkConfirm: [topics.mail()],
   mailLinkDismiss: [topics.mail()],
+  mailLinkAdd: [topics.mail()],
+  mailMarkDone: [topics.inbox(), topics.mail()],
+  mailIssueDraft: ({ key, epicKey }) => [
+    topics.mail(),
+    topics.issue(key),
+    topics.list('assigned'),
+    topics.list('drafts'),
+    ...(epicKey ? [topics.list(`epic:${epicKey}`)] : []),
+  ],
+  mailProposalApprove: ({ key }) => proposalTopics(key),
+  mailProposalDismiss: ({ key }) => proposalTopics(key),
 };
+
+/** What deciding a proposal touches: Inbox, mail, and its issue's lists. */
+function proposalTopics(key: string): Topic[] {
+  return [
+    topics.inbox(),
+    topics.mail(),
+    topics.list('drafts'),
+    topics.list('assigned'),
+    ...(key ? [topics.issue(key)] : []),
+  ];
+}
 
 /** The topics a mutation with these params touches. */
 export function mutationTopics<M extends MutationName>(

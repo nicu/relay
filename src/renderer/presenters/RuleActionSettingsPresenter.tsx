@@ -17,8 +17,10 @@ interface RuleActionSettingsPresenterProps {
   onChange: (action: Action, typing?: boolean) => void;
   /** The placeholders the rule's When fills, as a hint: "{key} {title}". */
   placeholders: string;
-  /** Move to: the status picker. */
+  /** Move to, and Propose's Move: the status picker. */
   statusPicker?: ReactNode;
+  /** Propose: what it proposes (a `PickerListContainer`). */
+  proposePicker?: ReactNode;
   /** Ask the Assistant: the recipes to pick from (a `PickerListContainer`). */
   recipePicker?: ReactNode;
   /** No recipe to offer: says where they're made. */
@@ -66,6 +68,7 @@ export function RuleActionSettingsPresenter({
   onChange,
   placeholders,
   statusPicker,
+  proposePicker,
   recipePicker,
   noRecipes,
   scopes,
@@ -227,6 +230,93 @@ export function RuleActionSettingsPresenter({
           {asksFirst}
         </>
       );
+    case 'propose': {
+      const proposes = (
+        <Text variant="status">
+          Asks first: waits in Inbox until you approve, edit or dismiss it. Its
+          text is the mail’s own: the subject, its main ideas quoted, who wrote
+          it.
+        </Text>
+      );
+      return (
+        <>
+          <Text variant="sideHeading">Propose</Text>
+          {proposePicker}
+          {action.kind === 'createIssue' && (
+            <>
+              <Field
+                label="Project"
+                value={action.project ?? ''}
+                placeholder="From its references"
+                onChange={(project) =>
+                  onChange(
+                    { ...action, project: project.toUpperCase() || undefined },
+                    true,
+                  )
+                }
+              />
+              <Field
+                label="Type"
+                value={action.issueType ?? ''}
+                placeholder="Task, or the project’s first"
+                onChange={(issueType) =>
+                  onChange(
+                    { ...action, issueType: issueType || undefined },
+                    true,
+                  )
+                }
+              />
+              <Field
+                label="Epic"
+                value={action.epic ?? ''}
+                placeholder="From its references"
+                onChange={(epic) =>
+                  onChange(
+                    { ...action, epic: epic.toUpperCase() || undefined },
+                    true,
+                  )
+                }
+              />
+              <Text variant="detailMuted">
+                Made as a draft linked to the thread: Approve publishes it.
+              </Text>
+            </>
+          )}
+          {action.kind === 'comment' && (
+            <Text variant="detailMuted">
+              On the issue the message names, or the thread’s confirmed link.
+            </Text>
+          )}
+          {action.kind === 'link' && (
+            <Text variant="detailMuted">
+              Links the thread to its first suggested issue.
+            </Text>
+          )}
+          {action.kind === 'move' && (
+            <>
+              <Text variant="sideHeading">Move the linked issue to</Text>
+              {statusPicker}
+            </>
+          )}
+          {action.kind === 'setField' && (
+            <>
+              <Field
+                label="Field"
+                value={action.field ?? ''}
+                placeholder="Labels, Due date, Story points…"
+                onChange={(field) => onChange({ ...action, field }, true)}
+              />
+              <Field
+                label="Value"
+                value={action.value ?? ''}
+                onChange={(value) => onChange({ ...action, value }, true)}
+              />
+            </>
+          )}
+          {proposes}
+        </>
+      );
+    }
     case 'add_to_release':
       return (
         <>

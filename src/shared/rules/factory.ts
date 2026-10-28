@@ -255,6 +255,8 @@ export function defaultAction(
       return { do: 'add_to_release', version: 'next_unreleased' };
     case 'analyse':
       return { do: 'analyse' };
+    case 'propose':
+      return { do: 'propose', kind: 'createIssue' };
   }
 }
 

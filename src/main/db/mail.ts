@@ -340,6 +340,15 @@ export interface MailRepository {
   linkState(target: MailLinkTarget): MailLinkState | null;
   /** Sets a link's state (the user confirming or dismissing it). */
   setLinkState(target: MailLinkTarget, state: MailLinkState): void;
+  /**
+   * The user links a thread to an issue (`mail.link`, a draft made from
+   * it): confirmed, tier 1, whatever was there.
+   */
+  linkByHand(target: MailLinkTarget): void;
+  /** Forgets a link (undoing one made by hand). */
+  removeLink(target: MailLinkTarget): void;
+  /** An issue got another key (a draft published, Jira's key): its links follow. */
+  renameIssueLinks(from: string, to: string): number;
 }
 
 export function createMailRepository(db: Database): MailRepository {
@@ -510,6 +519,21 @@ export function createMailRepository(db: Database): MailRepository {
   const updateLinkState = db.prepare(
     `UPDATE mail_links SET state = ?
      WHERE thread_id = ? AND target_kind = ? AND target_id = ?`,
+  );
+  const insertHandLink = db.prepare(
+    `INSERT INTO mail_links (thread_id, target_kind, target_id, tier, state, evidence, created_at)
+     VALUES (?, ?, ?, 1, 'confirmed', 'null', ?)
+     ON CONFLICT (thread_id, target_kind, target_id) DO UPDATE SET
+       state = 'confirmed'`,
+  );
+  const deleteLink = db.prepare(
+    `DELETE FROM mail_links
+     WHERE thread_id = ? AND target_kind = ? AND target_id = ?`,
+  );
+  // A thread already linked under the new key keeps that link.
+  const renameLinks = db.prepare(
+    `UPDATE OR IGNORE mail_links SET target_id = ?
+     WHERE target_kind = 'issue' AND target_id = ?`,
   );
   const selectToAnalyse = db.prepare(
     `SELECT m.*, f.path, f.role, 1 AS has_body, b.text
@@ -972,6 +996,15 @@ export function createMailRepository(db: Database): MailRepository {
     },
     setLinkState({ threadId, targetKind, targetId }, state) {
       updateLinkState.run(state, threadId, targetKind, targetId);
+    },
+    linkByHand({ threadId, targetKind, targetId }) {
+      insertHandLink.run(threadId, targetKind, targetId, Date.now());
+    },
+    removeLink({ threadId, targetKind, targetId }) {
+      deleteLink.run(threadId, targetKind, targetId);
+    },
+    renameIssueLinks(from, to) {
+      return Number(renameLinks.run(to, from).changes);
     },
   };
 }

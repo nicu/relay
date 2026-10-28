@@ -31,6 +31,9 @@ import {
   isGroup,
   isMailRule,
   PLACEHOLDERS,
+  PROPOSE_KINDS,
+  PROPOSE_LABELS,
+  SIGNAL_VALUES,
   WHEN_KINDS,
   needsValue,
   ruleStatuses,
@@ -237,7 +240,9 @@ export function RuleFormContainer({
     } else if (next.kind === 'action') {
       const action = draftRef.current.then[next.index];
       pickerStart.current =
-        action.do === 'transition' && action.to ? [action.to] : [];
+        (action.do === 'transition' || action.do === 'propose') && action.to
+          ? [action.to]
+          : [];
     }
     setPop(next);
   };
@@ -475,6 +480,30 @@ export function RuleFormContainer({
         />
       );
     }
+    // One of the analyzer's values: Action required yes, Urgency high…
+    if (kind === 'signal') {
+      const chosen = list as string[];
+      return (
+        <ValuePickerContainer
+          label={FIELDS[row.field].label}
+          groups={[
+            {
+              options: (SIGNAL_VALUES[row.field] ?? []).map((id) => ({
+                id,
+                label: id,
+                checked: chosen.includes(id),
+              })),
+            },
+          ]}
+          onToggle={(id) =>
+            setRow(path, {
+              ...row,
+              value: toggleIn(chosen, id, (v) => v === id),
+            })
+          }
+        />
+      );
+    }
     if (kind === 'change' || kind === 'category' || kind === 'role') {
       const labels: Record<string, string> =
         kind === 'change'
@@ -520,13 +549,15 @@ export function RuleFormContainer({
     const suggested = row.field === 'linkRelation' ? LINK_RELATIONS : [];
     // A glob's own words (`*` any run, `?` one character), with an example.
     const placeholder =
-      row.op === 'matches'
-        ? row.field === 'mailSubject'
-          ? 'A pattern like [PAY]*, then ↵'
-          : 'A pattern like *@client.com, then ↵'
-        : row.op === 'contains'
-          ? 'Some of the text, then ↵'
-          : 'Type a value, then ↵';
+      row.field === 'references'
+        ? 'A key like PAY-12, or a component, label or version, then ↵'
+        : row.op === 'matches'
+          ? row.field === 'mailSubject'
+            ? 'A pattern like [PAY]*, then ↵'
+            : 'A pattern like *@client.com, then ↵'
+          : row.op === 'contains'
+            ? 'Some of the text, then ↵'
+            : 'Type a value, then ↵';
     return (
       <ValuePickerContainer
         label={FIELDS[row.field].label}
@@ -629,7 +660,7 @@ export function RuleFormContainer({
   ): ConditionValueView => {
     const row = rowAt(path);
     if (!needsValue(row.op)) return { mode: 'none' };
-    if (row.field === 'issue') {
+    if (row.field === 'issue' || row.field === 'linkedIssue') {
       return {
         mode: 'picker',
         text: valueText(row),
@@ -964,9 +995,11 @@ export function RuleFormContainer({
       for (const kind of kinds) {
         entries.push({
           label:
-            group.title === 'Jira'
-              ? `${ACTION_LABELS[kind]} · asks first`
-              : ACTION_LABELS[kind],
+            kind === 'propose'
+              ? `${ACTION_LABELS[kind]}…`
+              : group.title === 'Jira'
+                ? `${ACTION_LABELS[kind]} · asks first`
+                : ACTION_LABELS[kind],
           run: () => pick(kind),
         });
       }
@@ -1038,7 +1071,8 @@ export function RuleFormContainer({
       then[index] = next;
       setActions(then, typing);
     };
-    const statusPicker = action.do === 'transition' && (
+    const statusPicker = (action.do === 'transition' ||
+      (action.do === 'propose' && action.kind === 'move')) && (
       <ValuePickerContainer
         label="Move to"
         groups={statusGroups(action.to ? [action.to] : [])}
@@ -1048,6 +1082,33 @@ export function RuleFormContainer({
           const next = to && !(action.to && isKey(action.to, key)) ? to : null;
           setAction({ ...action, to: next });
           noteReplacement(pickerStart.current, next ? [next] : []);
+        }}
+      />
+    );
+    // Propose: one kind; switching starts it afresh.
+    const proposePicker = action.do === 'propose' && (
+      <PickerListContainer
+        label="Propose"
+        groups={[
+          {
+            options: PROPOSE_KINDS.map((kind) => ({
+              id: kind,
+              label: PROPOSE_LABELS[kind],
+              checked: kind === action.kind,
+            })),
+          },
+        ]}
+        onToggle={(id) => {
+          const kind = PROPOSE_KINDS.find((k) => k === id);
+          if (kind && kind !== action.kind) {
+            setAction(
+              kind === 'move'
+                ? { do: 'propose', kind, to: null }
+                : kind === 'setField'
+                  ? { do: 'propose', kind, field: '', value: '' }
+                  : { do: 'propose', kind },
+            );
+          }
         }}
       />
     );
@@ -1108,6 +1169,7 @@ export function RuleFormContainer({
                   .map((name) => `{${name}}`)
                   .join(' ')}
                 statusPicker={statusPicker}
+                proposePicker={proposePicker}
                 recipePicker={
                   action.do === 'assistant' && (
                     <PickerListContainer

@@ -20,6 +20,7 @@ export const ACTION_IDENTITY: Record<
   set_field: { icon: 'status-change', tone: 'jira' },
   add_to_release: { icon: 'release', tone: 'jira' },
   analyse: { icon: 'search', tone: 'flow' },
+  propose: { icon: 'mail', tone: 'jira' },
 };
 
 /** The `+ Add action` menu, grouped; each rule's When offers only its own. */
@@ -31,6 +32,6 @@ export const ACTION_GROUPS: { title: string; kinds: ActionKind[] }[] = [
   { title: 'Notify', kinds: ['notify', 'assistant'] },
   {
     title: 'Jira',
-    kinds: ['transition', 'comment', 'set_field', 'add_to_release'],
+    kinds: ['transition', 'comment', 'set_field', 'add_to_release', 'propose'],
   },
 ];

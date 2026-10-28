@@ -26,6 +26,7 @@ import {
   dayPlaceholders,
   fillPlaceholders,
   noChangeText,
+  proposalText,
   type PlaceholderName,
 } from '../../shared/rules/text';
 import type { ItemState, StoredEvent } from '../db/inbox';
@@ -251,9 +252,11 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         item.issue?.key ??
         (item.ask?.review
           ? 'Assistant'
-          : item.check?.rule === 'summary'
-            ? 'Summary'
-            : 'Worklog'),
+          : item.ask?.proposal
+            ? 'Mail'
+            : item.check?.rule === 'summary'
+              ? 'Summary'
+              : 'Worklog'),
       text: item.headline
         ? `${item.headline.actor?.name ?? ''} ${eventText(item.headline, item.issue?.type)}`.trim()
         : item.check
@@ -389,8 +392,12 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
   for (const ask of input.asks) {
     if (ask.resolvedAt !== null) continue;
     const issue = issues.get(ask.issueKey);
-    const { review } = ask;
-    if (!issue && !review) continue;
+    const { review, propose } = ask;
+    // A proposal shows while its issue is stored (a Create issue's draft
+    // too); a Link may name a component, no issue.
+    const linkOnly =
+      !!propose && ask.action.do === 'propose' && ask.action.kind === 'link';
+    if (!issue && !review && !linkOnly) continue;
     place(
       {
         id: ask.id,
@@ -400,18 +407,36 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         rule: inboxRule(rulesById.get(ask.ruleId)),
         ask: {
           id: ask.id,
-          text: review?.noChange
-            ? noChangeText(
-                ask.action.do === 'assistant' ? ask.action.recipeName : '',
-                ask.issueKey || undefined,
-              )
-            : review?.error
-              ? `${ask.action.do === 'assistant' ? ask.action.recipeName || 'Draft' : 'Draft'} failed`
-              : review?.note && ask.action.do === 'assistant'
-                ? `${ask.action.recipeName || 'Answer'} ready`
-                : askText(ask.action),
+          text:
+            propose && ask.action.do === 'propose'
+              ? proposalText(ask.action, propose, ask.issueKey)
+              : review?.noChange
+                ? noChangeText(
+                    ask.action.do === 'assistant' ? ask.action.recipeName : '',
+                    ask.issueKey || undefined,
+                  )
+                : review?.error
+                  ? `${ask.action.do === 'assistant' ? ask.action.recipeName || 'Draft' : 'Draft'} failed`
+                  : review?.note && ask.action.do === 'assistant'
+                    ? `${ask.action.recipeName || 'Answer'} ready`
+                    : askText(ask.action),
           target:
-            ask.action.do === 'transition' ? ask.action.to?.name : undefined,
+            ask.action.do === 'transition' ||
+            (ask.action.do === 'propose' && ask.action.kind === 'move')
+              ? ask.action.to?.name
+              : undefined,
+          ...(propose && ask.action.do === 'propose'
+            ? {
+                proposal: {
+                  kind: ask.action.kind,
+                  threadId: propose.threadId,
+                  subject: propose.subject,
+                  ...(ask.issueKey ? { key: ask.issueKey } : {}),
+                  ...(propose.text ? { text: propose.text } : {}),
+                  ...(propose.target ? { target: propose.target } : {}),
+                },
+              }
+            : {}),
           ...(review
             ? {
                 review: {

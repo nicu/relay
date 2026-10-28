@@ -43,7 +43,11 @@ export function itemKind(item: InboxItem): {
   return {
     label: GROUP_TITLES[item.group],
     // An Assistant draft to review: the Assistant's own icon.
-    icon: item.ask?.review ? 'sparkle' : GROUP_ICONS[item.group],
+    icon: item.ask?.review
+      ? 'sparkle'
+      : item.ask?.proposal
+        ? 'mail'
+        : GROUP_ICONS[item.group],
     tone,
   };
 }
@@ -56,10 +60,12 @@ export function itemRow(item: InboxItem, now: number) {
   const general = !!review && !item.issue;
   // A summary rule's item: its issues, under the rule's name.
   const summary = item.check?.rule === 'summary';
+  // A mail's proposal with no issue (a Link to a component): the thread's.
+  const proposal = !item.issue ? item.ask?.proposal : undefined;
   return {
     issueKey: item.request
       ? 'MCP'
-      : item.mail
+      : item.mail || proposal
         ? 'Mail'
         : general
           ? 'Assistant'
@@ -67,13 +73,14 @@ export function itemRow(item: InboxItem, now: number) {
             ? 'Summary'
             : (item.issue?.key ?? 'Worklog'),
     type:
-      item.request || item.mail || general
+      item.request || item.mail || proposal || general
         ? undefined
         : issueTypeView(item.issue?.type),
     title:
       item.request?.summary ??
       item.mail?.subject ??
       item.issue?.summary ??
+      proposal?.subject ??
       (general
         ? (review.title ?? review.issueKey ?? 'Assistant')
         : undefined) ??

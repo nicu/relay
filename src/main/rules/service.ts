@@ -21,7 +21,12 @@ import {
   SHIPPED_BEFORE,
 } from '../../shared/rules/builtins';
 import type { AssistantTurn } from '../../shared/assistant';
-import { isDayRule, isEventRule, type Rule } from '../../shared/rules/model';
+import {
+  isDayRule,
+  isEventRule,
+  sameStatus,
+  type Rule,
+} from '../../shared/rules/model';
 import type {
   RuleOutcome,
   RunResult,
@@ -560,9 +565,24 @@ export function createRulesService(deps: RulesServiceDeps) {
         (e) => e.issueKey === ask.issueKey && e.at > ask.createdAt && test(e),
       );
     for (const ask of open) {
+      const { action } = ask;
+      // A mail's proposal: done once its draft is published or discarded
+      // (it's no longer stored under that key), its issue moved, or the
+      // user commented after it.
+      if (action.do === 'propose') {
+        const stored = deps.issues.byKeys([ask.issueKey]).get(ask.issueKey);
+        const done =
+          action.kind === 'createIssue'
+            ? !stored
+            : action.kind === 'move'
+              ? !!stored && !!action.to && sameStatus(stored.status, action.to)
+              : action.kind === 'comment' &&
+                changedLater(ask, (e) => !!e.self && e.type === 'comment');
+        if (done) repo.resolveAsk(ask.id, now());
+        continue;
+      }
       const issue = facts.get(ask.issueKey);
       if (!issue) continue;
-      const { action } = ask;
       const done =
         (action.do === 'transition' &&
           !!action.to &&

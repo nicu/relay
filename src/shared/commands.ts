@@ -204,6 +204,26 @@ export interface CommandMap {
    */
   'mail.dismissLink': Spec<MailLinkTarget | undefined>;
   /**
+   * A draft issue (`D-…`) from a thread, linked to it and opened to edit:
+   * its subject as the title, its main ideas quoted and who wrote them as
+   * the description, in the project and epic its links point to. Without
+   * params, the open thread. Undoable (`mailIssueDraft`).
+   */
+  'mail.createIssue': Spec<{ id: string } | undefined>;
+  /**
+   * The comment box of the thread's linked issue, opened with its main
+   * ideas quoted and who wrote them, to edit and post. Without params, the
+   * open thread.
+   */
+  'mail.comment': Spec<{ id: string } | undefined>;
+  /** Links a thread to an issue picked from a menu (local only, undoable). */
+  'mail.link': Spec<{ id: string } | undefined>;
+  /**
+   * Done on a thread: its Inbox item and open action end until a later
+   * message (undoable). Without params, the open thread.
+   */
+  'mail.markDone': Spec<{ id: string } | undefined>;
+  /**
    * Analyses every stored message again (docs/plans/text-analysis.md), the
    * vocabulary built afresh: links, roll-ups and where the message rules
    * put each message, silently. Returns how many were read.
@@ -1385,6 +1405,38 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Dismiss Link',
     palette: { appliesTo: 'mailThread', single: true, keywords: 'issue' },
+  },
+  'mail.createIssue': {
+    host: 'window',
+    title: 'Create Issue from Mail…',
+    palette: {
+      appliesTo: 'mailThread',
+      single: true,
+      keywords: 'new draft ticket task email',
+    },
+  },
+  'mail.comment': {
+    host: 'window',
+    title: 'Comment on Linked Issue…',
+    palette: {
+      appliesTo: 'mailThread',
+      single: true,
+      keywords: 'reply quote email jira',
+    },
+  },
+  'mail.link': {
+    host: 'window',
+    title: 'Link to Issue…',
+    palette: { appliesTo: 'mailThread', single: true, keywords: 'issue key' },
+  },
+  'mail.markDone': {
+    host: 'window',
+    title: 'Mark Thread as Done',
+    palette: {
+      appliesTo: 'mailThread',
+      single: true,
+      keywords: 'done clear inbox email action',
+    },
   },
   'mail.reanalyse': {
     host: 'main',

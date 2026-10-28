@@ -8,17 +8,20 @@ import {
   type MailMessage,
   type MailThreadDetail,
 } from '../../shared/mail';
+import { useInbox } from '../data/useInbox';
 import { useMailThread } from '../data/useMail';
 import { runCommand } from '../hooks/useCommands';
 import { menuTriggers, useContextMenu } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
+import { useMailActions } from '../hooks/useMailActions';
 import { useMailCursor } from '../hooks/useMailCursor';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
+import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import {
   MarkedTextPresenter,
@@ -39,6 +42,7 @@ import {
   subjectRuns,
   opensIssue,
 } from '../view/mailShape';
+import { ruleNote } from './InboxDetailContainer';
 import { RailListContainer } from './RailListContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 
@@ -77,6 +81,13 @@ function MailThreadBody({ thread }: { thread: MailThreadDetail }) {
   const linkFor = useIssueLinks();
   const openMenu = useContextMenu();
   const [menuFor, setMenuFor] = useState<string | null>(null);
+  const mail = useMailActions();
+  // Why the thread is in Inbox (its words quoted), and what rules propose.
+  const inbox = useInbox().data;
+  const inboxItem = inbox?.items.find((i) => i.id === `mail:${thread.id}`);
+  const proposals = (inbox?.items ?? []).filter(
+    (i) => i.ask?.proposal?.threadId === thread.id,
+  );
 
   const targetOf = (link: MailLink): MailLinkTarget => ({
     threadId: thread.id,
@@ -209,6 +220,44 @@ function MailThreadBody({ thread }: { thread: MailThreadDetail }) {
       }
       body={
         <>
+          {inboxItem && (
+            <IssueReasonPresenter
+              reason={ruleNote(inboxItem)}
+              actions={[
+                {
+                  label: 'Done',
+                  shortcut: shortcutFor('mail.markDone'),
+                  onClick: () => mail.done(thread.id),
+                },
+              ]}
+            />
+          )}
+          {proposals.map((item) => {
+            const { id, text, proposal } = item.ask!;
+            return (
+              <IssueReasonPresenter
+                key={id}
+                ask={{
+                  text,
+                  note: 'Proposed by a rule: nothing changes until you approve it.',
+                }}
+                actions={[
+                  {
+                    label: 'Approve',
+                    onClick: () => mail.approve(id, proposal!),
+                  },
+                  {
+                    label: 'Edit',
+                    onClick: () => mail.editProposal(proposal!),
+                  },
+                  {
+                    label: 'Dismiss',
+                    onClick: () => mail.dismiss(id, proposal!),
+                  },
+                ]}
+              />
+            );
+          })}
           {links.length > 0 && (
             <RailSection
               title="Linked"

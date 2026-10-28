@@ -44,7 +44,7 @@ Mail as a source beside Jira, to close the gap of conversations that happen outs
 ## Intake rules
 
 - A rule kind of its own, **When mail arrives**, in Rules with the same editor, sentence and dry run (docs/rules.md).
-- Fields: folder, from, sender's domain, to, cc, subject. Operators `is`, `isNot`, and two new ones for text: `contains` (case-insensitive) and `matches`, a glob (`*@client.com`, `[PAY]*`; `*` and `?` only, no user regex), each with its negation, `notContains` (does not contain) and `notMatches` (does not match), to leave out an app's confirmation mail. Action: **Analyse**, and the usual Stop.
+- Fields: folder, from, sender's domain, to, cc, subject. Operators `is`, `isNot`, and two new ones for text: `contains` (case-insensitive) and `matches`, a glob (`*@client.com`, `[PAY]*`; `*` and `?` only, no user regex), `startsWith` and `endsWith`, each with its negation (`notContains`, `notStartsWith`, `notEndsWith`, `notMatches`), to leave out an app's confirmation mail. Action: **Analyse**, and the usual Stop.
 - The dry run reads the stored envelopes of the last 30 days: "picks 42 of 1 310 messages".
 - A message no rule picks keeps only a small envelope row (so it isn't checked again); its body is never downloaded. When rules change, newly picked messages in the window are fetched; ones no longer picked lose their body and analysis, unless linked (then a stub).
 

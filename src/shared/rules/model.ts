@@ -158,6 +158,14 @@ export type Op =
   | 'contains'
   /** Text holds none of the values, ignoring case. */
   | 'notContains'
+  /** Text begins with one of the values, ignoring case. */
+  | 'startsWith'
+  /** Text begins with none of the values. */
+  | 'notStartsWith'
+  /** Text ends with one of the values, ignoring case. */
+  | 'endsWith'
+  /** Text ends with none of the values. */
+  | 'notEndsWith'
   /** Text is the glob (`*` any run, `?` one character; shared/rules/glob.ts), ignoring case. */
   | 'matches'
   /** Text is none of the globs. */
@@ -638,37 +646,103 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     label: 'Label',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
+    ops: [
+      'is',
+      'isNot',
+      'contains',
+      'notContains',
+      'startsWith',
+      'notStartsWith',
+      'endsWith',
+      'notEndsWith',
+      'matches',
+      'notMatches',
+    ],
   },
   mailFrom: {
     label: 'From',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
+    ops: [
+      'is',
+      'isNot',
+      'contains',
+      'notContains',
+      'startsWith',
+      'notStartsWith',
+      'endsWith',
+      'notEndsWith',
+      'matches',
+      'notMatches',
+    ],
   },
   mailFromDomain: {
     label: 'Sender’s domain',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
+    ops: [
+      'is',
+      'isNot',
+      'contains',
+      'notContains',
+      'startsWith',
+      'notStartsWith',
+      'endsWith',
+      'notEndsWith',
+      'matches',
+      'notMatches',
+    ],
   },
   mailTo: {
     label: 'To',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
+    ops: [
+      'is',
+      'isNot',
+      'contains',
+      'notContains',
+      'startsWith',
+      'notStartsWith',
+      'endsWith',
+      'notEndsWith',
+      'matches',
+      'notMatches',
+    ],
   },
   mailCc: {
     label: 'Cc',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
+    ops: [
+      'is',
+      'isNot',
+      'contains',
+      'notContains',
+      'startsWith',
+      'notStartsWith',
+      'endsWith',
+      'notEndsWith',
+      'matches',
+      'notMatches',
+    ],
   },
   mailSubject: {
     label: 'Subject',
     kind: 'text',
     scope: 'mail',
-    ops: ['contains', 'notContains', 'matches', 'notMatches', 'is', 'isNot'],
+    ops: [
+      'contains',
+      'notContains',
+      'startsWith',
+      'notStartsWith',
+      'endsWith',
+      'notEndsWith',
+      'matches',
+      'notMatches',
+      'is',
+      'isNot',
+    ],
   },
   actionRequired: {
     label: 'Action required',
@@ -729,6 +803,10 @@ export const OP_LABELS: Record<Op, string> = {
   lessThan: 'less than',
   contains: 'contains',
   notContains: 'does not contain',
+  startsWith: 'starts with',
+  notStartsWith: 'does not start with',
+  endsWith: 'ends with',
+  notEndsWith: 'does not end with',
   matches: 'matches',
   notMatches: 'does not match',
   within: 'within',

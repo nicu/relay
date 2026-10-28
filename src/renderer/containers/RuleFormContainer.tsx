@@ -555,7 +555,11 @@ export function RuleFormContainer({
             : 'A pattern like *@client.com, then ↵'
           : row.op === 'contains' || row.op === 'notContains'
             ? 'Some of the text, then ↵'
-            : 'Type a value, then ↵';
+            : row.op === 'startsWith' || row.op === 'notStartsWith'
+              ? 'How the text starts, then ↵'
+              : row.op === 'endsWith' || row.op === 'notEndsWith'
+                ? 'How the text ends, then ↵'
+                : 'Type a value, then ↵';
     return (
       <ValuePickerContainer
         label={FIELDS[row.field].label}

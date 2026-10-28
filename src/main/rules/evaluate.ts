@@ -172,15 +172,17 @@ function compare(
 }
 
 /**
- * is / contains / matches over text: any of the row's values against any
- * of the candidates (an address and its name), ignoring case; isNot,
- * notContains and notMatches hold when none of them does.
+ * is / contains / starts with / ends with / matches over text: any of the
+ * row's values against any of the candidates (an address and its name),
+ * ignoring case; each negation holds when none of them does.
  * `matches` is a glob, never a regex: mail is text from strangers.
  */
 /** A negated text operator and the one it negates. */
 const POSITIVE: Partial<Record<Op, Op>> = {
   isNot: 'is',
   notContains: 'contains',
+  notStartsWith: 'startsWith',
+  notEndsWith: 'endsWith',
   notMatches: 'matches',
 };
 
@@ -194,9 +196,13 @@ function textFact(text: string, candidates: string[]): Seen {
         values.some((value) =>
           op === 'contains'
             ? candidate.toLowerCase().includes(value)
-            : op === 'matches'
-              ? matchesGlob(value, candidate)
-              : lower(candidate) === value,
+            : op === 'startsWith'
+              ? candidate.toLowerCase().startsWith(value)
+              : op === 'endsWith'
+                ? candidate.toLowerCase().endsWith(value)
+                : op === 'matches'
+                  ? matchesGlob(value, candidate)
+                  : lower(candidate) === value,
         );
       const any = candidates.some(hit);
       return op === row.op ? any : !any;

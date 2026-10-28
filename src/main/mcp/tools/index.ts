@@ -5,6 +5,7 @@
 import type { McpToolset } from '../types';
 import { draftTools } from './drafts';
 import { jiraTools } from './jira';
+import { mailTools } from './mail';
 import { readTools } from './read';
 import { ruleTools } from './rules';
 import type { McpToolDeps } from './shared';
@@ -27,6 +28,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...draftTools(deps),
     ...ruleTools(deps),
     ...tabTools(deps),
+    ...mailTools(deps),
   ];
   return { tools: () => tools };
 }

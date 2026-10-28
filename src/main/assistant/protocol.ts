@@ -4,6 +4,7 @@
 // one `done`, `failed`, `unsure` or `notFound`. Main then sends `stop`, and the worker
 // exits.
 
+import type { MailThreadFacts } from '../../shared/mail';
 import type { RepoResolution } from '../../shared/assistant';
 import type { RepoCandidates } from './repositories';
 
@@ -34,6 +35,11 @@ export interface IssueContext {
   fields: { name: string; text: string }[];
   /** The epic (or parent) in a few lines, when asked for and held. */
   epic?: { key: string; summary: string; description: string };
+  /**
+   * The threads linked to it, as `MailFacts` only (never a mail's words),
+   * newest first, when asked for.
+   */
+  mail?: MailThreadFacts[];
 }
 
 /** The model endpoint to call. */

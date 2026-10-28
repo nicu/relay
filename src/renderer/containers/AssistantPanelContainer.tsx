@@ -14,6 +14,7 @@ import {
 import { useConversation } from '../data/useConversations';
 import { useIssueFieldAssistant } from '../data/useFieldAssistant';
 import { useIssueDetails } from '../data/useIssueDetails';
+import { useIssueMailFacts } from '../data/useMail';
 import { useIssueRichFields } from '../data/useRichFields';
 import { useRuleRuns, useRules } from '../data/useRules';
 import { runCommand } from '../hooks/useCommands';
@@ -51,10 +52,13 @@ import {
 } from '../view/assistantPageShape';
 import { scopeLabel } from '../view/assistantShape';
 import { issueTypeView } from '../view/issueShape';
+import { mailFactsLine } from '../view/mailShape';
 import { RailListContainer } from './RailListContainer';
 
 /** Recently open issues the new chat's context lists. */
 const RECENT_MAX = 5;
+/** Linked threads an issue chat gives the model (as main's context does). */
+const MAIL_MAX = 10;
 /** Mentioned issues the context lists; the rest are counted. */
 const MENTIONED_MAX = 50;
 /** An issue as a context row draws it (Mentioned, Recently open). */
@@ -161,6 +165,9 @@ function IssueChatContext({
   const rich = useIssueRichFields(issueKey).data;
   const assistant = useIssueFieldAssistant(issueKey).data;
   const used = useMemo(() => usedInChat(messages), [messages]);
+  // Its linked mail as the model gets it: facts, never a mail's words.
+  const mail = useIssueMailFacts(issueKey, MAIL_MAX).data ?? [];
+  const mailShown = detail.conversation.context.includes('mail');
 
   const fields = fieldStates({
     description: issue?.description,
@@ -209,6 +216,13 @@ function IssueChatContext({
           />
         }
       />
+      {mailShown && mail.length > 0 && (
+        <ContextListPresenter
+          title="Mail"
+          list={null}
+          hint={mailFactsLine(mail)}
+        />
+      )}
       {used.length > 0 && (
         <ContextListPresenter
           title="Used in this chat"

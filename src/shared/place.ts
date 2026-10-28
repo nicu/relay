@@ -9,6 +9,8 @@ export interface Place {
   inboxItem?: string | null;
   /** The issue open in an issue list's panel, and the list (`view`) it was opened on. */
   issue?: { view: string | null; key: string | null } | null;
+  /** The thread open on the Mail page. */
+  mailThread?: string | null;
   /** Back and forward: the pages visited, oldest first, and the one shown. */
   history?: PlaceHistory | null;
 }
@@ -49,6 +51,7 @@ export function normalizePlace(value: unknown): Place | null {
   return {
     page: v.page,
     inboxItem: typeof v.inboxItem === 'string' ? v.inboxItem : null,
+    mailThread: typeof v.mailThread === 'string' ? v.mailThread : null,
     issue:
       issue && typeof issue === 'object'
         ? {

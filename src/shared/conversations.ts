@@ -135,8 +135,12 @@ export function scopeOf(kind: ScopeKind, value: string): WorkScope | null {
   }
 }
 
-/** A context chip: what the conversation gives the model (removable, addable). */
-export type ContextPart = RecipeRead | 'epic';
+/**
+ * A context chip: what the conversation gives the model (removable,
+ * addable). `mail` is the `MailFacts` of the threads linked to the issue,
+ * never their words (docs/plans/email.md › The LLM boundary).
+ */
+export type ContextPart = RecipeRead | 'epic' | 'mail';
 
 /** Every part, in chip order: the default context of an issue's conversation. */
 export const CONTEXT_PARTS: ContextPart[] = [
@@ -144,6 +148,7 @@ export const CONTEXT_PARTS: ContextPart[] = [
   'comments',
   'fields',
   'epic',
+  'mail',
   'code',
 ];
 

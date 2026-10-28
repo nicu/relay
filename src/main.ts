@@ -46,7 +46,9 @@ import { registerActivity } from './main/features/activity';
 import { registerMail } from './main/features/mail';
 import { registerAnalysis } from './main/features/analysis';
 import { registerMailAnalysis } from './main/features/mail-analysis';
+import { createMailFactsQueries } from './main/data/mail-facts';
 import { createMailQueries } from './main/data/mail-queries';
+import { modelQueries } from './main/data/model-queries';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -256,10 +258,13 @@ function startApp() {
         preferences: () => context.stores.get('app.preferences'),
       }),
       ...createMailQueries({ mail: mail.repository, rules: inbox.rules }),
+      ...createMailFactsQueries({ mail: mail.repository }),
     };
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
+    // What a model may read: no mail's words, only its facts.
+    const forModels = modelQueries(queries);
     const mcpTools = createMcpToolset({
-      queries,
+      queries: forModels,
       mutations: inbox.mutations,
       commands: context.commands,
       stores: context.stores,
@@ -268,7 +273,7 @@ function startApp() {
       online: () => net.isOnline(),
     });
     registerAssistant(context, {
-      queries,
+      queries: forModels,
       mutations: inbox.mutations,
       record: undo.record,
       changed: (changed) => data.sync.changed(changed),

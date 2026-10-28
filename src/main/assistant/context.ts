@@ -21,12 +21,19 @@ export function trimText(text: string, max: number) {
   return clean.length <= max ? clean : `${clean.slice(0, max)}\n… (cut)`;
 }
 
+/** Linked threads the prompt lists, newest first. */
+const MAIL_THREADS = 10;
+
 /**
  * The issue's fields, and of `parts` its description (`issue`), latest
- * comments, rich-text fields and epic; null when the app doesn't hold it.
+ * comments, rich-text fields, epic and linked mail's facts; null when the
+ * app doesn't hold it.
  */
 export function gatherIssueContext(
-  queries: Pick<Queries, 'issueDetails' | 'issueRichFields'>,
+  queries: Pick<
+    Queries,
+    'issueDetails' | 'issueRichFields' | 'mailThreadFacts'
+  >,
   key: string,
   parts: ContextPart[] = ['issue', 'comments'],
 ): IssueContext | null {
@@ -72,6 +79,14 @@ export function gatherIssueContext(
       summary: epic?.issue.summary ?? parent.summary,
       description: trimText(epic?.description ?? '', EPIC_MAX),
     };
+  }
+  if (parts.includes('mail')) {
+    // Facts only: mail reaches a model no other way (data/mail-facts.ts).
+    const mail = queries.mailThreadFacts({
+      issue: issue.key,
+      limit: MAIL_THREADS,
+    }).data;
+    if (mail.length > 0) context.mail = mail;
   }
   return context;
 }

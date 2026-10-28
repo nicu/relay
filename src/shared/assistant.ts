@@ -121,9 +121,10 @@ export interface DraftBasis {
   comments?: number;
   /**
    * What of Jira it was given: the chat's context chips narrowed by the
-   * recipe (`issue`, `comments`, `fields`, `epic`); for its sources line.
+   * recipe (`issue`, `comments`, `fields`, `epic`), and `mail` when linked
+   * threads' facts were; for its sources line.
    */
-  reads?: ('issue' | 'comments' | 'fields' | 'epic')[];
+  reads?: ('issue' | 'comments' | 'fields' | 'epic' | 'mail')[];
   model: string;
   /** The whole turn, from starting to answering. */
   ms: number;

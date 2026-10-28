@@ -253,6 +253,23 @@ function issueSection(issue: IssueContext) {
     lines.push('', `## Epic ${issue.epic.key}: ${issue.epic.summary}`);
     if (issue.epic.description) lines.push(issue.epic.description);
   }
+  if (issue.mail?.length) {
+    lines.push(
+      '',
+      '## Mail linked to this issue',
+      'What Relay read in each conversation, as facts: you never see the mails themselves, so never quote, guess or invent their words, senders or subjects.',
+    );
+    for (const thread of issue.mail) {
+      const day = new Date(thread.lastAt).toISOString().slice(0, 10);
+      const says = [
+        thread.actionRequired ? 'asks the user something' : '',
+        thread.due ? `due ${thread.due}` : '',
+      ].filter(Boolean);
+      lines.push(
+        `- Thread ${thread.threadId}, last ${day}${says.length ? `, ${says.join(', ')}` : ''}; latest message: ${JSON.stringify(thread.latest)}`,
+      );
+    }
+  }
   return lines.join('\n');
 }
 

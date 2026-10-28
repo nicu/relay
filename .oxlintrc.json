@@ -2,5 +2,23 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "categories": {
     "correctness": "warn"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/main/mcp/**", "src/main/assistant/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/db/mail", "**/data/mail-queries"],
+                "message": "No model reads a mail: take MailFacts from the mailThreadFacts and mailMessageFacts queries (docs/plans/email.md › The LLM boundary)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

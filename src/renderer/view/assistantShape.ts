@@ -36,6 +36,7 @@ export const CONTEXT_LABELS: Record<ContextPart, string> = {
   comments: 'Comments',
   fields: 'Fields',
   epic: 'Epic',
+  mail: 'Mail',
   code: 'Code',
 };
 
@@ -164,6 +165,7 @@ const READ_NAMES = {
   comments: 'comments',
   fields: 'fields',
   epic: 'the epic',
+  mail: 'mail facts',
 } as const;
 
 /** "a, b and c". */

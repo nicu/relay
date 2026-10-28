@@ -15,13 +15,13 @@ import type { Rule } from '../../shared/rules/model';
 import { normalizeRule } from '../../shared/rules/normalize';
 import { ruleSentence, warningText } from '../../shared/rules/text';
 import type { CommandBus } from '../core/commands';
-import type { Queries } from '../data/queries';
+import type { ModelQueries } from '../data/model-queries';
 import { fail, ok, tool } from '../mcp/tools/shared';
 import type { McpToolDef, McpToolset } from '../mcp/types';
 
 export interface RuleToolDeps {
   commands: CommandBus;
-  queries: Queries;
+  queries: ModelQueries;
   /** The MCP server's tools: `rules_list` and `rules_get` come from there. */
   mcpTools: McpToolset;
   /** Puts the card on the running turn's answer (the last one wins). */

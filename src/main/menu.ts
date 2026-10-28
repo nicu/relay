@@ -300,6 +300,7 @@ export function installAppMenu(
           item('nav.rules', undefined),
           item('nav.recipes', undefined),
           item('nav.assistant', undefined),
+          item('nav.mail', undefined),
           { type: 'separator' },
           item('view.quickOpen', undefined),
           { type: 'separator' },

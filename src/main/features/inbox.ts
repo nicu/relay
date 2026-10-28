@@ -14,6 +14,7 @@ import {
   dropForeignDrafts,
   siteIssue,
 } from '../data/draft-mutations';
+import { createMailMutations } from '../data/mail-mutations';
 import { createRecipeMutations } from '../data/recipe-mutations';
 import { createActivityRepository } from '../db/activity';
 import { createWorklogDraftRepository } from '../db/worklog-drafts';
@@ -424,6 +425,7 @@ export function registerInbox(
     }),
     ...createRecipeMutations({ db: context.db }),
     ...createConversationMutations({ db: context.db }),
+    ...createMailMutations({ db: context.db }),
   };
 
   // Drafts of another site's issues (made before drafts kept to this

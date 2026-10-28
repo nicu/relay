@@ -191,6 +191,11 @@ export interface QueryMap {
    * the rule in its place among the saved ones: "picks 42 of 1 310".
    */
   mailIntakePreview: Spec<{ rule: Rule }, MailIntakePreview>;
+  /**
+   * An issue's Conversations: the threads linked to it (links not
+   * dismissed), newest first.
+   */
+  issueMailThreads: Spec<{ key: string }, MailThreadSummary[]>;
 }
 
 export interface IssueDetails {
@@ -334,6 +339,7 @@ export const QUERY_TOPICS: {
   mailThreads: () => topics.mail(),
   mailThread: () => topics.mail(),
   mailIntakePreview: () => topics.mail(),
+  issueMailThreads: () => topics.mail(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

@@ -7,6 +7,7 @@
 
 import type { RepoChoice } from '../assistant';
 import type { ContextPart } from '../conversations';
+import type { MailLinkTarget } from '../mail';
 import type { Recipe } from '../recipes';
 import type { RichFieldId } from '../rich-fields';
 import type { AdfDoc } from '../rich-text';
@@ -302,6 +303,12 @@ export interface MutationMap {
   messageDraftState: Spec<{ id: string; state: 'draft' | 'discarded' }>;
   /** Dismisses an answer's rule card, or brings a dismissed one back. */
   messageRuleState: Spec<{ id: string; state: 'proposed' | 'dismissed' }>;
+
+  // Mail (docs/plans/email.md › Linking): local only, never in Jira.
+  /** Confirms a thread's suggested link (tier 2 or 3). */
+  mailLinkConfirm: Spec<MailLinkTarget>;
+  /** Dismisses a thread's link or suggestion; it doesn't come back. */
+  mailLinkDismiss: Spec<MailLinkTarget>;
 }
 
 export type MutationName = keyof MutationMap;
@@ -389,6 +396,8 @@ export const MUTATION_TOPICS: {
   messageDraftState: [topics.conversations()],
   messageRuleState: [topics.conversations()],
   messageDelete: [topics.conversations()],
+  mailLinkConfirm: [topics.mail()],
+  mailLinkDismiss: [topics.mail()],
 };
 
 /** The topics a mutation with these params touches. */

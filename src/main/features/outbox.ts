@@ -4,6 +4,7 @@ import { TOAST_MS } from '../../shared/undo';
 import type { AppContext } from '../core/context';
 import type { IssueStatus, MoveAsks } from '../../shared/data/models';
 import { isLocalIssueKey } from '../../shared/new-issue';
+import { createMailRepository } from '../db/mail';
 import { createOutboxRepository } from '../db/outbox';
 import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
@@ -57,6 +58,7 @@ export function registerOutbox(
       recent: [...now.recent, { seq, from, to }].slice(-RECENT_RENAMES),
     });
   };
+  const mailLinks = createMailRepository(db);
   const outbox = new Outbox({
     db,
     outbox: createOutboxRepository(db),
@@ -121,6 +123,10 @@ export function registerOutbox(
     renamed: (from, to) => {
       void commands.run('tabs.renameIssue', { from, to });
       announce(from, to);
+      // A thread linked to a draft stays linked to it once it's in Jira.
+      if (mailLinks.renameIssueLinks(from, to) > 0) {
+        sync.changed([topics.mail()]);
+      }
     },
   });
 

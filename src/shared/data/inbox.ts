@@ -4,6 +4,7 @@
 // on top, but never change these items.
 
 import type { MailAddress } from '../mail';
+import type { ProposeKind } from '../rules/model';
 import type { Level } from '../rules/run';
 import type { IssueRef, IssueStatus } from './models';
 
@@ -142,6 +143,25 @@ export interface InboxAsk {
    * Opening the item opens the conversation.
    */
   review?: InboxReview;
+  /**
+   * A message rule's proposal (docs/plans/email.md › Proposals): Approve
+   * runs it as the user's own change, Edit opens its text or draft first,
+   * Dismiss drops it (a draft is discarded).
+   */
+  proposal?: InboxProposal;
+}
+
+/** What a mail thread proposes, waiting for the user. */
+export interface InboxProposal {
+  kind: ProposeKind;
+  threadId: string;
+  subject: string;
+  /** The issue it changes; Create issue: its draft (`D-…`). */
+  key?: string;
+  /** Comment: the comment (Markdown); Create issue: the draft's description. */
+  text?: string;
+  /** Link: what the thread would link to. */
+  target?: { targetKind: string; targetId: string };
 }
 
 /** An Ask the Assistant item's conversation. */

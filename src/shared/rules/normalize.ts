@@ -13,6 +13,7 @@ import {
   fitsBlock,
   isGroup,
   NOTIFY_TITLES,
+  PROPOSE_KINDS,
   SIGNAL_VALUES,
   type Action,
   type Condition,
@@ -314,6 +315,35 @@ function action(value: unknown): Action | null {
       };
     case 'analyse':
       return { do: 'analyse' };
+    case 'propose': {
+      const kind = PROPOSE_KINDS.find((k) => k === value.kind);
+      if (!kind) return null;
+      const keep = (key: string, raw: unknown) => {
+        const v = str(raw);
+        return v ? { [key]: v } : {};
+      };
+      switch (kind) {
+        case 'createIssue':
+          return {
+            do: 'propose',
+            kind,
+            ...keep('project', str(value.project).toUpperCase()),
+            ...keep('issueType', value.issueType),
+            ...keep('epic', str(value.epic).toUpperCase()),
+          };
+        case 'move':
+          return { do: 'propose', kind, to: status(value.to) };
+        case 'setField':
+          return {
+            do: 'propose',
+            kind,
+            field: str(value.field),
+            value: str(value.value),
+          };
+        default:
+          return { do: 'propose', kind };
+      }
+    }
   }
   return null;
 }

@@ -48,6 +48,24 @@ export interface AskReview {
   note?: boolean;
 }
 
+/**
+ * A message rule's proposal (docs/plans/email.md › Proposals): the thread
+ * and message it came from, and what Approve would send. Stored with the
+ * action (the `action` column's JSON, under `propose`).
+ */
+export interface AskProposal {
+  threadId: string;
+  messageId: string;
+  /** The thread's subject, as the item says it. */
+  subject: string;
+  /** Create issue: the draft's title. */
+  title?: string;
+  /** Create issue: its description; Comment: the comment (Markdown). */
+  text?: string;
+  /** Link: what the thread would link to (a tier 2 or 3 suggestion). */
+  target?: { targetKind: string; targetId: string };
+}
+
 export interface RuleAsk {
   id: string;
   ruleId: string;
@@ -56,6 +74,8 @@ export interface RuleAsk {
   action: Action;
   /** Set on Ask the Assistant items. */
   review?: AskReview;
+  /** Set on a message rule's proposals. */
+  propose?: AskProposal;
   createdAt: number;
   resolvedAt: number | null;
 }
@@ -93,6 +113,10 @@ export interface RulesRepository {
   asks(): RuleAsk[];
   addAsk(ask: RuleAsk): void;
   resolveAsk(id: string, at: number): void;
+  /** One ask, open or resolved; null when there's none. */
+  ask(id: string): RuleAsk | null;
+  /** An ask waits again (an undone approval or dismissal). */
+  reopenAsk(id: string): void;
   /**
    * Open review asks whose draft was dealt with: posted, saved or discarded
    * (its message's draft is no longer waiting), or its conversation deleted.
@@ -185,6 +209,9 @@ export function createRulesRepository(db: Database): RulesRepository {
   const resolve = db.prepare(
     'UPDATE rule_asks SET resolved_at = ? WHERE id = ? AND resolved_at IS NULL',
   );
+  const reopen = db.prepare(
+    'UPDATE rule_asks SET resolved_at = NULL WHERE id = ?',
+  );
   // The Assistant's tables (0022_conversations.sql), read only.
   const selectConversation = db.prepare(
     'SELECT 1 AS found FROM conversations WHERE id = ?',
@@ -193,31 +220,34 @@ export function createRulesRepository(db: Database): RulesRepository {
     'SELECT draft FROM conversation_messages WHERE id = ?',
   );
 
-  const readAsks = (): RuleAsk[] => {
-    return (
-      selectAsks.all() as {
-        id: string;
-        rule_id: string;
-        issue_key: string;
-        action: string;
-        created_at: number;
-        resolved_at: number | null;
-      }[]
-    ).map((row) => {
-      const { review, ...action } = JSON.parse(row.action) as Action & {
-        review?: AskReview;
-      };
-      return {
-        id: row.id,
-        ruleId: row.rule_id,
-        issueKey: row.issue_key,
-        action: action as Action,
-        ...(review ? { review } : {}),
-        createdAt: row.created_at,
-        resolvedAt: row.resolved_at,
-      };
-    });
+  const selectAsk = db.prepare('SELECT * FROM rule_asks WHERE id = ?');
+
+  // A type, not an interface: rows read as records.
+  type AskRow = {
+    id: string;
+    rule_id: string;
+    issue_key: string;
+    action: string;
+    created_at: number;
+    resolved_at: number | null;
   };
+  const askOf = (row: AskRow): RuleAsk => {
+    const { review, propose, ...action } = JSON.parse(row.action) as Action & {
+      review?: AskReview;
+      propose?: AskProposal;
+    };
+    return {
+      id: row.id,
+      ruleId: row.rule_id,
+      issueKey: row.issue_key,
+      action: action as Action,
+      ...(review ? { review } : {}),
+      ...(propose ? { propose } : {}),
+      createdAt: row.created_at,
+      resolvedAt: row.resolved_at,
+    };
+  };
+  const readAsks = (): RuleAsk[] => (selectAsks.all() as AskRow[]).map(askOf);
 
   return {
     list() {
@@ -404,15 +434,24 @@ export function createRulesRepository(db: Database): RulesRepository {
         ask.id,
         ask.ruleId,
         ask.issueKey,
-        JSON.stringify(
-          ask.review ? { ...ask.action, review: ask.review } : ask.action,
-        ),
+        JSON.stringify({
+          ...ask.action,
+          ...(ask.review ? { review: ask.review } : {}),
+          ...(ask.propose ? { propose: ask.propose } : {}),
+        }),
         ask.createdAt,
         ask.resolvedAt,
       );
     },
     resolveAsk(id, at) {
       resolve.run(at, id);
+    },
+    ask(id) {
+      const row = selectAsk.get(id) as AskRow | undefined;
+      return row ? askOf(row) : null;
+    },
+    reopenAsk(id) {
+      reopen.run(id);
     },
     settledReviews() {
       return readAsks()

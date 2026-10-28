@@ -17,6 +17,7 @@ import {
   needsValue,
   ruleIssueKeys,
   type Action,
+  type ProposeAction,
   type ChangeKind,
   type ConditionRow,
   type Conditions,
@@ -243,6 +244,35 @@ export function actionTokens(action: Action): RuleToken[] {
       return [{ text: 'Add to release', kind: 'jira' }];
     case 'analyse':
       return [{ text: 'Analyse', kind: 'flow' }];
+    case 'propose':
+      return [{ text: `Propose: ${proposeText(action)}`, kind: 'jira' }];
+  }
+}
+
+/**
+ * A Propose action in words, as the rule says it: "Create issue in PAY",
+ * "Move to Done", "Set Priority to High", "Comment on the linked issue".
+ */
+export function proposeText(action: ProposeAction): string {
+  switch (action.kind) {
+    case 'createIssue': {
+      const where = [
+        action.issueType,
+        action.project && `in ${action.project}`,
+        action.epic && `under ${action.epic}`,
+      ].filter(Boolean);
+      return where.length > 0
+        ? `Create ${where.join(' ')}`
+        : 'Create issue from its references';
+    }
+    case 'comment':
+      return 'Comment on the linked issue';
+    case 'link':
+      return 'Link a suggested issue';
+    case 'move':
+      return `Move the linked issue to ${action.to?.name ?? '…'}`;
+    case 'setField':
+      return `Set ${action.field || 'field'}${action.value ? ` to ${action.value}` : ''}`;
   }
 }
 
@@ -370,6 +400,8 @@ export function actionSummary(action: Action): string {
       return `${action.version === 'next_unreleased' ? 'Next unreleased' : action.version} · asks first`;
     case 'analyse':
       return 'Reads the message’s text';
+    case 'propose':
+      return `${proposeText(action)} · asks first`;
   }
 }
 
@@ -386,6 +418,7 @@ export const ACTION_LABELS: Record<Action['do'], string> = {
   set_field: 'Set field',
   add_to_release: 'Add to release',
   analyse: 'Analyse',
+  propose: 'Propose',
 };
 
 /** Every placeholder name any kind fills (model.ts › PLACEHOLDERS). */
@@ -494,6 +527,34 @@ export function askText(action: Action): string {
         : `Add to ${action.version}`;
     default:
       return ACTION_LABELS[action.do];
+  }
+}
+
+/**
+ * A proposal's Inbox item (docs/plans/email.md › Proposals): "Create issue
+ * “Rollout plan”", "Comment on PAY-12 from “Rollout”", "Link “Rollout” to
+ * PAY-40", "Move PAY-12 to Done", "Set Labels of PAY-12 to api".
+ */
+export function proposalText(
+  action: ProposeAction,
+  proposal: {
+    subject: string;
+    title?: string;
+    target?: { targetId: string };
+  },
+  key: string,
+): string {
+  switch (action.kind) {
+    case 'createIssue':
+      return `Create issue “${proposal.title ?? proposal.subject}”`;
+    case 'comment':
+      return `Comment on ${key} from “${proposal.subject}”`;
+    case 'link':
+      return `Link “${proposal.subject}” to ${proposal.target?.targetId ?? '…'}`;
+    case 'move':
+      return `Move ${key} to ${action.to?.name ?? '…'}`;
+    case 'setField':
+      return `Set ${action.field || 'field'} of ${key} to ${action.value ?? ''}`;
   }
 }
 

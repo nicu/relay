@@ -4,6 +4,7 @@
 // plain text.
 
 import type { Analysis, Reference, ToneValue, UrgencyValue } from './analysis';
+import { formatDay } from './format';
 
 /** A person on a message: `Ana Lee <ana@client.com>`. */
 export interface MailAddress {
@@ -138,8 +139,7 @@ export interface MailLinkTarget {
 }
 
 /** A tier 2 or 3 reference waiting for Confirm or Dismiss. */
-export const isSuggestedLink = (link: MailLink) =>
-  link.state === 'suggested';
+export const isSuggestedLink = (link: MailLink) => link.state === 'suggested';
 
 /** An attachment as listed: its content is fetched only when opened. */
 export interface MailAttachment {
@@ -235,3 +235,40 @@ export interface MailIntakePreview {
   /** The newest of its picks. */
   examples: MailIntakeExample[];
 }
+
+/**
+ * What Relay proposes from a mail (docs/plans/email.md › Proposals), from
+ * extraction only, never a model: the title is the thread's subject (kept
+ * without `Re:`, `Fwd:` and tags), the body the message's main ideas
+ * quoted, then `From: sender · date`. Markdown, for a draft's description
+ * or a comment.
+ */
+export function mailProposalText(source: {
+  subject: string;
+  ideas: string[];
+  from?: MailAddress;
+  date: number;
+}): { title: string; body: string } {
+  const quoted = source.ideas
+    .map((idea) => idea.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .map((idea) => `> ${idea}`)
+    .join('\n>\n');
+  const from = `From: ${source.from ? addressName(source.from) : 'Unknown sender'} · ${formatDay(source.date, { year: true })}`;
+  return {
+    title: source.subject.trim() || '(no subject)',
+    body: quoted ? `${quoted}\n\n${from}` : from,
+  };
+}
+
+/**
+ * A thread's proposal text by hand (`mail.createIssue`, `mail.comment`):
+ * its gist, the newest message's main ideas, and who wrote that one.
+ */
+export const threadProposalText = (thread: MailThreadSummary) =>
+  mailProposalText({
+    subject: thread.subject,
+    ideas: thread.gist ?? [],
+    from: thread.from,
+    date: thread.lastAt,
+  });

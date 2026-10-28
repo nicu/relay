@@ -19,7 +19,9 @@ import {
 import { rollUp } from '../analysis/thread';
 import type { AppContext } from '../core/context';
 import type { MailInboxInput } from '../data/inbox';
+import { createIssueRepository } from '../db/issues';
 import type { StoredEnvelope } from '../db/mail';
+import { propose, type ProposalDeps } from '../mail/proposals';
 import { decideMessage, messageRules } from '../rules/message';
 import { textFacts, workContext } from '../rules/facts';
 import type { PendingNotification } from '../rules/service';
@@ -45,6 +47,14 @@ export function registerMailAnalysis(
   const { commands, stores, settings } = context;
   const { analysis, inbox, sync } = deps;
   const repo = deps.mail.repository;
+  const proposals: ProposalDeps = {
+    rules: inbox.rules,
+    mail: repo,
+    issues: createIssueRepository(context.db),
+    mutations: () => inbox.mutations,
+    commands,
+    changed: (changed) => sync.changed(changed),
+  };
 
   /** The user's own addresses: the account's, when its user name is one. */
   const myAddresses = () => {
@@ -193,7 +203,23 @@ export function registerMailAnalysis(
       { from, subject: envelope.subject },
     );
     repo.setLevel(id, decision.level, decision.ruleIds);
+    // The first connect's read and a re-analysis never propose, nor notify.
     if (options.quiet) return;
+    for (const { ruleId, action, index } of decision.propose) {
+      void propose(proposals, {
+        ruleId,
+        action,
+        index,
+        messageId: id,
+        threadId: envelope.threadId,
+        ideas: read.mainIdeas.map((span) => span.text),
+        ...(envelope.from ? { from: envelope.from } : {}),
+        date: envelope.sentAt,
+        references: read.references,
+      }).catch((error: unknown) =>
+        console.error('Could not propose from a message:', error),
+      );
+    }
     // Notify for Inbox items: a message a rule sends there, unless a
     // rule's Notify already says it; Only Notify rules: those alone.
     const notes: PendingNotification[] = decision.notify.map((n) => ({

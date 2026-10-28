@@ -247,7 +247,55 @@ export type Action =
   | { do: 'set_field'; field: string; value: string }
   | { do: 'add_to_release'; version: string }
   // Intake (mail rules): Relay reads the message's body
-  | { do: 'analyse' };
+  | { do: 'analyse' }
+  /**
+   * Message rules: what the mail implies, as a change waiting in Inbox for
+   * the user to approve, edit or dismiss (docs/plans/email.md › Proposals).
+   * Its text comes from the message alone; nothing changes until approved.
+   */
+  | ProposeAction;
+
+/** What a message rule proposes. */
+export type ProposeKind =
+  | 'createIssue'
+  | 'comment'
+  | 'link'
+  | 'move'
+  | 'setField';
+
+export const PROPOSE_KINDS: ProposeKind[] = [
+  'createIssue',
+  'comment',
+  'link',
+  'move',
+  'setField',
+];
+
+export const PROPOSE_LABELS: Record<ProposeKind, string> = {
+  createIssue: 'Create issue',
+  comment: 'Comment',
+  link: 'Link',
+  move: 'Move',
+  setField: 'Set field',
+};
+
+export interface ProposeAction {
+  do: 'propose';
+  kind: ProposeKind;
+  /**
+   * Create issue: the project (key), the type (by name) and the epic (key);
+   * left empty, the thread's references say (the first issue's project and
+   * epic, else a referenced epic), and the project's usual type.
+   */
+  project?: string;
+  issueType?: string;
+  epic?: string;
+  /** Move: the status the linked issue goes to. */
+  to?: StatusRef | null;
+  /** Set field: which (by name, as Jira shows it) and to what. */
+  field?: string;
+  value?: string;
+}
 
 export type ActionKind = Action['do'];
 
@@ -277,7 +325,7 @@ export const KIND_ACTIONS: Record<WhenKind, ActionKind[]> = {
   day: ['needs_me', 'notify', 'snooze', 'assistant'],
   summary: ['needs_me', 'notify', 'assistant'],
   mail: ['analyse'],
-  message: ['needs_me', 'notify'],
+  message: ['needs_me', 'notify', 'propose'],
 };
 
 export const allowsAction = (kind: WhenKind, action: ActionKind) =>
@@ -320,7 +368,9 @@ export const changesJira = (rule: Pick<Rule, 'then'>) =>
 
 export function ruleKind(rule: Rule): RuleKind {
   const kinds = rule.then.map((action) => action.do);
-  if (kinds.some((kind) => JIRA_ACTIONS.includes(kind))) return 'act';
+  if (kinds.some((kind) => JIRA_ACTIONS.includes(kind) || kind === 'propose')) {
+    return 'act';
+  }
   if (kinds.includes('needs_me')) return 'needs_me';
   if (kinds.includes('hide') || kinds.includes('clear')) return 'hide';
   return 'other';
@@ -391,7 +441,9 @@ export function ruleStatuses(rule: Rule): StatusRef[] {
     }
   }
   for (const action of rule.then) {
-    if (action.do === 'transition' && action.to) found.push(action.to);
+    if ((action.do === 'transition' || action.do === 'propose') && action.to) {
+      found.push(action.to);
+    }
   }
   return found;
 }

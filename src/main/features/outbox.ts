@@ -2,12 +2,16 @@ import { app, net } from 'electron';
 import { topics } from '../../shared/data/topics';
 import { TOAST_MS } from '../../shared/undo';
 import type { AppContext } from '../core/context';
-import type { IssueStatus } from '../../shared/data/models';
+import type { IssueStatus, MoveAsks } from '../../shared/data/models';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import { createOutboxRepository } from '../db/outbox';
 import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
-import { fetchTransitions } from '../jira/transitions';
+import {
+  fetchMoveAsks,
+  fetchTransitions,
+  type TransitionSet,
+} from '../jira/transitions';
 import { Outbox } from '../sync/outbox';
 import type { PendingFileStore } from '../sync/pending-files';
 import type { IssueData } from './issues';
@@ -15,9 +19,6 @@ import type { JiraService } from './jira-connection';
 
 /** Renames `issues.renamed` keeps for windows to catch up on. */
 const RECENT_RENAMES = 20;
-
-/** A refused move's toast stays longer: it carries Jira's reason. */
-const REFUSED_TOAST_MS = 10_000;
 
 /** Transitions read this recently are used as they are for the menu. */
 const TRANSITIONS_FRESH = 5 * 60_000;
@@ -83,24 +84,35 @@ export function registerOutbox(
     siteUrl: () => settings.get('jira.site')?.url ?? null,
     fieldName: data.fieldName,
     files,
-    // Undone already: say so, and offer the moves Jira allows.
-    moveRefused: (op, reason) => {
-      const to =
-        (op.payload as { name?: string } | null)?.name ?? 'that status';
+    // Undone already: say so, with Jira's reason, until it's closed. A move
+    // Jira turned down offers to log work and make it again (its screen's
+    // fields are asked for too); one the workflow has no path for, the
+    // moves it allows.
+    moveRefused: (op, message, reason) => {
+      const payload = op.payload as { id?: string; name?: string } | null;
+      const to = payload?.name ?? 'that status';
       const back = (op.base as { name?: string } | null)?.name;
-      const id = Date.now();
       stores.set('app.toast', {
-        id,
-        message: `Jira didn’t move ${op.issueKey} to ${to}${back ? `; it’s back in ${back}` : ''}. ${reason}`,
-        action: {
-          label: 'Change status…',
-          command: 'issue.changeStatus',
-          params: { key: op.issueKey },
-        },
+        id: Date.now(),
+        message: `Jira didn’t move ${op.issueKey} to ${to}${back ? `; it’s back in ${back}` : ''}. ${message}`,
+        sticky: true,
+        action:
+          reason === 'refused' && payload?.id
+            ? {
+                label: 'Log work and move…',
+                command: 'issue.moveWithFields',
+                params: {
+                  key: op.issueKey,
+                  statusId: payload.id,
+                  logWork: true,
+                },
+              }
+            : {
+                label: 'Change status…',
+                command: 'issue.changeStatus',
+                params: { key: op.issueKey },
+              },
       });
-      setTimeout(() => {
-        if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
-      }, REFUSED_TOAST_MS);
     },
     discarded: (keys) => {
       void commands.run('tabs.forget', { keys });
@@ -237,6 +249,75 @@ export function registerOutbox(
     if (forNow)
       return { state: 'ready', moves: ordered(forNow.moves.map((m) => m.to)) };
     return { state: net.isOnline() ? 'failed' : 'offline', moves: [] };
+  });
+
+  // What one move's screen asks for (`issues.moveAsks`), read from Jira just
+  // before the move is made, never kept: that transition alone, less the
+  // fields the issue has a value for already (Jira keeps those).
+  commands.handle('issues.moveAsks', async ({ key, statusId }) => {
+    const issue = issues.byKeys([key]).get(key);
+    // Unknown still names the status, when a stored move leads there.
+    const unknown = {
+      state: 'unknown',
+      to:
+        data.issueDetails
+          .transitionSet(key)
+          ?.moves.find((move) => move.to.id === statusId)?.to ?? null,
+      asks: null,
+    } as const;
+    const gone = { state: 'gone', to: null, asks: null } as const;
+    const client = jira.client();
+    // Not in Jira yet, or Jira can't be asked: the move goes as it is, and
+    // Jira says if it wants more.
+    if (!issue || isLocalIssueKey(key) || !client || !net.isOnline())
+      return unknown;
+    const raw = issues.withRaw(key)?.raw as {
+      fields?: Record<string, unknown>;
+    } | null;
+    const has = (id: string) => {
+      const value = raw?.fields?.[id];
+      return (
+        value !== null &&
+        value !== undefined &&
+        value !== '' &&
+        !(Array.isArray(value) && value.length === 0)
+      );
+    };
+    const withoutKnown = (asks: MoveAsks | undefined): MoveAsks | null => {
+      const fields = (asks?.fields ?? []).filter(
+        (field) => field.kind === 'comment' || !has(field.id),
+      );
+      return fields.length || asks?.worklog
+        ? { fields, worklog: asks?.worklog ?? null }
+        : null;
+    };
+    // The transition there: as stored for the status it's in, else read now.
+    const there = (set: TransitionSet | null | undefined) =>
+      set?.moves.find((move) => move.to.id === statusId);
+    const readMove = async () => {
+      const read = await fetchTransitions(client, key);
+      data.issueDetails.replaceExtras(key, { transitions: read }, Date.now());
+      return read.from === issue.status.id || !read.from
+        ? there(read)
+        : undefined;
+    };
+    const stored = data.issueDetails.transitionSet(key);
+    const fromStore = stored?.from === issue.status.id;
+    try {
+      let move = fromStore ? there(stored) : await readMove();
+      let read = move && (await fetchMoveAsks(client, key, move.transitionId));
+      // Stored moves gone stale: read them again, once.
+      if (!read?.offered && fromStore) {
+        move = await readMove();
+        read = move && (await fetchMoveAsks(client, key, move.transitionId));
+      }
+      if (!move || !read?.offered) return gone;
+      return { state: 'ready', to: move.to, asks: withoutKnown(read.asks) };
+    } catch (error) {
+      if (!isOfflineError(error))
+        console.warn(`[jira] ${key}: move's screen not read`, error);
+      return unknown;
+    }
   });
 
   return outbox;

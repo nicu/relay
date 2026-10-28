@@ -123,6 +123,24 @@ export function useIssueFieldMenus() {
   const peopleMenu = usePeopleMenu();
   const site = useStore('jira.siteFields');
 
+  // A move as Jira takes it: what its screen wants is asked of Jira first;
+  // nothing (or Jira can't be asked): straight to the outbox, else through
+  // its dialog (required fields, a worklog).
+  const move = async (key: string, statusId: string) => {
+    const read = await runCommand('issues.moveAsks', { key, statusId });
+    if (read?.state === 'gone') {
+      void runCommand('app.toast', {
+        message: `${key}: Jira’s workflow no longer leads there from where it is`,
+      });
+    } else if (read?.state === 'ready' && read.to && read.asks) {
+      void runCommand('issue.moveWithFields', {
+        key,
+        statusId,
+        prepared: { to: read.to, asks: read.asks },
+      });
+    } else void transition.run({ key, statusId });
+  };
+
   // Where it can move: Jira's transitions for it (read now when not known
   // or stale), grouped like the board's columns (Blocked split out), in the
   // project's workflow order, the status it's in checked in its group.
@@ -145,9 +163,7 @@ export function useIssueFieldMenus() {
         label: to.name,
         lead: createElement(StatusIcon, { kind: statusKind(to) }),
         checked: now,
-        run: now
-          ? nothing
-          : () => void transition.run({ key, statusId: to.id }),
+        run: now ? nothing : () => void move(key, to.id),
       };
     };
     const entries: MenuEntry[] =
@@ -642,5 +658,5 @@ export function useIssueFieldMenus() {
     };
   };
 
-  return { ...menus, fieldEntries, fields };
+  return { ...menus, fieldEntries, fields, move };
 }

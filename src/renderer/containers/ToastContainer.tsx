@@ -23,12 +23,22 @@ export function ToastContainer() {
       // Undo and Redo: the app's, even if a text field has focus.
       onAction={
         action &&
-        (() =>
+        (() => {
+          // A sticky toast's action is its answer: it goes once acted on.
+          if (toast.sticky) void runCommand('app.dismissToast', undefined);
           void (action.command === 'issue.changeStatus'
             ? runCommand(action.command, action.params)
-            : action.command === 'updates.download'
-              ? runCommand(action.command, undefined)
-              : runCommand(action.command, { app: true })))
+            : action.command === 'issue.moveWithFields'
+              ? runCommand(action.command, action.params)
+              : action.command === 'updates.download'
+                ? runCommand(action.command, undefined)
+                : runCommand(action.command, { app: true }));
+        })
+      }
+      onDismiss={
+        toast.sticky
+          ? () => void runCommand('app.dismissToast', undefined)
+          : undefined
       }
     />
   );

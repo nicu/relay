@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { isoDate, parseDuration, formatDuration } from '../../shared/calendar';
 import type { Worklog, WorklogDraft } from '../../shared/data/models';
 import { isIssueKey } from '../../shared/issue-key';
+import { readWorklogForm, worklogFormValues } from '../../shared/worklog-form';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useMutation } from '../data/useMutation';
 import {
@@ -15,43 +15,23 @@ export type LogTimeRequest =
   | { key?: undefined; worklog: Worklog; draft?: undefined }
   | { key?: undefined; worklog?: undefined; draft: WorklogDraft };
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const clock = (date: Date) =>
-  `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-
 function initialValues(request: LogTimeRequest): LogTimeValues {
   const { worklog, draft } = request;
-  if (draft) {
-    const started = new Date(draft.startedAt);
-    // A draft's issue can change (one naming none must get one).
+  // A draft's issue can change (one naming none must get one).
+  if (draft)
     return {
-      duration: formatDuration(draft.seconds),
-      date: isoDate(started),
-      time: clock(started),
-      comment: '',
+      ...worklogFormValues(new Date(draft.startedAt), draft.seconds),
       issue: draft.issueKey,
     };
-  }
-  if (worklog) {
-    const started = new Date(worklog.startedAt);
-    return {
-      duration: formatDuration(worklog.seconds),
-      date: isoDate(started),
-      time: clock(started),
-      comment: worklog.comment ?? '',
-    };
-  }
+  if (worklog)
+    return worklogFormValues(
+      new Date(worklog.startedAt),
+      worklog.seconds,
+      worklog.comment ?? '',
+    );
   // Now, to the minute: Jira's own default start.
-  const now = new Date();
-  return { duration: '', date: isoDate(now), time: clock(now), comment: '' };
+  return worklogFormValues();
 }
-
-/** When the typed values say, as epoch ms; NaN if they don't. */
-const startedAt = ({ date, time }: LogTimeValues) => {
-  const [year, month, day] = date.split('-').map(Number);
-  const [hours, minutes] = time.split(':').map(Number);
-  return new Date(year, month - 1, day, hours, minutes).getTime();
-};
 
 /**
  * Log Time (`worklog.log`), Edit Worklog (`worklog.edit`) and Edit Draft
@@ -82,25 +62,15 @@ export function LogTimeContainer({
   const [error, setError] = useState<string | undefined>();
 
   const submit = () => {
-    const seconds = parseDuration(values.duration);
-    if (!seconds) {
-      setError('Type how long, like 1h 30m, 90m or 1:30.');
-      return;
-    }
-    if (seconds > 24 * 3600) {
-      setError('One worklog can be 24 hours at most.');
-      return;
-    }
-    const at = startedAt(values);
-    if (Number.isNaN(at)) {
-      setError('Pick a date and a start time.');
+    const fields = readWorklogForm(values);
+    if ('error' in fields) {
+      setError(fields.error);
       return;
     }
     if (request.draft && !isIssueKey(key)) {
       setError('Type the issue’s key, like PAY-12.');
       return;
     }
-    const fields = { startedAt: at, seconds, comment: values.comment };
     onClose();
     if (request.draft)
       void accept.run({ ids: [request.draft.id], change: { key, ...fields } });

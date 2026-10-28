@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import styles from './TextField.module.css';
 
 interface TextFieldProps {
@@ -61,5 +62,21 @@ export function TextField({
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
+  );
+}
+
+/** A label over a control that isn't typed into (a picker's button), as `TextField`'s. */
+export function FormField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={styles.field}>
+      <span className={styles.label}>{label}</span>
+      {children}
+    </div>
   );
 }

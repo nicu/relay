@@ -17,7 +17,7 @@ import type { FieldTarget } from './field-suggestions';
 import type { ConversationScope } from './conversations';
 import type { RecipesImportPreview } from './recipes';
 import type { RichFieldId } from './rich-fields';
-import type { IssueStatus } from './data/models';
+import type { IssueStatus, MoveAsks } from './data/models';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay } from './issue-display';
@@ -74,6 +74,8 @@ export interface CommandMap {
   'app.redo': Spec<{ app?: boolean } | undefined>;
   /** Shows a message in the window's toast (a window's write that failed). */
   'app.toast': Spec<{ message: string; action?: Toast['action'] }>;
+  /** Closes the toast shown (a sticky one's ×). */
+  'app.dismissToast': Spec<undefined>;
   /** Opens a new issue in the public releases repository (shared/updates.ts). */
   'app.reportIssue': Spec;
 
@@ -372,6 +374,18 @@ export interface CommandMap {
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
   'issue.changeStatus': Spec<{ key: string }>;
   /**
+   * Moves the issue to a status through a dialog asking what the move's
+   * screen wants (its required fields, a worklog); `logWork` asks for time
+   * even when the screen doesn't (Jira turned the move down without it).
+   */
+  'issue.moveWithFields': Spec<{
+    key: string;
+    statusId: string;
+    logWork?: boolean;
+    /** What the move asks for, as just read (`issues.moveAsks`); else read now. */
+    prepared?: { to: IssueStatus; asks: MoveAsks };
+  }>;
+  /**
    * Moves the issue on the board shown into a column (`status:in-review`):
    * to the one status of that column Jira's workflow leads to from where it
    * is, a menu of them when there are several, a toast when none. `at`: where
@@ -430,6 +444,22 @@ export interface CommandMap {
        * workflow order; empty unless `ready`.
        */
       moves: IssueStatus[];
+    }
+  >;
+  /**
+   * What moving the issue to a status asks for, read from Jira just before
+   * the move: its screen's required fields the issue has no value for, and
+   * its worklog (`asks` null: nothing). `unknown`: Jira can't be asked
+   * (offline, not in Jira yet), so the move goes as it is; `gone`: Jira no
+   * longer offers that move.
+   */
+  'issues.moveAsks': Spec<
+    { key: string; statusId: string },
+    {
+      state: 'ready' | 'unknown' | 'gone';
+      /** The status it leads to, when `ready`. */
+      to: IssueStatus | null;
+      asks: MoveAsks | null;
     }
   >;
   /** The site's priorities: kept, else read from Jira now. */
@@ -1078,6 +1108,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'app.toast': { host: 'main', title: 'Show Message' },
+  'app.dismissToast': { host: 'main', title: 'Close Message' },
   'app.reportIssue': {
     host: 'main',
     title: 'Report an Issue…',
@@ -1620,6 +1651,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Comment',
     palette: { appliesTo: 'issue', single: true, title: 'Comment on {key}' },
   },
+  'issue.moveWithFields': { host: 'window', title: 'Move…' },
   'issue.changeStatus': {
     host: 'window',
     title: 'Change Status…',
@@ -1659,6 +1691,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.sprintChoices': { host: 'main', title: 'Sprint Choices' },
   'issues.priorities': { host: 'main', title: 'Priorities' },
   'issues.transitions': { host: 'main', title: 'Status Choices' },
+  'issues.moveAsks': { host: 'main', title: 'Move Requirements' },
   'issues.versionChoices': { host: 'main', title: 'Version Choices' },
   'issue.create': {
     host: 'window',

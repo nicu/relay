@@ -60,6 +60,7 @@ import { AssistantPanelContainer } from './AssistantPanelContainer';
 import { RulesPageContainer } from './RulesPageContainer';
 import { GroupEditorContainer } from './GroupEditorContainer';
 import { LogTimeContainer, type LogTimeRequest } from './LogTimeContainer';
+import { MoveIssueContainer, type MoveRequest } from './MoveIssueContainer';
 import { NewIssueContainer, type NewIssueRequest } from './NewIssueContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
@@ -119,6 +120,7 @@ export function WindowFrameContainer() {
   const [ruleDraft, setRuleDraft] = useState<RuleDraftRequest | null>(null);
   const [recheck, setRecheck] = useState(false);
   const [logTime, setLogTime] = useState<LogTimeRequest | null>(null);
+  const [move, setMove] = useState<MoveRequest | null>(null);
   const [newIssue, setNewIssue] = useState<NewIssueRequest | null>(null);
   // An issue created in the app got its Jira key: its page and selection
   // follow (its tab moves in main); a draft discarded: they go.
@@ -191,6 +193,8 @@ export function WindowFrameContainer() {
     const key = params?.key ?? shownIssue();
     if (key) setLogTime({ key });
   });
+  // A move whose screen wants something: its dialog.
+  useCommandHandler('issue.moveWithFields', (params) => setMove(params));
   // Attach files from disk to the issue asked for, else the one shown.
   const attachToIssue = useAttachToIssue();
   useCommandHandler('issue.attachFile', (params) => {
@@ -568,6 +572,13 @@ export function WindowFrameContainer() {
       )}
       {logTime && (
         <LogTimeContainer request={logTime} onClose={() => setLogTime(null)} />
+      )}
+      {move && (
+        <MoveIssueContainer
+          key={`${move.key}:${move.statusId}`}
+          request={move}
+          onClose={() => setMove(null)}
+        />
       )}
       {recheck && <RecheckInboxContainer onClose={() => setRecheck(false)} />}
       {ruleDraft && (

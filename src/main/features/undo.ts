@@ -76,6 +76,7 @@ export function registerUndo(
     }, TOAST_MS);
   };
   commands.handle('app.toast', ({ message, action }) => toast(message, action));
+  commands.handle('app.dismissToast', () => stores.set('app.toast', null));
   const undoAction: Toast['action'] = { label: 'Undo', command: 'app.undo' };
   const redoAction: Toast['action'] = { label: 'Redo', command: 'app.redo' };
 

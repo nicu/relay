@@ -12,6 +12,55 @@ export interface IssueStatus {
   category: StatusCategory;
 }
 
+/**
+ * How the move dialog asks for a field a transition's screen has: a line of
+ * text, a paragraph (rich text in Jira), a number, a date, one or several of
+ * its options, the move's comment; `other`: one the app can't fill (a
+ * person, a cascade), so the move is made in Jira.
+ */
+export type MoveFieldKind =
+  | 'text'
+  | 'paragraph'
+  | 'number'
+  | 'date'
+  | 'option'
+  | 'options'
+  | 'comment'
+  | 'other';
+
+/** A field a move's screen asks for. */
+export interface MoveField {
+  id: string;
+  name: string;
+  kind: MoveFieldKind;
+  /** The values an `option` / `options` field takes. */
+  options?: { id: string; name: string }[];
+}
+
+/**
+ * What a move asks for before Jira makes it (its transition's screen): the
+ * required fields the issue has no value for, and whether it takes a
+ * worklog (`required`: Jira won't move it without one).
+ */
+export interface MoveAsks {
+  fields: MoveField[];
+  worklog: 'required' | 'optional' | null;
+}
+
+/** A field's value for a move, as typed or picked (`options`: their ids). */
+export interface MoveFieldValue {
+  id: string;
+  kind: MoveFieldKind;
+  value: string | string[];
+}
+
+/** Time logged with a move, in the move's own request. */
+export interface MoveWorklog {
+  startedAt: number;
+  seconds: number;
+  comment?: string;
+}
+
 /** A reference to another issue (a subtask's parent, a story's epic). */
 export interface IssueRef {
   key: string;

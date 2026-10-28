@@ -24,16 +24,19 @@ import type {
 import type { ThreadCandidate, ThreadLookups } from '../mail/threading';
 import { transaction, type Database } from './database';
 
-/** Who reads an account: Gmail's API, or the IMAP client built first (unused). */
+/**
+ * Who reads an account: Gmail's API. `imap` is a row an earlier IMAP build
+ * left, which nothing reads: the next sign-in replaces it.
+ */
 export type MailAccountProvider = 'gmail' | 'imap';
 
 export interface MailAccountRow {
   id: string;
   provider: MailAccountProvider;
-  /** IMAP's server and port; Gmail's API host and 443. */
+  /** Gmail's API host and 443. */
   host: string;
   port: number;
-  /** The address (IMAP: the user name). */
+  /** The address. */
   user: string;
   createdAt: number;
   backfilledAt: number | null;
@@ -46,14 +49,14 @@ export type MailFolderRole = 'watch' | 'sent' | 'off';
 export interface MailFolderRow {
   id: string;
   accountId: string;
-  /** IMAP's folder path; Gmail's label name. */
+  /** Gmail's label name. */
   path: string;
   role: MailFolderRole;
   uidValidity: string | null;
-  /** IMAP's last UID read; for Gmail, the last number handed out (`nextUid`). */
+  /** The last number handed out to a message (`nextUid`). */
   lastUid: number;
   syncedAt: number | null;
-  /** Gmail's label id (`INBOX`, `Label_12`); null for IMAP. */
+  /** Gmail's label id (`INBOX`, `Label_12`). */
   labelId: string | null;
 }
 
@@ -64,7 +67,7 @@ export interface EnvelopeInput {
   folderId: string;
   uidValidity: string;
   uid: number;
-  /** Gmail's message id; absent for IMAP. */
+  /** Gmail's message id. */
   providerId?: string;
   threadId: string;
   messageId?: string;
@@ -289,8 +292,6 @@ export interface MailRepository {
   /** The oldest live message's date (epoch ms), null without one. */
   oldestLive(accountId: string): number | null;
 
-  /** UIDs stored for a folder under one UIDVALIDITY, not removed. */
-  liveUids(folderId: string, uidValidity: string): number[];
   /**
    * Stores an envelope, or brings back one stored before (a folder watched
    * again): its intake is decided again.
@@ -316,8 +317,6 @@ export interface MailRepository {
    * (`prune`). Returns the ids that had a body.
    */
   markRemoved(ids: readonly string[], at: number): string[];
-  /** Every live message of a folder, gone (a changed UIDVALIDITY, unwatched). */
-  removeFolderMessages(folderId: string, at: number): string[];
   /**
    * Lets go of what nothing needs: removed messages of threads without a
    * link, skipped envelopes older than `skippedBefore` on threads nothing
@@ -449,10 +448,6 @@ export function createMailRepository(db: Database): MailRepository {
                WHERE m.folder_id = f.id AND m.removed_at IS NULL) AS messages
      FROM mail_folders f WHERE f.account_id = ? AND f.role != 'off' ORDER BY f.path`,
   );
-  const selectLiveUids = db.prepare(
-    `SELECT uid FROM mail_messages
-     WHERE folder_id = ? AND uid_validity = ? AND removed_at IS NULL ORDER BY uid`,
-  );
   const upsertEnvelope = db.prepare(
     `INSERT INTO mail_messages (id, account_id, folder_id, uid_validity, uid,
        thread_id, message_id, in_reply_to, refs, from_name, from_address,
@@ -500,9 +495,6 @@ export function createMailRepository(db: Database): MailRepository {
   const updateRemoved = db.prepare(
     `UPDATE mail_messages SET removed_at = ?
      WHERE id IN (SELECT value FROM json_each(?)) AND removed_at IS NULL`,
-  );
-  const selectFolderLive = db.prepare(
-    'SELECT id FROM mail_messages WHERE folder_id = ? AND removed_at IS NULL',
   );
   const pruneRemoved = db.prepare(
     `DELETE FROM mail_messages
@@ -816,11 +808,6 @@ export function createMailRepository(db: Database): MailRepository {
       }));
     },
 
-    liveUids(folderId, uidValidity) {
-      return (
-        selectLiveUids.all(folderId, uidValidity) as { uid: number }[]
-      ).map((r) => r.uid);
-    },
     putEnvelope(e) {
       upsertEnvelope.run(
         e.id,
@@ -882,12 +869,6 @@ export function createMailRepository(db: Database): MailRepository {
       ).map((r) => r.message_id);
     },
     markRemoved(ids, at) {
-      return removedIds(ids, at);
-    },
-    removeFolderMessages(folderId, at) {
-      const ids = (selectFolderLive.all(folderId) as { id: string }[]).map(
-        (r) => r.id,
-      );
       return removedIds(ids, at);
     },
     prune(accountId, skippedBefore) {

@@ -2235,7 +2235,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'nav.mail': {
     host: 'window',
     title: 'Mail',
-    palette: { section: 'go', keywords: 'email imap threads conversations' },
+    palette: { section: 'go', keywords: 'email gmail threads conversations' },
   },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },

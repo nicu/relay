@@ -194,7 +194,7 @@ export const isSuggestedLink = (link: MailLink) => link.state === 'suggested';
 export interface MailAttachment {
   name: string;
   size: number;
-  /** The body part that holds it (IMAP's `1.2`, Gmail's part id). */
+  /** The body part that holds it (Gmail's part id). */
   part: string;
 }
 

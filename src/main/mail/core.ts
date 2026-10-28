@@ -2,7 +2,7 @@
 // envelope stored in its thread, the user's replies kept when they answer
 // a tracked thread, intake rules deciding which messages are read, bodies
 // handed to the analyzer, and bodies let go when rules change. A provider
-// (gmail/sync.ts, the unused imap sync.ts) reads the server and feeds it.
+// (gmail/sync.ts) reads the server and feeds it.
 
 import type { DevLog } from '../core/dev-log';
 import { randomUUID } from 'node:crypto';
@@ -53,7 +53,7 @@ export interface MailEnvelope {
   /** The Date header, else when the server got it. */
   date: number;
   size?: number;
-  /** The server's thread id: Gmail's, IMAP's X-GM-THRID or THREADID. */
+  /** The server's thread id: Gmail's. */
   threadId?: string;
 }
 

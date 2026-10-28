@@ -1,6 +1,6 @@
 // What Gmail's answers mean to the sync core, pure: labels as folders, a
 // message's metadata as an envelope (its headers decoded by postal-mime),
-// a message's parts as its text (body.ts, as IMAP's were), and a page of
+// a message's parts as its text (body.ts), and a page of
 // history as the messages it touched.
 
 import PostalMime, { type Address } from 'postal-mime';
@@ -136,7 +136,7 @@ function parameters(value: string | undefined): Record<string, string> {
   return params;
 }
 
-/** Gmail's part tree as the body structure body.ts reads (IMAP's shape). */
+/** Gmail's part tree as the body structure body.ts reads. */
 function structureOf(part: GmailPart): StructureNode {
   const disposition = headerOf(part, 'content-disposition');
   return {

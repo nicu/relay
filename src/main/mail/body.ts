@@ -7,7 +7,7 @@ import PostalMime from 'postal-mime';
 import type { MailAttachment } from '../../shared/mail';
 import { htmlToText } from './html-text';
 
-/** The body structure as imapflow gives it (`MessageStructureObject`). */
+/** A message's part tree (gmail/messages.ts makes it from Gmail's). */
 export interface StructureNode {
   part?: string;
   type: string;
@@ -20,7 +20,7 @@ export interface StructureNode {
 }
 
 export interface TextPart {
-  /** The IMAP part to fetch: `1.2`; `1` for a message of one part. */
+  /** The part to fetch: Gmail's part id. */
   part: string;
   html: boolean;
   /** Content-Type with its parameters, Content-Transfer-Encoding. */

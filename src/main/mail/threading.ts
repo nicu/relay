@@ -49,14 +49,6 @@ export function messageIdOf(value: string | undefined): string | undefined {
   return id || undefined;
 }
 
-/** The value of one header in a raw header block (folded lines unfolded). */
-export function headerValue(raw: string, name: string): string | undefined {
-  const lines = raw.replace(/\r?\n[ \t]+/g, ' ').split(/\r?\n/);
-  const wanted = `${name.toLowerCase()}:`;
-  const line = lines.find((l) => l.toLowerCase().startsWith(wanted));
-  return line?.slice(wanted.length).trim();
-}
-
 export interface ThreadCandidate {
   id: string;
   lastAt: number;

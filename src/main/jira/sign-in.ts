@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { generateAuthorizationUrl, getAccessibleResources } from 'jira.js';
 import type { JiraAccount, JiraSite } from '../../shared/jira-connection';
+import { createTokenSession } from '../oauth/token-session';
 import { listenForCallback } from './callback-server';
 import { createSurfaceClient, type JiraClient } from './client';
 import { JiraAuthError, toJiraAuthError } from './errors';
@@ -25,8 +26,6 @@ export const JIRA_SCOPES = [
 ];
 
 const SIGN_IN_TIMEOUT_MS = 10 * 60_000;
-/** An access token this close to expiring is refreshed before use. */
-const EXPIRY_MARGIN_MS = 60_000;
 
 /** Atlassian's token answer, passed through by the broker. */
 interface TokenResponse {
@@ -108,36 +107,30 @@ export function createOAuthSession(options: {
   onExpired?: (error: JiraAuthError) => void;
 }): OAuthSession {
   let refreshToken = options.refreshToken;
-  let current =
-    options.accessToken && options.expiresAt
-      ? { token: options.accessToken, expiresAt: options.expiresAt }
-      : null;
-  let refreshing: Promise<string> | null = null;
-
-  const refresh = async () => {
-    try {
-      const tokens = await broker('/refresh', { refresh_token: refreshToken });
-      refreshToken = tokens.refreshToken;
-      options.onRefreshToken(tokens.refreshToken);
-      current = { token: tokens.accessToken, expiresAt: tokens.expiresAt };
-      return tokens.accessToken;
-    } catch (error) {
-      const failure = toJiraAuthError(error);
-      if (failure.code === 'reauthorize') options.onExpired?.(failure);
-      throw failure;
-    }
-  };
-
-  return {
-    accessToken() {
-      if (current && current.expiresAt - EXPIRY_MARGIN_MS > Date.now())
-        return Promise.resolve(current.token);
-      refreshing ??= refresh().finally(() => {
-        refreshing = null;
-      });
-      return refreshing;
+  return createTokenSession({
+    ...(options.accessToken && options.expiresAt
+      ? {
+          current: {
+            token: options.accessToken,
+            expiresAt: options.expiresAt,
+          },
+        }
+      : {}),
+    refresh: async () => {
+      try {
+        const tokens = await broker('/refresh', {
+          refresh_token: refreshToken,
+        });
+        refreshToken = tokens.refreshToken;
+        options.onRefreshToken(tokens.refreshToken);
+        return { token: tokens.accessToken, expiresAt: tokens.expiresAt };
+      } catch (error) {
+        const failure = toJiraAuthError(error);
+        if (failure.code === 'reauthorize') options.onExpired?.(failure);
+        throw failure;
+      }
     },
-  };
+  });
 }
 
 /** A Jira Cloud REST v3 client for an OAuth session, through Atlassian's gateway. */

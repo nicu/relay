@@ -296,9 +296,9 @@ export function MailPageContainer() {
     body = (
       <MessagePresenter
         title="Mail isn’t connected"
-        detail="Relay reads the folders you pick, over TLS, and never changes your mailbox."
+        detail="Relay reads the Gmail labels you pick, read-only, and never changes your mailbox."
         action={{
-          label: 'Connect Mail…',
+          label: 'Sign In to Gmail…',
           onClick: () => void runCommand('settings.open', { section: 'mail' }),
         }}
       />

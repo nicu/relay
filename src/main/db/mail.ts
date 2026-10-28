@@ -24,13 +24,21 @@ import type {
 import type { ThreadCandidate, ThreadLookups } from '../mail/threading';
 import { transaction, type Database } from './database';
 
+/** Who reads an account: Gmail's API, or the IMAP client built first (unused). */
+export type MailAccountProvider = 'gmail' | 'imap';
+
 export interface MailAccountRow {
   id: string;
+  provider: MailAccountProvider;
+  /** IMAP's server and port; Gmail's API host and 443. */
   host: string;
   port: number;
+  /** The address (IMAP: the user name). */
   user: string;
   createdAt: number;
   backfilledAt: number | null;
+  /** Gmail: the mailbox's history id the next poll reads changes from. */
+  historyId: string | null;
 }
 
 export type MailFolderRole = 'watch' | 'sent' | 'off';
@@ -38,11 +46,15 @@ export type MailFolderRole = 'watch' | 'sent' | 'off';
 export interface MailFolderRow {
   id: string;
   accountId: string;
+  /** IMAP's folder path; Gmail's label name. */
   path: string;
   role: MailFolderRole;
   uidValidity: string | null;
+  /** IMAP's last UID read; for Gmail, the last number handed out (`nextUid`). */
   lastUid: number;
   syncedAt: number | null;
+  /** Gmail's label id (`INBOX`, `Label_12`); null for IMAP. */
+  labelId: string | null;
 }
 
 /** An envelope as read from the server, before it's stored. */
@@ -52,6 +64,8 @@ export interface EnvelopeInput {
   folderId: string;
   uidValidity: string;
   uid: number;
+  /** Gmail's message id; absent for IMAP. */
+  providerId?: string;
   threadId: string;
   messageId?: string;
   inReplyTo?: string;
@@ -110,6 +124,7 @@ interface MessageRow {
   folder_id: string;
   uid_validity: string;
   uid: number;
+  provider_id: string | null;
   thread_id: string;
   message_id: string | null;
   in_reply_to: string | null;
@@ -174,6 +189,7 @@ const toEnvelope = (row: MessageRow): StoredEnvelope => ({
   folderId: row.folder_id,
   uidValidity: row.uid_validity,
   uid: row.uid,
+  ...(row.provider_id ? { providerId: row.provider_id } : {}),
   threadId: row.thread_id,
   ...(row.message_id ? { messageId: row.message_id } : {}),
   ...(row.in_reply_to ? { inReplyTo: row.in_reply_to } : {}),
@@ -237,6 +253,8 @@ export interface MailRepository {
   account(): MailAccountRow | null;
   putAccount(row: MailAccountRow): void;
   setBackfilled(accountId: string, at: number): void;
+  /** Gmail: where the next poll reads changes from; null reads everything again. */
+  setHistoryId(accountId: string, historyId: string | null): void;
 
   folders(accountId: string): MailFolderRow[];
   putFolder(row: MailFolderRow): void;
@@ -245,6 +263,31 @@ export interface MailRepository {
     state: Pick<MailFolderRow, 'uidValidity' | 'lastUid' | 'syncedAt'>,
   ): void;
   folderStatus(accountId: string): MailFolderStatus[];
+  /** Gmail has no UIDs: the folder's next number for a message stored in it. */
+  nextUid(folderId: string): number;
+
+  /** A message by Gmail's id, removed or not. */
+  envelopeByProvider(
+    accountId: string,
+    providerId: string,
+  ): StoredEnvelope | null;
+  /** Live messages that have Gmail's id: where each is stored. */
+  liveByProvider(
+    accountId: string,
+  ): { id: string; providerId: string; folderId: string }[];
+  /**
+   * Moves a message to another folder (a label it still has), bringing it
+   * back if it was removed; `intake` as given, `pending` deciding it again.
+   */
+  relocate(
+    id: string,
+    folderId: string,
+    uid: number,
+    intake: MailIntake,
+    pickedBy: string | null,
+  ): void;
+  /** The oldest live message's date (epoch ms), null without one. */
+  oldestLive(accountId: string): number | null;
 
   /** UIDs stored for a folder under one UIDVALIDITY, not removed. */
   liveUids(folderId: string, uidValidity: string): number[];
@@ -356,26 +399,49 @@ export function createMailRepository(db: Database): MailRepository {
     'SELECT * FROM mail_accounts ORDER BY created_at LIMIT 1',
   );
   const upsertAccount = db.prepare(
-    `INSERT INTO mail_accounts (id, host, port, user, created_at, backfilled_at)
-     VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT (id) DO UPDATE SET host = excluded.host, port = excluded.port,
-       user = excluded.user`,
+    `INSERT INTO mail_accounts (id, provider, host, port, user, created_at,
+       backfilled_at, history_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET provider = excluded.provider,
+       host = excluded.host, port = excluded.port, user = excluded.user`,
   );
   const updateBackfilled = db.prepare(
     'UPDATE mail_accounts SET backfilled_at = ? WHERE id = ?',
+  );
+  const updateHistoryId = db.prepare(
+    'UPDATE mail_accounts SET history_id = ? WHERE id = ?',
   );
   const selectFolders = db.prepare(
     'SELECT * FROM mail_folders WHERE account_id = ? ORDER BY path',
   );
   const upsertFolder = db.prepare(
-    `INSERT INTO mail_folders (id, account_id, path, role, uid_validity, last_uid, synced_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO mail_folders (id, account_id, path, role, uid_validity, last_uid,
+       synced_at, label_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (account_id, path) DO UPDATE SET role = excluded.role,
        uid_validity = excluded.uid_validity, last_uid = excluded.last_uid,
-       synced_at = excluded.synced_at`,
+       synced_at = excluded.synced_at, label_id = excluded.label_id`,
   );
   const updateFolderState = db.prepare(
     'UPDATE mail_folders SET uid_validity = ?, last_uid = ?, synced_at = ? WHERE id = ?',
+  );
+  const bumpUid = db.prepare(
+    'UPDATE mail_folders SET last_uid = last_uid + 1 WHERE id = ? RETURNING last_uid',
+  );
+  const selectByProvider = db.prepare(
+    `${MESSAGE_SELECT} WHERE m.account_id = ? AND m.provider_id = ?`,
+  );
+  const selectLiveByProvider = db.prepare(
+    `SELECT id, provider_id, folder_id FROM mail_messages
+     WHERE account_id = ? AND provider_id IS NOT NULL AND removed_at IS NULL`,
+  );
+  const updateRelocate = db.prepare(
+    `UPDATE mail_messages SET folder_id = ?, uid = ?, removed_at = NULL,
+       intake = ?, picked_by = ? WHERE id = ?`,
+  );
+  const selectOldestLive = db.prepare(
+    `SELECT MIN(sent_at) AS at FROM mail_messages
+     WHERE account_id = ? AND removed_at IS NULL`,
   );
   const selectFolderStatus = db.prepare(
     `SELECT f.path, f.role, f.synced_at,
@@ -390,8 +456,9 @@ export function createMailRepository(db: Database): MailRepository {
   const upsertEnvelope = db.prepare(
     `INSERT INTO mail_messages (id, account_id, folder_id, uid_validity, uid,
        thread_id, message_id, in_reply_to, refs, from_name, from_address,
-       to_addrs, cc_addrs, subject, sent_at, size, intake, picked_by, removed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)
+       to_addrs, cc_addrs, subject, sent_at, size, intake, provider_id,
+       picked_by, removed_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)
      ON CONFLICT (folder_id, uid_validity, uid) DO UPDATE SET
        removed_at = NULL, intake = excluded.intake, picked_by = NULL`,
   );
@@ -618,36 +685,45 @@ export function createMailRepository(db: Database): MailRepository {
       const row = selectAccount.get() as
         | {
             id: string;
+            provider: string;
             host: string;
             port: number;
             user: string;
             created_at: number;
             backfilled_at: number | null;
+            history_id: string | null;
           }
         | undefined;
       return row
         ? {
             id: row.id,
+            provider: row.provider === 'gmail' ? 'gmail' : 'imap',
             host: row.host,
             port: row.port,
             user: row.user,
             createdAt: row.created_at,
             backfilledAt: row.backfilled_at,
+            historyId: row.history_id,
           }
         : null;
     },
     putAccount(row) {
       upsertAccount.run(
         row.id,
+        row.provider,
         row.host,
         row.port,
         row.user,
         row.createdAt,
         row.backfilledAt,
+        row.historyId,
       );
     },
     setBackfilled(accountId, at) {
       updateBackfilled.run(at, accountId);
+    },
+    setHistoryId(accountId, historyId) {
+      updateHistoryId.run(historyId, accountId);
     },
 
     folders(accountId) {
@@ -660,6 +736,7 @@ export function createMailRepository(db: Database): MailRepository {
           uid_validity: string | null;
           last_uid: number;
           synced_at: number | null;
+          label_id: string | null;
         }[]
       ).map((row) => ({
         id: row.id,
@@ -669,6 +746,7 @@ export function createMailRepository(db: Database): MailRepository {
         uidValidity: row.uid_validity,
         lastUid: row.last_uid,
         syncedAt: row.synced_at,
+        labelId: row.label_id,
       }));
     },
     putFolder(row) {
@@ -680,6 +758,38 @@ export function createMailRepository(db: Database): MailRepository {
         row.uidValidity,
         row.lastUid,
         row.syncedAt,
+        row.labelId,
+      );
+    },
+    nextUid(folderId) {
+      return (bumpUid.get(folderId) as { last_uid: number }).last_uid;
+    },
+    envelopeByProvider(accountId, providerId) {
+      const row = selectByProvider.get(accountId, providerId) as
+        | MessageRow
+        | undefined;
+      return row ? toEnvelope(row) : null;
+    },
+    liveByProvider(accountId) {
+      return (
+        selectLiveByProvider.all(accountId) as {
+          id: string;
+          provider_id: string;
+          folder_id: string;
+        }[]
+      ).map((r) => ({
+        id: r.id,
+        providerId: r.provider_id,
+        folderId: r.folder_id,
+      }));
+    },
+    relocate(id, folderId, uid, intake, pickedBy) {
+      updateRelocate.run(folderId, uid, intake, pickedBy, id);
+    },
+    oldestLive(accountId) {
+      return (
+        (selectOldestLive.get(accountId) as { at: number | null } | undefined)
+          ?.at ?? null
       );
     },
     setFolderState(id, state) {
@@ -730,6 +840,7 @@ export function createMailRepository(db: Database): MailRepository {
         e.sentAt,
         e.size ?? null,
         e.intake,
+        e.providerId ?? null,
       );
     },
     envelopeAt(folderId, uidValidity, uid) {

@@ -1,16 +1,18 @@
-// Mail (docs/plans/email.md): one IMAP account, read-only. The account is
-// tested and saved by `mail.connect` (the app password in the keychain, the
-// rest as preference `mail`), read by MailSync (mail/sync.ts) while the app
-// runs, and wholly forgotten by `mail.disconnect`. Store `mail.status` says
-// how it goes; the `mail` topic tells windows when threads change. Intake
-// rules are decided again whenever the rules change.
+// Mail (docs/plans/email.md): one Gmail account, read-only by its
+// credential (`gmail.readonly`). `mail.signIn` signs in through the system
+// browser (mail/gmail/oauth.ts) and keeps the refresh token in the
+// keychain, the rest as preference `mail`; GmailSync (mail/gmail/sync.ts)
+// reads it while the app runs, on the Poller's times (mail/poll.ts);
+// `mail.disconnect` revokes the sign-in and forgets everything. Store
+// `mail.status` says how it goes; the `mail` topic tells windows when
+// threads change. Intake rules are decided again whenever the rules change.
 //
 // The analyzer (docs/plans/text-analysis.md) plugs in through the service
 // this returns: `onMailStored` after each picked message's body is stored,
 // `onMailDropped` when messages lose it.
 
 import { randomUUID } from 'node:crypto';
-import { powerMonitor } from 'electron';
+import { app, BrowserWindow, powerMonitor } from 'electron';
 import { topics } from '../../shared/data/topics';
 import {
   DEFAULT_MAIL_SETTINGS,
@@ -20,14 +22,22 @@ import {
   type MailStatus,
 } from '../../shared/mail';
 import type { AppContext } from '../core/context';
-import {
-  createMailRepository,
-  type MailAccountRow,
-  type MailRepository,
-} from '../db/mail';
+import { createMailRepository, type MailRepository } from '../db/mail';
 import type { RulesRepository } from '../db/rules';
-import { connectionError, testAccount } from '../mail/imap';
-import { MailSync, type MailSetup, type MailStoredInfo } from '../mail/sync';
+import { MailCore, type MailStoredInfo } from '../mail/core';
+import { createGmailApi, type GmailApi } from '../mail/gmail/api';
+import {
+  domainRefusal,
+  googleClient,
+  GoogleSignInExpired,
+  refreshAccess,
+  revokeToken,
+  startGoogleSignIn,
+  type GoogleClient,
+  type GoogleSignIn,
+} from '../mail/gmail/oauth';
+import { GmailSync } from '../mail/gmail/sync';
+import { createTokenSession, type AccessToken } from '../oauth/token-session';
 import { intakeRules } from '../rules/intake';
 import type { SyncEngine } from '../sync/engine';
 
@@ -52,9 +62,10 @@ export interface MailService {
   repository: MailRepository;
 }
 
-/** `ana@fastmail.com`, else `ana@imap.example.com`. */
-const accountLabel = (account: Pick<MailAccountRow, 'user' | 'host'>) =>
-  account.user.includes('@') ? account.user : `${account.user}@${account.host}`;
+const GMAIL_HOST = 'gmail.googleapis.com';
+const SIGN_IN_AGAIN = 'Sign in to Gmail again';
+const NO_CLIENT =
+  'Gmail sign-in isn’t set up: an admin of your Google Workspace has to create Relay’s OAuth client first (Settings › Mail › Advanced).';
 
 export function registerMail(
   context: AppContext,
@@ -68,27 +79,58 @@ export function registerMail(
   const mailSettings = () => stores.get('app.preferences').mail;
   const saveSettings = (value: MailSettings) =>
     commands.run('settings.set', { key: 'mail', value }, null);
+  const clientOf = () => googleClient(mailSettings());
 
-  const initial = repo.account();
+  /** The Gmail account; an IMAP build's is only replaced or forgotten. */
+  const gmailAccount = () => {
+    const account = repo.account();
+    return account?.provider === 'gmail' ? account : null;
+  };
+
+  const initial = gmailAccount();
   stores.define('mail.status', {
     ...NO_MAIL_STATUS,
+    client: clientOf().source,
     ...(initial
       ? {
-          account: accountLabel(initial),
+          account: initial.user,
           folders: repo.folderStatus(initial.id),
+          ...(secrets.get('mail.refreshToken')
+            ? {}
+            : { signInAgain: true, error: SIGN_IN_AGAIN }),
         }
       : {}),
   });
   const update = (change: Partial<MailStatus>) =>
     stores.set('mail.status', { ...stores.get('mail.status'), ...change });
 
-  /** The account as stored, with its password; null until connected. */
-  const setup = (): MailSetup | null => {
-    const account = repo.account();
-    const password = account ? secrets.get('mail.password') : null;
-    return account && password
-      ? { account, settings: mailSettings(), password }
-      : null;
+  // The access token lives here only, in memory; the refresh token in the
+  // keychain. One session for the client that signed in.
+  let session: { client: GoogleClient; api: GmailApi } | null = null;
+  const sessionFor = (
+    client: GoogleClient,
+    refreshToken: string,
+    current?: AccessToken,
+  ) => {
+    const tokens = createTokenSession({
+      ...(current ? { current } : {}),
+      refresh: async () => {
+        const next = await refreshAccess({ client, refreshToken });
+        // Google doesn't rotate it today; kept if it ever does.
+        if (next.refreshToken)
+          secrets.set('mail.refreshToken', next.refreshToken);
+        return next;
+      },
+    });
+    return { client, api: createGmailApi({ session: tokens }) };
+  };
+  const api = (): GmailApi | null => {
+    const { client } = clientOf();
+    const refreshToken = secrets.get('mail.refreshToken');
+    if (!client || !refreshToken || !gmailAccount()) return null;
+    if (session?.client.id !== client.id)
+      session = sessionFor(client, refreshToken);
+    return session.api;
   };
 
   const changed = () => deps.sync.changed([topics.mail()]);
@@ -96,12 +138,10 @@ export function registerMail(
     for (const hook of droppedHooks) hook(ids);
   };
 
-  const mail = new MailSync({
+  const core = new MailCore({
     db,
     repo,
-    setup,
     rules: () => intakeRules(deps.rules.list()),
-    status: update,
     changed,
     stored: (id, info) => {
       for (const hook of storedHooks) hook(id, info);
@@ -109,71 +149,179 @@ export function registerMail(
     dropped,
   });
 
-  /** Everything mail stored here, and the password. */
+  const mail = new GmailSync({
+    db,
+    repo,
+    core,
+    setup: () => {
+      const account = gmailAccount();
+      return account ? { account, settings: mailSettings() } : null;
+    },
+    api,
+    status: update,
+    focused: () => BrowserWindow.getFocusedWindow() !== null,
+    // The refresh token is dead: it goes; everything stored stays.
+    expired: () => {
+      session = null;
+      secrets.delete('mail.refreshToken');
+      update({
+        connected: false,
+        syncing: false,
+        signInAgain: true,
+        error: SIGN_IN_AGAIN,
+      });
+    },
+  });
+
+  /** Everything mail stored here, and the tokens. */
   const forget = async () => {
     await mail.stop();
     const ids = repo.bodyIds();
     if (ids.length > 0) dropped(ids);
     repo.clear();
+    secrets.delete('mail.refreshToken');
+    // Left by the IMAP build, if it ran here.
     secrets.delete('mail.password');
-    stores.set('mail.status', NO_MAIL_STATUS);
+    session = null;
+    stores.set('mail.status', { ...NO_MAIL_STATUS, client: clientOf().source });
     changed();
   };
 
-  commands.handle('mail.connect', async (params) => {
-    const settings = normalizeMailSettings({
-      ...mailSettings(),
-      ...params,
-      port: params.port ?? DEFAULT_MAIL_SETTINGS.port,
-    });
-    const password = typeof params.password === 'string' ? params.password : '';
-    if (!settings.host || !settings.user || !password) {
-      throw new Error('Give the server, the user name and the app password.');
-    }
-    const account = {
-      host: settings.host,
-      port: settings.port,
-      user: settings.user,
-    };
-    let serverFolders;
+  // The browser sign-in: Google's consent page, then back on a loopback
+  // port, the code exchanged with its PKCE verifier.
+  let signIn: GoogleSignIn | null = null;
+  let attempt = 0;
+  const stopSignIn = () => {
+    signIn?.cancel();
+    signIn = null;
+  };
+
+  commands.handle('mail.signIn', async (params) => {
+    const { client, domain } = clientOf();
+    if (!client) throw new Error(NO_CLIENT);
+    stopSignIn();
+    const current = ++attempt;
+    update({ signingIn: true, error: undefined });
     try {
-      serverFolders = await testAccount(account, password);
-    } catch (error) {
-      throw new Error(connectionError(error, account));
+      const existing = repo.account();
+      signIn = await startGoogleSignIn({
+        client,
+        ...(existing?.provider === 'gmail' ? { loginHint: existing.user } : {}),
+        ...(domain ? { domain } : {}),
+      });
+      await commands.run('app.openExternal', { url: signIn.url });
+      const tokens = await signIn.result;
+      signIn = null;
+      if (current !== attempt) return;
+      const fresh = sessionFor(client, tokens.refreshToken, tokens);
+      const profile = await fresh.api.profile();
+      const address = profile.emailAddress.trim().toLowerCase();
+      const refusal = domainRefusal(address, domain);
+      if (refusal) {
+        await revokeToken(tokens.refreshToken);
+        throw new Error(refusal);
+      }
+      const same = existing?.provider === 'gmail' && existing.user === address;
+      // Another mailbox (or the IMAP build's): what it left goes first.
+      if (existing && !same) {
+        const old = secrets.get('mail.refreshToken');
+        if (old) await revokeToken(old);
+        await forget();
+      } else {
+        await mail.stop();
+      }
+      secrets.set('mail.refreshToken', tokens.refreshToken);
+      session = fresh;
+      repo.putAccount({
+        id: same ? existing.id : randomUUID(),
+        provider: 'gmail',
+        host: GMAIL_HOST,
+        port: 443,
+        user: address,
+        createdAt: same ? existing.createdAt : Date.now(),
+        backfilledAt: same ? existing.backfilledAt : null,
+        historyId: same ? existing.historyId : null,
+      });
+      await saveSettings(
+        normalizeMailSettings({
+          ...mailSettings(),
+          account: address,
+          ...(params?.backfillDays
+            ? { backfillDays: params.backfillDays }
+            : {}),
+        }),
+      );
+      update({
+        account: address,
+        error: undefined,
+        signingIn: false,
+        signInAgain: false,
+        folders: repo.folderStatus(repo.account()?.id ?? ''),
+      });
+      mail.start();
+    } catch (thrown) {
+      signIn = null;
+      if (current !== attempt) return;
+      const message =
+        thrown instanceof GoogleSignInExpired
+          ? 'Google refused the sign-in. Try again.'
+          : thrown instanceof Error
+            ? thrown.message
+            : String(thrown);
+      const cancelled = message === 'Sign-in was cancelled.';
+      update({ signingIn: false, error: cancelled ? undefined : message });
+      if (!cancelled) throw new Error(message);
     }
-    const existing = repo.account();
-    const same =
-      existing?.host === account.host && existing.user === account.user;
-    // Another mailbox: what the last one left goes first.
-    if (existing && !same) await forget();
-    else await mail.stop();
-    secrets.set('mail.password', password);
-    repo.putAccount({
-      id: same ? existing.id : randomUUID(),
-      ...account,
-      createdAt: same ? existing.createdAt : Date.now(),
-      backfilledAt: same ? existing.backfilledAt : null,
-    });
-    await saveSettings(settings);
-    update({
-      account: accountLabel(account),
-      error: undefined,
-      folders: repo.folderStatus(repo.account()?.id ?? ''),
-    });
-    mail.start();
-    return { folders: serverFolders };
+  });
+
+  commands.handle('mail.cancelSignIn', () => {
+    attempt++;
+    stopSignIn();
+    update({ signingIn: false });
   });
 
   commands.handle('mail.disconnect', async () => {
+    await mail.stop();
+    // Revoked first, so the grant is gone at Google too; offline, the
+    // local copy still goes and the grant expires unused.
+    const token = secrets.get('mail.refreshToken');
+    if (token && !(await revokeToken(token))) {
+      console.warn('[mail] couldn’t reach Google to revoke the sign-in');
+    }
     await forget();
-    await saveSettings(DEFAULT_MAIL_SETTINGS);
+    const { clientId, clientSecret } = mailSettings();
+    await saveSettings({ ...DEFAULT_MAIL_SETTINGS, clientId, clientSecret });
   });
 
   commands.handle('mail.sync', () => mail.syncNow());
 
   // Saving them reads them again (below): roles come from the settings.
   commands.handle('mail.setFolders', async ({ folders }) => {
-    await saveSettings(normalizeMailSettings({ ...mailSettings(), folders }));
+    await saveSettings(
+      normalizeMailSettings({ ...mailSettings(), labels: folders }),
+    );
+  });
+
+  commands.handle('mail.setBackfillDays', async ({ days }) => {
+    await saveSettings(
+      normalizeMailSettings({ ...mailSettings(), backfillDays: days }),
+    );
+  });
+
+  // Another client can't refresh the last one's sign-in: sign in again.
+  commands.handle('mail.setClient', async ({ clientId, clientSecret }) => {
+    const before = clientOf().client?.id;
+    await saveSettings(
+      normalizeMailSettings({ ...mailSettings(), clientId, clientSecret }),
+    );
+    const after = clientOf();
+    update({ client: after.source });
+    if (gmailAccount() && after.client?.id !== before) {
+      await mail.stop();
+      session = null;
+      secrets.delete('mail.refreshToken');
+      update({ signInAgain: true, error: SIGN_IN_AGAIN });
+    }
   });
 
   commands.handle('mail.listFolders', () => mail.serverFolders());
@@ -182,20 +330,23 @@ export function registerMail(
   deps.sync.onChanged((changedTopics) => {
     if (changedTopics.includes(topics.rules())) void mail.rulesChanged();
   });
-  // Folders changed (mail.setFolders, Settings › Reset): read them again.
-  let folders = JSON.stringify(mailSettings().folders);
+  // Labels changed (mail.setFolders, Settings › Reset): read them again.
+  let labels = JSON.stringify(mailSettings().labels);
   stores.subscribe((id) => {
     if (id !== 'app.preferences') return;
-    const next = JSON.stringify(mailSettings().folders);
-    if (next === folders) return;
-    folders = next;
+    const next = JSON.stringify(mailSettings().labels);
+    if (next === labels) return;
+    labels = next;
     void mail.syncNow();
   });
-  // Back online, or awake: reconnect now rather than after the pause.
+  // Back online, or awake: read now rather than at the next interval.
   deps.sync.onOnline(() => mail.retryNow());
   powerMonitor.on('resume', () => mail.retryNow());
+  // Every 2 minutes with a window in front, every 5 without.
+  app.on('browser-window-focus', () => mail.focusChanged());
+  app.on('browser-window-blur', () => mail.focusChanged());
 
-  if (setup()) mail.start();
+  if (gmailAccount() && api()) mail.start();
 
   return {
     onMailStored(hook) {

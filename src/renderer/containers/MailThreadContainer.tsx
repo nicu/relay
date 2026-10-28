@@ -306,7 +306,7 @@ function MailThreadBody({ thread }: { thread: MailThreadDetail }) {
           {thread.removed ? (
             <MessagePresenter
               title="Message no longer available"
-              detail="It was deleted or moved out of the watched folders; its links stay."
+              detail="It was deleted or is under no watched label now; its links stay."
             />
           ) : (
             <ThreadListContainer label="Messages" rows={rows} outerScroll />

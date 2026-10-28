@@ -28,7 +28,9 @@ export type SecretName =
   | 'assistant.apiKey'
   /** The calendar feed's private URL: whoever has it reads the calendar. */
   | 'calendar.feedUrl'
-  /** The mail account's app password (IMAP, docs/plans/email.md). */
+  /** Gmail's OAuth refresh token (`gmail.readonly`, docs/plans/email.md). */
+  | 'mail.refreshToken'
+  /** The IMAP build's app password: only ever deleted now. */
   | 'mail.password';
 
 export interface Secrets {

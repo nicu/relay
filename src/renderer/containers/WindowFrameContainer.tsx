@@ -66,6 +66,7 @@ import { NewIssueContainer, type NewIssueRequest } from './NewIssueContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { MailPageContainer } from './MailPageContainer';
+import { LogEntryPanelContainer } from './LogEntryPanelContainer';
 import { MailThreadContainer } from './MailThreadContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssuePageContainer } from './IssuePageContainer';
@@ -243,7 +244,8 @@ export function WindowFrameContainer() {
     navigation.activeId === 'rules' ||
     navigation.activeId === 'assistant' ||
     navigation.activeId === 'recipes' ||
-    navigation.activeId === 'mail'
+    navigation.activeId === 'mail' ||
+    navigation.activeId === 'logs'
       ? 'detail'
       : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');
@@ -586,6 +588,8 @@ export function WindowFrameContainer() {
             <RecipeEditorContainer />
           ) : navigation.activeId === 'mail' ? (
             <MailThreadContainer />
+          ) : logsPage && logsOn ? (
+            <LogEntryPanelContainer />
           ) : (
             <PlaceholderPresenter
               lines={INSPECTOR_PLACEHOLDER}

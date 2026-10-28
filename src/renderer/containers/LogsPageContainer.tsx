@@ -37,6 +37,7 @@ import {
   shownEntries,
   type LogNode,
 } from '../view/logsShape';
+import { setLogsCursor } from '../hooks/useLogsCursor';
 import { KeyHintsContainer } from './KeyHintsContainer';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
 
@@ -239,7 +240,12 @@ export function LogsPageContainer() {
       multiple={false}
       label="Logs"
       selection={selected}
-      onSelectionChange={setSelected}
+      onSelectionChange={(keys) => {
+        setSelected(keys);
+        // One entry picked: the side panel shows it.
+        const picked = keys.size === 1 ? byKey.get([...keys][0]) : undefined;
+        if (picked) setLogsCursor({ current: picked.id });
+      }}
       onActivate={([key]) => {
         const entry = byKey.get(key);
         if (!entry || entry.data === undefined) return;

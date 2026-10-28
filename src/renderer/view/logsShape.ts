@@ -62,8 +62,9 @@ export function shownEntries(
 }
 
 /**
- * The Logs tree: by scope (the most recently written first, each newest
- * first), or the entries alone; an entry with data unfolds into its lines.
+ * The Logs tree: by scope (by name, so groups stay put as entries come in;
+ * each newest first), or the entries alone; an entry with data unfolds into
+ * its lines.
  */
 export function logTree(
   entries: readonly LogEntry[],
@@ -76,11 +77,13 @@ export function logTree(
     if (list) list.push(entry);
     else byScope.set(entry.scope, [entry]);
   }
-  return [...byScope].map(([scope, list]) => ({
-    key: scopeKey(scope),
-    item: { kind: 'scope', scope, count: list.length },
-    children: list.map((e) => entryNode(e, false)),
-  }));
+  return [...byScope]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([scope, list]) => ({
+      key: scopeKey(scope),
+      item: { kind: 'scope', scope, count: list.length },
+      children: list.map((e) => entryNode(e, false)),
+    }));
 }
 
 /** Every scope written to, by name. */

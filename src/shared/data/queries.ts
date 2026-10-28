@@ -4,6 +4,7 @@
 
 import type { Activity } from '../activity';
 import type { TurnTiming } from '../assistant';
+import type { AnalyzerInput, AnalyzerPreview } from '../analyzer';
 import type { EditableField } from './mutations';
 import type { SyncMarkers } from './outbox';
 import type { Inbox, InboxEvent } from './inbox';
@@ -184,6 +185,12 @@ export interface QueryMap {
    */
   issueFieldAssistant: Spec<{ key: string }, IssueFieldAssistant>;
 
+  /**
+   * Develop › Analyzer: a pasted text read as the analyzer would read it,
+   * with the vocabulary and similar issues, kept nowhere.
+   */
+  analyzerPreview: Spec<AnalyzerInput, AnalyzerPreview>;
+
   // Mail (docs/plans/email.md; local only)
   /** Threads with a message intake picked (or a link), newest first. */
   mailThreads: Spec<Record<string, never>, MailThreadSummary[]>;
@@ -347,6 +354,7 @@ export const QUERY_TOPICS: {
   issueRichFields: ({ key }) => topics.issue(key),
   richTextFields: () => topics.settings(),
   issueFieldAssistant: () => topics.conversations(),
+  analyzerPreview: () => topics.search(),
   mailThreads: () => topics.mail(),
   mailThread: () => topics.mail(),
   mailIntakePreview: () => topics.mail(),

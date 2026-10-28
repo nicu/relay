@@ -82,6 +82,7 @@ export type CoreQueries = Omit<
   | MailQueryName
   | 'mailThreadFacts'
   | 'mailMessageFacts'
+  | 'analyzerPreview'
   | 'activity'
   | 'worklogDrafts'
   | 'worklogDraftsStatus'

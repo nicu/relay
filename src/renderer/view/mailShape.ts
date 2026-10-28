@@ -174,11 +174,15 @@ export function messageRuns(message: MailMessage): MailTextRun[] {
   const raw = message.text ?? '';
   const analysis = message.analysis;
   if (!analysis) return raw ? [{ text: raw }] : [];
-  return markRuns(
-    clean(raw).text,
+  return analysisRuns(clean(raw).text, analysis);
+}
+
+/** Cleaned text in runs, the analysis's evidence in the body marked. */
+export const analysisRuns = (cleaned: string, analysis: Analysis) =>
+  markRuns(
+    cleaned,
     marksOf(analysis).filter((span) => !span.inSubject),
   );
-}
 
 /**
  * The thread's subject in runs, marked with the evidence each message's

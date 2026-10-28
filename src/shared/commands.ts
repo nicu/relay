@@ -1068,6 +1068,8 @@ export interface CommandMap {
   'logs.setLevel': Spec<{ level: LogLevel }>;
   /** Hides or shows one scope's entries. */
   'logs.toggleScope': Spec<{ scope: string }>;
+  /** Develop › Analyzer: paste a text, see how the analyzer reads it. */
+  'nav.analyzer': Spec;
 }
 
 /** One rule of an import file, against the current list. */
@@ -2557,6 +2559,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Logs',
     palette: { section: 'go', keywords: 'debug develop console' },
   },
+  'nav.analyzer': {
+    host: 'window',
+    title: 'Analyzer',
+    palette: {
+      section: 'go',
+      keywords: 'debug develop analysis parse intent action mail playground',
+    },
+  },
   'logs.clear': {
     host: 'main',
     title: 'Clear Logs',
@@ -2624,9 +2634,10 @@ export function needsAssistant(id: CommandId): boolean {
 }
 
 /**
- * The Logs page's commands: only in development builds (store `dev.logs`
- * `enabled`); elsewhere no palette, menu, shortcut or click runs them.
+ * The Logs and Analyzer pages' commands: only in development builds (store
+ * `dev.logs` `enabled`); elsewhere no palette, menu, shortcut or click runs
+ * them.
  */
 export function needsDevelop(id: CommandId): boolean {
-  return id === 'nav.logs' || id.startsWith('logs.');
+  return id === 'nav.logs' || id === 'nav.analyzer' || id.startsWith('logs.');
 }

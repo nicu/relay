@@ -14,6 +14,7 @@ const NAV_ITEMS: NavListItem[] = [
   { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
   // Development builds only (store `dev.logs`).
   { id: 'logs', label: 'Logs', icon: 'list' },
+  { id: 'analyzer', label: 'Analyzer', icon: 'search' },
 ];
 
 interface History {

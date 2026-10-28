@@ -151,6 +151,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'assistant.moveToSidebar': 'Mod+Shift+A',
   // Development builds' Logs page.
   'nav.logs': 'Mod+Alt+Shift+L',
+  'nav.analyzer': 'Mod+Alt+Shift+A',
   'logs.clear': 'Mod+Shift+K',
 };
 

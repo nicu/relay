@@ -128,3 +128,8 @@ interface Span {
 - **Content hash** covers the user's side of the input too (sent time, zone, names, how it was addressed), so a change there redoes the analysis. The **vocabulary hash** covers keys, host and names, not word counts; the vocabulary is rebuilt at most once a minute after issues change.
 - **Tier 3** evidence has no place in the text (`start` = `end` = 0); its text is the words searched. It runs for mail only.
 - **Comments** are analysed when a sync first stores them; ones stored before aren't. Their analyses go when their events are pruned.
+
+## As built: Develop › Analyzer
+
+- A development-only page (`analyzer`, `nav.analyzer` ⌥⇧⌘A, Develop › Analyzer, ⌘K) for checking and tuning the analyzer on real wording: paste a mail, a comment or a description (Read as), its subject or summary, and the text. The main area shows what the analyzer read once cleaned, its evidence marked as the Mail page marks it (`analysisRuns`); the side panel lists each signal with its score and the words behind it, the due date and every date found, keywords, main ideas, references by tier with their score, what cleaning did, the vocabulary matched against, and the whole `Analysis` as JSON.
+- Query `analyzerPreview` (data/analyzer-queries.ts) runs `service.preview`: `analyze` with the current vocabulary and tier 3, stored nowhere, no Gmail call; it refuses outside development builds. Dates resolve against the hour the page opened. The text lives in the window while the app runs (a sample mail to start).

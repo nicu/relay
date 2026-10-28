@@ -66,6 +66,8 @@ import { NewIssueContainer, type NewIssueRequest } from './NewIssueContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { MailPageContainer } from './MailPageContainer';
+import { AnalyzerPageContainer } from './AnalyzerPageContainer';
+import { AnalyzerPanelContainer } from './AnalyzerPanelContainer';
 import { LogEntryPanelContainer } from './LogEntryPanelContainer';
 import { MailThreadContainer } from './MailThreadContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
@@ -245,7 +247,8 @@ export function WindowFrameContainer() {
     navigation.activeId === 'assistant' ||
     navigation.activeId === 'recipes' ||
     navigation.activeId === 'mail' ||
-    navigation.activeId === 'logs'
+    navigation.activeId === 'logs' ||
+    navigation.activeId === 'analyzer'
       ? 'detail'
       : 'panel';
   const inspectorDefault = useTokenPx('--inspector-w');
@@ -304,6 +307,7 @@ export function WindowFrameContainer() {
     setInspectorOpen(true);
   });
   useCommandHandler('nav.logs', () => navigation.go('logs'));
+  useCommandHandler('nav.analyzer', () => navigation.go('analyzer'));
   useAssistantCommands(
     () => navigation.go('assistant'),
     navigation.activeId === 'assistant',
@@ -363,12 +367,14 @@ export function WindowFrameContainer() {
   useEffect(() => {
     if (!assistantOn && assistantPage) navigation.go('needs-me');
   }, [assistantOn, assistantPage, navigation]);
-  // Logs only in development builds (a place restored in a packaged one).
+  // Logs and the Analyzer only in development builds (a place restored in
+  // a packaged one).
   const logsOn = useStore('dev.logs').enabled;
   const logsPage = navigation.activeId === 'logs';
+  const analyzerPage = navigation.activeId === 'analyzer';
   useEffect(() => {
-    if (!logsOn && logsPage) navigation.go('needs-me');
-  }, [logsOn, logsPage, navigation]);
+    if (!logsOn && (logsPage || analyzerPage)) navigation.go('needs-me');
+  }, [logsOn, logsPage, analyzerPage, navigation]);
 
   // Inbox counts what's new for you (its unread); My work, everything open
   // on your plate.
@@ -383,7 +389,7 @@ export function WindowFrameContainer() {
       (item) =>
         (assistantOn || (item.id !== 'assistant' && item.id !== 'recipes')) &&
         (mailOn || item.id !== 'mail') &&
-        (logsOn || item.id !== 'logs'),
+        (logsOn || (item.id !== 'logs' && item.id !== 'analyzer')),
     )
     .map((item) =>
       item.id === 'needs-me'
@@ -485,6 +491,8 @@ export function WindowFrameContainer() {
     main = <MailPageContainer />;
   } else if (logsPage && logsOn) {
     main = <LogsPageContainer />;
+  } else if (analyzerPage && logsOn) {
+    main = <AnalyzerPageContainer />;
   } else if (pageIssue) {
     main = <IssuePageContainer issueKey={pageIssue} />;
   } else {
@@ -590,6 +598,8 @@ export function WindowFrameContainer() {
             <MailThreadContainer />
           ) : logsPage && logsOn ? (
             <LogEntryPanelContainer />
+          ) : analyzerPage && logsOn ? (
+            <AnalyzerPanelContainer />
           ) : (
             <PlaceholderPresenter
               lines={INSPECTOR_PLACEHOLDER}

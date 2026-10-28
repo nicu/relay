@@ -48,6 +48,7 @@ import { registerMail } from './main/features/mail';
 import { registerAnalysis } from './main/features/analysis';
 import { registerMailAnalysis } from './main/features/mail-analysis';
 import { createMailFactsQueries } from './main/data/mail-facts';
+import { createAnalyzerQueries } from './main/data/analyzer-queries';
 import { createMailQueries } from './main/data/mail-queries';
 import { modelQueries } from './main/data/model-queries';
 import { registerDevLogs } from './main/features/dev-logs';
@@ -264,6 +265,10 @@ function startApp() {
       }),
       ...createMailQueries({ mail: mail.repository, rules: inbox.rules }),
       ...createMailFactsQueries({ mail: mail.repository }),
+      ...createAnalyzerQueries({
+        analysis,
+        enabled: context.stores.get('dev.logs').enabled,
+      }),
     };
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
     // What a model may read: no mail's words, only its facts.

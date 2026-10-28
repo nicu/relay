@@ -351,6 +351,7 @@ export function installAppMenu(
               submenu: [
                 item('nav.logs', undefined),
                 item('logs.clear', undefined),
+                item('nav.analyzer', undefined),
                 { type: 'separator' as const },
                 {
                   label: 'Window Frame',

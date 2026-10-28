@@ -179,6 +179,10 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
       });
       return analysis;
     },
+    /** A text read now and kept nowhere (Develop › Analyzer). */
+    preview(input: AnalysisInput, options: AnalyseOptions = {}): Analysis {
+      return withSimilar(analyze(input, current()), options);
+    },
     get: (kind: AnalysisSource, id: string) =>
       deps.analyses.get(kind, id)?.analysis ?? null,
     many: (kind: AnalysisSource, ids: readonly string[]) =>

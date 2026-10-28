@@ -95,6 +95,7 @@ export {
   ProseItem,
   ProseLink,
   ProseList,
+  ProseMark,
   ProseMention,
   ProseParagraph,
   ProseQuote,

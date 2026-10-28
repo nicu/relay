@@ -12,6 +12,9 @@ import {
 import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useIssueDetails } from '../data/useIssueDetails';
+import { useIssueMailThreads } from '../data/useMail';
+import { addressName } from '../../shared/mail';
+import { asksYou } from '../view/mailShape';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
@@ -22,10 +25,13 @@ import {
   IssueFieldsPresenter,
   IssueLinksPresenter,
   IssueReleasesPresenter,
+  IssueConversationsPresenter,
+  ConversationRailRowPresenter,
   DevRowPresenter,
   LinkRowPresenter,
   ReleaseRowPresenter,
   type ReleaseView,
+  type ConversationView,
   type DevRowView,
   type FieldView,
   type LinkView,
@@ -489,8 +495,48 @@ function issueFields(data: IssueDetails, editor: FieldEditor): FieldView[] {
 }
 
 /**
+ * Conversations: the mail threads linked to the issue, newest first; a row
+ * opens its thread on the Mail page.
+ */
+function IssueConversations({ issueKey }: { issueKey: string }) {
+  const threads = useIssueMailThreads(issueKey);
+  const now = useNow();
+  const rows: ConversationView[] = (threads.data ?? []).map((thread) => ({
+    id: thread.id,
+    subject: thread.subject || '(no subject)',
+    meta: [
+      thread.from && addressName(thread.from),
+      formatAge(thread.lastAt, now),
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    asksYou: asksYou(thread),
+  }));
+  return (
+    <IssueConversationsPresenter
+      count={rows.length}
+      list={
+        <RailListContainer<ConversationView>
+          items={rows}
+          getKey={(row) => row.id}
+          getLabel={(row) => row.subject}
+          label="Conversations"
+          renderItem={(row, state) => (
+            <ConversationRailRowPresenter
+              thread={row}
+              focused={state.focused}
+            />
+          )}
+          onOpen={(row) => void runCommand('mail.openThread', { id: row.id })}
+        />
+      }
+    />
+  );
+}
+
+/**
  * The sections: what leads (an epic's Releases), Details, Development,
- * Links, and Related when asked for.
+ * Links, Conversations (linked mail), and Related when asked for.
  */
 function RailSections({
   issueKey,
@@ -628,6 +674,7 @@ function RailSections({
           )
         }
       />
+      <IssueConversations issueKey={issueKey} />
       {related && (
         <IssueRelatedContainer issueKey={issueKey} related={data.related} />
       )}

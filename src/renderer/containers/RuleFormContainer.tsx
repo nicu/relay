@@ -26,8 +26,10 @@ import {
   allowsAction,
   LINK_RELATIONS,
   WORKDAY,
+  canStop,
   isEventRule,
   isGroup,
+  isMailRule,
   PLACEHOLDERS,
   WHEN_KINDS,
   needsValue,
@@ -84,6 +86,7 @@ import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { type PickerGroupView } from '../presenters/RuleValuePickerPresenter';
 import { RuleWhenPresenter } from '../presenters/RuleWhenPresenter';
 import { PickerListContainer } from './PickerListContainer';
+import { MailIntakePreviewContainer } from './MailIntakePreviewContainer';
 import { RuleHeadsUpContainer } from './RuleHeadsUpContainer';
 import { ValuePickerContainer } from './ValuePickerContainer';
 import {
@@ -320,7 +323,12 @@ export function RuleFormContainer({
 
   const freshRow = (block: ConditionBlock): ConditionRow => {
     const fields = fieldsFor(draftRef.current.when.kind, block);
-    const preferred: FieldKey[] = ['change', 'status', 'loggedTime'];
+    const preferred: FieldKey[] = [
+      'change',
+      'status',
+      'loggedTime',
+      'mailFrom',
+    ];
     const field = preferred.find((f) => fields.includes(f)) ?? fields[0];
     return { field, op: FIELDS[field].ops[0], value: emptyValue(field) };
   };
@@ -510,6 +518,15 @@ export function RuleFormContainer({
       }
     };
     const suggested = row.field === 'linkRelation' ? LINK_RELATIONS : [];
+    // A glob's own words (`*` any run, `?` one character), with an example.
+    const placeholder =
+      row.op === 'matches'
+        ? row.field === 'mailSubject'
+          ? 'A pattern like [PAY]*, then ↵'
+          : 'A pattern like *@client.com, then ↵'
+        : row.op === 'contains'
+          ? 'Some of the text, then ↵'
+          : 'Type a value, then ↵';
     return (
       <ValuePickerContainer
         label={FIELDS[row.field].label}
@@ -528,7 +545,7 @@ export function RuleFormContainer({
         }
         input={{
           value: pickerText,
-          placeholder: 'Type a value, then ↵',
+          placeholder,
           onChange: setPickerText,
           onSubmit: addTyped,
         }}
@@ -1194,7 +1211,7 @@ export function RuleFormContainer({
       >
         {actionRows}
       </RuleEditorSectionPresenter>
-      {isEventRule(draft) && (
+      {canStop(draft.when.kind) && (
         <RuleEditorSectionPresenter title="Options">
           <RuleOptionsPresenter
             options={draft.options}
@@ -1202,6 +1219,7 @@ export function RuleFormContainer({
           />
         </RuleEditorSectionPresenter>
       )}
+      {isMailRule(draft) && <MailIntakePreviewContainer draft={draft} />}
       <RuleHeadsUpContainer
         draft={draft}
         all={all}

@@ -565,6 +565,7 @@ export type SettingsSectionId =
   | 'keyboard'
   | 'search'
   | 'jira'
+  | 'mail'
   | 'flow'
   | 'timesheet'
   | 'repositories'
@@ -648,7 +649,24 @@ export type SettingControl =
    * Linked repositories (preference `repositories`): one row each with its
    * name and folder, and Add.
    */
-  | { type: 'repos' };
+  | { type: 'repos' }
+  /**
+   * One part of the mail account (preference `mail`, store `mail.status`;
+   * changed only through the `mail.*` commands).
+   */
+  | { type: 'mail'; part: MailPart };
+
+/**
+ * What a `mail` row shows or edits: the connection's fields (kept in the
+ * window until Test & connect sends them), its status, its folders.
+ */
+export type MailPart =
+  | 'server'
+  | 'user'
+  | 'backfill'
+  | 'password'
+  | 'status'
+  | 'folders';
 
 /** What an `assistant` row shows or edits. */
 export type AssistantPart =
@@ -706,7 +724,10 @@ export const SETTINGS_NAV: {
     name: 'App',
     sections: ['general', 'appearance', 'notifications', 'keyboard', 'search'],
   },
-  { name: 'Jira', sections: ['jira', 'flow', 'timesheet', 'repositories'] },
+  {
+    name: 'Jira',
+    sections: ['jira', 'mail', 'flow', 'timesheet', 'repositories'],
+  },
   { name: 'Assistant', sections: ['assistant', 'model', 'integrations'] },
   { name: 'Data', sections: ['data', 'about'] },
 ];
@@ -1311,6 +1332,85 @@ export const SETTINGS: SettingsSection[] = [
               type: 'select',
               pref: 'weightField',
               options: WEIGHT_OPTIONS,
+            },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'mail',
+    title: 'Mail',
+    description:
+      'Read the mail you pick beside Jira. Relay never sends, moves or marks mail, and no model reads it.',
+    groups: [
+      {
+        title: 'Account',
+        rows: [
+          {
+            id: 'mail.server',
+            label: 'IMAP server',
+            paletteLabel: 'Mail server',
+            description: 'Over TLS only (port 993 for most hosts).',
+            control: { type: 'mail', part: 'server' },
+          },
+          {
+            id: 'mail.user',
+            label: 'User name',
+            paletteLabel: 'Mail user name',
+            description: 'Usually your address.',
+            control: { type: 'mail', part: 'user' },
+          },
+          {
+            id: 'mail.backfill',
+            label: 'Read back',
+            paletteLabel: 'Mail: how far back to read',
+            description: 'How far back the first connect reads.',
+            control: { type: 'mail', part: 'backfill' },
+          },
+          {
+            id: 'mail.password',
+            label: 'App password',
+            paletteLabel: 'Connect mail',
+            description:
+              'An app password from your mail host, not your own. Sent once to test the account, then kept in the keychain.',
+            control: { type: 'mail', part: 'password' },
+          },
+          {
+            id: 'mail.status',
+            label: 'Status',
+            paletteLabel: 'Mail status',
+            control: { type: 'mail', part: 'status' },
+          },
+        ],
+      },
+      {
+        title: 'Folders',
+        rows: [
+          {
+            id: 'mail.folders',
+            label: 'Watch',
+            paletteLabel: 'Mail folders to watch',
+            description:
+              'Intake rules decide which of their messages Relay reads; your replies are read from Sent.',
+            control: { type: 'mail', part: 'folders' },
+          },
+        ],
+      },
+      {
+        title: '',
+        rows: [
+          {
+            id: 'mail.disconnect',
+            label: 'Disconnect',
+            paletteLabel: 'Disconnect mail',
+            description: 'Deletes the mail stored here and the app password.',
+            control: {
+              type: 'danger',
+              label: 'Disconnect…',
+              command: 'mail.disconnect',
+              confirm:
+                'Everything mail stored on this computer will be deleted: messages, threads, analyses, links and the app password. Your mailbox stays as it is.',
             },
           },
         ],

@@ -10,6 +10,10 @@ const COPY = {
     title: 'No item selected',
     note: 'Pick an item to see what happened and why it needs you.',
   },
+  thread: {
+    title: 'No thread selected',
+    note: 'Pick a thread to read its messages and what they ask.',
+  },
   'caught-up': {
     title: 'Nothing needs you',
     note: "You're all caught up. New activity on your issues shows up here.",
@@ -21,8 +25,8 @@ export type EmptyPanelKind = keyof typeof COPY;
 /**
  * The right panel with nothing open (reference/empty-state): a drawing,
  * what's missing and what picking something shows, centred in the panel.
- * On issue lists (`issue`) or Inbox (`item`, or `caught-up` when the
- * inbox is empty).
+ * On issue lists (`issue`), Inbox (`item`, or `caught-up` when the
+ * inbox is empty) or the Mail page (`thread`).
  */
 export function EmptyPanelPresenter({ kind }: { kind: EmptyPanelKind }) {
   const { title, note } = COPY[kind];

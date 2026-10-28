@@ -319,6 +319,54 @@ export function LinkRowPresenter({
   );
 }
 
+export interface ConversationView {
+  id: string;
+  subject: string;
+  /** `Ana Lee · 2d`. */
+  meta: string;
+  /** It still asks you something. */
+  asksYou: boolean;
+}
+
+/**
+ * Conversations: the mail threads linked to the issue, newest first, as a
+ * (virtual) list of `ConversationRailRowPresenter`s; shown only with some.
+ */
+export function IssueConversationsPresenter({
+  count,
+  list,
+}: {
+  count: number;
+  list: ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <RailSection title="Conversations" count={count}>
+      {list}
+    </RailSection>
+  );
+}
+
+/** One thread: `✉ Rollout date for PAY-404  [Action]  Ana Lee · 2d`. */
+export function ConversationRailRowPresenter({
+  thread,
+  focused,
+}: {
+  thread: ConversationView;
+  focused?: boolean;
+}) {
+  return (
+    <RailItem
+      lead={<Icon name="mail" size="sm" />}
+      label={thread.subject}
+      pill={thread.asksYou && <StatePill tone="sel">Action</StatePill>}
+      meta={thread.meta}
+      interactive
+      focused={focused}
+    />
+  );
+}
+
 export interface RelatedView {
   key: string;
   summary: string;

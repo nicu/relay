@@ -8,6 +8,7 @@ const NAV_ITEMS: NavListItem[] = [
   { id: 'my-work', label: 'My work', icon: 'my-work' },
   { id: 'week', label: 'Timesheet', icon: 'calendar' },
   { id: 'activity', label: 'Activity', icon: 'history' },
+  { id: 'mail', label: 'Mail', icon: 'mail' },
   { id: 'rules', label: 'Rules', icon: 'flow' },
   { id: 'recipes', label: 'Recipes', icon: 'recipe' },
   { id: 'assistant', label: 'Assistant', icon: 'sparkle' },

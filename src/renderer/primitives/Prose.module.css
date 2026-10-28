@@ -187,6 +187,27 @@
   background: color-mix(in srgb, var(--info) 20%, transparent);
 }
 
+/* Evidence in plain text: the tint bleeds past the letters without
+   pushing them apart. */
+.mark {
+  margin: 0 calc(-1 * var(--sp-1));
+  padding: 0 var(--sp-1);
+  border-radius: var(--radius-mark);
+  color: inherit;
+}
+
+.mark-turn {
+  background: color-mix(in srgb, var(--turn) 18%, transparent);
+}
+
+.mark-info {
+  background: var(--info-soft);
+}
+
+.mark-sel {
+  background: var(--sel-soft);
+}
+
 .link {
   color: var(--sel-ink);
   text-decoration: none;

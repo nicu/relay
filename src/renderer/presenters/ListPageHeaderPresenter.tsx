@@ -11,10 +11,10 @@ interface ListPageHeaderPresenterProps<F extends string> {
   /** "Rules", "Recipes". */
   title: string;
   count: number;
-  /** "New rule", "New recipe". */
-  newLabel: string;
+  /** "New rule", "New recipe"; none on a page that makes nothing (Mail). */
+  newLabel?: string;
   newShortcut?: string;
-  onNew: () => void;
+  onNew?: () => void;
   /** The page's menu (what acts on all of them): "Rules", "Recipes". */
   menuLabel: string;
   menuOpen: boolean;
@@ -28,8 +28,8 @@ interface ListPageHeaderPresenterProps<F extends string> {
 }
 
 /**
- * A page of ordered things edited in the right panel (the Rules page's rules,
- * Recipes): `Title 12` … `+ New …` `Menu` `All | …`.
+ * A page of things shown in the right panel (the Rules page's rules,
+ * Recipes, Mail's threads): `Title 12` … `+ New …` `Menu` `All | …`.
  */
 export function ListPageHeaderPresenter<F extends string>({
   title,
@@ -51,12 +51,14 @@ export function ListPageHeaderPresenter<F extends string>({
       controls
       actions={
         <>
-          <GhostButton
-            icon="plus"
-            label={newLabel}
-            shortcut={newShortcut}
-            onClick={onNew}
-          />
+          {newLabel && onNew && (
+            <GhostButton
+              icon="plus"
+              label={newLabel}
+              shortcut={newShortcut}
+              onClick={onNew}
+            />
+          )}
           <GhostButton
             icon="sliders"
             label={menuLabel}

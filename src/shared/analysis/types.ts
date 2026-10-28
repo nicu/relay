@@ -4,7 +4,7 @@
 // shared by main (ingest, cache, rules) and the renderer (chips, evidence).
 
 /** Bumped whenever lexicons or scoring change, so cached results are redone. */
-export const ANALYZER_VERSION = 3;
+export const ANALYZER_VERSION = 4;
 
 /** Characters read at most; the rest is cut (noted in `cleaned.cut`). */
 export const MAX_TEXT = 50_000;

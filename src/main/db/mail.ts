@@ -323,6 +323,12 @@ export interface MailRepository {
    * confirmed or dismissed, and links already made, stay as they are.
    */
   addLinks(threadId: string, links: LinkInput[]): void;
+  /**
+   * Drops the thread's suggestions no message makes any more (`keep`:
+   * `kind:id` of its analyses' references). Confirmed, dismissed and
+   * `auto` links stay.
+   */
+  dropStaleSuggestions(threadId: string, keep: readonly string[]): void;
   /** Where message rules put a message (decided once, when analysed). */
   setLevel(
     messageId: string,
@@ -571,6 +577,11 @@ export function createMailRepository(db: Database): MailRepository {
      ON CONFLICT (thread_id, target_kind, target_id) DO UPDATE SET
        tier = excluded.tier, state = excluded.state, evidence = excluded.evidence
      WHERE mail_links.state = 'suggested' AND excluded.tier < mail_links.tier`,
+  );
+  const deleteStaleSuggestions = db.prepare(
+    `DELETE FROM mail_links
+      WHERE thread_id = ? AND state = 'suggested'
+        AND target_kind || ':' || target_id NOT IN (SELECT value FROM json_each(?))`,
   );
   const updateLevel = db.prepare(
     'UPDATE mail_messages SET level = ?, level_rules = ? WHERE id = ?',
@@ -909,6 +920,9 @@ export function createMailRepository(db: Database): MailRepository {
           );
         }
       });
+    },
+    dropStaleSuggestions(threadId, keep) {
+      deleteStaleSuggestions.run(threadId, JSON.stringify(keep));
     },
     setLevel(messageId, level, ruleIds) {
       updateLevel.run(level, JSON.stringify(ruleIds), messageId);

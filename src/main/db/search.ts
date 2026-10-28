@@ -143,6 +143,8 @@ export interface SimilarIssue {
   key: string;
   projectKey: string;
   score: number;
+  /** The terms its row holds (stemmed as the index stems them). */
+  shared: string[];
 }
 
 type SearchRow = IssueRow & {
@@ -230,12 +232,17 @@ export function createSearchRepository(
   };
 
   const selectSimilar = db.prepare(
-    `SELECT i.key, i.project_key,
+    `SELECT issue_search.rowid AS rid, i.key, i.project_key,
             -bm25(issue_search, 10.0, 5.0, 2.0, 1.0) AS score
        FROM issue_search JOIN issues i ON i.key = issue_search.key
       WHERE issue_search MATCH ?
       ORDER BY bm25(issue_search, 10.0, 5.0, 2.0, 1.0)
       LIMIT ?`,
+  );
+  /** Of these rows, those holding one term. */
+  const selectHolding = db.prepare(
+    `SELECT rowid AS rid FROM issue_search
+      WHERE issue_search MATCH ? AND rowid IN (SELECT value FROM json_each(?))`,
   );
 
   const catchUp = () => {
@@ -426,19 +433,28 @@ export function createSearchRepository(
       const words = terms.map((t) => t.trim()).filter(Boolean);
       if (words.length === 0) return [];
       catchUp();
-      const query = words
-        .map((w) => `"${w.replaceAll('"', '""')}"`)
-        .join(' OR ');
-      return (
-        selectSimilar.all(query, limit) as {
-          key: string;
-          project_key: string;
-          score: number;
-        }[]
-      ).map((row) => ({
+      const quoted = (w: string) => `"${w.replaceAll('"', '""')}"`;
+      const rows = selectSimilar.all(words.map(quoted).join(' OR '), limit) as {
+        rid: number;
+        key: string;
+        project_key: string;
+        score: number;
+      }[];
+      // Which terms each row holds: one lookup per term over these rows.
+      const ids = JSON.stringify(rows.map((row) => row.rid));
+      const shared = new Map<number, string[]>();
+      for (const word of words) {
+        for (const { rid } of selectHolding.all(quoted(word), ids) as {
+          rid: number;
+        }[]) {
+          shared.set(rid, [...(shared.get(rid) ?? []), word]);
+        }
+      }
+      return rows.map((row) => ({
         key: row.key,
         projectKey: row.project_key,
         score: row.score,
+        shared: shared.get(row.rid) ?? [],
       }));
     },
   };

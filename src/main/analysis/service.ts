@@ -22,8 +22,20 @@ import { buildVocabulary } from './vocabulary';
 
 /** Similar issues kept at most. */
 const SIMILAR = 3;
-/** BM25 (negated) a similar issue needs at least; and half the best one's. */
-const SIMILAR_FLOOR = 4;
+/**
+ * BM25 (negated) a similar issue needs at least, and half the best one's.
+ * Measured on real mail: below 20, even three shared words were chance
+ * (`release, started, improve`).
+ */
+const SIMILAR_FLOOR = 20;
+/** Distinct keywords a similar issue must share with the text. */
+const SIMILAR_SHARED = 3;
+
+/** One form for a word and its plural: `apps` and `app` count once. */
+const singular = (word: string) =>
+  word.length > 3 && word.endsWith('s') && !word.endsWith('ss')
+    ? word.slice(0, -1)
+    : word;
 /** A vocabulary marked stale is rebuilt at most this often. */
 const REBUILD_AFTER = 60_000;
 
@@ -53,16 +65,19 @@ function contentHash(input: AnalysisInput) {
 
 /**
  * Tier 3: the stored issues the search index finds for the analysis's
- * keywords, at most 3 above a floor, those of a project a tier 1 or 2 hit
+ * keywords, at most 3, each sharing at least 3 distinct keywords with the
+ * text and scoring above a floor; those of a project a tier 1 or 2 hit
  * names first. Issues it already references don't come back. Its evidence
- * is the words searched (no place in the text: `start` = `end` = 0).
+ * is the words it shares (no place in the text: `start` = `end` = 0).
  */
 export function findSimilar(
   analysis: Analysis,
   search: SearchRepository,
 ): Reference[] {
-  const terms = similarityTerms(analysis);
-  if (terms.length === 0) return [];
+  const terms = [
+    ...new Map(similarityTerms(analysis).map((t) => [singular(t), t])).values(),
+  ];
+  if (terms.length < SIMILAR_SHARED) return [];
   const known = new Set(
     analysis.references
       .filter((r) => r.kind === 'issue' || r.kind === 'epic')
@@ -77,7 +92,12 @@ export function findSimilar(
   const best = found[0]?.score ?? 0;
   const floor = Math.max(SIMILAR_FLOOR, best / 2);
   return found
-    .filter((hit) => hit.score >= floor && !known.has(hit.key))
+    .filter(
+      (hit) =>
+        hit.score >= floor &&
+        new Set(hit.shared.map(singular)).size >= SIMILAR_SHARED &&
+        !known.has(hit.key),
+    )
     .sort(
       (a, b) =>
         Number(!projects.has(a.projectKey)) -
@@ -92,7 +112,7 @@ export function findSimilar(
       score:
         Math.round((0.3 + 0.3 * Math.min(1, hit.score / (best || 1))) * 1000) /
         1000,
-      evidence: { start: 0, end: 0, text: terms.join(' ') },
+      evidence: { start: 0, end: 0, text: hit.shared.join(', ') },
     }));
 }
 

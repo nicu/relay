@@ -219,11 +219,21 @@ const TIER_WORDS: Record<number, string> = {
   3: 'Possible',
 };
 
-/** A link's quiet words: `Named`, `Likely · suggested`, `Confirmed`. */
+/** The words a similar issue shares with the mail (tier 3's evidence). */
+const sharedWords = (link: MailLink) => {
+  const text = (link.evidence as { text?: unknown } | null)?.text;
+  return link.tier === 3 && typeof text === 'string' ? text : '';
+};
+
+/**
+ * A link's quiet words: `Named`, `Likely`, `Confirmed`; a similar issue
+ * says what it shares: `Shares phishing, scam, security`.
+ */
 export function linkMeta(link: MailLink) {
   if (link.state === 'confirmed') return 'Confirmed';
-  const tier = TIER_WORDS[link.tier] ?? 'Possible';
-  return isSuggestedLink(link) ? `${tier} · suggested` : tier;
+  const shared = sharedWords(link);
+  if (shared) return `Shares ${shared}`;
+  return TIER_WORDS[link.tier] ?? 'Possible';
 }
 
 /** Whether a link names something that opens as an issue. */

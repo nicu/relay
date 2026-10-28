@@ -101,6 +101,13 @@ export function registerMailAnalysis(
       doneThrough:
         inbox.inbox.states().get(`mail:${threadId}`)?.clearedThrough ?? null,
     });
+    // Suggestions follow the analyses: one no message makes any more goes.
+    repo.dropStaleSuggestions(
+      threadId,
+      detail.messages.flatMap((m) =>
+        (m.analysis?.references ?? []).map((r) => `${r.kind}:${r.id}`),
+      ),
+    );
     const before = JSON.stringify([
       detail.openAction,
       detail.urgency,

@@ -63,7 +63,7 @@ Three tiers, each hit with its tier, its score and the matched words:
 
 1. **Exact**: issue keys of the site's own projects (`PAY-404`, also `PAY 404` and `pay-404`; a key of an unknown project is no reference, so `UTF-8` and `SHA-256` aren't), and Jira URLs on the site's host (`/browse/PAY-404`, `selectedIssue=PAY-404`). The email source links these on its own.
 2. **Named**: epic summaries, component, label and version names found as phrases on word boundaries (case and punctuation folded). A name too common in the corpus (by its document frequency) or shorter than four letters needs the exact form. Suggestions.
-3. **Similar**: the issues the stored search index finds for the top keywords (`issue_search`, BM25), at most 3 above a score floor, the project of a tier 1 or 2 hit ranked first. This one reads SQLite, so it runs in main right after `analyze` (`findSimilar(analysis, vocabulary)`), not inside it. Suggestions.
+3. **Similar**: the issues the stored search index finds for the top keywords (`issue_search`, BM25), at most 3, each sharing at least 3 distinct keywords with the text (a plural counting as its singular) and scoring at least 20 (and half the best), the project of a tier 1 or 2 hit ranked first. Measured on real mail: one shared word, or a lower score, was chance. Its evidence is the shared words, shown on the suggestion (_Shares api, middleware, p132_). This one reads SQLite, so it runs in main right after `analyze` (`findSimilar(analysis, vocabulary)`), not inside it. Suggestions.
 
 A suggestion becomes a link only when the user confirms it (docs/plans/email.md).
 
@@ -126,7 +126,7 @@ interface Span {
 
 - **Region**: Settings › Region has no time zone or date order; the system's are used.
 - **Content hash** covers the user's side of the input too (sent time, zone, names, how it was addressed), so a change there redoes the analysis. The **vocabulary hash** covers keys, host and names, not word counts; the vocabulary is rebuilt at most once a minute after issues change.
-- **Tier 3** evidence has no place in the text (`start` = `end` = 0); its text is the words searched. It runs for mail only.
+- **Tier 3** evidence has no place in the text (`start` = `end` = 0); its text is the words the issue shares with it. It runs for mail only. A thread's suggestions follow its messages' analyses: one no message makes any more is dropped at the roll-up (`dropStaleSuggestions`).
 - **Comments** are analysed when a sync first stores them; ones stored before aren't. Their analyses go when their events are pruned.
 
 ## As built: Develop › Analyzer

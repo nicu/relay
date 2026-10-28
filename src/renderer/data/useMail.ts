@@ -1,6 +1,7 @@
 import type {
   MailIntakePreview,
   MailThreadDetail,
+  MailThreadFacts,
   MailThreadSummary,
 } from '../../shared/mail';
 import type { Rule } from '../../shared/rules/model';
@@ -33,4 +34,15 @@ export function useIssueMailThreads(
   key: string,
 ): ReadResult<MailThreadSummary[]> {
   return useDataQuery('issueMailThreads', { key });
+}
+
+/**
+ * The facts of the threads linked to an issue, as the Assistant is given
+ * them (no words of a mail), newest first.
+ */
+export function useIssueMailFacts(
+  key: string,
+  limit: number,
+): ReadResult<MailThreadFacts[]> {
+  return useDataQuery('mailThreadFacts', { issue: key, limit });
 }

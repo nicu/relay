@@ -155,6 +155,11 @@ export interface Preferences {
   mcpAskBeforeWrite: boolean;
   /** `jql_search`: clients may query Jira itself, beyond what the app has stored. */
   mcpAllowJql: boolean;
+  /**
+   * `list_mail_threads`, `get_mail_facts`: clients may read mail as
+   * `MailFacts` only, never its words (docs/plans/email.md › The LLM boundary).
+   */
+  mcpMailFacts: boolean;
   // Assistant (docs/assistant.md); an API key is in the keychain, not here.
   assistant: AssistantSettings;
   /** Linked repositories (docs/assistant.md › Repositories). */
@@ -248,6 +253,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpPort: 47824,
   mcpAskBeforeWrite: true,
   mcpAllowJql: false,
+  mcpMailFacts: false,
   assistant: DEFAULT_ASSISTANT,
   repositories: [],
   projectRepos: {},
@@ -534,6 +540,7 @@ export function normalizePreferences(value: unknown): Preferences {
         : d.mcpPort,
     mcpAskBeforeWrite: bool(v.mcpAskBeforeWrite, d.mcpAskBeforeWrite),
     mcpAllowJql: bool(v.mcpAllowJql, d.mcpAllowJql),
+    mcpMailFacts: bool(v.mcpMailFacts, d.mcpMailFacts),
     assistant: assistant(v.assistant),
     // Earlier versions stored `repos` (one folder per project) instead.
     repositories: repositories(
@@ -1665,6 +1672,14 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'Lets clients run JQL on Jira with your account, beyond the issues stored here.',
             control: { type: 'toggle', pref: 'mcpAllowJql' },
+          },
+          {
+            id: 'integrations.mcpMailFacts',
+            label: 'Share mail facts',
+            paletteLabel: 'MCP: share mail facts',
+            description:
+              'Lets clients see what Relay read in your mail (asks you, due, issue keys), never the mail itself.',
+            control: { type: 'toggle', pref: 'mcpMailFacts' },
           },
           {
             id: 'integrations.mcpPort',

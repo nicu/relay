@@ -5,8 +5,10 @@
 import { randomUUID } from 'node:crypto';
 import { z, type ZodRawShape } from 'zod';
 import type { MutationName } from '../../../shared/data/mutations';
+import type { Snapshot } from '../../../shared/data/models';
 import type { Mutations } from '../../data/mutations';
-import { runQuery, type Queries } from '../../data/queries';
+import type { ModelQueries, ModelQueryName } from '../../data/model-queries';
+import { runQuery } from '../../data/queries';
 import { performMcpCall } from '../../data/mcp-mutations';
 import type { McpRequestRepository, McpWriteCall } from '../../db/mcp-requests';
 import type { CommandBus } from '../../core/commands';
@@ -14,7 +16,6 @@ import type { StoreHub } from '../../core/stores';
 import type { SyncEngine } from '../../sync/engine';
 import {
   QUERY_TOPICS,
-  type QueryName,
   type QueryParams,
   type QueryResult,
 } from '../../../shared/data/queries';
@@ -23,8 +24,11 @@ import type { Rule } from '../../../shared/rules/model';
 import type { McpCaller, McpToolDef, McpToolResult } from '../types';
 
 export interface McpToolDeps {
-  /** The query registry's implementations (run with `runQuery`). */
-  queries: Queries;
+  /**
+   * The query registry's implementations (run with `runQuery`), as a model
+   * may read them: mail only as `MailFacts` (model-queries.ts).
+   */
+  queries: ModelQueries;
   /** The composed mutations (run with `runMutation`, never recorded). */
   mutations: Mutations;
   /** Main-host commands (`issues.jqlSearch`, `rules.run`, ...). */
@@ -94,13 +98,16 @@ export function tool<S extends ZodRawShape>(def: {
 }
 
 /** Reads from SQLite now; a stale topic refreshes in the background, like `data:read`. */
-export function read<Q extends QueryName>(
+export function read<Q extends ModelQueryName>(
   deps: McpToolDeps,
   query: Q,
   params: QueryParams<Q>,
 ): { data: QueryResult<Q>; syncedAt: number | null } {
   void deps.sync.read(QUERY_TOPICS[query](params)).catch(() => undefined);
-  return runQuery(deps.queries, query, params);
+  const run = deps.queries[query] as (
+    p: QueryParams<Q>,
+  ) => Snapshot<QueryResult<Q>>;
+  return run(params);
 }
 
 export const issueKey = z.string().min(1).describe('Issue key, e.g. ONE-12.');

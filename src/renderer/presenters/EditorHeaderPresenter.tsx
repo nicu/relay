@@ -12,7 +12,8 @@ export function EditorHeaderPresenter({
   sideSwitch,
 }: {
   icon: IconName;
-  title: string;
+  /** Text, or marked text (a mail's subject with its evidence). */
+  title: ReactNode;
   saved: boolean;
   sideSwitch?: ReactNode;
 }) {

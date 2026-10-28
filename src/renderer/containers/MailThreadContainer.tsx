@@ -21,6 +21,7 @@ import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import {
+  MarkedTextPresenter,
   ThreadEntryPresenter,
   type ThreadEntryBody,
 } from '../presenters/ThreadEntryPresenter';
@@ -35,6 +36,7 @@ import {
   attachmentsText,
   linkMeta,
   messageRuns,
+  subjectRuns,
   opensIssue,
 } from '../view/mailShape';
 import { RailListContainer } from './RailListContainer';
@@ -201,7 +203,7 @@ function MailThreadBody({ thread }: { thread: MailThreadDetail }) {
       header={
         <EditorHeaderPresenter
           icon="mail"
-          title={thread.subject || '(no subject)'}
+          title={<MarkedTextPresenter runs={subjectRuns(thread)} />}
           saved={false}
         />
       }

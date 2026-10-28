@@ -30,8 +30,11 @@ import type {
 import type { EpicProgress, EpicRelease } from '../epic';
 import type { IssueFieldAssistant } from '../field-suggestions';
 import type {
+  MailFactsFilter,
   MailIntakePreview,
+  MailMessageFacts,
   MailThreadDetail,
+  MailThreadFacts,
   MailThreadSummary,
 } from '../mail';
 import type { Recipe } from '../recipes';
@@ -196,6 +199,14 @@ export interface QueryMap {
    * dismissed), newest first.
    */
   issueMailThreads: Spec<{ key: string }, MailThreadSummary[]>;
+  /**
+   * Threads as a model may see them (docs/plans/email.md › The LLM
+   * boundary): ids, dates, linked keys and their latest `MailFacts`, newest
+   * first. The Assistant and MCP read mail only through these two.
+   */
+  mailThreadFacts: Spec<MailFactsFilter, MailThreadFacts[]>;
+  /** A thread's analysed messages as `MailFacts`, oldest first; null when it's gone. */
+  mailMessageFacts: Spec<{ threadId: string }, MailMessageFacts[] | null>;
 }
 
 export interface IssueDetails {
@@ -340,6 +351,8 @@ export const QUERY_TOPICS: {
   mailThread: () => topics.mail(),
   mailIntakePreview: () => topics.mail(),
   issueMailThreads: () => topics.mail(),
+  mailThreadFacts: () => topics.mail(),
+  mailMessageFacts: () => topics.mail(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

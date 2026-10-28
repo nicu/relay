@@ -3,7 +3,13 @@
 // hooks read. Main reads the mailbox; windows only see what it stored, as
 // plain text.
 
-import type { Analysis, Reference, ToneValue, UrgencyValue } from './analysis';
+import type {
+  Analysis,
+  MailFacts,
+  Reference,
+  ToneValue,
+  UrgencyValue,
+} from './analysis';
 
 /** A person on a message: `Ana Lee <ana@client.com>`. */
 export interface MailAddress {
@@ -138,8 +144,7 @@ export interface MailLinkTarget {
 }
 
 /** A tier 2 or 3 reference waiting for Confirm or Dismiss. */
-export const isSuggestedLink = (link: MailLink) =>
-  link.state === 'suggested';
+export const isSuggestedLink = (link: MailLink) => link.state === 'suggested';
 
 /** An attachment as listed: its content is fetched only when opened. */
 export interface MailAttachment {
@@ -234,4 +239,42 @@ export interface MailIntakePreview {
   days: number;
   /** The newest of its picks. */
   examples: MailIntakeExample[];
+}
+
+/**
+ * A thread as a model may see it (docs/plans/email.md › The LLM boundary):
+ * its id, dates, linked keys and `MailFacts`, never a word of its mail (no
+ * subject, sender, sentence or evidence).
+ */
+export interface MailThreadFacts {
+  threadId: string;
+  /** The newest message's date (epoch ms). */
+  lastAt: number;
+  /** Issue and epic keys it is linked to (`auto` or `confirmed`), tier 1 first. */
+  issues: string[];
+  /** It still asks the user something (its open action, until answered). */
+  actionRequired: boolean;
+  /** The nearest due day, YYYY-MM-DD. */
+  due?: string;
+  /** Its newest analysed message's facts; null while none is analysed. */
+  latest: MailFacts | null;
+}
+
+/** One analysed message of a thread, as a model may see it. */
+export interface MailMessageFacts {
+  /** Epoch ms. */
+  date: number;
+  facts: MailFacts;
+}
+
+/** What `mailThreadFacts` narrows to. */
+export interface MailFactsFilter {
+  /** Threads with a message since (epoch ms). */
+  since?: number;
+  /** Linked to this issue or epic (`auto` or `confirmed`). */
+  issue?: string;
+  /** Only threads that still ask the user something. */
+  actionRequired?: boolean;
+  /** At most this many, newest first (default 50). */
+  limit?: number;
 }

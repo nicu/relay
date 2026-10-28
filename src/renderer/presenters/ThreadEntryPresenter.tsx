@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import { Fragment, type MouseEvent, type ReactNode } from 'react';
 import type { DiffRun } from '../../shared/text-diff';
 import {
   Avatar,
@@ -18,6 +18,37 @@ import { LinkedTextPresenter } from './LinkedTextPresenter';
 import type { RenderAttachment } from './MarkdownPresenter';
 import { RichTextPresenter } from './RichTextPresenter';
 
+/** Text in runs, a mail's evidence marked. */
+export interface MarkedRun {
+  text: string;
+  mark?: 'turn' | 'info' | 'sel';
+  title?: string;
+}
+
+/**
+ * Plain text with words marked (`ProseMark`): a message's evidence, its
+ * keys linked with `linkFor`; without it, plain (a thread's subject).
+ */
+export function MarkedTextPresenter({
+  runs,
+  linkFor,
+}: {
+  runs: MarkedRun[];
+  linkFor?: (key: string) => IssueLinkActions & { href: string };
+}) {
+  const textOf = (text: string) =>
+    linkFor ? <LinkedTextPresenter text={text} linkFor={linkFor} /> : text;
+  return runs.map((run, index) =>
+    run.mark ? (
+      <ProseMark key={index} tone={run.mark} title={run.title}>
+        {textOf(run.text)}
+      </ProseMark>
+    ) : (
+      <Fragment key={index}>{textOf(run.text)}</Fragment>
+    ),
+  );
+}
+
 /**
  * What the entry quotes: a stored comment's rich text (its ADF, else its
  * Markdown), plain text, or a field's text with its word diff.
@@ -36,7 +67,7 @@ export type ThreadEntryBody =
   /** Plain text with words marked (a mail's evidence). */
   | {
       kind: 'marked';
-      runs: { text: string; mark?: 'turn' | 'info' | 'sel'; title?: string }[];
+      runs: MarkedRun[];
     }
   | { kind: 'diff'; runs: DiffRun[] };
 
@@ -152,19 +183,7 @@ export function ThreadEntryPresenter({
         {body?.kind === 'marked' && body.runs.length > 0 && (
           <Prose boxed plain>
             <ProseParagraph>
-              {body.runs.map((run, index) =>
-                run.mark ? (
-                  <ProseMark key={index} tone={run.mark} title={run.title}>
-                    <LinkedTextPresenter text={run.text} linkFor={linkFor} />
-                  </ProseMark>
-                ) : (
-                  <LinkedTextPresenter
-                    key={index}
-                    text={run.text}
-                    linkFor={linkFor}
-                  />
-                ),
-              )}
+              <MarkedTextPresenter runs={body.runs} linkFor={linkFor} />
             </ProseParagraph>
           </Prose>
         )}

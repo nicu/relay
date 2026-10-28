@@ -80,6 +80,8 @@ export type CoreQueries = Omit<
   Queries,
   | AssistantQueryName
   | MailQueryName
+  | 'mailThreadFacts'
+  | 'mailMessageFacts'
   | 'activity'
   | 'worklogDrafts'
   | 'worklogDraftsStatus'
@@ -618,7 +620,7 @@ function sprintOf(fields: Fields, field: string | null): string | undefined {
 
 /** Runs a query by name with its params. */
 export function runQuery<Q extends QueryName>(
-  queries: Queries,
+  queries: Pick<Queries, Q>,
   query: Q,
   params: QueryParams<Q>,
 ): Snapshot<QueryResult<Q>> {

@@ -48,7 +48,7 @@ import type { Preferences } from '../../shared/settings';
 import { adfToEditor, editorToAdf } from '../../shared/rich-text';
 import type { AppContext } from '../core/context';
 import type { Mutations, RecordUndo } from '../data/mutations';
-import type { Queries } from '../data/queries';
+import type { ModelQueries } from '../data/model-queries';
 import type { UndoPlan } from '../data/undo';
 import {
   createConversationsRepository,
@@ -79,7 +79,8 @@ import { lean } from './lean';
 import { assistantRuleTools, RULE_TOOL_PREFIX } from './rule-tools';
 
 export interface ConversationDeps {
-  queries: Queries;
+  /** As a model may read them: mail only as `MailFacts` (model-queries.ts). */
+  queries: ModelQueries;
   mutations: Mutations;
   /** The undo stack's `record` (features/undo.ts). */
   record: RecordUndo;
@@ -781,11 +782,14 @@ export function registerConversations(
     if ('error' in endpoint) throw new TurnError(endpoint.error);
 
     const { recipe } = job;
-    // The chips, narrowed to what the recipe reads (the epic is a chip only).
+    // The chips, narrowed to what the recipe reads (the epic and mail are
+    // chips only).
     const parts = recipe
       ? conversation.context.filter(
           (part) =>
-            part === 'epic' || (recipe.reads as ContextPart[]).includes(part),
+            part === 'epic' ||
+            part === 'mail' ||
+            (recipe.reads as ContextPart[]).includes(part),
         )
       : conversation.context;
     const key = conversation.issueKey ?? null;
@@ -819,7 +823,7 @@ export function registerConversations(
       );
       const reads = parts.filter(
         (part): part is NonNullable<DraftBasis['reads']>[number] =>
-          part !== 'code',
+          part !== 'code' && (part !== 'mail' || !!issue?.mail?.length),
       );
       read = {
         ...(issue?.comments.length ? { comments: issue.comments.length } : {}),

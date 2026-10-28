@@ -6,7 +6,7 @@
 // The cleaner alone, not the whole analyzer: the window only re-cuts the
 // text the stored analysis read.
 import { clean } from '../../shared/analysis/clean';
-import type { Span } from '../../shared/analysis/types';
+import type { Analysis, Span } from '../../shared/analysis/types';
 import { parseIsoDate } from '../../shared/calendar';
 import { formatAge, formatBytes, formatDay } from '../../shared/format';
 import {
@@ -14,6 +14,8 @@ import {
   isSuggestedLink,
   type MailLink,
   type MailMessage,
+  type MailThreadDetail,
+  type MailThreadFacts,
   type MailThreadSummary,
 } from '../../shared/mail';
 
@@ -72,6 +74,23 @@ export function threadChips(
   return chips;
 }
 
+/**
+ * An Assistant context's linked mail, as the model gets it (facts, no
+ * words): `2 conversations · action required · due Fri, 30 Oct`.
+ */
+export function mailFactsLine(threads: MailThreadFacts[]) {
+  const due = threads
+    .flatMap((thread) => (thread.due ? [thread.due] : []))
+    .sort()[0];
+  return [
+    threads.length === 1 ? '1 conversation' : `${threads.length} conversations`,
+    threads.some((thread) => thread.actionRequired) ? 'action required' : '',
+    due ? `due ${formatDay(parseIsoDate(due))}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 /** A thread's row: who wrote last, the subject, the gist, the age. */
 export function threadRow(thread: MailThreadSummary, now: number) {
   return {
@@ -99,18 +118,9 @@ interface Marked extends Span {
   title: string;
 }
 
-/**
- * A message's text in runs, its evidence marked: the asking sentence, the
- * deadline, the references. The analysis reads the cleaned text (quotes
- * and signature gone), so that's what shows once it's there; spans that no
- * longer match the text are left unmarked.
- */
-export function messageRuns(message: MailMessage): MailTextRun[] {
-  const raw = message.text ?? '';
-  const analysis = message.analysis;
-  if (!analysis) return raw ? [{ text: raw }] : [];
-  const text = clean(raw).text;
-  const marks: Marked[] = [
+/** A reading's evidence, the subject's too: the asking sentence, the deadline, the references. */
+function marksOf(analysis: Analysis): Marked[] {
+  return [
     ...(analysis.actionRequired.value === 'yes'
       ? analysis.actionRequired.evidence.map((span) => ({
           ...span,
@@ -126,17 +136,20 @@ export function messageRuns(message: MailMessage): MailTextRun[] {
       tone: 'sel' as const,
       title: ref.id,
     })),
-  ]
+  ];
+}
+
+/** `text` in runs, `marks` marked; spans that don't match it are left out. */
+function markRuns(text: string, marks: Marked[]): MailTextRun[] {
+  const fitting = marks
     .filter(
       (span) =>
-        !span.inSubject &&
-        span.end > span.start &&
-        text.slice(span.start, span.end) === span.text,
+        span.end > span.start && text.slice(span.start, span.end) === span.text,
     )
     .sort((a, b) => a.start - b.start || b.end - a.end);
   const runs: MailTextRun[] = [];
   let at = 0;
-  for (const span of marks) {
+  for (const span of fitting) {
     // Overlaps: the earlier (and longer) span keeps the words.
     if (span.start < at) continue;
     if (span.start > at) runs.push({ text: text.slice(at, span.start) });
@@ -149,6 +162,45 @@ export function messageRuns(message: MailMessage): MailTextRun[] {
   }
   if (at < text.length) runs.push({ text: text.slice(at) });
   return runs;
+}
+
+/**
+ * A message's text in runs, its evidence marked: the asking sentence, the
+ * deadline, the references. The analysis reads the cleaned text (quotes
+ * and signature gone), so that's what shows once it's there; spans that no
+ * longer match the text are left unmarked.
+ */
+export function messageRuns(message: MailMessage): MailTextRun[] {
+  const raw = message.text ?? '';
+  const analysis = message.analysis;
+  if (!analysis) return raw ? [{ text: raw }] : [];
+  return markRuns(
+    clean(raw).text,
+    marksOf(analysis).filter((span) => !span.inSubject),
+  );
+}
+
+/**
+ * The thread's subject in runs, marked with the evidence each message's
+ * analysis found in its own subject (`inSubject`), moved to where the
+ * thread's bare subject sits in it (after `Re:` or a tag).
+ */
+export function subjectRuns(thread: MailThreadDetail): MailTextRun[] {
+  if (!thread.subject) return [{ text: '(no subject)' }];
+  const marks: Marked[] = [];
+  for (const message of thread.messages) {
+    const offset = message.subject.indexOf(thread.subject);
+    if (!message.analysis || offset < 0) continue;
+    for (const span of marksOf(message.analysis)) {
+      if (!span.inSubject || span.start < offset) continue;
+      marks.push({
+        ...span,
+        start: span.start - offset,
+        end: span.end - offset,
+      });
+    }
+  }
+  return markRuns(thread.subject, marks);
 }
 
 /** `report.pdf · 120 KB, notes.txt · 2 KB`. */

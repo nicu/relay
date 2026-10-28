@@ -3,6 +3,8 @@
 // hooks read. Main reads the mailbox; windows only see what it stored, as
 // plain text.
 
+import type { Analysis, Reference, ToneValue, UrgencyValue } from './analysis';
+
 /** A person on a message: `Ana Lee <ana@client.com>`. */
 export interface MailAddress {
   name?: string;
@@ -149,13 +151,16 @@ export interface MailThreadSummary {
   removed: boolean;
   /** The links not dismissed, tier 1 first. */
   links: MailLink[];
-  openAction: unknown;
-  urgency: string | null;
-  tone: string | null;
+  /** The latest message from someone else that asks the user, until answered. */
+  openAction: MailOpenAction | null;
+  urgency: UrgencyValue | null;
+  tone: ToneValue | null;
   /** YYYY-MM-DD. */
   due: string | null;
-  gist: unknown;
-  refs: unknown;
+  /** The latest message's main ideas, verbatim. */
+  gist: string[] | null;
+  /** Every message's references, tier 1 first. */
+  refs: Reference[] | null;
   /** When the user's reply (from Sent) answered it. */
   answeredAt: number | null;
 }
@@ -177,6 +182,16 @@ export interface MailMessage {
   attachments: MailAttachment[];
   /** Gone from the server (deleted or moved out of the watched folders). */
   removed: boolean;
+  /** The analyzer's reading of `text`; null until analysed or when not read. */
+  analysis: Analysis | null;
+}
+
+/** What a thread still asks of the user, and the sentence that asks it. */
+export interface MailOpenAction {
+  messageId: string;
+  from?: MailAddress;
+  /** The asking sentence, verbatim. */
+  evidence: string;
 }
 
 export interface MailThreadDetail extends MailThreadSummary {

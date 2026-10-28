@@ -10,9 +10,11 @@ import type {
   MailLink,
   MailLinkState,
   MailMessage,
+  MailOpenAction,
   MailThreadDetail,
   MailThreadSummary,
 } from '../../shared/mail';
+import type { Reference, ToneValue, UrgencyValue } from '../../shared/analysis';
 import type { ThreadCandidate, ThreadLookups } from '../mail/threading';
 import { transaction, type Database } from './database';
 
@@ -451,12 +453,12 @@ export function createMailRepository(db: Database): MailRepository {
     messageCount: row.message_count,
     removed: row.message_count > 0 && row.live_count === 0,
     links: links.filter((l) => l.state !== 'dismissed'),
-    openAction: json<unknown>(row.open_action, null),
-    urgency: row.urgency,
-    tone: row.tone,
+    openAction: json<MailOpenAction | null>(row.open_action, null),
+    urgency: row.urgency as UrgencyValue | null,
+    tone: row.tone as ToneValue | null,
     due: row.due,
-    gist: json<unknown>(row.gist, null),
-    refs: json<unknown>(row.refs, null),
+    gist: json<string[] | null>(row.gist, null),
+    refs: json<Reference[] | null>(row.refs, null),
     answeredAt: row.answered_at,
   });
 
@@ -745,6 +747,8 @@ export function createMailRepository(db: Database): MailRepository {
         text: m.removed_at === null ? m.text : null,
         attachments: json<MailAttachment[]>(m.attachments, []),
         removed: m.removed_at !== null,
+        // Filled from text_analyses once the analyzer is wired in.
+        analysis: null,
       }));
       return { ...toSummary(row, allLinks), messages, allLinks };
     },

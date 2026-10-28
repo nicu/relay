@@ -1,0 +1,5 @@
+Subject: Demo
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+Let's aim to have the demo ready by next Tuesday at 3pm, then we walk the client through it.

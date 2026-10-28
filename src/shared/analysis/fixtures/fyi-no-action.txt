@@ -1,0 +1,7 @@
+Subject: Staging rebuild tonight
+Date: 2026-11-03T10:00:00+00:00
+To: team@example.com
+
+FYI, the staging environment will be rebuilt tonight between 22:00 and 23:00.
+
+No action needed on your side, everything comes back on its own.

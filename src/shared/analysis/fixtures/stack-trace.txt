@@ -1,0 +1,9 @@
+Kind: comment
+Date: 2026-11-03T10:00:00+00:00
+
+Can you take a look at this crash? It started after PAY-404 was deployed.
+
+java.lang.IllegalStateException: Connection pool exhausted, urgent
+    at com.example.pay.Pool.acquire(Pool.java:88)
+    at com.example.pay.Gateway.charge(Gateway.java:41)
+Caused by: java.util.concurrent.TimeoutException: critical timeout after 30000ms

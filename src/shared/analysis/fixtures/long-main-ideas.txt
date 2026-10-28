@@ -1,0 +1,20 @@
+Subject: Database migration plan
+Date: 2026-11-03T10:00:00+00:00
+To: eng@example.com
+
+Hi all,
+
+Here is the plan for the database migration we discussed on Monday.
+
+We will move the orders database from the old cluster to the managed Postgres service over the weekend of 14 November.
+The migration runs in three steps: a full copy on Friday night, continuous replication through Saturday, and the cut-over on Sunday morning.
+During the cut-over the checkout will be read-only for about twenty minutes.
+The support team has already prepared a banner for customers.
+Rollback stays possible until Monday, because the old cluster keeps receiving writes through replication.
+I booked the usual meeting room for the go/no-go call on Friday.
+Coffee and snacks will be there as always.
+After the migration, the old cluster will be shut down at the end of the month.
+Please raise any concerns about the migration plan before Thursday.
+
+Cheers,
+Sam

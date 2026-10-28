@@ -1,0 +1,6 @@
+Kind: comment
+Date: 2026-11-03T10:00:00+00:00
+
+The fix for PAY-404 is in review, and pay-405 covers the follow-up. OPS 12 tracks the infra side.
+
+This is unrelated to UTF-8 handling, SHA-256 checksums or ABC-123 from the vendor, and pay 406 is not a key.

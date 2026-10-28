@@ -1,0 +1,7 @@
+Subject: [URGENT] Checkout is down
+Date: 2026-11-03T10:00:00+00:00
+To: oncall@example.com
+
+Production down since 09:12. Customers can't complete payments and the error rate is at 40%.
+
+Can you join the bridge call right away?

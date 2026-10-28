@@ -1,0 +1,8 @@
+{
+  "urgency": "high",
+  "actionRequired": "yes",
+  "tone": "neutral",
+  "evidence": {
+    "urgency": "Production down"
+  }
+}

@@ -7,7 +7,7 @@
 // reply; the first connect's read never notifies. `mail.reanalyse` runs it
 // all again over the stored mail.
 
-import type { Analysis } from '../../shared/analysis';
+import { ANALYZER_VERSION, type Analysis } from '../../shared/analysis';
 import { topics } from '../../shared/data/topics';
 import type { InboxMail } from '../../shared/data/inbox';
 import { mailInboxRule } from '../../shared/rules/factory';
@@ -482,15 +482,35 @@ export function registerMailAnalysis(
 
   commands.handle('mail.recheck', (params) => recheck(!!params?.dryRun));
 
-  commands.handle('mail.reanalyse', async () => {
-    analysis.service.rebuild();
-    const ids = repo.bodyIds();
+  /** These messages analysed and decided again, quietly, a few per tick. */
+  const reanalyse = async (ids: string[]) => {
     for (let at = 0; at < ids.length; at += REANALYSE_PER_TICK) {
       for (const id of ids.slice(at, at + REANALYSE_PER_TICK)) {
         safely(id, { quiet: true, decide: true });
       }
       await new Promise((resolve) => setImmediate(resolve));
     }
+  };
+
+  commands.handle('mail.reanalyse', async () => {
+    analysis.service.rebuild();
+    const ids = repo.bodyIds();
+    await reanalyse(ids);
     return { messages: ids.length };
+  });
+
+  // At start: mail an older analyzer read is read again, so what it found
+  // then (signals, suggestions) doesn't linger until Analyse Mail Again.
+  setImmediate(() => {
+    const outdated = repo
+      .bodyIds()
+      .filter(
+        (id) => analysis.service.get('mail', id)?.version !== ANALYZER_VERSION,
+      );
+    if (outdated.length === 0) return;
+    context.log.info('mail.analysis', 'Analysed again: a newer analyzer', {
+      messages: outdated.length,
+    });
+    void reanalyse(outdated);
   });
 }

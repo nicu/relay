@@ -127,6 +127,7 @@ interface Span {
 - **Region**: Settings › Region has no time zone or date order; the system's are used.
 - **Content hash** covers the user's side of the input too (sent time, zone, names, how it was addressed), so a change there redoes the analysis. The **vocabulary hash** covers keys, host and names, not word counts; the vocabulary is rebuilt at most once a minute after issues change.
 - **Tier 3** evidence has no place in the text (`start` = `end` = 0); its text is the words the issue shares with it. It runs for mail only. A thread's suggestions follow its messages' analyses: one no message makes any more is dropped at the roll-up (`dropStaleSuggestions`).
+- **Mail** read by an older `ANALYZER_VERSION` is analysed again at start, quietly (decided again, nothing notifies), so what the older analyzer found (signals, suggestions) doesn't linger.
 - **Comments** are analysed when a sync first stores them; ones stored before aren't. Their analyses go when their events are pruned.
 
 ## As built: Develop › Analyzer

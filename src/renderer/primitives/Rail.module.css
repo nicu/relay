@@ -131,15 +131,26 @@
   gap: var(--sp-4);
 }
 
+/* Gives way before the label when the row is short of room: a long one
+   (a suggestion's shared words) ends in an ellipsis. */
 .meta {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   color: var(--faint);
   font-size: var(--text-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-small);
+}
+
+/* A key as the label (`PAY-295`) is never cut. */
+.label.mono {
+  flex: 1 0 auto;
 }
 
 /* A group's name: the section heading's look, one step quieter, sitting on

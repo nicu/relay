@@ -156,8 +156,12 @@ export type Op =
   | 'lessThan'
   /** Text holds the value, ignoring case. */
   | 'contains'
+  /** Text holds none of the values, ignoring case. */
+  | 'notContains'
   /** Text is the glob (`*` any run, `?` one character; shared/rules/glob.ts), ignoring case. */
   | 'matches'
+  /** Text is none of the globs. */
+  | 'notMatches'
   /** A day within this many working days from today, today included (0: today or before). */
   | 'within'
   /** A day before today. */
@@ -634,37 +638,37 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     label: 'Label',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'matches'],
+    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
   },
   mailFrom: {
     label: 'From',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'matches'],
+    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
   },
   mailFromDomain: {
     label: 'Sender’s domain',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'matches'],
+    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
   },
   mailTo: {
     label: 'To',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'matches'],
+    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
   },
   mailCc: {
     label: 'Cc',
     kind: 'text',
     scope: 'mail',
-    ops: ['is', 'isNot', 'contains', 'matches'],
+    ops: ['is', 'isNot', 'contains', 'notContains', 'matches', 'notMatches'],
   },
   mailSubject: {
     label: 'Subject',
     kind: 'text',
     scope: 'mail',
-    ops: ['contains', 'matches', 'is', 'isNot'],
+    ops: ['contains', 'notContains', 'matches', 'notMatches', 'is', 'isNot'],
   },
   actionRequired: {
     label: 'Action required',
@@ -724,7 +728,9 @@ export const OP_LABELS: Record<Op, string> = {
   moreThan: 'more than',
   lessThan: 'less than',
   contains: 'contains',
+  notContains: 'does not contain',
   matches: 'matches',
+  notMatches: 'does not match',
   within: 'within',
   overdue: 'is overdue',
 };

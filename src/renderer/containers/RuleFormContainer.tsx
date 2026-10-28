@@ -549,11 +549,11 @@ export function RuleFormContainer({
     const placeholder =
       row.field === 'references'
         ? 'A key like PAY-12, or a component, label or version, then ↵'
-        : row.op === 'matches'
+        : row.op === 'matches' || row.op === 'notMatches'
           ? row.field === 'mailSubject'
             ? 'A pattern like [PAY]*, then ↵'
             : 'A pattern like *@client.com, then ↵'
-          : row.op === 'contains'
+          : row.op === 'contains' || row.op === 'notContains'
             ? 'Some of the text, then ↵'
             : 'Type a value, then ↵';
     return (

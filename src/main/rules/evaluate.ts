@@ -20,6 +20,7 @@ import {
   needsValue,
   type ConditionRow,
   type Conditions,
+  type Op,
   type Rule,
   type StatusRef,
   type UserRef,
@@ -171,25 +172,34 @@ function compare(
 }
 
 /**
- * is / isNot / contains / matches over text: any of the row's values
- * against any of the candidates (an address and its name), ignoring case.
+ * is / contains / matches over text: any of the row's values against any
+ * of the candidates (an address and its name), ignoring case; isNot,
+ * notContains and notMatches hold when none of them does.
  * `matches` is a glob, never a regex: mail is text from strangers.
  */
+/** A negated text operator and the one it negates. */
+const POSITIVE: Partial<Record<Op, Op>> = {
+  isNot: 'is',
+  notContains: 'contains',
+  notMatches: 'matches',
+};
+
 function textFact(text: string, candidates: string[]): Seen {
   return {
     text: text || '—',
     test: (row) => {
       const values = (row.value as string[]).map(lower).filter(Boolean);
+      const op = POSITIVE[row.op] ?? row.op;
       const hit = (candidate: string) =>
         values.some((value) =>
-          row.op === 'contains'
+          op === 'contains'
             ? candidate.toLowerCase().includes(value)
-            : row.op === 'matches'
+            : op === 'matches'
               ? matchesGlob(value, candidate)
               : lower(candidate) === value,
         );
       const any = candidates.some(hit);
-      return row.op === 'isNot' ? !any : any;
+      return op === row.op ? any : !any;
     },
   };
 }

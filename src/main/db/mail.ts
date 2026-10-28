@@ -24,23 +24,13 @@ import type {
 import type { ThreadCandidate, ThreadLookups } from '../mail/threading';
 import { transaction, type Database } from './database';
 
-/**
- * Who reads an account: Gmail's API. `imap` is a row an earlier IMAP build
- * left, which nothing reads: the next sign-in replaces it.
- */
-export type MailAccountProvider = 'gmail' | 'imap';
-
+/** The Gmail account. */
 export interface MailAccountRow {
   id: string;
-  provider: MailAccountProvider;
-  /** Gmail's API host and 443. */
-  host: string;
-  port: number;
-  /** The address. */
-  user: string;
+  address: string;
   createdAt: number;
   backfilledAt: number | null;
-  /** Gmail: the mailbox's history id the next poll reads changes from. */
+  /** The mailbox's history id the next poll reads changes from. */
   historyId: string | null;
 }
 
@@ -52,11 +42,8 @@ export interface MailFolderRow {
   /** Gmail's label name. */
   path: string;
   role: MailFolderRole;
-  uidValidity: string | null;
-  /** The last number handed out to a message (`nextUid`). */
-  lastUid: number;
   syncedAt: number | null;
-  /** Gmail's label id (`INBOX`, `Label_12`). */
+  /** Gmail's label id (`INBOX`, `Label_12`); null once the label is gone. */
   labelId: string | null;
 }
 
@@ -65,10 +52,8 @@ export interface EnvelopeInput {
   id: string;
   accountId: string;
   folderId: string;
-  uidValidity: string;
-  uid: number;
   /** Gmail's message id. */
-  providerId?: string;
+  providerId: string;
   threadId: string;
   messageId?: string;
   inReplyTo?: string;
@@ -125,9 +110,7 @@ interface MessageRow {
   id: string;
   account_id: string;
   folder_id: string;
-  uid_validity: string;
-  uid: number;
-  provider_id: string | null;
+  provider_id: string;
   thread_id: string;
   message_id: string | null;
   in_reply_to: string | null;
@@ -190,9 +173,7 @@ const toEnvelope = (row: MessageRow): StoredEnvelope => ({
   id: row.id,
   accountId: row.account_id,
   folderId: row.folder_id,
-  uidValidity: row.uid_validity,
-  uid: row.uid,
-  ...(row.provider_id ? { providerId: row.provider_id } : {}),
+  providerId: row.provider_id,
   threadId: row.thread_id,
   ...(row.message_id ? { messageId: row.message_id } : {}),
   ...(row.in_reply_to ? { inReplyTo: row.in_reply_to } : {}),
@@ -261,20 +242,15 @@ export interface MailRepository {
 
   folders(accountId: string): MailFolderRow[];
   putFolder(row: MailFolderRow): void;
-  setFolderState(
-    id: string,
-    state: Pick<MailFolderRow, 'uidValidity' | 'lastUid' | 'syncedAt'>,
-  ): void;
+  setFolderSynced(id: string, at: number): void;
   folderStatus(accountId: string): MailFolderStatus[];
-  /** Gmail has no UIDs: the folder's next number for a message stored in it. */
-  nextUid(folderId: string): number;
 
   /** A message by Gmail's id, removed or not. */
   envelopeByProvider(
     accountId: string,
     providerId: string,
   ): StoredEnvelope | null;
-  /** Live messages that have Gmail's id: where each is stored. */
+  /** Live messages: Gmail's id and where each is stored. */
   liveByProvider(
     accountId: string,
   ): { id: string; providerId: string; folderId: string }[];
@@ -285,7 +261,6 @@ export interface MailRepository {
   relocate(
     id: string,
     folderId: string,
-    uid: number,
     intake: MailIntake,
     pickedBy: string | null,
   ): void;
@@ -293,15 +268,10 @@ export interface MailRepository {
   oldestLive(accountId: string): number | null;
 
   /**
-   * Stores an envelope, or brings back one stored before (a folder watched
-   * again): its intake is decided again.
+   * Stores an envelope, or brings back one stored before (a label watched
+   * again) in the folder given: its intake is decided again.
    */
   putEnvelope(envelope: EnvelopeInput): void;
-  envelopeAt(
-    folderId: string,
-    uidValidity: string,
-    uid: number,
-  ): StoredEnvelope | null;
   /** Envelopes of watched folders since `since` (epoch ms), newest first. */
   envelopes(accountId: string, since: number): StoredEnvelope[];
   /** Messages intake hasn't decided yet. */
@@ -398,11 +368,10 @@ export function createMailRepository(db: Database): MailRepository {
     'SELECT * FROM mail_accounts ORDER BY created_at LIMIT 1',
   );
   const upsertAccount = db.prepare(
-    `INSERT INTO mail_accounts (id, provider, host, port, user, created_at,
-       backfilled_at, history_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (id) DO UPDATE SET provider = excluded.provider,
-       host = excluded.host, port = excluded.port, user = excluded.user`,
+    `INSERT INTO mail_accounts (id, address, history_id, created_at,
+       backfilled_at)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (id) DO UPDATE SET address = excluded.address`,
   );
   const updateBackfilled = db.prepare(
     'UPDATE mail_accounts SET backfilled_at = ? WHERE id = ?',
@@ -414,28 +383,23 @@ export function createMailRepository(db: Database): MailRepository {
     'SELECT * FROM mail_folders WHERE account_id = ? ORDER BY path',
   );
   const upsertFolder = db.prepare(
-    `INSERT INTO mail_folders (id, account_id, path, role, uid_validity, last_uid,
-       synced_at, label_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO mail_folders (id, account_id, path, role, label_id, synced_at)
+     VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT (account_id, path) DO UPDATE SET role = excluded.role,
-       uid_validity = excluded.uid_validity, last_uid = excluded.last_uid,
-       synced_at = excluded.synced_at, label_id = excluded.label_id`,
+       label_id = excluded.label_id, synced_at = excluded.synced_at`,
   );
-  const updateFolderState = db.prepare(
-    'UPDATE mail_folders SET uid_validity = ?, last_uid = ?, synced_at = ? WHERE id = ?',
-  );
-  const bumpUid = db.prepare(
-    'UPDATE mail_folders SET last_uid = last_uid + 1 WHERE id = ? RETURNING last_uid',
+  const updateFolderSynced = db.prepare(
+    'UPDATE mail_folders SET synced_at = ? WHERE id = ?',
   );
   const selectByProvider = db.prepare(
     `${MESSAGE_SELECT} WHERE m.account_id = ? AND m.provider_id = ?`,
   );
   const selectLiveByProvider = db.prepare(
     `SELECT id, provider_id, folder_id FROM mail_messages
-     WHERE account_id = ? AND provider_id IS NOT NULL AND removed_at IS NULL`,
+     WHERE account_id = ? AND removed_at IS NULL`,
   );
   const updateRelocate = db.prepare(
-    `UPDATE mail_messages SET folder_id = ?, uid = ?, removed_at = NULL,
+    `UPDATE mail_messages SET folder_id = ?, removed_at = NULL,
        intake = ?, picked_by = ? WHERE id = ?`,
   );
   const selectOldestLive = db.prepare(
@@ -449,16 +413,13 @@ export function createMailRepository(db: Database): MailRepository {
      FROM mail_folders f WHERE f.account_id = ? AND f.role != 'off' ORDER BY f.path`,
   );
   const upsertEnvelope = db.prepare(
-    `INSERT INTO mail_messages (id, account_id, folder_id, uid_validity, uid,
+    `INSERT INTO mail_messages (id, account_id, folder_id, provider_id,
        thread_id, message_id, in_reply_to, refs, from_name, from_address,
-       to_addrs, cc_addrs, subject, sent_at, size, intake, provider_id,
-       picked_by, removed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)
-     ON CONFLICT (folder_id, uid_validity, uid) DO UPDATE SET
+       to_addrs, cc_addrs, subject, sent_at, size, intake, picked_by,
+       removed_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)
+     ON CONFLICT (id) DO UPDATE SET folder_id = excluded.folder_id,
        removed_at = NULL, intake = excluded.intake, picked_by = NULL`,
-  );
-  const selectEnvelopeAt = db.prepare(
-    `${MESSAGE_SELECT} WHERE m.folder_id = ? AND m.uid_validity = ? AND m.uid = ?`,
   );
   const selectEnvelopes = db.prepare(
     `${MESSAGE_SELECT}
@@ -479,7 +440,7 @@ export function createMailRepository(db: Database): MailRepository {
      WHERE m.account_id = ? AND m.intake = 'picked' AND m.removed_at IS NULL
        AND f.role = 'watch'
        AND NOT EXISTS (SELECT 1 FROM mail_bodies b WHERE b.message_id = m.id)
-     ORDER BY f.path, m.uid`,
+     ORDER BY f.path, m.sent_at`,
   );
   const upsertBody = db.prepare(
     `INSERT INTO mail_bodies (message_id, text, size, attachments, fetched_at)
@@ -561,7 +522,7 @@ export function createMailRepository(db: Database): MailRepository {
      LEFT JOIN mail_bodies b ON b.message_id = m.id
      LEFT JOIN text_analyses a
        ON a.source_kind = 'mail' AND a.source_id = m.id AND b.message_id IS NOT NULL
-     WHERE m.thread_id = ? ORDER BY m.sent_at, m.uid`,
+     WHERE m.thread_id = ? ORDER BY m.sent_at, m.id`,
   );
   const selectBodyIds = db.prepare('SELECT message_id FROM mail_bodies');
   const selectIssueThreads = db.prepare(
@@ -677,10 +638,7 @@ export function createMailRepository(db: Database): MailRepository {
       const row = selectAccount.get() as
         | {
             id: string;
-            provider: string;
-            host: string;
-            port: number;
-            user: string;
+            address: string;
             created_at: number;
             backfilled_at: number | null;
             history_id: string | null;
@@ -689,10 +647,7 @@ export function createMailRepository(db: Database): MailRepository {
       return row
         ? {
             id: row.id,
-            provider: row.provider === 'gmail' ? 'gmail' : 'imap',
-            host: row.host,
-            port: row.port,
-            user: row.user,
+            address: row.address,
             createdAt: row.created_at,
             backfilledAt: row.backfilled_at,
             historyId: row.history_id,
@@ -702,13 +657,10 @@ export function createMailRepository(db: Database): MailRepository {
     putAccount(row) {
       upsertAccount.run(
         row.id,
-        row.provider,
-        row.host,
-        row.port,
-        row.user,
+        row.address,
+        row.historyId,
         row.createdAt,
         row.backfilledAt,
-        row.historyId,
       );
     },
     setBackfilled(accountId, at) {
@@ -725,8 +677,6 @@ export function createMailRepository(db: Database): MailRepository {
           account_id: string;
           path: string;
           role: string;
-          uid_validity: string | null;
-          last_uid: number;
           synced_at: number | null;
           label_id: string | null;
         }[]
@@ -735,8 +685,6 @@ export function createMailRepository(db: Database): MailRepository {
         accountId: row.account_id,
         path: row.path,
         role: row.role as MailFolderRole,
-        uidValidity: row.uid_validity,
-        lastUid: row.last_uid,
         syncedAt: row.synced_at,
         labelId: row.label_id,
       }));
@@ -747,14 +695,9 @@ export function createMailRepository(db: Database): MailRepository {
         row.accountId,
         row.path,
         row.role,
-        row.uidValidity,
-        row.lastUid,
-        row.syncedAt,
         row.labelId,
+        row.syncedAt,
       );
-    },
-    nextUid(folderId) {
-      return (bumpUid.get(folderId) as { last_uid: number }).last_uid;
     },
     envelopeByProvider(accountId, providerId) {
       const row = selectByProvider.get(accountId, providerId) as
@@ -775,8 +718,8 @@ export function createMailRepository(db: Database): MailRepository {
         folderId: r.folder_id,
       }));
     },
-    relocate(id, folderId, uid, intake, pickedBy) {
-      updateRelocate.run(folderId, uid, intake, pickedBy, id);
+    relocate(id, folderId, intake, pickedBy) {
+      updateRelocate.run(folderId, intake, pickedBy, id);
     },
     oldestLive(accountId) {
       return (
@@ -784,13 +727,8 @@ export function createMailRepository(db: Database): MailRepository {
           ?.at ?? null
       );
     },
-    setFolderState(id, state) {
-      updateFolderState.run(
-        state.uidValidity,
-        state.lastUid,
-        state.syncedAt,
-        id,
-      );
+    setFolderSynced(id, at) {
+      updateFolderSynced.run(at, id);
     },
     folderStatus(accountId) {
       return (
@@ -813,8 +751,7 @@ export function createMailRepository(db: Database): MailRepository {
         e.id,
         e.accountId,
         e.folderId,
-        e.uidValidity,
-        e.uid,
+        e.providerId,
         e.threadId,
         e.messageId ?? null,
         e.inReplyTo ?? null,
@@ -827,14 +764,7 @@ export function createMailRepository(db: Database): MailRepository {
         e.sentAt,
         e.size ?? null,
         e.intake,
-        e.providerId ?? null,
       );
-    },
-    envelopeAt(folderId, uidValidity, uid) {
-      const row = selectEnvelopeAt.get(folderId, uidValidity, uid) as
-        | MessageRow
-        | undefined;
-      return row ? toEnvelope(row) : null;
     },
     envelopes(accountId, since) {
       return (

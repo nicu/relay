@@ -57,13 +57,10 @@ export interface MailEnvelope {
   threadId?: string;
 }
 
-/** Where an envelope is stored: its row id and its place in the folder. */
+/** Which message an envelope is: its row id and Gmail's id. */
 export interface EnvelopeKey {
   id: string;
-  uidValidity: string;
-  uid: number;
-  /** Gmail's message id. */
-  providerId?: string;
+  providerId: string;
 }
 
 /**
@@ -105,7 +102,7 @@ export interface MailCoreDeps {
 
 /** The account's own addresses: not a shared person when threading. */
 const ownAddresses = (account: MailAccountRow) =>
-  new Set(account.user.includes('@') ? [account.user.toLowerCase()] : []);
+  new Set([account.address.toLowerCase()]);
 
 const peopleOf = (e: MailEnvelope) => [
   ...(e.from ? [e.from] : []),
@@ -153,7 +150,7 @@ export class MailCore {
     envelope: MailEnvelope,
   ) {
     const { repo } = this.deps;
-    const existing = repo.envelopeAt(folder.id, key.uidValidity, key.uid);
+    const existing = repo.envelopeByProvider(account.id, key.providerId);
     if (existing && existing.removedAt === null) return;
     const people = peopleOf(envelope);
     const found =
@@ -255,9 +252,7 @@ export class MailCore {
       id: key.id,
       accountId: account.id,
       folderId: folder.id,
-      uidValidity: key.uidValidity,
-      uid: key.uid,
-      ...(key.providerId ? { providerId: key.providerId } : {}),
+      providerId: key.providerId,
       threadId,
       ...(envelope.messageId ? { messageId: envelope.messageId } : {}),
       ...(envelope.inReplyTo ? { inReplyTo: envelope.inReplyTo } : {}),

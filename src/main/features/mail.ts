@@ -63,7 +63,6 @@ export interface MailService {
   repository: MailRepository;
 }
 
-const GMAIL_HOST = 'gmail.googleapis.com';
 const SIGN_IN_AGAIN = 'Sign in to Gmail again';
 const NO_CLIENT =
   'Gmail sign-in isn’t set up: an admin of your Google Workspace has to create Relay’s OAuth client first (docs/plans/email.md › Gmail setup).';
@@ -82,19 +81,13 @@ export function registerMail(
     commands.run('settings.set', { key: 'mail', value }, null);
   const clientOf = () => googleClient();
 
-  /** The Gmail account; an IMAP build's is only replaced or forgotten. */
-  const gmailAccount = () => {
-    const account = repo.account();
-    return account?.provider === 'gmail' ? account : null;
-  };
-
-  const initial = gmailAccount();
+  const initial = repo.account();
   stores.define('mail.status', {
     ...NO_MAIL_STATUS,
     client: clientOf().source,
     ...(initial
       ? {
-          account: initial.user,
+          account: initial.address,
           folders: repo.folderStatus(initial.id),
           ...(secrets.get('mail.refreshToken')
             ? {}
@@ -131,7 +124,7 @@ export function registerMail(
   const api = (): GmailApi | null => {
     const { client } = clientOf();
     const refreshToken = secrets.get('mail.refreshToken');
-    if (!client || !refreshToken || !gmailAccount()) return null;
+    if (!client || !refreshToken || !repo.account()) return null;
     if (session?.client.id !== client.id)
       session = sessionFor(client, refreshToken);
     return session.api;
@@ -161,7 +154,7 @@ export function registerMail(
     core,
     log: context.log,
     setup: () => {
-      const account = gmailAccount();
+      const account = repo.account();
       return account ? { account, settings: mailSettings() } : null;
     },
     api,
@@ -187,8 +180,6 @@ export function registerMail(
     if (ids.length > 0) dropped(ids);
     repo.clear();
     secrets.delete('mail.refreshToken');
-    // Left by the IMAP build, if it ran here.
-    secrets.delete('mail.password');
     session = null;
     stores.set('mail.status', { ...NO_MAIL_STATUS, client: clientOf().source });
     changed();
@@ -213,7 +204,7 @@ export function registerMail(
       const existing = repo.account();
       signIn = await startGoogleSignIn({
         client,
-        ...(existing?.provider === 'gmail' ? { loginHint: existing.user } : {}),
+        ...(existing ? { loginHint: existing.address } : {}),
         ...(domain ? { domain } : {}),
       });
       await commands.run('app.openExternal', { url: signIn.url });
@@ -228,8 +219,8 @@ export function registerMail(
         await revokeToken(tokens.refreshToken);
         throw new Error(refusal);
       }
-      const same = existing?.provider === 'gmail' && existing.user === address;
-      // Another mailbox (or the IMAP build's): what it left goes first.
+      const same = existing?.address === address;
+      // Another mailbox: what it left goes first.
       if (existing && !same) {
         const old = secrets.get('mail.refreshToken');
         if (old) await revokeToken(old);
@@ -241,10 +232,7 @@ export function registerMail(
       session = fresh;
       repo.putAccount({
         id: same ? existing.id : randomUUID(),
-        provider: 'gmail',
-        host: GMAIL_HOST,
-        port: 443,
-        user: address,
+        address,
         createdAt: same ? existing.createdAt : Date.now(),
         backfilledAt: same ? existing.backfilledAt : null,
         historyId: same ? existing.historyId : null,
@@ -336,7 +324,7 @@ export function registerMail(
   app.on('browser-window-focus', () => mail.focusChanged());
   app.on('browser-window-blur', () => mail.focusChanged());
 
-  if (gmailAccount() && api()) {
+  if (repo.account() && api()) {
     mail.start();
     // Stored mail is decided again once (core.decidedWith starts empty):
     // what intake no longer reads, the Jira site's own mail, lets go.

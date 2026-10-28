@@ -56,10 +56,10 @@ export function registerMailAnalysis(
     changed: (changed) => sync.changed(changed),
   };
 
-  /** The user's own addresses: the account's, when its user name is one. */
+  /** The user's own addresses: the account's. */
   const myAddresses = () => {
-    const user = repo.account()?.user ?? '';
-    return user.includes('@') ? [lower(user)] : [];
+    const account = repo.account();
+    return account ? [lower(account.address)] : [];
   };
   const isMine = (address: string | undefined, mine: string[]) =>
     !!address && mine.includes(lower(address));

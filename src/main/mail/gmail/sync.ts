@@ -47,8 +47,6 @@ import {
 import type { DevLog } from '../../core/dev-log';
 import { GoogleSignInExpired } from './oauth';
 
-/** Gmail's rows have no UIDVALIDITY: one constant keeps the column's meaning. */
-export const GMAIL_VALIDITY = 'gmail';
 /** Messages fetched at once (metadata, bodies): well inside Gmail's quota. */
 const PARALLEL = 5;
 /** The analyzer hears of stored bodies this many at a time. */
@@ -295,11 +293,7 @@ export class GmailSync implements MailSource {
     repo.prune(account.id, now - SKIPPED_KEEP_MS);
     for (const folder of repo.folders(account.id)) {
       if (folder.role === 'off') continue;
-      repo.setFolderState(folder.id, {
-        uidValidity: GMAIL_VALIDITY,
-        lastUid: folder.lastUid,
-        syncedAt: now,
-      });
+      repo.setFolderSynced(folder.id, now);
     }
     this.deps.status({ folders: repo.folderStatus(account.id) });
     core.changed();
@@ -351,8 +345,6 @@ export class GmailSync implements MailSource {
           accountId: account.id,
           path: pathOf(label),
           role,
-          uidValidity: GMAIL_VALIDITY,
-          lastUid: 0,
           syncedAt: null,
           labelId: label.id,
         });
@@ -553,13 +545,7 @@ export class GmailSync implements MailSource {
           existing.removedAt === null && existing.role === 'watch'
             ? { intake: existing.intake, pickedBy: existing.pickedBy }
             : { intake: 'pending' as const, pickedBy: null };
-        repo.relocate(
-          existing.id,
-          folder.id,
-          repo.nextUid(folder.id),
-          moved.intake,
-          moved.pickedBy,
-        );
+        repo.relocate(existing.id, folder.id, moved.intake, moved.pickedBy);
       }
     });
     if (missing.length)
@@ -576,12 +562,7 @@ export class GmailSync implements MailSource {
         batch.forEach(([id, folder], index) => {
           const envelope = envelopes[index];
           if (!envelope) return;
-          core.storeEnvelope(
-            account,
-            folder,
-            this.key(account, folder, id),
-            envelope,
-          );
+          core.storeEnvelope(account, folder, this.key(account, id), envelope);
         });
       });
       this.deps.log?.debug('mail.sync', 'Envelopes stored', {
@@ -620,32 +601,16 @@ export class GmailSync implements MailSource {
         const existing = repo.envelopeByProvider(account.id, ref.id);
         if (existing) {
           // A reply removed before, back in Sent.
-          repo.relocate(
-            existing.id,
-            sent.id,
-            repo.nextUid(sent.id),
-            'skipped',
-            null,
-          );
+          repo.relocate(existing.id, sent.id, 'skipped', null);
           return;
         }
-        core.storeReply(
-          account,
-          sent,
-          this.key(account, sent, ref.id),
-          envelope,
-        );
+        core.storeReply(account, sent, this.key(account, ref.id), envelope);
       });
     });
   }
 
-  private key(account: MailAccountRow, folder: MailFolderRow, id: string) {
-    return {
-      id: `${account.id}:${id}`,
-      uidValidity: GMAIL_VALIDITY,
-      uid: this.deps.repo.nextUid(folder.id),
-      providerId: id,
-    };
+  private key(account: MailAccountRow, id: string) {
+    return { id: `${account.id}:${id}`, providerId: id };
   }
 
   /** Envelopes by id, a few at a time; null for one Gmail no longer has. */
@@ -667,9 +632,7 @@ export class GmailSync implements MailSource {
     initial: boolean,
   ) {
     const { repo, core } = this.deps;
-    const missing = repo
-      .missingBodies(account.id)
-      .filter((envelope) => envelope.providerId);
+    const missing = repo.missingBodies(account.id);
     if (missing.length)
       this.deps.log?.info('mail.sync', 'Fetching bodies', {
         count: missing.length,
@@ -679,7 +642,7 @@ export class GmailSync implements MailSource {
       const batch = missing.slice(at, at + BODY_BATCH);
       const messages = await inParallel(batch, PARALLEL, (envelope) => {
         this.guard();
-        return this.fetch(api, envelope.providerId ?? '', 'full');
+        return this.fetch(api, envelope.providerId, 'full');
       });
       const stored: string[] = [];
       const gone: string[] = [];

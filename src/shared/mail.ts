@@ -59,19 +59,12 @@ const text = (value: unknown) =>
 
 /**
  * Coerces stored or sent settings; unknown values fall back to the
- * defaults. The IMAP build's (`host`, `user`, `folders`) keep their folders
- * as labels and lose the account: Gmail needs a sign-in.
+ * defaults.
  */
 export function normalizeMailSettings(value: unknown): MailSettings {
-  const v = (value ?? {}) as Partial<
-    Record<keyof MailSettings | 'folders', unknown>
-  >;
+  const v = (value ?? {}) as Partial<Record<keyof MailSettings, unknown>>;
   const d = DEFAULT_MAIL_SETTINGS;
-  const listed = Array.isArray(v.labels)
-    ? v.labels
-    : Array.isArray(v.folders)
-      ? v.folders
-      : [];
+  const listed = Array.isArray(v.labels) ? v.labels : [];
   const labels = [...new Set(listed.map(text).filter(Boolean))];
   return {
     provider: 'gmail',

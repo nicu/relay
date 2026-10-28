@@ -16,9 +16,3 @@ CREATE TABLE text_analyses (
   PRIMARY KEY (source_kind, source_id)
 ) STRICT;
 
--- Where mail Inbox rules (`when.kind` message) put each analysed message,
--- decided once when it is analysed, as an event's level is when it arrives:
--- `needs_me` or `hidden`, and the rules that decided it (JSON). Null until
--- decided.
-ALTER TABLE mail_messages ADD COLUMN level TEXT;
-ALTER TABLE mail_messages ADD COLUMN level_rules TEXT;

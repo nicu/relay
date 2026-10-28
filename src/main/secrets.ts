@@ -29,9 +29,7 @@ export type SecretName =
   /** The calendar feed's private URL: whoever has it reads the calendar. */
   | 'calendar.feedUrl'
   /** Gmail's OAuth refresh token (`gmail.readonly`, docs/plans/email.md). */
-  | 'mail.refreshToken'
-  /** The IMAP build's app password: only ever deleted now. */
-  | 'mail.password';
+  | 'mail.refreshToken';
 
 export interface Secrets {
   get(name: SecretName): string | null;

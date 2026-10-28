@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { followIssueStatus } from '../../shared/rules/factory';
-import type { Rule } from '../../shared/rules/model';
+import { isMailRule, isMessageRule, type Rule } from '../../shared/rules/model';
 import { saveImpactKeys, saveImpactText } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
@@ -72,7 +72,11 @@ export function RuleFromEventContainer({
           }
         />
       }
-      canCreate={draft.event.conditions.length > 0}
+      // Mail and message rules have no event: their conditions are in If.
+      canCreate={
+        (isMailRule(draft) || isMessageRule(draft) ? draft.if : draft.event)
+          .conditions.length > 0
+      }
       question={
         impact && (
           <SaveImpactPresenter

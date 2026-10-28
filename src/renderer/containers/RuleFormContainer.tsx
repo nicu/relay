@@ -29,7 +29,6 @@ import {
   canStop,
   isEventRule,
   isGroup,
-  isMailRule,
   PLACEHOLDERS,
   PROPOSE_KINDS,
   PROPOSE_LABELS,
@@ -89,7 +88,6 @@ import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { type PickerGroupView } from '../presenters/RuleValuePickerPresenter';
 import { RuleWhenPresenter } from '../presenters/RuleWhenPresenter';
 import { PickerListContainer } from './PickerListContainer';
-import { MailIntakePreviewContainer } from './MailIntakePreviewContainer';
 import { RuleHeadsUpContainer } from './RuleHeadsUpContainer';
 import { ValuePickerContainer } from './ValuePickerContainer';
 import {
@@ -1281,7 +1279,6 @@ export function RuleFormContainer({
           />
         </RuleEditorSectionPresenter>
       )}
-      {isMailRule(draft) && <MailIntakePreviewContainer draft={draft} />}
       <RuleHeadsUpContainer
         draft={draft}
         all={all}

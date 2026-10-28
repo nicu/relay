@@ -1,0 +1,95 @@
+# Email
+
+Mail as a source beside Jira, to close the gap of conversations that happen outside it: Relay reads the mail the user picks, works out what each message asks and which issues it's about (docs/plans/text-analysis.md), puts what needs the user in Inbox through rules, and proposes the Jira changes it implies (a new issue, a comment, a link, a status) for the user to approve. Nothing about the mailbox changes, and no mail ever reaches a model.
+
+## Decisions
+
+- **Into Relay only.** Relay never sends, moves, flags, marks read or deletes mail. Out of Relay there is only `mailto:` (an _Email this issue_ command opening the user's mail client), later.
+- **One account, IMAP, an app password.** `imapflow` for IMAP (IDLE, reconnects, TLS), `postal-mime` (no dependencies) for MIME; the only two packages. Works with Fastmail, iCloud, most hosts, and Gmail with 2-step verification. Microsoft 365 (which refuses passwords) comes later as an OAuth sign-in (PKCE, no secret, no broker). The schema is keyed by account so a second one needs no rewrite.
+- **Main owns it**, as Jira: a `registerMail(context)` feature, SQLite in main, the renderer reading through data hooks and changing things only by running commands (docs/commands.md, docs/data-layer.md).
+- **Opt-in, in two stages**: the user picks folders to watch (INBOX is fine); **intake rules** decide which of their messages Relay reads at all; **Inbox rules** decide which of those reach Inbox. Without an intake rule nothing is read.
+- **Mail is untrusted text from strangers.** It is shown only as plain text, never as HTML; patterns that read it run in linear time; and no model ever sees it (The LLM boundary).
+
+## Connection and security
+
+- Settings › Mail: host, port (993), user name, app password, the folders to watch, how far back to read on connecting (30 days by default), and Disconnect.
+- TLS only: no plaintext IMAP, no STARTTLS downgrade, no "accept invalid certificates".
+- The app password lives in the OS credential store (`src/main/secrets.ts`), never in SQLite, the renderer or a log. `imapflow`'s logger is off, or redacted when debugging.
+- Store `mail.status`: `{ connected, account?, folders[], syncing, lastSyncAt?, error? }` for the title bar and Settings.
+- **Disconnect** deletes everything mail left locally: messages, threads, analyses, links, proposals (after a confirm), and the password.
+
+## Sync
+
+- **Envelopes first.** For every message in a watched folder Relay fetches only the envelope: From, To, Cc, Subject, Date, Message-ID, In-Reply-To, References (Gmail's thread id when offered). Intake rules run on that.
+- **Bodies only for what intake picks**: then the text parts (HTML only when there's no text part), never attachments; an attachment's name and size are listed and its content fetched only when the user opens it.
+- **Live while the app runs**: IDLE on INBOX; the other watched folders every 5 minutes (IMAP idles one folder per connection). On launch, a catch-up from each folder's stored UIDVALIDITY and last UID; a changed UIDVALIDITY rereads that folder's envelopes.
+- **The first connect** reads the chosen days back. Like a first Jira sync, it never proposes and never notifies; its matches show in Inbox quietly.
+- **Sent** (the folder with the `\Sent` special use) is read as envelopes only, and only those that answer a thread Relay already tracks are kept: the user's reply marks the thread's action as answered.
+- **Removed on the server, removed here**: a message deleted or moved out of the watched folders loses its body and analysis in Relay; a thread linked to an issue keeps a stub (subject, sender, date, its links) shown as `Message no longer available`.
+- Offline: nothing is lost; the next catch-up reads what came meanwhile.
+
+## Intake rules
+
+- A rule kind of its own, **When mail arrives**, in Rules with the same editor, sentence, dry run and Preview (docs/rules.md).
+- Fields: folder, from, sender's domain, to, cc, subject. Operators `is`, `isNot`, and two new ones for text: `contains` (case-insensitive) and `matches`, a glob (`*@client.com`, `[PAY]*`; `*` and `?` only, no user regex). Action: **Analyse**, and the usual Stop.
+- The dry run reads the stored envelopes of the last 30 days: "picks 42 of 1 310 messages".
+- A message no rule picks keeps only a small envelope row (so it isn't checked again); its body is never downloaded. When rules change, newly picked messages in the window are fetched; ones no longer picked lose their body and analysis, unless linked (then a stub).
+
+## Messages and threads
+
+- **Plain text only**: main reduces HTML to text itself (paragraphs, lists, a link as `text (url)`, quoted blocks marked); the renderer never gets mail HTML, so no scripts, remote images or tracking pixels. Links open through the existing external-link confirmation.
+- **Threads** from Message-ID, In-Reply-To and References (Gmail's thread id when there); failing those, the same subject (without `Re:`, `Fwd:`, `[tags]`) among the same people within 30 days.
+- **Each message analysed** (docs/plans/text-analysis.md) with quoted replies and signatures stripped, so a message says only what it adds.
+- **Each thread rolls up**: its references (the union, tier 1 first), its latest urgency and tone, the open action (the latest message from someone else that asks the user, until the user answers it, a later message says it's done, or Done), the nearest due date, its gist (the latest message's main ideas).
+- Tables (new migrations, appended): `mail_accounts`, `mail_folders` (path, role watch/sent, UIDVALIDITY, last UID), `mail_messages` (envelope, intake state picked/skipped, thread, removed), `mail_bodies` (text, size, attachment list), `mail_threads` (the roll-up), `mail_links` (thread, target kind and id, tier, state auto/confirmed/dismissed, evidence). Analyses in `text_analyses`.
+
+## Rules and Inbox
+
+- A rule scope **`message`** for Inbox rules on mail: from, sender's domain, subject (`contains`, `matches`), action required, urgency, tone, due (within N days, overdue), references (has issue, epic, component), linked issue. The same analysis fields on Jira comment events.
+- One Inbox item per thread, not per message, in a new Inbox group (`mail`), its line built from fixed sentences as Inbox's others are (`Ana asks you to confirm the rollout · due Fri · PAY-404`). Done clears it; the user's reply clears it when the rule says so (the default).
+- **A default rule** on connecting: action required → Inbox. The user can change or drop it.
+- **Why is this here?** quotes the evidence: the asking sentence, the deadline phrase, the matched key.
+
+## Proposals
+
+- A rule action **Propose…** turns what a mail implies into a change waiting for the user, stored with the Jira asks (`rule_asks`, the action's JSON carrying `propose { … }`) and shown in Inbox's Asks first, as MCP requests are:
+  - **Create issue**: made as a draft issue (`D-…`, docs/data-layer.md › Draft issues) in the project, type and epic the rule names or the references point to; **Approve** publishes it, **Edit** opens the draft, **Dismiss** discards it.
+  - **Comment** on the issue the thread references (tier 1 or a confirmed link only).
+  - **Link** the thread to a tier 2 or 3 suggestion.
+  - **Move** the linked issue to a status, or **set a field**, as the rule names.
+- **Approve** runs it as the user's own action: `useMutation`, the outbox, undoable. **Edit** opens the text or the draft first. **Dismiss** drops it.
+- Each message proposes at most once per rule; a first connect never proposes; a dry run never does.
+- **Text from extraction only**: a title from the subject (without `Re:`, `Fwd:`, tags), the main ideas quoted, `From: sender · date`. No model writes it. The user may ask the Assistant to improve the text once it's in the proposal's editor; the Assistant sees only that editor's text, which the user chose to send to Jira.
+- The same flows by hand, from the Mail page, a thread's menu and ⌘K: `mail.createIssue`, `mail.comment`, `mail.link`, `mail.confirmLink`, `mail.dismissLink`.
+
+## Linking
+
+- Tier 1 references link a thread at once, locally. Tier 2 and 3 are suggestions with **Confirm** and **Dismiss** (one key each); dismissed ones don't come back for that thread.
+- A link is **local**: Jira learns of a conversation only through a comment the user approves. No remote links (a mail has no URL Jira could open).
+
+## UI
+
+- **Mail** in the sidebar (`nav.mail`), a page like My work and Inbox: the shared virtual list, one row per thread (sender, subject, gist, chips for Action, urgency, Due, linked keys), the same keyboard navigation, key hints, context menus and persisted view state. The side panel shows the thread: each message as text, its evidence highlighted, references to confirm, proposals waiting.
+- **Conversations** in an issue's rail: the threads linked to it, newest first, each opening on the Mail page.
+- Every action is a command with a palette entry and a shortcut (docs/commands.md): `mail.connect`, `mail.disconnect`, `mail.sync`, `mail.openThread`, `mail.markDone`, `mail.reanalyse`, and the ones above.
+
+## The LLM boundary
+
+- **No model ever reads a mail.** The Assistant and MCP get `MailFacts` only (docs/plans/text-analysis.md › The result): signal values, due, keywords, references, the sender's domain, dates. Never the subject, the body, a sentence or an evidence text. There is no switch that widens it.
+- **MCP**: mail tools (`list_mail_threads`, `get_mail_facts`) return `MailFacts` with thread ids and linked keys, behind their own preference (`mcpMailFacts`, off by default, even with MCP on).
+- **The Assistant**: an issue's context lists the `MailFacts` of the threads linked to it.
+- What a model decides from facts (which epic, new issue or update) comes back as a proposal, never as a write.
+
+## Build order
+
+1. The analyzer on Jira comments and descriptions: no mail yet, its fields in the rules, its fixtures.
+2. Connecting, envelopes, intake rules, bodies, threads, the Mail page.
+3. The `message` rule scope, the Inbox group, the default rule.
+4. Linking and Conversations; proposals.
+5. Sent tracking; `MailFacts` for MCP and the Assistant.
+
+## Later
+
+- Microsoft 365 through OAuth (PKCE); more than one account.
+- _Email this issue_ through `mailto:`; sending through SMTP is its own plan.
+- Changing the mailbox (mark read, move) as an opt-in action.

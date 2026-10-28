@@ -970,6 +970,8 @@ export interface CommandMap {
   // other file opens in Jira in the browser.
   /** Opens an attachment in Jira (the browser downloads it). */
   'attachments.openInJira': Spec<{ id: string }>;
+  /** Copies a PNG or JPEG attachment, whole, as a picture (`copyableImage`). */
+  'attachments.copyImage': Spec<{ id: string }>;
   /** Deletes cached images not viewed in the last 7 days. */
   'attachments.clearOld': Spec;
   /** Deletes cached images over 5 MB. */
@@ -2305,6 +2307,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'settings.showDatabase': { host: 'main', title: 'Show Database in Finder' },
   'settings.showLogs': { host: 'main', title: 'Show Logs in Finder' },
   'attachments.openInJira': { host: 'main', title: 'Open Attachment in Jira' },
+  'attachments.copyImage': { host: 'main', title: 'Copy Image' },
   'attachments.clearOld': {
     host: 'main',
     title: 'Clear Attachments Older Than 7 Days',

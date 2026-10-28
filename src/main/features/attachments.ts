@@ -17,7 +17,16 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { app, net, protocol, type CustomScheme } from 'electron';
+import {
+  app,
+  clipboard,
+  ClipboardItem,
+  nativeImage,
+  net,
+  protocol,
+  type CustomScheme,
+  type NativeImage,
+} from 'electron';
 import {
   ATTACHMENT_SCHEME,
   MAX_VIDEO_BYTES,
@@ -842,23 +851,50 @@ export function registerAttachments(
 
   // ---- Serving ------------------------------------------------------------
 
+  /**
+   * Only files Jira listed on an issue the app has stored (or one held for
+   * text being written).
+   */
+  const known = (id: string): Attachment | null => {
+    const held = pendingFiles.held(id);
+    return (
+      issueDetails.attachment(id) ??
+      (held
+        ? {
+            id,
+            filename: held.name,
+            mimeType: held.type,
+            size: held.size,
+            createdAt: 0,
+          }
+        : null)
+    );
+  };
+
+  /** An image's bytes, from the cache or Jira; null when it isn't one we draw. */
+  const image = async (
+    attachment: Attachment,
+    variant: AttachmentVariant,
+  ): Promise<{ type: ImageType; body: BodyInit } | null> => {
+    const { id } = attachment;
+    // A file added in the app: from disk only (Jira doesn't have it yet).
+    const pending = pendingFiles.pathOf(id);
+    const found = await fromDisk(pending ?? fileOf(id, variant));
+    if (found || pending) return found;
+    const bytes = await fromJira(attachment, variant);
+    const type = bytes && sniff(bytes);
+    return bytes && type
+      ? { type, body: bytes as Uint8Array<ArrayBuffer> }
+      : null;
+  };
+
   protocol.handle(ATTACHMENT_SCHEME, async (request) => {
     if (request.method !== 'GET') return refuse(405);
     const asked = parseAttachmentUrl(request.url);
     if (!asked) return refuse(404);
     const { id, variant } = asked;
-    // Only files Jira listed on an issue the app has stored (or one held
-    // for text being written), and only images and videos.
-    const held = pendingFiles.held(id);
-    const attachment =
-      issueDetails.attachment(id) ??
-      (held && {
-        id,
-        filename: held.name,
-        mimeType: held.type,
-        size: held.size,
-        createdAt: 0,
-      });
+    // Only images and videos.
+    const attachment = known(id);
     if (!attachment || (!isImage(attachment) && !isVideo(attachment))) {
       return refuse(404);
     }
@@ -909,17 +945,7 @@ export function registerAttachments(
     }
     let found: { type: ImageType; body: BodyInit } | null;
     try {
-      // A file added in the app: from disk only (Jira doesn't have it yet).
-      const pending = pendingFiles.pathOf(id);
-      found = await fromDisk(pending ?? fileOf(id, variant));
-      if (!found && !pending) {
-        const bytes = await fromJira(attachment, variant);
-        const type = bytes && sniff(bytes);
-        found =
-          bytes && type
-            ? { type, body: bytes as Uint8Array<ArrayBuffer> }
-            : null;
-      }
+      found = await image(attachment, variant);
     } catch (error) {
       console.warn(
         `Attachment ${id} (${variant}) could not be loaded: ${error instanceof Error ? error.message : String(error)}`,
@@ -969,6 +995,37 @@ export function registerAttachments(
     await commands.run('app.openExternal', {
       url: `${site.url}/secure/attachment/${encodeURIComponent(attachment.id)}/${encodeURIComponent(attachment.filename)}`,
     });
+  });
+
+  // The whole image as the clipboard's picture, as PNG (what every app
+  // pastes). Electron decodes PNG and JPEG only, so the menus offer it for
+  // those (`copyableImage`).
+  commands.handle('attachments.copyImage', async ({ id }) => {
+    const attachment = known(id);
+    if (!attachment || !isImage(attachment)) return;
+    let picture: NativeImage | null = null;
+    try {
+      const found = await image(attachment, 'full');
+      if (found) {
+        const bytes = await new Response(found.body).arrayBuffer();
+        picture = nativeImage.createFromBuffer(Buffer.from(bytes));
+      }
+    } catch (error) {
+      console.warn(
+        `Attachment ${id} could not be copied: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    if (!picture || picture.isEmpty()) {
+      stores.set('app.toast', {
+        id: Date.now(),
+        message: `${attachment.filename} couldn’t be copied: only PNG and JPEG images can be, once they’ve loaded.`,
+      });
+      return;
+    }
+    const png = new Blob([new Uint8Array(picture.toPNG())], {
+      type: 'image/png',
+    });
+    await clipboard.write([new ClipboardItem({ 'image/png': png })]);
   });
 
   commands.handle('attachments.clearOld', () => {

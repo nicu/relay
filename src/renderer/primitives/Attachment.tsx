@@ -1,6 +1,28 @@
 import { useState } from 'react';
 import { Icon } from './Icon';
+import { isMenuKey, menuAnchor, type MenuPoint } from './menuAnchor';
 import styles from './Attachment.module.css';
+
+/**
+ * Right-click, the Menu key and ⇧F10 open a file's own menu, not the one of
+ * the comment it sits in.
+ */
+function menuHandlers(onMenu?: (at?: MenuPoint) => void) {
+  if (!onMenu) return {};
+  return {
+    onContextMenu: (event: React.MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      onMenu();
+    },
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      if (!isMenuKey(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onMenu(menuAnchor(event.currentTarget));
+    },
+  };
+}
 
 interface AttachmentTileProps {
   name: string;
@@ -34,26 +56,7 @@ export function AttachmentTile({
       className={styles.tile}
       title={title}
       onClick={onOpen}
-      onContextMenu={
-        onMenu &&
-        ((event) => {
-          event.preventDefault();
-          onMenu();
-        })
-      }
-      onKeyDown={
-        onMenu &&
-        ((event) => {
-          if (
-            event.key !== 'ContextMenu' &&
-            !(event.key === 'F10' && event.shiftKey)
-          )
-            return;
-          event.preventDefault();
-          const box = event.currentTarget.getBoundingClientRect();
-          onMenu({ x: box.left, y: box.bottom });
-        })
-      }
+      {...menuHandlers(onMenu)}
     >
       <span className={styles.thumb}>
         {src && !failed ? (
@@ -83,13 +86,20 @@ interface AttachmentImageProps {
   name: string;
   src: string;
   onOpen: () => void;
+  /** Its menu: right-click, the Menu key or ⇧F10 (at the pointer, or under it). */
+  onMenu?: (at?: MenuPoint) => void;
 }
 
 /**
  * An image embedded in rich text, as Jira shows it: the thumbnail at its own
  * size up to a height. Becomes a chip when it can't load (offline, uncached).
  */
-export function AttachmentImage({ name, src, onOpen }: AttachmentImageProps) {
+export function AttachmentImage({
+  name,
+  src,
+  onOpen,
+  onMenu,
+}: AttachmentImageProps) {
   const [failed, setFailed] = useState(false);
   if (failed) {
     return (
@@ -108,6 +118,7 @@ export function AttachmentImage({ name, src, onOpen }: AttachmentImageProps) {
       title={name}
       aria-label={`View ${name}`}
       onClick={onOpen}
+      {...menuHandlers(onMenu)}
     >
       <img
         className={styles.picture}

@@ -17,17 +17,25 @@ export type AttachmentRefView =
 interface AttachmentRefPresenterProps {
   view: AttachmentRefView;
   onOpen: () => void;
+  /** An inline image's menu (Copy Image). */
+  onMenu?: (at?: { x: number; y: number }) => void;
 }
 
 /** A file embedded in a description or comment, drawn where it sits in the text. */
 export function AttachmentRefPresenter({
   view,
   onOpen,
+  onMenu,
 }: AttachmentRefPresenterProps) {
   switch (view.kind) {
     case 'image':
       return view.block ? (
-        <AttachmentImage name={view.name} src={view.src} onOpen={onOpen} />
+        <AttachmentImage
+          name={view.name}
+          src={view.src}
+          onOpen={onOpen}
+          onMenu={onMenu}
+        />
       ) : (
         <AttachmentChip
           name={view.name}

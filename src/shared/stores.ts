@@ -9,6 +9,7 @@ import type { CalendarFeed, WeekDisplay } from './calendar';
 import type { InboxDisplay } from './data/inbox';
 import type { IssueDisplayState } from './issue-display';
 import type { JiraConnection } from './jira-connection';
+import type { MailStatus } from './mail';
 import type { McpStatus } from './mcp';
 import type { Place } from './place';
 import type { OutboxStatus } from './data/outbox';
@@ -47,6 +48,8 @@ export interface StoreMap {
   'mcp.status': McpStatus;
   /** The calendar feed's out-of-office days and how its last read went. */
   'calendar.feed': CalendarFeed;
+  /** The mail account: connected, its folders, syncing, the last error (docs/plans/email.md). */
+  'mail.status': MailStatus;
   'jira.connection': JiraConnection;
   /**
    * The keys of the projects the user can browse; empty until first read.

@@ -69,9 +69,16 @@ export type AssistantQueryName =
   | 'richTextFields'
   | 'issueFieldAssistant';
 
+/** Mail's queries (mail-queries.ts), composed in main.ts. */
+export type MailQueryName = 'mailThreads' | 'mailThread' | 'mailIntakePreview';
+
 export type CoreQueries = Omit<
   Queries,
-  AssistantQueryName | 'activity' | 'worklogDrafts' | 'worklogDraftsStatus'
+  | AssistantQueryName
+  | MailQueryName
+  | 'activity'
+  | 'worklogDrafts'
+  | 'worklogDraftsStatus'
 >;
 
 export function createQueries(deps: {

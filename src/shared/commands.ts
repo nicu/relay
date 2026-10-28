@@ -26,6 +26,7 @@ import type { Issue, Worklog, WorklogDraft } from './data/models';
 import type { Place } from './place';
 import type { Topic } from './data/topics';
 import type { McpClientAccess, McpClientKind } from './mcp';
+import type { MailServerFolder } from './mail';
 import type {
   RuleCheck,
   RuleDraftResult,
@@ -163,6 +164,33 @@ export interface CommandMap {
   'calendar.setFeedUrl': Spec<{ url: string | null }>;
   /** Reads the calendar feed again now. */
   'calendar.refreshFeed': Spec;
+
+  // Mail (docs/plans/email.md; features/mail.ts)
+  /**
+   * Tests the account (TLS only: logs in and lists its folders), then saves
+   * it: the password in the keychain, the rest as preference `mail`; and
+   * starts reading. Throws with the reason when the test fails, saving
+   * nothing. Returns the server's folders, for picking which to watch.
+   */
+  'mail.connect': Spec<
+    {
+      host: string;
+      port?: number;
+      user: string;
+      password: string;
+      folders?: string[];
+      backfillDays?: number;
+    },
+    { folders: MailServerFolder[] }
+  >;
+  /** Deletes everything mail stored here (messages, threads, links) and the password. */
+  'mail.disconnect': Spec;
+  /** Reads every watched folder now (catch-up, intake, bodies). */
+  'mail.sync': Spec;
+  /** The folders to watch; a folder no longer watched loses its messages here. */
+  'mail.setFolders': Spec<{ folders: string[] }>;
+  /** The server's folders, read now; empty while not connected. */
+  'mail.listFolders': Spec<undefined, MailServerFolder[]>;
 
   // Assistant v2: repositories (main; preference `repositories`).
   /**
@@ -1027,6 +1055,7 @@ export const PALETTE_SECTIONS = {
   inbox: 'Inbox',
   tabs: 'Tabs',
   calendar: 'Calendar',
+  mail: 'Mail',
   rules: 'Rules',
   assistant: 'Assistant',
   app: 'App',
@@ -1310,6 +1339,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
   'assistant.warmUp': { host: 'main', title: 'Load the Model' },
   'calendar.setFeedUrl': { host: 'main', title: 'Set Calendar Feed' },
+  'mail.connect': { host: 'main', title: 'Connect Mail' },
+  // No palette row: it deletes at once; Settings › Mail confirms first.
+  'mail.disconnect': { host: 'main', title: 'Disconnect Mail' },
+  'mail.sync': {
+    host: 'main',
+    title: 'Check Mail',
+    palette: { section: 'mail', keywords: 'imap email sync fetch refresh' },
+  },
+  'mail.setFolders': { host: 'main', title: 'Choose Mail Folders' },
+  'mail.listFolders': { host: 'main', title: 'List Mail Folders' },
   'calendar.refreshFeed': {
     host: 'main',
     title: 'Refresh Calendar Feed',

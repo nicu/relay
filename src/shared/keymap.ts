@@ -35,6 +35,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.assistant': 'Mod+6',
   'nav.activity': 'Mod+7',
   'timesheet.generate': 'Mod+Shift+G',
+  // ⇧⌘M: check mail now, from any page.
+  'mail.sync': 'Mod+Shift+M',
   'view.quickOpen': 'Mod+P',
   // ⌘W closes the window, as in any Mac app; a tab has ⌥⌘W.
   'window.close': 'Mod+W',

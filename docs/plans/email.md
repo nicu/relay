@@ -93,3 +93,12 @@ Mail as a source beside Jira, to close the gap of conversations that happen outs
 - Microsoft 365 through OAuth (PKCE); more than one account.
 - _Email this issue_ through `mailto:`; sending through SMTP is its own plan.
 - Changing the mailbox (mark read, move) as an opt-in action.
+
+## As built: the backend (deviations)
+
+- **Tables**: `mail_messages` is keyed by folder, UIDVALIDITY and UID (`uid_validity` is a column), so a stub kept under an old UIDVALIDITY never collides with the folder read again. `mail_folders.role` has a third value, `off`: a folder no longer watched, kept while its messages are a linked thread's stub. `mail_accounts.backfilled_at` marks the end of the first connect's read (`initial` until then).
+- **Settings**: preference `mail` (`MailSettings`: host, port, user, folders, backfill days) can't be set from a window (`MAIN_ONLY_PREFERENCES`): only `mail.connect` (which tests first) and `mail.setFolders` change it. The connection itself uses the account row, so Reset settings doesn't move it. One more command, `mail.listFolders`, lists the server's folders for the folder picker. `mail.disconnect` has no palette row: it deletes at once, so Settings confirms first. `mail.sync` is ⇧⌘M.
+- **Status**: `mail.status.connected` is the session being open now; `account` says one is set up.
+- **Intake**: a new rule's Preview places it first, as `rules.check` does; `rules.check` says nothing for a mail rule (its dry run is `mailIntakePreview`). A matching rule without Analyse and with Stop keeps a message out. Skipped envelopes are let go after 90 days unless their thread is tracked or linked (the folder's last UID already keeps them from being read again).
+- **Sent**: a reply counts only for a thread with a picked message; it's kept as an envelope (`intake` skipped) and sets `answered_at`. A thread reads as a stub (`removed`) only when every message, the user's replies too, is gone.
+- **The analyzer's seam**: `registerMail` returns `MailService { onMailStored(hook), onMailDropped(hook), repository }`; `onMailStored(messageId, { initial })` runs after each picked body is stored, `onMailDropped(ids)` when bodies go (removed, no longer picked, Disconnect).

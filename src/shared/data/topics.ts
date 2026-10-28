@@ -16,7 +16,8 @@ export type Topic =
   | 'recipes'
   | 'conversations'
   | 'activity'
-  | 'drafts';
+  | 'drafts'
+  | 'mail';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -46,4 +47,6 @@ export const topics = {
   activity: (): Topic => 'activity',
   /** Timesheet drafts made from the activity signals (local only). */
   drafts: (): Topic => 'drafts',
+  /** Mail's threads and messages, and what intake picks (docs/plans/email.md). */
+  mail: (): Topic => 'mail',
 };

@@ -43,6 +43,8 @@ import { registerUpdates } from './main/features/updates';
 import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
+import { registerMail } from './main/features/mail';
+import { createMailQueries } from './main/data/mail-queries';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -185,6 +187,11 @@ function startApp() {
     registerWeek(context);
     registerSpotlight(context);
     const activity = registerActivity(context, jira, data);
+    // Mail beside Jira (docs/plans/email.md); intake reads the rules.
+    const mail = registerMail(context, {
+      rules: inbox.rules,
+      sync: data.sync,
+    });
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
@@ -229,6 +236,7 @@ function startApp() {
         drafts: createWorklogDraftRepository(db),
         preferences: () => context.stores.get('app.preferences'),
       }),
+      ...createMailQueries({ mail: mail.repository, rules: inbox.rules }),
     };
     registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
     const mcpTools = createMcpToolset({

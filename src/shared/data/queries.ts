@@ -29,7 +29,13 @@ import type {
 } from '../conversations';
 import type { EpicProgress, EpicRelease } from '../epic';
 import type { IssueFieldAssistant } from '../field-suggestions';
+import type {
+  MailIntakePreview,
+  MailThreadDetail,
+  MailThreadSummary,
+} from '../mail';
 import type { Recipe } from '../recipes';
+import type { Rule } from '../rules/model';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
@@ -174,6 +180,17 @@ export interface QueryMap {
    * (docs/assistant.md › Field suggestions).
    */
   issueFieldAssistant: Spec<{ key: string }, IssueFieldAssistant>;
+
+  // Mail (docs/plans/email.md; local only)
+  /** Threads with a message intake picked (or a link), newest first. */
+  mailThreads: Spec<Record<string, never>, MailThreadSummary[]>;
+  /** One thread with its messages as text, oldest first; null when it's gone. */
+  mailThread: Spec<{ id: string }, MailThreadDetail | null>;
+  /**
+   * An intake rule's dry run over the stored envelopes of the last 30 days,
+   * the rule in its place among the saved ones: "picks 42 of 1 310".
+   */
+  mailIntakePreview: Spec<{ rule: Rule }, MailIntakePreview>;
 }
 
 export interface IssueDetails {
@@ -314,6 +331,9 @@ export const QUERY_TOPICS: {
   issueRichFields: ({ key }) => topics.issue(key),
   richTextFields: () => topics.settings(),
   issueFieldAssistant: () => topics.conversations(),
+  mailThreads: () => topics.mail(),
+  mailThread: () => topics.mail(),
+  mailIntakePreview: () => topics.mail(),
 };
 
 export function isQueryName(value: unknown): value is QueryName {

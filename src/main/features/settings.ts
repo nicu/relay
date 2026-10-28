@@ -257,6 +257,8 @@ export function registerSettings(
       // accounts' folders stay. The app relaunches as a fresh install.
       commands.handle('settings.removeAllData', async () => {
         await commands.run('jira.disconnect', undefined);
+        // The mail password lives in the keychain, not the folder.
+        await commands.run('mail.disconnect', undefined);
         // MCP clients' tokens live in the keychain, not the folder.
         mcp.removeAllClients();
         context.db.close();

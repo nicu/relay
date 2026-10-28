@@ -27,7 +27,9 @@ export type SecretName =
   /** The Assistant's model endpoint key, when it needs one. */
   | 'assistant.apiKey'
   /** The calendar feed's private URL: whoever has it reads the calendar. */
-  | 'calendar.feedUrl';
+  | 'calendar.feedUrl'
+  /** The mail account's app password (IMAP, docs/plans/email.md). */
+  | 'mail.password';
 
 export interface Secrets {
   get(name: SecretName): string | null;

@@ -27,59 +27,95 @@ export const addressName = (address: MailAddress) =>
 export const addressDomain = (address: string) =>
   address.slice(address.lastIndexOf('@') + 1).toLowerCase();
 
+/** Where mail comes from: Gmail through its API (Microsoft Graph later). */
+export type MailProvider = 'gmail';
+
 /**
  * Settings › Mail, kept as preference `mail` (changed only through the
- * `mail.*` commands). The app password is in the keychain, never here.
+ * `mail.*` commands). The sign-in's refresh token is in the keychain, never
+ * here. The OAuth client override isn't a secret: Google's desktop clients
+ * have no confidential one.
  */
 export interface MailSettings {
-  /** The IMAP server, over TLS only. Empty: no account. */
-  host: string;
-  port: number;
-  user: string;
-  /** The folders to watch (paths as the server lists them). */
-  folders: string[];
-  /** How far back the first connect reads. */
+  provider: MailProvider;
+  /** The signed-in address. Empty: no account. */
+  account: string;
+  /** The labels to watch, by name as Gmail lists them (`INBOX`, `Clients/Acme`). */
+  labels: string[];
+  /** How far back the first sign-in reads. */
   backfillDays: number;
+  /**
+   * Settings › Mail › Advanced: another organisation's Desktop OAuth
+   * client. Empty: the one this build ships with.
+   */
+  clientId: string;
+  clientSecret: string;
 }
 
 export const BACKFILL_DAYS = [7, 14, 30, 90] as const;
 
 export const DEFAULT_MAIL_SETTINGS: MailSettings = {
-  host: '',
-  port: 993,
-  user: '',
-  folders: ['INBOX'],
+  provider: 'gmail',
+  account: '',
+  labels: ['INBOX'],
   backfillDays: 30,
+  clientId: '',
+  clientSecret: '',
 };
 
 const text = (value: unknown) =>
   typeof value === 'string' ? value.trim() : '';
 
-/** Coerces stored or sent settings; unknown values fall back to the defaults. */
+/**
+ * Coerces stored or sent settings; unknown values fall back to the
+ * defaults. The IMAP build's (`host`, `user`, `folders`) keep their folders
+ * as labels and lose the account: Gmail needs a sign-in.
+ */
 export function normalizeMailSettings(value: unknown): MailSettings {
-  const v = (value ?? {}) as Partial<Record<keyof MailSettings, unknown>>;
+  const v = (value ?? {}) as Partial<
+    Record<keyof MailSettings | 'folders', unknown>
+  >;
   const d = DEFAULT_MAIL_SETTINGS;
-  const port = v.port;
-  const folders = Array.isArray(v.folders)
-    ? [...new Set(v.folders.map(text).filter(Boolean))]
-    : d.folders;
+  const listed = Array.isArray(v.labels)
+    ? v.labels
+    : Array.isArray(v.folders)
+      ? v.folders
+      : [];
+  const labels = [...new Set(listed.map(text).filter(Boolean))];
   return {
-    host: text(v.host).toLowerCase(),
-    port:
-      Number.isInteger(port) && (port as number) > 0 && (port as number) < 65536
-        ? (port as number)
-        : d.port,
-    user: text(v.user),
-    folders,
+    provider: 'gmail',
+    account: text(v.account).toLowerCase(),
+    labels: labels.length > 0 ? labels : d.labels,
     backfillDays: BACKFILL_DAYS.includes(v.backfillDays as 30)
       ? (v.backfillDays as number)
       : d.backfillDays,
+    clientId: text(v.clientId),
+    clientSecret: text(v.clientSecret),
   };
 }
 
-/** A folder as the server lists it. */
+/** Gmail's system labels worth watching, as Gmail shows them. */
+export const GMAIL_SYSTEM_LABELS: Record<string, string> = {
+  INBOX: 'Inbox',
+  STARRED: 'Starred',
+  IMPORTANT: 'Important',
+};
+
+/** A watched label as shown: `Inbox` for `INBOX`, the user's own as named. */
+export const labelName = (path: string) => GMAIL_SYSTEM_LABELS[path] ?? path;
+
+/**
+ * Google's guide to creating an OAuth client, which Settings › Mail links
+ * while there's none (Relay's own steps: docs/plans/email.md › Gmail setup).
+ */
+export const GMAIL_SETUP_URL =
+  'https://developers.google.com/workspace/guides/create-credentials#desktop-app';
+
+/** A folder (a Gmail label) as the server lists it. */
 export interface MailServerFolder {
+  /** What's watched and what intake rules' Folder compares: the label's name. */
   path: string;
+  /** As shown: `Inbox` for `INBOX`. */
   name: string;
   /** `\Sent`, `\Inbox`, `\Trash`… */
   specialUse?: string;
@@ -96,23 +132,41 @@ export interface MailFolderStatus {
   lastSyncAt: number | null;
 }
 
+/**
+ * The OAuth client sign-in uses: the one this build ships with, Settings'
+ * override, or none (a Workspace admin has to create one first).
+ */
+export type MailClientSource = 'build' | 'override' | 'none';
+
 /** Store `mail.status`: the title bar's and Settings › Mail's. */
 export interface MailStatus {
-  /** A session with the server is open now. */
+  /** Signed in, and Google answered the last request. */
   connected: boolean;
-  /** `user@host`, while an account is set up (connected or not). */
+  /** The signed-in address, while an account is set up (connected or not). */
   account?: string;
   folders: MailFolderStatus[];
   syncing: boolean;
   lastSyncAt?: number;
-  /** Why the last connect or sync failed, in words; cleared by the next that works. */
+  /** Why the last sign-in or sync failed, in words; cleared by the next that works. */
   error?: string;
+  client: MailClientSource;
+  /** Waiting for the browser's sign-in. */
+  signingIn: boolean;
+  /**
+   * Google refused the stored sign-in (revoked, the password changed, the
+   * app removed): nothing is read until the user signs in again, and
+   * nothing stored is lost.
+   */
+  signInAgain: boolean;
 }
 
 export const NO_MAIL_STATUS: MailStatus = {
   connected: false,
   folders: [],
   syncing: false,
+  client: 'none',
+  signingIn: false,
+  signInAgain: false,
 };
 
 /** Whether intake rules read a message: picked ones get their body fetched. */
@@ -151,7 +205,7 @@ export const isSuggestedLink = (link: MailLink) => link.state === 'suggested';
 export interface MailAttachment {
   name: string;
   size: number;
-  /** The IMAP body part that holds it. */
+  /** The body part that holds it (IMAP's `1.2`, Gmail's part id). */
   part: string;
 }
 

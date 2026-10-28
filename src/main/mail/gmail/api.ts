@@ -1,0 +1,258 @@
+// Gmail's REST API (v1), read-only, over HTTPS to gmail.googleapis.com
+// only. Every call is a GET: `gmail.readonly` allows nothing else anyway.
+// A refused access token is refreshed once and the call tried again; rate
+// limits (429, `rateLimitExceeded`) and Google's 5xx wait and try again a
+// few times, as long as Google says when it says. No token is ever logged.
+
+import type { TokenSession } from '../../oauth/token-session';
+
+const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
+const REQUEST_TIMEOUT_MS = 30_000;
+/** Tries per call for rate limits and Google's own failures. */
+const ATTEMPTS = 4;
+/** First wait when Google doesn't say; doubles each try. */
+const BACKOFF_MS = 1_000;
+/** Longest wait inside one call; longer ones go back to the poll's pause. */
+const MAX_WAIT_MS = 30_000;
+
+const RATE_REASONS = new Set(['rateLimitExceeded', 'userRateLimitExceeded']);
+
+/** A failed call: its status, Google's reason, how long Google asks to wait. */
+export class GmailError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly reason?: string,
+    readonly retryAfterMs?: number,
+  ) {
+    super(message);
+    this.name = 'GmailError';
+  }
+
+  get rateLimited() {
+    return (
+      this.status === 429 || (!!this.reason && RATE_REASONS.has(this.reason))
+    );
+  }
+}
+
+export interface GmailProfile {
+  emailAddress: string;
+  historyId: string;
+}
+
+export interface GmailLabel {
+  id: string;
+  name: string;
+  type?: 'system' | 'user';
+}
+
+export interface GmailMessageRef {
+  id: string;
+  threadId: string;
+}
+
+export interface GmailHeader {
+  name: string;
+  value: string;
+}
+
+/** A message part as `format=full` and `format=metadata` give it. */
+export interface GmailPart {
+  partId?: string;
+  mimeType?: string;
+  filename?: string;
+  headers?: GmailHeader[];
+  body?: { size?: number; data?: string; attachmentId?: string };
+  parts?: GmailPart[];
+}
+
+export interface GmailMessage {
+  id: string;
+  threadId: string;
+  labelIds?: string[];
+  historyId?: string;
+  /** Epoch ms, as text. */
+  internalDate?: string;
+  sizeEstimate?: number;
+  payload?: GmailPart;
+  /** `format=raw`: the whole message, base64url. */
+  raw?: string;
+}
+
+/** A message as a history record names it. */
+export interface GmailHistoryMessage {
+  id: string;
+  threadId: string;
+  labelIds?: string[];
+}
+
+export interface GmailHistoryRecord {
+  id: string;
+  messagesAdded?: { message: GmailHistoryMessage }[];
+  messagesDeleted?: { message: GmailHistoryMessage }[];
+  labelsAdded?: { message: GmailHistoryMessage; labelIds?: string[] }[];
+  labelsRemoved?: { message: GmailHistoryMessage; labelIds?: string[] }[];
+}
+
+export interface GmailHistoryPage {
+  history?: GmailHistoryRecord[];
+  nextPageToken?: string;
+  /** The mailbox's current history id. */
+  historyId: string;
+}
+
+export const METADATA_HEADERS = [
+  'From',
+  'To',
+  'Cc',
+  'Subject',
+  'Date',
+  'Message-ID',
+  'In-Reply-To',
+  'References',
+];
+
+export interface GmailApi {
+  profile(): Promise<GmailProfile>;
+  labels(): Promise<GmailLabel[]>;
+  /** One page of a label's messages, newest first (`q` such as `after:1700000000`). */
+  listMessages(options: {
+    labelId: string;
+    q?: string;
+    pageToken?: string;
+  }): Promise<{ messages?: GmailMessageRef[]; nextPageToken?: string }>;
+  message(
+    id: string,
+    format: 'metadata' | 'raw' | 'full' | 'minimal',
+  ): Promise<GmailMessage>;
+  /** One page of changes since `startHistoryId`; a 404 when it's too old. */
+  history(options: {
+    startHistoryId: string;
+    pageToken?: string;
+  }): Promise<GmailHistoryPage>;
+}
+
+type Fetch = typeof fetch;
+
+const sleepFor = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** `Retry-After` in ms (seconds or an HTTP date); undefined when absent. */
+function retryAfter(response: Response): number | undefined {
+  const value = response.headers.get('retry-after');
+  if (!value) return undefined;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const at = Date.parse(value);
+  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : undefined;
+}
+
+interface ErrorBody {
+  error?: {
+    code?: number;
+    message?: string;
+    errors?: { reason?: string }[];
+    status?: string;
+  };
+}
+
+export function createGmailApi(options: {
+  session: TokenSession;
+  fetch?: Fetch;
+  /** Waits between tries; tests make it instant. */
+  sleep?: (ms: number) => Promise<void>;
+}): GmailApi {
+  const fetchImpl = options.fetch ?? fetch;
+  const sleep = options.sleep ?? sleepFor;
+
+  async function get<T>(
+    path: string,
+    query: [string, string][] = [],
+  ): Promise<T> {
+    const url = new URL(`${API}${path}`);
+    for (const [name, value] of query) url.searchParams.append(name, value);
+    let refreshed = false;
+    for (let attempt = 1; ; attempt++) {
+      const token = await options.session.accessToken();
+      let response: Response;
+      try {
+        response = await fetchImpl(url, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+      } catch {
+        throw new GmailError('Can’t reach Gmail. Check your connection.', 0);
+      }
+      if (response.ok) return (await response.json()) as T;
+      const body = (await response.json().catch(() => ({}))) as ErrorBody;
+      const reason = body.error?.errors?.[0]?.reason;
+      const wait = retryAfter(response);
+      const error = new GmailError(
+        body.error?.message?.slice(0, 200) ??
+          `Gmail answered ${response.status}.`,
+        response.status,
+        reason,
+        wait,
+      );
+      // A token Google no longer takes: refresh once (a refused refresh
+      // throws GoogleSignInExpired from the session).
+      if (response.status === 401 && !refreshed) {
+        refreshed = true;
+        options.session.invalidate();
+        continue;
+      }
+      const retryable =
+        error.rateLimited ||
+        response.status === 500 ||
+        response.status === 502 ||
+        response.status === 503 ||
+        response.status === 504;
+      if (!retryable || attempt >= ATTEMPTS) throw error;
+      const delay =
+        wait ?? BACKOFF_MS * 2 ** (attempt - 1) + Math.random() * 250;
+      if (delay > MAX_WAIT_MS) throw error;
+      await sleep(delay);
+    }
+  }
+
+  return {
+    profile: () => get<GmailProfile>('/profile'),
+    labels: async () =>
+      (await get<{ labels?: GmailLabel[] }>('/labels')).labels ?? [],
+    listMessages: ({ labelId, q, pageToken }) =>
+      get('/messages', [
+        ['labelIds', labelId],
+        ['maxResults', '500'],
+        ...(q ? ([['q', q]] as [string, string][]) : []),
+        ...(pageToken
+          ? ([['pageToken', pageToken]] as [string, string][])
+          : []),
+      ]),
+    message: (id, format) =>
+      get(`/messages/${encodeURIComponent(id)}`, [
+        ['format', format],
+        ...(format === 'metadata'
+          ? METADATA_HEADERS.map((h): [string, string] => [
+              'metadataHeaders',
+              h,
+            ])
+          : []),
+      ]),
+    history: ({ startHistoryId, pageToken }) =>
+      get('/history', [
+        ['startHistoryId', startHistoryId],
+        ['maxResults', '500'],
+        ['historyTypes', 'messageAdded'],
+        ['historyTypes', 'messageDeleted'],
+        ['historyTypes', 'labelAdded'],
+        ['historyTypes', 'labelRemoved'],
+        ...(pageToken
+          ? ([['pageToken', pageToken]] as [string, string][])
+          : []),
+      ]),
+  };
+}

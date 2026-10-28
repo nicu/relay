@@ -4,6 +4,8 @@ import { JiraAuthError } from './errors';
 export interface CallbackListener {
   /** Resolves with the authorization code once the browser comes back. */
   code: Promise<string>;
+  /** The redirect URI served, with the port it got (asked for as `:0`). */
+  redirectUri: string;
   close(): void;
 }
 
@@ -22,12 +24,15 @@ const DONE_GRACE_MS = 5_000;
 
 /**
  * Serves the OAuth redirect URI on loopback for the duration of one sign-in.
- * Rejects with `port-in-use` before returning if the port is taken.
+ * Rejects with `port-in-use` before returning if the port is taken; port 0
+ * takes any free one (Gmail's sign-in), `redirectUri` saying which.
  */
 export async function listenForCallback(options: {
   redirectUri: string;
   state: string;
   timeoutMs: number;
+  /** Who sends the code, for the error when none came: Atlassian by default. */
+  provider?: string;
 }): Promise<CallbackListener> {
   const target = new URL(options.redirectUri);
   let resolveCode!: (code: string) => void;
@@ -109,10 +114,9 @@ export async function listenForCallback(options: {
     }
     const value = params.get('code');
     if (!value) {
-      reply(400, 'Sign-in failed', 'Atlassian sent no authorization code.');
-      rejectCode(
-        new JiraAuthError('unknown', 'Atlassian sent no authorization code.'),
-      );
+      const missing = `${options.provider ?? 'Atlassian'} sent no authorization code.`;
+      reply(400, 'Sign-in failed', missing);
+      rejectCode(new JiraAuthError('unknown', missing));
       return;
     }
     // Redirected to a page without the code, so the browser's history
@@ -137,6 +141,8 @@ export async function listenForCallback(options: {
     });
     server.listen(Number(target.port), target.hostname, resolve);
   });
+  const bound = server.address();
+  if (bound && typeof bound === 'object') target.port = String(bound.port);
 
   const timer = setTimeout(
     () =>
@@ -165,5 +171,11 @@ export async function listenForCallback(options: {
   };
   code.finally(close).catch(() => undefined);
 
-  return { code, close };
+  // `http://127.0.0.1:1234/` without the trailing slash when none was asked.
+  const served = target.href;
+  const redirectUri =
+    served.endsWith('/') && !options.redirectUri.endsWith('/')
+      ? served.slice(0, -1)
+      : served;
+  return { code, redirectUri, close };
 }

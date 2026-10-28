@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { formatAgo } from '../../shared/format';
 import {
   BACKFILL_DAYS,
+  GMAIL_SETUP_URL,
+  labelName,
   type MailSettings,
   type MailStatus,
 } from '../../shared/mail';
 import type { MailPart } from '../../shared/settings';
-import { createLocalStore, useLocalStore } from '../hooks/localStore';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
@@ -17,28 +18,10 @@ import { InlineInput } from '../primitives';
 import { cleanIpcError } from '../view/ipcError';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 
-/**
- * The connection as typed, until Test & connect sends it: the account's
- * rows share it (null: nothing typed, the saved settings stand). The app
- * password never goes here: it stays in its own row until sent.
- */
-type MailDraft = Pick<MailSettings, 'host' | 'port' | 'user' | 'backfillDays'>;
-const draftStore = createLocalStore<MailDraft | null>(null);
-
-const editDraft = (saved: MailSettings, change: Partial<MailDraft>) =>
-  draftStore.set({
-    host: saved.host,
-    port: saved.port,
-    user: saved.user,
-    backfillDays: saved.backfillDays,
-    ...draftStore.get(),
-    ...change,
-  });
-
 const errorText = (error: unknown) =>
   cleanIpcError(error instanceof Error ? error.message : String(error));
 
-/** The status row's line: connected, syncing, the last check, or why not. */
+/** The status row's line: connected, checking, the last check, or why not. */
 function statusLine(status: MailStatus, now: number) {
   if (!status.account) return { tone: 'muted' as const, text: 'Not set up' };
   if (status.error) return { tone: 'bad' as const, text: status.error };
@@ -47,17 +30,21 @@ function statusLine(status: MailStatus, now: number) {
     ? ` · checked ${formatAgo(status.lastSyncAt, now)}`
     : '';
   return status.connected
-    ? { tone: 'ok' as const, text: `Connected as ${status.account}${checked}` }
-    : { tone: 'muted' as const, text: `Not connected now${checked}` };
+    ? { tone: 'ok' as const, text: `Reading ${status.account}${checked}` }
+    : { tone: 'muted' as const, text: `Not reached yet${checked}` };
 }
 
+const openSetup = () =>
+  void runCommand('app.openExternal', { url: GMAIL_SETUP_URL });
+
 /**
- * One part of Settings › Mail: the server, user and how far back to read
- * (typed into the window), the app password with Test & connect (it sends
- * them all, `mail.connect`, which tests first and saves only what works),
- * the status with Check now, and the folders to watch (`mail.setFolders`,
- * from the server's list, `mail.listFolders`). TLS only: nothing turns it
- * off.
+ * One part of Settings › Mail: the Google account (Sign in with Google in
+ * the browser, `mail.signIn`; the address once signed in; Sign in again
+ * when Google refused it), how far back the first read goes, the status
+ * with Check now, the labels to watch (`mail.setFolders`, from Gmail's
+ * list, `mail.listFolders`) and the advanced OAuth client override
+ * (`mail.setClient`). No password, server or port: Gmail is read through
+ * its API with a read-only sign-in.
  */
 export function SettingsMailContainer({
   part,
@@ -72,51 +59,93 @@ export function SettingsMailContainer({
   now: number;
 }) {
   const status = useStore('mail.status');
-  const draft = useLocalStore(draftStore) ?? saved;
-  const [password, setPassword] = useState('');
-  const [connecting, setConnecting] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [client, setClient] = useState<{ id: string; secret: string } | null>(
+    null,
+  );
   const folderMenu = useMenuButton();
 
   switch (part) {
-    case 'server':
+    case 'account': {
+      if (status.signingIn) {
+        return (
+          <>
+            <SettingsStatusPresenter
+              tone="muted"
+              text="Waiting for the browser…"
+            />
+            <SettingsActionsPresenter
+              actions={[
+                {
+                  label: 'Cancel',
+                  onClick: () =>
+                    void runCommand('mail.cancelSignIn', undefined),
+                },
+              ]}
+            />
+          </>
+        );
+      }
+      const signIn = () => {
+        setFailed(null);
+        void runCommand('mail.signIn', {
+          backfillDays: saved.backfillDays,
+        }).catch((error: unknown) => setFailed(errorText(error)));
+      };
+      if (status.client === 'none') {
+        return (
+          <>
+            <SettingsStatusPresenter
+              tone="muted"
+              text="An admin of your Google Workspace has to create Relay’s OAuth client first."
+            />
+            <SettingsActionsPresenter
+              actions={[
+                {
+                  label: 'Setup steps',
+                  icon: 'arrow-up-right',
+                  onClick: openSetup,
+                },
+                {
+                  label: 'Sign in with Google',
+                  disabled: true,
+                  title: 'No OAuth client in this build or under Advanced',
+                  onClick: signIn,
+                },
+              ]}
+            />
+          </>
+        );
+      }
+      const signedIn = status.account && !status.signInAgain;
       return (
         <>
-          <InlineInput
-            variant="control"
-            label={label}
-            value={draft.host}
-            placeholder="imap.example.com"
-            onChange={(host) => editDraft(saved, { host })}
-          />
-          <InlineInput
-            variant="number"
-            inputMode="numeric"
-            label="Port"
-            // Empty while retyped; Test & connect falls back to 993.
-            value={draft.port ? String(draft.port) : ''}
-            min={1}
-            max={65535}
-            onChange={(text) => {
-              const port = Number.parseInt(text.replace(/[^\d]/g, ''), 10);
-              editDraft(saved, {
-                port: Number.isFinite(port) && port < 65536 ? port : 0,
-              });
-            }}
+          {failed && <SettingsStatusPresenter tone="bad" text={failed} />}
+          {status.account && (
+            <SettingsStatusPresenter
+              tone={signedIn ? 'ok' : 'bad'}
+              text={
+                signedIn ? status.account : `${status.account} · signed out`
+              }
+            />
+          )}
+          <SettingsActionsPresenter
+            actions={
+              signedIn
+                ? []
+                : [
+                    {
+                      label: status.account
+                        ? 'Sign in again'
+                        : 'Sign in with Google',
+                      onClick: signIn,
+                    },
+                  ]
+            }
           />
         </>
       );
-
-    case 'user':
-      return (
-        <InlineInput
-          variant="control"
-          label={label}
-          value={draft.user}
-          placeholder="you@example.com"
-          onChange={(user) => editDraft(saved, { user })}
-        />
-      );
+    }
 
     case 'backfill':
       return (
@@ -126,72 +155,17 @@ export function SettingsMailContainer({
             value: days as number,
             label: `${days} days`,
           }))}
-          value={draft.backfillDays}
-          onSelect={(backfillDays) => editDraft(saved, { backfillDays })}
+          value={saved.backfillDays}
+          onSelect={(days) => void runCommand('mail.setBackfillDays', { days })}
         />
       );
-
-    case 'password': {
-      const connect = () => {
-        if (!draft.host.trim() || !draft.user.trim() || !password) {
-          setFailed('Fill in the server, user name and app password first.');
-          return;
-        }
-        setConnecting(true);
-        setFailed(null);
-        void runCommand('mail.connect', {
-          host: draft.host,
-          port: draft.port || 993,
-          user: draft.user,
-          password,
-          folders: saved.folders,
-          backfillDays: draft.backfillDays,
-        }).then(
-          () => {
-            // Sent once: it lives in the keychain now, never here.
-            setPassword('');
-            setConnecting(false);
-            draftStore.set(null);
-          },
-          (error: unknown) => {
-            setConnecting(false);
-            setFailed(errorText(error));
-          },
-        );
-      };
-      return (
-        <>
-          <InlineInput
-            variant="control"
-            type="password"
-            label={label}
-            value={password}
-            placeholder={status.account ? 'Stored in the keychain' : ''}
-            onChange={setPassword}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') connect();
-            }}
-          />
-          {connecting ? (
-            <SettingsStatusPresenter tone="muted" text="Testing…" />
-          ) : (
-            <>
-              {failed && <SettingsStatusPresenter tone="bad" text={failed} />}
-              <SettingsActionsPresenter
-                actions={[{ label: 'Test & connect', onClick: connect }]}
-              />
-            </>
-          )}
-        </>
-      );
-    }
 
     case 'status': {
       const line = statusLine(status, now);
       return (
         <>
           <SettingsStatusPresenter tone={line.tone} text={line.text} />
-          {status.account && (
+          {status.account && !status.signInAgain && (
             <SettingsActionsPresenter
               actions={[
                 {
@@ -206,12 +180,12 @@ export function SettingsMailContainer({
     }
 
     case 'folders': {
-      const watched = saved.folders;
+      const watched = saved.labels;
       const toggle = (path: string) => {
         const next = watched.includes(path)
-          ? watched.filter((folder) => folder !== path)
+          ? watched.filter((name) => name !== path)
           : [...watched, path];
-        // At least one folder: the last one stays.
+        // At least one label: the last one stays.
         if (next.length > 0) {
           void runCommand('mail.setFolders', { folders: next });
         }
@@ -229,17 +203,13 @@ export function SettingsMailContainer({
             ? [
                 {
                   header: status.account
-                    ? 'Not connected: only the folders you watch'
-                    : 'Connect first to list your folders',
+                    ? 'Gmail not reached: only the labels you watch'
+                    : 'Sign in first to list your labels',
                 },
               ]
             : []),
           ...paths.map((path): MenuEntry => ({
             label: listed.find((f) => f.path === path)?.name ?? path,
-            meta:
-              listed.find((f) => f.path === path)?.specialUse === '\\Sent'
-                ? 'your replies'
-                : undefined,
             checked: watched.includes(path),
             enabled: !!status.account,
             run: () => toggle(path),
@@ -250,11 +220,56 @@ export function SettingsMailContainer({
       return (
         <SettingsSelectPresenter
           label={label}
-          value={watched.join(', ')}
+          value={watched.map(labelName).join(', ')}
           open={folderMenu.open}
           buttonRef={folderMenu.buttonRef}
           onOpen={() => void open()}
         />
+      );
+    }
+
+    case 'client': {
+      const draft = client ?? {
+        id: saved.clientId,
+        secret: saved.clientSecret,
+      };
+      const dirty =
+        draft.id.trim() !== saved.clientId ||
+        draft.secret.trim() !== saved.clientSecret;
+      const save = () => {
+        setClient(null);
+        void runCommand('mail.setClient', {
+          clientId: draft.id,
+          clientSecret: draft.secret,
+        });
+      };
+      return (
+        <>
+          <InlineInput
+            variant="control"
+            label="Client ID"
+            value={draft.id}
+            placeholder={
+              status.client === 'build' && !saved.clientId
+                ? 'The one Relay was built with'
+                : '….apps.googleusercontent.com'
+            }
+            onChange={(id) => setClient({ ...draft, id })}
+          />
+          <InlineInput
+            variant="control"
+            label="Client secret"
+            value={draft.secret}
+            placeholder="Client secret"
+            onChange={(secret) => setClient({ ...draft, secret })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && dirty) save();
+            }}
+          />
+          <SettingsActionsPresenter
+            actions={[{ label: 'Save', disabled: !dirty, onClick: save }]}
+          />
+        </>
       );
     }
   }

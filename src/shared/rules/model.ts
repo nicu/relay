@@ -631,7 +631,7 @@ export const FIELDS: Record<FieldKey, FieldSpec> = {
     ops: ['lessThan', 'moreThan'],
   },
   mailFolder: {
-    label: 'Folder',
+    label: 'Label',
     kind: 'text',
     scope: 'mail',
     ops: ['is', 'isNot', 'contains', 'matches'],

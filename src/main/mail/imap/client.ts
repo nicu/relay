@@ -1,3 +1,6 @@
+// Unused since Gmail moved to its API (docs/plans/email.md › Decisions):
+// kept for a provider that needs IMAP, behind MailSource (mail/core.ts).
+//
 // The IMAP connection (imapflow), read-only: TLS only and verified (no
 // STARTTLS, never "accept invalid certificates"), folders opened with
 // EXAMINE so nothing is marked read, logger off so no line can carry the
@@ -8,17 +11,18 @@ import {
   type FetchMessageObject,
   type MessageAddressObject,
 } from 'imapflow';
-import type { MailAddress, MailServerFolder } from '../../shared/mail';
-import { APP_NAME } from '../app-name';
+import type { MailAddress, MailServerFolder } from '../../../shared/mail';
+import { APP_NAME } from '../../app-name';
 import {
   bodyParts,
   decodePart,
   joinTexts,
   PART_MAX_BYTES,
   type StructureNode,
-} from './body';
-import type { BodyInput } from '../db/mail';
-import { headerValue, messageIdOf, messageIds } from './threading';
+} from '../body';
+import type { BodyInput } from '../../db/mail';
+import type { MailEnvelope } from '../core';
+import { headerValue, messageIdOf, messageIds } from '../threading';
 
 export interface ImapAccount {
   host: string;
@@ -27,20 +31,8 @@ export interface ImapAccount {
 }
 
 /** An envelope as fetched, before threading. */
-export interface FetchedEnvelope {
+export interface FetchedEnvelope extends MailEnvelope {
   uid: number;
-  messageId?: string;
-  inReplyTo?: string;
-  references: string[];
-  from?: MailAddress;
-  to: MailAddress[];
-  cc: MailAddress[];
-  subject: string;
-  /** The Date header, else when the server got it. */
-  date: number;
-  size?: number;
-  /** Gmail's X-GM-THRID, or OBJECTID's THREADID. */
-  threadId?: string;
 }
 
 /** Envelopes are fetched this many at a time. */

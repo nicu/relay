@@ -187,7 +187,7 @@ export interface Preferences {
   assistantAccess: 'read' | 'read-write';
   /** With `read-write`: its writes wait in Inbox for your OK, as MCP's do. */
   assistantAskBeforeWrite: boolean;
-  // Mail (docs/plans/email.md); the app password is in the keychain, not here.
+  // Mail (docs/plans/email.md); Gmail's refresh token is in the keychain, not here.
   mail: MailSettings;
 }
 
@@ -664,16 +664,11 @@ export type SettingControl =
   | { type: 'mail'; part: MailPart };
 
 /**
- * What a `mail` row shows or edits: the connection's fields (kept in the
- * window until Test & connect sends them), its status, its folders.
+ * What a `mail` row shows or edits: the Google account (Sign in with
+ * Google), how far back the first read goes, the status, the labels to
+ * watch, and the advanced OAuth client override.
  */
-export type MailPart =
-  | 'server'
-  | 'user'
-  | 'backfill'
-  | 'password'
-  | 'status'
-  | 'folders';
+export type MailPart = 'account' | 'backfill' | 'status' | 'folders' | 'client';
 
 /** What an `assistant` row shows or edits. */
 export type AssistantPart =
@@ -1349,39 +1344,25 @@ export const SETTINGS: SettingsSection[] = [
     id: 'mail',
     title: 'Mail',
     description:
-      'Read the mail you pick beside Jira. Relay never sends, moves or marks mail, and no model reads it.',
+      'Read the Gmail you pick beside Jira. Relay can only read it: it never sends, moves or marks mail, and no model reads it.',
     groups: [
       {
         title: 'Account',
         rows: [
           {
-            id: 'mail.server',
-            label: 'IMAP server',
-            paletteLabel: 'Mail server',
-            description: 'Over TLS only (port 993 for most hosts).',
-            control: { type: 'mail', part: 'server' },
-          },
-          {
-            id: 'mail.user',
-            label: 'User name',
-            paletteLabel: 'Mail user name',
-            description: 'Usually your address.',
-            control: { type: 'mail', part: 'user' },
+            id: 'mail.account',
+            label: 'Gmail',
+            paletteLabel: 'Sign in to Gmail',
+            description:
+              'Your Google Workspace account, read-only. Sign-in happens in your browser; the token is kept in the keychain.',
+            control: { type: 'mail', part: 'account' },
           },
           {
             id: 'mail.backfill',
             label: 'Read back',
             paletteLabel: 'Mail: how far back to read',
-            description: 'How far back the first connect reads.',
+            description: 'How far back the first read goes.',
             control: { type: 'mail', part: 'backfill' },
-          },
-          {
-            id: 'mail.password',
-            label: 'App password',
-            paletteLabel: 'Connect mail',
-            description:
-              'An app password from your mail host, not your own. Sent once to test the account, then kept in the keychain.',
-            control: { type: 'mail', part: 'password' },
           },
           {
             id: 'mail.status',
@@ -1392,15 +1373,28 @@ export const SETTINGS: SettingsSection[] = [
         ],
       },
       {
-        title: 'Folders',
+        title: 'Labels',
         rows: [
           {
             id: 'mail.folders',
             label: 'Watch',
-            paletteLabel: 'Mail folders to watch',
+            paletteLabel: 'Mail labels to watch',
             description:
               'Intake rules decide which of their messages Relay reads; your replies are read from Sent.',
             control: { type: 'mail', part: 'folders' },
+          },
+        ],
+      },
+      {
+        title: 'Advanced',
+        rows: [
+          {
+            id: 'mail.client',
+            label: 'OAuth client',
+            paletteLabel: 'Gmail OAuth client',
+            description:
+              'Another organisation’s Desktop client ID and secret. Empty: the one Relay was built with.',
+            control: { type: 'mail', part: 'client' },
           },
         ],
       },
@@ -1411,13 +1405,14 @@ export const SETTINGS: SettingsSection[] = [
             id: 'mail.disconnect',
             label: 'Disconnect',
             paletteLabel: 'Disconnect mail',
-            description: 'Deletes the mail stored here and the app password.',
+            description:
+              'Revokes Relay’s access at Google and deletes the mail stored here.',
             control: {
               type: 'danger',
               label: 'Disconnect…',
               command: 'mail.disconnect',
               confirm:
-                'Everything mail stored on this computer will be deleted: messages, threads, analyses, links and the app password. Your mailbox stays as it is.',
+                'Relay’s access to your Gmail is revoked, and everything mail stored on this computer is deleted: messages, threads, analyses and links. Your mailbox stays as it is.',
             },
           },
         ],

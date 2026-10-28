@@ -167,29 +167,32 @@ export interface CommandMap {
 
   // Mail (docs/plans/email.md; features/mail.ts)
   /**
-   * Tests the account (TLS only: logs in and lists its folders), then saves
-   * it: the password in the keychain, the rest as preference `mail`; and
-   * starts reading. Throws with the reason when the test fails, saving
-   * nothing. Returns the server's folders, for picking which to watch.
+   * Signs in to Gmail in the system browser (OAuth with PKCE, `gmail.readonly`
+   * only), reads the account's address, refuses one outside the build's
+   * domain, keeps the refresh token in the keychain and starts reading.
+   * Resolves once signed in; throws with the reason, saving nothing.
+   * `backfillDays`: how far back the first read goes.
    */
-  'mail.connect': Spec<
-    {
-      host: string;
-      port?: number;
-      user: string;
-      password: string;
-      folders?: string[];
-      backfillDays?: number;
-    },
-    { folders: MailServerFolder[] }
-  >;
-  /** Deletes everything mail stored here (messages, threads, links) and the password. */
+  'mail.signIn': Spec<{ backfillDays?: number } | undefined>;
+  /** Stops waiting for the browser's sign-in. */
+  'mail.cancelSignIn': Spec;
+  /**
+   * Revokes the sign-in at Google, then deletes everything mail stored here
+   * (messages, threads, links) and the token.
+   */
   'mail.disconnect': Spec;
-  /** Reads every watched folder now (catch-up, intake, bodies). */
+  /** Reads what changed now (Gmail's history; intake, bodies). */
   'mail.sync': Spec;
-  /** The folders to watch; a folder no longer watched loses its messages here. */
+  /** The labels to watch, by name; one no longer watched loses its messages here. */
   'mail.setFolders': Spec<{ folders: string[] }>;
-  /** The server's folders, read now; empty while not connected. */
+  /** How far back a first read goes (Settings › Mail › Read back). */
+  'mail.setBackfillDays': Spec<{ days: number }>;
+  /**
+   * Settings › Mail › Advanced: another organisation's Desktop OAuth client
+   * (empty: the build's). Takes effect at the next sign-in.
+   */
+  'mail.setClient': Spec<{ clientId: string; clientSecret: string }>;
+  /** Gmail's labels, read now; empty while not signed in. */
   'mail.listFolders': Spec<undefined, MailServerFolder[]>;
   /** Shows a thread on the Mail page (an issue's Conversations, an undo). */
   'mail.openThread': Spec<{ id: string }>;
@@ -1385,15 +1388,25 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'assistant.setApiKey': { host: 'main', title: 'Set Model API Key' },
   'assistant.warmUp': { host: 'main', title: 'Load the Model' },
   'calendar.setFeedUrl': { host: 'main', title: 'Set Calendar Feed' },
-  'mail.connect': { host: 'main', title: 'Connect Mail' },
+  'mail.signIn': {
+    host: 'main',
+    title: 'Sign In to Gmail',
+    palette: { section: 'mail', keywords: 'google email connect account' },
+  },
+  'mail.cancelSignIn': { host: 'main', title: 'Cancel Gmail Sign-In' },
   // No palette row: it deletes at once; Settings › Mail confirms first.
   'mail.disconnect': { host: 'main', title: 'Disconnect Mail' },
   'mail.sync': {
     host: 'main',
     title: 'Check Mail',
-    palette: { section: 'mail', keywords: 'imap email sync fetch refresh' },
+    palette: { section: 'mail', keywords: 'gmail email sync fetch refresh' },
   },
-  'mail.setFolders': { host: 'main', title: 'Choose Mail Folders' },
+  'mail.setFolders': { host: 'main', title: 'Choose Mail Labels' },
+  'mail.setBackfillDays': {
+    host: 'main',
+    title: 'Set How Far Back Mail Reads',
+  },
+  'mail.setClient': { host: 'main', title: 'Set Gmail OAuth Client' },
   'mail.listFolders': { host: 'main', title: 'List Mail Folders' },
   'mail.openThread': { host: 'window', title: 'Open Thread' },
   'mail.confirmLink': {

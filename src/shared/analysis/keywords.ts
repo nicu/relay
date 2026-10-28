@@ -39,6 +39,26 @@ function inLinks(sentence: Sentence) {
   );
 }
 
+/**
+ * Words of an @-mention, by index: the word after `@` and up to two
+ * capitalised ones after it (`@Sam Rivers`). A person is no topic.
+ */
+function inMentions(sentence: Sentence) {
+  const { words, source } = sentence;
+  const out = new Set<number>();
+  words.forEach((w, i) => {
+    if (source[w.start - 1] !== '@') return;
+    out.add(i);
+    for (let n = i + 1; n <= i + 2 && n < words.length; n++) {
+      const name = words[n];
+      if (source.slice(words[n - 1].end, name.start) !== ' ') break;
+      if (!/^\p{Lu}/u.test(name.text)) break;
+      out.add(n);
+    }
+  });
+  return out;
+}
+
 /** `UTF` of `UTF-8`, `3pm`: part of an identifier or a number. */
 const isIdentifier = (sentence: Sentence, w: Word) =>
   /^\d/.test(w.text) || /^-\d/.test(sentence.source.slice(w.end, w.end + 2));
@@ -63,7 +83,7 @@ export function keywords(
   const usable = (w: Word) => isContent(w) && !exclude.has(w.lower);
   sentences.forEach((sentence, index) => {
     const { words } = sentence;
-    const skipped = inLinks(sentence);
+    const skipped = new Set([...inLinks(sentence), ...inMentions(sentence)]);
     let run: Word[] = [];
     let joins: string[] = [];
     words.forEach((w, i) => {

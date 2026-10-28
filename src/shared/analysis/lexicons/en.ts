@@ -31,6 +31,9 @@ export const REQUESTS: Phrase[] = [
   ...list(1.2, 'can you please', 'could you please', 'kindly'),
   ...list(1.0, 'i would appreciate it if you', 'it would be great if you'),
   ...list(0.8, 'make sure', 'remember to', "don't forget to"),
+  // A need stated for the reader to meet: `the need is to be able to …`.
+  ...list(1.0, 'the need is', 'need to be able to', 'needs to be able to'),
+  ...list(1.0, 'driving need', 'urgent need', 'pressing need'),
   // Polite forms that hand over information rather than ask.
   ...list(0, 'please find', 'please see', 'please note', 'please ignore'),
   ...list(0, 'please disregard', 'please be aware', "please don't"),
@@ -86,6 +89,7 @@ export const URGENCY: Phrase[] = [
   ...list(1.5, 'critical', 'p1', 'sev2', 'sev 2', 'high priority'),
   ...list(1.5, 'immediately', 'top priority', 'time sensitive'),
   ...list(1.2, 'right away', 'right now'),
+  ...list(1.2, 'driving need', 'urgent need', 'pressing need'),
   ...list(0.8, 'important', 'priority', 'soon', 'escalation'),
   ...list(-1.5, 'no rush', 'no hurry', 'low priority', 'not urgent'),
   ...list(
@@ -213,6 +217,9 @@ export const DEADLINE_BEFORE = new Set([
   'deadline',
   'latest',
 ]);
+
+/** A need right before a date makes it a deadline: `a driving need today`. */
+export const NEED_BEFORE = new Set(['need', 'needs', 'needed', 'required']);
 
 /** A deadline cue after a date: `Friday at the latest`, `… is the deadline`. */
 export const DEADLINE_AFTER = new Set(['deadline', 'latest']);

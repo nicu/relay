@@ -5,7 +5,12 @@
 // read once, for the day `sentAt` falls on, and the rest is day arithmetic.
 // Every pattern has bounded repeats only, so each runs in linear time.
 
-import { DEADLINE_AFTER, DEADLINE_BEFORE, NUMBERS } from './lexicons/en';
+import {
+  DEADLINE_AFTER,
+  DEADLINE_BEFORE,
+  NEED_BEFORE,
+  NUMBERS,
+} from './lexicons/en';
 import { spanOf, type Sentence } from './segment';
 import type { AnalysisInput, DateOrder, FoundDate } from './types';
 
@@ -372,7 +377,10 @@ function merge(sentence: Sentence, raws: Raw[]) {
   return { days, loose };
 }
 
-/** A deadline cue among the five words before or three after a span. */
+/**
+ * A deadline cue among the five words before or three after a span, or a
+ * need among the two before (`needed today`, `need it tomorrow`).
+ */
 function cued(sentence: Sentence, raw: Raw) {
   const words = sentence.words;
   const before = words.filter((w) => w.end <= raw.start).slice(-5);
@@ -388,7 +396,8 @@ function cued(sentence: Sentence, raw: Raw) {
     (at >= 2 &&
       before[at - 2].lower === 'later' &&
       before[at - 1].lower === 'than') ||
-    after.some((w) => DEADLINE_AFTER.has(w.lower))
+    after.some((w) => DEADLINE_AFTER.has(w.lower)) ||
+    before.slice(-2).some((w) => NEED_BEFORE.has(w.lower))
   );
 }
 

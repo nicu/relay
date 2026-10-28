@@ -40,7 +40,7 @@ The analyzer cleans before it scores, the same way for every kind:
 ## Signals
 
 - **Action required** (`yes` · `no` · `unknown`): a request aimed at the user. Weighed together:
-  - request phrases: `could you`, `can you`, `please` + a verb, `I need you to`, `waiting for your`, `let me know`, `action required`, `your approval`, `please review / confirm / advise`;
+  - request phrases: `could you`, `can you`, `please` + a verb, `I need you to`, a stated need (`the need is to be able to`, `a driving need`), `waiting for your`, `let me know`, `action required`, `your approval`, `please review / confirm / advise`;
   - questions (a sentence ending in `?`) in the second person;
   - being addressed: in To (more than in Cc), named or @-mentioned, the sentence naming the user;
   - a deadline (below);
@@ -53,8 +53,8 @@ The analyzer cleans before it scores, the same way for every kind:
   - weekdays: `Friday`, `by Friday`, `next Tuesday`, `this Thursday`;
   - absolute: `3 Nov`, `Nov 3`, `3rd November`, `the 3rd`, `2026-11-03`; numeric `3/11` only in the day/month order Settings › Region uses;
   - times: `by 5pm`, `before 10:00`.
-    Every date found is listed; only one with a deadline cue (`by`, `before`, `until`, `due`, `no later than`, `deadline`) becomes `due`, the earliest one if several.
-- **Keywords**: at most 10, each 1 to 3 words: candidate phrases that don't cross punctuation or stop words, scored YAKE-style (casing, position, frequency, spread across sentences, how many different words surround it) and weighed by how rare they are in the local issue corpus, so what is distinctive _for these projects_ wins over generic words.
+    Every date found is listed; only one with a deadline cue (`by`, `before`, `until`, `due`, `no later than`, `deadline`, or `need`/`needed`/`required` right before it: `a driving need today`) becomes `due`, the earliest one if several.
+- **Keywords**: at most 10, each 1 to 3 words: candidate phrases that don't cross punctuation or stop words (nor an @-mention: `@Sam Rivers` is a person, not a topic), scored YAKE-style (casing, position, frequency, spread across sentences, how many different words surround it) and weighed by how rare they are in the local issue corpus, so what is distinctive _for these projects_ wins over generic words.
 - **Main ideas**: the 2 or 3 sentences that best carry the text: each sentence scored by its TF-IDF closeness to the whole, its overlap with the subject, and a small lead bias; picked with MMR (λ 0.7) so they don't say the same thing twice; greetings, closings and code never picked; returned in their original order. Verbatim, never rewritten.
 
 ## References

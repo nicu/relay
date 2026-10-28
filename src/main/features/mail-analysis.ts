@@ -154,6 +154,19 @@ export function registerMailAnalysis(
       },
       { similar: true },
     );
+    // Development builds: how the message was read, signal by signal.
+    context.log.debug('mail.analysis', envelope.subject || '(no subject)', {
+      messageId: id,
+      cleaned: read.cleaned,
+      actionRequired: read.actionRequired,
+      urgency: read.urgency,
+      tone: read.tone,
+      due: read.due ?? null,
+      dates: read.dates,
+      keywords: read.keywords,
+      mainIdeas: read.mainIdeas.map((span) => span.text),
+      references: read.references,
+    });
     repo.addLinks(
       envelope.threadId,
       read.references.map((r) => ({
@@ -203,6 +216,16 @@ export function registerMailAnalysis(
       { from, subject: envelope.subject },
     );
     repo.setLevel(id, decision.level, decision.ruleIds);
+    context.log.debug('mail.rules', envelope.subject || '(no subject)', {
+      messageId: id,
+      level: decision.level,
+      rules: decision.ruleIds,
+      proposals: decision.propose.map((p) => ({
+        ruleId: p.ruleId,
+        kind: p.action.kind,
+      })),
+      quiet: options.quiet,
+    });
     // The first connect's read and a re-analysis never propose, nor notify.
     if (options.quiet) return;
     for (const { ruleId, action, index } of decision.propose) {
@@ -216,9 +239,18 @@ export function registerMailAnalysis(
         ...(envelope.from ? { from: envelope.from } : {}),
         date: envelope.sentAt,
         references: read.references,
-      }).catch((error: unknown) =>
-        console.error('Could not propose from a message:', error),
-      );
+      })
+        .then((skipped) => {
+          if (skipped)
+            context.log.info('mail.rules', 'Proposal skipped', {
+              messageId: id,
+              ruleId,
+              reason: skipped,
+            });
+        })
+        .catch((error: unknown) =>
+          console.error('Could not propose from a message:', error),
+        );
     }
     // Notify for Inbox items: a message a rule sends there, unless a
     // rule's Notify already says it; Only Notify rules: those alone.
@@ -248,6 +280,10 @@ export function registerMailAnalysis(
       process(id, options);
     } catch (error) {
       console.error('Could not analyse a message:', error);
+      context.log.error('mail.analysis', 'Could not analyse a message', {
+        messageId: id,
+        error,
+      });
     }
   };
 

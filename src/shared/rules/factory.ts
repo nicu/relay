@@ -225,6 +225,31 @@ export function mailInboxRule(): Rule {
   };
 }
 
+/**
+ * A first intake rule to start from (Mail's empty page): read every message
+ * under the watched labels. A draft the user narrows (a sender, a domain)
+ * before creating it.
+ */
+export function mailIntakeRule(labels: string[]): Rule {
+  return {
+    id: newRuleId(),
+    name: 'Read my mail',
+    enabled: true,
+    when: { kind: 'mail' },
+    event: { match: 'all', conditions: [] },
+    if: {
+      match: 'any',
+      conditions: labels.map((label) => ({
+        field: 'mailFolder',
+        op: 'is',
+        value: [label],
+      })),
+    },
+    then: [{ do: 'analyse' }],
+    options: { ...DEFAULT_OPTIONS },
+  };
+}
+
 /** A new action of this kind, with its defaults for the rule's When. */
 export function defaultAction(
   kind: ActionKind,

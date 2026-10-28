@@ -1,12 +1,16 @@
 import { useEffect, useMemo, type KeyboardEvent } from 'react';
 import { COMMANDS } from '../../shared/commands';
+import { plural } from '../../shared/format';
 import { MAIL_LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
 import {
   isSuggestedLink,
   type MailLinkTarget,
   type MailThreadSummary,
 } from '../../shared/mail';
+import { mailIntakeRule } from '../../shared/rules/factory';
+import { isMailRule } from '../../shared/rules/model';
 import { useMailThreads } from '../data/useMail';
+import { useRules } from '../data/useRules';
 import { useMutation } from '../data/useMutation';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import {
@@ -82,6 +86,14 @@ export function MailPageContainer() {
   const mail = useMailActions();
 
   const all = useMemo(() => threads.data ?? [], [threads.data]);
+  const rules = useRules();
+  const hasIntake = (rules.data?.rules ?? []).some((entry) =>
+    isMailRule(entry.rule),
+  );
+  // Envelopes seen in the watched labels: what an intake rule would choose from.
+  const seen = status.folders
+    .filter((folder) => folder.role === 'watch')
+    .reduce((sum, folder) => sum + folder.messages, 0);
   const shown = useMemo(
     () => (filter === 'action' ? all.filter(asksYou) : all),
     [all, filter],
@@ -309,6 +321,24 @@ export function MailPageContainer() {
         title="Couldn’t load Mail"
         detail={threads.error}
         tone="error"
+      />
+    );
+  } else if (all.length === 0 && rules.data && !hasIntake) {
+    const labels = status.folders
+      .filter((folder) => folder.role === 'watch')
+      .map((folder) => folder.path);
+    body = (
+      <MessagePresenter
+        title="No intake rule yet"
+        detail={`Relay has seen ${plural(seen, 'message')} in the labels you watch and read none: an intake rule (When mail arrives) picks which ones it reads. Start from one that reads them all, then narrow it to a sender or domain.`}
+        action={{
+          label: 'New Intake Rule…',
+          onClick: () =>
+            void runCommand('rules.openDraft', {
+              rule: mailIntakeRule(labels.length > 0 ? labels : ['INBOX']),
+              title: 'New intake rule',
+            }),
+        }}
       />
     );
   } else if (all.length === 0) {

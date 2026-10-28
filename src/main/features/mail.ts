@@ -145,6 +145,7 @@ export function registerMail(
     db,
     repo,
     rules: () => intakeRules(deps.rules.list()),
+    log: context.log,
     changed,
     stored: (id, info) => {
       for (const hook of storedHooks) hook(id, info);

@@ -4,6 +4,7 @@
 // handed to the analyzer, and bodies let go when rules change. A provider
 // (gmail/sync.ts, the unused imap sync.ts) reads the server and feeds it.
 
+import type { DevLog } from '../core/dev-log';
 import { randomUUID } from 'node:crypto';
 import type { MailAddress, MailServerFolder } from '../../shared/mail';
 import type { Rule } from '../../shared/rules/model';
@@ -87,6 +88,8 @@ export interface MailCoreDeps {
   stored: (messageId: string, info: MailStoredInfo) => void;
   /** These messages lost their body: what was made from them goes too. */
   dropped: (messageIds: string[]) => void;
+  /** The Logs page (development builds). */
+  log?: DevLog;
 }
 
 /** The account's own addresses: not a shared person when threading. */
@@ -238,6 +241,8 @@ export class MailCore {
     const { repo } = this.deps;
     const rules = this.deps.rules();
     this.decidedWith = JSON.stringify(rules);
+    let picked = 0;
+    let skipped = 0;
     transaction(this.deps.db, () => {
       for (const envelope of repo.pending(accountId)) {
         const decision = intakeOf(rules, envelopeFacts(envelope));
@@ -246,8 +251,21 @@ export class MailCore {
           decision.picked ? 'picked' : 'skipped',
           decision.ruleId ?? null,
         );
+        if (decision.picked) picked++;
+        else skipped++;
+        this.deps.log?.debug(
+          'mail.intake',
+          decision.picked ? 'Picked' : 'Skipped',
+          {
+            subject: envelope.subject,
+            from: envelope.from?.address,
+            sentAt: new Date(envelope.sentAt).toISOString(),
+            rule: decision.ruleId ?? null,
+          },
+        );
       }
     });
+    this.logIntake(rules, picked, skipped);
   }
 
   /**
@@ -278,9 +296,28 @@ export class MailCore {
       }
       repo.prune(account.id, Date.now() - SKIPPED_KEEP_MS);
     });
+    this.deps.log?.info('mail.intake', 'Rules changed: decided again', {
+      rules: rules.length,
+      dropped: dropped.length,
+    });
     this.tellDropped(dropped);
     this.deps.changed();
     return true;
+  }
+
+  /** One intake pass, summed up; with no intake rule, why nothing is read. */
+  private logIntake(rules: Rule[], picked: number, skipped: number) {
+    const log = this.deps.log;
+    if (!log || picked + skipped === 0) return;
+    if (rules.length === 0) {
+      log.warn('mail.intake', 'No intake rule: nothing is read', { skipped });
+    } else {
+      log.info('mail.intake', 'Decided', {
+        picked,
+        skipped,
+        rules: rules.length,
+      });
+    }
   }
 
   /** Bodies were stored: windows hear of it, then the analyzer reads each. */

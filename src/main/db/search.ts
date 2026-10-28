@@ -130,6 +130,19 @@ export interface SearchRepository {
    * where `search` takes a third of a second on a short prefix.
    */
   find(text: string, limit: number): Issue[];
+  /**
+   * The analyzer's tier 3 (docs/plans/text-analysis.md › References):
+   * stored issues holding any of `terms`, best first by BM25 (key and
+   * summary weigh most), `score` higher for closer. Terms are words, each
+   * quoted, so none is read as an operator.
+   */
+  similar(terms: string[], limit: number): SimilarIssue[];
+}
+
+export interface SimilarIssue {
+  key: string;
+  projectKey: string;
+  score: number;
 }
 
 type SearchRow = IssueRow & {
@@ -215,6 +228,15 @@ export function createSearchRepository(
     }
     return statement;
   };
+
+  const selectSimilar = db.prepare(
+    `SELECT i.key, i.project_key,
+            -bm25(issue_search, 10.0, 5.0, 2.0, 1.0) AS score
+       FROM issue_search JOIN issues i ON i.key = issue_search.key
+      WHERE issue_search MATCH ?
+      ORDER BY bm25(issue_search, 10.0, 5.0, 2.0, 1.0)
+      LIMIT ?`,
+  );
 
   const catchUp = () => {
     if (!hasDirty.get()) return;
@@ -399,6 +421,25 @@ export function createSearchRepository(
       return (finder(words.length).all(params) as unknown as IssueRow[]).map(
         toIssue,
       );
+    },
+    similar(terms, limit) {
+      const words = terms.map((t) => t.trim()).filter(Boolean);
+      if (words.length === 0) return [];
+      catchUp();
+      const query = words
+        .map((w) => `"${w.replaceAll('"', '""')}"`)
+        .join(' OR ');
+      return (
+        selectSimilar.all(query, limit) as {
+          key: string;
+          project_key: string;
+          score: number;
+        }[]
+      ).map((row) => ({
+        key: row.key,
+        projectKey: row.project_key,
+        score: row.score,
+      }));
     },
   };
 }

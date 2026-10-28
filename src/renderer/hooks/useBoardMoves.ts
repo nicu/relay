@@ -6,7 +6,6 @@ import {
   type IssueColumn,
 } from '../../shared/workflow';
 import { readIssueDetails } from '../data/useIssueDetails';
-import { useMutation } from '../data/useMutation';
 import type { SideRowDrag } from '../primitives';
 import { menuOrigin } from './menuHost';
 import { runCommand } from './useCommands';
@@ -23,15 +22,15 @@ const STATUS_GROUP = 'status:';
  * the board isn't grouped by status): by drag and drop (`cardDrag`,
  * `columnDrop`, `dropHint`) and by `moveTo` / `moveBy`, which the board's
  * commands run. A move is a transition through the status menu's path
- * (`issueTransition`, the outbox, undo), never a guess: the one status of
+ * (`issueTransition`, the outbox, undo; its dialog when the move's screen
+ * wants fields or a worklog), never a guess: the one status of
  * that column Jira's workflow leads to, a menu of them when several do, a
  * toast saying why when none does or the moves aren't known. While a card
  * is dragged, once its moves are known, the columns it can't go to are
  * dimmed and refuse it (`dropOff`).
  */
 export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
-  const transition = useMutation('issueTransition');
-  const { status: statusMenu } = useIssueFieldMenus();
+  const { status: statusMenu, move } = useIssueFieldMenus();
   const openMenu = useContextMenu();
   const ordered = useMemo(() => columns && workflowColumns(columns), [columns]);
   // The card being dragged and the column it left; the column it's over.
@@ -94,7 +93,7 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
         `${key} can’t move to ${target.title}: Jira’s workflow has no way there from ${current.name}`,
       );
     } else if (fits.length === 1) {
-      void transition.run({ key, statusId: fits[0].id });
+      void move(key, fits[0].id);
     } else {
       const menu = await statusMenu(key, (to) =>
         fits.some((fit) => fit.id === to.id),

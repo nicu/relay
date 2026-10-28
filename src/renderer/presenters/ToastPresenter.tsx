@@ -6,11 +6,14 @@ export function ToastPresenter({
   actionLabel,
   shortcut,
   onAction,
+  onDismiss,
 }: {
   message: string;
   actionLabel?: string;
   shortcut?: string;
   onAction?: () => void;
+  /** A toast that stays: closes it. */
+  onDismiss?: () => void;
 }) {
   return (
     <Toast
@@ -18,6 +21,7 @@ export function ToastPresenter({
       actionLabel={actionLabel}
       shortcut={shortcut}
       onAction={onAction}
+      onDismiss={onDismiss}
     />
   );
 }

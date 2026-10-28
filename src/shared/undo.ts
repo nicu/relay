@@ -16,10 +16,18 @@ export interface Toast {
   /** Changes with every toast, so a repeat of the same text restarts it. */
   id: number;
   message: string;
+  /** Stays until closed (`app.dismissToast`) or replaced: a reason to read. */
+  sticky?: boolean;
   /** Undo / Redo, or what to do about it (a refused move: Change status…). */
   action?:
     | { label: string; command: Extract<CommandId, 'app.undo' | 'app.redo'> }
     | { label: string; command: 'issue.changeStatus'; params: { key: string } }
+    /** A move Jira turned down: log work and make it again. */
+    | {
+        label: string;
+        command: 'issue.moveWithFields';
+        params: { key: string; statusId: string; logWork: true };
+      }
     /** An update was found (features/updates.ts): Download. */
     | { label: string; command: 'updates.download'; params: undefined };
 }

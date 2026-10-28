@@ -42,6 +42,33 @@
   background: var(--widget-hi);
 }
 
+/* A reason to read (a refused move): whole, on as many lines as it takes. */
+.sticky {
+  white-space: normal;
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--muted);
+}
+
+.close:hover {
+  background: var(--widget-hi);
+  color: var(--text);
+}
+
+.sticky .action {
+  white-space: nowrap;
+}
+
 .shortcut {
   padding: 0 var(--sp-4);
   border-radius: var(--radius-kbd);

@@ -284,12 +284,23 @@ export function createIssueMutations(deps: {
       base: currentAssignee(key),
       origin: 'app',
     });
-  const transition = ({ key, statusId }: MutationParams<'issueTransition'>) => {
+  // The move's target, with what its screen asked for (sent with it).
+  const transition = ({
+    key,
+    statusId,
+    fields,
+    worklog,
+  }: MutationParams<'issueTransition'>) => {
     const issueKey = key.trim().toUpperCase();
     if (!deps.issues.row(issueKey))
       throw new Error(`${issueKey} isn’t stored.`);
-    const status = deps.statusOf(issueKey, statusId);
-    if (!status) throw new Error('That status isn’t known for this issue.');
+    const known = deps.statusOf(issueKey, statusId);
+    if (!known) throw new Error('That status isn’t known for this issue.');
+    const status: TransitionPayload = {
+      ...known,
+      ...(fields?.length ? { fields } : {}),
+      ...(worklog?.seconds ? { worklog } : {}),
+    };
     return { issueKey, status };
   };
   const assignee = ({ key, accountId }: MutationParams<'issueAssign'>) => {
@@ -1070,6 +1081,7 @@ export function createIssueMutations(deps: {
         const { issueKey, status } = transition(params);
         if (currentStatus(issueKey)?.id === status.id) return null;
         return {
+          // Undo moves it back; time logged with it stays logged.
           label: `Move ${issueKey} to ${status.name}`,
           done: `Moved ${issueKey} to ${status.name}`,
           capture: () => {

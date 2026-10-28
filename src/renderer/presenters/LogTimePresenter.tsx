@@ -1,18 +1,10 @@
 import type { KeyboardEvent } from 'react';
+import type { WorklogFormValues } from '../../shared/worklog-form';
 import { Button, Dialog, Text, TextField } from '../primitives';
 import styles from './LogTimePresenter.module.css';
+import { WorklogFieldsPresenter } from './WorklogFieldsPresenter';
 
-export interface LogTimeValues {
-  /** As typed: `1h 30m`, `90m`, `1:30`. */
-  duration: string;
-  /** `YYYY-MM-DD`. */
-  date: string;
-  /** `HH:MM`. */
-  time: string;
-  comment: string;
-  /** A draft's issue key, as typed; undefined where the issue is fixed. */
-  issue?: string;
-}
+export type LogTimeValues = WorklogFormValues;
 
 /** Log time on an issue, change a worklog, or accept a draft: (its issue,) how long, when, and a note. */
 export function LogTimePresenter({
@@ -80,32 +72,10 @@ export function LogTimePresenter({
             onChange={(issue) => onChange({ issue })}
           />
         )}
-        <TextField
-          label="Time spent"
-          value={values.duration}
-          placeholder="1h 30m"
+        <WorklogFieldsPresenter
+          values={values}
           autoFocus={values.issue !== ''}
-          onChange={(duration) => onChange({ duration })}
-        />
-        <div className={styles.when}>
-          <TextField
-            label="Date"
-            type="date"
-            value={values.date}
-            onChange={(date) => onChange({ date })}
-          />
-          <TextField
-            label="Started at"
-            type="time"
-            value={values.time}
-            onChange={(time) => onChange({ time })}
-          />
-        </div>
-        <TextField
-          label="Comment"
-          value={values.comment}
-          placeholder="What you worked on (optional)"
-          onChange={(comment) => onChange({ comment })}
+          onChange={onChange}
         />
         {error && <Text variant="error">{error}</Text>}
       </div>

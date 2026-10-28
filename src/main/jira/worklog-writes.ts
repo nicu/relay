@@ -26,7 +26,8 @@ export function jiraTime(at: number) {
   );
 }
 
-const body = (fields: WorklogFields) => ({
+/** A worklog as Jira takes it: on its own, or added with a move. */
+export const worklogBody = (fields: WorklogFields) => ({
   started: jiraTime(fields.startedAt),
   timeSpentSeconds: fields.seconds,
   // An empty comment is left out: Jira refuses an empty document.
@@ -40,7 +41,7 @@ export async function addWorklog(
 ): Promise<WorklogDto> {
   return (await client.issueWorklogs.addWorklog({
     issueIdOrKey: key,
-    ...body(fields),
+    ...worklogBody(fields),
   } as never)) as WorklogDto;
 }
 
@@ -53,7 +54,7 @@ export async function updateWorklog(
   await client.issueWorklogs.updateWorklog({
     issueIdOrKey: key,
     id,
-    body: body(fields),
+    body: worklogBody(fields),
   } as never);
 }
 

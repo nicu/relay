@@ -11,7 +11,7 @@ import type { Recipe } from '../recipes';
 import type { RichFieldId } from '../rich-fields';
 import type { AdfDoc } from '../rich-text';
 import type { SnoozeCondition } from './inbox';
-import type { LinkSide } from './models';
+import type { LinkSide, MoveFieldValue, MoveWorklog } from './models';
 import type { Rule, StatusRef } from '../rules/model';
 import { topics, type Topic } from './topics';
 
@@ -175,8 +175,16 @@ export interface MutationMap {
     type: string;
     data: Uint8Array;
   }>;
-  /** Moves an issue to a status (by id), through the outbox. */
-  issueTransition: Spec<{ key: string; statusId: string }>;
+  /**
+   * Moves an issue to a status (by id), through the outbox, with what its
+   * screen asks for (`fields`, a `worklog`) sent in the same request.
+   */
+  issueTransition: Spec<{
+    key: string;
+    statusId: string;
+    fields?: MoveFieldValue[];
+    worklog?: MoveWorklog;
+  }>;
   /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
   issueAssign: Spec<{ key: string; accountId: string | null }>;
   /**

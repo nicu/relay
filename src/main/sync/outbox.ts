@@ -72,6 +72,7 @@ import {
   assignIssue,
   TransitionRefused,
   transitionTo,
+  type MoveInput,
 } from '../jira/transitions';
 import { createIssue, findCreated } from '../jira/issue-create';
 import {
@@ -93,8 +94,11 @@ const BACKOFF_MAX = 30 * 60_000;
 /** A comment found in Jira this long before its op was made can't be it. */
 const CLOCK_SKEW = 5 * 60_000;
 
-/** A `transition` op's payload and base: the status, as the row stores it. */
-export type TransitionPayload = IssueStatus;
+/**
+ * A `transition` op's payload and base: the status, as the row stores it;
+ * the payload also what the move's screen asked for, sent with it.
+ */
+export type TransitionPayload = IssueStatus & MoveInput;
 
 /** An `assign` op's payload and base: the assignee, or null for nobody. */
 export type AssignPayload = JiraAccount | null;
@@ -328,7 +332,11 @@ interface Deps {
    * A status move Jira won't make: it was undone (the issue is back where it
    * was); says so, with Jira's reason.
    */
-  moveRefused?: (op: OutboxOp, reason: string) => void;
+  moveRefused?: (
+    op: OutboxOp,
+    message: string,
+    reason: TransitionRefused['reason'],
+  ) => void;
   /** What a custom field is called in the list of changes ("Points"). */
   fieldName?: (id: string) => string | null;
   now?: () => number;
@@ -1241,8 +1249,13 @@ export class Outbox {
             from && set?.from === from
               ? set.moves.find((move) => move.to.id === to.id)?.transitionId
               : undefined;
-          await transitionTo(client, op.issueKey, to, known);
+          await transitionTo(client, op.issueKey, to, known, {
+            fields: to.fields,
+            worklog: to.worklog,
+          });
           outbox.remove(op.id);
+          // Time logged with it is Jira's now: read the issue's worklogs.
+          if (to.worklog) void deps.refresh(op.issueKey).catch(() => undefined);
         },
       },
       assign: {
@@ -2052,7 +2065,7 @@ export class Outbox {
     // said why, instead of waiting in Not saved for a retry that can't work.
     if (op.kind === 'transition' && error instanceof TransitionRefused) {
       this.discard(op.id);
-      this.deps.moveRefused?.(op, error.message);
+      this.deps.moveRefused?.(op, error.message, error.reason);
     }
   }
 }

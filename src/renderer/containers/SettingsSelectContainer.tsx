@@ -7,13 +7,15 @@ export type SettingsSelectOption<T> =
 
 /**
  * A one-of setting: a button showing the current choice that drops a native
- * menu of the options, the current one checked.
+ * menu of the options, the current one checked (`isChecked`: those it says,
+ * for a pick of several).
  */
 export function SettingsSelectContainer<T>({
   label,
   options,
   value,
   shown,
+  isChecked,
   onSelect,
 }: {
   label: string;
@@ -21,6 +23,7 @@ export function SettingsSelectContainer<T>({
   value: T;
   /** The button's text, when it says more than the current option's label. */
   shown?: string;
+  isChecked?: (value: T) => boolean;
   onSelect: (value: T) => void;
 }) {
   const menu = useMenuButton();
@@ -43,7 +46,9 @@ export function SettingsSelectContainer<T>({
               ? option
               : {
                   label: option.label,
-                  checked: option === current,
+                  checked: isChecked
+                    ? isChecked(option.value)
+                    : option === current,
                   run: () => onSelect(option.value),
                 },
           ),

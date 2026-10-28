@@ -5,28 +5,41 @@ Mail as a source beside Jira, to close the gap of conversations that happen outs
 ## Decisions
 
 - **Into Relay only.** Relay never sends, moves, flags, marks read or deletes mail. Out of Relay there is only `mailto:` (an _Email this issue_ command opening the user's mail client), later.
-- **One account, IMAP, an app password.** `imapflow` for IMAP (IDLE, reconnects, TLS), `postal-mime` (no dependencies) for MIME; the only two packages. Works with Fastmail, iCloud, most hosts, and Gmail with 2-step verification. Microsoft 365 (which refuses passwords) comes later as an OAuth sign-in (PKCE, no secret, no broker). The schema is keyed by account so a second one needs no rewrite.
+- **One account, Gmail, read-only by its credential.** The Gmail API with the `gmail.readonly` scope only, so even a stolen token can't send, delete or change anything. No IMAP and no app passwords: Gmail's only IMAP scope is full access, and an app password is full access that skips 2-step verification. `postal-mime` (no dependencies) for MIME. The sync core (envelopes, intake, threads, analysis) is provider-neutral behind an adapter, so Microsoft 365 can come later through Graph with `Mail.Read` (read-only too). The schema is keyed by account so a second one needs no rewrite. The IMAP client built first (`imapflow`) stays unused until a provider needs it.
+- **A Workspace Internal OAuth app**: Relay is for a team in one Google Workspace. The organisation owns the Google Cloud project; its consent screen is Internal, so only accounts in that domain can sign in, Google doesn't verify it (even for a restricted scope), and sign-ins don't expire weekly.
 - **Main owns it**, as Jira: a `registerMail(context)` feature, SQLite in main, the renderer reading through data hooks and changing things only by running commands (docs/commands.md, docs/data-layer.md).
 - **Opt-in, in two stages**: the user picks folders to watch (INBOX is fine); **intake rules** decide which of their messages Relay reads at all; **Inbox rules** decide which of those reach Inbox. Without an intake rule nothing is read.
 - **Mail is untrusted text from strangers.** It is shown only as plain text, never as HTML; patterns that read it run in linear time; and no model ever sees it (The LLM boundary).
 
 ## Connection and security
 
-- Settings › Mail: host, port (993), user name, app password, the folders to watch, how far back to read on connecting (30 days by default), and Disconnect.
-- TLS only: no plaintext IMAP, no STARTTLS downgrade, no "accept invalid certificates".
-- The app password lives in the OS credential store (`src/main/secrets.ts`), never in SQLite, the renderer or a log. `imapflow`'s logger is off, or redacted when debugging.
-- Store `mail.status`: `{ connected, account?, folders[], syncing, lastSyncAt?, error? }` for the title bar and Settings.
-- **Disconnect** deletes everything mail left locally: messages, threads, analyses, links, proposals (after a confirm), and the password.
+- **Settings › Mail**: Sign in with Google, the labels to watch, how far back to read on connecting (30 days by default), Check now, Disconnect, and an advanced override for the OAuth client ID. No server, port or password fields.
+- **The client ID ships in the build** (a build-time setting with the organisation's Desktop OAuth client; the "client secret" Google issues desktop clients isn't confidential and ships with it). It is no secret: an Internal app refuses accounts outside its domain. The Settings override is for another organisation's client.
+- **Sign-in** in the system browser: authorization code with PKCE and a loopback redirect to a random port on `127.0.0.1`, no auth broker. After it, Relay reads the account's address (`users.getProfile`) and refuses one outside the app's domain, in plain words.
+- **Tokens**: the refresh token only in the OS credential store (`src/main/secrets.ts`); the access token only in memory, refreshed when it expires; neither in SQLite, the renderer or a log. Every request over HTTPS to Google's API hosts only.
+- **Revoked access** (an admin, a password change, the app removed in the Google Account): Settings and the title bar say _Sign in to Gmail again_; nothing stored is lost and the next sync catches up.
+- Store `mail.status`: `{ connected, account?, folders[], syncing, lastSyncAt?, error? }` for the title bar and Settings (`folders` are the watched labels).
+- **Disconnect** revokes the token at Google, then deletes everything mail left locally: messages, threads, analyses, links, proposals (after a confirm), and the token.
 
 ## Sync
 
-- **Envelopes first.** For every message in a watched folder Relay fetches only the envelope: From, To, Cc, Subject, Date, Message-ID, In-Reply-To, References (Gmail's thread id when offered). Intake rules run on that.
-- **Bodies only for what intake picks**: then the text parts (HTML only when there's no text part), never attachments; an attachment's name and size are listed and its content fetched only when the user opens it.
-- **Live while the app runs**: IDLE on INBOX; the other watched folders every 5 minutes (IMAP idles one folder per connection). On launch, a catch-up from each folder's stored UIDVALIDITY and last UID; a changed UIDVALIDITY rereads that folder's envelopes.
-- **The first connect** reads the chosen days back. Like a first Jira sync, it never proposes and never notifies; its matches show in Inbox quietly.
-- **Sent** (the folder with the `\Sent` special use) is read as envelopes only, and only those that answer a thread Relay already tracks are kept: the user's reply marks the thread's action as answered.
-- **Removed on the server, removed here**: a message deleted or moved out of the watched folders loses its body and analysis in Relay; a thread linked to an issue keeps a stub (subject, sender, date, its links) shown as `Message no longer available`.
-- Offline: nothing is lost; the next catch-up reads what came meanwhile.
+- **Labels as folders**: the watched ones (INBOX by default, or a label such as `Relay` a Gmail filter applies); the user's replies come from the `SENT` label. Threads are Gmail's own thread ids.
+- **Envelopes first.** For every message under a watched label Relay fetches only its headers (`messages.get` with `format=metadata`: From, To, Cc, Subject, Date, Message-ID, In-Reply-To, References). Intake rules run on that.
+- **Bodies only for what intake picks** (`format=raw`, parsed with `postal-mime`): the text parts (HTML only when there's no text part), never attachments; an attachment's name and size are listed and its content fetched only when the user opens it.
+- **Polling, no push**: the change history (`history.list` from the stored `historyId`) every 2 minutes while Relay runs and every 5 minutes while no window is focused, and at once on launch, on wake and on _Check now_ (⇧⌘M). A poll with no changes is one small request. A `historyId` too old for Google (404) reads the watched labels' envelopes again. Live push (Gmail's `watch` through Cloud Pub/Sub) is a later option.
+- **The first connect** reads the chosen days back (`messages.list` per label with `after:`). Like a first Jira sync, it never proposes and never notifies; its matches show in Inbox quietly.
+- **Sent** is read as envelopes only, and only those that answer a thread Relay already tracks are kept: the user's reply marks the thread's action as answered.
+- **Removed on the server, removed here**: a message deleted, or no longer under a watched label, loses its body and analysis in Relay; a thread linked to an issue keeps a stub (subject, sender, date, its links) shown as `Message no longer available`.
+- Offline: nothing is lost; the next poll reads what came meanwhile. Errors back off; Google's rate limits (429, `rateLimitExceeded`) wait as Google says.
+
+## Gmail setup (once, by the Workspace admin)
+
+1. **A project** in the organisation's Google Cloud (console.cloud.google.com › New project, under the organisation).
+2. **Enable the Gmail API** (APIs & Services › Library › Gmail API › Enable).
+3. **The consent screen** (Google Auth Platform › Branding and Audience): app name `Relay`, user type **Internal**; under Data Access add the scope `https://www.googleapis.com/auth/gmail.readonly` and nothing else.
+4. **A client** (Clients › Create client): type **Desktop app**, name `Relay`. Its client ID (and the secret Google shows with it) go into Relay's build config.
+5. **If the organisation restricts third-party apps** (Admin console › Security › Access and data control › API controls): add the client ID as a **Trusted** app, for the whole organisation or the team's group.
+6. Each teammate then signs in from Settings › Mail with their own Workspace account; nobody shares a token.
 
 ## Intake rules
 

@@ -33,8 +33,7 @@ export type MailProvider = 'gmail';
 /**
  * Settings › Mail, kept as preference `mail` (changed only through the
  * `mail.*` commands). The sign-in's refresh token is in the keychain, never
- * here. The OAuth client override isn't a secret: Google's desktop clients
- * have no confidential one.
+ * here. The OAuth client is the build's (main/mail/gmail/oauth.ts).
  */
 export interface MailSettings {
   provider: MailProvider;
@@ -44,12 +43,6 @@ export interface MailSettings {
   labels: string[];
   /** How far back the first sign-in reads. */
   backfillDays: number;
-  /**
-   * Settings › Mail › Advanced: another organisation's Desktop OAuth
-   * client. Empty: the one this build ships with.
-   */
-  clientId: string;
-  clientSecret: string;
 }
 
 export const BACKFILL_DAYS = [7, 14, 30, 90] as const;
@@ -59,8 +52,6 @@ export const DEFAULT_MAIL_SETTINGS: MailSettings = {
   account: '',
   labels: ['INBOX'],
   backfillDays: 30,
-  clientId: '',
-  clientSecret: '',
 };
 
 const text = (value: unknown) =>
@@ -89,8 +80,6 @@ export function normalizeMailSettings(value: unknown): MailSettings {
     backfillDays: BACKFILL_DAYS.includes(v.backfillDays as 30)
       ? (v.backfillDays as number)
       : d.backfillDays,
-    clientId: text(v.clientId),
-    clientSecret: text(v.clientSecret),
   };
 }
 
@@ -133,10 +122,10 @@ export interface MailFolderStatus {
 }
 
 /**
- * The OAuth client sign-in uses: the one this build ships with, Settings'
- * override, or none (a Workspace admin has to create one first).
+ * Whether this build ships an OAuth client to sign in with; none until a
+ * Workspace admin creates one (docs/plans/email.md › Gmail setup).
  */
-export type MailClientSource = 'build' | 'override' | 'none';
+export type MailClientSource = 'build' | 'none';
 
 /** Store `mail.status`: the title bar's and Settings › Mail's. */
 export interface MailStatus {

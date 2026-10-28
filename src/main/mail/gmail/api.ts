@@ -4,12 +4,18 @@
 // limits (429, `rateLimitExceeded`) and Google's 5xx wait and try again a
 // few times, as long as Google says when it says. No token is ever logged.
 
+import type { DevLog } from '../../core/dev-log';
 import type { TokenSession } from '../../oauth/token-session';
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 const REQUEST_TIMEOUT_MS = 30_000;
 /** Tries per call for rate limits and Google's own failures. */
-const ATTEMPTS = 4;
+const ATTEMPTS = 6;
+/**
+ * Least time between two calls starting: about 33 a second, a message read
+ * costing 5 of Gmail's 250 quota units a user may spend each second.
+ */
+const MIN_GAP_MS = 30;
 /** First wait when Google doesn't say; doubles each try. */
 const BACKOFF_MS = 1_000;
 /** Longest wait inside one call; longer ones go back to the poll's pause. */
@@ -162,9 +168,20 @@ export function createGmailApi(options: {
   fetch?: Fetch;
   /** Waits between tries; tests make it instant. */
   sleep?: (ms: number) => Promise<void>;
+  /** The Logs page (development builds): each call, never its token. */
+  log?: DevLog;
 }): GmailApi {
   const fetchImpl = options.fetch ?? fetch;
   const sleep = options.sleep ?? sleepFor;
+  const log = options.log;
+  // Calls start in turn, MIN_GAP_MS apart, however many run at once.
+  let nextStart = 0;
+  const paced = async () => {
+    const now = Date.now();
+    const at = Math.max(now, nextStart);
+    nextStart = at + MIN_GAP_MS;
+    if (at > now) await sleep(at - now);
+  };
 
   async function get<T>(
     path: string,
@@ -175,6 +192,8 @@ export function createGmailApi(options: {
     let refreshed = false;
     for (let attempt = 1; ; attempt++) {
       const token = await options.session.accessToken();
+      await paced();
+      const started = Date.now();
       let response: Response;
       try {
         response = await fetchImpl(url, {
@@ -184,10 +203,17 @@ export function createGmailApi(options: {
           },
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
-      } catch {
+      } catch (cause) {
+        log?.warn('mail.gmail', `GET ${path} unreachable`, { cause });
         throw new GmailError('Can’t reach Gmail. Check your connection.', 0);
       }
-      if (response.ok) return (await response.json()) as T;
+      if (response.ok) {
+        log?.debug('mail.gmail', `GET ${path} ${response.status}`, {
+          ms: Date.now() - started,
+          query: Object.fromEntries(query),
+        });
+        return (await response.json()) as T;
+      }
       const body = (await response.json().catch(() => ({}))) as ErrorBody;
       const reason = body.error?.errors?.[0]?.reason;
       const wait = retryAfter(response);
@@ -198,6 +224,12 @@ export function createGmailApi(options: {
         reason,
         wait,
       );
+      log?.warn('mail.gmail', `GET ${path} ${response.status}`, {
+        attempt,
+        reason,
+        retryAfterMs: wait,
+        message: error.message,
+      });
       // A token Google no longer takes: refresh once (a refused refresh
       // throws GoogleSignInExpired from the session).
       if (response.status === 401 && !refreshed) {

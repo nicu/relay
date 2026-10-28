@@ -49,22 +49,11 @@ export const BUILD_DOMAIN = buildSetting(
   .toLowerCase()
   .replace(/^@/, '');
 
-/**
- * The client sign-in uses: Settings' override, else the build's. The
- * build's domain applies only to the build's client.
- */
+/** The client sign-in uses: the build's, with the domain it's for. */
 export function googleClient(
-  override: { clientId: string; clientSecret: string },
   build: GoogleClient = BUILD_CLIENT,
   domain: string = BUILD_DOMAIN,
 ): { source: MailClientSource; client: GoogleClient | null; domain: string } {
-  if (override.clientId) {
-    return {
-      source: 'override',
-      client: { id: override.clientId, secret: override.clientSecret },
-      domain: '',
-    };
-  }
   return build.id
     ? { source: 'build', client: build, domain }
     : { source: 'none', client: null, domain: '' };

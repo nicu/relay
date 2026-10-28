@@ -22,10 +22,9 @@ export function isParams(value: unknown): value is object | undefined {
  * through their own commands in main (linked repositories: the folder dialog
  * of `assistant.addRepository` / `pickRepositoryFolder`; the repositories a
  * chat picked: its repository question's answer; the mail account:
- * `mail.signIn`, `mail.setFolders`, `mail.setBackfillDays` and
- * `mail.setClient`), so a page can never point the Assistant's code tools
- * at a folder of its choosing, nor mail's sign-in at another OAuth client
- * without the user's say.
+ * `mail.signIn`, `mail.setFolders` and `mail.setBackfillDays`), so a page
+ * can never point the Assistant's code tools at a folder of its choosing,
+ * nor change the mail account without the user's say.
  */
 const MAIN_ONLY_PREFERENCES = new Set<string>([
   'repositories',

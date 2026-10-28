@@ -665,10 +665,10 @@ export type SettingControl =
 
 /**
  * What a `mail` row shows or edits: the Google account (Sign in with
- * Google), how far back the first read goes, the status, the labels to
- * watch, and the advanced OAuth client override.
+ * Google), how far back the first read goes, the status and the labels
+ * to watch.
  */
-export type MailPart = 'account' | 'backfill' | 'status' | 'folders' | 'client';
+export type MailPart = 'account' | 'backfill' | 'status' | 'folders';
 
 /** What an `assistant` row shows or edits. */
 export type AssistantPart =
@@ -1382,19 +1382,6 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'Intake rules decide which of their messages Relay reads; your replies are read from Sent.',
             control: { type: 'mail', part: 'folders' },
-          },
-        ],
-      },
-      {
-        title: 'Advanced',
-        rows: [
-          {
-            id: 'mail.client',
-            label: 'OAuth client',
-            paletteLabel: 'Gmail OAuth client',
-            description:
-              'Another organisation’s Desktop client ID and secret. Empty: the one Relay was built with.',
-            control: { type: 'mail', part: 'client' },
           },
         ],
       },

@@ -44,6 +44,7 @@ import {
   SENT,
   type MessageChange,
 } from './messages';
+import type { DevLog } from '../../core/dev-log';
 import { GoogleSignInExpired } from './oauth';
 
 /** Gmail's rows have no UIDVALIDITY: one constant keeps the column's meaning. */
@@ -52,6 +53,11 @@ export const GMAIL_VALIDITY = 'gmail';
 const PARALLEL = 5;
 /** The analyzer hears of stored bodies this many at a time. */
 const BODY_BATCH = 20;
+/**
+ * Envelopes stored this many at a time, so a read cut short (a rate limit,
+ * the network) keeps what it fetched and the next one goes on from there.
+ */
+const ENVELOPE_BATCH = 50;
 
 /** The account as set up: its row and settings. */
 export interface GmailSetup {
@@ -73,6 +79,8 @@ export interface GmailSyncDeps {
   expired: () => void;
   /** Tests: the poller's timers. */
   poller?: Partial<ConstructorParameters<typeof Poller>[0]>;
+  /** The Logs page (development builds). */
+  log?: DevLog;
 }
 
 class Stopped extends Error {}
@@ -211,6 +219,12 @@ export class GmailSync implements MailSource {
 
   private failed(error: unknown) {
     if (error instanceof Stopped) return;
+    this.deps.log?.warn('mail.sync', 'Read failed', {
+      error,
+      ...(error instanceof GmailError
+        ? { status: error.status, reason: error.reason }
+        : {}),
+    });
     if (error instanceof GoogleSignInExpired) {
       this.expire();
       return;
@@ -416,6 +430,11 @@ export class GmailSync implements MailSource {
     this.guard();
 
     // Kept: what's under a watched label, and replies still in Sent.
+    this.deps.log?.info('mail.sync', 'Full read listed', {
+      since: new Date(since).toISOString(),
+      watched: placed.size,
+      replies: replies.length,
+    });
     const inSent = new Set(replies.map((r) => r.id));
     const gone = repo
       .liveByProvider(account.id)
@@ -454,6 +473,11 @@ export class GmailSync implements MailSource {
       latest = page.historyId || latest;
       pageToken = page.nextPageToken;
     } while (pageToken);
+    this.deps.log?.debug('mail.sync', 'History read', {
+      from: startHistoryId,
+      to: latest,
+      changes: changes.size,
+    });
     if (changes.size === 0) {
       repo.setHistoryId(account.id, latest);
       return;
@@ -538,22 +562,33 @@ export class GmailSync implements MailSource {
         );
       }
     });
-    const envelopes = await this.envelopes(
-      api,
-      missing.map(([id]) => id),
-    );
-    transaction(this.deps.db, () => {
-      missing.forEach(([id, folder], at) => {
-        const envelope = envelopes[at];
-        if (!envelope) return;
-        core.storeEnvelope(
-          account,
-          folder,
-          this.key(account, folder, id),
-          envelope,
-        );
+    if (missing.length)
+      this.deps.log?.info('mail.sync', 'Fetching envelopes', {
+        count: missing.length,
       });
-    });
+    for (let at = 0; at < missing.length; at += ENVELOPE_BATCH) {
+      const batch = missing.slice(at, at + ENVELOPE_BATCH);
+      const envelopes = await this.envelopes(
+        api,
+        batch.map(([id]) => id),
+      );
+      transaction(this.deps.db, () => {
+        batch.forEach(([id, folder], index) => {
+          const envelope = envelopes[index];
+          if (!envelope) return;
+          core.storeEnvelope(
+            account,
+            folder,
+            this.key(account, folder, id),
+            envelope,
+          );
+        });
+      });
+      this.deps.log?.debug('mail.sync', 'Envelopes stored', {
+        done: Math.min(at + ENVELOPE_BATCH, missing.length),
+        of: missing.length,
+      });
+    }
   }
 
   /**
@@ -635,6 +670,11 @@ export class GmailSync implements MailSource {
     const missing = repo
       .missingBodies(account.id)
       .filter((envelope) => envelope.providerId);
+    if (missing.length)
+      this.deps.log?.info('mail.sync', 'Fetching bodies', {
+        count: missing.length,
+        initial,
+      });
     for (let at = 0; at < missing.length; at += BODY_BATCH) {
       const batch = missing.slice(at, at + BODY_BATCH);
       const messages = await inParallel(batch, PARALLEL, (envelope) => {

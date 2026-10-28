@@ -14,7 +14,6 @@ import { useStore } from '../hooks/useStore';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsSelectPresenter } from '../presenters/SettingsSelectPresenter';
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
-import { InlineInput } from '../primitives';
 import { cleanIpcError } from '../view/ipcError';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 
@@ -42,8 +41,7 @@ const openSetup = () =>
  * the browser, `mail.signIn`; the address once signed in; Sign in again
  * when Google refused it), how far back the first read goes, the status
  * with Check now, the labels to watch (`mail.setFolders`, from Gmail's
- * list, `mail.listFolders`) and the advanced OAuth client override
- * (`mail.setClient`). No password, server or port: Gmail is read through
+ * list, `mail.listFolders`). No password, server or port: Gmail is read through
  * its API with a read-only sign-in.
  */
 export function SettingsMailContainer({
@@ -60,9 +58,6 @@ export function SettingsMailContainer({
 }) {
   const status = useStore('mail.status');
   const [failed, setFailed] = useState<string | null>(null);
-  const [client, setClient] = useState<{ id: string; secret: string } | null>(
-    null,
-  );
   const folderMenu = useMenuButton();
 
   switch (part) {
@@ -109,7 +104,7 @@ export function SettingsMailContainer({
                 {
                   label: 'Sign in with Google',
                   disabled: true,
-                  title: 'No OAuth client in this build or under Advanced',
+                  title: 'This build has no OAuth client',
                   onClick: signIn,
                 },
               ]}
@@ -225,51 +220,6 @@ export function SettingsMailContainer({
           buttonRef={folderMenu.buttonRef}
           onOpen={() => void open()}
         />
-      );
-    }
-
-    case 'client': {
-      const draft = client ?? {
-        id: saved.clientId,
-        secret: saved.clientSecret,
-      };
-      const dirty =
-        draft.id.trim() !== saved.clientId ||
-        draft.secret.trim() !== saved.clientSecret;
-      const save = () => {
-        setClient(null);
-        void runCommand('mail.setClient', {
-          clientId: draft.id,
-          clientSecret: draft.secret,
-        });
-      };
-      return (
-        <>
-          <InlineInput
-            variant="control"
-            label="Client ID"
-            value={draft.id}
-            placeholder={
-              status.client === 'build' && !saved.clientId
-                ? 'The one Relay was built with'
-                : '….apps.googleusercontent.com'
-            }
-            onChange={(id) => setClient({ ...draft, id })}
-          />
-          <InlineInput
-            variant="control"
-            label="Client secret"
-            value={draft.secret}
-            placeholder="Client secret"
-            onChange={(secret) => setClient({ ...draft, secret })}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && dirty) save();
-            }}
-          />
-          <SettingsActionsPresenter
-            actions={[{ label: 'Save', disabled: !dirty, onClick: save }]}
-          />
-        </>
       );
     }
   }

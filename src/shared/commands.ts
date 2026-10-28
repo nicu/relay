@@ -188,11 +188,6 @@ export interface CommandMap {
   'mail.setFolders': Spec<{ folders: string[] }>;
   /** How far back a first read goes (Settings › Mail › Read back). */
   'mail.setBackfillDays': Spec<{ days: number }>;
-  /**
-   * Settings › Mail › Advanced: another organisation's Desktop OAuth client
-   * (empty: the build's). Takes effect at the next sign-in.
-   */
-  'mail.setClient': Spec<{ clientId: string; clientSecret: string }>;
   /** Gmail's labels, read now; empty while not signed in. */
   'mail.listFolders': Spec<undefined, MailServerFolder[]>;
   /** Shows a thread on the Mail page (an issue's Conversations, an undo). */
@@ -1418,7 +1413,6 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'main',
     title: 'Set How Far Back Mail Reads',
   },
-  'mail.setClient': { host: 'main', title: 'Set Gmail OAuth Client' },
   'mail.listFolders': { host: 'main', title: 'List Mail Folders' },
   'mail.openThread': { host: 'window', title: 'Open Thread' },
   'mail.confirmLink': {

@@ -2,7 +2,13 @@ import { COMMANDS, type CommandId } from '../../shared/commands';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RulesImportPreview } from '../../shared/commands';
 import type { RuleEntry } from '../../shared/data/rules';
-import { isForIssues, ruleKind, type Rule } from '../../shared/rules/model';
+import {
+  isForIssues,
+  isMailRule,
+  isMessageRule,
+  ruleKind,
+  type Rule,
+} from '../../shared/rules/model';
 import { ruleSentence } from '../../shared/rules/text';
 import { useMutation } from '../data/useMutation';
 import { useRules } from '../data/useRules';
@@ -34,13 +40,14 @@ import {
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { Loader, type SegmentedOption } from '../primitives';
 
-type RulesFilter = 'all' | 'needs_me' | 'hide' | 'act';
+type RulesFilter = 'all' | 'needs_me' | 'hide' | 'act' | 'mail';
 
 const FILTERS: SegmentedOption<RulesFilter>[] = [
   { value: 'all', label: 'All' },
   { value: 'needs_me', label: 'Inbox' },
   { value: 'hide', label: 'Hide' },
   { value: 'act', label: 'Act for me' },
+  { value: 'mail', label: 'Mail' },
 ];
 
 interface ImportState {
@@ -55,8 +62,12 @@ type RuleListRow =
 
 const SPECIFIC = 'section:specific';
 
+/** Mail is a category of its own: what Relay reads, and what reaches Inbox. */
 const matchesFilter = (rule: Rule, filter: RulesFilter) =>
-  filter === 'all' || ruleKind(rule) === filter;
+  filter === 'all' ||
+  (filter === 'mail'
+    ? isMailRule(rule) || isMessageRule(rule)
+    : ruleKind(rule) === filter);
 
 /**
  * The Rules page: the ordered rule list with its filter, ⋯ import

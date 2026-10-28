@@ -65,7 +65,7 @@ export interface MailService {
 const GMAIL_HOST = 'gmail.googleapis.com';
 const SIGN_IN_AGAIN = 'Sign in to Gmail again';
 const NO_CLIENT =
-  'Gmail sign-in isn’t set up: an admin of your Google Workspace has to create Relay’s OAuth client first (Settings › Mail › Advanced).';
+  'Gmail sign-in isn’t set up: an admin of your Google Workspace has to create Relay’s OAuth client first (docs/plans/email.md › Gmail setup).';
 
 export function registerMail(
   context: AppContext,
@@ -79,7 +79,7 @@ export function registerMail(
   const mailSettings = () => stores.get('app.preferences').mail;
   const saveSettings = (value: MailSettings) =>
     commands.run('settings.set', { key: 'mail', value }, null);
-  const clientOf = () => googleClient(mailSettings());
+  const clientOf = () => googleClient();
 
   /** The Gmail account; an IMAP build's is only replaced or forgotten. */
   const gmailAccount = () => {
@@ -122,7 +122,10 @@ export function registerMail(
         return next;
       },
     });
-    return { client, api: createGmailApi({ session: tokens }) };
+    return {
+      client,
+      api: createGmailApi({ session: tokens, log: context.log }),
+    };
   };
   const api = (): GmailApi | null => {
     const { client } = clientOf();
@@ -153,6 +156,7 @@ export function registerMail(
     db,
     repo,
     core,
+    log: context.log,
     setup: () => {
       const account = gmailAccount();
       return account ? { account, settings: mailSettings() } : null;
@@ -289,8 +293,7 @@ export function registerMail(
       console.warn('[mail] couldn’t reach Google to revoke the sign-in');
     }
     await forget();
-    const { clientId, clientSecret } = mailSettings();
-    await saveSettings({ ...DEFAULT_MAIL_SETTINGS, clientId, clientSecret });
+    await saveSettings(DEFAULT_MAIL_SETTINGS);
   });
 
   commands.handle('mail.sync', () => mail.syncNow());
@@ -306,22 +309,6 @@ export function registerMail(
     await saveSettings(
       normalizeMailSettings({ ...mailSettings(), backfillDays: days }),
     );
-  });
-
-  // Another client can't refresh the last one's sign-in: sign in again.
-  commands.handle('mail.setClient', async ({ clientId, clientSecret }) => {
-    const before = clientOf().client?.id;
-    await saveSettings(
-      normalizeMailSettings({ ...mailSettings(), clientId, clientSecret }),
-    );
-    const after = clientOf();
-    update({ client: after.source });
-    if (gmailAccount() && after.client?.id !== before) {
-      await mail.stop();
-      session = null;
-      secrets.delete('mail.refreshToken');
-      update({ signInAgain: true, error: SIGN_IN_AGAIN });
-    }
   });
 
   commands.handle('mail.listFolders', () => mail.serverFolders());

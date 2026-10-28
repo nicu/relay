@@ -34,6 +34,7 @@ import {
   RailSection,
   StatePill,
   type MenuPoint,
+  type RailAction,
 } from '../primitives';
 import {
   attachmentsText,
@@ -108,6 +109,23 @@ function MailThreadBody({ thread }: { thread: MailThreadDetail }) {
   const next = links.find(isSuggestedLink);
   const confirmKeys = shortcutFor('mail.confirmLink');
   const dismissKeys = shortcutFor('mail.dismissLink');
+  /** A suggestion's own Confirm and Dismiss; the first one's keys say so. */
+  const suggestionActions = (link: MailLink): RailAction[] => {
+    const keys = (shortcut: string | undefined) =>
+      link === next && shortcut ? ` (${shortcut})` : '';
+    return [
+      {
+        label: 'Confirm',
+        title: `Link to ${link.targetId}${keys(confirmKeys)}`,
+        onClick: () => confirm(link),
+      },
+      {
+        label: 'Dismiss',
+        title: `Dismiss ${link.targetId}${keys(dismissKeys)}`,
+        onClick: () => dismiss(link),
+      },
+    ];
+  };
   const linkMenu = (link: MailLink, at: MenuPoint | undefined) =>
     void openMenu(
       [
@@ -259,26 +277,7 @@ function MailThreadBody({ thread }: { thread: MailThreadDetail }) {
             );
           })}
           {links.length > 0 && (
-            <RailSection
-              title="Linked"
-              count={links.length}
-              actions={
-                next
-                  ? [
-                      {
-                        label: 'Confirm',
-                        title: `Link to ${next.targetId}${confirmKeys ? ` (${confirmKeys})` : ''}`,
-                        onClick: () => confirm(next),
-                      },
-                      {
-                        label: 'Dismiss',
-                        title: `Dismiss ${next.targetId}${dismissKeys ? ` (${dismissKeys})` : ''}`,
-                        onClick: () => dismiss(next),
-                      },
-                    ]
-                  : []
-              }
-            >
+            <RailSection title="Linked" count={links.length}>
               <RailListContainer<MailLink>
                 items={links}
                 getKey={(link) => `${link.targetKind}:${link.targetId}`}
@@ -294,6 +293,9 @@ function MailThreadBody({ thread }: { thread: MailThreadDetail }) {
                       )
                     }
                     meta={linkMeta(link)}
+                    {...(isSuggestedLink(link)
+                      ? { actions: suggestionActions(link) }
+                      : {})}
                     interactive={opensIssue(link)}
                     focused={state.focused}
                   />

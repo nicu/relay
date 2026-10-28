@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import styles from './Rail.module.css';
 
-/** A heading button of a rail section ("Open all", "+"). */
+/** A heading button of a rail section ("Open all", "+"), or a row's. */
 export interface RailAction {
   label: string;
   /** Icon-only when set; `label` becomes the tooltip. */
@@ -36,28 +36,35 @@ export function RailSection({
         <div className={styles.heading}>
           {title}
           {count !== undefined && <span className={styles.count}>{count}</span>}
-          <span className={styles.actions}>
-            {actions.map((action) => (
-              <button
-                key={action.label}
-                type="button"
-                className={styles.action}
-                aria-label={action.icon ? action.label : undefined}
-                title={action.title ?? (action.icon ? action.label : undefined)}
-                onClick={action.onClick}
-              >
-                {action.icon ? (
-                  <Icon name={action.icon} size="sm" />
-                ) : (
-                  action.label
-                )}
-              </button>
-            ))}
-          </span>
+          <RailActions actions={actions} />
         </div>
       )}
       {children}
     </section>
+  );
+}
+
+/** A section's or a row's buttons; a click acts on itself alone. */
+function RailActions({ actions }: { actions: RailAction[] }) {
+  return (
+    <span className={styles.actions}>
+      {actions.map((action) => (
+        <button
+          key={action.label}
+          type="button"
+          className={styles.action}
+          aria-label={action.icon ? action.label : undefined}
+          title={action.title ?? (action.icon ? action.label : undefined)}
+          onClick={(event) => {
+            // Not the row's click too (a row opens what it names).
+            event.stopPropagation();
+            action.onClick();
+          }}
+        >
+          {action.icon ? <Icon name={action.icon} size="sm" /> : action.label}
+        </button>
+      ))}
+    </span>
   );
 }
 
@@ -109,6 +116,7 @@ export function RailItem({
   meta,
   metaMono,
   pill,
+  actions,
   title,
   interactive,
   focused,
@@ -123,6 +131,8 @@ export function RailItem({
   meta?: string;
   metaMono?: boolean;
   pill?: ReactNode;
+  /** Buttons at its end (a suggestion's Confirm and Dismiss). */
+  actions?: RailAction[];
   /** Tooltip (the URL). */
   title?: string;
   /** It opens something: hover shows it. */
@@ -157,6 +167,7 @@ export function RailItem({
           {meta}
         </span>
       )}
+      {actions && actions.length > 0 && <RailActions actions={actions} />}
     </div>
   );
 }

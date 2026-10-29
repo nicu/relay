@@ -41,6 +41,7 @@ import {
 import { SettingsDaysOffContainer } from './SettingsDaysOffContainer';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
+import { SettingsProjectsContainer } from './SettingsProjectsContainer';
 import { SettingsQuickActionsContainer } from './SettingsQuickActionsContainer';
 import { SettingsAnswerTimesContainer } from './SettingsAnswerTimesContainer';
 import { SettingsReposContainer } from './SettingsReposContainer';
@@ -720,6 +721,13 @@ export function SettingsRowContainer({
             repositories={prefs.repositories}
             onConfirm={onConfirm}
           />
+        </SettingsBlock>
+      );
+
+    case 'projects':
+      return (
+        <SettingsBlock rowId={row.id} flash={flash}>
+          <SettingsProjectsContainer />
         </SettingsBlock>
       );
   }

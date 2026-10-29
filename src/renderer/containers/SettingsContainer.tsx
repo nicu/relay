@@ -56,6 +56,7 @@ const ICONS: Record<SettingsSectionId, IconName> = {
   keyboard: 'keyboard',
   search: 'search',
   jira: 'sync',
+  projects: 'board',
   flow: 'flow',
   timesheet: 'calendar',
   repositories: 'repo',

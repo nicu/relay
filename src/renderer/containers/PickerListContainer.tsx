@@ -33,6 +33,8 @@ export function PickerListContainer({
   handleRef,
   onTypeKey,
   fill,
+  inset,
+  autoFocus = true,
 }: {
   label: string;
   groups: readonly PickerGroupView[];
@@ -42,6 +44,10 @@ export function PickerListContainer({
   onTypeKey?: () => void;
   /** As tall as the room it's given, not its rows (a setup step's list). */
   fill?: boolean;
+  /** Its rows stay inside its frame, not out to a popover's edge (a settings card). */
+  inset?: boolean;
+  /** False where the keys stay with the page until it's clicked (Settings). */
+  autoFocus?: boolean;
 }) {
   const optionHeight = useTokenPx('--palette-item-h');
   const headingHeight = useTokenPx('--picker-heading-h');
@@ -79,7 +85,7 @@ export function PickerListContainer({
   return (
     <BoundedListLayout
       height={fill ? undefined : Math.min(height, maxHeight)}
-      bleed={!fill}
+      bleed={!fill && !inset}
     >
       <VirtualListContainer<PickerRow>
         items={rows}
@@ -94,7 +100,7 @@ export function PickerListContainer({
         label={label}
         // The keys move in it as soon as its popover opens; a field over it
         // (the people filter's) comes first and hands them over on ↑ ↓.
-        autoFocus
+        autoFocus={autoFocus}
         handleRef={handleRef}
         onItemMouseDown={(row, _index, event: MouseEvent) => {
           if (event.button !== 0 || row.kind !== 'option') return false;

@@ -1,15 +1,14 @@
-import type { KeyboardEvent, ReactNode, Ref } from 'react';
-import { Button, SearchField, Surface, Text } from '../primitives';
+import type { ReactNode } from 'react';
+import { Button, Surface, Text } from '../primitives';
+import {
+  ProjectChecklistPresenter,
+  type ProjectChecklistSearch,
+} from './ProjectChecklistPresenter';
 import styles from './SetupProjectsPresenter.module.css';
 
 interface SetupProjectsPresenterProps {
   lead: string;
-  search: {
-    value: string;
-    onChange: (value: string) => void;
-    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
-    inputRef: Ref<HTMLInputElement>;
-  };
+  search: ProjectChecklistSearch;
   /** The projects' checklist (a `PickerListContainer`), filling the room. */
   list: ReactNode;
   /** `3 of 24 projects`. */
@@ -41,27 +40,17 @@ export function SetupProjectsPresenter({
           {lead}
         </Text>
       </div>
-      <div className={styles.tools}>
-        <div className={styles.search}>
-          <SearchField
-            ref={search.inputRef}
-            label="Search projects"
-            placeholder="Search projects"
-            value={search.value}
-            onChange={search.onChange}
-            onKeyDown={search.onKeyDown}
-          />
-        </div>
-        <Button variant="flat" size="md" onClick={onAll}>
-          All
-        </Button>
-        <Button variant="flat" size="md" onClick={onNone}>
-          None
-        </Button>
-      </div>
-      <Surface tone="card" className={styles.list}>
-        {list}
-      </Surface>
+      <ProjectChecklistPresenter
+        fill
+        search={search}
+        list={
+          <Surface tone="card" className={styles.list}>
+            {list}
+          </Surface>
+        }
+        onAll={onAll}
+        onNone={onNone}
+      />
       <div className={styles.footer}>
         <Text variant="meta">{count}</Text>
         <div className={styles.actions}>

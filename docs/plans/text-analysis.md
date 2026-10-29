@@ -15,11 +15,11 @@ A deterministic, local reader of text: it says whether a message asks something 
 ```ts
 interface AnalysisInput {
   kind: 'mail' | 'comment' | 'description';
-  text: string;            // plain text: mail reduced by the email source, Jira through adfText / inlineText
-  subject?: string;        // a mail's subject, an issue's summary
-  sentAt: number;          // dates and deadlines resolve against it
-  timeZone: string;        // the user's (Settings › Region)
-  workingDays: number[];   // for "in 2 working days"
+  text: string; // plain text: mail reduced by the email source, Jira through adfText / inlineText
+  subject?: string; // a mail's subject, an issue's summary
+  sentAt: number; // dates and deadlines resolve against it
+  timeZone: string; // the user's (Settings › Region)
+  workingDays: number[]; // for "in 2 working days"
   me: { names: string[]; emails: string[]; accountId?: string };
   addressedToMe?: 'to' | 'cc' | 'bcc' | 'mention'; // how the source reached the user
 }
@@ -45,7 +45,7 @@ The analyzer cleans before it scores, the same way for every kind:
   - being addressed: in To (more than in Cc), named or @-mentioned, the sentence naming the user;
   - a deadline (below);
   - against it: `FYI`, `no action needed`, `no need to`, `for your information`, `just letting you know`, a negator within three words of a request phrase.
-  Its evidence is the asking sentence(s).
+    Its evidence is the asking sentence(s).
 - **Urgency** (`high` · `medium` · `low` · `unknown`): phrases (`urgent`, `asap`, `critical`, `blocker`, `production down`, `outage`, `customers can't`, `sev1`/`p0`, `p1`/`sev2`), the subject counting double (`[URGENT]`), and the deadline: due today or the next working day raises it to high, within three working days to medium. Exclamation marks alone don't count.
 - **Tone** (`negative` · `neutral` · `positive` · `unknown`): a small work-focused lexicon (frustration and escalation: `still not`, `again`, `unacceptable`, `disappointed`, `escalate`, `third time`; praise: `great work`, `thanks a lot`, `works perfectly`), with negation (a negator within three words flips a hit) and intensifiers (`very`, `really`, `completely`). Technical words are no tone (`fail`, `error`, `kill`, `abort`, `crash` describe the system, not the writer). Scored per sentence, then summed with sentence length dampened.
 - **Due** (a day, optional time, the phrase): English date phrases resolved against `sentAt` in the user's time zone:
@@ -53,7 +53,7 @@ The analyzer cleans before it scores, the same way for every kind:
   - weekdays: `Friday`, `by Friday`, `next Tuesday`, `this Thursday`;
   - absolute: `3 Nov`, `Nov 3`, `3rd November`, `the 3rd`, `2026-11-03`; numeric `3/11` only in the day/month order Settings › Region uses;
   - times: `by 5pm`, `before 10:00`.
-  Every date found is listed; only one with a deadline cue (`by`, `before`, `until`, `due`, `no later than`, `deadline`) becomes `due`, the earliest one if several.
+    Every date found is listed; only one with a deadline cue (`by`, `before`, `until`, `due`, `no later than`, `deadline`) becomes `due`, the earliest one if several.
 - **Keywords**: at most 10, each 1 to 3 words: candidate phrases that don't cross punctuation or stop words, scored YAKE-style (casing, position, frequency, spread across sentences, how many different words surround it) and weighed by how rare they are in the local issue corpus, so what is distinctive _for these projects_ wins over generic words.
 - **Main ideas**: the 2 or 3 sentences that best carry the text: each sentence scored by its TF-IDF closeness to the whole, its overlap with the subject, and a small lead bias; picked with MMR (λ 0.7) so they don't say the same thing twice; greetings, closings and code never picked; returned in their original order. Verbatim, never rewritten.
 
@@ -71,7 +71,7 @@ A suggestion becomes a link only when the user confirms it (docs/plans/email.md)
 
 ```ts
 interface Analysis {
-  version: number;              // ANALYZER_VERSION; bumped when lexicons or scoring change
+  version: number; // ANALYZER_VERSION; bumped when lexicons or scoring change
   actionRequired: Signal<'yes' | 'no' | 'unknown'>;
   urgency: Signal<'high' | 'medium' | 'low' | 'unknown'>;
   tone: Signal<'negative' | 'neutral' | 'positive' | 'unknown'>;
@@ -79,11 +79,19 @@ interface Analysis {
   dates: { day: string; time?: string; evidence: Span }[];
   keywords: { text: string; score: number }[];
   mainIdeas: Span[];
-  references: Reference[];      // { kind: issue|epic|component|label|version, id, tier, score, evidence }
+  references: Reference[]; // { kind: issue|epic|component|label|version, id, tier, score, evidence }
   cleaned: { length: number; cut: boolean; quotedDropped: boolean };
 }
-interface Signal<T> { value: T; score: number; evidence: Span[] }
-interface Span { start: number; end: number; text: string }
+interface Signal<T> {
+  value: T;
+  score: number;
+  evidence: Span[];
+}
+interface Span {
+  start: number;
+  end: number;
+  text: string;
+}
 ```
 
 - **`MailFacts`**: the only shape the Assistant and MCP ever get, made by `toFacts(analysis)`: the four signal values and scores, `due`, keywords, references (kind, id, tier, never the evidence text), the sender's domain and the dates. No subject, no body, no sentence, no span text. It is its own type, so no code path can hand an LLM the words of a mail by accident (docs/plans/email.md › The LLM boundary).

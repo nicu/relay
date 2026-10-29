@@ -11,11 +11,17 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 
-/** What the viewer's caller drives with its keys (+, −, 0). */
+/** What the viewer's caller drives with its keys (+, −, 0, 1) and menu. */
 export interface ViewerZoom {
   zoomIn: () => void;
   zoomOut: () => void;
   fit: () => void;
+  /** 100%: one image pixel per CSS pixel, around the centre. */
+  actualSize: () => void;
+  /** Fitted to the window (what `fit` leaves). */
+  fitted: boolean;
+  /** At 100% (what `actualSize` leaves). */
+  actual: boolean;
 }
 
 type Size = { w: number; h: number };
@@ -145,6 +151,9 @@ export function useZoomPan(src: string) {
     zoomIn: () => zoomTo(shown.scale * STEP),
     zoomOut: () => zoomTo(shown.scale / STEP),
     fit: () => setView(null),
+    actualSize: () => zoomTo(1),
+    fitted: !view,
+    actual: Math.abs(shown.scale - 1) < 1e-3,
   };
 
   const imageProps = {

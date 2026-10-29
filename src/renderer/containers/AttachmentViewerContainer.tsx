@@ -14,8 +14,8 @@ import { floatingLayerOf, Viewer, type ViewerZoom } from '../primitives';
 
 /**
  * An issue's images and videos, one at a time over the window: ← and → step
- * through them, Space plays and pauses a video, + and − zoom an image and 0
- * fits it again, ⌘C copies it, Esc closes. While it's open, no other key
+ * through them, Space plays and pauses a video, + and − zoom an image, 0
+ * fits it again and 1 shows it at 100%, ⌘C copies it, Esc closes. While it's open, no other key
  * reaches the page, so list shortcuts don't act on what's underneath.
  */
 export function AttachmentViewerContainer({
@@ -46,6 +46,7 @@ export function AttachmentViewerContainer({
   };
   const showMenu = () => {
     if (!item) return;
+    const shown = zoom.current;
     void openMenu([
       { header: item.filename },
       {
@@ -54,6 +55,20 @@ export function AttachmentViewerContainer({
         enabled: copyableImage(item),
         run: copy,
       },
+      { separator: true },
+      {
+        label: 'Fit to Window',
+        accelerator: '0',
+        enabled: !!shown && !shown.fitted,
+        run: () => zoom.current?.fit(),
+      },
+      {
+        label: 'Actual Size',
+        accelerator: '1',
+        enabled: !!shown && !shown.actual,
+        run: () => zoom.current?.actualSize(),
+      },
+      { separator: true },
       {
         label: 'Open in Jira',
         run: () => void runCommand('attachments.openInJira', { id: item.id }),
@@ -100,6 +115,7 @@ export function AttachmentViewerContainer({
       else if (key === '+' || key === '=') zoom.current?.zoomIn();
       else if (key === '-') zoom.current?.zoomOut();
       else if (key === '0') zoom.current?.fit();
+      else if (key === '1') zoom.current?.actualSize();
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);

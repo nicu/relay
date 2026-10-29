@@ -130,13 +130,14 @@ export function Viewer({
               onClick={zoom.zoom.zoomOut}
               disabled={!zoom.canZoomOut}
             />
+            {/* Zoomed: fits it again; fitted: shows it at 100%. */}
             <button
               type="button"
               className={styles.level}
-              title="Fit to Window"
-              aria-label={`${zoom.percent}%, fit to window`}
-              disabled={!zoom.zoomed}
-              onClick={zoom.zoom.fit}
+              title={zoom.zoomed ? 'Fit to Window' : 'Actual Size'}
+              aria-label={`${zoom.percent}%, ${zoom.zoomed ? 'fit to window' : 'actual size'}`}
+              disabled={!zoom.zoomed && zoom.zoom.actual}
+              onClick={zoom.zoomed ? zoom.zoom.fit : zoom.zoom.actualSize}
             >
               {zoom.percent}%
             </button>

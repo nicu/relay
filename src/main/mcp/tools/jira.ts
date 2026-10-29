@@ -255,14 +255,19 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
   const unchanged = (message: string) =>
     ok({ status: 'done', message: `Nothing to change: ${message}` });
 
-  /** Someone the issue mentions (assignee, reporter, authors), by account id. */
+  /**
+   * Someone by account id: as the issue mentions them (assignee, reporter,
+   * authors), else as the app has seen them, else the id.
+   */
   const nameOf = (issue: IssueDetails, accountId: string) =>
     [
       issue.assignee,
       issue.reporter,
       ...issue.comments.map((c) => c.author),
       ...issue.worklogs.map((w) => w.author),
-    ].find((person) => person?.id === accountId)?.name ?? accountId;
+    ].find((person) => person?.id === accountId)?.name ??
+    runQuery(deps.queries, 'person', { id: accountId }).data?.name ??
+    accountId;
 
   /** One of the user's own comments on the issue. */
   const ownComment = (issue: IssueDetails, id: string) => {
@@ -392,6 +397,10 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       throw new Error(
         `No epic “${wanted}” for ${issue.issue.key}. Its epics: ${issue.epicChoices.map((e) => `${e.key} ${e.summary}`).join(', ') || 'none known'}; or give an epic's key.`,
       );
+    }
+    if (field === 'reporter') {
+      const id = String(value).trim();
+      return { value: id, shown: id === me().id ? 'me' : nameOf(issue, id) };
     }
     if (field === 'points' && typeof value === 'string') {
       const points = Number(value);

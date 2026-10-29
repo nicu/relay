@@ -169,6 +169,14 @@ export interface QueryMap {
   /** The site's rich-text custom fields (a recipe's target picker). */
   richTextFields: Spec<Record<string, never>, RichTextField[]>;
   /**
+   * Someone the app has seen (assignee, reporter, author), by account id;
+   * null when it hasn't: what an MCP approval calls them.
+   */
+  person: Spec<
+    { id: string },
+    { id: string; name: string; avatarUrl?: string } | null
+  >;
+  /**
    * The Assistant's work on an issue's text fields: the suggestion waiting
    * in each tab, the Activity entries, each field's origin line
    * (docs/assistant.md › Field suggestions).
@@ -313,6 +321,7 @@ export const QUERY_TOPICS: {
   issueConversation: () => topics.conversations(),
   issueRichFields: ({ key }) => topics.issue(key),
   richTextFields: () => topics.settings(),
+  person: () => topics.search(),
   issueFieldAssistant: () => topics.conversations(),
 };
 

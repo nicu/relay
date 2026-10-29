@@ -93,6 +93,10 @@ export function createQueries(deps: {
   customFields: () => SiteField[];
   /** The site's sprint custom field, once looked up. */
   sprintField: () => string | null;
+  /** Someone the app has seen, by account id. */
+  person: (
+    id: string,
+  ) => { id: string; name: string; avatarUrl?: string } | null;
   /** The site's priorities (kept for offline). */
   priorities: () => { id: string; name: string }[];
   /** The site's issue link types (kept for offline). */
@@ -277,6 +281,7 @@ export function createQueries(deps: {
       data: deps.search.find(text, Math.min(limit ?? 8, 50)),
       syncedAt: null,
     }),
+    person: ({ id }) => ({ data: deps.person(id), syncedAt: null }),
     worklogs: (params) => ({
       data: withWorklogMarkers(worklogs.week(params.week)),
       syncedAt: syncState.get(QUERY_TOPICS.worklogs(params)).lastSyncedAt,

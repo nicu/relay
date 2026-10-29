@@ -89,6 +89,8 @@ export function createIssueMutations(deps: {
   outbox: Outbox;
   /** The signed-in user, the author of what they write. */
   me: () => JiraAccount | null;
+  /** Someone the app has seen, by account id (an assignee's name before Jira answers). */
+  person: (id: string) => JiraAccount | null;
   /** A status the issue can be in, by id (its transitions, its project's). */
   statusOf: (key: string, statusId: string) => IssueStatus | null;
   /** A project's first status (its first To do), for an issue just created. */
@@ -303,7 +305,13 @@ export function createIssueMutations(deps: {
     };
     return { issueKey, status };
   };
-  const assignee = ({ key, accountId }: MutationParams<'issueAssign'>) => {
+  // Who it goes to, named from the start: you, who the caller picked, who
+  // the app has seen, else just the id (Jira's answer names them).
+  const assignee = ({
+    key,
+    accountId,
+    person: picked,
+  }: MutationParams<'issueAssign'>) => {
     const issueKey = key.trim().toUpperCase();
     if (!deps.issues.row(issueKey))
       throw new Error(`${issueKey} isn’t stored.`);
@@ -313,7 +321,9 @@ export function createIssueMutations(deps: {
         ? null
         : me?.id === accountId
           ? me
-          : { id: accountId, name: accountId };
+          : picked
+            ? { id: accountId, ...picked }
+            : (deps.person(accountId) ?? { id: accountId, name: accountId });
     return { issueKey, person };
   };
 
@@ -417,7 +427,12 @@ export function createIssueMutations(deps: {
           };
         const id = String(value).trim();
         const me = deps.me();
-        return { accountId: id, name: me?.id === id ? me.name : id };
+        const known = me?.id === id ? me : deps.person(id);
+        return {
+          accountId: id,
+          name: known?.name ?? id,
+          avatarUrl: known?.avatarUrl,
+        };
       }
       case 'fixVersions': {
         if (value === null || value === '') return [];

@@ -359,7 +359,15 @@ export function useIssueFieldMenus() {
       nobody: role === 'assignee' ? 'Unassigned' : undefined,
       pick: (person) =>
         role === 'assignee'
-          ? void assign.run({ key, accountId: person?.id ?? null })
+          ? void assign.run(
+              person
+                ? {
+                    key,
+                    accountId: person.id,
+                    person: { name: person.name, avatarUrl: person.avatarUrl },
+                  }
+                : { key, accountId: null },
+            )
           : person &&
             void setField.run({ key, field: 'reporter', value: person }),
     });

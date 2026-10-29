@@ -26,7 +26,7 @@ import {
   type IssueLinkRepository,
 } from '../db/issue-links';
 import { createIssueRepository, type IssueRepository } from '../db/issues';
-import { createPeopleRepository } from '../db/people';
+import { createPeopleRepository, type PersonRow } from '../db/people';
 import { createSearchRepository, type SearchRepository } from '../db/search';
 import {
   createSyncStateRepository,
@@ -147,6 +147,8 @@ export interface IssueData {
    * with each issue's details, shown as tabs next to its description.
    */
   richTextFields(): RichTextField[];
+  /** Someone the app has seen, by account id: their name and avatar. */
+  person(id: string): PersonRow | null;
   /** The site's priorities, as last looked up (kept for offline). */
   priorities(): PriorityRef[];
   /** The site's issue link types, as last looked up (kept for offline). */
@@ -1096,6 +1098,7 @@ export function registerIssues(
     me: () => settings.get('jira.account')?.id ?? null,
     customFields: () => siteFields ?? [],
     richTextFields,
+    person: (id) => people.byId(id),
     priorities: () => settings.get('jira.priorities') ?? [],
     linkTypes: () => settings.get('jira.linkTypes') ?? [],
     sprints: sprintsOf,

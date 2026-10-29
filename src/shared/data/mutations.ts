@@ -186,7 +186,12 @@ export interface MutationMap {
     worklog?: MoveWorklog;
   }>;
   /** Assigns an issue to an account, or unassigns it (null), through the outbox. */
-  issueAssign: Spec<{ key: string; accountId: string | null }>;
+  issueAssign: Spec<{
+    key: string;
+    accountId: string | null;
+    /** Who `accountId` is, when the caller knows (the people menu): shown until Jira answers. */
+    person?: { name: string; avatarUrl?: string };
+  }>;
   /**
    * Changes one of an issue's fields, through the outbox: the title, the
    * description (Markdown), labels, the due date (`YYYY-MM-DD`), the priority

@@ -365,6 +365,7 @@ export function registerInbox(
       issueLinks: data.issueLinks,
       outbox,
       me: () => settings.get('jira.account') ?? null,
+      person: data.person,
       files,
       priorities: data.priorities,
       linkTypes: data.linkTypes,

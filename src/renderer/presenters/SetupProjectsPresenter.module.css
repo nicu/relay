@@ -18,17 +18,6 @@
   text-align: center;
 }
 
-.tools {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-}
-
-.search {
-  flex: 1;
-  min-width: 0;
-}
-
 .list {
   display: flex;
   flex: 1;

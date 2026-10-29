@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMoveOldFilters } from '../hooks/useIssueFilters';
+import type { Issue } from '../../shared/data/models';
 import { useAttachToIssue } from '../data/useAttachFiles';
 import { pickFiles } from '../hooks/pickFiles';
 import { assistantSetUp } from '../../shared/assistant';
@@ -91,6 +92,20 @@ import { WeekPanelContainer } from './WeekPanelContainer';
 
 // Named gaps: filled by real screens and the Inspector/Assistant later.
 const MAIN_PLACEHOLDER = [0.62, 0.78, 0.54, 0.7];
+
+const MY_WORK_EMPTY = {
+  title: 'Nothing assigned to you',
+  detail: 'Issues assigned to you in Jira show up here.',
+};
+const TRIAGE_EMPTY = {
+  title: 'Nothing to pick up',
+  detail:
+    'Open issues in the projects you follow that nobody has and no epic holds show up here.',
+};
+
+/** Triage keeps an issue until someone has it or an epic holds it. */
+const untaken = (issue: Issue) =>
+  !issue.assigneeId && !issue.epic && !issue.parent;
 const INSPECTOR_PLACEHOLDER = [0.5, 0.86, 0.72];
 
 const EPIC_PREFIX = 'epic:';
@@ -125,6 +140,7 @@ export function WindowFrameContainer() {
   // An issue created in the app got its Jira key: its page and selection
   // follow (its tab moves in main); a draft discarded: they go.
   const renamed = useStore('issues.renamed');
+  const followed = useStore('projects.followed');
   // Those before this window opened aren't its to apply.
   const renamedSeen = useRef(renamed.seq);
   useEffect(() => {
@@ -224,7 +240,8 @@ export function WindowFrameContainer() {
   });
 
   // Pages whose right panel shows the open issue.
-  const issuesPage = navigation.activeId === 'my-work';
+  const issuesPage =
+    navigation.activeId === 'my-work' || navigation.activeId === 'triage';
 
   // The right panel: dragged from its left edge, one width per variant.
   // Every page with a panel of its own (an item, the Timesheet's issue, the Rules
@@ -283,6 +300,7 @@ export function WindowFrameContainer() {
   useCommandHandler('nav.open', ({ page }) => navigation.go(page));
   useCommandHandler('nav.inbox', () => navigation.go('needs-me'));
   useCommandHandler('nav.myWork', () => navigation.go('my-work'));
+  useCommandHandler('nav.triage', () => navigation.go('triage'));
   useCommandHandler('nav.timesheet', () => navigation.go('week'));
   useCommandHandler('nav.activity', () => navigation.go('activity'));
   useCommandHandler('nav.rules', () => navigation.go('rules'));
@@ -443,7 +461,37 @@ export function WindowFrameContainer() {
     main = <InboxPageContainer />;
   } else if (navigation.activeId === 'my-work') {
     main = (
-      <IssuesPageContainer key="my-work" viewId="my-work" title="My work" />
+      <IssuesPageContainer
+        key="my-work"
+        viewId="my-work"
+        title="My work"
+        list="assigned"
+        withDrafts
+        storageKey="relay.issues"
+        loading="Loading your issues"
+        empty={MY_WORK_EMPTY}
+      />
+    );
+  } else if (navigation.activeId === 'triage') {
+    main = (
+      <IssuesPageContainer
+        key="triage"
+        viewId="triage"
+        title="Triage"
+        list="triage"
+        keep={untaken}
+        storageKey="relay.triage"
+        loading="Loading issues to pick up"
+        empty={
+          followed.length > 0
+            ? TRIAGE_EMPTY
+            : {
+                title: 'No projects followed',
+                detail:
+                  'Choose the projects whose new work you want to see with ⌘K › Run Setup….',
+              }
+        }
+      />
     );
   } else if (navigation.activeId === 'week') {
     main = <WeekPageContainer />;

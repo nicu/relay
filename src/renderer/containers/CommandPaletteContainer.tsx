@@ -160,6 +160,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'nav.forward': 'forward',
   'nav.inbox': 'inbox',
   'nav.myWork': 'my-work',
+  'nav.triage': 'triage',
   'nav.timesheet': 'calendar',
   'nav.rules': 'flow',
   'view.toggleSidebar': 'sidebar-left',

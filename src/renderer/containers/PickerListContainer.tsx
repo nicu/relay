@@ -32,6 +32,7 @@ export function PickerListContainer({
   onToggle,
   handleRef,
   onTypeKey,
+  fill,
 }: {
   label: string;
   groups: readonly PickerGroupView[];
@@ -39,6 +40,8 @@ export function PickerListContainer({
   handleRef?: Ref<VirtualListHandle>;
   /** A letter typed in the list: the field over it takes it. */
   onTypeKey?: () => void;
+  /** As tall as the room it's given, not its rows (a setup step's list). */
+  fill?: boolean;
 }) {
   const optionHeight = useTokenPx('--palette-item-h');
   const headingHeight = useTokenPx('--picker-heading-h');
@@ -74,7 +77,10 @@ export function PickerListContainer({
 
   if (rows.length === 0) return null;
   return (
-    <BoundedListLayout height={Math.min(height, maxHeight)} bleed>
+    <BoundedListLayout
+      height={fill ? undefined : Math.min(height, maxHeight)}
+      bleed={!fill}
+    >
       <VirtualListContainer<PickerRow>
         items={rows}
         getKey={(row) => row.id}

@@ -64,6 +64,11 @@ export type IssueListView =
   /** Issues with changes not in Jira yet: kept stored until they're pushed. */
   | 'outbox'
   /**
+   * Open issues in the followed projects that nobody is assigned and no epic
+   * holds (the Triage page, docs/plans/projects.md).
+   */
+  | 'triage'
+  /**
    * Every issue in one epic (`epic:ONE-12`), whoever it's assigned to:
    * fetched when the epic's page reads it, kept while the epic is an open
    * or recent tab.

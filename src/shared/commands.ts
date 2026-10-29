@@ -41,6 +41,7 @@ import type {
   SettingsSectionId,
 } from './settings';
 import { SETTINGS } from './settings';
+import type { SetupStepId } from './setup';
 import type { TabGroupColor } from './tabs';
 import type { Toast } from './undo';
 import type { ThemePreference } from './window-frame';
@@ -62,6 +63,19 @@ export interface CommandMap {
   // App
   'app.openMainWindow': Spec;
   'app.openSetupWindow': Spec;
+  /**
+   * Connected: the setup window stays on the steps that are needed, then
+   * opens the app (docs/plans/setup.md).
+   */
+  'setup.afterConnect': Spec;
+  /** Every setup step that applies, in the setup window. */
+  'setup.run': Spec;
+  /** Leaves a step, not offered again on its own. */
+  'setup.skip': Spec<{ step: SetupStepId }>;
+  /** A step done (its choice made by its own command): the next one shows. */
+  'setup.complete': Spec<{ step: SetupStepId }>;
+  /** The projects the user follows, by key (docs/plans/projects.md). */
+  'projects.setFollowed': Spec<{ keys: string[] }>;
   'app.openExternal': Spec<{ url: string }>;
   'app.copyText': Spec<{ text: string }>;
   'app.setTheme': Spec<{ theme: ThemePreference }>;
@@ -112,6 +126,11 @@ export interface CommandMap {
     apiToken: string;
   }>;
   'jira.backToStart': Spec;
+  /**
+   * Signs in again the way the account did (the browser, or its token), in
+   * the setup window; the app keeps working meanwhile.
+   */
+  'jira.reconnect': Spec;
   'jira.disconnect': Spec;
 
   // Issues
@@ -746,6 +765,8 @@ export interface CommandMap {
   /** The pages, each its own command so each has a shortcut (⌘1–⌘7). */
   'nav.inbox': Spec;
   'nav.myWork': Spec;
+  /** Open issues in the followed projects that nobody has (docs/plans/projects.md). */
+  'nav.triage': Spec;
   'nav.timesheet': Spec;
   'nav.activity': Spec;
   'nav.rules': Spec;
@@ -1085,6 +1106,18 @@ const SETTINGS_ENTRIES: PaletteSpec<'settings.open'>['entries'] = [
 export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'app.openMainWindow': { host: 'main', title: 'Open Relay' },
   'app.openSetupWindow': { host: 'main', title: 'Connect to Jira…' },
+  'setup.afterConnect': { host: 'main', title: 'Finish Connecting' },
+  'setup.run': {
+    host: 'main',
+    title: 'Run Setup…',
+    palette: {
+      section: 'app',
+      keywords: 'setup wizard onboarding projects follow choose',
+    },
+  },
+  'setup.skip': { host: 'main', title: 'Skip' },
+  'setup.complete': { host: 'main', title: 'Continue' },
+  'projects.setFollowed': { host: 'main', title: 'Follow Projects' },
   'app.openExternal': { host: 'main', title: 'Open in Browser' },
   'app.copyText': { host: 'main', title: 'Copy' },
   'app.setTheme': {
@@ -1149,6 +1182,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'jira.enterToken': { host: 'main', title: 'Enter API Token…' },
   'jira.connectWithToken': { host: 'main', title: 'Connect' },
   'jira.backToStart': { host: 'main', title: 'Back' },
+  'jira.reconnect': { host: 'main', title: 'Reconnect to Jira…' },
   'jira.disconnect': { host: 'main', title: 'Disconnect from Jira' },
 
   'issue.openInBrowser': {
@@ -2051,6 +2085,14 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'My Work',
     palette: { section: 'go' },
+  },
+  'nav.triage': {
+    host: 'window',
+    title: 'Triage',
+    palette: {
+      section: 'go',
+      keywords: 'unassigned pick up new work backlog grabs',
+    },
   },
   'nav.timesheet': {
     host: 'window',

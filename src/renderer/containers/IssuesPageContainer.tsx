@@ -5,6 +5,8 @@ import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
 import { groupIssues, statusColumns } from '../../shared/workflow';
+import type { Issue } from '../../shared/data/models';
+import type { IssueListView } from '../../shared/data/queries';
 import { useIssueList } from '../data/useIssueList';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
@@ -33,27 +35,47 @@ import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { Loader } from '../primitives';
 
 interface IssuesPageContainerProps {
-  /** Which view this is (`my-work`); display options are per view. */
+  /** Which view this is (`my-work`, `triage`); display options are per view. */
   viewId: string;
   title: string;
+  /** The issues it shows. */
+  list: IssueListView;
+  /** Drafts first, in their own group (My work). */
+  withDrafts?: boolean;
+  /**
+   * Which of the list's issues show: the rest left it locally, before the
+   * list's next read (Triage: assigned, or put in an epic).
+   */
+  keep?: (issue: Issue) => boolean;
+  /** Where its list / board choice and folded groups are kept. */
+  storageKey: string;
+  loading: string;
+  /** Shown when the list is empty. */
+  empty: { title: string; detail: string };
 }
 
-/** The user's assigned issues, as a grouped list or a board. */
+/** An issue list (My work, Triage), as a grouped list or a board. */
 export function IssuesPageContainer({
   viewId,
   title,
+  list: listView,
+  withDrafts = false,
+  keep,
+  storageKey,
+  loading,
+  empty,
 }: IssuesPageContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
-  const list = useIssueList('assigned');
+  const list = useIssueList(listView);
   // Drafts first, in their own group, whoever they're for.
   const drafts = useIssueList('drafts');
   const now = useNow();
   const [mode, setMode] = usePersistentState<IssuesViewMode>(
-    'relay.issues.mode',
+    `${storageKey}.mode`,
     'list',
   );
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
-    'relay.issues.collapsed',
+    `${storageKey}.collapsed`,
     [],
   );
   const { selection, onSelectionChange, open } = useIssueSelection(viewId);
@@ -95,16 +117,18 @@ export function IssuesPageContainer({
 
   const { sort } = view;
   const draftIssues = useMemo(
-    () => sort(drafts.data ?? []),
-    [drafts.data, sort],
+    () => (withDrafts ? sort(drafts.data ?? []) : []),
+    [withDrafts, drafts.data, sort],
   );
   const issues = useMemo(() => {
     const drafted = new Set(draftIssues.map((issue) => issue.key));
     return [
       ...draftIssues,
-      ...sort(list.data ?? []).filter((issue) => !drafted.has(issue.key)),
+      ...sort(list.data ?? []).filter(
+        (issue) => !drafted.has(issue.key) && (!keep || keep(issue)),
+      ),
     ];
-  }, [list.data, draftIssues, sort]);
+  }, [list.data, draftIssues, sort, keep]);
 
   // The command palette offers issue commands for the selected issues.
   const selected = issues.filter((issue) => selection.has(issue.key));
@@ -163,11 +187,7 @@ export function IssuesPageContainer({
   let body;
   if (phase !== 'content') {
     body = phase === 'loader' && (
-      <Loader
-        size="page"
-        label="Loading your issues"
-        detail="Fetching from Jira"
-      />
+      <Loader size="page" label={loading} detail="Fetching from Jira" />
     );
   } else if (list.status === 'error' && !list.data) {
     body = (
@@ -188,8 +208,8 @@ export function IssuesPageContainer({
   } else if (issues.length === 0) {
     body = (
       <MessagePresenter
-        title="Nothing assigned to you"
-        detail={list.error ?? 'Issues assigned to you in Jira show up here.'}
+        title={empty.title}
+        detail={list.error ?? empty.detail}
         tone={list.error ? 'error' : 'quiet'}
       />
     );

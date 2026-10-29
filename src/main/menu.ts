@@ -295,6 +295,7 @@ export function installAppMenu(
         submenu: [
           item('nav.inbox', undefined),
           item('nav.myWork', undefined),
+          item('nav.triage', undefined),
           item('nav.timesheet', undefined),
           item('nav.activity', undefined),
           item('nav.rules', undefined),

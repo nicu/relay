@@ -9,6 +9,7 @@ import { SetupConnectPresenter } from '../presenters/SetupConnectPresenter';
 import { SetupTokenPresenter } from '../presenters/SetupTokenPresenter';
 import { SetupWaitingPresenter } from '../presenters/SetupWaitingPresenter';
 import { DialogTitleBarContainer } from './DialogTitleBarContainer';
+import { SetupProjectsContainer } from './SetupProjectsContainer';
 
 const SECRET_STORE: Record<Platform, string> = {
   macos: 'your Keychain',
@@ -16,9 +17,13 @@ const SECRET_STORE: Record<Platform, string> = {
   linux: 'your system keyring',
 };
 
-/** The Connect-to-Jira flow. Every step is driven by the `jira.connection` store. */
+/**
+ * The Connect-to-Jira flow, driven by the `jira.connection` store; once
+ * connected, the setup steps that are needed (`setup.flow`).
+ */
 export function SetupContainer() {
   const connection = useStore('jira.connection');
+  const flow = useStore('setup.flow');
   const { platform } = usePlatform();
 
   const [site, setSite] = useState('');
@@ -90,9 +95,24 @@ export function SetupContainer() {
             error={connection.error}
           />
         );
-      // Connected: main opens the app and closes this window.
-      case 'verifying':
+      // Connected: a needed step, else main opens the app and closes this
+      // window.
       case 'connected':
+        if (flow?.queue[0] === 'projects') return <SetupProjectsContainer />;
+        if (flow?.checking)
+          return (
+            <SetupWaitingPresenter
+              title="Setting up"
+              lead="Finding the projects your work is in."
+            />
+          );
+        return (
+          <SetupWaitingPresenter
+            title="Connecting"
+            lead="Finishing up with Atlassian."
+          />
+        );
+      case 'verifying':
         return (
           <SetupWaitingPresenter
             title="Connecting"

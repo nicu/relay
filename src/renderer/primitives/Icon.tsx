@@ -224,6 +224,17 @@ const GLYPHS = {
       </>
     ),
   },
+  // Nobody's yet: My work's circle, dashed, with room to take it.
+  triage: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <circle cx="12" cy="12" r="8.5" strokeDasharray="3.3 2.4" />
+        <path d="M12 8.5v7M8.5 12h7" />
+      </>
+    ),
+  },
   'inbox-clear': {
     viewBox: '0 0 24 24',
     stroke: 1.4,

@@ -491,7 +491,13 @@ export function SettingsRowContainer({
                   }
                 : undefined
             }
-            onConnect={() => void run('app.openSetupWindow')}
+            onConnect={() =>
+              void run(
+                connection.status === 'connected'
+                  ? 'jira.reconnect'
+                  : 'app.openSetupWindow',
+              )
+            }
             onDisconnect={() => void run('jira.disconnect')}
           />
         </SettingsBlock>

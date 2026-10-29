@@ -14,6 +14,8 @@ import type { SiteField } from '../jira/fields';
 import type { SprintRef } from '../jira/sprints';
 import type { VersionRef } from '../jira/issue-edits';
 import type { IssueTypeRef } from '../jira/issue-create';
+import type { ProjectRef } from '../../shared/projects';
+import type { SetupStepId } from '../../shared/setup';
 import type { Database } from './database';
 
 /** Every non-secret setting the app persists, with its type. */
@@ -41,9 +43,17 @@ export interface SettingsMap {
   /**
    * The keys of the projects the user can browse and when they were read
    * (at sign-in, then weekly or on Refresh Everything): a key is asked of
-   * Jira, or linked, only when its project is one of them.
+   * Jira, or linked, only when its project is one of them. `projects` names
+   * them (absent when read by an earlier version: read again).
    */
-  'jira.projects': { keys: string[]; readAt: number };
+  'jira.projects': { keys: string[]; readAt: number; projects?: ProjectRef[] };
+  /**
+   * The projects the user follows (store `projects.followed`); absent until
+   * found from their issues or chosen in setup (docs/plans/projects.md).
+   */
+  'projects.followed': string[];
+  /** Setup steps the user skipped, not offered again on their own. */
+  'setup.skipped': SetupStepId[];
   /** Each project's unreleased versions, for the fix versions menu offline. */
   'jira.versions': Record<string, VersionRef[]>;
   /** Each project's open sprints, for the sprint menu offline. */

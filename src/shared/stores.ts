@@ -13,6 +13,8 @@ import type { McpStatus } from './mcp';
 import type { Place } from './place';
 import type { OutboxStatus } from './data/outbox';
 import type { Preferences } from './settings';
+import type { ProjectRef } from './projects';
+import type { SetupFlow } from './setup';
 import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
 import type { Toast, UndoState } from './undo';
@@ -53,6 +55,12 @@ export interface StoreMap {
    * A key-shaped word whose project isn't one of them is plain text.
    */
   'jira.projects': string[];
+  /** The same projects with their names; null until first read. */
+  'jira.projectList': ProjectRef[] | null;
+  /** The keys of the projects the user follows (docs/plans/projects.md). */
+  'projects.followed': string[];
+  /** The setup window's steps after connecting, if any show (shared/setup.ts). */
+  'setup.flow': SetupFlow | null;
   /**
    * Which optional fields the site has (from its custom fields, kept for
    * offline): menus offer Points and Start only where they can be set.

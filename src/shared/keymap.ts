@@ -34,6 +34,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.recipes': 'Mod+5',
   'nav.assistant': 'Mod+6',
   'nav.activity': 'Mod+7',
+  'nav.triage': 'Mod+8',
   'timesheet.generate': 'Mod+Shift+G',
   'view.quickOpen': 'Mod+P',
   // ⌘W closes the window, as in any Mac app; a tab has ⌥⌘W.

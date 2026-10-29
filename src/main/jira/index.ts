@@ -21,6 +21,7 @@ export {
 export { fetchIssueDevelopment } from './development';
 export {
   fetchEpicChildren,
+  fetchTriage,
   jqlSyntaxError,
   lookupIssueKey,
   searchJiraText,

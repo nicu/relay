@@ -101,6 +101,18 @@ export function registerJiraConnection(context: AppContext): JiraService {
     set({ status: 'token-entry', draft: draft() });
   });
 
+  commands.handle('jira.reconnect', async () => {
+    windows.open('setup');
+    const now = stores.get('jira.connection');
+    if (now.status !== 'connected') return;
+    await commands.run(
+      now.via === 'oauth' && oauthConfigured()
+        ? 'jira.signIn'
+        : 'jira.enterToken',
+      undefined,
+    );
+  });
+
   commands.handle('jira.backToStart', () => {
     attempt++;
     set(start());
@@ -135,7 +147,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
     return true;
   };
 
-  // Signed in: straight into the app.
+  // Signed in: into the app, through any setup step that's needed.
   const connected = async (
     found: { site: JiraSite; account: JiraAccount; client: JiraClient },
     via: 'oauth' | 'token',
@@ -147,7 +159,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
       account: found.account,
       via,
     });
-    await commands.run('app.openMainWindow', undefined);
+    await commands.run('setup.afterConnect', undefined);
   };
 
   // The browser sign-in: Atlassian's consent page, then back on the
@@ -266,6 +278,8 @@ export function registerJiraConnection(context: AppContext): JiraService {
       'jira.issueTypes',
       'jira.sprints',
       'jira.versions',
+      'projects.followed',
+      'setup.skipped',
     ] as const)
       settings.delete(kept);
     // Site and email stay as the form's defaults for reconnecting.

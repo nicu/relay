@@ -5,6 +5,11 @@
   min-height: 0;
 }
 
+/* No height of its own: the room its parent leaves. */
+.fill {
+  flex: 1;
+}
+
 /* Out to the popover's edge but for the menus' inset (`--menu-pad`): its
    rows line up with a menu's. */
 .bleed {

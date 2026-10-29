@@ -43,6 +43,7 @@ import {
   fetchAssignedIssues,
   fetchCustomFields,
   fetchEpicChildren,
+  fetchTriage,
   fetchIssueDetailsBatch,
   fetchIssueDevelopment,
   fetchRemoteLinks,
@@ -66,7 +67,7 @@ import { fetchTransitions } from '../jira/transitions';
 import { fetchPriorities, type PriorityRef } from '../jira/issue-edits';
 import { fetchLinkTypes } from '../jira/issue-links';
 import type { IssueLinkType } from '../../shared/data/models';
-import { fetchProjectKeys } from '../jira/projects';
+import { fetchProjects } from '../jira/projects';
 import { fetchIssueTypes } from '../jira/issue-create';
 import { fetchOpenSprints, openSprints, type SprintRef } from '../jira/sprints';
 import { fetchOpenVersions, type VersionRef } from '../jira/issue-edits';
@@ -83,6 +84,7 @@ const ISSUE_ROW_TOPICS: Topic[] = [
   topics.list('jql'),
   topics.list('searched'),
   topics.list('drafts'),
+  topics.list('triage'),
   topics.inbox(),
 ];
 
@@ -239,15 +241,25 @@ export function registerIssues(
   // The project keys are checked against: read at sign-in, then when a
   // week old or on Refresh Everything; a failure keeps the stored ones.
   stores.define('jira.projects', settings.get('jira.projects')?.keys ?? []);
+  stores.define(
+    'jira.projectList',
+    settings.get('jira.projects')?.projects ?? null,
+  );
   let loadingProjects: Promise<void> | undefined;
   const loadProjects = (client: JiraClient, { force = false } = {}) => {
     const kept = settings.get('jira.projects');
-    if (!force && kept && Date.now() - kept.readAt < PROJECTS_FRESH_FOR)
+    if (
+      !force &&
+      kept?.projects &&
+      Date.now() - kept.readAt < PROJECTS_FRESH_FOR
+    )
       return Promise.resolve();
-    loadingProjects ??= fetchProjectKeys(client)
-      .then((keys) => {
-        settings.set('jira.projects', { keys, readAt: Date.now() });
+    loadingProjects ??= fetchProjects(client)
+      .then((projects) => {
+        const keys = projects.map((project) => project.key);
+        settings.set('jira.projects', { keys, readAt: Date.now(), projects });
         stores.set('jira.projects', keys);
+        stores.set('jira.projectList', projects);
       })
       .catch((error: unknown) => {
         if (!isOfflineError(error))
@@ -265,6 +277,7 @@ export function registerIssues(
     siteFields = undefined;
     fieldsRead = false;
     stores.set('jira.projects', []);
+    stores.set('jira.projectList', null);
     stores.set('jira.siteFields', siteFieldsShown());
   });
   const loadFields = (client: JiraClient) => {
@@ -349,6 +362,31 @@ export function registerIssues(
     });
     // The engine announces `assigned` itself; the involved list changed too.
     sync.changed([topics.list('involved')]);
+  });
+
+  // Triage: open issues in the followed projects, unassigned and in no
+  // epic (docs/plans/projects.md), read again when the projects change.
+  const triage = topics.list('triage');
+  sync.register(triage, async (stale) => {
+    const client = jira.client();
+    if (!client) return;
+    await loadFields(client);
+    const rows = await fetchTriage(
+      client,
+      stores.get('projects.followed'),
+      extraIssueFields(),
+    );
+    if (stale()) return;
+    issues.replaceList('triage', rows);
+  });
+  // Other lists' syncs refresh rows it shows.
+  sync.relate((topic) =>
+    (topic.startsWith('list:') && topic !== triage) || topic === topics.inbox()
+      ? [triage]
+      : [],
+  );
+  stores.subscribe((id) => {
+    if (id === 'projects.followed') void sync.refresh(triage, { force: true });
   });
 
   // The Settings modal's live values; the fields picker needs the site's

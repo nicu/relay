@@ -37,6 +37,8 @@ import { registerRules } from './main/features/rules';
 import { openedAtLogin, registerSettings } from './main/features/settings';
 import { registerTabs } from './main/features/tabs';
 import { registerFilters } from './main/features/filters';
+import { registerProjects } from './main/features/projects';
+import { registerSetup } from './main/features/setup';
 import { registerUndo } from './main/features/undo';
 import { registerCalendarFeed } from './main/features/calendar-feed';
 import { registerUpdates } from './main/features/updates';
@@ -164,6 +166,7 @@ function startApp() {
     registerAppIcon(context);
     const jira = registerJiraConnection(context);
     const data = registerIssues(context, jira);
+    registerSetup(context, registerProjects(context, jira));
     // Files added in the app, on disk until Jira has them.
     const pendingFiles = createPendingFiles(
       path.join(accounts.dataDir, 'attachments'),

@@ -93,6 +93,27 @@ export async function fetchEpicChildren(
   );
 }
 
+/** At most this many issues to triage: enough to pick from, and a stop. */
+const TRIAGE_MAX = 500;
+
+/**
+ * Open issues in these projects that nobody is assigned and no epic holds
+ * (subtasks always have a parent), newest first: work to pick up.
+ */
+export async function fetchTriage(
+  client: JiraClient,
+  projects: readonly string[],
+  extraFields: string[] = [],
+): Promise<IssueRow[]> {
+  if (projects.length === 0) return [];
+  return searchJql(
+    client,
+    `project in (${projects.map(jqlString).join(', ')}) AND assignee is EMPTY AND parent is EMPTY AND type != Epic AND statusCategory != Done ORDER BY created DESC`,
+    TRIAGE_MAX,
+    extraFields,
+  );
+}
+
 /**
  * Issues whose text matches (`text ~`: summary, description, environment,
  * comments and text custom fields; not keys), newest first, every word as

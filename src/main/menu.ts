@@ -295,12 +295,12 @@ export function installAppMenu(
         submenu: [
           item('nav.inbox', undefined),
           item('nav.myWork', undefined),
-          item('nav.triage', undefined),
           item('nav.timesheet', undefined),
           item('nav.activity', undefined),
           item('nav.rules', undefined),
           item('nav.recipes', undefined),
           item('nav.assistant', undefined),
+          item('nav.triage', undefined),
           { type: 'separator' },
           item('view.quickOpen', undefined),
           { type: 'separator' },

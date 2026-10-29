@@ -31,7 +31,9 @@ import { useStore } from './useStore';
  * whose projects' statuses the board can show, for Columns. `extra`: the view's own rows, last before Reset (My work's
  * Sync submenu). `groupings`: the ones the view offers (an epic's page has
  * no Epic or Parent: its issues share both); a grouping it doesn't offer
- * shows as its first.
+ * shows as its first. `preferred`: the grouping it shows while it has no
+ * options of its own (Triage across several projects: Project); the first
+ * change keeps it.
  */
 /** Each ordering's two directions, as people say them. */
 const DIRECTION_LABELS: Record<
@@ -49,12 +51,21 @@ export function useIssueDisplay(
   extra?: () => MenuEntry[],
   groupings: readonly IssueGrouping[] = ISSUE_GROUPINGS.map((g) => g.value),
   boardIssues?: () => readonly Pick<Issue, 'projectKey'>[],
+  preferred?: IssueGrouping,
 ) {
   const displayState = useStore('issues.display');
+  const own = viewId in displayState.views;
   const stored = displayFor(displayState, viewId);
-  const display = groupings.includes(stored.grouping)
-    ? stored
-    : { ...stored, grouping: groupings[0] };
+  const grouping = !own && preferred ? preferred : stored.grouping;
+  const display = {
+    ...stored,
+    grouping: groupings.includes(grouping) ? grouping : groupings[0],
+  };
+  // What the view shows besides the defaults, kept by its first change.
+  const shown: Partial<IssueDisplay> =
+    !own && display.grouping !== stored.grouping
+      ? { grouping: display.grouping }
+      : {};
   const offered = ISSUE_GROUPINGS.filter((g) => groupings.includes(g.value));
   const menu = useMenuButton();
   const { acceleratorFor } = usePlatform();
@@ -65,7 +76,10 @@ export function useIssueDisplay(
   );
 
   const setDisplay = (change: Partial<IssueDisplay>) =>
-    void runCommand('issues.setDisplay', { view: viewId, change });
+    void runCommand('issues.setDisplay', {
+      view: viewId,
+      change: { ...shown, ...change },
+    });
 
   useCommandHandler('issues.toggleSortDirection', () =>
     setDisplay({ direction: display.direction === 'asc' ? 'desc' : 'asc' }),
@@ -142,6 +156,7 @@ export function useIssueDisplay(
                     run: () =>
                       void runCommand('issues.setDisplay', {
                         view: viewId,
+                        change: shown,
                         toggleStatus: name,
                       }),
                   })),
@@ -170,8 +185,15 @@ export function useIssueDisplay(
         label: 'Set as Default',
         enabled:
           JSON.stringify(display) !== JSON.stringify(displayState.defaults),
-        run: () =>
-          void runCommand('issues.setDefaultDisplay', { view: viewId }),
+        run: async () => {
+          if (shown.grouping) {
+            await runCommand('issues.setDisplay', {
+              view: viewId,
+              change: shown,
+            });
+          }
+          await runCommand('issues.setDefaultDisplay', { view: viewId });
+        },
       },
     ]);
   });

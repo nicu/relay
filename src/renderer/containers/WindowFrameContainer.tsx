@@ -515,6 +515,7 @@ export function WindowFrameContainer() {
         title="Triage"
         list="triage"
         keep={untaken}
+        byProject
         storageKey="relay.triage"
         loading="Loading issues to pick up"
         empty={

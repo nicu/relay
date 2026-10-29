@@ -16,6 +16,7 @@ import { useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { useNow } from '../hooks/useNow';
 import { usePlatform } from '../hooks/usePlatform';
+import { useStore } from '../hooks/useStore';
 import {
   IssueFilterBarPresenter,
   type FilterPillView,
@@ -36,6 +37,7 @@ const MAX_NAMES = 2;
 /** Each field's icon, in the menu and on its pill. */
 const ICONS: Record<FilterField, IconName> = {
   assignee: 'person',
+  project: 'board',
   status: 'status-change',
   type: 'type-task',
   priority: 'sliders',
@@ -128,6 +130,8 @@ export function IssueFilterBarContainer({
   const { shortcutFor } = usePlatform();
   const now = useNow();
   const openMenu = useContextMenu();
+  // Projects by name, where Jira gave them.
+  const projects = useStore('jira.projectList') ?? [];
 
   const personName = (person: EpicPerson) =>
     person.isMe ? 'You' : person.name;
@@ -179,7 +183,7 @@ export function IssueFilterBarContainer({
 
   const fieldRows = (field: FilterField): MenuEntry[] =>
     valueRows(
-      filterChoices(issues, field, now).map((choice) => ({
+      filterChoices(issues, field, now, projects).map((choice) => ({
         ...choice,
         lead: leadOf(choice),
       })),
@@ -195,7 +199,7 @@ export function IssueFilterBarContainer({
     const labels = chosenLabels(
       field,
       values,
-      filterChoices(issues, field, now),
+      filterChoices(issues, field, now, projects),
     );
     const single = FILTER_FIELDS.find((info) => info.field === field)?.single;
     return namesOf(

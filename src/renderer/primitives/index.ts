@@ -142,7 +142,7 @@ export { Toast } from './Toast';
 export { ToneIcon, type IconTone } from './ToneIcon';
 export { ToolButton } from './ToolButton';
 export { TrafficLight } from './TrafficLight';
-export { Viewer } from './Viewer';
+export { Viewer, type ViewerZoom } from './Viewer';
 export { WorklogBlock } from './WorklogBlock';
 export { Checkbox } from './Checkbox';
 export { ColorDot } from './ColorDot';

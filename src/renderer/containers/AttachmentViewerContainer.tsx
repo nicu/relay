@@ -1,17 +1,22 @@
 import { useViewerChrome } from '../hooks/useTheme';
 import { useEffect, useRef, useState } from 'react';
-import { attachmentUrl, viewerKind } from '../../shared/attachments';
+import {
+  attachmentUrl,
+  copyableImage,
+  viewerKind,
+} from '../../shared/attachments';
 import type { Attachment } from '../../shared/data/models';
 import { formatAge, formatBytes } from '../../shared/format';
 import { runCommand } from '../hooks/useCommands';
+import { useContextMenu } from '../hooks/useContextMenu';
 import { useNow } from '../hooks/useNow';
-import { floatingLayerOf, Viewer } from '../primitives';
+import { floatingLayerOf, Viewer, type ViewerZoom } from '../primitives';
 
 /**
  * An issue's images and videos, one at a time over the window: ← and → step
- * through them, Space plays and pauses a video, Esc closes. While it's open,
- * no other key reaches the page, so list shortcuts don't act on what's
- * underneath.
+ * through them, Space plays and pauses a video, + and − zoom an image and 0
+ * fits it again, ⌘C copies it, Esc closes. While it's open, no other key
+ * reaches the page, so list shortcuts don't act on what's underneath.
  */
 export function AttachmentViewerContainer({
   items,
@@ -32,6 +37,29 @@ export function AttachmentViewerContainer({
   const item = items[index];
   const kind = item ? viewerKind(item) : null;
   const video = useRef<HTMLVideoElement>(null);
+  const zoom = useRef<ViewerZoom>(null);
+  const openMenu = useContextMenu();
+
+  const copy = () => {
+    if (item && copyableImage(item))
+      void runCommand('attachments.copyImage', { id: item.id });
+  };
+  const showMenu = () => {
+    if (!item) return;
+    void openMenu([
+      { header: item.filename },
+      {
+        label: 'Copy Image',
+        accelerator: 'CmdOrCtrl+C',
+        enabled: copyableImage(item),
+        run: copy,
+      },
+      {
+        label: 'Open in Jira',
+        run: () => void runCommand('attachments.openInJira', { id: item.id }),
+      },
+    ]);
+  };
 
   const step = (by: number) => {
     const next = items[index + by];
@@ -43,16 +71,23 @@ export function AttachmentViewerContainer({
     if (element.paused) void element.play().catch(() => undefined);
     else element.pause();
   };
-  const keys = useRef({ step, togglePlay, onClose });
-  keys.current = { step, togglePlay, onClose };
+  const keys = useRef({ step, togglePlay, copy, onClose });
+  keys.current = { step, togglePlay, copy, onClose };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      // ⌘ / Ctrl shortcuts (quit, copy, close window) still work.
-      if (event.metaKey || event.ctrlKey) return;
       // A menu or popover over it has the keys.
       if (floatingLayerOf(event.target)) return;
       const { key } = event;
+      // ⌘C copies the image; other ⌘ / Ctrl shortcuts (quit, close window)
+      // still work.
+      if (event.metaKey || event.ctrlKey) {
+        if (key.toLowerCase() !== 'c' || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        keys.current.copy();
+        return;
+      }
       if (key === 'Tab' || key === 'Enter') return;
       // Space presses a focused button; anywhere else it plays and pauses.
       if (key === ' ' && event.target instanceof HTMLButtonElement) return;
@@ -62,6 +97,9 @@ export function AttachmentViewerContainer({
       else if (key === 'ArrowLeft') keys.current.step(-1);
       else if (key === 'ArrowRight') keys.current.step(1);
       else if (key === ' ') keys.current.togglePlay();
+      else if (key === '+' || key === '=') zoom.current?.zoomIn();
+      else if (key === '-') zoom.current?.zoomOut();
+      else if (key === '0') zoom.current?.fit();
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
@@ -78,6 +116,8 @@ export function AttachmentViewerContainer({
       src={attachmentUrl(item.id, 'full')}
       kind={kind}
       videoRef={video}
+      zoomRef={zoom}
+      onMenu={kind === 'image' ? showMenu : undefined}
       name={item.filename}
       meta={[
         formatBytes(item.size),

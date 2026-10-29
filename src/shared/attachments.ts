@@ -56,6 +56,10 @@ export const isImage = (attachment: Pick<Attachment, 'mimeType'>) =>
     attachment.mimeType.toLowerCase(),
   );
 
+/** Images the clipboard takes as a picture (`attachments.copyImage`). */
+export const copyableImage = (attachment: Pick<Attachment, 'mimeType'>) =>
+  ['image/png', 'image/jpeg'].includes(attachment.mimeType.toLowerCase());
+
 /** Images larger than this open in Jira instead of the viewer. */
 export const MAX_VIEWED_BYTES = 25 * 1024 * 1024;
 

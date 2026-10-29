@@ -2,6 +2,7 @@ import { keyInText } from '../../shared/new-issue';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import {
   attachmentUrl,
+  copyableImage,
   findAttachment,
   isLocalAttachment,
   viewerKind,
@@ -295,6 +296,23 @@ function IssueWithDetails({
           ? 'Not in Jira yet'
           : 'Open in Jira';
   };
+  /** A file's menu: its header, what a click does, Copy Image for an image. */
+  const attachmentEntries = (attachment: Attachment): MenuEntry[] => [
+    { header: attachment.filename },
+    {
+      label: attachmentAction(attachment),
+      run: () => openAttachment(attachment),
+    },
+    ...(copyableImage(attachment)
+      ? [
+          {
+            label: 'Copy Image',
+            run: () =>
+              void runCommand('attachments.copyImage', { id: attachment.id }),
+          },
+        ]
+      : []),
+  ];
   /** Draws the files a description or comment (posted at `near`) embeds. */
   const attachmentRenderer =
     (near?: number) => (name: string, block: boolean) => {
@@ -321,6 +339,7 @@ function IssueWithDetails({
         <AttachmentRefPresenter
           view={view}
           onOpen={() => found && openAttachment(found)}
+          onMenu={(at) => found && void openMenu(attachmentEntries(found), at)}
         />
       );
     };
@@ -744,11 +763,7 @@ function IssueWithDetails({
               if (!attachment) return;
               void openMenu(
                 [
-                  { header: attachment.filename },
-                  {
-                    label: attachmentAction(attachment),
-                    run: () => openAttachment(attachment),
-                  },
+                  ...attachmentEntries(attachment),
                   { separator: true },
                   {
                     label: 'Remove file',

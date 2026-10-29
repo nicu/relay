@@ -76,6 +76,11 @@ export interface CommandMap {
   'setup.complete': Spec<{ step: SetupStepId }>;
   /** The projects the user follows, by key (docs/plans/projects.md). */
   'projects.setFollowed': Spec<{ keys: string[] }>;
+  /**
+   * The emails the user commits with (preference `commitEmails`), matched
+   * as well as each repository's `user.email` (docs/plans/activity.md).
+   */
+  'repos.setCommitEmails': Spec<{ emails: string[] }>;
   'app.openExternal': Spec<{ url: string }>;
   'app.copyText': Spec<{ text: string }>;
   'app.setTheme': Spec<{ theme: ThemePreference }>;
@@ -1118,6 +1123,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'setup.skip': { host: 'main', title: 'Skip' },
   'setup.complete': { host: 'main', title: 'Continue' },
   'projects.setFollowed': { host: 'main', title: 'Follow Projects' },
+  'repos.setCommitEmails': { host: 'main', title: 'Set Commit Emails' },
   'app.openExternal': { host: 'main', title: 'Open in Browser' },
   'app.copyText': { host: 'main', title: 'Copy' },
   'app.setTheme': {

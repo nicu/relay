@@ -79,7 +79,13 @@ export function registerJiraConnection(context: AppContext): JiraService {
     const apiToken = secrets.get('jira.apiToken');
     if (!email || !apiToken) return start();
     client = createTokenClient({ siteUrl: site.url, email, apiToken });
-    return { status: 'connected', site, account, via: 'token' };
+    // Accounts kept by earlier versions have no email: the one signed in with.
+    return {
+      status: 'connected',
+      site,
+      account: { ...account, email: account.email ?? email },
+      via: 'token',
+    };
   }
 
   stores.define('jira.connection', initialState());

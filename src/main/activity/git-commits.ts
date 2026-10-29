@@ -1,5 +1,6 @@
 // The user's commits in one linked repository (docs/plans/activity.md): every
-// local branch since a date, by the author email git resolves there, each
+// local branch since a date, by the author email git resolves there or one of
+// the user's commit emails (Settings › Repositories), each
 // with the branch it was found on and the issue keys of its message, or else
 // of the issue-named branch it alone is on.
 // Git runs with the Assistant's safe settings, so a repository's config
@@ -28,25 +29,38 @@ async function gitOut(repo: string, args: string[]): Promise<string> {
 const escapeRegex = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Commits in `repo` by its `user.email` since `since` (epoch ms). */
+/** The `user.email` git resolves in `repo` (local or global), lower case; '' without one. */
+export async function gitUserEmail(repo: string): Promise<string> {
+  const email = await gitOut(repo, ['config', '--get', 'user.email']).catch(
+    () => '',
+  );
+  return email.trim().toLowerCase();
+}
+
+/**
+ * Commits in `repo` since `since` (epoch ms) by its `user.email` or one of
+ * `commitEmails` (lower case).
+ */
 export async function scanCommits(
   repoId: string,
   repo: string,
   since: number,
+  commitEmails: readonly string[],
 ): Promise<CommitRow[]> {
-  const email = (
-    await gitOut(repo, ['config', '--get', 'user.email']).catch(() => '')
-  )
-    .trim()
-    .toLowerCase();
-  if (!email) throw new Error('Git has no user.email set for this repository.');
+  const emails = new Set([await gitUserEmail(repo), ...commitEmails]);
+  emails.delete('');
+  if (emails.size === 0)
+    throw new Error(
+      'Git has no user.email set for this repository: add yours in Settings › Repositories.',
+    );
   const after = `--since=${new Date(since).toISOString()}`;
 
   const log = await gitOut(repo, [
     'log',
     '--branches',
     after,
-    `--author=<${escapeRegex(email)}>`,
+    // Several `--author`s: a commit by any of them.
+    ...[...emails].map((email) => `--author=<${escapeRegex(email)}>`),
     '--regexp-ignore-case',
     // `%S`: the branch it was reached from (`--source`).
     '--source',
@@ -58,7 +72,7 @@ export async function scanCommits(
       .trim()
       .split(FIELD);
     // `--author` is a pattern; only the exact address counts.
-    if (!sha || author?.toLowerCase() !== email) continue;
+    if (!sha || !emails.has(author?.toLowerCase() ?? '')) continue;
     commits.push({
       repoId,
       sha,

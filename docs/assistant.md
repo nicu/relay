@@ -48,7 +48,7 @@ Settings › Assistant sets what the side panel offers ([settings.md](settings.m
 
 ## Repositories
 
-A linked repository is a local folder the Assistant reads and never changes: its name (which prefixes its paths in the code tools) and its folder, nothing else (Settings › Repositories). Nothing says what a repository is for; when a chat can't tell which to read, it asks.
+A linked repository is a local folder the Assistant reads and never changes: its name (which prefixes its paths in the code tools) and its folder, nothing else (Settings › Repositories). Activity finds the user's commits in it by its git `user.email` or the user's commit emails (Settings › Repositories, docs/plans/activity.md). Nothing says what a repository is for; when a chat can't tell which to read, it asks.
 
 While Use code is on (`useCode`), a plain question reads code in any chat, an issue's or a general one (My work, no scope); a recipe that reads code does in an issue's chat, a general chat about issues or an epic (picked with `#`), and any general chat whose context has Code. A plain question that doesn't read code yet is told the linked repositories' names, so the model never says it has none. Which repositories, in order:
 

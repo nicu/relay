@@ -40,6 +40,7 @@ import {
 } from '../primitives';
 import { SettingsDaysOffContainer } from './SettingsDaysOffContainer';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
+import { SettingsMcpToolsContainer } from './SettingsMcpToolsContainer';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsProjectsContainer } from './SettingsProjectsContainer';
 import { SettingsQuickActionsContainer } from './SettingsQuickActionsContainer';
@@ -619,6 +620,13 @@ export function SettingsRowContainer({
       return (
         <SettingsBlock rowId={row.id} flash={flash}>
           <SettingsMcpClientsContainer now={now} onConfirm={onConfirm} />
+        </SettingsBlock>
+      );
+
+    case 'mcp-tools':
+      return (
+        <SettingsBlock rowId={row.id} flash={flash}>
+          <SettingsMcpToolsContainer disabled={prefs.mcpDisabledTools} />
         </SettingsBlock>
       );
 

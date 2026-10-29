@@ -1,7 +1,7 @@
 import { runCommand } from '../hooks/useCommands';
 import { useProjectChecklist } from '../hooks/useProjectChecklist';
 import { useStore } from '../hooks/useStore';
-import { ProjectChecklistPresenter } from '../presenters/ProjectChecklistPresenter';
+import { ChecklistPresenter } from '../presenters/ChecklistPresenter';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { PickerListContainer } from './PickerListContainer';
 
@@ -34,7 +34,8 @@ export function SettingsProjectsContainer() {
     );
 
   return (
-    <ProjectChecklistPresenter
+    <ChecklistPresenter
+      searchLabel="Search projects"
       search={checklist.search}
       list={
         <PickerListContainer

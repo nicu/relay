@@ -27,6 +27,8 @@ export interface McpHttpOptions {
   port: number;
   mode: McpServeMode;
   toolset: McpToolset;
+  /** Tools switched off in Settings: not listed, so not callable. Read per request. */
+  disabledTools?(): ReadonlySet<string>;
   /**
    * The port file's key: `POST /proof` answers a bridge's nonce with its HMAC,
    * so the bridge knows it talks to this app before it sends a token.
@@ -250,9 +252,11 @@ export function startMcpHttpServer(
     // Writes need both the server and this client to be read-write.
     const canWrite =
       options.mode === 'read-write' && client.access === 'read-write';
+    const disabled = options.disabledTools?.() ?? new Set<string>();
     const tools = options.toolset
       .tools()
       .filter((tool) => tool.mode !== 'write' || canWrite)
+      .filter((tool) => !disabled.has(tool.name))
       .filter((tool) => tool.available?.() ?? true);
     registerTools(server, tools, { client, canWrite }, log);
 

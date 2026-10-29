@@ -14,6 +14,8 @@
   display: block;
   width: auto;
   padding: 0;
-  overflow: hidden;
+  /* Clips its rows to the corners without scrolling, so a list's sticky
+     group header still pins to the page scrolling around it. */
+  overflow: clip;
   box-shadow: 0 0 0 1px var(--line);
 }

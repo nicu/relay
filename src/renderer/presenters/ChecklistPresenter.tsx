@@ -1,8 +1,8 @@
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Button, SearchField, Text } from '../primitives';
-import styles from './ProjectChecklistPresenter.module.css';
+import styles from './ChecklistPresenter.module.css';
 
-export interface ProjectChecklistSearch {
+export interface ChecklistSearch {
   value: string;
   onChange: (value: string) => void;
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
@@ -10,10 +10,12 @@ export interface ProjectChecklistSearch {
 }
 
 /**
- * The projects' checklist with its search and All / None (the Projects
- * setup step, Settings › Projects). `fill`: the list takes the room left.
+ * A checklist with its search and All / None (the Projects setup step,
+ * Settings › Projects, Settings › MCP tools). `fill`: the list takes the
+ * room left.
  */
-export function ProjectChecklistPresenter({
+export function ChecklistPresenter({
+  searchLabel,
   search,
   list,
   count,
@@ -21,7 +23,9 @@ export function ProjectChecklistPresenter({
   onAll,
   onNone,
 }: {
-  search: ProjectChecklistSearch;
+  /** "Search projects". */
+  searchLabel: string;
+  search: ChecklistSearch;
   /** The checklist (a `PickerListContainer`), in its frame. */
   list: ReactNode;
   /** `3 of 24 projects`, under the list; the setup step shows it in its footer. */
@@ -38,8 +42,8 @@ export function ProjectChecklistPresenter({
         <div className={styles.search}>
           <SearchField
             ref={search.inputRef}
-            label="Search projects"
-            placeholder="Search projects"
+            label={searchLabel}
+            placeholder={searchLabel}
             value={search.value}
             onChange={search.onChange}
             onKeyDown={search.onKeyDown}

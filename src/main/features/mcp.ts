@@ -7,6 +7,7 @@ import {
   mcpConfigSnippet,
   type McpClient,
   type McpStatus,
+  type McpToolInfo,
 } from '../../shared/mcp';
 import type { Preferences } from '../../shared/settings';
 import { TOAST_MS } from '../../shared/undo';
@@ -41,6 +42,34 @@ const RETRY_MAX = 5 * 60_000;
 const log = (message: string) => console.warn(message);
 
 /**
+ * A tool's description up to its first sentence's end, for Settings: a `.`
+ * or `:` before a space, outside code spans and parentheses, and not an
+ * abbreviation like "e.g.".
+ */
+function summaryOf(description: string) {
+  let code = false;
+  let depth = 0;
+  let end = description.length;
+  for (let i = 0; i < description.length; i++) {
+    const char = description[i];
+    if (char === '`') code = !code;
+    if (code) continue;
+    if (char === '(') depth++;
+    else if (char === ')') depth = Math.max(0, depth - 1);
+    else if (
+      depth === 0 &&
+      (char === '.' || char === ':') &&
+      /\s/.test(description[i + 1] ?? ' ') &&
+      !/(^|[\s(])[a-z]\.[a-z]$/i.test(description.slice(Math.max(0, i - 4), i))
+    ) {
+      end = i;
+      break;
+    }
+  }
+  return `${description.slice(0, end).replace(/`/g, '').trim()}.`;
+}
+
+/**
  * The MCP server (docs/mcp-server.md): listens while `mcpMode` isn't `off`,
  * restarts when the mode or port changes, publishes `mcp.status`, and
  * handles the `mcp.*` client commands. Copy confirmations show in the
@@ -66,10 +95,16 @@ export function registerMcp(
 
   const prefs = () => stores.get('app.preferences');
 
+  const tools: McpToolInfo[] = toolset.tools().map((tool) => ({
+    name: tool.name,
+    mode: tool.mode,
+    summary: summaryOf(tool.description),
+  }));
   let status: McpStatus = {
     listening: false,
     port: prefs().mcpPort,
     clients: clients.list(),
+    tools,
   };
   stores.define('mcp.status', status);
   const publish = (change: Partial<McpStatus> = {}) => {
@@ -119,6 +154,7 @@ export function registerMcp(
         mode,
         proofKey: key,
         toolset,
+        disabledTools: () => new Set(prefs().mcpDisabledTools),
         version: app.getVersion(),
         authenticate: (token) => clients.authenticate(token),
         onInitialize: (client, info) => {

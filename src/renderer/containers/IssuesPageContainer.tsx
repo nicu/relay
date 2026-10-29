@@ -47,6 +47,11 @@ interface IssuesPageContainerProps {
    * list's next read (Triage: assigned, or put in an epic).
    */
   keep?: (issue: Issue) => boolean;
+  /**
+   * Grouped by project while the view has no options of its own, when its
+   * issues are in more than one (Triage).
+   */
+  byProject?: boolean;
   /** Where its list / board choice and folded groups are kept. */
   storageKey: string;
   loading: string;
@@ -61,6 +66,7 @@ export function IssuesPageContainer({
   list: listView,
   withDrafts = false,
   keep,
+  byProject = false,
   storageKey,
   loading,
   empty,
@@ -82,6 +88,11 @@ export function IssuesPageContainer({
   // X, Space, ⌘↵, ⌘C and the row menu, as on every issue list.
   const listKeys = useIssueListKeys({ selection, onSelectionChange, open });
 
+  const projects = useStore('jira.projectList');
+  const severalProjects = useMemo(
+    () => new Set((list.data ?? []).map((issue) => issue.projectKey)).size > 1,
+    [list.data],
+  );
   const fetchAll = useStore('issues.fetchEverything');
   const progress = fetchProgress(fetchAll);
   // Display › Sync: the list's refreshes.
@@ -109,6 +120,7 @@ export function IssuesPageContainer({
     ],
     undefined,
     () => yours,
+    byProject && severalProjects ? 'project' : undefined,
   );
   const { display } = view;
 
@@ -146,7 +158,8 @@ export function IssuesPageContainer({
   );
 
   // Drafts apart; the rest by the view's grouping, in its status columns
-  // (the app's, or one per Jira status) when grouped by status.
+  // (the app's, or one per Jira status) when grouped by status, or one per
+  // project, by its name.
   const filters = useIssueFilters(viewId);
   // Yours apart from drafts, and those the filter bar lets through (drafts
   // always show, in their own group).
@@ -173,12 +186,14 @@ export function IssuesPageContainer({
   const groups = useMemo<IssueViewGroup[]>(() => {
     return [
       ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now))),
-      ...groupIssues(rest, display.grouping, columns).map((group) => ({
-        ...group,
-        issues: group.issues.map((issue) => toViewItem(issue, now)),
-      })),
+      ...groupIssues(rest, display.grouping, columns, projects ?? []).map(
+        (group) => ({
+          ...group,
+          issues: group.issues.map((issue) => toViewItem(issue, now)),
+        }),
+      ),
     ];
-  }, [rest, draftIssues, columns, display.grouping, now]);
+  }, [rest, draftIssues, columns, display.grouping, projects, now]);
 
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);

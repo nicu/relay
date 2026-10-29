@@ -10,6 +10,7 @@ import type {
 } from './data/models';
 import type { ProjectStatuses } from './data/rules';
 import type { IssueGrouping } from './issue-display';
+import type { ProjectRef } from './projects';
 
 export type StatusKind =
   | 'todo'
@@ -401,11 +402,16 @@ function groupByRef<T extends Issue>(
   return sorted;
 }
 
-/** Splits issues into groups per the view's grouping, keeping their order. */
+/**
+ * Splits issues into groups per the view's grouping, keeping their order.
+ * `projects`: the browsable projects, whose names title the Project groups
+ * (else their keys).
+ */
 export function groupIssues<T extends Issue>(
   issues: readonly T[],
   grouping: IssueGrouping,
   columns: readonly IssueColumn[] = jiraStatusColumns(issues),
+  projects: readonly ProjectRef[] = [],
 ): IssueGroup<T>[] {
   switch (grouping) {
     case 'status':
@@ -449,6 +455,21 @@ export function groupIssues<T extends Issue>(
               },
         'No parent',
       );
+    case 'project': {
+      const names = new Map(
+        projects.map((project) => [project.key, project.name]),
+      );
+      return groupByRef(
+        issues,
+        'project',
+        (issue) => ({
+          key: issue.projectKey,
+          summary: names.get(issue.projectKey) ?? issue.projectKey,
+          marker: NONE,
+        }),
+        'No project',
+      );
+    }
     case 'none':
       return [
         { id: 'all', title: 'All issues', marker: NONE, issues: [...issues] },

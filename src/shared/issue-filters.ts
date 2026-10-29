@@ -4,6 +4,7 @@
 
 import { addDays, isoDate } from './calendar';
 import type { Issue } from './data/models';
+import type { ProjectRef } from './projects';
 import { compareStatus, statusKind, type StatusKind } from './workflow';
 
 /**
@@ -12,6 +13,7 @@ import { compareStatus, statusKind, type StatusKind } from './workflow';
  */
 export type FilterField =
   | 'assignee'
+  | 'project'
   | 'status'
   | 'type'
   | 'priority'
@@ -27,9 +29,9 @@ export const NONE = 'none';
 
 /**
  * Values chosen per field; a field with none chosen lets everything
- * through. `status`, `type` and `priority` hold names (lower case),
- * `assignee` and `reporter` account ids (`none`: nobody), the rest the
- * fixed choices below.
+ * through. `project` holds keys, `status`, `type` and `priority` names
+ * (lower case), `assignee` and `reporter` account ids (`none`: nobody), the
+ * rest the fixed choices below.
  */
 export type IssueFilters = Partial<Record<FilterField, string[]>>;
 
@@ -43,6 +45,7 @@ export interface FilterFieldInfo {
 
 /** The Filter menu's fields, after the assignee. */
 export const FILTER_FIELDS: readonly FilterFieldInfo[] = [
+  { field: 'project', label: 'Project' },
   { field: 'status', label: 'Status' },
   { field: 'type', label: 'Type' },
   { field: 'priority', label: 'Priority' },
@@ -101,6 +104,8 @@ function matchesField(
   switch (field) {
     case 'assignee':
       return any(issue.assigneeId ?? NONE);
+    case 'project':
+      return any(issue.projectKey);
     case 'status':
       return any(lower(issue.status.name));
     case 'type':
@@ -206,13 +211,16 @@ export interface FilterChoice {
 
 /**
  * What a field's picker lists, from the issues it filters: their statuses
- * in workflow order, types, priorities and reporters by how many have
- * each (none last), or the field's fixed choices; each with its count.
+ * in workflow order, projects, types, priorities and reporters by how many
+ * have each (none last), or the field's fixed choices; each with its count.
+ * `projects`: the browsable projects, whose names label the projects (else
+ * their keys).
  */
 export function filterChoices(
   issues: readonly Issue[],
   field: FilterField,
   now: number,
+  projects: readonly ProjectRef[] = [],
 ): FilterChoice[] {
   const fixed = FIXED_CHOICES[field];
   if (fixed) {
@@ -223,32 +231,38 @@ export function filterChoices(
       ).length,
     }));
   }
+  const names = new Map(projects.map((project) => [project.key, project.name]));
   const found = new Map<string, FilterChoice & { sample: Issue }>();
   for (const issue of issues) {
     const choice: Omit<FilterChoice, 'count'> =
-      field === 'status'
+      field === 'project'
         ? {
-            id: lower(issue.status.name),
-            label: issue.status.name,
-            status: statusKind(issue.status),
+            id: issue.projectKey,
+            label: names.get(issue.projectKey) ?? issue.projectKey,
           }
-        : field === 'type'
-          ? { id: lower(issue.type), label: issue.type, type: issue.type }
-          : field === 'priority'
-            ? issue.priority
-              ? {
-                  id: lower(issue.priority),
-                  label: issue.priority,
-                  priority: issue.priority,
-                }
-              : { id: NONE, label: 'No priority' }
-            : issue.reporter
-              ? {
-                  id: issue.reporter.id,
-                  label: issue.reporter.name,
-                  person: issue.reporter,
-                }
-              : { id: NONE, label: 'No reporter' };
+        : field === 'status'
+          ? {
+              id: lower(issue.status.name),
+              label: issue.status.name,
+              status: statusKind(issue.status),
+            }
+          : field === 'type'
+            ? { id: lower(issue.type), label: issue.type, type: issue.type }
+            : field === 'priority'
+              ? issue.priority
+                ? {
+                    id: lower(issue.priority),
+                    label: issue.priority,
+                    priority: issue.priority,
+                  }
+                : { id: NONE, label: 'No priority' }
+              : issue.reporter
+                ? {
+                    id: issue.reporter.id,
+                    label: issue.reporter.name,
+                    person: issue.reporter,
+                  }
+                : { id: NONE, label: 'No reporter' };
     const seen = found.get(choice.id);
     if (seen) seen.count += 1;
     else found.set(choice.id, { ...choice, count: 1, sample: issue });

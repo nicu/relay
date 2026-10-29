@@ -8,13 +8,15 @@ import { compareStatus, type StatusOrder } from './workflow';
 /**
  * `status`: one group per Jira status, in workflow order; `statusGroup`:
  * one per group of the status menu (To do, In progress, Blocked, In
- * review, Done), each with every status in it.
+ * review, Done), each with every status in it; `project`: one per Jira
+ * project, by its name.
  */
 export type IssueGrouping =
   | 'status'
   | 'statusGroup'
   | 'epic'
   | 'parent'
+  | 'project'
   | 'none';
 
 /** What issues are sorted by, inside their groups. */
@@ -50,6 +52,7 @@ export const ISSUE_GROUPINGS: { value: IssueGrouping; label: string }[] = [
   { value: 'statusGroup', label: 'Status Group' },
   { value: 'epic', label: 'Epic' },
   { value: 'parent', label: 'Parent' },
+  { value: 'project', label: 'Project' },
   { value: 'none', label: 'None' },
 ];
 

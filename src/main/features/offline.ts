@@ -134,16 +134,18 @@ export function registerOffline(
       if (!cancelled && !net.isOnline()) wentOffline = true;
       return cancelled || wentOffline || jira.client() !== client;
     };
-    // The sidebar's epics (My work's), unless asked for given issues: each
-    // epic's page waits for its whole issue list.
+    // The sidebar's epics (My work's and the followed projects'), unless
+    // asked for given issues: each epic's page waits for its whole issue
+    // list.
     const epics = requested
       ? []
       : [
-          ...new Set(
-            data.issues
+          ...new Set([
+            ...data.issues
               .list('assigned')
               .flatMap((issue) => (issue.epic ? [issue.epic.key] : [])),
-          ),
+            ...data.issues.list('epics').map((epic) => epic.key),
+          ]),
         ];
     // Only the phases asked for (⌘K › Fetch Links), in their usual order.
     const phases = FETCH_PHASES.filter(

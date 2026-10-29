@@ -68,6 +68,8 @@ export type IssueListView =
    * holds (the Triage page, docs/plans/projects.md).
    */
   | 'triage'
+  /** The open epics of the followed projects (the sidebar's, docs/plans/projects.md). */
+  | 'epics'
   /**
    * Every issue in one epic (`epic:ONE-12`), whoever it's assigned to:
    * fetched when the epic's page reads it, kept while the epic is an open

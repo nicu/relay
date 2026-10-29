@@ -166,7 +166,6 @@ function startApp() {
     registerAppIcon(context);
     const jira = registerJiraConnection(context);
     const data = registerIssues(context, jira);
-    registerSetup(context, registerProjects(context, jira));
     // Files added in the app, on disk until Jira has them.
     const pendingFiles = createPendingFiles(
       path.join(accounts.dataDir, 'attachments'),
@@ -191,6 +190,7 @@ function startApp() {
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);
+    registerSetup(context, registerProjects(context, jira, undo.record));
     const coreQueries = createQueries({
       ...data,
       outbox,

@@ -961,7 +961,7 @@ export const SETTINGS: SettingsSection[] = [
           },
           {
             id: 'appearance.sidebarEpics',
-            label: 'Show epics in the sidebar',
+            label: 'Show projects and epics in the sidebar',
             control: { type: 'toggle', pref: 'sidebarEpics' },
           },
           {

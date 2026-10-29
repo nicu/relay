@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMoveOldFilters } from '../hooks/useIssueFilters';
-import type { Issue } from '../../shared/data/models';
+import type { Issue, IssueRef } from '../../shared/data/models';
 import { useAttachToIssue } from '../data/useAttachFiles';
 import { pickFiles } from '../hooks/pickFiles';
 import { assistantSetUp } from '../../shared/assistant';
@@ -53,6 +53,8 @@ import {
   type SidebarMode,
 } from '../layouts/WindowFrameLayout';
 import type { EpicNavItem } from '../presenters/EpicNavPresenter';
+import type { ProjectNavItem } from '../presenters/SidebarRowPresenter';
+import { issueKeyProject } from '../../shared/issue-key';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ResizeHandle } from '../primitives';
 import { useAssistantCommands } from '../hooks/useAssistantCommands';
@@ -106,6 +108,9 @@ const TRIAGE_EMPTY = {
 /** Triage keeps an issue until someone has it or an epic holds it. */
 const untaken = (issue: Issue) =>
   !issue.assigneeId && !issue.epic && !issue.parent;
+
+/** A project's page (`project:PAY`, docs/plans/projects.md). */
+const PROJECT_PREFIX = 'project:';
 const INSPECTOR_PLACEHOLDER = [0.5, 0.86, 0.72];
 
 const EPIC_PREFIX = 'epic:';
@@ -240,8 +245,18 @@ export function WindowFrameContainer() {
   });
 
   // Pages whose right panel shows the open issue.
+  const projectKey = navigation.activeId.startsWith(PROJECT_PREFIX)
+    ? navigation.activeId.slice(PROJECT_PREFIX.length)
+    : null;
+  // A project's page: Triage's issues of that project.
+  const projectUntaken = useCallback(
+    (issue: Issue) => issue.projectKey === projectKey && untaken(issue),
+    [projectKey],
+  );
   const issuesPage =
-    navigation.activeId === 'my-work' || navigation.activeId === 'triage';
+    navigation.activeId === 'my-work' ||
+    navigation.activeId === 'triage' ||
+    projectKey !== null;
 
   // The right panel: dragged from its left edge, one width per variant.
   // Every page with a panel of its own (an item, the Timesheet's issue, the Rules
@@ -385,24 +400,44 @@ export function WindowFrameContainer() {
           : item,
     );
 
-  // Epics of the open assigned issues, busiest first.
-  const epics = useMemo<EpicNavItem[]>(() => {
-    const byKey = new Map<string, EpicNavItem>();
-    for (const issue of open) {
-      if (!issue.epic) continue;
-      const id = EPIC_PREFIX + issue.epic.key;
-      const entry = byKey.get(id) ?? {
+  // The sidebar's Epics, by project: every open epic of the followed
+  // projects and the epics of your open issues, busiest first; followed
+  // projects first, each listed even without epics (its menu unfollows it).
+  const projectEpics = useIssueList('epics');
+  const projectList = useStore('jira.projectList');
+  const projects = useMemo<ProjectNavItem[]>(() => {
+    const epics = new Map<string, EpicNavItem & { project: string }>();
+    const add = (epic: IssueRef, mine: number) => {
+      const id = EPIC_PREFIX + epic.key;
+      const entry = epics.get(id) ?? {
         id,
-        ...epicView(issue.epic),
+        ...epicView(epic),
         count: 0,
+        project: issueKeyProject(epic.key),
       };
-      entry.count++;
-      byKey.set(id, entry);
-    }
-    return [...byKey.values()].sort(
-      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
-    );
-  }, [open]);
+      entry.count += mine;
+      epics.set(id, entry);
+    };
+    for (const epic of projectEpics.data ?? []) add(epic, 0);
+    for (const issue of open) if (issue.epic) add(issue.epic, 1);
+    const names = new Map(projectList?.map((p) => [p.key, p.name]));
+    const keys = [
+      ...followed,
+      ...[...epics.values()]
+        .map((epic) => epic.project)
+        .filter((key) => !followed.includes(key))
+        .sort(),
+    ];
+    return [...new Set(keys)].map((key) => ({
+      key,
+      name: names.get(key) ?? key,
+      followed: followed.includes(key),
+      epics: [...epics.values()]
+        .filter((epic) => epic.project === key)
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+        .map(({ project: _project, ...epic }) => epic),
+    }));
+  }, [open, projectEpics.data, projectList, followed]);
 
   // What the side panel's Assistant is about: the page's selection.
   const listIssue =
@@ -493,6 +528,29 @@ export function WindowFrameContainer() {
         }
       />
     );
+  } else if (projectKey) {
+    main = (
+      <IssuesPageContainer
+        key={navigation.activeId}
+        viewId={navigation.activeId}
+        title={
+          projectList?.find((p) => p.key === projectKey)?.name ?? projectKey
+        }
+        list="triage"
+        keep={projectUntaken}
+        storageKey="relay.project"
+        loading="Loading issues to pick up"
+        empty={
+          followed.includes(projectKey)
+            ? TRIAGE_EMPTY
+            : {
+                title: 'Not followed',
+                detail:
+                  'Follow this project (its sidebar row’s menu) to see its issues nobody has.',
+              }
+        }
+      />
+    );
   } else if (navigation.activeId === 'week') {
     main = <WeekPageContainer />;
   } else if (navigation.activeId === 'activity') {
@@ -532,7 +590,7 @@ export function WindowFrameContainer() {
         sidebar={
           <SidebarContainer
             navItems={navItems}
-            epics={epics}
+            projects={projects}
             showEpics={prefs.sidebarEpics}
             showCounts={prefs.sidebarCounts}
             activeId={navigation.activeId}

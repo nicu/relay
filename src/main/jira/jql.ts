@@ -93,6 +93,24 @@ export async function fetchEpicChildren(
   );
 }
 
+/** At most this many epics per sidebar: enough for any site, and a stop. */
+const PROJECT_EPICS_MAX = 200;
+
+/** The open epics of these projects, oldest first, as they were planned. */
+export async function fetchProjectEpics(
+  client: JiraClient,
+  projects: readonly string[],
+  extraFields: string[] = [],
+): Promise<IssueRow[]> {
+  if (projects.length === 0) return [];
+  return searchJql(
+    client,
+    `project in (${projects.map(jqlString).join(', ')}) AND type = Epic AND statusCategory != Done ORDER BY created ASC`,
+    PROJECT_EPICS_MAX,
+    extraFields,
+  );
+}
+
 /** At most this many issues to triage: enough to pick from, and a stop. */
 const TRIAGE_MAX = 500;
 

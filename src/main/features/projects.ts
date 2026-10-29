@@ -5,6 +5,7 @@
 
 import { net } from 'electron';
 import type { AppContext } from '../core/context';
+import type { RecordUndo } from '../data/mutations';
 import { isOfflineError } from '../jira/issues';
 import { fetchInvolvedProjectKeys } from '../jira/projects';
 import type { JiraService } from './jira-connection';
@@ -22,6 +23,7 @@ export interface ProjectsService {
 export function registerProjects(
   context: AppContext,
   jira: JiraService,
+  record: RecordUndo,
 ): ProjectsService {
   const { commands, stores, settings } = context;
   stores.define('projects.followed', settings.get('projects.followed') ?? []);
@@ -33,6 +35,46 @@ export function registerProjects(
   };
 
   commands.handle('projects.setFollowed', ({ keys }) => follow(keys));
+
+  // One project, from its sidebar row: from a window, an undo step.
+  const change = (
+    window: unknown,
+    next: string[],
+    words: { label: string; done: string },
+  ) => {
+    if (!window) {
+      follow(next);
+      return;
+    }
+    record(
+      {
+        ...words,
+        capture: () => {
+          const was = stores.get('projects.followed');
+          return () => follow(was);
+        },
+        apply: () => follow(next),
+      },
+      [],
+    );
+  };
+  commands.handle('projects.follow', ({ key }, { window }) => {
+    const now = stores.get('projects.followed');
+    if (now.includes(key)) return;
+    change(window, [...now, key], {
+      label: `Follow ${key}`,
+      done: `Following ${key}`,
+    });
+  });
+  commands.handle('projects.unfollow', ({ key }, { window }) => {
+    const now = stores.get('projects.followed');
+    if (!now.includes(key)) return;
+    change(
+      window,
+      now.filter((k) => k !== key),
+      { label: `Unfollow ${key}`, done: `Stopped following ${key}` },
+    );
+  });
 
   let finding: Promise<boolean> | undefined;
   const find = () => {

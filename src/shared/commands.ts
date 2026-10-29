@@ -76,6 +76,10 @@ export interface CommandMap {
   'setup.complete': Spec<{ step: SetupStepId }>;
   /** The projects the user follows, by key (docs/plans/projects.md). */
   'projects.setFollowed': Spec<{ keys: string[] }>;
+  /** Follows one more project (a sidebar project row); an undo step. */
+  'projects.follow': Spec<{ key: string }>;
+  /** Stops following a project; an undo step. */
+  'projects.unfollow': Spec<{ key: string }>;
   'app.openExternal': Spec<{ url: string }>;
   'app.copyText': Spec<{ text: string }>;
   'app.setTheme': Spec<{ theme: ThemePreference }>;
@@ -1118,6 +1122,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'setup.skip': { host: 'main', title: 'Skip' },
   'setup.complete': { host: 'main', title: 'Continue' },
   'projects.setFollowed': { host: 'main', title: 'Follow Projects' },
+  'projects.follow': { host: 'main', title: 'Follow Project' },
+  'projects.unfollow': { host: 'main', title: 'Unfollow Project' },
   'app.openExternal': { host: 'main', title: 'Open in Browser' },
   'app.copyText': { host: 'main', title: 'Copy' },
   'app.setTheme': {

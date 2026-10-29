@@ -40,7 +40,7 @@ interface SideRowProps {
   focused?: boolean;
   /** Icon only (the rail); the label is the tooltip. */
   compact?: boolean;
-  /** Groups and headings: folded open. */
+  /** Groups and headings: folded open. A group without it has nothing to fold. */
   expanded?: boolean;
   badge?: number;
   /** A quiet count or total. */
@@ -139,8 +139,9 @@ export function SideRow({
       {...drag}
     >
       {kind === 'group' && !compact && (
-        <span className={styles.fold}>
-          <Disclosure expanded={!!expanded} />
+        // Marked so a row that opens a page can still fold from here.
+        <span className={styles.fold} data-fold="">
+          {expanded !== undefined && <Disclosure expanded={expanded} />}
         </span>
       )}
       <span className={styles.lead}>

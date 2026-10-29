@@ -108,7 +108,7 @@ export function registerTabs(
 
   // Epics whose page can be shown besides tabs: the one shown in place
   // (page `epic:KEY`, from a sidebar Epics row) and every epic the sidebar
-  // lists (those of the user's assigned issues).
+  // lists (those of the user's assigned issues, and the followed projects').
   const reachableEpics = () => {
     const page = stores.get('app.page') ?? '';
     return [
@@ -116,6 +116,7 @@ export function registerTabs(
       ...data.issues
         .list('assigned')
         .flatMap((issue) => (issue.epic ? [issue.epic.key] : [])),
+      ...data.issues.list('epics').map((epic) => epic.key),
     ];
   };
 

@@ -12,6 +12,14 @@ import type { NavListItem } from './NavListPresenter';
 
 export type SidebarSection = 'pinned' | 'open' | 'epics';
 
+/** A project in the sidebar's Epics: its epics, and whether it's followed. */
+export interface ProjectNavItem {
+  key: string;
+  name: string;
+  followed: boolean;
+  epics: EpicNavItem[];
+}
+
 /** Where a dragged tab lands on a row: beside it, or into it. */
 export type DropZone = 'before' | 'after' | 'into';
 
@@ -27,7 +35,8 @@ export type SidebarRow =
     }
   | { kind: 'group'; id: string; name: string; tone: EpicTone; count: number }
   | { kind: 'issue'; key: string; nested: boolean }
-  | { kind: 'epic'; item: EpicNavItem };
+  | { kind: 'project'; key: string; name: string; count: number }
+  | { kind: 'epic'; item: EpicNavItem; nested: boolean };
 
 interface SidebarRowPresenterProps {
   row: SidebarRow;
@@ -47,7 +56,10 @@ interface SidebarRowPresenterProps {
   dropHint?: DropZone;
 }
 
-/** One sidebar row: a page, a section heading, a tab group, a tab or an epic. */
+/**
+ * One sidebar row: a page, a section heading, a tab group, a tab, a project
+ * or an epic.
+ */
 export function SidebarRowPresenter({
   row,
   selected,
@@ -139,14 +151,39 @@ export function SidebarRowPresenter({
           dropHint={dropHint}
         />
       );
+    case 'project':
+      return (
+        <SideRow
+          kind="group"
+          icon="board"
+          label={row.name}
+          tooltip={`${row.name} · ${row.key}`}
+          trailing={
+            expanded || !showCounts || row.count === 0
+              ? undefined
+              : String(row.count)
+          }
+          // No epics: nothing to fold.
+          expanded={row.count > 0 ? expanded : undefined}
+          active={selected}
+          focused={focused}
+          compact={compact}
+        />
+      );
     case 'epic':
       return (
         <SideRow
           kind="nav"
+          nested={row.nested}
           swatch={row.item.tone}
           label={row.item.name}
           tooltip={row.item.name}
-          trailing={showCounts ? String(row.item.count) : undefined}
+          // Your open issues in it; none (a project's other epics): no count.
+          trailing={
+            showCounts && row.item.count > 0
+              ? String(row.item.count)
+              : undefined
+          }
           active={selected}
           focused={focused}
           compact={compact}

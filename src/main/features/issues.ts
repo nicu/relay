@@ -44,6 +44,7 @@ import {
   fetchCustomFields,
   fetchEpicChildren,
   fetchTriage,
+  fetchProjectEpics,
   fetchIssueDetailsBatch,
   fetchIssueDevelopment,
   fetchRemoteLinks,
@@ -85,6 +86,7 @@ const ISSUE_ROW_TOPICS: Topic[] = [
   topics.list('searched'),
   topics.list('drafts'),
   topics.list('triage'),
+  topics.list('epics'),
   topics.inbox(),
 ];
 
@@ -379,14 +381,32 @@ export function registerIssues(
     if (stale()) return;
     issues.replaceList('triage', rows);
   });
-  // Other lists' syncs refresh rows it shows.
+  // The sidebar's epics: every open epic of the followed projects, read
+  // again when the projects change, as Triage is.
+  const projectEpics = topics.list('epics');
+  sync.register(projectEpics, async (stale) => {
+    const client = jira.client();
+    if (!client) return;
+    await loadFields(client);
+    const rows = await fetchProjectEpics(
+      client,
+      stores.get('projects.followed'),
+      extraIssueFields(),
+    );
+    if (stale()) return;
+    issues.replaceList('epics', rows);
+  });
+  // Other lists' syncs refresh rows they show.
   sync.relate((topic) =>
-    (topic.startsWith('list:') && topic !== triage) || topic === topics.inbox()
-      ? [triage]
+    (topic.startsWith('list:') && topic !== triage && topic !== projectEpics) ||
+    topic === topics.inbox()
+      ? [triage, projectEpics]
       : [],
   );
   stores.subscribe((id) => {
-    if (id === 'projects.followed') void sync.refresh(triage, { force: true });
+    if (id !== 'projects.followed') return;
+    void sync.refresh(triage, { force: true });
+    void sync.refresh(projectEpics, { force: true });
   });
 
   // The Settings modal's live values; the fields picker needs the site's

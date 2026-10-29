@@ -6,16 +6,17 @@ import { usePlatform } from '../hooks/usePlatform';
 import { readStore } from '../hooks/useStore';
 import { useTabDrag } from '../hooks/useTabDrag';
 import { useNavMenu } from '../hooks/useNavMenu';
+import { useContextMenu } from '../hooks/useContextMenu';
 import { useTabs } from '../hooks/useTabs';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { SidebarLayout } from '../layouts/SidebarLayout';
-import type { EpicNavItem } from '../presenters/EpicNavPresenter';
 import {
   NavListPresenter,
   type NavListItem,
 } from '../presenters/NavListPresenter';
 import {
   SidebarRowPresenter,
+  type ProjectNavItem,
   type SidebarRow,
   type SidebarSection,
 } from '../presenters/SidebarRowPresenter';
@@ -23,6 +24,7 @@ import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 
 const sectionKey = (id: SidebarSection) => `section:${id}`;
 const groupKey = (id: string) => `group:${id}`;
+const projectKey = (key: string) => `project:${key}`;
 
 /** A row's key in the tree. */
 const keyOf = (row: SidebarRow) =>
@@ -34,7 +36,9 @@ const keyOf = (row: SidebarRow) =>
         ? groupKey(row.id)
         : row.kind === 'issue'
           ? issuePage(row.key)
-          : row.item.id;
+          : row.kind === 'project'
+            ? projectKey(row.key)
+            : row.item.id;
 
 /** The tabs, as sidebar rows: ungrouped ones, and groups holding theirs. */
 function tabNodes(view: TabsView): TreeNode<SidebarRow>[] {
@@ -76,7 +80,8 @@ function tabNodes(view: TabsView): TreeNode<SidebarRow>[] {
 interface SidebarContainerProps {
   /** Pages, with their counts. */
   navItems: NavListItem[];
-  epics: EpicNavItem[];
+  /** The Epics section's projects, each with its epics. */
+  projects: ProjectNavItem[];
   showEpics: boolean;
   showCounts: boolean;
   activeId: string;
@@ -88,12 +93,13 @@ interface SidebarContainerProps {
 /**
  * The sidebar as one virtual tree (docs/ui-structure.md › Sidebar and issue
  * tabs): the pages, then Pinned and Open issues (open ones in their groups),
- * then Epics. Sections and groups fold. Issues drag between them: beside
- * another, into a group or another issue (a new group), onto Pinned or Open.
+ * then Epics, under their projects when there are several. Sections, groups
+ * and projects fold. Issues drag between them: beside another, into a group
+ * or another issue (a new group), onto Pinned or Open.
  */
 export function SidebarContainer({
   navItems,
-  epics,
+  projects,
   showEpics,
   showCounts,
   activeId,
@@ -110,6 +116,11 @@ export function SidebarContainer({
     'relay.sidebarFolded',
     [],
   );
+  const [foldedProjects, setFoldedProjects] = usePersistentState<string[]>(
+    'relay.sidebarFoldedProjects',
+    [],
+  );
+  const openMenu = useContextMenu();
   // After an undo: unfold the sections and groups holding the tabs it
   // brought back, so they're in view.
   useCommandHandler('tabs.reveal', ({ keys }) => {
@@ -166,18 +177,28 @@ export function SidebarContainer({
         children: tabNodes(view),
       });
     }
-    if (showEpics && epics.length > 0) {
+    // Each project, followed or holding your issues' epics, with its epics.
+    if (showEpics && projects.length > 0) {
       nodes.push({
         key: sectionKey('epics'),
-        item: { kind: 'heading', id: 'epics', label: 'Epics' },
-        children: epics.map((epic) => ({
-          key: epic.id,
-          item: { kind: 'epic', item: epic },
+        item: { kind: 'heading', id: 'epics', label: 'Projects' },
+        children: projects.map((project) => ({
+          key: projectKey(project.key),
+          item: {
+            kind: 'project',
+            key: project.key,
+            name: project.name,
+            count: project.epics.length,
+          },
+          children: project.epics.map((epic) => ({
+            key: epic.id,
+            item: { kind: 'epic' as const, item: epic, nested: true },
+          })),
         })),
       });
     }
     return nodes;
-  }, [navItems, view, showEpics, epics]);
+  }, [navItems, view, showEpics, projects]);
 
   const expanded = useMemo(
     () =>
@@ -186,8 +207,11 @@ export function SidebarContainer({
           .filter((id) => !folded.includes(id))
           .map(sectionKey),
         ...view.groups.filter((g) => !g.collapsed).map((g) => groupKey(g.id)),
+        ...projects
+          .filter((p) => !foldedProjects.includes(p.key))
+          .map((p) => projectKey(p.key)),
       ]),
-    [folded, view.groups],
+    [folded, view.groups, projects, foldedProjects],
   );
 
   const onExpandedChange = (next: ReadonlySet<string>) => {
@@ -195,6 +219,9 @@ export function SidebarContainer({
       (['pinned', 'open', 'epics'] as SidebarSection[]).filter(
         (id) => !next.has(sectionKey(id)),
       ),
+    );
+    setFoldedProjects(
+      projects.filter((p) => !next.has(projectKey(p.key))).map((p) => p.key),
     );
     for (const group of view.groups) {
       const collapsed = !next.has(groupKey(group.id));
@@ -223,6 +250,17 @@ export function SidebarContainer({
               : rowHeight
           }
           isSelectable={(row) => row.kind !== 'heading' && row.kind !== 'group'}
+          // A project's row opens its page; its arrow folds its epics.
+          onItemMouseDown={(row, event) => {
+            if (row.kind !== 'project' || event.button !== 0) return false;
+            if (!(event.target as Element).closest('[data-fold]')) return false;
+            setFoldedProjects((was) =>
+              was.includes(row.key)
+                ? was.filter((key) => key !== row.key)
+                : [...was, row.key],
+            );
+            return true;
+          }}
           // No type-to-select: picking a row here changes the page, so a
           // letter typed with the sidebar focused would leave Inbox.
           selection={selection}
@@ -236,6 +274,31 @@ export function SidebarContainer({
               void navMenu(row.item.id, row.item.label, at);
             if (row.kind === 'issue') void tabMenu(row.key, at);
             if (row.kind === 'group') void groupMenu(row.id, at);
+            if (row.kind === 'project') {
+              const project = projects.find((p) => p.key === row.key);
+              if (!project) return;
+              void openMenu(
+                [
+                  { header: `${project.name} · ${project.key}` },
+                  project.followed
+                    ? {
+                        label: 'Unfollow',
+                        run: () =>
+                          void runCommand('projects.unfollow', {
+                            key: project.key,
+                          }),
+                      }
+                    : {
+                        label: 'Follow',
+                        run: () =>
+                          void runCommand('projects.follow', {
+                            key: project.key,
+                          }),
+                      },
+                ],
+                at,
+              );
+            }
           }}
           label="Sidebar"
           renderItem={(row, state) => (

@@ -33,12 +33,140 @@ export interface McpClient {
   reportedVersion: string | null;
 }
 
+/**
+ * The tools by what they work on, in Settings' order: a group is switched on
+ * or off at once there. A tool in none is in `MCP_OTHER_GROUP`.
+ */
+export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
+  {
+    title: 'Issues',
+    tools: [
+      'list_issues',
+      'search_issues',
+      'jql_search',
+      'get_issue',
+      'find_people',
+    ],
+  },
+  {
+    title: 'Issue changes',
+    tools: [
+      'transition_issue',
+      'assign_issue',
+      'set_field',
+      'set_fields',
+      'link_issues',
+      'unlink_issues',
+    ],
+  },
+  {
+    title: 'Comments',
+    tools: ['add_comment', 'edit_comment', 'delete_comment'],
+  },
+  {
+    title: 'Inbox',
+    tools: [
+      'get_inbox',
+      'get_notifications',
+      'inbox_mark_read',
+      'inbox_mark_unread',
+      'inbox_done',
+      'inbox_dismiss',
+      'inbox_snooze',
+      'inbox_wake',
+    ],
+  },
+  {
+    title: 'Worklogs',
+    tools: ['get_worklogs', 'log_work', 'edit_worklog', 'delete_worklog'],
+  },
+  {
+    title: 'Timesheet',
+    tools: [
+      'get_activity',
+      'get_timesheet_drafts',
+      'generate_timesheet_drafts',
+      'add_timesheet_drafts',
+      'accept_timesheet_drafts',
+      'discard_timesheet_drafts',
+    ],
+  },
+  {
+    title: 'Draft issues',
+    tools: [
+      'create_issue_draft',
+      'list_issue_drafts',
+      'publish_issue_drafts',
+      'discard_issue_drafts',
+    ],
+  },
+  {
+    title: 'Rules',
+    tools: [
+      'rules_list',
+      'rules_get',
+      'rules_export',
+      'rules_history',
+      'rules_run',
+      'rules_find_status',
+      'rules_draft',
+      'rules_check',
+      'rules_save',
+      'rules_delete',
+      'rules_toggle',
+      'rules_reorder',
+      'rules_import',
+      'rules_resort',
+    ],
+  },
+  {
+    title: 'Tabs',
+    tools: [
+      'tabs_list',
+      'tabs_open',
+      'tabs_close',
+      'tabs_pin',
+      'tabs_group',
+      'tabs_ungroup',
+      'tabs_update_group',
+      'tabs_move_group',
+      'tabs_ungroup_all',
+      'tabs_close_group',
+    ],
+  },
+  {
+    title: 'App',
+    tools: ['get_sync_status', 'refresh', 'settings_get', 'get_request'],
+  },
+];
+
+export const MCP_OTHER_GROUP = 'Other';
+
+/** The group a tool is listed under in Settings. */
+export const mcpToolGroup = (name: string) =>
+  MCP_TOOL_GROUPS.find((group) => group.tools.includes(name))?.title ??
+  MCP_OTHER_GROUP;
+
+/**
+ * A tool the server can offer, for Settings to tick on or off: `read` ones
+ * go to every client, `local` ones change only what stays in Relay, `write`
+ * ones only to clients that may write.
+ */
+export interface McpToolInfo {
+  name: string;
+  mode: 'read' | 'local' | 'write';
+  /** The first sentence of its description. */
+  summary: string;
+}
+
 /** Store `mcp.status`. */
 export interface McpStatus {
   listening: boolean;
   port: number;
   error?: string;
   clients: McpClient[];
+  /** Every tool, whether or not it is switched off (`mcpDisabledTools`). */
+  tools: McpToolInfo[];
 }
 
 export type McpRequestStatus = 'pending' | 'approved' | 'denied' | 'expired';

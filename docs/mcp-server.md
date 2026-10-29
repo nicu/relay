@@ -49,10 +49,12 @@ Preferences in `app.preferences` (Settings rows, changed with `settings.set`, ne
 | `mcpPort`           | 1024–65535                                  | `47824` |
 | `mcpAskBeforeWrite` | on / off                                    | on      |
 | `mcpAllowJql`       | on / off                                    | off     |
+| `mcpDisabledTools`  | tool names switched off                     | none    |
 
 - Write tools are listed only to a client that may write (server and client both read-write). `local` tools change only what stays in Relay and never reaches Jira (timesheet drafts: generate, add, discard; issue drafts: create, discard; `runLocal`), so every client that reads gets them. `set_field`, `set_fields` (several fields of one issue in one call, each as `set_field` takes it, each one's outcome returned), `assign_issue`, `add_comment`, `link_issues` and `unlink_issues` are `local` too: on a draft issue (`D-…` (D-1, D-2)) they run at once, with no approval, since a draft reaches Jira only when published; on any other issue they need write mode and go through approval as before. The tool builder refuses a write from any other client, even one that calls a tool it wasn't offered, and the write helpers check again against the live preference. Changing the mode or port restarts the listener.
 - `mcpAllowJql` gates `jql_search`, which queries Jira with the user's account beyond what the app has stored. Off, the tool isn't listed and refuses if called; `search_issues` covers the stored issues.
-- Main publishes the store `mcp.status`: `{ listening, port, error?, clients[] }`.
+- `mcpDisabledTools` lists the tools no client gets, by name, so a tool added later starts on. The server reads it on every request and leaves those tools out of the list it registers, so they can't be called either. It applies to MCP clients only: Relay's Assistant calls the same toolset and keeps every tool.
+- Main publishes the store `mcp.status`: `{ listening, port, error?, clients[], tools[] }`; `tools` is every tool's name, mode and the first sentence of its description, for Settings.
 - **Approval**: with `mcpAskBeforeWrite` on, writes that change what the user will see later go through approval: rule edits, import, re-sort, and every Jira write.
   - The tool doesn't run. It creates a **request**: an "Asks first" item in Inbox naming the client and a readable summary ("Claude Code wants to turn off rule “Blocked”").
   - The tool returns at once with `{ status: 'pending', requestId }`, and `get_request { id }` reports `pending`, `approved` (with the result), `denied` or `expired` (after 24 hours).
@@ -112,6 +114,7 @@ Settings › MCP & integrations:
 
 - **MCP server**: mode, port, "Ask before write tools", listening status.
 - **Clients**: one row per client with its label, reported name and version, and last used; Copy config, Regenerate and Remove per client; **Add client**.
+- **Tools**: every tool by feature (`MCP_TOOL_GROUPS` in `src/shared/mcp.ts`: Issues, Issue changes, Comments, Inbox, Worklogs, Timesheet, Draft issues, Rules, Tabs, App; a tool in none is under Other), as a grouped outline like My work's (`VirtualTreeContainer`, `GroupHeaderPresenter`, sticky headers, folds kept per window) that scrolls with the page, under the search and All / None Settings › Projects uses (`ChecklistPresenter`, `useChecklistSearch`). A row (`McpToolRowPresenter`) is the tool's name, its first sentence, its mode when it isn't read, and a switch at its end; a feature's header has its `n of m` on and a switch for all of it at its end. Space switches the row or feature under the cursor. Writes `mcpDisabledTools`. A new tool goes in a group there.
 - **Config snippets**:
   - Claude Code: `claude mcp add --transport http relay http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`
   - Cursor and other HTTP clients: `{ "url": "http://127.0.0.1:<port>/mcp", "headers": { "Authorization": "Bearer <token>" } }`

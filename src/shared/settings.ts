@@ -150,6 +150,11 @@ export interface Preferences {
   mcpAskBeforeWrite: boolean;
   /** `jql_search`: clients may query Jira itself, beyond what the app has stored. */
   mcpAllowJql: boolean;
+  /**
+   * Tools MCP clients don't get (Settings › MCP & integrations › Tools), by
+   * name: listed off, so a tool added later starts on. The Assistant ignores it.
+   */
+  mcpDisabledTools: string[];
   // Assistant (docs/assistant.md); an API key is in the keychain, not here.
   assistant: AssistantSettings;
   /** Linked repositories (docs/assistant.md › Repositories). */
@@ -257,6 +262,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpPort: 47824,
   mcpAskBeforeWrite: true,
   mcpAllowJql: false,
+  mcpDisabledTools: [],
   assistant: DEFAULT_ASSISTANT,
   repositories: [],
   commitEmails: '',
@@ -543,6 +549,15 @@ export function normalizePreferences(value: unknown): Preferences {
         : d.mcpPort,
     mcpAskBeforeWrite: bool(v.mcpAskBeforeWrite, d.mcpAskBeforeWrite),
     mcpAllowJql: bool(v.mcpAllowJql, d.mcpAllowJql),
+    mcpDisabledTools: Array.isArray(v.mcpDisabledTools)
+      ? [
+          ...new Set(
+            v.mcpDisabledTools.filter(
+              (name): name is string => typeof name === 'string' && !!name,
+            ),
+          ),
+        ]
+      : d.mcpDisabledTools,
     assistant: assistant(v.assistant),
     // Earlier versions stored `repos` (one folder per project) instead.
     repositories: repositories(
@@ -627,6 +642,11 @@ export type SettingControl =
   | { type: 'update' }
   /** MCP clients: one row each (copy config, regenerate, remove) and Add client. */
   | { type: 'mcp-clients' }
+  /**
+   * The tools MCP clients get (preference `mcpDisabledTools`), ticked on or
+   * off, grouped by mode (store `mcp.status`'s `tools`).
+   */
+  | { type: 'mcp-tools' }
   /** A whole number (e.g. a port). */
   | { type: 'number'; pref: PreferenceKey; min: number; max: number }
   /** The testing instructions field picker (site fields). */
@@ -1573,8 +1593,7 @@ export const SETTINGS: SettingsSection[] = [
   {
     id: 'integrations',
     title: 'MCP & integrations',
-    description:
-      'Let other tools use Relay, and connect the tools it reads from.',
+    description: 'Let agents and other tools use Relay.',
     groups: [
       {
         title: 'MCP server',
@@ -1639,14 +1658,15 @@ export const SETTINGS: SettingsSection[] = [
         ],
       },
       {
-        title: 'GitHub',
+        title: 'Tools',
         rows: [
           {
-            id: 'integrations.github',
-            label: 'GitHub',
-            description: 'Pull request status in rules.',
-            control: { type: 'value', detail: 'none' },
-            available: false,
+            id: 'integrations.mcpTools',
+            label: 'Tools',
+            paletteLabel: 'MCP tools',
+            description:
+              'What clients may call. A tool ticked off isn’t listed to any client; Relay’s Assistant keeps all of them.',
+            control: { type: 'mcp-tools' },
           },
         ],
       },

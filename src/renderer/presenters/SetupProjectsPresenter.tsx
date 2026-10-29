@@ -1,14 +1,11 @@
 import type { ReactNode } from 'react';
 import { Button, Surface, Text } from '../primitives';
-import {
-  ProjectChecklistPresenter,
-  type ProjectChecklistSearch,
-} from './ProjectChecklistPresenter';
+import { ChecklistPresenter, type ChecklistSearch } from './ChecklistPresenter';
 import styles from './SetupProjectsPresenter.module.css';
 
 interface SetupProjectsPresenterProps {
   lead: string;
-  search: ProjectChecklistSearch;
+  search: ChecklistSearch;
   /** The projects' checklist (a `PickerListContainer`), filling the room. */
   list: ReactNode;
   /** `3 of 24 projects`. */
@@ -40,7 +37,8 @@ export function SetupProjectsPresenter({
           {lead}
         </Text>
       </div>
-      <ProjectChecklistPresenter
+      <ChecklistPresenter
+        searchLabel="Search projects"
         fill
         search={search}
         list={

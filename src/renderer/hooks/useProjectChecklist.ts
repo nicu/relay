@@ -1,8 +1,6 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
 import type { ProjectRef } from '../../shared/projects';
-import { matchIn } from '../../shared/text-match';
 import type { PickerGroupView } from '../presenters/RuleValuePickerPresenter';
-import type { VirtualListHandle } from '../containers/VirtualListContainer';
+import { useChecklistSearch } from './useChecklistSearch';
 
 /**
  * A checklist of projects with a search over it (the Projects setup step,
@@ -14,15 +12,9 @@ export function useProjectChecklist(
   checked: ReadonlySet<string>,
   onChange: (keys: Set<string>) => void,
 ) {
-  const [query, setQuery] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<VirtualListHandle>(null);
+  const { shows, search, list } = useChecklistSearch();
 
-  const shown = projects.filter(
-    (project) =>
-      matchIn(project.key, query) !== undefined ||
-      matchIn(project.name, query) !== undefined,
-  );
+  const shown = projects.filter((project) => shows(project.key, project.name));
   const toggle = (key: string) => {
     const next = new Set(checked);
     if (!next.delete(key)) next.add(key);
@@ -50,24 +42,9 @@ export function useProjectChecklist(
   const count = projects.filter((project) => checked.has(project.key)).length;
 
   return {
-    search: {
-      value: query,
-      onChange: setQuery,
-      inputRef,
-      // ↑ ↓ hand the keys to the list.
-      onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-        event.preventDefault();
-        listRef.current?.focus();
-      },
-    },
+    search,
     /** For `PickerListContainer`. */
-    list: {
-      groups,
-      onToggle: toggle,
-      handleRef: listRef,
-      onTypeKey: () => inputRef.current?.focus(),
-    },
+    list: { ...list, groups, onToggle: toggle },
     count: `${count} of ${projects.length} projects`,
     onAll: () => setShown(true),
     onNone: () => setShown(false),

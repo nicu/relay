@@ -14,6 +14,7 @@ import {
 } from '../../shared/activity';
 import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
 import { topics } from '../../shared/data/topics';
+import { commitEmailsOf } from '../../shared/settings';
 import { remotePage, remoteWebUrl, scanCommits } from '../activity/git-commits';
 import type { AppContext } from '../core/context';
 import { createActivityRepository } from '../db/activity';
@@ -54,13 +55,14 @@ export function registerActivity(
     });
     const since = Date.now() - GIT_SCAN_DAYS * DAY;
     const errors: ActivityScan['errors'] = [];
-    const repos = stores.get('app.preferences').repositories;
-    scanning = mapLimit(repos, SCANS, async (repo) => {
+    const prefs = stores.get('app.preferences');
+    const emails = commitEmailsOf(prefs);
+    scanning = mapLimit(prefs.repositories, SCANS, async (repo) => {
       try {
         activity.replaceCommits(
           repo.id,
           since,
-          await scanCommits(repo.id, repo.path, since),
+          await scanCommits(repo.id, repo.path, since, emails),
         );
       } catch (error) {
         errors.push({

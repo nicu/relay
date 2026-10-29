@@ -6,6 +6,7 @@ interface AtlassianMe {
   name?: string;
   nickname?: string;
   picture?: string;
+  email?: string;
 }
 
 /**
@@ -29,6 +30,7 @@ export async function fetchAccount(
         id: me.account_id,
         name: me.name ?? me.nickname ?? 'Atlassian user',
         avatarUrl: me.picture,
+        email: me.email || undefined,
       };
     }
   } catch {
@@ -39,5 +41,6 @@ export async function fetchAccount(
     id: user.accountId ?? '',
     name: user.displayName ?? 'Jira user',
     avatarUrl: user.avatarUrls?.['48x48'],
+    email: user.emailAddress || undefined,
   };
 }

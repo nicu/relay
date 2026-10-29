@@ -80,6 +80,11 @@ export interface CommandMap {
   'projects.follow': Spec<{ key: string }>;
   /** Stops following a project; an undo step. */
   'projects.unfollow': Spec<{ key: string }>;
+  /**
+   * The emails the user commits with (preference `commitEmails`), matched
+   * as well as each repository's `user.email` (docs/plans/activity.md).
+   */
+  'repos.setCommitEmails': Spec<{ emails: string[] }>;
   'app.openExternal': Spec<{ url: string }>;
   'app.copyText': Spec<{ text: string }>;
   'app.setTheme': Spec<{ theme: ThemePreference }>;
@@ -1124,6 +1129,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'projects.setFollowed': { host: 'main', title: 'Follow Projects' },
   'projects.follow': { host: 'main', title: 'Follow Project' },
   'projects.unfollow': { host: 'main', title: 'Unfollow Project' },
+  'repos.setCommitEmails': { host: 'main', title: 'Set Commit Emails' },
   'app.openExternal': { host: 'main', title: 'Open in Browser' },
   'app.copyText': { host: 'main', title: 'Copy' },
   'app.setTheme': {

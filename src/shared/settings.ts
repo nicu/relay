@@ -155,6 +155,12 @@ export interface Preferences {
   /** Linked repositories (docs/assistant.md › Repositories). */
   repositories: Repository[];
   /**
+   * The emails the user commits with, comma-separated: Activity counts a
+   * repository's commits by them as well as by its git `user.email`
+   * (`commitEmailsOf`; docs/plans/activity.md). Git's config is never changed.
+   */
+  commitEmails: string;
+  /**
    * The last repositories picked in a chat, by Jira project key (`*` for a
    * chat about no one project): pre-selected the next time a chat asks.
    * Ids, or `['all']`.
@@ -180,6 +186,16 @@ export interface Preferences {
 }
 
 export type PreferenceKey = keyof Preferences;
+
+/** The commit emails as a list: lower case, each once, only addresses. */
+export const commitEmailsOf = (prefs: Pick<Preferences, 'commitEmails'>) => [
+  ...new Set(
+    prefs.commitEmails
+      .split(/[,;\s]+/)
+      .map((email) => email.trim().toLowerCase())
+      .filter((email) => /^[^@]+@[^@]+$/.test(email)),
+  ),
+];
 
 /** The keep window in ms: what's older is let go (never Inbox's items). */
 export const keepWindow = (prefs: Pick<Preferences, 'keepDays'>) =>
@@ -243,6 +259,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpAllowJql: false,
   assistant: DEFAULT_ASSISTANT,
   repositories: [],
+  commitEmails: '',
   projectRepos: {},
   quickActions: null,
   useCode: true,
@@ -532,6 +549,9 @@ export function normalizePreferences(value: unknown): Preferences {
       v.repositories,
       repos((v as Record<string, unknown>).repos),
     ),
+    // As typed: read through `commitEmailsOf`.
+    commitEmails:
+      typeof v.commitEmails === 'string' ? v.commitEmails : d.commitEmails,
     projectRepos: projectRepos(v.projectRepos),
     quickActions: quickActions(v.quickActions),
     useCode: bool(v.useCode, d.useCode),
@@ -1533,6 +1553,18 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'Activity and timesheet drafts read your commits in them; the Assistant reads their code (with several, a chat about an issue reads the ones whose branches or commits name it, or asks which).',
             control: { type: 'repos' },
+          },
+          {
+            id: 'repositories.commitEmails',
+            label: 'Your commit emails',
+            paletteLabel: 'Commit emails',
+            description:
+              'Comma-separated. Your commits are the ones by these or by the repository’s git user.email; git’s config stays as it is.',
+            control: {
+              type: 'text',
+              pref: 'commitEmails',
+              placeholder: 'you@company.com',
+            },
           },
         ],
       },

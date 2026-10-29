@@ -81,6 +81,7 @@ export async function verifyApiToken(
       id: user.accountId ?? '',
       name: user.displayName ?? credentials.email,
       avatarUrl: user.avatarUrls?.['48x48'],
+      email: user.emailAddress || credentials.email,
     };
   } catch (error) {
     if (isAuthError(error)) {

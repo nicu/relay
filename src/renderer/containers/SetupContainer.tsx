@@ -9,6 +9,7 @@ import { SetupConnectPresenter } from '../presenters/SetupConnectPresenter';
 import { SetupTokenPresenter } from '../presenters/SetupTokenPresenter';
 import { SetupWaitingPresenter } from '../presenters/SetupWaitingPresenter';
 import { DialogTitleBarContainer } from './DialogTitleBarContainer';
+import { SetupGitEmailContainer } from './SetupGitEmailContainer';
 import { SetupProjectsContainer } from './SetupProjectsContainer';
 
 const SECRET_STORE: Record<Platform, string> = {
@@ -99,6 +100,7 @@ export function SetupContainer() {
       // window.
       case 'connected':
         if (flow?.queue[0] === 'projects') return <SetupProjectsContainer />;
+        if (flow?.queue[0] === 'gitEmail') return <SetupGitEmailContainer />;
         if (flow?.checking)
           return (
             <SetupWaitingPresenter

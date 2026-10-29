@@ -5,6 +5,8 @@ export interface JiraAccount {
   id: string;
   name: string;
   avatarUrl?: string;
+  /** When Atlassian shares it: the commit email's first guess (docs/plans/setup.md). */
+  email?: string;
 }
 
 export interface JiraSite {

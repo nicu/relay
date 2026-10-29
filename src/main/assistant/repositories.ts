@@ -15,6 +15,7 @@ import {
   type RepoStatus,
 } from '../../shared/assistant';
 import type { RepoQuestion } from '../../shared/conversations';
+import { commitEmailsOf } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 
 /** The issue as repository choice sees it: the key its code would name. */
@@ -125,7 +126,7 @@ async function askFolder(title: string, current?: string) {
  * `assistant.addRepository`, `assistant.updateRepository`,
  * `assistant.pickRepositoryFolder`, `assistant.removeRepository`,
  * `assistant.repositoryStatus`; they change preference `repositories`
- * through `settings.set`.
+ * through `settings.set`. `repos.setCommitEmails` sets `commitEmails`.
  */
 export function registerRepositories(context: AppContext) {
   const { commands, stores } = context;
@@ -182,6 +183,13 @@ export function registerRepositories(context: AppContext) {
     const repositories = current();
     if (!repositories.some((repo) => repo.id === id)) return;
     await save(repositories.filter((repo) => repo.id !== id));
+  });
+
+  commands.handle('repos.setCommitEmails', async ({ emails }) => {
+    const value = commitEmailsOf({ commitEmails: emails.join(', ') }).join(
+      ', ',
+    );
+    await commands.run('settings.set', { key: 'commitEmails', value });
   });
 
   commands.handle('assistant.repositoryStatus', async () => {

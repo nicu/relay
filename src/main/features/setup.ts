@@ -3,7 +3,10 @@
 // every step that applies. Each step's choice is its feature's own command;
 // this only keeps which step shows (`setup.flow`) and which were skipped.
 
+import { commitEmailsOf } from '../../shared/settings';
 import { SETUP_STEPS, type SetupStepId } from '../../shared/setup';
+import { gitUserEmail } from '../activity/git-commits';
+import { folderStatus } from '../assistant/repositories';
 import type { AppContext } from '../core/context';
 import type { ProjectsService } from './projects';
 
@@ -19,11 +22,29 @@ export function registerSetup(context: AppContext, projects: ProjectsService) {
   stores.define('setup.flow', null);
 
   const connected = () => stores.get('jira.connection').status === 'connected';
+  const prefs = () => stores.get('app.preferences');
   const checks: Record<SetupStepId, StepCheck> = {
     // None of the user's issues named a project: they pick.
     projects: {
       applies: connected,
       needed: async () => (await projects.find()) && !projects.chosen(),
+    },
+    // A linked repository where git has no user.email: Activity finds none
+    // of its commits until Relay knows the user's. A missing folder or one
+    // that isn't git is another problem (Settings › Repositories shows it).
+    gitEmail: {
+      applies: () => prefs().repositories.length > 0,
+      needed: async () => {
+        if (commitEmailsOf(prefs()).length > 0) return false;
+        const missing = await Promise.all(
+          prefs().repositories.map(
+            async (repo) =>
+              (await folderStatus(repo.path)) === 'ok' &&
+              !(await gitUserEmail(repo.path)),
+          ),
+        );
+        return missing.includes(true);
+      },
     },
   };
 

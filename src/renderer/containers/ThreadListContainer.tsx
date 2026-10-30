@@ -1,5 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { matchesBinding } from '../../shared/keymap';
+import {
+  matchesBinding,
+  THREAD_KEYS,
+  viewCommandForKeyPress,
+} from '../../shared/keymap';
 import { usePlatform } from '../hooks/usePlatform';
 import { useTokenPx } from '../hooks/useTokenPx';
 import type { MenuPoint } from '../primitives';
@@ -20,6 +24,8 @@ export interface ThreadRow {
   activate?: () => void;
   /** ⌘⌫ on it: the entry's own Delete (an answer's Discard). */
   remove?: () => void;
+  /** ⌥R on it: a comment's Reply. */
+  reply?: () => void;
 }
 
 /**
@@ -47,7 +53,7 @@ export function ThreadListContainer({
   followEnd?: boolean;
   toEndOn?: string;
 }) {
-  const { platform } = usePlatform();
+  const { platform, keymap } = usePlatform();
   const estimate = useTokenPx('--event-intrinsic-h');
   const handle = useRef<VirtualListHandle>(null);
   const revealed = useRef(false);
@@ -87,9 +93,16 @@ export function ThreadListContainer({
       // ⌘⌫ in the thread is about its entries: the one under the cursor,
       // or nothing; never the page's own ⌘⌫ (a whole chat, a rule).
       onKeyDown={(event, navigation) => {
+        const row = rows.find((r) => r.id === navigation.focusedKey);
+        if (viewCommandForKeyPress(event, platform, THREAD_KEYS, keymap)) {
+          if (!row?.reply) return false;
+          event.preventDefault();
+          row.reply();
+          return true;
+        }
         if (!matchesBinding('Mod+Backspace', event, platform)) return false;
         event.preventDefault();
-        rows.find((row) => row.id === navigation.focusedKey)?.remove?.();
+        row?.remove?.();
         return true;
       }}
       label={label}

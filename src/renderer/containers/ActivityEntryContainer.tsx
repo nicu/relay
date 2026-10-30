@@ -30,7 +30,7 @@ import {
 } from '../../shared/inbox-text';
 import { diffWords, lineCount } from '../../shared/text-diff';
 import { runCommand } from '../hooks/useCommands';
-import { useActivityMenu } from '../hooks/useActivityMenu';
+import { ownCommentEntries, useActivityMenu } from '../hooks/useActivityMenu';
 import { menuTriggers, type MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import {
@@ -193,28 +193,8 @@ export function ActivityEntryContainer({
   const attachFiles = useAttachFiles(issueKey ?? '');
   const editComment = useMutation('issueCommentEdit');
   const { platform } = usePlatform();
-  const ownEntries = (): MenuEntry[] =>
-    ownComment && issueKey
-      ? [
-          {
-            label: 'Edit Comment',
-            run: () =>
-              void runCommand('comment.edit', {
-                key: issueKey,
-                id: ownComment.id,
-              }),
-          },
-          {
-            label: 'Delete Comment',
-            run: () =>
-              void runCommand('comment.delete', {
-                key: issueKey,
-                id: ownComment.id,
-              }),
-          },
-          { separator: true },
-        ]
-      : [];
+  const ownEntries = () =>
+    ownComment && issueKey ? ownCommentEntries(issueKey, ownComment.id) : [];
 
   // Unchanged (no draft) saves nothing; an emptied comment isn't saved.
   const saveEdit = (id: string) => {

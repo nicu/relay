@@ -90,6 +90,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'issue.addLink': 'link',
   'issues.jqlSearch': 'search',
   'issue.comment': 'comment',
+  'comment.reply': 'comment',
   'comment.edit': 'pencil',
   'issue.editDescription': 'pencil',
   'issue.changePriority': 'sliders',

@@ -30,7 +30,7 @@ import { richImageOf } from '../view/richImages';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useIssueFieldAssistant } from '../data/useFieldAssistant';
 import { useMutation } from '../data/useMutation';
-import { useActivityMenu } from '../hooks/useActivityMenu';
+import { ownCommentEntries, useActivityMenu } from '../hooks/useActivityMenu';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
@@ -205,6 +205,15 @@ function IssueWithDetails({
   const draftAdf = draft?.key === issueKey ? editorToAdf(draft.doc) : null;
   const composer = useRef<RichTextEditorHandle>(null);
   const composerInput = useRef<HTMLDivElement>(null);
+  // Whom the empty composer replies to (`comment.reply`).
+  const [replyTo, setReplyTo] = useState<{
+    key: string;
+    /** "Ana", "your comment". */
+    to: string;
+    /** Who gets mentioned: nobody for your own comment. */
+    author?: { id: string; name: string };
+  } | null>(null);
+  const replying = replyTo?.key === issueKey ? replyTo : null;
   // Grows with its text until dragged; then that height, in every panel.
   const composerHeight = useResizableSize({
     key: 'relay.composerHeight',
@@ -364,7 +373,15 @@ function IssueWithDetails({
         separated={index > 0}
       />
     ),
-    menu: (at) => void activityMenu(issueKey, comment.id, [], at),
+    menu: (at) =>
+      void activityMenu(
+        issueKey,
+        comment.id,
+        isMine(comment) ? ownCommentEntries(issueKey, comment.id) : [],
+        at,
+      ),
+    reply: () =>
+      void runCommand('comment.reply', { key: issueKey, id: comment.id }),
   });
 
   const eventRow = (event: InboxEvent, index: number): ThreadRow => {
@@ -393,6 +410,10 @@ function IssueWithDetails({
       ),
       menu: (at) =>
         void activityMenu(issueKey, commentId, eventMenu?.(event), at),
+      reply: commentId
+        ? () =>
+            void runCommand('comment.reply', { key: issueKey, id: commentId })
+        : undefined,
     };
   };
 
@@ -601,10 +622,40 @@ function IssueWithDetails({
 
   // "Reply to Ana…": the last person besides you to comment.
   const lastOther = [...comments].reverse().find((c) => !isMine(c));
-  const placeholder =
-    view === 'needs-me' && lastOther?.author
+  const placeholder = replying
+    ? `Replying to ${replying.to}…`
+    : view === 'needs-me' && lastOther?.author
       ? `Reply to ${lastOther.author.name.split(/\s+/)[0]}…`
       : `Comment on ${keyInText(issueKey)}…`;
+
+  // Jira's API has no threads, so a reply is a comment that mentions the
+  // person: the composer gets it, the rest is any comment. An empty box
+  // says who it answers and takes the mention with the first thing typed.
+  // Without an id, the comment Inbox opened at, else the last one by someone
+  // else.
+  useCommandHandler(
+    'comment.reply',
+    ({ key, id }) => {
+      if (key !== issueKey) return;
+      const wanted = id ?? focusComment;
+      const comment = wanted
+        ? comments.find((c) => c.id === wanted)
+        : lastOther;
+      const mine = !!comment && isMine(comment);
+      const author = mine ? undefined : comment?.author;
+      const written = !!draftAdf && !isEmptyAdf(draftAdf);
+      if (author && written) {
+        composer.current?.mention(author);
+        return;
+      }
+      const to = mine
+        ? 'your comment'
+        : (author?.name.split(/\s+/)[0] ?? 'this comment');
+      setReplyTo(comment && !written ? { key, to, author } : null);
+      composer.current?.focus();
+    },
+    comments.length > 0,
+  );
 
   const epic = issue?.epic;
   // What blocks it and isn't done: the chip opens the first.
@@ -835,8 +886,17 @@ function IssueWithDetails({
                 }
                 placeholder={placeholder}
                 editorRef={composer}
-                onChange={(doc) => setDraft({ key: issueKey, doc })}
+                onChange={(doc) => {
+                  setDraft({ key: issueKey, doc });
+                  if (replying && !isEmptyAdf(editorToAdf(doc))) {
+                    setReplyTo(null);
+                    if (replying.author) {
+                      composer.current?.mention(replying.author, true);
+                    }
+                  }
+                }}
                 onSubmit={sendComment}
+                onCancel={replying ? () => setReplyTo(null) : undefined}
                 {...mentions}
                 onFiles={attachFiles}
                 imageOf={richImageOf(attachments)}

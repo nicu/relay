@@ -573,6 +573,12 @@ export interface CommandMap {
   'tabs.renameIssue': Spec<{ from: string; to: string }>;
   /** Issues gone (a draft discarded): their tabs close, not as an undo step. */
   'tabs.forget': Spec<{ keys: string[] }>;
+  /**
+   * Puts the composer of the issue shown on a reply: its cursor there, the
+   * comment's author mentioned. Without an id, the comment Inbox opened at,
+   * else the last one by someone else.
+   */
+  'comment.reply': Spec<{ key: string; id?: string }>;
   /** Opens one of the user's comments for editing, where it is shown. */
   'comment.edit': Spec<{ key: string; id: string }>;
   /** Deletes a comment (undoable). */
@@ -1857,6 +1863,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'New Issue…',
     palette: { section: 'app', keywords: 'create add ticket task story bug' },
+  },
+  'comment.reply': {
+    host: 'window',
+    title: 'Reply to Comment',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Reply to the last comment on {key}',
+      keywords: 'answer respond mention',
+    },
   },
   'comment.edit': { host: 'window', title: 'Edit Comment' },
   'comment.delete': { host: 'window', title: 'Delete Comment' },

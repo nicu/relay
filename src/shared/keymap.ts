@@ -93,6 +93,8 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issue.addRelationToRow': 'Alt+L',
   // Link the issue shown to another, from anywhere.
   'issue.addRelation': 'Mod+L',
+  // The comment under a thread's cursor, or the one an Inbox row is about.
+  'comment.reply': 'Alt+R',
   // A board's: the card under the cursor a column on.
   'issue.moveToNextColumn': 'Shift+ArrowRight',
   'issue.moveToPreviousColumn': 'Shift+ArrowLeft',
@@ -189,6 +191,9 @@ export const BOARD_KEYS: readonly CommandId[] = [
   'issue.moveToPreviousColumn',
 ];
 
+/** A thread's view keys, while it has focus: the entry under the cursor. */
+export const THREAD_KEYS: readonly CommandId[] = ['comment.reply'];
+
 /**
  * Keys that work window-wide on the issue the window shows (its page, or
  * the open panel's): list keys, and Link to issue. ⌘C stays the list's:
@@ -211,6 +216,7 @@ export const INBOX_LIST_KEYS: readonly CommandId[] = [
   'inbox.dismiss',
   'inbox.snooze',
   'inbox.comment',
+  'comment.reply',
   'inbox.toggleRead',
   'inbox.markAllRead',
   'inbox.markAllUnread',
@@ -390,6 +396,7 @@ export function isViewKey(id: CommandId) {
   return (
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
     BOARD_KEYS.includes(id) ||
+    THREAD_KEYS.includes(id) ||
     WEEK_KEYS.includes(id)
   );
 }

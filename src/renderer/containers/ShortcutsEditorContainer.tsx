@@ -70,7 +70,7 @@ function groups(): Group[] {
     { title: 'Everywhere', ids: everywhere },
     {
       title: 'Lists and Inbox',
-      note: 'They work while a list or board has focus: Inbox, My work, an epic’s issues. Done, Snooze and the rest of Inbox’s only there. ⌘↵ and ⇧⌘C also work on the issue shown.',
+      note: 'They work while a list or board has focus: Inbox, My work, an epic’s issues. Done, Snooze and the rest of Inbox’s only there. ⌘↵ and ⇧⌘C also work on the issue shown, Reply on an issue’s Comments.',
       ids: lists,
     },
     {
@@ -97,6 +97,7 @@ const keyScope = (id: CommandId) =>
 
 /** Row titles where the catalog's reads wrong out of its menu. */
 const LABELS: Partial<Record<CommandId, string>> = {
+  'comment.reply': 'Reply to Comment',
   'issues.toggleDisplayOptions': 'Issue View Options',
   'week.previous': 'Previous Week or Month',
   'week.next': 'Next Week or Month',

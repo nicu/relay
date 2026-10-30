@@ -50,6 +50,11 @@ export interface RichTextEditorHandle {
   deleteBeforeCaret: (count: number) => void;
   /** Types text at the caret, the editor focused (a pick from that menu). */
   insertAtCaret: (text: string) => void;
+  /**
+   * Mentions the person, unless the text already does (a reply): at the end
+   * of the text, focused; or, `first`, before it, the caret staying put.
+   */
+  mention: (person: { id: string; name: string }, first?: boolean) => void;
 }
 
 // ADF the editor has no node for, carried through whole as a chip, so
@@ -170,6 +175,7 @@ export function RichTextEditor({
   const [mentionList, setMentionList] = useState<MentionListState | null>(null);
   // Handlers change every render; the editor is made once.
   const latest = useRef({
+    placeholder,
     onChange,
     onSubmit,
     onCancel,
@@ -178,6 +184,7 @@ export function RichTextEditor({
     imageOf,
   });
   latest.current = {
+    placeholder,
     onChange,
     onSubmit,
     onCancel,
@@ -197,7 +204,9 @@ export function RichTextEditor({
       }),
       TaskList,
       TaskItem.configure({ nested: true }),
-      Placeholder.configure({ placeholder: placeholder ?? '' }),
+      Placeholder.configure({
+        placeholder: () => latest.current.placeholder ?? '',
+      }),
       AdfBlock.configure({
         imageOf: (adf) => latest.current.imageOf?.(adf) ?? null,
       }),
@@ -343,6 +352,11 @@ export function RichTextEditor({
     editor?.setEditable(!disabled);
   }, [editor, disabled]);
 
+  // Placeholders are decorations: an empty transaction draws the new one.
+  useEffect(() => {
+    if (editor) editor.view.dispatch(editor.state.tr);
+  }, [editor, placeholder]);
+
   useImperativeHandle(
     editorRef,
     (): RichTextEditorHandle => ({
@@ -364,6 +378,39 @@ export function RichTextEditor({
       },
       insertAtCaret: (text) =>
         editor?.chain().focus().insertContent({ type: 'text', text }).run(),
+      mention: ({ id, name }, first) => {
+        if (!editor) return;
+        if (!first) editor.commands.focus('end');
+        let named = false;
+        editor.state.doc.descendants((node) => {
+          named ||= node.type.name === 'mention' && node.attrs.id === id;
+        });
+        if (named) return;
+        const person = [
+          { type: 'mention', attrs: { id, label: name } },
+          { type: 'text', text: ' ' },
+        ];
+        if (first) {
+          const inText = editor.state.doc.firstChild?.isTextblock;
+          editor.commands.insertContentAt(inText ? 1 : 0, person, {
+            updateSelection: false,
+          });
+          return;
+        }
+        const { $from } = editor.state.selection;
+        const before = $from.parent.textBetween(
+          0,
+          $from.parentOffset,
+          '\n',
+          ' ',
+        );
+        editor.commands.insertContent([
+          ...(before && !before.endsWith(' ')
+            ? [{ type: 'text', text: ' ' }]
+            : []),
+          ...person,
+        ]);
+      },
     }),
     [editor],
   );

@@ -175,8 +175,37 @@
 }
 
 .chipBlock {
+  position: relative;
   align-self: flex-start;
   padding: var(--sp-2) var(--sp-6);
+}
+
+/* A file's X: on its corner, while the pointer is on the file. */
+.remove {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-kbd);
+  background: var(--widget);
+  color: var(--text);
+  font-size: var(--text-small);
+  line-height: var(--icon-sm);
+  text-align: center;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chipBlock:hover .remove,
+.image:hover .remove {
+  opacity: 1;
+}
+
+.remove:hover {
+  background: var(--line);
 }
 
 /* Over the `@`: the same gap, above it. */
@@ -187,6 +216,7 @@
 /* An image in the text, as it reads: the thumbnail, at most the column's
    width and the viewer's thumbnail height. */
 .image {
+  position: relative;
   align-self: flex-start;
   max-width: 100%;
   line-height: 0;

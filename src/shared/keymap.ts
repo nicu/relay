@@ -59,6 +59,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // The issue the window shows (its page, or the open panel's).
   'worklog.log': 'Mod+Shift+L',
   'issue.attachFile': 'Mod+Shift+U',
+  'comment.attachFile': 'Mod+Alt+U',
   'tabs.togglePin': 'Mod+Alt+P',
   // A page's right panel (an epic's, the Timesheet's), by its panes'
   // order: the page's own, then the selected issue.

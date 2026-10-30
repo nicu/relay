@@ -36,6 +36,7 @@ import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useIssueSeen } from '../hooks/useIssueSeen';
 import { useNow } from '../hooks/useNow';
+import { pickFiles } from '../hooks/pickFiles';
 import { usePlatform } from '../hooks/usePlatform';
 import { useResizableSize } from '../hooks/useResizableSize';
 import { useTokenPx } from '../hooks/useTokenPx';
@@ -241,6 +242,15 @@ function IssueWithDetails({
   });
   useCommandHandler('issue.comment', ({ key }) => {
     if (key === issueKey) composer.current?.focus();
+  });
+  // Into the text, as a pasted file; `issue.attachFile` is the issue's own.
+  useCommandHandler('comment.attachFile', ({ key }) => {
+    if (key !== issueKey) return;
+    void pickFiles()
+      .then(attachFiles)
+      .then((nodes) => {
+        if (nodes.length > 0) composer.current?.insertNodes(nodes);
+      });
   });
 
   const data = details.data ?? undefined;
@@ -904,6 +914,10 @@ function IssueWithDetails({
             }
             empty={!draftAdf || isEmptyAdf(draftAdf)}
             onComment={sendComment}
+            onAttach={() =>
+              void runCommand('comment.attachFile', { key: issueKey })
+            }
+            attachShortcut={shortcutFor('comment.attachFile')}
             resize={composerHeight.handle}
             inputHeight={composerHeight.size}
             inputRef={composerInput}

@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode, Ref } from 'react';
-import { Button, Composer, ResizeHandle } from '../primitives';
+import { Button, Composer, GhostButton, ResizeHandle } from '../primitives';
 
 interface IssueComposerPresenterProps {
   /** The editor (a `RichTextEditor`, composer variant). */
@@ -11,6 +11,9 @@ interface IssueComposerPresenterProps {
   /** Nothing written yet: Comment is disabled. */
   empty: boolean;
   onComment?: () => void;
+  /** The paperclip: picks files for the text. */
+  onAttach?: () => void;
+  attachShortcut?: string;
   /** The drag edge on top: the editor's height once dragged. */
   resize: Omit<ComponentProps<typeof ResizeHandle>, 'label'>;
   inputHeight: number | null;
@@ -24,6 +27,8 @@ export function IssueComposerPresenter({
   disabledReason,
   empty,
   onComment,
+  onAttach,
+  attachShortcut,
   resize,
   inputHeight,
   inputRef,
@@ -37,6 +42,18 @@ export function IssueComposerPresenter({
       resize={<ResizeHandle label="Resize comment box" {...resize} />}
       inputHeight={inputHeight}
       inputRef={inputRef}
+      actions={
+        onAttach &&
+        !disabled && (
+          <GhostButton
+            icon="paperclip"
+            label="Add file to comment"
+            iconOnly
+            shortcut={attachShortcut}
+            onClick={onAttach}
+          />
+        )
+      }
       primary={
         <Button
           size="xs"

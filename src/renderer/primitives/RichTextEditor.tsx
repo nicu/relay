@@ -55,7 +55,28 @@ export interface RichTextEditorHandle {
    * of the text, focused; or, `first`, before it, the caret staying put.
    */
   mention: (person: { id: string; name: string }, first?: boolean) => void;
+  /** Inserts nodes at the caret, the editor focused (files picked). */
+  insertNodes: (nodes: RichNode[]) => void;
 }
+
+// A file's X, on hover: `handleClickOn` takes its block out of the text.
+const REMOVE_FILE = 'data-adf-remove';
+const removeButton = (adf: RichNode | null) =>
+  adf?.type === 'mediaSingle' || adf?.type === 'mediaGroup'
+    ? [
+        [
+          'button',
+          {
+            type: 'button',
+            [REMOVE_FILE]: '',
+            class: styles.remove,
+            'aria-label': 'Remove file',
+            title: 'Remove file',
+          },
+          '×',
+        ] as const,
+      ]
+    : [];
 
 // ADF the editor has no node for, carried through whole as a chip, so
 // editing never drops it (shared/rich-text.ts).
@@ -82,6 +103,7 @@ const AdfBlock = Node.create<{
           contenteditable: 'false',
         }),
         ['img', { src, alt: String(node.attrs.label), draggable: 'false' }],
+        ...removeButton(adf),
       ];
     }
     return [
@@ -93,6 +115,7 @@ const AdfBlock = Node.create<{
         title: 'Kept as it is in Jira',
       }),
       String(node.attrs.label),
+      ...removeButton(adf),
     ];
   },
 });
@@ -326,6 +349,12 @@ export function RichTextEditor({
         });
         return true;
       },
+      handleClickOn: (view, _pos, node, nodePos, event) => {
+        const target = event.target as Element;
+        if (!view.editable || !target.closest(`[${REMOVE_FILE}]`)) return false;
+        view.dispatch(view.state.tr.delete(nodePos, nodePos + node.nodeSize));
+        return true;
+      },
       handleKeyDown: (_view, event) => {
         if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
           event.preventDefault();
@@ -378,6 +407,12 @@ export function RichTextEditor({
       },
       insertAtCaret: (text) =>
         editor?.chain().focus().insertContent({ type: 'text', text }).run(),
+      insertNodes: (nodes) =>
+        editor
+          ?.chain()
+          .focus()
+          .insertContent(nodes as JSONContent[])
+          .run(),
       mention: ({ id, name }, first) => {
         if (!editor) return;
         if (!first) editor.commands.focus('end');

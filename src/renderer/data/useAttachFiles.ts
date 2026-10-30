@@ -2,6 +2,21 @@ import { isImage } from '../../shared/attachments';
 import { useMutation } from './useMutation';
 import { adfToEditor, type RichNode } from '../../shared/rich-text';
 
+/** How wide an image shows in Jira at most: its text column. */
+const MAX_IMAGE_WIDTH = 760;
+
+/** An image's pixels, or null when the browser can't read it. */
+async function imageSize(file: File) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return size;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Files pasted or dropped into an issue's rich text: each is held (kept and
  * shown, not attached) and stands in the text as a reference by its local
@@ -30,13 +45,26 @@ export function useAttachFiles(issueKey: string) {
         console.warn('A file could not be attached', error);
         continue;
       }
+      const image = isImage({ mimeType: file.type });
+      const size = image ? await imageSize(file) : null;
       const media = {
         type: 'media',
-        attrs: { type: 'file', id, alt: file.name, collection: '' },
+        attrs: { type: 'file', id, alt: file.name, collection: '', ...size },
       };
-      // An image shows in the text; any other file as an attached file.
-      const block = isImage({ mimeType: file.type })
-        ? { type: 'mediaSingle', attrs: { layout: 'center' }, content: [media] }
+      // An image shows in the text, as Jira's editor writes one (with no
+      // size Jira draws a small thumbnail); any other file as an attached file.
+      const block = image
+        ? {
+            type: 'mediaSingle',
+            attrs: {
+              layout: 'align-start',
+              ...(size && {
+                width: Math.min(size.width, MAX_IMAGE_WIDTH),
+                widthType: 'pixel',
+              }),
+            },
+            content: [media],
+          }
         : { type: 'mediaGroup', content: [media] };
       nodes.push(
         ...(adfToEditor({ type: 'doc', version: 1, content: [block] })

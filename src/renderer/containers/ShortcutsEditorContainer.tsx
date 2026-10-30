@@ -98,6 +98,7 @@ const keyScope = (id: CommandId) =>
 /** Row titles where the catalog's reads wrong out of its menu. */
 const LABELS: Partial<Record<CommandId, string>> = {
   'comment.reply': 'Reply to Comment',
+  'comment.attachFile': 'Add File to Comment',
   'issues.toggleDisplayOptions': 'Issue View Options',
   'week.previous': 'Previous Week or Month',
   'week.next': 'Next Week or Month',

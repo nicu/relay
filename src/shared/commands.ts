@@ -579,6 +579,8 @@ export interface CommandMap {
    * else the last one by someone else.
    */
   'comment.reply': Spec<{ key: string; id?: string }>;
+  /** Picks files for the comment being written on the issue, into its text. */
+  'comment.attachFile': Spec<{ key: string }>;
   /** Opens one of the user's comments for editing, where it is shown. */
   'comment.edit': Spec<{ key: string; id: string }>;
   /** Deletes a comment (undoable). */
@@ -1937,6 +1939,16 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'issue.removeRelation': { host: 'window', title: 'Remove Link' },
+  'comment.attachFile': {
+    host: 'window',
+    title: 'Add File to Comment…',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Add a file to your comment on {key}…',
+      keywords: 'upload attachment image screenshot document',
+    },
+  },
   'issue.attachFile': {
     host: 'window',
     title: 'Attach File…',

@@ -4,6 +4,7 @@
 // `conversations`, `conversation_messages`); live progress of a turn is the
 // `assistant.turns` store.
 
+import type { AgentTarget } from './agents';
 import type {
   AssistantTurn,
   DraftBasis,
@@ -209,6 +210,30 @@ export interface MessageRule {
   state: 'proposed' | 'dismissed';
 }
 
+/**
+ * A conversation started in an outside AI app (docs/open-in-apps.md): what
+ * was handed over, never what became of it: the app is out of sight.
+ */
+export interface AgentHandoff {
+  target: AgentTarget;
+  /** `copied`: no app took the link, so the prompt went to the clipboard. */
+  status: 'opened' | 'copied';
+  /** The repository's name, when it opened in one. */
+  folder?: string;
+  /** What was asked, short: a recipe's name or the first line. */
+  ask?: string;
+  /** The prompt as it went, cut to the app's limit. */
+  prompt: string;
+  /** What Open again runs. */
+  params: {
+    issueKey?: string;
+    scope?: ConversationScope;
+    recipeId?: string;
+    text?: string;
+    repoId?: string;
+  };
+}
+
 export interface ConversationMessage {
   id: string;
   conversationId: string;
@@ -216,8 +241,8 @@ export interface ConversationMessage {
    * `user`: asked in the app (or a recipe's request); `assistant`: the
    * model's answer; `tool`: a tool call and its result, kept for the next
    * turn's history (not drawn as a message); `system`: a note from the app
-   * in the conversation (a repository question, `repoQuestion`), never
-   * replayed to the model.
+   * in the conversation (a repository question, `repoQuestion`; a handoff
+   * to an outside app, `handoff`), never replayed to the model.
    */
   role: 'user' | 'assistant' | 'tool' | 'system';
   /** Markdown. A `tool` message: the result, trimmed. */
@@ -243,6 +268,8 @@ export interface ConversationMessage {
   reason?: AssistantTurn['reason'];
   /** On a `system` message: which repository to read (drawn by `RepoQuestionContainer`). */
   repoQuestion?: RepoQuestion;
+  /** On a `system` message: the chat went to an outside app. */
+  handoff?: AgentHandoff;
   /** On an answer: the rule it proposed (drawn by `RuleCardContainer`). */
   rule?: MessageRule;
   createdAt: number;
@@ -304,6 +331,8 @@ export interface ConversationSummary {
   ruleName?: string;
   /** The newest user or assistant message, shortened. */
   last?: { role: 'user' | 'assistant'; text: string; at: number };
+  /** The last thing done went to an outside app, later than `last`. */
+  handoff?: { target: AgentTarget; ask?: string; at: number };
   /** An answer has a draft still waiting (state `draft`). */
   hasDraft: boolean;
 }

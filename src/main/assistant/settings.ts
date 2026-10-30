@@ -1,5 +1,24 @@
-import { assistantSetUp, endpointUrl } from '../../shared/assistant';
+import Anthropic from '@anthropic-ai/sdk';
+import {
+  assistantSetUp,
+  endpointUrl,
+  providerBaseUrl,
+  type AssistantProvider,
+} from '../../shared/assistant';
 import type { AppContext } from '../core/context';
+import type { SecretName } from '../secrets';
+
+/** Where a provider's API key is kept: one each, so switching keeps them. */
+export const apiKeySecret = (provider: AssistantProvider): SecretName =>
+  provider === 'anthropic'
+    ? 'assistant.apiKey.anthropic'
+    : provider === 'openai'
+      ? 'assistant.apiKey.openai'
+      : 'assistant.apiKey';
+
+/** OpenAI's list holds models no chat can use (speech, images, embeddings). */
+const NOT_CHAT =
+  /embedding|tts|whisper|dall-e|image|audio|realtime|moderation|transcribe|search|babbage|davinci/;
 
 /** How long Test connection waits for the endpoint. */
 const TEST_TIMEOUT_MS = 8000;
@@ -28,14 +47,48 @@ export function registerAssistantSettings(context: AppContext) {
   const prefs = () => stores.get('app.preferences');
 
   commands.handle('assistant.testConnection', async () => {
-    const { baseUrl } = prefs().assistant;
-    const apiKey = secrets.get('assistant.apiKey');
+    const { assistant } = prefs();
+    const { provider } = assistant;
+    const baseUrl = providerBaseUrl(assistant);
+    const apiKey = secrets.get(apiKeySecret(provider));
     // Whether a key is stored, never the key itself.
     const hasKey = apiKey !== null;
     const fail = (error: string) => {
       const result = { ok: false, error, hasKey };
       return result;
     };
+    if ((provider === 'anthropic' || provider === 'openai') && !apiKey) {
+      return fail(
+        `Add your ${provider === 'anthropic' ? 'Claude' : 'OpenAI'} API key below.`,
+      );
+    }
+
+    if (provider === 'anthropic') {
+      try {
+        const client = new Anthropic({
+          apiKey: apiKey ?? '',
+          timeout: TEST_TIMEOUT_MS,
+        });
+        const models: string[] = [];
+        for await (const model of client.models.list()) models.push(model.id);
+        const result = { ok: true, models, hasKey };
+        return result;
+      } catch (error) {
+        if (
+          error instanceof Anthropic.AuthenticationError ||
+          error instanceof Anthropic.PermissionDeniedError
+        ) {
+          return fail('Claude refused the API key.');
+        }
+        if (error instanceof Anthropic.APIConnectionError) {
+          return fail('Can’t reach Claude. Is this computer online?');
+        }
+        if (error instanceof Anthropic.APIError) {
+          return fail(`Claude answered ${error.status ?? 'with an error'}.`);
+        }
+        throw error;
+      }
+    }
 
     const endpoint = endpointUrl(baseUrl, '/models', hasKey);
     if ('error' in endpoint) return fail(endpoint.error);
@@ -65,7 +118,11 @@ export function registerAssistantSettings(context: AppContext) {
     if (!response.ok) {
       return fail(`The endpoint answered ${response.status}.`);
     }
-    const models = modelIds(await response.json().catch(() => null));
+    const listed = modelIds(await response.json().catch(() => null));
+    const models =
+      provider === 'openai'
+        ? listed?.filter((id) => !NOT_CHAT.test(id))
+        : listed;
     if (!models) {
       return fail(
         `${baseUrl} doesn’t answer like an OpenAI-compatible endpoint.`,
@@ -82,6 +139,8 @@ export function registerAssistantSettings(context: AppContext) {
   commands.handle('assistant.warmUp', async () => {
     const { assistant } = prefs();
     if (!assistantSetUp(assistant)) return;
+    // Hosted providers keep their models loaded.
+    if (assistant.provider !== 'openai-compatible') return;
     if (Date.now() - warmedAt < WARM_EVERY_MS) return;
     const busy = Object.values(stores.get('assistant.turns')).some(
       (turn) => turn.state === 'running',
@@ -116,9 +175,11 @@ export function registerAssistantSettings(context: AppContext) {
     }
   });
 
+  // The key of the provider chosen now.
   commands.handle('assistant.setApiKey', ({ key }) => {
     const value = typeof key === 'string' ? key.trim() : '';
-    if (value) secrets.set('assistant.apiKey', value);
-    else secrets.delete('assistant.apiKey');
+    const name = apiKeySecret(prefs().assistant.provider);
+    if (value) secrets.set(name, value);
+    else secrets.delete(name);
   });
 }

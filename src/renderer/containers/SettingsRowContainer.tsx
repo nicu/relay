@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
 import type { CommandId, CommandResult } from '../../shared/commands';
 import {
+  DEFAULT_PROVIDER_MODEL,
+  fixedEndpoint,
   isLocalEndpoint,
+  providerBaseUrl,
+  providerCompany,
   type AssistantSettings,
 } from '../../shared/assistant';
 import type {
@@ -219,6 +223,8 @@ export interface ModelTest {
 
 const PROVIDERS: { value: AssistantSettings['provider']; label: string }[] = [
   { value: 'off', label: 'Off' },
+  { value: 'anthropic', label: 'Claude' },
+  { value: 'openai', label: 'OpenAI' },
   { value: 'openai-compatible', label: 'OpenAI-compatible' },
 ];
 
@@ -753,15 +759,28 @@ export function SettingsRowContainer({
             label={row.label}
             options={PROVIDERS}
             value={assistant.provider}
-            onChange={(value) =>
-              setAssistant({
-                provider: value as AssistantSettings['provider'],
-              })
-            }
+            onChange={(value) => {
+              const provider = value as AssistantSettings['provider'];
+              // A model's name is the provider's own: a new provider starts
+              // with its default, or none until one is picked.
+              void setPref('assistant', {
+                ...assistant,
+                provider,
+                ...(provider !== assistant.provider
+                  ? { model: DEFAULT_PROVIDER_MODEL[provider] ?? '' }
+                  : {}),
+              }).then(onTestModel);
+            }}
           />,
         );
 
       case 'baseUrl':
+        if (fixedEndpoint(assistant.provider)) {
+          return plain(
+            <SettingsActionsPresenter value={providerBaseUrl(assistant)} />,
+            'Set by the provider.',
+          );
+        }
         return plain(
           <SettingsTextContainer
             label={row.label}
@@ -781,7 +800,9 @@ export function SettingsRowContainer({
               placeholder="Model name"
               onSave={(model) => setAssistant({ model })}
             />,
-            'The name the endpoint knows it by. Test the connection to pick from a list.',
+            fixedEndpoint(assistant.provider)
+              ? 'Add your API key, then Test to pick from your models.'
+              : 'The name the endpoint knows it by. Test the connection to pick from a list.',
           );
         }
         const listed = models.includes(assistant.model) || !assistant.model;
@@ -808,7 +829,11 @@ export function SettingsRowContainer({
               void runCommand('assistant.setApiKey', { key }).then(onTestModel)
             }
           />,
-          'Kept in the keychain and never shown again. Local servers need none.',
+          assistant.provider === 'anthropic'
+            ? 'Your Claude API key (console.anthropic.com). Kept in the keychain and never shown again.'
+            : assistant.provider === 'openai'
+              ? 'Your OpenAI API key (platform.openai.com). Kept in the keychain and never shown again.'
+              : 'Kept in the keychain and never shown again. Local servers need none.',
         );
 
       case 'status': {
@@ -845,9 +870,11 @@ export function SettingsRowContainer({
           undefined,
           assistant.provider === 'off'
             ? 'Nothing: the assistant is off.'
-            : isLocalEndpoint(assistant.baseUrl)
-              ? 'Nothing: the endpoint is on this computer, so issues and code stay here.'
-              : 'The issue and excerpts of its repositories go to the endpoint above when you run the assistant.',
+            : fixedEndpoint(assistant.provider)
+              ? `The issue and excerpts of its repositories go to ${providerCompany(assistant.provider)} when you run the assistant.`
+              : isLocalEndpoint(assistant.baseUrl)
+                ? 'Nothing: the endpoint is on this computer, so issues and code stay here.'
+                : 'The issue and excerpts of its repositories go to the endpoint above when you run the assistant.',
         );
     }
   }

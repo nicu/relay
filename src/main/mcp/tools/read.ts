@@ -43,6 +43,9 @@ const SHOWN_PREFERENCES = [
 
 /** How long get_issue waits for a first fetch of the description and comments. */
 const FIRST_FETCH_WAIT = 8_000;
+/** get_comments: how many it returns, unless asked, and at most. */
+const COMMENTS_DEFAULT = 5;
+const COMMENTS_MAX = 50;
 
 const offlineJql =
   "Jira can't be reached right now, so JQL can't run. Use search_issues to search the issues stored locally by key, words or operators (from:, is:open, ...).";
@@ -50,6 +53,27 @@ const offlineJql =
 export function readTools(deps: McpToolDeps): McpToolDef[] {
   const now = () => (deps.now ?? Date.now)();
   const online = () => deps.online?.() ?? true;
+
+  /** The stored issue, waiting briefly for its first fetch; null: not stored. */
+  const freshDetails = async (key: string) => {
+    // Checked before `read`, whose background refresh would fetch any key.
+    if (!runQuery(deps.queries, 'issueDetails', { key }).data) return null;
+    let snapshot = read(deps, 'issueDetails', { key });
+    // Description and comments are fetched on first read: wait briefly.
+    if (snapshot.data?.detailsSyncedAt === null && online()) {
+      await Promise.race([
+        deps.sync.refresh(topics.issue(key)).catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, FIRST_FETCH_WAIT)),
+      ]);
+      snapshot = read(deps, 'issueDetails', { key });
+    }
+    return snapshot;
+  };
+  /** Why the description and comments are missing, while they are. */
+  const notFetched = (tool: string) =>
+    online()
+      ? `The description and comments are still being fetched; call ${tool} again shortly.`
+      : "The description and comments haven't been fetched yet and Jira can't be reached right now.";
 
   return [
     tool({
@@ -164,29 +188,52 @@ export function readTools(deps: McpToolDeps): McpToolDef[] {
       input: { key: issueKey },
       run: async ({ key }) => {
         const upper = key.trim().toUpperCase();
-        // Checked before `read`, whose background refresh would fetch any key.
-        if (!runQuery(deps.queries, 'issueDetails', { key: upper }).data) {
-          return fail(notStored(upper));
-        }
-        let snapshot = read(deps, 'issueDetails', { key: upper });
-        // Description and comments are fetched on first read: wait briefly.
-        if (snapshot.data?.detailsSyncedAt === null && online()) {
-          await Promise.race([
-            deps.sync.refresh(topics.issue(upper)).catch(() => undefined),
-            new Promise((resolve) => setTimeout(resolve, FIRST_FETCH_WAIT)),
-          ]);
-          snapshot = read(deps, 'issueDetails', { key: upper });
-        }
+        const snapshot = await freshDetails(upper);
+        if (!snapshot) return fail(notStored(upper));
         const details = snapshot.data;
         if (!details) return fail(`${upper} isn't stored locally any more.`);
         return ok({
           ...details,
           ...(details.detailsSyncedAt === null
-            ? {
-                note: online()
-                  ? 'The description and comments are still being fetched; call get_issue again shortly.'
-                  : "The description and comments haven't been fetched yet and Jira can't be reached right now.",
-              }
+            ? { note: notFetched('get_issue') }
+            : {}),
+          syncedAt: snapshot.syncedAt,
+        });
+      },
+    }),
+
+    tool({
+      name: 'get_comments',
+      mode: 'read',
+      description:
+        "The newest comments on an issue, oldest of them first, with each one's author, date and Markdown body. `total` says how many it has. Prefer it to get_issue when only the conversation matters, such as answering the last comment. The issue must be stored locally: find keys with search_issues, list_issues or jql_search first.",
+      input: {
+        key: issueKey,
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(COMMENTS_MAX)
+          .default(COMMENTS_DEFAULT)
+          .describe(
+            `How many, newest first counted (default ${COMMENTS_DEFAULT}).`,
+          ),
+      },
+      run: async ({ key, limit }) => {
+        const upper = key.trim().toUpperCase();
+        const snapshot = await freshDetails(upper);
+        if (!snapshot) return fail(notStored(upper));
+        const details = snapshot.data;
+        if (!details) return fail(`${upper} isn't stored locally any more.`);
+        return ok({
+          key: upper,
+          total: details.comments.length,
+          // ADF never reaches a tool: `body` is the Markdown.
+          comments: details.comments
+            .slice(-limit)
+            .map(({ adf: _adf, ...comment }) => comment),
+          ...(details.detailsSyncedAt === null
+            ? { note: notFetched('get_comments') }
             : {}),
           syncedAt: snapshot.syncedAt,
         });

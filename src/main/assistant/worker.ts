@@ -19,6 +19,7 @@ import {
   streamText,
   type ToolSet,
 } from 'ai';
+import { askClaude, claudeError } from './claude';
 import { codeSection, FINISH_NOW, type RepoCode } from './prompts';
 import type {
   FromWorker,
@@ -184,11 +185,6 @@ async function runTurn(turn: StartTurn) {
         : codeOnDemand && turn.code
           ? `${turn.request}\n\n${codeOnDemandNote(searchedNames(turn.code))}`
           : turn.request;
-    const provider = createOpenAICompatible({
-      name: 'assistant',
-      baseURL: endpoint.baseUrl,
-      apiKey: endpoint.apiKey || undefined,
-    });
     send({ type: 'step', text: `Asking ${endpoint.model}…` });
     const hasTools = Object.keys(tools).length > 0;
     const asked = Date.now();
@@ -210,98 +206,91 @@ async function runTurn(turn: StartTurn) {
       pending = '';
       reset = false;
     };
-    const result = streamText({
-      model: provider(endpoint.model),
-      instructions: turn.instructions,
-      messages: [
-        ...historyMessages(turn.history),
-        { role: 'user', content: request },
-      ],
-      ...(hasTools ? { tools } : {}),
-      temperature: 0.2,
-      abortSignal: turnAbort.signal,
-      stopWhen: isStepCount(turn.maxSteps),
-      // The last call may only write: a small model can keep reading.
-      prepareStep: ({ stepNumber, messages }) =>
-        hasTools && stepNumber === turn.maxSteps - 1
-          ? {
-              toolChoice: 'none',
-              activeTools: [],
-              messages: [...messages, { role: 'user', content: FINISH_NOW }],
-            }
-          : undefined,
-      onToolExecutionStart: ({ toolCall }) => {
-        first();
-        const label = describeCall(toolCall.toolName, toolCall.input);
-        send({ type: 'step', text: label });
-        send({
-          type: 'call',
-          id: toolCall.toolCallId,
-          name: toolCall.toolName,
-          label,
-          input: toolCall.input,
-        });
-      },
-      onToolExecutionEnd: ({ toolCall, toolExecutionMs, toolOutput }) => {
-        toolMs += toolExecutionMs;
-        callMs.set(toolCall.toolCallId, Math.round(toolExecutionMs));
-        const failed = toolOutput.type === 'tool-error';
-        send({
-          type: 'callEnd',
-          id: toolCall.toolCallId,
-          ms: Math.round(toolExecutionMs),
-          output: shown(failed ? String(toolOutput.error) : toolOutput.output),
-          ...(failed ? { failed } : {}),
-        });
-      },
-    });
-    let modelCalls = 0;
-    let streamError: unknown = null;
-    for await (const part of result.fullStream) {
-      if (part.type === 'start-step') {
-        modelCalls++;
-        // A new step: what the last one said before its tool calls goes.
-        if (modelCalls > 1) {
-          pending = '';
-          reset = true;
-          flush();
-        }
-      } else if (part.type === 'text-delta' && part.text) {
-        first();
-        pending += part.text;
-        flushTimer ??= setTimeout(flush, DELTA_MS);
-      } else if (part.type === 'error') {
-        streamError = part.error;
-      }
+    // The words of a new model call replace what the last one said
+    // before its tool calls.
+    const newCall = (count: number) => {
+      if (count <= 1) return;
+      pending = '';
+      reset = true;
+      flush();
+    };
+    const addText = (text: string) => {
+      first();
+      pending += text;
+      flushTimer ??= setTimeout(flush, DELTA_MS);
+    };
+    const callStarted = (id: string, name: string, input: unknown) => {
+      first();
+      const label = describeCall(name, input);
+      send({ type: 'step', text: label });
+      send({ type: 'call', id, name, label, input });
+    };
+    const callEnded = (
+      id: string,
+      ms: number,
+      output: unknown,
+      failed: boolean,
+    ) => {
+      toolMs += ms;
+      callMs.set(id, Math.round(ms));
+      send({
+        type: 'callEnd',
+        id,
+        ms: Math.round(ms),
+        output: shown(output),
+        ...(failed ? { failed } : {}),
+      });
+    };
+
+    let answer: {
+      text: string;
+      toolCalls: TurnToolCall[];
+      modelCalls: number;
+    } | null;
+    if (endpoint.api === 'anthropic') {
+      const asked = await askClaude({
+        apiKey: endpoint.apiKey ?? '',
+        model: endpoint.model,
+        instructions: turn.instructions,
+        history: turn.history,
+        request,
+        tools,
+        maxSteps: turn.maxSteps,
+        signal: turnAbort.signal,
+        onCall: newCall,
+        onText: addText,
+        onToolStart: (call) => callStarted(call.id, call.name, call.input),
+        onToolEnd: (call) =>
+          callEnded(call.id, call.ms, call.output, call.failed === true),
+      });
+      flush();
+      answer = asked && {
+        text: asked.text.trim(),
+        toolCalls: asked.calls.map((call) => ({
+          id: call.id,
+          name: call.name,
+          input: call.input,
+          output: keep(call.output),
+          ms: call.ms,
+        })),
+        modelCalls: asked.modelCalls,
+      };
+    } else {
+      answer = await askCompatible();
     }
-    flush();
-    // A stream that was aborted ends instead of throwing: the model asked
-    // for code (main asks which repository), or the turn was stopped.
-    if (turnAbort.signal.aborted) {
+    // The model asked for code (main asks which repository), or the turn
+    // was stopped.
+    if (!answer || turnAbort.signal.aborted) {
       if (wantsCode && !stopSignal.aborted) send({ type: 'unsure' });
       return;
     }
-    if (streamError) throw streamError;
-    const steps = await result.steps;
-    const text = (await result.text).trim();
-    if (!text) {
+    if (!answer.text) {
       send({ type: 'failed', error: `${endpoint.model} gave no answer.` });
       return;
     }
-    const toolCalls: TurnToolCall[] = steps.flatMap((step) =>
-      step.toolResults.map((call) => ({
-        id: call.toolCallId,
-        name: call.toolName,
-        input: call.input,
-        output: keep(call.output),
-        ...(callMs.has(call.toolCallId)
-          ? { ms: callMs.get(call.toolCallId) }
-          : {}),
-      })),
-    );
     send({
       type: 'done',
-      text,
+      text: answer.text,
       files,
       repos: found.map(({ name, code }) => ({
         name,
@@ -317,11 +306,83 @@ async function runTurn(turn: StartTurn) {
       ),
       resolution: resolved?.resolution,
       note: resolved?.note,
-      toolCalls,
+      toolCalls: answer.toolCalls,
       ...(firstMs !== undefined ? { firstMs } : {}),
       toolMs: Math.round(toolMs),
-      modelCalls,
+      modelCalls: answer.modelCalls,
     });
+
+    /** The OpenAI-compatible path: the AI SDK's tool loop. */
+    async function askCompatible() {
+      const provider = createOpenAICompatible({
+        name: 'assistant',
+        baseURL: endpoint.baseUrl,
+        apiKey: endpoint.apiKey || undefined,
+      });
+      const result = streamText({
+        model: provider(endpoint.model),
+        instructions: turn.instructions,
+        messages: [
+          ...historyMessages(turn.history),
+          { role: 'user', content: request },
+        ],
+        ...(hasTools ? { tools } : {}),
+        temperature: 0.2,
+        abortSignal: turnAbort.signal,
+        stopWhen: isStepCount(turn.maxSteps),
+        // The last call may only write: a small model can keep reading.
+        prepareStep: ({ stepNumber, messages }) =>
+          hasTools && stepNumber === turn.maxSteps - 1
+            ? {
+                toolChoice: 'none',
+                activeTools: [],
+                messages: [...messages, { role: 'user', content: FINISH_NOW }],
+              }
+            : undefined,
+        onToolExecutionStart: ({ toolCall }) =>
+          callStarted(toolCall.toolCallId, toolCall.toolName, toolCall.input),
+        onToolExecutionEnd: ({ toolCall, toolExecutionMs, toolOutput }) => {
+          const failed = toolOutput.type === 'tool-error';
+          callEnded(
+            toolCall.toolCallId,
+            toolExecutionMs,
+            failed ? String(toolOutput.error) : toolOutput.output,
+            failed,
+          );
+        },
+      });
+      let modelCalls = 0;
+      let streamError: unknown = null;
+      for await (const part of result.fullStream) {
+        if (part.type === 'start-step') {
+          newCall(++modelCalls);
+        } else if (part.type === 'text-delta' && part.text) {
+          addText(part.text);
+        } else if (part.type === 'error') {
+          streamError = part.error;
+        }
+      }
+      flush();
+      // A stream that was aborted ends instead of throwing.
+      if (turnAbort.signal.aborted) return null;
+      if (streamError) throw streamError;
+      const steps = await result.steps;
+      return {
+        text: (await result.text).trim(),
+        toolCalls: steps.flatMap((step) =>
+          step.toolResults.map((call) => ({
+            id: call.toolCallId,
+            name: call.toolName,
+            input: call.input,
+            output: keep(call.output),
+            ...(callMs.has(call.toolCallId)
+              ? { ms: callMs.get(call.toolCallId) }
+              : {}),
+          })),
+        ),
+        modelCalls,
+      };
+    }
   } catch (error) {
     // The model asked for code: main asks which repository, then runs the
     // turn again with it.
@@ -452,6 +513,10 @@ function describeCall(tool: string, input: unknown) {
       const key = arg('key');
       return key ? `Reading ${key}` : 'Reading an issue';
     }
+    case 'get_comments': {
+      const key = arg('key');
+      return key ? `Reading the comments on ${key}` : 'Reading comments';
+    }
     case 'search_issues': {
       const text = arg('text');
       return text ? `Searching issues for ${text}` : 'Searching issues';
@@ -516,6 +581,10 @@ const UNREACHABLE = new Set([
 
 /** An error in words for the user. */
 function userError(error: unknown, endpoint: ModelEndpoint) {
+  if (endpoint.api === 'anthropic') {
+    const said = claudeError(error, endpoint.model);
+    if (said) return said;
+  }
   const chain = causes(error);
   const call = chain.find((item) => APICallError.isInstance(item));
   if (call?.statusCode === 401 || call?.statusCode === 403) {

@@ -17,6 +17,7 @@ import {
   fieldOfTarget,
   type FieldTarget,
 } from '../../shared/field-suggestions';
+import { agentLabel } from '../../shared/agents';
 import { formatAge, formatElapsed, plural } from '../../shared/format';
 import type { Recipe, RecipeTarget } from '../../shared/recipes';
 import { isIconName, type IconName } from '../primitives/Icon';
@@ -412,6 +413,12 @@ export type ConversationEntryView =
        */
       kind: 'repoQuestion';
       id: string;
+    }
+  | {
+      /** The chat went to an outside app (`ConversationHandoffContainer`). */
+      kind: 'handoff';
+      id: string;
+      age: string;
     };
 
 /** A conversation's messages as rows: tool messages left out, oldest first. */
@@ -439,6 +446,7 @@ export function conversationEntries(
       return [];
     }
     if (message.role === 'system') {
+      if (message.handoff) return [{ kind: 'handoff', id: message.id, age }];
       if (!message.repoQuestion) return [];
       return [{ kind: 'repoQuestion', id: message.id }];
     }
@@ -819,6 +827,8 @@ export interface ConversationRowView {
   detail: string;
   /** Who said the last thing. */
   actor?: string;
+  /** The last thing went to an outside app. */
+  external?: boolean;
   age: string;
   /** Answering, or needing you (a question, a draft to review). */
   state: ChatState | null;
@@ -832,7 +842,7 @@ export function conversationRow(
   now: number,
   turns?: Record<string, AssistantTurn>,
 ): ConversationRowView {
-  const { conversation, last } = summary;
+  const { conversation, last, handoff } = summary;
   const text = last?.text.replace(/\s+/g, ' ').trim() ?? '';
   return {
     id: conversation.id,
@@ -841,15 +851,24 @@ export function conversationRow(
       conversation.title ||
       summary.issueSummary ||
       scopeLabel(conversation.scope),
-    detail: last
-      ? text.length > LAST_CHARS
-        ? `${text.slice(0, LAST_CHARS)}…`
-        : text
-      : conversation.issueKey
-        ? (summary.issueSummary ?? '')
-        : scopeLabel(conversation.scope),
-    actor: last ? (last.role === 'user' ? 'You:' : 'Assistant:') : undefined,
-    age: formatAge(last?.at ?? conversation.updatedAt, now),
+    detail: handoff?.ask
+      ? handoff.ask
+      : last
+        ? text.length > LAST_CHARS
+          ? `${text.slice(0, LAST_CHARS)}…`
+          : text
+        : conversation.issueKey
+          ? (summary.issueSummary ?? '')
+          : scopeLabel(conversation.scope),
+    actor: handoff
+      ? `${agentLabel(handoff.target)}:`
+      : last
+        ? last.role === 'user'
+          ? 'You:'
+          : 'Assistant:'
+        : undefined,
+    ...(handoff ? { external: true } : {}),
+    age: formatAge(handoff?.at ?? last?.at ?? conversation.updatedAt, now),
     state: chatState(turns, conversation.id, summary.hasDraft),
     scheduled: conversation.origin.kind !== 'app',
   };

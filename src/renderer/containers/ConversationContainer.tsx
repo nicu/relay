@@ -43,6 +43,7 @@ import {
   waitingDraft,
   type ConversationEntryView,
 } from '../view/assistantShape';
+import { ConversationHandoffContainer } from './ConversationHandoffContainer';
 import { RepoQuestionContainer } from './RepoQuestionContainer';
 import { TurnCallsContainer } from './TurnCallsContainer';
 import { RuleCardContainer } from './RuleCardContainer';
@@ -482,6 +483,16 @@ export function ConversationContainer({
               <RepoQuestionContainer
                 conversationId={conversation.id}
                 messageId={entry.id}
+              />
+            )
+          }
+          handoff={
+            entry.kind === 'handoff' &&
+            conversation && (
+              <ConversationHandoffContainer
+                conversationId={conversation.id}
+                messageId={entry.id}
+                age={entry.age}
               />
             )
           }

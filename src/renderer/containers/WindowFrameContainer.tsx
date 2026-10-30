@@ -57,6 +57,7 @@ import type { ProjectNavItem } from '../presenters/SidebarRowPresenter';
 import { issueKeyProject } from '../../shared/issue-key';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ResizeHandle } from '../primitives';
+import { useAgentCommands } from '../hooks/useAgentCommands';
 import { useAssistantCommands } from '../hooks/useAssistantCommands';
 import { AssistantPageContainer } from './AssistantPageContainer';
 import { AssistantPanelContainer } from './AssistantPanelContainer';
@@ -325,6 +326,7 @@ export function WindowFrameContainer() {
     () => navigation.go('assistant'),
     navigation.activeId === 'assistant',
   );
+  useAgentCommands();
   const showInspector = () => setInspectorOpen(true);
   useIssueWriteCommands();
   useMoveOldFilters();

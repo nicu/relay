@@ -24,8 +24,12 @@ export type SecretName =
   /** OAuth sign-in: the current refresh token (rotated on every refresh). */
   | 'jira.refreshToken'
   | `mcp.client.${string}`
-  /** The Assistant's model endpoint key, when it needs one. */
+  /** The Assistant's OpenAI-compatible endpoint key, when it needs one. */
   | 'assistant.apiKey'
+  /** The Assistant's Claude (Anthropic) API key. */
+  | 'assistant.apiKey.anthropic'
+  /** The Assistant's OpenAI API key. */
+  | 'assistant.apiKey.openai'
   /** The calendar feed's private URL: whoever has it reads the calendar. */
   | 'calendar.feedUrl';
 

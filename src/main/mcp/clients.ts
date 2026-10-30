@@ -4,10 +4,11 @@ import {
   randomUUID,
   timingSafeEqual,
 } from 'node:crypto';
-import type {
-  McpClient,
-  McpClientAccess,
-  McpClientKind,
+import {
+  MCP_CLIENT_KINDS,
+  type McpClient,
+  type McpClientAccess,
+  type McpClientKind,
 } from '../../shared/mcp';
 import type { Database } from '../db/database';
 import type { SecretName, Secrets } from '../secrets';
@@ -54,12 +55,7 @@ interface Row {
   reported_version: string | null;
 }
 
-const KINDS: McpClientKind[] = [
-  'claude-code',
-  'claude-desktop',
-  'cursor',
-  'other',
-];
+const KINDS = MCP_CLIENT_KINDS.map((entry) => entry.kind);
 
 const toClient = (row: Row): McpClient => ({
   id: row.id,

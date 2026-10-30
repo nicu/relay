@@ -1,0 +1,5 @@
+.handoff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}

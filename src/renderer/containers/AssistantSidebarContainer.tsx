@@ -25,6 +25,7 @@ import {
   type AssistantScope,
 } from '../hooks/useAssistantSide';
 import { useAssistantRecipes } from '../hooks/useAssistantRecipes';
+import { useOpenInAgent } from '../hooks/useOpenInAgent';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useMenuButton, type MenuEntry } from '../hooks/useContextMenu';
 import { selectConversation } from '../hooks/useConversationCursor';
@@ -34,6 +35,7 @@ import { useStore } from '../hooks/useStore';
 import { AssistantSidebarLayout } from '../layouts/AssistantSidebarLayout';
 import { issueTypeView } from '../view/issueShape';
 import { AssistantSidebarHeaderPresenter } from '../presenters/AssistantSidebarHeaderPresenter';
+import { ToneIcon } from '../primitives';
 import { ChatStatePresenter } from '../presenters/ChatStatePresenter';
 import { AssistantToolbarPresenter } from '../presenters/AssistantToolbarPresenter';
 import { ConversationComposerContainer } from './ConversationComposerContainer';
@@ -169,11 +171,26 @@ export function AssistantSidebarContainer({
             recipeId,
           }).then((made) => made && keepShown(made.conversationId))
       : undefined,
+    subject: ruleChat ? () => ({ scope: ruleChat }) : undefined,
   });
+  const sendTo = useStore('app.preferences')?.composerSendTo ?? 'assistant';
+  const openInAgent = useOpenInAgent();
   // A rule's starters are its questions, asked as written.
   const askRule = (questionId: string) => {
     const text = RULE_QUESTIONS.find((q) => q.id === questionId)?.name;
     if (!text || !ruleChat) return;
+    if (sendTo !== 'assistant') {
+      void openInAgent(
+        {
+          target: sendTo,
+          scope: ruleChat,
+          text,
+          conversationId: conversation?.id,
+        },
+        conversation ? undefined : keepShown,
+      );
+      return;
+    }
     if (conversation) {
       void runCommand('assistant.send', {
         conversationId: conversation.id,
@@ -192,7 +209,10 @@ export function AssistantSidebarContainer({
   const turns = useStore('assistant.turns');
   const chatMark = (chat: (typeof chats)[number]) => {
     const state = chatState(turns, chat.conversation.id, chat.hasDraft);
-    return state && <ChatStatePresenter state={state} />;
+    if (state) return <ChatStatePresenter state={state} />;
+    return (
+      chat.handoff && <ToneIcon name="arrow-up-right" tone="faint" size="sm" />
+    );
   };
   const history = useMenuButton();
   const chatsOn = `Chats on ${issueKey ?? (rule ? `“${rule.name}”` : 'this rule')}`;
@@ -201,7 +221,10 @@ export function AssistantSidebarContainer({
       { header: chatsOn },
       ...chats.map((chat): MenuEntry => ({
         label: chat.conversation.title || 'Untitled chat',
-        meta: formatAge(chat.last?.at ?? chat.conversation.updatedAt, now),
+        meta: formatAge(
+          chat.handoff?.at ?? chat.last?.at ?? chat.conversation.updatedAt,
+          now,
+        ),
         status: chatMark(chat),
         checked: chat.conversation.id === conversation?.id,
         run: () => showInSidebar(chat.conversation.id, key),

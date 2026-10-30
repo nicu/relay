@@ -10,7 +10,11 @@ import {
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
-import { startNewChat, useNewChatScope } from '../hooks/useNewChatScope';
+import {
+  newChatSubject,
+  startNewChat,
+  useNewChatScope,
+} from '../hooks/useNewChatScope';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { AssistantPageChatLayout } from '../layouts/AssistantPageChatLayout';
@@ -102,6 +106,8 @@ export function AssistantChatContainer({
           void startNewChat({ recipeId }).then(
             (made) => made && onStarted(made),
           ),
+    subject: id ? undefined : newChatSubject,
+    onStarted: id ? undefined : onStarted,
   });
 
   const header = (

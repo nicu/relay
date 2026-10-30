@@ -69,6 +69,8 @@ interface ConversationMessagePresenterProps {
   onContinue?: () => void;
   /** A `repoQuestion` row: the question itself (`RepoQuestionContainer`). */
   repoQuestion?: ReactNode;
+  /** A `handoff` row: the note (`ConversationHandoffContainer`). */
+  handoff?: ReactNode;
   /** An answer's proposed rule, under its card (`RuleCardContainer`). */
   ruleCard?: ReactNode;
   /** The tools the turn called, with their timing (`TurnCallsContainer`). */
@@ -115,6 +117,7 @@ export function ConversationMessagePresenter({
   onStop,
   onContinue,
   repoQuestion,
+  handoff,
   ruleCard,
   calls,
 }: ConversationMessagePresenterProps) {
@@ -129,6 +132,10 @@ export function ConversationMessagePresenter({
       <div className={styles.message}>{children}</div>
     </EventBlock>
   );
+
+  if (view.kind === 'handoff') {
+    return row('Opened in another app', handoff);
+  }
 
   if (view.kind === 'repoQuestion') {
     return row('Assistant asks which repository to read', repoQuestion);

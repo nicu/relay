@@ -134,6 +134,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'assistant.stopShown': 'Mod+.',
   // The side panel's Details | Assistant switch.
   'assistant.toggleSidebar': 'Mod+J',
+  'issue.openInAgent': 'Mod+Shift+J',
   // The chat between the side panel and the Assistant page: one key, each
   // side handling its own.
   'assistant.openInMain': 'Mod+Shift+A',

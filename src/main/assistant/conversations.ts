@@ -17,6 +17,8 @@ import {
   ANY_PROJECT,
   assistantSetUp,
   endpointUrl,
+  fixedEndpoint,
+  providerBaseUrl,
   type AssistantTurn,
   type DraftBasis,
   type RepoChoice,
@@ -77,6 +79,7 @@ import {
 } from './repositories';
 import { lean } from './lean';
 import { assistantRuleTools, RULE_TOOL_PREFIX } from './rule-tools';
+import { apiKeySecret } from './settings';
 
 export interface ConversationDeps {
   queries: Queries;
@@ -482,6 +485,24 @@ export function registerConversations(
     return message;
   };
 
+  // A handoff's note goes in the chat it left from, else the issue's
+  // latest, else a chat made for it, so the record stays with the subject.
+  commands.handle('agents.logHandoff', ({ conversationId, title, handoff }) => {
+    const { issueKey, scope } = handoff.params;
+    const conversation =
+      (conversationId ? repo.get(conversationId) : null) ??
+      (issueKey ? repo.latestForIssue(issueKey) : null) ??
+      createConversation({ issueKey, scope, title });
+    addMessage(conversation.id, {
+      role: 'system',
+      text: handoff.ask ?? '',
+      handoff,
+    });
+    touch(conversation.id);
+    conversationsChanged();
+    return conversation.id;
+  });
+
   // --- The queue ------------------------------------------------------------
 
   /** Queues a turn answering `request`; it runs when the ones before it end. */
@@ -776,8 +797,15 @@ export function registerConversations(
     if (!assistantSetUp(settings)) {
       throw new TurnError('Choose a model in Settings › Model.', 'no-model');
     }
-    const apiKey = secrets.get('assistant.apiKey') ?? undefined;
-    const endpoint = endpointUrl(settings.baseUrl, '', apiKey !== undefined);
+    const apiKey = secrets.get(apiKeySecret(settings.provider)) ?? undefined;
+    if (fixedEndpoint(settings.provider) && !apiKey) {
+      throw new TurnError(
+        `Add your ${settings.provider === 'anthropic' ? 'Claude' : 'OpenAI'} API key in Settings › Model.`,
+        'no-model',
+      );
+    }
+    const baseUrl = providerBaseUrl(settings).trim();
+    const endpoint = endpointUrl(baseUrl, '', apiKey !== undefined);
     if ('error' in endpoint) throw new TurnError(endpoint.error);
 
     const { recipe } = job;
@@ -896,7 +924,9 @@ export function registerConversations(
     const message: StartTurn = {
       type: 'turn',
       endpoint: {
-        baseUrl: settings.baseUrl.trim(),
+        api:
+          settings.provider === 'anthropic' ? 'anthropic' : 'openai-compatible',
+        baseUrl,
         model: settings.model.trim(),
         apiKey,
       },

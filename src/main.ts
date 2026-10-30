@@ -50,6 +50,7 @@ import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
+import { registerAgents } from './main/features/agents';
 import { registerAssistant } from './main/features/assistant';
 import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
 import { registerWindowIpc } from './main/windows/ipc';
@@ -250,6 +251,7 @@ function startApp() {
       changed: (changed) => data.sync.changed(changed),
       mcpTools,
     });
+    registerAgents(context, { queries });
     const mcp = registerMcp(context, {
       toolset: mcpTools,
       requests: inbox.requests,

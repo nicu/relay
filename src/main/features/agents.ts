@@ -1,0 +1,219 @@
+import { app, shell } from 'electron';
+import {
+  AGENT_SCHEMES,
+  AGENT_TARGETS,
+  agentLabel,
+  agentLink,
+  promptCap,
+} from '../../shared/agents';
+import { ANY_PROJECT, type Repository } from '../../shared/assistant';
+import type { ConversationScope } from '../../shared/conversations';
+import type { Recipe } from '../../shared/recipes';
+import { gatherRuleContext } from '../assistant/context';
+import { scopeText } from '../assistant/prompts';
+import type { AppContext } from '../core/context';
+import type { Queries } from '../data/queries';
+
+/** A handoff's note quotes this much of what was asked. */
+const ASK_MAX = 80;
+
+/** Every prompt ends with this: the app reads Jira itself. */
+const USE_TOOLS =
+  'Use Relay’s MCP tools (get_issue, get_comments, search_issues, list_issues, jql_search…) to read Jira.';
+
+/**
+ * Open in… (docs/open-in-apps.md): `agents.open` starts a conversation in
+ * an outside AI app: a short prompt (a recipe or the user's words, the
+ * subject in a line, and to read the rest with Relay's MCP tools), in the
+ * subject's repository. The link only writes the prompt; the app never sends it. When no
+ * app takes the link, the prompt is copied instead. Either way the chat
+ * gets a note of it (`agents.logHandoff`).
+ */
+export function registerAgents(
+  context: AppContext,
+  { queries }: { queries: Queries },
+) {
+  const { commands, stores } = context;
+  const prefs = () => stores.get('app.preferences');
+
+  commands.handle('agents.open', async (params) => {
+    const { target } = params;
+    const settings = prefs();
+    const recipe = params.recipeId
+      ? (queries.recipes({}).data.find((r) => r.id === params.recipeId) ?? null)
+      : null;
+
+    const project =
+      (params.issueKey && projectOf(params.issueKey)) ||
+      scopeProject(params.scope);
+    const folder = AGENT_TARGETS.find((info) => info.target === target)
+      ?.usesFolder
+      ? pickFolder(
+          settings.repositories,
+          settings.projectRepos,
+          project,
+          params.repoId,
+        )
+      : null;
+    if (folder && 'choose' in folder) {
+      return { status: 'needsRepo' as const, repos: folder.choose };
+    }
+    if (folder && params.repoId && project) {
+      // The pick holds for the project, as the Assistant's does.
+      await commands.run('settings.set', {
+        key: 'projectRepos',
+        value: { ...settings.projectRepos, [project]: [params.repoId] },
+      });
+    }
+
+    const ask = [
+      recipe ? outsideRequest(recipe, params.issueKey ?? null) : '',
+      params.text?.trim() ?? '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    const subject = subjectLine(
+      queries,
+      params.issueKey,
+      params.scope,
+      ask !== '',
+    );
+    const prompt = fit(
+      [ask, subject, USE_TOOLS].filter(Boolean).join('\n\n'),
+      promptCap(target, settings.claudeCodeIn),
+    );
+
+    const handOff = async (status: 'opened' | 'copied') => {
+      const ask =
+        recipe?.name ??
+        params.text?.trim().split('\n')[0].slice(0, ASK_MAX) ??
+        undefined;
+      const conversationId = await commands.run('agents.logHandoff', {
+        conversationId: params.conversationId,
+        title: ask,
+        handoff: {
+          target,
+          status,
+          ...(folder ? { folder: folder.name } : {}),
+          ...(ask ? { ask } : {}),
+          prompt,
+          params: {
+            ...(params.issueKey ? { issueKey: params.issueKey } : {}),
+            ...(params.scope ? { scope: params.scope } : {}),
+            ...(params.recipeId ? { recipeId: params.recipeId } : {}),
+            ...(params.text ? { text: params.text } : {}),
+            ...(folder ? { repoId: folder.id } : {}),
+          },
+        },
+      });
+      return { status, conversationId };
+    };
+
+    const url = agentLink(target, {
+      prompt,
+      folder: folder?.path,
+      claudeCodeIn: settings.claudeCodeIn,
+    });
+    const scheme = new URL(url).protocol;
+    if (!AGENT_SCHEMES.includes(scheme)) {
+      await commands.run('app.openExternal', { url });
+      return handOff('opened');
+    }
+    // No app registered for the link: the prompt is still useful.
+    if (!app.getApplicationNameForProtocol(url)) {
+      await commands.run('app.copyText', { text: prompt });
+      await commands.run('app.toast', {
+        message: `${agentLabel(target)} isn’t installed here — prompt copied.`,
+      });
+      return handOff('copied');
+    }
+    await shell.openExternal(url);
+    return handOff('opened');
+  });
+
+  /** An issue's project, from the stored issue. */
+  const projectOf = (key: string) =>
+    queries.issueDetails({ key }).data?.issue.projectKey ?? null;
+
+  /** The project a scope is about, when it's one project's. */
+  const scopeProject = (scope: ConversationScope | undefined) => {
+    if (scope?.kind === 'epic') return projectOf(scope.key);
+    if (scope?.kind === 'issues' && scope.keys.length > 0) {
+      const projects = new Set(scope.keys.map(projectOf));
+      return projects.size === 1 ? [...projects][0] : null;
+    }
+    if (scope?.kind === 'jql') {
+      return (
+        /^project\s*=\s*"?([A-Z][A-Z0-9_]*)"?$/i.exec(scope.jql.trim())?.[1] ??
+        null
+      );
+    }
+    return null;
+  };
+}
+
+/**
+ * The folder to open in: the one picked, else the project's last pick,
+ * else the only linked repository; several possible: the user chooses.
+ */
+function pickFolder(
+  repositories: Repository[],
+  projectRepos: Record<string, string[]>,
+  project: string | null,
+  repoId: string | undefined,
+): Repository | { choose: { id: string; name: string }[] } | null {
+  if (repositories.length === 0) return null;
+  const byId = (id: string) => repositories.find((repo) => repo.id === id);
+  if (repoId) return byId(repoId) ?? null;
+  const last = projectRepos[project ?? ANY_PROJECT] ?? [];
+  const lastRepo = last.length === 1 ? byId(last[0]) : undefined;
+  if (lastRepo) return lastRepo;
+  if (repositories.length === 1) return repositories[0];
+  return {
+    choose: repositories.map((repo) => ({ id: repo.id, name: repo.name })),
+  };
+}
+
+/**
+ * What it's about in a line: the app reads the rest with Relay's tools.
+ * `asked`: the prompt already says what to do, so this only names it.
+ */
+function subjectLine(
+  queries: Queries,
+  issueKey: string | undefined,
+  scope: ConversationScope | undefined,
+  asked: boolean,
+) {
+  if (issueKey) {
+    const summary = queries.issueDetails({ key: issueKey }).data?.issue.summary;
+    const issue = summary ? `${issueKey}: ${summary}` : issueKey;
+    return `${asked ? 'About' : 'Work on'} ${issue}.`;
+  }
+  if (scope?.kind === 'rule') {
+    const name = gatherRuleContext(queries, scope.id)?.rule.name;
+    return `About the rule ${name ? `“${name}” ` : ''}(id ${scope.id}). Read it with rules_get.`;
+  }
+  return scope ? scopeText(scope) : '';
+}
+
+/**
+ * A recipe's ask for an outside app: its prompt, and where the answer goes
+ * in words the user acts on (the app can't save it into Jira by itself).
+ */
+function outsideRequest(recipe: Recipe, issueKey: string | null) {
+  const target = recipe.target;
+  const on = issueKey ? ` of ${issueKey}` : '';
+  const where =
+    target.kind === 'comment'
+      ? `Write it as a comment${issueKey ? ` on ${issueKey}` : ''}, ready to paste.`
+      : target.kind === 'description'
+        ? `Write it as the new description${on}, ready to paste.`
+        : target.kind === 'field' || target.kind === 'namedField'
+          ? `Write it as the field “${target.fieldName}”${on}, ready to paste.`
+          : null;
+  return where ? `${recipe.prompt.trim()}\n\n${where}` : recipe.prompt.trim();
+}
+
+/** Cut to `max` characters, marking the cut. */
+const fit = (text: string, max: number) =>
+  text.length <= max ? text : `${text.slice(0, max - 2)}\n…`;

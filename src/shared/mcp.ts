@@ -4,12 +4,15 @@
 export type McpClientKind =
   | 'claude-code'
   | 'claude-desktop'
+  /** Codex's CLI, IDE extension and the ChatGPT desktop app: one config file. */
+  | 'codex'
   | 'cursor'
   | 'other';
 
 export const MCP_CLIENT_KINDS: { kind: McpClientKind; label: string }[] = [
   { kind: 'claude-code', label: 'Claude Code' },
   { kind: 'claude-desktop', label: 'Claude Desktop' },
+  { kind: 'codex', label: 'Codex / ChatGPT' },
   { kind: 'cursor', label: 'Cursor' },
   { kind: 'other', label: 'Other' },
 ];
@@ -61,7 +64,7 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
   },
   {
     title: 'Comments',
-    tools: ['add_comment', 'edit_comment', 'delete_comment'],
+    tools: ['get_comments', 'add_comment', 'edit_comment', 'delete_comment'],
   },
   {
     title: 'Inbox',
@@ -225,6 +228,15 @@ export function mcpConfigSnippet(input: {
         null,
         2,
       );
+    case 'codex':
+      // ~/.codex/config.toml, shared by the Codex CLI, its IDE extension and
+      // the ChatGPT desktop app. A static header: an app started from the
+      // desktop may not see the shell's environment variables.
+      return [
+        '[mcp_servers.relay]',
+        `url = "${url}"`,
+        `http_headers = { Authorization = "Bearer ${input.token}" }`,
+      ].join('\n');
     default:
       // Cursor's ~/.cursor/mcp.json shape, which most HTTP clients share.
       return JSON.stringify(

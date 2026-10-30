@@ -38,6 +38,8 @@ export interface IssueContext {
 
 /** The model endpoint to call. */
 export interface ModelEndpoint {
+  /** `anthropic`: Claude's API; `openai-compatible`: OpenAI's or any compatible one. */
+  api: 'anthropic' | 'openai-compatible';
   baseUrl: string;
   model: string;
   apiKey?: string;

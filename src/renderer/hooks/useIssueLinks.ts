@@ -6,6 +6,7 @@ import { issueUrl } from '../../shared/jira-connection';
 import { LIST_KEYS, toAccelerator } from '../../shared/keymap';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import type { IssueLinkActions } from '../primitives';
+import { issueAgentEntries } from './useAgentCommands';
 import { issueRecipeEntries } from './useAssistantCommands';
 import { assistantReady, runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
@@ -45,6 +46,8 @@ export interface IssueEntries {
   copyLink: MenuAction;
   /** Ask the Assistant ▸: its recipes, its conversation. */
   askAssistant: MenuAction;
+  /** Open in ▸: an outside AI app, the issue as it is or with a recipe. */
+  openIn: MenuAction;
   /** Notify me when…: a rule for this issue (docs/rules.md). */
   notifyMe: MenuAction;
 }
@@ -134,6 +137,14 @@ export function useIssueEntries() {
           // Its recipes, read when it opens.
           submenu: () => (key ? issueRecipeEntries(key) : []),
         },
+        openIn: {
+          ...entry(
+            'issue.openInAgent',
+            'Open in',
+            (key) => void runCommand('issue.openInAgent', { key }),
+          ),
+          submenu: () => (key ? issueAgentEntries(key) : []),
+        },
         notifyMe: entry(
           'rules.forIssue',
           'Notify me when…',
@@ -163,7 +174,7 @@ export interface IssueMenuParts {
 /**
  * An issue's whole menu: header · fields · (a draft: Publish, Discard) ·
  * Open in tab, Open in browser, Peek · Copy key, Copy link · Ask the
- * Assistant ▸, the same everywhere (a draft or new issue without the
+ * Assistant ▸, Open in ▸, the same everywhere (a draft or new issue without the
  * browser and link entries),
  * then the surface's actions and its last section. A surface changes what an
  * entry does (Inbox's Peek opens its item), never where it is.
@@ -194,8 +205,10 @@ export function issueMenu(
       ? [entries.openInTab, entries.peek]
       : [entries.openInTab, entries.openInBrowser, entries.peek],
     local ? [entries.copyKey] : [entries.copyKey, entries.copyLink],
-    // Only once a model is set up.
-    assistantReady() ? [entries.askAssistant] : [],
+    // Ask the Assistant only once a model is set up; outside apps always.
+    assistantReady()
+      ? [entries.askAssistant, entries.openIn]
+      : [entries.openIn],
     // After the shared block, before the surface's own.
     [entries.notifyMe],
     actions,

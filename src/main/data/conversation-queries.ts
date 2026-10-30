@@ -81,9 +81,11 @@ export function listConversations(
     });
   }
   const last = repo.lastMessages();
+  const handoffs = repo.lastHandoffs();
   const drafts = repo.withWaitingDrafts();
   return list.map((conversation) => {
     const newest = last.get(conversation.id);
+    const handoff = handoffs.get(conversation.id);
     const key = aboutKey(conversation);
     const issue = key ? issues.get(key) : undefined;
     const rule = ruleName(conversation);
@@ -96,6 +98,15 @@ export function listConversations(
       ...(issue ? { issueSummary: issue.summary, issueType: issue.type } : {}),
       ...(rule !== undefined ? { ruleName: rule } : {}),
       ...(newest ? { last: { ...newest, text: shorten(newest.text) } } : {}),
+      ...(handoff && handoff.at >= (newest?.at ?? 0)
+        ? {
+            handoff: {
+              target: handoff.handoff.target,
+              ...(handoff.handoff.ask ? { ask: handoff.handoff.ask } : {}),
+              at: handoff.at,
+            },
+          }
+        : {}),
       hasDraft: drafts.has(conversation.id),
     };
   });

@@ -1,3 +1,4 @@
+import type { AgentSubject } from '../../shared/agents';
 import {
   newChatScope,
   weekApplies,
@@ -36,6 +37,14 @@ export function useNewChatScope() {
 /** Back to My work, this week (a chat started). */
 export function resetNewChatScope() {
   scope.set(DEFAULT_NEW_CHAT);
+}
+
+/** What the new chat is about, for an outside app: its issue, or its scope. */
+export function newChatSubject(): AgentSubject {
+  const { about, week } = scope.get();
+  return about.kind === 'issue'
+    ? { issueKey: about.key }
+    : { scope: newChatScope(about, week && weekApplies(about)) };
 }
 
 /**

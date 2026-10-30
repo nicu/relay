@@ -30,6 +30,7 @@ import activity from './migrations/0028_activity.sql?raw';
 import worklogDrafts from './migrations/0029_worklog_drafts.sql?raw';
 import draftEvidence from './migrations/0030_draft_evidence.sql?raw';
 import dropUnassignedDrafts from './migrations/0031_drop_unassigned_drafts.sql?raw';
+import agentHandoffs from './migrations/0033_agent_handoffs.sql?raw';
 import draftRuns from './migrations/0032_draft_runs.sql?raw';
 
 /**
@@ -85,6 +86,7 @@ const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
   draftEvidence,
   dropUnassignedDrafts,
   draftRuns,
+  agentHandoffs,
 ];
 
 export type Database = DatabaseSync;

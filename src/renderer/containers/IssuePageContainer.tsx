@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { epicTone, epicView, issueTypeKind } from '../../shared/workflow';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useSyncStatus } from '../data/useSyncStatus';
+import { useDefaultAgent } from '../hooks/useAgentCommands';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -109,6 +110,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
     );
   }, [missing, lookup, issueKey]);
 
+  const agent = useDefaultAgent();
   // An epic's page adds New issue.
   const headerFor = (controls?: IssueViewControls) => (
     <IssuePageHeaderPresenter
@@ -157,11 +159,17 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         copyLink: shortcutFor('issue.copyLink'),
         openInTab: shortcutFor('issue.openInTab'),
         openInJira: shortcutFor('issue.openInBrowser'),
+        openInAgent: shortcutFor('issue.openInAgent'),
       }}
       onTogglePin={() =>
         void runCommand('tabs.setPinned', { key: issueKey, pinned: !pinned })
       }
       onCopyLink={() => void runCommand('issue.copyLink', { key: issueKey })}
+      openInAgent={{
+        label: `Open in ${agent.label}`,
+        icon: agent.icon,
+        onOpen: () => void runCommand('issue.openInAgent', { key: issueKey }),
+      }}
       onOpenInTab={preview ? openInTab : undefined}
       onOpenInJira={() =>
         void runCommand('issue.openInBrowser', { key: issueKey })

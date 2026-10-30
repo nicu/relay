@@ -9,6 +9,7 @@ import {
   IssueTypeIcon,
   Pressable,
   Text,
+  type IconName,
   type IssueLinkActions,
   ToolButton,
 } from '../primitives';
@@ -47,6 +48,7 @@ interface IssuePageHeaderPresenterProps {
     copyLink?: string;
     openInTab?: string;
     openInJira?: string;
+    openInAgent?: string;
   };
   onTogglePin: () => void;
   /** Log time on the issue (an epic's page has none). */
@@ -54,6 +56,8 @@ interface IssuePageHeaderPresenterProps {
   /** Attach files from disk. */
   onAttach?: () => void;
   onCopyLink: () => void;
+  /** Open in the default outside AI app ("Open in Claude Code"). */
+  openInAgent: { label: string; icon: IconName; onOpen: () => void };
   /** A preview's page: keep it in a tab. */
   onOpenInTab?: () => void;
   onOpenInJira: () => void;
@@ -64,7 +68,7 @@ interface IssuePageHeaderPresenterProps {
 }
 
 /**
- * `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ◷ ▷ 🔗 | ↗ ⧉` atop an
+ * `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ◷ ▷ ✦ 🔗 | ↗ ⧉` atop an
  * issue's page; a draft's starts with `🗑 [Publish] |`; an epic's adds
  * `| + New issue` (its Display, sort and
  * layout switch are in its filter bar, by the list). The key's menu has
@@ -85,6 +89,7 @@ export function IssuePageHeaderPresenter({
   onLogTime,
   onAttach,
   onCopyLink,
+  openInAgent,
   onOpenInTab,
   onOpenInJira,
   controls,
@@ -143,6 +148,13 @@ export function IssuePageHeaderPresenter({
               disabled
             />
           )}
+          <ToolButton
+            size="header"
+            icon={openInAgent.icon}
+            label={openInAgent.label}
+            shortcut={shortcuts.openInAgent}
+            onClick={openInAgent.onOpen}
+          />
           <ToolButton
             size="header"
             icon="link"

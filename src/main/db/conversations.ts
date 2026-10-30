@@ -6,6 +6,7 @@
 
 import type {
   Conversation,
+  AgentHandoff,
   ConversationMessage,
 } from '../../shared/conversations';
 import type { DraftBasis, TurnTiming } from '../../shared/assistant';
@@ -36,6 +37,8 @@ export interface ConversationsRepository {
   saveMessage(message: ConversationMessage): void;
   /** Deletes one message (a repository question retried). */
   removeMessage(id: string): void;
+  /** Each conversation's newest handoff to an outside app. */
+  lastHandoffs(): Map<string, { handoff: AgentHandoff; at: number }>;
   /** Each conversation's newest user or assistant message. */
   lastMessages(): Map<
     string,
@@ -95,6 +98,7 @@ interface MessageRow {
   reason: string | null;
   repo_question: string | null;
   rule: string | null;
+  handoff: string | null;
   created_at: number;
 }
 
@@ -150,6 +154,8 @@ function toMessage(row: MessageRow): ConversationMessage {
   if (question) message.repoQuestion = question;
   const rule = optional<ConversationMessage['rule']>(row.rule);
   if (rule) message.rule = rule;
+  const handoff = optional<ConversationMessage['handoff']>(row.handoff);
+  if (handoff) message.handoff = handoff;
   return message;
 }
 
@@ -193,14 +199,24 @@ export function createConversationsRepository(
   const insertMessage = db.prepare(
     `INSERT OR REPLACE INTO conversation_messages
        (id, conversation_id, seq, role, text, recipe_id, draft, basis, steps,
-        tool, error, reason, repo_question, rule, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        tool, error, reason, repo_question, rule, handoff, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const updateMessage = db.prepare(
     `UPDATE conversation_messages SET
        role = ?, text = ?, recipe_id = ?, draft = ?, basis = ?, steps = ?,
-       tool = ?, error = ?, reason = ?, repo_question = ?, rule = ?
+       tool = ?, error = ?, reason = ?, repo_question = ?, rule = ?,
+       handoff = ?
      WHERE id = ?`,
+  );
+  const selectHandoffs = db.prepare(
+    `SELECT m.conversation_id, m.handoff, m.created_at
+       FROM conversation_messages m
+       JOIN (SELECT conversation_id, MAX(seq) AS seq
+               FROM conversation_messages
+              WHERE handoff IS NOT NULL
+              GROUP BY conversation_id) last
+         ON last.conversation_id = m.conversation_id AND last.seq = m.seq`,
   );
   const selectLast = db.prepare(
     `SELECT m.conversation_id, m.role, m.text, m.created_at
@@ -245,6 +261,7 @@ export function createConversationsRepository(
       message.reason ?? null,
       stringify(message.repoQuestion),
       stringify(message.rule),
+      stringify(message.handoff),
       message.createdAt,
     );
 
@@ -304,11 +321,27 @@ export function createConversationsRepository(
         m.reason ?? null,
         stringify(m.repoQuestion),
         stringify(m.rule),
+        stringify(m.handoff),
         m.id,
       );
     },
     removeMessage: (id) => {
       deleteMessage.run(id);
+    },
+    lastHandoffs: () => {
+      const rows = selectHandoffs.all() as unknown as {
+        conversation_id: string;
+        handoff: string;
+        created_at: number;
+      }[];
+      return new Map(
+        rows.flatMap((row) => {
+          const handoff = optional<AgentHandoff>(row.handoff);
+          return handoff
+            ? [[row.conversation_id, { handoff, at: row.created_at }] as const]
+            : [];
+        }),
+      );
     },
     lastMessages: () => {
       const rows = selectLast.all() as unknown as {

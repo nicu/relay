@@ -59,9 +59,10 @@ Read [docs/mcp-server.md](docs/mcp-server.md) before touching MCP tools, its tra
 
 ## Assistant: drafts from the issue and its code
 
-- Main runs a model (OpenAI-compatible, local by default) in a utility process with read-only, repo-confined code tools; drafts reach Jira only when the user posts them.
+- Main runs a model (local OpenAI-compatible, or Claude / OpenAI with the user's API key) in a utility process with read-only, repo-confined code tools; drafts reach Jira only when the user posts them.
+- Any chat's subject can instead open in an outside AI app (Claude Code, Claude, Codex / ChatGPT, ChatGPT web) with a short prompt prefilled, reading the rest through Relay's MCP tools: `agents.open`.
 
-Read [docs/assistant.md](docs/assistant.md) before touching the Assistant, its worker or code tools, the Model settings, linked repositories, or the suggestion card.
+Read [docs/assistant.md](docs/assistant.md) before touching the Assistant, its worker or code tools, the Model settings, linked repositories, or the suggestion card, and [docs/open-in-apps.md](docs/open-in-apps.md) before touching Open in…, its links or the composer's Send menu.
 
 ## Updates: a public releases repository
 

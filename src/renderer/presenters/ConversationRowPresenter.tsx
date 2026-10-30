@@ -18,7 +18,8 @@ interface ConversationRowPresenterProps {
  * link: the row opens the chat) and title, its
  * age, then the last thing said. Its state leads the age
  * (`ChatStatePresenter`): the writing dots while it answers, a violet dot
- * and a bold title while it needs you; the icon stays the type.
+ * and a bold title while it needs you; the icon stays the type. When the
+ * last thing went to an outside app, `↗` and that app say so.
  */
 export function ConversationRowPresenter({
   view,
@@ -62,6 +63,9 @@ export function ConversationRowPresenter({
       end={
         <span className={styles.end}>
           {view.state && <ChatStatePresenter state={view.state} />}
+          {view.external && (
+            <ToneIcon name="arrow-up-right" tone="faint" size="row" />
+          )}
           <Text variant="entryAge">{view.age}</Text>
         </span>
       }

@@ -1,5 +1,11 @@
 import type { ReactNode } from 'react';
-import { Button, Composer, Text } from '../primitives';
+import {
+  Button,
+  Composer,
+  MenuButton,
+  Text,
+  type MenuPoint,
+} from '../primitives';
 
 interface ConversationComposerPresenterProps {
   /** The editor (a `RichTextEditor`, composer variant). */
@@ -15,11 +21,17 @@ interface ConversationComposerPresenterProps {
   chips?: ReactNode;
   /** What the box's keys do (`/ recipes · @ people · # issues`), after the chips. */
   hint?: string;
+  /**
+   * Where Ask sends: `app` names an outside AI app ("Claude Code"), none
+   * for Relay's Assistant; its ⌄ picks another.
+   */
+  sendTo: { app?: string; menuOpen: boolean; onMenu: (at: MenuPoint) => void };
 }
 
 /**
  * The Assistant's ask box, the same wherever the chat sits: the editor,
- * then its row (chips, the keys' hint, Ask). While the Assistant writes,
+ * then its row (chips, the keys' hint, Ask and its ⌄ for where Ask sends:
+ * the Assistant or an outside AI app). While the Assistant writes,
  * its Ask button is `Stop · Esc` (reference/assistant-current §2). Where
  * it sits (a dock line, padding) is its layout's.
  */
@@ -31,6 +43,7 @@ export function ConversationComposerPresenter({
   onStop,
   chips,
   hint,
+  sendTo,
 }: ConversationComposerPresenterProps) {
   return (
     <Composer
@@ -54,15 +67,24 @@ export function ConversationComposerPresenter({
             Stop
           </Button>
         ) : (
-          <Button
-            size="xs"
-            variant="primary"
-            shortcut={shortcut}
-            disabled={empty}
-            onClick={onAsk}
-          >
-            Ask
-          </Button>
+          <>
+            <Button
+              size="xs"
+              variant="primary"
+              lead={sendTo.app ? 'arrow-up-right' : undefined}
+              shortcut={shortcut}
+              disabled={empty}
+              onClick={onAsk}
+            >
+              {sendTo.app ? `Ask ${sendTo.app}` : 'Ask'}
+            </Button>
+            <MenuButton
+              icon="chevron-down"
+              label="Send to"
+              expanded={sendTo.menuOpen}
+              onMenu={sendTo.onMenu}
+            />
+          </>
         )
       }
     />

@@ -2,17 +2,59 @@
 // issue, then drafts something for the user to review (docs/assistant.md).
 // Shared by main (runs it) and the renderer (starts it, shows the draft).
 
-/** Where the model runs. `openai-compatible`: any server with that API, local or remote. */
-export type AssistantProvider = 'off' | 'openai-compatible';
+/**
+ * Where the model runs. `openai-compatible`: any server with that API, local
+ * or remote. `anthropic`: Claude with an API key. `openai`: OpenAI (GPT,
+ * Codex models) with an API key.
+ */
+export type AssistantProvider =
+  | 'off'
+  | 'openai-compatible'
+  | 'anthropic'
+  | 'openai';
+
+export const ASSISTANT_PROVIDERS: AssistantProvider[] = [
+  'off',
+  'anthropic',
+  'openai',
+  'openai-compatible',
+];
 
 /** The model settings (preference `assistant`); an API key, if any, is in the keychain. */
 export interface AssistantSettings {
   provider: AssistantProvider;
-  /** The endpoint's base URL, usually ending in `/v1`. */
+  /** The endpoint's base URL, usually ending in `/v1`; `openai-compatible` only. */
   baseUrl: string;
   /** The model's name at that endpoint. */
   model: string;
 }
+
+/** The providers whose endpoint is fixed: the base URL setting is theirs only. */
+const PROVIDER_URLS: Partial<Record<AssistantProvider, string>> = {
+  anthropic: 'https://api.anthropic.com',
+  openai: 'https://api.openai.com/v1',
+};
+
+/** The endpoint the provider calls: its own, or the one set for a compatible server. */
+export const providerBaseUrl = (settings: AssistantSettings) =>
+  PROVIDER_URLS[settings.provider] ?? settings.baseUrl;
+
+/** Whether the provider's endpoint is fixed (Claude, OpenAI). */
+export const fixedEndpoint = (provider: AssistantProvider) =>
+  PROVIDER_URLS[provider] !== undefined;
+
+/** Who runs the model, in a sentence: "Anthropic", "OpenAI", "the endpoint". */
+export const providerCompany = (provider: AssistantProvider) =>
+  provider === 'anthropic'
+    ? 'Anthropic'
+    : provider === 'openai'
+      ? 'OpenAI'
+      : 'the endpoint';
+
+/** The model a provider starts with when it's picked. */
+export const DEFAULT_PROVIDER_MODEL: Partial<
+  Record<AssistantProvider, string>
+> = { anthropic: 'claude-opus-5-5' };
 
 export const DEFAULT_ASSISTANT: AssistantSettings = {
   provider: 'off',

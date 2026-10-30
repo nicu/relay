@@ -200,7 +200,7 @@ export function fieldRequest(
 export const FINISH_NOW =
   'Stop reading. Write the answer now, in the format asked for, from what you have.';
 
-function scopeText(scope: ConversationScope | undefined) {
+export function scopeText(scope: ConversationScope | undefined) {
   const text = scopeWhat(scope);
   return scope && 'since' in scope && scope.since === 'week'
     ? `${text}\nOnly what was updated since the week began (JQL: updated >= startOfWeek()).`

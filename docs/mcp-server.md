@@ -1,12 +1,12 @@
 # MCP server
 
-The app exposes its data and actions to LLM apps (Claude Code, Claude Desktop, Cursor, ...) as a Model Context Protocol server hosted in the main process. The MCP server is **another client of the data layer and the command bus**, beside the renderer: it reads local SQLite, works offline, and changes data only through the same mutations and main-host commands the UI uses. Read [data-layer.md](data-layer.md) and [commands.md](commands.md) first.
+The app exposes its data and actions to LLM apps (Claude Code, Claude Desktop, Codex and the ChatGPT desktop app, Cursor, ...) as a Model Context Protocol server hosted in the main process. The MCP server is **another client of the data layer and the command bus**, beside the renderer: it reads local SQLite, works offline, and changes data only through the same mutations and main-host commands the UI uses. Read [data-layer.md](data-layer.md) and [commands.md](commands.md) first.
 
 ## Topology
 
 ```
- Claude Code / Cursor ──HTTP──► 127.0.0.1:<port>/mcp ─┐
- Claude Desktop ──stdio──► mcp-bridge ──HTTP──────────┤
+ Claude Code / Codex / Cursor ──HTTP──► 127.0.0.1:<port>/mcp ─┐
+ Claude Desktop ──stdio──► mcp-bridge ──HTTP──────────────────┤
                                                       ▼
  main process   mcp/        transport, auth, clients, approvals, tools
                   │ by name
@@ -26,7 +26,7 @@ The app exposes its data and actions to LLM apps (Claude Code, Claude Desktop, C
 
 ## Clients and security
 
-- **One token per client.** Settings › MCP & integrations › **Add client** picks Claude Code, Claude Desktop, Cursor or Other. The pick decides the config snippet and is the client's label, which can be renamed.
+- **One token per client.** Settings › MCP & integrations › **Add client** picks Claude Code, Claude Desktop, Codex / ChatGPT, Cursor or Other. The pick decides the config snippet and is the client's label, which can be renamed.
   - Main generates 32 random bytes per client and keeps them in the OS credential store; SQLite holds only the client row (id, kind, label, created, last used, and the `clientInfo` name and version it reported).
   - A token leaves main only as the result of an explicit user action (`mcp.copyConfig`, `mcp.revealToken`).
   - Each client can be revoked or have its token regenerated on its own.
@@ -73,6 +73,7 @@ Jira writes run the same mutations as the app (docs/data-layer.md › Outbox): t
 | `search_issues`                                                                                                                                             | read       | query `searchIssues`                                                | full text and operators, local; `match` excerpt for description, comment or field hits                                                                                                                                                                                                                       |
 | `jql_search`                                                                                                                                                | read       | command `issues.jqlSearch`                                          | only when `mcpAllowJql` is on; online only; results are stored; offline error suggests `search_issues`                                                                                                                                                                                                       |
 | `get_issue`                                                                                                                                                 | read       | query `issueDetails`                                                | fields, description, comments, recent activity with levels                                                                                                                                                                                                                                                   |
+| `get_comments`                                                                                                                                              | read       | query `issueDetails`                                                | the newest comments (`limit`, 5 by default, at most 50), oldest of them first, with `total`; fetched on first read like `get_issue`                                                                                                                                                                          |
 | `get_inbox`                                                                                                                                                 | read       | query `inbox`                                                       | items, snoozed, cleared today                                                                                                                                                                                                                                                                                |
 | `get_worklogs`                                                                                                                                              | read       | query `worklogs`                                                    | one week                                                                                                                                                                                                                                                                                                     |
 | `get_notifications`                                                                                                                                         | read       | query `notifications`                                               |                                                                                                                                                                                                                                                                                                              |
@@ -119,6 +120,8 @@ Settings › MCP & integrations:
   - Claude Code: `claude mcp add --transport http relay http://127.0.0.1:<port>/mcp --header "Authorization: Bearer <token>"`
   - Cursor and other HTTP clients: `{ "url": "http://127.0.0.1:<port>/mcp", "headers": { "Authorization": "Bearer <token>" } }`
   - Claude Desktop: a `command` entry running the bridge with the token in its env.
+  - Codex / ChatGPT: the `~/.codex/config.toml` entry the Codex CLI, its IDE extension and the ChatGPT desktop app share: `[mcp_servers.relay]` with `url = "http://127.0.0.1:<port>/mcp"` and `http_headers = { Authorization = "Bearer <token>" }`. A static header rather than `bearer_token_env_var`: an app started from the desktop may not see the shell's environment.
+  - ChatGPT's own chats (web, and the desktop app's chat outside Codex) reach only public HTTPS servers with OAuth or no auth, so they can't use Relay's local server; Settings says so under Clients.
 
 ## Checking it
 

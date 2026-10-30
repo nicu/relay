@@ -1,0 +1,50 @@
+# Open in…: outside AI apps
+
+Any Assistant subject (an issue, an epic, a project or other scope, a rule, or nothing for a general chat) can start a conversation in an outside AI app instead of Relay's own Assistant. A short prompt and the subject's repository go into a link; the app opens with the prompt written and **never sent**: the user reads it and sends it there. It works without a model set up: none of it is behind `needsAssistant`.
+
+## Targets
+
+`src/shared/agents.ts` holds each app's link and how much prompt it takes. Links were checked against the apps' docs in 2026-10.
+
+| Target                                                                                   | Link                                                | Folder                                      | Prompt at most |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------- | -------------- |
+| Claude Code (Claude Desktop's Code tab, the default)                                     | `claude://code/new?q=…&folder=…`                    | the repository (Desktop asks to confirm it) | 14,000         |
+| Claude Code (a terminal: Settings › MCP & integrations › Open in › Claude Code opens in) | `claude-cli://open?q=…&cwd=…`                       | the repository                              | 5,000          |
+| Claude (a Claude Desktop chat)                                                           | `claude://claude.ai/new?q=…`                        | none                                        | 14,000         |
+| Codex / ChatGPT (the ChatGPT desktop app's Codex, or the Codex app)                      | `codex://new?prompt=…&path=…`                       | the repository                              | 12,000         |
+| ChatGPT (web)                                                                            | `https://chatgpt.com/?q=…` (undocumented by OpenAI) | none                                        | 6,000          |
+
+The terminal link works once Claude Code has run interactively on that computer (it registers the handler then).
+
+## Main: `agents.open`
+
+`src/main/features/agents.ts` (`registerAgents`) handles `agents.open { target, issueKey?, scope?, recipeId?, text?, repoId? }`:
+
+- **A short prompt, always.** The app reads Jira itself with Relay's MCP tools, so the prompt only says what to do and about what. Nothing checks that the app is connected or that the tools are on: if it can't reach them, the user sees it there.
+- **The subject, in a line.** An issue: `Work on APP-9: its title.` (`About …` after an ask). A scope: what it is and how to find it (`scopeText`, which names the tools). A rule: its name and id, to read with `rules_get`. Nothing: only the ask.
+- **The ask.** A recipe's prompt, ending with where the answer goes in words the user acts on ("Write it as a comment on ONE-12, ready to paste"), then the user's words.
+- **The last line** tells the app to use Relay's MCP tools, by name (`USE_TOOLS`): `get_issue`, `get_comments` for an ask about the latest comments, the searches.
+- **The cap.** Each target's limit is a hard cap, for a long ask or recipe: anything over is cut.
+- **The folder**, for targets that open one: the `repoId` given, else the project's last pick (`projectRepos`, `*` for a scope without one project), else the only linked repository. With several and no pick the command answers `needsRepo` with them; the window asks (`useOpenInAgent`) and runs it again, and the pick becomes the project's.
+- **Opening.** `claude:`, `claude-cli:` and `codex:` links go to `shell.openExternal` only from here (`AGENT_SCHEMES`); `app.openExternal`'s own check stays https, http and mailto. https links (ChatGPT) go through `app.openExternal`. When the system has no app for the link (`app.getApplicationNameForProtocol`), the prompt is copied and a toast says the app isn't installed.
+
+## The external turn in the chat
+
+Every handoff leaves an external turn where it came from, whichever way it started: `agents.open` runs `agents.logHandoff`, which adds a `system` message with a `handoff` (`AgentHandoff` in `shared/conversations.ts`, column `handoff`). It records what went (the app, the repository, a short ask, the prompt, and the params) and whether it `opened` or was `copied`; never what became of it, since Relay can't see the other app. Like every `system` message it is never replayed to the model.
+
+- **Which chat:** the one it left from, else the issue's latest, else a new chat for the subject, so a handoff from an issue menu stays with the issue. A chat started this way shows in History like any other.
+- **The turn** (`ConversationHandoffContainer`, `ChatBubble`'s `external`): what was asked in an outlined bubble, since no answer follows here, under the app and repository (`Claude Code · relay ↗`, or `Prompt copied for Claude Code`), then `time · Open again · Copy prompt · Show prompt`. Open again runs the same params in the same chat and adds another.
+- **History** (`ConversationSummary.handoff`): when the last thing in a chat went outside, its row on the Assistant page says `Claude Code: Release notes` with a `↗`; the side panel's History shows the `↗`.
+- `agents.*` isn't behind `needsAssistant`, so a handoff is kept without a model; it shows once the Assistant does.
+
+## Where it shows
+
+- **Issue menus**, every surface: Open in ▸ after Ask the Assistant ▸ (it shows without a model too). Each app opens a submenu: the issue as it is, then the issue quick actions and More recipes (`issueAgentEntries`).
+- **Commands**: `issue.openInAgent` (the default app, preference `agentDefault`; ⇧⌘J), and `issue.openInClaudeCode`, `issue.openInClaude`, `issue.openInCodex`, `issue.openInChatGPT`, each with a ⌘K row per issue. The window handles them (`useAgentCommands`, mounted in `WindowFrameContainer`).
+- **⌘K, a chat shown**: Open This Chat in Claude Code, and each other app (`assistant.openChatInAgent`, one command with an entry per app; handled by the composer, which knows the chat's subject). It sends the subject alone, not what's written in the box.
+- **Headers**: Open in <default app> in an issue's side panel (`useIssueTools`) and on the issue and epic pages (`IssuePageHeaderPresenter`).
+- **The composer**, in every Assistant chat: Ask has a ⌄ to send to Relay's Assistant or an outside app (preference `composerSendTo`); Ask then reads "Ask Claude Code". What's written goes with the chat's subject (its issue or scope, a rule's, or a new chat's # pick), and the chat gets the external turn above, with no answer after it. Recipes follow the same pick: the chat's `/` menu, its ⌘K recipes and its starter cards open there too (`useChatRecipes`; the menu's heading names the app), and so do a rule chat's starter questions. Ask the Assistant ▸ on an issue menu stays Relay's own.
+
+## Settings
+
+MCP & integrations › Open in: **Default app** (`agentDefault`, Claude Code first) and **Claude Code opens in** (`claudeCodeIn`: Claude Desktop or Terminal).

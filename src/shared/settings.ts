@@ -4,7 +4,14 @@
 // only through `settings.set`.
 
 import {
+  AGENT_TARGETS,
+  isAgentTarget,
+  type AgentTarget,
+  type ClaudeCodeIn,
+} from './agents';
+import {
   ANY_PROJECT,
+  ASSISTANT_PROVIDERS,
   DEFAULT_ASSISTANT,
   folderName,
   repositoriesFromRepoMap,
@@ -155,6 +162,13 @@ export interface Preferences {
    * name: listed off, so a tool added later starts on. The Assistant ignores it.
    */
   mcpDisabledTools: string[];
+  // Open in… (docs/open-in-apps.md)
+  /** The outside app Open in… uses by default (its shortcut, the header button). */
+  agentDefault: AgentTarget;
+  /** Claude Code opens in Claude Desktop's Code tab or in a terminal. */
+  claudeCodeIn: ClaudeCodeIn;
+  /** Where the Assistant composer's Send goes, as last picked. */
+  composerSendTo: AgentTarget | 'assistant';
   // Assistant (docs/assistant.md); an API key is in the keychain, not here.
   assistant: AssistantSettings;
   /** Linked repositories (docs/assistant.md › Repositories). */
@@ -263,6 +277,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   mcpAskBeforeWrite: true,
   mcpAllowJql: false,
   mcpDisabledTools: [],
+  agentDefault: 'claude-code',
+  claudeCodeIn: 'desktop',
+  composerSendTo: 'assistant',
   assistant: DEFAULT_ASSISTANT,
   repositories: [],
   commitEmails: '',
@@ -306,7 +323,7 @@ function assistant(value: unknown): AssistantSettings {
   const v = (value ?? {}) as Partial<Record<keyof AssistantSettings, unknown>>;
   const d = DEFAULT_ASSISTANT;
   return {
-    provider: oneOf(v.provider, ['off', 'openai-compatible'], d.provider),
+    provider: oneOf(v.provider, ASSISTANT_PROVIDERS, d.provider),
     baseUrl:
       typeof v.baseUrl === 'string' && v.baseUrl.trim()
         ? v.baseUrl.trim()
@@ -558,6 +575,18 @@ export function normalizePreferences(value: unknown): Preferences {
           ),
         ]
       : d.mcpDisabledTools,
+    agentDefault: isAgentTarget(v.agentDefault)
+      ? v.agentDefault
+      : d.agentDefault,
+    claudeCodeIn: oneOf(
+      v.claudeCodeIn,
+      ['desktop', 'terminal'],
+      d.claudeCodeIn,
+    ),
+    composerSendTo:
+      v.composerSendTo === 'assistant' || isAgentTarget(v.composerSendTo)
+        ? v.composerSendTo
+        : d.composerSendTo,
     assistant: assistant(v.assistant),
     // Earlier versions stored `repos` (one folder per project) instead.
     repositories: repositories(
@@ -1501,7 +1530,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Provider',
             paletteLabel: 'Assistant provider',
             description:
-              'Any server with an OpenAI-compatible API, on this computer or remote. Off turns the Assistant off.',
+              'Claude or OpenAI (GPT, Codex) with your API key, or any server with an OpenAI-compatible API, on this computer or remote. Off turns the Assistant off.',
             control: { type: 'assistant', part: 'provider' },
           },
         ],
@@ -1603,7 +1632,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Local MCP server',
             paletteLabel: 'MCP server',
             description:
-              'Agents like Claude Code and Claude Desktop can read issues, triage Inbox and work with rules.',
+              'Agents like Claude Code, Claude Desktop, Codex and ChatGPT can read issues, triage Inbox and work with rules.',
             control: {
               type: 'segmented',
               pref: 'mcpMode',
@@ -1652,7 +1681,7 @@ export const SETTINGS: SettingsSection[] = [
             label: 'Clients',
             paletteLabel: 'MCP clients',
             description:
-              'Each client gets its own token; remove one to cut it off.',
+              'Each client gets its own token; remove one to cut it off. ChatGPT’s chats can’t reach a server on this computer; its desktop app uses Relay through Codex.',
             control: { type: 'mcp-clients' },
           },
         ],
@@ -1667,6 +1696,41 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'What clients may call. A tool ticked off isn’t listed to any client; Relay’s Assistant keeps all of them.',
             control: { type: 'mcp-tools' },
+          },
+        ],
+      },
+      {
+        title: 'Open in',
+        rows: [
+          {
+            id: 'integrations.agentDefault',
+            label: 'Default app',
+            paletteLabel: 'Open in: default app',
+            description:
+              'Where Open in…’s shortcut and the issue header’s button start a conversation.',
+            control: {
+              type: 'select',
+              pref: 'agentDefault',
+              options: AGENT_TARGETS.map((info) => ({
+                label: info.label,
+                value: info.target,
+              })),
+            },
+          },
+          {
+            id: 'integrations.claudeCodeIn',
+            label: 'Claude Code opens in',
+            paletteLabel: 'Open in: Claude Code opens in',
+            description:
+              'Claude Desktop’s Code tab, or a terminal running the claude command.',
+            control: {
+              type: 'segmented',
+              pref: 'claudeCodeIn',
+              options: [
+                { label: 'Claude Desktop', value: 'desktop' },
+                { label: 'Terminal', value: 'terminal' },
+              ],
+            },
           },
         ],
       },

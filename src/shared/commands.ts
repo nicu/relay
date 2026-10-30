@@ -14,7 +14,8 @@ import type {
   TurnOrigin,
 } from './assistant';
 import type { FieldTarget } from './field-suggestions';
-import type { ConversationScope } from './conversations';
+import { AGENT_TARGETS, type AgentTarget } from './agents';
+import type { AgentHandoff, ConversationScope } from './conversations';
 import type { RecipesImportPreview } from './recipes';
 import type { RichFieldId } from './rich-fields';
 import type { IssueStatus, MoveAsks } from './data/models';
@@ -316,6 +317,47 @@ export interface CommandMap {
   'issue.runRecipe': Spec<{ key: string; recipeId: string }>;
   /** The issue's recipes as a menu (and a new conversation); the pick runs. */
   'issue.askAssistant': Spec<{ key: string }>;
+  // Open in… (docs/open-in-apps.md)
+  /**
+   * Starts a conversation in an outside AI app with a chat's subject (an
+   * issue, a scope, or nothing), a recipe or the user's words, in the
+   * subject's repository. `needsRepo`: several repositories fit, pick one.
+   */
+  'agents.open': Spec<
+    {
+      target: AgentTarget;
+      issueKey?: string;
+      scope?: ConversationScope;
+      recipeId?: string;
+      text?: string;
+      repoId?: string;
+      /** The chat it goes from; none: the issue's latest, or a new one. */
+      conversationId?: string;
+    },
+    | { status: 'opened' | 'copied'; conversationId?: string }
+    | { status: 'needsRepo'; repos: { id: string; name: string }[] }
+  >;
+  /**
+   * Notes a handoff in the subject's chat (a `system` message), making the
+   * chat when it has none; its id. Not behind `needsAssistant`.
+   */
+  'agents.logHandoff': Spec<
+    { conversationId?: string; title?: string; handoff: AgentHandoff },
+    string
+  >;
+  /**
+   * The issue in the default outside app (preference `agentDefault`), or in
+   * `target`; with a recipe's ask when `recipeId` is given.
+   */
+  'issue.openInAgent': Spec<{
+    key: string;
+    target?: AgentTarget;
+    recipeId?: string;
+  }>;
+  'issue.openInClaudeCode': Spec<{ key: string }>;
+  'issue.openInClaude': Spec<{ key: string }>;
+  'issue.openInCodex': Spec<{ key: string }>;
+  'issue.openInChatGPT': Spec<{ key: string }>;
   /**
    * The shown conversation (an issue's Assistant tab, the Assistant page's
    * panel): applies its newest waiting draft (Post as comment, Save to
@@ -376,6 +418,8 @@ export interface CommandMap {
    * ask again (its Edit); without an id, the newest question.
    */
   'assistant.editQuestion': Spec<{ messageId?: string } | undefined>;
+  /** The shown chat's subject, in an outside AI app (`agents.open`). */
+  'assistant.openChatInAgent': Spec<{ target: AgentTarget }>;
   /**
    * ✦ Generate on an issue's field: asks the Assistant for the field's text (the
    * first recipe whose target is that field, else a plain request); the
@@ -1470,6 +1514,58 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai recipe draft',
     },
   },
+  'agents.open': { host: 'main', title: 'Open in Another App' },
+  'agents.logHandoff': { host: 'main', title: 'Note a Handoff' },
+  'issue.openInAgent': {
+    host: 'window',
+    title: 'Open in Default App',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Open {key} in your default AI app',
+      keywords: 'claude codex chatgpt ai agent deeplink',
+    },
+  },
+  'issue.openInClaudeCode': {
+    host: 'window',
+    title: 'Open in Claude Code',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Open {key} in Claude Code',
+      keywords: 'claude code ai agent',
+    },
+  },
+  'issue.openInClaude': {
+    host: 'window',
+    title: 'Open in Claude',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Open {key} in Claude',
+      keywords: 'claude desktop ai chat',
+    },
+  },
+  'issue.openInCodex': {
+    host: 'window',
+    title: 'Open in Codex / ChatGPT',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Open {key} in Codex / ChatGPT',
+      keywords: 'codex chatgpt openai ai agent',
+    },
+  },
+  'issue.openInChatGPT': {
+    host: 'window',
+    title: 'Open in ChatGPT (web)',
+    palette: {
+      appliesTo: 'issue',
+      single: true,
+      title: 'Open {key} in ChatGPT on the web',
+      keywords: 'chatgpt openai ai chat web',
+    },
+  },
   'assistant.applyShownDraft': {
     host: 'window',
     title: 'Apply Draft',
@@ -1622,6 +1718,18 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       section: 'assistant',
       title: 'Run a Recipe in This Chat…',
       keywords: 'assistant ai recipe quick action prompt',
+    },
+  },
+  'assistant.openChatInAgent': {
+    host: 'window',
+    title: 'Open This Chat in Another App',
+    palette: {
+      section: 'assistant',
+      keywords: 'claude codex chatgpt ai agent deeplink',
+      entries: AGENT_TARGETS.map((info) => ({
+        title: `Open This Chat in ${info.label}`,
+        params: { target: info.target },
+      })),
     },
   },
   'assistant.editQuestion': {

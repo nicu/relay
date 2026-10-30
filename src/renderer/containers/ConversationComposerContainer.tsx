@@ -1,5 +1,11 @@
 import { keyInText } from '../../shared/new-issue';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AGENT_TARGETS,
+  agentLabel,
+  type AgentSubject,
+  type AgentTarget,
+} from '../../shared/agents';
 import type { Issue } from '../../shared/data/models';
 import { bindingLabel } from '../../shared/keymap';
 import { markdownAdf } from '../../shared/markdown-adf';
@@ -17,11 +23,16 @@ import {
   runCommand,
   useCommandHandler,
 } from '../hooks/useCommands';
+import { useOpenInAgent } from '../hooks/useOpenInAgent';
 import { useComposerDraft } from '../hooks/useComposerDraft';
 import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
 import { useIssueCandidates } from '../hooks/useIssueCandidates';
 import { useMentions } from '../hooks/useMentions';
-import { startNewChat, useNewChatScope } from '../hooks/useNewChatScope';
+import {
+  newChatSubject,
+  startNewChat,
+  useNewChatScope,
+} from '../hooks/useNewChatScope';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { ConversationComposerPresenter } from '../presenters/ConversationComposerPresenter';
@@ -30,6 +41,7 @@ import {
   RichTextEditor,
   ScopeChip,
   Text,
+  type MenuPoint,
   type RichTextEditorHandle,
 } from '../primitives';
 import type { NewChatAbout } from '../view/assistantPageShape';
@@ -53,7 +65,10 @@ const HINT = '/ recipes · @ people · # issues';
  * work's, or any stored one by search): its key written in the question,
  * or, in a new chat, what the chat is about (its `ScopeChip` in the row,
  * and `Uses linked repositories when needed`). While a turn is in progress
- * its Ask is `Stop · Esc` (`assistant.stop`). Handles
+ * its Ask is `Stop · Esc` (`assistant.stop`). Ask's ⌄ sends to an outside
+ * AI app instead (preference `composerSendTo`): what's written and the
+ * chat's subject go there through `agents.open`, and nothing is added to
+ * the chat (docs/open-in-apps.md). Handles
  * `assistant.editQuestion`: a question's words back in the box. What's
  * typed is kept per conversation while it's shown.
  */
@@ -72,7 +87,8 @@ export function ConversationComposerContainer({
   useEffect(() => {
     void runCommand('assistant.warmUp', undefined);
   }, []);
-  const hasRepos = (useStore('app.preferences')?.repositories.length ?? 0) > 0;
+  const prefs = useStore('app.preferences');
+  const hasRepos = (prefs?.repositories.length ?? 0) > 0;
   const openMenu = useContextMenu();
   const candidates = useIssueCandidates();
   const mentions = useMentions();
@@ -106,10 +122,60 @@ export function ConversationComposerContainer({
   const started = (made: string | undefined) => {
     if (made) onStarted?.(made);
   };
+  // Where Ask sends: the Assistant, or an outside app with the chat's
+  // subject (docs/open-in-apps.md).
+  const sendTo = prefs?.composerSendTo ?? 'assistant';
+  const [sendMenuOpen, setSendMenuOpen] = useState(false);
+  const openInAgent = useOpenInAgent();
+  const conversation = place.detail?.conversation;
+  const subjectParams = (): AgentSubject => {
+    const issueKey = conversation?.issueKey ?? place.issueKey;
+    if (issueKey) return { issueKey };
+    const chatScope = conversation?.scope ?? scope;
+    if (chatScope) return { scope: chatScope };
+    return newChat ? newChatSubject() : {};
+  };
+  useCommandHandler('assistant.openChatInAgent', ({ target }) => {
+    void openInAgent(
+      { target, conversationId: id, ...subjectParams() },
+      id ? undefined : started,
+    );
+  });
+  const pickSendTo = (at: MenuPoint) => {
+    const choose = (value: AgentTarget | 'assistant') =>
+      void runCommand('settings.set', { key: 'composerSendTo', value });
+    setSendMenuOpen(true);
+    void openMenu(
+      [
+        { header: 'Ask in' },
+        {
+          label: 'Relay Assistant',
+          checked: sendTo === 'assistant',
+          run: () => choose('assistant'),
+        },
+        { separator: true },
+        ...AGENT_TARGETS.map((info) => ({
+          label: info.label,
+          checked: sendTo === info.target,
+          run: () => choose(info.target),
+        })),
+      ],
+      at,
+      { label: 'Ask in' },
+    ).finally(() => setSendMenuOpen(false));
+  };
+
   const ask = () => {
     if (empty) return;
     setDraft(null);
     editor.current?.setContent(adfToEditor(null));
+    if (sendTo !== 'assistant') {
+      void openInAgent(
+        { target: sendTo, text, conversationId: id, ...subjectParams() },
+        id ? undefined : started,
+      );
+      return;
+    }
     if (id) void runCommand('assistant.send', { conversationId: id, text });
     else if (place.issueKey) {
       void runCommand('assistant.startConversation', {
@@ -241,6 +307,11 @@ export function ConversationComposerContainer({
         )
       }
       onAsk={ask}
+      sendTo={{
+        app: sendTo === 'assistant' ? undefined : agentLabel(sendTo),
+        menuOpen: sendMenuOpen,
+        onMenu: pickSendTo,
+      }}
       onStop={turn && id ? stop : undefined}
       editor={
         <RichTextEditor

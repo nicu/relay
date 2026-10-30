@@ -1,8 +1,13 @@
 import { useEffect, useRef } from 'react';
 import type { CommandId } from '../../shared/commands';
-import { commandsForKeyPress, SHOWN_ISSUE_KEYS } from '../../shared/keymap';
+import {
+  commandsForKeyPress,
+  isPageKeyPress,
+  SHOWN_ISSUE_KEYS,
+} from '../../shared/keymap';
 import type { Platform } from '../../shared/window-frame';
 import { floatingLayerOf } from '../primitives';
+import { forwardToPage } from './forwardToPage';
 import { closeMenu } from './menuHost';
 import { pickRunnable, runCommand } from './useCommands';
 import { useEffectiveKeymap } from './usePlatform';
@@ -53,6 +58,17 @@ export function useKeymap(platform: Platform) {
       // A menu's search field keeps every key (⌘Z, ⌘A, ⌘X…): a shortcut
       // would close the menu under the typing, sending it to the page.
       if (isMenuField(event.target)) return;
+      // Nothing has focus (a page shown with ⌘1): the key is the page's,
+      // unless a dialog or a menu is up or text is selected to copy.
+      if (
+        event.target === document.body &&
+        window.getSelection()?.isCollapsed !== false &&
+        !document.querySelector('[role="dialog"], [popover]:popover-open') &&
+        isPageKeyPress(event, platform, keymap.current) &&
+        forwardToPage(event)
+      ) {
+        return;
+      }
       const ids = commandsForKeyPress(
         event,
         platform,

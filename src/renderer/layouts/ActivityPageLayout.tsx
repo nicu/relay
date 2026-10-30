@@ -15,7 +15,12 @@ export function ActivityPageLayout({
   onKeyDown?: KeyboardEventHandler;
 }) {
   return (
-    <div className={styles.page} tabIndex={0} onKeyDown={onKeyDown}>
+    <div
+      className={styles.page}
+      tabIndex={0}
+      data-page-keys
+      onKeyDown={onKeyDown}
+    >
       {notice}
       {charts}
     </div>

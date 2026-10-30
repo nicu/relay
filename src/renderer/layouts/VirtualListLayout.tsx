@@ -86,6 +86,7 @@ export function VirtualListLayout({
       aria-multiselectable={multiselectable}
       aria-activedescendant={activeDescendant}
       tabIndex={0}
+      data-page-keys
       data-autofocus={autoFocus || undefined}
       onKeyDown={onKeyDown}
       onFocus={onFocus}

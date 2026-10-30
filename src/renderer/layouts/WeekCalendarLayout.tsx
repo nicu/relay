@@ -82,6 +82,7 @@ export function WeekCalendarLayout({
       aria-multiselectable
       aria-activedescendant={activeDescendant}
       tabIndex={0}
+      data-page-keys
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}

@@ -76,6 +76,7 @@ export function MonthCalendarLayout({
       aria-multiselectable
       aria-activedescendant={activeDescendant}
       tabIndex={0}
+      data-page-keys
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onBlur={onBlur}

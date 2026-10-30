@@ -403,6 +403,27 @@ export function isViewKey(id: CommandId) {
 }
 
 /**
+ * Whether a key press is a view's key that reaches the shown page from
+ * outside its view (`forwardToPage`). Never a bare key (⌫, Space): pressed
+ * from there, it would land on a row nobody picked.
+ */
+export function isPageKeyPress(
+  press: KeyPress,
+  platform: Platform,
+  keymap: Keymap,
+) {
+  if (!press.metaKey && !press.ctrlKey && !press.altKey && !press.shiftKey) {
+    return false;
+  }
+  return Object.entries(keymap).some(
+    ([id, binding]) =>
+      !!binding &&
+      isViewKey(id as CommandId) &&
+      matchesBinding(binding, press, platform),
+  );
+}
+
+/**
  * The window-wide commands bound to a key press, in keymap order: only
  * bindings with Mod, so they also apply while typing. View keys are left to
  * the view. While typing (`editing`), text-editing combos are left to the

@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { isPageKeyPress } from '../../shared/keymap';
 import { issuePage, type TabsView } from '../../shared/tabs';
+import { forwardToPage } from '../hooks/forwardToPage';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { usePlatform } from '../hooks/usePlatform';
@@ -108,7 +110,7 @@ export function SidebarContainer({
 }: SidebarContainerProps) {
   const { view, tabMenu, groupMenu } = useTabs();
   const navMenu = useNavMenu();
-  const { shortcutFor } = usePlatform();
+  const { platform, keymap, shortcutFor } = usePlatform();
   const rowHeight = useTokenPx('--row-h');
   const headingHeight = useTokenPx('--side-heading-h');
   const railHeadingHeight = useTokenPx('--side-heading-h-rail');
@@ -299,6 +301,18 @@ export function SidebarContainer({
                 at,
               );
             }
+          }}
+          // The shown page keeps its keys (⌥U, ⌥→) with the sidebar focused,
+          // but for what the sidebar's own do: arrows fold a row with children.
+          onKeyDown={(event, row) => {
+            const folds =
+              (event.key === 'ArrowLeft' || event.key === 'ArrowRight') &&
+              !!row &&
+              row.kind !== 'nav' &&
+              row.kind !== 'issue' &&
+              row.kind !== 'epic';
+            if (folds || !isPageKeyPress(event, platform, keymap)) return false;
+            return forwardToPage(event.nativeEvent);
           }}
           label="Sidebar"
           renderItem={(row, state) => (

@@ -90,6 +90,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issue.changeAssignee': 'Alt+A',
   'issue.changePriority': 'Alt+P',
   'issue.addBlocker': 'Alt+B',
+  'issue.addRelationToRow': 'Alt+L',
+  // Link the issue shown to another, from anywhere.
+  'issue.addRelation': 'Mod+L',
   // A board's: the card under the cursor a column on.
   'issue.moveToNextColumn': 'Shift+ArrowRight',
   'issue.moveToPreviousColumn': 'Shift+ArrowLeft',
@@ -174,6 +177,7 @@ export const LIST_KEYS: readonly CommandId[] = [
   'issue.changeAssignee',
   'issue.changePriority',
   'issue.addBlocker',
+  'issue.addRelationToRow',
 ];
 
 /**
@@ -186,12 +190,14 @@ export const BOARD_KEYS: readonly CommandId[] = [
 ];
 
 /**
- * List keys that also work window-wide on the issue the window shows (its
- * page, or the open panel's). ⌘C stays the list's: elsewhere it copies text.
+ * Keys that work window-wide on the issue the window shows (its page, or
+ * the open panel's): list keys, and Link to issue. ⌘C stays the list's:
+ * elsewhere it copies text.
  */
 export const SHOWN_ISSUE_KEYS: readonly CommandId[] = [
   'issue.openInBrowser',
   'issue.copyLink',
+  'issue.addRelation',
 ];
 
 /**

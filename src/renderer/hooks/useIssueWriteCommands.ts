@@ -61,10 +61,14 @@ export function useIssueWriteCommands() {
     void menus.fields(key).then(show);
   });
 
-  // Issue links: Related's +, B, ⌘K; a row's menu removes one.
+  // Issue links: Related's +, ⌘L, ⌥L, ⌥B, ⌘K, an issue's menu; a row's menu
+  // removes one.
   const relations = useRelationMenus();
   const removeRelation = useMutation('issueRelationRemove');
   useCommandHandler('issue.addRelation', ({ key }) => {
+    void relations.relation(key).then(show);
+  });
+  useCommandHandler('issue.addRelationToRow', ({ key }) => {
     void relations.relation(key).then(show);
   });
   useCommandHandler('issue.addBlocker', ({ key }) => {

@@ -196,7 +196,7 @@ async function search(
     if (!isItem(entry)) continue;
     if (entry.label.toLowerCase().includes(needle))
       found.push({ entry, path: path.join(' › ') });
-    if (entry.submenu && depth > 0) {
+    if (entry.submenu && !entry.sealed && depth > 0) {
       found.push(
         ...(await search(
           await load(entry),

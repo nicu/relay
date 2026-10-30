@@ -96,7 +96,7 @@ export function useIssueOpenCommands({
     if (key && (key !== activeIssue || key === preview))
       void runCommand('issue.open', { key, tab: true });
   });
-  // ⌘↵ / ⇧⌘C outside a list: on the issue shown.
+  // ⌘↵ / ⇧⌘C outside a list, ⌘L anywhere: on the issue shown.
   useCommandHandler('issue.runOnShown', ({ id }) => {
     const key = shownIssue();
     if (key) void runCommand(id, { key });

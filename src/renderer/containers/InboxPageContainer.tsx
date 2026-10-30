@@ -613,7 +613,9 @@ export function InboxPageContainer() {
     } else if (
       command === 'issue.changeStatus' ||
       command === 'issue.changeAssignee' ||
-      command === 'issue.changePriority'
+      command === 'issue.changePriority' ||
+      command === 'issue.addBlocker' ||
+      command === 'issue.addRelationToRow'
     ) {
       const key = item?.issue?.key;
       if (key) void runCommand(command, { key });

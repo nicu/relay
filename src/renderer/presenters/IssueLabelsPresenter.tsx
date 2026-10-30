@@ -41,6 +41,8 @@ interface IssueLabelsPresenterProps {
   onEpic?: () => void;
   /** Set where the sprint can change: the chip opens the sprint menu. */
   onSprint?: () => void;
+  /** Set where links can be added: a chip opens the relations to pick from. */
+  onLink?: () => void;
   /** Set where the issue's other fields show: a last chip opens their menu. */
   onMore?: () => void;
   /** A change not in Jira yet, or refused (and why). */
@@ -74,6 +76,7 @@ export function IssueLabelsPresenter({
   onPriority,
   onEpic,
   onSprint,
+  onLink,
   onMore,
   prioritySync,
   epicSync,
@@ -90,6 +93,7 @@ export function IssueLabelsPresenter({
     fixVersions.length === 0 &&
     !size &&
     !blockedBy &&
+    !onLink &&
     !onMore
   )
     return null;
@@ -182,6 +186,11 @@ export function IssueLabelsPresenter({
         >
           Blocked by {blockedBy.key}
           {blockedBy.more > 0 && ` +${blockedBy.more}`}
+        </PropChip>
+      )}
+      {onLink && (
+        <PropChip icon="link" title="Link to issue" onClick={onLink}>
+          Link
         </PropChip>
       )}
       {onMore && (

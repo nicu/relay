@@ -1,5 +1,6 @@
 import { createElement, useMemo } from 'react';
 import type { Issue } from '../../shared/data/models';
+import type { TabsView } from '../../shared/tabs';
 import { epicTone, issueTypeKind } from '../../shared/workflow';
 import { useIssueList } from '../data/useIssueList';
 import { findIssuesOnce } from '../data/useIssueSearch';
@@ -38,6 +39,22 @@ export function issueMenuEntry(
   };
 }
 
+/** The recently open issues, then My work's still open. */
+export function candidateIssues(tabs: TabsView, assigned: readonly Issue[]) {
+  const seen = new Set<string>();
+  const list: Issue[] = [];
+  const add = (issue: Issue | undefined) => {
+    if (!issue || seen.has(issue.key) || list.length >= LIST_MAX) return;
+    seen.add(issue.key);
+    list.push(issue);
+  };
+  for (const recent of tabs.recent) add(tabs.issues[recent.key]);
+  for (const issue of assigned) {
+    if (issue.status.category !== 'done') add(issue);
+  }
+  return list;
+}
+
 /**
  * The issues a `#` in an Assistant box offers: the recently open ones
  * first, then My work's still open; typing searches every stored issue
@@ -46,20 +63,10 @@ export function issueMenuEntry(
 export function useIssueCandidates() {
   const { view: tabs } = useTabs();
   const assigned = useIssueList('assigned').data;
-  const issues = useMemo(() => {
-    const seen = new Set<string>();
-    const list: Issue[] = [];
-    const add = (issue: Issue | undefined) => {
-      if (!issue || seen.has(issue.key) || list.length >= LIST_MAX) return;
-      seen.add(issue.key);
-      list.push(issue);
-    };
-    for (const recent of tabs.recent) add(tabs.issues[recent.key]);
-    for (const issue of assigned ?? []) {
-      if (issue.status.category !== 'done') add(issue);
-    }
-    return list;
-  }, [tabs.recent, tabs.issues, assigned]);
+  const issues = useMemo(
+    () => candidateIssues(tabs, assigned ?? []),
+    [tabs, assigned],
+  );
 
   /** A menu row for an issue; `checked` marks the one chosen. */
   const row = (

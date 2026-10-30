@@ -592,6 +592,8 @@ export interface CommandMap {
    * Relates to…), each opening the issues to pick; the link goes to Jira.
    */
   'issue.addRelation': Spec<{ key: string }>;
+  /** The same, from a list's row (⌥L). */
+  'issue.addRelationToRow': Spec<{ key: string }>;
   /** The issues to pick one this issue is blocked by (a Blocks link). */
   'issue.addBlocker': Spec<{ key: string }>;
   /**
@@ -830,7 +832,9 @@ export interface CommandMap {
    * A list key pressed outside a list (⌘↵, ⇧⌘C): runs it on the issue the
    * window shows, its page's or its open panel's.
    */
-  'issue.runOnShown': Spec<{ id: 'issue.openInBrowser' | 'issue.copyLink' }>;
+  'issue.runOnShown': Spec<{
+    id: 'issue.openInBrowser' | 'issue.copyLink' | 'issue.addRelation';
+  }>;
   /**
    * The main window tells main which page it shows (store `app.page`): undo
    * returns to it, tab commands without a key act on its tab.
@@ -1905,6 +1909,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'relates blocks related dependency duplicate',
     },
   },
+  'issue.addRelationToRow': { host: 'window', title: 'Link Row to Issue…' },
   'issue.addBlocker': {
     host: 'window',
     title: 'Blocked By…',

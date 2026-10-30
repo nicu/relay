@@ -94,9 +94,11 @@ export function installAppMenu(
     };
   };
 
-  // Open in browser and Copy link on the issue the window shows, with the
-  // list keys' accelerators.
-  const shown = (id: 'issue.openInBrowser' | 'issue.copyLink') => {
+  // Open in browser, Copy link and Link to issue on the issue the window
+  // shows, with their keys' accelerators.
+  const shown = (
+    id: 'issue.openInBrowser' | 'issue.copyLink' | 'issue.addRelation',
+  ) => {
     const binding = keymap[id];
     return item(
       'issue.runOnShown',
@@ -323,6 +325,7 @@ export function installAppMenu(
           item('tabs.togglePin', undefined),
           { type: 'separator' },
           item('worklog.log', undefined),
+          shown('issue.addRelation'),
           item('issue.toggleThreadOrder', undefined),
           item('issue.toggleOwnWorklogs', undefined, {
             type: 'checkbox',

@@ -693,6 +693,11 @@ function IssueWithDetails({
                 ? () => void runCommand('issue.changeSprint', { key: issueKey })
                 : undefined
             }
+            onLink={
+              data
+                ? () => void runCommand('issue.addRelation', { key: issueKey })
+                : undefined
+            }
             onMore={
               data
                 ? () => void runCommand('issue.showFields', { key: issueKey })

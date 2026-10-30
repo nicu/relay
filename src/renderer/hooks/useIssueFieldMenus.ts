@@ -31,6 +31,7 @@ import { runCommand } from './useCommands';
 import { issueMenuEntry } from './useIssueCandidates';
 import type { MenuEntry, MenuOptions } from './useContextMenu';
 import { usePeopleMenu } from './usePeopleMenu';
+import { useRelationMenus } from './useRelationMenus';
 import { useStore } from './useStore';
 
 /** One of an issue's fields as a menu: its rows, and how it opens. */
@@ -121,6 +122,7 @@ export function useIssueFieldMenus() {
   const assign = useMutation('issueAssign');
   const setField = useMutation('issueSetField');
   const peopleMenu = usePeopleMenu();
+  const relations = useRelationMenus();
   const site = useStore('jira.siteFields');
 
   // A move as Jira takes it: what its screen wants is asked of Jira first;
@@ -568,6 +570,14 @@ export function useIssueFieldMenus() {
       undefined,
       DAY_FIELD,
     ),
+    // Sealed: typing in the issue's menu shouldn't list every issue per relation.
+    {
+      label: 'Link to issue',
+      lead: icon('link'),
+      sealed: true,
+      submenu: async () => (await relations.relation(key))?.entries ?? [],
+      run: nothing,
+    },
   ];
 
   // The fields an issue's labels leave out, as its Details lists them, each

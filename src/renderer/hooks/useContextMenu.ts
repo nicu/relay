@@ -43,6 +43,8 @@ export type MenuEntry =
        * name out of what it finds's path, which says only where things are.
        */
       overflow?: boolean;
+      /** A search from above stops at this row (a big submenu of its own). */
+      sealed?: boolean;
       run: () => void;
     }
   | { separator: true }

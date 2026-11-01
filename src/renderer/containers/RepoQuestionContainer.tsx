@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import {
+  answerText,
   notFoundText,
-  type RepoAnswer,
-  type RepoQuestion,
+  pickedText,
   type RepoQuestionCandidate,
 } from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
@@ -118,30 +118,33 @@ export function RepoQuestionContainer({
     pick === 'all'
       ? 'All repositories'
       : pickedText(selected.map((id) => nameOf(id) ?? id));
-  const view: RepoQuestionView = question.answer
-    ? {
-        state: 'answered',
-        answer: answerText(question, question.answer, nameOf),
-      }
-    : question.kind === 'ambiguous'
-      ? {
-          state: 'ambiguous',
-          picked,
-          menuOpen: menu.open,
-          canContinue: selected.length > 0,
-        }
-      : question.kind === 'notFound'
-        ? {
-            state: 'notFound',
-            text: notFoundText(
-              question.issueKey ?? question.projectKey,
-              question.searched ?? [],
-            ),
-            picked: selected.length > 0 ? picked : 'Choose repositories',
-            menuOpen: menu.open,
-            canContinue: selected.length > 0,
-          }
-        : { state: 'missing', menuOpen: menu.open };
+  let view: RepoQuestionView;
+  if (question.answer) {
+    view = {
+      state: 'answered',
+      answer: answerText(question, question.answer, nameOf),
+    };
+  } else if (question.kind === 'ambiguous') {
+    view = {
+      state: 'ambiguous',
+      picked,
+      menuOpen: menu.open,
+      canContinue: selected.length > 0,
+    };
+  } else if (question.kind === 'notFound') {
+    view = {
+      state: 'notFound',
+      text: notFoundText(
+        question.issueKey ?? question.projectKey,
+        question.searched ?? [],
+      ),
+      picked: selected.length > 0 ? picked : 'Choose repositories',
+      menuOpen: menu.open,
+      canContinue: selected.length > 0,
+    };
+  } else {
+    view = { state: 'missing', menuOpen: menu.open };
+  }
 
   return (
     <RepoQuestionPresenter
@@ -160,39 +163,4 @@ export function RepoQuestionContainer({
       }}
     />
   );
-}
-
-/** The menu button's words: one name, `a +2`, or a prompt to choose. */
-function pickedText(names: string[]): string {
-  if (names.length === 0) return 'Choose…';
-  return names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
-}
-
-/** An answered question's line, before its Change. */
-function answerText(
-  question: RepoQuestion,
-  answer: RepoAnswer,
-  nameOf: (id: string) => string | undefined,
-): string {
-  switch (answer.kind) {
-    case 'repos': {
-      const names = answer.repoIds.map(
-        (id) =>
-          nameOf(id) ??
-          question.candidates.find((c) => c.id === id)?.name ??
-          'a removed repository',
-      );
-      return `Using ${names.join(', ')}`;
-    }
-    case 'all':
-      return 'Using all repositories';
-    case 'withoutCode':
-      return question.kind === 'notFound'
-        ? 'Answered from Jira only'
-        : 'Answered without code';
-    case 'skipped':
-      return question.kind === 'notFound'
-        ? 'Skipped: no change found'
-        : 'No repository linked';
-  }
 }

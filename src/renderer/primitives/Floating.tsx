@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './Floating.module.css';
 
 /** Where a floating panel goes. */
@@ -59,6 +60,7 @@ const SIDE_LIFT = 5;
  * dismisses it; the keyboard is its content's (Esc included).
  */
 export function Floating({
+  testId,
   anchor,
   label,
   className,
@@ -66,6 +68,7 @@ export function Floating({
   onDismiss,
   children,
 }: {
+  testId?: TestId;
   anchor: FloatingAnchor;
   label: string;
   /** The panel's look (the composing primitive draws it). */
@@ -230,6 +233,7 @@ export function Floating({
       className={sheet ? `${styles.layer} ${styles.scrim}` : styles.layer}
     >
       <div
+        {...testAttrs(testId)}
         ref={setPanel}
         role="dialog"
         aria-label={label}

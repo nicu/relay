@@ -14,20 +14,16 @@ import {
   ToolButton,
   type IssueLinkActions,
 } from '../primitives';
-import type {
-  ConversationEntryView,
-  SourceItemView,
-} from '../view/assistantShape';
+import type { MessageShape } from '../view/conversationShape';
 import type { IssueRefView } from './IssueKeyPresenter';
 import { MarkdownPresenter, type RenderAttachment } from './MarkdownPresenter';
 import styles from './ConversationMessagePresenter.module.css';
 
 interface ConversationMessagePresenterProps {
-  view: ConversationEntryView;
+  /** The row, decided (`messageShape`). */
+  shape: MessageShape;
   /** Its list's keyboard cursor is on it. */
   focused?: boolean;
-  /** An answer's sources row (`sourceRow`); none: nothing read. */
-  sources?: { items: SourceItemView[]; plain: boolean } | null;
   linkFor: (key: string) => IssueLinkActions & { href: string };
   onOpenUrl: (url: string) => void;
   /**
@@ -42,35 +38,8 @@ interface ConversationMessagePresenterProps {
   /** The Assistant page's chat: the answer's prose a step larger. */
   page?: boolean;
   onContextMenu?: (event: MouseEvent<HTMLElement>) => void;
-  // ── A question ────────────────────────────────────────────────────────
-  /** Puts the question's words back in the composer. */
-  onEditQuestion?: () => void;
-  /** A recipe run: runs it again in this chat. */
-  onRunAgain?: () => void;
-  // ── An answer ─────────────────────────────────────────────────────────
-  /** Copies the question's or the answer's text. */
-  onCopy?: () => void;
-  /** Posts the answer, or its comment draft, as a comment on the issue. */
-  onPostAsComment?: () => void;
-  /** Posts a comment draft or saves a draft to its target. */
-  onApply?: () => void;
-  onEdit?: () => void;
-  /** None while a turn is queued or running: the tool shows disabled. */
-  onRegenerate?: () => void;
-  onDiscard?: () => void;
-  /** A discarded draft back (in its field, for a field's). */
-  onRestore?: () => void;
-  /** A field suggestion's Show: brings the issue's field forward. */
-  onShowField?: () => void;
-  /** Settings › Model, on the row that fixes a failure. */
-  onOpenSettings?: () => void;
-  // ── The turn in progress, and one stopped ─────────────────────────────
-  onStop?: () => void;
-  onContinue?: () => void;
-  /** A `repoQuestion` row: the question itself (`RepoQuestionContainer`). */
-  repoQuestion?: ReactNode;
-  /** A `handoff` row: the note (`ConversationHandoffContainer`). */
-  handoff?: ReactNode;
+  /** A row another container holds: a repository question, a handoff. */
+  held?: ReactNode;
   /** An answer's proposed rule, under its card (`RuleCardContainer`). */
   ruleCard?: ReactNode;
   /** The tools the turn called, with their timing (`TurnCallsContainer`). */
@@ -93,9 +62,8 @@ interface ConversationMessagePresenterProps {
  * Continue`. A rule the answer proposed is its card under it (`ruleCard`).
  */
 export function ConversationMessagePresenter({
-  view,
+  shape,
   focused,
-  sources,
   linkFor,
   onOpenUrl,
   renderAttachment,
@@ -103,306 +71,254 @@ export function ConversationMessagePresenter({
   editor,
   page,
   onContextMenu,
-  onEditQuestion,
-  onRunAgain,
-  onCopy,
-  onPostAsComment,
-  onApply,
-  onEdit,
-  onRegenerate,
-  onDiscard,
-  onRestore,
-  onShowField,
-  onOpenSettings,
-  onStop,
-  onContinue,
-  repoQuestion,
-  handoff,
+  held,
   ruleCard,
   calls,
 }: ConversationMessagePresenterProps) {
-  const row = (label: string, children: ReactNode) => (
+  const row = (children: ReactNode) => (
     <EventBlock
+      testId={{
+        id: 'conversation-message',
+        'data-message-id': shape.id,
+        'data-message-kind': shape.entryKind,
+      }}
       unread={false}
       quiet
       focused={focused}
-      label={label}
+      label={shape.label}
       onContextMenu={onContextMenu}
     >
       <div className={styles.message}>{children}</div>
     </EventBlock>
   );
 
-  if (view.kind === 'handoff') {
-    return row('Opened in another app', handoff);
-  }
+  switch (shape.kind) {
+    case 'held':
+      return row(held);
 
-  if (view.kind === 'repoQuestion') {
-    return row('Assistant asks which repository to read', repoQuestion);
-  }
+    case 'stopped':
+      return row(
+        <ChatDivider
+          testId="conversation-stopped"
+          icon="stop"
+          action={shape.action}
+        >
+          Stopped
+        </ChatDivider>,
+      );
 
-  if (view.kind === 'stopped') {
-    return row(
-      'Stopped',
-      <ChatDivider
-        icon="stop"
-        action={onContinue && { label: 'Continue', onClick: onContinue }}
-      >
-        Stopped
-      </ChatDivider>,
-    );
-  }
+    case 'question':
+      return row(
+        <>
+          {shape.pause && (
+            <ChatDivider testId="conversation-pause">{shape.pause}</ChatDivider>
+          )}
+          {shape.recipe ? (
+            <ChatBubble
+              testId="chat-question"
+              ran
+              time={shape.time}
+              actions={shape.actions}
+            >
+              {shape.recipe}
+            </ChatBubble>
+          ) : (
+            <ChatBubble
+              testId="chat-question"
+              time={shape.time}
+              actions={shape.actions}
+            >
+              <MarkdownPresenter
+                text={shape.text}
+                linkFor={linkFor}
+                onOpenUrl={onOpenUrl}
+                issueRef={issueRef}
+              />
+            </ChatBubble>
+          )}
+        </>,
+      );
 
-  if (view.kind === 'user') {
-    return row(
-      `You ${view.recipe ? `ran ${view.recipe}` : 'asked'}, ${view.age}`,
-      <>
-        {view.pause && <ChatDivider>{view.pause}</ChatDivider>}
-        {view.recipe ? (
-          <ChatBubble
-            ran
-            time={view.age}
-            actions={
-              onRunAgain
-                ? [
-                    {
-                      icon: 'regenerate',
-                      label: 'Run again',
-                      onClick: onRunAgain,
-                    },
-                  ]
-                : []
-            }
-          >
-            {view.recipe}
-          </ChatBubble>
-        ) : (
-          <ChatBubble
-            time={view.age}
-            actions={[
-              ...(onEditQuestion
-                ? [
-                    {
-                      icon: 'pencil' as const,
-                      label: 'Edit',
-                      onClick: onEditQuestion,
-                    },
-                  ]
-                : []),
-              ...(onCopy
-                ? [{ icon: 'copy' as const, label: 'Copy', onClick: onCopy }]
-                : []),
-            ]}
-          >
-            <MarkdownPresenter
-              text={view.text}
-              linkFor={linkFor}
-              onOpenUrl={onOpenUrl}
-              issueRef={issueRef}
-            />
-          </ChatBubble>
-        )}
-      </>,
-    );
-  }
-
-  if (view.kind === 'turn') {
-    return row(
-      'Assistant is writing',
-      <ChatAnswer
-        title={view.recipe}
-        status={view.state === 'queued' ? 'will answer next' : 'writing…'}
-        time={view.elapsed}
-        roomy={page}
-        footer={
-          onStop && (
-            <Button variant="default" size="xs" lead="stop" onClick={onStop}>
+    case 'writing':
+      return row(
+        <ChatAnswer
+          testId="chat-answer"
+          title={shape.title}
+          status={shape.status}
+          time={shape.time}
+          roomy={page}
+          footer={
+            <Button
+              testId="chat-answer-stop"
+              variant="default"
+              size="xs"
+              lead="stop"
+              onClick={shape.onStop}
+            >
               Stop
             </Button>
-          )
-        }
-      >
-        {view.earlier.length > 0 && (
-          <ol className={styles.steps}>
-            {view.earlier.map((step, index) => (
-              <li key={index}>
-                <Text variant="detailFaint">{step}</Text>
-              </li>
-            ))}
-          </ol>
-        )}
-        {calls}
-        {
-          // The answer as it's written; until its first words, what it's on.
-          view.text ? (
-            <MarkdownPresenter
-              text={view.text}
-              linkFor={linkFor}
-              onOpenUrl={onOpenUrl}
-              issueRef={issueRef}
-              renderAttachment={renderAttachment}
-            />
-          ) : (
-            <div aria-live="polite">
-              <Loader size="inline" label={view.current} />
-            </div>
-          )
-        }
-      </ChatAnswer>,
-    );
-  }
-
-  // A failure: a red note between turns, with what fixes it.
-  if (view.error) {
-    const fix =
-      view.fix && onOpenSettings
-        ? {
-            label:
-              view.fix === 'repo' ? 'Add a repository…' : 'Choose a model…',
-            onClick: onOpenSettings,
           }
-        : onRegenerate && { label: 'Retry', onClick: onRegenerate };
-    return row(
-      `Assistant couldn’t answer, ${view.age}`,
-      <ChatDivider icon="warning" tone="bad" action={fix || undefined}>
-        {view.error}
-      </ChatDivider>,
-    );
-  }
-
-  const draft = view.draft;
-  const field = draft?.field;
-  const waiting = draft?.state === 'draft';
-  const discarded = draft?.state === 'discarded';
-  // A comment draft still waiting posts from the primary button; a field
-  // draft once discarded is used again from it (Restore).
-  const primary =
-    waiting && !field && onApply
-      ? { label: draft.apply, onClick: onApply }
-      : discarded && field && onRestore
-        ? { label: `Use as ${field.name}`, onClick: onRestore }
-        : null;
-  const postsAsPrimary = !!primary && !field;
-
-  // What became of its draft: one note under the card.
-  let event: ReactNode = null;
-  if (field && waiting) {
-    event = (
-      <ChatDivider
-        icon="check-circle"
-        tone="ok"
-        action={onShowField && { label: 'Show', onClick: onShowField }}
-      >
-        Suggested in {field.name}
-      </ChatDivider>
-    );
-  } else if (discarded) {
-    event = (
-      <ChatDivider
-        icon="undo"
-        action={onRestore && { label: 'Restore', onClick: onRestore }}
-      >
-        {field ? `${field.name} draft discarded` : 'Draft discarded'}
-      </ChatDivider>
-    );
-  } else if (draft?.outcome) {
-    event = (
-      <ChatDivider icon="check-circle" tone="ok">
-        {draft.outcome}
-      </ChatDivider>
-    );
-  }
-
-  // Drafts that are done with (applied, discarded) take no more edits.
-  const settled = !!draft && !waiting;
-  const footer = !editor && (
-    <>
-      {primary && (
-        <Button
-          variant="primary"
-          size="xs"
-          lead={field ? 'file' : 'comment'}
-          onClick={primary.onClick}
         >
-          {primary.label}
-        </Button>
-      )}
-      <ChatAnswerTools>
-        {onPostAsComment && !postsAsPrimary && !field && !settled && (
-          <ToolButton
-            size="chat"
-            icon="comment"
-            label="Post as comment"
-            onClick={onPostAsComment}
-          />
-        )}
-        {onEdit && (
-          <ToolButton
-            size="chat"
-            icon="pencil"
-            label="Edit"
-            disabled={settled}
-            onClick={onEdit}
-          />
-        )}
-        {onCopy && (
-          <ToolButton size="chat" icon="copy" label="Copy" onClick={onCopy} />
-        )}
-        <ToolButton
-          size="chat"
-          icon="regenerate"
-          label="Regenerate"
-          disabled={!onRegenerate}
-          onClick={onRegenerate}
-        />
-        {onDiscard && (
-          <>
+          {shape.earlier.length > 0 && (
+            <ol className={styles.steps}>
+              {shape.earlier.map((step, index) => (
+                <li key={index}>
+                  <Text testId="chat-answer-step" variant="detailFaint">
+                    {step}
+                  </Text>
+                </li>
+              ))}
+            </ol>
+          )}
+          {calls}
+          {
+            // The answer as it's written; until its first words, what it's on.
+            shape.text ? (
+              <MarkdownPresenter
+                text={shape.text}
+                linkFor={linkFor}
+                onOpenUrl={onOpenUrl}
+                issueRef={issueRef}
+                renderAttachment={renderAttachment}
+              />
+            ) : (
+              <div aria-live="polite">
+                <Loader
+                  testId="chat-answer-progress"
+                  size="inline"
+                  label={shape.current}
+                />
+              </div>
+            )
+          }
+        </ChatAnswer>,
+      );
+
+    case 'failed':
+      return row(
+        <ChatDivider
+          testId="conversation-error"
+          icon="warning"
+          tone="bad"
+          action={shape.action}
+        >
+          {shape.error}
+        </ChatDivider>,
+      );
+
+    case 'answer': {
+      const { primary, event, tools } = shape;
+      const footer = !editor && (
+        <>
+          {primary && (
+            <Button
+              testId="chat-answer-primary"
+              variant="primary"
+              size="xs"
+              lead={primary.icon}
+              onClick={primary.onClick}
+            >
+              {primary.label}
+            </Button>
+          )}
+          <ChatAnswerTools>
+            {tools.postAsComment && (
+              <ToolButton
+                testId="chat-answer-post-as-comment"
+                size="chat"
+                icon="comment"
+                label="Post as comment"
+                onClick={tools.postAsComment}
+              />
+            )}
+            <ToolButton
+              testId="chat-answer-edit"
+              size="chat"
+              icon="pencil"
+              label="Edit"
+              disabled={tools.settled}
+              onClick={tools.edit}
+            />
+            <ToolButton
+              testId="chat-answer-copy"
+              size="chat"
+              icon="copy"
+              label="Copy"
+              onClick={tools.copy}
+            />
+            <ToolButton
+              testId="chat-answer-regenerate"
+              size="chat"
+              icon="regenerate"
+              label="Regenerate"
+              disabled={!tools.regenerate}
+              onClick={tools.regenerate}
+            />
             <ChatAnswerDivider />
             <ToolButton
+              testId="chat-answer-discard"
               size="chat"
               icon="trash"
               label="Discard"
-              disabled={settled}
-              onClick={onDiscard}
+              disabled={tools.settled}
+              onClick={tools.discard}
             />
-          </>
-        )}
-      </ChatAnswerTools>
-    </>
-  );
-
-  return row(
-    `Assistant answered, ${view.age}`,
-    <>
-      <ChatAnswer
-        title={view.recipe}
-        time={view.age}
-        dim={discarded}
-        roomy={page}
-        sources={
-          sources && <SourceRow items={sources.items} plain={sources.plain} />
-        }
-        footer={footer}
-      >
-        {view.note && <Note icon="info">{view.note}</Note>}
-        {
-          // Editing: the editor; else the answer itself (`editor` may be
-          // false, not only undefined).
-          editor || (
-            <MarkdownPresenter
-              text={view.text}
-              linkFor={linkFor}
-              onOpenUrl={onOpenUrl}
-              issueRef={issueRef}
-              renderAttachment={renderAttachment}
-              revealLinkTargets
-            />
-          )
-        }
-        {calls}
-      </ChatAnswer>
-      {event}
-      {ruleCard}
-    </>,
-  );
+          </ChatAnswerTools>
+        </>
+      );
+      return row(
+        <>
+          <ChatAnswer
+            testId="chat-answer"
+            title={shape.title}
+            time={shape.time}
+            dim={shape.dim}
+            roomy={page}
+            sources={
+              shape.sources && (
+                <SourceRow
+                  testId="chat-answer-sources"
+                  items={shape.sources.items}
+                  plain={shape.sources.plain}
+                />
+              )
+            }
+            footer={footer}
+          >
+            {shape.note && (
+              <Note testId="chat-answer-note" icon="info">
+                {shape.note}
+              </Note>
+            )}
+            {
+              // Editing: the editor; else the answer itself (`editor` may be
+              // false, not only undefined).
+              editor || (
+                <MarkdownPresenter
+                  text={shape.text}
+                  linkFor={linkFor}
+                  onOpenUrl={onOpenUrl}
+                  issueRef={issueRef}
+                  renderAttachment={renderAttachment}
+                  revealLinkTargets
+                />
+              )
+            }
+            {calls}
+          </ChatAnswer>
+          {event && (
+            <ChatDivider
+              testId={event.testId}
+              icon={event.icon}
+              tone={event.tone}
+              action={event.action}
+            >
+              {event.text}
+            </ChatDivider>
+          )}
+          {ruleCard}
+        </>,
+      );
+    }
+  }
 }

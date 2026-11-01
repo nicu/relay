@@ -1,11 +1,8 @@
+import type { Person } from '../../shared/data/models';
 import type { Database } from './database';
 
 /** Someone the app knows from Jira: commenters, worklog authors, assignees, reporters. */
-export interface PersonRow {
-  id: string;
-  name: string;
-  avatarUrl?: string;
-}
+export type PersonRow = Person;
 
 export interface PeopleRepository {
   /**

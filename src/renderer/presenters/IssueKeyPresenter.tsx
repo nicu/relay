@@ -5,7 +5,9 @@ import {
   IssueTypeIcon,
   StatusIcon,
   Text,
+  testPart,
   type IssueLinkActions,
+  type TestId,
 } from '../primitives';
 import type { IssueTypeView } from '../view/issueShape';
 import styles from './IssueKeyPresenter.module.css';
@@ -28,6 +30,7 @@ export function IssueKeyPresenter({
   type,
   status,
   inText = false,
+  testId = 'issue-key',
 }: {
   issueKey: string;
   /** In running text: the text's font and size, not the mono key face. */
@@ -35,11 +38,14 @@ export function IssueKeyPresenter({
   keyLink?: IssueLinkActions & { href: string };
   type?: IssueTypeView;
   status?: StatusKind;
+  /** The thing whose key this is (`issue-row-key`); an issue's own otherwise. */
+  testId?: TestId;
 }) {
   const key = (
-    <Text variant={inText ? 'issueKeyInText' : 'issueKey'}>
+    <Text testId={testId} variant={inText ? 'issueKeyInText' : 'issueKey'}>
       {keyLink ? (
         <IssueLink
+          testId={testPart(testId, 'link')}
           issueKey={issueKey}
           focusable={false}
           face={inText ? 'text' : 'key'}
@@ -53,8 +59,16 @@ export function IssueKeyPresenter({
   if (!type && !status) return key;
   return (
     <span className={inText ? `${styles.key} ${styles.inText}` : styles.key}>
-      {status && <StatusIcon kind={status} />}
-      {type && <IssueTypeIcon kind={type.kind} label={type.name} />}
+      {status && (
+        <StatusIcon testId={testPart(testId, 'status')} kind={status} />
+      )}
+      {type && (
+        <IssueTypeIcon
+          testId={testPart(testId, 'type')}
+          kind={type.kind}
+          label={type.name}
+        />
+      )}
       {key}
     </span>
   );

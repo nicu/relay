@@ -1,0 +1,103 @@
+import type { ConversationDetail } from '../../shared/conversations';
+import { runCommand } from '../hooks/useCommands';
+import { useGeneralChatContext } from '../hooks/useGeneralChatContext';
+import { useIssueRowMenu } from '../hooks/useIssueRowMenu';
+import { AssistantContextLayout } from '../layouts/AssistantContextLayout';
+import {
+  AssistantContextHeaderPresenter,
+  ContextListPresenter,
+  ContextRuleCardPresenter,
+  EpicProgressRowPresenter,
+} from '../presenters/AssistantContextPresenter';
+import {
+  RelatedRowPresenter,
+  type RelatedView,
+} from '../presenters/IssueRailPresenter';
+import { scopeLabel } from '../view/assistantShape';
+import { RailListContainer } from './RailListContainer';
+
+/**
+ * A general chat's context: the issues and epics its answers mention (a
+ * rule's: the rule first, its sentence and when it last matched).
+ */
+export function AssistantGeneralContextContainer({
+  detail,
+}: {
+  detail: ConversationDetail;
+}) {
+  const rowMenu = useIssueRowMenu();
+  const context = useGeneralChatContext(detail);
+  const { scope, rule, ruleCard, mentioned, epics } = context;
+  const label = rule ? rule.name : scopeLabel(scope);
+  return (
+    <AssistantContextLayout
+      header={
+        <AssistantContextHeaderPresenter
+          scope={{ label }}
+          onOpen={context.open}
+          openLabel={`Open ${label}`}
+        />
+      }
+    >
+      {ruleCard && <ContextRuleCardPresenter rule={ruleCard} />}
+      {scope?.kind === 'rule' && !rule && (
+        <ContextListPresenter
+          title="Rule"
+          list={null}
+          hint="This rule was deleted."
+        />
+      )}
+      {mentioned.length > 0 && (
+        <ContextListPresenter
+          title="Mentioned"
+          count={context.mentionedCount}
+          hint={
+            context.moreMentioned > 0
+              ? `+${context.moreMentioned} more`
+              : undefined
+          }
+          list={
+            <RailListContainer<RelatedView>
+              items={mentioned}
+              getKey={(item) => item.key}
+              getLabel={(item) => `${item.key} ${item.summary}`}
+              label="Mentioned"
+              renderItem={(item, state) => (
+                <RelatedRowPresenter item={item} focused={state.focused} />
+              )}
+              onOpen={(item) =>
+                void runCommand('issue.open', { key: item.key })
+              }
+              onMenu={(item, at) => rowMenu(item.key, at)}
+            />
+          }
+        />
+      )}
+      {epics.length > 0 && (
+        <ContextListPresenter
+          title="Epics"
+          list={
+            <RailListContainer<(typeof epics)[number]>
+              items={epics}
+              getKey={(epic) => epic.key}
+              getLabel={(epic) => epic.name}
+              label="Epics"
+              renderItem={(epic, state) => (
+                <EpicProgressRowPresenter
+                  name={epic.name}
+                  tone={epic.tone}
+                  progress={epic.progress}
+                  focused={state.focused}
+                />
+              )}
+              onOpen={(epic) =>
+                void runCommand('issue.open', { key: epic.key })
+              }
+              onMenu={(epic, at) => rowMenu(epic.key, at)}
+            />
+          }
+        />
+      )}
+    </AssistantContextLayout>
+  );
+}

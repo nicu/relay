@@ -1,12 +1,7 @@
-// Pure helpers over Inbox items: a day rule's day, grouping per the
-// display options, and an issue's events folded into runs.
+// Pure helpers over Inbox items: a day rule's day, and grouping per the
+// display options.
 
-import {
-  INBOX_GROUPS,
-  type InboxEvent,
-  type InboxGroup,
-  type InboxItem,
-} from './data/inbox';
+import { INBOX_GROUPS, type InboxGroup, type InboxItem } from './data/inbox';
 import { GROUP_TITLES } from './inbox-text';
 import { epicTone, type EpicTone } from './workflow';
 
@@ -16,6 +11,12 @@ export function itemDay(item: InboxItem) {
   const subject = item.id.slice(item.id.lastIndexOf(':') + 1);
   return /^\d{4}-\d{2}-\d{2}$/.test(subject) ? subject : undefined;
 }
+
+/** Whether any of these items is unread. */
+export const anyUnread = (
+  items: readonly InboxItem[],
+  ids: readonly string[],
+) => items.some((item) => ids.includes(item.id) && item.unread);
 
 /** One group of items: by type (`group`), by epic (`swatch`), or all. */
 export interface InboxItemGroup {
@@ -66,33 +67,4 @@ export function groupInboxItems(
     group,
     items: items.filter((item) => item.group === group),
   })).filter((group) => group.items.length > 0);
-}
-
-/**
- * "What happened" in runs: each Inbox event on its own, consecutive hidden
- * ones folded together. A run never spans the first unread event, so the New
- * divider always sits between runs.
- */
-export type EventRun =
-  | { kind: 'event'; index: number }
-  | { kind: 'hidden'; id: string; indexes: number[] };
-
-export function eventRuns(
-  events: InboxEvent[],
-  unreadFrom: number,
-): EventRun[] {
-  const runs: EventRun[] = [];
-  events.forEach((event, index) => {
-    if (event.level !== 'hidden') {
-      runs.push({ kind: 'event', index });
-      return;
-    }
-    const last = runs[runs.length - 1];
-    if (last?.kind === 'hidden' && index !== unreadFrom) {
-      last.indexes.push(index);
-    } else {
-      runs.push({ kind: 'hidden', id: event.id, indexes: [index] });
-    }
-  });
-  return runs;
 }

@@ -1,3 +1,4 @@
+import { testAttrs, type TestId } from './testId';
 import styles from './StrengthMark.module.css';
 
 /**
@@ -6,14 +7,19 @@ import styles from './StrengthMark.module.css';
  * its word after them.
  */
 export function StrengthMark({
+  testId,
   level,
   label,
 }: {
+  testId?: TestId;
   level: 1 | 2 | 3;
   label: string;
 }) {
   return (
-    <span className={`${styles.mark} ${styles[`s${level}`]}`}>
+    <span
+      {...testAttrs(testId, 'strength-mark')}
+      className={`${styles.mark} ${styles[`s${level}`]}`}
+    >
       <span className={styles.bars} aria-hidden="true">
         <span />
         <span />

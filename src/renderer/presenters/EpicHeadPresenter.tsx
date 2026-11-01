@@ -20,16 +20,25 @@ export function EpicHeadPresenter({
   linkFor: (key: string) => IssueLinkActions & { href: string };
 }) {
   return (
-    <div className={styles.head}>
+    <div data-testid="epic-head" className={styles.head}>
       <span className={styles.title}>
-        <IssueTypeIcon kind="epic" label="Epic" tone={tone} size="lg" tile />
+        <IssueTypeIcon
+          testId="epic-head-icon"
+          kind="epic"
+          label="Epic"
+          tone={tone}
+          size="lg"
+          tile
+        />
         <h1 className={styles.name}>
-          <Text variant="page">{title}</Text>
+          <Text testId="epic-title" variant="page">
+            {title}
+          </Text>
         </h1>
       </span>
       {summary && (
         <p className={styles.summary}>
-          <Text variant="lead">
+          <Text testId="epic-summary" variant="lead">
             <LinkedTextPresenter text={summary} linkFor={linkFor} />
           </Text>
         </p>

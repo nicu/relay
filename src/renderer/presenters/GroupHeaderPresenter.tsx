@@ -2,6 +2,19 @@ import type { ReactNode } from 'react';
 import { Disclosure, ListRow, Text } from '../primitives';
 import styles from './GroupHeaderPresenter.module.css';
 
+const IDS = {
+  list: {
+    row: 'group-header',
+    title: 'group-header-title',
+    count: 'group-header-count',
+  },
+  column: {
+    row: 'board-column-header',
+    title: 'board-column-title',
+    count: 'board-column-count',
+  },
+};
+
 interface GroupHeaderPresenterProps {
   title: string;
   /** How many it holds, or how many of them are on (`4 of 5`). */
@@ -12,10 +25,13 @@ interface GroupHeaderPresenterProps {
   trail?: ReactNode;
   /** Set where the list folds groups: shows the ⌄ / › disclosure. */
   expanded?: boolean;
-  focused: boolean;
+  /** The list's cursor is on it. */
+  focused?: boolean;
+  /** `column`: heads a board's column, a group of cards. */
+  variant?: 'list' | 'column';
 }
 
-/** A group's header row in a list: ⌄ ● Title  count, and its trail on the right. */
+/** A group's header row: ⌄ ● Title  count, and its trail on the right. */
 export function GroupHeaderPresenter({
   title,
   count,
@@ -23,15 +39,23 @@ export function GroupHeaderPresenter({
   trail,
   expanded,
   focused,
+  variant = 'list',
 }: GroupHeaderPresenterProps) {
+  const ids = IDS[variant];
   return (
-    <ListRow tone="group" focused={focused}>
+    <ListRow
+      testId={ids.row}
+      tone={variant === 'column' ? 'column' : 'group'}
+      focused={focused}
+    >
       {expanded !== undefined && <Disclosure expanded={expanded} />}
       {lead}
-      <Text variant="groupTitle" truncate>
+      <Text testId={ids.title} variant="groupTitle" truncate>
         {title}
       </Text>
-      <Text variant="count">{count}</Text>
+      <Text testId={ids.count} variant="count">
+        {count}
+      </Text>
       {trail && <span className={styles.trail}>{trail}</span>}
     </ListRow>
   );

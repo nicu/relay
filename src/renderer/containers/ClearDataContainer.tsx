@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { formatBytes, plural } from '../../shared/format';
+import { formatStorageSize, plural } from '../../shared/format';
 import {
   CLEAR_DATA,
+  clearDataIds,
   type ClearDataTarget,
   type SettingsInfo,
 } from '../../shared/settings';
@@ -12,16 +13,8 @@ import {
 } from '../presenters/ClearDataPresenter';
 import { ClearDataConfirmPresenter } from '../presenters/ClearDataConfirmPresenter';
 
-const GB = 1024 * 1024 * 1024;
-
-/** "0 B", "480 KB", "148 MB", "1.2 GB". */
-const sizeLabel = (bytes: number) =>
-  bytes >= GB ? `${(bytes / GB).toFixed(1)} GB` : formatBytes(bytes);
-
 const JIRA = CLEAR_DATA.filter((choice) => choice.kind === 'jira');
 const YOURS = CLEAR_DATA.filter((choice) => choice.kind === 'yours');
-const ids = (choices: typeof CLEAR_DATA) =>
-  new Set<ClearDataTarget>(choices.map((choice) => choice.id));
 
 /**
  * Settings › Data › Clear data: copies of Jira data start ticked, the user's
@@ -36,7 +29,7 @@ export function ClearDataContainer({
   info: SettingsInfo | undefined;
   onDone: () => void;
 }) {
-  const [ticked, setTicked] = useState(() => ids(JIRA));
+  const [ticked, setTicked] = useState(() => clearDataIds(JIRA));
   const [confirming, setConfirming] = useState(false);
   const sizes = info?.clearSizes;
   const sizeOf = (id: ClearDataTarget) => sizes?.[id] ?? 0;
@@ -46,8 +39,8 @@ export function ClearDataContainer({
   const same = (preset: Set<ClearDataTarget>) =>
     preset.size === ticked.size && [...preset].every((id) => ticked.has(id));
   const presets = [
-    { label: 'All', set: ids(CLEAR_DATA) },
-    { label: 'Jira data', set: ids(JIRA) },
+    { label: 'All', set: clearDataIds(CLEAR_DATA) },
+    { label: 'Jira data', set: clearDataIds(JIRA) },
     { label: 'None', set: new Set<ClearDataTarget>() },
   ].map((preset) => ({
     label: preset.label,
@@ -81,19 +74,19 @@ export function ClearDataContainer({
     return {
       ...group,
       state: on === 0 ? 'off' : on === choices.length ? 'on' : 'some',
-      size: sizeLabel(sumOf(choices.map((choice) => choice.id))),
+      size: formatStorageSize(sumOf(choices.map((choice) => choice.id))),
       items: choices.map((choice) => ({
         id: choice.id,
         label: choice.label,
         description: choice.description,
-        size: sizeLabel(sizeOf(choice.id)),
+        size: formatStorageSize(sizeOf(choice.id)),
         checked: ticked.has(choice.id),
       })),
     };
   });
 
   const permanent = YOURS.filter((choice) => ticked.has(choice.id));
-  const freed = sizeLabel(sumOf(ticked));
+  const freed = formatStorageSize(sumOf(ticked));
   const summary =
     ticked.size === 0
       ? 'Nothing selected'
@@ -101,7 +94,7 @@ export function ClearDataContainer({
         ? `Frees ${freed} · ${permanent.length} can’t be undone`
         : `Frees ${freed} · downloads again on the next sync`;
   const total = info
-    ? sizeLabel(info.dbSize + info.attachmentCache.bytes)
+    ? formatStorageSize(info.dbSize + info.attachmentCache.bytes)
     : undefined;
 
   const confirmLabel =

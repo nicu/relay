@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './AccentText.module.css';
 
 /**
@@ -7,10 +8,12 @@ import styles from './AccentText.module.css';
  * `medium`: in the medium weight.
  */
 export function AccentText({
+  testId,
   medium,
   onClick,
   children,
 }: {
+  testId?: TestId;
   medium?: boolean;
   onClick?: () => void;
   children: ReactNode;
@@ -22,10 +25,17 @@ export function AccentText({
     .filter(Boolean)
     .join(' ');
   return onClick ? (
-    <button type="button" className={className} onClick={onClick}>
+    <button
+      {...testAttrs(testId, 'button', children)}
+      type="button"
+      className={className}
+      onClick={onClick}
+    >
       {children}
     </button>
   ) : (
-    <span className={className}>{children}</span>
+    <span {...testAttrs(testId)} className={className}>
+      {children}
+    </span>
   );
 }

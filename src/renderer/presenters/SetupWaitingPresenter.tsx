@@ -16,21 +16,30 @@ export function SetupWaitingPresenter({
 }: SetupWaitingPresenterProps) {
   return (
     <div className={styles.step}>
-      <Spinner label={title} />
+      <Spinner testId="setup-waiting-spinner" label={title} />
       <div className={styles.copy}>
-        <Text variant="title" as="h1">
+        <Text testId="setup-waiting-title" variant="title" as="h1">
           {title}
         </Text>
-        <Text variant="lead" as="p">
+        <Text testId="setup-waiting-lead" variant="lead" as="p">
           {lead}
         </Text>
       </div>
       {actions && (
         <div className={styles.actions}>
-          <Button size="md" onClick={actions.onReopen}>
+          <Button
+            testId="setup-waiting-reopen"
+            size="md"
+            onClick={actions.onReopen}
+          >
             Open browser again
           </Button>
-          <Button variant="flat" size="md" onClick={actions.onCancel}>
+          <Button
+            testId="setup-waiting-cancel"
+            variant="flat"
+            size="md"
+            onClick={actions.onCancel}
+          >
             Cancel
           </Button>
         </div>

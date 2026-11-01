@@ -4,20 +4,12 @@
 
 import type { Activity } from '../activity';
 import type { TurnTiming } from '../assistant';
-import type { EditableField } from './mutations';
-import type { SyncMarkers } from './outbox';
 import type { Inbox, InboxEvent } from './inbox';
+import type { EpicPage, IssueDetails, IssueFields } from './issue-models';
 import type {
-  Attachment,
   Issue,
-  IssueComment,
-  IssueDevelopment,
   IssueSearchResult,
-  IssueStatus,
-  IssueWorklog,
-  IssueWebLink,
-  RelatedIssue,
-  IssueLinkType,
+  Person,
   Worklog,
   WorklogDraft,
 } from './models';
@@ -27,55 +19,21 @@ import type {
   ConversationFilter,
   ConversationSummary,
 } from '../conversations';
-import type { EpicProgress, EpicRelease } from '../epic';
 import type { IssueFieldAssistant } from '../field-suggestions';
 import type { Recipe } from '../recipes';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
 import type { RuleRunEntry } from '../rules/run';
-import { topics, type Topic } from './topics';
+import { topics, type IssueListView, type Topic } from './topics';
 
-/**
- * The app's issue lists (shared/involvement.ts names the sets): My work
- * (`assigned`), everything you're involved in (`involved`, which holds My
- * work), the latest `issues.jqlSearch` results, and issues looked up in Jira
- * from ⌘K (`issues.lookup`), kept a while.
- */
-export type IssueListView =
-  | 'assigned'
-  | 'involved'
-  /**
-   * Issues outside the involved set where someone @mentioned the user
-   * within the keep window (shared/involvement.ts), synced with the inbox.
-   */
-  | 'mentioned'
-  | 'jql'
-  | 'searched'
-  /** Draft issues (shared/new-issue.ts): made here, held until published. */
-  | 'drafts'
-  /** Open tabs and recent issues (shared/tabs.ts): kept stored while listed. */
-  | 'tabs'
-  /**
-   * Issues of Inbox's items: kept stored while listed, whatever the
-   * involved set and the keep window let go, since Inbox never expires.
-   */
-  | 'needs-me'
-  /** Issues with changes not in Jira yet: kept stored until they're pushed. */
-  | 'outbox'
-  /**
-   * Open issues in the followed projects that nobody is assigned and no epic
-   * holds (the Triage page, docs/plans/projects.md).
-   */
-  | 'triage'
-  /** The open epics of the followed projects (the sidebar's, docs/plans/projects.md). */
-  | 'epics'
-  /**
-   * Every issue in one epic (`epic:ONE-12`), whoever it's assigned to:
-   * fetched when the epic's page reads it, kept while the epic is an open
-   * or recent tab.
-   */
-  | `epic:${string}`;
+export type { IssueListView };
+export type {
+  EpicChild,
+  EpicPage,
+  IssueDetails,
+  IssueFields,
+} from './issue-models';
 
 /** The list of an epic's issues. */
 export const epicList = (key: string): IssueListView => `epic:${key}`;
@@ -150,6 +108,11 @@ export interface QueryMap {
    */
   issueDetails: Spec<{ key: string }, IssueDetails | null>;
   /**
+   * One issue's fields and what can change them, without its text, thread or
+   * history: for reading a value or building a menu.
+   */
+  issueFields: Spec<{ key: string }, IssueFields | null>;
+  /**
    * An epic's issues (all of them, topic `list:epic:KEY`, fetched on first
    * read) and what they add up to: progress by status, releases.
    */
@@ -179,123 +142,13 @@ export interface QueryMap {
    * Someone the app has seen (assignee, reporter, author), by account id;
    * null when it hasn't: what an MCP approval calls them.
    */
-  person: Spec<
-    { id: string },
-    { id: string; name: string; avatarUrl?: string } | null
-  >;
+  person: Spec<{ id: string }, Person | null>;
   /**
    * The Assistant's work on an issue's text fields: the suggestion waiting
    * in each tab, the Activity entries, each field's origin line
    * (docs/assistant.md › Field suggestions).
    */
   issueFieldAssistant: Spec<{ key: string }, IssueFieldAssistant>;
-}
-
-export interface IssueDetails {
-  issue: Issue;
-  /** Markdown; null until fetched, '' when empty. */
-  description: string | null;
-  /** Oldest first; empty until fetched. */
-  comments: IssueComment[];
-  /** Oldest first; empty until fetched. Rich text refers to them by name. */
-  attachments: Attachment[];
-  /** Everyone's time on the issue, by start; empty until fetched. */
-  worklogs: IssueWorklog[];
-  /** Stored events (Keep history for), oldest first, with levels. */
-  activity: InboxEvent[];
-  /** When description and comments were last fetched. */
-  detailsSyncedAt: number | null;
-  /** The panel's labels besides status and epic. */
-  assignee?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
-  priority?: string;
-  /** The open sprint's name (active, else future); none: the backlog. */
-  sprint?: string;
-  reporter?: { id: string; name: string; avatarUrl?: string; isMe: boolean };
-  /** Fix version names. */
-  fixVersions: string[];
-  labels: string[];
-  /** Component names (the Assistant's repository mapping). */
-  components: string[];
-  /** Jira's "Start date" (YYYY-MM-DD), when the site has the field. */
-  startDate?: string;
-  /** The due date (YYYY-MM-DD): an epic's target. */
-  dueDate?: string;
-  /** Story points ("3 points") or original estimate ("2h"), as shown. */
-  estimate?: string;
-  /** Subtasks, parent, and Jira issue links ("Blocked by", "Relates to"…). */
-  related: RelatedIssue[];
-  /**
-   * Remote links attached in Jira, links you added in the app, and links
-   * found in the description/comments; de-duplicated by URL, local and Jira
-   * first.
-   */
-  links: IssueWebLink[];
-  /**
-   * Jira's Development panel; null until fetched or when the site has no dev
-   * tool integration.
-   */
-  development: IssueDevelopment | null;
-  /**
-   * When the user last opened this issue in the app (epoch ms), before the
-   * current open: comments after it are new. Null: never opened.
-   */
-  seenAt: number | null;
-  /**
-   * What the status picker offers: the statuses the issue's workflow leads
-   * to from its status, as last read; else (never read, or a move still
-   * waiting) its project's statuses. The current one is left out.
-   */
-  statusChoices: IssueStatus[];
-  /** A status, assignee or field change not in Jira yet, or refused. */
-  pending: {
-    status?: SyncMarkers;
-    assignee?: SyncMarkers;
-    fields: Partial<Record<EditableField, SyncMarkers>>;
-  };
-  /** Jira's rich text for the description (ADF), for the editor; null until read. */
-  descriptionAdf: unknown;
-  /** The priority field's choices (the site's, kept for offline). */
-  priorityChoices: { id: string; name: string }[];
-  /** The site's issue link types (kept for offline; Jira's defaults until read). */
-  linkTypes: IssueLinkType[];
-  /**
-   * The epics it can be put in: the project's epics the app knows; empty
-   * for a subtask or an epic, which can't.
-   */
-  epicChoices: { key: string; summary: string }[];
-  /**
-   * The sprint can change: the site's sprint field is known, and it isn't a
-   * subtask (which goes with its parent) or an epic.
-   */
-  canSprint: boolean;
-  /** The site has a "Start date" field (it can be set). */
-  hasStartDate: boolean;
-  /** Story points; null when the site's points field isn't known (yet). */
-  points: { value: number | null } | null;
-}
-
-/** An issue in an epic, with what the epic page shows and sums. */
-export interface EpicChild extends Issue {
-  /** Story points, when the site has the field and the issue a value. */
-  points?: number;
-  /** As the issue page's: `assigneeOf` reads both. */
-  assignee?: IssueDetails['assignee'];
-  /** Fix version names. */
-  fixVersions: string[];
-  /** When Jira resolved it (epoch ms), for the Timeline's burn-up. */
-  resolvedAt?: number;
-  /** Jira's "Start date" (YYYY-MM-DD), for the Gantt (with `dueDate`). */
-  startDate?: string;
-  /** Its open sprint's start and end days, as far as Jira set them. */
-  sprint?: { start?: string; end?: string };
-}
-
-export interface EpicPage {
-  /** Jira's order (oldest first); empty until fetched. */
-  children: EpicChild[];
-  progress: EpicProgress;
-  /** The children's fix versions, by name. */
-  releases: EpicRelease[];
 }
 
 export type QueryName = keyof QueryMap;
@@ -320,6 +173,7 @@ export const QUERY_TOPICS: {
   issueActivity: () => topics.inbox(),
   settingsInfo: () => topics.settings(),
   issueDetails: ({ key }) => topics.issue(key),
+  issueFields: ({ key }) => topics.issue(key),
   epicPage: ({ key }) => topics.list(epicList(key)),
   recipes: () => topics.recipes(),
   conversations: () => topics.conversations(),

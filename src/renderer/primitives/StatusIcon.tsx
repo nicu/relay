@@ -1,4 +1,5 @@
 import type { StatusKind } from '../../shared/workflow';
+import { testAttrs, type TestId } from './testId';
 import styles from './StatusIcon.module.css';
 
 const LABEL: Record<StatusKind, string> = {
@@ -13,9 +14,11 @@ const LABEL: Record<StatusKind, string> = {
 
 /** 14px status glyph; its colour follows the status meaning. */
 export function StatusIcon({
+  testId,
   kind,
   label,
 }: {
+  testId?: TestId;
   kind: StatusKind;
   /** The status's own name (Jira's "Ready to test - DEV"), as its tooltip. */
   label?: string;
@@ -23,6 +26,8 @@ export function StatusIcon({
   const ring = <circle cx="7" cy="7" r="5.5" className={styles.ring} />;
   return (
     <svg
+      {...testAttrs(testId, 'status-icon')}
+      data-status={kind}
       viewBox="0 0 14 14"
       role="img"
       aria-label={label ?? LABEL[kind]}

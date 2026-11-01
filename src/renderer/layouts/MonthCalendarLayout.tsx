@@ -69,6 +69,7 @@ export function MonthCalendarLayout({
 }: MonthCalendarLayoutProps) {
   return (
     <div
+      data-testid="month-calendar"
       ref={scrollRef}
       className={styles.viewport}
       role="listbox"
@@ -87,7 +88,9 @@ export function MonthCalendarLayout({
           <div key={weekday} className={styles.weekday}>
             <GridHeaderCell divider={index > 0}>
               <span className={styles.weekdayLabel}>
-                <Text variant="hourLabel">{weekday}</Text>
+                <Text testId="month-weekday" variant="hourLabel">
+                  {weekday}
+                </Text>
               </span>
             </GridHeaderCell>
           </div>
@@ -102,6 +105,7 @@ export function MonthCalendarLayout({
       >
         {weeks.flat().map((day) => (
           <MonthCell
+            testId={{ id: 'month-day', 'data-day': day.id }}
             key={day.id}
             today={day.today}
             outside={day.outside}
@@ -112,6 +116,8 @@ export function MonthCalendarLayout({
             <div className={styles.chips}>
               {day.chips.map((chip) => (
                 <div
+                  data-testid="month-chip"
+                  data-block-key={chip.key}
                   key={chip.key}
                   id={chip.id}
                   role={chip.onMouseDown ? 'option' : undefined}

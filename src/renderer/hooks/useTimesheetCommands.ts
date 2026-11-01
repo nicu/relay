@@ -1,5 +1,6 @@
-import { addMonths, isoDate, startOfMonth } from '../../shared/calendar';
+import { isoDate, monthRange } from '../../shared/calendar';
 import { useMutation } from '../data/useMutation';
+import { cleanIpcError } from '../view/ipcError';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useWeekCursor } from './useWeekCursor';
 
@@ -16,7 +17,7 @@ export function useTimesheetCommands(showTimesheet: () => void) {
   const failed = (error: string | undefined) => {
     if (error)
       void runCommand('app.toast', {
-        message: `Couldn’t generate drafts: ${error.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`,
+        message: `Couldn’t generate drafts: ${cleanIpcError(error)}`,
       });
     return !!error;
   };
@@ -27,13 +28,9 @@ export function useTimesheetCommands(showTimesheet: () => void) {
       showTimesheet();
       return;
     }
-    const today = isoDate(new Date());
-    const from =
-      params?.month === 'last'
-        ? addMonths(startOfMonth(today), -1)
-        : startOfMonth(params?.month ?? today);
-    if (failed(await generate.run({ from, to: addMonths(from, 1) }))) return;
-    setCursor({ range: 'month', date: from });
+    const range = monthRange(params?.month, isoDate(new Date()));
+    if (failed(await generate.run(range))) return;
+    setCursor({ range: 'month', date: range.from });
     showTimesheet();
   });
 }

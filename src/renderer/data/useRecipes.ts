@@ -1,4 +1,5 @@
 import type { Recipe } from '../../shared/recipes';
+import { readOnce } from './client';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
 const NO_PARAMS = {};
@@ -9,7 +10,4 @@ export function useRecipes(): ReadResult<Recipe[]> {
 }
 
 /** Every recipe, in list order, read once (outside a component: a menu opening). */
-export async function readRecipes(): Promise<Recipe[]> {
-  const snapshot = await window.relay.data.read('recipes', NO_PARAMS);
-  return snapshot.data ?? [];
-}
+export const readRecipes = () => readOnce('recipes', {});

@@ -16,6 +16,8 @@ const TITLES: Record<ChatState, string> = {
 export function ChatStatePresenter({ state }: { state: ChatState | null }) {
   return (
     <span
+      data-testid="chat-state"
+      data-state={state ?? undefined}
       className={styles.mark}
       title={state ? TITLES[state] : undefined}
       aria-hidden={state ? undefined : true}

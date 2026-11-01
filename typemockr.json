@@ -1,0 +1,84 @@
+{
+  "include": [
+    "src/shared/data/models.ts",
+    "src/shared/data/inbox.ts",
+    "src/shared/data/issue-models.ts"
+  ],
+  "baseDir": ["src/shared/data"],
+  "outDir": "src/test/mocks",
+  "optional": "never",
+  "maxDepth": 2,
+  "arrayCount": 2,
+  "mappings": [
+    {
+      "path": "IssueStatus.name",
+      "type": "string",
+      "value": "faker.helpers.arrayElement(['To Do', 'In Progress', 'In Review', 'Done'])"
+    },
+    {
+      "path": "*.type",
+      "type": "string",
+      "value": "faker.helpers.arrayElement(['Story', 'Task', 'Bug'])"
+    },
+    {
+      "path": "*.branches[].name",
+      "type": "string",
+      "value": "`feature/${faker.git.branch()}`"
+    },
+    {
+      "path": "*.key",
+      "type": "string",
+      "value": "`APP-${faker.number.int({ min: 1, max: 999 })}`"
+    },
+    {
+      "path": "*.projectKey",
+      "type": "string",
+      "value": "'APP'"
+    },
+    {
+      "path": "*.summary",
+      "type": "string",
+      "value": "faker.hacker.phrase()"
+    },
+    {
+      "path": "*.body",
+      "type": "string",
+      "value": "faker.lorem.sentence()"
+    },
+    {
+      "path": "*.name",
+      "type": "string",
+      "value": "faker.person.fullName()"
+    },
+    {
+      "path": "*.filename",
+      "type": "string",
+      "value": "faker.system.fileName()"
+    },
+    {
+      "path": "*.url",
+      "type": "string",
+      "value": "faker.internet.url()"
+    },
+    {
+      "path": "*.id",
+      "type": "string",
+      "value": "faker.string.uuid()"
+    },
+    {
+      "path": "*At",
+      "type": "number",
+      "value": "faker.date.recent({ days: 14 }).getTime()"
+    },
+    {
+      "path": "*.size",
+      "type": "number",
+      "value": "faker.number.int({ min: 1000, max: 5000000 })"
+    },
+    {
+      "path": "*.seconds",
+      "type": "number",
+      "value": "faker.number.int({ min: 1, max: 16 }) * 900"
+    }
+  ]
+}

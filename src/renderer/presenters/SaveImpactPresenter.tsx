@@ -26,12 +26,13 @@ export function SaveImpactPresenter({
   return (
     <span className={styles.question}>
       <span className={styles.text} title={keys}>
-        <Text variant="detailMuted" truncate>
+        <Text testId="save-impact-text" variant="detailMuted" truncate>
           {text}
         </Text>
       </span>
       {apply && (
         <Checkbox
+          testId="save-impact-apply-check"
           checked={apply.checked}
           title={keys}
           onChange={apply.onChange}
@@ -40,12 +41,17 @@ export function SaveImpactPresenter({
         </Checkbox>
       )}
       {onApply && (
-        <Button variant="default" title={keys} onClick={onApply}>
+        <Button
+          testId="save-impact-apply"
+          variant="default"
+          title={keys}
+          onClick={onApply}
+        >
           Apply
         </Button>
       )}
       {onDismiss && (
-        <Button variant="flat" onClick={onDismiss}>
+        <Button testId="save-impact-dismiss" variant="flat" onClick={onDismiss}>
           Dismiss
         </Button>
       )}

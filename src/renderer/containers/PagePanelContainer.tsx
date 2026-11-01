@@ -1,17 +1,14 @@
-import { shownKey } from '../../shared/new-issue';
 import type { ReactNode } from 'react';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueTools } from '../hooks/useIssueTools';
 import { useSwitchedPane } from '../hooks/useSwitchedPane';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { SwitchedPanelHeaderPresenter } from '../presenters/SwitchedPanelHeaderPresenter';
-import type { SegmentedOption } from '../primitives';
+import { pagePanes, type PagePane } from '../view/pageShape';
 import {
   IssueInspectorContainer,
   type InspectorFocus,
 } from './IssueInspectorContainer';
-
-export type PagePane = 'page' | 'issue';
 
 /** A page panel's own pane: its tab and its body. */
 export interface PagePaneSpec {
@@ -23,27 +20,6 @@ export interface PagePaneSpec {
    * not on its own (a rail).
    */
   padded?: boolean;
-}
-
-/** The panes of a page's panel: the page's, then the selected issue's. */
-export function pagePanes(
-  page: Pick<PagePaneSpec, 'label' | 'lead'>,
-  selected: string | null,
-  selectedLead?: ReactNode,
-): SegmentedOption<PagePane>[] {
-  return [
-    { value: 'page', label: page.label, lead: page.lead },
-    ...(selected
-      ? [
-          {
-            value: 'issue' as const,
-            label: shownKey(selected),
-            issueKey: true,
-            lead: selectedLead,
-          },
-        ]
-      : []),
-  ];
 }
 
 /**

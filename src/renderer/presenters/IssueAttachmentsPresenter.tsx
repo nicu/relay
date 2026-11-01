@@ -28,15 +28,20 @@ export function IssueAttachmentsPresenter({
   onMenu,
 }: IssueAttachmentsPresenterProps) {
   return (
-    <section className={styles.section}>
+    <section data-testid="issue-attachments" className={styles.section}>
       <span className={styles.heading}>
-        <Text variant="heading">Attachments</Text>
-        <Text variant="count">{items.length}</Text>
+        <Text testId="issue-attachments-title" variant="heading">
+          Attachments
+        </Text>
+        <Text testId="issue-attachments-count" variant="count">
+          {items.length}
+        </Text>
       </span>
       <div className={styles.tiles}>
         {items.map((item) => (
           <AttachmentTile
             key={item.id}
+            testId={{ id: 'issue-attachment', 'data-attachment-id': item.id }}
             name={item.name}
             meta={item.meta}
             src={item.thumbnail}

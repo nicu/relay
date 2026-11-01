@@ -11,9 +11,6 @@ function subscribe(onChange: () => void) {
   return () => darkQuery.removeEventListener('change', onChange);
 }
 
-/** Whether a theme is a dark one (the native chrome's too). */
-export const isDarkTheme = (theme: Theme) => theme === 'dark';
-
 /** The theme shown: the preference, System as Light or Dark. */
 export function useResolvedTheme() {
   // App-wide: every window follows the same preference (command app.setTheme).

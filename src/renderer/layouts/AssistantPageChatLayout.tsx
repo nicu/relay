@@ -22,15 +22,18 @@ export function AssistantPageChatLayout({
   centred,
 }: AssistantPageChatLayoutProps) {
   return (
-    <div className={styles.chat}>
-      <div className={styles.header}>{header}</div>
+    <div data-testid="assistant-chat" className={styles.chat}>
+      <div data-testid="assistant-chat-header" className={styles.header}>
+        {header}
+      </div>
       <div
+        data-testid="assistant-chat-body"
         className={centred ? `${styles.body} ${styles.centred}` : styles.body}
       >
         <div className={styles.measure}>{body}</div>
       </div>
       {footer && (
-        <div className={styles.footer}>
+        <div data-testid="assistant-chat-footer" className={styles.footer}>
           <div className={styles.measure}>{footer}</div>
         </div>
       )}

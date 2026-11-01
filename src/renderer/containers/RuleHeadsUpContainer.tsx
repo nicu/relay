@@ -1,17 +1,12 @@
 import type { RuleEntry } from '../../shared/data/rules';
-import type { RuleWarning } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
-import { warningText, warningTone } from '../../shared/rules/text';
+import { warningKey, warningText, warningTone } from '../../shared/rules/text';
 import { useRuleCheck } from '../data/useRuleCheck';
 import { runCommand } from '../hooks/useCommands';
 import {
   RuleHeadsUpPresenter,
   type HeadsUpView,
 } from '../presenters/RuleHeadsUpPresenter';
-
-/** A warning's key, stable while the draft is edited. */
-const keyOf = (warning: RuleWarning) =>
-  'rule' in warning ? `${warning.kind}:${warning.rule.id}` : warning.kind;
 
 /**
  * The editor's Heads-up (docs/rules.md › Heads-up) for `draft` in its place
@@ -46,7 +41,7 @@ export function RuleHeadsUpContainer({
           }
         : undefined;
     return {
-      key: keyOf(warning),
+      key: warningKey(warning),
       tone: warningTone(warning),
       text: warningText(warning),
       ...((fix ?? open) ? { action: fix ?? open } : {}),

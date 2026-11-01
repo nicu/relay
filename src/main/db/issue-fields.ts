@@ -6,7 +6,6 @@ import type { SyncMarkers } from '../../shared/data/outbox';
 import {
   isRichFieldId,
   type IssueRichField,
-  type RichFieldId,
   type RichTextField,
 } from '../../shared/rich-fields';
 
@@ -91,9 +90,4 @@ export function issueRichFieldsOf(
       ...(pending ? { pending } : {}),
     };
   });
-}
-
-/** A field's name on the issue (its screen, else its stored value's id). */
-export function richFieldName(stored: IssueFieldsRow | null, id: RichFieldId) {
-  return stored?.screen?.find((field) => field.id === id)?.name ?? null;
 }

@@ -1,4 +1,5 @@
 import { Text } from './Text';
+import { testAttrs, type TestId } from './testId';
 import styles from './Histogram.module.css';
 
 export interface HistogramMarker {
@@ -16,12 +17,14 @@ export interface HistogramMarker {
  * end.
  */
 export function Histogram({
+  testId,
   bins,
   markers = [],
   marked,
   axis,
   label,
 }: {
+  testId?: TestId;
   bins: readonly number[];
   markers?: HistogramMarker[];
   /** The bin to dot. */
@@ -32,7 +35,11 @@ export function Histogram({
 }) {
   const top = Math.max(1, ...bins);
   return (
-    <figure className={styles.figure} aria-label={label}>
+    <figure
+      {...testAttrs(testId, 'histogram')}
+      className={styles.figure}
+      aria-label={label}
+    >
       <div className={styles.plot}>
         {bins.map((count, index) => (
           <span key={index} className={styles.slot}>

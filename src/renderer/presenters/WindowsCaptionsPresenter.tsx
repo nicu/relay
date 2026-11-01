@@ -24,18 +24,21 @@ export function WindowsCaptionsPresenter({
   return (
     <div className={styles.captions}>
       <CaptionButton
+        testId="windows-caption-minimize"
         icon="caption-minimize"
         label="Minimize"
         onClick={onMinimize}
       />
       {canMaximize && (
         <CaptionButton
+          testId="windows-caption-maximize"
           icon={maximized ? 'caption-restore' : 'caption-maximize'}
           label={maximized ? 'Restore' : 'Maximize'}
           onClick={onToggleMaximize}
         />
       )}
       <CaptionButton
+        testId="windows-caption-close"
         icon="caption-close"
         label="Close"
         onClick={onClose}

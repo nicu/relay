@@ -198,6 +198,13 @@ export function useZoomPan(src: string) {
     onPointerCancel: () => setDrag(null),
   };
 
+  // What a press on it does: drag it, or zoom in or out.
+  let cursor: 'grabbing' | 'grab' | 'zoom-out' | 'zoom-in';
+  if (drag) cursor = 'grabbing';
+  else if (pannable) cursor = 'grab';
+  else if (view) cursor = 'zoom-out';
+  else cursor = 'zoom-in';
+
   return {
     frameRef,
     imageProps,
@@ -207,14 +214,7 @@ export function useZoomPan(src: string) {
     /** Its scale as a percentage of its own size. */
     percent: Math.round(shown.scale * 100),
     zoomed: !!view,
-    /** What a press on it does: drag it, or zoom in or out. */
-    cursor: drag
-      ? ('grabbing' as const)
-      : pannable
-        ? ('grab' as const)
-        : view
-          ? ('zoom-out' as const)
-          : ('zoom-in' as const),
+    cursor,
     canZoomIn: !!natural && shown.scale < Math.max(MAX_SCALE, fitScale),
     canZoomOut: !!view,
   };

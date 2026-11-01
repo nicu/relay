@@ -9,6 +9,7 @@ import { Kbd } from './Kbd';
 import { Floating } from './Floating';
 import { KeyStrip } from './KeyStrip';
 import { Text } from './Text';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './Palette.module.css';
 
 /**
@@ -18,11 +19,13 @@ import styles from './Palette.module.css';
  * focus, dismisses it.
  */
 export function PaletteDialog({
+  testId,
   label,
   inline,
   onDismiss,
   children,
 }: {
+  testId?: TestId;
   label: string;
   /**
    * The window's whole content instead (the spotlight), no scrim: `glass`
@@ -33,9 +36,11 @@ export function PaletteDialog({
   onDismiss: () => void;
   children: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('palette', label);
   if (inline) {
     return (
       <div
+        {...testAttrs(target)}
         role="dialog"
         aria-label={label}
         className={`${styles.dialog} ${styles.inline} ${styles[inline]}`}
@@ -46,6 +51,7 @@ export function PaletteDialog({
   }
   return (
     <Floating
+      testId={target}
       anchor="sheet"
       label={label}
       className={styles.dialog}
@@ -58,23 +64,32 @@ export function PaletteDialog({
 
 /** What the palette acts on: a key and a title, or a count. */
 export function PaletteChip({
+  testId,
   lead,
   children,
 }: {
+  testId?: TestId;
   /** The issue it acts on, drawn as rows draw keys (`IssueKeyPresenter`). */
   lead?: ReactNode;
   children: ReactNode;
 }) {
+  const target = testId ?? 'palette-chip';
   return (
-    <span className={styles.chip}>
+    <span {...testAttrs(target)} className={styles.chip}>
       {lead}
-      <span className={styles.chipText}>{children}</span>
+      <span
+        {...testAttrs(testPart(target, 'text'))}
+        className={styles.chipText}
+      >
+        {children}
+      </span>
     </span>
   );
 }
 
 /** The palette's 16px query field, driving the list below it. */
 export function PaletteInput({
+  testId,
   inputRef,
   label,
   placeholder,
@@ -84,6 +99,7 @@ export function PaletteInput({
   onChange,
   onKeyDown,
 }: {
+  testId?: TestId;
   inputRef?: Ref<HTMLInputElement>;
   label: string;
   placeholder: string;
@@ -97,6 +113,7 @@ export function PaletteInput({
   return (
     <div className={styles.inputRow}>
       <input
+        {...testAttrs(testId, 'palette-input')}
         ref={inputRef}
         type="text"
         role="combobox"
@@ -120,14 +137,17 @@ export function PaletteInput({
 
 /** A section heading in the palette list (or a menu's, `menu`). */
 export function PaletteHeading({
+  testId,
   menu,
   children,
 }: {
+  testId?: TestId;
   menu?: boolean;
   children: ReactNode;
 }) {
   return (
     <div
+      {...testAttrs(testId, menu ? 'menu-heading' : 'palette-heading')}
       className={
         menu ? `${styles.heading} ${styles.menuHeading}` : styles.heading
       }
@@ -186,6 +206,7 @@ function labelRuns(label: string, match?: [number, number]) {
  * `PickerItem`); `disabled` rows are dimmed and can't run.
  */
 export function PaletteItem({
+  testId,
   id,
   menu,
   submenu,
@@ -208,6 +229,7 @@ export function PaletteItem({
   onPointerMove,
   onSelect,
 }: {
+  testId?: TestId;
   id: string;
   menu?: boolean;
   /** Opens a submenu: a chevron at the end. */
@@ -232,7 +254,7 @@ export function PaletteItem({
   meta?: string;
   /** `meta` in mono, so rows of the same shape line up (`15:02 · a93dcf8`). */
   metaMono?: boolean;
-  /** Drawn before `meta` (an epic's swatch and name). */
+  /** Drawn before `meta` (an epic's `Label`). */
   aside?: ReactNode;
   /** Before `meta`: the issue has a tab (a dot) or is pinned (a star). */
   mark?: 'open' | 'pinned';
@@ -245,18 +267,35 @@ export function PaletteItem({
   onSelect: () => void;
 }) {
   const onMouseDown: MouseEventHandler = (event) => event.preventDefault();
+  // An issue's words are its data: its key says which it is.
+  const target =
+    testId ??
+    deriveTestId(
+      menu ? 'menu-item' : 'palette-item',
+      issueKey ? 'issue' : label,
+    );
   const title = (
     <>
       {issueKey && (
         <span className={styles.keyGroup}>
           {keyLead}
           <span className={styles.key}>
-            <Text variant="issueKey">{issueKey}</Text>
+            <Text testId={testPart(target, 'key')} variant="issueKey">
+              {issueKey}
+            </Text>
           </span>
         </span>
       )}
-      {path && <span className={styles.where}>{`${path} ›`}</span>}
-      <span className={path ? `${styles.label} ${styles.found}` : styles.label}>
+      {path && (
+        <span
+          {...testAttrs(testPart(target, 'path'))}
+          className={styles.where}
+        >{`${path} ›`}</span>
+      )}
+      <span
+        {...testAttrs(testPart(target, 'label'))}
+        className={path ? `${styles.label} ${styles.found}` : styles.label}
+      >
         {labelRuns(label, match)}
       </span>
     </>
@@ -271,6 +310,8 @@ export function PaletteItem({
   ].filter(Boolean);
   return (
     <div
+      {...testAttrs(target)}
+      data-issue-key={issueKey}
       id={id}
       role={checked === undefined ? 'option' : 'menuitemcheckbox'}
       aria-selected={active}
@@ -286,7 +327,10 @@ export function PaletteItem({
       {excerpt ? (
         <span className={styles.body}>
           <span className={styles.line}>{title}</span>
-          <span className={styles.excerpt}>
+          <span
+            {...testAttrs(testPart(target, 'excerpt'))}
+            className={styles.excerpt}
+          >
             <span className={styles.excerptLabel}>{excerpt.label} · </span>
             {excerpt.runs.map((run, index) =>
               run.hit ? (
@@ -333,6 +377,7 @@ export function PaletteItem({
           )}
           {meta && (
             <span
+              {...testAttrs(testPart(target, 'meta'))}
               className={
                 metaMono ? `${styles.meta} ${styles.mono}` : styles.meta
               }
@@ -366,15 +411,18 @@ export function PaletteItem({
 
 /** The palette's key legend: `↑ ↓ Navigate · ↵ Run · Esc Close`; scrolls sideways when narrow. */
 export function PaletteFooter({
+  testId,
   hints,
   note,
 }: {
+  testId?: TestId;
   hints: { keys: string[]; label: string }[];
   /** A tip at the far right ("Type 2318 to jump to ONE-2318"). */
   note?: string;
 }) {
+  const target = testId ?? 'palette-footer';
   return (
-    <KeyStrip variant="palette">
+    <KeyStrip testId={target} variant="palette">
       {hints.map((hint) => (
         <span key={hint.label} className={styles.hint}>
           {hint.keys.map((key) => (
@@ -385,7 +433,11 @@ export function PaletteFooter({
           {hint.label}
         </span>
       ))}
-      {note && <span className={styles.note}>{note}</span>}
+      {note && (
+        <span {...testAttrs(testPart(target, 'note'))} className={styles.note}>
+          {note}
+        </span>
+      )}
     </KeyStrip>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './Prose.module.css';
 
 /**
@@ -7,10 +8,12 @@ import styles from './Prose.module.css';
  * `plain` keeps the line breaks of plain text.
  */
 export function Prose({
+  testId,
   boxed,
   plain,
   children,
 }: {
+  testId?: TestId;
   boxed?: boolean;
   plain?: boolean;
   children: ReactNode;
@@ -19,7 +22,7 @@ export function Prose({
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={className}>
+    <div {...testAttrs(testId, 'prose')} className={className}>
       <div className={styles.content}>{children}</div>
     </div>
   );
@@ -122,8 +125,18 @@ export function ProseEm({ children }: { children: ReactNode }) {
 }
 
 /** A person `@`-mentioned: their name on a tint, as in the editor. */
-export function ProseMention({ children }: { children: ReactNode }) {
-  return <span className={styles.mention}>{children}</span>;
+export function ProseMention({
+  testId,
+  children,
+}: {
+  testId?: TestId;
+  children: ReactNode;
+}) {
+  return (
+    <span {...testAttrs(testId, 'prose-mention')} className={styles.mention}>
+      {children}
+    </span>
+  );
 }
 
 /** The mention's class, for the editor's own mention nodes. */
@@ -134,16 +147,19 @@ export const proseMentionClass = styles.mention;
  * quiet, or tinted by a status tone.
  */
 export function ProseChip({
+  testId,
   tone,
   title,
   children,
 }: {
+  testId?: TestId;
   tone?: 'ok' | 'turn' | 'bad' | 'rev' | 'info';
   title?: string;
   children: ReactNode;
 }) {
   return (
     <span
+      {...testAttrs(testId, 'prose-chip')}
       className={`${styles.chip} ${tone ? styles[tone] : ''}`}
       title={title}
     >
@@ -164,11 +180,13 @@ export function ProseDel({ children }: { children: ReactNode }) {
  * host, when the text could mislead) shows muted after it.
  */
 export function ProseLink({
+  testId,
   url,
   target,
   onOpen,
   children,
 }: {
+  testId?: TestId;
   url: string;
   target?: string;
   onOpen: () => void;
@@ -176,6 +194,7 @@ export function ProseLink({
 }) {
   const link = (
     <span
+      {...testAttrs(testId, 'prose-link')}
       role="link"
       tabIndex={0}
       className={styles.link}

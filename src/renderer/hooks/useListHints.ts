@@ -11,7 +11,8 @@ export interface KeyHint {
  * A list's key strip (`KeyHintsPresenter`), the same on every list: moving,
  * selecting, opening and the browser first, then the view's own (`extra`,
  * from `hint`), then ⌘K and the menu. Keys come from the user's keymap; an
- * unbound command is left out.
+ * unbound command is left out. A list of anything but issues (`issues: false`,
+ * Rules) neither ticks rows nor has a browser page, so it doesn't offer them.
  */
 export function useListHints() {
   const { shortcutFor } = usePlatform();
@@ -19,11 +20,11 @@ export function useListHints() {
     const keys = shortcutFor(id);
     return keys ? [{ keys: [keys], label }] : [];
   };
-  const hints = (extra: KeyHint[]): KeyHint[] => [
+  const hints = (extra: KeyHint[], { issues = true } = {}): KeyHint[] => [
     { keys: ['↑', '↓'], label: 'Move' },
-    ...hint('list.toggleSelect', 'Select'),
+    ...(issues ? hint('list.toggleSelect', 'Select') : []),
     { keys: ['↵'], label: 'Open' },
-    ...hint('issue.openInBrowser', 'In browser'),
+    ...(issues ? hint('issue.openInBrowser', 'In browser') : []),
     ...extra,
     ...hint('view.focusSearch', 'Commands'),
     { keys: ['⇧F10'], label: 'Menu' },

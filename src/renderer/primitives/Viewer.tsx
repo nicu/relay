@@ -8,12 +8,14 @@ import {
 } from 'react';
 import { holdFocus } from './focusReturn';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Viewer.module.css';
 import { useZoomPan, type ViewerZoom } from './zoomPan';
 
 export type { ViewerZoom };
 
 interface ViewerProps {
+  testId?: TestId;
   /** The image or video shown. */
   src: string;
   /** A video plays with the native controls. */
@@ -37,12 +39,14 @@ interface ViewerProps {
 }
 
 function ViewerButton({
+  testId,
   icon,
   label,
   onClick,
   wide,
   disabled,
 }: {
+  testId?: TestId;
   icon: IconName;
   label: string;
   onClick: () => void;
@@ -51,6 +55,7 @@ function ViewerButton({
 }) {
   return (
     <button
+      {...testAttrs(testId, 'button', label)}
       type="button"
       className={wide ? `${styles.button} ${styles.nav}` : styles.button}
       title={label}
@@ -74,6 +79,7 @@ function ViewerButton({
  * lacks) shows a message with Open in Jira instead.
  */
 export function Viewer({
+  testId,
   src,
   kind,
   videoRef,
@@ -87,13 +93,15 @@ export function Viewer({
   onOpenInJira,
   onClose,
 }: ViewerProps) {
+  const target = testId ?? 'viewer';
   const ref = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // The video whose picture is known, shown once it is.
   const [loaded, setLoaded] = useState<string | null>(null);
   const zoom = useZoomPan(src);
   useImperativeHandle(zoomRef, () => zoom.zoom);
-  const zoomable = kind === 'image' && failed !== src && zoom.loaded;
+  const broken = failed === src;
+  const zoomable = kind === 'image' && !broken && zoom.loaded;
   const closeOnBackdrop = (event: MouseEvent) => {
     if (event.target === event.currentTarget) onClose();
   };
@@ -107,6 +115,7 @@ export function Viewer({
 
   return (
     <div
+      {...testAttrs(target)}
       ref={ref}
       className={styles.viewer}
       role="dialog"
@@ -117,14 +126,23 @@ export function Viewer({
     >
       <div className={styles.bar}>
         <span className={styles.title}>
-          <span className={styles.name}>{name}</span>
-          <span className={styles.meta}>
+          <span
+            {...testAttrs(testPart(target, 'name'))}
+            className={styles.name}
+          >
+            {name}
+          </span>
+          <span
+            {...testAttrs(testPart(target, 'meta'))}
+            className={styles.meta}
+          >
             {position ? `${position} · ${meta}` : meta}
           </span>
         </span>
         {zoomable && (
           <span className={styles.zoom}>
             <ViewerButton
+              testId={testPart(target, 'zoom-out')}
               icon="minus"
               label="Zoom Out"
               onClick={zoom.zoom.zoomOut}
@@ -132,6 +150,7 @@ export function Viewer({
             />
             {/* Zoomed: fits it again; fitted: shows it at 100%. */}
             <button
+              {...testAttrs(testPart(target, 'zoom-level'))}
               type="button"
               className={styles.level}
               title={zoom.zoomed ? 'Fit to Window' : 'Actual Size'}
@@ -142,6 +161,7 @@ export function Viewer({
               {zoom.percent}%
             </button>
             <ViewerButton
+              testId={testPart(target, 'zoom-in')}
               icon="plus"
               label="Zoom In"
               onClick={zoom.zoom.zoomIn}
@@ -150,11 +170,17 @@ export function Viewer({
           </span>
         )}
         <ViewerButton
+          testId={testPart(target, 'open-in-jira')}
           icon="external"
           label="Open in Jira"
           onClick={onOpenInJira}
         />
-        <ViewerButton icon="close" label="Close" onClick={onClose} />
+        <ViewerButton
+          testId={testPart(target, 'close')}
+          icon="close"
+          label="Close"
+          onClick={onClose}
+        />
       </div>
       <div className={styles.stage} onMouseDown={closeOnBackdrop}>
         {/* What's shown is laid out in here; a zoomed image is cropped to it. */}
@@ -163,15 +189,19 @@ export function Viewer({
           className={styles.frame}
           onMouseDown={closeOnBackdrop}
         >
-          {failed === src ? (
+          {broken && (
             <span className={styles.failure}>
-              <span className={styles.message}>
+              <span
+                {...testAttrs(testPart(target, 'message'))}
+                className={styles.message}
+              >
                 {kind === 'video'
                   ? 'This video can’t be played here right now. Open it in Jira instead.'
                   : 'This image isn’t available right now. Open it in Jira instead.'}
               </span>
               {kind === 'video' && (
                 <button
+                  {...testAttrs(testPart(target, 'failure-open-in-jira'))}
                   type="button"
                   className={styles.action}
                   onClick={onOpenInJira}
@@ -180,10 +210,16 @@ export function Viewer({
                 </button>
               )}
             </span>
-          ) : kind === 'video' ? (
+          )}
+          {!broken && kind === 'video' && (
             <>
               {loaded !== src && (
-                <span className={styles.message}>Loading the video…</span>
+                <span
+                  {...testAttrs(testPart(target, 'message'))}
+                  className={styles.message}
+                >
+                  Loading the video…
+                </span>
               )}
               {/* Keyed by its file: stepping to another item stops it. */}
               <video
@@ -210,7 +246,8 @@ export function Viewer({
                 onError={() => setFailed(src)}
               />
             </>
-          ) : (
+          )}
+          {!broken && kind === 'image' && (
             <img
               key={src}
               className={
@@ -237,6 +274,7 @@ export function Viewer({
         {onPrevious && (
           <span className={`${styles.side} ${styles.left}`}>
             <ViewerButton
+              testId={testPart(target, 'previous')}
               icon="back"
               label="Previous"
               onClick={onPrevious}
@@ -246,7 +284,13 @@ export function Viewer({
         )}
         {onNext && (
           <span className={`${styles.side} ${styles.right}`}>
-            <ViewerButton icon="forward" label="Next" onClick={onNext} wide />
+            <ViewerButton
+              testId={testPart(target, 'next')}
+              icon="forward"
+              label="Next"
+              onClick={onNext}
+              wide
+            />
           </span>
         )}
       </div>

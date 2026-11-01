@@ -17,8 +17,8 @@ export interface ShortcutRowView {
   message?: string;
   /** Differs from the default: offers Reset. */
   changed: boolean;
-  /** Set while a clash waits for the user: Replace or Cancel. */
-  clash?: { onReplace: () => void; onCancel: () => void };
+  /** A clash waits for the user: Replace or Cancel. */
+  clash: boolean;
 }
 
 /** One command: its title (and any message) left; Reset and its keys right. */
@@ -28,15 +28,20 @@ export function ShortcutRowPresenter({
   onKeyDown,
   onBlur,
   onReset,
+  onReplace,
+  onCancel,
 }: {
   row: ShortcutRowView;
   onRecord: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   onBlur: () => void;
   onReset: () => void;
+  onReplace: () => void;
+  onCancel: () => void;
 }) {
   return (
     <SettingsRow
+      testId={{ id: 'shortcut-row', 'data-command-id': row.id }}
       rowId={`keyboard.${row.id}`}
       label={row.label}
       match={row.match}
@@ -44,16 +49,27 @@ export function ShortcutRowPresenter({
     >
       {row.clash ? (
         <>
-          <Button size="control" variant="raised" onClick={row.clash.onCancel}>
+          <Button
+            testId="shortcut-row-cancel"
+            size="control"
+            variant="raised"
+            onClick={onCancel}
+          >
             Cancel
           </Button>
-          <Button size="control" variant="raised" onClick={row.clash.onReplace}>
+          <Button
+            testId="shortcut-row-replace"
+            size="control"
+            variant="raised"
+            onClick={onReplace}
+          >
             Replace
           </Button>
         </>
       ) : (
         row.changed && (
           <Button
+            testId="shortcut-row-reset"
             size="control"
             variant="raised"
             label={`Reset ${row.label}`}
@@ -64,6 +80,7 @@ export function ShortcutRowPresenter({
         )
       )}
       <ShortcutKeys
+        testId="shortcut-row-keys"
         keys={row.keys}
         state={row.state}
         recording={row.recording}

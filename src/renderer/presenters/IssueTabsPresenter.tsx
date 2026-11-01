@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+import type { ThreadTab } from '../../shared/issue-thread';
 import { PanelTabs, type PanelTab } from '../primitives';
 
-export type IssueTab = 'comments' | 'activity' | 'worklogs';
+export type IssueTab = ThreadTab;
 
 /**
  * `Comments 5 · Activity 3 ●` between the description and the tab: pills in
@@ -27,6 +28,7 @@ export function IssueTabsPresenter<V extends string = IssueTab>({
 }) {
   return (
     <PanelTabs
+      testId="issue-tabs"
       label="Show"
       tabs={tabs}
       value={value}

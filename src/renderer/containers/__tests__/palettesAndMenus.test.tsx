@@ -1,0 +1,226 @@
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { MockIssueSearchResult } from '../../../test/mocks/models.mock';
+import { renderApp } from '../../../test/render';
+import { requestMenu } from '../../hooks/menuHost';
+import type { MenuEntry } from '../../hooks/useContextMenu';
+import { CommandPaletteContainer } from '../CommandPaletteContainer';
+import { MenuHostContainer } from '../MenuHostContainer';
+import { QuickOpenContainer } from '../QuickOpenContainer';
+import { ShortcutsEditorContainer } from '../ShortcutsEditorContainer';
+
+// jsdom has no popover API, and focus doesn't reach a float's content, so
+// keys are fired at the field or list that has them in the app.
+beforeAll(() => {
+  HTMLElement.prototype.showPopover = () => undefined;
+  HTMLElement.prototype.hidePopover = () => undefined;
+});
+
+const type = (input: Element, value: string) =>
+  fireEvent.change(input, { target: { value } });
+
+// What a search found has its match marked, so its text comes in pieces.
+const shows = (text: string) =>
+  waitFor(() => expect(document.body.textContent).toContain(text));
+
+const item = (label: string, overrides: Partial<MenuEntry> = {}): MenuEntry =>
+  ({ label, run: () => undefined, ...overrides }) as MenuEntry;
+
+describe('⌘K', () => {
+  const open = async (bridge: ReturnType<typeof renderApp>['bridge']) => {
+    act(() => bridge.dispatch('view.focusSearch'));
+    return await screen.findByTestId('command-palette-input');
+  };
+
+  it('runs the command picked, as it closes', async () => {
+    const { bridge } = renderApp(<CommandPaletteContainer />);
+    bridge.answer('searchIssues', []);
+    const input = await open(bridge);
+    type(input, '> mark all as read');
+    await screen.findByText('Mark All as Read', { exact: false });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() =>
+      expect(screen.queryByTestId('command-palette')).not.toBeInTheDocument(),
+    );
+    expect(bridge.calls.map((call) => call.name)).toContain(
+      'inbox.markAllRead',
+    );
+  });
+
+  it('lists the issues a query finds', async () => {
+    const { bridge } = renderApp(<CommandPaletteContainer />);
+    bridge.answer('searchIssues', [
+      MockIssueSearchResult({ key: 'APP-7', summary: 'Login fails' }),
+    ]);
+    type(await open(bridge), 'login');
+    await shows('Login fails');
+  });
+});
+
+describe('⌘P', () => {
+  const open = async (bridge: ReturnType<typeof renderApp>['bridge']) => {
+    act(() => bridge.dispatch('view.quickOpen'));
+    return await screen.findByTestId('quick-open-input');
+  };
+
+  it('toggles a pill from the keyboard, and takes it off with ⌫', async () => {
+    const { bridge } = renderApp(<QuickOpenContainer />);
+    bridge.answer('searchIssues', []);
+    const input = await open(bridge);
+    const pressed = () =>
+      screen
+        .getAllByTestId('quick-open-pill')
+        .find((chip) => chip.dataset.pillId === 'scope:comment')
+        ?.getAttribute('aria-pressed');
+    const before = pressed();
+    fireEvent.keyDown(input, { key: 'Tab' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(pressed()).not.toBe(before));
+    fireEvent.keyDown(input, { key: 'Escape' });
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    await waitFor(() => expect(pressed()).toBe(before));
+  });
+
+  it('opens the row picked in Jira with the browser key', async () => {
+    const { bridge } = renderApp(<QuickOpenContainer />);
+    bridge.answer('searchIssues', [
+      MockIssueSearchResult({ key: 'APP-7', summary: 'Login fails' }),
+    ]);
+    const input = await open(bridge);
+    type(input, 'login');
+    await shows('Login fails');
+    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
+    await waitFor(() =>
+      expect(screen.queryByTestId('quick-open')).not.toBeInTheDocument(),
+    );
+    expect(bridge.calls).toContainEqual({
+      kind: 'command',
+      name: 'issue.openInBrowser',
+      params: { key: 'APP-7' },
+    });
+  });
+});
+
+describe('a menu', () => {
+  const show = (entries: MenuEntry[]) => {
+    let closed: Promise<void> | undefined;
+    act(() => {
+      closed = requestMenu(entries, { x: 0, y: 0 });
+    });
+    return closed as Promise<void>;
+  };
+  // The level's keys land on its field once it has one, else its list.
+  const key = (name: string) => {
+    const target =
+      document.querySelector('[role="combobox"]') ??
+      document.querySelector('[role="listbox"]');
+    fireEvent.keyDown(target as Element, { key: name });
+  };
+
+  it('runs the entry the keys land on, after closing', async () => {
+    renderApp(<MenuHostContainer />);
+    let ran = '';
+    const closed = show([
+      item('First', { run: () => (ran = 'first') }),
+      item('Second', { run: () => (ran = 'second') }),
+    ]);
+    await screen.findByText('Second');
+    key('ArrowDown');
+    key('ArrowDown');
+    key('Enter');
+    await closed;
+    expect(ran).toBe('second');
+  });
+
+  it('finds a submenu’s rows by typing', async () => {
+    renderApp(<MenuHostContainer />);
+    let ran = false;
+    const closed = show([
+      item('Move', {
+        submenu: () => [item('To Do', { run: () => (ran = true) })],
+      }),
+    ]);
+    await screen.findByText('Move');
+    key('t');
+    await shows('To Do');
+    key('Enter');
+    await closed;
+    expect(ran).toBe(true);
+  });
+
+  it('clears a search on Esc before closing', async () => {
+    renderApp(<MenuHostContainer />);
+    const closed = show([item('Alpha'), item('Beta')]);
+    await screen.findByText('Alpha');
+    key('z');
+    await screen.findByText('Nothing matches.');
+    key('Escape');
+    await screen.findByText('Alpha');
+    key('Escape');
+    await closed;
+    expect(screen.queryByText('Alpha')).not.toBeInTheDocument();
+  });
+});
+
+describe('the shortcuts editor', () => {
+  const row = (id: string) =>
+    screen
+      .getAllByTestId('shortcut-row')
+      .find((element) => element.dataset.commandId === id) as HTMLElement;
+
+  it('saves new keys through settings.set', async () => {
+    const { bridge, user } = renderApp(<ShortcutsEditorContainer />);
+    await user.click(
+      within(row('view.focusSearch')).getByTestId('shortcut-row-keys'),
+    );
+    await user.keyboard('{Control>}{Shift>}y{/Shift}{/Control}');
+    await waitFor(() =>
+      expect(bridge.calls).toContainEqual({
+        kind: 'command',
+        name: 'settings.set',
+        params: {
+          key: 'shortcuts',
+          value: { 'view.focusSearch': 'Mod+Shift+Y' },
+        },
+      }),
+    );
+  });
+
+  it('asks before taking keys from another command, then replaces', async () => {
+    const { bridge, user } = renderApp(<ShortcutsEditorContainer />);
+    await user.click(
+      within(row('view.toggleSidebar')).getByTestId('shortcut-row-keys'),
+    );
+    await user.keyboard('{Control>}k{/Control}');
+    const replace = await within(row('view.toggleSidebar')).findByTestId(
+      'shortcut-row-replace',
+    );
+    expect(bridge.calls).toEqual([]);
+    await user.click(replace);
+    await waitFor(() =>
+      expect(bridge.calls).toContainEqual({
+        kind: 'command',
+        name: 'settings.set',
+        params: {
+          key: 'shortcuts',
+          value: { 'view.focusSearch': null, 'view.toggleSidebar': 'Mod+K' },
+        },
+      }),
+    );
+  });
+
+  it('says so when a search finds nothing', async () => {
+    const { user } = renderApp(<ShortcutsEditorContainer />);
+    await user.type(
+      screen.getByRole('textbox', { name: 'Search shortcuts' }),
+      'zzzqq',
+    );
+    expect(await screen.findByText('No shortcuts found')).toBeInTheDocument();
+  });
+});

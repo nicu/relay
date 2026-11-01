@@ -16,12 +16,21 @@ function ResultPart({ part }: { part: CallValueView }) {
       return (
         <dl className={styles.fields}>
           {part.fields.map((field) => (
-            <div key={field.name} className={styles.field}>
+            <div
+              data-testid="turn-call-field"
+              data-field-name={field.name}
+              key={field.name}
+              className={styles.field}
+            >
               <dt>
-                <Text variant="detailFaint">{field.name}</Text>
+                <Text testId="turn-call-field-name" variant="detailFaint">
+                  {field.name}
+                </Text>
               </dt>
               <dd>
-                <Text variant="detail">{field.value}</Text>
+                <Text testId="turn-call-field-value" variant="detail">
+                  {field.value}
+                </Text>
               </dd>
             </div>
           ))}
@@ -30,19 +39,29 @@ function ResultPart({ part }: { part: CallValueView }) {
     case 'rows':
       return (
         <div className={styles.list}>
-          <Text variant="detailFaint">{part.title}</Text>
+          <Text testId="turn-call-rows-title" variant="detailFaint">
+            {part.title}
+          </Text>
           <ul className={styles.rows}>
             {part.rows.map((row, index) => (
-              <li key={index} className={styles.row}>
-                {row.lead && <Text variant="issueKey">{row.lead}</Text>}
+              <li
+                data-testid="turn-call-row"
+                key={index}
+                className={styles.row}
+              >
+                {row.lead && (
+                  <Text testId="turn-call-row-lead" variant="issueKey">
+                    {row.lead}
+                  </Text>
+                )}
                 {row.text && (
-                  <Text variant="detail" truncate>
+                  <Text testId="turn-call-row-text" variant="detail" truncate>
                     {row.text}
                   </Text>
                 )}
                 {row.meta && (
                   <span className={styles.meta}>
-                    <Text variant="age" truncate>
+                    <Text testId="turn-call-row-meta" variant="age" truncate>
                       {row.meta}
                     </Text>
                   </span>
@@ -51,15 +70,22 @@ function ResultPart({ part }: { part: CallValueView }) {
             ))}
           </ul>
           {part.more > 0 && (
-            <Text variant="detailFaint">{`+${part.more} more`}</Text>
+            <Text
+              testId="turn-call-rows-more"
+              variant="detailFaint"
+            >{`+${part.more} more`}</Text>
           )}
         </div>
       );
     case 'empty':
-      return <Text variant="detailMuted">{part.text}</Text>;
+      return (
+        <Text testId="turn-call-empty" variant="detailMuted">
+          {part.text}
+        </Text>
+      );
     case 'text':
       return (
-        <Prose>
+        <Prose testId="turn-call-text">
           <ProseCodeBlock>{part.text || '(empty)'}</ProseCodeBlock>
         </Prose>
       );
@@ -102,9 +128,15 @@ export function TurnCallsPresenter({
         const expanded = openIds.has(call.id);
         const raw = rawIds.has(call.id);
         return (
-          <div key={call.id} className={styles.call}>
+          <div
+            data-testid="turn-call"
+            data-call-id={call.id}
+            key={call.id}
+            className={styles.call}
+          >
             <div className={styles.head}>
               <FoldButton
+                testId="turn-call-fold"
                 expanded={expanded}
                 detail={call.detail || undefined}
                 onToggle={() => onToggleCall(call.id)}
@@ -113,18 +145,23 @@ export function TurnCallsPresenter({
               </FoldButton>
               {call.span && (
                 <SpanBar
+                  testId="turn-call-span"
                   from={call.span.from}
                   to={call.span.to}
-                  tone={call.failed ? 'bad' : 'sel'}
-                  label={`${call.label}: ${call.detail}`}
+                  tone={call.span.tone}
+                  label={call.span.label}
                 />
               )}
             </div>
             {expanded && (
               <div className={styles.body}>
-                {call.args && <Text variant="detailFaint">{call.args}</Text>}
+                {call.args && (
+                  <Text testId="turn-call-args" variant="detailFaint">
+                    {call.args}
+                  </Text>
+                )}
                 {raw ? (
-                  <Prose>
+                  <Prose testId="turn-call-raw-output">
                     <ProseCodeBlock language="json">
                       {call.input}
                     </ProseCodeBlock>
@@ -142,6 +179,7 @@ export function TurnCallsPresenter({
                 {!call.running && (
                   <span className={styles.raw}>
                     <Button
+                      testId="turn-call-raw"
                       size="xs"
                       variant="flat"
                       onClick={() => onToggleRaw(call.id)}
@@ -159,10 +197,20 @@ export function TurnCallsPresenter({
   );
   if (!summary) return list;
   // Nothing called: only how long it took.
-  if (calls.length === 0) return <Text variant="age">{summary.detail}</Text>;
+  if (calls.length === 0)
+    return (
+      <Text testId="turn-calls-summary-detail" variant="age">
+        {summary.detail}
+      </Text>
+    );
   return (
     <div className={styles.calls}>
-      <FoldButton expanded={open} detail={summary.detail} onToggle={onToggle}>
+      <FoldButton
+        testId="turn-calls-summary"
+        expanded={open}
+        detail={summary.detail}
+        onToggle={onToggle}
+      >
         {summary.label}
       </FoldButton>
       {open && <div className={styles.nested}>{list}</div>}

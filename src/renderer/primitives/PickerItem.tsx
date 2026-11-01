@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './PickerItem.module.css';
 
 /**
@@ -9,6 +10,7 @@ import styles from './PickerItem.module.css';
  * list's cursor.
  */
 export function PickerItem({
+  testId,
   checked,
   meta,
   focused,
@@ -16,6 +18,7 @@ export function PickerItem({
   lead,
   children,
 }: {
+  testId?: TestId;
   checked: boolean;
   /** Before the label: a person's face. */
   lead?: ReactNode;
@@ -26,8 +29,10 @@ export function PickerItem({
   focused?: boolean;
   children: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('picker-item', children);
   return (
     <div
+      {...testAttrs(target)}
       className={[
         styles.item,
         mark && checked && styles.chosen,
@@ -43,12 +48,26 @@ export function PickerItem({
           <Icon name="check" size="sm" />
         </span>
       )}
-      {meta && <span className={styles.meta}>{meta}</span>}
+      {meta && (
+        <span {...testAttrs(testPart(target, 'meta'))} className={styles.meta}>
+          {meta}
+        </span>
+      )}
     </div>
   );
 }
 
 /** A small heading in a picker list, as tall as `--picker-heading-h`. */
-export function PickerHeading({ children }: { children: ReactNode }) {
-  return <span className={styles.heading}>{children}</span>;
+export function PickerHeading({
+  testId,
+  children,
+}: {
+  testId?: TestId;
+  children: ReactNode;
+}) {
+  return (
+    <span {...testAttrs(testId, 'picker-heading')} className={styles.heading}>
+      {children}
+    </span>
+  );
 }

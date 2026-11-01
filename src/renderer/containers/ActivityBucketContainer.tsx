@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import type { Activity, ActivitySignal } from '../../shared/activity';
 import { formatClock } from '../../shared/format';
 import { isoDate } from '../../shared/calendar';
 import { useActivityWeeks } from '../data/useActivity';
 import { useActivityCursor } from '../hooks/useActivityCursor';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
-import { runCommand } from '../hooks/useCommands';
 import { useNow } from '../hooks/useNow';
+import { openActivitySignal } from '../hooks/openActivitySignal';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { ActivityBucketPresenter } from '../presenters/ActivityBucketPresenter';
@@ -16,72 +15,15 @@ import { SignalRowPresenter } from '../presenters/SignalRowPresenter';
 import {
   bucketSignals,
   bucketTitle,
+  COMMITS,
+  counted,
   KINDS,
   laneTone,
+  rootsOf,
   withoutKey,
+  type BucketNode,
 } from '../view/activityShape';
-import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
-
-const plural = (n: number, one: string, many: string) =>
-  `${n.toLocaleString()} ${n === 1 ? one : many}`;
-
-/** The key of the group of commits that name no issue. */
-const NO_ISSUE = '';
-
-type BucketNode =
-  | { kind: 'issue'; key: string; summary: string; count: number }
-  | { kind: 'signal'; signal: ActivitySignal; issueKey: string | null };
-
-/** Signals by issue, the busiest first; commits naming none last. */
-function rootsOf(
-  activity: Activity,
-  signals: ActivitySignal[],
-): TreeNode<BucketNode>[] {
-  const byKey = new Map<string, ActivitySignal[]>();
-  for (const signal of signals) {
-    const key = signal.issueKey ?? NO_ISSUE;
-    byKey.set(key, [...(byKey.get(key) ?? []), signal]);
-  }
-  return [...byKey]
-    .sort(
-      ([a, x], [b, y]) =>
-        Number(a === NO_ISSUE) - Number(b === NO_ISSUE) || y.length - x.length,
-    )
-    .map(([key, list]) => ({
-      key: `issue:${key}`,
-      item: {
-        kind: 'issue',
-        key,
-        summary: key ? (activity.summaries[key] ?? '') : 'No issue',
-        count: list.length,
-      },
-      children: list.map((signal) => ({
-        key: signal.id,
-        item: { kind: 'signal', signal, issueKey: key || null },
-      })),
-    }));
-}
-
-/**
- * Opens a signal: a commit on its remote; a Jira change in the side panel
- * at it, a worklog on its issue's Worklogs tab.
- */
-function open(signal: ActivitySignal) {
-  const { commit, issueKey } = signal;
-  if (commit)
-    void runCommand('activity.openCommit', {
-      repo: commit.repo,
-      sha: commit.sha,
-    });
-  else if (issueKey)
-    void runCommand('panel.showEvent', {
-      key: issueKey,
-      at: signal.at,
-      ...(signal.kind === 'worklog'
-        ? { tab: 'worklogs' as const }
-        : { id: signal.id }),
-    });
-}
+import { VirtualTreeContainer } from './VirtualTreeContainer';
 
 /**
  * The shown day's signals on the Activity page, or the picked half hour's,
@@ -116,8 +58,8 @@ export function ActivityBucketContainer() {
     <ActivityBucketPresenter
       heading={bucketTitle(bucket, view.window)}
       count={[
-        plural(jira, 'Jira event', 'Jira events'),
-        plural(signals.length - jira, 'commit', 'commits'),
+        counted(jira, ['Jira event', 'Jira events']),
+        counted(signals.length - jira, COMMITS),
       ].join(' · ')}
       list={
         roots.length > 0 && (
@@ -148,7 +90,7 @@ export function ActivityBucketContainer() {
             onSelectionChange={setSelected}
             onActivate={([id]) => {
               const signal = byId.get(id);
-              if (signal) open(signal);
+              if (signal) openActivitySignal(signal);
             }}
             renderItem={(node, state) =>
               node.kind === 'issue' ? (

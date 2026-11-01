@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './ListRow.module.css';
 
 /**
@@ -19,13 +20,15 @@ export interface RowLead {
 }
 
 interface ListRowProps {
+  testId?: TestId;
   /**
    * `item`: a 38px issue row. `group`: a 34px group header on the region tone.
    * `entry`: a two-line inbox entry, top-aligned, with a selection bar.
    * `head`: column titles over `item` rows, aligned with them, on the area
-   * tone.
+   * tone. `column`: a group header heading a board's column, on the column's
+   * surface; it has no slot to fill, so it sets its own height.
    */
-  tone?: 'item' | 'group' | 'entry' | 'head';
+  tone?: 'item' | 'group' | 'entry' | 'head' | 'column';
   /** Drawn quieter (snoozed entries). */
   dim?: boolean;
   /** `entry` rows: the unread dot / checkbox on the left. */
@@ -39,6 +42,7 @@ interface ListRowProps {
 
 /** The surface of one row in a virtual list or tree. Fills its slot. */
 export function ListRow({
+  testId,
   tone = 'item',
   selected,
   focused,
@@ -46,6 +50,7 @@ export function ListRow({
   lead,
   children,
 }: ListRowProps) {
+  const target = testId ?? deriveTestId('list-row', tone);
   const className = [
     styles.row,
     styles[tone],
@@ -58,15 +63,17 @@ export function ListRow({
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={className}>
+    <div {...testAttrs(target)} className={className}>
       {lead && (
         <span className={styles.lead}>
           <span
+            {...testAttrs(lead.unread ? testPart(target, 'unread') : undefined)}
             className={
               lead.unread ? `${styles.dot} ${styles.unread}` : styles.dot
             }
           />
           <button
+            {...testAttrs(testPart(target, 'check'))}
             type="button"
             role="checkbox"
             aria-checked={lead.checked}

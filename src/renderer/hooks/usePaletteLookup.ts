@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import type { PaletteLookup } from '../view/commandPaletteRows';
+import { runCommand } from './useCommands';
+
+/**
+ * ⌘K's lookup in Jira of what was typed, as a key. Found: the palette closes
+ * and the issue opens; otherwise `lookup` says why, for its row.
+ */
+export function usePaletteLookup(close: () => void) {
+  const [lookup, setLookup] = useState<PaletteLookup | null>(null);
+
+  const runLookup = async (typed: string) => {
+    const key = typed.toUpperCase();
+    setLookup({ query: typed, state: 'running', key });
+    try {
+      const result = await runCommand('issues.lookup', { key: typed });
+      if (!result?.found) {
+        setLookup({ query: typed, state: 'missing', key });
+        return;
+      }
+      close();
+      void runCommand('issue.open', { key: result.key });
+    } catch (error) {
+      setLookup({
+        query: typed,
+        state: 'failed',
+        key,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
+  return { lookup, runLookup, clearLookup: () => setLookup(null) };
+}

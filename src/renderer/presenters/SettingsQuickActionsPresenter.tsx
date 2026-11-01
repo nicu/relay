@@ -45,9 +45,10 @@ export function SettingsQuickActionsPresenter({
   onAdd: () => void;
 }) {
   return (
-    <SettingsLines rowId={rowId}>
+    <SettingsLines testId="settings-quick-actions" rowId={rowId}>
       {actions.map((action) => (
         <QuickActionRow
+          testId={{ id: 'quick-action', 'data-action-id': action.id }}
           key={action.id}
           label={action.label}
           note={action.note}
@@ -63,7 +64,9 @@ export function SettingsQuickActionsPresenter({
           onMove={(by) => onMove(action.id, by)}
         />
       ))}
-      <SettingsLineAdd onClick={onAdd}>{addLabel}</SettingsLineAdd>
+      <SettingsLineAdd testId="settings-quick-actions-add" onClick={onAdd}>
+        {addLabel}
+      </SettingsLineAdd>
     </SettingsLines>
   );
 }

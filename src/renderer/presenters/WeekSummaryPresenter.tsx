@@ -48,20 +48,35 @@ export function WeekSummaryPresenter({
   drafts,
 }: WeekSummaryPresenterProps) {
   return (
-    <section className={styles.summary} aria-label={heading}>
-      <Text variant="heading" as="h2">
+    <section
+      data-testid="week-summary"
+      className={styles.summary}
+      aria-label={heading}
+    >
+      <Text testId="week-summary-heading" variant="heading" as="h2">
         {heading}
       </Text>
       <span className={styles.total}>
-        <Text variant="page">{logged}</Text>
-        <Text variant="meta">of {target}</Text>
+        <Text testId="week-summary-logged" variant="page">
+          {logged}
+        </Text>
+        <Text testId="week-summary-target" variant="meta">
+          of {target}
+        </Text>
       </span>
-      <ProportionBar segments={segments} label="Logged time by epic" />
+      <ProportionBar
+        testId="week-summary-bar"
+        segments={segments}
+        label="Logged time by epic"
+      />
       {drafts && (
         <div className={styles.drafts}>
-          <Text variant="meta">{drafts.text}</Text>
+          <Text testId="week-summary-drafts-text" variant="meta">
+            {drafts.text}
+          </Text>
           {drafts.stale && (
             <Note
+              testId="week-summary-drafts-stale"
               icon="warning"
               action={{ label: 'Regenerate', onClick: drafts.onRegenerate }}
             >
@@ -70,6 +85,7 @@ export function WeekSummaryPresenter({
           )}
           <span className={styles.draftActions}>
             <Button
+              testId="week-summary-accept-all"
               variant="primary"
               shortcut={drafts.acceptShortcut}
               onClick={drafts.onAccept}
@@ -77,6 +93,7 @@ export function WeekSummaryPresenter({
               Accept All
             </Button>
             <Button
+              testId="week-summary-discard-all"
               shortcut={drafts.discardShortcut}
               onClick={drafts.onDiscard}
             >
@@ -86,17 +103,26 @@ export function WeekSummaryPresenter({
         </div>
       )}
       {rows.length === 0 ? (
-        <Text variant="meta">Nothing logged yet.</Text>
+        <Text testId="week-summary-empty" variant="meta">
+          Nothing logged yet.
+        </Text>
       ) : (
         <ul className={styles.rows}>
           {rows.map((row) => (
-            <li key={row.key} className={styles.row}>
+            <li
+              data-testid="week-summary-row"
+              data-row-key={row.key}
+              key={row.key}
+              className={styles.row}
+            >
               <Swatch tone={row.tone} />
-              <Text variant="detail" truncate>
+              <Text testId="week-summary-row-name" variant="detail" truncate>
                 {row.name}
               </Text>
               <span className={styles.time}>
-                <Text variant="total">{row.time}</Text>
+                <Text testId="week-summary-row-time" variant="total">
+                  {row.time}
+                </Text>
               </span>
             </li>
           ))}

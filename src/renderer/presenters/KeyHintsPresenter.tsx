@@ -8,9 +8,14 @@ export function KeyHintsPresenter({
   hints: { keys: string[]; label: string }[];
 }) {
   return (
-    <KeyStrip>
+    <KeyStrip testId="key-hints">
       {hints.map((hint) => (
-        <span key={hint.label} className={styles.hint}>
+        <span
+          data-testid="key-hint"
+          data-hint={hint.label}
+          key={hint.label}
+          className={styles.hint}
+        >
           {hint.keys.map((key) => (
             <Kbd key={key}>{key}</Kbd>
           ))}

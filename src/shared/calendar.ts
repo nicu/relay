@@ -86,6 +86,18 @@ export function startOfMonth(value: string) {
 }
 
 /** The same day `months` later, clamped to the month's last day. */
+/**
+ * A month as a range (`to` not included): this one by default, the one
+ * before (`last`), or the month of a day.
+ */
+export function monthRange(month: 'last' | string | undefined, today: string) {
+  const from =
+    month === 'last'
+      ? addMonths(startOfMonth(today), -1)
+      : startOfMonth(month ?? today);
+  return { from, to: addMonths(from, 1) };
+}
+
 export function addMonths(value: string, months: number) {
   const date = parseIsoDate(value);
   const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
@@ -96,24 +108,6 @@ export function addMonths(value: string, months: number) {
   ).getDate();
   target.setDate(Math.min(date.getDate(), last));
   return isoDate(target);
-}
-
-/**
- * The same moment one calendar month earlier, clamped to that month's last
- * day (Mar 31 → Feb 28): "a month" is a month, whatever its length.
- */
-export function monthAgo(at: number) {
-  const date = new Date(at);
-  const target = new Date(date);
-  target.setDate(1);
-  target.setMonth(target.getMonth() - 1);
-  const last = new Date(
-    target.getFullYear(),
-    target.getMonth() + 1,
-    0,
-  ).getDate();
-  target.setDate(Math.min(date.getDate(), last));
-  return target.getTime();
 }
 
 /** Every day of a date's month. */
@@ -129,20 +123,6 @@ export function monthDays(value: string) {
     days.push(day);
   }
   return days;
-}
-
-/** The Mondays of the weeks a month grid shows (4 to 6 rows). */
-export function monthWeeks(value: string) {
-  const days = monthDays(value);
-  const weeks: string[] = [];
-  for (
-    let week = startOfWeek(days[0]);
-    week <= days[days.length - 1];
-    week = addDays(week, 7)
-  ) {
-    weeks.push(week);
-  }
-  return weeks;
 }
 
 // ── Working days ─────────────────────────────────────────────────────────
@@ -195,6 +175,13 @@ export function normalizeDaysOff(value: unknown): DayOff[] {
     (a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end),
   );
 }
+
+/** Calendar days in a range, both ends counted. */
+export const dayOffLength = (off: DayOff) =>
+  Math.round(
+    (parseIsoDate(off.end).getTime() - parseIsoDate(off.start).getTime()) /
+      DAY_MS,
+  ) + 1;
 
 /** Whether a day (ISO date) falls in any day off. */
 export function isDayOff(day: string, daysOff: readonly DayOff[]) {
@@ -317,11 +304,6 @@ export function workingDaysBetween(
 /** Working days in a date's month. */
 export function workingDaysInMonth(value: string, calendar: WorkCalendar) {
   return countWorkingDays(monthDays(value), calendar);
-}
-
-/** The weeks (Mondays) whose worklogs a range needs. */
-export function weeksInRange(range: CalendarRange, date: string) {
-  return range === 'month' ? monthWeeks(date) : [startOfWeek(date)];
 }
 
 /** Local midnight of a date, as epoch ms. */
@@ -606,4 +588,21 @@ export function snoozeSlots(now: number, workStart: number): SnoozeSlot[] {
     until: workStartOn(addDays(mondayDay, 7)),
   });
   return slots;
+}
+
+/** A day typed into a date's field (`2026-11-14`, `+3`, `3d`, `2w`), or null. */
+export function typedDay(text: string, today: string): string | null {
+  const value = text.trim().toLowerCase();
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
+  if (iso) {
+    const day = isoDate(
+      new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])),
+    );
+    // Not a real day (`2026-02-30`): no.
+    return Number(day.slice(8)) === Number(iso[3]) ? day : null;
+  }
+  const relative = /^\+?(\d{1,3})\s*([dw])?$/.exec(value);
+  if (!relative) return null;
+  const count = Number(relative[1]) * (relative[2] === 'w' ? 7 : 1);
+  return addDays(today, count);
 }

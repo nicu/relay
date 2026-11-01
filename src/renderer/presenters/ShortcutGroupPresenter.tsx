@@ -13,10 +13,18 @@ export function ShortcutGroupPresenter({
   children: ReactNode;
 }) {
   return (
-    <section className={styles.group}>
+    <section
+      data-testid="shortcut-group"
+      data-group-title={title}
+      className={styles.group}
+    >
       <div className={styles.heading}>
-        <SettingsGroupTitle title={title} />
-        {note && <Text variant="meta">{note}</Text>}
+        <SettingsGroupTitle testId="shortcut-group-title" title={title} />
+        {note && (
+          <Text testId="shortcut-group-note" variant="meta">
+            {note}
+          </Text>
+        )}
       </div>
       <Card variant="list">{children}</Card>
     </section>

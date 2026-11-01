@@ -18,6 +18,7 @@ export function SortDirectionPresenter({
 }) {
   return (
     <GhostButton
+      testId={{ id: 'sort-direction', 'data-direction': direction }}
       icon={direction === 'asc' ? 'sort-asc' : 'sort-desc'}
       label={`${ordering}, ${
         direction === 'asc' ? 'ascending' : 'descending'

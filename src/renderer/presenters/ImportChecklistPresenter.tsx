@@ -48,27 +48,49 @@ export function ImportChecklistPresenter({
   ).length;
   return (
     <Dialog
+      testId="import-checklist"
       title={title}
       meta={fileName}
       onDismiss={onCancel}
       footer={
         <>
-          <Button variant="flat" onClick={onCancel}>
+          <Button
+            testId="import-checklist-cancel"
+            variant="flat"
+            onClick={onCancel}
+          >
             Cancel
           </Button>
-          <Button variant="primary" disabled={chosen === 0} onClick={onApply}>
+          <Button
+            testId="import-checklist-apply"
+            variant="primary"
+            disabled={chosen === 0}
+            onClick={onApply}
+          >
             {`Import ${chosen} ${chosen === 1 ? one : many}`}
           </Button>
         </>
       }
     >
       {rows.length === 0 && (
-        <Text variant="detailMuted">{`This file has no ${many}.`}</Text>
+        <Text
+          testId="import-checklist-empty"
+          variant="detailMuted"
+        >{`This file has no ${many}.`}</Text>
       )}
       {rows.map((row) => (
-        <div key={row.id} className={styles.row}>
+        <div
+          data-testid="import-checklist-row"
+          data-row-id={row.id}
+          key={row.id}
+          className={styles.row}
+        >
           <span className={styles.head}>
             <Checkbox
+              testId={{
+                id: 'import-checklist-row-check',
+                'data-row-id': row.id,
+              }}
               checked={row.checked && row.state !== 'unchanged'}
               disabled={row.state === 'unchanged'}
               title={
@@ -81,12 +103,16 @@ export function ImportChecklistPresenter({
               {row.name}
             </Checkbox>
             <span className={styles.state}>
-              <Label>{STATE_LABELS[row.state]}</Label>
+              <Label testId="import-checklist-row-state">
+                {STATE_LABELS[row.state]}
+              </Label>
             </span>
           </span>
           {row.detail && (
             <span className={styles.detail}>
-              <Text variant="detailMuted">{row.detail}</Text>
+              <Text testId="import-checklist-row-detail" variant="detailMuted">
+                {row.detail}
+              </Text>
             </span>
           )}
         </div>

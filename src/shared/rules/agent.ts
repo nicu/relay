@@ -232,6 +232,14 @@ export const sentenceText = (rule: Rule) =>
     .map((token) => token.text)
     .join(' ');
 
+/** A rule's name from what it reacts to, led by what it does at that level. */
+function namedFor(level: RuleSpec['then']['level'], what: string) {
+  const rest = `${what.charAt(0).toLowerCase()}${what.slice(1)}`;
+  if (level === 'hide') return `Hide ${rest}`;
+  if (level === 'clear') return `Clear on ${rest}`;
+  return what;
+}
+
 /**
  * An On change issue rule from an agent's description, through the factory.
  * Status names resolve with `find` (an exact, single match; per project when
@@ -330,25 +338,20 @@ export function ruleFromSpec(
   }
 
   const phrase = changePhrase(spec.change, from, to, field);
-  const who =
-    typeof by === 'object'
-      ? ` by ${userName(by)}`
-      : by === 'me'
-        ? ' by me'
-        : '';
+  let who = '';
+  if (typeof by === 'object') who = ` by ${userName(by)}`;
+  else if (by === 'me') who = ' by me';
   const keys = issues.join(', ');
-  const what = issues.length
-    ? spec.change === 'status' && (from.length || to.length)
+  const statusMove = spec.change === 'status' && (from.length || to.length);
+  let what: string;
+  if (issues.length) {
+    what = statusMove
       ? `${keys} ${phrase}${who}`
-      : `${sentenceCase(phrase)}${who} on ${keys}`
-    : `${sentenceCase(spec.change === 'status' && (from.length || to.length) ? `status ${phrase}` : phrase)}${who}`;
-  const name =
-    spec.name?.trim() ||
-    (level === 'hide'
-      ? `Hide ${what.charAt(0).toLowerCase()}${what.slice(1)}`
-      : level === 'clear'
-        ? `Clear on ${what.charAt(0).toLowerCase()}${what.slice(1)}`
-        : what);
+      : `${sentenceCase(phrase)}${who} on ${keys}`;
+  } else {
+    what = `${sentenceCase(statusMove ? `status ${phrase}` : phrase)}${who}`;
+  }
+  const name = spec.name?.trim() || namedFor(level, what);
 
   const rule: Rule = {
     ...blankRule(),

@@ -27,12 +27,21 @@ export type EmptyPanelKind = keyof typeof COPY;
 export function EmptyPanelPresenter({ kind }: { kind: EmptyPanelKind }) {
   const { title, note } = COPY[kind];
   return (
-    <div className={styles.panel} role="status">
+    <div
+      data-testid="empty-panel"
+      data-kind={kind}
+      className={styles.panel}
+      role="status"
+    >
       <div className={styles.empty}>
         <EmptyArt />
         <span className={styles.text}>
-          <Text variant="heading">{title}</Text>
-          <Text variant="detailMuted">{note}</Text>
+          <Text testId="empty-panel-title" variant="heading">
+            {title}
+          </Text>
+          <Text testId="empty-panel-note" variant="detailMuted">
+            {note}
+          </Text>
         </span>
       </div>
     </div>

@@ -46,7 +46,9 @@ export function WorklogBlockPresenter({
   mark,
   draft,
 }: WorklogBlockPresenterProps) {
-  const syncMark = mark && <SyncMark {...mark} size="xs" />;
+  const syncMark = mark && (
+    <SyncMark testId="worklog-block-mark" {...mark} size="xs" />
+  );
   // Each in its own box, so a narrow block can drop it.
   const swatch = epicTone && (
     <span className={styles.swatch}>
@@ -60,6 +62,7 @@ export function WorklogBlockPresenter({
   );
   return (
     <WorklogBlock
+      testId={{ id: 'worklog-block', 'data-issue-key': issueKey }}
       tone={epicTone}
       compact={compact}
       top={top}
@@ -72,18 +75,20 @@ export function WorklogBlockPresenter({
           {swatch}
           {typeIcon}
           <span className={styles.key}>
-            <Text variant="blockKey" truncate>
+            <Text testId="worklog-block-key" variant="blockKey" truncate>
               {issueKey}
             </Text>
           </span>
           <span className={`${styles.title} ${styles.dropTitle}`}>
-            <Text variant="blockTitle" truncate>
+            <Text testId="worklog-block-title" variant="blockTitle" truncate>
               {title}
             </Text>
           </span>
           <span className={styles.end}>
             {syncMark}
-            <Text variant="blockMeta">{duration}</Text>
+            <Text testId="worklog-block-duration" variant="blockMeta">
+              {duration}
+            </Text>
           </span>
         </span>
       ) : (
@@ -92,16 +97,20 @@ export function WorklogBlockPresenter({
             {swatch}
             {typeIcon}
             <span className={styles.key}>
-              <Text variant="blockKey" truncate>
+              <Text testId="worklog-block-key" variant="blockKey" truncate>
                 {issueKey}
               </Text>
             </span>
             {syncMark}
           </span>
           <span className={styles.clamped}>
-            <Text variant="blockTitle">{title}</Text>
+            <Text testId="worklog-block-title" variant="blockTitle">
+              {title}
+            </Text>
           </span>
-          <Text variant="blockMeta">{duration}</Text>
+          <Text testId="worklog-block-duration" variant="blockMeta">
+            {duration}
+          </Text>
         </>
       )}
     </WorklogBlock>

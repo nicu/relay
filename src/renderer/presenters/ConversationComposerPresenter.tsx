@@ -22,10 +22,15 @@ interface ConversationComposerPresenterProps {
   /** What the box's keys do (`/ recipes · @ people · # issues`), after the chips. */
   hint?: string;
   /**
-   * Where Ask sends: `app` names an outside AI app ("Claude Code"), none
-   * for Relay's Assistant; its ⌄ picks another.
+   * Where Ask sends: its `label` (`Ask`, `Ask Claude Code`), `outside` when
+   * that's an outside AI app; its ⌄ picks another.
    */
-  sendTo: { app?: string; menuOpen: boolean; onMenu: (at: MenuPoint) => void };
+  sendTo: {
+    label: string;
+    outside: boolean;
+    menuOpen: boolean;
+    onMenu: (at: MenuPoint) => void;
+  };
 }
 
 /**
@@ -47,17 +52,23 @@ export function ConversationComposerPresenter({
 }: ConversationComposerPresenterProps) {
   return (
     <Composer
+      testId="conversation-composer"
       editor={editor}
       docked={false}
       actions={
         <>
           {chips}
-          {hint && <Text variant="detailFaint">{hint}</Text>}
+          {hint && (
+            <Text testId="conversation-composer-hint" variant="detailFaint">
+              {hint}
+            </Text>
+          )}
         </>
       }
       primary={
         onStop ? (
           <Button
+            testId="conversation-composer-stop"
             size="xs"
             variant="default"
             lead="stop"
@@ -69,16 +80,18 @@ export function ConversationComposerPresenter({
         ) : (
           <>
             <Button
+              testId="conversation-composer-ask"
               size="xs"
               variant="primary"
-              lead={sendTo.app ? 'arrow-up-right' : undefined}
+              lead={sendTo.outside ? 'arrow-up-right' : undefined}
               shortcut={shortcut}
               disabled={empty}
               onClick={onAsk}
             >
-              {sendTo.app ? `Ask ${sendTo.app}` : 'Ask'}
+              {sendTo.label}
             </Button>
             <MenuButton
+              testId="conversation-composer-send-to"
               icon="chevron-down"
               label="Send to"
               expanded={sendTo.menuOpen}

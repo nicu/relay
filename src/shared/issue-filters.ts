@@ -1,3 +1,4 @@
+import type { Face } from './data/models';
 // The filters over a list of issues (an epic's page, My work): a chip per
 // field, several values within one (any of them), every chip at once. See
 // docs/ui-structure.md › Filters.
@@ -23,6 +24,15 @@ export type FilterField =
   | 'created'
   | 'due'
   | 'pr';
+
+/** Names spelled out in a pill; the rest are `+N`. */
+const MAX_NAMES = 2;
+
+/** `A, B +2` from a list of names. */
+export const filterPillNames = (names: string[]) =>
+  names.length <= MAX_NAMES
+    ? names.join(', ')
+    : `${names.slice(0, MAX_NAMES).join(', ')} +${names.length - MAX_NAMES}`;
 
 /** A value meaning "none set" (no priority, no reporter). */
 export const NONE = 'none';
@@ -93,6 +103,36 @@ export const FIXED_CHOICES: Partial<
 const DAY = 24 * 60 * 60 * 1000;
 const lower = (text: string) => text.trim().toLowerCase();
 
+function matchesLinks(issue: Issue, value: string) {
+  switch (value) {
+    case 'blocked':
+      return !!issue.blockedBy?.length;
+    case 'blocking':
+      return !!issue.blocks?.length;
+    case 'linked':
+      return !!issue.links;
+    default:
+      return !issue.links;
+  }
+}
+
+/** How far back an `updated` or `created` value reaches. */
+function recentDays(value: string) {
+  if (value === 'day') return 1;
+  if (value === 'week') return 7;
+  return 30;
+}
+
+function matchesDue(issue: Issue, value: string, today: string) {
+  const due = issue.dueDate;
+  if (value === NONE) return !due;
+  if (!due) return false;
+  if (value === 'overdue') {
+    return issue.status.category !== 'done' && due < today;
+  }
+  return due >= today && due <= addDays(today, value === 'week' ? 7 : 30);
+}
+
 /** Whether an issue has one of a field's chosen values. */
 function matchesField(
   issue: Issue,
@@ -115,37 +155,19 @@ function matchesField(
     case 'reporter':
       return any(issue.reporter?.id ?? NONE);
     case 'links':
-      return values.some((value) =>
-        value === 'blocked'
-          ? !!issue.blockedBy?.length
-          : value === 'blocking'
-            ? !!issue.blocks?.length
-            : value === 'linked'
-              ? !!issue.links
-              : !issue.links,
-      );
+      return values.some((value) => matchesLinks(issue, value));
     case 'updated':
     case 'created': {
       const at = field === 'updated' ? issue.updatedAt : issue.createdAt;
       return values.some((value) =>
         value === 'stale'
           ? at < now - 30 * DAY
-          : at >= now - (value === 'day' ? 1 : value === 'week' ? 7 : 30) * DAY,
+          : at >= now - recentDays(value) * DAY,
       );
     }
     case 'due': {
       const today = isoDate(new Date(now));
-      const due = issue.dueDate;
-      const done = issue.status.category === 'done';
-      return values.some((value) =>
-        value === NONE
-          ? !due
-          : !!due &&
-            (value === 'overdue'
-              ? !done && due < today
-              : due >= today &&
-                due <= addDays(today, value === 'week' ? 7 : 30)),
-      );
+      return values.some((value) => matchesDue(issue, value, today));
     }
     case 'pr':
       return values.some((value) =>
@@ -206,7 +228,46 @@ export interface FilterChoice {
   status?: StatusKind;
   type?: string;
   priority?: string;
-  person?: { name: string; avatarUrl?: string };
+  person?: Face;
+}
+
+/** The choice an issue gives a field whose choices come from its issues. */
+function issueChoice(
+  issue: Issue,
+  field: FilterField,
+  names: ReadonlyMap<string, string>,
+): Omit<FilterChoice, 'count'> {
+  switch (field) {
+    case 'project':
+      return {
+        id: issue.projectKey,
+        label: names.get(issue.projectKey) ?? issue.projectKey,
+      };
+    case 'status':
+      return {
+        id: lower(issue.status.name),
+        label: issue.status.name,
+        status: statusKind(issue.status),
+      };
+    case 'type':
+      return { id: lower(issue.type), label: issue.type, type: issue.type };
+    case 'priority':
+      return issue.priority
+        ? {
+            id: lower(issue.priority),
+            label: issue.priority,
+            priority: issue.priority,
+          }
+        : { id: NONE, label: 'No priority' };
+    default:
+      return issue.reporter
+        ? {
+            id: issue.reporter.id,
+            label: issue.reporter.name,
+            person: issue.reporter,
+          }
+        : { id: NONE, label: 'No reporter' };
+  }
 }
 
 /**
@@ -234,35 +295,7 @@ export function filterChoices(
   const names = new Map(projects.map((project) => [project.key, project.name]));
   const found = new Map<string, FilterChoice & { sample: Issue }>();
   for (const issue of issues) {
-    const choice: Omit<FilterChoice, 'count'> =
-      field === 'project'
-        ? {
-            id: issue.projectKey,
-            label: names.get(issue.projectKey) ?? issue.projectKey,
-          }
-        : field === 'status'
-          ? {
-              id: lower(issue.status.name),
-              label: issue.status.name,
-              status: statusKind(issue.status),
-            }
-          : field === 'type'
-            ? { id: lower(issue.type), label: issue.type, type: issue.type }
-            : field === 'priority'
-              ? issue.priority
-                ? {
-                    id: lower(issue.priority),
-                    label: issue.priority,
-                    priority: issue.priority,
-                  }
-                : { id: NONE, label: 'No priority' }
-              : issue.reporter
-                ? {
-                    id: issue.reporter.id,
-                    label: issue.reporter.name,
-                    person: issue.reporter,
-                  }
-                : { id: NONE, label: 'No reporter' };
+    const choice = issueChoice(issue, field, names);
     const seen = found.get(choice.id);
     if (seen) seen.count += 1;
     else found.set(choice.id, { ...choice, count: 1, sample: issue });

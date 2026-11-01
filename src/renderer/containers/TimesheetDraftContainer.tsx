@@ -21,31 +21,13 @@ import {
   draftSummary,
   evidenceTone,
   KINDS,
+  month,
   sentence,
+  shortDay,
   statusMovesLabel,
   withoutKey,
   type DraftKind,
 } from '../view/draftShape';
-
-const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-const month = new Intl.DateTimeFormat(undefined, { month: 'short' });
-
-/**
- * `Tue 13`: the weekday and the date, with the month when it isn't the
- * draft's (`Thu 25 Jun`) and the year when that isn't either.
- */
-function shortDay(at: number, draftAt: number = at) {
-  const date = new Date(at);
-  const draft = new Date(draftAt);
-  const otherYear = date.getFullYear() !== draft.getFullYear();
-  const otherMonth = otherYear || date.getMonth() !== draft.getMonth();
-  return [
-    weekday.format(date),
-    date.getDate(),
-    ...(otherMonth ? [month.format(date)] : []),
-    ...(otherYear ? [date.getFullYear()] : []),
-  ].join(' ');
-}
 
 /**
  * A timesheet draft over its issue in the Timesheet's side panel
@@ -142,13 +124,11 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
       first.commit?.branch
         ? { repo: first.commit.repo, branch: first.commit.branch }
         : null;
+    let label = `${signals.length} ${KINDS[kind].many}`;
+    if (kind === 'commit') label = commitsLabel(signals);
+    else if (kind === 'status') label = statusMovesLabel(signals);
     return {
-      label:
-        kind === 'commit'
-          ? commitsLabel(signals)
-          : kind === 'status'
-            ? statusMovesLabel(signals)
-            : `${signals.length} ${KINDS[kind].many}`,
+      label,
       lead: lead(first),
       wide: true,
       submenu: () => [

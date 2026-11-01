@@ -201,17 +201,23 @@ function subjectLine(
  * in words the user acts on (the app can't save it into Jira by itself).
  */
 function outsideRequest(recipe: Recipe, issueKey: string | null) {
-  const target = recipe.target;
-  const on = issueKey ? ` of ${issueKey}` : '';
-  const where =
-    target.kind === 'comment'
-      ? `Write it as a comment${issueKey ? ` on ${issueKey}` : ''}, ready to paste.`
-      : target.kind === 'description'
-        ? `Write it as the new description${on}, ready to paste.`
-        : target.kind === 'field' || target.kind === 'namedField'
-          ? `Write it as the field “${target.fieldName}”${on}, ready to paste.`
-          : null;
+  const where = pasteInstruction(recipe.target, issueKey);
   return where ? `${recipe.prompt.trim()}\n\n${where}` : recipe.prompt.trim();
+}
+
+function pasteInstruction(target: Recipe['target'], issueKey: string | null) {
+  const on = issueKey ? ` of ${issueKey}` : '';
+  switch (target.kind) {
+    case 'comment':
+      return `Write it as a comment${issueKey ? ` on ${issueKey}` : ''}, ready to paste.`;
+    case 'description':
+      return `Write it as the new description${on}, ready to paste.`;
+    case 'field':
+    case 'namedField':
+      return `Write it as the field “${target.fieldName}”${on}, ready to paste.`;
+    default:
+      return null;
+  }
 }
 
 /** Cut to `max` characters, marking the cut. */

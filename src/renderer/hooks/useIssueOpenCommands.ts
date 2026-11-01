@@ -2,7 +2,7 @@ import type { InboxItem } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issuePage, type TabsView } from '../../shared/tabs';
-import { readIssueDetails } from '../data/useIssueDetails';
+import { readIssueFields } from '../data/useIssueDetails';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
 import { epicCursorView, useIssueCursor } from './useIssueCursor';
@@ -68,7 +68,7 @@ export function useIssueOpenCommands({
       assigned?.some(held) ||
       inboxItems?.some((i) => i.issue?.key === key);
     if (known) return showIssue(key, groupId);
-    void readIssueDetails(key).then(async (details) => {
+    void readIssueFields(key).then(async (details) => {
       if (details) return showIssue(key, groupId);
       const found = await runCommand('issues.lookup', { key }).catch(
         () => undefined,

@@ -1,6 +1,12 @@
-.key {
-  flex: 0 0 var(--key-w);
+.key,
+.typedKey {
+  --key-column: max(var(--key-w), calc(var(--key-chars) * var(--key-char-w)));
+  flex: 0 0 var(--key-column);
   display: flex;
+}
+
+.typedKey {
+  flex-basis: calc(var(--key-column) + var(--icon-row) + var(--sp-4));
 }
 
 .title {

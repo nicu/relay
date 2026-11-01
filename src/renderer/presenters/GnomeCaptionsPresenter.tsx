@@ -18,22 +18,29 @@ export function GnomeCaptionsPresenter({
   onClose,
 }: GnomeCaptionsPresenterProps) {
   return (
-    <div className={styles.captions}>
+    <div data-testid="gnome-captions" className={styles.captions}>
       {!dialog && (
         <>
           <RoundButton
+            testId="gnome-captions-minimize"
             icon="round-minimize"
             label="Minimize"
             onClick={onMinimize}
           />
           <RoundButton
+            testId="gnome-captions-maximize"
             icon={maximized ? 'round-restore' : 'round-maximize'}
             label={maximized ? 'Restore' : 'Maximize'}
             onClick={onToggleMaximize}
           />
         </>
       )}
-      <RoundButton icon="round-close" label="Close" onClick={onClose} />
+      <RoundButton
+        testId="gnome-captions-close"
+        icon="round-close"
+        label="Close"
+        onClick={onClose}
+      />
     </div>
   );
 }

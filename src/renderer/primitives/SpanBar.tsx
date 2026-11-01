@@ -1,3 +1,4 @@
+import { testAttrs, type TestId } from './testId';
 import styles from './SpanBar.module.css';
 
 const percent = (fraction: number) =>
@@ -9,11 +10,13 @@ const percent = (fraction: number) =>
  * failed. At least a sliver, so an instant call still shows.
  */
 export function SpanBar({
+  testId,
   from,
   to,
   tone = 'sel',
   label,
 }: {
+  testId?: TestId;
   /** Along the whole, 0–1. */
   from: number;
   to: number;
@@ -22,7 +25,12 @@ export function SpanBar({
   label: string;
 }) {
   return (
-    <span className={styles.track} role="img" aria-label={label}>
+    <span
+      {...testAttrs(testId, 'span-bar')}
+      className={styles.track}
+      role="img"
+      aria-label={label}
+    >
       <span
         className={`${styles.fill} ${styles[tone]}`}
         style={{ left: percent(from), width: percent(to - from) }}

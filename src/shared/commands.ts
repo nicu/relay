@@ -18,7 +18,13 @@ import { AGENT_TARGETS, type AgentTarget } from './agents';
 import type { AgentHandoff, ConversationScope } from './conversations';
 import type { RecipesImportPreview } from './recipes';
 import type { RichFieldId } from './rich-fields';
-import type { IssueStatus, MoveAsks } from './data/models';
+import type {
+  IssueStatus,
+  MoveAsks,
+  MoveOutcome,
+  MoveWorklog,
+} from './data/models';
+import type { MoveInput } from './move';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay } from './issue-display';
@@ -46,6 +52,7 @@ import type { SetupStepId } from './setup';
 import type { TabGroupColor } from './tabs';
 import type { Toast } from './undo';
 import type { ThemePreference } from './window-frame';
+import type { Person } from './data/models';
 
 /**
  * Where a command's handler runs.
@@ -286,6 +293,12 @@ export interface CommandMap {
    */
   'assistant.applyDraft': Spec<{ messageId: string; text?: string }>;
   /**
+   * An answer's own action (reference/assistant §1.4): posts a plain answer
+   * as a comment on its chat's issue (`issueCommentAdd`, through the outbox;
+   * undoable from a window). Needs no window.
+   */
+  'assistant.postAnswer': Spec<{ messageId: string }>;
+  /**
    * A repository question (docs/assistant.md › Repositories): read these
    * repositories (or `all`, those linked later too) in this conversation;
    * the pick is ticked the next time a chat on the project asks
@@ -370,9 +383,8 @@ export interface CommandMap {
   'assistant.regenerateShown': Spec;
   'assistant.stopShown': Spec;
   /**
-   * An answer's own action (reference/assistant §1.4): posts it as a
-   * comment on its issue (`issueCommentAdd`, through the outbox,
-   * undoable). The newest answer without an id (⌘K).
+   * Add as comment on the shown chat (⌘K): the answer named, else its
+   * newest plain one, through `assistant.postAnswer`.
    */
   'assistant.addAsComment': Spec<{ messageId?: string } | undefined>;
   /** Opens a conversation on the Assistant page. */
@@ -477,10 +489,7 @@ export interface CommandMap {
    * People to mention whose name contains `query`: those the app holds,
    * then Jira's user search when online (at most `limit`, default 8).
    */
-  'people.search': Spec<
-    { query: string; limit?: number },
-    { id: string; name: string; avatarUrl?: string }[]
-  >;
+  'people.search': Spec<{ query: string; limit?: number }, Person[]>;
   /**
    * What the New issue form offers: the projects the app knows (the most
    * used first), and for `projectKey` (default: the first) its issue types
@@ -525,6 +534,28 @@ export interface CommandMap {
    * (offline, not in Jira yet), so the move goes as it is; `gone`: Jira no
    * longer offers that move.
    */
+  /**
+   * Moves an issue to a status, or says why it can't yet: what any caller
+   * runs. `asks`: nothing changed, the move wants what `missing` names, so
+   * run it again with `fields` and `worklog`. `logFirst`: time logged before
+   * the move, when its screen takes none. `checked`: the caller has just read
+   * what it wants, so Jira isn't asked again.
+   */
+  'issue.move': Spec<
+    MoveInput & {
+      key: string;
+      statusId: string;
+      logFirst?: MoveWorklog;
+      checked?: boolean;
+    },
+    MoveOutcome
+  >;
+  /**
+   * Does what a rule's Jira action waiting in Inbox asked (`transition`,
+   * `comment`, `set_field`, `add_to_release`), and resolves it. `asks`: the move
+   * wants more; nothing happened.
+   */
+  'inbox.approveAsk': Spec<{ id: string }, MoveOutcome | { state: 'done' }>;
   'issues.moveAsks': Spec<
     { key: string; statusId: string },
     {
@@ -880,6 +911,8 @@ export interface CommandMap {
   'inbox.comment': Spec;
   /** Marks the selected items read, or unread if they all are read. */
   'inbox.toggleRead': Spec;
+  /** These items read if any is unread, else back to unread. */
+  'inbox.toggleReadOf': Spec<{ ids: string[] }>;
   'inbox.toggleDisplayOptions': Spec;
   // Inbox: act on every listed item (the ⋯ menu).
   'inbox.markAllRead': Spec;
@@ -1487,6 +1520,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'assistant.stop': { host: 'main', title: 'Stop Assistant' },
   'assistant.regenerate': { host: 'main', title: 'Regenerate' },
   'assistant.applyDraft': { host: 'main', title: 'Apply Draft' },
+  'assistant.postAnswer': { host: 'main', title: 'Post Answer as Comment' },
   'assistant.answerRepoQuestion': { host: 'main', title: 'Use Repository' },
   'assistant.answerWithoutCode': {
     host: 'main',
@@ -1860,6 +1894,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'issues.priorities': { host: 'main', title: 'Priorities' },
   'issues.transitions': { host: 'main', title: 'Status Choices' },
   'issues.moveAsks': { host: 'main', title: 'Move Requirements' },
+  'issue.move': { host: 'main', title: 'Move Issue' },
+  'inbox.approveAsk': { host: 'main', title: 'Approve' },
   'issues.versionChoices': { host: 'main', title: 'Version Choices' },
   'issue.create': {
     host: 'window',
@@ -1877,7 +1913,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'comment.edit': { host: 'window', title: 'Edit Comment' },
-  'comment.delete': { host: 'window', title: 'Delete Comment' },
+  'comment.delete': { host: 'main', title: 'Delete Comment' },
   'issue.rename': {
     host: 'window',
     title: 'Rename…',
@@ -1938,7 +1974,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'blocker blocks dependency depends link',
     },
   },
-  'issue.removeRelation': { host: 'window', title: 'Remove Link' },
+  'issue.removeRelation': { host: 'main', title: 'Remove Link' },
   'comment.attachFile': {
     host: 'window',
     title: 'Add File to Comment…',
@@ -1959,7 +1995,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'upload attachment image screenshot document',
     },
   },
-  'issue.removeAttachment': { host: 'window', title: 'Remove File' },
+  'issue.removeAttachment': { host: 'main', title: 'Remove File' },
   'issue.changeSprint': {
     host: 'window',
     title: 'Change Sprint…',
@@ -2101,7 +2137,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Discard All Drafts in View',
     palette: { section: 'calendar' },
   },
-  'worklog.delete': { host: 'window', title: 'Delete Worklog' },
+  'worklog.delete': { host: 'main', title: 'Delete Worklog' },
   'issue.changeAssignee': {
     host: 'window',
     title: 'Change Assignee…',
@@ -2112,17 +2148,17 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'issue.assignToMe': {
-    host: 'window',
+    host: 'main',
     title: 'Assign to Me',
     palette: { appliesTo: 'issue', title: 'Assign {key} to me' },
   },
   'issue.unassign': {
-    host: 'window',
+    host: 'main',
     title: 'Unassign',
     palette: { appliesTo: 'issue', title: 'Unassign {key}' },
   },
   'issue.publishDraft': {
-    host: 'window',
+    host: 'main',
     title: 'Publish Draft',
     palette: {
       appliesTo: 'issue',
@@ -2130,7 +2166,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'issue.discardDraft': {
-    host: 'window',
+    host: 'main',
     title: 'Discard Draft',
     palette: { appliesTo: 'issue', keywords: 'draft delete remove' },
   },
@@ -2303,7 +2339,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Hide Changes Like This…',
     palette: { appliesTo: 'inboxItem', single: true },
   },
-  'inbox.wake': { host: 'window', title: 'Bring Back' },
+  'inbox.wake': { host: 'main', title: 'Bring Back' },
+  'inbox.toggleReadOf': { host: 'main', title: 'Toggle Read' },
   'inbox.reveal': { host: 'window', title: 'Show in Inbox' },
   'inbox.comment': {
     host: 'window',
@@ -2321,22 +2358,22 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'inbox', title: 'View Options…' },
   },
   'inbox.markAllRead': {
-    host: 'window',
+    host: 'main',
     title: 'Mark All as Read',
     palette: { section: 'inbox' },
   },
   'inbox.markAllUnread': {
-    host: 'window',
+    host: 'main',
     title: 'Mark All as Unread',
     palette: { section: 'inbox' },
   },
   'inbox.clearRead': {
-    host: 'window',
+    host: 'main',
     title: 'Clear All Read',
     palette: { section: 'inbox' },
   },
   'inbox.clearAll': {
-    host: 'window',
+    host: 'main',
     title: 'Clear All',
     palette: { section: 'inbox' },
   },

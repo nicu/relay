@@ -1,0 +1,53 @@
+import {
+  test as base,
+  _electron as electron,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+/** The main window: the spotlight's is made first, hidden. */
+async function mainWindow(app: ElectronApplication) {
+  for (let tries = 0; tries < 100; tries++) {
+    for (const page of app.windows()) {
+      const kind = await page
+        .evaluate(() => document.documentElement.dataset.window)
+        .catch(() => undefined);
+      if (kind === 'main') return page;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('The main window never opened.');
+}
+
+/** The real app, freshly seeded for each test. */
+export const test = base.extend<{
+  folder: string;
+  app: ElectronApplication;
+  page: Page;
+}>({
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the pattern.
+  folder: async ({}, use) => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'relay-e2e-'));
+    await use(folder);
+    rmSync(folder, { recursive: true, force: true });
+  },
+  app: async ({ folder }, use) => {
+    const app = await electron.launch({
+      args: ['.vite/build/main.cjs'],
+      env: { ...process.env, RELAY_DEMO: folder },
+    });
+    await use(app);
+    await app.close();
+  },
+  page: async ({ app }, use) => {
+    const page = await mainWindow(app);
+    // A control that isn't there in this long isn't coming.
+    page.setDefaultTimeout(10_000);
+    await use(page);
+  },
+});
+
+export { expect } from '@playwright/test';

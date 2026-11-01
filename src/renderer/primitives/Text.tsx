@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './Text.module.css';
 
 export type TextVariant =
@@ -46,6 +47,7 @@ export type TextVariant =
   | 'entryAge';
 
 interface TextProps {
+  testId?: TestId;
   variant?: TextVariant;
   as?: 'span' | 'h1' | 'h2' | 'h3' | 'p';
   /** One line, cut with an ellipsis; when it's cut, hovering shows it all. */
@@ -54,6 +56,7 @@ interface TextProps {
 }
 
 export function Text({
+  testId,
   variant = 'body',
   as: Tag = 'span',
   truncate,
@@ -64,6 +67,7 @@ export function Text({
     .join(' ');
   return (
     <Tag
+      {...testAttrs(testId)}
       className={className}
       onMouseEnter={truncate ? showCutText : undefined}
     >

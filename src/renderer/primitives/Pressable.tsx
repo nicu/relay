@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './Pressable.module.css';
 
 /**
@@ -9,12 +10,14 @@ import styles from './Pressable.module.css';
  * grid under it (which would select or start a drag).
  */
 export function Pressable({
+  testId,
   className,
   title,
   isolate = false,
   onClick,
   children,
 }: {
+  testId?: TestId;
   className?: string;
   title?: string;
   isolate?: boolean;
@@ -23,6 +26,7 @@ export function Pressable({
 }) {
   return (
     <button
+      {...testAttrs(testId, 'button', title ?? children)}
       type="button"
       className={
         className ? `${styles.pressable} ${className}` : styles.pressable

@@ -13,6 +13,7 @@ export function RuleOptionsPresenter({
   return (
     <div className={styles.checks}>
       <Checkbox
+        testId="rule-options-stop-on-match"
         checked={options.stopOnMatch}
         onChange={(stopOnMatch) => onChange({ ...options, stopOnMatch })}
       >

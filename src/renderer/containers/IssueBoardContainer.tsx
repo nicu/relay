@@ -12,7 +12,8 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { BoardLayout } from '../layouts/BoardLayout';
-import { BoardColumnHeaderPresenter } from '../presenters/BoardColumnHeaderPresenter';
+import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
+import { GroupMarkerPresenter } from '../presenters/GroupMarkerPresenter';
 import { IssueCardPresenter } from '../presenters/IssueCardPresenter';
 import type { IssueViewGroup, IssueViewItem } from '../view/issueShape';
 import {
@@ -140,10 +141,11 @@ export function IssueBoardContainer({
         dropHint: moves.dropHint(group.id),
         dropOff: moves.dropOff(group.id),
         header: (
-          <BoardColumnHeaderPresenter
+          <GroupHeaderPresenter
+            variant="column"
             title={group.title}
             count={group.issues.length}
-            marker={group.marker}
+            lead={<GroupMarkerPresenter marker={group.marker} />}
           />
         ),
         body: (

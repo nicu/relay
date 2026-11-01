@@ -61,15 +61,24 @@ export function RuleConditionRowPresenter({
 }: RuleConditionRowPresenterProps) {
   return (
     <div className={styles.anchor}>
-      <FragRow label={`${field} ${op}`}>
-        <FragPart chevron onClick={onField}>
+      <FragRow
+        testId={{ id: 'rule-condition-row', 'data-field': field }}
+        label={`${field} ${op}`}
+      >
+        <FragPart testId="rule-condition-row-field" chevron onClick={onField}>
           {field}
         </FragPart>
-        <FragPart variant="muted" chevron onClick={onOp}>
+        <FragPart
+          testId="rule-condition-row-op"
+          variant="muted"
+          chevron
+          onClick={onOp}
+        >
           {op}
         </FragPart>
         {value.mode === 'picker' && (
           <FragPart
+            testId="rule-condition-row-value"
             variant={value.text ? 'grow' : 'placeholder'}
             expanded={value.open}
             autoFocus={value.autoFocus}
@@ -80,6 +89,7 @@ export function RuleConditionRowPresenter({
         )}
         {value.mode === 'number' && (
           <FragInput
+            testId="rule-condition-row-value"
             label={`${field} value`}
             value={value.text}
             suffix={value.suffix}
@@ -87,25 +97,42 @@ export function RuleConditionRowPresenter({
           />
         )}
         {value.mode === 'toggle' && (
-          <FragPart variant="grow" onClick={value.onToggle}>
+          <FragPart
+            testId="rule-condition-row-value"
+            variant="grow"
+            onClick={value.onToggle}
+          >
             {value.text}
           </FragPart>
         )}
         {value.mode === 'none' && (
-          <FragPart variant="grow" onClick={onOp}>
+          <FragPart
+            testId="rule-condition-row-value"
+            variant="grow"
+            onClick={onOp}
+          >
             {''}
           </FragPart>
         )}
-        <FragRemove label="Remove condition" onClick={onRemove} />
+        <FragRemove
+          testId="rule-condition-row-remove"
+          label="Remove condition"
+          onClick={onRemove}
+        />
       </FragRow>
       {warnings?.map((warning, index) => (
         <Notice
+          testId="rule-condition-row-warning"
           key={index}
           icon="warning"
           tone="warning"
           actions={
             warning.actionLabel && warning.onAction ? (
-              <Button variant="flat" onClick={warning.onAction}>
+              <Button
+                testId="rule-condition-row-warning-action"
+                variant="flat"
+                onClick={warning.onAction}
+              >
                 {warning.actionLabel}
               </Button>
             ) : undefined

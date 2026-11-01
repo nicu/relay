@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import type { EpicTone } from '../../shared/workflow';
+import { testAttrs, type TestId } from './testId';
 import styles from './WorklogBlock.module.css';
 
 interface WorklogBlockProps {
+  testId?: TestId;
   /** Epic identity tint; untinted without an epic. */
   tone?: EpicTone;
   /** One line, tighter padding (short blocks). */
@@ -18,6 +20,7 @@ interface WorklogBlockProps {
 
 /** A block of logged (or `draft`: proposed) time on the calendar, tinted by its epic. Fills its slot. */
 export function WorklogBlock({
+  testId,
   tone,
   compact,
   top,
@@ -37,5 +40,9 @@ export function WorklogBlock({
   ]
     .filter(Boolean)
     .join(' ');
-  return <div className={className}>{children}</div>;
+  return (
+    <div {...testAttrs(testId, 'worklog-block')} className={className}>
+      {children}
+    </div>
+  );
 }

@@ -13,9 +13,15 @@ export function SidebarLayout({
   footer?: ReactNode;
 }) {
   return (
-    <div className={styles.sidebar}>
-      <div className={styles.tree}>{tree}</div>
-      {footer && <div className={styles.footer}>{footer}</div>}
+    <div data-testid="sidebar" className={styles.sidebar}>
+      <div data-testid="sidebar-tree" className={styles.tree}>
+        {tree}
+      </div>
+      {footer && (
+        <div data-testid="sidebar-footer" className={styles.footer}>
+          {footer}
+        </div>
+      )}
     </div>
   );
 }

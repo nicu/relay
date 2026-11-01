@@ -47,6 +47,39 @@ export function LicensesContainer() {
     ([a, left], [b, right]) => right.length - left.length || a.localeCompare(b),
   );
 
+  const found =
+    groups.length > 0 ? (
+      groups.map(([license, packages]) => (
+        <ShortcutGroupPresenter
+          key={license}
+          title={license}
+          note={plural(packages.length, 'package')}
+        >
+          {packages.map((pkg) => {
+            const key = `${pkg.name}@${pkg.version}`;
+            return (
+              <LicenseRowPresenter
+                key={key}
+                row={{
+                  name: pkg.name,
+                  version: pkg.version,
+                  match: needle ? matchIn(pkg.name, needle) : undefined,
+                  text: pkg.text,
+                  expanded: open.has(key),
+                }}
+                onToggle={() => toggle(key)}
+              />
+            );
+          })}
+        </ShortcutGroupPresenter>
+      ))
+    ) : (
+      <SettingsEmpty
+        title="No packages found"
+        note="Try “react”, “tiptap” or “MIT”."
+      />
+    );
+
   return (
     <ShortcutsEditorLayout
       search={
@@ -57,39 +90,7 @@ export function LicensesContainer() {
           onChange={setQuery}
         />
       }
-      groups={
-        !all ? null : groups.length > 0 ? (
-          groups.map(([license, packages]) => (
-            <ShortcutGroupPresenter
-              key={license}
-              title={license}
-              note={plural(packages.length, 'package')}
-            >
-              {packages.map((pkg) => {
-                const key = `${pkg.name}@${pkg.version}`;
-                return (
-                  <LicenseRowPresenter
-                    key={key}
-                    row={{
-                      name: pkg.name,
-                      version: pkg.version,
-                      match: needle ? matchIn(pkg.name, needle) : undefined,
-                      text: pkg.text,
-                      expanded: open.has(key),
-                    }}
-                    onToggle={() => toggle(key)}
-                  />
-                );
-              })}
-            </ShortcutGroupPresenter>
-          ))
-        ) : (
-          <SettingsEmpty
-            title="No packages found"
-            note="Try “react”, “tiptap” or “MIT”."
-          />
-        )
-      }
+      groups={all ? found : null}
       footer={
         <Text variant="detailMuted">
           Chromium’s own notices ship with Electron, in LICENSES.chromium.html

@@ -19,7 +19,12 @@ export function RuleHeadsUpPresenter({ items }: { items: HeadsUpView[] }) {
   return (
     <RuleEditorSectionPresenter title="Heads-up">
       {items.map((item) => (
-        <Note key={item.key} icon={item.tone} action={item.action}>
+        <Note
+          testId={{ id: 'rule-heads-up', 'data-heads-up-key': item.key }}
+          key={item.key}
+          icon={item.tone}
+          action={item.action}
+        >
           {item.text}
         </Note>
       ))}

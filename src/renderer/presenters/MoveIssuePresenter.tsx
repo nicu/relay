@@ -69,15 +69,21 @@ export function MoveIssuePresenter({
   const blocked = unfillable.length > 0;
   return (
     <Dialog
+      testId="move-issue"
       title={title}
       meta={issueTitle}
       onDismiss={onCancel}
       footer={
         <>
-          <Button variant="flat" onClick={onCancel}>
+          <Button testId="move-issue-cancel" variant="flat" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={blocked} onClick={onSubmit}>
+          <Button
+            testId="move-issue-submit"
+            variant="primary"
+            disabled={blocked}
+            onClick={onSubmit}
+          >
             {worklog?.required ? 'Log work and move' : 'Move'}
           </Button>
         </>
@@ -86,9 +92,14 @@ export function MoveIssuePresenter({
       <div className={styles.form} onKeyDown={onKeyDown}>
         {blocked && (
           <Notice
+            testId="move-issue-unfillable"
             tone="warning"
             actions={
-              <Button size="xs" onClick={onOpenInJira}>
+              <Button
+                testId="move-issue-open-in-jira"
+                size="xs"
+                onClick={onOpenInJira}
+              >
                 Open in Jira
               </Button>
             }
@@ -98,11 +109,16 @@ export function MoveIssuePresenter({
         )}
         {fields.map((field, index) =>
           field.pick ? (
-            <FormField key={field.id} label={field.name}>
+            <FormField
+              testId={{ id: 'move-issue-field', 'data-field-id': field.id }}
+              key={field.id}
+              label={field.name}
+            >
               {field.pick}
             </FormField>
           ) : (
             <TextField
+              testId={{ id: 'move-issue-field', 'data-field-id': field.id }}
               key={field.id}
               label={field.name}
               type={field.input === 'date' ? 'date' : 'text'}
@@ -116,7 +132,7 @@ export function MoveIssuePresenter({
         )}
         {worklog && (
           <section className={styles.worklog}>
-            <Text variant="heading">
+            <Text testId="move-issue-worklog-heading" variant="heading">
               {worklog.required ? 'Log work' : 'Log work (optional)'}
             </Text>
             <WorklogFieldsPresenter
@@ -126,7 +142,11 @@ export function MoveIssuePresenter({
             />
           </section>
         )}
-        {error && <Text variant="error">{error}</Text>}
+        {error && (
+          <Text testId="move-issue-error" variant="error">
+            {error}
+          </Text>
+        )}
       </div>
     </Dialog>
   );

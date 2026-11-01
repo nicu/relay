@@ -58,6 +58,7 @@ export function ClearDataPresenter({
 }) {
   return (
     <Dialog
+      testId="clear-data"
       title="Clear data"
       meta={total}
       metaMono
@@ -68,14 +69,15 @@ export function ClearDataPresenter({
       footer={
         <>
           <span className={styles.summary}>
-            <Text variant="detailMuted" truncate>
+            <Text testId="clear-data-summary" variant="detailMuted" truncate>
               {summary}
             </Text>
           </span>
-          <Button variant="flat" onClick={onCancel}>
+          <Button testId="clear-data-cancel" variant="flat" onClick={onCancel}>
             Cancel
           </Button>
           <Button
+            testId="clear-data-clear"
             variant={danger ? 'danger' : 'primary'}
             disabled={disabled}
             onClick={onConfirm}
@@ -86,13 +88,18 @@ export function ClearDataPresenter({
       }
     >
       <span className={styles.intro}>
-        <Text variant="detailMuted">
+        <Text testId="clear-data-intro" variant="detailMuted">
           Pick what to remove from this computer.
         </Text>
-        <CheckPresets label="Select" options={presets} />
+        <CheckPresets
+          testId="clear-data-presets"
+          label="Select"
+          options={presets}
+        />
       </span>
       {groups.map((group, index) => (
         <CheckGroup
+          testId={{ id: 'clear-data-group', 'data-group': group.title }}
           key={group.title}
           title={group.title}
           tag={group.tag}
@@ -103,6 +110,7 @@ export function ClearDataPresenter({
         >
           {group.items.map((item) => (
             <CheckRow
+              testId={{ id: 'clear-data-item', 'data-item-id': item.id }}
               key={item.id}
               label={item.label}
               description={item.description}
@@ -114,7 +122,7 @@ export function ClearDataPresenter({
           ))}
         </CheckGroup>
       ))}
-      <Note icon="lock" plain>
+      <Note testId="clear-data-kept" icon="lock" plain>
         Always kept: your Jira connection, rules and settings.
       </Note>
     </Dialog>

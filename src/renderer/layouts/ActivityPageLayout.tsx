@@ -16,6 +16,7 @@ export function ActivityPageLayout({
 }) {
   return (
     <div
+      data-testid="activity-page"
       className={styles.page}
       tabIndex={0}
       data-page-keys

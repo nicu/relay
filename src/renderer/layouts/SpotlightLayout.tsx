@@ -17,12 +17,17 @@ export function SpotlightLayout({
 }) {
   return (
     <div
+      data-testid="spotlight"
       className={styles.window}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onPressOutside();
       }}
     >
-      <div ref={paletteRef} className={styles.palette}>
+      <div
+        data-testid="spotlight-palette"
+        ref={paletteRef}
+        className={styles.palette}
+      >
         {palette}
       </div>
     </div>

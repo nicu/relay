@@ -1,4 +1,5 @@
 import type { DiffRun } from '../../shared/text-diff';
+import { testAttrs, type TestId } from './testId';
 import styles from './DiffText.module.css';
 
 /**
@@ -27,10 +28,12 @@ export function DiffText({ runs }: { runs: DiffRun[] }) {
  * lines" for a value set from empty. Zero sides are left out.
  */
 export function ChangeCount({
+  testId,
   added = 0,
   removed = 0,
   unit,
 }: {
+  testId?: TestId;
   added?: number;
   removed?: number;
   /** Counts lines rather than words: "+38 lines". */
@@ -40,7 +43,7 @@ export function ChangeCount({
   const label = (count: number) =>
     unit ? `${count} ${unit}${count === 1 ? '' : 's'}` : `${count}`;
   return (
-    <span className={styles.count}>
+    <span {...testAttrs(testId, 'change-count')} className={styles.count}>
       {added > 0 && <span className={styles.added}>+{label(added)}</span>}
       {removed > 0 && <span className={styles.removed}>−{label(removed)}</span>}
     </span>

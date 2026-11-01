@@ -1,3 +1,4 @@
+import type { Face } from '../../shared/data/models';
 import type { ReactNode } from 'react';
 import type { StatusKind } from '../../shared/workflow';
 import {
@@ -19,11 +20,17 @@ import {
   StatusIcon,
   SyncMark,
   Text,
+  testPart,
   type LinkBrand,
   type PropDot,
   type RailAction,
   type SyncMarkView,
 } from '../primitives';
+import {
+  checksStatus,
+  devRowIcon,
+  fieldActionTitle,
+} from '../view/issueRailShape';
 import type { IssueTypeView } from '../view/issueShape';
 import styles from './IssueRailPresenter.module.css';
 
@@ -32,7 +39,7 @@ export interface FieldView {
   value: string;
   dot?: PropDot;
   /** A person: their avatar before the name. */
-  person?: { name: string; avatarUrl?: string };
+  person?: Face;
   /** A change to it not in Jira yet, or refused. */
   mark?: SyncMarkView;
   /** Set where it can change here (status, assignee): the value opens its menu. */
@@ -48,12 +55,25 @@ export interface FieldView {
   };
 }
 
+/** Fields whose label here isn't the name they go by under an issue's title. */
+const FIELD_TEST_IDS: Partial<Record<string, string>> = {
+  Lead: 'issue-assignee',
+  Target: 'issue-due-date',
+  Due: 'issue-due-date',
+  'Fix version': 'issue-fix-versions',
+};
+
+/** A field's id, the same as its chip's: `issue-status`. */
+const fieldTestId = (label: string) =>
+  FIELD_TEST_IDS[label] ?? testPart('issue', label);
+
 /** A field's value: its avatar or dot, the text, and its sync mark. */
 function FieldValue({ field }: { field: FieldView }) {
   return (
     <>
       {field.person ? (
         <Avatar
+          testId={testPart(fieldTestId(field.label), 'avatar')}
           name={field.person.name}
           src={field.person.avatarUrl}
           size="xs"
@@ -62,7 +82,13 @@ function FieldValue({ field }: { field: FieldView }) {
         field.dot && <PropDotMark dot={field.dot} />
       )}
       {field.value}
-      {field.mark && <SyncMark {...field.mark} size="xs" />}
+      {field.mark && (
+        <SyncMark
+          testId={testPart(fieldTestId(field.label), 'mark')}
+          {...field.mark}
+          size="xs"
+        />
+      )}
     </>
   );
 }
@@ -77,6 +103,7 @@ function FieldEditor({
 }) {
   return (
     <InlineInput
+      testId={testPart(fieldTestId(field), 'input')}
       label={field}
       value={editing.value}
       type={editing.type}
@@ -101,16 +128,13 @@ function FieldEditor({
 /** Details: the issue's fields, label and value. */
 export function IssueFieldsPresenter({ fields }: { fields: FieldView[] }) {
   return (
-    <RailSection title="Details">
+    <RailSection testId="issue-details" title="Details">
       {fields.map((field) => (
         <RailField
+          testId={fieldTestId(field.label)}
           key={field.label}
           label={field.label}
-          title={
-            field.onChange && !field.editing
-              ? `Change ${field.label.toLowerCase()}`
-              : undefined
-          }
+          title={fieldActionTitle(field)}
           onClick={field.editing ? undefined : field.onChange}
         >
           {field.editing ? (
@@ -145,7 +169,7 @@ export function IssueReleasesPresenter({
 }) {
   if (count === 0) return null;
   return (
-    <RailSection title="Releases" count={count}>
+    <RailSection testId="issue-releases" title="Releases" count={count}>
       {list}
     </RailSection>
   );
@@ -155,7 +179,8 @@ export function IssueReleasesPresenter({
 export function ReleaseRowPresenter({ release }: { release: ReleaseView }) {
   return (
     <RailItem
-      lead={<ReleaseMark done={release.done} />}
+      testId={{ id: 'release-row', 'data-release': release.name }}
+      lead={<ReleaseMark testId="release-row-mark" done={release.done} />}
       label={release.name}
       meta={release.progress}
       metaMono
@@ -199,15 +224,27 @@ export function IssueDevelopmentPresenter({
     ? [{ label: 'Open in browser', icon: 'external', onClick: onOpenAll }]
     : [];
   return (
-    <RailSection title="Development" actions={actions}>
+    <RailSection
+      testId="issue-development"
+      title="Development"
+      actions={actions}
+    >
       {state === 'loader' && (
         <RailHint>
-          <Loader size="inline" label="Loading…" />
+          <Loader
+            testId="issue-development-loader"
+            size="inline"
+            label="Loading…"
+          />
         </RailHint>
       )}
-      {state === 'none' && <RailHint>{hint}</RailHint>}
+      {state === 'none' && (
+        <RailHint testId="issue-development-hint">{hint}</RailHint>
+      )}
       {state === 'ready' && list}
-      {state === 'ready' && <RailHint>{hint}</RailHint>}
+      {state === 'ready' && (
+        <RailHint testId="issue-development-hint">{hint}</RailHint>
+      )}
     </RailSection>
   );
 }
@@ -222,14 +259,12 @@ export function DevRowPresenter({
 }) {
   return (
     <RailItem
+      testId={{ id: 'dev-row', 'data-row-id': row.id, 'data-kind': row.kind }}
       lead={
         row.kind === 'checks' ? (
-          <StatusIcon kind={row.ok ? 'ready' : 'failedQA'} />
+          <StatusIcon testId="dev-row-checks" kind={checksStatus(row.ok)} />
         ) : (
-          <Icon
-            name={row.kind === 'commits' ? 'commit' : row.kind}
-            size="header"
-          />
+          <Icon name={devRowIcon(row.kind)} size="header" />
         )
       }
       label={row.label}
@@ -237,7 +272,11 @@ export function DevRowPresenter({
       meta={row.meta}
       metaMono={row.kind === 'commits'}
       pill={
-        row.pill && <StatePill tone={row.pill.tone}>{row.pill.label}</StatePill>
+        row.pill && (
+          <StatePill testId="dev-row-pill" tone={row.pill.tone}>
+            {row.pill.label}
+          </StatePill>
+        )
       }
       interactive={!!row.onOpen}
       focused={focused}
@@ -285,11 +324,16 @@ export function IssueLinksPresenter({
     { label: 'Add link', icon: 'plus', onClick: onAdd },
   ];
   return (
-    <RailSection title="Links" count={count} actions={actions}>
+    <RailSection
+      testId="issue-links"
+      title="Links"
+      count={count}
+      actions={actions}
+    >
       {list}
       {adder && <div className={styles.adder}>{adder}</div>}
       {count === 0 && !adder && (
-        <RailHint>
+        <RailHint testId="issue-links-hint">
           <Text variant="meta">
             Keep the docs, designs and threads for this issue here.
           </Text>
@@ -309,6 +353,7 @@ export function LinkRowPresenter({
 }) {
   return (
     <RailItem
+      testId={{ id: 'link-row', 'data-link-id': link.id }}
       lead={<LinkTile brand={link.brand} letter={link.letter} />}
       label={link.title}
       meta={link.host}
@@ -352,14 +397,19 @@ export function IssueRelatedPresenter({
   if (panel) {
     if (count === 0) return null;
     return (
-      <section className={styles.related}>
+      <section data-testid="issue-related" className={styles.related}>
         <span className={styles.relatedHeading}>
-          <Text variant="heading">Related</Text>
-          <Text variant="count">{count}</Text>
+          <Text testId="issue-related-title" variant="heading">
+            Related
+          </Text>
+          <Text testId="issue-related-count" variant="count">
+            {count}
+          </Text>
           {onAdd && (
             <span className={styles.relatedAdd}>
               <GhostButton
                 icon="plus"
+                testId="issue-related-link-to-issue"
                 label="Link to issue"
                 iconOnly
                 onClick={onAdd}
@@ -374,6 +424,7 @@ export function IssueRelatedPresenter({
   if (count === 0 && !onAdd) return null;
   return (
     <RailSection
+      testId="issue-related"
       title="Related"
       count={count}
       actions={
@@ -382,7 +433,7 @@ export function IssueRelatedPresenter({
     >
       {list}
       {count === 0 && (
-        <RailHint>
+        <RailHint testId="issue-related-hint">
           <Text variant="meta">
             Link what blocks this issue, what it blocks, and what it relates to.
           </Text>
@@ -400,7 +451,13 @@ export function RelatedGroupPresenter({
   title: string;
   count: number;
 }) {
-  return <RailGroup title={title} count={count} />;
+  return (
+    <RailGroup
+      testId={{ id: 'related-group', 'data-group': title }}
+      title={title}
+      count={count}
+    />
+  );
 }
 
 /** One related issue: status, type and key, summary, how it relates. */
@@ -413,17 +470,31 @@ export function RelatedRowPresenter({
 }) {
   return (
     <RailItem
-      lead={item.status && <StatusIcon kind={item.status} />}
+      testId={{ id: 'related-row', 'data-issue-key': item.key }}
+      lead={
+        item.status && (
+          <StatusIcon testId="related-row-status" kind={item.status} />
+        )
+      }
       prefix={item.key}
       prefixLead={
         item.type && (
-          <IssueTypeIcon kind={item.type.kind} label={item.type.name} />
+          <IssueTypeIcon
+            testId="related-row-type"
+            kind={item.type.kind}
+            label={item.type.name}
+          />
         )
       }
       label={item.summary}
       pill={
         item.sync && (
-          <SyncMark state={item.sync.state} title={item.sync.title} size="xs" />
+          <SyncMark
+            testId="related-row-sync"
+            state={item.sync.state}
+            title={item.sync.title}
+            size="xs"
+          />
         )
       }
       meta={item.relation || undefined}

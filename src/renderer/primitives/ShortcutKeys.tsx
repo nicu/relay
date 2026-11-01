@@ -1,7 +1,9 @@
 import type { KeyboardEvent } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './ShortcutKeys.module.css';
 
 interface ShortcutKeysProps {
+  testId?: TestId;
   /** One string per key cap (`['⌘', 'K']`); empty shows `placeholder`. */
   keys: string[];
   /**
@@ -25,6 +27,7 @@ interface ShortcutKeysProps {
 
 /** A shortcut drawn as small key caps; click it to record a new one. */
 export function ShortcutKeys({
+  testId,
   keys,
   state = 'idle',
   recording = false,
@@ -36,6 +39,7 @@ export function ShortcutKeys({
 }: ShortcutKeysProps) {
   return (
     <button
+      {...testAttrs(testId, 'shortcut-keys', label)}
       type="button"
       className={[styles.keys, state !== 'idle' && styles[state]]
         .filter(Boolean)

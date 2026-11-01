@@ -8,6 +8,7 @@ import {
   type IssueLinkActions,
   type SyncMarkView,
 } from '../primitives';
+import type { RichFieldRow } from '../view/issuePanelShape';
 import type { FieldEditing } from './IssueDescriptionPresenter';
 import { RichTextPresenter } from './RichTextPresenter';
 import { TextEditPresenter } from './TextEditPresenter';
@@ -20,8 +21,8 @@ export interface IssueRichFieldPresenterProps {
   text: string;
   /** Jira's ADF, when it was stored: drawn in place of the Markdown. */
   adf?: unknown;
-  /** Its text one line long, while folded. */
-  preview: string;
+  /** How it shows (`richFieldRow`). */
+  row: RichFieldRow;
   /** The text shown under the heading. */
   expanded: boolean;
   onToggle: () => void;
@@ -50,7 +51,7 @@ export function IssueRichFieldPresenter({
   name,
   text,
   adf,
-  preview,
+  row,
   expanded,
   onToggle,
   linkFor,
@@ -62,27 +63,32 @@ export function IssueRichFieldPresenter({
   error,
   sectionRef,
 }: IssueRichFieldPresenterProps) {
-  const empty = !text.trim();
-  const heading = empty ? (
-    onEdit ? (
-      <FoldButton icon="plus" onToggle={onEdit}>
+  const heading =
+    row.heading === 'add' && onEdit ? (
+      <FoldButton testId="issue-field-add" icon="plus" onToggle={onEdit}>
         Add {name}
       </FoldButton>
+    ) : row.heading !== 'fold' ? (
+      <Text testId="issue-field-name" variant="detailFaint">
+        {name}
+      </Text>
     ) : (
-      <Text variant="detailFaint">{name}</Text>
-    )
-  ) : (
-    <FoldButton
-      expanded={expanded}
-      detail={expanded || editing ? undefined : preview}
-      onToggle={onToggle}
-    >
-      {name}
-    </FoldButton>
-  );
+      <FoldButton
+        testId="issue-field-toggle"
+        expanded={expanded}
+        detail={row.detail}
+        onToggle={onToggle}
+      >
+        {name}
+      </FoldButton>
+    );
   const body = (
     <>
-      {error && <Text variant="error">{error}</Text>}
+      {error && (
+        <Text testId="issue-field-error" variant="error">
+          {error}
+        </Text>
+      )}
       {suggestion}
       {editing ? (
         <TextEditPresenter
@@ -92,9 +98,9 @@ export function IssueRichFieldPresenter({
           onCancel={editing.onCancel}
         />
       ) : (
-        expanded &&
-        !empty && (
+        row.showsText && (
           <RichTextPresenter
+            testId="issue-field-body"
             adf={adf}
             text={text}
             linkFor={linkFor}
@@ -104,23 +110,22 @@ export function IssueRichFieldPresenter({
       )}
     </>
   );
-  const hasBody = !!error || !!suggestion || !!editing || (expanded && !empty);
   return (
     <FieldSection
       sectionRef={sectionRef}
+      testId={{ id: 'issue-field', 'data-field': name }}
       label={name}
       active={!!editing || !!suggestion}
       heading={
         <>
           {heading}
-          {mark && <SyncMark {...mark} size="xs" />}
+          {mark && <SyncMark testId="issue-field-mark" {...mark} size="xs" />}
         </>
       }
       hover={
-        !editing &&
-        onEdit &&
-        !empty && (
+        row.canEdit && (
           <GhostButton
+            testId="issue-field-edit"
             icon="pencil"
             label="Edit"
             title={`Edit ${name}`}
@@ -130,7 +135,7 @@ export function IssueRichFieldPresenter({
         )
       }
     >
-      {hasBody && body}
+      {row.hasBody && body}
     </FieldSection>
   );
 }

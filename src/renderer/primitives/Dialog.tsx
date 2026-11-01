@@ -3,9 +3,11 @@ import { holdFocus } from './focusReturn';
 import { Icon } from './Icon';
 import { floatingLayerOf } from './Floating';
 import { Overlay } from './Overlay';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './Dialog.module.css';
 
 interface DialogProps {
+  testId?: TestId;
   title: string;
   /** Quiet text after the title (a file name, a count). */
   meta?: string;
@@ -25,6 +27,7 @@ interface DialogProps {
 
 /** A modal sheet over the window: title, scrolling body, footer of buttons. Esc closes. */
 export function Dialog({
+  testId,
   title,
   meta,
   metaMono = false,
@@ -63,8 +66,10 @@ export function Dialog({
     };
   }, []);
 
+  const target = testId ?? deriveTestId('dialog', title);
   return (
     <Overlay
+      testId={target}
       level="dialog"
       label={title}
       panelRef={ref}
@@ -78,9 +83,15 @@ export function Dialog({
       onDismiss={onDismiss}
     >
       <div className={styles.header}>
-        <span className={styles.title}>{title}</span>
+        <span
+          {...testAttrs(testPart(target, 'title'))}
+          className={styles.title}
+        >
+          {title}
+        </span>
         {meta && (
           <span
+            {...testAttrs(testPart(target, 'meta'))}
             className={metaMono ? `${styles.meta} ${styles.mono}` : styles.meta}
           >
             {meta}
@@ -88,6 +99,7 @@ export function Dialog({
         )}
         {closable && (
           <button
+            {...testAttrs(testPart(target, 'close'))}
             type="button"
             data-close
             className={styles.close}

@@ -25,6 +25,7 @@ export function ViewModeSwitchPresenter({
 }) {
   return (
     <Segmented
+      testId="view-mode-switch"
       options={
         timeline ? MODES : MODES.filter((option) => option.value !== 'timeline')
       }

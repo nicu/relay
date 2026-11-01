@@ -39,6 +39,7 @@ export function IssueViewControlsPresenter({
     <>
       {onNewIssue && (
         <GhostButton
+          testId="issue-view-controls-new-issue"
           key="new"
           icon="plus"
           label="New issue"
@@ -48,6 +49,7 @@ export function IssueViewControlsPresenter({
       )}
       {display && (
         <GhostButton
+          testId="issue-view-controls-display"
           key="display"
           icon="sliders"
           label="View"

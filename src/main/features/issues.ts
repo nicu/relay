@@ -1161,14 +1161,12 @@ export function registerIssues(
     linkTypes: () => settings.get('jira.linkTypes') ?? [],
     sprints: sprintsOf,
     versions: versionsOf,
-    fieldName: (id) =>
-      id === startDateField()
-        ? 'Start date'
-        : storyPointFields().includes(id)
-          ? 'Points'
-          : id === sprintField()
-            ? 'Sprint'
-            : (siteFields?.find((field) => field.id === id)?.name ?? null),
+    fieldName: (id) => {
+      if (id === startDateField()) return 'Start date';
+      if (storyPointFields().includes(id)) return 'Points';
+      if (id === sprintField()) return 'Sprint';
+      return siteFields?.find((field) => field.id === id)?.name ?? null;
+    },
     pointsField: (key) => {
       const candidates = storyPointFields();
       const raw = issues.withRaw(key)?.raw as

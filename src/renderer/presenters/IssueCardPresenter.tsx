@@ -39,33 +39,66 @@ export function IssueCardPresenter({
   drag?: SideRowDrag;
 }) {
   return (
-    <Tile selected={selected} focused={focused} drag={drag}>
+    <Tile
+      testId={{ id: 'issue-card', 'data-issue-key': issueKey }}
+      selected={selected}
+      focused={focused}
+      drag={drag}
+    >
       <span className={styles.top}>
-        <StatusIcon kind={status} label={statusName} />
-        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
-        {parentKey && <Text variant="count">› {parentKey}</Text>}
+        <StatusIcon
+          testId="issue-card-status"
+          kind={status}
+          label={statusName}
+        />
+        <IssueKeyPresenter
+          testId="issue-card-key"
+          issueKey={issueKey}
+          keyLink={keyLink}
+          type={type}
+        />
+        {parentKey && (
+          <Text testId="issue-card-parent" variant="count">
+            › {parentKey}
+          </Text>
+        )}
         {(statusMark || blocked) && (
           <span className={styles.mark}>
-            {statusMark && <SyncMark {...statusMark} />}
+            {statusMark && (
+              <SyncMark testId="issue-card-status-mark" {...statusMark} />
+            )}
             {blocked && (
               <span title={blocked} aria-label={blocked} role="img">
-                <StatePill tone="bad" icon="ban" />
+                <StatePill testId="issue-card-blocked" tone="bad" icon="ban" />
               </span>
             )}
           </span>
         )}
       </span>
-      <Text variant="cardTitle">{title}</Text>
+      <Text testId="issue-card-title" variant="cardTitle">
+        {title}
+      </Text>
       {(epic || age || points || assignee || assigneeMark) && (
         <span className={styles.bottom}>
-          {epic && <Label tone={epic.tone}>{epic.name}</Label>}
-          {points && <Label>{points}</Label>}
+          {epic && (
+            <Label testId="issue-card-epic" tone={epic.tone}>
+              {epic.name}
+            </Label>
+          )}
+          {points && <Label testId="issue-card-points">{points}</Label>}
           {(age || assignee || assigneeMark) && (
             <span className={styles.age}>
-              {age && <Text variant="age">{age}</Text>}
-              {assigneeMark && <SyncMark {...assigneeMark} />}
+              {age && (
+                <Text testId="issue-card-age" variant="age">
+                  {age}
+                </Text>
+              )}
+              {assigneeMark && (
+                <SyncMark testId="issue-card-assignee-mark" {...assigneeMark} />
+              )}
               {assignee && (
                 <Avatar
+                  testId="issue-card-assignee"
                   name={assignee.name}
                   src={assignee.avatarUrl}
                   size="xs"

@@ -26,6 +26,11 @@ export const BUS_IPC = {
   storeChanged: 'store:changed',
 } as const;
 
+/** How to read. `sync: false`: what's stored, with no refresh from Jira. */
+export interface ReadOptions {
+  sync?: boolean;
+}
+
 export interface AppBridge {
   frame: WindowFrameInfo;
   window: {
@@ -56,6 +61,7 @@ export interface AppBridge {
     read<Q extends QueryName>(
       query: Q,
       params: QueryParams<Q>,
+      options?: ReadOptions,
     ): Promise<Snapshot<QueryResult<Q>>>;
     mutate<M extends MutationName>(
       mutation: M,

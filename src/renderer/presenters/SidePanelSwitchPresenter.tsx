@@ -34,6 +34,7 @@ export function SidePanelSwitchPresenter({
     : [...panes];
   return (
     <Segmented
+      testId="side-panel-switch"
       label="Side panel"
       options={options}
       value={shown}

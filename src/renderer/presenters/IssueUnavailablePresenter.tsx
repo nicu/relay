@@ -1,3 +1,4 @@
+import { issueUnavailable } from '../view/issuePanelShape';
 import { MessagePresenter } from './MessagePresenter';
 
 /**
@@ -11,16 +12,5 @@ export function IssueUnavailablePresenter({
   issueKey: string;
   error?: string;
 }) {
-  return error ? (
-    <MessagePresenter
-      title={`Couldn’t load ${issueKey}`}
-      detail={error}
-      tone="error"
-    />
-  ) : (
-    <MessagePresenter
-      title={`${issueKey} isn’t here yet`}
-      detail="It loads from Jira once you’re online."
-    />
-  );
+  return <MessagePresenter {...issueUnavailable(issueKey, error)} />;
 }

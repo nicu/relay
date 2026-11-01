@@ -31,12 +31,14 @@ export function TitleBarLayout({
 }: TitleBarLayoutProps) {
   return (
     <Surface
+      testId="title-bar"
       as="header"
       tone="side"
       edge="bottom"
       className={`${styles.bar} ${styles[platform]}`}
     >
       <Surface
+        testId="title-bar-lead"
         tone="side"
         edge={sidebarMode === 'full' ? 'right' : undefined}
         className={
@@ -49,9 +51,15 @@ export function TitleBarLayout({
         <span className={styles.leadAction}>{leadAction}</span>
       </Surface>
       <div className={styles.middle}>
-        <div className={styles.history}>{history}</div>
-        <div className={styles.search}>{search}</div>
-        <div className={styles.status}>{status}</div>
+        <div data-testid="title-bar-history" className={styles.history}>
+          {history}
+        </div>
+        <div data-testid="title-bar-search" className={styles.search}>
+          {search}
+        </div>
+        <div data-testid="title-bar-status" className={styles.status}>
+          {status}
+        </div>
       </div>
       {captions}
     </Surface>

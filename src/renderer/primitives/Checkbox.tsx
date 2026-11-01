@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './Checkbox.module.css';
 
 /** A labelled 14px checkbox; accent fill when checked, dimmed when disabled. */
 export function Checkbox({
+  testId,
   checked,
   disabled = false,
   title,
   onChange,
   children,
 }: {
+  testId?: TestId;
   checked: boolean;
   disabled?: boolean;
   /** Tooltip, e.g. why it is disabled. */
@@ -23,6 +26,7 @@ export function Checkbox({
       title={title}
     >
       <input
+        {...testAttrs(testId, 'checkbox', children)}
         type="checkbox"
         className={styles.input}
         checked={checked}

@@ -22,27 +22,37 @@ export function ActivityWeeksPresenter({
   onPick,
 }: ActivityWeeksPresenterProps) {
   return (
-    <Card>
+    <Card testId="activity-weeks">
       <div className={styles.head}>
-        <Text variant="cardTitle" as="h2">
+        <Text testId="activity-weeks-title" variant="cardTitle" as="h2">
           {title}
         </Text>
-        <Text variant="detailFaint">{detail}</Text>
+        <Text testId="activity-weeks-detail" variant="detailFaint">
+          {detail}
+        </Text>
       </div>
       <div className={styles.sources}>
         {sources.map((source) => (
           <section
+            data-testid="activity-weeks-source"
+            data-source-id={source.id}
             key={source.id}
             className={styles.source}
             aria-label={source.name}
           >
             <div className={styles.name}>
               <Swatch tone={source.tone} />
-              <Text variant="detail" truncate>
+              <Text
+                testId="activity-weeks-source-name"
+                variant="detail"
+                truncate
+              >
                 {source.name}
               </Text>
               <span className={styles.count}>
-                <Text variant="total">{source.count}</Text>
+                <Text testId="activity-weeks-source-count" variant="total">
+                  {source.count}
+                </Text>
               </span>
             </div>
             <div className={styles.grid}>
@@ -51,9 +61,17 @@ export function ActivityWeeksPresenter({
                 <HeatAxis labels={source.axis} />
               </div>
               {source.rows.map((row, week) => (
-                <div key={week} className={styles.row}>
-                  <Text variant="hourLabel">{row.label ?? ''}</Text>
+                <div
+                  data-testid="activity-week"
+                  data-week={week}
+                  key={week}
+                  className={styles.row}
+                >
+                  <Text testId="activity-week-label" variant="hourLabel">
+                    {row.label ?? ''}
+                  </Text>
                   <HeatRow
+                    testId="activity-week-heat"
                     square
                     cells={row.cells}
                     tone={source.tone}

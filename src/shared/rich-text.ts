@@ -304,16 +304,10 @@ function nodeToAdf(node: RichNode, inCode = false): RichNode[] {
       ];
     default: {
       const type = NODE_TO_ADF[node.type] ?? node.type;
-      return [
-        {
-          type,
-          ...(content
-            ? { content }
-            : type === 'rule' || type === 'hardBreak'
-              ? {}
-              : { content: [] }),
-        },
-      ];
+      if (content) return [{ type, content }];
+      // Only a rule and a hard break go without a content list.
+      const leaf = type === 'rule' || type === 'hardBreak';
+      return [{ type, ...(leaf ? {} : { content: [] }) }];
     }
   }
 }

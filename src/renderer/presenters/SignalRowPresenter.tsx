@@ -27,14 +27,16 @@ export function SignalRowPresenter({
   focused: boolean;
 }) {
   return (
-    <ListRow selected={selected} focused={focused}>
+    <ListRow testId="signal-row" selected={selected} focused={focused}>
       <SourceIcon name={icon} tone={tone} />
       <span className={styles.label} title={title}>
-        <Text variant="rowTitle" truncate>
+        <Text testId="signal-row-label" variant="rowTitle" truncate>
           {label}
         </Text>
       </span>
-      <Text variant="hourLabel">{meta}</Text>
+      <Text testId="signal-row-meta" variant="hourLabel">
+        {meta}
+      </Text>
     </ListRow>
   );
 }

@@ -14,7 +14,13 @@ export function AppMenuPresenter({
   return (
     <span className={styles.menu}>
       <AppMark />
-      <MenuButton icon="menu" label={menuLabel} size="md" onMenu={onOpenMenu} />
+      <MenuButton
+        testId="app-menu-button"
+        icon="menu"
+        label={menuLabel}
+        size="md"
+        onMenu={onOpenMenu}
+      />
     </span>
   );
 }

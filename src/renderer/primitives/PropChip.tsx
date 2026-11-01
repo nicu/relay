@@ -5,6 +5,7 @@ import type {
   PriorityLevel,
   StatusKind,
 } from '../../shared/workflow';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './PropChip.module.css';
 import { Icon, type IconName } from './Icon';
 import { StatusIcon } from './StatusIcon';
@@ -45,6 +46,7 @@ function Lead({ dot }: { dot: PropDot }) {
  * neither.
  */
 export function PropChip({
+  testId,
   dot,
   avatar,
   icon,
@@ -55,6 +57,7 @@ export function PropChip({
   removeLabel = 'Remove',
   children,
 }: {
+  testId?: TestId;
   dot?: PropDot;
   /** An `Avatar size="xs"` in place of the dot. */
   avatar?: ReactNode;
@@ -72,11 +75,14 @@ export function PropChip({
   removeLabel?: string;
   children: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('prop-chip', children);
   const content = (
     <>
       {avatar ??
         (icon ? <Icon name={icon} size="sm" /> : dot && <Lead dot={dot} />)}
-      <span className={styles.text}>{children}</span>
+      <span {...testAttrs(testPart(target, 'text'))} className={styles.text}>
+        {children}
+      </span>
       {mark}
     </>
   );
@@ -85,6 +91,7 @@ export function PropChip({
       <span className={`${styles.chip} ${styles.removable}`}>
         {onClick ? (
           <button
+            {...testAttrs(target)}
             type="button"
             className={`${styles.part} ${styles.partPressable}`}
             title={title}
@@ -93,11 +100,12 @@ export function PropChip({
             {content}
           </button>
         ) : (
-          <span className={styles.part} title={title}>
+          <span {...testAttrs(target)} className={styles.part} title={title}>
             {content}
           </span>
         )}
         <button
+          {...testAttrs(testPart(target, 'remove'))}
           type="button"
           className={styles.remove}
           aria-label={removeLabel}
@@ -111,6 +119,7 @@ export function PropChip({
   }
   return onClick ? (
     <button
+      {...testAttrs(target)}
       type="button"
       className={`${styles.chip} ${styles.pressable}`}
       title={title}
@@ -119,7 +128,7 @@ export function PropChip({
       {content}
     </button>
   ) : (
-    <span className={styles.chip} title={title}>
+    <span {...testAttrs(target)} className={styles.chip} title={title}>
       {content}
     </span>
   );

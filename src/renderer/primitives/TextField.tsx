@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './TextField.module.css';
 
 interface TextFieldProps {
+  testId?: TestId;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -18,6 +20,7 @@ interface TextFieldProps {
 
 /** Labelled 28px input on an inset well. */
 export function TextField({
+  testId,
   label,
   value,
   onChange,
@@ -29,11 +32,18 @@ export function TextField({
   multiline,
   rows = 4,
 }: TextFieldProps) {
+  const target = testId ?? deriveTestId('input', label);
   if (multiline) {
     return (
       <label className={styles.field}>
-        <span className={styles.label}>{label}</span>
+        <span
+          {...testAttrs(testPart(target, 'label'))}
+          className={styles.label}
+        >
+          {label}
+        </span>
         <textarea
+          {...testAttrs(target)}
           className={`${styles.input} ${styles.area}${mono ? ` ${styles.mono}` : ''}`}
           value={value}
           rows={rows}
@@ -48,8 +58,11 @@ export function TextField({
   }
   return (
     <label className={styles.field}>
-      <span className={styles.label}>{label}</span>
+      <span {...testAttrs(testPart(target, 'label'))} className={styles.label}>
+        {label}
+      </span>
       <input
+        {...testAttrs(target)}
         className={mono ? `${styles.input} ${styles.mono}` : styles.input}
         type={type}
         value={value}
@@ -67,15 +80,19 @@ export function TextField({
 
 /** A label over a control that isn't typed into (a picker's button), as `TextField`'s. */
 export function FormField({
+  testId,
   label,
   children,
 }: {
+  testId?: TestId;
   label: string;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.field}>
-      <span className={styles.label}>{label}</span>
+    <div {...testAttrs(testId)} className={styles.field}>
+      <span {...testAttrs(testPart(testId, 'label'))} className={styles.label}>
+        {label}
+      </span>
       {children}
     </div>
   );

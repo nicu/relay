@@ -52,8 +52,9 @@ export function NewIssuePresenter({
   onDraft: () => void;
   onCancel: () => void;
 }) {
-  const pick = (p: NewIssuePick) => (
+  const pick = (p: NewIssuePick, testId: string) => (
     <Button
+      testId={testId}
       size="control"
       variant="pick"
       label={`${p.label}: ${p.value}`}
@@ -66,19 +67,25 @@ export function NewIssuePresenter({
   );
   return (
     <Dialog
+      testId="new-issue"
       title="New issue"
       onDismiss={onCancel}
       footer={
         <>
           <span className={styles.start}>
-            <Checkbox checked={assignToMe} onChange={onAssignToMe}>
+            <Checkbox
+              testId="new-issue-assign-to-me"
+              checked={assignToMe}
+              onChange={onAssignToMe}
+            >
               Assign to me
             </Checkbox>
           </span>
-          <Button variant="flat" onClick={onCancel}>
+          <Button testId="new-issue-cancel" variant="flat" onClick={onCancel}>
             Cancel
           </Button>
           <Button
+            testId="new-issue-draft"
             shortcut={draftShortcut}
             disabled={!canCreate}
             onClick={onDraft}
@@ -86,6 +93,7 @@ export function NewIssuePresenter({
             Save as draft
           </Button>
           <Button
+            testId="new-issue-create"
             variant="primary"
             shortcut={createShortcut}
             disabled={!canCreate}
@@ -107,11 +115,12 @@ export function NewIssuePresenter({
         }}
       >
         <div className={styles.picks}>
-          {pick(project)}
-          {pick(type)}
-          {epic && pick(epic)}
+          {pick(project, 'new-issue-project')}
+          {pick(type, 'new-issue-type')}
+          {epic && pick(epic, 'new-issue-epic')}
         </div>
         <TextField
+          testId="new-issue-summary"
           label="Title"
           value={summary}
           placeholder="What needs doing"
@@ -119,7 +128,11 @@ export function NewIssuePresenter({
           onChange={onSummary}
         />
         {description}
-        {error && <Text variant="error">{error}</Text>}
+        {error && (
+          <Text testId="new-issue-error" variant="error">
+            {error}
+          </Text>
+        )}
       </div>
     </Dialog>
   );

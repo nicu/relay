@@ -13,6 +13,7 @@ import {
   type IssueLinkActions,
   ToolButton,
 } from '../primitives';
+import { pinTool } from '../view/issuePanelShape';
 import {
   IssueViewControlsPresenter,
   type IssueViewControls,
@@ -97,17 +98,24 @@ export function IssuePageHeaderPresenter({
 }: IssuePageHeaderPresenterProps) {
   return (
     <HeaderBar
+      testId="issue-page-header"
       actions={
         <>
           {draft && (
             <>
               <ToolButton
                 size="header"
+                testId="issue-page-header-discard"
                 icon="trash"
                 label="Discard draft"
                 onClick={draft.onDiscard}
               />
-              <Button variant="primary" size="sm" onClick={draft.onPublish}>
+              <Button
+                testId="issue-page-header-publish"
+                variant="primary"
+                size="sm"
+                onClick={draft.onPublish}
+              >
                 Publish
               </Button>
               <Divider vertical />
@@ -115,9 +123,8 @@ export function IssuePageHeaderPresenter({
           )}
           <ToolButton
             size="header"
-            icon={pinned ? 'star-filled' : 'star'}
-            tone={pinned ? 'pin' : undefined}
-            label={pinned ? 'Unpin' : 'Pin'}
+            testId="issue-page-header-pin"
+            {...pinTool(pinned)}
             shortcut={shortcuts.pin}
             pressed={pinned}
             onClick={onTogglePin}
@@ -125,6 +132,7 @@ export function IssuePageHeaderPresenter({
           {onLogTime && (
             <ToolButton
               size="header"
+              testId="issue-page-header-log-time"
               icon="clock"
               label="Log time"
               shortcut={shortcuts.logTime}
@@ -134,6 +142,7 @@ export function IssuePageHeaderPresenter({
           {onAttach && (
             <ToolButton
               size="header"
+              testId="issue-page-header-attach"
               icon="paperclip"
               label="Attach file"
               shortcut={shortcuts.attach}
@@ -143,6 +152,7 @@ export function IssuePageHeaderPresenter({
           {timer && (
             <ToolButton
               size="header"
+              testId="issue-page-header-start-timer"
               icon="play"
               label="Start timer (coming soon)"
               disabled
@@ -150,6 +160,7 @@ export function IssuePageHeaderPresenter({
           )}
           <ToolButton
             size="header"
+            testId="issue-page-header-open-in-agent"
             icon={openInAgent.icon}
             label={openInAgent.label}
             shortcut={shortcuts.openInAgent}
@@ -157,6 +168,7 @@ export function IssuePageHeaderPresenter({
           />
           <ToolButton
             size="header"
+            testId="issue-page-header-copy-link"
             icon="link"
             label="Copy link"
             shortcut={shortcuts.copyLink}
@@ -166,6 +178,7 @@ export function IssuePageHeaderPresenter({
           {onOpenInTab && (
             <ToolButton
               size="header"
+              testId="issue-page-header-open-in-tab"
               icon="arrow-up-right"
               label="Open in tab"
               shortcut={shortcuts.openInTab}
@@ -174,6 +187,7 @@ export function IssuePageHeaderPresenter({
           )}
           <ToolButton
             size="header"
+            testId="issue-page-header-open-in-browser"
             icon="external"
             label="Open in browser"
             shortcut={shortcuts.openInJira}
@@ -191,26 +205,39 @@ export function IssuePageHeaderPresenter({
     >
       <nav className={styles.crumbs} aria-label="Breadcrumb">
         <Pressable
+          testId="issue-page-header-project"
           className={styles.project}
           title={`Open ${project.key} in the browser`}
           onClick={project.onOpen}
         >
-          <Text variant="meta">{project.key}</Text>
+          <Text testId="issue-page-header-project-key" variant="meta">
+            {project.key}
+          </Text>
         </Pressable>
         {epic && (
           <Crumb>
             <span className={styles.fixed}>
-              <IssueTypeIcon kind="epic" label="Epic" tone={epic.tone} />
+              <IssueTypeIcon
+                testId="issue-page-header-epic-type"
+                kind="epic"
+                label="Epic"
+                tone={epic.tone}
+              />
             </span>
             <span className={styles.name}>
               {epic.link ? (
-                <IssueLink issueKey={epic.key} face="text" {...epic.link}>
-                  <Text variant="meta" truncate>
+                <IssueLink
+                  testId="issue-page-header-epic-link"
+                  issueKey={epic.key}
+                  face="text"
+                  {...epic.link}
+                >
+                  <Text testId="issue-page-header-epic" variant="meta" truncate>
                     {epic.name}
                   </Text>
                 </IssueLink>
               ) : (
-                <Text variant="meta" truncate>
+                <Text testId="issue-page-header-epic" variant="meta" truncate>
                   {epic.name}
                 </Text>
               )}
@@ -220,7 +247,11 @@ export function IssuePageHeaderPresenter({
         {parent && (
           <Crumb>
             <span className={styles.fixed}>
-              <IssueLink issueKey={parent.key} {...parent.link} />
+              <IssueLink
+                testId="issue-page-header-parent"
+                issueKey={parent.key}
+                {...parent.link}
+              />
             </span>
           </Crumb>
         )}
@@ -229,13 +260,14 @@ export function IssuePageHeaderPresenter({
             <>
               <span className={styles.fixed}>
                 <IssueTypeIcon
+                  testId="issue-page-header-type"
                   kind={type.kind}
                   label={type.name}
                   tone={type.tone}
                 />
               </span>
               <span className={styles.name}>
-                <Text variant="meta" truncate>
+                <Text testId="issue-page-header-name" variant="meta" truncate>
                   {name}
                 </Text>
               </span>
@@ -243,10 +275,12 @@ export function IssuePageHeaderPresenter({
           )}
           <span className={styles.fixed}>
             <IssueLink
+              testId="issue-page-header-key"
               issueKey={issueKey}
               lead={
                 name ? undefined : (
                   <IssueTypeIcon
+                    testId="issue-page-header-type"
                     kind={type.kind}
                     label={type.name}
                     tone={type.tone}

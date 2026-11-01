@@ -1,5 +1,6 @@
 import type { KeyboardEventHandler, ReactNode, Ref } from 'react';
 import { Floating, type FloatingAnchor } from './Floating';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './Menu.module.css';
 import { Spinner } from './Spinner';
 
@@ -10,6 +11,7 @@ import { Spinner } from './Spinner';
  * the list's when there's no field).
  */
 export function MenuSurface({
+  testId,
   anchor,
   label,
   search,
@@ -22,6 +24,7 @@ export function MenuSurface({
   wide,
   children,
 }: {
+  testId?: TestId;
   anchor: FloatingAnchor;
   label: string;
   /** Drawn over the rows (a draft's summary). */
@@ -43,18 +46,28 @@ export function MenuSurface({
   onDismiss: () => void;
   children: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('menu', label);
   return (
     <Floating
+      testId={target}
       anchor={anchor}
       label={label}
       className={wide ? `${styles.menu} ${styles.wide}` : styles.menu}
       onDismiss={onDismiss}
     >
-      {banner && <div className={styles.banner}>{banner}</div>}
+      {banner && (
+        <div
+          {...testAttrs(testPart(target, 'banner'))}
+          className={styles.banner}
+        >
+          {banner}
+        </div>
+      )}
       {search && (
         <div className={styles.searchRow}>
           <div className={styles.field}>
             <input
+              {...testAttrs(testPart(target, 'search'))}
               type="text"
               role="combobox"
               aria-expanded="true"
@@ -75,6 +88,7 @@ export function MenuSurface({
         </div>
       )}
       <div
+        {...testAttrs(testPart(target, 'list'))}
         ref={listRef}
         id={listId}
         role="listbox"
@@ -91,6 +105,16 @@ export function MenuSurface({
 }
 
 /** What a menu says when its field matches nothing. */
-export function MenuEmpty({ children }: { children: ReactNode }) {
-  return <div className={styles.empty}>{children}</div>;
+export function MenuEmpty({
+  testId,
+  children,
+}: {
+  testId?: TestId;
+  children: ReactNode;
+}) {
+  return (
+    <div {...testAttrs(testId, 'menu-empty')} className={styles.empty}>
+      {children}
+    </div>
+  );
 }

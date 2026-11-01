@@ -1,7 +1,9 @@
 import type { KeyboardEvent, Ref } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './InlineInput.module.css';
 
 interface InlineInputProps {
+  testId?: TestId;
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -37,11 +39,12 @@ interface InlineInputProps {
 
 /** An unlabelled input: a name edited in place, or a compact field. */
 export function InlineInput({
+  testId,
   label,
   value,
   onChange,
   variant = 'field',
-  type = variant === 'time' ? 'time' : variant === 'date' ? 'date' : 'text',
+  type = variant === 'time' || variant === 'date' ? variant : 'text',
   inputMode,
   min,
   max,
@@ -53,6 +56,7 @@ export function InlineInput({
 }: InlineInputProps) {
   return (
     <input
+      {...testAttrs(testId, 'input', label)}
       ref={inputRef}
       className={styles[variant]}
       aria-label={label}
@@ -80,6 +84,7 @@ export function InlineInput({
  * becomes a space, so the caller's Enter can save.
  */
 export function InlineInputArea({
+  testId,
   label,
   value,
   variant,
@@ -88,6 +93,7 @@ export function InlineInputArea({
   onKeyDown,
   onBlur,
 }: {
+  testId?: TestId;
   label: string;
   value: string;
   variant: 'title' | 'pageTitle';
@@ -98,6 +104,7 @@ export function InlineInputArea({
 }) {
   return (
     <textarea
+      {...testAttrs(testId, 'input', label)}
       className={`${styles[variant]} ${styles.wrap}`}
       aria-label={label}
       value={value}
@@ -118,11 +125,13 @@ export function InlineInputArea({
  * type, the whole text wrapped onto as many lines as it takes.
  */
 export function InlineInputText({
+  testId,
   label,
   value,
   variant,
   onEdit,
 }: {
+  testId?: TestId;
   label: string;
   value: string;
   variant: 'title' | 'pageTitle';
@@ -130,6 +139,7 @@ export function InlineInputText({
 }) {
   return (
     <button
+      {...testAttrs(testId, 'button', label)}
       type="button"
       className={`${styles[variant]} ${styles.wrap} ${styles.text}`}
       aria-label={`${label}: ${value}`}

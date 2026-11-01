@@ -1,5 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 import { Text } from './Text';
+import { testAttrs, type TestId } from './testId';
 import styles from './LineChart.module.css';
 
 /** A point on the chart: x along it, y up it, both 0–1. */
@@ -98,6 +99,7 @@ const points = (list: LinePoint[]) =>
  * nearest stop's values in a tip, a guide and dots on its lines.
  */
 export function LineChart({
+  testId,
   lines,
   markers = [],
   bands = [],
@@ -105,6 +107,7 @@ export function LineChart({
   stops = [],
   label,
 }: {
+  testId?: TestId;
   lines: ChartLine[];
   markers?: ChartMarker[];
   bands?: ChartBand[];
@@ -125,6 +128,7 @@ export function LineChart({
   };
   return (
     <div
+      {...testAttrs(testId, 'line-chart')}
       className={styles.frame}
       onPointerMove={onPointerMove}
       onPointerLeave={() => setHovered(undefined)}

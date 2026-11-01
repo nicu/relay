@@ -2,10 +2,10 @@ import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
   Icon,
   IssueTypeIcon,
+  Label,
   PaletteHeading,
   PaletteItem,
   StatusIcon,
-  Swatch,
   Text,
   type IconName,
 } from '../primitives';
@@ -65,20 +65,32 @@ export function PaletteListPresenter({
 }) {
   return (
     <div
+      data-testid="palette-list"
       className={`${styles.list} ${flushTop ? styles.flushTop : ''}`}
       id={listId}
       role="listbox"
     >
       {sections.length === 0 && (
         <div className={styles.empty}>
-          <Text variant="meta">{empty}</Text>
+          <Text testId="palette-list-empty" variant="meta">
+            {empty}
+          </Text>
         </div>
       )}
       {sections.map((section) => (
-        <div key={section.id} role="group" aria-label={section.title}>
-          <PaletteHeading>{section.title}</PaletteHeading>
+        <div
+          data-testid="palette-section"
+          data-section-id={section.id}
+          key={section.id}
+          role="group"
+          aria-label={section.title}
+        >
+          <PaletteHeading testId="palette-heading">
+            {section.title}
+          </PaletteHeading>
           {section.rows.map((row) => (
             <PaletteItem
+              testId={{ id: 'palette-item', 'data-item-id': row.id }}
               key={row.id}
               id={row.id}
               lead={
@@ -99,10 +111,13 @@ export function PaletteListPresenter({
               excerpt={row.excerpt}
               aside={
                 row.epic && (
-                  <>
-                    <Swatch tone={row.epic.tone} />
-                    <span title={row.epic.name}>{row.epic.name}</span>
-                  </>
+                  <Label
+                    testId="palette-item-epic"
+                    tone={row.epic.tone}
+                    title={row.epic.name}
+                  >
+                    {row.epic.name}
+                  </Label>
                 )
               }
               mark={row.mark}

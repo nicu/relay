@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import type { Face } from '../../shared/data/models';
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
   type IssueLinkActions,
@@ -38,7 +40,7 @@ export interface IssueSummaryProps {
   pullRequest?: string;
   /** Story points, as written. */
   points?: string;
-  assignee?: { name: string; avatarUrl?: string };
+  assignee?: Face;
   /** A status or assignee change not in Jira yet: marked where that shows. */
   statusMark?: SyncMarkView;
   assigneeMark?: SyncMarkView;
@@ -71,28 +73,39 @@ export function IssueRowPresenter({
   blocked,
 }: IssueSummaryProps) {
   return (
-    <ListRow selected={selected} focused={focused}>
-      <StatusIcon kind={status} label={statusName} />
+    <ListRow
+      testId={{ id: 'issue-row', 'data-issue-key': issueKey }}
+      selected={selected}
+      focused={focused}
+    >
+      <StatusIcon testId="issue-row-status" kind={status} label={statusName} />
       <span
-        className={styles.key}
-        style={{
-          flexBasis: type
-            ? `calc(max(var(--key-w), calc(${keyChars} * var(--key-char-w))) + var(--icon-row) + var(--sp-4))`
-            : `max(var(--key-w), calc(${keyChars} * var(--key-char-w)))`,
-        }}
+        className={type ? styles.typedKey : styles.key}
+        style={{ '--key-chars': keyChars } as CSSProperties}
       >
-        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
+        <IssueKeyPresenter
+          testId="issue-row-key"
+          issueKey={issueKey}
+          keyLink={keyLink}
+          type={type}
+        />
       </span>
-      {statusMark && <SyncMark {...statusMark} />}
+      {statusMark && (
+        <SyncMark testId="issue-row-status-mark" {...statusMark} />
+      )}
       <span className={styles.title}>
-        <Text variant="rowTitle" truncate>
+        <Text testId="issue-row-title" variant="rowTitle" truncate>
           {title}
         </Text>
-        {parentKey && <Text variant="count">› {parentKey}</Text>}
+        {parentKey && (
+          <Text testId="issue-row-parent" variant="count">
+            › {parentKey}
+          </Text>
+        )}
       </span>
       {blocked && (
         <span className={styles.blocked} title={blocked}>
-          <StatePill tone="bad" icon="ban">
+          <StatePill testId="issue-row-blocked" tone="bad" icon="ban">
             Blocked
           </StatePill>
         </span>
@@ -100,18 +113,35 @@ export function IssueRowPresenter({
       <span className={styles.fill} />
       {epic && (
         <span className={styles.epic}>
-          <Label tone={epic.tone}>{epic.name}</Label>
+          <Label testId="issue-row-epic" tone={epic.tone}>
+            {epic.name}
+          </Label>
         </span>
       )}
-      {pullRequest && <PullRequestLink label={pullRequest} focusable={false} />}
-      {points && <Label>{points}</Label>}
-      {assigneeMark && <SyncMark {...assigneeMark} />}
+      {pullRequest && (
+        <PullRequestLink
+          testId="issue-row-pull-request"
+          label={pullRequest}
+          focusable={false}
+        />
+      )}
+      {points && <Label testId="issue-row-points">{points}</Label>}
+      {assigneeMark && (
+        <SyncMark testId="issue-row-assignee-mark" {...assigneeMark} />
+      )}
       {assignee && (
-        <Avatar name={assignee.name} src={assignee.avatarUrl} size="sm" />
+        <Avatar
+          testId="issue-row-assignee"
+          name={assignee.name}
+          src={assignee.avatarUrl}
+          size="sm"
+        />
       )}
       {age && (
         <span className={styles.age}>
-          <Text variant="age">{age}</Text>
+          <Text testId="issue-row-age" variant="age">
+            {age}
+          </Text>
         </span>
       )}
     </ListRow>

@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import { Icon } from './Icon';
 import { ModalSheet } from './Sheet';
 import { ToolButton } from './ToolButton';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './Settings.module.css';
 
 /**
@@ -9,6 +10,7 @@ import styles from './Settings.module.css';
  * top-right corner.
  */
 export function SettingsSheet({
+  testId,
   sheetRef,
   label,
   closeLabel,
@@ -16,6 +18,7 @@ export function SettingsSheet({
   onDismiss,
   children,
 }: {
+  testId?: TestId;
   sheetRef?: Ref<HTMLDivElement>;
   label: string;
   closeLabel: string;
@@ -23,8 +26,10 @@ export function SettingsSheet({
   onDismiss: () => void;
   children: ReactNode;
 }) {
+  const target = testId ?? 'settings-sheet';
   return (
     <ModalSheet
+      testId={target}
       sheetRef={sheetRef}
       label={label}
       size="settings"
@@ -33,6 +38,7 @@ export function SettingsSheet({
       {children}
       <span className={styles.close}>
         <ToolButton
+          testId={testPart(target, 'close')}
           icon="close"
           size="header"
           label={closeLabel}
@@ -46,32 +52,54 @@ export function SettingsSheet({
 
 /** The page's 20px title and its one-line description. */
 export function SettingsPageTitle({
+  testId,
   title,
   description,
 }: {
+  testId?: TestId;
   title: string;
   description?: string;
 }) {
+  const target = testId ?? 'settings-page';
   return (
-    <div className={styles.pageTitle}>
-      <h1 className={styles.h1}>{title}</h1>
-      {description && <p className={styles.lede}>{description}</p>}
+    <div {...testAttrs(target)} className={styles.pageTitle}>
+      <h1 {...testAttrs(testPart(target, 'title'))} className={styles.h1}>
+        {title}
+      </h1>
+      {description && (
+        <p
+          {...testAttrs(testPart(target, 'description'))}
+          className={styles.lede}
+        >
+          {description}
+        </p>
+      )}
     </div>
   );
 }
 
 /** A group's title, with a quiet "› group" breadcrumb in search results. */
 export function SettingsGroupTitle({
+  testId,
   title,
   crumb,
 }: {
+  testId?: TestId;
   title: string;
   crumb?: string;
 }) {
+  const target = testId ?? 'settings-group-title';
   return (
-    <div className={styles.groupTitle}>
+    <div {...testAttrs(target)} className={styles.groupTitle}>
       {title}
-      {crumb && <span className={styles.crumb}>{crumb}</span>}
+      {crumb && (
+        <span
+          {...testAttrs(testPart(target, 'crumb'))}
+          className={styles.crumb}
+        >
+          {crumb}
+        </span>
+      )}
     </div>
   );
 }
@@ -100,6 +128,7 @@ function Highlight({
  * row once (opened from ⌘K or a link).
  */
 export function SettingsRow({
+  testId,
   rowId,
   label,
   match,
@@ -108,6 +137,7 @@ export function SettingsRow({
   flash,
   children,
 }: {
+  testId?: TestId;
   rowId: string;
   label?: string;
   /** The searched run of `label`, `[start, end)`. */
@@ -117,21 +147,37 @@ export function SettingsRow({
   flash?: boolean;
   children?: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('settings-row', rowId);
   const className = [styles.row, soon && styles.off, flash && styles.flash]
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={className} data-setting-row={rowId}>
+    <div {...testAttrs(target)} className={className} data-setting-row={rowId}>
       {(label || description) && (
         <div className={styles.labels}>
           {label && (
-            <span className={styles.label}>
+            <span
+              {...testAttrs(testPart(target, 'label'))}
+              className={styles.label}
+            >
               <Highlight text={label} match={match} />
-              {soon && <span className={styles.soon}>{soon}</span>}
+              {soon && (
+                <span
+                  {...testAttrs(testPart(target, 'soon'))}
+                  className={styles.soon}
+                >
+                  {soon}
+                </span>
+              )}
             </span>
           )}
           {description && (
-            <span className={styles.description}>{description}</span>
+            <span
+              {...testAttrs(testPart(target, 'description'))}
+              className={styles.description}
+            >
+              {description}
+            </span>
           )}
         </div>
       )}
@@ -146,16 +192,19 @@ export function SettingsRow({
 
 /** A card section with its own padding (theme cards, the account). */
 export function SettingsBlock({
+  testId,
   rowId,
   flash,
   children,
 }: {
+  testId?: TestId;
   rowId: string;
   flash?: boolean;
   children: ReactNode;
 }) {
   return (
     <div
+      {...testAttrs(testId, 'settings-block', rowId)}
       className={flash ? `${styles.block} ${styles.flash}` : styles.block}
       data-setting-row={rowId}
     >
@@ -168,11 +217,13 @@ export type ThemePreview = 'system' | 'light' | 'dark';
 
 /** A theme to pick: a miniature window in its colours, then a radio and name. */
 export function SettingsThemeCard({
+  testId,
   preview,
   name,
   selected,
   onSelect,
 }: {
+  testId?: TestId;
   preview: ThemePreview;
   name: string;
   selected: boolean;
@@ -180,6 +231,7 @@ export function SettingsThemeCard({
 }) {
   return (
     <button
+      {...testAttrs(testId, 'theme-card', name)}
       type="button"
       role="radio"
       aria-checked={selected}
@@ -205,24 +257,48 @@ export function SettingsThemeCard({
 
 /** The account's name (13.5px) above its site line. */
 export function SettingsIdentity({
+  testId,
   name,
   detail,
 }: {
+  testId?: TestId;
   name: string;
   detail?: string;
 }) {
+  const target = testId ?? 'settings-identity';
   return (
-    <span className={styles.identity}>
-      <span className={styles.identityName}>{name}</span>
-      {detail && <span className={styles.identityDetail}>{detail}</span>}
+    <span {...testAttrs(target)} className={styles.identity}>
+      <span
+        {...testAttrs(testPart(target, 'name'))}
+        className={styles.identityName}
+      >
+        {name}
+      </span>
+      {detail && (
+        <span
+          {...testAttrs(testPart(target, 'detail'))}
+          className={styles.identityDetail}
+        >
+          {detail}
+        </span>
+      )}
     </span>
   );
 }
 
 /** Green "✓ Connected". */
-export function SettingsConnected({ children }: { children: ReactNode }) {
+export function SettingsConnected({
+  testId,
+  children,
+}: {
+  testId?: TestId;
+  children: ReactNode;
+}) {
   return (
-    <span className={styles.connected}>
+    <span
+      {...testAttrs(testId, 'settings-connected')}
+      className={styles.connected}
+    >
       <Icon name="check" size="sm" />
       {children}
     </span>
@@ -231,23 +307,39 @@ export function SettingsConnected({ children }: { children: ReactNode }) {
 
 /** Nothing matched the search. */
 export function SettingsEmpty({
+  testId,
   title,
   note,
 }: {
+  testId?: TestId;
   title: string;
   note: string;
 }) {
+  const target = testId ?? 'settings-empty';
   return (
-    <div className={styles.empty}>
-      <span>{title}</span>
-      <span className={styles.note}>{note}</span>
+    <div {...testAttrs(target)} className={styles.empty}>
+      <span {...testAttrs(testPart(target, 'title'))}>{title}</span>
+      <span {...testAttrs(testPart(target, 'note'))} className={styles.note}>
+        {note}
+      </span>
     </div>
   );
 }
 
 /** A license's full text under its package's row, as the package wrote it. */
-export function SettingsLicenseText({ children }: { children: string }) {
+export function SettingsLicenseText({
+  testId,
+  children,
+}: {
+  testId?: TestId;
+  children: string;
+}) {
   return (
-    <pre className={`${styles.block} ${styles.licenseText}`}>{children}</pre>
+    <pre
+      {...testAttrs(testId, 'settings-license-text')}
+      className={`${styles.block} ${styles.licenseText}`}
+    >
+      {children}
+    </pre>
   );
 }

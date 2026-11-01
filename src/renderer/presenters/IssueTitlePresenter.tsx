@@ -38,7 +38,11 @@ export function IssueTitlePresenter({
 }) {
   if (!editable) {
     return (
-      <Text variant={page ? 'page' : 'subtitle'} as={page ? 'h1' : 'h2'}>
+      <Text
+        testId="issue-title"
+        variant={page ? 'page' : 'subtitle'}
+        as={page ? 'h1' : 'h2'}
+      >
         {text}
       </Text>
     );
@@ -58,6 +62,7 @@ export function IssueTitlePresenter({
     <div className={styles.title}>
       {editing ? (
         <InlineInputArea
+          testId="issue-title-input"
           label="Title"
           variant={variant}
           value={text}
@@ -68,13 +73,14 @@ export function IssueTitlePresenter({
         />
       ) : (
         <InlineInputText
+          testId="issue-title"
           label="Title"
           variant={variant}
           value={text}
           onEdit={() => onEdit?.()}
         />
       )}
-      {mark && <SyncMark {...mark} />}
+      {mark && <SyncMark testId="issue-title-mark" {...mark} />}
     </div>
   );
 }

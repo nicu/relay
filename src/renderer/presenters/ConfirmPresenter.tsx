@@ -21,22 +21,33 @@ export function ConfirmPresenter({
 }) {
   return (
     <Dialog
+      testId="confirm"
       title={title}
       onDismiss={onCancel}
       footer={
         <>
-          <Button variant={onConfirm ? 'flat' : 'primary'} onClick={onCancel}>
+          <Button
+            testId="confirm-cancel"
+            variant={onConfirm ? 'flat' : 'primary'}
+            onClick={onCancel}
+          >
             {cancelLabel}
           </Button>
           {onConfirm && (
-            <Button variant="primary" onClick={onConfirm}>
+            <Button
+              testId="confirm-accept"
+              variant="primary"
+              onClick={onConfirm}
+            >
               {confirmLabel}
             </Button>
           )}
         </>
       }
     >
-      <Text variant="detailMuted">{detail}</Text>
+      <Text testId="confirm-detail" variant="detailMuted">
+        {detail}
+      </Text>
     </Dialog>
   );
 }

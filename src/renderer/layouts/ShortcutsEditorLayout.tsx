@@ -12,10 +12,12 @@ export function ShortcutsEditorLayout({
   footer: ReactNode;
 }) {
   return (
-    <div className={styles.editor}>
+    <div data-testid="shortcuts-editor" className={styles.editor}>
       {search}
       {groups}
-      <div className={styles.footer}>{footer}</div>
+      <div data-testid="shortcuts-editor-footer" className={styles.footer}>
+        {footer}
+      </div>
     </div>
   );
 }

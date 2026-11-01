@@ -1,5 +1,5 @@
 import type { Topic } from '../../shared/data/topics';
-import { queryClient } from '../data/client';
+import { queryClient, refreshTopic } from '../data/client';
 import { useCommandHandler } from './useCommands';
 
 /**
@@ -17,9 +17,6 @@ export function useViewRefresh() {
         .map((query) => query.queryKey[0])
         .filter((topic): topic is Topic => typeof topic === 'string'),
     );
-    for (const topic of topics) {
-      // Offline or refused: the topic's sync status says so.
-      void window.relay.data.refresh(topic).catch(() => undefined);
-    }
+    topics.forEach(refreshTopic);
   });
 }

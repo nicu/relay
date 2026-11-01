@@ -10,6 +10,7 @@ import {
   ProseParagraph,
   Text,
   ThreadEntryFrame,
+  testPart,
   type IssueLinkActions,
   type MenuPoint,
 } from '../primitives';
@@ -92,8 +93,11 @@ export function ThreadEntryPresenter({
   focused,
   separated,
 }: ThreadEntryPresenterProps) {
+  // A comment has rich text; the rest is a change, a worklog, an event.
+  const target = body?.kind === 'markdown' ? 'comment' : 'activity-entry';
   return (
     <EventBlock
+      testId={target}
       focused={focused}
       separated={separated}
       unread={unread}
@@ -102,27 +106,49 @@ export function ThreadEntryPresenter({
       label={`${actor} ${text}, ${time}${note ? `, ${note}` : ''}`}
       onContextMenu={onContextMenu}
       action={
-        <MenuButton label={menuLabel} expanded={menuOpen} onMenu={onMenu} />
+        <MenuButton
+          testId={testPart(target, 'menu')}
+          label={menuLabel}
+          expanded={menuOpen}
+          onMenu={onMenu}
+        />
       }
     >
       <ThreadEntryFrame
-        lead={<Avatar name={actor} src={avatarUrl} size="sm" />}
-        who={actor}
+        testId={testPart(target, 'frame')}
+        lead={
+          <Avatar
+            testId={testPart(target, 'avatar')}
+            name={actor}
+            src={avatarUrl}
+            size="sm"
+          />
+        }
+        who={<span data-testid={testPart(target, 'author')}>{actor}</span>}
         what={<LinkedTextPresenter text={text} linkFor={linkFor} />}
-        after={count && <ChangeCount {...count} />}
+        after={
+          count && <ChangeCount testId={testPart(target, 'count')} {...count} />
+        }
         time={
           <>
             {mark}
-            <Text variant="age">{edited ? `${time} · edited` : time}</Text>
+            <Text testId={testPart(target, 'time')} variant="age">
+              {edited ? `${time} · edited` : time}
+            </Text>
           </>
         }
       >
-        {note && <Text variant="age">{note}</Text>}
+        {note && (
+          <Text testId={testPart(target, 'note')} variant="age">
+            {note}
+          </Text>
+        )}
         {editor}
         {!editor &&
           body?.kind === 'markdown' &&
           (body.text ? (
             <RichTextPresenter
+              testId={testPart(target, 'body')}
               adf={body.adf}
               text={body.text}
               linkFor={linkFor}
@@ -131,17 +157,19 @@ export function ThreadEntryPresenter({
               boxed
             />
           ) : (
-            <Text variant="detailMuted">(empty)</Text>
+            <Text testId={testPart(target, 'body')} variant="detailMuted">
+              (empty)
+            </Text>
           ))}
         {body?.kind === 'text' && body.text && (
-          <Prose boxed plain>
+          <Prose testId={testPart(target, 'body')} boxed plain>
             <ProseParagraph>
               <LinkedTextPresenter text={body.text} linkFor={linkFor} />
             </ProseParagraph>
           </Prose>
         )}
         {body?.kind === 'diff' && (
-          <Prose boxed plain>
+          <Prose testId={testPart(target, 'body')} boxed plain>
             <ProseParagraph>
               <DiffText runs={body.runs} />
             </ProseParagraph>

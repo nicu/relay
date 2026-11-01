@@ -57,10 +57,15 @@ export function WindowFrameLayout({
     sizes['--inspector-size'] = `${inspectorWidth}px`;
   }
   return (
-    <div className={styles.frame} style={sizes as CSSProperties}>
+    <div
+      data-testid="window-frame"
+      className={styles.frame}
+      style={sizes as CSSProperties}
+    >
       {titleBar}
       <div className={styles.body}>
         <Surface
+          testId="window-frame-sidebar"
           as="nav"
           tone="side"
           edge="right"
@@ -76,7 +81,12 @@ export function WindowFrameLayout({
         {sidebarMode === 'full' && sidebarResizer && (
           <div className={styles.resizer}>{sidebarResizer}</div>
         )}
-        <Surface as="main" tone="area" className={styles.main}>
+        <Surface
+          testId="window-frame-main"
+          as="main"
+          tone="area"
+          className={styles.main}
+        >
           {main}
           {toast && (
             <div
@@ -93,6 +103,7 @@ export function WindowFrameLayout({
         )}
         {inspectorOpen && (
           <Surface
+            testId="window-frame-inspector"
             as="aside"
             tone="side"
             edge="left"

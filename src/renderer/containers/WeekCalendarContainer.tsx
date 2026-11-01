@@ -42,11 +42,8 @@ interface WeekCalendarContainerProps {
   worklogs: Worklog[];
   /** Timesheet drafts: placed with the worklogs, selected and opened as they are. */
   drafts?: WorklogDraft[];
-  /** A draft's menu (right-click, the Menu key, ⇧F10), at a point or under its block. */
-  onDraftMenu?: (
-    draft: WorklogDraft,
-    at: { x: number; y: number } | Element,
-  ) => void;
+  /** An entry's menu (right-click, the Menu key, ⇧F10), at a point or under its block. */
+  onEntryMenu?: (entry: Entry, at: { x: number; y: number } | Element) => void;
   now: number;
   selection: ReadonlySet<string>;
   onSelectionChange: (next: ReadonlySet<string>) => void;
@@ -79,7 +76,7 @@ export function WeekCalendarContainer({
   days,
   worklogs,
   drafts = [],
-  onDraftMenu,
+  onEntryMenu,
   now,
   selection,
   onSelectionChange,
@@ -156,9 +153,7 @@ export function WeekCalendarContainer({
     onSelectionChange,
     onActivate,
     pageSize: 5,
-    onMenu: (entry, anchor) => {
-      if (isWorklogDraft(entry)) onDraftMenu?.(entry, anchor);
-    },
+    onMenu: onEntryMenu,
     fallbackStart: workFrom,
   });
   const { navigation, keys, focusedKey } = grid;
@@ -222,16 +217,16 @@ export function WeekCalendarContainer({
           onMouseDown: (event: MouseEvent) =>
             navigation.onPointerDown(index, event),
           onDoubleClick: () => navigation.onDoubleClick(index),
+          onContextMenu: (event: MouseEvent) => {
+            event.preventDefault();
+            navigation.onPointerDown(index, event);
+            onEntryMenu?.(worklog, { x: event.clientX, y: event.clientY });
+          },
         };
         if (isWorklogDraft(worklog))
           return {
             ...geometry,
             ...handlers,
-            onContextMenu: (event: MouseEvent) => {
-              event.preventDefault();
-              navigation.onPointerDown(index, event);
-              onDraftMenu?.(worklog, { x: event.clientX, y: event.clientY });
-            },
             label: `Draft: ${worklog.issueKey} ${worklog.issueSummary}, ${formatClock(worklog.startedAt, timeFormat)}, ${duration} (${worklog.reason})`,
             content: (
               <WorklogBlockPresenter

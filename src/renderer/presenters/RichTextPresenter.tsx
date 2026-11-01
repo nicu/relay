@@ -19,6 +19,7 @@ import {
   ProseTable,
   ProseUnderline,
   type IssueLinkActions,
+  type TestId,
 } from '../primitives';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
 import {
@@ -27,6 +28,19 @@ import {
   RichLinkPresenter,
   type RenderAttachment,
 } from './MarkdownPresenter';
+import {
+  attachmentNote,
+  dateLabel,
+  isInlineContent,
+  isInlineNode,
+  kids,
+  mediaName,
+  mentionLabel,
+  richDoc,
+  statusChip,
+  str,
+  textOf,
+} from '../view/richTextShape';
 
 interface RichTextPresenterProps {
   /** Jira's ADF, when it was stored with the text. */
@@ -41,46 +55,9 @@ interface RichTextPresenterProps {
   /** Show the host after every web link: text a model wrote. */
   revealLinkTargets?: boolean;
   boxed?: boolean;
+  /** What this text is (`comment-body`); `prose` without it. */
+  testId?: TestId;
 }
-
-const str = (value: unknown) =>
-  typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-
-const isNode = (value: unknown): value is RichNode =>
-  !!value &&
-  typeof value === 'object' &&
-  typeof (value as RichNode).type === 'string';
-
-const kids = (node: RichNode) => (node.content ?? []).filter(isNode);
-
-/** A status lozenge's colour, as Jira names it, in the app's tones. */
-const STATUS_TONES = {
-  blue: 'info',
-  green: 'ok',
-  yellow: 'turn',
-  red: 'bad',
-  purple: 'rev',
-} as const;
-
-const textOf = (nodes: RichNode[]): string =>
-  nodes.map((node) => node.text ?? textOf(kids(node))).join('');
-
-function formatDate(timestamp: unknown) {
-  const at = Number(timestamp);
-  if (!Number.isFinite(at) || at <= 0) return null;
-  return new Date(at).toLocaleDateString(undefined, {
-    timeZone: 'UTC',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-/** A media node's file name, as main names it in the Markdown. */
-const mediaName = (node: RichNode) =>
-  str(node.attrs?.alt) ||
-  str(node.attrs?.__fileName) ||
-  str(node.attrs?.fileName);
 
 /**
  * Jira rich text drawn from its ADF, with the same blocks as
@@ -97,11 +74,9 @@ export function RichTextPresenter({
   renderAttachment,
   revealLinkTargets,
   boxed,
+  testId,
 }: RichTextPresenterProps) {
-  const doc =
-    isNode(adf) && adf.type === 'doc' && Array.isArray(adf.content)
-      ? adf
-      : null;
+  const doc = richDoc(adf);
 
   // A walk over the stored document, no editor: cheap for long threads.
   const draw = (doc: RichNode) => {
@@ -111,7 +86,7 @@ export function RichTextPresenter({
         <Fragment key={key}>
           {name && node.attrs?.type !== 'external'
             ? embeddedFile(name, block, renderAttachment)
-            : `[attachment: ${name || 'file'}]`}
+            : attachmentNote(name)}
         </Fragment>
       );
     };
@@ -196,9 +171,7 @@ export function RichTextPresenter({
             return <br key={index} />;
           case 'mention':
             return (
-              <ProseMention key={index}>
-                {`@${str(attrs.text).replace(/^@/, '') || 'someone'}`}
-              </ProseMention>
+              <ProseMention key={index}>{mentionLabel(attrs)}</ProseMention>
             );
           case 'emoji':
             return (
@@ -207,18 +180,26 @@ export function RichTextPresenter({
               </Fragment>
             );
           case 'status': {
-            const label = str(attrs.text).toUpperCase();
-            if (!label) return null;
-            const color = str(attrs.color) as keyof typeof STATUS_TONES;
+            const chip = statusChip(attrs);
             return (
-              <ProseChip key={index} tone={STATUS_TONES[color]}>
-                {label}
-              </ProseChip>
+              chip && (
+                <ProseChip
+                  testId="rich-text-status"
+                  key={index}
+                  tone={chip.tone}
+                >
+                  {chip.label}
+                </ProseChip>
+              )
             );
           }
           case 'date': {
-            const label = formatDate(attrs.timestamp);
-            return label ? <ProseChip key={index}>{label}</ProseChip> : null;
+            const label = dateLabel(attrs.timestamp);
+            return label ? (
+              <ProseChip testId="rich-text-date" key={index}>
+                {label}
+              </ProseChip>
+            ) : null;
           }
           case 'inlineCard': {
             const url = str(attrs.url);
@@ -254,10 +235,9 @@ export function RichTextPresenter({
       kids(node).forEach((child, at) => {
         if (child.type === 'taskItem') {
           const content = kids(child);
-          const inlineOnly = content.every((c) => !BLOCK_TYPES.has(c.type));
           items.push({
             done: child.attrs?.state === 'DONE',
-            body: inlineOnly
+            body: isInlineContent(content)
               ? [<ProseParagraph key={at}>{inline(content)}</ProseParagraph>]
               : content.map(block),
           });
@@ -398,7 +378,7 @@ export function RichTextPresenter({
           if (node.content) {
             return <Fragment key={index}>{kids(node).map(block)}</Fragment>;
           }
-          return INLINE_TYPES.has(node.type) ? (
+          return isInlineNode(node) ? (
             <ProseParagraph key={index}>{inline([node])}</ProseParagraph>
           ) : null;
       }
@@ -410,6 +390,7 @@ export function RichTextPresenter({
   if (!doc) {
     return (
       <MarkdownPresenter
+        testId={testId}
         text={text}
         linkFor={linkFor}
         onOpenUrl={onOpenUrl}
@@ -419,28 +400,9 @@ export function RichTextPresenter({
       />
     );
   }
-  return <Prose boxed={boxed}>{draw(doc)}</Prose>;
+  return (
+    <Prose testId={testId} boxed={boxed}>
+      {draw(doc)}
+    </Prose>
+  );
 }
-
-/** Block nodes that can sit in a task item (ADF's own hold only inline). */
-const BLOCK_TYPES = new Set([
-  'paragraph',
-  'heading',
-  'bulletList',
-  'orderedList',
-  'taskList',
-  'codeBlock',
-  'blockquote',
-  'panel',
-]);
-
-/** ADF's inline nodes, drawn in a paragraph if they sit at block level. */
-const INLINE_TYPES = new Set([
-  'text',
-  'mention',
-  'emoji',
-  'status',
-  'date',
-  'inlineCard',
-  'mediaInline',
-]);

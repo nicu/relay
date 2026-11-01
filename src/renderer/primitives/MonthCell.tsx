@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './MonthCell.module.css';
 
 interface MonthCellProps {
+  testId?: TestId;
   today?: boolean;
   /** A day from the neighbouring month, shown dimmed. */
   outside?: boolean;
@@ -14,6 +16,7 @@ interface MonthCellProps {
 
 /** One day on the month grid: hairlines right and below, today tinted, a day off or not worked shaded. */
 export function MonthCell({
+  testId,
   today,
   outside,
   off,
@@ -29,5 +32,9 @@ export function MonthCell({
   ]
     .filter(Boolean)
     .join(' ');
-  return <div className={className}>{children}</div>;
+  return (
+    <div {...testAttrs(testId, 'month-cell')} className={className}>
+      {children}
+    </div>
+  );
 }

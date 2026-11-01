@@ -22,18 +22,28 @@ export function RuleGroupRowPresenter({
 }) {
   return (
     <div className={styles.anchor}>
-      <FragRow label={match}>
-        <FragPart variant="muted" chevron onClick={onMatch}>
+      <FragRow testId="rule-group-row" label={match}>
+        <FragPart
+          testId="rule-group-row-match"
+          variant="muted"
+          chevron
+          onClick={onMatch}
+        >
           {match}
         </FragPart>
         <FragPart
+          testId="rule-group-row-conditions"
           variant={summary ? 'grow' : 'placeholder'}
           expanded={open}
           onClick={onOpen}
         >
           {summary || 'Add conditions'}
         </FragPart>
-        <FragRemove label="Remove group" onClick={onRemove} />
+        <FragRemove
+          testId="rule-group-row-remove"
+          label="Remove group"
+          onClick={onRemove}
+        />
       </FragRow>
       {popover}
     </div>

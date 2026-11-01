@@ -10,9 +10,14 @@ interface SetupLayoutProps {
 
 export function SetupLayout({ titleBar, step }: SetupLayoutProps) {
   return (
-    <div className={styles.window}>
+    <div data-testid="setup" className={styles.window}>
       {titleBar}
-      <Surface as="main" tone="area" className={styles.body}>
+      <Surface
+        testId="setup-body"
+        as="main"
+        tone="area"
+        className={styles.body}
+      >
         {step}
       </Surface>
     </div>

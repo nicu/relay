@@ -21,16 +21,27 @@ export function McpToolRowPresenter({
   focused: boolean;
 }) {
   return (
-    <ListRow selected={selected} focused={focused}>
-      <Text variant="rowTitle">{name}</Text>
+    <ListRow
+      testId={{ id: 'mcp-tool-row', 'data-tool': name }}
+      selected={selected}
+      focused={focused}
+    >
+      <Text testId="mcp-tool-row-name" variant="rowTitle">
+        {name}
+      </Text>
       <span className={styles.summary}>
-        <Text variant="detailMuted" truncate>
+        <Text testId="mcp-tool-row-summary" variant="detailMuted" truncate>
           {summary}
         </Text>
       </span>
-      {mode && <Text variant="meta">{mode}</Text>}
+      {mode && (
+        <Text testId="mcp-tool-row-mode" variant="meta">
+          {mode}
+        </Text>
+      )}
       <span onMouseDown={(event) => event.stopPropagation()}>
         <Switch
+          testId="mcp-tool-row-switch"
           checked={on}
           label={`${name}: ${on ? 'on' : 'off'}`}
           onChange={onToggle}

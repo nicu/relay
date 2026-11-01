@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text } from '../primitives';
+import { Divider, Text } from '../primitives';
 import styles from './ActivityBucketPresenter.module.css';
 
 /**
@@ -19,14 +19,25 @@ export function ActivityBucketPresenter({
   list: ReactNode;
 }) {
   return (
-    <section className={styles.bucket} aria-label={heading}>
+    <section
+      data-testid="activity-bucket"
+      className={styles.bucket}
+      aria-label={heading}
+    >
       <div className={styles.head}>
-        <Text variant="heading" as="h2">
+        <Text testId="activity-bucket-heading" variant="heading" as="h2">
           {heading}
         </Text>
-        <Text variant="meta">{count}</Text>
-        {!list && <Text variant="meta">Nothing here.</Text>}
+        <Text testId="activity-bucket-count" variant="meta">
+          {count}
+        </Text>
+        {!list && (
+          <Text testId="activity-bucket-empty" variant="meta">
+            Nothing here.
+          </Text>
+        )}
       </div>
+      {list && <Divider />}
       {list && <div className={styles.list}>{list}</div>}
     </section>
   );

@@ -2,5 +2,94 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "categories": {
     "correctness": "warn"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/shared/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/main/**", "**/renderer/**"],
+                "message": "shared is what main, the renderer and MCP have in common: it depends on neither."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/main/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/renderer/**"],
+                "message": "Behaviour never depends on a UI: put what both need in src/shared."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/renderer/view/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../hooks/*", "../data/*", "../containers/*"],
+                "allowTypeImports": true,
+                "message": "View-model helpers are plain functions: a container calls them with data."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/renderer/presenters/**", "src/renderer/layouts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../hooks/*", "../data/*", "../containers/*"],
+                "message": "Presenters and layouts draw from props: a container connects them (docs/ui-structure.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/renderer/primitives/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../hooks/*",
+                  "../data/*",
+                  "../containers/*",
+                  "../presenters/*",
+                  "../layouts/*"
+                ],
+                "message": "Primitives are the design system: they know nothing above them (docs/ui-structure.md)."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

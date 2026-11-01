@@ -30,10 +30,10 @@ export function SetupProjectsPresenter({
   return (
     <div className={styles.step}>
       <div className={styles.copy}>
-        <Text variant="title" as="h1">
+        <Text testId="setup-projects-title" variant="title" as="h1">
           Choose your projects
         </Text>
-        <Text variant="lead" as="p">
+        <Text testId="setup-projects-lead" variant="lead" as="p">
           {lead}
         </Text>
       </div>
@@ -42,7 +42,11 @@ export function SetupProjectsPresenter({
         fill
         search={search}
         list={
-          <Surface tone="card" className={styles.list}>
+          <Surface
+            testId="setup-projects-list"
+            tone="card"
+            className={styles.list}
+          >
             {list}
           </Surface>
         }
@@ -50,12 +54,24 @@ export function SetupProjectsPresenter({
         onNone={onNone}
       />
       <div className={styles.footer}>
-        <Text variant="meta">{count}</Text>
+        <Text testId="setup-projects-count" variant="meta">
+          {count}
+        </Text>
         <div className={styles.actions}>
-          <Button variant="flat" size="md" onClick={onSkip}>
+          <Button
+            testId="setup-projects-skip"
+            variant="flat"
+            size="md"
+            onClick={onSkip}
+          >
             Skip
           </Button>
-          <Button variant="primary" size="md" onClick={onContinue}>
+          <Button
+            testId="setup-projects-continue"
+            variant="primary"
+            size="md"
+            onClick={onContinue}
+          >
             Continue
           </Button>
         </div>

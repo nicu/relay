@@ -5,6 +5,7 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
+import { testAttrs } from '../primitives';
 import styles from './VirtualListLayout.module.css';
 
 export interface VirtualRowSlot {
@@ -77,6 +78,7 @@ export function VirtualListLayout({
 }: VirtualListLayoutProps) {
   return (
     <div
+      {...testAttrs(undefined, 'list', label)}
       ref={scrollRef}
       className={
         outerScroll ? `${styles.viewport} ${styles.outer}` : styles.viewport
@@ -107,7 +109,9 @@ export function VirtualListLayout({
         </div>
       )}
       {rows.length === 0 && empty ? (
-        <div className={styles.empty}>{empty}</div>
+        <div data-testid="list-empty" className={styles.empty}>
+          {empty}
+        </div>
       ) : (
         <div
           className={
@@ -119,6 +123,7 @@ export function VirtualListLayout({
         >
           {rows.map((row) => (
             <div
+              data-testid="virtual-row"
               key={row.key}
               id={row.id}
               ref={row.measureRef}

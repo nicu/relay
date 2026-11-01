@@ -1,3 +1,4 @@
+import type { Face, Person } from './models';
 // The write registry: each mutation's params and the topics it changes. Main
 // implements every entry (src/main/data/mutations.ts); renderers call them by
 // name through write hooks. Inbox mutations are local-only state: they never
@@ -14,20 +15,10 @@ import type { SnoozeCondition } from './inbox';
 import type { LinkSide, MoveFieldValue, MoveWorklog } from './models';
 import type { Rule, StatusRef } from '../rules/model';
 import { topics, type Topic } from './topics';
+import type { EditableField } from './models';
 
 /** The fields the app edits (issueSetField). */
-export type EditableField =
-  | 'summary'
-  | 'description'
-  | 'labels'
-  | 'duedate'
-  | 'priority'
-  | 'points'
-  | 'epic'
-  | 'sprint'
-  | 'startDate'
-  | 'reporter'
-  | 'fixVersions';
+export type { EditableField };
 
 interface Spec<P> {
   params: P;
@@ -190,7 +181,7 @@ export interface MutationMap {
     key: string;
     accountId: string | null;
     /** Who `accountId` is, when the caller knows (the people menu): shown until Jira answers. */
-    person?: { name: string; avatarUrl?: string };
+    person?: Face;
   }>;
   /**
    * Changes one of an issue's fields, through the outbox: the title, the
@@ -204,13 +195,7 @@ export interface MutationMap {
   issueSetField: Spec<{
     key: string;
     field: EditableField | RichFieldId;
-    value:
-      | string
-      | string[]
-      | number
-      | AdfDoc
-      | { id: string; name: string; avatarUrl?: string }
-      | null;
+    value: string | string[] | number | AdfDoc | Person | null;
   }>;
   /** Logs time on an issue (start epoch ms, seconds, comment), through the outbox. */
   worklogAdd: Spec<{

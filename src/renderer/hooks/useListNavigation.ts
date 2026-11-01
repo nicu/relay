@@ -6,17 +6,18 @@ import {
   type MouseEvent,
 } from 'react';
 import { isModPress } from '../../shared/keymap';
+import {
+  activatedKeys,
+  findByTyping,
+  rowInDirection,
+  selectableBetween,
+  selectionAfterMove,
+  type SelectMode,
+  type Typeahead,
+} from '../../shared/list-selection';
 import type { Platform } from '../../shared/window-frame';
 
-/**
- * How moving to a row affects the selection:
- * - `select`: select only that row (plain click, arrows).
- * - `toggle`: add or remove that row (Mod+click, Ctrl+Space).
- * - `extend`: select the range from the anchor (Shift+click, Shift+arrows).
- * - `extendAdd`: add that range to the selection (Mod+Shift+click).
- * - `move`: move the focus only (Ctrl+arrows on Windows and Linux).
- */
-export type SelectMode = 'select' | 'toggle' | 'extend' | 'extendAdd' | 'move';
+export type { SelectMode };
 
 export interface ListNavigationOptions {
   /** Every row's key, in display order. */
@@ -52,8 +53,6 @@ export interface ListNavigation {
   onDoubleClick: (index: number) => void;
 }
 
-const TYPEAHEAD_RESET = 800;
-
 /**
  * Desktop list behaviour, the way Finder and Explorer do it: a focus cursor
  * separate from the selection, an anchor for range selection, and the
@@ -81,75 +80,36 @@ export function useListNavigation({
 }: ListNavigationOptions): ListNavigation {
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const anchor = useRef<string | null>(null);
-  const typeahead = useRef({ text: '', at: 0 });
+  const typeahead = useRef<Typeahead>({ text: '', at: 0 });
 
   const focusedIndex = focusedKey === null ? -1 : keys.indexOf(focusedKey);
   const isMac = platform === 'macos';
 
-  const selectableBetween = useCallback(
-    (from: number, to: number) => {
-      const range: string[] = [];
-      for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
-        if (isSelectable(i)) range.push(keys[i]);
-      }
-      return range;
-    },
-    [keys, isSelectable],
-  );
-
   const moveTo = useCallback(
     (index: number, mode: SelectMode) => {
       if (index < 0 || index >= keys.length) return;
-      const key = keys[index];
-      setFocusedKey(key);
-      if (mode === 'move' || !isSelectable(index)) return;
-
-      if (!multiple || mode === 'select') {
-        anchor.current = key;
-        onSelectionChange(new Set([key]));
-        return;
-      }
-      if (mode === 'toggle') {
-        anchor.current = key;
-        const next = new Set(selection);
-        if (next.has(key)) next.delete(key);
-        else next.add(key);
-        onSelectionChange(next);
-        return;
-      }
-      // extend / extendAdd: from the anchor (or the focus, or here) to here.
-      let from = anchor.current === null ? -1 : keys.indexOf(anchor.current);
-      if (from < 0) {
-        from = focusedIndex >= 0 ? focusedIndex : index;
-        anchor.current = keys[from];
-      }
-      const range = selectableBetween(from, index);
-      onSelectionChange(
-        mode === 'extendAdd'
-          ? new Set([...selection, ...range])
-          : new Set(range),
-      );
+      setFocusedKey(keys[index]);
+      const moved = selectionAfterMove({
+        index,
+        mode,
+        keys,
+        isSelectable,
+        selection,
+        multiple,
+        anchor: anchor.current,
+        focusedIndex,
+      });
+      if (!moved) return;
+      anchor.current = moved.anchor;
+      onSelectionChange(moved.selection);
     },
-    [
-      keys,
-      isSelectable,
-      multiple,
-      selection,
-      onSelectionChange,
-      focusedIndex,
-      selectableBetween,
-    ],
+    [keys, isSelectable, multiple, selection, onSelectionChange, focusedIndex],
   );
 
   const activate = useCallback(
     (index: number) => {
       if (!onActivate || index < 0) return;
-      const key = keys[index];
-      const chosen = selection.has(key)
-        ? keys.filter((k) => selection.has(k))
-        : isSelectable(index)
-          ? [key]
-          : [];
+      const chosen = activatedKeys(keys, index, selection, isSelectable);
       if (chosen.length > 0) onActivate(chosen);
     },
     [keys, selection, isSelectable, onActivate],
@@ -158,21 +118,16 @@ export function useListNavigation({
   const find = useCallback(
     (char: string) => {
       if (!getLabel || keys.length === 0) return -1;
-      const now = Date.now();
-      const state = typeahead.current;
-      const fresh = now - state.at > TYPEAHEAD_RESET;
-      state.text = fresh ? char : state.text + char;
-      state.at = now;
-      // Repeating one letter cycles through the rows starting with it.
-      const cycling = [...state.text].every((c) => c === char);
-      const needle = cycling ? char : state.text;
-      const begin =
-        focusedIndex < 0 ? 0 : cycling ? focusedIndex + 1 : focusedIndex;
-      for (let step = 0; step < keys.length; step++) {
-        const index = (begin + step) % keys.length;
-        if (getLabel(index).toLowerCase().startsWith(needle)) return index;
-      }
-      return -1;
+      const found = findByTyping(
+        typeahead.current,
+        char,
+        Date.now(),
+        keys.length,
+        focusedIndex,
+        getLabel,
+      );
+      typeahead.current = found.typeahead;
+      return found.index;
     },
     [getLabel, keys.length, focusedIndex],
   );
@@ -194,18 +149,8 @@ export function useListNavigation({
         return true;
       };
 
-      // The next row in a direction, over unselectable rows when asked to.
-      const step = (from: number, direction: 1 | -1) => {
-        let index = from + direction;
-        while (
-          skipUnselectable &&
-          index >= 0 &&
-          index <= last &&
-          !isSelectable(index)
-        )
-          index += direction;
-        return index < 0 || index > last ? from : index;
-      };
+      const step = (from: number, direction: 1 | -1) =>
+        rowInDirection(from, direction, last, skipUnselectable, isSelectable);
       const first = step(-1, 1);
       const final = step(last + 1, -1);
       switch (event.key) {
@@ -239,7 +184,11 @@ export function useListNavigation({
 
       if (mod && !event.altKey && !event.shiftKey && event.key === 'a') {
         event.preventDefault();
-        if (multiple) onSelectionChange(new Set(selectableBetween(0, last)));
+        if (multiple) {
+          onSelectionChange(
+            new Set(selectableBetween(keys, isSelectable, 0, last)),
+          );
+        }
         return true;
       }
 
@@ -257,7 +206,7 @@ export function useListNavigation({
       return false;
     },
     [
-      keys.length,
+      keys,
       isMac,
       platform,
       focusedIndex,
@@ -267,7 +216,6 @@ export function useListNavigation({
       selection.size,
       onSelectionChange,
       multiple,
-      selectableBetween,
       getLabel,
       find,
       skipUnselectable,

@@ -38,3 +38,8 @@ export const keyInText = (key: string) =>
 
 /** The key as shown: "New" for one Jira hasn't given yet; a draft's own. */
 export const shownKey = (key: string) => (isNewIssueKey(key) ? 'New' : key);
+
+/** The type picked when a project's types load: a Task if it has one. */
+export const defaultIssueType = <T extends { name: string }>(
+  types: readonly T[],
+) => types.find((type) => type.name === 'Task') ?? types[0] ?? null;

@@ -24,9 +24,14 @@ export function AssistantSidebarLayout({
   composer: ReactNode;
 }) {
   return (
-    <div className={styles.panel} data-panel={name}>
+    <div
+      data-testid="assistant-sidebar"
+      className={styles.panel}
+      data-panel={name}
+    >
       {header}
       <Surface
+        testId="assistant-sidebar-toolbar"
         tone="side"
         edge="bottom"
         edgeTone="line"
@@ -34,8 +39,11 @@ export function AssistantSidebarLayout({
       >
         {toolbar}
       </Surface>
-      <div className={styles.messages}>{messages}</div>
+      <div data-testid="assistant-sidebar-messages" className={styles.messages}>
+        {messages}
+      </div>
       <Surface
+        testId="assistant-sidebar-composer"
         tone="side"
         edge="top"
         edgeTone="line"

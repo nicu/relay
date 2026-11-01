@@ -38,7 +38,7 @@ export function useWorklogGridNavigation({
   pageSize: number;
   /** Where ← → measure from when no worklog has the cursor. */
   fallbackStart?: number;
-  /** The cursor's entry's menu, from the Menu key or ⇧F10 (a draft's). */
+  /** The cursor's entry's menu, from the Menu key or ⇧F10. */
   onMenu?: (entry: Worklog | WorklogDraft, anchor: Element) => void;
 }) {
   const { platform, keymap } = usePlatform();

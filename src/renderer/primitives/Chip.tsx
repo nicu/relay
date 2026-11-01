@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './Chip.module.css';
 
 interface ChipProps {
+  testId?: TestId;
   selected: boolean;
   onToggle: () => void;
   children: ReactNode;
@@ -16,6 +18,7 @@ interface ChipProps {
 
 /** A toggle pill in a set of options (display properties). */
 export function Chip({
+  testId,
   selected,
   onToggle,
   children,
@@ -32,6 +35,7 @@ export function Chip({
     .join(' ');
   return (
     <button
+      {...testAttrs(testId, 'chip', children)}
       type="button"
       id={id}
       aria-pressed={selected}

@@ -1,3 +1,4 @@
+import type { Person } from '../../shared/data/models';
 import type { IconName } from '../primitives';
 import {
   Avatar,
@@ -24,7 +25,7 @@ export interface FilterPillView {
   title: string;
   icon?: IconName;
   /** The people chosen, their faces leading the text. */
-  faces?: { id: string; name: string; avatarUrl?: string }[];
+  faces?: Person[];
   /** Takes the filter away (×); none for one that lets all through. */
   onRemove?: () => void;
   removeLabel?: string;
@@ -60,9 +61,10 @@ export function IssueFilterBarPresenter({
   controls,
 }: IssueFilterBarPresenterProps) {
   return (
-    <FilterBar label="Filter issues">
+    <FilterBar testId="issue-filter-bar" label="Filter issues">
       {pills.map((pill) => (
         <PropChip
+          testId={{ id: 'issue-filter-bar-pill', 'data-filter-id': pill.id }}
           key={pill.id}
           icon={pill.faces?.length ? undefined : pill.icon}
           avatar={
@@ -70,6 +72,10 @@ export function IssueFilterBarPresenter({
               <ChipFaces>
                 {pill.faces.map((face) => (
                   <Avatar
+                    testId={{
+                      id: 'issue-filter-bar-pill-face',
+                      'data-person-id': face.id,
+                    }}
                     key={face.id}
                     name={face.name}
                     src={face.avatarUrl}
@@ -88,14 +94,21 @@ export function IssueFilterBarPresenter({
         </PropChip>
       ))}
       <GhostButton
+        testId="issue-filter-bar-add"
         icon="filter"
         label="Filter"
         popup="menu"
         shortcut={addShortcut}
         onClick={() => onOpen('add')}
       />
-      {filtering && <GhostButton label="Clear" onClick={onClear} />}
-      <FilterCount>{count}</FilterCount>
+      {filtering && (
+        <GhostButton
+          testId="issue-filter-bar-clear"
+          label="Clear"
+          onClick={onClear}
+        />
+      )}
+      <FilterCount testId="issue-filter-bar-count">{count}</FilterCount>
       {controls && <IssueViewControlsPresenter {...controls} />}
     </FilterBar>
   );

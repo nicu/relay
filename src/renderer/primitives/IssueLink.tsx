@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { isMenuKey, menuAnchor } from './menuAnchor';
+import { testAttrs, type TestId } from './testId';
 import styles from './IssueLink.module.css';
 
 export interface IssueLinkActions {
@@ -21,6 +22,7 @@ export interface IssueLinkActions {
 }
 
 interface IssueLinkProps extends IssueLinkActions {
+  testId?: TestId;
   issueKey: string;
   /** The issue's Jira URL; for callers (copy, open in browser), never rendered as an `href`. */
   href: string;
@@ -41,6 +43,7 @@ interface IssueLinkProps extends IssueLinkActions {
  * navigate; it acts only through its callbacks.
  */
 export function IssueLink({
+  testId,
   issueKey,
   variant = 'quiet',
   focusable = true,
@@ -69,6 +72,8 @@ export function IssueLink({
     .join(' ');
   return (
     <span
+      {...testAttrs(testId, 'issue-link')}
+      data-issue-key={issueKey}
       role="link"
       className={className}
       tabIndex={focusable ? 0 : -1}
@@ -108,6 +113,7 @@ export function IssueLink({
 }
 
 interface PullRequestLinkProps {
+  testId?: TestId;
   /** `PR #123` as written in the text. */
   label: string;
   /** The PR's URL; without it the reference is styled but goes nowhere. */
@@ -122,6 +128,7 @@ interface PullRequestLinkProps {
  * it opens only through `onOpen`, with the URL in its tooltip.
  */
 export function PullRequestLink({
+  testId,
   label,
   href,
   onOpen,
@@ -131,11 +138,17 @@ export function PullRequestLink({
   const tone = variant === 'inline' ? styles.inline : '';
   if (!href || !onOpen) {
     return (
-      <span className={`${styles.ref} ${styles.static} ${tone}`}>{label}</span>
+      <span
+        {...testAttrs(testId, 'pull-request-link')}
+        className={`${styles.ref} ${styles.static} ${tone}`}
+      >
+        {label}
+      </span>
     );
   }
   return (
     <span
+      {...testAttrs(testId, 'pull-request-link')}
       role="link"
       title={href}
       className={`${styles.link} ${styles.ref} ${tone}`}

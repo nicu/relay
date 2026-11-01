@@ -28,20 +28,33 @@ export function SettingsLayout({
   return (
     <>
       <Surface
+        testId="settings-nav"
         as="nav"
         tone="side"
         edge="right"
         label="Settings sections"
         className={styles.column}
       >
-        <div className={styles.title}>{title}</div>
-        <div className={styles.search}>{search}</div>
+        <div data-testid="settings-title" className={styles.title}>
+          {title}
+        </div>
+        <div data-testid="settings-search" className={styles.search}>
+          {search}
+        </div>
         {nav}
       </Surface>
-      <div className={styles.main}>
-        <div className={styles.header}>{header}</div>
-        <div ref={contentRef} className={styles.content}>
-          <div className={styles.page}>{page}</div>
+      <div data-testid="settings-main" className={styles.main}>
+        <div data-testid="settings-header" className={styles.header}>
+          {header}
+        </div>
+        <div
+          data-testid="settings-content"
+          ref={contentRef}
+          className={styles.content}
+        >
+          <div data-testid="settings-page" className={styles.page}>
+            {page}
+          </div>
         </div>
       </div>
     </>

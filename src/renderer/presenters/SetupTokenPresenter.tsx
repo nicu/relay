@@ -28,12 +28,16 @@ export function SetupTokenPresenter(props: SetupTokenPresenterProps) {
   return (
     <form className={styles.step} onSubmit={submit}>
       <div className={styles.copy}>
-        <Text variant="title" as="h1">
+        <Text testId="setup-token-title" variant="title" as="h1">
           Paste your API token
         </Text>
-        <Text variant="lead" as="p">
+        <Text testId="setup-token-lead" variant="lead" as="p">
           Copy the token from Atlassian's page.{' '}
-          <Button variant="flat" onClick={props.onOpenTokenPage}>
+          <Button
+            testId="setup-token-open-token-page"
+            variant="flat"
+            onClick={props.onOpenTokenPage}
+          >
             Open token page
           </Button>
         </Text>
@@ -43,6 +47,7 @@ export function SetupTokenPresenter(props: SetupTokenPresenterProps) {
         <Card>
           <div className={styles.fields}>
             <TextField
+              testId="setup-token-site"
               label="Jira site"
               value={props.site}
               onChange={props.onSiteChange}
@@ -50,6 +55,7 @@ export function SetupTokenPresenter(props: SetupTokenPresenterProps) {
               autoFocus={!props.site}
             />
             <TextField
+              testId="setup-token-email"
               label="Atlassian email"
               value={props.email}
               onChange={props.onEmailChange}
@@ -57,6 +63,7 @@ export function SetupTokenPresenter(props: SetupTokenPresenterProps) {
               autoComplete="email"
             />
             <TextField
+              testId="setup-token-api-token"
               label="API token"
               type="password"
               value={props.apiToken}
@@ -68,13 +75,23 @@ export function SetupTokenPresenter(props: SetupTokenPresenterProps) {
         </Card>
       </div>
 
-      {props.error && <Text variant="error">{props.error}</Text>}
+      {props.error && (
+        <Text testId="setup-token-error" variant="error">
+          {props.error}
+        </Text>
+      )}
 
       <div className={styles.actions}>
-        <Button variant="flat" size="md" onClick={props.onBack}>
+        <Button
+          testId="setup-token-back"
+          variant="flat"
+          size="md"
+          onClick={props.onBack}
+        >
           Back
         </Button>
         <Button
+          testId="setup-token-submit"
           variant="primary"
           size="md"
           type="submit"
@@ -83,7 +100,7 @@ export function SetupTokenPresenter(props: SetupTokenPresenterProps) {
           Connect
         </Button>
       </div>
-      <Text variant="meta">
+      <Text testId="setup-token-store-note" variant="meta">
         Stored in {props.secretStoreName}, never in a file.
       </Text>
     </form>

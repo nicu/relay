@@ -1,0 +1,226 @@
+import type { AppContext } from '../core/context';
+import type { CommandContext } from '../core/commands';
+import type { Write } from '../data/mutations';
+import { runQuery, type Queries } from '../data/queries';
+import type { RulesRepository } from '../db/rules';
+import type { CommandParams } from '../../shared/commands';
+import type { MoveOutcome } from '../../shared/data/models';
+import { topics, type Topic } from '../../shared/data/topics';
+import { anyUnread } from '../../shared/inbox-items';
+import { moveMissing } from '../../shared/move';
+import { ruleFieldValue } from '../../shared/rules/actions';
+import type { Action } from '../../shared/rules/model';
+import { isDraftIssueKey } from '../../shared/new-issue';
+import { isDraftId } from '../../shared/timesheet';
+
+/**
+ * Commands that change data and need no window: each runs the same from a
+ * click, a shortcut, a menu, MCP or anything else in main. What comes from a
+ * window is the user's own action, an undo step; a caller with no window
+ * (automation) isn't recorded. Choosing or asking (a status menu, a move's
+ * dialog) stays the window's: it reads the outcome these return.
+ */
+export function registerWriteCommands(
+  context: AppContext,
+  write: Write,
+  queries: Queries,
+  rules: Pick<RulesRepository, 'asks' | 'resolveAsk'>,
+  changed: (topics: Topic[]) => void,
+) {
+  const { commands, stores } = context;
+
+  commands.handle('inbox.markAllRead', (_params, origin) =>
+    write('inboxMarkAll', { read: true }, { record: !!origin.window }),
+  );
+  commands.handle('inbox.markAllUnread', (_params, origin) =>
+    write('inboxMarkAll', { read: false }, { record: !!origin.window }),
+  );
+  commands.handle('inbox.clearRead', (_params, origin) =>
+    write('inboxClearAll', { onlyRead: true }, { record: !!origin.window }),
+  );
+  commands.handle('inbox.clearAll', (_params, origin) =>
+    write('inboxClearAll', {}, { record: !!origin.window }),
+  );
+
+  commands.handle('inbox.wake', ({ ids }, origin) =>
+    write('inboxWake', { ids }, { record: !!origin.window }),
+  );
+  // Read if any of them is unread, else all back to unread.
+  commands.handle('inbox.toggleReadOf', ({ ids }, origin) => {
+    const { items } = runQuery(queries, 'inbox', {}).data;
+    const record = !!origin.window;
+    if (anyUnread(items, ids)) write('inboxMarkRead', { ids }, { record });
+    else write('inboxMarkUnread', { ids }, { record });
+  });
+
+  // A calendar entry is time logged or a draft of it: each goes its own way.
+  commands.handle('worklog.delete', ({ ids }, origin) => {
+    const record = !!origin.window;
+    const drafts = ids.filter(isDraftId);
+    if (drafts.length > 0) {
+      write('worklogDraftsDiscard', { ids: drafts }, { record });
+    }
+    for (const id of ids) {
+      if (!isDraftId(id)) write('worklogDelete', { id }, { record });
+    }
+  });
+
+  commands.handle('issue.assignToMe', ({ key }, origin) => {
+    const connection = stores.get('jira.connection');
+    if (connection?.status !== 'connected') {
+      throw new Error('Connect to Jira to take an issue.');
+    }
+    write(
+      'issueAssign',
+      { key, accountId: connection.account.id },
+      { record: !!origin.window },
+    );
+  });
+  commands.handle('issue.unassign', ({ key }, origin) =>
+    write('issueAssign', { key, accountId: null }, { record: !!origin.window }),
+  );
+
+  commands.handle('issue.removeRelation', (params, origin) =>
+    write('issueRelationRemove', params, { record: !!origin.window }),
+  );
+  commands.handle('issue.removeAttachment', (params, origin) =>
+    write('issueAttachmentRemove', params, { record: !!origin.window }),
+  );
+  commands.handle('comment.delete', ({ key, id }, origin) =>
+    write('issueCommentDelete', { key, id }, { record: !!origin.window }),
+  );
+
+  commands.handle('issue.publishDraft', ({ key }, origin) => {
+    if (isDraftIssueKey(key)) {
+      write('issueDraftPublish', { keys: [key] }, { record: !!origin.window });
+    }
+  });
+  commands.handle('issue.discardDraft', ({ key }, origin) => {
+    if (isDraftIssueKey(key)) {
+      write('issueDraftDiscard', { keys: [key] }, { record: !!origin.window });
+    }
+  });
+
+  // A move as Jira takes it: what its screen wants is asked of Jira first.
+  // Nothing wanted (or Jira can't be asked): it goes to the outbox; else the
+  // caller gets what to provide (a window opens its dialog).
+  const move = async (
+    {
+      key,
+      statusId,
+      fields,
+      worklog,
+      logFirst,
+      checked,
+    }: CommandParams<'issue.move'>,
+    origin: CommandContext,
+  ): Promise<MoveOutcome> => {
+    if (!checked) {
+      const read = await commands.run(
+        'issues.moveAsks',
+        { key, statusId },
+        origin.window,
+      );
+      if (read?.state === 'gone') return { state: 'gone' };
+      const missing = read?.asks
+        ? moveMissing(read.asks, { fields, worklog })
+        : [];
+      if (read?.to && read.asks && missing.length > 0) {
+        return { state: 'asks', to: read.to, asks: read.asks, missing };
+      }
+    }
+    const record = !!origin.window;
+    // An issue's changes reach Jira in order: the time, then the move.
+    if (logFirst) write('worklogAdd', { key, ...logFirst }, { record });
+    write(
+      'issueTransition',
+      {
+        key,
+        statusId,
+        ...(fields?.length ? { fields } : {}),
+        ...(worklog ? { worklog } : {}),
+      },
+      { record },
+    );
+    return { state: 'moved' };
+  };
+  commands.handle('issue.move', move);
+
+  // A rule's Jira action, once the user agrees: the same verbs anyone runs.
+  commands.handle('inbox.approveAsk', async ({ id }, origin) => {
+    const ask = rules
+      .asks()
+      .find((one) => one.id === id && one.resolvedAt === null);
+    if (!ask) throw new Error('That is no longer waiting.');
+    const outcome = await performRuleAction(ask.action, ask.issueKey, origin);
+    if (outcome.state === 'moved' || outcome.state === 'done') {
+      rules.resolveAsk(id, Date.now());
+      changed([topics.inbox()]);
+    }
+    return outcome;
+  });
+
+  const performRuleAction = async (
+    action: Action,
+    key: string,
+    origin: CommandContext,
+  ): Promise<MoveOutcome | { state: 'done' }> => {
+    const record = !!origin.window;
+    const fields = runQuery(queries, 'issueFields', { key }).data;
+    if (!fields) throw new Error(`${key} isn't stored here.`);
+    switch (action.do) {
+      case 'transition': {
+        const to = action.to;
+        const status =
+          to &&
+          fields.statusChoices.find((one) =>
+            to.id ? one.id === to.id : one.name === to.name,
+          );
+        if (!status) {
+          throw new Error(
+            `${key} can't move to ${to?.name ?? 'that status'} from ${fields.issue.status.name}.`,
+          );
+        }
+        return move({ key, statusId: status.id }, origin);
+      }
+      case 'comment':
+        write('issueCommentAdd', { key, body: action.text }, { record });
+        return { state: 'done' };
+      case 'set_field': {
+        const set = ruleFieldValue(action.field, action.value, fields);
+        write('issueSetField', { key, ...set } as never, { record });
+        return { state: 'done' };
+      }
+      case 'add_to_release': {
+        const { versions } = (await commands.run(
+          'issues.versionChoices',
+          { key },
+          origin.window,
+        )) ?? { versions: [] };
+        const known = versions.filter(
+          (one) =>
+            one.name === action.version ||
+            fields.fixVersions.includes(one.name),
+        );
+        if (!known.some((one) => one.name === action.version)) {
+          throw new Error(`${key}'s project has no version ${action.version}.`);
+        }
+        write(
+          'issueSetField',
+          {
+            key,
+            field: 'fixVersions',
+            value: known.map((one) => ({
+              versionId: one.id,
+              name: one.name,
+            })) as never,
+          },
+          { record },
+        );
+        return { state: 'done' };
+      }
+      default:
+        throw new Error('That action has nothing to do in Jira.');
+    }
+  };
+}

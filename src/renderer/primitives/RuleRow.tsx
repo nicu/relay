@@ -1,7 +1,9 @@
 import type { DragEvent, ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './RuleRow.module.css';
 
 interface RuleRowProps {
+  testId?: TestId;
   /** The rule open in the editor. */
   selected?: boolean;
   /** Keyboard cursor, while the list has focus. */
@@ -28,6 +30,7 @@ interface RuleRowProps {
  * open; lead · main · tags.
  */
 export function RuleRow({
+  testId,
   selected,
   focused,
   dragging,
@@ -53,6 +56,7 @@ export function RuleRow({
     .join(' ');
   return (
     <div
+      {...testAttrs(testId, 'rule-row')}
       className={className}
       draggable={!!onDragStart}
       onDragStart={onDragStart}

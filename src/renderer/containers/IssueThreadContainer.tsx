@@ -1,0 +1,267 @@
+import type { InboxEvent } from '../../shared/data/inbox';
+import type { IssueComment, IssueWorklog } from '../../shared/data/models';
+import type { FieldAssistantEvent } from '../../shared/field-suggestions';
+import { commentIdOf } from '../../shared/inbox-text';
+import {
+  noWorklogsText,
+  threadOrder,
+  threadStart,
+  worklogSummary,
+  type ActivityItem,
+  type ThreadTab,
+} from '../../shared/issue-thread';
+import { ownCommentEntries, useActivityMenu } from '../hooks/useActivityMenu';
+import { runCommand } from '../hooks/useCommands';
+import type { MenuEntry } from '../hooks/useContextMenu';
+import type { IssuePanel } from '../hooks/useIssuePanel';
+import { useNow } from '../hooks/useNow';
+import { useStore } from '../hooks/useStore';
+import type { useThreadEarlier } from '../hooks/useThreadEarlier';
+import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
+import type { RenderAttachment } from '../presenters/MarkdownPresenter';
+import { NewDivider } from '../primitives';
+import { richImageOf } from '../view/richImages';
+import { ActivityEntryContainer } from './ActivityEntryContainer';
+import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
+import { WorklogEntryContainer } from './WorklogEntryContainer';
+
+/**
+ * The open tab's thread: its rows (virtual lists in the panel's scroll,
+ * entries after the first with a hairline) and, in a long one, what's left
+ * out. One `IssueThreadPresenter` for all three, so a tab change is new
+ * rows, not a new list. Without details, nothing.
+ */
+export function IssueThreadContainer({
+  issueKey,
+  panel,
+  tab,
+  focus,
+  folds,
+  eventMenu,
+  renderAttachment,
+}: {
+  issueKey: string;
+  panel: IssuePanel;
+  tab: ThreadTab;
+  /** What the panel opened at (`threadFocus`). */
+  focus: { comment: string | null; change: string | null };
+  /** The threads shown whole. */
+  folds: ReturnType<typeof useThreadEarlier>;
+  eventMenu?: (event: InboxEvent) => MenuEntry[];
+  renderAttachment: (near?: number) => RenderAttachment;
+}) {
+  const now = useNow();
+  const activityMenu = useActivityMenu();
+  const { keepDays, threadOldestFirst } = useStore('app.preferences');
+  const { showsAll, earlier } = folds;
+  const { comments, worklogs, listedWorklogs, activity, attachments } = panel;
+  const { state, message, mine, issue } = panel;
+
+  const commentRow = (comment: IssueComment, index: number): ThreadRow => ({
+    id: comment.id,
+    draw: (focused) => (
+      <ActivityEntryContainer
+        issueKey={issueKey}
+        entry={{
+          kind: 'comment',
+          comment,
+          mine: mine(comment),
+          renderAttachment: renderAttachment(comment.createdAt),
+          imageOf: richImageOf(attachments, comment.createdAt),
+        }}
+        now={now}
+        unread={panel.commentIsNew(comment)}
+        focused={focused}
+        separated={index > 0}
+      />
+    ),
+    menu: (at) =>
+      void activityMenu(
+        issueKey,
+        comment.id,
+        mine(comment) ? ownCommentEntries(issueKey, comment.id) : [],
+        at,
+      ),
+    reply: () =>
+      void runCommand('comment.reply', { key: issueKey, id: comment.id }),
+  });
+
+  const eventRow = (event: InboxEvent, index: number): ThreadRow => {
+    const commentId = commentIdOf(event);
+    const comment = commentId
+      ? comments.find((c) => c.id === commentId)
+      : undefined;
+    return {
+      id: event.id,
+      draw: (focused) => (
+        <ActivityEntryContainer
+          issueKey={issueKey}
+          entry={{
+            kind: 'event',
+            event,
+            issueType: issue?.type,
+            comment,
+            renderAttachment: comment && renderAttachment(comment.createdAt),
+          }}
+          now={now}
+          unread={panel.eventIsNew(event)}
+          extraMenu={eventMenu && (() => eventMenu(event))}
+          focused={focused}
+          separated={index > 0}
+        />
+      ),
+      menu: (at) =>
+        void activityMenu(issueKey, commentId, eventMenu?.(event), at),
+      reply: commentId
+        ? () =>
+            void runCommand('comment.reply', { key: issueKey, id: commentId })
+        : undefined,
+    };
+  };
+
+  // The Assistant's suggestion of a field, or its acceptance.
+  const assistantRow = (event: FieldAssistantEvent, index: number) => {
+    const show = () =>
+      void runCommand('issue.showSuggestion', {
+        key: issueKey,
+        field: event.field,
+      });
+    const extra = (): MenuEntry[] =>
+      event.waiting
+        ? [{ label: 'Show Suggestion', run: show }, { separator: true }]
+        : [];
+    return {
+      id: event.id,
+      activate: event.waiting ? show : undefined,
+      draw: (focused: boolean) => (
+        <ActivityEntryContainer
+          issueKey={issueKey}
+          entry={{ kind: 'assistant', event, me: panel.me, onShow: show }}
+          now={now}
+          unread={false}
+          extraMenu={extra}
+          focused={focused}
+          separated={index > 0}
+        />
+      ),
+      menu: (at) => void activityMenu(issueKey, null, extra(), at),
+    } satisfies ThreadRow;
+  };
+
+  const activityRow = (item: ActivityItem, index: number): ThreadRow =>
+    item.kind === 'event'
+      ? eventRow(item.event, index)
+      : assistantRow(item.event, index);
+
+  const worklogRow = (worklog: IssueWorklog, index: number): ThreadRow => ({
+    id: worklog.id,
+    draw: (focused) => (
+      <WorklogEntryContainer
+        issueKey={issueKey}
+        issueSummary={issue?.summary ?? issueKey}
+        worklog={worklog}
+        mine={mine(worklog)}
+        focused={focused}
+        separated={index > 0}
+      />
+    ),
+  });
+
+  const commentsThread = () => {
+    const firstNew = comments.findIndex(panel.commentIsNew);
+    const from = threadStart(
+      comments.length,
+      showsAll('comments'),
+      firstNew,
+      comments.findIndex((comment) => comment.id === focus.comment),
+    );
+    const newLine: ThreadRow | undefined =
+      firstNew >= 0
+        ? {
+            id: 'new',
+            draw: () => (
+              <NewDivider count={comments.filter(panel.commentIsNew).length} />
+            ),
+          }
+        : undefined;
+    return {
+      state,
+      message,
+      list: comments.length > 0 && (
+        <ThreadListContainer
+          label="Comments"
+          rows={threadOrder(
+            comments.slice(from),
+            threadOldestFirst,
+            panel.commentIsNew,
+            commentRow,
+            newLine,
+          )}
+          reveal={focus.comment}
+          outerScroll
+        />
+      ),
+      empty: 'No comments yet.',
+      earlier: earlier('comments', from, 'comment'),
+    };
+  };
+
+  const worklogsThread = () => {
+    const from = threadStart(listedWorklogs.length, showsAll('worklogs'));
+    return {
+      state,
+      message,
+      summary: worklogSummary(worklogs, mine),
+      list: listedWorklogs.length > 0 && (
+        <ThreadListContainer
+          label="Worklogs"
+          rows={threadOrder(
+            listedWorklogs.slice(from),
+            threadOldestFirst,
+            () => false,
+            worklogRow,
+          )}
+          outerScroll
+        />
+      ),
+      empty: noWorklogsText(worklogs.length > 0),
+      earlier: earlier('worklogs', from, 'worklog'),
+    };
+  };
+
+  const activityThread = () => {
+    const from = threadStart(
+      activity.length,
+      showsAll('activity'),
+      activity.findIndex(panel.itemIsNew),
+      activity.findIndex((item) => item.event.id === focus.change),
+    );
+    return {
+      state: panel.loadingFirst ? ('loading' as const) : ('ready' as const),
+      list: activity.length > 0 && (
+        <ThreadListContainer
+          label="Activity"
+          rows={threadOrder(
+            activity.slice(from),
+            threadOldestFirst,
+            panel.itemIsNew,
+            activityRow,
+          )}
+          reveal={focus.change}
+          outerScroll
+        />
+      ),
+      empty: `No activity in the last ${keepDays} days.`,
+      earlier: earlier('activity', from, 'change'),
+    };
+  };
+
+  if (!panel.hasDetails) return null;
+  const thread =
+    tab === 'comments'
+      ? commentsThread()
+      : tab === 'worklogs'
+        ? worklogsThread()
+        : activityThread();
+  return <IssueThreadPresenter {...thread} oldestFirst={threadOldestFirst} />;
+}

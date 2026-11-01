@@ -11,5 +11,7 @@ export function AssistantSidebarHeaderPresenter({
 }: {
   sideSwitch: ReactNode;
 }) {
-  return <HeaderBar dense tabs={sideSwitch} />;
+  return (
+    <HeaderBar testId="assistant-sidebar-header" dense tabs={sideSwitch} />
+  );
 }

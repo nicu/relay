@@ -1,6 +1,7 @@
 import type { DragEvent, ReactNode } from 'react';
 import { Checkbox } from './Checkbox';
 import { Icon } from './Icon';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './SettingsLines.module.css';
 
 /**
@@ -9,6 +10,7 @@ import styles from './SettingsLines.module.css';
  * where it would drop.
  */
 export function QuickActionRow({
+  testId,
   label,
   note,
   checked,
@@ -22,6 +24,7 @@ export function QuickActionRow({
   onDragEnd,
   onMove,
 }: {
+  testId?: TestId;
   label: string;
   note?: string;
   checked: boolean;
@@ -36,6 +39,7 @@ export function QuickActionRow({
   /** ⌥↑ / ⌥↓ on the row: one place up (-1) or down (1). */
   onMove?: (by: -1 | 1) => void;
 }) {
+  const target = testId ?? deriveTestId('quick-action', label);
   const className = [
     styles.line,
     dragging && styles.dragging,
@@ -46,6 +50,7 @@ export function QuickActionRow({
     .join(' ');
   return (
     <div
+      {...testAttrs(target)}
       className={className}
       draggable
       onDragStart={onDragStart}
@@ -63,24 +68,35 @@ export function QuickActionRow({
       <span className={styles.grip}>
         <Icon name="grip" size="sm" />
       </span>
-      <Checkbox checked={checked} onChange={onChange}>
+      <Checkbox
+        testId={testPart(target, 'check')}
+        checked={checked}
+        onChange={onChange}
+      >
         {label}
       </Checkbox>
-      {note && <span className={styles.note}>{note}</span>}
+      {note && (
+        <span {...testAttrs(testPart(target, 'note'))} className={styles.note}>
+          {note}
+        </span>
+      )}
     </div>
   );
 }
 
 /** A list's last line: a quiet "+ Custom prompt…" or "+ Add…" that adds one. */
 export function SettingsLineAdd({
+  testId,
   children,
   onClick,
 }: {
+  testId?: TestId;
   children: ReactNode;
   onClick: () => void;
 }) {
   return (
     <button
+      {...testAttrs(testId, 'button', children)}
       type="button"
       className={`${styles.line} ${styles.add}`}
       onClick={onClick}
@@ -96,15 +112,21 @@ export function SettingsLineAdd({
 
 /** Rows of the checklist or the repository list, edge to edge in their card. */
 export function SettingsLines({
+  testId,
   rowId,
   children,
 }: {
+  testId?: TestId;
   /** The settings row it draws, so ⌘K and links scroll to it. */
   rowId: string;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.lines} data-setting-row={rowId}>
+    <div
+      {...testAttrs(testId, 'settings-lines', rowId)}
+      className={styles.lines}
+      data-setting-row={rowId}
+    >
       {children}
     </div>
   );

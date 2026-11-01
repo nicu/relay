@@ -60,6 +60,9 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
       'set_fields',
       'link_issues',
       'unlink_issues',
+      'add_link',
+      'remove_link',
+      'remove_attachment',
     ],
   },
   {
@@ -138,6 +141,17 @@ export const MCP_TOOL_GROUPS: { title: string; tools: string[] }[] = [
     ],
   },
   {
+    title: 'Assistant',
+    tools: [
+      'recipes_list',
+      'recipes_save',
+      'recipes_delete',
+      'chats_list',
+      'chats_get',
+      'chats_delete',
+    ],
+  },
+  {
     title: 'App',
     tools: ['get_sync_status', 'refresh', 'settings_get', 'get_request'],
   },
@@ -193,8 +207,6 @@ export interface McpRequest {
 
 /** Requests expire after this long. */
 export const MCP_REQUEST_TTL = 24 * 60 * 60 * 1000;
-
-export const DEFAULT_MCP_PORT = 47824;
 
 /** The text Settings copies for a client: a command or a JSON entry. */
 export function mcpConfigSnippet(input: {

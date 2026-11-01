@@ -147,3 +147,7 @@ out/
 
 # Design references (local only)
 reference/
+.demo/
+src/test/mocks/
+test-results/
+playwright-report/

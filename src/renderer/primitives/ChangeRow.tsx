@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './ChangeRow.module.css';
 
 /**
@@ -6,6 +7,7 @@ import styles from './ChangeRow.module.css';
  * what changed, and when. Hovered, the time gives way to its actions.
  */
 export function ChangeRow({
+  testId,
   mark,
   issueKey,
   text,
@@ -15,6 +17,7 @@ export function ChangeRow({
   actions,
   onOpen,
 }: {
+  testId?: TestId;
   mark: ReactNode;
   issueKey: string;
   text: string;
@@ -28,26 +31,46 @@ export function ChangeRow({
   /** Opens the issue (or the page it's on); without it, the row only shows. */
   onOpen?: () => void;
 }) {
+  const target = testId ?? 'change-row';
   // The time and the hover actions share one cell, as wide as the wider:
   // hovering swaps them without moving the text or rewrapping the reason.
   return (
-    <div className={styles.row} title={title}>
+    <div
+      {...testAttrs(target)}
+      data-issue-key={issueKey}
+      className={styles.row}
+      title={title}
+    >
       <span className={styles.line}>
         <button
+          {...testAttrs(testPart(target, 'open'))}
           type="button"
           className={styles.open}
           disabled={!onOpen}
           onClick={onOpen}
         >
           {mark}
-          <span className={styles.key}>{issueKey}</span>
-          <span className={styles.text}>{text}</span>
+          <span {...testAttrs(testPart(target, 'key'))} className={styles.key}>
+            {issueKey}
+          </span>
+          <span
+            {...testAttrs(testPart(target, 'text'))}
+            className={styles.text}
+          >
+            {text}
+          </span>
         </button>
         <span className={styles.end}>
-          <span className={styles.time}>{time}</span>
+          <span
+            {...testAttrs(testPart(target, 'time'))}
+            className={styles.time}
+          >
+            {time}
+          </span>
           <span className={styles.actions}>
             {actions.map((action) => (
               <button
+                {...testAttrs(testPart(target, action.label))}
                 key={action.label}
                 type="button"
                 className={styles.action}
@@ -59,7 +82,14 @@ export function ChangeRow({
           </span>
         </span>
       </span>
-      {detail && <span className={styles.detail}>{detail}</span>}
+      {detail && (
+        <span
+          {...testAttrs(testPart(target, 'detail'))}
+          className={styles.detail}
+        >
+          {detail}
+        </span>
+      )}
     </div>
   );
 }

@@ -43,6 +43,7 @@ export function RuleCardPresenter({
   if (view.state === 'created') {
     return (
       <ChatDivider
+        testId="rule-card-created"
         icon="check-circle"
         tone="ok"
         action={{ label: 'Open rule', onClick: onOpen }}
@@ -54,6 +55,7 @@ export function RuleCardPresenter({
   if (view.state === 'dismissed') {
     return (
       <ChatDivider
+        testId="rule-card-dismissed"
         icon="undo"
         action={{ label: 'Restore', onClick: onRestore }}
       >
@@ -63,18 +65,29 @@ export function RuleCardPresenter({
   }
   return (
     <SuggestionBlock
+      testId="rule-card"
       title={view.title}
       meta={view.name}
       note="Nothing changes until you create it"
       actions={
         <>
-          <Button variant="primary" size="xs" onClick={onCreate}>
+          <Button
+            testId="rule-card-create"
+            variant="primary"
+            size="xs"
+            onClick={onCreate}
+          >
             {view.createLabel}
           </Button>
-          <Button size="xs" onClick={onEdit}>
+          <Button testId="rule-card-edit" size="xs" onClick={onEdit}>
             Edit…
           </Button>
-          <Button size="xs" variant="flat" onClick={onDismiss}>
+          <Button
+            testId="rule-card-dismiss"
+            size="xs"
+            variant="flat"
+            onClick={onDismiss}
+          >
             Dismiss
           </Button>
         </>
@@ -83,13 +96,17 @@ export function RuleCardPresenter({
       <div className={styles.card}>
         <RuleSentence>
           {view.tokens.map((token, index) => (
-            <RuleToken key={index} kind={token.kind}>
+            <RuleToken
+              testId={{ id: 'rule-token', 'data-kind': token.kind }}
+              key={index}
+              kind={token.kind}
+            >
               {token.text}
             </RuleToken>
           ))}
         </RuleSentence>
         {view.findings.map((finding, index) => (
-          <Note key={index} icon={finding.tone}>
+          <Note testId="rule-card-finding" key={index} icon={finding.tone}>
             {finding.text}
           </Note>
         ))}

@@ -316,15 +316,13 @@ export function createIssueMutations(deps: {
     if (!deps.issues.row(issueKey))
       throw new Error(`${issueKey} isn’t stored.`);
     const me = deps.me();
-    const person: AssignPayload =
-      accountId === null
-        ? null
-        : me?.id === accountId
-          ? me
-          : picked
-            ? { id: accountId, ...picked }
-            : (deps.person(accountId) ?? { id: accountId, name: accountId });
-    return { issueKey, person };
+    const who = (): AssignPayload => {
+      if (accountId === null) return null;
+      if (me?.id === accountId) return me;
+      if (picked) return { id: accountId, ...picked };
+      return deps.person(accountId) ?? { id: accountId, name: accountId };
+    };
+    return { issueKey, person: who() };
   };
 
   // A field's Jira id (story points: the site's field) and its value now,

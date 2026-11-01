@@ -6,11 +6,12 @@ import {
   chosenLabels,
   FILTER_FIELDS,
   filterChoices,
-  type FilterChoice,
+  filterPillNames,
   type FilterField,
   type IssueFilters,
 } from '../../shared/issue-filters';
-import { issueTypeKind, priorityLevel } from '../../shared/workflow';
+import { filterChoiceLead } from '../hooks/filterChoiceLead';
+import { icon, nothing } from '../hooks/fieldMenus/fieldMenu';
 import { menuOrigin } from '../hooks/menuHost';
 import { useCommandHandler } from '../hooks/useCommands';
 import { useContextMenu, type MenuEntry } from '../hooks/useContextMenu';
@@ -22,17 +23,7 @@ import {
   type FilterPillView,
 } from '../presenters/IssueFilterBarPresenter';
 import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
-import {
-  Avatar,
-  Icon,
-  IssueTypeIcon,
-  PropDotMark,
-  StatusIcon,
-  type IconName,
-} from '../primitives';
-
-/** Names spelled out in a pill; the rest are `+N`. */
-const MAX_NAMES = 2;
+import { Avatar, type IconName } from '../primitives';
 
 /** Each field's icon, in the menu and on its pill. */
 const ICONS: Record<FilterField, IconName> = {
@@ -49,42 +40,12 @@ const ICONS: Record<FilterField, IconName> = {
   pr: 'pull-request',
 };
 
-const nothing = () => undefined;
-const icon = (name: IconName) => createElement(Icon, { name, size: 'sm' });
-
-/** `A, B +2` from a list of names. */
-const namesOf = (names: string[]) =>
-  names.length <= MAX_NAMES
-    ? names.join(', ')
-    : `${names.slice(0, MAX_NAMES).join(', ')} +${names.length - MAX_NAMES}`;
-
-/** A choice's mark in its menu: its status, type, priority or face. */
-function leadOf(choice: FilterChoice) {
-  if (choice.status) return createElement(StatusIcon, { kind: choice.status });
-  if (choice.type) {
-    return createElement(IssueTypeIcon, {
-      kind: issueTypeKind(choice.type),
-      label: choice.type,
-    });
-  }
-  if (choice.person) {
-    return createElement(Avatar, {
-      name: choice.person.name,
-      src: choice.person.avatarUrl,
-      size: 'xs',
-    });
-  }
-  const level = choice.priority && priorityLevel(choice.priority);
-  if (level) return createElement(PropDotMark, { dot: { priority: level } });
-  return undefined;
-}
-
 /** One value's row in a field's menu: its mark, its count, checked when chosen. */
 interface ValueRow {
   id: string;
   label: string;
   count: number;
-  lead?: ReturnType<typeof leadOf>;
+  lead?: ReturnType<typeof filterChoiceLead>;
 }
 
 /**
@@ -185,7 +146,7 @@ export function IssueFilterBarContainer({
     valueRows(
       filterChoices(issues, field, now, projects).map((choice) => ({
         ...choice,
-        lead: leadOf(choice),
+        lead: filterChoiceLead(choice),
       })),
       filters[field] ?? [],
       (id) => onToggle(field, id),
@@ -202,13 +163,13 @@ export function IssueFilterBarContainer({
       filterChoices(issues, field, now, projects),
     );
     const single = FILTER_FIELDS.find((info) => info.field === field)?.single;
-    return namesOf(
+    return filterPillNames(
       single
         ? labels.map((label) => label[0].toLowerCase() + label.slice(1))
         : labels,
     );
   };
-  const peopleSummary = namesOf(picked.map(personName));
+  const peopleSummary = filterPillNames(picked.map(personName));
 
   // Every field, each a submenu of its values.
   const filterMenu = (): MenuEntry[] => [

@@ -1,9 +1,0 @@
-.header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--sp-8);
-  height: var(--column-header-h);
-  min-width: 0;
-  padding: 0 var(--sp-12);
-}

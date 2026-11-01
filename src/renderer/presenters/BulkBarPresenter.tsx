@@ -43,10 +43,13 @@ export function BulkBarPresenter({
   shortcuts,
 }: BulkBarPresenterProps) {
   return (
-    <FloatingBar label="Selected items">
-      <FloatingBarLabel>{count} selected</FloatingBarLabel>
+    <FloatingBar testId="bulk-bar" label="Selected items">
+      <FloatingBarLabel testId="bulk-bar-count">
+        {count} selected
+      </FloatingBarLabel>
       <FloatingBarDivider />
       <FloatingBarButton
+        testId="bulk-bar-toggle-read"
         label={anyUnread ? 'Mark read' : 'Mark unread'}
         icon={anyUnread ? 'dot-hollow' : 'dot-filled'}
         shortcut={shortcuts.toggleRead}
@@ -54,6 +57,7 @@ export function BulkBarPresenter({
       />
       <span ref={snoozeRef} className={styles.anchor}>
         <FloatingBarButton
+          testId="bulk-bar-snooze"
           label="Snooze"
           icon="snooze"
           shortcut={shortcuts.snooze}
@@ -62,19 +66,26 @@ export function BulkBarPresenter({
         />
       </span>
       <FloatingBarButton
+        testId="bulk-bar-done"
         label="Done"
         icon="check-circle"
         shortcut={shortcuts.done}
         onClick={onDone}
       />
       <FloatingBarButton
+        testId="bulk-bar-dismiss"
         label="Not mine"
         icon="circle-slash"
         shortcut={shortcuts.dismiss}
         onClick={onDismiss}
       />
       <FloatingBarDivider />
-      <FloatingBarButton label="✕" shortcut="Esc" onClick={onClear} />
+      <FloatingBarButton
+        testId="bulk-bar-clear"
+        label="✕"
+        shortcut="Esc"
+        onClick={onClear}
+      />
     </FloatingBar>
   );
 }

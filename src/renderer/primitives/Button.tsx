@@ -1,8 +1,10 @@
 import type { ReactNode, Ref } from 'react';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './Button.module.css';
 
 interface ButtonProps {
+  testId?: TestId;
   /**
    * `primary`: the one main action. `default`: secondary. `flat`: quiet.
    * `danger`: a main action that can't be undone. `raised`: a settings
@@ -42,6 +44,7 @@ interface ButtonProps {
 }
 
 export function Button({
+  testId,
   variant = 'default',
   size = 'sm',
   type = 'button',
@@ -59,6 +62,7 @@ export function Button({
   const pick = variant === 'pick';
   return (
     <button
+      {...testAttrs(testId, 'button', label ?? children)}
       ref={buttonRef}
       type={type}
       className={`${styles.button} ${styles[variant]} ${styles[size]}`}

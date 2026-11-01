@@ -1,5 +1,6 @@
 import type { EpicTone, IssueTypeKind } from '../../shared/workflow';
 import { Icon, type IconSize } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './IssueTypeIcon.module.css';
 
 /**
@@ -9,12 +10,14 @@ import styles from './IssueTypeIcon.module.css';
  * `tile` sets it on a tinted square beside a page title (the epic page).
  */
 export function IssueTypeIcon({
+  testId,
   kind,
   label,
   tone,
   size = 'row',
   tile,
 }: {
+  testId?: TestId;
   kind: IssueTypeKind;
   label: string;
   tone?: EpicTone;
@@ -23,6 +26,8 @@ export function IssueTypeIcon({
 }) {
   return (
     <span
+      {...testAttrs(testId, 'issue-type-icon')}
+      data-issue-type={kind}
       className={`${styles.icon} ${tone ? styles[`epic${tone}`] : styles[kind]} ${tile ? styles.tile : ''}`}
       role="img"
       aria-label={label}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './StatusButton.module.css';
 
 /**
@@ -9,6 +10,7 @@ import styles from './StatusButton.module.css';
  * change.
  */
 export function StatusButton({
+  testId,
   lead,
   spin,
   label,
@@ -19,6 +21,7 @@ export function StatusButton({
   title,
   onClick,
 }: {
+  testId?: TestId;
   lead: ReactNode;
   spin?: boolean;
   label: string;
@@ -30,6 +33,7 @@ export function StatusButton({
   title?: string;
   onClick?: () => void;
 }) {
+  const target = testId ?? 'status-button';
   const className = [
     styles.status,
     tone !== 'normal' && styles[tone],
@@ -46,6 +50,9 @@ export function StatusButton({
       <span className={styles.labels}>
         {labels.map((text) => (
           <span
+            {...testAttrs(
+              text === label ? testPart(target, 'label') : undefined,
+            )}
             key={text}
             className={text === label ? undefined : styles.hidden}
             aria-hidden={text === label ? undefined : true}
@@ -55,12 +62,18 @@ export function StatusButton({
         ))}
       </span>
       {count !== undefined && count > 0 && (
-        <span className={styles.count}>{count}</span>
+        <span
+          {...testAttrs(testPart(target, 'count'))}
+          className={styles.count}
+        >
+          {count}
+        </span>
       )}
     </>
   );
   return onClick ? (
     <button
+      {...testAttrs(target)}
       type="button"
       className={className}
       title={title}
@@ -70,7 +83,12 @@ export function StatusButton({
       {content}
     </button>
   ) : (
-    <span className={className} role="status" title={title}>
+    <span
+      {...testAttrs(target)}
+      className={className}
+      role="status"
+      title={title}
+    >
       {content}
     </span>
   );

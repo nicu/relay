@@ -217,6 +217,24 @@ export function openItemEvents(
   return keep;
 }
 
+/** An ask's line: how its review ended, else what it asks. */
+function askLine(ask: RuleAsk) {
+  const { review, action } = ask;
+  if (review?.noChange) {
+    return noChangeText(
+      action.do === 'assistant' ? action.recipeName : '',
+      ask.issueKey || undefined,
+    );
+  }
+  if (review?.error) {
+    return `${action.do === 'assistant' ? action.recipeName || 'Draft' : 'Draft'} failed`;
+  }
+  if (review?.note && action.do === 'assistant') {
+    return `${action.recipeName || 'Answer'} ready`;
+  }
+  return askText(action);
+}
+
 export function buildInbox(input: InboxInputs): BuiltInbox {
   const { events, levels, states, issues, now } = input;
   const items: InboxItem[] = [];
@@ -385,16 +403,7 @@ export function buildInbox(input: InboxInputs): BuiltInbox {
         rule: inboxRule(rulesById.get(ask.ruleId)),
         ask: {
           id: ask.id,
-          text: review?.noChange
-            ? noChangeText(
-                ask.action.do === 'assistant' ? ask.action.recipeName : '',
-                ask.issueKey || undefined,
-              )
-            : review?.error
-              ? `${ask.action.do === 'assistant' ? ask.action.recipeName || 'Draft' : 'Draft'} failed`
-              : review?.note && ask.action.do === 'assistant'
-                ? `${ask.action.recipeName || 'Answer'} ready`
-                : askText(ask.action),
+          text: askLine(ask),
           target:
             ask.action.do === 'transition' ? ask.action.to?.name : undefined,
           ...(review

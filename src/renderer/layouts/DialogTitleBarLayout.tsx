@@ -22,13 +22,16 @@ export function DialogTitleBarLayout({
 }: DialogTitleBarLayoutProps) {
   return (
     <Surface
+      testId="dialog-title-bar"
       as="header"
       tone="side"
       edge="bottom"
       className={`${styles.bar} ${styles[platform]}`}
     >
       <div className={styles.lead}>{lead}</div>
-      <div className={styles.title}>{title}</div>
+      <div data-testid="dialog-title-bar-title" className={styles.title}>
+        {title}
+      </div>
       <div className={styles.captions}>{captions}</div>
     </Surface>
   );

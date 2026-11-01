@@ -1,3 +1,5 @@
+import { parseIsoDate, type DayOff } from './calendar';
+
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
@@ -34,6 +36,13 @@ export function formatBytes(bytes: number) {
   if (kb < 1024) return `${Math.round(kb)} KB`;
   const mb = kb / 1024;
   return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} MB`;
+}
+
+const GB = 1024 * 1024 * 1024;
+
+/** Sizes on disk, up to gigabytes: `480 KB`, `148 MB`, `1.2 GB`. */
+export function formatStorageSize(bytes: number) {
+  return bytes >= GB ? `${(bytes / GB).toFixed(1)} GB` : formatBytes(bytes);
 }
 
 /** How clock times read: `14:30` or `2:30 PM` (preference `timeFormat`). */
@@ -173,3 +182,9 @@ export function formatDayTitle(
     year: options.otherYear && date.getFullYear() !== today.getFullYear(),
   });
 }
+
+/** `Mon, 22 Dec 2025`, or `Mon, 22 Dec 2025 – Fri, 2 Jan 2026`. */
+export const formatDayOff = (off: DayOff) =>
+  off.start === off.end
+    ? formatDay(parseIsoDate(off.start), { year: true })
+    : `${formatDay(parseIsoDate(off.start), { year: true })} – ${formatDay(parseIsoDate(off.end), { year: true })}`;

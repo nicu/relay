@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './Segmented.module.css';
 
 export interface SegmentedOption<V extends string> {
@@ -15,6 +16,7 @@ export interface SegmentedOption<V extends string> {
 }
 
 interface SegmentedProps<V extends string> {
+  testId?: TestId;
   options: readonly SegmentedOption<V>[];
   value: V;
   label: string;
@@ -29,20 +31,24 @@ interface SegmentedProps<V extends string> {
  * segment shows its icon (list / board) or its label, after its lead.
  */
 export function Segmented<V extends string>({
+  testId,
   options,
   value,
   label,
   fill,
   onChange,
 }: SegmentedProps<V>) {
+  const target = testId ?? deriveTestId('segmented', label);
   return (
     <div
+      {...testAttrs(target)}
       className={fill ? `${styles.group} ${styles.fill}` : styles.group}
       role="radiogroup"
       aria-label={label}
     >
       {options.map((option) => (
         <button
+          {...testAttrs(testPart(target, option.value))}
           key={option.value}
           type="button"
           role="radio"

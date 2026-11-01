@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './ScopeChip.module.css';
 
 /**
@@ -9,6 +10,7 @@ import styles from './ScopeChip.module.css';
  * or `popup` for what it opens.
  */
 export function ScopeChip({
+  testId,
   icon,
   mono,
   on,
@@ -19,6 +21,7 @@ export function ScopeChip({
   onClick,
   children,
 }: {
+  testId?: TestId;
   icon?: IconName;
   mono?: boolean;
   on?: boolean;
@@ -29,6 +32,7 @@ export function ScopeChip({
   onClick?: () => void;
   children: ReactNode;
 }) {
+  const test = testAttrs(testId, 'scope-chip', children);
   const className = [
     styles.chip,
     on && styles.on,
@@ -45,13 +49,14 @@ export function ScopeChip({
   );
   if (!onClick) {
     return (
-      <span className={className} title={title}>
+      <span {...test} className={className} title={title}>
         {content}
       </span>
     );
   }
   return (
     <button
+      {...test}
       ref={buttonRef}
       type="button"
       className={className}

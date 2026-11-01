@@ -47,6 +47,14 @@ export function itemKind(item: InboxItem): {
   };
 }
 
+/** What stands in a row's key column. */
+function rowKey(item: InboxItem, general: boolean, summary: boolean) {
+  if (item.request) return 'MCP';
+  if (general) return 'Assistant';
+  if (summary) return 'Summary';
+  return item.issue?.key ?? 'Worklog';
+}
+
 /** The row's two lines and age. */
 export function itemRow(item: InboxItem, now: number) {
   const day = itemDay(item);
@@ -56,13 +64,7 @@ export function itemRow(item: InboxItem, now: number) {
   // A summary rule's item: its issues, under the rule's name.
   const summary = item.check?.rule === 'summary';
   return {
-    issueKey: item.request
-      ? 'MCP'
-      : general
-        ? 'Assistant'
-        : summary
-          ? 'Summary'
-          : (item.issue?.key ?? 'Worklog'),
+    issueKey: rowKey(item, general, summary),
     type: item.request || general ? undefined : issueTypeView(item.issue?.type),
     title:
       item.request?.summary ??

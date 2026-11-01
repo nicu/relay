@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Disclosure } from './Disclosure';
 import { Icon, type IconName } from './Icon';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './FoldButton.module.css';
 
 /**
@@ -10,20 +11,24 @@ import styles from './FoldButton.module.css';
  * leads instead of the chevron (`+ Add Testing instructions`).
  */
 export function FoldButton({
+  testId,
   expanded,
   icon,
   detail,
   onToggle,
   children,
 }: {
+  testId?: TestId;
   expanded?: boolean;
   icon?: IconName;
   detail?: ReactNode;
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('button', children);
   return (
     <button
+      {...testAttrs(target)}
       type="button"
       className={styles.fold}
       aria-expanded={expanded}
@@ -37,7 +42,14 @@ export function FoldButton({
         <Disclosure expanded={!!expanded} />
       )}
       <span className={detail ? styles.named : styles.label}>{children}</span>
-      {detail && <span className={styles.detail}>{detail}</span>}
+      {detail && (
+        <span
+          {...testAttrs(testPart(target, 'detail'))}
+          className={styles.detail}
+        >
+          {detail}
+        </span>
+      )}
     </button>
   );
 }

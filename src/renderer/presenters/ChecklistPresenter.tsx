@@ -36,11 +36,13 @@ export function ChecklistPresenter({
 }) {
   return (
     <div
+      data-testid="checklist"
       className={fill ? `${styles.checklist} ${styles.fill}` : styles.checklist}
     >
       <div className={styles.tools}>
         <div className={styles.search}>
           <SearchField
+            testId="checklist-search"
             ref={search.inputRef}
             label={searchLabel}
             placeholder={searchLabel}
@@ -49,15 +51,24 @@ export function ChecklistPresenter({
             onKeyDown={search.onKeyDown}
           />
         </div>
-        <Button variant="flat" size="md" onClick={onAll}>
+        <Button testId="checklist-all" variant="flat" size="md" onClick={onAll}>
           All
         </Button>
-        <Button variant="flat" size="md" onClick={onNone}>
+        <Button
+          testId="checklist-none"
+          variant="flat"
+          size="md"
+          onClick={onNone}
+        >
           None
         </Button>
       </div>
       {list}
-      {count && <Text variant="meta">{count}</Text>}
+      {count && (
+        <Text testId="checklist-count" variant="meta">
+          {count}
+        </Text>
+      )}
     </div>
   );
 }

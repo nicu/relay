@@ -22,10 +22,16 @@ export function TextEditPresenter({
     <div className={styles.edit}>
       {editor}
       <span className={styles.actions}>
-        <Button size="xs" variant="flat" onClick={onCancel}>
+        <Button
+          testId="text-edit-cancel"
+          size="xs"
+          variant="flat"
+          onClick={onCancel}
+        >
           Cancel
         </Button>
         <Button
+          testId="text-edit-save"
           size="xs"
           variant="primary"
           shortcut={saveShortcut}

@@ -1,4 +1,5 @@
 import { useMemo, type KeyboardEvent, type ReactNode } from 'react';
+import { groupKey } from '../../shared/tree';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
@@ -11,8 +12,6 @@ import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 type Row =
   | { kind: 'group'; group: IssueViewGroup }
   | { kind: 'issue'; issue: IssueViewItem };
-
-const groupKey = (id: string) => `group:${id}`;
 
 interface IssueListContainerProps {
   groups: IssueViewGroup[];
@@ -135,18 +134,20 @@ export function IssueListContainer({
       stickyRoots={!flat}
       outerScroll={outerScroll}
       empty={<MessagePresenter title="Nothing here" />}
-      renderItem={(row, state) =>
-        row.kind === 'group' ? (
-          <GroupHeaderPresenter
-            title={row.group.title}
-            count={row.group.issues.length}
-            lead={<GroupMarkerPresenter marker={row.group.marker} />}
-            expanded={state.expanded}
-            focused={state.focused}
-          />
-        ) : renderIssue ? (
-          renderIssue(row.issue, state)
-        ) : (
+      renderItem={(row, state) => {
+        if (row.kind === 'group') {
+          return (
+            <GroupHeaderPresenter
+              title={row.group.title}
+              count={row.group.issues.length}
+              lead={<GroupMarkerPresenter marker={row.group.marker} />}
+              expanded={state.expanded}
+              focused={state.focused}
+            />
+          );
+        }
+        if (renderIssue) return renderIssue(row.issue, state);
+        return (
           <IssueRowPresenter
             {...row.issue}
             keyChars={keyChars}
@@ -154,8 +155,8 @@ export function IssueListContainer({
             selected={state.selected}
             focused={state.focused}
           />
-        )
-      }
+        );
+      }}
     />
   );
 }

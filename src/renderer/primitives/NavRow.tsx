@@ -3,9 +3,11 @@ import type { EpicTone } from '../../shared/workflow';
 import { Icon, type IconName } from './Icon';
 import { Badge } from './Badge';
 import { Swatch } from './Swatch';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './NavRow.module.css';
 
 interface NavRowProps {
+  testId?: TestId;
   /** Leading glyph: an icon, or an epic's colour swatch. */
   icon?: IconName;
   swatch?: EpicTone;
@@ -24,6 +26,7 @@ interface NavRowProps {
 }
 
 export function NavRow({
+  testId,
   icon,
   swatch,
   label,
@@ -35,6 +38,7 @@ export function NavRow({
   dimmed,
   onSelect,
 }: NavRowProps) {
+  const target = testId ?? deriveTestId('nav-row', label);
   const className = [
     styles.row,
     active && styles.active,
@@ -45,6 +49,7 @@ export function NavRow({
     .join(' ');
   return (
     <button
+      {...testAttrs(target)}
       type="button"
       className={className}
       aria-current={active ? 'page' : undefined}
@@ -61,17 +66,35 @@ export function NavRow({
           icon && <Icon name={icon} size="md" />
         )}
       </span>
-      {!compact && <span className={styles.label}>{label}</span>}
+      {!compact && (
+        <span
+          {...testAttrs(testPart(target, 'label'))}
+          className={styles.label}
+        >
+          {label}
+        </span>
+      )}
       {badge !== undefined && badge > 0 && (
         <span className={styles.badge}>
-          <Badge count={badge} compact={compact} />
+          <Badge
+            testId={testPart(target, 'badge')}
+            count={badge}
+            compact={compact}
+          />
         </span>
       )}
       {!compact && trailing !== undefined && (
-        <span className={styles.trailing}>{trailing}</span>
+        <span
+          {...testAttrs(testPart(target, 'trailing'))}
+          className={styles.trailing}
+        >
+          {trailing}
+        </span>
       )}
       {!compact && hits !== undefined && hits > 0 && (
-        <span className={styles.hits}>{hits}</span>
+        <span {...testAttrs(testPart(target, 'hits'))} className={styles.hits}>
+          {hits}
+        </span>
       )}
     </button>
   );

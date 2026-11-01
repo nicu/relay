@@ -4,7 +4,7 @@
 // on top, but never change these items.
 
 import type { Level } from '../rules/run';
-import type { IssueRef, IssueStatus } from './models';
+import type { IssueSummary, Person } from './models';
 
 /** What another person did on an issue you're involved in. */
 export type InboxEventType =
@@ -17,11 +17,7 @@ export type InboxEventType =
   /** Any other field: `field` names it. */
   | 'field';
 
-export interface InboxActor {
-  id: string;
-  name: string;
-  avatarUrl?: string;
-}
+export type InboxActor = Person;
 
 export interface InboxEvent {
   id: string;
@@ -152,13 +148,7 @@ export interface InboxReview {
   error?: string;
 }
 
-export interface InboxIssue {
-  key: string;
-  summary: string;
-  status: IssueStatus;
-  type: string;
-  epic?: IssueRef;
-}
+export type InboxIssue = IssueSummary;
 
 /** Wait for a time, or for something the app can see happen. */
 export type SnoozeCondition =

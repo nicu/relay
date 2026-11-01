@@ -21,19 +21,27 @@ export function DayHeaderPresenter({
 }: DayHeaderPresenterProps) {
   const content = (
     <>
-      <Text variant={today ? 'dayLabelToday' : 'dayLabel'}>{label}</Text>
+      <Text
+        testId="day-header-label"
+        variant={today ? 'dayLabelToday' : 'dayLabel'}
+      >
+        {label}
+      </Text>
       {off && (
-        <Text variant="detailFaint" truncate>
+        <Text testId="day-header-off" variant="detailFaint" truncate>
           {off}
         </Text>
       )}
       <span className={styles.total}>
-        <Text variant="total">{total}</Text>
+        <Text testId="day-header-total" variant="total">
+          {total}
+        </Text>
       </span>
     </>
   );
   return onOpen ? (
     <Pressable
+      testId="day-header"
       className={styles.header}
       title={off ? `Show ${label} · ${off}` : `Show ${label}`}
       isolate
@@ -42,6 +50,8 @@ export function DayHeaderPresenter({
       {content}
     </Pressable>
   ) : (
-    <div className={styles.header}>{content}</div>
+    <div data-testid="day-header" className={styles.header}>
+      {content}
+    </div>
   );
 }

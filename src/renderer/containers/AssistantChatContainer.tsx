@@ -1,3 +1,4 @@
+import type { ConversationPlace } from '../../shared/conversation-place';
 import type { ConversationSummary } from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
 import { useAssistantRecipes } from '../hooks/useAssistantRecipes';
@@ -22,12 +23,9 @@ import { ConversationHeaderPresenter } from '../presenters/ConversationHeaderPre
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { Loader } from '../primitives';
 import { historyRow } from '../view/assistantPageShape';
+import { conversationStarted } from '../view/conversationShape';
 import { ConversationComposerContainer } from './ConversationComposerContainer';
-import {
-  ConversationContainer,
-  conversationStarted,
-  type ConversationPlace,
-} from './ConversationContainer';
+import { ConversationContainer } from './ConversationContainer';
 
 /**
  * The Assistant page's chat column: the open chat, or a new one (no

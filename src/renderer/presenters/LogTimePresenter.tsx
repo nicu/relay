@@ -42,21 +42,22 @@ export function LogTimePresenter({
   };
   return (
     <Dialog
+      testId="log-time"
       title={title}
       meta={issueTitle}
       onDismiss={onCancel}
       footer={
         <>
           {onDelete && (
-            <Button variant="flat" onClick={onDelete}>
+            <Button testId="log-time-delete" variant="flat" onClick={onDelete}>
               {deleteLabel}
             </Button>
           )}
           <span className={styles.start} />
-          <Button variant="flat" onClick={onCancel}>
+          <Button testId="log-time-cancel" variant="flat" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={onSubmit}>
+          <Button testId="log-time-submit" variant="primary" onClick={onSubmit}>
             {submitLabel}
           </Button>
         </>
@@ -65,6 +66,7 @@ export function LogTimePresenter({
       <div className={styles.form} onKeyDown={onKeyDown}>
         {values.issue !== undefined && (
           <TextField
+            testId="log-time-issue"
             label="Issue"
             value={values.issue}
             placeholder="PAY-12"
@@ -77,7 +79,11 @@ export function LogTimePresenter({
           autoFocus={values.issue !== ''}
           onChange={onChange}
         />
-        {error && <Text variant="error">{error}</Text>}
+        {error && (
+          <Text testId="log-time-error" variant="error">
+            {error}
+          </Text>
+        )}
       </div>
     </Dialog>
   );

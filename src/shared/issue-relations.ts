@@ -75,16 +75,13 @@ export function relatedGroups<
     status: { category: string };
   },
 >(related: readonly T[]): { title: string; items: T[] }[] {
-  const rank = (item: T) =>
-    item.relation === 'Parent'
-      ? 0
-      : item.relation === 'Subtask'
-        ? 1
-        : item.blocking === 'by'
-          ? 2
-          : item.blocking === 'blocks'
-            ? 3
-            : 4;
+  const rank = (item: T) => {
+    if (item.relation === 'Parent') return 0;
+    if (item.relation === 'Subtask') return 1;
+    if (item.blocking === 'by') return 2;
+    if (item.blocking === 'blocks') return 3;
+    return 4;
+  };
   const groups = new Map<string, { rank: number; items: T[] }>();
   for (const item of related) {
     const title = item.relation === 'Subtask' ? 'Subtasks' : item.relation;

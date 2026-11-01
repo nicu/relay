@@ -6,6 +6,7 @@ import styles from './MentionListPresenter.module.css';
 export function MentionListPresenter({ list }: { list: MentionListState }) {
   return (
     <Popover
+      testId="mention-list"
       label="People"
       // Under the `@`, or over its line when there's no room below.
       anchor={{ x: list.at.left, y: list.at.bottom, top: list.at.top }}
@@ -15,6 +16,7 @@ export function MentionListPresenter({ list }: { list: MentionListState }) {
       <div className={styles.list} role="listbox">
         {list.items.map((person, index) => (
           <Pressable
+            testId={{ id: 'mention-list-item', 'data-person-id': person.id }}
             key={person.id}
             className={styles.row}
             // Keep the caret in the editor while picking.
@@ -22,11 +24,15 @@ export function MentionListPresenter({ list }: { list: MentionListState }) {
             onClick={() => list.pick(index)}
           >
             <PickerItem
+              testId="mention-list-item-pick"
               checked={false}
               mark={false}
               focused={index === list.selected}
             >
-              <span className={styles.person}>
+              <span
+                data-testid="mention-list-item-name"
+                className={styles.person}
+              >
                 <Avatar name={person.name} src={person.avatarUrl} size="xs" />
                 {person.name}
               </span>

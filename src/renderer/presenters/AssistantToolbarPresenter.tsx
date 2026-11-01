@@ -20,6 +20,7 @@ export function AssistantToolbarPresenter({
   onNewChat,
   historyRef,
   historyOpen,
+  historyLabel,
   onHistory,
   onDelete,
   openInMainShortcut,
@@ -37,6 +38,8 @@ export function AssistantToolbarPresenter({
   onNewChat: () => void;
   historyRef: Ref<HTMLButtonElement>;
   historyOpen: boolean;
+  /** History's name (`Chats for PAY-12`). */
+  historyLabel: string;
   onHistory: () => void;
   /** None while there's no chat yet (a new one). */
   onDelete?: () => void;
@@ -57,7 +60,7 @@ export function AssistantToolbarPresenter({
           <>
             <Icon name="rule" size="sm" />
             <span className={styles.title}>
-              <Text variant="detail" truncate>
+              <Text testId="assistant-toolbar-rule" variant="detail" truncate>
                 {ruleName}
               </Text>
             </span>
@@ -65,13 +68,14 @@ export function AssistantToolbarPresenter({
           </>
         )}
         <span className={styles.title}>
-          <Text variant="detailFaint" truncate>
+          <Text testId="assistant-toolbar-title" variant="detailFaint" truncate>
             {title}
           </Text>
         </span>
       </span>
       <span className={styles.tools}>
         <ToolButton
+          testId="assistant-toolbar-new-chat"
           size="header"
           icon="plus"
           label="New chat"
@@ -79,21 +83,17 @@ export function AssistantToolbarPresenter({
           onClick={onNewChat}
         />
         <ToolButton
+          testId="assistant-toolbar-history"
           size="header"
           icon="history"
-          label={
-            issueKey
-              ? `Chats for ${issueKey}`
-              : ruleName !== undefined
-                ? `Chats for “${ruleName}”`
-                : 'Chats'
-          }
+          label={historyLabel}
           popup
           expanded={historyOpen}
           buttonRef={historyRef}
           onClick={onHistory}
         />
         <ToolButton
+          testId="assistant-toolbar-delete"
           size="header"
           icon="trash"
           label="Delete chat"
@@ -102,6 +102,7 @@ export function AssistantToolbarPresenter({
         />
         <Divider vertical />
         <ToolButton
+          testId="assistant-toolbar-open-in-main"
           size="header"
           icon="arrow-up-right"
           label="Open in main area"

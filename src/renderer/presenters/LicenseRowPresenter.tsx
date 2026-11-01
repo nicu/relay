@@ -20,6 +20,7 @@ export function LicenseRowPresenter({
   return (
     <>
       <SettingsRow
+        testId={{ id: 'settings-license', 'data-package': row.name }}
         rowId={`licenses.${row.name}@${row.version}`}
         label={row.name}
         match={row.match}
@@ -28,12 +29,21 @@ export function LicenseRowPresenter({
         }
       >
         {row.text && (
-          <Button size="control" variant="raised" onClick={onToggle}>
+          <Button
+            testId="settings-license-toggle"
+            size="control"
+            variant="raised"
+            onClick={onToggle}
+          >
             {row.expanded ? 'Hide' : 'Show'}
           </Button>
         )}
       </SettingsRow>
-      {row.expanded && <SettingsLicenseText>{row.text}</SettingsLicenseText>}
+      {row.expanded && (
+        <SettingsLicenseText testId="settings-license-text">
+          {row.text}
+        </SettingsLicenseText>
+      )}
     </>
   );
 }

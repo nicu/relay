@@ -6,6 +6,7 @@ import {
   type QueryParams,
   type QueryResult,
 } from '../../shared/data/queries';
+import type { Snapshot } from '../../shared/data/models';
 import { useSyncStatus, useSyncStatuses } from './useSyncStatus';
 
 export interface ReadResult<T> {
@@ -18,16 +19,27 @@ export interface ReadResult<T> {
   error: string | undefined;
 }
 
-/** Reads a registry query through the bridge; the base of every read hook. */
-export function useDataQuery<Q extends QueryName>(
+/**
+ * Reads a registry query through the bridge; the base of every read hook.
+ * `select` picks what the caller needs from the result: the same read and
+ * cache, and the caller renders again only when what it picked changes.
+ */
+export function useDataQuery<Q extends QueryName, S = QueryResult<Q>>(
   query: Q,
   params: QueryParams<Q>,
-): ReadResult<QueryResult<Q>> {
+  select?: (data: QueryResult<Q>) => S,
+): ReadResult<S> {
   const topic = QUERY_TOPICS[query](params);
   const sync = useSyncStatus(topic);
   const result = useQuery({
     queryKey: [topic, query, params],
     queryFn: () => window.relay.data.read(query, params),
+    // Only when asked: without one, a read keeps react-query's memo.
+    select: (select
+      ? (snapshot) => ({ ...snapshot, data: select(snapshot.data) })
+      : undefined) as
+      | ((snapshot: Snapshot<QueryResult<Q>>) => Snapshot<S>)
+      | undefined,
   });
 
   const snapshot = result.data;

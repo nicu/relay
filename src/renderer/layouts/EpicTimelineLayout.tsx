@@ -20,9 +20,17 @@ export function EpicTimelineLayout({
   ganttRef?: Ref<HTMLDivElement>;
 }) {
   return (
-    <div className={styles.timeline}>
-      {chart && <div className={styles.chart}>{chart}</div>}
-      <div ref={ganttRef} className={styles.gantt}>
+    <div data-testid="epic-timeline" className={styles.timeline}>
+      {chart && (
+        <div data-testid="epic-timeline-chart" className={styles.chart}>
+          {chart}
+        </div>
+      )}
+      <div
+        data-testid="epic-timeline-gantt"
+        ref={ganttRef}
+        className={styles.gantt}
+      >
         {head}
         {rows}
       </div>

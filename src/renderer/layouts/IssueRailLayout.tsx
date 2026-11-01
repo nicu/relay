@@ -3,5 +3,9 @@ import styles from './IssueRailLayout.module.css';
 
 /** The issue page's right panel: its sections stacked, scrolling together. */
 export function IssueRailLayout({ children }: { children: ReactNode }) {
-  return <div className={styles.rail}>{children}</div>;
+  return (
+    <div data-testid="issue-rail" className={styles.rail}>
+      {children}
+    </div>
+  );
 }

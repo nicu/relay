@@ -27,6 +27,7 @@ export function SettingsQuietHoursPresenter({
             onChange={(range) => onChange({ ...value, ...range })}
           />
           <Checkbox
+            testId="settings-quiet-hours-weekends"
             checked={value.weekends}
             onChange={(weekends) => onChange({ ...value, weekends })}
           >
@@ -35,6 +36,7 @@ export function SettingsQuietHoursPresenter({
         </>
       )}
       <Switch
+        testId="settings-quiet-hours-enabled"
         label="Quiet hours"
         checked={value.enabled}
         onChange={(enabled) => onChange({ ...value, enabled })}

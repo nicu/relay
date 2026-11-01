@@ -50,6 +50,7 @@ export function SyncStatusPresenter({
     <span ref={anchorRef} className={styles.status}>
       {cancel && (
         <ToolButton
+          testId="sync-status-cancel"
           size="sm"
           icon="ban"
           label={cancel.label}
@@ -58,6 +59,7 @@ export function SyncStatusPresenter({
         />
       )}
       <StatusButton
+        testId="sync-status"
         lead={
           'dot' in lead ? (
             <Dot tone={lead.dot} />

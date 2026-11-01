@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { Icon } from './Icon';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './FilterChip.module.css';
 
 /**
@@ -7,6 +8,7 @@ import styles from './FilterChip.module.css';
  * the value (faces and names), and a button that removes it.
  */
 export function FilterChip({
+  testId,
   icon,
   field,
   op,
@@ -17,6 +19,7 @@ export function FilterChip({
   removeLabel,
   onRemove,
 }: {
+  testId?: TestId;
   icon?: ReactNode;
   field: string;
   op: string;
@@ -29,15 +32,25 @@ export function FilterChip({
   /** None: nothing to remove (the filter lets everything through). */
   onRemove?: () => void;
 }) {
+  const target = testId ?? deriveTestId('filter-chip', field);
   return (
-    <span className={styles.chip}>
-      <span className={`${styles.part} ${styles.key}`}>
+    <span {...testAttrs(target)} className={styles.chip}>
+      <span
+        {...testAttrs(testPart(target, 'field'))}
+        className={`${styles.part} ${styles.key}`}
+      >
         {icon}
         {field}
       </span>
-      <span className={`${styles.part} ${styles.key}`}>{op}</span>
+      <span
+        {...testAttrs(testPart(target, 'op'))}
+        className={`${styles.part} ${styles.key}`}
+      >
+        {op}
+      </span>
       {onValue ? (
         <button
+          {...testAttrs(testPart(target, 'value'))}
           ref={valueRef}
           type="button"
           className={`${styles.part} ${styles.value} ${styles.pick}`}
@@ -48,10 +61,16 @@ export function FilterChip({
           {value}
         </button>
       ) : (
-        <span className={`${styles.part} ${styles.value}`}>{value}</span>
+        <span
+          {...testAttrs(testPart(target, 'value'))}
+          className={`${styles.part} ${styles.value}`}
+        >
+          {value}
+        </span>
       )}
       {onRemove && (
         <button
+          {...testAttrs(testPart(target, 'remove'))}
           type="button"
           className={styles.remove}
           title={removeLabel}

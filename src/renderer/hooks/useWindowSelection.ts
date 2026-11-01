@@ -1,0 +1,48 @@
+import type { PageView } from '../../shared/pages';
+import { useInbox } from '../data/useInbox';
+import { pageScope } from '../view/pageShape';
+import { useInboxCursor } from './useInboxCursor';
+import {
+  epicCursorView,
+  useIssueCursor,
+  WEEK_CURSOR_VIEW,
+} from './useIssueCursor';
+
+/**
+ * What the window's page has selected, across its pages: the issue a list's
+ * panel shows, Inbox's open item and what the side panel's Assistant is about.
+ */
+export function useWindowSelection(page: PageView) {
+  const inbox = useInbox();
+  const [inboxCursor] = useInboxCursor();
+  const [issueCursor] = useIssueCursor();
+  const onInbox = page.id === 'needs-me';
+  const inboxItem = onInbox
+    ? inbox.data?.items.find((item) => item.id === inboxCursor.current)
+    : undefined;
+  const listIssue = issueCursor.view === page.id ? issueCursor.key : null;
+  const epicIssue =
+    page.pageIssue && issueCursor.view === epicCursorView(page.pageIssue)
+      ? issueCursor.key
+      : null;
+
+  // The issue the window shows: its page, the list's or Week's panel, or
+  // Inbox's open item.
+  const shownIssue = () =>
+    page.pageIssue ??
+    (issueCursor.view === page.id ||
+    (page.id === 'week' && issueCursor.view === WEEK_CURSOR_VIEW)
+      ? issueCursor.key
+      : null) ??
+    inboxItem?.issue?.key;
+
+  return {
+    inboxItems: inbox.data?.items,
+    inboxItem,
+    // The inbox's bulk bar shows while rows are ticked.
+    inboxPicking: onInbox && inboxCursor.picked.size > 0,
+    listIssue,
+    shownIssue,
+    scope: pageScope(page, { listIssue, epicIssue, inboxItem }),
+  };
+}

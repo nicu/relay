@@ -24,9 +24,19 @@ export function DetailPanelLayout({
   onKeyDown,
 }: DetailPanelLayoutProps) {
   return (
-    <div className={styles.panel} data-panel={name} onKeyDown={onKeyDown}>
+    <div
+      data-testid="detail-panel"
+      className={styles.panel}
+      data-panel={name}
+      onKeyDown={onKeyDown}
+    >
       {header}
-      <div className={bare ? styles.bare : styles.body}>{body}</div>
+      <div
+        data-testid="detail-panel-body"
+        className={bare ? styles.bare : styles.body}
+      >
+        {body}
+      </div>
       {footer}
     </div>
   );

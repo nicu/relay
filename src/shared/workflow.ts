@@ -191,6 +191,40 @@ export function compareStatus(
 }
 
 /** The column an issue's status lands in, if any. */
+/**
+ * What moving an issue into a column comes to: nothing (`here`), no way
+ * there in its workflow (`none`), or the status or statuses that lead there.
+ */
+export type ColumnMove =
+  | { state: 'here' | 'none' }
+  | { state: 'one'; to: IssueStatus }
+  | { state: 'several'; to: IssueStatus[] };
+
+/** Where a board puts a status (one no column takes: the first column). */
+export function columnHolding(
+  status: IssueStatus,
+  columns: readonly IssueColumn[],
+): IssueColumn {
+  return columnOf(status, columns) ?? columns[0];
+}
+
+/** Moving from `current` into `target`, given the workflow's `moves`. */
+export function planColumnMove(
+  current: IssueStatus,
+  moves: readonly IssueStatus[],
+  target: IssueColumn,
+  columns: readonly IssueColumn[],
+): ColumnMove {
+  if (columnHolding(current, columns) === target) return { state: 'here' };
+  const fits = moves.filter(
+    (to) => to.id !== current.id && columnHolding(to, columns) === target,
+  );
+  if (fits.length === 0) return { state: 'none' };
+  return fits.length === 1
+    ? { state: 'one', to: fits[0] }
+    : { state: 'several', to: fits };
+}
+
 export function columnOf(
   status: IssueStatus,
   columns: readonly IssueColumn[] = DEFAULT_COLUMNS,
@@ -215,13 +249,12 @@ export function columnOf(
  */
 export function stageRank(name: string): number {
   const text = name.toLowerCase();
-  const env = /\bprod/.test(text)
-    ? 3
-    : /\buat\b|\bstag/.test(text)
-      ? 2
-      : /\bdev\b|\bqa\b/.test(text)
-        ? 1
-        : 0;
+  const envs: [RegExp, number][] = [
+    [/\bprod/, 3],
+    [/\buat\b|\bstag/, 2],
+    [/\bdev\b|\bqa\b/, 1],
+  ];
+  const env = envs.find(([pattern]) => pattern.test(text))?.[1] ?? 0;
   const stages: [RegExp, number][] = [
     [/backlog/, 0],
     [/\bopen\b|to ?do|\bnew\b/, 1],

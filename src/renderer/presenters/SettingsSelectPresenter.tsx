@@ -18,6 +18,7 @@ export function SettingsSelectPresenter({
 }) {
   return (
     <Button
+      testId={{ id: 'settings-select', 'data-label': label }}
       size="control"
       variant="pick"
       label={`${label}: ${value}`}

@@ -354,15 +354,13 @@ export function createSearchRepository(
       // A draft's key as typed: d1, d-1, D-1 all find D-1 (and D-10…).
       const draft = /^d-?(\d+)$/i.exec(typed);
       const prefix = draft ? `D-${draft[1]}` : typed.replace(/_/g, '\\_');
-      const byKey = (
-        (!plain
-          ? []
-          : KEY_NUMBER.test(typed)
-            ? selectKeyNumber.all({ number: typed, limit })
-            : draft || KEY_PREFIX.test(typed)
-              ? selectKeyPrefix.all({ prefix: `${prefix}%`, limit })
-              : []) as unknown as IssueRow[]
-      ).map(toIssue);
+      let keyRows: unknown[] = [];
+      if (plain && KEY_NUMBER.test(typed)) {
+        keyRows = selectKeyNumber.all({ number: typed, limit });
+      } else if (plain && (draft || KEY_PREFIX.test(typed))) {
+        keyRows = selectKeyPrefix.all({ prefix: `${prefix}%`, limit });
+      }
+      const byKey = (keyRows as IssueRow[]).map(toIssue);
       const keys = new Set(byKey.map((issue) => issue.key));
       if (plan.fts) catchUp();
       const rows = statement(sqlOf(plan)).all({

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Text } from './Text';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './ThreadEntryFrame.module.css';
 
 /**
@@ -8,6 +9,7 @@ import styles from './ThreadEntryFrame.module.css';
  * what it says under it.
  */
 export function ThreadEntryFrame({
+  testId,
   lead,
   who,
   what,
@@ -16,6 +18,7 @@ export function ThreadEntryFrame({
   loose,
   children,
 }: {
+  testId?: TestId;
   /** An avatar, or a mark (the Assistant's). */
   lead: ReactNode;
   who: ReactNode;
@@ -29,8 +32,9 @@ export function ThreadEntryFrame({
   loose?: boolean;
   children?: ReactNode;
 }) {
+  const target = testId ?? 'thread-entry';
   return (
-    <div className={styles.entry}>
+    <div {...testAttrs(target)} className={styles.entry}>
       <span className={styles.lead}>{lead}</span>
       <div
         className={[styles.body, loose && styles.loose]
@@ -39,11 +43,20 @@ export function ThreadEntryFrame({
       >
         <span className={styles.line}>
           <span className={styles.what}>
-            <Text variant="body">{who}</Text>{' '}
-            <Text variant="detailMuted">{what}</Text>
+            <Text testId={testPart(target, 'who')} variant="body">
+              {who}
+            </Text>{' '}
+            <Text testId={testPart(target, 'what')} variant="detailMuted">
+              {what}
+            </Text>
             {after && <> {after}</>}
           </span>
-          <span className={styles.time}>{time}</span>
+          <span
+            {...testAttrs(testPart(target, 'time'))}
+            className={styles.time}
+          >
+            {time}
+          </span>
         </span>
         {children}
       </div>

@@ -30,12 +30,17 @@ export function AnswerTimesPresenter({
   label: string;
 }) {
   return (
-    <div className={styles.times}>
+    <div data-testid="answer-times" className={styles.times}>
       <div className={styles.head}>
-        <Text variant="figure">{figure}</Text>
-        <Text variant="figureNote">{note}</Text>
+        <Text testId="answer-times-figure" variant="figure">
+          {figure}
+        </Text>
+        <Text testId="answer-times-note" variant="figureNote">
+          {note}
+        </Text>
       </div>
       <Histogram
+        testId="answer-times-chart"
         bins={bins}
         markers={markers}
         marked={marked}
@@ -44,12 +49,21 @@ export function AnswerTimesPresenter({
       />
       <dl className={styles.rows}>
         {rows.map((row) => (
-          <div key={row.label} className={styles.row}>
+          <div
+            data-testid="answer-times-row"
+            data-label={row.label}
+            key={row.label}
+            className={styles.row}
+          >
             <dt>
-              <Text variant="meta">{row.label}</Text>
+              <Text testId="answer-times-row-label" variant="meta">
+                {row.label}
+              </Text>
             </dt>
             <dd>
-              <Text variant="mono">{row.value}</Text>
+              <Text testId="answer-times-row-value" variant="mono">
+                {row.value}
+              </Text>
             </dd>
           </div>
         ))}

@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { MockIssue, MockIssueRef } from '../../test/mocks/models.mock';
+import {
+  currentPage,
+  hasSwitchedPanel,
+  pageView,
+  panelVariant,
+  panelWidthKind,
+  projectEmpty,
+  projectOfShown,
+  triageEmpty,
+  TRIAGE_EMPTY,
+  untaken,
+} from '../pages';
+
+const page = (id: string, type?: string) => pageView(id, () => type);
+
+describe('pageView', () => {
+  it('reads an issue tab', () => {
+    expect(page('issue:ONE-12', 'Story')).toMatchObject({
+      activeIssue: 'ONE-12',
+      pageIssue: 'ONE-12',
+      epicPage: false,
+    });
+  });
+
+  it('tells a tab holding an epic by its stored type', () => {
+    expect(page('issue:ONE-5', 'Epic').epicPage).toBe(true);
+  });
+
+  it('shows an epic in place without a tab', () => {
+    expect(page('epic:ONE-5')).toMatchObject({
+      activeIssue: null,
+      epicKey: 'ONE-5',
+      pageIssue: 'ONE-5',
+      epicPage: true,
+    });
+  });
+
+  it('counts My work, Triage and a project as lists with a panel', () => {
+    expect(page('my-work').issuesPage).toBe(true);
+    expect(page('triage').issuesPage).toBe(true);
+    expect(page('project:PAY')).toMatchObject({
+      issuesPage: true,
+      projectKey: 'PAY',
+    });
+    expect(page('week').issuesPage).toBe(false);
+  });
+});
+
+describe('the right panel', () => {
+  it('shows a page with a panel of its own edge to edge', () => {
+    for (const id of ['needs-me', 'my-work', 'week', 'rules', 'issue:ONE-1']) {
+      expect(panelVariant(page(id))).toBe('detail');
+    }
+  });
+
+  it('keeps the inset frame for a page without one', () => {
+    expect(panelVariant(page('somewhere-else'))).toBe('panel');
+  });
+
+  it('gives an issue page a narrower rail than an epic page', () => {
+    expect(panelWidthKind(page('issue:ONE-1', 'Story'))).toBe('issue');
+    expect(panelWidthKind(page('issue:ONE-5', 'Epic'))).toBe('detail');
+  });
+
+  it('gives the Assistant page its own width', () => {
+    expect(panelWidthKind(page('assistant'))).toBe('assistant');
+  });
+
+  it('switches to the Assistant only where a selection can scope it', () => {
+    expect(hasSwitchedPanel(page('needs-me'))).toBe(true);
+    expect(hasSwitchedPanel(page('rules'))).toBe(true);
+    expect(hasSwitchedPanel(page('week'))).toBe(false);
+  });
+});
+
+describe('currentPage', () => {
+  it('moves pages that are gone to what replaced them', () => {
+    expect(currentPage('notifications')).toBe('needs-me');
+    expect(currentPage('flow')).toBe('rules');
+  });
+
+  it('leaves the rest', () => {
+    expect(currentPage('issue:ONE-12')).toBe('issue:ONE-12');
+  });
+});
+
+describe('untaken', () => {
+  const free = MockIssue({
+    assigneeId: undefined,
+    epic: undefined,
+    parent: undefined,
+  });
+
+  it('keeps an issue nobody has and no epic holds', () => {
+    expect(untaken(free)).toBe(true);
+  });
+
+  it('lets go of one assigned or in an epic', () => {
+    expect(untaken({ ...free, assigneeId: 'ana' })).toBe(false);
+    expect(untaken({ ...free, epic: MockIssueRef() })).toBe(false);
+  });
+});
+
+describe('projectOfShown', () => {
+  it('takes the project from a Jira key', () => {
+    expect(projectOfShown('PAY-12')).toBe('PAY');
+  });
+
+  it('has none without an issue', () => {
+    expect(projectOfShown(null)).toBeUndefined();
+  });
+});
+
+describe('empty pages', () => {
+  it('says why Triage is empty', () => {
+    expect(triageEmpty(['PAY'])).toBe(TRIAGE_EMPTY);
+    expect(triageEmpty([]).title).toBe('No projects followed');
+  });
+
+  it('says a project is not followed', () => {
+    expect(projectEmpty(true)).toBe(TRIAGE_EMPTY);
+    expect(projectEmpty(false).title).toBe('Not followed');
+  });
+});

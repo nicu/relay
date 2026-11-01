@@ -2,16 +2,13 @@
 // by them. See docs/epic-page.md › People filter.
 
 import type { EpicChild } from './data/queries';
+import type { IssuePerson } from './data/models';
 
 /** The filter's id for issues nobody is assigned. */
 export const UNASSIGNED = 'none';
 
 /** Someone with issues in the epic, or Unassigned (`UNASSIGNED`). */
-export interface EpicPerson {
-  id: string;
-  name: string;
-  avatarUrl?: string;
-  isMe: boolean;
+export interface EpicPerson extends IssuePerson {
   /** Their issues in the epic. */
   count: number;
 }

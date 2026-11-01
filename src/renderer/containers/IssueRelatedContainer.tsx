@@ -1,5 +1,6 @@
 import type { RelatedIssue } from '../../shared/data/models';
 import { relatedGroups } from '../../shared/issue-relations';
+import { groupKey } from '../../shared/tree';
 import { statusKind } from '../../shared/workflow';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
@@ -66,7 +67,7 @@ export function IssueRelatedContainer({
           items={rows}
           getKey={(row) =>
             row.kind === 'group'
-              ? `group:${row.title}`
+              ? groupKey(row.title)
               : `${row.group}:${row.item.key}`
           }
           getLabel={(row) => (row.kind === 'group' ? row.title : row.item.key)}

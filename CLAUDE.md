@@ -8,14 +8,27 @@ Design mockups live in `reference/` (gitignored, local only). Treat them as the 
 
 Every renderer component is exactly one of these. Name the file after its role.
 
-- **`XxxContainer`**: the only place with logic. Calls hooks (UI hooks and data hooks), handles events, picks what to render, wires props.
+- **`XxxContainer`**: wiring. Calls hooks (UI hooks and data hooks), picks what to render, passes props. A view's logic lives in the hooks it calls; a pure decision in `src/shared` or `view/`.
 - **`XxxLayout`**: arranges regions and leaves named slots (`ReactNode` props) to fill. No data, no colours.
-- **`XxxPresenter`**: draws one thing from its props. Composes primitives; its CSS only arranges (flex, gap, padding from tokens).
+- **`XxxPresenter`**: draws one thing from its props, and decides nothing. Composes primitives; its CSS only arranges (flex, gap, padding from tokens).
 - **Primitives** (`Button`, `Text`, `Surface`, ...): the only components that set colours and sizes, always from CSS variables in `src/renderer/styles/tokens.css`.
 
 Read [docs/ui-structure.md](docs/ui-structure.md) before adding a component, a token, a theme value, or platform-specific window chrome.
 
 Layout comes from structure (grid tracks, flex, stacking alternatives in one cell), not `calc()` or hard-coded sizes; a token only for a real design value.
+
+`.oxlintrc.json` enforces the direction: presenters, layouts and `view/` never reach hooks, data or containers, primitives nothing above them, `src/main` never the renderer, `src/shared` neither.
+
+## Headless first: everything runs without a UI
+
+The same functionality runs from a click, a command, an MCP tool, automation, and later plugins. The UI is one client of it, connected through hooks, callbacks and selectors.
+
+- Behaviour lives behind a named query, mutation or `main` command, and returns a result. Only a choice or a dialog is the window's: it shows what the command returned (`issue.move` returns `asks`; the window opens the dialog).
+- A `window` command is for what has no meaning without a window: focus, panels, menus, navigation, the page's selection. If it changes data and needs no choosing, it's a `main` command (`features/write-commands.ts`). One that acts on the selection only resolves it, then runs something that takes explicit targets.
+- Decisions are pure functions in `src/shared` (`planColumnMove`), so main, MCP and the renderer all make them the same way.
+- Judge a new API by whether a plugin could call it unchanged.
+
+Read [docs/commands.md](docs/commands.md) › Hosts.
 
 ## Reuse first: new screens behave like the existing ones
 
@@ -33,13 +46,23 @@ Read [docs/epic-page.md](docs/epic-page.md) before touching the epic page or pla
 
 Read [docs/commands.md](docs/commands.md) before adding a command, store, shortcut, menu item, or feature module.
 
+## Tests
+
+Write tests for what you change. Read [docs/testing.md](docs/testing.md) before adding one.
+
+- User flows in `e2e/` run the real app on seeded demo data (`RELAY_DEMO`), which can't reach Jira. Test what a user does across steps, not implementation details.
+- Everything a user can act on or read has a `data-testid`, the same one wherever it's drawn.
+- The same thing is the same component everywhere: `e2e/reuse.spec.ts` says so; a new place that shows an issue row joins it.
+- Build test data with the typed builders (`MockIssue({ ... })`, `npm run mocks`), naming only what the test cares about.
+- Budgets for speed, memory and secrets are `e2e/performance.spec.ts` and `e2e/privacy.spec.ts`.
+
 ## Data: main process owns it
 
 - SQLite lives in the main process only. It is the single source of truth for every window, view, and the menu bar.
 - The renderer never talks to Jira and never holds credentials. It reads and mutates through the preload bridge.
 - Reads return local data immediately; Jira refreshes happen in the background and arrive as change broadcasts.
 - Writes apply locally first, queue in the outbox, and push to Jira when online.
-- React reads data only through dedicated data hooks in `src/renderer/data/` (`useIssue`, `useIssueComments`, ...), called from containers.
+- React reads data only through dedicated data hooks in `src/renderer/data/` (`useIssueDetails`, `useIssueField`, ...), called from containers and hooks.
 
 Read [docs/data-layer.md](docs/data-layer.md) before touching SQLite, Jira calls, sync, IPC data channels, or data hooks, and [docs/auth-broker.md](docs/auth-broker.md) before touching OAuth sign-in or `server/auth-broker/`.
 

@@ -132,13 +132,16 @@
     .check,
     .shortcut,
     .submenu,
-    .aside,
     .excerpt,
     .excerptLabel,
     .mark,
     .path
   ) {
   color: var(--on-row-active);
+}
+
+.item.active:not(.menuItem) .aside > * {
+  color: inherit;
 }
 
 /* A chosen row (checked): a neutral tint; the accent marks the cursor. */
@@ -329,23 +332,13 @@
   font-size: var(--text-kbd);
 }
 
-/* Shortens before the label does; its last child (the text) ellipsizes. */
+/* Shortens before the label does; what it holds ellipsizes. */
 .aside {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-6);
   min-width: 0;
   max-width: var(--palette-aside-max-w);
   margin-right: var(--sp-12);
-  color: var(--muted);
-  font-size: var(--text-meta);
-  white-space: nowrap;
-}
-
-.aside > :last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .hint {

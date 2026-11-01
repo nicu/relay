@@ -19,14 +19,12 @@ import {
   type RichNode,
 } from '../../shared/rich-text';
 import { proseMentionClass } from './Prose';
+import { testAttrs, type TestId } from './testId';
 import styles from './RichTextEditor.module.css';
+import type { Person } from '../../shared/data/models';
 
 /** Someone `@` can mention. */
-export interface MentionCandidate {
-  id: string;
-  name: string;
-  avatarUrl?: string;
-}
+export type MentionCandidate = Person;
 
 /** The `@` list while it's open: what to draw, and how to pick. */
 export interface MentionListState {
@@ -68,6 +66,7 @@ const removeButton = (adf: RichNode | null) =>
           'button',
           {
             type: 'button',
+            'data-testid': 'editor-remove-file',
             [REMOVE_FILE]: '',
             class: styles.remove,
             'aria-label': 'Remove file',
@@ -158,6 +157,7 @@ const AdfMark = Mark.create({
  * has a search; the caller draws the list (`renderMentions`).
  */
 export function RichTextEditor({
+  testId,
   label,
   initial,
   placeholder,
@@ -173,6 +173,7 @@ export function RichTextEditor({
   onFiles,
   imageOf,
 }: {
+  testId?: TestId;
   label: string;
   /** The document it starts with (Tiptap JSON). */
   initial: RichNode;
@@ -319,7 +320,11 @@ export function RichTextEditor({
       }),
     ],
     editorProps: {
-      attributes: { 'aria-label': label, class: styles.content },
+      attributes: {
+        ...(testAttrs(testId, 'editor', label) as Record<string, string>),
+        'aria-label': label,
+        class: styles.content,
+      },
       handlePaste: (_view, event) => {
         const files = [...(event.clipboardData?.files ?? [])];
         const take = latest.current.onFiles;

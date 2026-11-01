@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Loader.module.css';
 
 export type LoaderSize = 'page' | 'panel' | 'inline';
@@ -13,15 +14,18 @@ export type LoaderSize = 'page' | 'panel' | 'inline';
  * label names the progressbar (read once); without one it is "Loading".
  */
 export function Loader({
+  testId,
   size,
   label,
   detail,
 }: {
+  testId?: TestId;
   size: LoaderSize;
   label?: string;
   detail?: string;
 }) {
   const labelId = useId();
+  const target = testId ?? 'loader';
   const rows = (
     <span
       className={`${styles.rows} ${styles[size]}`}
@@ -39,24 +43,39 @@ export function Loader({
   );
   if (size === 'inline') {
     return (
-      <span className={styles.inlineWrap}>
+      <span {...testAttrs(target)} className={styles.inlineWrap}>
         {rows}
-        {label && <span id={labelId}>{label}</span>}
+        {label && (
+          <span {...testAttrs(testPart(target, 'label'))} id={labelId}>
+            {label}
+          </span>
+        )}
       </span>
     );
   }
   return (
-    <div className={styles.fill}>
+    <div {...testAttrs(target)} className={styles.fill}>
       <div className={styles.block}>
         {rows}
         {(label || detail) && (
           <span className={styles.words}>
             {label && (
-              <span id={labelId} className={styles.label}>
+              <span
+                {...testAttrs(testPart(target, 'label'))}
+                id={labelId}
+                className={styles.label}
+              >
                 {label}
               </span>
             )}
-            {detail && <span className={styles.detail}>{detail}</span>}
+            {detail && (
+              <span
+                {...testAttrs(testPart(target, 'detail'))}
+                className={styles.detail}
+              >
+                {detail}
+              </span>
+            )}
           </span>
         )}
       </div>

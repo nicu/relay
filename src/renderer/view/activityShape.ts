@@ -13,6 +13,7 @@ import {
   type SourceTone,
 } from '../../shared/activity';
 import { addDays, isoDate, parseIsoDate } from '../../shared/calendar';
+import type { TreeNode } from '../../shared/tree';
 import type { HeatCell, IconName } from '../primitives';
 
 /** A picked dot: a lane (`git`: every repository) on a day, at a slot or all day. */
@@ -60,9 +61,10 @@ interface Lane {
 }
 
 const EVENTS: [string, string] = ['event', 'events'];
-const COMMITS: [string, string] = ['commit', 'commits'];
+export const COMMITS: [string, string] = ['commit', 'commits'];
 
-const counted = (n: number, [one, many]: [string, string]) =>
+/** `1,234 commits`: `plural`, with the thousands grouped. */
+export const counted = (n: number, [one, many]: [string, string]) =>
   `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
 /** Jira, then Git summing its repositories (when there are any), then each one. */
@@ -280,9 +282,42 @@ export function bucketSignals(
   );
 }
 
-/** A lane's display name for a signal (`Jira`, the repository's name). */
-export function laneName(activity: Activity, signal: ActivitySignal) {
-  return activity.lanes.find((lane) => lane.id === signal.lane)?.name ?? '';
+/** The key of the group of commits that name no issue. */
+const NO_ISSUE = '';
+
+/** A row of a picked dot's tree: an issue, or one of its signals. */
+export type BucketNode =
+  | { kind: 'issue'; key: string; summary: string; count: number }
+  | { kind: 'signal'; signal: ActivitySignal; issueKey: string | null };
+
+/** Signals by issue, the busiest first; commits naming none last. */
+export function rootsOf(
+  activity: Activity,
+  signals: ActivitySignal[],
+): TreeNode<BucketNode>[] {
+  const byKey = new Map<string, ActivitySignal[]>();
+  for (const signal of signals) {
+    const key = signal.issueKey ?? NO_ISSUE;
+    byKey.set(key, [...(byKey.get(key) ?? []), signal]);
+  }
+  return [...byKey]
+    .sort(
+      ([a, x], [b, y]) =>
+        Number(a === NO_ISSUE) - Number(b === NO_ISSUE) || y.length - x.length,
+    )
+    .map(([key, list]) => ({
+      key: `issue:${key}`,
+      item: {
+        kind: 'issue',
+        key,
+        summary: key ? (activity.summaries[key] ?? '') : 'No issue',
+        count: list.length,
+      },
+      children: list.map((signal) => ({
+        key: signal.id,
+        item: { kind: 'signal', signal, issueKey: key || null },
+      })),
+    }));
 }
 
 /** A signal's hue: Jira's, or its repository's. */

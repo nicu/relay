@@ -18,7 +18,9 @@ import type { InboxEvent } from '../../shared/data/inbox';
 import { formatAge, plural } from '../../shared/format';
 import { issueKeysIn } from '../../shared/issue-key';
 import type { IssueRichField } from '../../shared/rich-fields';
+import { groupKey } from '../../shared/tree';
 import type { TreeNode } from '../containers/VirtualTreeContainer';
+import type { PaletteSelection } from '../hooks/usePaletteContext';
 import type { FieldState } from '../primitives';
 import type { DevRowView } from '../presenters/IssueRailPresenter';
 import {
@@ -28,6 +30,7 @@ import {
   type ConversationRowView,
 } from './assistantShape';
 import { fieldState, lastFieldEdit } from './fieldShape';
+import type { IconName } from '../primitives';
 import { issueTypeView, type IssueTypeView } from './issueShape';
 
 // ── History ─────────────────────────────────────────────────────────────
@@ -36,6 +39,10 @@ export interface HistoryRowView extends ConversationRowView {
   group: ConversationGroup;
   /** The issue's type, for its icon (an issue's or an epic's chat). */
   type?: IssueTypeView;
+  /** What leads the row: the issue's type, else a quiet mark. */
+  lead: { type: IssueTypeView } | { icon: IconName };
+  /** It needs you: the title reads bold. */
+  needsYou: boolean;
 }
 
 export type HistoryNode =
@@ -43,7 +50,7 @@ export type HistoryNode =
   | { kind: 'chat'; summary: ConversationSummary };
 
 /** A group row's key in the tree (conversation ids are UUIDs). */
-export const historyGroupKey = (group: ConversationGroup) => `group:${group}`;
+export const historyGroupKey = (group: ConversationGroup) => groupKey(group);
 
 /**
  * A chat as its history row draws it: an issue's or epic's chat leads with
@@ -61,6 +68,10 @@ export function historyRow(
     summary.conversation.issueKey ??
     (scope?.kind === 'epic' ? scope.key : undefined);
   const titled = !!summary.conversation.issueKey && !!summary.issueSummary;
+  const type =
+    summary.group === 'epics'
+      ? ({ kind: 'epic', name: 'Epic' } as const)
+      : issueTypeView(summary.issueType);
   return {
     ...row,
     issueKey: key,
@@ -70,10 +81,62 @@ export function historyRow(
         ? summary.ruleName
         : row.title,
     group: summary.group,
-    type:
-      summary.group === 'epics'
-        ? { kind: 'epic', name: 'Epic' }
-        : issueTypeView(summary.issueType),
+    type,
+    lead: historyLead(summary.group, type),
+    needsYou: row.state === 'needsYou',
+  };
+}
+
+function historyLead(
+  group: ConversationGroup,
+  type: IssueTypeView | undefined,
+): HistoryRowView['lead'] {
+  if (group === 'scheduled') return { icon: 'calendar' };
+  if (group === 'rules') return { icon: 'rule' };
+  return type ? { type } : { icon: 'sparkle' };
+}
+
+/** The list's chats in its order, for moving on from a deleted one. */
+export const orderedChats = (roots: readonly TreeNode<HistoryNode>[]) =>
+  roots.flatMap((root) =>
+    (root.children ?? []).flatMap((node) =>
+      node.item.kind === 'chat' ? [node.item.summary] : [],
+    ),
+  );
+
+/** The newest chat, as the list orders it. */
+export function newestChatId(summaries: readonly ConversationSummary[]) {
+  const first = historyTree(summaries)[0]?.children?.[0]?.item;
+  return first?.kind === 'chat' ? first.summary.conversation.id : null;
+}
+
+/** A history row's name, for its list's type-to-find. */
+export const historyNodeLabel = (node: HistoryNode) =>
+  node.kind === 'group'
+    ? node.title
+    : (node.summary.issueSummary ?? node.summary.conversation.title);
+
+/** What an empty history says. */
+export const historyEmpty = (anyChats: boolean) =>
+  anyChats
+    ? { title: 'None here', detail: 'Nothing matches the search.' }
+    : {
+        title: 'No chats yet',
+        detail: 'Ask about an issue in its side panel, or start a chat here.',
+      };
+
+/** The open chat as ⌘K's selection: an issue's only. */
+export function chatPaletteSelection(
+  current: ConversationSummary | undefined,
+): PaletteSelection | null {
+  const key = current?.conversation.issueKey;
+  if (!current || !key) return null;
+  return {
+    kinds: ['issue'],
+    count: 1,
+    key,
+    title: current.issueSummary ?? current.conversation.title,
+    issueKeys: [key],
   };
 }
 

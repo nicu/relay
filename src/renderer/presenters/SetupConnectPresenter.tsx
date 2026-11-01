@@ -24,39 +24,63 @@ export function SetupConnectPresenter({
     <div className={styles.step}>
       <AppMark size="lg" />
       <div className={styles.copy}>
-        <Text variant="title" as="h1">
+        <Text testId="setup-connect-title" variant="title" as="h1">
           Connect to Jira
         </Text>
-        <Text variant="lead" as="p">
+        <Text testId="setup-connect-lead" variant="lead" as="p">
           {onConnect
             ? "Sign in with your Atlassian account in the browser. You'll come straight back here when it's done."
             : 'Create an API token on your Atlassian account in the browser, then paste it here.'}
         </Text>
       </div>
-      {error && <Text variant="error">{error}</Text>}
+      {error && (
+        <Text testId="setup-connect-error" variant="error">
+          {error}
+        </Text>
+      )}
       <div className={styles.actions}>
         {onConnect ? (
           <>
-            <Button variant="primary" size="md" onClick={onConnect}>
+            <Button
+              testId="setup-connect-connect"
+              variant="primary"
+              size="md"
+              onClick={onConnect}
+            >
               Connect
             </Button>
-            <Button variant="flat" size="md" onClick={onEnterToken}>
+            <Button
+              testId="setup-connect-enter-token"
+              variant="flat"
+              size="md"
+              onClick={onEnterToken}
+            >
               Use an API token
             </Button>
           </>
         ) : (
           <>
-            <Button variant="primary" size="md" onClick={onCreateToken}>
+            <Button
+              testId="setup-connect-create-token"
+              variant="primary"
+              size="md"
+              onClick={onCreateToken}
+            >
               Create an API token
             </Button>
-            <Button variant="flat" size="md" onClick={onEnterToken}>
+            <Button
+              testId="setup-connect-enter-token"
+              variant="flat"
+              size="md"
+              onClick={onEnterToken}
+            >
               I have a token
             </Button>
           </>
         )}
       </div>
       <div className={styles.footnote}>
-        <Text variant="meta" as="p">
+        <Text testId="setup-connect-footnote" variant="meta" as="p">
           {onConnect
             ? 'You sign in on Atlassian’s site. Relay only gets the access you approve there.'
             : "The token acts as you, with your Jira access. Relay keeps it in your system's password store and can be disconnected anytime."}

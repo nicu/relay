@@ -1,0 +1,73 @@
+import { useEffect, useRef } from 'react';
+import { assistantSetUp } from '../../shared/assistant';
+import { currentPage, isAssistantPage } from '../../shared/pages';
+import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
+import { issuePage } from '../../shared/tabs';
+import { useCommandHandler } from './useCommands';
+import { readIssueCursor, setIssueCursor } from './useIssueCursor';
+import { useNavigation } from './useNavigation';
+import { useRememberSelection } from './useRememberSelection';
+import { readStore, useStore } from './useStore';
+
+/**
+ * The window's page: where it opens, the pages that follow an issue's new
+ * key, and the `nav.*` commands. Also says whether the Assistant is on: with
+ * no model set up its pages close.
+ */
+export function useWindowPage() {
+  const prefs =
+    (useStore('app.preferences') as Preferences | undefined) ??
+    DEFAULT_PREFERENCES;
+  // Read once: the window opens on the "Open to" page, or where it was,
+  // with back and forward as they were.
+  const place = prefs.openTo === 'last' ? readStore('app.place') : null;
+  const navigation = useNavigation(
+    prefs.openTo === 'last'
+      ? currentPage(place?.page ?? 'needs-me')
+      : prefs.openTo,
+    place?.history && {
+      stack: place.history.stack.map(currentPage),
+      index: place.history.index,
+    },
+  );
+  useRememberSelection(prefs.openTo === 'last');
+
+  // An issue created in the app got its Jira key: its page and selection
+  // follow (its tab moves in main); a draft discarded: they go.
+  const renamed = useStore('issues.renamed');
+  // Those before this window opened aren't its to apply.
+  const renamedSeen = useRef(renamed.seq);
+  useEffect(() => {
+    for (const { seq, from, to } of renamed.recent) {
+      if (seq <= renamedSeen.current) continue;
+      // Gone (a draft discarded): its page leaves the history.
+      if (to === null) navigation.remove([issuePage(from)]);
+      else navigation.rename(issuePage(from), issuePage(to));
+      const cursor = readIssueCursor();
+      if (cursor.key === from) setIssueCursor({ ...cursor, key: to });
+    }
+    renamedSeen.current = renamed.seq;
+  }, [renamed]);
+
+  useCommandHandler('nav.open', ({ page }) => navigation.go(page));
+  useCommandHandler('nav.inbox', () => navigation.go('needs-me'));
+  useCommandHandler('nav.myWork', () => navigation.go('my-work'));
+  useCommandHandler('nav.triage', () => navigation.go('triage'));
+  useCommandHandler('nav.timesheet', () => navigation.go('week'));
+  useCommandHandler('nav.activity', () => navigation.go('activity'));
+  useCommandHandler('nav.rules', () => navigation.go('rules'));
+  useCommandHandler('nav.assistant', () => navigation.go('assistant'));
+  useCommandHandler('nav.recipes', () => navigation.go('recipes'));
+  useCommandHandler('nav.back', navigation.back);
+  useCommandHandler('nav.forward', navigation.forward);
+
+  // No model set up: no Assistant anywhere (its pages, its side panel). Its
+  // pages close when the model goes (or a restored place names one).
+  const assistantOn = assistantSetUp(prefs.assistant);
+  const onAssistantPage = isAssistantPage(navigation.activeId);
+  useEffect(() => {
+    if (!assistantOn && onAssistantPage) navigation.go('needs-me');
+  }, [assistantOn, onAssistantPage, navigation]);
+
+  return { navigation, prefs, assistantOn };
+}

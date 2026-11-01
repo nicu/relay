@@ -1,11 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
-import type { IssueStatus } from '../../shared/data/models';
 import {
-  columnOf,
+  columnHolding,
+  planColumnMove,
   workflowColumns,
   type IssueColumn,
 } from '../../shared/workflow';
-import { readIssueDetails } from '../data/useIssueDetails';
+import { readIssueFields } from '../data/useIssueDetails';
 import type { SideRowDrag } from '../primitives';
 import { menuOrigin } from './menuHost';
 import { runCommand } from './useCommands';
@@ -45,17 +45,15 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
   const reachableFrom = async (key: string, from: string) => {
     if (!ordered) return null;
     const [details, choices] = await Promise.all([
-      readIssueDetails(key),
+      readIssueFields(key),
       runCommand('issues.transitions', { key }),
     ]);
     if (!details || choices?.state !== 'ready') return null;
-    const columnFor = (status: IssueStatus) =>
-      columnOf(status, ordered) ?? ordered[0];
     return new Set([
       from,
       ...choices.moves
         .filter((to) => to.id !== details.issue.status.id)
-        .map((to) => STATUS_GROUP + columnFor(to).id),
+        .map((to) => STATUS_GROUP + columnHolding(to, ordered).id),
     ]);
   };
 
@@ -71,32 +69,27 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
       (column) => STATUS_GROUP + column.id === group,
     );
     if (!ordered || !target) return;
-    // Where the board puts a status (one no column takes: the first).
-    const columnFor = (status: IssueStatus) =>
-      columnOf(status, ordered) ?? ordered[0];
     const [details, choices] = await Promise.all([
-      readIssueDetails(key),
+      readIssueFields(key),
       runCommand('issues.transitions', { key }),
     ]);
     if (!details || !choices) return;
     const current = details.issue.status;
-    if (columnFor(current) === target) return;
+    if (columnHolding(current, ordered) === target) return;
     if (choices.state !== 'ready') {
       toast(`${key}: ${movesUnknown(choices.state)}`);
       return;
     }
-    const fits = choices.moves.filter(
-      (to) => to.id !== current.id && columnFor(to) === target,
-    );
-    if (fits.length === 0) {
+    const plan = planColumnMove(current, choices.moves, target, ordered);
+    if (plan.state === 'none') {
       toast(
         `${key} can’t move to ${target.title}: Jira’s workflow has no way there from ${current.name}`,
       );
-    } else if (fits.length === 1) {
-      void move(key, fits[0].id);
-    } else {
+    } else if (plan.state === 'one') {
+      void move(key, plan.to.id);
+    } else if (plan.state === 'several') {
       const menu = await statusMenu(key, (to) =>
-        fits.some((fit) => fit.id === to.id),
+        plan.to.some((fit) => fit.id === to.id),
       );
       if (menu)
         void openMenu(menu.entries, at ?? menuOrigin(), {
@@ -109,11 +102,9 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
   /** Moves `key` a column on (1) or back (-1), from the one it's in. */
   const moveBy = async (key: string, step: 1 | -1) => {
     if (!ordered) return;
-    const details = await readIssueDetails(key);
+    const details = await readIssueFields(key);
     if (!details) return;
-    const from = ordered.indexOf(
-      columnOf(details.issue.status, ordered) ?? ordered[0],
-    );
+    const from = ordered.indexOf(columnHolding(details.issue.status, ordered));
     const target = ordered[from + step];
     if (target) await moveTo(key, STATUS_GROUP + target.id);
   };

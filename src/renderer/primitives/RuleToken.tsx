@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './RuleToken.module.css';
 
 export type RuleTokenKind =
@@ -21,14 +22,17 @@ const ICONS: Partial<Record<RuleTokenKind, IconName>> = {
 
 /** A rule as a sentence: muted words around token chips; `dim` when off. */
 export function RuleSentence({
+  testId,
   dim,
   children,
 }: {
+  testId?: TestId;
   dim?: boolean;
   children: ReactNode;
 }) {
   return (
     <span
+      {...testAttrs(testId, 'rule-sentence')}
       className={dim ? `${styles.sentence} ${styles.dim}` : styles.sentence}
     >
       {children}
@@ -42,16 +46,23 @@ export function RuleSentence({
  * notify, agent and Jira actions are neutral chips with a coloured icon.
  */
 export function RuleToken({
+  testId,
   kind,
   children,
 }: {
+  testId?: TestId;
   kind: RuleTokenKind;
   children: ReactNode;
 }) {
-  if (kind === 'word') return <span className={styles.word}>{children}</span>;
+  if (kind === 'word')
+    return (
+      <span {...testAttrs(testId)} className={styles.word}>
+        {children}
+      </span>
+    );
   const icon = ICONS[kind];
   return (
-    <span className={`${styles.tok} ${styles[kind]}`}>
+    <span {...testAttrs(testId)} className={`${styles.tok} ${styles[kind]}`}>
       {icon && (
         <span className={styles.icon}>
           <Icon name={icon} size="xs" />

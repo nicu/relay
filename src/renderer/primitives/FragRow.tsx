@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './FragRow.module.css';
 
 /**
@@ -7,10 +8,12 @@ import styles from './FragRow.module.css';
  * by hairlines, an × on hover at the end.
  */
 export function FragRow({
+  testId,
   label,
   dropBefore,
   children,
 }: {
+  testId?: TestId;
   label: string;
   /** A drag would drop a row above this one: an accent line. */
   dropBefore?: boolean;
@@ -18,6 +21,7 @@ export function FragRow({
 }) {
   return (
     <div
+      {...testAttrs(testId, 'frag-row', label)}
       className={dropBefore ? `${styles.frag} ${styles.drop}` : styles.frag}
       role="group"
       aria-label={label}
@@ -28,6 +32,7 @@ export function FragRow({
 }
 
 interface FragPartProps {
+  testId?: TestId;
   /** `grow` fills the rest; `muted` an operator; `placeholder` an unset value. */
   variant?: 'plain' | 'muted' | 'grow' | 'placeholder';
   /** Shows a ⌄ after the text: the part opens a picker. */
@@ -43,6 +48,7 @@ interface FragPartProps {
 
 /** One part of a `FragRow`; each opens its own picker. */
 export function FragPart({
+  testId,
   variant = 'plain',
   chevron,
   label,
@@ -54,6 +60,7 @@ export function FragPart({
   return (
     <button
       type="button"
+      {...testAttrs(testId, 'button', label ?? children)}
       className={`${styles.part} ${styles[variant]}`}
       data-autofocus={autoFocus || undefined}
       aria-label={label}
@@ -73,12 +80,14 @@ export function FragPart({
 
 /** A number (durations, counts) or a date typed straight into the row. */
 export function FragInput({
+  testId,
   label,
   value,
   suffix,
   type = 'number',
   onChange,
 }: {
+  testId?: TestId;
   label: string;
   value: string;
   suffix?: string;
@@ -89,6 +98,7 @@ export function FragInput({
   return (
     <label className={`${styles.part} ${styles.grow} ${styles.inputPart}`}>
       <input
+        {...testAttrs(testId, 'input', label)}
         className={styles.input}
         aria-label={label}
         {...(type === 'date'
@@ -97,22 +107,34 @@ export function FragInput({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      {suffix && <span className={styles.suffix}>{suffix}</span>}
+      {suffix && (
+        <span
+          {...testAttrs(
+            testPart(testId ?? deriveTestId('input', label), 'suffix'),
+          )}
+          className={styles.suffix}
+        >
+          {suffix}
+        </span>
+      )}
     </label>
   );
 }
 
 /** The × that removes the row; shows on hover. */
 export function FragRemove({
+  testId,
   label,
   onClick,
 }: {
+  testId?: TestId;
   label: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
+      {...testAttrs(testId, 'button', label)}
       className={styles.remove}
       aria-label={label}
       title={label}

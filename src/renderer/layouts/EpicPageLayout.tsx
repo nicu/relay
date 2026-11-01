@@ -39,21 +39,28 @@ export function EpicPageLayout({
   fit,
 }: EpicPageLayoutProps) {
   return (
-    <div className={styles.page}>
+    <div data-testid="epic-page" className={styles.page}>
       {header}
       <div className={styles.scroll}>
-        <div className={styles.top}>
+        <div data-testid="epic-page-top" className={styles.top}>
           {head}
           {labels}
           {progress}
         </div>
         <section
+          data-testid="epic-page-issues"
           className={
             fit === 'fill' ? `${styles.issues} ${styles.fill}` : styles.issues
           }
         >
-          {toolbar && <div className={styles.toolbar}>{toolbar}</div>}
-          <div className={styles.body}>{body}</div>
+          {toolbar && (
+            <div data-testid="epic-page-toolbar" className={styles.toolbar}>
+              {toolbar}
+            </div>
+          )}
+          <div data-testid="epic-page-body" className={styles.body}>
+            {body}
+          </div>
         </section>
       </div>
       {keys}

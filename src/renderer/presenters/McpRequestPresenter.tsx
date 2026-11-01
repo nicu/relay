@@ -40,8 +40,9 @@ export function McpRequestPresenter({
   error,
 }: McpRequestPresenterProps) {
   return (
-    <div className={styles.request}>
+    <div data-testid="mcp-request" className={styles.request}>
       <Facts
+        testId="mcp-request-facts"
         small
         items={[
           { label: 'Client', value: <Text variant="body">{clientLabel}</Text> },
@@ -50,30 +51,44 @@ export function McpRequestPresenter({
         ]}
       />
       {replaces.length > 0 && (
-        <Notice icon="warning" tone="warning">
+        <Notice testId="mcp-request-replaces" icon="warning" tone="warning">
           Replaces: {replaces.join(', ')}
         </Notice>
       )}
       {argsJson !== undefined && (
         <div className={styles.details}>
-          <FoldButton expanded={detailsOpen} onToggle={onToggleDetails}>
+          <FoldButton
+            testId="mcp-request-details"
+            expanded={detailsOpen}
+            onToggle={onToggleDetails}
+          >
             Details
           </FoldButton>
           {detailsOpen && (
             <>
               {rules.map((rule, index) => (
-                <div key={index} className={styles.rule}>
-                  <Text variant="label">{rule.name}</Text>
+                <div
+                  data-testid="mcp-request-rule"
+                  key={index}
+                  className={styles.rule}
+                >
+                  <Text testId="mcp-request-rule-name" variant="label">
+                    {rule.name}
+                  </Text>
                   <RuleSentence>
                     {rule.tokens.map((token, at) => (
-                      <RuleToken key={at} kind={token.kind}>
+                      <RuleToken
+                        testId={{ id: 'rule-token', 'data-kind': token.kind }}
+                        key={at}
+                        kind={token.kind}
+                      >
                         {token.text}
                       </RuleToken>
                     ))}
                   </RuleSentence>
                 </div>
               ))}
-              <Prose>
+              <Prose testId="mcp-request-args">
                 <ProseCodeBlock language="json">{argsJson}</ProseCodeBlock>
               </Prose>
             </>
@@ -82,7 +97,9 @@ export function McpRequestPresenter({
       )}
       {error && (
         <span role="alert">
-          <Text variant="error">{error}</Text>
+          <Text testId="mcp-request-error" variant="error">
+            {error}
+          </Text>
         </span>
       )}
     </div>

@@ -13,6 +13,7 @@ export function SettingsThemesPresenter({
     <div className={styles.grid} role="radiogroup" aria-label="Theme">
       {themes.map((theme) => (
         <SettingsThemeCard
+          testId={{ id: 'settings-theme', 'data-theme-id': theme.id }}
           key={theme.id}
           preview={theme.id}
           name={theme.name}

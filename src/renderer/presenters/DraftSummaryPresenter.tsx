@@ -42,29 +42,49 @@ export function DraftSummaryPresenter({
   active?: string;
 }) {
   return (
-    <InsetCard label="Draft">
+    <InsetCard testId="draft-summary" label="Draft">
       <div className={styles.head}>
         <Icon name="pencil" size="xs" />
-        <Text variant="groupTitle">Draft</Text>
+        <Text testId="draft-summary-title" variant="groupTitle">
+          Draft
+        </Text>
         <span className={styles.grow}>
-          <Text variant="detailMuted" truncate>
+          <Text testId="draft-summary-meta" variant="detailMuted" truncate>
             {meta}
           </Text>
         </span>
-        <StrengthMark {...strength} />
+        <StrengthMark testId="draft-summary-strength" {...strength} />
       </div>
       <div className={styles.lanes}>
-        {from && <Text variant="count">Signals from {from}</Text>}
+        {from && (
+          <Text testId="draft-summary-from" variant="count">
+            Signals from {from}
+          </Text>
+        )}
         <div className={styles.grid}>
           {lanes.map((lane) => (
-            <div key={lane.name} className={styles.row}>
+            <div
+              data-testid="draft-summary-lane"
+              data-lane={lane.name}
+              key={lane.name}
+              className={styles.row}
+            >
               <span className={styles.name}>
                 <SourceIcon name={lane.icon} tone={lane.tone} size="xs" />
-                <Text variant="blockTitle" truncate>
+                <Text
+                  testId="draft-summary-lane-name"
+                  variant="blockTitle"
+                  truncate
+                >
                   {lane.name}
                 </Text>
               </span>
-              <HeatRow cells={lane.cells} tone={lane.tone} strip />
+              <HeatRow
+                testId="draft-summary-lane-heat"
+                cells={lane.cells}
+                tone={lane.tone}
+                strip
+              />
             </div>
           ))}
           <div className={styles.row}>
@@ -72,7 +92,11 @@ export function DraftSummaryPresenter({
             <HeatAxis labels={axis} strip />
           </div>
         </div>
-        {active && <Text variant="count">{active}</Text>}
+        {active && (
+          <Text testId="draft-summary-active" variant="count">
+            {active}
+          </Text>
+        )}
       </div>
     </InsetCard>
   );

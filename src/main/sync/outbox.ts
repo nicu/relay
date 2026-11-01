@@ -223,20 +223,19 @@ class FieldConflict extends Error {
 
 /** What a field edit says in the list of changes. */
 function fieldLabel(field: string, value: FieldValue, custom: string | null) {
-  const text = (v: FieldValue) =>
-    v === null || v === ''
-      ? 'none'
-      : Array.isArray(v)
-        ? v
-            .map((item) => (typeof item === 'string' ? item : item.name))
-            .join(', ') || 'none'
-        : typeof v === 'object'
-          ? 'name' in v
-            ? v.name
-            : 'summary' in v
-              ? v.summary
-              : 'text'
-          : String(v);
+  const text = (v: FieldValue) => {
+    if (v === null || v === '') return 'none';
+    if (Array.isArray(v)) {
+      return (
+        v
+          .map((item) => (typeof item === 'string' ? item : item.name))
+          .join(', ') || 'none'
+      );
+    }
+    if (typeof v !== 'object') return String(v);
+    if ('name' in v) return v.name;
+    return 'summary' in v ? v.summary : 'text';
+  };
   switch (field) {
     case 'summary':
       return `Title: “${excerpt(String(value ?? ''))}”`;
@@ -1387,6 +1386,17 @@ export class Outbox {
   enqueue(op: Omit<NewOutboxOp, 'createdAt'> & { createdAt?: number }) {
     // A link to a draft from an issue that isn't one waits with the draft.
     if (op.kind === 'relation.add') op = this.hostRelation(op);
+    // Read first: one not in Jira yet is dropped below, row and all, and its
+    // week still has to hear of it.
+    if (op.kind === 'worklog.delete' && op.base === null) {
+      op = {
+        ...op,
+        base: {
+          row: this.deps.worklogs.row(op.target),
+          issueRow: this.deps.issueDetails.worklogRow(op.target),
+        } satisfies WorklogDeleteBase,
+      };
+    }
     const id = transaction(this.deps.db, () => {
       // Removing a link Jira doesn't have yet just drops it.
       if (op.kind === 'relation.delete') {
@@ -1522,22 +1532,25 @@ export class Outbox {
         }
       }
       // A deleted comment's or worklog's row, for discard to put back.
-      const base =
-        op.base !== null
-          ? op.base
-          : op.kind === 'comment.delete'
-            ? this.deps.issueDetails.commentRow(op.target)
-            : op.kind === 'attachment.delete'
-              ? this.deps.issueDetails.attachmentRow(op.target)
-              : op.kind === 'comment.edit'
-                ? commentText(this.deps.issueDetails.commentRow(op.target))
-                : op.kind === 'worklog.delete'
-                  ? ({
-                      row: this.deps.worklogs.row(op.target),
-                      issueRow: this.deps.issueDetails.worklogRow(op.target),
-                    } satisfies WorklogDeleteBase)
-                  : null;
-      const full = { ...op, base, createdAt: op.createdAt ?? this.now() };
+      const baseOf = () => {
+        const { issueDetails } = this.deps;
+        if (op.base !== null) return op.base;
+        if (op.kind === 'comment.delete') {
+          return issueDetails.commentRow(op.target);
+        }
+        if (op.kind === 'attachment.delete') {
+          return issueDetails.attachmentRow(op.target);
+        }
+        if (op.kind === 'comment.edit') {
+          return commentText(issueDetails.commentRow(op.target));
+        }
+        return null;
+      };
+      const full = {
+        ...op,
+        base: baseOf(),
+        createdAt: op.createdAt ?? this.now(),
+      };
       const id = this.deps.outbox.add(full);
       const stored = this.deps.outbox.get(id);
       if (stored) this.kinds[stored.kind].apply(stored);

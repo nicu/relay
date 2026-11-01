@@ -1,3 +1,4 @@
+export { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 export { AppMark } from './AppMark';
 export {
   AttachmentChip,

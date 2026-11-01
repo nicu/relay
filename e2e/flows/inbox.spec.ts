@@ -1,0 +1,192 @@
+import { expect, test } from '../app';
+import { inboxRow, pick, press, ready, show, toast, undo } from '../helpers';
+
+// Inbox opens on six items, five unread: the first opens and so is read.
+const badge = (page: Parameters<typeof ready>[0]) =>
+  page.getByTestId('sidebar-nav-badge');
+const unreadDot = (page: Parameters<typeof ready>[0], key: string) =>
+  inboxRow(page, key).getByTestId('inbox-item-unread');
+
+test('opening an item shows it and reads it', async ({ page }) => {
+  await ready(page);
+  await expect(page.getByTestId('inbox-count')).toHaveText('6');
+  await expect(badge(page)).toHaveText('5');
+  await expect(unreadDot(page, 'NW-118')).toHaveCount(1);
+
+  await inboxRow(page, 'NW-118').click();
+
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Payment step error states',
+  );
+  await expect(page.getByTestId('inbox-detail-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('issue-description-body')).toContainText(
+    'Declined cards',
+  );
+  await expect(page.getByTestId('issue-reason-rule-text')).toHaveText(
+    'Here because: Mentioned you',
+  );
+  // Why it's here is what the panel opens on.
+  await expect(page.getByTestId('activity-entry').first()).toContainText(
+    'Priya Nair',
+  );
+  await expect(unreadDot(page, 'NW-118')).toHaveCount(0);
+  await expect(badge(page)).toHaveText('4');
+});
+
+test('read and unread, by button and by key', async ({ page }) => {
+  await ready(page);
+  await inboxRow(page, 'NW-118').click();
+  await expect(badge(page)).toHaveText('4');
+
+  await page.getByTestId('inbox-detail-toggle-read').click();
+  await expect(toast(page)).toHaveText('Marked NW-118 as unread');
+  await expect(unreadDot(page, 'NW-118')).toHaveCount(1);
+  await expect(badge(page)).toHaveText('5');
+
+  await inboxRow(page, 'NW-118').click();
+  await press(page, 'Alt+U');
+  await expect(unreadDot(page, 'NW-118')).toHaveCount(0);
+  await expect(badge(page)).toHaveText('4');
+
+  await undo(page, 'NW-118');
+  await expect(unreadDot(page, 'NW-118')).toHaveCount(1);
+});
+
+test('done goes away, and undo brings it back open', async ({ page }) => {
+  await ready(page);
+  await inboxRow(page, 'NW-118').click();
+
+  await page.getByTestId('inbox-detail-done').click();
+
+  await expect(inboxRow(page, 'NW-118')).toHaveCount(0);
+  await expect(page.getByTestId('inbox-count')).toHaveText('5');
+  await expect(toast(page)).toHaveText('Marked NW-118 as done');
+  // The next item takes its place.
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Address autocomplete on checkout',
+  );
+
+  await undo(page, 'Mark NW-118 as done');
+
+  await expect(inboxRow(page, 'NW-118')).toBeVisible();
+  await expect(page.getByTestId('inbox-count')).toHaveText('6');
+});
+
+test('undoing done opens the item that came back', async ({ page }) => {
+  await ready(page);
+  await inboxRow(page, 'NW-118').click();
+  await page.getByTestId('inbox-detail-done').click();
+  await expect(inboxRow(page, 'NW-118')).toHaveCount(0);
+  await undo(page, 'Mark NW-118 as done');
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Payment step error states',
+  );
+});
+
+test('done by key on the row under the cursor', async ({ page }) => {
+  await ready(page);
+  await inboxRow(page, 'NW-221').click();
+  await press(page, 'Alt+D');
+  await expect(inboxRow(page, 'NW-221')).toHaveCount(0);
+  await undo(page, 'NW-221');
+  await expect(inboxRow(page, 'NW-221')).toBeVisible();
+});
+
+test('snooze hides it until it is brought back', async ({ page }) => {
+  await ready(page);
+  await inboxRow(page, 'NW-112').click();
+
+  await page.getByTestId('inbox-detail-snooze').click();
+  await page.locator('[data-testid^="menu-item-tomorrow"]').first().click();
+
+  await expect(inboxRow(page, 'NW-112')).toHaveCount(0);
+  await expect(toast(page)).toContainText('NW-112');
+
+  // The View menu shows what's asleep, each with a way back.
+  await page.getByTestId('inbox-header-view').click();
+  await pick(page, 'show-snoozed');
+  const snoozed = page.locator(
+    '[data-testid="snoozed-item"][data-issue-key="NW-112"]',
+  );
+  await expect(snoozed).toBeVisible();
+  await expect(snoozed.getByTestId('snoozed-item-until')).toContainText(/\d/);
+
+  await snoozed.hover();
+  await snoozed.getByTestId('snoozed-item-wake').click();
+
+  await expect(inboxRow(page, 'NW-112')).toBeVisible();
+  await expect(snoozed).toHaveCount(0);
+});
+
+test('snooze undoes', async ({ page }) => {
+  await ready(page);
+  await inboxRow(page, 'NW-209').click();
+  await page.getByTestId('inbox-detail-snooze').click();
+  await page.locator('[data-testid^="menu-item-tomorrow"]').first().click();
+  await expect(inboxRow(page, 'NW-209')).toHaveCount(0);
+  await undo(page, 'NW-209');
+  await expect(inboxRow(page, 'NW-209')).toBeVisible();
+});
+
+test('tick several rows, act on them, undo all at once', async ({ page }) => {
+  await ready(page);
+  await expect(page.getByTestId('bulk-bar')).toHaveCount(0);
+
+  await inboxRow(page, 'NW-215').hover();
+  await inboxRow(page, 'NW-215').getByTestId('inbox-item-check').click();
+  await expect(page.getByTestId('bulk-bar-count')).toHaveText('1 selected');
+  await inboxRow(page, 'NW-209').getByTestId('inbox-item-check').click();
+  await expect(page.getByTestId('bulk-bar-count')).toHaveText('2 selected');
+
+  await page.getByTestId('bulk-bar-toggle-read').click();
+  await expect(unreadDot(page, 'NW-215')).toHaveCount(0);
+  await expect(unreadDot(page, 'NW-209')).toHaveCount(0);
+
+  await page.getByTestId('bulk-bar-done').click();
+  await expect(toast(page)).toHaveText('Marked 2 items as done');
+  await expect(inboxRow(page, 'NW-215')).toHaveCount(0);
+  await expect(inboxRow(page, 'NW-209')).toHaveCount(0);
+  await expect(page.getByTestId('bulk-bar')).toHaveCount(0);
+  await expect(page.getByTestId('inbox-count')).toHaveText('4');
+
+  await undo(page, 'Mark 2 items as done');
+  await expect(inboxRow(page, 'NW-215')).toBeVisible();
+  await expect(inboxRow(page, 'NW-209')).toBeVisible();
+});
+
+test('clearing the ticks puts the bar away', async ({ page }) => {
+  await ready(page);
+  await inboxRow(page, 'NW-215').hover();
+  await inboxRow(page, 'NW-215').getByTestId('inbox-item-check').click();
+  await expect(page.getByTestId('bulk-bar')).toBeVisible();
+  await page.getByTestId('bulk-bar-clear').click();
+  await expect(page.getByTestId('bulk-bar')).toHaveCount(0);
+  await expect(page.getByTestId('inbox-count')).toHaveText('6');
+});
+
+test('the Unread switch shows only what is unread', async ({ page }) => {
+  await ready(page);
+  await inboxRow(page, 'NW-118').click();
+  await expect(page.getByTestId('inbox-item')).toHaveCount(6);
+
+  await page.getByTestId('inbox-header-filter-unread').click();
+
+  // NW-204 opened by itself, NW-118 by hand; the one open stays.
+  await expect(inboxRow(page, 'NW-204')).toHaveCount(0);
+  await expect(inboxRow(page, 'NW-215')).toBeVisible();
+  await expect(inboxRow(page, 'NW-112')).toBeVisible();
+  await expect(inboxRow(page, 'NW-221')).toBeVisible();
+  await expect(inboxRow(page, 'NW-209')).toBeVisible();
+
+  await page.getByTestId('inbox-header-filter-all').click();
+  await expect(page.getByTestId('inbox-item')).toHaveCount(6);
+});
+
+test('the switch stays when coming back to the page', async ({ page }) => {
+  await ready(page);
+  await page.getByTestId('inbox-header-filter-unread').click();
+  await expect(inboxRow(page, 'NW-204')).toHaveCount(0);
+  await show(page, 'myWork');
+  await show(page, 'inbox');
+  await expect(inboxRow(page, 'NW-204')).toHaveCount(0);
+});

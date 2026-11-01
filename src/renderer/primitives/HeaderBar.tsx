@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { Icon, type IconName } from './Icon';
 import { ToolButton } from './ToolButton';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './HeaderBar.module.css';
 
 /** A row of the overflow menu, as the window's menu host draws it. */
@@ -64,6 +65,7 @@ export const HeaderMenuContext = createContext<{
  * press the real buttons.
  */
 export function HeaderBar({
+  testId,
   dense,
   toolbar,
   sheet,
@@ -73,6 +75,7 @@ export function HeaderBar({
   controls,
   children,
 }: {
+  testId?: TestId;
   dense?: boolean;
   toolbar?: boolean;
   sheet?: boolean;
@@ -83,6 +86,7 @@ export function HeaderBar({
   /** The title; none when the tabs lead the row. */
   children?: ReactNode;
 }) {
+  const target = testId ?? 'header-bar';
   const items = foldable(actions);
   // Lowest priority folds first; among equals, the first in the row.
   const order = items
@@ -116,9 +120,13 @@ export function HeaderBar({
   const folded = items.filter((item) => foldedKeys.has(String(item.key)));
   const shown = items.filter((item) => !foldedKeys.has(String(item.key)));
   return (
-    <div ref={ownRef} className={className}>
+    <div {...testAttrs(target)} ref={ownRef} className={className}>
       {children && (
-        <div ref={fold.leadRef} className={styles.lead}>
+        <div
+          {...testAttrs(testPart(target, 'title'))}
+          ref={fold.leadRef}
+          className={styles.lead}
+        >
           {children}
         </div>
       )}
@@ -150,6 +158,7 @@ export function HeaderBar({
             {folded.length > 0 && (
               <span ref={fold.moreRef} className={styles.item}>
                 <ToolButton
+                  testId={testPart(target, 'more')}
                   size="header"
                   icon="more"
                   label="More"

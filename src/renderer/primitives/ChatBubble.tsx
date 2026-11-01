@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './ChatBubble.module.css';
 
 /** One of a user message's always-shown text buttons (`✎ Edit`). */
@@ -17,12 +18,14 @@ export interface ChatBubbleAction {
  * no answer follows here: outlined instead of filled, under a tag naming it.
  */
 export function ChatBubble({
+  testId,
   ran,
   external,
   time,
   actions = [],
   children,
 }: {
+  testId?: TestId;
   ran?: boolean;
   /** The app it went to, and its glyph (`Claude Code · relay`). */
   external?: { icon: IconName; label: string };
@@ -30,16 +33,18 @@ export function ChatBubble({
   actions?: ChatBubbleAction[];
   children: ReactNode;
 }) {
+  const target = testId ?? 'chat-bubble';
   return (
-    <div className={styles.turn}>
+    <div {...testAttrs(target)} className={styles.turn}>
       {external && (
-        <span className={styles.tag}>
+        <span {...testAttrs(testPart(target, 'tag'))} className={styles.tag}>
           <Icon name={external.icon} size="sm" />
           {external.label}
           <Icon name="arrow-up-right" size="sm" />
         </span>
       )}
       <span
+        {...testAttrs(testPart(target, 'text'))}
         className={[
           styles.bubble,
           ran && styles.ran,
@@ -57,9 +62,17 @@ export function ChatBubble({
       </span>
       {(time || actions.length > 0) && (
         <span className={styles.meta}>
-          {time && <span className={styles.time}>{time}</span>}
+          {time && (
+            <span
+              {...testAttrs(testPart(target, 'time'))}
+              className={styles.time}
+            >
+              {time}
+            </span>
+          )}
           {actions.map((action) => (
             <button
+              {...testAttrs(testPart(target, action.label))}
               key={action.label}
               type="button"
               className={styles.action}

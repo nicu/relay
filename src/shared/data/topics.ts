@@ -1,7 +1,46 @@
 // The topic vocabulary: what a read depends on and what a write or sync
 // touches. Built by functions so keys never drift between main and renderers.
 
-import type { IssueListView } from './queries';
+/**
+ * The app's issue lists (shared/involvement.ts names the sets): My work
+ * (`assigned`), everything you're involved in (`involved`, which holds My
+ * work), the latest `issues.jqlSearch` results, and issues looked up in Jira
+ * from ⌘K (`issues.lookup`), kept a while.
+ */
+export type IssueListView =
+  | 'assigned'
+  | 'involved'
+  /**
+   * Issues outside the involved set where someone @mentioned the user
+   * within the keep window (shared/involvement.ts), synced with the inbox.
+   */
+  | 'mentioned'
+  | 'jql'
+  | 'searched'
+  /** Draft issues (shared/new-issue.ts): made here, held until published. */
+  | 'drafts'
+  /** Open tabs and recent issues (shared/tabs.ts): kept stored while listed. */
+  | 'tabs'
+  /**
+   * Issues of Inbox's items: kept stored while listed, whatever the
+   * involved set and the keep window let go, since Inbox never expires.
+   */
+  | 'needs-me'
+  /** Issues with changes not in Jira yet: kept stored until they're pushed. */
+  | 'outbox'
+  /**
+   * Open issues in the followed projects that nobody is assigned and no epic
+   * holds (the Triage page, docs/plans/projects.md).
+   */
+  | 'triage'
+  /** The open epics of the followed projects (the sidebar's, docs/plans/projects.md). */
+  | 'epics'
+  /**
+   * Every issue in one epic (`epic:ONE-12`), whoever it's assigned to:
+   * fetched when the epic's page reads it, kept while the epic is an open
+   * or recent tab.
+   */
+  | `epic:${string}`;
 
 export type Topic =
   | `issue:${string}`

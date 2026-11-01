@@ -77,17 +77,23 @@ const asParagraph = (block: MdBlock): AdfNode[] => {
   return blocks([block]);
 };
 
+/** A list item starts with a paragraph or a list; anything else is wrapped. */
+function itemBlocks(node: AdfNode): AdfNode[] {
+  if (node.type === 'heading') {
+    return [{ type: 'paragraph', content: node.content ?? [] }];
+  }
+  if (
+    node.type === 'blockquote' ||
+    node.type === 'rule' ||
+    node.type === 'table'
+  ) {
+    return (node.content ?? []).filter((child) => child.type === 'paragraph');
+  }
+  return [node];
+}
+
 function listItem(item: MdItem): AdfNode {
-  // A list item starts with a paragraph or a list; anything else is wrapped.
-  const content = blocks(item.blocks).flatMap((node) =>
-    node.type === 'heading'
-      ? [{ type: 'paragraph', content: node.content ?? [] }]
-      : node.type === 'blockquote' ||
-          node.type === 'rule' ||
-          node.type === 'table'
-        ? (node.content ?? []).filter((child) => child.type === 'paragraph')
-        : [node],
-  );
+  const content = blocks(item.blocks).flatMap((node) => itemBlocks(node));
   return {
     type: 'listItem',
     content: content.length ? content : [{ type: 'paragraph', content: [] }],

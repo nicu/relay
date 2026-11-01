@@ -1,3 +1,4 @@
+import type { Face } from '../../shared/data/models';
 import type { KeyboardEvent, MouseEvent, Ref } from 'react';
 import { useTokenPx } from '../hooks/useTokenPx';
 import { BoundedListLayout } from '../layouts/BoundedListLayout';
@@ -17,7 +18,7 @@ type PickerRow =
       checked: boolean;
       meta?: string;
       /** Its avatar; `empty` for nobody (Unassigned), the same size. */
-      person?: { name: string; avatarUrl?: string; empty?: boolean };
+      person?: Face & { empty?: boolean };
     };
 
 /**

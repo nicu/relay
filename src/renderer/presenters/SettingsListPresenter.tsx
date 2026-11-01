@@ -40,12 +40,21 @@ export function SettingsListPresenter({
 }) {
   return (
     <div className={styles.list}>
-      {items.length === 0 && <Text variant="detailMuted">{empty}</Text>}
+      {items.length === 0 && (
+        <Text testId="settings-list-empty" variant="detailMuted">
+          {empty}
+        </Text>
+      )}
       {items.map((item) => (
-        <div key={item.id} className={styles.item}>
-          <span className={styles.who}>
+        <div
+          data-testid="settings-list-item"
+          data-item-id={item.id}
+          key={item.id}
+          className={styles.item}
+        >
+          <span data-testid="settings-list-item-who" className={styles.who}>
             {item.name}
-            <Text variant="status" truncate>
+            <Text testId="settings-list-item-meta" variant="status" truncate>
               {item.meta}
             </Text>
           </span>
@@ -53,6 +62,10 @@ export function SettingsListPresenter({
             {item.controls}
             {item.actions.map((action) => (
               <Button
+                testId={{
+                  id: 'settings-action',
+                  'data-action-label': action.label,
+                }}
                 key={action.label}
                 size="control"
                 variant={action.danger ? 'raisedDanger' : 'raised'}
@@ -62,12 +75,20 @@ export function SettingsListPresenter({
               </Button>
             ))}
           </span>
-          {item.detail && <div className={styles.detail}>{item.detail}</div>}
+          {item.detail && (
+            <div
+              data-testid="settings-list-item-detail"
+              className={styles.detail}
+            >
+              {item.detail}
+            </div>
+          )}
         </div>
       ))}
       <span className={styles.add}>
         {adding ?? (
           <Button
+            testId="settings-list-add"
             size="control"
             variant={add.buttonRef ? 'pick' : 'raised'}
             buttonRef={add.buttonRef}

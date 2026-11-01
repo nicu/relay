@@ -28,8 +28,11 @@ export function SettingsSchedulePresenter({
       {enabled && (
         <>
           <SettingsDaysPresenter label="Days" days={days} onDay={onDay} />
-          <Text variant="detailFaint">at</Text>
+          <Text testId="settings-schedule-at" variant="detailFaint">
+            at
+          </Text>
           <InlineInput
+            testId={{ id: 'settings-schedule-time', 'data-label': label }}
             variant="time"
             label={`${label} time`}
             value={at}
@@ -37,7 +40,12 @@ export function SettingsSchedulePresenter({
           />
         </>
       )}
-      <Switch label={label} checked={enabled} onChange={onToggle} />
+      <Switch
+        testId={{ id: 'settings-schedule-enabled', 'data-label': label }}
+        label={label}
+        checked={enabled}
+        onChange={onToggle}
+      />
     </>
   );
 }

@@ -1,0 +1,137 @@
+// What a window's page id says: which kind of page it is, what its right
+// panel is like, and where a new window opens. Page ids are `needs-me`,
+// `my-work`, `issue:ONE-12`, `epic:ONE-5`, `project:PAY`…
+
+import type { Issue } from './data/models';
+import { issueKeyProject } from './issue-key';
+import { isNewIssueKey } from './new-issue';
+import { issueOfPage } from './tabs';
+import { issueTypeKind } from './workflow';
+
+/** A sidebar Epics row: that epic's page, in place, without a tab. */
+export const EPIC_PAGE = 'epic:';
+export const epicPage = (key: string) => EPIC_PAGE + key;
+
+/** A project's page (docs/plans/projects.md). */
+const PROJECT_PAGE = 'project:';
+
+const keyAfter = (prefix: string, page: string) =>
+  page.startsWith(prefix) ? page.slice(prefix.length) : null;
+
+/** What the shown page is, as the window's parts branch on it. */
+export interface PageView {
+  /** The page's id. */
+  id: string;
+  /** The issue whose tab shows. */
+  activeIssue: string | null;
+  /** The epic a sidebar row shows in place. */
+  epicKey: string | null;
+  /** The issue the page is about: its tab, or an epic in place. */
+  pageIssue: string | null;
+  projectKey: string | null;
+  /** A list whose right panel shows the open issue. */
+  issuesPage: boolean;
+  /** `pageIssue` is an epic. */
+  epicPage: boolean;
+}
+
+/** `typeOf`: a tab's stored issue type, which tells its epic pages. */
+export function pageView(
+  id: string,
+  typeOf: (key: string) => string | undefined,
+): PageView {
+  const activeIssue = issueOfPage(id);
+  const epicKey = keyAfter(EPIC_PAGE, id);
+  const projectKey = keyAfter(PROJECT_PAGE, id);
+  return {
+    id,
+    activeIssue,
+    epicKey,
+    pageIssue: activeIssue ?? epicKey,
+    projectKey,
+    issuesPage: id === 'my-work' || id === 'triage' || projectKey !== null,
+    epicPage:
+      epicKey !== null ||
+      (activeIssue !== null && issueTypeKind(typeOf(activeIssue)) === 'epic'),
+  };
+}
+
+/** Pages whose panel shows edge to edge; only placeholders sit in the inset frame. */
+const DETAIL_PAGES = new Set([
+  'needs-me',
+  'week',
+  'activity',
+  'rules',
+  'assistant',
+  'recipes',
+]);
+
+/**
+ * The right panel's frame. Every page with a panel of its own (an item, the
+ * Timesheet's issue, the Rules page's rule editor) shows it as My work's.
+ */
+export function panelVariant(page: PageView): 'detail' | 'panel' {
+  return DETAIL_PAGES.has(page.id) || page.issuesPage || page.pageIssue
+    ? 'detail'
+    : 'panel';
+}
+
+/**
+ * Which remembered width the right panel uses: an issue page's rail is
+ * narrower than a detail panel, an epic's page shows its selected issue as
+ * My work's does, and the Assistant page's context column has its own.
+ */
+export function panelWidthKind(page: PageView) {
+  if (page.pageIssue && !page.epicPage) return 'issue';
+  return page.id === 'assistant' ? 'assistant' : panelVariant(page);
+}
+
+/** The right panel can show the Assistant here (`SidePanelSwitchContainer`). */
+export const hasSwitchedPanel = (page: PageView) =>
+  !!page.pageIssue ||
+  page.id === 'needs-me' ||
+  page.issuesPage ||
+  page.id === 'rules';
+
+/** The Assistant's own pages: they close when the model goes. */
+export const isAssistantPage = (id: string) =>
+  id === 'assistant' || id === 'recipes';
+
+// The Notifications page is gone: a window left there opens Inbox. Flow is
+// now Rules.
+export const currentPage = (page: string) =>
+  page.replace(/^notifications$/, 'needs-me').replace(/^flow$/, 'rules');
+
+/** Triage keeps an issue until someone has it or an epic holds it. */
+export const untaken = (issue: Issue) =>
+  !issue.assigneeId && !issue.epic && !issue.parent;
+
+/** New issue goes in the shown issue's project; a new one's key names none. */
+export const projectOfShown = (shown: string | null | undefined) =>
+  shown && !isNewIssueKey(shown) ? issueKeyProject(shown) : undefined;
+
+export const TRIAGE_EMPTY = {
+  title: 'Nothing to pick up',
+  detail:
+    'Open issues in the projects you follow that nobody has and no epic holds show up here.',
+};
+
+/** Triage with nothing in it: there's nothing to pick up, or nothing followed. */
+export const triageEmpty = (followed: readonly string[]) =>
+  followed.length > 0
+    ? TRIAGE_EMPTY
+    : {
+        title: 'No projects followed',
+        detail:
+          'Choose the projects whose new work you want to see with ⌘K › Run Setup….',
+      };
+
+/** A project's page with nothing in it. */
+export const projectEmpty = (followed: boolean) =>
+  followed
+    ? TRIAGE_EMPTY
+    : {
+        title: 'Not followed',
+        detail:
+          'Follow this project (its sidebar row’s menu) to see its issues nobody has.',
+      };

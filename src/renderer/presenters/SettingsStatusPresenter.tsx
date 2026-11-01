@@ -10,9 +10,16 @@ export function SettingsStatusPresenter({
   text: string;
 }) {
   return (
-    <span className={styles.status} role="status">
+    <span
+      data-testid="settings-status"
+      data-tone={tone}
+      className={styles.status}
+      role="status"
+    >
       <Dot tone={tone} />
-      <Text variant="detailMuted">{text}</Text>
+      <Text testId="settings-status-text" variant="detailMuted">
+        {text}
+      </Text>
     </span>
   );
 }

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
+import { Text } from './Text';
 import styles from './Rail.module.css';
 
 /** A heading button of a rail section ("Open all", "+"). */
@@ -18,27 +20,44 @@ export interface RailAction {
  * `label` names it then.
  */
 export function RailSection({
+  testId,
   title,
   label,
   count,
   actions = [],
   children,
 }: {
+  testId?: TestId;
   title?: string;
   label?: string;
   count?: number;
   actions?: RailAction[];
   children: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('rail-section', title ?? label);
   return (
-    <section className={styles.section} aria-label={title ?? label}>
+    <section
+      {...testAttrs(target)}
+      className={styles.section}
+      aria-label={title ?? label}
+    >
       {title !== undefined && (
         <div className={styles.heading}>
-          {title}
-          {count !== undefined && <span className={styles.count}>{count}</span>}
+          <Text testId={testPart(target, 'title')} variant="sideHeading">
+            {title}
+          </Text>
+          {count !== undefined && (
+            <span
+              {...testAttrs(testPart(target, 'count'))}
+              className={styles.count}
+            >
+              {count}
+            </span>
+          )}
           <span className={styles.actions}>
             {actions.map((action) => (
               <button
+                {...testAttrs(testPart(target, action.label))}
                 key={action.label}
                 type="button"
                 className={styles.action}
@@ -63,11 +82,13 @@ export function RailSection({
 
 /** `Status   ● Changes requested`: a field's label and value. */
 export function RailField({
+  testId,
   label,
   title,
   onClick,
   children,
 }: {
+  testId?: TestId;
   label: string;
   /** The value's tooltip when it is a button ("Change status"). */
   title?: string;
@@ -75,11 +96,18 @@ export function RailField({
   onClick?: () => void;
   children: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('rail-field', label);
   return (
-    <div className={styles.field}>
-      <span className={styles.fieldLabel}>{label}</span>
+    <div {...testAttrs(target)} className={styles.field}>
+      <span
+        {...testAttrs(testPart(target, 'label'))}
+        className={styles.fieldLabel}
+      >
+        {label}
+      </span>
       {onClick ? (
         <button
+          {...testAttrs(testPart(target, 'value'))}
           type="button"
           className={`${styles.fieldValue} ${styles.fieldButton}`}
           title={title}
@@ -88,7 +116,12 @@ export function RailField({
           {children}
         </button>
       ) : (
-        <span className={styles.fieldValue}>{children}</span>
+        <span
+          {...testAttrs(testPart(target, 'value'))}
+          className={styles.fieldValue}
+        >
+          {children}
+        </span>
       )}
     </div>
   );
@@ -101,6 +134,7 @@ export function RailField({
  * `focused` draws the list's cursor.
  */
 export function RailItem({
+  testId,
   lead,
   prefix,
   prefixLead,
@@ -113,6 +147,7 @@ export function RailItem({
   interactive,
   focused,
 }: {
+  testId?: TestId;
   lead?: ReactNode;
   /** Before the label, quiet and mono (an issue key). */
   prefix?: string;
@@ -130,6 +165,7 @@ export function RailItem({
   /** Its list's keyboard cursor is on it. */
   focused?: boolean;
 }) {
+  const target = testId ?? 'rail-item';
   const className = [
     styles.item,
     interactive && styles.interactive,
@@ -138,20 +174,29 @@ export function RailItem({
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={className} title={title}>
+    <div {...testAttrs(target)} className={className} title={title}>
       {lead && <span className={styles.lead}>{lead}</span>}
       {prefix && (
         <span className={styles.prefix}>
           {prefixLead}
-          <span className={`${styles.meta} ${styles.mono}`}>{prefix}</span>
+          <span
+            {...testAttrs(testPart(target, 'prefix'))}
+            className={`${styles.meta} ${styles.mono}`}
+          >
+            {prefix}
+          </span>
         </span>
       )}
-      <span className={mono ? `${styles.label} ${styles.mono}` : styles.label}>
+      <span
+        {...testAttrs(testPart(target, 'label'))}
+        className={mono ? `${styles.label} ${styles.mono}` : styles.label}
+      >
         {label}
       </span>
       {pill}
       {meta && (
         <span
+          {...testAttrs(testPart(target, 'meta'))}
           className={metaMono ? `${styles.meta} ${styles.mono}` : styles.meta}
         >
           {meta}
@@ -166,23 +211,51 @@ export function RailItem({
  * A group's name in a section's list (Related's `Blocked by 2`): a row of
  * the virtual list, quiet, sitting on the rows under it.
  */
-export function RailGroup({ title, count }: { title: string; count: number }) {
+export function RailGroup({
+  testId,
+  title,
+  count,
+}: {
+  testId?: TestId;
+  title: string;
+  count: number;
+}) {
+  const target = testId ?? deriveTestId('rail-group', title);
   return (
-    <div className={styles.group}>
+    <div {...testAttrs(target)} className={styles.group}>
       {title}
-      <span className={styles.count}>{count}</span>
+      <span {...testAttrs(testPart(target, 'count'))} className={styles.count}>
+        {count}
+      </span>
     </div>
   );
 }
 
-export function RailHint({ children }: { children: ReactNode }) {
-  return <p className={styles.hint}>{children}</p>;
+export function RailHint({
+  testId,
+  children,
+}: {
+  testId?: TestId;
+  children: ReactNode;
+}) {
+  return (
+    <p {...testAttrs(testId, 'rail-hint')} className={styles.hint}>
+      {children}
+    </p>
+  );
 }
 
 /** A release's diamond: filled once every issue in it is done. */
-export function ReleaseMark({ done }: { done: boolean }) {
+export function ReleaseMark({
+  testId,
+  done,
+}: {
+  testId?: TestId;
+  done: boolean;
+}) {
   return (
     <span
+      {...testAttrs(testId, 'release-mark')}
       className={done ? `${styles.release} ${styles.released}` : styles.release}
       role="img"
       aria-label={done ? 'All done' : 'In progress'}
@@ -198,16 +271,19 @@ export function ReleaseMark({ done }: { done: boolean }) {
  * round mark (a board card's Blocked).
  */
 export function StatePill({
+  testId,
   tone,
   icon,
   children,
 }: {
+  testId?: TestId;
   tone: 'ok' | 'sel' | 'rev' | 'bad' | 'muted';
   icon?: IconName;
   children?: ReactNode;
 }) {
   return (
     <span
+      {...testAttrs(testId, 'state-pill')}
       className={`${styles.pill} ${styles[`pill_${tone}`]} ${children === undefined ? styles.pillIcon : ''}`}
     >
       {icon && <Icon name={icon} size="xs" />}

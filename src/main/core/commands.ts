@@ -41,7 +41,8 @@ export class CommandBus {
   ): Promise<CommandResult<K> | undefined> {
     if (COMMANDS[id].host === 'window') {
       const target = from ?? BrowserWindow.getFocusedWindow();
-      target?.webContents.send(BUS_IPC.dispatch, id, params);
+      if (target) target.webContents.send(BUS_IPC.dispatch, id, params);
+      else console.warn(`${id} needs a window, and none is open.`);
       return undefined;
     }
     const handler = this.handlers.get(id) as Handler<K> | undefined;

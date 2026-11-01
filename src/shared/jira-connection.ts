@@ -1,10 +1,8 @@
+import type { Person } from './data/models';
 // State of the app's connection to Jira, as every window sees it.
 // Held in main (store `jira.connection`), changed only by `jira.*` commands.
 
-export interface JiraAccount {
-  id: string;
-  name: string;
-  avatarUrl?: string;
+export interface JiraAccount extends Person {
   /** When Atlassian shares it: the commit email's first guess (docs/plans/setup.md). */
   email?: string;
 }
@@ -42,8 +40,6 @@ export type JiraConnection =
       /** How it signed in: the browser (OAuth) or an API token. */
       via: 'oauth' | 'token';
     };
-
-export type JiraConnectionStatus = JiraConnection['status'];
 
 /** Where users create a personal Atlassian API token. */
 export const ATLASSIAN_API_TOKEN_URL =

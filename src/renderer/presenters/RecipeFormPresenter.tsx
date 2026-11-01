@@ -81,6 +81,7 @@ export function RecipeFormPresenter<
   return (
     <>
       <InlineInput
+        testId="recipe-form-name"
         variant="title"
         label="Recipe name"
         inputRef={nameRef}
@@ -94,6 +95,7 @@ export function RecipeFormPresenter<
       <RuleEditorSectionPresenter title="Icon">
         <span className={styles.icons}>
           <Segmented
+            testId="recipe-form-icon"
             label="Icon"
             options={icons}
             value={icon}
@@ -104,6 +106,7 @@ export function RecipeFormPresenter<
       <RuleEditorSectionPresenter title="Runs on">
         <span className={styles.start}>
           <Segmented
+            testId="recipe-form-scope"
             label="Runs on"
             options={scopes}
             value={scope}
@@ -113,6 +116,7 @@ export function RecipeFormPresenter<
       </RuleEditorSectionPresenter>
       <RuleEditorSectionPresenter title="Instructions">
         <TextField
+          testId="recipe-form-prompt"
           label="What the Assistant is asked to do (Markdown)"
           value={prompt}
           placeholder="Write release notes for this issue, in plain words…"
@@ -125,6 +129,7 @@ export function RecipeFormPresenter<
         <span className={styles.reads}>
           {reads.map((read) => (
             <Checkbox
+              testId={{ id: 'recipe-form-read', 'data-read': read.value }}
               key={read.value}
               checked={read.checked}
               onChange={() => onReadToggle(read.value)}
@@ -137,13 +142,14 @@ export function RecipeFormPresenter<
           <>
             <span className={styles.start}>
               <Checkbox
+                testId="recipe-form-needs-code"
                 checked={needsCode.checked}
                 onChange={needsCode.onChange}
               >
                 Needs code
               </Checkbox>
             </span>
-            <Text variant="detailMuted">
+            <Text testId="recipe-form-needs-code-note" variant="detailMuted">
               Only offered as a quick action while a repository is linked.
             </Text>
           </>
@@ -152,6 +158,7 @@ export function RecipeFormPresenter<
       <RuleEditorSectionPresenter title="Result">
         <span className={styles.start}>
           <Button
+            testId="recipe-form-target"
             variant="pick"
             size="control"
             expanded={targetOpen}
@@ -161,7 +168,11 @@ export function RecipeFormPresenter<
             {target}
           </Button>
         </span>
-        {targetNote && <Text variant="detailMuted">{targetNote}</Text>}
+        {targetNote && (
+          <Text testId="recipe-form-target-note" variant="detailMuted">
+            {targetNote}
+          </Text>
+        )}
       </RuleEditorSectionPresenter>
     </>
   );

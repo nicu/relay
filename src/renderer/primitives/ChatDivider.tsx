@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AccentText } from './AccentText';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './ChatDivider.module.css';
 
 /**
@@ -12,19 +13,23 @@ import styles from './ChatDivider.module.css';
  * `tone="bad"`: an error, in red (`Retry`).
  */
 export function ChatDivider({
+  testId,
   icon,
   tone,
   action,
   children,
 }: {
+  testId?: TestId;
   icon?: IconName;
   /** `ok`: done (its icon green); `bad`: an error, all red. */
   tone?: 'ok' | 'bad';
   action?: { label: string; onClick: () => void };
   children: ReactNode;
 }) {
+  const target = testId ?? 'chat-divider';
   return (
     <div
+      {...testAttrs(target)}
       className={tone ? `${styles.divider} ${styles[tone]}` : styles.divider}
       role="separator"
     >
@@ -34,9 +39,15 @@ export function ChatDivider({
             <Icon name={icon} size="sm" />
           </span>
         )}
-        <span className={styles.text}>{children}</span>
+        <span {...testAttrs(testPart(target, 'text'))} className={styles.text}>
+          {children}
+        </span>
         {action && (
-          <AccentText medium onClick={action.onClick}>
+          <AccentText
+            testId={testPart(target, 'action')}
+            medium
+            onClick={action.onClick}
+          >
             {action.label}
           </AccentText>
         )}

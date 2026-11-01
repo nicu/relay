@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { SourceTone } from '../../shared/activity';
 import { Text } from './Text';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './HeatRow.module.css';
 
 export interface HeatCell {
@@ -29,12 +30,14 @@ export interface HeatCell {
  * which comes late and small); the busiest is ringed.
  */
 export function HeatRow({
+  testId,
   cells,
   tone,
   square,
   strip,
   onPick,
 }: {
+  testId?: TestId;
   cells: readonly HeatCell[];
   tone: SourceTone;
   square?: boolean;
@@ -42,6 +45,7 @@ export function HeatRow({
   onPick?: (index: number) => void;
 }) {
   const [hovered, setHovered] = useState<number>();
+  const target = testId ?? 'heat-row';
   const tip = (cell: HeatCell, index: number) => {
     if (hovered !== index || strip) return null;
     const [title, ...rest] = cell.label.split(' · ');
@@ -70,12 +74,15 @@ export function HeatRow({
   });
   return (
     <div
+      {...testAttrs(target)}
       className={`${styles.row} ${styles[tone]} ${square ? styles.square : ''} ${strip ? styles.strip : ''}`}
       style={{ ['--heat-cols' as string]: cells.length }}
     >
       {cells.map((cell, index) =>
         (cell.pickable ?? cell.level > 0) && onPick ? (
           <button
+            {...testAttrs(testPart(target, 'cell'))}
+            data-cell={index}
             key={index}
             type="button"
             tabIndex={-1}
@@ -89,6 +96,8 @@ export function HeatRow({
           </button>
         ) : (
           <span
+            {...testAttrs(testPart(target, 'cell'))}
+            data-cell={index}
             key={index}
             className={classes(cell, false)}
             aria-label={cell.level > 0 ? cell.label : undefined}
@@ -107,15 +116,18 @@ export function HeatRow({
  * others empty (hours every other column, days every few).
  */
 export function HeatAxis({
+  testId,
   labels,
   strip,
 }: {
+  testId?: TestId;
   labels: readonly (string | null)[];
   /** Under a `strip` row. */
   strip?: boolean;
 }) {
   return (
     <div
+      {...testAttrs(testId, 'heat-axis')}
       className={`${styles.axis} ${strip ? styles.strip : ''}`}
       style={{ ['--heat-cols' as string]: labels.length }}
       aria-hidden="true"

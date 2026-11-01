@@ -7,12 +7,12 @@ import {
 } from '../../shared/worklog-form';
 import type { CommandParams } from '../../shared/commands';
 import { useIssueDetails } from '../data/useIssueDetails';
-import { useMutation } from '../data/useMutation';
 import { runCommand } from '../hooks/useCommands';
 import {
   MoveIssuePresenter,
   type MoveFieldView,
 } from '../presenters/MoveIssuePresenter';
+import { moveFieldInput } from '../view/moveFieldShape';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 
 /** A move the dialog makes (`issue.moveWithFields`). */
@@ -42,8 +42,6 @@ export function MoveIssueContainer({
 }) {
   const { key, statusId } = request;
   const details = useIssueDetails(key);
-  const transition = useMutation('issueTransition');
-  const logWork = useMutation('worklogAdd');
   const [target, setTarget] = useState<MoveTarget | null>(() =>
     request.prepared
       ? { name: request.prepared.to.name, asks: request.prepared.asks }
@@ -136,16 +134,14 @@ export function MoveIssueContainer({
       time = read;
     }
     onClose();
-    const move = () =>
-      transition.run({
-        key,
-        statusId,
-        ...(fields.length ? { fields } : {}),
-        ...(time && withMove ? { worklog: time } : {}),
-      });
-    // An issue's changes reach Jira in order: the time, then the move.
-    if (time && !withMove) void logWork.run({ key, ...time }).then(move);
-    else void move();
+    void runCommand('issue.move', {
+      key,
+      statusId,
+      fields,
+      ...(time && withMove ? { worklog: time } : {}),
+      ...(time && !withMove ? { logFirst: time } : {}),
+      checked: true,
+    });
   };
 
   const fieldViews: MoveFieldView[] = fillable.map((field) => {
@@ -153,6 +149,8 @@ export function MoveIssueContainer({
       const many = field.kind === 'options';
       const picked = values[field.id];
       const ids = Array.isArray(picked) ? picked : picked ? [picked] : [];
+      const toggled = (id: string) =>
+        ids.includes(id) ? ids.filter((was) => was !== id) : [...ids, id];
       const names = (field.options ?? [])
         .filter((option) => ids.includes(option.id))
         .map((option) => option.name);
@@ -169,16 +167,7 @@ export function MoveIssueContainer({
             value={ids[0] ?? ''}
             shown={names.length ? names.join(', ') : `Pick ${field.name}`}
             isChecked={(id) => ids.includes(id)}
-            onSelect={(id) =>
-              set(
-                field.id,
-                many
-                  ? ids.includes(id)
-                    ? ids.filter((was) => was !== id)
-                    : [...ids, id]
-                  : id,
-              )
-            }
+            onSelect={(id) => set(field.id, many ? toggled(id) : id)}
           />
         ),
       };
@@ -186,14 +175,7 @@ export function MoveIssueContainer({
     return {
       id: field.id,
       name: field.name,
-      input:
-        field.kind === 'paragraph' || field.kind === 'comment'
-          ? 'paragraph'
-          : field.kind === 'date'
-            ? 'date'
-            : field.kind === 'number'
-              ? 'number'
-              : 'text',
+      input: moveFieldInput(field.kind),
       value: textOf(field.id),
     };
   });

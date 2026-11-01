@@ -1,12 +1,12 @@
-import { shownKey } from '../../shared/new-issue';
-import type { Issue } from '../../shared/data/models';
-import { plural } from '../../shared/format';
+import type { EpicTone } from '../../shared/workflow';
 import {
-  issueTypeKind,
-  statusKind,
-  type EpicTone,
-} from '../../shared/workflow';
-import { IssueTypeIcon, SideRow, type SideRowDrag } from '../primitives';
+  IssueTypeIcon,
+  SideRow,
+  type IconName,
+  type SideRowDrag,
+} from '../primitives';
+import type { SidebarIssueView } from '../view/issueShape';
+import type { SidebarRowView } from '../view/sidebarShape';
 import type { EpicNavItem } from './EpicNavPresenter';
 import type { NavListItem } from './NavListPresenter';
 
@@ -30,6 +30,7 @@ export type SidebarRow =
       kind: 'heading';
       id: SidebarSection;
       label: string;
+      icon?: IconName;
       count?: number;
       action?: { label: string; onClick: () => void };
     }
@@ -40,15 +41,14 @@ export type SidebarRow =
 
 interface SidebarRowPresenterProps {
   row: SidebarRow;
+  /** Its words and counts. */
+  view: SidebarRowView;
   selected: boolean;
   focused: boolean;
-  expanded: boolean;
   /** The collapsed rail: icons only. */
   compact: boolean;
-  showCounts: boolean;
   /** An issue row's stored issue (absent until synced). */
-  issue?: Issue;
-  closeLabel: string;
+  issue?: SidebarIssueView;
   onCloseTab: (key: string) => void;
   /** A tab group's × on hover: closes its tabs. */
   onCloseGroup: (id: string) => void;
@@ -62,13 +62,11 @@ interface SidebarRowPresenterProps {
  */
 export function SidebarRowPresenter({
   row,
+  view,
   selected,
   focused,
-  expanded,
   compact,
-  showCounts,
   issue,
-  closeLabel,
   onCloseTab,
   onCloseGroup,
   drag,
@@ -78,11 +76,10 @@ export function SidebarRowPresenter({
     case 'nav':
       return (
         <SideRow
+          testId={{ id: 'sidebar-nav', 'data-nav-id': row.item.id }}
           kind="nav"
           icon={row.item.icon}
-          label={row.item.label}
-          badge={showCounts ? row.item.badge : undefined}
-          trailing={showCounts ? row.item.trailing : undefined}
+          {...view}
           active={selected}
           focused={focused}
           compact={compact}
@@ -91,12 +88,11 @@ export function SidebarRowPresenter({
     case 'heading':
       return (
         <SideRow
+          testId={{ id: 'sidebar-heading', 'data-section': row.id }}
           kind="heading"
-          icon={row.id === 'pinned' ? 'star' : undefined}
-          label={row.label}
-          trailing={row.count}
+          icon={row.icon}
+          {...view}
           action={row.action}
-          expanded={expanded}
           focused={focused}
           compact={compact}
           drag={drag}
@@ -106,16 +102,13 @@ export function SidebarRowPresenter({
     case 'group':
       return (
         <SideRow
+          testId={{ id: 'sidebar-group', 'data-group-id': row.id }}
           kind="group"
           swatch={row.tone}
-          label={row.name}
-          tooltip={`${row.name} · ${plural(row.count, 'tab')}`}
-          trailing={expanded ? undefined : String(row.count)}
-          expanded={expanded}
+          {...view}
           focused={focused}
           compact={compact}
           anchor={row.id}
-          closeLabel={`Close ${row.name}`}
           onClose={() => onCloseGroup(row.id)}
           drag={drag}
           dropHint={dropHint}
@@ -124,28 +117,20 @@ export function SidebarRowPresenter({
     case 'issue':
       return (
         <SideRow
+          testId="sidebar-issue"
           kind="issue"
-          status={issue ? statusKind(issue.status) : undefined}
+          status={issue?.status}
           issueKey={row.key}
           keyLead={
             issue?.type && (
-              <IssueTypeIcon
-                kind={issueTypeKind(issue.type)}
-                label={issue.type}
-              />
+              <IssueTypeIcon kind={issue.typeKind} label={issue.type} />
             )
           }
-          label={issue?.summary ?? row.key}
-          tooltip={
-            issue
-              ? `${shownKey(row.key)} · ${issue.summary} · ${issue.status.name}`
-              : shownKey(row.key)
-          }
+          {...view}
           nested={row.nested}
           active={selected}
           focused={focused}
           compact={compact}
-          closeLabel={closeLabel}
           onClose={() => onCloseTab(row.key)}
           drag={drag}
           dropHint={dropHint}
@@ -154,17 +139,10 @@ export function SidebarRowPresenter({
     case 'project':
       return (
         <SideRow
+          testId={{ id: 'sidebar-project', 'data-project-key': row.key }}
           kind="group"
           icon="board"
-          label={row.name}
-          tooltip={`${row.name} · ${row.key}`}
-          trailing={
-            expanded || !showCounts || row.count === 0
-              ? undefined
-              : String(row.count)
-          }
-          // No epics: nothing to fold.
-          expanded={row.count > 0 ? expanded : undefined}
+          {...view}
           active={selected}
           focused={focused}
           compact={compact}
@@ -173,17 +151,11 @@ export function SidebarRowPresenter({
     case 'epic':
       return (
         <SideRow
+          testId={{ id: 'sidebar-epic', 'data-epic-id': row.item.id }}
           kind="nav"
           nested={row.nested}
           swatch={row.item.tone}
-          label={row.item.name}
-          tooltip={row.item.name}
-          // Your open issues in it; none (a project's other epics): no count.
-          trailing={
-            showCounts && row.item.count > 0
-              ? String(row.item.count)
-              : undefined
-          }
+          {...view}
           active={selected}
           focused={focused}
           compact={compact}

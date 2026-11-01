@@ -41,12 +41,8 @@ export function useTabCommands({
     const keys = tabs.tabs.map((tab) => tab.key);
     if (keys.length === 0) return;
     const index = activeIssue ? keys.indexOf(activeIssue) : -1;
-    const next =
-      index < 0
-        ? step === 1
-          ? 0
-          : keys.length - 1
-        : (index + step + keys.length) % keys.length;
+    const edge = step === 1 ? 0 : keys.length - 1;
+    const next = index < 0 ? edge : (index + step + keys.length) % keys.length;
     navigation.go(issuePage(keys[next]));
   };
   useCommandHandler('tabs.next', () => stepTab(1));

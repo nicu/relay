@@ -1,35 +1,10 @@
 import { useState } from 'react';
-import {
-  DAY_MS,
-  isoDate,
-  normalizeDaysOff,
-  parseIsoDate,
-  type DayOff,
-} from '../../shared/calendar';
-import { formatDay, plural } from '../../shared/format';
-import { runCommand } from '../hooks/useCommands';
+import { dayOffLength, isoDate, type DayOff } from '../../shared/calendar';
+import { formatDayOff, plural } from '../../shared/format';
+import { setDaysOff } from '../hooks/settingsCommands';
 import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 import { SettingsListPresenter } from '../presenters/SettingsListPresenter';
 import { SettingsTimeRangePresenter } from '../presenters/SettingsTimeRangePresenter';
-
-const save = (daysOff: DayOff[]) =>
-  runCommand('settings.set', {
-    key: 'daysOff',
-    value: normalizeDaysOff(daysOff),
-  });
-
-/** `Mon, 22 Dec 2025`, or `Mon, 22 Dec 2025 – Fri, 2 Jan 2026`. */
-const rangeText = (off: DayOff) =>
-  off.start === off.end
-    ? formatDay(parseIsoDate(off.start), { year: true })
-    : `${formatDay(parseIsoDate(off.start), { year: true })} – ${formatDay(parseIsoDate(off.end), { year: true })}`;
-
-/** Calendar days in a range, both ends counted. */
-const length = (off: DayOff) =>
-  Math.round(
-    (parseIsoDate(off.end).getTime() - parseIsoDate(off.start).getTime()) /
-      DAY_MS,
-  ) + 1;
 
 /**
  * Days off (preference `daysOff`): one row per day or range with Remove;
@@ -48,7 +23,7 @@ export function SettingsDaysOffContainer({
 
   const add = () => {
     if (!draft?.start) return;
-    void save([
+    void setDaysOff([
       ...daysOff,
       { start: draft.start, end: draft.end || draft.start },
     ]);
@@ -60,15 +35,16 @@ export function SettingsDaysOffContainer({
       empty="No days off yet."
       items={daysOff.map((off) => ({
         id: `${off.start}/${off.end}`,
-        name: rangeText(off),
-        meta: [plural(length(off), 'day'), off.end < today ? 'past' : '']
+        name: formatDayOff(off),
+        meta: [plural(dayOffLength(off), 'day'), off.end < today ? 'past' : '']
           .filter(Boolean)
           .join(' · '),
         actions: [
           {
             label: 'Remove',
             danger: true,
-            onClick: () => void save(daysOff.filter((other) => other !== off)),
+            onClick: () =>
+              void setDaysOff(daysOff.filter((other) => other !== off)),
           },
         ],
       }))}

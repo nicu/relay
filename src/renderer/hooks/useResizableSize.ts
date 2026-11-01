@@ -76,17 +76,12 @@ export function useResizableSize<Fallback extends number | null>({
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? KEY_STEP * 4 : KEY_STEP;
-    const next =
-      event.key === less
-        ? current() - step * sign
-        : event.key === more
-          ? current() + step * sign
-          : event.key === 'Home'
-            ? min
-            : event.key === 'End'
-              ? max
-              : undefined;
-    if (next === undefined) return;
+    let next: number;
+    if (event.key === less) next = current() - step * sign;
+    else if (event.key === more) next = current() + step * sign;
+    else if (event.key === 'Home') next = min;
+    else if (event.key === 'End') next = max;
+    else return;
     event.preventDefault();
     setStored(clamp(next));
   };

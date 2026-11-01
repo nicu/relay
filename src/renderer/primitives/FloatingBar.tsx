@@ -1,28 +1,47 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './FloatingBar.module.css';
 
 /** A floating strip of actions on the pop surface (the bulk toolbar). */
 export function FloatingBar({
+  testId,
   label,
   children,
 }: {
+  testId?: TestId;
   label: string;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.bar} role="toolbar" aria-label={label}>
+    <div
+      {...testAttrs(testId, 'floating-bar', label)}
+      className={styles.bar}
+      role="toolbar"
+      aria-label={label}
+    >
       {children}
     </div>
   );
 }
 
 /** What the bar is about (`3 selected`). */
-export function FloatingBarLabel({ children }: { children: ReactNode }) {
-  return <span className={styles.label}>{children}</span>;
+export function FloatingBarLabel({
+  testId,
+  children,
+}: {
+  testId?: TestId;
+  children: ReactNode;
+}) {
+  return (
+    <span {...testAttrs(testId, 'floating-bar-label')} className={styles.label}>
+      {children}
+    </span>
+  );
 }
 
 export function FloatingBarButton({
+  testId,
   label,
   icon,
   shortcut,
@@ -30,6 +49,7 @@ export function FloatingBarButton({
   disabled,
   onClick,
 }: {
+  testId?: TestId;
   label: string;
   /** A 14px leading icon in the muted tone. */
   icon?: IconName;
@@ -41,6 +61,7 @@ export function FloatingBarButton({
 }) {
   return (
     <button
+      {...testAttrs(testId, 'button', label)}
       type="button"
       disabled={disabled}
       className={pressed ? `${styles.button} ${styles.on}` : styles.button}

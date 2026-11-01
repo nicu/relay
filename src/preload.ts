@@ -47,7 +47,8 @@ const bridge: AppBridge = {
       subscribe<[StoreId, unknown]>(BUS_IPC.storeChanged, listener),
   },
   data: {
-    read: (query, params) => ipcRenderer.invoke(DATA_IPC.read, query, params),
+    read: (query, params, options) =>
+      ipcRenderer.invoke(DATA_IPC.read, query, params, options),
     mutate: (mutation, params, options) =>
       ipcRenderer.invoke(DATA_IPC.mutate, mutation, params, options),
     refresh: (topic) => ipcRenderer.invoke(DATA_IPC.refresh, topic),

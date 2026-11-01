@@ -352,7 +352,7 @@ export function runRules(input: EngineInput): {
             apply({ kind: 'ask', ask });
             out(
               'asks_first',
-              'Waits for you in Inbox; Jira changes aren’t made by the app yet',
+              'Waits for you in Inbox; approving makes the change',
             );
           }
       }

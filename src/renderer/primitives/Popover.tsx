@@ -1,8 +1,10 @@
 import type { ReactNode, Ref } from 'react';
 import { Floating, type FloatingAnchor } from './Floating';
+import { deriveTestId, type TestId } from './testId';
 import styles from './Popover.module.css';
 
 interface PopoverProps {
+  testId?: TestId;
   label: string;
   /**
    * Where it floats, in the window's top layer (`Floating`): under an
@@ -30,6 +32,7 @@ const stay = () => undefined;
 
 /** Floating panel on the pop surface, with a soft shadow and hairline. */
 export function Popover({
+  testId,
   label,
   anchor,
   onDismiss = stay,
@@ -42,6 +45,7 @@ export function Popover({
 }: PopoverProps) {
   return (
     <Floating
+      testId={testId ?? deriveTestId('popover', label)}
       anchor={anchor}
       label={label}
       panelRef={popoverRef}

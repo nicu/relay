@@ -1,0 +1,213 @@
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
+import {
+  firstEnabled,
+  isMenuItem,
+  lastEnabled,
+  litRow,
+  menuEmptyText,
+  menuKeyStep,
+  menuRowViews,
+  type MenuItem,
+  type MenuLevel,
+} from '../view/menuRows';
+import type { MenuEntry } from './useContextMenu';
+import { useMenuHover } from './useMenuHover';
+import { useMenuSearch } from './useMenuSearch';
+import { usePlatform } from './usePlatform';
+
+export interface MenuLevelProps {
+  level: MenuLevel;
+  /** The level with the keys (the last opened). */
+  top: boolean;
+  /** Its row whose submenu is open. */
+  open?: MenuItem;
+  load: (item: MenuItem) => Promise<MenuEntry[]>;
+  onOpenSub: (item: MenuItem, row: Element, lit?: boolean) => void;
+  onCloseSubs: () => void;
+  onBack?: () => void;
+  onRun: (run: () => void) => void;
+  onDismiss: () => void;
+}
+
+/**
+ * One level of a menu: what's typed, the row lit, focus and scrolling, and
+ * its keys and pointer. Typing filters it: a field appears, and rows come
+ * from it and its submenus (`Status › Todo`), or from `find` when it has one.
+ */
+export function useMenuLevel({
+  level,
+  top,
+  open,
+  load,
+  onOpenSub,
+  onCloseSubs,
+  onBack,
+  onRun,
+  onDismiss,
+}: MenuLevelProps) {
+  const { platform } = usePlatform();
+  const listId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState('');
+  // A value (a label) keeps its case; a search doesn't care.
+  const needle = level.value ? query.trim() : query.trim().toLowerCase();
+  const searching = level.search !== undefined || query !== '';
+  const { rows, busy } = useMenuSearch(level, needle, load);
+  const first = firstEnabled(rows);
+  // Nothing lit until ↓ / ↑ or the pointer picks a row (a submenu opened
+  // from the keyboard starts on its first).
+  const [active, setActive] = useState(level.lit ? first : -1);
+  const at = litRow(rows, active);
+  const rowId = (index: number) => `${listId}-${index}`;
+
+  // The top level has the keys: its field when it has one, else its list.
+  useLayoutEffect(() => {
+    if (top && !searching) listRef.current?.focus({ preventScroll: true });
+  }, [top, searching]);
+
+  // The lit row in view, clear of the fades; the first or last row takes
+  // the list to its end (its heading, no fade left). A row the pointer
+  // lights stays where it is: the menu never scrolls under the pointer.
+  const lastRow = lastEnabled(rows);
+  const byPointer = useRef(false);
+  useEffect(() => {
+    const list = listRef.current;
+    if (byPointer.current) {
+      byPointer.current = false;
+      return;
+    }
+    if (at < 0 || !list) return;
+    if (at === first) list.scrollTop = 0;
+    else if (at === lastRow) list.scrollTop = list.scrollHeight;
+    else
+      document.getElementById(rowId(at))?.scrollIntoView({ block: 'nearest' });
+  }, [at, first, lastRow]);
+
+  // A row's submenu opens as soon as the pointer is on it, and another row
+  // swaps or closes the open one (`useMenuHover` says when).
+  const whenResting = useMenuHover(!!open);
+  const onRest = (index: number) =>
+    whenResting(() => {
+      const entry = rows[index]?.entry;
+      if (
+        entry &&
+        isMenuItem(entry) &&
+        entry.submenu &&
+        entry.enabled !== false
+      ) {
+        const row = document.getElementById(rowId(index));
+        if (row) onOpenSub(entry, row);
+      } else onCloseSubs();
+    });
+
+  // `lit`: from the keyboard, so the submenu starts on its first row.
+  const choose = (index: number, lit = false) => {
+    const entry = rows[index]?.entry;
+    if (!entry || !isMenuItem(entry) || entry.enabled === false) return;
+    if (entry.submenu) {
+      const row = document.getElementById(rowId(index));
+      if (row) onOpenSub(entry, row, lit);
+      return;
+    }
+    onRun(entry.run);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    const step = menuKeyStep(event, {
+      rows,
+      at,
+      query,
+      searching,
+      stale: !!level.value && busy,
+      caretAtEnd:
+        (event.target as HTMLInputElement).selectionStart === query.length,
+      nested: !!onBack,
+    });
+    if (!step) return;
+    event.preventDefault();
+    event.stopPropagation();
+    switch (step.kind) {
+      case 'light':
+        setActive(step.index);
+        break;
+      case 'choose':
+        choose(at, true);
+        break;
+      case 'back':
+        onBack?.();
+        break;
+      case 'clearSearch':
+        setQuery('');
+        break;
+      case 'dismiss':
+        onDismiss();
+        break;
+      case 'closeAll':
+        onRun(() => undefined);
+        break;
+      case 'startSearch':
+        // The field appears with what's typed.
+        onCloseSubs();
+        setQuery(step.key);
+        setActive(0);
+        break;
+    }
+  };
+
+  const onRowPointerMove = (index: number) => {
+    const entry = rows[index]?.entry;
+    if (!entry || !isMenuItem(entry) || entry.enabled === false) return;
+    // The row the menu opened on (already lit) still opens its submenu once
+    // the pointer is on it.
+    if (index !== at) {
+      byPointer.current = true;
+      setActive(index);
+      onRest(index);
+    } else if (entry.submenu && entry !== open) {
+      onRest(index);
+    }
+  };
+
+  return {
+    anchor: level.anchor,
+    label: level.label,
+    search: searching
+      ? {
+          value: query,
+          placeholder: level.search ?? 'Search…',
+          busy,
+          onChange: (value: string) => {
+            setQuery(value);
+            setActive(0);
+          },
+        }
+      : undefined,
+    listId,
+    activeId: at >= 0 ? rowId(at) : undefined,
+    listRef,
+    onKeyDown,
+    onDismiss,
+    banner: needle ? undefined : level.banner,
+    wide: !!level.banner || !!level.wide,
+    empty: rows.length === 0 ? menuEmptyText(needle, busy) : undefined,
+    rows: menuRowViews({
+      rows,
+      entries: level.entries,
+      at,
+      open,
+      needle,
+      value: level.value,
+      rowId,
+      platform,
+    }),
+    onRowPointerMove,
+    onRowSelect: (index: number) => choose(index),
+  };
+}

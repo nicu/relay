@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './SourceLine.module.css';
 
 /**
@@ -7,22 +8,28 @@ import styles from './SourceLine.module.css';
  * commit and 2 comments · Show`. `onShow` unfolds the detail (`shown`).
  */
 export function SourceLine({
+  testId,
   icon = 'commit',
   shown,
   onShow,
   children,
 }: {
+  testId?: TestId;
   icon?: IconName;
   shown?: boolean;
   onShow?: () => void;
   children: ReactNode;
 }) {
+  const target = testId ?? 'source-line';
   return (
-    <span className={styles.line}>
+    <span {...testAttrs(target)} className={styles.line}>
       <Icon name={icon} size="xs" />
-      <span className={styles.text}>{children}</span>
+      <span {...testAttrs(testPart(target, 'text'))} className={styles.text}>
+        {children}
+      </span>
       {onShow && (
         <button
+          {...testAttrs(testPart(target, 'show'))}
           type="button"
           className={styles.show}
           aria-expanded={!!shown}
@@ -48,18 +55,29 @@ export function SourceCode({ children }: { children: ReactNode }) {
  * text face.
  */
 export function SourceRow({
+  testId,
   items,
   plain,
 }: {
+  testId?: TestId;
   items: { icon: IconName; text: string }[];
   plain?: boolean;
 }) {
+  const target = testId ?? 'source-row';
   return (
-    <span className={plain ? `${styles.row} ${styles.plain}` : styles.row}>
+    <span
+      {...testAttrs(target)}
+      className={plain ? `${styles.row} ${styles.plain}` : styles.row}
+    >
       {items.map((item) => (
         <span key={item.text} className={styles.item}>
           <Icon name={item.icon} size="xs" />
-          <span className={styles.itemText}>{item.text}</span>
+          <span
+            {...testAttrs(testPart(target, 'item'))}
+            className={styles.itemText}
+          >
+            {item.text}
+          </span>
         </span>
       ))}
     </span>

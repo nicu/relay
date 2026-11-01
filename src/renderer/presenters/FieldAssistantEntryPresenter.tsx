@@ -40,6 +40,7 @@ export function FieldAssistantEntryPresenter({
   const what = `suggested ${fieldName}`;
   return (
     <EventBlock
+      testId={{ id: 'field-assistant-entry', 'data-field': fieldName }}
       unread={false}
       focused={focused}
       separated={separated}
@@ -47,15 +48,25 @@ export function FieldAssistantEntryPresenter({
       label={`Assistant ${what}${waiting ? ', waiting for you' : ''}, ${time}`}
       onContextMenu={onContextMenu}
       action={
-        <MenuButton label="Event options" expanded={menuOpen} onMenu={onMenu} />
+        <MenuButton
+          testId="field-assistant-entry-menu"
+          label="Event options"
+          expanded={menuOpen}
+          onMenu={onMenu}
+        />
       }
     >
       <ThreadEntryFrame
+        testId="field-assistant-entry-frame"
         lead={<ToneIcon name="sparkle" tone="sel" size="row" />}
         who="Assistant"
         what={what}
         after={
-          waiting && <AccentText onClick={onShow}>· waiting for you</AccentText>
+          waiting && (
+            <AccentText testId="field-assistant-entry-waiting" onClick={onShow}>
+              · waiting for you
+            </AccentText>
+          )
         }
         time={<Text variant="age">{time}</Text>}
       />

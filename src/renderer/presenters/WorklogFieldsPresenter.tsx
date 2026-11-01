@@ -16,6 +16,7 @@ export function WorklogFieldsPresenter({
   return (
     <>
       <TextField
+        testId="worklog-fields-duration"
         label="Time spent"
         value={values.duration}
         placeholder="1h 30m"
@@ -24,12 +25,14 @@ export function WorklogFieldsPresenter({
       />
       <div className={styles.when}>
         <TextField
+          testId="worklog-fields-date"
           label="Date"
           type="date"
           value={values.date}
           onChange={(date) => onChange({ date })}
         />
         <TextField
+          testId="worklog-fields-time"
           label="Started at"
           type="time"
           value={values.time}
@@ -37,6 +40,7 @@ export function WorklogFieldsPresenter({
         />
       </div>
       <TextField
+        testId="worklog-fields-comment"
         label="Comment"
         value={values.comment}
         placeholder="What you worked on (optional)"

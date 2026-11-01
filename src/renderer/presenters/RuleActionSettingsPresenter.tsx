@@ -1,45 +1,35 @@
-import type { ReactNode } from 'react';
-import type { ScopeKind } from '../../shared/conversations';
-import type { Action } from '../../shared/rules/model';
+import { Fragment, type ReactNode } from 'react';
 import {
   Button,
   Checkbox,
   InlineInput,
   Segmented,
   Text,
-  type SegmentedOption,
+  testPart,
 } from '../primitives';
+import type { ActionSettingView } from '../view/ruleActionShape';
 import styles from './RuleActionSettingsPresenter.module.css';
 
 interface RuleActionSettingsPresenterProps {
-  action: Action;
-  /** `typing`: from a text field (saved after a pause). */
-  onChange: (action: Action, typing?: boolean) => void;
-  /** The placeholders the rule's When fills, as a hint: "{key} {title}". */
-  placeholders: string;
+  /** What to draw, in order (`actionSettings`). */
+  settings: ActionSettingView[];
   /** Move to: the status picker. */
   statusPicker?: ReactNode;
   /** Ask the Assistant: the recipes to pick from (a `PickerListContainer`). */
   recipePicker?: ReactNode;
-  /** No recipe to offer: says where they're made. */
-  noRecipes?: boolean;
-  /**
-   * Ask the Assistant with a general recipe: where it looks. Absent for a
-   * recipe on one issue (it runs on each matched issue).
-   */
-  scopes?: SegmentedOption<ScopeKind>[];
-  onScopeChange?: (kind: ScopeKind) => void;
   /** No recipe to offer: Add a recipe… (the Recipes page). */
   onAddRecipe?: () => void;
 }
 
 function Field({
+  testId,
   label,
   value,
   placeholder,
   type,
   onChange,
 }: {
+  testId: string;
   label: string;
   value: string;
   placeholder?: string;
@@ -48,8 +38,11 @@ function Field({
 }) {
   return (
     <span className={styles.field}>
-      <Text variant="sideHeading">{label}</Text>
+      <Text testId={testPart(testId, 'label')} variant="sideHeading">
+        {label}
+      </Text>
       <InlineInput
+        testId={testId}
         label={label}
         value={value}
         type={type}
@@ -62,191 +55,88 @@ function Field({
 
 /** One action's settings, in its popover. */
 export function RuleActionSettingsPresenter({
-  action,
-  onChange,
-  placeholders,
+  settings,
   statusPicker,
   recipePicker,
-  noRecipes,
-  scopes,
-  onScopeChange,
   onAddRecipe,
 }: RuleActionSettingsPresenterProps) {
-  // Until Relay changes Jira, a Jira action waits in Inbox for the user.
-  const asksFirst = (
-    <Text variant="status">
-      Asks first: an Inbox item until you make the change in Jira.
-    </Text>
+  return (
+    <>
+      {settings.map((setting, index) => {
+        switch (setting.part) {
+          case 'field':
+            return <Field key={setting.testId} {...setting} />;
+          case 'text':
+            return (
+              <Text
+                key={index}
+                testId={setting.testId}
+                variant={setting.variant}
+              >
+                {setting.text}
+              </Text>
+            );
+          case 'placeholders':
+            return (
+              <span key={index} className={styles.hint}>
+                <Text
+                  testId="rule-action-settings-placeholders"
+                  variant="status"
+                >
+                  Placeholders: {setting.text}
+                </Text>
+              </span>
+            );
+          case 'statusPicker':
+            return <Fragment key={index}>{statusPicker}</Fragment>;
+          case 'recipes':
+            return setting.none ? (
+              <span key={index} className={styles.row}>
+                <Text
+                  testId="rule-action-settings-no-recipes"
+                  variant="detailMuted"
+                >
+                  No recipes yet.
+                </Text>
+                {onAddRecipe && (
+                  <Button
+                    testId="rule-action-settings-add-recipe"
+                    variant="flat"
+                    size="xs"
+                    onClick={onAddRecipe}
+                  >
+                    Add a recipe…
+                  </Button>
+                )}
+              </span>
+            ) : (
+              <Fragment key={index}>{recipePicker}</Fragment>
+            );
+          case 'scope':
+            return (
+              <Segmented
+                key={index}
+                testId="rule-action-settings-scope"
+                fill
+                label="Looks at"
+                options={setting.options}
+                value={setting.value}
+                onChange={setting.onChange}
+              />
+            );
+          case 'checkbox':
+            return (
+              <Checkbox
+                key={index}
+                testId={setting.testId}
+                checked={setting.checked}
+                onChange={setting.onChange}
+              >
+                {setting.label}
+              </Checkbox>
+            );
+        }
+      })}
+    </>
   );
-  const hint = (
-    <span className={styles.hint}>
-      <Text variant="status">Placeholders: {placeholders}</Text>
-    </span>
-  );
-
-  switch (action.do) {
-    case 'needs_me':
-      return (
-        <Field
-          label="Reason"
-          value={action.reason}
-          placeholder="Why it needs you"
-          onChange={(reason) => onChange({ ...action, reason }, true)}
-        />
-      );
-    case 'hide':
-      return (
-        <Text variant="detailMuted">
-          Kept in the issue’s activity, never in the list or the badge.
-        </Text>
-      );
-    case 'clear':
-      return (
-        <Text variant="detailMuted">
-          The issue’s item leaves Inbox, as Done would; anything newer brings it
-          back. Inbox from another rule wins.
-        </Text>
-      );
-    case 'notify':
-      return (
-        <>
-          <Field
-            label="Title"
-            value={action.title}
-            onChange={(title) => onChange({ ...action, title }, true)}
-          />
-          <Field
-            label="Body"
-            value={action.body ?? ''}
-            placeholder="Optional"
-            onChange={(body) =>
-              onChange({ ...action, body: body || undefined }, true)
-            }
-          />
-          {hint}
-        </>
-      );
-    case 'snooze':
-      return (
-        <Field
-          label="Hours"
-          type="number"
-          value={String(action.hours)}
-          onChange={(text) => {
-            const hours = Number(text);
-            if (Number.isFinite(hours) && hours > 0) {
-              onChange({ ...action, hours }, true);
-            }
-          }}
-        />
-      );
-    case 'mark_read':
-      return <Text variant="detailMuted">Marks the issue’s item as read.</Text>;
-    case 'assistant': {
-      const scope = action.scope;
-      const kind = scope?.kind;
-      return (
-        <>
-          <Text variant="sideHeading">Recipe</Text>
-          {noRecipes ? (
-            <span className={styles.row}>
-              <Text variant="detailMuted">No recipes yet.</Text>
-              {onAddRecipe && (
-                <Button variant="flat" size="xs" onClick={onAddRecipe}>
-                  Add a recipe…
-                </Button>
-              )}
-            </span>
-          ) : (
-            recipePicker
-          )}
-          {scopes && scopes.length > 0 && (
-            <Segmented
-              fill
-              label="Looks at"
-              options={scopes}
-              value={
-                scopes.some((option) => option.value === kind) && kind
-                  ? kind
-                  : scopes[0].value
-              }
-              onChange={(next) => onScopeChange?.(next)}
-            />
-          )}
-          {scope?.kind === 'jql' && (
-            <Field
-              label="JQL"
-              value={scope.jql}
-              placeholder="project = PAY AND updated >= -7d"
-              onChange={(jql) =>
-                onChange({ ...action, scope: { kind: 'jql', jql } }, true)
-              }
-            />
-          )}
-          <Text variant="status">
-            Drafts in the background; an Inbox item opens it. Nothing is posted
-            until you do.
-          </Text>
-        </>
-      );
-    }
-    case 'transition':
-      return (
-        <>
-          <Text variant="sideHeading">Move to</Text>
-          {statusPicker}
-          {asksFirst}
-        </>
-      );
-    case 'comment':
-      return (
-        <>
-          <Field
-            label="Comment"
-            value={action.text}
-            onChange={(text) => onChange({ ...action, text }, true)}
-          />
-          {hint}
-          {asksFirst}
-        </>
-      );
-    case 'set_field':
-      return (
-        <>
-          <Field
-            label="Field"
-            value={action.field}
-            placeholder="Field name"
-            onChange={(field) => onChange({ ...action, field }, true)}
-          />
-          <Field
-            label="Value"
-            value={action.value}
-            onChange={(value) => onChange({ ...action, value }, true)}
-          />
-          {asksFirst}
-        </>
-      );
-    case 'add_to_release':
-      return (
-        <>
-          <Checkbox
-            checked={action.version === 'next_unreleased'}
-            onChange={(next) =>
-              onChange({ ...action, version: next ? 'next_unreleased' : '' })
-            }
-          >
-            Next unreleased version
-          </Checkbox>
-          {action.version !== 'next_unreleased' && (
-            <Field
-              label="Version"
-              value={action.version}
-              onChange={(version) => onChange({ ...action, version }, true)}
-            />
-          )}
-          {asksFirst}
-        </>
-      );
-  }
 }

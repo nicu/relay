@@ -38,7 +38,12 @@ export function GroupEditorPresenter({
   onDone: () => void;
 }) {
   return (
-    <Popover label="Tab group" anchor={anchor} popoverRef={popoverRef}>
+    <Popover
+      testId="group-editor"
+      label="Tab group"
+      anchor={anchor}
+      popoverRef={popoverRef}
+    >
       <div
         className={styles.editor}
         onKeyDown={(event) => {
@@ -49,6 +54,7 @@ export function GroupEditorPresenter({
         }}
       >
         <TextField
+          testId="group-editor-name"
           label="Name"
           value={name}
           onChange={onNameChange}
@@ -57,6 +63,7 @@ export function GroupEditorPresenter({
         <div className={styles.colors} role="radiogroup" aria-label="Colour">
           {TONES.map((option) => (
             <ColorDot
+              testId={{ id: 'group-editor-color', 'data-tone': option.tone }}
               key={option.tone}
               tone={option.tone}
               label={option.label}

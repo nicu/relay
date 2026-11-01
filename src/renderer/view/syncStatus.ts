@@ -202,6 +202,18 @@ export function syncFailureRows(
   });
 }
 
+/** A change's tooltip: why it isn't in Jira. */
+function outboxRowTitle(
+  { state, error }: OutboxStatus['entries'][number],
+  failed: boolean,
+) {
+  if (state === 'conflict') {
+    return `${error ?? 'Changed in Jira since.'} Keep yours, or Jira’s?`;
+  }
+  if (failed) return `Jira refused it: ${error ?? 'no reason given'}`;
+  return error ? `Not in Jira yet. Last try: ${error}` : 'Not in Jira yet';
+}
+
 export function outboxRows(
   outbox: OutboxStatus,
   timeFormat: TimeFormat,
@@ -218,14 +230,7 @@ export function outboxRows(
       // Refused: Jira's reason under it (a conflict's says what to choose).
       reason: failed ? (entry.error ?? 'Jira gave no reason.') : undefined,
       copyText: entry.copyText,
-      title:
-        entry.state === 'conflict'
-          ? `${entry.error ?? 'Changed in Jira since.'} Keep yours, or Jira’s?`
-          : failed
-            ? `Jira refused it: ${entry.error ?? 'no reason given'}`
-            : entry.error
-              ? `Not in Jira yet. Last try: ${entry.error}`
-              : 'Not in Jira yet',
+      title: outboxRowTitle(entry, failed),
     };
   });
 }

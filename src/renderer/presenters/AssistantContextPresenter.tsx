@@ -1,3 +1,4 @@
+import type { Face } from '../../shared/data/models';
 import type { ReactNode } from 'react';
 import type { EpicTone, StatusKind } from '../../shared/workflow';
 import {
@@ -43,14 +44,18 @@ export function AssistantContextHeaderPresenter({
 }) {
   return (
     <>
-      <HeaderBar dense>
-        <Text variant="windowTitle">Context</Text>
+      <HeaderBar testId="assistant-context-header" dense>
+        <Text testId="assistant-context-title" variant="windowTitle">
+          Context
+        </Text>
       </HeaderBar>
       <HeaderBar
+        testId="assistant-context-toolbar"
         toolbar
         actions={
           <>
             <ToolButton
+              testId="assistant-context-open"
               size="header"
               icon="arrow-up-right"
               label={openLabel ?? 'Open'}
@@ -60,7 +65,11 @@ export function AssistantContextHeaderPresenter({
           </>
         }
       >
-        <Text variant={scope.isKey ? 'issueKey' : 'age'} truncate>
+        <Text
+          testId="assistant-context-scope"
+          variant={scope.isKey ? 'issueKey' : 'age'}
+          truncate
+        >
           {scope.label}
         </Text>
       </HeaderBar>
@@ -73,7 +82,7 @@ export interface ContextIssueView {
   status: StatusKind;
   statusName: string;
   summary: string;
-  assignee?: { name: string; avatarUrl?: string };
+  assignee?: Face;
   fixVersions: string[];
 }
 
@@ -87,15 +96,22 @@ export function ContextIssueCardPresenter({
   issue: ContextIssueView;
 }) {
   return (
-    <RailSection label="Issue">
+    <RailSection testId="assistant-context-issue" label="Issue">
       <div className={styles.card}>
-        <Text variant="heading">{issue.summary}</Text>
+        <Text testId="issue-title" variant="heading">
+          {issue.summary}
+        </Text>
         <span className={styles.chips}>
-          <PropChip dot={{ status: issue.status }} title="Status">
+          <PropChip
+            testId="issue-status"
+            dot={{ status: issue.status }}
+            title="Status"
+          >
             {issue.statusName}
           </PropChip>
           {issue.assignee && (
             <PropChip
+              testId="issue-assignee"
               title="Assignee"
               avatar={
                 <Avatar
@@ -109,7 +125,11 @@ export function ContextIssueCardPresenter({
             </PropChip>
           )}
           {issue.fixVersions.map((version) => (
-            <PropChip key={version} title="Fix version">
+            <PropChip
+              testId={{ id: 'issue-fix-versions', 'data-version': version }}
+              key={version}
+              title="Fix version"
+            >
               {version}
             </PropChip>
           ))}
@@ -124,6 +144,8 @@ export interface ContextRuleView {
   name: string;
   tokens: RuleTokenView[];
   enabled: boolean;
+  /** `On` or `Off`. */
+  state: string;
   /** "Last matched 2h ago", or that it hasn't in the runs kept. */
   lastMatched: string;
 }
@@ -131,10 +153,15 @@ export interface ContextRuleView {
 /** A rule chat's rule: its name, its sentence, On or Off, when it last matched. */
 export function ContextRuleCardPresenter({ rule }: { rule: ContextRuleView }) {
   return (
-    <RailSection label="Rule">
+    <RailSection testId="assistant-context-rule" label="Rule">
       <div className={styles.card}>
-        <Text variant="heading">{rule.name}</Text>
-        <RuleSentence dim={!rule.enabled}>
+        <Text testId="assistant-context-rule-name" variant="heading">
+          {rule.name}
+        </Text>
+        <RuleSentence
+          testId="assistant-context-rule-sentence"
+          dim={!rule.enabled}
+        >
           {rule.tokens.map((token, index) => (
             <RuleToken key={index} kind={token.kind}>
               {token.text}
@@ -142,8 +169,12 @@ export function ContextRuleCardPresenter({ rule }: { rule: ContextRuleView }) {
           ))}
         </RuleSentence>
         <span className={styles.chips}>
-          <PropChip title="State">{rule.enabled ? 'On' : 'Off'}</PropChip>
-          <Text variant="age">{rule.lastMatched}</Text>
+          <PropChip testId="assistant-context-rule-state" title="State">
+            {rule.state}
+          </PropChip>
+          <Text testId="assistant-context-rule-matched" variant="age">
+            {rule.lastMatched}
+          </Text>
         </span>
       </div>
     </RailSection>
@@ -166,11 +197,17 @@ export function ContextListPresenter({
   hint?: string;
 }) {
   return (
-    <RailSection title={title} count={count}>
+    <RailSection
+      testId={{ id: 'assistant-context-list', 'data-section': title }}
+      title={title}
+      count={count}
+    >
       {list}
       {hint && (
         <RailHint>
-          <Text variant="meta">{hint}</Text>
+          <Text testId="assistant-context-list-hint" variant="meta">
+            {hint}
+          </Text>
         </RailHint>
       )}
     </RailSection>
@@ -190,11 +227,16 @@ export function FieldStateRowPresenter({
 }) {
   return (
     <RailItem
+      testId={{ id: 'field-state-row', 'data-field': field.field }}
       label={field.name}
       meta={field.note}
       pill={
         field.state === 'suggestion' && (
-          <StatePill tone="sel" icon="sparkle">
+          <StatePill
+            testId="field-state-row-suggestion"
+            tone="sel"
+            icon="sparkle"
+          >
             Suggestion
           </StatePill>
         )
@@ -219,6 +261,7 @@ export function EpicProgressRowPresenter({
 }) {
   return (
     <RailItem
+      testId={{ id: 'epic-progress-row', 'data-epic-name': name }}
       lead={<Swatch tone={tone} />}
       label={name}
       meta={progress}

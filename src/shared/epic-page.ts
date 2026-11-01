@@ -1,0 +1,101 @@
+// An epic's page: which issues it lists, and what its timeline says about
+// the pace.
+
+import { dayStart } from './calendar';
+import type { Issue } from './data/models';
+import {
+  PACE_MIN_FINISHED,
+  PACE_WEEKS,
+  type TimelinePace,
+} from './epic-timeline';
+import { formatDayMonth, formatDayTitle, plural } from './format';
+import { filterIssues, type IssueFilters } from './issue-filters';
+import { isDraftIssueKey } from './new-issue';
+
+/** A day on an epic's page: `Today`, `Mon, 5 Oct`, with its year if another. */
+export function epicDay(day: string, now: number) {
+  return formatDayTitle(dayStart(day), now, { otherYear: true });
+}
+
+/**
+ * Those the filter bar lets through. Drafts always show, whoever they're for
+ * and whatever they are: their own column is how they're found before
+ * they're published.
+ */
+export function shownEpicIssues<T extends Issue>(
+  all: readonly T[],
+  filters: IssueFilters,
+  now: number,
+): T[] {
+  const chosen = filterIssues(all, filters, now);
+  const shown = new Set(chosen.map((child) => child.key));
+  return [
+    ...chosen,
+    ...all.filter(
+      (child) => isDraftIssueKey(child.key) && !shown.has(child.key),
+    ),
+  ];
+}
+
+/** Whose pace the timeline reads, with the people filter on it. */
+export type PaceOf = 'this' | 'your' | 'their';
+
+/** The people filter narrows the pace too: say whose it is. */
+export function paceOf(chosen: readonly string[], me: string | null): PaceOf {
+  if (chosen.length === 0) return 'this';
+  return chosen.length === 1 && chosen[0] === me ? 'your' : 'their';
+}
+
+/** A day of the pace's range, with its year when it isn't this year's. */
+function rangeDay(day: string, now: number) {
+  const at = dayStart(day);
+  return formatDayMonth(at, {
+    year: new Date(at).getFullYear() !== new Date(now).getFullYear(),
+  });
+}
+
+/**
+ * `At this pace: 24 Nov (18 Nov – 2 Dec)`, `… (3 Mar 2027 at the
+ * earliest)`, `At your pace: …`, or why there's no date.
+ */
+export function paceText(
+  pace: TimelinePace | null | undefined,
+  whose: PaceOf,
+  now: number,
+) {
+  const lead = `At ${whose} pace`;
+  switch (pace?.kind) {
+    case 'at': {
+      // The fastest and slowest weeks' finish, when they differ: the band.
+      // A week with nothing done gives no latest, only the earliest.
+      let range = '';
+      if (pace.late === undefined) {
+        range = ` (${rangeDay(pace.early, now)} at the earliest)`;
+      } else if (pace.early !== pace.late) {
+        range = ` (${rangeDay(pace.early, now)} – ${rangeDay(pace.late, now)})`;
+      }
+      return `${lead}: ${epicDay(pace.day, now)}${range}`;
+    }
+    case 'thin':
+      return `${lead}: too little done lately to give a date`;
+    case 'stalled':
+      return `${lead}: nothing done in the last ${PACE_WEEKS} weeks`;
+    case 'done':
+      return 'All done';
+    default:
+      return undefined;
+  }
+}
+
+/** What a date, or too little to give one, rests on. `unit` words what's left. */
+export function paceDetail(
+  pace: TimelinePace | null | undefined,
+  whose: PaceOf,
+  unit: (amount: number) => string,
+) {
+  if (pace?.kind !== 'at' && pace?.kind !== 'thin') return undefined;
+  const by = whose === 'this' ? '' : ' by the people chosen';
+  const wants =
+    pace.kind === 'thin' ? ` A date needs at least ${PACE_MIN_FINISHED}.` : '';
+  return `Based on ${plural(pace.finished, 'issue')} done in the last ${PACE_WEEKS} weeks${by}; ${unit(pace.left)} left.${wants}`;
+}

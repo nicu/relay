@@ -56,12 +56,17 @@ export function EpicBurnupPresenter({
   label: string;
 }) {
   return (
-    <Card>
+    <Card testId="epic-burnup">
       <div className={styles.head}>
-        <Text variant="groupTitle">Progress</Text>
-        <Text variant="meta">{summary}</Text>
+        <Text testId="epic-burnup-title" variant="groupTitle">
+          Progress
+        </Text>
+        <Text testId="epic-burnup-summary" variant="meta">
+          {summary}
+        </Text>
       </div>
       <LineChart
+        testId="epic-burnup-chart"
         lines={lines}
         markers={markers}
         bands={bands}
@@ -71,14 +76,29 @@ export function EpicBurnupPresenter({
       />
       <div className={styles.foot}>
         {legend.map((item) => (
-          <span key={item.key} className={styles.item}>
+          <span
+            data-testid="epic-burnup-legend"
+            data-key={item.key}
+            key={item.key}
+            className={styles.item}
+          >
             <ChartKey tone={item.tone} style={item.line} />
-            <Text variant="meta">{item.label}</Text>
-            {item.value && <Text variant="mono">{item.value}</Text>}
+            <Text testId="epic-burnup-legend-label" variant="meta">
+              {item.label}
+            </Text>
+            {item.value && (
+              <Text testId="epic-burnup-legend-value" variant="mono">
+                {item.value}
+              </Text>
+            )}
           </span>
         ))}
         {pace && (
-          <span className={styles.pace} title={paceDetail}>
+          <span
+            data-testid="epic-burnup-pace"
+            className={styles.pace}
+            title={paceDetail}
+          >
             <Text variant="meta">{pace}</Text>
           </span>
         )}

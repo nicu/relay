@@ -53,17 +53,30 @@ export function RuleActionRowPresenter({
       onDrop={onDrop}
       onDragEnd={onDragEnd}
     >
-      <FragRow label={label} dropBefore={dropBefore}>
-        <FragPart chevron onClick={onKind}>
+      <FragRow
+        testId={{ id: 'rule-action-row', 'data-action': label }}
+        label={label}
+        dropBefore={dropBefore}
+      >
+        <FragPart testId="rule-action-row-kind" chevron onClick={onKind}>
           <span className={styles.row}>
             <RuleActionIcon tone={tone} icon={icon} />
             {label}
           </span>
         </FragPart>
-        <FragPart variant="grow" expanded={open} onClick={onOpen}>
+        <FragPart
+          testId="rule-action-row-summary"
+          variant="grow"
+          expanded={open}
+          onClick={onOpen}
+        >
           {summary}
         </FragPart>
-        <FragRemove label={`Remove ${label}`} onClick={onRemove} />
+        <FragRemove
+          testId="rule-action-row-remove"
+          label={`Remove ${label}`}
+          onClick={onRemove}
+        />
       </FragRow>
       {popover}
     </div>

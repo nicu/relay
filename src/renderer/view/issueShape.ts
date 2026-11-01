@@ -1,7 +1,7 @@
 // How issues look in lists and on the board: the fields a row or card shows,
 // per the view's display options. Shared by every issue list view.
 
-import type { Issue } from '../../shared/data/models';
+import type { Face, Issue } from '../../shared/data/models';
 import type { EpicChild } from '../../shared/data/queries';
 import type { SyncMarkView } from '../primitives';
 import { syncMarkView } from './syncStatus';
@@ -31,6 +31,27 @@ export function issueTypeView(
 }
 
 /** An issue shaped for rows and cards. */
+/** An issue as a sidebar row shows it. */
+export interface SidebarIssueView {
+  summary: string;
+  status: StatusKind;
+  statusName: string;
+  type: string;
+  typeKind: IssueTypeKind;
+}
+
+export function toSidebarIssue(
+  issue: Pick<Issue, 'summary' | 'status' | 'type'>,
+): SidebarIssueView {
+  return {
+    summary: issue.summary,
+    status: statusKind(issue.status),
+    statusName: issue.status.name,
+    type: issue.type,
+    typeKind: issueTypeKind(issue.type),
+  };
+}
+
 export interface IssueViewItem {
   issueKey: string;
   type?: IssueTypeView;
@@ -44,7 +65,7 @@ export interface IssueViewItem {
   /** What an epic's issues also carry (the epic page): PR, points, assignee. */
   pullRequest?: string;
   points?: string;
-  assignee?: { name: string; avatarUrl?: string };
+  assignee?: Face;
   /** A status or assignee change not in Jira yet, or refused. */
   statusMark?: SyncMarkView;
   assigneeMark?: SyncMarkView;

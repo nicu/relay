@@ -37,10 +37,12 @@ export function InboxHeaderPresenter({
 }: InboxHeaderPresenterProps) {
   return (
     <HeaderBar
+      testId="inbox-header"
       controls
       actions={
         <>
           <GhostButton
+            testId="inbox-header-view"
             icon="sliders"
             label="View"
             popup="menu"
@@ -49,6 +51,7 @@ export function InboxHeaderPresenter({
             onClick={onToggleDisplay}
           />
           <Segmented
+            testId="inbox-header-filter"
             label="Filter"
             options={FILTERS}
             value={filter}
@@ -57,10 +60,12 @@ export function InboxHeaderPresenter({
         </>
       }
     >
-      <Text variant="viewTitle" as="h1">
+      <Text testId="inbox-title" variant="viewTitle" as="h1">
         Inbox
       </Text>
-      <Text variant="count">{count}</Text>
+      <Text testId="inbox-count" variant="count">
+        {count}
+      </Text>
     </HeaderBar>
   );
 }

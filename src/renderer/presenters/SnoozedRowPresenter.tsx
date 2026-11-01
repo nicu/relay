@@ -35,6 +35,7 @@ export function SnoozedRowPresenter({
 }: SnoozedRowPresenterProps) {
   return (
     <EntryRow
+      testId={{ id: 'snoozed-item', 'data-issue-key': issueKey }}
       dim
       selected={selected}
       focused={focused}
@@ -46,19 +47,21 @@ export function SnoozedRowPresenter({
             keyLink={keyLink}
             type={type}
           />
-          <Text variant="entryTitle" truncate>
+          <Text testId="snoozed-item-title" variant="entryTitle" truncate>
             {title}
           </Text>
         </>
       }
       detail={
-        <Text variant="entryText" truncate>
+        <Text testId="snoozed-item-until" variant="entryText" truncate>
           {until}
         </Text>
       }
       end={
         <span onMouseDown={(event) => event.stopPropagation()}>
-          <Button onClick={onWake}>Bring back</Button>
+          <Button testId="snoozed-item-wake" onClick={onWake}>
+            Bring back
+          </Button>
         </span>
       }
     />

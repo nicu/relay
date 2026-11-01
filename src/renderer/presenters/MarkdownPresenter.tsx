@@ -1,13 +1,12 @@
 import { Fragment, useMemo, type ReactNode } from 'react';
-import { ISSUE_KEY_SOURCE, isIssueKey } from '../../shared/issue-key';
+import { isIssueKey } from '../../shared/issue-key';
 import {
   inlineText,
-  isSafeUrl,
-  linkTargetToShow,
   parseMarkdown,
   type MdBlock,
   type MdInline,
 } from '../../shared/markdown';
+import { richLink } from '../../shared/rich-link';
 import {
   AttachmentChip,
   IssueLink,
@@ -26,14 +25,10 @@ import {
   ProseStrong,
   ProseTable,
   type IssueLinkActions,
+  type TestId,
 } from '../primitives';
 import { IssueKeyPresenter, type IssueRefView } from './IssueKeyPresenter';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
-
-/** A link straight to an issue (`…/browse/ONE-12`), drawn as its key. */
-const BROWSE = new RegExp(
-  String.raw`/browse/(${ISSUE_KEY_SOURCE})/?(?:[?#].*)?$`,
-);
 
 /** Draws an embedded file, named by its file name. */
 export type RenderAttachment = (name: string, block: boolean) => ReactNode;
@@ -47,7 +42,12 @@ export function embeddedFile(
   return renderAttachment ? (
     renderAttachment(name, block)
   ) : (
-    <AttachmentChip name={name} icon="paperclip" title={name} />
+    <AttachmentChip
+      testId="attachment-chip"
+      name={name}
+      icon="paperclip"
+      title={name}
+    />
   );
 }
 
@@ -77,27 +77,33 @@ export function RichLinkPresenter({
   issueRef?: (key: string) => IssueRefView | undefined;
   children: ReactNode;
 }) {
-  const issueKey = BROWSE.exec(href)?.[1];
-  if (issueKey && issueRef) {
+  const link = richLink(href, label, revealTarget);
+  if (link.kind === 'issue' && issueRef) {
     return (
       <IssueKeyPresenter
-        issueKey={issueKey}
-        keyLink={linkFor(issueKey)}
+        issueKey={link.key}
+        keyLink={linkFor(link.key)}
         inText
-        {...issueRef(issueKey)}
+        {...issueRef(link.key)}
       />
     );
   }
-  if (issueKey) {
+  if (link.kind === 'issue') {
     return (
-      <IssueLink issueKey={issueKey} variant="inline" {...linkFor(issueKey)} />
+      <IssueLink
+        testId={{ id: 'issue-key', 'data-issue-key': link.key }}
+        issueKey={link.key}
+        variant="inline"
+        {...linkFor(link.key)}
+      />
     );
   }
-  if (!isSafeUrl(href)) return <>{children}</>;
+  if (link.kind === 'text') return <>{children}</>;
   return (
     <ProseLink
+      testId={{ id: 'rich-text-link', 'data-href': href }}
       url={href}
-      target={linkTargetToShow(href, label, revealTarget) || undefined}
+      target={link.target}
       onOpen={() => onOpenUrl(href)}
     >
       {children}
@@ -118,6 +124,8 @@ interface MarkdownPresenterProps {
   /** Show the host after every web link: text a model wrote. */
   revealLinkTargets?: boolean;
   boxed?: boolean;
+  /** What this text is (`comment-body`); `prose` without it. */
+  testId?: TestId;
 }
 
 /**
@@ -133,6 +141,7 @@ export function MarkdownPresenter({
   issueRef,
   revealLinkTargets,
   boxed,
+  testId,
 }: MarkdownPresenterProps) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
 
@@ -235,5 +244,9 @@ export function MarkdownPresenter({
     }
   };
 
-  return <Prose boxed={boxed}>{blocks.map(block)}</Prose>;
+  return (
+    <Prose testId={testId} boxed={boxed}>
+      {blocks.map(block)}
+    </Prose>
+  );
 }

@@ -21,10 +21,18 @@ export function IssuesViewLayout({
   viewRef,
 }: IssuesViewLayoutProps) {
   return (
-    <div ref={viewRef} className={styles.view}>
-      <div className={styles.header}>{header}</div>
-      {toolbar && <div className={styles.header}>{toolbar}</div>}
-      <div className={styles.body}>{body}</div>
+    <div data-testid="issues-view" ref={viewRef} className={styles.view}>
+      <div data-testid="issues-view-header" className={styles.header}>
+        {header}
+      </div>
+      {toolbar && (
+        <div data-testid="issues-view-toolbar" className={styles.header}>
+          {toolbar}
+        </div>
+      )}
+      <div data-testid="issues-view-body" className={styles.body}>
+        {body}
+      </div>
     </div>
   );
 }

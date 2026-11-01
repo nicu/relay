@@ -7,7 +7,7 @@ interface RecipeRowPresenterProps {
   icon: IconName;
   /** What it reads: "The issue, Comments, Code". */
   reads: string;
-  /** Where its result goes: "Comment draft", "Testing instructions". */
+  /** Where its result goes: "→ Comment draft", "→ Testing instructions". */
   target: string;
   /** "One issue" or "General". */
   scope: string;
@@ -39,22 +39,23 @@ export function RecipeRowPresenter({
   return (
     <RuleRow
       {...row}
+      testId={{ id: 'recipe-row', 'data-recipe-name': name }}
       lead={<Icon name={icon} size="row" />}
       main={
         <span className={styles.text}>
-          <Text variant="rowTitle" truncate>
+          <Text testId="recipe-row-name" variant="rowTitle" truncate>
             {name}
           </Text>
-          <Text variant="detailMuted" truncate>
+          <Text testId="recipe-row-reads" variant="detailMuted" truncate>
             {reads}
           </Text>
         </span>
       }
       tags={
         <>
-          {builtIn && <RuleTag>default</RuleTag>}
-          <RuleTag>{scope}</RuleTag>
-          <RuleTag>{`→ ${target}`}</RuleTag>
+          {builtIn && <RuleTag testId="recipe-row-default">default</RuleTag>}
+          <RuleTag testId="recipe-row-scope">{scope}</RuleTag>
+          <RuleTag testId="recipe-row-target">{target}</RuleTag>
         </>
       }
     />

@@ -1,4 +1,5 @@
 import type { Issue, IssueSearchResult } from '../../shared/data/models';
+import { readOnce } from './client';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
 /**
@@ -21,9 +22,5 @@ export async function findIssuesOnce(
   text: string,
   limit = 8,
 ): Promise<Issue[]> {
-  const snapshot = await window.relay.data.read('findIssues', {
-    text: text.trim(),
-    limit,
-  });
-  return snapshot.data ?? [];
+  return (await readOnce('findIssues', { text: text.trim(), limit })) ?? [];
 }

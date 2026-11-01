@@ -1,4 +1,5 @@
 import { Icon } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './SyncMark.module.css';
 
 /**
@@ -13,10 +14,12 @@ export interface SyncMarkView {
 }
 
 export function SyncMark({
+  testId,
   state,
   title,
   size = 'sm',
 }: {
+  testId?: TestId;
   state: 'pending' | 'failed';
   /** "Status not in Jira yet", or why Jira refused it. */
   title: string;
@@ -24,6 +27,8 @@ export function SyncMark({
 }) {
   return (
     <span
+      {...testAttrs(testId, 'sync-mark')}
+      data-state={state}
       className={
         state === 'failed' ? `${styles.mark} ${styles.failed}` : styles.mark
       }

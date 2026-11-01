@@ -123,6 +123,27 @@ export function statusMovesLabel(signals: readonly DraftEvidence[]): string {
 export const sentence = (label: string) =>
   label.charAt(0).toUpperCase() + label.slice(1);
 
+const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+/** `Jun`. */
+export const month = new Intl.DateTimeFormat(undefined, { month: 'short' });
+
+/**
+ * `Tue 13`: the weekday and the date, with the month when it isn't the
+ * draft's (`Thu 25 Jun`) and the year when that isn't either.
+ */
+export function shortDay(at: number, draftAt: number = at) {
+  const date = new Date(at);
+  const draft = new Date(draftAt);
+  const otherYear = date.getFullYear() !== draft.getFullYear();
+  const otherMonth = otherYear || date.getMonth() !== draft.getMonth();
+  return [
+    weekday.format(date),
+    date.getDate(),
+    ...(otherMonth ? [month.format(date)] : []),
+    ...(otherYear ? [date.getFullYear()] : []),
+  ].join(' ');
+}
+
 /** `13 commits on feature/PAY-995`: the branch when they share one. */
 export function commitsLabel(signals: readonly DraftEvidence[]): string {
   const branches = new Set(signals.map((s) => s.commit?.branch));

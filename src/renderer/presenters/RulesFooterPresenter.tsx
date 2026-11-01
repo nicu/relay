@@ -8,8 +8,8 @@ import styles from './RulesFooterPresenter.module.css';
  */
 export function RulesFooterPresenter({ question }: { question?: ReactNode }) {
   return (
-    <KeyStrip>
-      <span className={styles.text}>
+    <KeyStrip testId="rules-footer">
+      <span data-testid="rules-footer-text" className={styles.text}>
         Every matching rule runs, top to bottom. Inbox wins over Hide.
       </span>
       {question}

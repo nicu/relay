@@ -38,12 +38,18 @@ export function EditorFooterPresenter({
       <Divider />
       {unsaved && question && <div className={styles.question}>{question}</div>}
       <div className={styles.footer}>
-        <Button variant="flat" shortcut={lead.shortcut} onClick={lead.onClick}>
+        <Button
+          testId="editor-footer-lead"
+          variant="flat"
+          shortcut={lead.shortcut}
+          onClick={lead.onClick}
+        >
           {lead.label}
         </Button>
         <span className={styles.start} />
         {secondary && (
           <Button
+            testId="editor-footer-secondary"
             variant={unsaved ? 'flat' : 'default'}
             shortcut={secondary.shortcut}
             onClick={secondary.onClick}
@@ -54,11 +60,20 @@ export function EditorFooterPresenter({
         {unsaved && (
           <>
             {onRestore && (
-              <Button variant="flat" onClick={onRestore}>
+              <Button
+                testId="editor-footer-restore"
+                variant="flat"
+                onClick={onRestore}
+              >
                 Restore
               </Button>
             )}
-            <Button variant="primary" shortcut={saveShortcut} onClick={onSave}>
+            <Button
+              testId="editor-footer-save"
+              variant="primary"
+              shortcut={saveShortcut}
+              onClick={onSave}
+            >
               Save
             </Button>
           </>

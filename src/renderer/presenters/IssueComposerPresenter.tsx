@@ -36,16 +36,24 @@ export function IssueComposerPresenter({
   const disabled = !!disabledReason;
   return (
     <Composer
+      testId="issue-composer"
       editor={editor}
       disabled={disabled}
       title={disabledReason}
-      resize={<ResizeHandle label="Resize comment box" {...resize} />}
+      resize={
+        <ResizeHandle
+          testId="issue-composer-resize"
+          label="Resize comment box"
+          {...resize}
+        />
+      }
       inputHeight={inputHeight}
       inputRef={inputRef}
       actions={
         onAttach &&
         !disabled && (
           <GhostButton
+            testId="issue-composer-attach"
             icon="paperclip"
             label="Add file to comment"
             iconOnly
@@ -56,6 +64,7 @@ export function IssueComposerPresenter({
       }
       primary={
         <Button
+          testId="issue-composer-comment"
           size="xs"
           variant="primary"
           shortcut={shortcut}

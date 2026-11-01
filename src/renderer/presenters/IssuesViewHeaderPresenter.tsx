@@ -25,19 +25,28 @@ export function IssuesViewHeaderPresenter({
 }: IssuesViewHeaderPresenterProps) {
   return (
     <HeaderBar
+      testId="issues-view-header"
       controls
       actions={
         <>
-          {status && <Text variant="meta">{status}</Text>}
+          {status && (
+            <Text testId="issues-view-status" variant="meta">
+              {status}
+            </Text>
+          )}
           {/* Called, not mounted: its fragment's buttons fold one by one. */}
           {controls && IssueViewControlsPresenter(controls)}
         </>
       }
     >
-      <Text variant="viewTitle" as="h1">
+      <Text testId="issues-view-title" variant="viewTitle" as="h1">
         {title}
       </Text>
-      {count !== undefined && <Text variant="count">{count}</Text>}
+      {count !== undefined && (
+        <Text testId="issues-view-count" variant="count">
+          {count}
+        </Text>
+      )}
     </HeaderBar>
   );
 }

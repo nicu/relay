@@ -18,9 +18,14 @@ export function SettingsActionsPresenter({
 }) {
   return (
     <>
-      {value && <Text variant="detailMuted">{value}</Text>}
+      {value && (
+        <Text testId="settings-actions-value" variant="detailMuted">
+          {value}
+        </Text>
+      )}
       {actions.map((action) => (
         <Button
+          testId={{ id: 'settings-action', 'data-action-label': action.label }}
           key={action.label}
           size="control"
           variant={action.danger ? 'raisedDanger' : 'raised'}

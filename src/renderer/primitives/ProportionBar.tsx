@@ -1,4 +1,5 @@
 import type { EpicTone, GroupTone } from '../../shared/workflow';
+import { testAttrs, type TestId } from './testId';
 import styles from './ProportionBar.module.css';
 import tones from './tones.module.css';
 
@@ -15,14 +16,21 @@ export interface ProportionSegment {
  * progress by status. What the segments leave is the empty track.
  */
 export function ProportionBar({
+  testId,
   segments,
   label,
 }: {
+  testId?: TestId;
   segments: ProportionSegment[];
   label: string;
 }) {
   return (
-    <div className={styles.bar} role="img" aria-label={label}>
+    <div
+      {...testAttrs(testId, 'proportion-bar')}
+      className={styles.bar}
+      role="img"
+      aria-label={label}
+    >
       {segments.map((segment) => (
         <span
           key={segment.key}

@@ -1,9 +1,7 @@
 import type { MouseEvent } from 'react';
-import { DAY_NAMES } from '../../shared/calendar';
 import { Chip, FragPart, FragRow, InlineInput, Text } from '../primitives';
+import type { WhenDayView } from '../view/ruleFormShape';
 import styles from './RuleWhenPresenter.module.css';
-
-const DAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 /**
  * `When something changes ⌄` (the menu of the four kinds), what it means,
@@ -22,32 +20,42 @@ export function RuleWhenPresenter({
   description: string;
   open: boolean;
   onOpen: (event: MouseEvent<HTMLElement>) => void;
-  /** Set on a summary rule: its weekdays (0 = Sunday) and time. */
-  slot: { days: number[]; at: string } | null;
+  /** Set on a summary rule: every weekday's chip and its time. */
+  slot: { days: WhenDayView[]; at: string } | null;
   onDayToggle: (day: number) => void;
   onTimeChange: (at: string) => void;
 }) {
   return (
     <div className={styles.stack}>
-      <FragRow label="When it runs">
-        <FragPart variant="grow" chevron expanded={open} onClick={onOpen}>
+      <FragRow testId="rule-when" label="When it runs">
+        <FragPart
+          testId="rule-when-kind"
+          variant="grow"
+          chevron
+          expanded={open}
+          onClick={onOpen}
+        >
           {label}
         </FragPart>
       </FragRow>
-      <Text variant="detailMuted">{description}</Text>
+      <Text testId="rule-when-description" variant="detailMuted">
+        {description}
+      </Text>
       {slot && (
         <span className={styles.row}>
-          {DAYS.map((day, index) => (
-            <span key={index} title={DAY_NAMES[index]}>
+          {slot.days.map(({ day, letter, name, selected }) => (
+            <span key={day} title={name}>
               <Chip
-                selected={slot.days.includes(index)}
-                onToggle={() => onDayToggle(index)}
+                testId={{ id: 'rule-when-day', 'data-day': day }}
+                selected={selected}
+                onToggle={() => onDayToggle(day)}
               >
-                {day}
+                {letter}
               </Chip>
             </span>
           ))}
           <InlineInput
+            testId="rule-when-time"
             label="Time"
             type="time"
             value={slot.at}

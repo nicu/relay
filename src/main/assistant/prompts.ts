@@ -162,18 +162,25 @@ function ruleSection({ rule, position, count, runs, latest }: RuleContext) {
   return lines.join('\n');
 }
 
+/** Where a recipe's answer goes, in words for the model; null for none. */
+function answerPlace(target: Recipe['target'], issueKey: string | null) {
+  const on = issueKey ? ` of ${issueKey}` : '';
+  switch (target.kind) {
+    case 'comment':
+      return `Your answer becomes a comment${on ? ` on ${issueKey}` : ''} once the user approves it: write only the comment.`;
+    case 'description':
+      return `Your answer replaces the description${on} once the user approves it: write only the new description.`;
+    case 'field':
+    case 'namedField':
+      return `Your answer is saved into the field “${target.fieldName}”${on} once the user approves it: write only its text.`;
+    default:
+      return null;
+  }
+}
+
 /** A recipe's turn: its prompt, and where the answer goes. */
 export function recipeRequest(recipe: Recipe, issueKey: string | null) {
-  const target = recipe.target;
-  const on = issueKey ? ` of ${issueKey}` : '';
-  const where =
-    target.kind === 'comment'
-      ? `Your answer becomes a comment${on ? ` on ${issueKey}` : ''} once the user approves it: write only the comment.`
-      : target.kind === 'description'
-        ? `Your answer replaces the description${on} once the user approves it: write only the new description.`
-        : target.kind === 'field' || target.kind === 'namedField'
-          ? `Your answer is saved into the field “${target.fieldName}”${on} once the user approves it: write only its text.`
-          : null;
+  const where = answerPlace(recipe.target, issueKey);
   return where ? `${recipe.prompt.trim()}\n\n${where}` : recipe.prompt.trim();
 }
 

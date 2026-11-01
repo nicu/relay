@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './InsetCard.module.css';
 
 /**
@@ -6,14 +7,16 @@ import styles from './InsetCard.module.css';
  * and hairlines: a draft's summary over its signals menu.
  */
 export function InsetCard({
+  testId,
   label,
   children,
 }: {
+  testId?: TestId;
   label: string;
   children: ReactNode;
 }) {
   return (
-    <section className={styles.card} aria-label={label}>
+    <section {...testAttrs(testId)} className={styles.card} aria-label={label}>
       {children}
     </section>
   );

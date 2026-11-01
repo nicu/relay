@@ -24,15 +24,28 @@ export function SettingsPagePresenter({
   return (
     <>
       {groups.map((group) => (
-        <section key={group.key} className={styles.group}>
+        <section
+          data-testid="settings-group"
+          data-group-key={group.key}
+          key={group.key}
+          className={styles.group}
+        >
           {group.title && (
-            <SettingsGroupTitle title={group.title} crumb={group.crumb} />
+            <SettingsGroupTitle
+              testId="settings-group-title"
+              title={group.title}
+              crumb={group.crumb}
+            />
           )}
           {group.bare ? group.rows : <Card variant="list">{group.rows}</Card>}
         </section>
       ))}
       {groups.length === 0 && empty && (
-        <SettingsEmpty title={empty.title} note={empty.note} />
+        <SettingsEmpty
+          testId="settings-empty"
+          title={empty.title}
+          note={empty.note}
+        />
       )}
     </>
   );

@@ -58,12 +58,10 @@ export const DEFAULT_SUMMARY: RuleWhen = {
 };
 
 /** A fresh `when` of this kind (a summary keeps the given slot, if any). */
-export const whenOf = (kind: WhenKind, from?: RuleWhen): RuleWhen =>
-  kind === 'summary'
-    ? from?.kind === 'summary'
-      ? from
-      : DEFAULT_SUMMARY
-    : { kind };
+export function whenOf(kind: WhenKind, from?: RuleWhen): RuleWhen {
+  if (kind !== 'summary') return { kind };
+  return from?.kind === 'summary' ? from : DEFAULT_SUMMARY;
+}
 
 /** The kinds of change an event can be; `any` matches every kind. */
 export type ChangeKind =
@@ -199,7 +197,7 @@ export type Action =
       recipeName: string;
       scope?: WorkScope;
     }
-  // Jira: each asks first (an Inbox item) until Jira writes exist
+  // Jira: each asks first (an Inbox item), and Approve runs it (inbox.approveAsk)
   | { do: 'transition'; to: StatusRef | null }
   | { do: 'comment'; text: string }
   | { do: 'set_field'; field: string; value: string }
@@ -267,10 +265,6 @@ export interface Rule {
 
 /** The list filter, from the rule's strongest action. */
 export type RuleKind = 'needs_me' | 'hide' | 'act' | 'other';
-
-/** Does the rule change Jira (each such action asks first)? */
-export const changesJira = (rule: Pick<Rule, 'then'>) =>
-  rule.then.some((action) => JIRA_ACTIONS.includes(action.do));
 
 export function ruleKind(rule: Rule): RuleKind {
   const kinds = rule.then.map((action) => action.do);

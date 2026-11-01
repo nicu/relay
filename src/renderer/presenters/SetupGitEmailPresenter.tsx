@@ -28,10 +28,10 @@ export function SetupGitEmailPresenter({
       }}
     >
       <div className={styles.copy}>
-        <Text variant="title" as="h1">
+        <Text testId="setup-git-email-title" variant="title" as="h1">
           Your commit email
         </Text>
-        <Text variant="lead" as="p">
+        <Text testId="setup-git-email-lead" variant="lead" as="p">
           Activity finds your commits by their author: the user.email git has in
           each linked repository, or these. Without one, a repository shows none
           of yours. Git’s settings stay as they are.
@@ -40,6 +40,7 @@ export function SetupGitEmailPresenter({
       <div className={styles.form}>
         <Card>
           <TextField
+            testId="setup-git-email-field"
             label="Emails you commit with"
             value={value}
             onChange={onChange}
@@ -49,15 +50,21 @@ export function SetupGitEmailPresenter({
           />
         </Card>
       </div>
-      <Text variant="meta">
+      <Text testId="setup-git-email-note" variant="meta">
         Several are fine, comma-separated. Change them in Settings ›
         Repositories.
       </Text>
       <div className={styles.actions}>
-        <Button variant="flat" size="md" onClick={onSkip}>
+        <Button
+          testId="setup-git-email-skip"
+          variant="flat"
+          size="md"
+          onClick={onSkip}
+        >
           Skip
         </Button>
         <Button
+          testId="setup-git-email-continue"
           variant="primary"
           size="md"
           type="submit"

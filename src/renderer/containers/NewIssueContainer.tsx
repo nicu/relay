@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { bindingLabel } from '../../shared/keymap';
-import { newIssueKey } from '../../shared/new-issue';
+import { defaultIssueType, newIssueKey } from '../../shared/new-issue';
 import {
   adfToEditor,
   editorToAdf,
@@ -28,10 +28,6 @@ interface Options {
   types: { id: string; name: string }[];
   epics: { key: string; summary: string }[];
 }
-
-/** The type picked when the project's types load: a Task if it has one. */
-const defaultType = (types: Options['types']) =>
-  types.find((type) => type.name === 'Task') ?? types[0] ?? null;
 
 /**
  * New issue (`issue.create`, ⌘N): created at once under a temporary key,
@@ -73,7 +69,7 @@ export function NewIssueContainer({
       setTypeId((was) =>
         next.types.some((type) => type.id === was)
           ? was
-          : (defaultType(next.types)?.id ?? null),
+          : (defaultIssueType(next.types)?.id ?? null),
       );
       setEpicKey((was) =>
         was && next.epics.some((epic) => epic.key === was) ? was : null,

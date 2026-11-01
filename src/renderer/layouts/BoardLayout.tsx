@@ -17,7 +17,7 @@ export interface BoardColumnSlot {
 /** Equal columns side by side, scrolling sideways when the window is narrow. */
 export function BoardLayout({ columns }: { columns: BoardColumnSlot[] }) {
   return (
-    <div className={styles.board}>
+    <div data-testid="board" className={styles.board}>
       <div
         className={styles.columns}
         style={{
@@ -26,6 +26,7 @@ export function BoardLayout({ columns }: { columns: BoardColumnSlot[] }) {
       >
         {columns.map((column, index) => (
           <Surface
+            testId={{ id: 'board-column', 'data-column-id': column.id }}
             key={column.id}
             tone="area"
             edge={index < columns.length - 1 ? 'right' : undefined}

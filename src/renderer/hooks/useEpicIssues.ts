@@ -1,0 +1,85 @@
+import { useMemo } from 'react';
+import type { EpicChild } from '../../shared/data/queries';
+import { shownEpicIssues } from '../../shared/epic-page';
+import { epicPeople } from '../../shared/epic-people';
+import { isDraftIssueKey } from '../../shared/new-issue';
+import { statusColumns } from '../../shared/workflow';
+import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
+import { epicGroups } from '../view/epicShape';
+import { useEpicPeopleFilter } from './useEpicPeopleFilter';
+import { useIssueDisplay } from './useIssueDisplay';
+import { useIssueFilters } from './useIssueFilters';
+
+/**
+ * An epic's issues: all of them (the counts), those the filter bar lets
+ * through (its people, then its fields) in the view's order, and their
+ * groups. Display options are those of the view `epic`, shared by every
+ * epic.
+ */
+export function useEpicIssues({
+  issueKey,
+  projectKey,
+  children: stored,
+  mode,
+  now,
+}: {
+  issueKey: string;
+  /** The epic's own project. */
+  projectKey: string;
+  children: EpicChild[] | undefined;
+  mode: IssuesViewMode;
+  now: number;
+}) {
+  const all = useMemo(() => stored ?? [], [stored]);
+  // No Epic or Parent grouping: every issue here shares both.
+  // Its board's statuses: those of its issues' projects and its own.
+  const view = useIssueDisplay(
+    'epic',
+    undefined,
+    ['status', 'statusGroup', 'none'],
+    () => [...all, { projectKey }],
+  );
+  const { display, sort, emptyStatuses } = view;
+  const people = useEpicPeopleFilter(issueKey);
+  const filters = useIssueFilters(`epic:${issueKey}`);
+  const everyone = useMemo(() => epicPeople(all), [all]);
+  const theirs = useMemo(
+    () => shownEpicIssues(all, filters.filters, now),
+    [all, filters.filters, now],
+  );
+  const children = useMemo(() => sort(theirs), [theirs, sort]);
+  const rest = useMemo(
+    () => children.filter((child) => !isDraftIssueKey(child.key)),
+    [children],
+  );
+  // On the board, every status of the epic's projects (Empty Status
+  // Columns, those checked), so a card can be dragged to any of them.
+  const columns = useMemo(
+    () =>
+      statusColumns(
+        display.grouping,
+        rest,
+        mode === 'board' ? emptyStatuses([...all, { projectKey }]) : [],
+      ),
+    [display.grouping, rest, mode, all, projectKey, emptyStatuses],
+  );
+  const groups = useMemo(
+    () => epicGroups(children, display.grouping, columns, now),
+    [children, columns, display.grouping, now],
+  );
+  return {
+    all,
+    /** Those the filters let through, drafts always. */
+    theirs,
+    /** The same, in the view's order. */
+    children,
+    columns,
+    groups,
+    view,
+    people,
+    filters,
+    everyone,
+  };
+}
+
+export type EpicIssues = ReturnType<typeof useEpicIssues>;

@@ -1,0 +1,261 @@
+import { expect, test } from '../app';
+import {
+  choose,
+  issueAssignee,
+  issuePriority,
+  issueRow,
+  issueStatus,
+  openIssue,
+  pick,
+  press,
+  ready,
+  show,
+  toast,
+  undo,
+  waiting,
+} from '../helpers';
+
+test('My work lists my issues by status', async ({ page }) => {
+  await ready(page);
+  await show(page, 'myWork');
+
+  await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
+  await expect(page.getByTestId('issues-view-count')).toHaveText('8');
+  await expect(page.getByTestId('group-header-title')).toHaveText([
+    'To Do',
+    'In Progress',
+    'In Review',
+    'Done',
+  ]);
+  await expect(page.getByTestId('group-header-count')).toHaveText([
+    '3',
+    '3',
+    '1',
+    '1',
+  ]);
+  const row = issueRow(page, 'NW-118');
+  await expect(row.getByTestId('issue-row-title')).toHaveText(
+    'Payment step error states',
+  );
+  await expect(row.getByTestId('issue-row-epic')).toHaveText(
+    'Checkout redesign',
+  );
+});
+
+test('a click peeks at an issue, a double click opens its page', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await expect(page.getByTestId('empty-panel')).toBeVisible();
+
+  await issueRow(page, 'NW-118').click();
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Payment step error states',
+  );
+  await expect(page.getByTestId('comment')).toHaveCount(2);
+  await expect(page.getByTestId('issue-page-header')).toHaveCount(0);
+
+  await issueRow(page, 'NW-118').dblclick();
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+  await expect(page.getByTestId('sidebar-issue')).toContainText('NW-118');
+  await expect(issueStatus(page)).toHaveText('In Progress');
+  await expect(page.getByTestId('issue-rail')).toBeVisible();
+});
+
+test('change status through its menu, and undo', async ({ page }) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  await expect(issueStatus(page)).toHaveText('In Progress');
+
+  await issueStatus(page).click();
+  await expect(page.getByTestId('menu-item-to-do')).toBeVisible();
+  await expect(page.getByTestId('menu-item-in-review')).toBeVisible();
+  await expect(page.getByTestId('menu-item-done')).toBeVisible();
+  await pick(page, 'in-review');
+
+  await expect(issueStatus(page)).toHaveText('In Review');
+  await expect(toast(page)).toHaveText('Moved NW-118 to In Review');
+  await expect(
+    issueStatus(page).getByTestId('issue-status-mark'),
+  ).toBeVisible();
+  await expect(waiting(page)).toHaveText('1');
+
+  await undo(page, 'Move NW-118 to In Review');
+
+  await expect(issueStatus(page)).toHaveText('In Progress');
+  await expect(waiting(page)).toHaveCount(0);
+});
+
+test('a status change moves the row to its group', async ({ page }) => {
+  await ready(page);
+  await openIssue(page, 'NW-121');
+  await choose(page, issueStatus(page), 'done');
+  await expect(issueStatus(page)).toHaveText('Done');
+
+  await show(page, 'myWork');
+  await expect(page.getByTestId('group-header-count')).toHaveText([
+    '2',
+    '3',
+    '1',
+    '2',
+  ]);
+  await expect(
+    issueRow(page, 'NW-121').getByTestId('issue-row-status-mark'),
+  ).toBeVisible();
+});
+
+test('change assignee and priority', async ({ page }) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  await expect(issueAssignee(page)).toHaveText(/You/);
+
+  await choose(page, issueAssignee(page), 'priya-nair');
+  await expect(issueAssignee(page)).toHaveText(/Priya Nair/);
+  await expect(waiting(page)).toHaveText('1');
+
+  await issuePriority(page).click();
+  await expect(page.getByTestId('menu-item-lowest')).toBeVisible();
+  await pick(page, 'low');
+  await expect(issuePriority(page)).toHaveText('Low');
+  await expect(toast(page)).toHaveText('Changed the priority of NW-118');
+  await expect(waiting(page)).toHaveText('2');
+
+  // Back to what it was: the second change, then the first.
+  await choose(page, issuePriority(page), 'high');
+  await expect(issuePriority(page)).toHaveText('High');
+  await undo(page, 'priority of NW-118');
+  await expect(issuePriority(page)).toHaveText('Low');
+  await undo(page, 'priority of NW-118');
+  await undo(page, 'NW-118');
+  await expect(issueAssignee(page)).toHaveText(/You/);
+  await expect(waiting(page)).toHaveCount(0);
+});
+
+test('the assignee menu searches', async ({ page }) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  await issueAssignee(page).click();
+  await page.getByTestId('menu-assign-nw-118-to-search').fill('tom');
+  await expect(page.getByTestId('menu-item-tom-becker')).toBeVisible();
+  await expect(page.getByTestId('menu-item-sam-okafor')).toHaveCount(0);
+  await press(page, 'Enter');
+  await expect(issueAssignee(page)).toHaveText(/Tom Becker/);
+});
+
+test('an issue given away says so in My work, undo takes it back', async ({
+  page,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-220');
+  await choose(page, issueAssignee(page), 'sam-okafor');
+
+  // It stays on the list until Jira has it, marked.
+  await show(page, 'myWork');
+  const mark = issueRow(page, 'NW-220').getByTestId('issue-row-assignee-mark');
+  await expect(mark).toBeVisible();
+
+  await undo(page, 'NW-220');
+  await expect(issueAssignee(page)).toHaveText(/You/);
+  await show(page, 'myWork');
+  await expect(mark).toHaveCount(0);
+});
+
+test('write a comment, delete it, undo', async ({ page }) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  await expect(page.getByTestId('issue-tabs-comments-count')).toHaveText('2');
+  await expect(page.getByTestId('comment')).toHaveCount(2);
+
+  await page.getByTestId('editor-comment').click();
+  await page.keyboard.type('Checked the copy with design');
+  await page.getByTestId('issue-composer-comment').click();
+
+  const mine = page
+    .getByTestId('comment')
+    .filter({ hasText: 'Checked the copy with design' });
+  await expect(mine).toBeVisible();
+  await expect(mine.getByTestId('comment-author')).toHaveText('You');
+  // Not in Jira yet: it says so.
+  await expect(mine.getByTestId('sync-mark')).toBeVisible();
+  await expect(waiting(page)).toHaveText('1');
+  await expect(page.getByTestId('issue-tabs-comments-count')).toHaveText('3');
+  await expect(page.getByTestId('editor-comment')).not.toContainText(
+    'Checked the copy',
+  );
+
+  await mine.hover();
+  await mine.getByTestId('comment-menu').click();
+  await pick(page, 'delete-comment');
+  // A delete asks first when it's someone's words.
+  const confirm = page.getByTestId('confirm-accept');
+  if (await confirm.isVisible().catch(() => false)) await confirm.click();
+
+  await expect(mine).toHaveCount(0);
+  await expect(page.getByTestId('issue-tabs-comments-count')).toHaveText('2');
+
+  await page.getByTestId('toast-action').click();
+
+  await expect(mine).toBeVisible();
+  await expect(page.getByTestId('issue-tabs-comments-count')).toHaveText('3');
+});
+
+test('open in a tab, pin, close the tab', async ({ page }) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await expect(page.getByTestId('sidebar-issue')).toHaveCount(0);
+
+  await issueRow(page, 'NW-118').click();
+  await page.getByTestId('detail-header-open-in-tab').click();
+
+  const tab = page.getByTestId('sidebar-issue');
+  await expect(tab).toContainText('NW-118');
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+
+  await page.getByTestId('issue-page-header-pin').click();
+  await expect(toast(page)).toHaveText('Pinned NW-118');
+  await expect(page.getByTestId('issue-page-header-pin')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByTestId('sidebar-heading-label')).toContainText([
+    'Pinned',
+  ]);
+
+  await press(page, 'Mod+Alt+W');
+  await expect(toast(page)).toHaveText('Closed NW-118');
+  await expect(tab).toHaveCount(0);
+  await expect(page.getByTestId('issue-page-header')).toHaveCount(0);
+  await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
+
+  await undo(page, 'Close NW-118');
+  await expect(tab).toContainText('NW-118');
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+});
+
+test('back and forward walk where I have been', async ({ page }) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  await page.getByTestId('history-nav-back').click();
+  await expect(page.getByTestId('issues-view-title')).toHaveText('My work');
+  await page.getByTestId('history-nav-forward').click();
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
+});
+
+test('a list is walked with the keyboard and changed from its row', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await issueRow(page, 'NW-121').click();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Apple Pay button misaligned on iPad',
+  );
+  await press(page, 'Alt+P');
+  await pick(page, 'high');
+  await expect(toast(page)).toHaveText('Changed the priority of NW-221');
+  await press(page, 'Enter');
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-221');
+  await expect(issuePriority(page)).toHaveText('High');
+});

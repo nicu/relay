@@ -21,16 +21,25 @@ export function AssistantPageLayout({
 }: AssistantPageLayoutProps) {
   if (!history) {
     return (
-      <div className={`${styles.page} ${styles.solo}`}>
-        <div className={styles.chat}>{chat}</div>
+      <div
+        data-testid="assistant-page"
+        className={`${styles.page} ${styles.solo}`}
+      >
+        <div data-testid="assistant-page-chat" className={styles.chat}>
+          {chat}
+        </div>
       </div>
     );
   }
   return (
-    <div className={styles.page}>
-      <div className={styles.history}>{history}</div>
+    <div data-testid="assistant-page" className={styles.page}>
+      <div data-testid="assistant-page-history" className={styles.history}>
+        {history}
+      </div>
       <Divider column />
-      <div className={styles.chat}>{chat}</div>
+      <div data-testid="assistant-page-chat" className={styles.chat}>
+        {chat}
+      </div>
     </div>
   );
 }

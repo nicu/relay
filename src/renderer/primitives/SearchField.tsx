@@ -1,8 +1,10 @@
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Icon } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './SearchField.module.css';
 
 type SearchFieldProps = {
+  testId?: TestId;
   label: string;
   placeholder: string;
   trailing?: ReactNode;
@@ -32,6 +34,7 @@ type SearchFieldProps = {
 
 /** Inset 28px search well with a leading magnifier and optional trailing hint. */
 export function SearchField({
+  testId,
   ref,
   label,
   placeholder,
@@ -45,6 +48,7 @@ export function SearchField({
   if (onActivate) {
     return (
       <button
+        {...testAttrs(testId, 'button', label)}
         type="button"
         className={`${styles.field} ${styles.trigger}`}
         aria-label={label}
@@ -61,6 +65,7 @@ export function SearchField({
     <label className={styles.field}>
       <Icon name="search" size="search" />
       <input
+        {...testAttrs(testId, 'input', label)}
         ref={ref}
         type="text"
         className={styles.input}

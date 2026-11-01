@@ -18,5 +18,4 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  border-top: var(--hairline) solid var(--line);
 }

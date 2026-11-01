@@ -17,8 +17,8 @@ import styles from './InboxDetailHeaderPresenter.module.css';
 
 /** The item's actions; shortcuts are labels for the tooltips. */
 export interface InboxDetailHeaderActions {
-  /** The item is unread now, so the button offers "Mark read". */
-  unread: boolean;
+  /** What the read toggle offers: the other state. */
+  read: { icon: IconName; label: string };
   onToggleRead: () => void;
   onSnooze: () => void;
   onDone: () => void;
@@ -104,6 +104,7 @@ export function InboxDetailHeaderPresenter({
 }: InboxDetailHeaderPresenterProps) {
   const row = (
     <HeaderBar
+      testId="inbox-detail-header"
       dense={!sideSwitch}
       toolbar={!!sideSwitch}
       actions={
@@ -113,8 +114,9 @@ export function InboxDetailHeaderPresenter({
               <HeaderItem priority={TRIAGE}>
                 <ToolButton
                   size="header"
-                  icon={actions.unread ? 'dot-hollow' : 'dot-filled'}
-                  label={actions.unread ? 'Mark read' : 'Mark unread'}
+                  testId="inbox-detail-toggle-read"
+                  icon={actions.read.icon}
+                  label={actions.read.label}
                   shortcut={actions.shortcuts.toggleRead}
                   onClick={actions.onToggleRead}
                 />
@@ -123,6 +125,7 @@ export function InboxDetailHeaderPresenter({
                 <span ref={snoozeRef} className={styles.anchor}>
                   <ToolButton
                     size="header"
+                    testId="inbox-detail-snooze"
                     icon="snooze"
                     label="Snooze"
                     shortcut={actions.shortcuts.snooze}
@@ -135,6 +138,7 @@ export function InboxDetailHeaderPresenter({
               <HeaderItem priority={DECIDE}>
                 <ToolButton
                   size="header"
+                  testId="inbox-detail-done"
                   icon="check-circle"
                   label="Done"
                   shortcut={actions.shortcuts.done}
@@ -144,6 +148,7 @@ export function InboxDetailHeaderPresenter({
               <HeaderItem priority={DECIDE}>
                 <ToolButton
                   size="header"
+                  testId="inbox-detail-dismiss"
                   icon="circle-slash"
                   label="Not mine"
                   shortcut={actions.shortcuts.dismiss}
@@ -154,6 +159,7 @@ export function InboxDetailHeaderPresenter({
                 <HeaderItem priority={TOOL}>
                   <ToolButton
                     size="header"
+                    testId="inbox-detail-hide-like-this"
                     icon="rule"
                     label="Hide changes like this…"
                     onClick={actions.onHideLikeThis}
@@ -164,7 +170,11 @@ export function InboxDetailHeaderPresenter({
           )}
           {tools?.map(({ priority = TOOL, ...tool }) => (
             <HeaderItem key={tool.label} priority={priority}>
-              <ToolButton size="header" {...tool} />
+              <ToolButton
+                testId={{ id: 'inbox-detail-tool', 'data-tool': tool.label }}
+                size="header"
+                {...tool}
+              />
             </HeaderItem>
           ))}
           <HeaderItem priority={LEAVE}>
@@ -173,16 +183,34 @@ export function InboxDetailHeaderPresenter({
         </>
       }
     >
-      {status && <StatusIcon kind={status.kind} />}
+      {status && (
+        <StatusIcon testId="inbox-detail-status-icon" kind={status.kind} />
+      )}
       <span className={styles.key}>
-        {type && <IssueTypeIcon kind={type.kind} label={type.name} />}
-        <Text variant="issueKey" truncate>
-          {keyLink ? <IssueLink issueKey={issueKey} {...keyLink} /> : issueKey}
+        {type && (
+          <IssueTypeIcon
+            testId="inbox-detail-type"
+            kind={type.kind}
+            label={type.name}
+          />
+        )}
+        <Text testId="inbox-detail-key" variant="issueKey" truncate>
+          {keyLink ? (
+            <IssueLink
+              testId="inbox-detail-key-link"
+              issueKey={issueKey}
+              {...keyLink}
+            />
+          ) : (
+            issueKey
+          )}
         </Text>
       </span>
       {status && (
         <span className={styles.status}>
-          <Text variant="meta">{status.name}</Text>
+          <Text testId="inbox-detail-status" variant="meta">
+            {status.name}
+          </Text>
         </span>
       )}
     </HeaderBar>
@@ -190,7 +218,7 @@ export function InboxDetailHeaderPresenter({
   if (!sideSwitch) return row;
   return (
     <>
-      <HeaderBar dense tabs={sideSwitch} />
+      <HeaderBar testId="inbox-detail-switch" dense tabs={sideSwitch} />
       {row}
     </>
   );
@@ -210,6 +238,7 @@ export function DetailHeaderLeaveButtons({
       {onOpenInTab && (
         <ToolButton
           size="header"
+          testId="detail-header-open-in-tab"
           icon="arrow-up-right"
           label="Open in tab"
           shortcut={openInTabShortcut}
@@ -219,6 +248,7 @@ export function DetailHeaderLeaveButtons({
       {onOpenInJira && (
         <ToolButton
           size="header"
+          testId="detail-header-open-in-browser"
           icon="external"
           label="Open in browser"
           shortcut={openInJiraShortcut}

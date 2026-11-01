@@ -2,6 +2,7 @@
 // what's typed, its defaults, and reading it back as a worklog.
 
 import { formatDuration, isoDate, parseDuration } from './calendar';
+import type { Worklog, WorklogDraft } from './data/models';
 
 export interface WorklogFormValues {
   /** As typed: `1h 30m`, `90m`, `1:30`. */
@@ -31,6 +32,31 @@ export function worklogFormValues(
     time: clock(started),
     comment,
   };
+}
+
+/** What the dialog is for: new time on an issue, one worklog, or a draft to accept. */
+export type LogTimeRequest =
+  | { key: string; worklog?: undefined; draft?: undefined }
+  | { key?: undefined; worklog: Worklog; draft?: undefined }
+  | { key?: undefined; worklog?: undefined; draft: WorklogDraft };
+
+/** The dialog's form as it opens for a request. */
+export function initialValues(request: LogTimeRequest): WorklogFormValues {
+  const { worklog, draft } = request;
+  // A draft's issue can change (one naming none must get one).
+  if (draft)
+    return {
+      ...worklogFormValues(new Date(draft.startedAt), draft.seconds),
+      issue: draft.issueKey,
+    };
+  if (worklog)
+    return worklogFormValues(
+      new Date(worklog.startedAt),
+      worklog.seconds,
+      worklog.comment ?? '',
+    );
+  // Now, to the minute: Jira's own default start.
+  return worklogFormValues();
 }
 
 /** When the typed values say, as epoch ms; NaN if they don't. */

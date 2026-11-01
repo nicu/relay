@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GroupTone } from '../../shared/workflow';
 import tones from './tones.module.css';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './TimelineTrack.module.css';
 
 const percent = (fraction: number) =>
@@ -17,11 +18,13 @@ const percent = (fraction: number) =>
  * apart, running on over the blank weeks after it.
  */
 export function TimelineTrack({
+  testId,
   weeks,
   labels,
   today,
   children,
 }: {
+  testId?: TestId;
   weeks: number;
   /** Over each week's column; none leaves it blank. */
   labels?: readonly (string | undefined)[];
@@ -31,8 +34,10 @@ export function TimelineTrack({
 }) {
   const lane = useRef<HTMLDivElement>(null);
   const every = useLabelStep(lane, weeks, !!labels);
+  const target = testId ?? (labels ? 'timeline-head' : 'timeline-track');
   return (
     <div
+      {...testAttrs(target)}
       className={labels ? `${styles.track} ${styles.head}` : styles.track}
       data-timeline-track
     >
@@ -44,7 +49,12 @@ export function TimelineTrack({
         {Array.from({ length: weeks }, (_, index) => (
           <span key={index} className={styles.week}>
             {index % every === 0 && labels?.[index] && (
-              <span className={styles.label}>{labels[index]}</span>
+              <span
+                {...testAttrs(testPart(target, 'label'))}
+                className={styles.label}
+              >
+                {labels[index]}
+              </span>
             )}
           </span>
         ))}
@@ -89,11 +99,13 @@ function useLabelStep(
 
 /** One issue's bar on a `TimelineTrack`, in its status colour, labelled. */
 export function TimelineBar({
+  testId,
   from,
   to,
   tone,
   label,
 }: {
+  testId?: TestId;
   /** Along the track, 0–1. */
   from: number;
   to: number;
@@ -102,6 +114,7 @@ export function TimelineBar({
 }) {
   return (
     <span
+      {...testAttrs(testId, 'timeline-bar')}
       className={`${styles.bar} ${tones[tone]}`}
       style={{ left: percent(from), width: percent(to - from) }}
     >

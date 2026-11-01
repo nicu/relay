@@ -1,24 +1,19 @@
-import { isDraftIssueKey } from '../../shared/new-issue';
-import { useMutation } from '../data/useMutation';
 import { menuOrigin } from './menuHost';
 import { setCommentEditing } from './useCommentEditing';
 import { useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { type FieldMenu, useIssueFieldMenus } from './useIssueFieldMenus';
 import { useRelationMenus } from './useRelationMenus';
-import { useStore } from './useStore';
 
 /**
- * The window's handlers for changing an issue's status, assignee, fields
- * and links, from any view (the composer, the labels, ⌘K): each change goes
- * to Jira through the outbox, so it works offline and is undoable. Mount
- * once per window.
+ * The window's side of changing an issue, from any view (the composer, the
+ * labels, ⌘K): the menus that choose a status, an assignee, a field or a
+ * link. What needs no choosing is a main command (features/write-commands).
+ * Each change goes to Jira through the outbox, so it works offline and is
+ * undoable. Mount once per window.
  */
 export function useIssueWriteCommands() {
-  const assign = useMutation('issueAssign');
   const openMenu = useContextMenu();
-  const connection = useStore('jira.connection');
-  const me = connection?.status === 'connected' ? connection.account : null;
   const menus = useIssueFieldMenus();
   // A label's menu (or ⌘K's), under the label it came from.
   const show = (menu: FieldMenu | null) =>
@@ -61,10 +56,8 @@ export function useIssueWriteCommands() {
     void menus.fields(key).then(show);
   });
 
-  // Issue links: Related's +, ⌘L, ⌥L, ⌥B, ⌘K, an issue's menu; a row's menu
-  // removes one.
+  // Issue links: Related's +, ⌘L, ⌥L, ⌥B, ⌘K, an issue's menu.
   const relations = useRelationMenus();
-  const removeRelation = useMutation('issueRelationRemove');
   useCommandHandler('issue.addRelation', ({ key }) => {
     void relations.relation(key).then(show);
   });
@@ -74,36 +67,6 @@ export function useIssueWriteCommands() {
   useCommandHandler('issue.addBlocker', ({ key }) => {
     void relations.blocker(key).then(show);
   });
-  useCommandHandler('issue.removeRelation', (params) => {
-    void removeRelation.run(params);
-  });
 
-  const removeAttachment = useMutation('issueAttachmentRemove');
-  useCommandHandler('issue.removeAttachment', (params) => {
-    void removeAttachment.run(params);
-  });
-
-  const deleteComment = useMutation('issueCommentDelete');
   useCommandHandler('comment.edit', ({ id }) => setCommentEditing(id));
-  useCommandHandler('comment.delete', ({ key, id }) => {
-    void deleteComment.run({ key, id });
-  });
-  useCommandHandler(
-    'issue.assignToMe',
-    ({ key }) => void (me && assign.run({ key, accountId: me.id })),
-    !!me,
-  );
-  useCommandHandler('issue.unassign', ({ key }) => {
-    void assign.run({ key, accountId: null });
-  });
-
-  // Drafts: Publish sends one to Jira; Discard drops it (undoable).
-  const publish = useMutation('issueDraftPublish');
-  const discard = useMutation('issueDraftDiscard');
-  useCommandHandler('issue.publishDraft', ({ key }) => {
-    if (isDraftIssueKey(key)) void publish.run({ keys: [key] });
-  });
-  useCommandHandler('issue.discardDraft', ({ key }) => {
-    if (isDraftIssueKey(key)) void discard.run({ keys: [key] });
-  });
 }

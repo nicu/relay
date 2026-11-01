@@ -28,15 +28,25 @@ export function RuleFromEventPresenter({
 }: RuleFromEventPresenterProps) {
   return (
     <Dialog
+      testId="rule-from-event"
       title={title}
       onDismiss={onCancel}
       footer={
         <>
           <span className={styles.start}>{question}</span>
-          <Button variant="flat" onClick={onCancel}>
+          <Button
+            testId="rule-from-event-cancel"
+            variant="flat"
+            onClick={onCancel}
+          >
             Cancel
           </Button>
-          <Button variant="primary" disabled={!canCreate} onClick={onCreate}>
+          <Button
+            testId="rule-from-event-create"
+            variant="primary"
+            disabled={!canCreate}
+            onClick={onCreate}
+          >
             Create rule
           </Button>
         </>

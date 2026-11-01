@@ -20,6 +20,7 @@ export function PanelTogglePresenter({
 }: PanelTogglePresenterProps) {
   return (
     <ToolButton
+      testId={side === 'left' ? 'panel-toggle-left' : 'panel-toggle-right'}
       icon={side === 'left' ? 'sidebar-left' : 'sidebar-right'}
       label={label}
       pressed={open}

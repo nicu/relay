@@ -22,6 +22,10 @@ export interface InboxRowProps {
   icon: IconName;
   tone: IconTone;
   unread: boolean;
+  /** The title's weight, as unread or not. */
+  titleVariant: 'entryTitle' | 'entryTitleUnread';
+  /** The checkbox's accessible name. */
+  selectLabel: string;
   /** The open item (shown in the detail panel). */
   open: boolean;
   /** The keyboard cursor. */
@@ -48,6 +52,8 @@ export function InboxRowPresenter({
   icon,
   tone,
   unread,
+  titleVariant,
+  selectLabel,
   open,
   focused,
   checked,
@@ -59,6 +65,7 @@ export function InboxRowPresenter({
 }: InboxRowProps) {
   return (
     <EntryRow
+      testId={{ id: 'inbox-item', 'data-issue-key': issueKey }}
       selected={open}
       focused={focused}
       lead={{
@@ -66,24 +73,29 @@ export function InboxRowPresenter({
         checked,
         picking,
         onToggleCheck,
-        label: `Select ${issueKey}`,
+        label: selectLabel,
       }}
       icon={<ToneIcon name={icon} tone={tone} size="row" />}
       title={
         <>
           <IssueKeyPresenter
+            testId="inbox-item-key"
             issueKey={issueKey}
             keyLink={keyLink}
             type={type}
           />
-          <Text variant={unread ? 'entryTitleUnread' : 'entryTitle'} truncate>
+          <Text testId="inbox-item-title" variant={titleVariant} truncate>
             {title}
           </Text>
         </>
       }
       detail={
-        <Text variant="entryText" truncate>
-          {actor && <Text variant="entryActor">{actor} </Text>}
+        <Text testId="inbox-item-summary" variant="entryText" truncate>
+          {actor && (
+            <Text testId="inbox-item-actor" variant="entryActor">
+              {actor}{' '}
+            </Text>
+          )}
           {linkFor ? (
             <LinkedTextPresenter
               text={text}
@@ -95,7 +107,11 @@ export function InboxRowPresenter({
           )}
         </Text>
       }
-      end={<Text variant="entryAge">{age}</Text>}
+      end={
+        <Text testId="inbox-item-age" variant="entryAge">
+          {age}
+        </Text>
+      }
     />
   );
 }

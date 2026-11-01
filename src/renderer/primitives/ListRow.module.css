@@ -34,6 +34,15 @@
   background: var(--region);
 }
 
+.column {
+  flex: none;
+  gap: var(--sp-8);
+  height: var(--column-header-h);
+  min-width: 0;
+  padding: 0 var(--sp-12);
+  border-bottom: 0;
+}
+
 .item.selected,
 .item.selected:hover {
   background: var(--sel-soft);

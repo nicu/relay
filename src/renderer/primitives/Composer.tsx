@@ -4,6 +4,7 @@ import type {
   ReactNode,
   Ref,
 } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './Composer.module.css';
 
 // A press anywhere in the box but its controls (the hint, the padding, the
@@ -56,6 +57,7 @@ const dropInEditor = (event: ReactDragEvent<HTMLDivElement>) => {
  * handle sits on the dock line; `inputHeight` then fixes the editor's height.
  */
 export function Composer({
+  testId,
   editor,
   disabled,
   title,
@@ -66,6 +68,7 @@ export function Composer({
   inputHeight,
   inputRef,
 }: {
+  testId?: TestId;
   editor: ReactNode;
   docked?: boolean;
   disabled?: boolean;
@@ -82,7 +85,10 @@ export function Composer({
   inputRef?: Ref<HTMLDivElement>;
 }) {
   return (
-    <div className={docked ? styles.dock : styles.free}>
+    <div
+      {...testAttrs(testId, 'composer')}
+      className={docked ? styles.dock : styles.free}
+    >
       {resize}
       <div
         className={disabled ? `${styles.box} ${styles.disabled}` : styles.box}

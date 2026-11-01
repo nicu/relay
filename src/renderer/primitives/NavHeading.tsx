@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Text } from './Text';
+import { type TestId } from './testId';
 import styles from './NavHeading.module.css';
 
 /**
@@ -8,10 +9,12 @@ import styles from './NavHeading.module.css';
  * (margins) and never sets its size.
  */
 export function NavHeading({
+  testId,
   size,
   className,
   children,
 }: {
+  testId?: TestId;
   size: 'sm' | 'md';
   className?: string;
   children: ReactNode;
@@ -22,7 +25,9 @@ export function NavHeading({
         .filter(Boolean)
         .join(' ')}
     >
-      <Text variant="sideHeading">{children}</Text>
+      <Text testId={testId} variant="sideHeading">
+        {children}
+      </Text>
     </span>
   );
 }

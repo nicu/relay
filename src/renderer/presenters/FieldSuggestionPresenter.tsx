@@ -33,6 +33,7 @@ export function FieldSuggestionPresenter({
 }) {
   return (
     <SuggestionBlock
+      testId="field-suggestion"
       title="Suggested by Assistant"
       meta={meta}
       note="Writes to Jira on accept"
@@ -40,6 +41,7 @@ export function FieldSuggestionPresenter({
         !editor && (
           <>
             <Button
+              testId="field-suggestion-accept"
               variant="primary"
               size="xs"
               shortcut={acceptShortcut}
@@ -47,10 +49,19 @@ export function FieldSuggestionPresenter({
             >
               Accept
             </Button>
-            <Button size="xs" onClick={onEditFirst}>
+            <Button
+              testId="field-suggestion-edit-first"
+              size="xs"
+              onClick={onEditFirst}
+            >
               Edit first
             </Button>
-            <Button size="xs" variant="flat" onClick={onDiscard}>
+            <Button
+              testId="field-suggestion-discard"
+              size="xs"
+              variant="flat"
+              onClick={onDiscard}
+            >
               Discard
             </Button>
           </>
@@ -59,6 +70,7 @@ export function FieldSuggestionPresenter({
     >
       {editor ?? (
         <RichTextPresenter
+          testId="field-suggestion-body"
           text={text}
           linkFor={linkFor}
           onOpenUrl={onOpenUrl}

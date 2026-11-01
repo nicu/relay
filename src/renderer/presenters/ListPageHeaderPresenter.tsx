@@ -48,16 +48,19 @@ export function ListPageHeaderPresenter<F extends string>({
 }: ListPageHeaderPresenterProps<F>) {
   return (
     <HeaderBar
+      testId="list-page-header"
       controls
       actions={
         <>
           <GhostButton
+            testId="list-page-header-new"
             icon="plus"
             label={newLabel}
             shortcut={newShortcut}
             onClick={onNew}
           />
           <GhostButton
+            testId="list-page-header-menu"
             icon="sliders"
             label={menuLabel}
             popup="menu"
@@ -66,6 +69,7 @@ export function ListPageHeaderPresenter<F extends string>({
             onClick={onOpenMenu}
           />
           <Segmented
+            testId="list-page-header-filter"
             label={filterLabel}
             options={filters}
             value={filter}
@@ -74,10 +78,12 @@ export function ListPageHeaderPresenter<F extends string>({
         </>
       }
     >
-      <Text variant="viewTitle" as="h1">
+      <Text testId="list-page-header-heading" variant="viewTitle" as="h1">
         {title}
       </Text>
-      <Text variant="count">{count}</Text>
+      <Text testId="list-page-header-count" variant="count">
+        {count}
+      </Text>
     </HeaderBar>
   );
 }

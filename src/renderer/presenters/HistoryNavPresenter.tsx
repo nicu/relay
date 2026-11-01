@@ -19,6 +19,7 @@ export function HistoryNavPresenter({
   return (
     <div className={styles.history}>
       <ToolButton
+        testId="history-nav-back"
         icon="back"
         label="Back"
         shortcut={shortcuts.back}
@@ -26,6 +27,7 @@ export function HistoryNavPresenter({
         disabled={!canGoBack}
       />
       <ToolButton
+        testId="history-nav-forward"
         icon="forward"
         label="Forward"
         shortcut={shortcuts.forward}

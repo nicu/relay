@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './CheckList.module.css';
 
 /**
@@ -37,6 +38,7 @@ function Box({
  * sit on the right.
  */
 export function CheckGroup({
+  testId,
   title,
   tag,
   tone,
@@ -45,6 +47,7 @@ export function CheckGroup({
   onToggle,
   children,
 }: {
+  testId?: TestId;
   title: string;
   /** "Downloads again", "Gone once cleared". */
   tag: string;
@@ -55,9 +58,11 @@ export function CheckGroup({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('checkbox', title);
   return (
     <section className={styles.group}>
       <button
+        {...testAttrs(target)}
         type="button"
         role="checkbox"
         aria-checked={state === 'some' ? 'mixed' : state === 'on'}
@@ -65,15 +70,23 @@ export function CheckGroup({
         onClick={onToggle}
       >
         <Box state={state} tone={tone} />
-        <span className={styles.title}>{title}</span>
         <span
+          {...testAttrs(testPart(target, 'title'))}
+          className={styles.title}
+        >
+          {title}
+        </span>
+        <span
+          {...testAttrs(testPart(target, 'tag'))}
           className={
             tone === 'danger' ? `${styles.tag} ${styles.tagDanger}` : styles.tag
           }
         >
           {tag}
         </span>
-        <span className={styles.size}>{size}</span>
+        <span {...testAttrs(testPart(target, 'size'))} className={styles.size}>
+          {size}
+        </span>
       </button>
       {children}
     </section>
@@ -82,6 +95,7 @@ export function CheckGroup({
 
 /** One choice: a box, what it is and a line about it, and its size. */
 export function CheckRow({
+  testId,
   label,
   description,
   size,
@@ -89,6 +103,7 @@ export function CheckRow({
   checked,
   onChange,
 }: {
+  testId?: TestId;
   label: string;
   description: string;
   size: string;
@@ -96,8 +111,10 @@ export function CheckRow({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const target = testId ?? deriveTestId('checkbox', label);
   return (
     <button
+      {...testAttrs(target)}
       type="button"
       role="checkbox"
       aria-checked={checked}
@@ -106,27 +123,48 @@ export function CheckRow({
     >
       <Box state={checked ? 'on' : 'off'} tone={tone} />
       <span className={styles.text}>
-        <span className={styles.label}>{label}</span>
-        <span className={styles.description}>{description}</span>
+        <span
+          {...testAttrs(testPart(target, 'label'))}
+          className={styles.label}
+        >
+          {label}
+        </span>
+        <span
+          {...testAttrs(testPart(target, 'description'))}
+          className={styles.description}
+        >
+          {description}
+        </span>
       </span>
-      <span className={styles.size}>{size}</span>
+      <span {...testAttrs(testPart(target, 'size'))} className={styles.size}>
+        {size}
+      </span>
     </button>
   );
 }
 
 /** "Select All · Jira data · None": quiet presets, the one in effect shown on. */
 export function CheckPresets({
+  testId,
   label,
   options,
 }: {
+  testId?: TestId;
   label: string;
   options: { label: string; on: boolean; onPick: () => void }[];
 }) {
+  const target = testId ?? deriveTestId('check-presets', label);
   return (
-    <span className={styles.presets}>
-      <span className={styles.presetsLabel}>{label}</span>
+    <span {...testAttrs(target)} className={styles.presets}>
+      <span
+        {...testAttrs(testPart(target, 'label'))}
+        className={styles.presetsLabel}
+      >
+        {label}
+      </span>
       {options.map((option) => (
         <button
+          {...testAttrs(testPart(target, option.label))}
           key={option.label}
           type="button"
           aria-pressed={option.on}

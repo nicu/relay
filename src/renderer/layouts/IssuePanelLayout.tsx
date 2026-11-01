@@ -50,6 +50,7 @@ export function IssuePanelLayout({
 }: IssuePanelLayoutProps) {
   return (
     <div
+      data-testid="issue-panel"
       className={page ? `${styles.panel} ${styles.page}` : styles.panel}
       onDragOver={
         onDropFiles &&
@@ -71,8 +72,8 @@ export function IssuePanelLayout({
       }
     >
       {header}
-      <div className={styles.scroll}>
-        <div className={styles.head}>
+      <div data-testid="issue-panel-scroll" className={styles.scroll}>
+        <div data-testid="issue-panel-head" className={styles.head}>
           {title}
           {labels}
         </div>
@@ -81,16 +82,22 @@ export function IssuePanelLayout({
         {attachments}
         {related}
         {tabs ? (
-          <section className={styles.tabbed}>
+          <section data-testid="issue-panel-tabbed" className={styles.tabbed}>
             {tabs}
-            <div className={styles.body}>{body}</div>
+            <div data-testid="issue-panel-body" className={styles.body}>
+              {body}
+            </div>
           </section>
         ) : (
-          <div className={styles.body}>{body}</div>
+          <div data-testid="issue-panel-body" className={styles.body}>
+            {body}
+          </div>
         )}
       </div>
       {composer && page ? (
-        <div className={styles.dock}>{composer}</div>
+        <div data-testid="issue-panel-dock" className={styles.dock}>
+          {composer}
+        </div>
       ) : (
         composer
       )}

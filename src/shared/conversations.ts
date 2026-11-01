@@ -80,6 +80,41 @@ export function notFoundText(issueKey: string, searched: string[]): string {
     : `No branch or commits mention ${issueKey}`;
 }
 
+/** A repository question's menu button: one name, `a +2`, or a prompt to choose. */
+export function pickedText(names: string[]): string {
+  if (names.length === 0) return 'Choose…';
+  return names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}`;
+}
+
+/** An answered repository question's line, before its Change. */
+export function answerText(
+  question: RepoQuestion,
+  answer: RepoAnswer,
+  nameOf: (id: string) => string | undefined,
+): string {
+  switch (answer.kind) {
+    case 'repos': {
+      const names = answer.repoIds.map(
+        (id) =>
+          nameOf(id) ??
+          question.candidates.find((c) => c.id === id)?.name ??
+          'a removed repository',
+      );
+      return `Using ${names.join(', ')}`;
+    }
+    case 'all':
+      return 'Using all repositories';
+    case 'withoutCode':
+      return question.kind === 'notFound'
+        ? 'Answered from Jira only'
+        : 'Answered without code';
+    case 'skipped':
+      return question.kind === 'notFound'
+        ? 'Skipped: no change found'
+        : 'No repository linked';
+  }
+}
+
 /**
  * Jira work a general conversation (or a rule's Ask the Assistant) is
  * about: what the New conversation dialog and a rule pick.

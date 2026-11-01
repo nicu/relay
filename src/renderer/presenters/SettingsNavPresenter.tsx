@@ -26,11 +26,16 @@ export function SettingsNavPresenter({
     <>
       {groups.map((group) => (
         <div key={group.name} className={styles.group}>
-          <NavHeading size="md" className={styles.heading}>
+          <NavHeading
+            testId="settings-nav-heading"
+            size="md"
+            className={styles.heading}
+          >
             {group.name}
           </NavHeading>
           {group.items.map((item) => (
             <NavRow
+              testId={{ id: 'settings-nav-item', 'data-section-id': item.id }}
               key={item.id}
               icon={item.icon}
               label={item.label}

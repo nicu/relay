@@ -43,7 +43,14 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
     <>
       {tools.map(({ priority = TOOL, ...tool }) => (
         <HeaderItem key={tool.label} priority={priority}>
-          <ToolButton size="header" {...tool} />
+          <ToolButton
+            testId={{
+              id: 'switched-panel-header-tool',
+              'data-tool': tool.label,
+            }}
+            size="header"
+            {...tool}
+          />
         </HeaderItem>
       ))}
       <HeaderItem priority={LEAVE}>
@@ -54,17 +61,23 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
   if (sideSwitch) {
     return (
       <>
-        <HeaderBar dense tabs={sideSwitch} />
-        <HeaderBar toolbar actions={actions} />
+        <HeaderBar testId="switched-panel-header" dense tabs={sideSwitch} />
+        <HeaderBar
+          testId="switched-panel-header-toolbar"
+          toolbar
+          actions={actions}
+        />
       </>
     );
   }
   return (
     <HeaderBar
+      testId="switched-panel-header"
       dense
       actions={actions}
       tabs={
         <Segmented
+          testId="switched-panel-header-panes"
           label={label}
           options={panes}
           value={shown}

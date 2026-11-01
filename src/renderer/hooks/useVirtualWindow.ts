@@ -6,14 +6,15 @@ import {
   useState,
   type RefObject,
 } from 'react';
+import {
+  rowEndingAfter,
+  rowLayout,
+  rowsBetween,
+  scrollTopToReveal,
+  type VirtualItem,
+} from '../view/virtualList';
 
-export interface VirtualItem {
-  index: number;
-  key: string;
-  /** Offset from the top of the scroll content, in px. */
-  start: number;
-  size: number;
-}
+export type { VirtualItem };
 
 export interface VirtualWindowOptions {
   scrollRef: RefObject<HTMLElement | null>;
@@ -101,18 +102,6 @@ function frameOf(element: HTMLElement, outer: boolean) {
   return { scroller, origin: offset - covered, covered };
 }
 
-/** First index whose row ends after `offset` (binary search over starts). */
-function search(starts: number[], sizes: number[], offset: number) {
-  let low = 0;
-  let high = starts.length - 1;
-  while (low < high) {
-    const mid = (low + high) >> 1;
-    if (starts[mid] + sizes[mid] <= offset) low = mid + 1;
-    else high = mid;
-  }
-  return low;
-}
-
 /**
  * Windowing for long lists: only the rows near the viewport are rendered.
  * Fixed-size rows use `estimateSize` as is; with `measure`, each rendered row
@@ -135,18 +124,12 @@ export function useVirtualWindow({
   const measured = useRef(new Map<string, number>());
   const [, setVersion] = useState(0);
 
-  // Layout of every row. Linear in the item count, cheap even for 10k rows.
-  const starts: number[] = [];
-  const sizes: number[] = [];
-  let cursor = paddingStart;
-  for (let index = 0; index < keys.length; index++) {
-    const size =
-      (measure && measured.current.get(keys[index])) || estimateSize(index);
-    starts[index] = cursor;
-    sizes[index] = size;
-    cursor += size + (index < keys.length - 1 ? gap : 0);
-  }
-  const totalSize = cursor + paddingEnd;
+  const { starts, sizes, totalSize } = rowLayout(
+    keys.length,
+    (index) =>
+      (measure && measured.current.get(keys[index])) || estimateSize(index),
+    { gap, paddingStart, paddingEnd },
+  );
 
   const layout = useRef({ starts, sizes, keys });
   layout.current = { starts, sizes, keys };
@@ -274,23 +257,12 @@ export function useVirtualWindow({
     [measure],
   );
 
-  const items: VirtualItem[] = [];
-  if (keys.length > 0) {
-    const from = Math.max(0, viewport.top - overscan);
-    const to = viewport.top + viewport.size + overscan;
-    for (
-      let index = search(starts, sizes, from);
-      index < keys.length && starts[index] < to;
-      index++
-    ) {
-      items.push({
-        index,
-        key: keys[index],
-        start: starts[index],
-        size: sizes[index],
-      });
-    }
-  }
+  const items = rowsBetween(
+    { starts, sizes },
+    keys,
+    Math.max(0, viewport.top - overscan),
+    viewport.top + viewport.size + overscan,
+  );
 
   const offsetOf = useCallback(
     (index: number) => layout.current.starts[index] ?? 0,
@@ -301,8 +273,9 @@ export function useVirtualWindow({
     [],
   );
   const indexAt = useCallback((offset: number) => {
-    const { starts: s, sizes: z } = layout.current;
-    return s.length === 0 ? -1 : search(s, z, offset);
+    return layout.current.starts.length === 0
+      ? -1
+      : rowEndingAfter(layout.current, offset);
   }, []);
 
   const liveScrollTop = useCallback(() => {
@@ -319,26 +292,17 @@ export function useVirtualWindow({
       if (!element || index < 0 || index >= s.length) return;
       // In the scroller's content, and its height below the covered top.
       const { scroller, origin, covered } = frameOf(element, outerScroll);
-      const top = origin + s[index];
-      const bottom = top + z[index];
-      const size = scroller.clientHeight - covered;
-      if (align === 'start') {
-        // In view already when its top shows, with half of it above the end.
-        const shown =
-          top - inset >= scroller.scrollTop &&
-          top < scroller.scrollTop + size - z[index] / 2;
-        if (!shown) scroller.scrollTop = Math.max(0, top - inset);
-        return;
-      }
-      if (top - inset < scroller.scrollTop) {
-        scroller.scrollTop = Math.max(
-          0,
-          top - inset - (index === 0 ? paddingStart : 0),
-        );
-      } else if (bottom > scroller.scrollTop + size) {
-        scroller.scrollTop =
-          bottom - size + (index === s.length - 1 ? paddingEnd : 0);
-      }
+      const next = scrollTopToReveal({
+        top: origin + s[index],
+        size: z[index],
+        inset,
+        scrollTop: scroller.scrollTop,
+        viewport: scroller.clientHeight - covered,
+        leadPadding: index === 0 ? paddingStart : 0,
+        trailPadding: index === s.length - 1 ? paddingEnd : 0,
+        align,
+      });
+      if (next !== null) scroller.scrollTop = next;
     },
     [scrollRef, paddingStart, paddingEnd, outerScroll],
   );

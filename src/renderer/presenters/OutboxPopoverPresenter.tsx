@@ -105,6 +105,7 @@ export function OutboxPopoverPresenter({
 }) {
   return (
     <Popover
+      testId="outbox-popover"
       anchor={anchor}
       label="Sync with Jira"
       popoverRef={popoverRef}
@@ -112,7 +113,7 @@ export function OutboxPopoverPresenter({
       wide
       footer={
         <>
-          <Text variant="age">
+          <Text testId="outbox-popover-note" variant="age">
             {rows.length
               ? 'Order is kept. Each change is sent in turn.'
               : failures.length
@@ -120,12 +121,22 @@ export function OutboxPopoverPresenter({
                 : 'Stops after the request in flight.'}
           </Text>
           {(rows.length > 0 || failures.length > 0) && (
-            <Button size="xs" variant="flat" onClick={onTryNow}>
+            <Button
+              testId="outbox-popover-try-now"
+              size="xs"
+              variant="flat"
+              onClick={onTryNow}
+            >
               Try now
             </Button>
           )}
           {onStop && (
-            <Button size="xs" variant="flat" onClick={onStop}>
+            <Button
+              testId="outbox-popover-stop"
+              size="xs"
+              variant="flat"
+              onClick={onStop}
+            >
               Stop
             </Button>
           )}
@@ -134,20 +145,31 @@ export function OutboxPopoverPresenter({
     >
       <div className={styles.head}>
         <Icon name={icon} size="md" />
-        <Text variant="heading">{title}</Text>
+        <Text testId="outbox-popover-title" variant="heading">
+          {title}
+        </Text>
         {meta && (
           <span className={styles.meta}>
-            <Text variant="age">{meta}</Text>
+            <Text testId="outbox-popover-meta" variant="age">
+              {meta}
+            </Text>
           </span>
         )}
       </div>
       <p className={styles.sentence}>
-        <Text variant="detailMuted">{sentence}</Text>
+        <Text testId="outbox-popover-sentence" variant="detailMuted">
+          {sentence}
+        </Text>
       </p>
       {steps && (
         <ul className={styles.steps}>
           {steps.map((step) => (
-            <li key={step.label} className={styles.step}>
+            <li
+              data-testid="outbox-step"
+              data-state={step.state}
+              key={step.label}
+              className={styles.step}
+            >
               <span className={styles.stepMark}>
                 {step.state === 'done' ? (
                   <ToneIcon name="check" tone="ok" size="sm" />
@@ -158,12 +180,15 @@ export function OutboxPopoverPresenter({
                 )}
               </span>
               <Text
+                testId="outbox-step-label"
                 variant={step.state === 'waiting' ? 'detailMuted' : 'detail'}
               >
                 {step.label}
               </Text>
               <span className={styles.stepCount}>
-                <Text variant="age">{step.count}</Text>
+                <Text testId="outbox-step-count" variant="age">
+                  {step.count}
+                </Text>
               </span>
             </li>
           ))}
@@ -171,6 +196,11 @@ export function OutboxPopoverPresenter({
       )}
       {rows.map((row) => (
         <ChangeRow
+          testId={{
+            id: 'outbox-change',
+            'data-change-id': row.id,
+            'data-issue-key': row.issueKey,
+          }}
           key={row.id}
           mark={
             <SyncMark
@@ -208,6 +238,7 @@ export function OutboxPopoverPresenter({
       ))}
       {failures.map((failure) => (
         <ChangeRow
+          testId={{ id: 'outbox-failure', 'data-topic': failure.topic }}
           key={failure.topic}
           mark={<SyncMark state="failed" title={failure.title} />}
           issueKey={failure.label}

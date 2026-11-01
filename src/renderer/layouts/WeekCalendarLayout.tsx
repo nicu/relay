@@ -75,6 +75,7 @@ export function WeekCalendarLayout({
 }: WeekCalendarLayoutProps) {
   return (
     <div
+      data-testid="week-calendar"
       ref={scrollRef}
       className={styles.viewport}
       role="listbox"
@@ -99,7 +100,12 @@ export function WeekCalendarLayout({
         </div>
         {days.map((day) => (
           <div key={day.id} className={styles.header}>
-            <GridHeaderCell divider>{day.header}</GridHeaderCell>
+            <GridHeaderCell
+              testId={{ id: 'week-day-header', 'data-day': day.id }}
+              divider
+            >
+              {day.header}
+            </GridHeaderCell>
           </div>
         ))}
         <div className={styles.gutter} style={{ height }}>
@@ -109,16 +115,25 @@ export function WeekCalendarLayout({
               className={styles.hour}
               style={{ top: hour.top }}
             >
-              <Text variant="hourLabel">{hour.label}</Text>
+              <Text testId="week-hour" variant="hourLabel">
+                {hour.label}
+              </Text>
             </span>
           ))}
         </div>
         {days.map((day) => (
           <div key={day.id} className={styles.day} style={{ height }}>
-            <TimeColumn today={day.today} off={day.off} rest={day.rest}>
+            <TimeColumn
+              testId={{ id: 'week-day', 'data-day': day.id }}
+              today={day.today}
+              off={day.off}
+              rest={day.rest}
+            >
               <div className={styles.blocks}>
                 {day.blocks.map((block) => (
                   <div
+                    data-testid="week-block"
+                    data-block-key={block.key}
                     key={block.key}
                     id={block.id}
                     role={block.onMouseDown ? 'option' : undefined}

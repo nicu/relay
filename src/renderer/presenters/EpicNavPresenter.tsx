@@ -30,14 +30,19 @@ export function EpicNavPresenter({
 }: EpicNavPresenterProps) {
   if (items.length === 0) return null;
   return (
-    <div className={styles.section}>
+    <div data-testid="epic-nav" className={styles.section}>
       {!compact && (
-        <NavHeading size="sm" className={styles.heading}>
+        <NavHeading
+          testId="epic-nav-heading"
+          size="sm"
+          className={styles.heading}
+        >
           {heading}
         </NavHeading>
       )}
       {items.map((item) => (
         <NavRow
+          testId={{ id: 'epic-nav-row', 'data-epic-id': item.id }}
           key={item.id}
           swatch={item.tone}
           label={item.name}

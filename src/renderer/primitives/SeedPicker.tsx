@@ -1,3 +1,4 @@
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './SeedPicker.module.css';
 
 /** Seeds to start from: hues around the wheel, light ones (Mint, Yellow) too. */
@@ -25,20 +26,29 @@ const PRESETS = [
  * it's given.
  */
 export function SeedPicker({
+  testId,
   label,
   value,
   onChange,
 }: {
+  testId?: TestId;
   label: string;
   /** `#rrggbb`. */
   value: string;
   onChange: (value: string) => void;
 }) {
+  const target = testId ?? 'seed-picker';
   const custom = !PRESETS.some((preset) => preset.value === value);
   return (
-    <div className={styles.picker} role="radiogroup" aria-label={label}>
+    <div
+      {...testAttrs(target)}
+      className={styles.picker}
+      role="radiogroup"
+      aria-label={label}
+    >
       {PRESETS.map((preset) => (
         <button
+          {...testAttrs(testPart(target, preset.name))}
           key={preset.value}
           type="button"
           role="radio"
@@ -51,6 +61,7 @@ export function SeedPicker({
         />
       ))}
       <label
+        {...testAttrs(testPart(target, 'custom'))}
         className={`${styles.swatch} ${styles.custom}`}
         title="Any colour"
         aria-checked={custom}
@@ -58,6 +69,7 @@ export function SeedPicker({
         style={custom ? { background: value } : undefined}
       >
         <input
+          {...testAttrs(testPart(target, 'custom-input'))}
           type="color"
           className={styles.input}
           aria-label="Any colour"

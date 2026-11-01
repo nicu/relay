@@ -25,6 +25,7 @@ export function ClearDataConfirmPresenter({
 }) {
   return (
     <Dialog
+      testId="clear-data-confirm"
       title="This can’t be undone"
       closable
       centered
@@ -32,27 +33,40 @@ export function ClearDataConfirmPresenter({
       onDismiss={onCancel}
       footer={
         <>
-          <Button variant="flat" onClick={onBack}>
+          <Button
+            testId="clear-data-confirm-back"
+            variant="flat"
+            onClick={onBack}
+          >
             Back
           </Button>
-          <Button variant="danger" onClick={onConfirm}>
+          <Button
+            testId="clear-data-confirm-clear"
+            variant="danger"
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </Button>
         </>
       }
     >
-      <Text variant="detailMuted">
+      <Text testId="clear-data-confirm-intro" variant="detailMuted">
         These exist only on this computer. Once cleared, they’re gone for good:
       </Text>
       <ul className={styles.list}>
         {permanent.map((label) => (
           <li key={label}>
-            <Text variant="body">{label}</Text>
+            <Text
+              testId={{ id: 'clear-data-confirm-item', 'data-label': label }}
+              variant="body"
+            >
+              {label}
+            </Text>
           </li>
         ))}
       </ul>
       {others > 0 && (
-        <Text variant="detailMuted">
+        <Text testId="clear-data-confirm-others" variant="detailMuted">
           {others === 1
             ? 'The Jira copy you ticked downloads again on the next sync.'
             : `The ${others} Jira copies you ticked download again on the next sync.`}

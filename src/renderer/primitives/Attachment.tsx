@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { isMenuKey, menuAnchor, type MenuPoint } from './menuAnchor';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Attachment.module.css';
 
 /**
@@ -25,6 +26,7 @@ function menuHandlers(onMenu?: (at?: MenuPoint) => void) {
 }
 
 interface AttachmentTileProps {
+  testId?: TestId;
   name: string;
   /** "240 KB · 2d". */
   meta: string;
@@ -39,8 +41,15 @@ interface AttachmentTileProps {
   onMenu?: (at?: { x: number; y: number }) => void;
 }
 
+/** What a tile shows in place of its thumbnail. */
+function tileIcon(video?: boolean, src?: string): IconName {
+  if (video) return 'video';
+  return src ? 'image' : 'file';
+}
+
 /** One attachment under a description: a thumbnail (or file icon), name and size. */
 export function AttachmentTile({
+  testId,
   name,
   meta,
   src,
@@ -50,8 +59,11 @@ export function AttachmentTile({
   onMenu,
 }: AttachmentTileProps) {
   const [failed, setFailed] = useState(false);
+  const target = testId ?? 'attachment-tile';
   return (
     <button
+      {...testAttrs(target)}
+      data-file-name={name}
       type="button"
       className={styles.tile}
       title={title}
@@ -70,19 +82,24 @@ export function AttachmentTile({
             onError={() => setFailed(true)}
           />
         ) : (
-          <Icon name={video ? 'video' : src ? 'image' : 'file'} size="lg" />
+          <Icon name={tileIcon(video, src)} size="lg" />
         )}
         {video && src && !failed && <PlayBadge />}
       </span>
       <span className={styles.caption}>
-        <span className={styles.name}>{name}</span>
-        <span className={styles.meta}>{meta}</span>
+        <span {...testAttrs(testPart(target, 'name'))} className={styles.name}>
+          {name}
+        </span>
+        <span {...testAttrs(testPart(target, 'meta'))} className={styles.meta}>
+          {meta}
+        </span>
       </span>
     </button>
   );
 }
 
 interface AttachmentImageProps {
+  testId?: TestId;
   name: string;
   src: string;
   onOpen: () => void;
@@ -95,6 +112,7 @@ interface AttachmentImageProps {
  * size up to a height. Becomes a chip when it can't load (offline, uncached).
  */
 export function AttachmentImage({
+  testId,
   name,
   src,
   onOpen,
@@ -104,6 +122,7 @@ export function AttachmentImage({
   if (failed) {
     return (
       <AttachmentChip
+        testId={testId}
         name={name}
         icon="image"
         title={`${name} isn’t available offline`}
@@ -113,6 +132,8 @@ export function AttachmentImage({
   }
   return (
     <button
+      {...testAttrs(testId, 'attachment-image')}
+      data-file-name={name}
       type="button"
       className={styles.image}
       title={name}
@@ -143,6 +164,7 @@ function PlayBadge() {
 }
 
 interface AttachmentVideoProps {
+  testId?: TestId;
   name: string;
   /** Jira's thumbnail; a video icon when there's none (or offline). */
   poster: string;
@@ -155,6 +177,7 @@ interface AttachmentVideoProps {
  * viewer, never in the text.
  */
 export function AttachmentVideo({
+  testId,
   name,
   poster,
   onOpen,
@@ -162,6 +185,8 @@ export function AttachmentVideo({
   const [failed, setFailed] = useState(false);
   return (
     <button
+      {...testAttrs(testId, 'attachment-video')}
+      data-file-name={name}
       type="button"
       className={failed ? `${styles.video} ${styles.blank}` : styles.video}
       title={name}
@@ -192,6 +217,7 @@ export function AttachmentVideo({
 }
 
 interface AttachmentChipProps {
+  testId?: TestId;
   name: string;
   icon: 'file' | 'image' | 'video' | 'paperclip';
   title: string;
@@ -201,6 +227,7 @@ interface AttachmentChipProps {
 
 /** A file named inside rich text: icon and name, on one line with the text. */
 export function AttachmentChip({
+  testId,
   name,
   icon,
   title,
@@ -208,7 +235,12 @@ export function AttachmentChip({
 }: AttachmentChipProps) {
   if (!onOpen) {
     return (
-      <span className={`${styles.chip} ${styles.missing}`} title={title}>
+      <span
+        {...testAttrs(testId, 'attachment-chip')}
+        data-file-name={name}
+        className={`${styles.chip} ${styles.missing}`}
+        title={title}
+      >
         <Icon name={icon} size="sm" />
         <span className={styles.chipName}>{name}</span>
       </span>
@@ -216,6 +248,8 @@ export function AttachmentChip({
   }
   return (
     <button
+      {...testAttrs(testId, 'attachment-chip')}
+      data-file-name={name}
       type="button"
       className={styles.chip}
       title={title}

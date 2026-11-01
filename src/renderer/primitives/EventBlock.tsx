@@ -1,7 +1,9 @@
 import type { MouseEvent, ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './EventBlock.module.css';
 
 interface EventBlockProps {
+  testId?: TestId;
   /** Accent bar on the left. */
   unread: boolean;
   /** Its menu is open: keep it highlighted. */
@@ -32,6 +34,7 @@ interface EventBlockProps {
  * takes the focus and draws its cursor): an unread bar and a hover action.
  */
 export function EventBlock({
+  testId,
   unread,
   active,
   focused,
@@ -54,7 +57,12 @@ export function EventBlock({
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={className} aria-label={label} onContextMenu={onContextMenu}>
+    <div
+      {...testAttrs(testId, 'event-block')}
+      className={className}
+      aria-label={label}
+      onContextMenu={onContextMenu}
+    >
       <div className={styles.content}>{children}</div>
       {action && (
         <span

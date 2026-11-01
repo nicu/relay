@@ -1,3 +1,4 @@
+import type { Face } from '../../shared/data/models';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Chip, InlineInput, Text } from '../primitives';
 import styles from './RuleValuePickerPresenter.module.css';
@@ -8,7 +9,7 @@ export interface PickerOptionView {
   checked: boolean;
   meta?: string;
   /** People's options show their face. */
-  person?: { name: string; avatarUrl?: string };
+  person?: Face;
 }
 
 export interface PickerGroupView {
@@ -61,6 +62,7 @@ export function RuleValuePickerPresenter({
     <>
       {input && (
         <InlineInput
+          testId="rule-value-picker-input"
           label={input.placeholder}
           placeholder={input.placeholder}
           value={input.value}
@@ -74,6 +76,7 @@ export function RuleValuePickerPresenter({
         <span className={styles.row}>
           {chips.map((chip) => (
             <Chip
+              testId={{ id: 'rule-value-picker-chip', 'data-chip-id': chip.id }}
               key={chip.id}
               selected
               onToggle={() => onRemoveChip?.(chip.id)}
@@ -83,7 +86,13 @@ export function RuleValuePickerPresenter({
           ))}
         </span>
       )}
-      {list ? list : empty && <Text variant="detailMuted">{empty}</Text>}
+      {list
+        ? list
+        : empty && (
+            <Text testId="rule-value-picker-empty" variant="detailMuted">
+              {empty}
+            </Text>
+          )}
     </>
   );
 }

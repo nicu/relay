@@ -1,5 +1,6 @@
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Overlay } from './Overlay';
+import { type TestId } from './testId';
 import styles from './Sheet.module.css';
 
 /**
@@ -9,6 +10,7 @@ import styles from './Sheet.module.css';
  * button (in a header, or pinned to a corner).
  */
 export function ModalSheet({
+  testId,
   sheetRef,
   label,
   size,
@@ -16,6 +18,7 @@ export function ModalSheet({
   onKeyDown,
   children,
 }: {
+  testId?: TestId;
   sheetRef?: Ref<HTMLDivElement>;
   label: string;
   size: 'settings';
@@ -25,6 +28,7 @@ export function ModalSheet({
 }) {
   return (
     <Overlay
+      testId={testId}
       level="sheet"
       label={label}
       panelRef={sheetRef}

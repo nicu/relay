@@ -1,0 +1,278 @@
+import { describe, expect, it, vi } from 'vitest';
+import { MockIssueDetails } from '../../../test/mocks/issue-models.mock';
+import {
+  MockIssue,
+  MockIssueDevelopment,
+  MockIssuePerson,
+  MockIssueRef,
+  MockIssueWebLink,
+} from '../../../test/mocks/models.mock';
+import { MockEpicRelease } from '../../../test/mocks/src/shared/epic.mock';
+import type { IssueDetails } from '../../../shared/data/queries';
+import type { RailFieldEditor } from '../../hooks/useRailFieldEditor';
+import type { FieldView } from '../../presenters/IssueRailPresenter';
+import {
+  checksStatus,
+  devRowIcon,
+  devRowViews,
+  epicFieldViews,
+  fieldActionTitle,
+  issueFieldViews,
+  linkView,
+  releaseView,
+} from '../issueRailShape';
+
+const editor = (edit: RailFieldEditor['edit'] = null): RailFieldEditor => ({
+  edit,
+  start: vi.fn(),
+  change: vi.fn(),
+  commit: vi.fn(),
+  cancel: vi.fn(),
+});
+
+const actions = (rail = editor()) => ({
+  change: () => () => undefined,
+  editor: rail,
+});
+
+const details = (overrides: Partial<IssueDetails> = {}) =>
+  MockIssueDetails({
+    issue: MockIssue({ status: { id: '1', name: 'To Do', category: 'new' } }),
+    assignee: undefined,
+    reporter: undefined,
+    epicChoices: [],
+    canSprint: false,
+    hasStartDate: false,
+    points: null,
+    labels: [],
+    fixVersions: [],
+    ...overrides,
+  });
+
+const field = (fields: FieldView[], label: string) =>
+  fields.find((row) => row.label === label);
+
+describe('linkView', () => {
+  const brand = (host: string, url = 'https://x') =>
+    linkView(MockIssueWebLink({ host, url }));
+
+  it('knows the services by host', () => {
+    expect(brand('www.figma.com')).toMatchObject({
+      brand: 'figma',
+      letter: 'F',
+    });
+    expect(brand('team.slack.com')).toMatchObject({ brand: 'slack' });
+    expect(brand('docs.google.com')).toMatchObject({ brand: 'google' });
+    expect(brand('notion.site')).toMatchObject({ brand: 'notion' });
+  });
+
+  it('tells Confluence from Jira', () => {
+    const host = 'acme.atlassian.net';
+    expect(brand(host, 'https://a/wiki/x').letter).toBe('C');
+    expect(brand(host, 'https://a/browse/x').letter).toBe('J');
+  });
+
+  it('gives anything else its host’s first letter', () => {
+    expect(brand('example.org')).toMatchObject({ brand: 'other', letter: 'E' });
+    expect(brand('')).toMatchObject({ letter: '?' });
+  });
+});
+
+describe('devRowViews', () => {
+  const none = MockIssueDevelopment({
+    branches: [],
+    pullRequests: [],
+    commits: { count: 0 },
+    builds: undefined,
+  });
+  const open = (url?: string) => (url ? () => undefined : undefined);
+  const rows = (dev: Partial<typeof none>) =>
+    devRowViews({ ...none, ...dev }, 1000, open);
+
+  it('has no rows with nothing from Jira', () => {
+    expect(rows({})).toEqual([]);
+  });
+
+  it('shows an open PR’s review, a closed one’s end', () => {
+    const pr = { id: '12', title: 'Fix', status: 'open' as const };
+    const [reviewed] = rows({
+      pullRequests: [{ ...pr, review: 'approved' as const }],
+    });
+    expect(reviewed).toMatchObject({
+      label: '#12 Fix',
+      pill: { label: 'Approved' },
+    });
+    const [merged] = rows({ pullRequests: [{ ...pr, status: 'merged' }] });
+    expect(merged.pill?.label).toBe('Merged');
+  });
+
+  it('keeps a PR’s own # in its label', () => {
+    const [row] = rows({
+      pullRequests: [{ id: '#7', title: 'Fix', status: 'open' }],
+    });
+    expect(row.label).toBe('#7 Fix');
+  });
+
+  it('counts commits', () => {
+    const [row] = rows({ commits: { count: 2 } });
+    expect(row).toMatchObject({ kind: 'commits', label: '2 commits' });
+  });
+
+  it('says how the checks went', () => {
+    const [passed] = rows({ builds: { total: 3, passed: 3, failed: 0 } });
+    expect(passed).toMatchObject({
+      label: 'Checks passed',
+      meta: '3 / 3',
+      ok: true,
+    });
+    const [failed] = rows({ builds: { total: 3, passed: 1, failed: 2 } });
+    expect(failed).toMatchObject({ label: '2 checks failed', ok: false });
+  });
+
+  it('opens only what has a URL', () => {
+    const [linked, bare] = rows({
+      branches: [{ name: 'a', url: 'https://x' }, { name: 'b' }],
+    });
+    expect(linked.onOpen).toBeDefined();
+    expect(bare.onOpen).toBeUndefined();
+  });
+
+  it('draws commits with the commit icon and checks by whether they passed', () => {
+    expect(devRowIcon('commits')).toBe('commit');
+    expect(devRowIcon('branch')).toBe('branch');
+    expect(checksStatus(true)).toBe('ready');
+    expect(checksStatus(false)).toBe('failedQA');
+  });
+});
+
+describe('releaseView', () => {
+  it('fills once every issue is done', () => {
+    expect(
+      releaseView(MockEpicRelease({ name: '1.0', done: 3, total: 4 })),
+    ).toEqual({ name: '1.0', done: false, progress: '3/4' });
+    expect(releaseView(MockEpicRelease({ done: 4, total: 4 })).done).toBe(true);
+  });
+});
+
+describe('issueFieldViews', () => {
+  it('says You and shows the face of a person', () => {
+    const me = MockIssuePerson({ isMe: true });
+    const fields = issueFieldViews(details({ assignee: me }), actions());
+    expect(field(fields, 'Assignee')).toMatchObject({
+      value: 'You',
+      person: me,
+    });
+  });
+
+  it('says Unassigned and None for nobody', () => {
+    const fields = issueFieldViews(details(), actions());
+    expect(field(fields, 'Assignee')?.value).toBe('Unassigned');
+    expect(field(fields, 'Reporter')?.value).toBe('None');
+  });
+
+  it('shows Epic and Sprint only with a value or a way to change them', () => {
+    const none = issueFieldViews(details(), actions());
+    expect(field(none, 'Epic')).toBeUndefined();
+    expect(field(none, 'Sprint')).toBeUndefined();
+    const chosen = issueFieldViews(
+      details({
+        issue: MockIssue({ epic: MockIssueRef({ summary: 'Payments' }) }),
+        sprint: 'S1',
+      }),
+      actions(),
+    );
+    expect(field(chosen, 'Epic')).toMatchObject({ value: 'Payments' });
+    expect(field(chosen, 'Epic')?.onChange).toBeUndefined();
+    expect(field(chosen, 'Sprint')?.onChange).toBeUndefined();
+  });
+
+  it('prefers Points to the Estimate', () => {
+    const both = issueFieldViews(
+      details({ points: { value: 3 }, estimate: '2h' }),
+      actions(),
+    );
+    expect(field(both, 'Points')?.value).toBe('3');
+    expect(field(both, 'Estimate')).toBeUndefined();
+    const estimate = issueFieldViews(details({ estimate: '2h' }), actions());
+    expect(field(estimate, 'Estimate')?.value).toBe('2h');
+  });
+
+  it('shows Start when set, read-only where the site has no such field', () => {
+    const fields = issueFieldViews(
+      details({ startDate: '2026-11-01' }),
+      actions(),
+    );
+    expect(field(fields, 'Start')).toMatchObject({ value: '2026-11-01' });
+    expect(field(fields, 'Start')?.onChange).toBeUndefined();
+  });
+
+  it('turns the row being edited into its field', () => {
+    const rail = editor({ field: 'labels', value: 'a b' });
+    const fields = issueFieldViews(details(), actions(rail));
+    expect(field(fields, 'Labels')?.editing).toMatchObject({
+      value: 'a b',
+      type: 'text',
+      placeholder: 'frontend api-v2',
+    });
+    expect(field(fields, 'Due')?.editing).toBeUndefined();
+  });
+
+  it('starts editing from what is there', () => {
+    const rail = editor();
+    const fields = issueFieldViews(
+      details({ labels: ['a', 'b'] }),
+      actions(rail),
+    );
+    field(fields, 'Labels')?.onChange?.();
+    expect(rail.start).toHaveBeenCalledWith('labels', 'a b');
+  });
+});
+
+describe('epicFieldViews', () => {
+  const now = new Date(2026, 10, 1, 12).getTime();
+
+  it('lists Lead, Target and Labels, and Start only when it has one', () => {
+    const fields = epicFieldViews(details(), actions(), now);
+    expect(fields.map((row) => row.label)).toEqual([
+      'Lead',
+      'Target',
+      'Labels',
+    ]);
+    expect(field(fields, 'Lead')?.value).toBe('None');
+    expect(field(fields, 'Target')?.value).toBe('None');
+  });
+
+  it('words its days', () => {
+    const fields = epicFieldViews(
+      details({ dueDate: '2026-11-14', hasStartDate: true }),
+      actions(),
+      now,
+    );
+    expect(field(fields, 'Target')?.value).not.toBe('2026-11-14');
+    expect(field(fields, 'Start')?.value).toBe('None');
+  });
+});
+
+describe('fieldActionTitle', () => {
+  it('names the change, unless being edited or fixed', () => {
+    const onChange = () => undefined;
+    expect(fieldActionTitle({ label: 'Status', value: 'x', onChange })).toBe(
+      'Change status',
+    );
+    expect(fieldActionTitle({ label: 'Type', value: 'x' })).toBeUndefined();
+    expect(
+      fieldActionTitle({
+        label: 'Labels',
+        value: 'x',
+        onChange,
+        editing: {
+          value: '',
+          type: 'text',
+          onChange,
+          onCommit: onChange,
+          onCancel: onChange,
+        },
+      }),
+    ).toBeUndefined();
+  });
+});

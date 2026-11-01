@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Text } from './Text';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Facts.module.css';
 
 export interface Fact {
@@ -15,22 +16,33 @@ export interface Fact {
  * basis). `small` labels are meta-sized.
  */
 export function Facts({
+  testId,
   items,
   wide = false,
   small = false,
 }: {
+  testId?: TestId;
   items: Fact[];
   wide?: boolean;
   small?: boolean;
 }) {
+  const target = testId ?? 'facts';
   return (
-    <dl className={wide ? `${styles.facts} ${styles.wide}` : styles.facts}>
+    <dl
+      {...testAttrs(target)}
+      className={wide ? `${styles.facts} ${styles.wide}` : styles.facts}
+    >
       {items.map((item) => (
         <div key={item.label} className={styles.fact}>
           <dt>
-            <Text variant={small ? 'meta' : 'detailMuted'}>{item.label}</Text>
+            <Text
+              testId={testPart(target, `${item.label}-label`)}
+              variant={small ? 'meta' : 'detailMuted'}
+            >
+              {item.label}
+            </Text>
           </dt>
-          <dd>{item.value}</dd>
+          <dd {...testAttrs(testPart(target, item.label))}>{item.value}</dd>
         </div>
       ))}
     </dl>

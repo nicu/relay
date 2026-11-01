@@ -14,10 +14,14 @@ export function KeyedListLayout({
   bulkBar?: ReactNode;
 }) {
   return (
-    <div className={styles.list}>
+    <div data-testid="keyed-list" className={styles.list}>
       {list}
       {keys}
-      {bulkBar && <div className={styles.bulk}>{bulkBar}</div>}
+      {bulkBar && (
+        <div data-testid="keyed-list-bulk" className={styles.bulk}>
+          {bulkBar}
+        </div>
+      )}
     </div>
   );
 }

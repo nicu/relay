@@ -89,6 +89,7 @@ export function LinkedTextPresenter({
       const { known: _known, ...link } = target;
       parts.push(
         <IssueLink
+          testId="linked-text-issue-link"
           key={index}
           issueKey={key}
           variant={variant}
@@ -100,6 +101,10 @@ export function LinkedTextPresenter({
       const target = pullRequestFor?.(Number(number));
       parts.push(
         <PullRequestLink
+          testId={{
+            id: 'linked-text-pull-request',
+            'data-pull-request': number,
+          }}
           key={index}
           label={pr}
           href={target?.href}
@@ -110,7 +115,13 @@ export function LinkedTextPresenter({
       );
     } else if (person) {
       parts.push(
-        mentions ? <ProseMention key={index}>{person}</ProseMention> : person,
+        mentions ? (
+          <ProseMention testId="linked-text-mention" key={index}>
+            {person}
+          </ProseMention>
+        ) : (
+          person
+        ),
       );
     }
     last = index + whole.length;

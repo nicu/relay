@@ -23,29 +23,43 @@ export function ActivityLanesPresenter({
   onPick,
 }: ActivityLanesPresenterProps) {
   return (
-    <Card>
+    <Card testId="activity-lanes">
       <div className={styles.head}>
-        <Text variant="cardTitle" as="h2">
+        <Text testId="activity-lanes-title" variant="cardTitle" as="h2">
           {title}
         </Text>
-        <Text variant="detailFaint">{detail}</Text>
+        <Text testId="activity-lanes-detail" variant="detailFaint">
+          {detail}
+        </Text>
       </div>
       <div className={styles.lanes}>
         {lanes.map((lane) => (
-          <div key={lane.id} className={styles.lane}>
+          <div
+            data-testid="activity-lane"
+            data-lane-id={lane.id}
+            key={lane.id}
+            className={styles.lane}
+          >
             <span className={lane.child ? styles.childName : styles.name}>
               <Swatch tone={lane.tone} />
-              <Text variant={lane.child ? 'detailMuted' : 'detail'} truncate>
+              <Text
+                testId="activity-lane-name"
+                variant={lane.child ? 'detailMuted' : 'detail'}
+                truncate
+              >
                 {lane.name}
               </Text>
             </span>
             <HeatRow
+              testId="activity-lane-heat"
               cells={lane.cells}
               tone={lane.tone}
               onPick={(index) => onPick(lane.id, index)}
             />
             <span className={styles.count}>
-              <Text variant="total">{lane.count}</Text>
+              <Text testId="activity-lane-count" variant="total">
+                {lane.count}
+              </Text>
             </span>
           </div>
         ))}

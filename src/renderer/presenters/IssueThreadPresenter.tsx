@@ -33,26 +33,41 @@ export function IssueThreadPresenter({
 }: IssueThreadPresenterProps) {
   if (state === 'loading') {
     return (
-      <div className={styles.skeleton}>
+      <div data-testid="issue-thread-loading" className={styles.skeleton}>
         <Skeleton width={0.8} />
         <Skeleton width={0.6} />
       </div>
     );
   }
   if (state === 'unavailable') {
-    return <Text variant="detailMuted">{message}</Text>;
+    return (
+      <Text testId="issue-thread-unavailable" variant="detailMuted">
+        {message}
+      </Text>
+    );
   }
-  if (!list) return <Text variant="detailMuted">{empty}</Text>;
+  if (!list)
+    return (
+      <Text testId="issue-thread-empty" variant="detailMuted">
+        {empty}
+      </Text>
+    );
   const fold = earlier && (
-    <FoldButton expanded={false} onToggle={earlier.onShow}>
+    <FoldButton
+      testId="issue-thread-earlier"
+      expanded={false}
+      onToggle={earlier.onShow}
+    >
       {earlier.label}
     </FoldButton>
   );
   return (
-    <div className={styles.thread}>
+    <div data-testid="issue-thread" className={styles.thread}>
       {summary && (
         <span className={styles.summary}>
-          <Text variant="detailMuted">{summary}</Text>
+          <Text testId="issue-thread-summary" variant="detailMuted">
+            {summary}
+          </Text>
         </span>
       )}
       {oldestFirst && fold}

@@ -17,6 +17,7 @@ export function SettingsTimeRangePresenter({
   return (
     <>
       <InlineInput
+        testId={{ id: 'settings-time-range-start', 'data-label': label }}
         variant={variant}
         label={`${label} start`}
         value={start}
@@ -24,6 +25,7 @@ export function SettingsTimeRangePresenter({
       />
       <Text variant="detailFaint">–</Text>
       <InlineInput
+        testId={{ id: 'settings-time-range-end', 'data-label': label }}
         variant={variant}
         label={`${label} end`}
         value={end}

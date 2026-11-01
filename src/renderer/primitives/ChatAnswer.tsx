@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './ChatAnswer.module.css';
 
 /**
@@ -11,6 +12,7 @@ import styles from './ChatAnswer.module.css';
  * fill and shadow) over its own card only, and settles at the card's end.
  */
 export function ChatAnswer({
+  testId,
   label = 'Assistant',
   title,
   status,
@@ -21,6 +23,7 @@ export function ChatAnswer({
   footer,
   children,
 }: {
+  testId?: TestId;
   label?: string;
   /** What it answered (a recipe's name). */
   title?: string;
@@ -38,8 +41,10 @@ export function ChatAnswer({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const target = testId ?? 'chat-answer';
   return (
     <article
+      {...testAttrs(target)}
       className={[styles.card, dim && styles.dim, roomy && styles.roomy]
         .filter(Boolean)
         .join(' ')}
@@ -49,12 +54,40 @@ export function ChatAnswer({
           <span className={styles.mark}>
             <Icon name="sparkle" size="sm" />
           </span>
-          <span className={styles.label}>{label}</span>
-          {title && <span className={styles.meta}>· {title}</span>}
-          {status && <span className={styles.meta}>· {status}</span>}
-          {time && <span className={styles.time}>{time}</span>}
+          <span
+            {...testAttrs(testPart(target, 'label'))}
+            className={styles.label}
+          >
+            {label}
+          </span>
+          {title && (
+            <span
+              {...testAttrs(testPart(target, 'title'))}
+              className={styles.meta}
+            >
+              · {title}
+            </span>
+          )}
+          {status && (
+            <span
+              {...testAttrs(testPart(target, 'status'))}
+              className={styles.meta}
+            >
+              · {status}
+            </span>
+          )}
+          {time && (
+            <span
+              {...testAttrs(testPart(target, 'time'))}
+              className={styles.time}
+            >
+              {time}
+            </span>
+          )}
         </span>
-        <div className={styles.body}>{children}</div>
+        <div {...testAttrs(testPart(target, 'body'))} className={styles.body}>
+          {children}
+        </div>
       </div>
       {sources && <div className={styles.sources}>{sources}</div>}
       {footer && (

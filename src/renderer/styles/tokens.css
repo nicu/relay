@@ -303,7 +303,7 @@
   --toast-max-w: 480px;
   --toast-in: 140ms;
   --menu-w: 264px;
-  --empty-log-w: 420px;
+  --empty-log-w: 400px;
   --quote-pad: 7px 9px;
   /* Rendered Markdown (descriptions, comments). */
   --prose-gap: 6px;

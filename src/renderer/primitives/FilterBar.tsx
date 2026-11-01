@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './FilterBar.module.css';
 
 /**
@@ -7,22 +8,39 @@ import styles from './FilterBar.module.css';
  * under it stays hidden while it sticks.
  */
 export function FilterBar({
+  testId,
   label,
   children,
 }: {
+  testId?: TestId;
   label: string;
   children: ReactNode;
 }) {
   return (
-    <div className={styles.bar} role="toolbar" aria-label={label}>
+    <div
+      {...testAttrs(testId, 'filter-bar', label)}
+      className={styles.bar}
+      role="toolbar"
+      aria-label={label}
+    >
       {children}
     </div>
   );
 }
 
 /** The filter bar's count (`3 of 10 issues`), at its end. */
-export function FilterCount({ children }: { children: ReactNode }) {
-  return <span className={styles.count}>{children}</span>;
+export function FilterCount({
+  testId,
+  children,
+}: {
+  testId?: TestId;
+  children: ReactNode;
+}) {
+  return (
+    <span {...testAttrs(testId, 'filter-count')} className={styles.count}>
+      {children}
+    </span>
+  );
 }
 
 /** A short upright line between the bar's groups. */

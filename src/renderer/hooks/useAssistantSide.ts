@@ -44,9 +44,6 @@ export interface AssistantSideState {
   general: string | null;
 }
 
-/** A scope's key: its issue's, or a rule's; what `chats` is keyed by. */
-export const scopeKeyOf = (scope: AssistantScope) => scope.key;
-
 const state = createLocalStore<AssistantSideState>({
   side: 'details',
   chats: {},
@@ -60,10 +57,6 @@ function set(next: Partial<AssistantSideState>) {
 /** The side panel's state in this window. */
 export function useAssistantSide() {
   return useLocalStore(state);
-}
-
-export function readAssistantSide() {
-  return state.get();
 }
 
 /** Shows a side (`assistant.toggleSidebar`, the switch). */

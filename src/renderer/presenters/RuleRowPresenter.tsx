@@ -7,6 +7,8 @@ interface RuleRowPresenterProps {
   name: string;
   tokens: RuleTokenData[];
   enabled: boolean;
+  /** The switch's name: "Daily digest: on". */
+  switchLabel: string;
   onToggle: () => void;
   selected: boolean;
   focused: boolean;
@@ -24,24 +26,27 @@ export function RuleRowPresenter({
   name,
   tokens,
   enabled,
+  switchLabel,
   onToggle,
   ...row
 }: RuleRowPresenterProps) {
   return (
     <RuleRow
+      testId={{ id: 'rule-row', 'data-rule-name': name }}
       {...row}
       lead={
         <span onMouseDown={(event) => event.stopPropagation()}>
           <Switch
+            testId="rule-row-enabled"
             checked={enabled}
-            label={`${name}: ${enabled ? 'on' : 'off'}`}
+            label={switchLabel}
             onChange={onToggle}
           />
         </span>
       }
       main={
         <span className={styles.sentence}>
-          <RuleSentence dim={!enabled}>
+          <RuleSentence testId="rule-row-sentence" dim={!enabled}>
             {tokens.map((token, index) => (
               <RuleToken key={index} kind={token.kind}>
                 {token.text}

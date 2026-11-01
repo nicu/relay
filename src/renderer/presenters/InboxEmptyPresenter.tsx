@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-import { isIssueKey } from '../../shared/issue-key';
 import {
-  Button,
   IssueLink,
   IssueTypeIcon,
   Text,
@@ -9,6 +7,7 @@ import {
   type IssueLinkActions,
 } from '../primitives';
 import type { IssueTypeView } from '../view/issueShape';
+import { MessagePresenter } from './MessagePresenter';
 import styles from './InboxEmptyPresenter.module.css';
 
 /** One item cleared today: `label` is an issue key, or `Worklog`. */
@@ -20,62 +19,75 @@ export interface ClearedView {
 }
 
 interface InboxEmptyPresenterProps {
-  snoozedCount: number;
+  /** What will show up here, and how much is snoozed. */
+  detail: string;
   /** Cleared since midnight, a (virtual) list of `ClearedRowPresenter`s. */
   cleared?: ReactNode;
   onOpenMyWork: () => void;
 }
 
-/** "Nothing needs you", what was cleared today, and the way to My work. */
+/** Inbox's empty note, what was cleared today, and the way to My work. */
 export function InboxEmptyPresenter({
-  snoozedCount,
+  detail,
   cleared,
   onOpenMyWork,
 }: InboxEmptyPresenterProps) {
   return (
-    <div className={styles.empty}>
-      <ToneIcon name="inbox-clear" tone="faint" size="hero" />
-      <Text variant="subtitle">Nothing needs you</Text>
-      <Text variant="meta">
-        New status changes, comments and checks will show up here.
-        {snoozedCount > 0 && ` ${snoozedCount} snoozed.`}
-      </Text>
+    <MessagePresenter
+      testId="inbox-empty"
+      icon={<ToneIcon name="inbox-clear" tone="faint" size="hero" />}
+      title="Nothing needs you"
+      detail={detail}
+      action={{
+        label: 'Open My work',
+        testId: 'inbox-empty-open-my-work',
+        onClick: onOpenMyWork,
+      }}
+    >
       {cleared && (
-        <div className={styles.log}>
+        <div data-testid="inbox-empty-cleared" className={styles.log}>
           <span className={styles.logHeading}>
-            <Text variant="sideHeading">Cleared today</Text>
+            <Text testId="inbox-empty-cleared-title" variant="sideHeading">
+              Cleared today
+            </Text>
           </span>
           {cleared}
         </div>
       )}
-      <span className={styles.action}>
-        <Button onClick={onOpenMyWork}>Open My work</Button>
-      </span>
-    </div>
+    </MessagePresenter>
   );
 }
 
 /** `▢ ONE-12  Marked done  ✓`: an item cleared today. */
 export function ClearedRowPresenter({
   item,
-  linkFor,
+  keyLink,
 }: {
   item: ClearedView;
-  /** Turns cleared keys into issue links. */
-  linkFor?: (key: string) => IssueLinkActions & { href: string };
+  /** `label` is an issue key: it links to the issue. */
+  keyLink?: IssueLinkActions & { href: string };
 }) {
   return (
-    <span className={styles.logRow}>
+    <span
+      data-testid="cleared-row"
+      data-item-id={item.id}
+      className={styles.logRow}
+    >
       <span className={styles.logKey}>
         {item.type && (
-          <IssueTypeIcon kind={item.type.kind} label={item.type.name} />
+          <IssueTypeIcon
+            testId="cleared-row-type"
+            kind={item.type.kind}
+            label={item.type.name}
+          />
         )}
-        <Text variant="issueKey">
-          {linkFor && isIssueKey(item.label) ? (
+        <Text testId="cleared-row-key" variant="issueKey">
+          {keyLink ? (
             <IssueLink
+              testId="cleared-row-key-link"
               issueKey={item.label}
               focusable={false}
-              {...linkFor(item.label)}
+              {...keyLink}
             />
           ) : (
             item.label
@@ -83,7 +95,7 @@ export function ClearedRowPresenter({
         </Text>
       </span>
       <span className={styles.logText}>
-        <Text variant="detailMuted" truncate>
+        <Text testId="cleared-row-text" variant="detailMuted" truncate>
           {item.text}
         </Text>
       </span>

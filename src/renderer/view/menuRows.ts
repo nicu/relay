@@ -1,0 +1,325 @@
+// A menu as plain data: its levels, its search through them, how the keyboard
+// walks its rows and what each row draws.
+
+import type { ReactNode } from 'react';
+import { bindingKeys, fromAccelerator } from '../../shared/keymap';
+import { matchIn } from '../../shared/text-match';
+import type { Platform } from '../../shared/window-frame';
+import type { MenuRequest } from '../hooks/menuHost';
+import type { MenuEntry } from '../hooks/useContextMenu';
+import type { MenuRowView } from '../presenters/MenuLevelPresenter';
+import type { FloatingAnchor } from '../primitives';
+
+/** How far Page Up / Page Down move. */
+const PAGE = 8;
+
+export type MenuItem = Extract<MenuEntry, { run: () => void }>;
+
+export const isMenuItem = (entry: MenuEntry): entry is MenuItem =>
+  'run' in entry;
+
+const isEnabled = (entry: MenuEntry) =>
+  isMenuItem(entry) && entry.enabled !== false;
+
+/** A menu level: the root, or a submenu beside its row. */
+export interface MenuLevel {
+  entries: MenuEntry[];
+  anchor: FloatingAnchor;
+  label: string;
+  /** Its row in the level before it (submenus). */
+  from?: MenuItem;
+  /** Always has its field (people): the placeholder. */
+  search?: string;
+  find?: (query: string) => Promise<MenuEntry[]>;
+  /** Its field takes a value (`MenuEntry.field`): `find` runs at once. */
+  value?: boolean;
+  /** Opened from the keyboard (→, ↵): its first row starts lit. */
+  lit?: boolean;
+  /** The root's summary over its rows. */
+  banner?: ReactNode;
+  /** Wide without one (a submenu of long rows). */
+  wide?: boolean;
+}
+
+const headerOf = (entries: MenuEntry[]) =>
+  entries.find((entry): entry is { header: string } => 'header' in entry)
+    ?.header;
+
+export function rootLevel({
+  entries,
+  anchor,
+  options,
+}: MenuRequest): MenuLevel {
+  return {
+    entries,
+    anchor,
+    label: options.label ?? headerOf(entries) ?? 'Menu',
+    search: options.field ?? options.search,
+    value: options.field !== undefined,
+    find: options.find,
+    banner: options.banner,
+  };
+}
+
+export function submenuLevel(
+  item: MenuItem,
+  entries: MenuEntry[],
+  row: Element,
+  lit: boolean,
+): MenuLevel {
+  return {
+    entries,
+    anchor: { element: row, side: true },
+    label: item.label,
+    from: item,
+    search: item.field,
+    value: item.field !== undefined,
+    find: item.find,
+    wide: item.wide,
+    lit,
+  };
+}
+
+/** A search result: an entry, with the submenus it's in (`Status › …`). */
+export interface MenuFound {
+  entry: MenuItem;
+  /** The submenus it's in, outermost first; empty at this level. */
+  path: string;
+}
+
+/**
+ * The rows matching `needle` (lower case), in their order, with every
+ * submenu's; a search reaches `depth` submenus down.
+ */
+export async function searchMenu(
+  entries: MenuEntry[],
+  needle: string,
+  load: (item: MenuItem) => Promise<MenuEntry[]>,
+  path: string[] = [],
+  depth = 2,
+): Promise<MenuFound[]> {
+  const found: MenuFound[] = [];
+  for (const entry of entries) {
+    if (!isMenuItem(entry)) continue;
+    if (entry.label.toLowerCase().includes(needle))
+      found.push({ entry, path: path.join(' › ') });
+    if (entry.submenu && !entry.sealed && depth > 0) {
+      found.push(
+        ...(await searchMenu(
+          await load(entry),
+          needle,
+          load,
+          // An overflow submenu (More recipes) says nothing of where.
+          entry.overflow ? path : [...path, entry.label],
+          depth - 1,
+        )),
+      );
+    }
+  }
+  return found;
+}
+
+/** A row a level shows: an entry, and where it lives when it was searched. */
+export interface MenuRow {
+  entry: MenuEntry;
+  path: string;
+}
+
+export const ownRows = (entries: MenuEntry[]): MenuRow[] =>
+  entries.map((entry) => ({ entry, path: '' }));
+
+export const firstEnabled = (rows: MenuRow[]) =>
+  rows.findIndex((row) => isEnabled(row.entry));
+
+export const lastEnabled = (rows: MenuRow[]) =>
+  rows.findLastIndex((row) => isEnabled(row.entry));
+
+/** The row lit: what was picked, or the first once that can't be. */
+export function litRow(rows: MenuRow[], active: number) {
+  if (active < 0) return -1;
+  const entry = rows[active]?.entry;
+  return entry && isEnabled(entry) ? active : firstEnabled(rows);
+}
+
+/** The next row that can run; where it was at either end. */
+export function stepRow(rows: MenuRow[], from: number, by: 1 | -1) {
+  for (let index = from + by; index >= 0 && index < rows.length; index += by)
+    if (isEnabled(rows[index].entry)) return index;
+  return from;
+}
+
+function pageRow(rows: MenuRow[], from: number, by: 1 | -1) {
+  let index = from;
+  for (let n = 0; n < PAGE; n++) index = stepRow(rows, index, by);
+  return index;
+}
+
+/** What a key does to a level. */
+export type MenuKeyStep =
+  | { kind: 'light'; index: number }
+  /** Runs the lit row, or opens its submenu on its first row. */
+  | { kind: 'choose' }
+  /** Taken, and nothing happens. */
+  | { kind: 'hold' }
+  /** ← out of a submenu, or Esc with nothing typed. */
+  | { kind: 'back' }
+  | { kind: 'clearSearch' }
+  /** Esc at the root. */
+  | { kind: 'dismiss' }
+  /** Tab: the whole menu closes. */
+  | { kind: 'closeAll' }
+  /** Typing starts a search. */
+  | { kind: 'startSearch'; key: string };
+
+export interface MenuKeyPress {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  altKey: boolean;
+}
+
+/** Where a level is when a key lands. */
+export interface MenuKeyContext {
+  rows: MenuRow[];
+  /** The row lit, -1 for none. */
+  at: number;
+  query: string;
+  /** Its field shows. */
+  searching: boolean;
+  /** A value's rows are a moment behind what's typed. */
+  stale: boolean;
+  /** In a field, → moves the caret unless it's at the end. */
+  caretAtEnd: boolean;
+  /** It's a submenu, with a level to go back to. */
+  nested: boolean;
+}
+
+/**
+ * The keyboard: ↑ ↓ (stopping at the ends), Home, End, Page Up/Down, ↵ or
+ * Space to run, → to open a submenu and ← to leave it, Esc to close, Tab to
+ * close all; a letter starts a search. Null leaves the key alone.
+ */
+export function menuKeyStep(
+  event: MenuKeyPress,
+  { rows, at, query, searching, stale, caretAtEnd, nested }: MenuKeyContext,
+): MenuKeyStep | null {
+  const { key } = event;
+  const edge = (end: boolean) => ({
+    kind: 'light' as const,
+    index: end ? lastEnabled(rows) : firstEnabled(rows),
+  });
+  if (key === 'ArrowDown' || key === 'ArrowUp') {
+    const by = key === 'ArrowDown' ? 1 : -1;
+    // From nothing lit: ↓ the first row, ↑ the last.
+    return at < 0
+      ? edge(by < 0)
+      : { kind: 'light', index: stepRow(rows, at, by) };
+  }
+  if (key === 'Home' || key === 'End') return edge(key === 'End');
+  if (key === 'PageDown' || key === 'PageUp') {
+    const by = key === 'PageDown' ? 1 : -1;
+    return { kind: 'light', index: pageRow(rows, at, by) };
+  }
+  if (key === 'Enter' || (key === ' ' && !searching)) {
+    // Not a stale pick.
+    return stale ? { kind: 'hold' } : { kind: 'choose' };
+  }
+  const entry = rows[at]?.entry;
+  if (
+    key === 'ArrowRight' &&
+    entry &&
+    isMenuItem(entry) &&
+    entry.submenu &&
+    (!searching || caretAtEnd)
+  ) {
+    return { kind: 'choose' };
+  }
+  if (key === 'ArrowLeft' && nested && (!searching || query === ''))
+    return { kind: 'back' };
+  if (key === 'Escape') {
+    // A search clears first; then the level closes.
+    if (query) return { kind: 'clearSearch' };
+    return { kind: nested ? 'back' : 'dismiss' };
+  }
+  if (key === 'Tab') return { kind: 'closeAll' };
+  if (
+    !searching &&
+    key.length === 1 &&
+    key !== ' ' &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.altKey
+  ) {
+    return { kind: 'startSearch', key };
+  }
+  return null;
+}
+
+/** What shows with no rows at all. */
+export function menuEmptyText(needle: string, busy: boolean) {
+  if (!needle) return 'Nothing to pick here.';
+  return busy ? 'Searching…' : 'Nothing matches.';
+}
+
+export interface MenuRowsInput {
+  rows: MenuRow[];
+  entries: MenuEntry[];
+  /** The row lit, -1 for none. */
+  at: number;
+  /** The row whose submenu is open. */
+  open?: MenuItem;
+  needle: string;
+  /** Rows of a value's field aren't highlighted: it isn't a search. */
+  value?: boolean;
+  rowId: (index: number) => string;
+  platform: Platform;
+}
+
+/** A level's rows as drawn; a separator at either end of them goes. */
+export function menuRowViews({
+  rows,
+  entries,
+  at,
+  open,
+  needle,
+  value,
+  rowId,
+  platform,
+}: MenuRowsInput): MenuRowView[] {
+  const checks = entries.some(
+    (entry) => isMenuItem(entry) && entry.checked !== undefined,
+  );
+  return rows.flatMap(({ entry, path }, index): MenuRowView[] => {
+    if ('separator' in entry) {
+      return index > 0 && index < rows.length - 1
+        ? [{ kind: 'separator', index }]
+        : [];
+    }
+    if ('header' in entry) {
+      return [{ kind: 'heading', index, text: entry.header }];
+    }
+    const { label, accelerator } = entry;
+    return [
+      {
+        kind: 'item',
+        index,
+        id: rowId(index),
+        submenu: !!entry.submenu,
+        checked: checks && !path ? !!entry.checked : undefined,
+        disabled: entry.enabled === false,
+        lead: entry.lead,
+        issueKey: entry.issueKey,
+        label,
+        match: needle && !value ? matchIn(label, needle) : undefined,
+        path: path || undefined,
+        meta: entry.meta,
+        metaMono: entry.metaMono,
+        status: entry.status,
+        keys: accelerator
+          ? bindingKeys(fromAccelerator(accelerator), platform)
+          : [],
+        active: index === at || entry === open,
+      },
+    ];
+  });
+}

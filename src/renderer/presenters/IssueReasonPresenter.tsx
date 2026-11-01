@@ -39,9 +39,10 @@ export function IssueReasonPresenter({
   actions = [],
 }: IssueReasonPresenterProps) {
   return (
-    <div className={styles.reason}>
+    <div data-testid="issue-reason" className={styles.reason}>
       {reason && (
         <Note
+          testId="issue-reason-rule"
           icon="rule"
           action={reason.onEdit && { label: 'Edit', onClick: reason.onEdit }}
           end={reason.end}
@@ -51,8 +52,12 @@ export function IssueReasonPresenter({
       )}
       {ask && (
         <div className={styles.ask}>
-          <Text variant="body">{ask.text}</Text>
-          <Note icon="external">{ask.note}</Note>
+          <Text testId="issue-reason-ask" variant="body">
+            {ask.text}
+          </Text>
+          <Note testId="issue-reason-ask-note" icon="external">
+            {ask.note}
+          </Note>
         </div>
       )}
       {extra}
@@ -61,6 +66,10 @@ export function IssueReasonPresenter({
           {actions.map((action, index) => (
             <Button
               key={action.label}
+              testId={{
+                id: 'issue-reason-action',
+                'data-action': action.label,
+              }}
               variant={index === 0 ? 'primary' : 'default'}
               shortcut={action.shortcut}
               disabled={action.disabled}

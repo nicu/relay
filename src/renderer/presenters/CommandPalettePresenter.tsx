@@ -61,10 +61,15 @@ export function CommandPalettePresenter({
   onDismiss,
 }: CommandPalettePresenterProps) {
   return (
-    <PaletteDialog label="Command menu" onDismiss={onDismiss}>
+    <PaletteDialog
+      testId="command-palette"
+      label="Command menu"
+      onDismiss={onDismiss}
+    >
       {chip && (
         <div className={styles.context}>
           <PaletteChip
+            testId="command-palette-chip"
             lead={
               chip.issueKey && (
                 <IssueKeyPresenter issueKey={chip.issueKey} type={chip.type} />
@@ -76,6 +81,7 @@ export function CommandPalettePresenter({
         </div>
       )}
       <PaletteInput
+        testId="command-palette-input"
         inputRef={inputRef}
         label="Type a command or search"
         placeholder={placeholder}
@@ -93,7 +99,13 @@ export function CommandPalettePresenter({
         onHover={onHover}
         onRun={onRun}
       />
-      {hints && <PaletteFooter hints={hints} note={note} />}
+      {hints && (
+        <PaletteFooter
+          testId="command-palette-footer"
+          hints={hints}
+          note={note}
+        />
+      )}
     </PaletteDialog>
   );
 }

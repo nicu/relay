@@ -3,10 +3,10 @@ import { formatDuration } from '../../shared/calendar';
 import type { IssueWorklog } from '../../shared/data/models';
 import { formatClock, formatDay } from '../../shared/format';
 import { useActivityMenu } from '../hooks/useActivityMenu';
-import { runCommand } from '../hooks/useCommands';
 import { menuTriggers } from '../hooks/useContextMenu';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useStore } from '../hooks/useStore';
+import { ownWorklogEntries } from '../hooks/useWorklogMenu';
 import { ThreadEntryPresenter } from '../presenters/ThreadEntryPresenter';
 import { SyncMark, type MenuPoint } from '../primitives';
 import { syncMarkView } from '../view/syncStatus';
@@ -45,17 +45,7 @@ export function WorklogEntryContainer({
   const showMenu = (at?: MenuPoint) => {
     setMenuOpen(true);
     const own = mine
-      ? [
-          {
-            label: 'Edit Worklog…',
-            run: () => void runCommand('worklog.edit', { worklog: asWorklog }),
-          },
-          {
-            label: 'Delete Worklog',
-            run: () => void runCommand('worklog.delete', { ids: [worklog.id] }),
-          },
-          { separator: true as const },
-        ]
+      ? [...ownWorklogEntries(asWorklog), { separator: true as const }]
       : [];
     void activityMenu(issueKey, null, own, at).finally(() =>
       setMenuOpen(false),

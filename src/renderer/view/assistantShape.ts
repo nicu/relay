@@ -7,7 +7,6 @@ import {
   type TurnCall,
 } from '../../shared/assistant';
 import type {
-  ContextPart,
   ConversationMessage,
   ConversationScope,
   ConversationSummary,
@@ -30,15 +29,6 @@ const OUTPUT_LINES = 40;
 const LAST_CHARS = 140;
 /** A pause this long before a question shows its age over it. */
 const PAUSE_MS = 10 * 60_000;
-
-/** What each context chip says. */
-export const CONTEXT_LABELS: Record<ContextPart, string> = {
-  issue: 'Issue',
-  comments: 'Comments',
-  fields: 'Fields',
-  epic: 'Epic',
-  code: 'Code',
-};
 
 /** A recipe's icon as drawn; an unknown name (an old file) is the sparkle. */
 export function recipeIcon(icon: string | undefined): IconName {
@@ -251,20 +241,6 @@ export function sourcesView(
   return parts.length > 0 ? { sentence: `Based on ${listed(parts)}` } : null;
 }
 
-/**
- * The Assistant page's one sources line: `2 commits · 6 files`, else the
- * branch; the sentence when no code shows.
- */
-export function compactSources(sources: SourcesView): string | null {
-  const code = sources.code;
-  if (!code) return sources.sentence;
-  const counts = [
-    ...(code.commitCount > 0 ? [plural(code.commitCount, 'commit')] : []),
-    ...(code.fileCount > 0 ? [plural(code.fileCount, 'file')] : []),
-  ];
-  return counts.length > 0 ? counts.join(' · ') : (code.branch ?? null);
-}
-
 /** One part of an answer card's sources row (`SourceRow`). */
 export interface SourceItemView {
   icon: IconName;
@@ -324,6 +300,16 @@ export interface DraftView {
   field?: { target: FieldTarget; name: string };
 }
 
+/** What became of a draft; none while it waits. */
+function draftOutcome(
+  draft: MessageDraft,
+  field: DraftView['field'],
+): string | undefined {
+  if (draft.state === 'discarded') return 'Discarded';
+  if (draft.state === 'draft') return undefined;
+  return field ? `Accepted into ${field.name}` : appliedLabel(draft.target);
+}
+
 function draftView(draft: MessageDraft): DraftView {
   const target = fieldOfTarget(draft.target);
   const field = target
@@ -339,14 +325,7 @@ function draftView(draft: MessageDraft): DraftView {
     state: draft.state,
     ...(field ? { field } : {}),
     apply: applyLabel(draft.target),
-    outcome:
-      draft.state === 'discarded'
-        ? 'Discarded'
-        : draft.state === 'draft'
-          ? undefined
-          : field
-            ? `Accepted into ${field.name}`
-            : appliedLabel(draft.target),
+    outcome: draftOutcome(draft, field),
   };
 }
 
@@ -475,7 +454,12 @@ export function conversationEntries(
       total && at !== undefined && ms !== undefined
         ? {
             ...view,
-            span: { from: at / total, to: Math.min(1, (at + ms) / total) },
+            span: {
+              from: at / total,
+              to: Math.min(1, (at + ms) / total),
+              tone: view.failed ? ('bad' as const) : ('sel' as const),
+              label: `${view.label}: ${view.detail}`,
+            },
           }
         : view,
     );
@@ -527,7 +511,7 @@ export interface TurnCallView {
    * When it ran along the answer's whole time (0–1): a finished answer's
    * waterfall; none for calls stored before timings or still running.
    */
-  span?: { from: number; to: number };
+  span?: { from: number; to: number; tone: 'bad' | 'sel'; label: string };
 }
 
 /** A piece of a tool's result, drawn readable (`TurnCallsPresenter`). */
@@ -785,6 +769,20 @@ export function stoppedEntry(
   };
 }
 
+/** What a turn is on, in the conversation's last row. */
+function currentStep(
+  running: boolean,
+  steps: string[],
+  calls: readonly TurnCall[],
+) {
+  if (!running) return 'Waiting for the answer before it…';
+  if (calls.length === 0) return steps.at(-1) ?? 'Starting…';
+  // After the first tool call: running tools, or the model reading them.
+  return calls.some((call) => call.output === undefined)
+    ? 'Running tools…'
+    : 'Reading the results…';
+}
+
 /** The turn in progress, as the conversation's last row. */
 export function turnEntry(
   turn: AssistantTurn,
@@ -797,21 +795,13 @@ export function turnEntry(
     .filter((step) => !labels.has(step))
     .slice(-STEPS_SHOWN);
   const running = turn.state === 'running';
-  // After the first tool call: running tools, or the model reading them.
-  const toolsRunning = calls.some((call) => call.output === undefined);
   return {
     kind: 'turn',
     id: `turn:${turn.id}`,
     state: running ? 'running' : 'queued',
     recipe: turn.recipeName,
     earlier: running ? steps.slice(0, -1) : [],
-    current: !running
-      ? 'Waiting for the answer before it…'
-      : calls.length === 0
-        ? (steps.at(-1) ?? 'Starting…')
-        : toolsRunning
-          ? 'Running tools…'
-          : 'Reading the results…',
+    current: currentStep(running, steps, calls),
     elapsed: formatElapsed(now - (turn.startedAt ?? turn.queuedAt)),
     calls: calls.map(callView),
     ...(turn.text ? { text: turn.text } : {}),
@@ -836,6 +826,29 @@ export interface ConversationRowView {
   scheduled: boolean;
 }
 
+/** A row's second line: the handoff's ask, the last message, else its subject. */
+function rowDetail({
+  conversation,
+  last,
+  handoff,
+  issueSummary,
+}: ConversationSummary) {
+  if (handoff?.ask) return handoff.ask;
+  if (last) {
+    const text = last.text.replace(/\s+/g, ' ').trim();
+    return text.length > LAST_CHARS ? `${text.slice(0, LAST_CHARS)}…` : text;
+  }
+  if (conversation.issueKey) return issueSummary ?? '';
+  return scopeLabel(conversation.scope);
+}
+
+/** Who said a row's last thing. */
+function rowActor({ last, handoff }: ConversationSummary) {
+  if (handoff) return `${agentLabel(handoff.target)}:`;
+  if (!last) return undefined;
+  return last.role === 'user' ? 'You:' : 'Assistant:';
+}
+
 /** A conversation as the Assistant page lists it. */
 export function conversationRow(
   summary: ConversationSummary,
@@ -843,7 +856,6 @@ export function conversationRow(
   turns?: Record<string, AssistantTurn>,
 ): ConversationRowView {
   const { conversation, last, handoff } = summary;
-  const text = last?.text.replace(/\s+/g, ' ').trim() ?? '';
   return {
     id: conversation.id,
     issueKey: conversation.issueKey,
@@ -851,22 +863,8 @@ export function conversationRow(
       conversation.title ||
       summary.issueSummary ||
       scopeLabel(conversation.scope),
-    detail: handoff?.ask
-      ? handoff.ask
-      : last
-        ? text.length > LAST_CHARS
-          ? `${text.slice(0, LAST_CHARS)}…`
-          : text
-        : conversation.issueKey
-          ? (summary.issueSummary ?? '')
-          : scopeLabel(conversation.scope),
-    actor: handoff
-      ? `${agentLabel(handoff.target)}:`
-      : last
-        ? last.role === 'user'
-          ? 'You:'
-          : 'Assistant:'
-        : undefined,
+    detail: rowDetail(summary),
+    actor: rowActor(summary),
     ...(handoff ? { external: true } : {}),
     age: formatAge(handoff?.at ?? last?.at ?? conversation.updatedAt, now),
     state: chatState(turns, conversation.id, summary.hasDraft),

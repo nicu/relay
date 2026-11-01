@@ -6,6 +6,7 @@ import { Disclosure } from './Disclosure';
 import { Icon, type IconName } from './Icon';
 import { StatusIcon } from './StatusIcon';
 import { Swatch } from './Swatch';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './SideRow.module.css';
 
 /** A row's part in a drag: what it can be dragged as, what it takes. */
@@ -19,6 +20,7 @@ export interface SideRowDrag {
 }
 
 interface SideRowProps {
+  testId?: TestId;
   /**
    * `nav`: a page (icon, label, count). `issue`: an open or pinned issue
    * (status, key, title). `group`: a tab group, folding its issues.
@@ -62,6 +64,7 @@ interface SideRowProps {
 
 /** One row of the sidebar's tree; it fills its slot, the tree handles clicks. */
 export function SideRow({
+  testId,
   kind,
   label,
   icon,
@@ -84,6 +87,12 @@ export function SideRow({
   anchor,
   tooltip,
 }: SideRowProps) {
+  // An issue row's words are its data: its key says which it is.
+  const target =
+    testId ??
+    (kind === 'issue'
+      ? deriveTestId('side-issue')
+      : deriveTestId(`side-${kind}`, label));
   const className = [
     styles.row,
     styles[kind],
@@ -100,20 +109,29 @@ export function SideRow({
     if (compact) return <div className={className} aria-hidden="true" />;
     // The slot keeps the gap above the section; the box is just the title.
     return (
-      <div className={className} {...drag}>
+      <div {...testAttrs(target)} className={className} {...drag}>
         <span className={styles.headingBox}>
           <span className={styles.fold}>
             <Disclosure expanded={!!expanded} />
           </span>
-          <span className={styles.headingLabel}>
+          <span
+            {...testAttrs(testPart(target, 'label'))}
+            className={styles.headingLabel}
+          >
             {icon && <Icon name={icon} size="xs" />}
             {label}
             {trailing !== undefined && (
-              <span className={styles.headingCount}>{trailing}</span>
+              <span
+                {...testAttrs(testPart(target, 'count'))}
+                className={styles.headingCount}
+              >
+                {trailing}
+              </span>
             )}
           </span>
           {action && (
             <button
+              {...testAttrs(testPart(target, 'action'))}
               type="button"
               tabIndex={-1}
               className={styles.action}
@@ -133,6 +151,8 @@ export function SideRow({
 
   return (
     <div
+      {...testAttrs(target)}
+      data-issue-key={issueKey}
       className={className}
       title={tooltip ?? (compact ? label : undefined)}
       data-tab-group={anchor}
@@ -156,20 +176,39 @@ export function SideRow({
       {!compact && issueKey && (
         <span className={styles.keyGroup}>
           {keyLead}
-          <span className={styles.key}>{shownKey(issueKey)}</span>
+          <span {...testAttrs(testPart(target, 'key'))} className={styles.key}>
+            {shownKey(issueKey)}
+          </span>
         </span>
       )}
-      {!compact && <span className={styles.label}>{label}</span>}
+      {!compact && (
+        <span
+          {...testAttrs(testPart(target, 'label'))}
+          className={styles.label}
+        >
+          {label}
+        </span>
+      )}
       {badge !== undefined && badge > 0 && (
         <span className={styles.badge}>
-          <Badge count={badge} compact={compact} />
+          <Badge
+            testId={testPart(target, 'badge')}
+            count={badge}
+            compact={compact}
+          />
         </span>
       )}
       {!compact && trailing !== undefined && (
-        <span className={styles.trailing}>{trailing}</span>
+        <span
+          {...testAttrs(testPart(target, 'trailing'))}
+          className={styles.trailing}
+        >
+          {trailing}
+        </span>
       )}
       {!compact && onClose && (
         <button
+          {...testAttrs(testPart(target, 'close'))}
           type="button"
           tabIndex={-1}
           className={styles.close}

@@ -5,7 +5,11 @@
 // (src/main/data/undo.ts) instead of writing. Inbox plans snapshot the
 // `inbox_state` rows they touch and restore them on undo.
 
-import type { MutationName, MutationParams } from '../../shared/data/mutations';
+import {
+  mutationTopics,
+  type MutationName,
+  type MutationParams,
+} from '../../shared/data/mutations';
 import type { Topic } from '../../shared/data/topics';
 import { emptyState, type InboxRepository, type ItemState } from '../db/inbox';
 import type { BuiltInbox } from './inbox';
@@ -208,6 +212,29 @@ export type RecordUndo = (plan: UndoPlan, topics: Topic[]) => void;
  * started in the app), an undoable mutation goes through the undo stack;
  * without it (MCP, background work) it simply runs and is never recorded.
  */
+/**
+ * A write by name, as any caller makes it: the mutation runs, and what it
+ * touched is announced. `record`: it's the user's own action, an undo step.
+ */
+export type Write = <M extends MutationName>(
+  mutation: M,
+  params: MutationParams<M>,
+  options: { record: boolean },
+) => void;
+
+export function createWrite(
+  mutations: Mutations,
+  recordUndo: RecordUndo,
+  changed: (topics: Topic[]) => void,
+): Write {
+  return (mutation, params, { record }) => {
+    const touched = mutationTopics(mutation, params);
+    const undo = record ? recordUndo : undefined;
+    runMutation(mutations, mutation, params, touched, undo);
+    changed(touched);
+  };
+}
+
 export function runMutation<M extends MutationName>(
   mutations: Mutations,
   mutation: M,

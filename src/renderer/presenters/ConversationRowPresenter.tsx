@@ -26,28 +26,31 @@ export function ConversationRowPresenter({
   selected,
   focused,
 }: ConversationRowPresenterProps) {
-  const icon =
-    view.group === 'scheduled' ? (
-      <ToneIcon name="calendar" tone="faint" size="row" />
-    ) : view.group === 'rules' ? (
-      <ToneIcon name="rule" tone="faint" size="row" />
-    ) : view.type ? (
-      <IssueTypeIcon kind={view.type.kind} label={view.type.name} />
-    ) : (
-      <ToneIcon name="sparkle" tone="faint" size="row" />
-    );
   return (
     <EntryRow
+      testId={{
+        id: 'conversation-row',
+        'data-conversation-id': view.id,
+        'data-external': view.external ? 'true' : undefined,
+      }}
       selected={selected}
       focused={focused}
-      icon={icon}
+      icon={
+        'type' in view.lead ? (
+          <IssueTypeIcon
+            kind={view.lead.type.kind}
+            label={view.lead.type.name}
+          />
+        ) : (
+          <ToneIcon name={view.lead.icon} tone="faint" size="row" />
+        )
+      }
       title={
         <>
           {view.issueKey && <IssueKeyPresenter issueKey={view.issueKey} />}
           <Text
-            variant={
-              view.state === 'needsYou' ? 'entryTitleUnread' : 'entryTitle'
-            }
+            testId="conversation-row-title"
+            variant={view.needsYou ? 'entryTitleUnread' : 'entryTitle'}
             truncate
           >
             {view.title}
@@ -55,8 +58,12 @@ export function ConversationRowPresenter({
         </>
       }
       detail={
-        <Text variant="entryText" truncate>
-          {view.actor && <Text variant="entryActor">{view.actor} </Text>}
+        <Text testId="conversation-row-detail" variant="entryText" truncate>
+          {view.actor && (
+            <Text testId="conversation-row-actor" variant="entryActor">
+              {view.actor}{' '}
+            </Text>
+          )}
           {view.detail}
         </Text>
       }
@@ -66,7 +73,9 @@ export function ConversationRowPresenter({
           {view.external && (
             <ToneIcon name="arrow-up-right" tone="faint" size="row" />
           )}
-          <Text variant="entryAge">{view.age}</Text>
+          <Text testId="conversation-row-age" variant="entryAge">
+            {view.age}
+          </Text>
         </span>
       }
     />

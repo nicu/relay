@@ -2,8 +2,8 @@ import { useState } from 'react';
 import {
   SEARCH_GROUPS,
   SEARCH_OPERATORS,
+  searchOperatorLabel,
   type SearchOperatorGroup,
-  type SearchOperatorSpec,
 } from '../../shared/issue-search';
 import { matchIn } from '../../shared/text-match';
 import { runCommand } from '../hooks/useCommands';
@@ -11,12 +11,6 @@ import { ShortcutsEditorLayout } from '../layouts/ShortcutsEditorLayout';
 import { SearchOperatorRowPresenter } from '../presenters/SearchOperatorRowPresenter';
 import { ShortcutGroupPresenter } from '../presenters/ShortcutGroupPresenter';
 import { Button, SearchField, SettingsEmpty } from '../primitives';
-
-/** How an operator reads in its row: its syntax, then its other names. */
-const labelOf = (spec: SearchOperatorSpec) =>
-  [spec.syntax, ...(spec.aliases ?? []).map((alias) => `${alias}:`)].join(
-    ' · ',
-  );
 
 /**
  * Settings › Search: every search operator from the catalog
@@ -40,7 +34,7 @@ export function SearchOperatorsContainer() {
         (spec) =>
           spec.group === id &&
           (!needle ||
-            `${labelOf(spec)} ${spec.detail} ${spec.examples.join(' ')}`
+            `${searchOperatorLabel(spec)} ${spec.detail} ${spec.examples.join(' ')}`
               .toLowerCase()
               .includes(needle)),
       ),
@@ -66,7 +60,7 @@ export function SearchOperatorsContainer() {
               note={group.note}
             >
               {group.rows.map((spec) => {
-                const label = labelOf(spec);
+                const label = searchOperatorLabel(spec);
                 return (
                   <SearchOperatorRowPresenter
                     key={spec.name}

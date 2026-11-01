@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { SideRowDrag } from './SideRow';
+import { testAttrs, type TestId } from './testId';
 import styles from './Surface.module.css';
 
 export type SurfaceTone =
@@ -13,6 +14,7 @@ export type SurfaceTone =
 export type SurfaceEdge = 'top' | 'right' | 'bottom' | 'left';
 
 interface SurfaceProps {
+  testId?: TestId;
   tone: SurfaceTone;
   /** Draws a 1px separator on this side. */
   edge?: SurfaceEdge;
@@ -33,6 +35,7 @@ interface SurfaceProps {
 
 /** A region of the window: owns its background and separator, nothing else. */
 export function Surface({
+  testId,
   tone,
   edge,
   edgeTone = 'sep',
@@ -56,7 +59,12 @@ export function Surface({
     .filter(Boolean)
     .join(' ');
   return (
-    <Tag className={classes} aria-label={label} {...drop}>
+    <Tag
+      {...testAttrs(testId)}
+      className={classes}
+      aria-label={label}
+      {...drop}
+    >
       {children}
     </Tag>
   );

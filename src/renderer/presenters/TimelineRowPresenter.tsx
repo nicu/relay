@@ -6,6 +6,7 @@ import {
   TimelineTrack,
   type IssueLinkActions,
 } from '../primitives';
+import type { IssueTypeView } from '../view/issueShape';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './TimelineRowPresenter.module.css';
 
@@ -18,8 +19,10 @@ export function TimelineHeadPresenter({
 }) {
   return (
     <div className={styles.head}>
-      <ListRow tone="head">
-        <span className={styles.label}>Issue</span>
+      <ListRow testId="timeline-head-row" tone="head">
+        <span data-testid="timeline-head-issue" className={styles.label}>
+          Issue
+        </span>
         <TimelineTrack weeks={weeks.length} labels={weeks} />
       </ListRow>
     </div>
@@ -29,6 +32,7 @@ export function TimelineHeadPresenter({
 /** One issue on the Gantt: its key and title, then its bar across the weeks. */
 export function TimelineRowPresenter({
   issueKey,
+  type,
   title,
   keyLink,
   weeks,
@@ -38,6 +42,7 @@ export function TimelineRowPresenter({
   focused,
 }: {
   issueKey: string;
+  type?: IssueTypeView;
   title: string;
   keyLink?: IssueLinkActions & { href: string };
   weeks: number;
@@ -48,15 +53,21 @@ export function TimelineRowPresenter({
   focused: boolean;
 }) {
   return (
-    <ListRow selected={selected} focused={focused}>
+    <ListRow
+      testId={{ id: 'timeline-row', 'data-issue-key': issueKey }}
+      selected={selected}
+      focused={focused}
+    >
       <span className={styles.label}>
-        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} />
-        <Text variant="rowTitle" truncate>
+        <IssueKeyPresenter issueKey={issueKey} keyLink={keyLink} type={type} />
+        <Text testId="timeline-row-title" variant="rowTitle" truncate>
           {title}
         </Text>
       </span>
       <TimelineTrack weeks={weeks} today={today}>
-        {bar && <TimelineBar {...bar} label={issueKey} />}
+        {bar && (
+          <TimelineBar testId="timeline-row-bar" {...bar} label={issueKey} />
+        )}
       </TimelineTrack>
     </ListRow>
   );

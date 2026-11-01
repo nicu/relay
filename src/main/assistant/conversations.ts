@@ -36,6 +36,7 @@ import {
   type RepoAnswer,
   type RepoQuestion,
 } from '../../shared/conversations';
+import { answerComment } from '../../shared/conversation-place';
 import { mutationTopics } from '../../shared/data/mutations';
 import { topics, type Topic } from '../../shared/data/topics';
 import { markdownAdf } from '../../shared/markdown-adf';
@@ -49,7 +50,11 @@ import type { RichTextField } from '../../shared/rich-fields';
 import type { Preferences } from '../../shared/settings';
 import { adfToEditor, editorToAdf } from '../../shared/rich-text';
 import type { AppContext } from '../core/context';
-import type { Mutations, RecordUndo } from '../data/mutations';
+import {
+  createWrite,
+  type Mutations,
+  type RecordUndo,
+} from '../data/mutations';
 import type { Queries } from '../data/queries';
 import type { UndoPlan } from '../data/undo';
 import {
@@ -125,6 +130,9 @@ const DATA_TOOLS_LEFT_OUT = new Set([
   'get_request',
   'settings_get',
   'tabs_list',
+  'recipes_list',
+  'chats_list',
+  'chats_get',
 ]);
 
 /**
@@ -191,7 +199,10 @@ const draftHomeText = (home: DraftHome | null) =>
     : "# Drafts here\nIssue drafts made in this chat go in no epic unless the user names one; ask which project when it isn't clear.";
 
 const WRITE_TOOLS_LEFT_OUT = (name: string) =>
-  name.startsWith(RULE_TOOL_PREFIX) || name.startsWith('tabs_');
+  name.startsWith(RULE_TOOL_PREFIX) ||
+  name.startsWith('tabs_') ||
+  name.startsWith('recipes_') ||
+  name.startsWith('chats_');
 
 /**
  * The Assistant as an MCP caller, by Settings › Assistant › Changes:
@@ -342,6 +353,7 @@ export function registerConversations(
   const { commands, stores, secrets } = context;
   stores.define('assistant.turns', {});
   const repo = createConversationsRepository(context.db);
+  const write = createWrite(deps.mutations, deps.record, deps.changed);
 
   const queue: Job[] = [];
   let running: Running | null = null;
@@ -1491,6 +1503,14 @@ export function registerConversations(
       repo.saveMessage(applied);
     }
     deps.changed(touched);
+  });
+
+  // A plain answer as a comment, as it stands (a draft has its own way).
+  commands.handle('assistant.postAnswer', ({ messageId }, { window }) => {
+    const message = repo.message(messageId);
+    const conversation = message && repo.get(message.conversationId);
+    const comment = answerComment(message, conversation?.issueKey);
+    if (comment) write('issueCommentAdd', comment, { record: !!window });
   });
 
   // --- Repository questions (docs/assistant.md › Repositories) --------------

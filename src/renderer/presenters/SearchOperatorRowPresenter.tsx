@@ -21,6 +21,7 @@ export function SearchOperatorRowPresenter({
 }) {
   return (
     <SettingsRow
+      testId={{ id: 'search-operator-row', 'data-operator': row.name }}
       rowId={`search.${row.name}`}
       label={row.label}
       match={row.match}
@@ -28,6 +29,10 @@ export function SearchOperatorRowPresenter({
     >
       {row.examples.map((example) => (
         <Button
+          testId={{
+            id: 'search-operator-row-example',
+            'data-example': example,
+          }}
           key={example}
           size="control"
           variant="raised"

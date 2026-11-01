@@ -29,9 +29,11 @@ export function AssistantHeaderPresenter({
   return (
     <>
       <HeaderBar
+        testId="assistant-header"
         controls
         actions={
           <GhostButton
+            testId="assistant-header-new"
             icon="plus"
             label="New"
             shortcut={newShortcut}
@@ -39,12 +41,13 @@ export function AssistantHeaderPresenter({
           />
         }
       >
-        <Text variant="viewTitle" as="h1">
+        <Text testId="assistant-header-title" variant="viewTitle" as="h1">
           Assistant
         </Text>
       </HeaderBar>
       <div className={styles.search}>
         <SearchField
+          testId="assistant-header-search"
           ref={searchRef}
           label="Search chats"
           placeholder="Search chats"

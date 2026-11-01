@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './FieldSection.module.css';
 
 /**
@@ -9,6 +10,7 @@ import styles from './FieldSection.module.css';
  * nothing moves when they show.
  */
 export function FieldSection({
+  testId,
   heading,
   actions,
   hover,
@@ -17,6 +19,7 @@ export function FieldSection({
   sectionRef,
   children,
 }: {
+  testId?: TestId;
   heading: ReactNode;
   actions?: ReactNode;
   hover?: ReactNode;
@@ -28,14 +31,21 @@ export function FieldSection({
   sectionRef?: Ref<HTMLElement>;
   children?: ReactNode;
 }) {
+  const target = testId ?? deriveTestId('field-section', label);
   return (
     <section
+      {...testAttrs(target)}
       ref={sectionRef}
       aria-label={label}
       className={active ? `${styles.section} ${styles.active}` : styles.section}
     >
       <span className={styles.heading}>
-        <span className={styles.title}>{heading}</span>
+        <span
+          {...testAttrs(testPart(target, 'heading'))}
+          className={styles.title}
+        >
+          {heading}
+        </span>
         {(hover || actions) && (
           <span className={styles.actions}>
             {hover && <span className={styles.hover}>{hover}</span>}

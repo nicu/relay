@@ -1,7 +1,9 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './ResizeHandle.module.css';
 
 interface ResizeHandleProps {
+  testId?: TestId;
   label: string;
   /** `vertical`: on a side edge, dragged sideways; `horizontal`: on a top edge. */
   orientation?: 'vertical' | 'horizontal';
@@ -18,6 +20,7 @@ interface ResizeHandleProps {
 
 /** A drag edge between two regions: a hit area that shows a line on hover. */
 export function ResizeHandle({
+  testId,
   label,
   orientation = 'vertical',
   value,
@@ -30,6 +33,7 @@ export function ResizeHandle({
 }: ResizeHandleProps) {
   return (
     <div
+      {...testAttrs(testId, 'resize-handle', label)}
       className={[styles.handle, styles[orientation], active && styles.active]
         .filter(Boolean)
         .join(' ')}

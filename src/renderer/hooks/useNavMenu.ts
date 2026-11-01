@@ -24,20 +24,20 @@ export function useNavMenu() {
         accelerator: acceleratorFor(command),
         run: () => void runCommand(command, undefined as never),
       });
-      const rest: MenuEntry[] =
-        id === 'needs-me'
-          ? [
-              { separator: true },
-              ...inboxEntries,
-              { separator: true },
-              entry('rules.resort', 'Re-check Inbox'),
-            ]
-          : id === 'my-work'
-            ? [
-                { separator: true },
-                entry('issues.refresh', 'Refresh Everything from Jira'),
-              ]
-            : [];
+      let rest: MenuEntry[] = [];
+      if (id === 'needs-me') {
+        rest = [
+          { separator: true },
+          ...inboxEntries,
+          { separator: true },
+          entry('rules.resort', 'Re-check Inbox'),
+        ];
+      } else if (id === 'my-work') {
+        rest = [
+          { separator: true },
+          entry('issues.refresh', 'Refresh Everything from Jira'),
+        ];
+      }
       if (rest.length === 0) return Promise.resolve();
       return openMenu(
         [

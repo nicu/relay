@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
+import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Overlay.module.css';
 
 /**
@@ -9,6 +10,7 @@ import styles from './Overlay.module.css';
  * panel with `className`; focus and Esc stay with it.
  */
 export function Overlay({
+  testId,
   level,
   label,
   className,
@@ -18,6 +20,7 @@ export function Overlay({
   onDismiss,
   children,
 }: {
+  testId?: TestId;
   level: 'sheet' | 'dialog';
   label: string;
   className: string;
@@ -30,10 +33,12 @@ export function Overlay({
   return (
     <>
       <div
+        {...testAttrs(testPart(testId, 'scrim'))}
         className={`${styles.scrim} ${styles[level]}`}
         onMouseDown={onDismiss}
       />
       <div
+        {...testAttrs(testId)}
         ref={panelRef}
         className={`${styles.panel} ${styles[level]} ${className}`}
         role="dialog"

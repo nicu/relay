@@ -5,6 +5,7 @@ import {
   PaletteFooter,
   PaletteInput,
 } from '../primitives';
+import { pillDomId } from '../view/quickOpenPills';
 import {
   PaletteListPresenter,
   type PaletteListRowView,
@@ -35,10 +36,6 @@ export interface QuickOpenPillView {
   /** Holds a value (a person): an × takes it off. */
   removable?: boolean;
 }
-
-/** A pill's element id: the people menu drops from it. */
-export const pillDomId = (id: string) =>
-  `quick-open-pill-${id.replace(':', '-')}`;
 
 /** ⌘P Go to issue (reference/issue-page 5, 6): recent first, then matches. */
 export function QuickOpenPresenter({
@@ -81,8 +78,14 @@ export function QuickOpenPresenter({
   inline?: 'glass' | 'solid';
 }) {
   return (
-    <PaletteDialog label="Go to issue" inline={inline} onDismiss={onDismiss}>
+    <PaletteDialog
+      testId="quick-open"
+      label="Go to issue"
+      inline={inline}
+      onDismiss={onDismiss}
+    >
       <PaletteInput
+        testId="quick-open-input"
         label="Go to issue"
         placeholder={placeholder}
         value={query}
@@ -97,6 +100,7 @@ export function QuickOpenPresenter({
           <div key={group[0]?.id} className={styles.group}>
             {group.map((pill) => (
               <Chip
+                testId={{ id: 'quick-open-pill', 'data-pill-id': pill.id }}
                 key={pill.id}
                 id={pillDomId(pill.id)}
                 selected={pill.selected}
@@ -119,7 +123,9 @@ export function QuickOpenPresenter({
         onHover={onHover}
         onRun={onRun}
       />
-      {hints && <PaletteFooter hints={hints} note={note} />}
+      {hints && (
+        <PaletteFooter testId="quick-open-footer" hints={hints} note={note} />
+      )}
     </PaletteDialog>
   );
 }

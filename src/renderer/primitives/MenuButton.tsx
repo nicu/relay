@@ -1,8 +1,10 @@
 import type { IconName } from './Icon';
 import { menuAnchor, type MenuPoint } from './menuAnchor';
 import { ToolButton } from './ToolButton';
+import { type TestId } from './testId';
 
 interface MenuButtonProps {
+  testId?: TestId;
   /** Defaults to ⋯. */
   icon?: IconName;
   label: string;
@@ -19,6 +21,7 @@ interface MenuButtonProps {
  * ⋯ inside a clickable block doesn't also click the block.
  */
 export function MenuButton({
+  testId,
   icon = 'more',
   label,
   size = 'sm',
@@ -27,6 +30,7 @@ export function MenuButton({
 }: MenuButtonProps) {
   return (
     <ToolButton
+      testId={testId}
       icon={icon}
       label={label}
       size={size}

@@ -53,11 +53,13 @@ export function ConversationHeaderPresenter({
 }: ConversationHeaderPresenterProps) {
   return (
     <HeaderBar
+      testId="conversation-header"
       controls
       actions={
         <>
           {onDelete && (
             <ToolButton
+              testId="conversation-header-delete"
               size="header"
               icon="trash"
               label="Delete chat"
@@ -66,6 +68,7 @@ export function ConversationHeaderPresenter({
             />
           )}
           <ToolButton
+            testId="conversation-header-new"
             size="header"
             icon="plus"
             label="New chat"
@@ -84,16 +87,29 @@ export function ConversationHeaderPresenter({
         onToggle={onToggleHistory}
       />
       {type ? (
-        <IssueTypeIcon kind={type.kind} label={type.name} size="header" />
+        <IssueTypeIcon
+          testId="conversation-header-type"
+          kind={type.kind}
+          label={type.name}
+          size="header"
+        />
       ) : (
         <Icon name={icon} size="header" />
       )}
       {issueKey && (
-        <Text variant="issueKey">
-          {keyLink ? <IssueLink issueKey={issueKey} {...keyLink} /> : issueKey}
+        <Text testId="issue-key" variant="issueKey">
+          {keyLink ? (
+            <IssueLink
+              testId="issue-key-link"
+              issueKey={issueKey}
+              {...keyLink}
+            />
+          ) : (
+            issueKey
+          )}
         </Text>
       )}
-      <Text variant="viewTitle" truncate>
+      <Text testId="conversation-header-title" variant="viewTitle" truncate>
         {title}
       </Text>
     </HeaderBar>

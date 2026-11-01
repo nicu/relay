@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './PanelTabs.module.css';
 
 export interface PanelTab<V extends string> {
@@ -15,6 +16,7 @@ export interface PanelTab<V extends string> {
 }
 
 interface PanelTabsProps<V extends string> {
+  testId?: TestId;
   tabs: readonly PanelTab<V>[];
   value: V;
   label: string;
@@ -36,6 +38,7 @@ interface PanelTabsProps<V extends string> {
  * stuck to the top of its scrolling panel, full bleed under a hairline.
  */
 export function PanelTabs<V extends string>({
+  testId,
   tabs,
   value,
   label,
@@ -44,6 +47,7 @@ export function PanelTabs<V extends string>({
   end,
   onChange,
 }: PanelTabsProps<V>) {
+  const target = testId ?? deriveTestId('tabs', label);
   const bar = [
     styles.bar,
     variant === 'underline' && styles.line,
@@ -52,12 +56,13 @@ export function PanelTabs<V extends string>({
     .filter(Boolean)
     .join(' ');
   return (
-    <div className={bar}>
+    <div {...testAttrs(target)} className={bar}>
       <div className={styles.tabs} role="tablist" aria-label={label}>
         {tabs.map((tab) => {
           const on = tab.value === value;
           return (
             <button
+              {...testAttrs(testPart(target, tab.value))}
               key={tab.value}
               type="button"
               role="tab"
@@ -71,7 +76,12 @@ export function PanelTabs<V extends string>({
               {tab.lead}
               {tab.label}
               {tab.count !== undefined && (
-                <span className={styles.count}>{tab.count}</span>
+                <span
+                  {...testAttrs(testPart(target, `${tab.value}-count`))}
+                  className={styles.count}
+                >
+                  {tab.count}
+                </span>
               )}
               {tab.dot && <span className={styles.dot} aria-label="New" />}
             </button>

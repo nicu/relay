@@ -19,6 +19,7 @@ export function BoundedListLayout({
 }) {
   return (
     <div
+      data-testid="bounded-list"
       className={[
         styles.list,
         bleed && styles.bleed,

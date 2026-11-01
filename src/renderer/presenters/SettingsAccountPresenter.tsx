@@ -1,3 +1,4 @@
+import type { Face } from '../../shared/data/models';
 import {
   Avatar,
   Button,
@@ -13,7 +14,7 @@ export function SettingsAccountPresenter({
   onDisconnect,
 }: {
   /** Absent while not connected. */
-  account?: { name: string; avatarUrl?: string; site: string };
+  account?: Face & { site: string };
   onConnect: () => void;
   onDisconnect: () => void;
 }) {
@@ -21,10 +22,16 @@ export function SettingsAccountPresenter({
     return (
       <div className={styles.account}>
         <SettingsIdentity
+          testId="settings-account"
           name="Not connected"
           detail="Connect to your Atlassian site to sync issues."
         />
-        <Button size="control" variant="raised" onClick={onConnect}>
+        <Button
+          testId="settings-account-connect"
+          size="control"
+          variant="raised"
+          onClick={onConnect}
+        >
           Connect…
         </Button>
       </div>
@@ -32,14 +39,34 @@ export function SettingsAccountPresenter({
   }
   return (
     <div className={styles.account}>
-      <Avatar name={account.name} src={account.avatarUrl} />
-      <SettingsIdentity name={account.name} detail={account.site} />
-      <SettingsConnected>Connected</SettingsConnected>
+      <Avatar
+        testId="settings-account-avatar"
+        name={account.name}
+        src={account.avatarUrl}
+      />
+      <SettingsIdentity
+        testId="settings-account"
+        name={account.name}
+        detail={account.site}
+      />
+      <SettingsConnected testId="settings-account-status">
+        Connected
+      </SettingsConnected>
       <span className={styles.actions}>
-        <Button size="control" variant="raised" onClick={onConnect}>
+        <Button
+          testId="settings-account-reconnect"
+          size="control"
+          variant="raised"
+          onClick={onConnect}
+        >
           Reconnect
         </Button>
-        <Button size="control" variant="raisedDanger" onClick={onDisconnect}>
+        <Button
+          testId="settings-account-disconnect"
+          size="control"
+          variant="raisedDanger"
+          onClick={onDisconnect}
+        >
           Disconnect
         </Button>
       </span>

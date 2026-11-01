@@ -3,12 +3,9 @@ import { Avatar } from '../primitives';
 import { runCommand } from './useCommands';
 import type { MenuEntry, MenuOptions } from './useContextMenu';
 import { useStore } from './useStore';
+import type { Person } from '../../shared/data/models';
 
-export interface Person {
-  id: string;
-  name: string;
-  avatarUrl?: string;
-}
+export type { Person };
 
 /**
  * The people menu (an issue's assignee or reporter, ⌘P's By…): you, a

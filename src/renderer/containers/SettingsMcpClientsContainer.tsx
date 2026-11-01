@@ -1,25 +1,12 @@
-import { formatAgo } from '../../shared/format';
-import { MCP_CLIENT_KINDS, type McpClient } from '../../shared/mcp';
+import { MCP_CLIENT_KINDS } from '../../shared/mcp';
 import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
 import { SettingsListPresenter } from '../presenters/SettingsListPresenter';
+import { mcpClientMeta } from '../view/settingsShape';
 import { SettingsMcpClientAccessContainer } from './SettingsMcpClientAccessContainer';
 import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer';
 import type { SettingsConfirm } from './SettingsConfirmContainer';
-
-/** "Claude Code 1.0.4 · last used 2 minutes ago", or "Never used". */
-function meta(client: McpClient, now: number) {
-  const reported = [client.reportedName, client.reportedVersion]
-    .filter(Boolean)
-    .join(' ');
-  const used =
-    client.lastUsedAt === null
-      ? 'never used'
-      : `last used ${formatAgo(client.lastUsedAt, now)}`;
-  const line = reported ? `${reported} · ${used}` : used;
-  return line.charAt(0).toUpperCase() + line.slice(1);
-}
 
 /** The MCP clients (store `mcp.status`): copy, regenerate, remove, add. */
 export function SettingsMcpClientsContainer({
@@ -40,7 +27,7 @@ export function SettingsMcpClientsContainer({
         name: (
           <SettingsMcpClientNameContainer id={client.id} label={client.label} />
         ),
-        meta: meta(client, now),
+        meta: mcpClientMeta(client, now),
         controls: (
           <SettingsMcpClientAccessContainer
             id={client.id}

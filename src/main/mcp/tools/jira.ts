@@ -30,6 +30,28 @@ import {
   writeOrAsk,
   type McpToolDeps,
 } from './shared';
+import type { MoveAsks } from '../../../shared/data/models';
+import { moveMissing, type MoveInput } from '../../../shared/move';
+
+/** A client's answers, as a move's screen named its fields. */
+function moveInput(
+  asks: MoveAsks | null,
+  fields: Record<string, string | string[]> = {},
+  time?: string,
+): MoveInput {
+  const seconds = time ? parseDuration(time) : null;
+  if (time && !seconds) throw new Error(`Can't read the time ${time}.`);
+  const answers = (asks?.fields ?? []).flatMap((field) => {
+    const value = fields[field.id] ?? fields[field.name];
+    return value === undefined
+      ? []
+      : [{ id: field.id, kind: field.kind, value }];
+  });
+  return {
+    ...(answers.length ? { fields: answers } : {}),
+    ...(seconds ? { worklog: { startedAt: Date.now(), seconds } } : {}),
+  };
+}
 
 /** What a draft's tools say about it. */
 const DRAFT_NOTE =
@@ -631,8 +653,18 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       input: {
         key: issueKey,
         status: z.string().min(1).describe('The status name or id.'),
+        fields: z
+          .record(z.string(), z.union([z.string(), z.array(z.string())]))
+          .optional()
+          .describe(
+            "What the move's screen requires, by field name or id. A move that needs more says what.",
+          ),
+        time: z
+          .string()
+          .optional()
+          .describe('Time to log with the move, like 1h 30m.'),
       },
-      run: ({ key, status }, caller) => {
+      run: async ({ key, status, fields, time }, caller) => {
         const issue = details(key);
         const { key: upper } = issue.issue;
         if (
@@ -648,6 +680,23 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
             `${upper} can't move to “${status}” from ${issue.issue.status.name}. It can move to: ${issue.statusChoices.map((s) => s.name).join(', ') || 'nothing known yet'}.`,
           );
         }
+        const read = await deps.commands.run(
+          'issues.moveAsks',
+          { key: upper, statusId: target.id },
+          null,
+        );
+        if (read?.state === 'gone') {
+          throw new Error(
+            `Jira's workflow no longer moves ${upper} to ${target.name}. Read its statusChoices again with get_issue.`,
+          );
+        }
+        const given = moveInput(read?.asks ?? null, fields, time);
+        const wants = read?.asks ? moveMissing(read.asks, given) : [];
+        if (wants.length > 0) {
+          throw new Error(
+            `Moving ${upper} to ${target.name} needs ${wants.join(', ')}. Send them in \`fields\` and \`time\`.`,
+          );
+        }
         return write(
           caller,
           {
@@ -655,7 +704,7 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
             args: { key: upper, status },
             call: {
               mutation: 'issueTransition',
-              params: { key: upper, statusId: target.id },
+              params: { key: upper, statusId: target.id, ...given },
             },
             summary: `Move ${upper} to ${target.name}`,
           },
@@ -933,6 +982,85 @@ export function jiraTools(deps: McpToolDeps): McpToolDef[] {
       },
     }),
 
+    tool({
+      name: 'add_link',
+      mode: 'write',
+      description:
+        "Adds a web link to an issue's Links, in Relay only: it doesn't reach Jira. May wait for approval.",
+      input: {
+        key: issueKey,
+        url: z.string().url().describe('The address (http or https).'),
+        title: z.string().optional().describe('What to call it.'),
+      },
+      run: ({ key, url, title }, caller) => {
+        const { key: upper } = details(key).issue;
+        if (!/^https?:/i.test(url))
+          throw new Error('Only http and https links.');
+        return write(
+          caller,
+          {
+            tool: 'add_link',
+            args: { key: upper, url, title },
+            call: {
+              mutation: 'issueLinkAdd',
+              params: { key: upper, url, title },
+            },
+            summary: `Add a link to ${upper}`,
+          },
+          () => ({ key: upper, links: details(upper).links }),
+        );
+      },
+    }),
+    tool({
+      name: 'remove_link',
+      mode: 'write',
+      description:
+        "Removes a web link added in Relay, by its `id` in get_issue's `links` (`local:…`). Links from Jira or found in the text stay. May wait for approval.",
+      input: { key: issueKey, id: z.string().min(1).describe('The link id.') },
+      run: ({ key, id }, caller) => {
+        const { key: upper } = details(key).issue;
+        if (!id.startsWith('local:')) {
+          throw new Error(
+            'Only links added in Relay (`local:…`) can be removed.',
+          );
+        }
+        return write(
+          caller,
+          {
+            tool: 'remove_link',
+            args: { key: upper, id },
+            call: { mutation: 'issueLinkRemove', params: { key: upper, id } },
+            summary: `Remove a link from ${upper}`,
+          },
+          () => ({ key: upper, links: details(upper).links }),
+        );
+      },
+    }),
+    tool({
+      name: 'remove_attachment',
+      mode: 'write',
+      description: `Removes a file from an issue, by its \`id\` in get_issue's attachments. May wait for approval. ${JIRA_SYNC}`,
+      input: { key: issueKey, id: z.string().min(1).describe('The file id.') },
+      run: ({ key, id }, caller) => {
+        const issue = details(key);
+        const { key: upper } = issue.issue;
+        const file = issue.attachments.find((item) => item.id === id);
+        if (!file) throw new Error(`${upper} has no file ${id}.`);
+        return write(
+          caller,
+          {
+            tool: 'remove_attachment',
+            args: { key: upper, id },
+            call: {
+              mutation: 'issueAttachmentRemove',
+              params: { key: upper, id },
+            },
+            summary: `Remove ${file.filename} from ${upper}`,
+          },
+          () => ({ key: upper, attachments: details(upper).attachments }),
+        );
+      },
+    }),
     tool({
       name: 'log_work',
       mode: 'write',

@@ -18,15 +18,24 @@ export function EditorHeaderPresenter({
 }) {
   return (
     <HeaderBar
+      testId="editor-header"
       dense
       controls
       tabs={sideSwitch || undefined}
-      actions={saved && <Text variant="status">Saved</Text>}
+      actions={
+        saved && (
+          <Text testId="editor-header-saved" variant="status">
+            Saved
+          </Text>
+        )
+      }
     >
       {!sideSwitch && (
         <>
           <Icon name={icon} size="header" />
-          <Text variant="windowTitle">{title}</Text>
+          <Text testId="editor-header-title" variant="windowTitle">
+            {title}
+          </Text>
         </>
       )}
     </HeaderBar>

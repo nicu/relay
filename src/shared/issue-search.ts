@@ -342,6 +342,12 @@ export function searchOperator(name: string): SearchOperatorSpec | undefined {
   return BY_NAME.get(name.toLowerCase());
 }
 
+/** How an operator reads in its row: its syntax, then its other names. */
+export const searchOperatorLabel = (spec: SearchOperatorSpec) =>
+  [spec.syntax, ...(spec.aliases ?? []).map((alias) => `${alias}:`)].join(
+    ' · ',
+  );
+
 /** One part of a query. */
 export type SearchTerm =
   | {
@@ -511,11 +517,8 @@ export function searchTimeRange(value: string, now: number): TimeRange | null {
     case '<=':
       return { before: end };
     default:
-      return moment
-        ? start <= now
-          ? { after: start }
-          : { after: now, before: start }
-        : { after: start, before: end };
+      if (!moment) return { after: start, before: end };
+      return start <= now ? { after: start } : { after: now, before: start };
   }
 }
 

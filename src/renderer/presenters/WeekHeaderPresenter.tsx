@@ -62,11 +62,13 @@ export function WeekHeaderPresenter({
 }: WeekHeaderPresenterProps) {
   return (
     <HeaderBar
+      testId="week-header"
       controls
       actions={
         <>
           {onToggleDrafts && (
             <GhostButton
+              testId="week-header-drafts"
               icon="pencil"
               label="Drafts"
               popup="menu"
@@ -77,6 +79,7 @@ export function WeekHeaderPresenter({
           )}
           {showDisplay && (
             <GhostButton
+              testId="week-header-view"
               icon="sliders"
               label="View"
               popup="menu"
@@ -87,6 +90,7 @@ export function WeekHeaderPresenter({
           )}
           {range && onRangeChange && (
             <Segmented
+              testId="week-header-range"
               label="Range"
               options={RANGES}
               value={range}
@@ -97,11 +101,25 @@ export function WeekHeaderPresenter({
       }
     >
       <span className={styles.stepper}>
-        <GhostButton label="Today" onClick={onToday} />
-        <ToolButton icon="back" label={previousLabel} onClick={onPrevious} />
-        <ToolButton icon="forward" label={nextLabel} onClick={onNext} />
+        <GhostButton
+          testId="week-header-today"
+          label="Today"
+          onClick={onToday}
+        />
+        <ToolButton
+          testId="week-header-previous"
+          icon="back"
+          label={previousLabel}
+          onClick={onPrevious}
+        />
+        <ToolButton
+          testId="week-header-next"
+          icon="forward"
+          label={nextLabel}
+          onClick={onNext}
+        />
       </span>
-      <Text variant="viewTitle" as="h1">
+      <Text testId="week-title" variant="viewTitle" as="h1">
         {title}
       </Text>
     </HeaderBar>

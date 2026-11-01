@@ -3,6 +3,22 @@
 
 import type { SyncMarkers } from './outbox';
 import type { DraftEvidence } from '../timesheet';
+import type { Topic } from './topics';
+
+/** Someone in Jira: an assignee, a reporter, an author, an actor. */
+export interface Person {
+  id: string;
+  name: string;
+  avatarUrl?: string;
+}
+
+/** What draws someone: a name and a picture, no identity needed. */
+export type Face = Pick<Person, 'name' | 'avatarUrl'>;
+
+/** Someone on an issue, as its page and an epic's rows show them. */
+export interface IssuePerson extends Person {
+  isMe: boolean;
+}
 
 export type StatusCategory = 'new' | 'indeterminate' | 'done';
 
@@ -47,6 +63,14 @@ export interface MoveAsks {
   worklog: 'required' | 'optional' | null;
 }
 
+/**
+ * How a move went: made (`moved`, on its way to Jira), no longer offered by
+ * the workflow (`gone`), or waiting for what its screen wants (`asks`).
+ */
+export type MoveOutcome =
+  | { state: 'moved' | 'gone' }
+  | { state: 'asks'; to: IssueStatus; asks: MoveAsks; missing: string[] };
+
 /** A field's value for a move, as typed or picked (`options`: their ids). */
 export interface MoveFieldValue {
   id: string;
@@ -67,18 +91,20 @@ export interface IssueRef {
   summary: string;
 }
 
-export interface Issue {
-  key: string;
-  id: string;
-  projectKey: string;
-  summary: string;
+/** What names an issue with its state, wherever one is shown. */
+export interface IssueSummary extends IssueRef {
   status: IssueStatus;
   /** Issue type name: Story, Bug, Task, Sub-task, ... */
   type: string;
-  /** Set for subtasks: the issue they belong to. */
-  parent?: IssueRef;
   /** The epic this issue rolls up to, when Jira reports one. */
   epic?: IssueRef;
+}
+
+export interface Issue extends IssueSummary {
+  id: string;
+  projectKey: string;
+  /** Set for subtasks: the issue they belong to. */
+  parent?: IssueRef;
   assigneeId?: string;
   /** Epoch milliseconds. */
   createdAt: number;
@@ -95,7 +121,7 @@ export interface Issue {
   links?: number;
   /** Its priority's name. */
   priority?: string;
-  reporter?: { id: string; name: string; avatarUrl?: string };
+  reporter?: Person;
   /** The due date (YYYY-MM-DD). */
   dueDate?: string;
   /** Its open (else first) pull request (`#1493`), once its development was read. */
@@ -125,7 +151,7 @@ export interface IssueSearchResult extends Issue {
 /** A comment on an issue; body as Markdown. */
 export interface IssueComment extends SyncMarkers {
   id: string;
-  author?: { id: string; name: string; avatarUrl?: string };
+  author?: Person;
   body: string;
   /** Jira's rich text (ADF), for the editor; absent until read again. */
   adf?: unknown;
@@ -218,7 +244,7 @@ export interface IssueDevelopment {
 /** Anyone's time on one issue (its Worklogs tab). */
 export interface IssueWorklog extends SyncMarkers {
   id: string;
-  author?: { id: string; name: string; avatarUrl?: string };
+  author?: Person;
   /** Epoch milliseconds. */
   startedAt: number;
   seconds: number;
@@ -269,8 +295,27 @@ export interface Worklog extends SyncMarkers {
   comment?: string;
 }
 
+export type EditableField =
+  | 'summary'
+  | 'description'
+  | 'labels'
+  | 'duedate'
+  | 'priority'
+  | 'points'
+  | 'epic'
+  | 'sprint'
+  | 'startDate'
+  | 'reporter'
+  | 'fixVersions';
+
 /** What every read returns: the local data and when its topic last synced. */
 export interface Snapshot<T> {
   data: T;
   syncedAt: number | null;
+  /**
+   * Topics this read's data also came from, beyond its own: an issue's
+   * Related list holds its linked issues' statuses. A change to any of them
+   * makes the read stale, in every client.
+   */
+  dependsOn?: Topic[];
 }

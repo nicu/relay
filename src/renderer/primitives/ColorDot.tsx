@@ -1,13 +1,16 @@
 import type { EpicTone } from '../../shared/workflow';
+import { testAttrs, type TestId } from './testId';
 import styles from './ColorDot.module.css';
 
 /** A round colour choice (a tab group's colour); `selected` draws a ring. */
 export function ColorDot({
+  testId,
   tone,
   label,
   selected,
   onSelect,
 }: {
+  testId?: TestId;
   tone: EpicTone;
   label: string;
   selected: boolean;
@@ -15,6 +18,7 @@ export function ColorDot({
 }) {
   return (
     <button
+      {...testAttrs(testId, 'color-dot', label)}
       type="button"
       role="radio"
       aria-checked={selected}

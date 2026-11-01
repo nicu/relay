@@ -1,8 +1,10 @@
 import type { MouseEvent, Ref } from 'react';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './ToolButton.module.css';
 
 interface ToolButtonProps {
+  testId?: TestId;
   icon: IconName;
   label: string;
   /** Shown after the name in the tooltip ("Snooze  H"). */
@@ -34,8 +36,15 @@ const SIZE_CLASS = {
   chat: `${styles.button} ${styles.chat}`,
 };
 
+function glyphSize(size: keyof typeof SIZE_CLASS, icon: IconName) {
+  if (size === 'sm') return 'sm';
+  if (size === 'header' || size === 'chat') return 'header';
+  return icon === 'menu' ? 'md' : 'lg';
+}
+
 /** Borderless icon button used in the title bar, toolbars and panel headers. */
 export function ToolButton({
+  testId,
   icon,
   label,
   shortcut,
@@ -58,6 +67,7 @@ export function ToolButton({
     .join(' ');
   return (
     <button
+      {...testAttrs(testId, 'button', label)}
       ref={buttonRef}
       type="button"
       className={className}
@@ -71,18 +81,7 @@ export function ToolButton({
       onClick={onClick}
       disabled={disabled}
     >
-      <Icon
-        name={icon}
-        size={
-          size === 'sm'
-            ? 'sm'
-            : size === 'header' || size === 'chat'
-              ? 'header'
-              : icon === 'menu'
-                ? 'md'
-                : 'lg'
-        }
-      />
+      <Icon name={icon} size={glyphSize(size, icon)} />
     </button>
   );
 }

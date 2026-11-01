@@ -23,9 +23,13 @@ export function RuleEditorSectionPresenter({
   children,
 }: RuleEditorSectionPresenterProps) {
   return (
-    <section className={styles.section}>
+    <section
+      data-testid="rule-editor-section"
+      data-title={title}
+      className={styles.section}
+    >
       <span className={styles.sectionHead}>
-        <Text variant="sideHeading" as="h3">
+        <Text testId="rule-editor-section-title" variant="sideHeading" as="h3">
           {title}
         </Text>
         {accessory && (
@@ -34,11 +38,19 @@ export function RuleEditorSectionPresenter({
       </span>
       <div className={styles.stack}>
         {children}
-        {empty && <Text variant="detailMuted">{empty}</Text>}
+        {empty && (
+          <Text testId="rule-editor-section-empty" variant="detailMuted">
+            {empty}
+          </Text>
+        )}
       </div>
       {addLabel && onAdd && (
         <span className={styles.add} onClickCapture={(event) => onAdd(event)}>
-          <GhostButton icon="plus" label={addLabel} />
+          <GhostButton
+            testId="rule-editor-section-add"
+            icon="plus"
+            label={addLabel}
+          />
         </span>
       )}
     </section>

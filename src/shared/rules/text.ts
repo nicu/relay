@@ -539,6 +539,10 @@ export function warningText(warning: RuleWarning): string {
 }
 
 /** `info` for what's worth knowing; `warning` for what likely isn't meant. */
+/** A warning's key, stable while the draft is edited. */
+export const warningKey = (warning: RuleWarning) =>
+  'rule' in warning ? `${warning.kind}:${warning.rule.id}` : warning.kind;
+
 export const warningTone = (warning: RuleWarning): 'warning' | 'info' =>
   warning.kind === 'noisy' ||
   warning.kind === 'extends' ||

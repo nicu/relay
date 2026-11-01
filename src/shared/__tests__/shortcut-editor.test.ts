@@ -1,0 +1,203 @@
+import { describe, expect, it } from 'vitest';
+import { effectiveKeymap, type KeyPress } from '../keymap';
+import {
+  bindingClash,
+  bindingProblem,
+  readRecorderKey,
+  recordStep,
+  shortcutLabel,
+  SHORTCUT_GROUPS,
+  shownShortcutGroups,
+} from '../shortcut-editor';
+
+const press = (key: string, modifiers: Partial<KeyPress> = {}): KeyPress => ({
+  key,
+  code: '',
+  metaKey: false,
+  ctrlKey: false,
+  altKey: false,
+  shiftKey: false,
+  ...modifiers,
+});
+
+const keymap = effectiveKeymap();
+
+describe('SHORTCUT_GROUPS', () => {
+  it('sorts commands where they work', () => {
+    const inGroup = (title: string) =>
+      SHORTCUT_GROUPS.find((group) => group.title === title)?.ids ?? [];
+    expect(inGroup('Lists and Inbox')).toContain('issue.peek');
+    expect(inGroup('Timesheet')).toContain('week.next');
+    expect(inGroup('Rules')).toContain('rules.new');
+    expect(inGroup('Everywhere')).toContain('view.focusSearch');
+  });
+});
+
+describe('shortcutLabel', () => {
+  it('reads well out of its menu, with no trailing dots', () => {
+    expect(shortcutLabel('comment.reply')).toBe('Reply to Comment');
+    expect(shortcutLabel('view.focusSearch')).not.toMatch(/…$/);
+  });
+});
+
+describe('bindingProblem', () => {
+  it('refuses keys the app or the OS uses', () => {
+    expect(bindingProblem('Mod+V', 'view.focusSearch', 'macos')).toBe(
+      '⌘V is used for copy, paste and select all.',
+    );
+  });
+
+  it('lets a command have its own default back', () => {
+    expect(bindingProblem('Mod+C', 'issue.copyKey', 'macos')).toBeUndefined();
+  });
+
+  it('refuses a bare letter, naming the platform’s modifier', () => {
+    expect(bindingProblem('K', 'view.focusSearch', 'linux')).toMatch(
+      /^Add Alt/,
+    );
+    expect(bindingProblem('K', 'view.focusSearch', 'macos')).toMatch(/^Add ⌥/);
+  });
+
+  it('asks a window-wide shortcut for Mod', () => {
+    expect(bindingProblem('Alt+K', 'view.focusSearch', 'macos')).toMatch(
+      /^Add ⌘/,
+    );
+  });
+
+  it('takes a view key without Mod', () => {
+    expect(bindingProblem('Alt+K', 'issue.peek', 'macos')).toBeUndefined();
+  });
+});
+
+describe('bindingClash', () => {
+  it('names the command that already has the keys', () => {
+    expect(bindingClash(keymap, 'view.toggleSidebar', 'Mod+K')).toBe(
+      'view.focusSearch',
+    );
+  });
+
+  it('finds no clash with its own binding', () => {
+    expect(bindingClash(keymap, 'view.focusSearch', 'Mod+K')).toBeUndefined();
+  });
+
+  it('clashes only within a scope', () => {
+    const copy = keymap['issue.copyKey'] as string;
+    expect(bindingClash(keymap, 'issue.peek', copy)).toBe('issue.copyKey');
+    expect(bindingClash(keymap, 'view.focusSearch', copy)).toBeUndefined();
+  });
+
+  it('allows keys shared on purpose', () => {
+    const shared = keymap['issue.create'] as string;
+    expect(bindingClash(keymap, 'rules.new', shared)).toBeUndefined();
+  });
+});
+
+describe('readRecorderKey', () => {
+  it('reads Esc, Tab and Backspace', () => {
+    expect(readRecorderKey(press('Escape'), 'macos')).toBe('cancel');
+    expect(readRecorderKey(press('Tab'), 'macos')).toBe('pass');
+    expect(readRecorderKey(press('Backspace'), 'macos')).toBe('clear');
+  });
+
+  it('reads them with modifiers as keys to record', () => {
+    expect(
+      readRecorderKey(press('Backspace', { metaKey: true }), 'macos'),
+    ).toEqual({ binding: expect.any(String) });
+  });
+});
+
+describe('recordStep', () => {
+  const recording = { id: 'view.focusSearch' as const };
+
+  it('cancels on Esc, even while a clash waits', () => {
+    expect(
+      recordStep(
+        press('Escape'),
+        { ...recording, clash: 'view.quickOpen' },
+        'macos',
+      ),
+    ).toEqual({ kind: 'cancel' });
+  });
+
+  it('leaves keys alone while a clash waits for its buttons', () => {
+    expect(
+      recordStep(
+        press('K', { metaKey: true }),
+        { ...recording, clash: 'view.quickOpen' },
+        'macos',
+      ),
+    ).toEqual({ kind: 'ignore' });
+  });
+
+  it('lets Tab move on, so the keyboard never gets stuck', () => {
+    expect(recordStep(press('Tab'), recording, 'macos')).toEqual({
+      kind: 'ignore',
+    });
+  });
+
+  it('keeps waiting through a modifier on its own', () => {
+    expect(
+      recordStep(press('Meta', { metaKey: true }), recording, 'macos'),
+    ).toEqual({ kind: 'wait' });
+  });
+
+  it('refuses keys that break a rule, saying why', () => {
+    expect(
+      recordStep(press('v', { metaKey: true }), recording, 'macos'),
+    ).toEqual({
+      kind: 'refuse',
+      binding: 'Mod+V',
+      problem: expect.stringContaining('copy, paste'),
+    });
+  });
+
+  it('binds what passes', () => {
+    expect(
+      recordStep(press('j', { metaKey: true }), recording, 'macos'),
+    ).toEqual({ kind: 'bind', binding: 'Mod+J' });
+  });
+});
+
+describe('shownShortcutGroups', () => {
+  const titles = (search: Parameters<typeof shownShortcutGroups>[0]) =>
+    shownShortcutGroups(search, keymap, 'macos').flatMap((group) =>
+      group.rows.map((row) => row.id),
+    );
+
+  it('shows every group with no search', () => {
+    expect(
+      shownShortcutGroups({ query: '', byKeys: null }, keymap, 'macos'),
+    ).toHaveLength(SHORTCUT_GROUPS.length);
+  });
+
+  it('finds a command by name and marks the run', () => {
+    const [group] = shownShortcutGroups(
+      { query: 'reply to', byKeys: null },
+      keymap,
+      'macos',
+    );
+    expect(group.rows[0]).toEqual({ id: 'comment.reply', match: [0, 8] });
+  });
+
+  it('finds a command by keys typed as text', () => {
+    expect(titles({ query: 'cmd k', byKeys: null })).toContain(
+      'view.focusSearch',
+    );
+  });
+
+  it('finds only the command with the keys pressed', () => {
+    const shown = titles({ query: '', byKeys: { binding: 'Mod+K' } });
+    expect(shown).toContain('view.focusSearch');
+    expect(shown).not.toContain('view.quickOpen');
+  });
+
+  it('shows everything until keys are pressed', () => {
+    expect(titles({ query: '', byKeys: {} }).length).toBeGreaterThan(10);
+  });
+
+  it('drops groups with nothing found', () => {
+    expect(
+      shownShortcutGroups({ query: 'zzzqq', byKeys: null }, keymap, 'macos'),
+    ).toEqual([]);
+  });
+});

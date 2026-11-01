@@ -1,8 +1,10 @@
 import type { Ref } from 'react';
 import { Icon, type IconName } from './Icon';
+import { testAttrs, type TestId } from './testId';
 import styles from './GhostButton.module.css';
 
 interface GhostButtonProps {
+  testId?: TestId;
   icon?: IconName;
   label: string;
   /** Shows only the icon; `label` becomes the accessible name and tooltip. */
@@ -23,6 +25,7 @@ interface GhostButtonProps {
 
 /** Quiet 24px toolbar button with an optional icon: `⚙ Display`. */
 export function GhostButton({
+  testId,
   icon,
   label,
   iconOnly,
@@ -37,6 +40,7 @@ export function GhostButton({
   const name = title ?? label;
   return (
     <button
+      {...testAttrs(testId, 'button', label)}
       ref={buttonRef}
       type="button"
       className={[

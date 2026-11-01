@@ -27,10 +27,12 @@ export function AttachmentRefPresenter({
   onOpen,
   onMenu,
 }: AttachmentRefPresenterProps) {
+  const testId = { id: 'attachment-ref', 'data-attachment-kind': view.kind };
   switch (view.kind) {
     case 'image':
       return view.block ? (
         <AttachmentImage
+          testId={testId}
           name={view.name}
           src={view.src}
           onOpen={onOpen}
@@ -38,6 +40,7 @@ export function AttachmentRefPresenter({
         />
       ) : (
         <AttachmentChip
+          testId={testId}
           name={view.name}
           icon="image"
           title={`View ${view.name}`}
@@ -47,12 +50,14 @@ export function AttachmentRefPresenter({
     case 'video':
       return view.block ? (
         <AttachmentVideo
+          testId={testId}
           name={view.name}
           poster={view.poster}
           onOpen={onOpen}
         />
       ) : (
         <AttachmentChip
+          testId={testId}
           name={view.name}
           icon="video"
           title={`Play ${view.name}`}
@@ -62,6 +67,7 @@ export function AttachmentRefPresenter({
     case 'file':
       return (
         <AttachmentChip
+          testId={testId}
           name={view.name}
           icon="file"
           title={`Open ${view.name} in Jira`}
@@ -71,6 +77,7 @@ export function AttachmentRefPresenter({
     case 'missing':
       return (
         <AttachmentChip
+          testId={testId}
           name={view.name}
           icon="paperclip"
           title={`${view.name} is no longer attached`}

@@ -3,11 +3,18 @@ import type { Issue } from '../../shared/data/models';
 import { epicList } from '../../shared/data/queries';
 import { isIssueKey } from '../../shared/issue-key';
 import { isBlocksType, relationChoices } from '../../shared/issue-relations';
-import { readIssueDetails } from '../data/useIssueDetails';
+import {
+  blockedByChoice,
+  linkedKeys,
+  relationPool,
+  unlinkedIssues,
+} from '../../shared/relation-choices';
+import { readIssueFields } from '../data/useIssueDetails';
 import { readIssueList } from '../data/useIssueList';
 import { findIssuesOnce } from '../data/useIssueSearch';
 import { useMutation } from '../data/useMutation';
 import { Icon } from '../primitives';
+import { nothing, type FieldMenu } from './fieldMenus/fieldMenu';
 import { runCommand } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import {
@@ -15,7 +22,6 @@ import {
   ISSUE_SEARCH,
   issueMenuEntry,
 } from './useIssueCandidates';
-import type { FieldMenu } from './useIssueFieldMenus';
 import { readStore } from './useStore';
 
 /** Issues a relation's menu offers before anything is typed. */
@@ -26,8 +32,6 @@ const STORED_ENOUGH = 8;
 const JIRA_WAIT = 2000;
 
 type Choice = ReturnType<typeof relationChoices>[number];
-
-const nothing = () => undefined;
 
 /** What Jira has for what's typed: the key, else its text. Never throws. */
 async function inJira(query: string): Promise<Issue[]> {
@@ -60,19 +64,17 @@ export function useRelationMenus() {
 
   /** What a relation's menu needs: the rows to offer, and how a pick runs. */
   const load = async (key: string) => {
-    const details = await readIssueDetails(key);
+    const details = await readIssueFields(key);
     if (!details) return null;
     const epicKey = details.issue.epic?.key;
     const [siblings, assigned] = await Promise.all([
       epicKey ? readIssueList(epicList(epicKey)) : [],
       readIssueList('assigned'),
     ]);
-    const open = (issue: Issue) => issue.status.category !== 'done';
-    const pool = [
-      ...siblings.filter(open),
-      ...candidateIssues(readStore('issues.tabs'), assigned),
-      ...siblings.filter((issue) => !open(issue)),
-    ];
+    const pool = relationPool(
+      siblings,
+      candidateIssues(readStore('issues.tabs'), assigned),
+    );
     const pick = (choice: Choice) => (issue: Issue) =>
       void add.run({
         key,
@@ -80,22 +82,10 @@ export function useRelationMenus() {
         type: choice.type.name,
         side: choice.side,
       });
-    // Not itself, nor what's already linked this way.
     const linked = (choice: Choice) =>
-      new Set([
-        key,
-        ...details.related
-          .filter((item) => item.relation === choice.label)
-          .map((item) => item.key),
-      ]);
+      linkedKeys(key, details.related, choice.label);
     const rows = (choice: Choice): MenuEntry[] => {
-      const skip = linked(choice);
-      const offered: Issue[] = [];
-      for (const issue of pool) {
-        if (skip.has(issue.key) || offered.length >= OFFERED_MAX) continue;
-        skip.add(issue.key);
-        offered.push(issue);
-      }
+      const offered = unlinkedIssues(pool, linked(choice), OFFERED_MAX);
       return offered.length > 0
         ? offered.map((issue) =>
             issueMenuEntry(issue, () => pick(choice)(issue)),
@@ -103,14 +93,11 @@ export function useRelationMenus() {
         : [{ label: 'Type to find an issue', enabled: false, run: nothing }];
     };
     const find = (choice: Choice) => async (query: string) => {
-      const skip = linked(choice);
       const stored = await findIssuesOnce(query, OFFERED_MAX);
       const further = stored.length < STORED_ENOUGH ? await inJira(query) : [];
-      return [...stored, ...further].flatMap((issue) => {
-        if (skip.has(issue.key)) return [];
-        skip.add(issue.key);
-        return [issueMenuEntry(issue, () => pick(choice)(issue))];
-      });
+      return unlinkedIssues([...stored, ...further], linked(choice)).map(
+        (issue) => issueMenuEntry(issue, () => pick(choice)(issue)),
+      );
     };
     return { choices: relationChoices(details.linkTypes), rows, find };
   };
@@ -138,10 +125,7 @@ export function useRelationMenus() {
   const blocker = async (key: string): Promise<FieldMenu | null> => {
     const loaded = await load(key);
     if (!loaded) return null;
-    const choice =
-      loaded.choices.find(
-        (one) => isBlocksType(one.type) && one.side === 'inward',
-      ) ?? loaded.choices[0];
+    const choice = blockedByChoice(loaded.choices);
     if (!choice) return null;
     return {
       entries: loaded.rows(choice),

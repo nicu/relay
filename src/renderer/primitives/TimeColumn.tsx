@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
+import { testAttrs, type TestId } from './testId';
 import styles from './TimeColumn.module.css';
 
 interface TimeColumnProps {
+  testId?: TestId;
   today?: boolean;
   /** A day off: shaded. */
   off?: boolean;
@@ -11,7 +13,13 @@ interface TimeColumnProps {
 }
 
 /** A day's column on the time grid: hour lines every --hour-h, today tinted, a day off or not worked shaded. */
-export function TimeColumn({ today, off, rest, children }: TimeColumnProps) {
+export function TimeColumn({
+  testId,
+  today,
+  off,
+  rest,
+  children,
+}: TimeColumnProps) {
   const className = [
     styles.column,
     rest && styles.rest,
@@ -20,5 +28,9 @@ export function TimeColumn({ today, off, rest, children }: TimeColumnProps) {
   ]
     .filter(Boolean)
     .join(' ');
-  return <div className={className}>{children}</div>;
+  return (
+    <div {...testAttrs(testId, 'time-column')} className={className}>
+      {children}
+    </div>
+  );
 }

@@ -30,16 +30,29 @@ export function EpicProgressPresenter({
   label: string;
 }) {
   return (
-    <div className={styles.progress}>
+    <div data-testid="epic-progress" className={styles.progress}>
       <span className={styles.bar}>
-        <ProportionBar segments={segments} label={label} />
+        <ProportionBar
+          testId="epic-progress-bar"
+          segments={segments}
+          label={label}
+        />
       </span>
-      <Text variant="groupTitle">{percent}</Text>
+      <Text testId="epic-progress-label" variant="groupTitle">
+        {percent}
+      </Text>
       <span className={styles.legend}>
         {legend.map((item) => (
-          <span key={item.key} className={styles.item}>
+          <span
+            data-testid="epic-progress-legend"
+            data-key={item.key}
+            key={item.key}
+            className={styles.item}
+          >
             <Swatch tone={item.tone} />
-            <Text variant="meta">{item.label}</Text>
+            <Text testId="epic-progress-legend-label" variant="meta">
+              {item.label}
+            </Text>
           </span>
         ))}
       </span>

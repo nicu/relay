@@ -56,13 +56,18 @@ export function RepoQuestionPresenter({
 }) {
   if (view.state === 'answered') {
     return (
-      <ChatDivider icon="repo" action={{ label: 'Change', onClick: onChange }}>
+      <ChatDivider
+        testId="repo-question-answered"
+        icon="repo"
+        action={{ label: 'Change', onClick: onChange }}
+      >
         {view.answer}
       </ChatDivider>
     );
   }
   const pick = (label: string) => (
     <Button
+      testId="repo-question-pick"
       variant="pick"
       size="xs"
       expanded={view.menuOpen}
@@ -75,11 +80,17 @@ export function RepoQuestionPresenter({
   if (view.state === 'missing') {
     return (
       <Notice
+        testId="repo-question"
         icon="repo"
         actions={
           <>
             {pick('Link…')}
-            <Button variant="flat" size="xs" onClick={onSkip}>
+            <Button
+              testId="repo-question-skip"
+              variant="flat"
+              size="xs"
+              onClick={onSkip}
+            >
               Skip
             </Button>
           </>
@@ -92,11 +103,13 @@ export function RepoQuestionPresenter({
   if (view.state === 'ambiguous') {
     return (
       <Notice
+        testId="repo-question"
         icon="repo"
         actions={
           <>
             {pick(view.picked)}
             <Button
+              testId="repo-question-continue"
               variant="primary"
               size="xs"
               disabled={!view.canContinue}
@@ -114,20 +127,35 @@ export function RepoQuestionPresenter({
   // Four controls don't fit beside the sentence: they go under it.
   return (
     <div className={styles.question}>
-      <Notice icon="warning" tone="warning">
+      <Notice testId="repo-question" icon="warning" tone="warning">
         {view.text}
       </Notice>
       <span className={styles.controls}>
         {pick(view.picked)}
         {view.canContinue && (
-          <Button variant="primary" size="xs" onClick={onContinue}>
+          <Button
+            testId="repo-question-continue"
+            variant="primary"
+            size="xs"
+            onClick={onContinue}
+          >
             Continue
           </Button>
         )}
-        <Button variant="flat" size="xs" onClick={onWithoutCode}>
+        <Button
+          testId="repo-question-without-code"
+          variant="flat"
+          size="xs"
+          onClick={onWithoutCode}
+        >
           Answer from Jira only
         </Button>
-        <Button variant="flat" size="xs" onClick={onRetry}>
+        <Button
+          testId="repo-question-retry"
+          variant="flat"
+          size="xs"
+          onClick={onRetry}
+        >
           Retry
         </Button>
       </span>

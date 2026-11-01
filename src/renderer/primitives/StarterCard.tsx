@@ -1,4 +1,5 @@
 import { Icon, type IconName } from './Icon';
+import { deriveTestId, testAttrs, testPart, type TestId } from './testId';
 import styles from './StarterCard.module.css';
 
 /**
@@ -6,30 +7,39 @@ import styles from './StarterCard.module.css';
  * in the accent and name, then what it does in a line. Runs at once.
  */
 export function StarterCard({
+  testId,
   icon = 'sparkle',
   title,
   detail,
   onClick,
 }: {
+  testId?: TestId;
   icon?: IconName;
   title: string;
   detail: string;
   onClick: () => void;
 }) {
+  const target = testId ?? deriveTestId('starter-card', title);
   return (
     <button
+      {...testAttrs(target)}
       type="button"
       className={styles.card}
       data-icon={icon}
       onClick={onClick}
     >
-      <span className={styles.title}>
+      <span {...testAttrs(testPart(target, 'title'))} className={styles.title}>
         <span className={styles.mark}>
           <Icon name={icon} size="sm" />
         </span>
         {title}
       </span>
-      <span className={styles.detail}>{detail}</span>
+      <span
+        {...testAttrs(testPart(target, 'detail'))}
+        className={styles.detail}
+      >
+        {detail}
+      </span>
     </button>
   );
 }

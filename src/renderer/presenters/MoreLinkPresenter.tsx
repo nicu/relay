@@ -10,8 +10,15 @@ export function MoreLinkPresenter({
   onOpen: () => void;
 }) {
   return (
-    <Pressable className={styles.more} isolate onClick={onOpen}>
-      <Text variant="total">+{count} more</Text>
+    <Pressable
+      testId="more-link"
+      className={styles.more}
+      isolate
+      onClick={onOpen}
+    >
+      <Text testId="more-link-count" variant="total">
+        +{count} more
+      </Text>
     </Pressable>
   );
 }

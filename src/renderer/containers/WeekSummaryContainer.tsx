@@ -3,14 +3,10 @@ import {
   countWorkingDays,
   formatDuration,
   isoDate,
-  parseIsoDate,
   rangeDaysOn,
-  startOfMonth,
-  startOfWeekOn,
   weekDaysOn,
   workingDaysInMonth,
 } from '../../shared/calendar';
-import { formatDay } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
 import { generateParams } from '../../shared/timesheet';
 import {
@@ -27,8 +23,7 @@ import {
   WeekSummaryPresenter,
   type SummaryRow,
 } from '../presenters/WeekSummaryPresenter';
-
-const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
+import { weekSummaryHeading } from '../view/weekSummaryHeading';
 
 /** The side panel on the Timesheet: time logged in view, by epic. */
 export function WeekSummaryContainer() {
@@ -86,19 +81,12 @@ export function WeekSummaryContainer() {
   const { shortcutFor } = usePlatform();
 
   const today = isoDate(new Date(now));
-  const heading =
-    cursor.range === 'month'
-      ? startOfMonth(today) === startOfMonth(cursor.date)
-        ? 'This month'
-        : monthName.format(parseIsoDate(cursor.date))
-      : cursor.range === 'week'
-        ? startOfWeekOn(today, weekStartsOn) ===
-          startOfWeekOn(cursor.date, weekStartsOn)
-          ? 'This week'
-          : 'Week'
-        : cursor.date === today
-          ? 'Today'
-          : formatDay(parseIsoDate(cursor.date));
+  const heading = weekSummaryHeading(
+    cursor.range,
+    cursor.date,
+    today,
+    weekStartsOn,
+  );
 
   return (
     <WeekSummaryPresenter

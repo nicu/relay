@@ -28,6 +28,8 @@ import { createActivityQueries } from './main/data/activity-queries';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
 import { registerDataIpc } from './main/ipc/data';
+import { createWrite } from './main/data/mutations';
+import { registerWriteCommands } from './main/features/write-commands';
 import { registerJiraConnection } from './main/features/jira-connection';
 import { registerMcp } from './main/features/mcp';
 import { registerOffline } from './main/features/offline';
@@ -50,6 +52,8 @@ import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
+import { DEMO_DIR, demoSecrets, prepareDemo } from './main/demo';
+import { seedDemo } from './main/demo/seed';
 import { registerAgents } from './main/features/agents';
 import { registerAssistant } from './main/features/assistant';
 import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
@@ -64,6 +68,8 @@ import { WindowManager } from './main/windows/manager';
 // running app's HTTP endpoint and exits when stdin closes.
 if (process.argv.includes(BRIDGE_FLAG)) {
   app.setName(APP_NAME);
+  // Demo mode: its own folder (and so its own lock), offline.
+  prepareDemo();
   app.dock?.hide();
   runMcpBridge({
     userData: app.getPath('userData'),
@@ -91,6 +97,8 @@ function startApp() {
 
   // Set before the menu is built: "About / Hide / Quit Relay" read it.
   app.setName(APP_NAME);
+  // Demo mode: its own folder (and so its own lock), offline.
+  prepareDemo();
 
   // One app at a time (the MCP bridge above never gets here): a second launch
   // quits and the running one comes forward ('second-instance' below).
@@ -144,7 +152,7 @@ function startApp() {
       }),
       db,
       settings,
-      secrets: createSecrets(),
+      secrets: DEMO_DIR ? demoSecrets() : createSecrets(),
       accounts,
       // Dev: the bridge script under the plain Electron binary (its RunAsNode
       // fuse is on). Packaged: the app binary itself, with BRIDGE_FLAG.
@@ -160,6 +168,7 @@ function startApp() {
             },
     };
 
+    if (DEMO_DIR) seedDemo(context, DEMO_DIR);
     // Feature modules register their commands and stores. Add new ones here.
     registerAppFeature(context);
     // Before the features that read the preferences at startup.
@@ -234,7 +243,13 @@ function startApp() {
         preferences: () => context.stores.get('app.preferences'),
       }),
     };
-    registerDataIpc(queries, inbox.mutations, data.sync, undo.record);
+    const write = createWrite(inbox.mutations, undo.record, (touched) =>
+      data.sync.changed(touched),
+    );
+    registerDataIpc(queries, write, data.sync);
+    registerWriteCommands(context, write, queries, inbox.rules, (touched) =>
+      data.sync.changed(touched),
+    );
     const mcpTools = createMcpToolset({
       queries,
       mutations: inbox.mutations,

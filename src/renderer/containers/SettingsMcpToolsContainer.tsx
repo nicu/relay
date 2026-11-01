@@ -5,6 +5,7 @@ import {
   mcpToolGroup,
   type McpToolInfo,
 } from '../../shared/mcp';
+import { groupKey } from '../../shared/tree';
 import { runCommand } from '../hooks/useCommands';
 import { useChecklistSearch } from '../hooks/useChecklistSearch';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -21,7 +22,6 @@ type Row =
   | { kind: 'group'; title: string; names: string[]; on: number }
   | { kind: 'tool'; tool: McpToolInfo };
 
-const groupKey = (title: string) => `group:${title}`;
 const TITLES = [
   ...MCP_TOOL_GROUPS.map((group) => group.title),
   MCP_OTHER_GROUP,

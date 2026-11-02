@@ -3,6 +3,9 @@
   "categories": {
     "correctness": "warn"
   },
+  "rules": {
+    "unicorn/no-thenable": "off"
+  },
   "overrides": [
     {
       "files": ["src/shared/**"],

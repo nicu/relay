@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+  argsLine,
+  callLabel,
+  callOutput,
+  callResult,
   fieldTarget,
   recipeReadsCode,
   sameOrigin,
   scopeTitle,
   stepLimit,
+  stoppedTurn,
   titleFrom,
+  turnSteps,
   withoutCode,
   writesTo,
 } from './assistant-turns';
+import { MockMessage, MockTurn } from '../test/conversations';
 import type { Recipe } from './recipes';
 import { MockRecipe } from '../test/mocks/src/shared/recipes.mock';
 
@@ -21,8 +28,9 @@ describe('a chat’s title', () => {
   it('comes from the scope', () => {
     expect(scopeTitle(undefined)).toBe('New conversation');
     expect(scopeTitle({ kind: 'issues', keys: ['A-1', 'A-2'] })).toBe(
-      'Issues A-1, A-2',
+      'A-1 and A-2',
     );
+    expect(scopeTitle({ kind: 'jql', jql: 'x'.repeat(80) })).toMatch(/…$/);
     expect(scopeTitle({ kind: 'myWork', since: 'week' })).toBe(
       'My work · This week',
     );
@@ -84,5 +92,74 @@ describe('the same asker', () => {
     expect(sameOrigin(rule('a'), { kind: 'schedule', ruleId: 'a' })).toBe(
       false,
     );
+  });
+});
+
+describe('a turn in progress', () => {
+  it('lists its steps but not its tool calls, the last one live', () => {
+    const turn = MockTurn({
+      steps: ['Reading the issue', 'Searching', 'Thinking'],
+      calls: [{ id: 'k', name: 'search', label: 'Searching', input: {} }],
+    });
+    expect(turnSteps(turn)).toEqual({
+      running: true,
+      earlier: ['Reading the issue'],
+      current: 'Running tools…',
+    });
+  });
+
+  it('waits behind the turn before it', () => {
+    expect(turnSteps(MockTurn({ state: 'queued', steps: ['x'] }))).toEqual({
+      running: false,
+      earlier: [],
+      current: 'Waiting for the answer before it…',
+    });
+  });
+
+  it('finds a turn stopped before it answered, not one answered since', () => {
+    const turns = {
+      t1: MockTurn({ state: 'cancelled', queuedAt: 10, endedAt: 20 }),
+    };
+    expect(stoppedTurn(turns, 'c1', [])?.id).toBe('t1');
+    expect(
+      stoppedTurn(turns, 'c1', [MockMessage({ createdAt: 30 })]),
+    ).toBeNull();
+    expect(stoppedTurn(turns, undefined, [])).toBeNull();
+  });
+});
+
+describe('a tool call in words', () => {
+  it('reads its input as one line', () => {
+    expect(argsLine({ startedAt: '2026-10-23', keys: ['A', 'B'] })).toBe(
+      'started at 2026-10-23 · keys 2 items',
+    );
+    expect(callLabel('read_file', { path: 'a.ts' })).toBe('read file · a.ts');
+  });
+
+  it('reads JSON as values and lists, anything else as text', () => {
+    expect(
+      callResult(
+        JSON.stringify({ total: 1, issues: [{ key: 'A-1', summary: 'S' }] }),
+      ),
+    ).toEqual([
+      { kind: 'fields', fields: [{ name: 'total', value: '1' }] },
+      {
+        kind: 'rows',
+        title: 'issues',
+        rows: [{ lead: 'A-1', text: 'S' }],
+        more: 0,
+      },
+    ]);
+    expect(callResult(JSON.stringify({ drafts: [] }))).toEqual([
+      { kind: 'empty', text: 'No drafts' },
+    ]);
+    expect(callResult('plain')).toEqual([{ kind: 'text', text: 'plain' }]);
+  });
+
+  it('cuts long output to its first lines', () => {
+    const output = callOutput(
+      Array.from({ length: 45 }, (_, i) => i).join('\n'),
+    );
+    expect(output.split('\n').at(-1)).toBe('… 5 more lines');
   });
 });

@@ -11,10 +11,15 @@ import type {
   RepoChoice,
   TurnOrigin,
 } from './assistant';
+import type { IssueDetails } from './data/issue-models';
+import type { IssueRef } from './data/models';
+import { fieldOfTarget } from './field-suggestions';
+import { listed, plural } from './format';
 import { issueKeysIn } from './issue-key';
 import type { DraftTarget, RecipeRead } from './recipes';
 import type { RuleCheck } from './rules/check';
 import type { Rule } from './rules/model';
+import { groupKey, type TreeNode } from './tree';
 
 /** A repository the question offers, with why ("project MKT", "label web"). */
 export interface RepoQuestionCandidate {
@@ -168,6 +173,39 @@ export function scopeOf(kind: ScopeKind, value: string): WorkScope | null {
     }
     case 'jql':
       return text ? { kind: 'jql', jql: text } : null;
+  }
+}
+
+/** Keys a scope names before it counts them instead. */
+const KEYS_NAMED = 3;
+
+/**
+ * What a conversation's scope is about, in a few words, the same for a
+ * chat's title, its row, a rule's sentence and an Inbox item: `PAY-12`,
+ * `PAY-12 and PAY-14`, `Epic PAY-1 · This week`, `My work`; none: General.
+ */
+export function scopeLabel(scope: ConversationScope | undefined): string {
+  if (scope && 'since' in scope && scope.since === 'week') {
+    return `${scopeLabel({ ...scope, since: undefined })} · This week`;
+  }
+  switch (scope?.kind) {
+    case 'issues':
+      if (scope.keys.length === 0) return 'The matched issues';
+      return scope.keys.length > KEYS_NAMED
+        ? plural(scope.keys.length, 'issue')
+        : listed(scope.keys);
+    case 'epic':
+      return `Epic ${scope.key}`;
+    case 'myWork':
+      return 'My work';
+    case 'sprint':
+      return scope.name ?? 'Current sprint';
+    case 'jql':
+      return scope.jql ? `JQL: ${scope.jql}` : 'JQL';
+    case 'rule':
+      return 'About a rule';
+    default:
+      return 'General';
   }
 }
 
@@ -413,4 +451,161 @@ export const RULE_QUESTIONS: readonly {
 export interface ConversationDetail {
   conversation: Conversation;
   messages: ConversationMessage[];
+}
+
+/** The newest answer whose draft still waits (Post, Save to field). */
+export function waitingDraft(
+  messages: readonly ConversationMessage[] | undefined,
+): ConversationMessage | null {
+  return (
+    messages?.findLast(
+      (message) =>
+        message.draft?.state === 'draft' &&
+        // A field's suggestion is accepted in the field, not from the chat.
+        !fieldOfTarget(message.draft.target),
+    ) ?? null
+  );
+}
+
+/**
+ * Every issue the answers name, once each: the newest answer's first (in
+ * the order it names them), then the one before, and so on.
+ */
+export function mentionedKeys(
+  messages: readonly ConversationMessage[],
+): string[] {
+  const keys = new Set<string>();
+  for (let at = messages.length - 1; at >= 0; at--) {
+    const message = messages[at];
+    if (message.role !== 'assistant' || message.error) continue;
+    for (const key of issueKeysIn(message.text)) keys.add(key);
+  }
+  return [...keys];
+}
+
+// ── The history ─────────────────────────────────────────────────────────
+
+/** A row of the history: a group, or a chat in it. */
+export type HistoryNode =
+  | { kind: 'group'; group: ConversationGroup; title: string; count: number }
+  | { kind: 'chat'; summary: ConversationSummary };
+
+/**
+ * The history as a two-level tree: each group with its chats newest first,
+ * and the groups in the order of their newest chat (`summaries` come newest
+ * first), so a chat just started or answered is at the top.
+ */
+export function historyTree(
+  summaries: readonly ConversationSummary[],
+): TreeNode<HistoryNode>[] {
+  const byGroup = new Map<ConversationGroup, ConversationSummary[]>();
+  for (const summary of summaries) {
+    const list = byGroup.get(summary.group) ?? [];
+    list.push(summary);
+    byGroup.set(summary.group, list);
+  }
+  return [...byGroup].map(([group, list]) => ({
+    // Conversation ids are UUIDs: a group's key never meets one.
+    key: groupKey(group),
+    item: {
+      kind: 'group',
+      group,
+      title: CONVERSATION_GROUPS[group],
+      count: list.length,
+    },
+    children: list.map((summary) => ({
+      key: summary.conversation.id,
+      item: { kind: 'chat', summary },
+    })),
+  }));
+}
+
+/** The list's chats in its order, for moving on from a deleted one. */
+export const orderedChats = (roots: readonly TreeNode<HistoryNode>[]) =>
+  roots.flatMap((root) =>
+    (root.children ?? []).flatMap((node) =>
+      node.item.kind === 'chat' ? [node.item.summary] : [],
+    ),
+  );
+
+/** The newest chat, as the list orders it. */
+export function newestChatId(summaries: readonly ConversationSummary[]) {
+  return orderedChats(historyTree(summaries))[0]?.conversation.id ?? null;
+}
+
+// ── A new chat: what it's about ─────────────────────────────────────────
+
+/** What the new chat's box is about: My work, or an issue or epic picked with #. */
+export type NewChatAbout =
+  | { kind: 'myWork' }
+  | { kind: 'issue'; key: string }
+  | { kind: 'epic'; key: string };
+
+/** This week applies to a list (My work, an epic), not to one issue. */
+export const weekApplies = (about: NewChatAbout) => about.kind !== 'issue';
+
+/**
+ * The scope a new chat starts with: This week narrows My work or an epic to
+ * what was updated since the week began; an issue is itself.
+ */
+export function newChatScope(
+  about: NewChatAbout,
+  week: boolean,
+): ConversationScope {
+  const since = week && weekApplies(about) ? { since: 'week' as const } : {};
+  switch (about.kind) {
+    case 'myWork':
+      return { kind: 'myWork', ...since };
+    case 'epic':
+      return { kind: 'epic', key: about.key, ...since };
+    case 'issue':
+      return { kind: 'issues', keys: [about.key] };
+  }
+}
+
+// ── A general chat's context ────────────────────────────────────────────
+
+/** The scope's epic, when it is about one (to show its progress). */
+export function scopeEpic(scope: ConversationScope | undefined) {
+  return scope?.kind === 'epic' ? scope.key : undefined;
+}
+
+/** What a general chat's Open opens for its scope, if one thing. */
+export type ScopeTarget =
+  | { kind: 'issue'; key: string }
+  | { kind: 'myWork' }
+  | { kind: 'rule'; id: string };
+
+export function scopeTarget(
+  scope: ConversationScope | undefined,
+): ScopeTarget | undefined {
+  switch (scope?.kind) {
+    case 'epic':
+      return { kind: 'issue', key: scope.key };
+    case 'issues':
+      return scope.keys.length === 1
+        ? { kind: 'issue', key: scope.keys[0] }
+        : undefined;
+    case 'myWork':
+      return { kind: 'myWork' };
+    case 'rule':
+      return { kind: 'rule', id: scope.id };
+    default:
+      return undefined;
+  }
+}
+
+/** The epics of what a chat mentions, the scope's own first. */
+export function mentionedEpics(
+  scope: ConversationScope | undefined,
+  found: ReadonlyMap<string, IssueDetails>,
+): IssueRef[] {
+  const byKey = new Map<string, IssueRef>();
+  const own = scopeEpic(scope);
+  if (own) byKey.set(own, { key: own, summary: '' });
+  for (const details of found.values()) {
+    const epic = details.issue.epic;
+    if (epic && !byKey.has(epic.key)) byKey.set(epic.key, epic);
+  }
+  return [...byKey.values()];
 }

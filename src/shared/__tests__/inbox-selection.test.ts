@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { MockInboxIssue, MockInboxItem } from '../../test/mocks/inbox.mock';
 import {
   extendRun,
+  inboxOrder,
+  inboxPaletteSelection,
   inboxTargets,
   isShownItem,
   issueKeysOf,
@@ -149,5 +151,45 @@ describe('snoozesOthers', () => {
   it('is about the ticks otherwise', () => {
     expect(snoozesOthers(new Set(['b']), 'a')).toBe(true);
     expect(snoozesOthers(new Set(['a', 'b']), 'a')).toBe(true);
+  });
+});
+
+describe('inboxOrder', () => {
+  const groups = [
+    { id: 'type:comment', items: [{ id: 'a' }] },
+    { id: 'type:status', items: [{ id: 'b' }] },
+  ];
+
+  it('skips what a folded group hides', () => {
+    expect(inboxOrder(groups, 'type', ['type:status'])).toEqual(['a']);
+  });
+
+  it('ignores folds without groups', () => {
+    const flat = [{ id: 'all', items: [{ id: 'a' }, { id: 'b' }] }];
+    expect(inboxOrder(flat, 'none', ['all'])).toEqual(['a', 'b']);
+  });
+});
+
+describe('inboxPaletteSelection', () => {
+  const issued = (key: string) =>
+    MockInboxItem({ issue: MockInboxIssue({ key }) });
+
+  it('publishes nothing with nothing selected', () => {
+    expect(inboxPaletteSelection([])).toBeNull();
+  });
+
+  it('offers issue commands only when every item has an issue', () => {
+    const all = inboxPaletteSelection([issued('A-1'), issued('A-1')]);
+    expect(all?.kinds).toEqual(['inboxItem', 'issue']);
+    expect(all?.issueKeys).toEqual(['A-1']);
+    const mixed = inboxPaletteSelection([issued('A-1'), MockInboxItem()]);
+    expect(mixed?.kinds).toEqual(['inboxItem']);
+  });
+
+  it('names the first item by its title', () => {
+    const item = MockInboxItem({
+      issue: MockInboxIssue({ key: 'A-1', summary: 'Pay' }),
+    });
+    expect(inboxPaletteSelection([item])?.title).toBe('Pay');
   });
 });

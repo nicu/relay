@@ -85,7 +85,7 @@ function setup(overrides: { asks?: unknown } = {}) {
       }),
     } as never,
     {
-      asks: () => asks as never,
+      ask: (id: string) => asks.find((one) => one.id === id) as never,
       resolveAsk: (id: string) => void resolved.push(id),
       reopenAsk: (id: string) => void reopened.push(id),
     },

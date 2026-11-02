@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { SettingRow } from '../../shared/settings';
 import { SettingsRow } from '../primitives';
-import { rowSoon } from '../view/settingsShape';
+import { rowSoon } from '../view-models/settingsPage';
 
 /** A setting's line: its label and description, its control at the end. */
 export function SettingsRowPresenter({

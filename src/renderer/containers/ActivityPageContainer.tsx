@@ -17,7 +17,11 @@ import { ActivityWeeksPresenter } from '../presenters/ActivityWeeksPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
 import { GhostButton, Loader, Notice } from '../primitives';
-import { lanesBySlot, slotAxis, weekGrids } from '../view/activityShape';
+import {
+  lanesBySlot,
+  slotAxis,
+  weekGrids,
+} from '../view-models/activityHeatmap';
 
 /** The Timesheet's stepping keys, which step the day here. */
 const DAY_KEYS = ['week.previous', 'week.next', 'week.today'] as const;

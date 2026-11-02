@@ -78,6 +78,10 @@ export interface OutboxRepository {
   byIssues(keys: string[]): OutboxOp[];
   /** Issues with any op. */
   issueKeys(): string[];
+  /** The ops of these kinds, in push order. */
+  byKinds(kinds: OutboxKind[]): OutboxOp[];
+  /** When the soonest queued op backing off past `now` is due; null: none is. */
+  nextDue(now: number): number | null;
   /** Records a push attempt's outcome. */
   setState(
     id: number,
@@ -115,6 +119,13 @@ export function createOutboxRepository(db: Database): OutboxRepository {
       ORDER BY id`,
   );
   const selectKeys = db.prepare('SELECT DISTINCT issue_key FROM outbox');
+  const selectKinds = db.prepare(
+    `SELECT * FROM outbox WHERE kind IN (SELECT value FROM json_each(?))
+      ORDER BY id`,
+  );
+  const selectNextDue = db.prepare(
+    "SELECT MIN(next_at) AS at FROM outbox WHERE state = 'queued' AND next_at > ?",
+  );
   const update = db.prepare(
     `UPDATE outbox SET state = :state, error = :error, next_at = :next_at,
        attempts = attempts + :attempt WHERE id = :id`,
@@ -174,6 +185,12 @@ export function createOutboxRepository(db: Database): OutboxRepository {
       return (selectKeys.all() as { issue_key: string }[]).map(
         (row) => row.issue_key,
       );
+    },
+    byKinds(kinds) {
+      return rowsOf<Row>(selectKinds.all(JSON.stringify(kinds))).map(toOp);
+    },
+    nextDue(now) {
+      return (selectNextDue.get(now) as { at: number | null }).at;
     },
     setState(id, state, { error = null, nextAt = 0, attempt = false } = {}) {
       update.run({

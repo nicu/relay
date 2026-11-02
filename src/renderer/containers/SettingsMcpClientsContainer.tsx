@@ -3,7 +3,7 @@ import { runCommand } from '../hooks/useCommands';
 import { useMenuButton } from '../hooks/useContextMenu';
 import { useStore } from '../hooks/useStore';
 import { SettingsListPresenter } from '../presenters/SettingsListPresenter';
-import { mcpClientMeta } from '../view/settingsShape';
+import { mcpClientMeta } from '../view-models/settingsPage';
 import { SettingsMcpClientAccessContainer } from './SettingsMcpClientAccessContainer';
 import { SettingsMcpClientNameContainer } from './SettingsMcpClientNameContainer';
 import type { SettingsConfirm } from './SettingsConfirmContainer';

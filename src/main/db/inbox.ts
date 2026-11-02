@@ -4,7 +4,9 @@ import type {
   InboxEventType,
   SnoozeCondition,
 } from '../../shared/data/inbox';
+import type { Level } from '../../shared/rules/run';
 import { rowsOf, transaction, type Database } from './database';
+import type { EventLevel } from './rules';
 
 /** A stored event; `self` marks the user's own activity on the issue. */
 export interface StoredEvent {
@@ -175,6 +177,18 @@ export const emptyState = (itemId: string): ItemState => ({
 
 export interface InboxRepository {
   events(): StoredEvent[];
+  /** These issues' events, oldest first. */
+  eventsOf(keys: string[]): StoredEvent[];
+  /** One issue's events from `since` on, oldest first, each with its level if decided. */
+  issueEvents(
+    key: string,
+    since: number,
+  ): { event: StoredEvent; decided?: Pick<EventLevel, 'level' | 'ruleIds'> }[];
+  /**
+   * Stored issues with a mention of the user by someone else at `after` or
+   * later, the newest mention first.
+   */
+  mentionedKeys(after: number): string[];
   /** Which of these ids are not stored yet. */
   unknownIds(ids: string[]): Set<string>;
   upsertEvents(events: StoredEvent[]): void;
@@ -183,7 +197,8 @@ export interface InboxRepository {
    * of Inbox into `activity_events`, where Activity keeps them.
    */
   pruneEvents(before: number, keep: Set<string>): void;
-  states(): Map<string, ItemState>;
+  /** What the user did with each item (only these items', if given). */
+  states(itemIds?: string[]): Map<string, ItemState>;
   saveState(state: ItemState): void;
   /** Forgets what the user did with an item (undo of its first action). */
   deleteState(itemId: string): void;
@@ -192,6 +207,15 @@ export interface InboxRepository {
 
 export function createInboxRepository(db: Database): InboxRepository {
   const selectEvents = db.prepare('SELECT * FROM inbox_events ORDER BY at');
+  const selectEventsOf = db.prepare(
+    `SELECT * FROM inbox_events
+      WHERE issue_key IN (SELECT value FROM json_each(?)) ORDER BY at`,
+  );
+  const selectIssueEvents = db.prepare(
+    `SELECT e.*, l.level, l.rule_ids FROM inbox_events e
+       LEFT JOIN event_levels l ON l.event_id = e.id
+      WHERE e.issue_key = ? AND e.at >= ? ORDER BY e.at`,
+  );
   const upsertEvent = db.prepare(
     `INSERT INTO inbox_events (id, issue_key, type, actor_id, actor_name, actor_avatar, at, payload)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -199,14 +223,24 @@ export function createInboxRepository(db: Database): InboxRepository {
        actor_id = excluded.actor_id, actor_name = excluded.actor_name,
        actor_avatar = excluded.actor_avatar, at = excluded.at, payload = excluded.payload`,
   );
-  const selectOld = db.prepare('SELECT id FROM inbox_events WHERE at < ?');
-  const deleteEvent = db.prepare('DELETE FROM inbox_events WHERE id = ?');
-  const archiveEvent = db.prepare(
-    `INSERT OR REPLACE INTO activity_events (${EVENT_COLUMNS})
-     SELECT ${EVENT_COLUMNS} FROM inbox_events WHERE id = ?`,
+  const selectMentioned = db.prepare(
+    `SELECT e.issue_key FROM inbox_events e JOIN issues i ON i.key = e.issue_key
+      WHERE e.type = 'mention' AND e.at >= ?
+        AND json_extract(e.payload, '$.self') IS NOT 1
+      GROUP BY e.issue_key ORDER BY MAX(e.at) DESC`,
   );
+  // Older than `before` and not kept (`keep`, a JSON array of ids).
+  const OLD = 'at < :before AND id NOT IN (SELECT value FROM json_each(:keep))';
+  const archiveOld = db.prepare(
+    `INSERT OR REPLACE INTO activity_events (${EVENT_COLUMNS})
+     SELECT ${EVENT_COLUMNS} FROM inbox_events WHERE ${OLD}`,
+  );
+  const deleteOld = db.prepare(`DELETE FROM inbox_events WHERE ${OLD}`);
   const exists = db.prepare('SELECT 1 FROM inbox_events WHERE id = ?');
   const selectStates = db.prepare('SELECT * FROM inbox_state');
+  const selectSomeStates = db.prepare(
+    'SELECT * FROM inbox_state WHERE item_id IN (SELECT value FROM json_each(?))',
+  );
   const upsertState = db.prepare(
     `INSERT INTO inbox_state (item_id, read_through, cleared_through, cleared_at, cleared_how,
        cleared_label, cleared_text, snoozed_at, snooze_until, snooze_condition)
@@ -224,6 +258,31 @@ export function createInboxRepository(db: Database): InboxRepository {
     events() {
       return rowsOf<EventRow>(selectEvents.all()).map(toEvent);
     },
+    eventsOf(keys) {
+      return rowsOf<EventRow>(selectEventsOf.all(JSON.stringify(keys))).map(
+        toEvent,
+      );
+    },
+    issueEvents(key, since) {
+      return rowsOf<
+        EventRow & { level: Level | null; rule_ids: string | null }
+      >(selectIssueEvents.all(key, since)).map((row) => ({
+        event: toEvent(row),
+        ...(row.level === null
+          ? {}
+          : {
+              decided: {
+                level: row.level,
+                ruleIds: JSON.parse(row.rule_ids ?? '[]') as string[],
+              },
+            }),
+      }));
+    },
+    mentionedKeys(after) {
+      return rowsOf<{ issue_key: string }>(selectMentioned.all(after)).map(
+        (row) => row.issue_key,
+      );
+    },
     unknownIds(ids) {
       return new Set(ids.filter((id) => !exists.get(id)));
     },
@@ -233,21 +292,18 @@ export function createInboxRepository(db: Database): InboxRepository {
       });
     },
     pruneEvents(before, keep) {
-      const old = rowsOf<{ id: string }>(selectOld.all(before));
+      const params = { before, keep: JSON.stringify([...keep]) };
       transaction(db, () => {
-        for (const { id } of old) {
-          if (keep.has(id)) continue;
-          archiveEvent.run(id);
-          deleteEvent.run(id);
-        }
+        archiveOld.run(params);
+        deleteOld.run(params);
       });
     },
-    states() {
+    states(itemIds) {
+      const rows = itemIds
+        ? selectSomeStates.all(JSON.stringify(itemIds))
+        : selectStates.all();
       return new Map(
-        rowsOf<StateRow>(selectStates.all()).map((row) => [
-          row.item_id,
-          toState(row),
-        ]),
+        rowsOf<StateRow>(rows).map((row) => [row.item_id, toState(row)]),
       );
     },
     saveState(state) {

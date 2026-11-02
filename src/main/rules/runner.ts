@@ -136,8 +136,8 @@ export function createRunner(deps: RunnerDeps, gather: Gather) {
       ran.add(effect.ruleId);
       repo.syncMatches(effect.ruleId, effect.subjects, now());
     }
-    for (const match of repo.matches()) {
-      if (match.active && !ran.has(match.ruleId)) {
+    for (const match of repo.activeMatches()) {
+      if (!ran.has(match.ruleId)) {
         repo.syncMatches(match.ruleId, [], now());
       }
     }

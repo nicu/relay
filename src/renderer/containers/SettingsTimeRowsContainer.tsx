@@ -14,7 +14,7 @@ import {
   feedStatusLine,
   weekDayChips,
   type SettingsRowOf,
-} from '../view/settingsShape';
+} from '../view-models/settingsPage';
 import { SettingsDaysOffContainer } from './SettingsDaysOffContainer';
 import { SettingsSecretContainer } from './SettingsSecretContainer';
 

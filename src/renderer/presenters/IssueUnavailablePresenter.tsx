@@ -1,4 +1,4 @@
-import { issueUnavailable } from '../view/issuePanelShape';
+import { issueUnavailable } from '../view-models/issuePanel';
 import { MessagePresenter } from './MessagePresenter';
 
 /**

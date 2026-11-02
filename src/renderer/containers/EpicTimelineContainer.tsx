@@ -14,7 +14,7 @@ import {
   TimelineRowPresenter,
 } from '../presenters/TimelineRowPresenter';
 import type { IssueLinkActions } from '../primitives';
-import { epicBurnupView } from '../view/epicShape';
+import { epicBurnupView } from '../view-models/epicPage';
 import { IssueListContainer } from './IssueListContainer';
 
 /**

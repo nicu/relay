@@ -11,8 +11,8 @@ import { useWindowPanels } from '../hooks/useWindowPanels';
 import { useWindowSelection } from '../hooks/useWindowSelection';
 import { WindowFrameLayout } from '../layouts/WindowFrameLayout';
 import { ResizeHandle } from '../primitives';
-import { sidebarPages } from '../view/pageShape';
-import { projectNavItems } from '../view/sidebarShape';
+import { sidebarPages } from '../view-models/windowPage';
+import { projectNavItems } from '../view-models/sidebar';
 import { SidebarContainer } from './SidebarContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { ToastContainer } from './ToastContainer';
@@ -30,6 +30,7 @@ export function WindowFrameContainer() {
   );
   const selection = useWindowSelection(page);
   const { shownIssue, scope, inboxItem, inboxItems, listIssue } = selection;
+  const { inboxUnread } = selection;
   const dialogs = useWindowDialogs({ page, listIssue, shownIssue });
   const panels = useWindowPanels(page);
   const { sidebarMode, sidebarWidth, inspectorWidth } = panels;
@@ -61,7 +62,7 @@ export function WindowFrameContainer() {
   );
   const navItems = sidebarPages(navigation.items, {
     assistantOn,
-    inboxItems,
+    unread: inboxUnread,
     open,
   });
   const projectEpics = useIssueList('epics');

@@ -14,7 +14,7 @@ import {
   ToolButton,
   type IssueLinkActions,
 } from '../primitives';
-import type { MessageShape } from '../view/conversationShape';
+import type { MessageShape } from '../view-models/conversationMessage';
 import type { IssueRefView } from './IssueKeyPresenter';
 import { MarkdownPresenter, type RenderAttachment } from './MarkdownPresenter';
 import styles from './ConversationMessagePresenter.module.css';

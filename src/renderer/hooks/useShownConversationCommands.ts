@@ -1,6 +1,6 @@
 import { newestPlainAnswer } from '../../shared/conversation-place';
 import type { ConversationMessage } from '../../shared/conversations';
-import type { ConversationActions } from '../view/conversationShape';
+import type { ConversationActions } from '../view-models/conversationMessage';
 import { useCommandHandler } from './useCommands';
 
 /**

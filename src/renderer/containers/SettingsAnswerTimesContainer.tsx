@@ -1,16 +1,16 @@
-import { useTurnTimings } from '../data/useConversations';
+import { MIN_ANSWERS } from '../../shared/turn-timings';
+import { useTurnTimingStats } from '../data/useConversations';
 import { AnswerTimesPresenter } from '../presenters/AnswerTimesPresenter';
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
-import { answerTimesView, MIN_ANSWERS } from '../view/answerTimes';
+import { answerTimesView } from '../view-models/answerTimes';
 
 /**
  * Settings › Model › Answer times: how the model in use has answered
  * lately, from the timings stored with its answers.
  */
 export function SettingsAnswerTimesContainer({ model }: { model: string }) {
-  const timings = useTurnTimings();
-  const view = answerTimesView(timings.data ?? [], model);
-  if (!view) {
+  const stats = useTurnTimingStats(model).data;
+  if (!stats) {
     return (
       <SettingsStatusPresenter
         tone="muted"
@@ -18,5 +18,5 @@ export function SettingsAnswerTimesContainer({ model }: { model: string }) {
       />
     );
   }
-  return <AnswerTimesPresenter {...view} />;
+  return <AnswerTimesPresenter {...answerTimesView(stats, model)} />;
 }

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { InboxItem, SnoozeCondition } from '../../shared/data/inbox';
 import { snoozesOthers, snoozeTitle } from '../../shared/inbox-selection';
-import { snoozeConditionOptions } from '../view/inboxDetailShape';
-import { snoozeMenu, snoozeTimes } from '../view/snoozeMenu';
+import { snoozeConditionOptions } from '../view-models/inboxDetail';
+import { snoozeMenu, snoozeTimes } from '../view-models/snoozeMenu';
 import { runCommand } from './useCommands';
 import { menuAnchor, useContextMenu } from './useContextMenu';
 import { useInboxCursor } from './useInboxCursor';

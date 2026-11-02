@@ -14,8 +14,9 @@ import { InboxRowPresenter } from '../presenters/InboxRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
 import { Swatch, ToneIcon } from '../primitives';
-import { inboxRowView, type InboxRow } from '../view/inboxPageShape';
-import { itemRow, untilText } from '../view/inboxShape';
+import { inboxRowView, type InboxRow } from '../view-models/inboxTree';
+import { untilText } from '../../shared/inbox-text';
+import { itemRow } from '../view-models/inboxItem';
 import { KeyHintsContainer } from './KeyHintsContainer';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
 

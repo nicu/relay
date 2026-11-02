@@ -1,5 +1,8 @@
 import { fieldPlaceholder } from '../../shared/field-editing';
-import type { FieldTarget } from '../../shared/field-suggestions';
+import {
+  type FieldTarget,
+  suggestionMeta,
+} from '../../shared/field-suggestions';
 import { bindingLabel } from '../../shared/keymap';
 import { useAttachFiles } from '../data/useAttachFiles';
 import { runCommand } from '../hooks/useCommands';
@@ -19,11 +22,10 @@ import {
 import type { RenderAttachment } from '../presenters/MarkdownPresenter';
 import { TextEditPresenter } from '../presenters/TextEditPresenter';
 import { RichTextEditor, type IssueLinkActions } from '../primitives';
-import { plainPreview } from '../view/assistantShape';
-import { suggestionMeta } from '../view/fieldShape';
-import { richFieldRow } from '../view/issuePanelShape';
-import { richImageOf } from '../view/richImages';
-import { syncMarkView } from '../view/syncStatus';
+import { plainMarkdown } from '../../shared/markdown';
+import { richFieldRow } from '../view-models/issuePanel';
+import { richImageOf } from '../view-models/richImages';
+import { syncMarkView } from '../view-models/syncStatus';
 
 interface IssueDescriptionContainerProps {
   issueKey: string;
@@ -157,7 +159,7 @@ export function IssueDescriptionContainer({
               adf={field.adf ?? undefined}
               row={richFieldRow({
                 text: fieldText,
-                preview: plainPreview(fieldText),
+                preview: plainMarkdown(fieldText),
                 expanded,
                 editable: fetched,
                 editing: !!editing,

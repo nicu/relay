@@ -13,12 +13,12 @@ import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { EditorFooterPresenter } from '../presenters/EditorFooterPresenter';
 import { EditorHeaderPresenter } from '../presenters/EditorHeaderPresenter';
 import { RecipeFormPresenter } from '../presenters/RecipeFormPresenter';
-import { recipeIcon } from '../view/assistantShape';
+import { recipeIcon } from '../view-models/conversationEntries';
 import {
   RECIPE_ICON_OPTIONS,
   RECIPE_SCOPE_OPTIONS,
   recipeReadViews,
-} from '../view/recipesPageShape';
+} from '../view-models/recipesPage';
 
 /** One recipe's editor: the form over its draft, saved as it's edited. */
 export function RecipeEditorPanelContainer({

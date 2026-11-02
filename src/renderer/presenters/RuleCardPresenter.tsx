@@ -7,7 +7,7 @@ import {
   RuleToken,
   SuggestionBlock,
 } from '../primitives';
-import type { RuleCardView } from '../view/ruleCardShape';
+import type { RuleCardView } from '../view-models/ruleCard';
 import styles from './RuleCardPresenter.module.css';
 
 interface RuleCardPresenterProps {

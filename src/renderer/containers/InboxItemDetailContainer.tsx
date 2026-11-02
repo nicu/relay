@@ -15,10 +15,10 @@ import { useNow } from '../hooks/useNow';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
 import { McpRequestPresenter } from '../presenters/McpRequestPresenter';
-import { requestView } from '../view/inboxDetailShape';
-import { readToggleView } from '../view/inboxPageShape';
-import { itemRow } from '../view/inboxShape';
-import { cleanIpcError } from '../view/ipcError';
+import { requestView } from '../view-models/inboxDetail';
+import { readToggleView } from '../view-models/inboxTree';
+import { itemRow } from '../view-models/inboxItem';
+import { cleanIpcError } from '../view-models/ipcError';
 import { IssuePanelContainer } from './IssuePanelContainer';
 
 /** One Inbox item in the right panel: what happened, and what to do. */

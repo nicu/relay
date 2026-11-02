@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { anyUnread } from '../../shared/inbox-items';
-import { itemsOf } from '../../shared/inbox-selection';
+import { inboxPaletteSelection, itemsOf } from '../../shared/inbox-selection';
 import { inboxEmptyDetail } from '../../shared/inbox-notes';
 import { runCommand } from '../hooks/useCommands';
 import { useInboxCursor } from '../hooks/useInboxCursor';
@@ -23,7 +23,7 @@ import { InboxEmptyPresenter } from '../presenters/InboxEmptyPresenter';
 import { InboxHeaderPresenter } from '../presenters/InboxHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { Loader } from '../primitives';
-import { clearedViews, inboxPalette } from '../view/inboxPageShape';
+import { clearedViews } from '../view-models/inboxTree';
 import { InboxClearedContainer } from './InboxClearedContainer';
 import { InboxListContainer } from './InboxListContainer';
 
@@ -48,7 +48,7 @@ export function InboxPageContainer() {
   const { picked, picking } = picks;
   // The palette acts on what inbox commands act on.
   usePaletteContext(
-    inboxPalette(itemsOf(all, picking ? picked : [cursor.current]), now),
+    inboxPaletteSelection(itemsOf(all, picking ? picked : [cursor.current])),
   );
   const triage = useInboxTriage({ all, order, currentItem, picks });
   const { runOn } = triage;

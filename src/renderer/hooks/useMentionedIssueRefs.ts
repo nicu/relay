@@ -1,9 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import type { ConversationMessage } from '../../shared/conversations';
+import {
+  type ConversationMessage,
+  mentionedKeys,
+} from '../../shared/conversations';
 import { useIssuesDetails } from '../data/useAssistantContext';
 import type { IssueRefView } from '../presenters/IssueKeyPresenter';
-import { mentionedKeys } from '../view/assistantPageShape';
-import { issueTypeView } from '../view/issueShape';
+import { issueTypeView } from '../view-models/issueRow';
 
 /**
  * Every key a chat names, led by its type's icon once Relay holds the issue

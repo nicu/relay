@@ -8,6 +8,7 @@ import { adfMarkdown } from '../../shared/adf';
 import type { JiraClient } from './client';
 import { markdownAdf } from '../../shared/markdown-adf';
 import { isSprintList, openSprintOf, type SprintRef } from './sprints';
+import { isEqual } from '../../shared/equal';
 
 /** A priority as the app keeps it. */
 export interface PriorityRef {
@@ -179,7 +180,7 @@ export function sameFieldValue(
       return 'id' in value ? value.id : 'key' in value ? value.key : null;
     return value;
   };
-  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+  return isEqual(norm(a), norm(b));
 }
 
 /** The field's value in Jira now. */

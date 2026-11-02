@@ -1,6 +1,7 @@
 import { net } from 'electron';
 import { epicList, RULE_SCOPE } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
+import { listed } from '../../shared/format';
 import { FETCH_PHASES, type FetchPhase } from '../../shared/stores';
 import { isIssueKey } from '../../shared/issue-key';
 import type { AppContext } from '../core/context';
@@ -30,9 +31,7 @@ function failureWords(failed: Partial<Record<Phase, number>>) {
     const count = failed[phase] ?? 0;
     return `${count} ${nouns[phase][count === 1 ? 0 : 1]}`;
   });
-  return parts.length > 1
-    ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
-    : (parts[0] ?? '');
+  return listed(parts);
 }
 
 /** A phase as a stopped run's message names it. */
@@ -114,14 +113,9 @@ export function registerOffline(
     const client = jira.client();
     if (!client) throw new Error('Not connected to Jira.');
     if (!net.isOnline()) throw new Error('Jira is offline; try again later.');
-    const listed = [
+    const wanted = [
       ...new Set(
-        (
-          requested ??
-          RULE_SCOPE.flatMap((view) => data.issues.list(view)).map(
-            (issue) => issue.key,
-          )
-        )
+        (requested ?? data.issues.listKeys(RULE_SCOPE))
           .map((key) => key.trim().toUpperCase())
           .filter((key) => isIssueKey(key)),
       ),
@@ -137,23 +131,14 @@ export function registerOffline(
     // The sidebar's epics (My work's and the followed projects'), unless
     // asked for given issues: each epic's page waits for its whole issue
     // list.
-    const epics = requested
-      ? []
-      : [
-          ...new Set([
-            ...data.issues
-              .list('assigned')
-              .flatMap((issue) => (issue.epic ? [issue.epic.key] : [])),
-            ...data.issues.list('epics').map((epic) => epic.key),
-          ]),
-        ];
+    const epics = requested ? [] : data.issues.epicKeys('assigned', 'epics');
     // Only the phases asked for (⌘K › Fetch Links), in their usual order.
     const phases = FETCH_PHASES.filter(
       (name) => !only?.length || only.includes(name),
     );
     const runs = (name: Phase) => phases.includes(name);
     const chosen = phases.length < FETCH_PHASES.length ? phases : undefined;
-    let keys = listed;
+    let keys = wanted;
     let phase: Phase = phases[0] ?? 'epics';
     let done = 0;
     let total = 0;
@@ -226,10 +211,10 @@ export function registerOffline(
       // The epics and every issue in them (as last read) join the rest.
       keys = [
         ...new Set([
-          ...listed,
+          ...wanted,
           ...epics.flatMap((key) => [
             key,
-            ...data.issues.list(epicList(key)).map((issue) => issue.key),
+            ...data.issues.listKeys([epicList(key)]),
           ]),
         ]),
       ];

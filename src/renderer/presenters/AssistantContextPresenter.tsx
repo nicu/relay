@@ -16,7 +16,7 @@ import {
   ToolButton,
 } from '../primitives';
 import type { RuleToken as RuleTokenView } from '../../shared/rules/text';
-import type { FieldStateView } from '../view/assistantPageShape';
+import type { FieldStatus } from '../../shared/field-suggestions';
 import styles from './AssistantContextPresenter.module.css';
 
 /** What the context column is about, as its toolbar row says it. */
@@ -222,7 +222,7 @@ export function FieldStateRowPresenter({
   field,
   focused,
 }: {
-  field: FieldStateView;
+  field: FieldStatus;
   focused?: boolean;
 }) {
   return (

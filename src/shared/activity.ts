@@ -2,6 +2,9 @@
 // page draws them, and timesheets will be filled from them
 // (docs/plans/activity.md).
 
+import { isoDate } from './calendar';
+import type { TreeNode } from './tree';
+
 /** Where a signal came from. */
 export type ActivitySource = 'jira' | 'git';
 
@@ -100,8 +103,16 @@ export function repoTone(index: number): SourceTone {
   return REPO_TONES[index % REPO_TONES.length];
 }
 
+/** The slots a day's row spans. */
+export interface SlotWindow {
+  fromHour: number;
+  count: number;
+}
+
 /** The half hour slots a day's row spans: 08:00–21:00, wider for signals outside. */
-export function slotWindow(signals: readonly ActivitySignal[]) {
+export function slotWindow(
+  signals: readonly Pick<ActivitySignal, 'at'>[],
+): SlotWindow {
   let from = DAY_START_HOUR;
   let to = DAY_END_HOUR;
   for (const signal of signals) {
@@ -126,4 +137,107 @@ export function slotStart(slot: number, fromHour: number): string {
   const minutes = fromHour * 60 + slot * SLOT_MINUTES;
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
+}
+
+/** How a count of each kind reads, `[one, many]`, in the order drafts list them (commits first). */
+export const ACTIVITY_NOUNS: Record<ActivityKind, [string, string]> = {
+  commit: ['commit', 'commits'],
+  comment: ['comment', 'comments'],
+  status: ['status move', 'status moves'],
+  created: ['issue created', 'issues created'],
+  assigned: ['assignment', 'assignments'],
+  handoff: ['hand-off', 'hand-offs'],
+  field: ['field change', 'field changes'],
+  worklog: ['worklog', 'worklogs'],
+};
+
+/** Every kind, commits first. */
+export const ACTIVITY_KINDS = Object.keys(ACTIVITY_NOUNS) as ActivityKind[];
+
+/** A signal's hue: Jira's (no repository), or its repository's by its place in `repos`. */
+export function signalTone(
+  repo: string | undefined,
+  repos: readonly string[],
+): SourceTone {
+  return repo === undefined
+    ? 'jira'
+    : repoTone(Math.max(0, repos.indexOf(repo)));
+}
+
+/** A picked dot: a lane (`git`: every repository) on a day, at a slot or all day. */
+export interface ActivityBucket {
+  lane: string;
+  day: string;
+  slot: number | null;
+}
+
+/**
+ * Whether a signal is in a lane: `jira`, `git` (every repository, when
+ * there are several) or a repository's id; any other lane (`all`) holds
+ * every signal.
+ */
+export function inLane(
+  activity: Activity,
+  lane: string,
+): (signal: ActivitySignal) => boolean {
+  const repos = activity.lanes.filter((l) => l.source === 'git');
+  if (lane === 'jira') return (s) => s.source === 'jira';
+  if (lane === 'git' && repos.length > 1) return (s) => s.source === 'git';
+  if (repos.some((repo) => repo.id === lane)) return (s) => s.lane === lane;
+  return () => true;
+}
+
+const dayOf = (signal: ActivitySignal) => isoDate(new Date(signal.at));
+
+/** What a picked dot holds. */
+export function bucketSignals(
+  activity: Activity,
+  bucket: ActivityBucket,
+  window: SlotWindow,
+): ActivitySignal[] {
+  const has = inLane(activity, bucket.lane);
+  return activity.signals.filter(
+    (s) =>
+      has(s) &&
+      dayOf(s) === bucket.day &&
+      (bucket.slot === null || slotOf(s.at, window.fromHour) === bucket.slot),
+  );
+}
+
+/** The key of the group of commits that name no issue. */
+const NO_ISSUE = '';
+
+/** A row of a picked dot's tree: an issue, or one of its signals. */
+export type BucketNode =
+  | { kind: 'issue'; key: string; summary: string; count: number }
+  | { kind: 'signal'; signal: ActivitySignal; issueKey: string | null };
+
+/** Signals by issue, the busiest first; commits naming none last. */
+export function rootsOf(
+  activity: Activity,
+  signals: ActivitySignal[],
+): TreeNode<BucketNode>[] {
+  const byKey = new Map<string, ActivitySignal[]>();
+  for (const signal of signals) {
+    const key = signal.issueKey ?? NO_ISSUE;
+    byKey.set(key, [...(byKey.get(key) ?? []), signal]);
+  }
+  return [...byKey]
+    .sort(
+      ([a, x], [b, y]) =>
+        Number(a === NO_ISSUE) - Number(b === NO_ISSUE) || y.length - x.length,
+    )
+    .map(([key, list]) => ({
+      key: `issue:${key}`,
+      item: {
+        kind: 'issue',
+        key,
+        summary: key ? (activity.summaries[key] ?? '') : 'No issue',
+        count: list.length,
+      },
+      children: list.map((signal) => ({
+        key: signal.id,
+        item: { kind: 'signal', signal, issueKey: key || null },
+      })),
+    }));
 }

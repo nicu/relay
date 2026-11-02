@@ -14,7 +14,7 @@ import {
   selectionIsHere,
   sidewaysScrollBy,
   virtualRowId,
-} from '../view/virtualList';
+} from '../view-models/virtualList';
 import { isEditable } from './useKeymap';
 import {
   useListNavigation,

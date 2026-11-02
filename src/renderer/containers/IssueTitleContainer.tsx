@@ -3,7 +3,7 @@ import { useCommandHandler } from '../hooks/useCommands';
 import { useMutation } from '../data/useMutation';
 import type { IssuePanel } from '../hooks/useIssuePanel';
 import { IssueTitlePresenter } from '../presenters/IssueTitlePresenter';
-import { syncMarkView } from '../view/syncStatus';
+import { syncMarkView } from '../view-models/syncStatus';
 
 /** An issue's title, edited in place (`issue.rename` or a click). */
 export function IssueTitleContainer({

@@ -8,9 +8,7 @@ import {
   SHIPPED_BEFORE,
 } from '../../shared/rules/builtins';
 import type { Rule } from '../../shared/rules/model';
-
-const same = (a: unknown, b: unknown) =>
-  JSON.stringify(a) === JSON.stringify(b);
+import { isEqual } from '../../shared/equal';
 
 /**
  * Built-ins can't be deleted: the list with any missing put back, each after
@@ -47,7 +45,7 @@ function upgradeRoles(list: Rule[]) {
     if (
       shipped &&
       ['status', 'comment', 'link'].includes(shipped.builtIn ?? '') &&
-      same(rule.event, shipped.event) &&
+      isEqual(rule.event, shipped.event) &&
       rule.if.conditions.length === 0
     ) {
       list[i] = { ...rule, if: ASSIGNED_OR_REPORTED };
@@ -69,7 +67,7 @@ function upgradeWorkdays(list: Rule[]) {
     const old = SHIPPED_BEFORE.find((r) => r.builtIn === rule.builtIn);
     const shipped = builtInRule(rule.builtIn ?? '');
     if (!old || !shipped) continue;
-    if (!same(rule.event, old.event) || !same(rule.if, old.if)) continue;
+    if (!isEqual(rule.event, old.event) || !isEqual(rule.if, old.if)) continue;
     const oldReason = old.then.find((a) => a.do === 'needs_me');
     const newReason = shipped.then.find((a) => a.do === 'needs_me');
     list[i] = {

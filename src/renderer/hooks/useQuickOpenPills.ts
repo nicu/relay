@@ -8,13 +8,13 @@ import {
   togglePill,
   withPerson,
   type PillState,
-} from '../view/quickOpenPills';
+} from '../view-models/quickOpenPills';
 import {
   NO_PILLS,
-  PERSON_PILLS,
   type PersonOperator,
   type SearchPills,
-} from '../view/searchPills';
+} from '../../shared/issue-search';
+import { PERSON_PILLS } from '../view-models/searchPills';
 import { useContextMenu } from './useContextMenu';
 import { usePeopleMenu } from './usePeopleMenu';
 import { useStore } from './useStore';

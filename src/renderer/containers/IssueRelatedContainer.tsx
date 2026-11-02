@@ -12,8 +12,8 @@ import {
   RelatedRowPresenter,
   type RelatedView,
 } from '../presenters/IssueRailPresenter';
-import { issueTypeView } from '../view/issueShape';
-import { syncMarkView } from '../view/syncStatus';
+import { issueTypeView } from '../view-models/issueRow';
+import { syncMarkView } from '../view-models/syncStatus';
 import { RailListContainer } from './RailListContainer';
 
 /** A row of Related's list: a group's name, or an issue in it. */

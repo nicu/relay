@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Issue } from '../../shared/data/models';
+import { parseTopic } from '../../shared/data/topics';
 import { isLocalIssueKey } from '../../shared/new-issue';
 import {
   closeGroup,
@@ -120,10 +121,7 @@ function tabsState({ data, settings, stores, record }: TabsDeps) {
     const page = stores.get('app.page') ?? '';
     return [
       ...(page.startsWith(EPIC_PAGE) ? [page.slice(EPIC_PAGE.length)] : []),
-      ...data.issues
-        .list('assigned')
-        .flatMap((issue) => (issue.epic ? [issue.epic.key] : [])),
-      ...data.issues.list('epics').map((epic) => epic.key),
+      ...data.issues.epicKeys('assigned', 'epics'),
     ];
   };
 
@@ -147,9 +145,10 @@ function tabsState({ data, settings, stores, record }: TabsDeps) {
   // (its row was cleared): take it back in before a list change prunes it.
   // Only then: most issue reads are of issues the list already has.
   data.sync.onChanged((changed) => {
-    const fetched = changed.flatMap((topic) =>
-      topic.startsWith('issue:') ? [topic.slice('issue:'.length)] : [],
-    );
+    const fetched = changed.flatMap((topic) => {
+      const parts = parseTopic(topic);
+      return parts.kind === 'issue' ? [parts.key] : [];
+    });
     if (fetched.length === 0) return;
     const heldNow = heldKeys();
     const listed = new Set(data.issues.entries('tabs').map((e) => e.key));

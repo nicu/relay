@@ -7,11 +7,8 @@ import { RulesPageLayout } from '../layouts/RulesPageLayout';
 import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { ImportChecklistPresenter } from '../presenters/ImportChecklistPresenter';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
-import {
-  RECIPE_FILTERS,
-  recipeImportRows,
-  startCleanText,
-} from '../view/recipesPageShape';
+import { startCleanText } from '../../shared/recipes';
+import { RECIPE_FILTERS, recipeImportRows } from '../view-models/recipesPage';
 import { KeyHintsContainer } from './KeyHintsContainer';
 import { RecipesListContainer } from './RecipesListContainer';
 

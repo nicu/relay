@@ -4,7 +4,7 @@ import {
   submenuLevel,
   type MenuItem,
   type MenuLevel,
-} from '../view/menuRows';
+} from '../view-models/menuRows';
 import type { MenuRequest } from './menuHost';
 import type { MenuEntry } from './useContextMenu';
 import { useStore } from './useStore';

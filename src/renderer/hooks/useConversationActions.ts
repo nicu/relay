@@ -12,7 +12,7 @@ import {
   type RichNode,
 } from '../../shared/rich-text';
 import { useMutation } from '../data/useMutation';
-import type { ConversationActions } from '../view/conversationShape';
+import type { ConversationActions } from '../view-models/conversationMessage';
 import { runCommand } from './useCommands';
 
 /**

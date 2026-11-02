@@ -65,10 +65,10 @@ function rangeLabel(from: string, to: string) {
  */
 export function siteIssue(
   projects: () => readonly string[],
-  issues: Pick<IssueRepository, 'byKeys'>,
+  issues: Pick<IssueRepository, 'has'>,
 ) {
   return (key: string) =>
-    projects().includes(issueKeyProject(key)) || issues.byKeys([key]).has(key);
+    projects().includes(issueKeyProject(key)) || issues.has(key);
 }
 
 /**

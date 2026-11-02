@@ -1,9 +1,5 @@
 import type { AgentSubject } from '../../shared/agents';
-import {
-  newChatScope,
-  weekApplies,
-  type NewChatAbout,
-} from '../view/assistantPageShape';
+import { newChatScope, type NewChatAbout } from '../../shared/conversations';
 import { createLocalStore, useLocalStore } from './localStore';
 import { runCommand } from './useCommands';
 
@@ -44,7 +40,7 @@ export function newChatSubject(): AgentSubject {
   const { about, week } = scope.get();
   return about.kind === 'issue'
     ? { issueKey: about.key }
-    : { scope: newChatScope(about, week && weekApplies(about)) };
+    : { scope: newChatScope(about, week) };
 }
 
 /**
@@ -59,7 +55,7 @@ export async function startNewChat(ask: {
   const { about, week } = scope.get();
   resetNewChatScope();
   const started = await runCommand('assistant.startConversation', {
-    scope: newChatScope(about, week && weekApplies(about)),
+    scope: newChatScope(about, week),
     ...ask,
   });
   return started?.conversationId;

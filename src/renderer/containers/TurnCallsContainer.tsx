@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { plural } from '../../shared/format';
 import { TurnCallsPresenter } from '../presenters/TurnCallsPresenter';
-import type { TurnCallView } from '../view/assistantShape';
+import type { TurnCallView } from '../view-models/conversationEntries';
 
 /**
  * An answer's tool calls (docs/assistant.md › Turns): while the turn runs,

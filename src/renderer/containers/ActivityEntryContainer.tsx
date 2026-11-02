@@ -13,11 +13,11 @@ import {
   acceptedEntryView,
   commentEntryView,
   commentIdOf,
-  commentMark,
   eventEntryView,
   textChangeView,
   type ActivityEntry,
-} from '../view/activityEntryShape';
+} from '../view-models/activityEntry';
+import { syncMarkView } from '../view-models/syncStatus';
 import { CommentEditContainer } from './CommentEditContainer';
 
 interface ActivityEntryContainerProps {
@@ -123,7 +123,7 @@ export function ActivityEntryContainer({
 
   if (entry.kind === 'comment') {
     const { comment } = entry;
-    const mark = commentMark(comment);
+    const mark = syncMarkView('comment', comment);
     return (
       <ThreadEntryPresenter
         {...shared}

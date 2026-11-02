@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { MockInboxIssue, MockInboxItem } from '../../test/mocks/inbox.mock';
 import { MockIssue, MockIssueRef } from '../../test/mocks/models.mock';
 import {
   currentPage,
   hasSwitchedPanel,
+  pageScope,
   pageView,
   panelVariant,
   panelWidthKind,
@@ -122,5 +124,51 @@ describe('empty pages', () => {
   it('says a project is not followed', () => {
     expect(projectEmpty(true)).toBe(TRIAGE_EMPTY);
     expect(projectEmpty(false).title).toBe('Not followed');
+  });
+});
+
+const none = { listIssue: null, epicIssue: null };
+
+describe('pageScope', () => {
+  it('is an issue page’s issue', () => {
+    expect(pageScope(page('issue:ONE-1', 'Story'), none)).toEqual({
+      kind: 'issue',
+      key: 'ONE-1',
+    });
+  });
+
+  it('is the epic until an issue is selected on its page', () => {
+    const epic = page('epic:ONE-5');
+    expect(pageScope(epic, none)).toEqual({ kind: 'epic', key: 'ONE-5' });
+    expect(pageScope(epic, { ...none, epicIssue: 'ONE-6' })).toEqual({
+      kind: 'issue',
+      key: 'ONE-6',
+    });
+  });
+
+  it('is Inbox’s open item, by its issue', () => {
+    const inboxItem = MockInboxItem({
+      id: 'item',
+      issue: MockInboxIssue({ key: 'ONE-2' }),
+    });
+    expect(pageScope(page('needs-me'), { ...none, inboxItem })).toEqual({
+      kind: 'inboxItem',
+      key: 'ONE-2',
+      itemId: 'item',
+    });
+  });
+
+  it('is nothing on an Inbox item without an issue', () => {
+    const inboxItem = MockInboxItem();
+    expect(pageScope(page('needs-me'), { ...none, inboxItem })).toBeNull();
+  });
+
+  it('is a list’s open issue, on lists only', () => {
+    const selection = { ...none, listIssue: 'ONE-3' };
+    expect(pageScope(page('my-work'), selection)).toEqual({
+      kind: 'issue',
+      key: 'ONE-3',
+    });
+    expect(pageScope(page('week'), selection)).toBeNull();
   });
 });

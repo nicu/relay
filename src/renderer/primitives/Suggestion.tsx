@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
+import type { FieldState } from '../../shared/field-suggestions';
 import { Icon } from './Icon';
 import { testAttrs, testPart, type TestId } from './testId';
 import styles from './Suggestion.module.css';
 
 /** A text field's state (the Assistant's context): has text, empty, a suggestion. */
-export type FieldState = 'full' | 'empty' | 'suggestion';
+export type { FieldState };
 
 /**
  * Text the Assistant wrote, waiting for the user: an accent bar and tint,

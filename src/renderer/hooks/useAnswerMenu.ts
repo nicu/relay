@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import type { MenuPoint } from '../primitives';
-import type { ConversationEntryView } from '../view/assistantShape';
+import type { ConversationEntryView } from '../view-models/conversationEntries';
 import {
   answerMenu,
   type AnswerMenuContext,
   type ConversationActions,
-} from '../view/conversationShape';
+} from '../view-models/conversationMessage';
 import { useContextMenu } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 

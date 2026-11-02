@@ -1,6 +1,6 @@
 import type { IssueDetails } from '../../shared/data/queries';
 import { developmentHint } from '../../shared/issue-rail';
-import { devRowViews } from '../view/issueRailShape';
+import { devRowViews } from '../view-models/issueRail';
 import { runCommand } from './useCommands';
 import { useLoaderVisible } from './useLoaderVisible';
 import { useNow } from './useNow';

@@ -6,7 +6,7 @@ import {
   attachmentAction,
   attachmentRef,
   viewable,
-} from '../view/issuePanelShape';
+} from '../view-models/issuePanel';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 

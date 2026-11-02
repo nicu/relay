@@ -11,7 +11,7 @@ import {
   type ReleaseView,
 } from '../presenters/IssueRailPresenter';
 import { Loader } from '../primitives';
-import { epicFieldViews, releaseView } from '../view/issueRailShape';
+import { epicFieldViews, releaseView } from '../view-models/issueRail';
 import { IssueRailSectionsContainer } from './IssueRailSectionsContainer';
 import { RailListContainer } from './RailListContainer';
 

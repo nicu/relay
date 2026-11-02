@@ -1,10 +1,16 @@
 import type { WorklogDraft } from '../../shared/data/models';
 import { formatDuration } from '../../shared/calendar';
-import { formatClock } from '../../shared/format';
+import { signalTone } from '../../shared/activity';
+import { formatClock, formatShortDay, sentenceCase } from '../../shared/format';
+import { withoutKey } from '../../shared/issue-key';
 import {
+  draftKindLabel,
+  draftKinds,
   draftStrength,
+  draftSummary,
   STRENGTH_NAMES,
   type DraftEvidence,
+  type DraftKind,
 } from '../../shared/timesheet';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
@@ -14,20 +20,8 @@ import { useStore } from '../hooks/useStore';
 import { DraftSummaryPresenter } from '../presenters/DraftSummaryPresenter';
 import { IssueReasonPresenter } from '../presenters/IssueReasonPresenter';
 import { GhostButton, Icon, SourceIcon } from '../primitives';
-import {
-  commitsLabel,
-  draftKinds,
-  draftLanes,
-  draftSummary,
-  evidenceTone,
-  KINDS,
-  month,
-  sentence,
-  shortDay,
-  statusMovesLabel,
-  withoutKey,
-  type DraftKind,
-} from '../view/draftShape';
+import { KIND_ICONS } from '../view-models/activityHeatmap';
+import { draftLanes } from '../view-models/timesheetDraft';
 
 /**
  * A timesheet draft over its issue in the Timesheet's side panel
@@ -55,10 +49,10 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
     const span = lanes.span;
     return (
       <DraftSummaryPresenter
-        meta={`· ${formatDuration(draft.seconds)} · ${shortDay(draft.startedAt)} ${month.format(draft.startedAt)}`}
+        meta={`· ${formatDuration(draft.seconds)} · ${formatShortDay(draft.startedAt, { month: true })}`}
         strength={{ level: strength, label: STRENGTH_NAMES[strength] }}
         {...(draft.carried
-          ? { from: shortDay(signalsDay, draft.startedAt) }
+          ? { from: formatShortDay(signalsDay, { near: draft.startedAt }) }
           : {})}
         lanes={lanes.lanes}
         axis={lanes.axis}
@@ -89,14 +83,14 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
   };
   const lead = (signal: DraftEvidence) => (
     <SourceIcon
-      name={KINDS[signal.kind].icon}
-      tone={evidenceTone(signal, repos)}
+      name={KIND_ICONS[signal.kind]}
+      tone={signalTone(signal.commit?.repo, repos)}
     />
   );
   const labelOf = (signal: DraftEvidence) =>
     signal.commit
       ? withoutKey(signal.label, draft.issueKey)
-      : sentence(signal.label);
+      : sentenceCase(signal.label);
 
   /** One signal in its submenu, with its time (and a commit's short sha), in mono so they line up. */
   const signalRow = (signal: DraftEvidence): MenuEntry => ({
@@ -110,7 +104,8 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
   });
 
   /** A kind: its one signal, or `N commits ›` / the status path › and the rest. */
-  const kindRow = ({ kind, signals }: DraftKind): MenuEntry => {
+  const kindRow = (group: DraftKind): MenuEntry => {
+    const { kind, signals } = group;
     const [first] = signals;
     if (signals.length === 1)
       return {
@@ -124,11 +119,8 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
       first.commit?.branch
         ? { repo: first.commit.repo, branch: first.commit.branch }
         : null;
-    let label = `${signals.length} ${KINDS[kind].many}`;
-    if (kind === 'commit') label = commitsLabel(signals);
-    else if (kind === 'status') label = statusMovesLabel(signals);
     return {
-      label,
+      label: draftKindLabel(group),
       lead: lead(first),
       wide: true,
       submenu: () => [
@@ -171,7 +163,7 @@ export function TimesheetDraftContainer({ draft }: { draft: WorklogDraft }) {
         ...(draft.carried
           ? {
               lead: 'Carried over from',
-              text: shortDay(signalsDay, draft.startedAt),
+              text: formatShortDay(signalsDay, { near: draft.startedAt }),
             }
           : {
               lead: 'Drafted because:',

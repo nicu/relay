@@ -81,11 +81,14 @@ export function createResort(deps: ResortDeps, gather: Gather) {
     });
 
   /** Events stored before rules existed (or missed): decided silently. */
-  const backfill = (snap: Snapshot = snapshot()) => {
+  const backfill = (given?: Snapshot) => {
     const me = deps.me();
     if (!me) return;
-    const levels = repo.levels();
-    const unknown = snap.all.filter((e) => !levels.has(e.id));
+    // Usually every event has its level: then no snapshot is built.
+    const undecided = repo.undecided();
+    if (undecided.size === 0) return;
+    const snap = given ?? snapshot();
+    const unknown = snap.all.filter((e) => undecided.has(e.id));
     if (unknown.length === 0) return;
     const decided = classify(repo.list(), me, unknown, snap);
     // Events whose issue isn't stored are hidden, so they aren't retried.

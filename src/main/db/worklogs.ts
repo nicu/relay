@@ -46,6 +46,17 @@ function toWorklog(row: WorklogRow & { issue_type: string | null }): Worklog {
 export interface WorklogRepository {
   /** A week's worklogs by start time. */
   week(week: string): Worklog[];
+  /**
+   * The worklogs filed from week `fromWeek` to before `beforeDay` (ISO
+   * dates) that started in [`start`, `end`) (epoch ms): by week, then start
+   * time.
+   */
+  between(
+    fromWeek: string,
+    beforeDay: string,
+    start: number,
+    end: number,
+  ): Worklog[];
   /** A week's rows as sync stored them (for incremental merges). */
   weekRows(week: string): WorklogRow[];
   /** Makes these rows the week's whole content. */
@@ -73,6 +84,12 @@ export function createWorklogRepository(db: Database): WorklogRepository {
      FROM worklogs w LEFT JOIN issues i ON i.key = w.issue_key
      WHERE w.week = ? ORDER BY w.started_at`,
   );
+  const selectBetween = db.prepare(
+    `SELECT ${COLUMNS.map((column) => `w.${column}`).join(', ')}, i.issue_type
+     FROM worklogs w LEFT JOIN issues i ON i.key = w.issue_key
+     WHERE w.week >= ? AND w.week < ? AND w.started_at >= ? AND w.started_at < ?
+     ORDER BY w.week, w.started_at`,
+  );
   const removeWeek = db.prepare('DELETE FROM worklogs WHERE week = ?');
   // A worklog moved to another week is re-filed under the newer sync.
   const upsert = db.prepare(
@@ -96,6 +113,11 @@ export function createWorklogRepository(db: Database): WorklogRepository {
           issue_type: string | null;
         }
       >(selectWeek.all(week)).map(toWorklog);
+    },
+    between(fromWeek, beforeDay, start, end) {
+      return rowsOf<WorklogRow & { issue_type: string | null }>(
+        selectBetween.all(fromWeek, beforeDay, start, end),
+      ).map(toWorklog);
     },
     weekRows(week) {
       return rowsOf<WorklogRow>(select.all(week));

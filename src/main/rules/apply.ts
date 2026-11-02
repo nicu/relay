@@ -20,15 +20,13 @@ const stableAskId = (id: string) => id.replace(/:\d{13}(?=(:\d+)?$)/, '');
  * new, nor is one an open ask already makes (state-rule ask ids carry the run
  * time, so they're compared without it).
  */
-function newAsks(all: RuleAsk[], fresh: RuleAsk[]): RuleAsk[] {
-  const known = new Set(all.map((a) => a.id));
-  const open = new Set(
-    all.filter((a) => a.resolvedAt === null).map((a) => stableAskId(a.id)),
-  );
+function newAsks(rules: RulesRepository, fresh: RuleAsk[]): RuleAsk[] {
+  if (fresh.length === 0) return [];
+  const open = new Set(rules.openAsks().map((a) => stableAskId(a.id)));
   const added = new Map<string, RuleAsk>();
   for (const ask of fresh) {
     const key = stableAskId(ask.id);
-    if (known.has(ask.id) || open.has(key) || added.has(key)) continue;
+    if (open.has(key) || added.has(key) || rules.ask(ask.id)) continue;
     added.set(key, ask);
   }
   return [...added.values()];
@@ -63,7 +61,12 @@ export function applyEffects(
         : [],
     );
     if (levels.length > 0) rules.setLevels(levels, at);
-    const states = inbox.states();
+    // Only the items the run snoozes or marks read.
+    const states = inbox.states(
+      effects.flatMap((e) =>
+        e.kind === 'snooze' || e.kind === 'markRead' ? [e.itemId] : [],
+      ),
+    );
     const runId = rules.logRun(result);
     const hits = [];
     const asks: RuleAsk[] = [];
@@ -117,7 +120,7 @@ export function applyEffects(
     if (hits.length > 0) rules.addHits(hits, runId);
     // A state rule asks again when its match was lost (Clear data, an ask
     // kept without its check): an open ask for it stands.
-    for (const ask of newAsks(rules.asks(), asks)) rules.addAsk(ask);
+    for (const ask of newAsks(rules, asks)) rules.addAsk(ask);
   });
   return { pending, drafts };
 }

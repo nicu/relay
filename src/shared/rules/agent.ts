@@ -19,7 +19,10 @@ import {
   type Rule,
   type StatusRef,
 } from './model';
+import { choiceRef, statusChoices } from './statuses';
 import { ruleSentence, userName } from './text';
+import { isEqual } from '../equal';
+import { sentenceCase } from '../format';
 
 // ── Statuses ──────────────────────────────────────────────────────────────
 
@@ -83,44 +86,17 @@ export function findStatuses(
   query: string,
   project?: string,
 ): StatusMatch[] {
-  const only = project?.trim().toUpperCase();
-  const byName = new Map<
-    string,
-    {
-      name: string;
-      ids: Set<string>;
-      projects: string[];
-      category: StatusMatch['category'];
-    }
-  >();
-  for (const entry of projects) {
-    if (only && entry.projectKey.toUpperCase() !== only) continue;
-    for (const status of entry.statuses) {
-      const key = status.name.toLowerCase();
-      const found = byName.get(key) ?? {
-        name: status.name,
-        ids: new Set<string>(),
-        projects: [],
-        category: status.category,
-      };
-      found.ids.add(status.id);
-      if (!found.projects.includes(entry.projectKey))
-        found.projects.push(entry.projectKey);
-      byName.set(key, found);
-    }
-  }
-  return [...byName.values()]
-    .map((found) => ({
+  return statusChoices(projects, project)
+    .map((choice) => ({
       status: {
-        id: found.ids.size === 1 ? [...found.ids][0] : '',
-        name: found.name,
-        ...(found.projects.length === 1
-          ? { projectKey: found.projects[0] }
+        ...choiceRef(choice),
+        ...(choice.projects.length === 1
+          ? { projectKey: choice.projects[0] }
           : {}),
       },
-      projects: found.projects,
-      category: found.category,
-      score: statusScore(query, found.name),
+      projects: choice.projects,
+      category: choice.category,
+      score: statusScore(query, choice.name),
     }))
     .filter((match) => match.score >= MIN_SCORE)
     .sort(
@@ -139,9 +115,6 @@ export function resolvedStatus(matches: StatusMatch[]): StatusRef | null {
 
 /** Statuses found for a spoken name (`rules.findStatus`). */
 export type StatusFinder = (query: string, project?: string) => StatusMatch[];
-
-const sentenceCase = (text: string) =>
-  text.charAt(0).toUpperCase() + text.slice(1);
 
 const names = (refs: StatusRef[]) => refs.map((s) => s.name).join(' or ');
 
@@ -403,7 +376,7 @@ function blockKey(block: Conditions, skipIssue: boolean) {
 /** Same When and conditions; `ignoreIssues` leaves out Issue is. */
 export function sameConditions(a: Rule, b: Rule, ignoreIssues = false) {
   return (
-    JSON.stringify(a.when) === JSON.stringify(b.when) &&
+    isEqual(a.when, b.when) &&
     blockKey(a.event, false) === blockKey(b.event, false) &&
     blockKey(a.if, ignoreIssues) === blockKey(b.if, ignoreIssues)
   );

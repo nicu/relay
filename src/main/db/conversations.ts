@@ -7,6 +7,7 @@
 import type {
   Conversation,
   AgentHandoff,
+  ConversationFilter,
   ConversationMessage,
 } from '../../shared/conversations';
 import type { DraftBasis, TurnTiming } from '../../shared/assistant';
@@ -21,6 +22,13 @@ export interface ConversationSnapshot {
 export interface ConversationsRepository {
   /** Every conversation, most recently updated first. */
   all(): Conversation[];
+  /**
+   * The conversations of a kind, an issue or a rule (the filter's text
+   * aside), in `all` order.
+   */
+  filtered(
+    filter: Pick<ConversationFilter, 'kind' | 'issueKey' | 'ruleId'>,
+  ): Conversation[];
   get(id: string): Conversation | null;
   /** The issue's most recently updated conversation. */
   latestForIssue(issueKey: string): Conversation | null;
@@ -37,17 +45,27 @@ export interface ConversationsRepository {
   saveMessage(message: ConversationMessage): void;
   /** Deletes one message (a repository question retried). */
   removeMessage(id: string): void;
-  /** Each conversation's newest handoff to an outside app. */
-  lastHandoffs(): Map<string, { handoff: AgentHandoff; at: number }>;
-  /** Each conversation's newest user or assistant message. */
-  lastMessages(): Map<
-    string,
-    { role: 'user' | 'assistant'; text: string; at: number }
-  >;
-  /** Conversations with an answer whose draft still waits. */
-  withWaitingDrafts(): Set<string>;
-  /** Conversations with a user or assistant message containing `text`. */
-  matchingMessages(text: string): Set<string>;
+  /**
+   * The Assistant's answers with a draft in the issue's conversations, as
+   * `all` then `messages` order them (newest conversation first, oldest
+   * answer first).
+   */
+  issueDrafts(issueKey: string): IssueDraft[];
+  /** Each of these conversations' newest handoff to an outside app. */
+  lastHandoffs(
+    ids: string[],
+  ): Map<string, { handoff: AgentHandoff; at: number }>;
+  /** Each of these conversations' newest user or assistant message. */
+  lastMessages(
+    ids: string[],
+  ): Map<string, { role: 'user' | 'assistant'; text: string; at: number }>;
+  /** Those of these conversations with an answer whose draft still waits. */
+  withWaitingDrafts(ids: string[]): Set<string>;
+  /**
+   * Those of these conversations with a user or assistant message
+   * containing `text`.
+   */
+  matchingMessages(text: string, ids: string[]): Set<string>;
   /** Issue summaries and type names the app holds, by key. */
   issueSummaries(
     keys: string[],
@@ -58,6 +76,13 @@ export interface ConversationsRepository {
   /** Puts snapshots back as they were (replacing what's there now). */
   restore(snapshots: ConversationSnapshot[]): void;
 }
+
+/** An answer's draft on an issue, with what `issueDrafts` reads of it. */
+export type IssueDraft = Pick<
+  ConversationMessage,
+  'id' | 'conversationId' | 'basis' | 'createdAt'
+> &
+  Required<Pick<ConversationMessage, 'draft'>>;
 
 type Listener = (ids: string[]) => void;
 const removedListeners = new Set<Listener>();
@@ -209,12 +234,21 @@ export function createConversationsRepository(
        handoff = ?
      WHERE id = ?`,
   );
+  const selectIssueDrafts = db.prepare(
+    `SELECT m.id, m.conversation_id, m.draft, m.basis, m.created_at
+       FROM conversation_messages m
+       JOIN conversations c ON c.id = m.conversation_id
+      WHERE c.issue_key = ? AND m.role = 'assistant' AND m.draft IS NOT NULL
+      ORDER BY c.updated_at DESC, c.created_at DESC, m.seq`,
+  );
+  // The aggregates read only the conversations asked for (a JSON array).
+  const IN_IDS = 'conversation_id IN (SELECT value FROM json_each(?))';
   const selectHandoffs = db.prepare(
     `SELECT m.conversation_id, m.handoff, m.created_at
        FROM conversation_messages m
        JOIN (SELECT conversation_id, MAX(seq) AS seq
                FROM conversation_messages
-              WHERE handoff IS NOT NULL
+              WHERE handoff IS NOT NULL AND ${IN_IDS}
               GROUP BY conversation_id) last
          ON last.conversation_id = m.conversation_id AND last.seq = m.seq`,
   );
@@ -223,13 +257,14 @@ export function createConversationsRepository(
        FROM conversation_messages m
        JOIN (SELECT conversation_id, MAX(seq) AS seq
                FROM conversation_messages
-              WHERE role IN ('user', 'assistant')
+              WHERE role IN ('user', 'assistant') AND ${IN_IDS}
               GROUP BY conversation_id) last
          ON last.conversation_id = m.conversation_id AND last.seq = m.seq`,
   );
   const selectDrafts = db.prepare(
     `SELECT DISTINCT conversation_id FROM conversation_messages
-      WHERE draft IS NOT NULL AND json_extract(draft, '$.state') = 'draft'`,
+      WHERE draft IS NOT NULL AND json_extract(draft, '$.state') = 'draft'
+        AND ${IN_IDS}`,
   );
   const selectTimings = db.prepare(
     `SELECT basis, created_at FROM conversation_messages
@@ -239,11 +274,34 @@ export function createConversationsRepository(
   );
   const selectMatching = db.prepare(
     `SELECT DISTINCT conversation_id FROM conversation_messages
-      WHERE role IN ('user', 'assistant') AND text LIKE ? ESCAPE '\\'`,
+      WHERE role IN ('user', 'assistant') AND text LIKE ? ESCAPE '\\'
+        AND ${IN_IDS}`,
   );
-  const selectSummary = db.prepare(
-    'SELECT summary, issue_type AS type FROM issues WHERE key = ?',
+  const selectSummaries = db.prepare(
+    `SELECT key, summary, issue_type AS type FROM issues
+      WHERE key IN (SELECT value FROM json_each(?))`,
   );
+  // One statement per shape of filter, by its SQL.
+  const filters = new Map<string, ReturnType<Database['prepare']>>();
+  const filterStatement = (where: string[]) => {
+    const sql = `SELECT * FROM conversations
+      ${where.length > 0 ? `WHERE ${where.join(' AND ')}` : ''}
+      ORDER BY updated_at DESC, created_at DESC`;
+    let prepared = filters.get(sql);
+    if (!prepared) {
+      prepared = db.prepare(sql);
+      filters.set(sql, prepared);
+    }
+    return prepared;
+  };
+  // As `toConversation` reads a row: an empty key is none, an unreadable
+  // origin is the app's.
+  const KIND_WHERE = {
+    issue: "issue_key IS NOT NULL AND issue_key <> ''",
+    general: "(issue_key IS NULL OR issue_key = '')",
+    scheduled:
+      "json_valid(origin) AND json_extract(origin, '$.kind') IS NOT 'app'",
+  };
 
   const writeMessage = (message: ConversationMessage, seq: number) =>
     insertMessage.run(
@@ -270,6 +328,25 @@ export function createConversationsRepository(
     get: (id) => {
       const row = selectOne.get(id) as ConversationRow | undefined;
       return row ? toConversation(row) : null;
+    },
+    filtered: (filter) => {
+      const where: string[] = [];
+      const params: string[] = [];
+      if (filter.kind) where.push(KIND_WHERE[filter.kind]);
+      if (filter.issueKey) {
+        where.push('issue_key = ?');
+        params.push(filter.issueKey);
+      }
+      if (filter.ruleId) {
+        where.push(
+          `json_valid(scope) AND json_extract(scope, '$.kind') = 'rule'
+             AND json_extract(scope, '$.id') = ?`,
+        );
+        params.push(filter.ruleId);
+      }
+      return rowsOf<ConversationRow>(filterStatement(where).all(...params)).map(
+        toConversation,
+      );
     },
     latestForIssue: (issueKey) => {
       const row = selectForIssue.get(issueKey) as ConversationRow | undefined;
@@ -325,12 +402,32 @@ export function createConversationsRepository(
     removeMessage: (id) => {
       deleteMessage.run(id);
     },
-    lastHandoffs: () => {
+    issueDrafts: (issueKey) =>
+      rowsOf<
+        Pick<
+          MessageRow,
+          'id' | 'conversation_id' | 'draft' | 'basis' | 'created_at'
+        >
+      >(selectIssueDrafts.all(issueKey)).flatMap((row) => {
+        const draft = optional<ConversationMessage['draft']>(row.draft);
+        if (!draft) return [];
+        const basis = optional<ConversationMessage['basis']>(row.basis);
+        return [
+          {
+            id: row.id,
+            conversationId: row.conversation_id,
+            draft,
+            ...(basis ? { basis } : {}),
+            createdAt: row.created_at,
+          },
+        ];
+      }),
+    lastHandoffs: (ids) => {
       const rows = rowsOf<{
         conversation_id: string;
         handoff: string;
         created_at: number;
-      }>(selectHandoffs.all());
+      }>(selectHandoffs.all(JSON.stringify(ids)));
       return new Map(
         rows.flatMap((row) => {
           const handoff = optional<AgentHandoff>(row.handoff);
@@ -340,13 +437,13 @@ export function createConversationsRepository(
         }),
       );
     },
-    lastMessages: () => {
+    lastMessages: (ids) => {
       const rows = rowsOf<{
         conversation_id: string;
         role: 'user' | 'assistant';
         text: string;
         created_at: number;
-      }>(selectLast.all());
+      }>(selectLast.all(JSON.stringify(ids)));
       return new Map(
         rows.map((row) => [
           row.conversation_id,
@@ -354,28 +451,24 @@ export function createConversationsRepository(
         ]),
       );
     },
-    withWaitingDrafts: () =>
+    withWaitingDrafts: (ids) =>
       new Set(
-        (selectDrafts.all() as { conversation_id: string }[]).map(
-          (row) => row.conversation_id,
-        ),
-      ),
-    matchingMessages: (text) =>
-      new Set(
-        (
-          selectMatching.all(likePattern(text)) as { conversation_id: string }[]
+        rowsOf<{ conversation_id: string }>(
+          selectDrafts.all(JSON.stringify(ids)),
         ).map((row) => row.conversation_id),
       ),
-    issueSummaries: (keys) => {
-      const found = new Map<string, { summary: string; type: string }>();
-      for (const key of new Set(keys)) {
-        const row = selectSummary.get(key) as
-          | { summary: string; type: string }
-          | undefined;
-        if (row) found.set(key, { summary: row.summary, type: row.type });
-      }
-      return found;
-    },
+    matchingMessages: (text, ids) =>
+      new Set(
+        rowsOf<{ conversation_id: string }>(
+          selectMatching.all(likePattern(text), JSON.stringify(ids)),
+        ).map((row) => row.conversation_id),
+      ),
+    issueSummaries: (keys) =>
+      new Map(
+        rowsOf<{ key: string; summary: string; type: string }>(
+          selectSummaries.all(JSON.stringify([...new Set(keys)])),
+        ).map((row) => [row.key, { summary: row.summary, type: row.type }]),
+      ),
     snapshot: (ids) => {
       const snapshots: ConversationSnapshot[] = [];
       for (const id of ids) {

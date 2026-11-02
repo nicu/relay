@@ -107,6 +107,15 @@ export function plural(n: number, one: string, many = `${one}s`) {
   return `${n} ${n === 1 ? one : many}`;
 }
 
+/** `plural` with the thousands grouped: `1,234 commits`. */
+export function counted(n: number, one: string, many = `${one}s`) {
+  return `${n.toLocaleString()} ${n === 1 ? one : many}`;
+}
+
+/** Text as a sentence starts: its first letter upper case. */
+export const sentenceCase = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
+
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 
 /** "just now", "3 minutes ago", "2 hours ago", "yesterday". */
@@ -153,6 +162,30 @@ export function formatDayMonth(
   return (options.year ? dayMonthYearFormat : dayMonthFormat).format(at);
 }
 
+const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: 'short' });
+
+/**
+ * `Tue 13`: a day's weekday and date. With `month`, `Tue 13 Jun`; with
+ * `near`, the month only when it isn't `near`'s (`Thu 25 Jun`), and the
+ * year when that isn't either (`Thu 25 Jun 2025`).
+ */
+export function formatShortDay(
+  at: number | Date,
+  options: { month?: boolean; near?: number | Date } = {},
+) {
+  const date = new Date(at);
+  const near = new Date(options.near ?? at);
+  const otherYear = date.getFullYear() !== near.getFullYear();
+  const otherMonth = otherYear || date.getMonth() !== near.getMonth();
+  return [
+    weekdayFormat.format(date),
+    date.getDate(),
+    ...(options.month || otherMonth ? [monthFormat.format(date)] : []),
+    ...(otherYear ? [date.getFullYear()] : []),
+  ].join(' ');
+}
+
 /** A day as `Mon, 5 Oct`; with `year`, `Mon, 5 Oct 2025`. */
 export function formatDay(at: number | Date, options: { year?: boolean } = {}) {
   return (options.year ? dayYearFormat : dayFormat).format(at);
@@ -188,3 +221,30 @@ export const formatDayOff = (off: DayOff) =>
   off.start === off.end
     ? formatDay(parseIsoDate(off.start), { year: true })
     : `${formatDay(parseIsoDate(off.start), { year: true })} – ${formatDay(parseIsoDate(off.end), { year: true })}`;
+
+/** A short duration as a chat says it: "0.3s", "12s", "1m 05s". */
+export function formatSeconds(ms: number) {
+  return ms < 10_000 ? `${(ms / 1000).toFixed(1)}s` : formatElapsed(ms);
+}
+
+/** Words as a sentence lists them: "a", "a and b", "a, b and c". */
+export function listed(items: readonly string[]) {
+  return items.length < 2
+    ? (items[0] ?? '')
+    : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
+
+/** The folder all of `files` share ("frontend/checkout"); none: null. */
+export function commonFolder(files: readonly string[]): string | null {
+  const folders = files.map((file) => file.split('/').slice(0, -1));
+  if (folders.length === 0) return null;
+  const first = folders[0];
+  let depth = 0;
+  while (
+    depth < first.length &&
+    folders.every((parts) => parts[depth] === first[depth])
+  ) {
+    depth++;
+  }
+  return depth > 0 ? first.slice(0, depth).join('/') : null;
+}

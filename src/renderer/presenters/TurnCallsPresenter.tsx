@@ -6,11 +6,12 @@ import {
   SpanBar,
   Text,
 } from '../primitives';
-import type { CallValueView, TurnCallView } from '../view/assistantShape';
+import type { CallValue } from '../../shared/assistant-turns';
+import type { TurnCallView } from '../view-models/conversationEntries';
 import styles from './TurnCallsPresenter.module.css';
 
 /** What a tool returned, readable: values, a list's rows, or text. */
-function ResultPart({ part }: { part: CallValueView }) {
+function ResultPart({ part }: { part: CallValue }) {
   switch (part.kind) {
     case 'fields':
       return (

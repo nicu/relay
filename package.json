@@ -23,7 +23,7 @@
     "mocks": "typemockr && node scripts/trim-mocks.mjs",
     "test": "npm run mocks && vitest run",
     "test:watch": "npm run mocks && vitest",
-    "test:e2e": "npm run package && playwright test",
+    "test:e2e": "npm run package && playwright test --workers=4",
     "icons": "electron scripts/build-icons.mjs",
     "start:windows": "RELAY_PLATFORM=windows electron-forge start",
     "start:linux": "RELAY_PLATFORM=linux electron-forge start",

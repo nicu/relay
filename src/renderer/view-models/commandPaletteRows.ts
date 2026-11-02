@@ -1,0 +1,287 @@
+// ⌘K's rows: every one the palette could show right now, before a query
+// ranks them (`paletteGroups`). A row says what it does as data; the hook
+// that owns the palette carries it out.
+
+import {
+  COMMANDS,
+  PALETTE_SECTIONS,
+  type CommandId,
+  type CommandSpec,
+} from '../../shared/commands';
+import type { IssueSearchResult } from '../../shared/data/models';
+import {
+  appliesToSelection,
+  isCompletingOperator,
+  recipeIssueKey,
+  selectionIssueKeys,
+  selectionRowLabel,
+  undoRowLabels,
+  type PaletteCall,
+  type PaletteQuery,
+  type PaletteSelection,
+  type RankedRow,
+} from '../../shared/palette';
+import { issueRecipes, type Recipe } from '../../shared/recipes';
+import type { UndoState } from '../../shared/undo';
+import type { PaletteRowView } from '../presenters/CommandPalettePresenter';
+import { recipeIcon } from './conversationEntries';
+import { commandIcon } from './commandIcons';
+import { cleanIpcError } from './ipcError';
+import { issueTypeView, type IssueTypeView } from './issueRow';
+import { issueRowFields, operatorRows } from './paletteIssueRows';
+
+/** What picking a row does. */
+export type PaletteAction =
+  | { kind: 'run'; calls: PaletteCall[] }
+  /** Puts this query in the field; the palette stays. */
+  | { kind: 'complete'; query: string }
+  /** Looks what was typed up in Jira; the palette stays and reports back. */
+  | { kind: 'lookup'; typed: string }
+  | { kind: 'none' };
+
+export interface CommandPaletteRow extends PaletteRowView, RankedRow {
+  action: PaletteAction;
+  /** Runs with the palette still open. */
+  stay?: boolean;
+}
+
+/** A ⌘K lookup in Jira of what was typed, as a key, and how it went. */
+export interface PaletteLookup {
+  /** The query it was run for; a new query starts over. */
+  query: string;
+  state: 'running' | 'missing' | 'failed';
+  key: string;
+  error?: string;
+}
+
+/** What ⌘K's rows depend on. */
+export interface CommandPaletteInput {
+  query: string;
+  read: PaletteQuery;
+  selection: PaletteSelection | null;
+  undo: UndoState;
+  recipes: readonly Recipe[];
+  hasRepositories: boolean;
+  /** The stored issues matching the query; `done` once they're in. */
+  issues: readonly IssueSearchResult[];
+  done: boolean;
+  lookup: PaletteLookup | null;
+  offline: boolean;
+  keysFor: (id: CommandId) => string[];
+  canRun: (id: CommandId) => boolean;
+  hasSuggestion: (key: string) => boolean;
+}
+
+const run = (id: CommandId, params?: unknown): PaletteAction => ({
+  kind: 'run',
+  calls: [{ id, params }],
+});
+
+/** The catalog's rows: the selection's commands, then the global ones. */
+function catalogRows({
+  selection,
+  undo,
+  keysFor,
+  canRun,
+  hasSuggestion,
+}: CommandPaletteInput) {
+  const rows: CommandPaletteRow[] = [];
+  const undoLabels = undoRowLabels(undo);
+  const catalog = Object.entries(COMMANDS) as [CommandId, CommandSpec][];
+  for (const [id, spec] of catalog) {
+    const palette = spec.palette;
+    if (!palette || !canRun(id)) continue;
+    const label = palette.title ?? spec.title;
+    const keys = keysFor(palette.keysOf ?? id);
+
+    if (palette.appliesTo) {
+      if (
+        !selection ||
+        !appliesToSelection(id, palette, selection, hasSuggestion)
+      )
+        continue;
+      const issueKeys = selectionIssueKeys(id, selection);
+      rows.push({
+        id: `palette:${id}`,
+        section: 'selection',
+        context: palette.keywords ?? '',
+        icon: commandIcon(id),
+        label: selectionRowLabel(label, spec.title, issueKeys),
+        keys,
+        global: false,
+        action:
+          palette.appliesTo === 'issue'
+            ? {
+                kind: 'run',
+                calls: issueKeys.map((key) => ({ id, params: { key } })),
+              }
+            : run(id),
+      });
+      continue;
+    }
+
+    const section = palette.section;
+    if (!section) continue;
+    const undoLabel = undoLabels[id];
+    if (undoLabel === null) continue;
+    const entries = (
+      palette.entries ?? [{ title: label, params: undefined }]
+    ).map((entry) => (undoLabel ? { ...entry, title: undoLabel } : entry));
+    const several = entries.length > 1;
+    entries.forEach((entry, index) => {
+      rows.push({
+        id: several ? `palette:${id}#${index}` : `palette:${id}`,
+        section,
+        context: palette.keywords
+          ? `${PALETTE_SECTIONS[section]} ${palette.keywords}`
+          : PALETTE_SECTIONS[section],
+        icon: commandIcon(id),
+        label: entry.title,
+        keys: several ? [] : keys,
+        global: true,
+        action: run(id, entry.params),
+      });
+    });
+  }
+  return rows;
+}
+
+/** One issue selected: each of its recipes runs on it (`issue.runRecipe`). */
+function recipeRows({
+  selection,
+  recipes,
+  hasRepositories,
+  canRun,
+}: CommandPaletteInput): CommandPaletteRow[] {
+  const key = recipeIssueKey(selection);
+  if (!key || !canRun('issue.runRecipe')) return [];
+  return issueRecipes([...recipes])
+    .filter((recipe) => hasRepositories || !recipe.needsCode)
+    .map((recipe) => ({
+      id: `palette:recipe:${recipe.id}`,
+      section: 'selection',
+      context: 'assistant ai recipe draft',
+      icon: recipeIcon(recipe.icon),
+      label: `${recipe.name} for ${key}`,
+      keys: [],
+      global: false,
+      action: run('issue.runRecipe', { key, recipeId: recipe.id }),
+    }));
+}
+
+/** Offers to look what was typed up in Jira, as a key, and says how it went. */
+export function lookupRow(
+  typed: string,
+  lookup: PaletteLookup | null,
+  offline: boolean,
+): CommandPaletteRow {
+  const current = lookup?.query === typed ? lookup : null;
+  const base = {
+    id: 'palette:lookup',
+    section: 'issues',
+    context: '',
+    icon: 'search' as const,
+    keys: [],
+    global: false,
+    stay: true,
+  };
+  const retry: PaletteAction = { kind: 'lookup', typed };
+  if (current?.state === 'running') {
+    return {
+      ...base,
+      label: `Looking up ${current.key}…`,
+      action: { kind: 'none' },
+    };
+  }
+  if (current?.state === 'missing') {
+    return {
+      ...base,
+      label: `${current.key} isn’t in Jira, or you can’t see it`,
+      action: retry,
+    };
+  }
+  if (current?.state === 'failed') {
+    return {
+      ...base,
+      label: `Couldn’t look up ${current.key}`,
+      meta: current.error && cleanIpcError(current.error),
+      action: retry,
+    };
+  }
+  return {
+    ...base,
+    label: `Look up “${typed}” in Jira`,
+    meta: offline ? 'Jira is offline' : undefined,
+    action: offline ? { kind: 'none' } : retry,
+  };
+}
+
+/** What a typed query adds: stored issues, the lookup, search operators. */
+function searchRows({
+  query,
+  read,
+  issues,
+  done,
+  lookup,
+  offline,
+}: CommandPaletteInput): CommandPaletteRow[] {
+  const rows: CommandPaletteRow[] = issues.map((issue) => ({
+    ...issueRowFields(issue),
+    id: `palette:issue:${issue.key}`,
+    section: 'issues',
+    context: issue.key,
+    meta: issue.status.name,
+    keys: [],
+    global: false,
+    action: run('issue.open', { key: issue.key }),
+  }));
+  // Nothing stored matches: offer to look it up in Jira, as a key (⌘P also
+  // searches Jira's text).
+  if (done && issues.length === 0 && !read.operators) {
+    rows.push(lookupRow(query.trim(), lookup, offline));
+  }
+  const first = isCompletingOperator(query);
+  for (const row of operatorRows(query, read.operators)) {
+    const { id, complete, ...drawn } = row;
+    rows.push({
+      ...drawn,
+      id: `palette:${id}`,
+      section: 'operators',
+      context: '',
+      keys: [],
+      global: false,
+      first,
+      stay: complete !== undefined,
+      action:
+        complete !== undefined
+          ? { kind: 'complete', query: complete }
+          : run('settings.open', { section: 'search' }),
+    });
+  }
+  return rows;
+}
+
+/** Every row ⌘K could show now, before a query ranks them. */
+export function commandPaletteRows(
+  input: CommandPaletteInput,
+): CommandPaletteRow[] {
+  const { query, read } = input;
+  return [
+    // Operators make the query an issue search only.
+    ...(read.operators ? [] : [...catalogRows(input), ...recipeRows(input)]),
+    ...(query.trim() && !read.commandsOnly ? searchRows(input) : []),
+  ];
+}
+
+/** What the selection commands act on, as the chip over the field shows it. */
+export function selectionChip(
+  selection: CommandPaletteInput['selection'],
+): { issueKey?: string; type?: IssueTypeView; text: string } | undefined {
+  if (!selection) return undefined;
+  if (selection.count > 1) return { text: `${selection.count} selected` };
+  return {
+    issueKey: selection.key,
+    type: selection.type ? issueTypeView(selection.type) : undefined,
+    text: selection.title ?? '',
+  };
+}

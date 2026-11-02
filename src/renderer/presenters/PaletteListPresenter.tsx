@@ -9,7 +9,7 @@ import {
   Text,
   type IconName,
 } from '../primitives';
-import type { IssueTypeView } from '../view/issueShape';
+import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './PaletteListPresenter.module.css';
 
 export interface PaletteListRowView {

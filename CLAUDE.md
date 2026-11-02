@@ -8,7 +8,7 @@ Design mockups live in `reference/` (gitignored, local only). Treat them as the 
 
 Every renderer component is exactly one of these. Name the file after its role.
 
-- **`XxxContainer`**: wiring. Calls hooks (UI hooks and data hooks), picks what to render, passes props. A view's logic lives in the hooks it calls; a pure decision in `src/shared` or `view/`.
+- **`XxxContainer`**: wiring. Calls hooks (UI hooks and data hooks), picks what to render, passes props. A view's logic lives in the hooks it calls; a pure decision in `src/shared` or `view-models/`.
 - **`XxxLayout`**: arranges regions and leaves named slots (`ReactNode` props) to fill. No data, no colours.
 - **`XxxPresenter`**: draws one thing from its props, and decides nothing. Composes primitives; its CSS only arranges (flex, gap, padding from tokens).
 - **Primitives** (`Button`, `Text`, `Surface`, ...): the only components that set colours and sizes, always from CSS variables in `src/renderer/styles/tokens.css`.
@@ -17,7 +17,7 @@ Read [docs/ui-structure.md](docs/ui-structure.md) before adding a component, a t
 
 Layout comes from structure (grid tracks, flex, stacking alternatives in one cell), not `calc()` or hard-coded sizes; a token only for a real design value.
 
-`.oxlintrc.json` enforces the direction: presenters, layouts and `view/` never reach hooks, data or containers, primitives nothing above them, `src/main` never the renderer, `src/shared` neither.
+`.oxlintrc.json` enforces the direction: presenters, layouts and `view-models/` never reach hooks, data or containers, primitives nothing above them, `src/main` never the renderer, `src/shared` neither.
 
 ## Headless first: everything runs without a UI
 

@@ -71,10 +71,14 @@ export interface RulesRepository {
 
   levels(): Map<string, EventLevel>;
   setLevels(levels: EventLevel[], at: number): void;
+  /** Stored Inbox events with no level yet (stored before rules, or missed). */
+  undecided(): Set<string>;
   /** Forgets these events' levels (they read as hidden until decided again). */
   removeLevels(eventIds: string[]): void;
 
   matches(): RuleMatch[];
+  /** The matches holding now (`active`), in `matches` order. */
+  activeMatches(): RuleMatch[];
   /** Records which subjects a state rule holds for now; returns the newly holding ones. */
   syncMatches(ruleId: string, subjects: string[], now: number): string[];
   /**
@@ -91,6 +95,10 @@ export interface RulesRepository {
   addHits(hits: RuleHit[], runId: number): void;
 
   asks(): RuleAsk[];
+  /** The asks still waiting (not resolved), oldest first. */
+  openAsks(): RuleAsk[];
+  /** One ask, resolved or not. */
+  ask(id: string): RuleAsk | null;
   addAsk(ask: RuleAsk): void;
   resolveAsk(id: string, at: number): void;
   /** Waits again (an approval undone). */
@@ -106,6 +114,23 @@ export interface RulesRepository {
   /** Forgets state rules' matches: their Inbox items (Clear data › Inbox). */
   clearMatches(): void;
   clear(): void;
+}
+
+interface AskRow {
+  id: string;
+  rule_id: string;
+  issue_key: string;
+  action: string;
+  created_at: number;
+  resolved_at: number | null;
+}
+
+interface MatchRow {
+  rule_id: string;
+  subject: string;
+  since: number;
+  active: number;
+  keys: string | null;
 }
 
 interface RunRow {
@@ -135,6 +160,11 @@ export function createRulesRepository(db: Database): RulesRepository {
   const deleteRule = db.prepare('DELETE FROM rules WHERE id = ?');
 
   const selectLevels = db.prepare('SELECT * FROM event_levels');
+  const selectUndecided = db.prepare(
+    `SELECT e.id FROM inbox_events e
+       LEFT JOIN event_levels l ON l.event_id = e.id
+      WHERE l.event_id IS NULL`,
+  );
   const deleteLevel = db.prepare('DELETE FROM event_levels WHERE event_id = ?');
   const upsertLevel = db.prepare(
     `INSERT INTO event_levels (event_id, level, rule_ids, decided_at) VALUES (?, ?, ?, ?)
@@ -143,6 +173,9 @@ export function createRulesRepository(db: Database): RulesRepository {
   );
 
   const selectMatches = db.prepare('SELECT * FROM rule_matches');
+  const selectActiveMatches = db.prepare(
+    'SELECT * FROM rule_matches WHERE active = 1',
+  );
   const selectRuleMatches = db.prepare(
     'SELECT * FROM rule_matches WHERE rule_id = ?',
   );
@@ -180,6 +213,10 @@ export function createRulesRepository(db: Database): RulesRepository {
   );
 
   const selectAsks = db.prepare('SELECT * FROM rule_asks ORDER BY created_at');
+  const selectOpenAsks = db.prepare(
+    'SELECT * FROM rule_asks WHERE resolved_at IS NULL ORDER BY created_at',
+  );
+  const selectAsk = db.prepare('SELECT * FROM rule_asks WHERE id = ?');
   const insertAsk = db.prepare(
     `INSERT INTO rule_asks (id, rule_id, issue_key, action, created_at, resolved_at)
      VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
@@ -190,39 +227,51 @@ export function createRulesRepository(db: Database): RulesRepository {
   const reopen = db.prepare(
     'UPDATE rule_asks SET resolved_at = NULL WHERE id = ?',
   );
-  // The Assistant's tables (0022_conversations.sql), read only.
-  const selectConversation = db.prepare(
-    'SELECT 1 AS found FROM conversations WHERE id = ?',
-  );
-  const selectDraft = db.prepare(
-    'SELECT draft FROM conversation_messages WHERE id = ?',
+  // The Assistant's tables (0022_conversations.sql), read only. A JSON
+  // value is truthy as in JS: not null, false, 0 or ''.
+  const truthy = (path: string) =>
+    `COALESCE(json_extract(a.action, '$.review.${path}'), 0) NOT IN (0, '')`;
+  const selectSettled = db.prepare(
+    `SELECT a.id FROM rule_asks a
+       LEFT JOIN conversations c
+         ON c.id = json_extract(a.action, '$.review.conversationId')
+       LEFT JOIN conversation_messages m
+         ON m.id = json_extract(a.action, '$.review.messageId')
+      WHERE a.resolved_at IS NULL
+        AND json_type(a.action, '$.review') = 'object'
+        AND (c.id IS NULL
+          -- A failed run or a note has no draft: only Done or deleting
+          -- clears it. Not written yet, or no draft: still waiting.
+          OR (NOT ${truthy('error')} AND NOT ${truthy('note')}
+            AND ${truthy('messageId')}
+            AND m.draft IS NOT NULL AND m.draft <> ''
+            AND json_extract(m.draft, '$.state') IS NOT 'draft'))
+      ORDER BY a.created_at`,
   );
 
-  const readAsks = (): RuleAsk[] => {
-    return (
-      selectAsks.all() as {
-        id: string;
-        rule_id: string;
-        issue_key: string;
-        action: string;
-        created_at: number;
-        resolved_at: number | null;
-      }[]
-    ).map((row) => {
-      const { review, ...action } = JSON.parse(row.action) as Action & {
-        review?: AskReview;
-      };
-      return {
-        id: row.id,
-        ruleId: row.rule_id,
-        issueKey: row.issue_key,
-        action: action as Action,
-        ...(review ? { review } : {}),
-        createdAt: row.created_at,
-        resolvedAt: row.resolved_at,
-      };
-    });
+  const toAsk = (row: AskRow): RuleAsk => {
+    const { review, ...action } = JSON.parse(row.action) as Action & {
+      review?: AskReview;
+    };
+    return {
+      id: row.id,
+      ruleId: row.rule_id,
+      issueKey: row.issue_key,
+      action: action as Action,
+      ...(review ? { review } : {}),
+      createdAt: row.created_at,
+      resolvedAt: row.resolved_at,
+    };
   };
+  const readAsks = (): RuleAsk[] => rowsOf<AskRow>(selectAsks.all()).map(toAsk);
+
+  const toMatch = (row: MatchRow): RuleMatch => ({
+    ruleId: row.rule_id,
+    subject: row.subject,
+    since: row.since,
+    active: row.active === 1,
+    ...(row.keys ? { keys: JSON.parse(row.keys) as string[] } : {}),
+  });
 
   return {
     list() {
@@ -283,6 +332,11 @@ export function createRulesRepository(db: Database): RulesRepository {
         }
       });
     },
+    undecided() {
+      return new Set(
+        rowsOf<{ id: string }>(selectUndecided.all()).map((row) => row.id),
+      );
+    },
     removeLevels(eventIds) {
       transaction(db, () => {
         for (const id of eventIds) deleteLevel.run(id);
@@ -290,21 +344,10 @@ export function createRulesRepository(db: Database): RulesRepository {
     },
 
     matches() {
-      return (
-        selectMatches.all() as {
-          rule_id: string;
-          subject: string;
-          since: number;
-          active: number;
-          keys: string | null;
-        }[]
-      ).map((row) => ({
-        ruleId: row.rule_id,
-        subject: row.subject,
-        since: row.since,
-        active: row.active === 1,
-        ...(row.keys ? { keys: JSON.parse(row.keys) as string[] } : {}),
-      }));
+      return rowsOf<MatchRow>(selectMatches.all()).map(toMatch);
+    },
+    activeMatches() {
+      return rowsOf<MatchRow>(selectActiveMatches.all()).map(toMatch);
     },
     syncSummary(ruleId, slot, keys, now) {
       transaction(db, () => {
@@ -403,6 +446,13 @@ export function createRulesRepository(db: Database): RulesRepository {
     },
 
     asks: readAsks,
+    openAsks() {
+      return rowsOf<AskRow>(selectOpenAsks.all()).map(toAsk);
+    },
+    ask(id) {
+      const row = selectAsk.get(id) as AskRow | undefined;
+      return row ? toAsk(row) : null;
+    },
     addAsk(ask) {
       insertAsk.run(
         ask.id,
@@ -422,23 +472,7 @@ export function createRulesRepository(db: Database): RulesRepository {
       reopen.run(id);
     },
     settledReviews() {
-      return readAsks()
-        .filter((ask) => ask.review && ask.resolvedAt === null)
-        .filter((ask) => {
-          const { conversationId, messageId, error, note } = ask.review!;
-          if (!selectConversation.get(conversationId)) return true;
-          // A failed run or a note has no draft: only Done or deleting
-          // clears it.
-          if (error || note || !messageId) return false;
-          const row = selectDraft.get(messageId) as
-            | { draft: string | null }
-            | undefined;
-          // Not written yet, or no draft: still waiting.
-          if (!row?.draft) return false;
-          const draft = JSON.parse(row.draft) as { state?: string };
-          return draft.state !== 'draft';
-        })
-        .map((ask) => ask.id);
+      return rowsOf<{ id: string }>(selectSettled.all()).map((row) => row.id);
     },
 
     clearMatches() {

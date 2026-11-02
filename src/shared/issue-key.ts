@@ -44,3 +44,16 @@ export function inKnownProject(
 ): boolean {
   return projects.length === 0 || projects.includes(issueKeyProject(key));
 }
+
+/**
+ * A commit's subject without the issue key it opens with (`[PAY-995]: `,
+ * `PAY-995 - `), where it shows under that issue already.
+ */
+export function withoutKey(label: string, issueKey: string): string {
+  const key = issueKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const stripped = label.replace(
+    new RegExp(`^\\s*\\[?${key}\\]?\\s*[:\\-–]?\\s*`, 'i'),
+    '',
+  );
+  return stripped || label;
+}

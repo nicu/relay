@@ -5,7 +5,7 @@ import {
   PaletteFooter,
   PaletteInput,
 } from '../primitives';
-import { pillDomId } from '../view/quickOpenPills';
+import { pillDomId } from '../view-models/quickOpenPills';
 import {
   PaletteListPresenter,
   type PaletteListRowView,

@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { hasSearchOperators, searchFreeText } from '../../shared/issue-search';
+import {
+  hasPills,
+  hasSearchOperators,
+  pillQuery,
+  searchFreeText,
+} from '../../shared/issue-search';
 import { matchesBinding, type KeyPress } from '../../shared/keymap';
 import { openIssueCall, type OpenHow } from '../../shared/quick-open';
 import { useIssueList } from '../data/useIssueList';
@@ -11,8 +16,7 @@ import {
   quickOpenPlaceholder,
   searchSections,
   type QuickOpenRow,
-} from '../view/quickOpenShape';
-import { hasPills, pillQuery } from '../view/searchPills';
+} from '../view-models/quickOpen';
 import { runPaletteCalls } from './paletteCalls';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useJiraTextSearch } from './useJiraTextSearch';

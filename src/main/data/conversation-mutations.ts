@@ -12,6 +12,7 @@ import {
 import type { Database } from '../db/database';
 import type { MutationImpl } from './mutations';
 import type { UndoPlan } from './undo';
+import { isEqual } from '../../shared/equal';
 
 type ConversationMutationName = Extract<
   MutationName,
@@ -89,7 +90,7 @@ export function createConversationMutations(deps: {
         ...(params.repos !== undefined ? { repos: params.repos } : {}),
         ...(params.context !== undefined ? { context: params.context } : {}),
       };
-      if (JSON.stringify(next) === JSON.stringify(conversation)) return null;
+      if (isEqual(next, conversation)) return null;
       const what =
         params.title !== undefined
           ? 'Rename'

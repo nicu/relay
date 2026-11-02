@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { SettingsSectionId } from '../../shared/settings';
-import { sectionOfRow } from '../view/settingsShape';
+import { sectionOfRow, type SettingsSectionId } from '../../shared/settings';
 
 /** What `settings.open` asked for; a new object each time it runs. */
 export interface SettingsRequest {

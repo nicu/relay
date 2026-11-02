@@ -4,8 +4,8 @@ import { epicView, priorityLevel, statusView } from '../../shared/workflow';
 import { runCommand } from '../hooks/useCommands';
 import type { IssuePanel } from '../hooks/useIssuePanel';
 import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
-import { issueLabelsView } from '../view/issuePanelShape';
-import { syncMarkView } from '../view/syncStatus';
+import { issueLabelsView } from '../view-models/issuePanel';
+import { syncMarkView } from '../view-models/syncStatus';
 
 /**
  * The chips under an issue's title. Each opens its field's menu, once the

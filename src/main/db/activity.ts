@@ -37,7 +37,8 @@ export interface ActivityRepository {
   ownEvents(from: number, to: number): StoredEvent[];
   /** Keeps events read for Activity (the user's own). */
   keepEvents(events: StoredEvent[]): void;
-  commits(from: number, to: number): CommitRow[];
+  /** Commits between `from` and `to` (epoch ms) in these repositories, oldest first. */
+  commits(from: number, to: number, repoIds: string[]): CommitRow[];
   /** Makes `rows` the repository's commits from `since` on. */
   replaceCommits(repoId: string, since: number, rows: CommitRow[]): void;
   /** Clear data › Kept activity. */
@@ -45,11 +46,15 @@ export interface ActivityRepository {
 }
 
 export function createActivityRepository(db: Database): ActivityRepository {
+  // The user's own, as `toEvent` reads it: `self` in the payload, or the
+  // legacy type `self` when the payload doesn't say.
+  const OWN = `(json_extract(payload, '$.self') = 1
+    OR (type = 'self' AND json_type(payload, '$.self') IS NULL))`;
   // Inbox's copy wins: it's the one rules keep current.
   const selectOwn = db.prepare(
-    `SELECT ${EVENT_COLUMNS} FROM inbox_events WHERE at >= ? AND at < ?
+    `SELECT ${EVENT_COLUMNS} FROM inbox_events WHERE at >= ? AND at < ? AND ${OWN}
      UNION ALL
-     SELECT ${EVENT_COLUMNS} FROM activity_events WHERE at >= ? AND at < ?
+     SELECT ${EVENT_COLUMNS} FROM activity_events WHERE at >= ? AND at < ? AND ${OWN}
        AND id NOT IN (SELECT id FROM inbox_events)
      ORDER BY at`,
   );
@@ -58,7 +63,8 @@ export function createActivityRepository(db: Database): ActivityRepository {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const selectCommits = db.prepare(
-    'SELECT * FROM git_commits WHERE at >= ? AND at < ? ORDER BY at',
+    `SELECT * FROM git_commits WHERE at >= ? AND at < ?
+       AND repo_id IN (SELECT value FROM json_each(?)) ORDER BY at`,
   );
   const deleteSince = db.prepare(
     'DELETE FROM git_commits WHERE repo_id = ? AND at >= ?',
@@ -70,17 +76,17 @@ export function createActivityRepository(db: Database): ActivityRepository {
 
   return {
     ownEvents(from, to) {
-      return rowsOf<EventRow>(selectOwn.all(from, to, from, to))
-        .map(toEvent)
-        .filter((event) => event.self);
+      return rowsOf<EventRow>(selectOwn.all(from, to, from, to)).map(toEvent);
     },
     keepEvents(events) {
       transaction(db, () => {
         for (const event of events) upsertEvent.run(...eventValues(event));
       });
     },
-    commits(from, to) {
-      return rowsOf<StoredCommit>(selectCommits.all(from, to)).map((row) => ({
+    commits(from, to, repoIds) {
+      return rowsOf<StoredCommit>(
+        selectCommits.all(from, to, JSON.stringify(repoIds)),
+      ).map((row) => ({
         repoId: row.repo_id,
         sha: row.sha,
         at: row.at,

@@ -73,7 +73,8 @@ export interface InboxInputs {
   now: number;
 }
 
-export interface BuiltInbox extends Inbox {
+/** Inbox as built from storage; the `inbox` query adds its `unread` count. */
+export interface BuiltInbox extends Omit<Inbox, 'unread'> {
   /** Each live or snoozed item's signature: its newest event time, or the check's. */
   signatures: Map<string, number>;
   /** Row label and text, for the "Cleared today" log. */

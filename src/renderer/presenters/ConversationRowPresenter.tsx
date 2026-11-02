@@ -1,5 +1,5 @@
 import { EntryRow, IssueTypeIcon, Text, ToneIcon } from '../primitives';
-import type { HistoryRowView } from '../view/assistantPageShape';
+import type { HistoryRowView } from '../view-models/assistantHistory';
 import { ChatStatePresenter } from './ChatStatePresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './ConversationRowPresenter.module.css';

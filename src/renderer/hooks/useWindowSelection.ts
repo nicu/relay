@@ -1,6 +1,5 @@
-import type { PageView } from '../../shared/pages';
+import { pageScope, type PageView } from '../../shared/pages';
 import { useInbox } from '../data/useInbox';
-import { pageScope } from '../view/pageShape';
 import { useInboxCursor } from './useInboxCursor';
 import {
   epicCursorView,
@@ -38,6 +37,8 @@ export function useWindowSelection(page: PageView) {
 
   return {
     inboxItems: inbox.data?.items,
+    /** Inbox's count of what's new, as main counts it. */
+    inboxUnread: inbox.data?.unread ?? 0,
     inboxItem,
     // The inbox's bulk bar shows while rows are ticked.
     inboxPicking: onInbox && inboxCursor.picked.size > 0,

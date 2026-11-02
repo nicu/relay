@@ -1,5 +1,5 @@
 import { isoDate } from '../../shared/calendar';
-import type { ActivityBucket } from '../view/activityShape';
+import type { ActivityBucket } from '../../shared/activity';
 import { createLocalStore, useLocalStore } from './localStore';
 
 export interface ActivityCursor {

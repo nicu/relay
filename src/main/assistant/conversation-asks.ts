@@ -12,6 +12,7 @@ import { codeDefaults, type ChatLog } from './chat-log';
 import { findRecipe, type TurnQueries } from './turn-request';
 import type { TurnRunner } from './turn-runner';
 import { isActive, type TurnStore } from './turn-store';
+import { isEqual } from '../../shared/equal';
 
 export function createConversationAsks(deps: {
   repo: ConversationsRepository;
@@ -128,7 +129,7 @@ export function createConversationAsks(deps: {
     }
     if (
       params.repos === undefined ||
-      JSON.stringify(params.repos) === JSON.stringify(conversation.repos)
+      isEqual(params.repos, conversation.repos)
     ) {
       return conversation;
     }

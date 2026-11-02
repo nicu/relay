@@ -14,14 +14,14 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useShownConversationCommands } from '../hooks/useShownConversationCommands';
 import { useStore } from '../hooks/useStore';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
+import { waitingDraft } from '../../shared/conversations';
 import {
   conversationEntries,
+  type ConversationEntryView,
   stoppedEntry,
   turnEntry,
-  waitingDraft,
-  type ConversationEntryView,
-} from '../view/assistantShape';
-import { messageShape } from '../view/conversationShape';
+} from '../view-models/conversationEntries';
+import { messageShape } from '../view-models/conversationMessage';
 import { ConversationEntryContainer } from './ConversationEntryContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 

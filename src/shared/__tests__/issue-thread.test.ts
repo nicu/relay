@@ -14,6 +14,7 @@ import {
   detailsMessage,
   earlierLabel,
   eventIsNew,
+  isEdited,
   lastByOther,
   mergeActivity,
   noWorklogsText,
@@ -60,6 +61,17 @@ describe('where a panel opens', () => {
     const focus = threadFocus(undefined);
     expect(openingTab(focus, 'activity')).toBe('activity');
     expect(openingTab(focus)).toBe('comments');
+  });
+});
+
+describe('isEdited', () => {
+  it('counts a comment changed a minute or more after posting', () => {
+    expect(
+      isEdited(MockIssueComment({ createdAt: 0, updatedAt: 59_999 })),
+    ).toBe(false);
+    expect(
+      isEdited(MockIssueComment({ createdAt: 0, updatedAt: 60_000 })),
+    ).toBe(true);
   });
 });
 

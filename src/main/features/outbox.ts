@@ -4,6 +4,7 @@ import { TOAST_MS } from '../../shared/undo';
 import type { AppContext } from '../core/context';
 import type { IssueStatus, MoveAsks } from '../../shared/data/models';
 import { isLocalIssueKey } from '../../shared/new-issue';
+import { isRefused } from '../../shared/data/outbox';
 import { createOutboxRepository } from '../db/outbox';
 import { createStatusRepository } from '../db/statuses';
 import { isOfflineError } from '../jira';
@@ -130,9 +131,10 @@ export function registerOutbox(
     const keys = outbox.issueKeys();
     if (keys.join() === kept) return;
     kept = keys.join();
+    const stored = issues.storedKeys(keys);
     issues.keep(
       'outbox',
-      keys.filter((key) => issues.byKeys([key]).size),
+      keys.filter((key) => stored.has(key)),
     );
   };
 
@@ -143,15 +145,8 @@ export function registerOutbox(
     // Files whose op is gone (sent, discarded) don't wait on disk; drafts'
     // wait for Publish, held ones for their text.
     files.sweep(new Set(outbox.fileTargets()));
-    const now = new Set(
-      status.entries
-        .filter((e) => e.state === 'failed' || e.state === 'conflict')
-        .map((e) => e.id),
-    );
-    const fresh = status.entries.find(
-      (e) =>
-        (e.state === 'failed' || e.state === 'conflict') && !failed.has(e.id),
-    );
+    const now = new Set(status.entries.filter(isRefused).map((e) => e.id));
+    const fresh = status.entries.find((e) => isRefused(e) && !failed.has(e.id));
     failed = now;
     if (fresh)
       toast(`Jira refused a change on ${fresh.issueKey}: ${fresh.label}`);
@@ -161,7 +156,7 @@ export function registerOutbox(
   failed = new Set(
     outbox
       .status()
-      .entries.filter((e) => e.state === 'failed' || e.state === 'conflict')
+      .entries.filter(isRefused)
       .map((e) => e.id),
   );
   keep();
@@ -190,9 +185,8 @@ export function registerOutbox(
   const workflowOrder = (projectKey: string) => {
     const order = new Map<string, number>();
     statuses
-      .all()
-      .find((project) => project.projectKey === projectKey)
-      ?.statuses.forEach((status, index) => order.set(status.id, index));
+      .ofProject(projectKey)
+      .forEach((status, index) => order.set(status.id, index));
     return (a: IssueStatus, b: IssueStatus) =>
       (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size);
   };
@@ -209,11 +203,9 @@ export function registerOutbox(
     // its project's statuses (each move waits for it to be created, and Jira
     // takes the path there then).
     if (isLocalIssueKey(key)) {
-      const project = statuses
-        .all()
-        .find((known) => known.projectKey === issue.projectKey);
-      return project && project.statuses.length > 0
-        ? { state: 'ready', moves: ordered(project.statuses) }
+      const moves = statuses.ofProject(issue.projectKey);
+      return moves.length > 0
+        ? { state: 'ready', moves: ordered(moves) }
         : { state: net.isOnline() ? 'failed' : 'offline', moves: [] };
     }
     const waiting = outbox

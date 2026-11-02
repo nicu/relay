@@ -5,6 +5,7 @@
 
 import type { Issue } from './data/models';
 import type { EpicTone } from './workflow';
+import { isEqual } from './equal';
 
 /** A group's colour: one of the epic identity tones. */
 export type TabGroupColor = EpicTone;
@@ -423,9 +424,7 @@ export function moveTab(
 
 /** Whether two states hold the same tabs and groups (nothing to record). */
 export function sameTabs(a: TabsState, b: TabsState) {
-  return (
-    JSON.stringify([a.tabs, a.groups]) === JSON.stringify([b.tabs, b.groups])
-  );
+  return isEqual(a.tabs, b.tabs) && isEqual(a.groups, b.groups);
 }
 
 /** Tabs whose record or place differs between two states. */
@@ -433,14 +432,15 @@ export function touchedTabs(before: TabsState, after: TabsState) {
   const prevOf = (state: TabsState) =>
     new Map(state.tabs.map((tab, i) => [tab.key, state.tabs[i - 1]?.key]));
   const recordOf = (state: TabsState) =>
-    new Map(state.tabs.map((tab) => [tab.key, JSON.stringify(tab)]));
+    new Map(state.tabs.map((tab) => [tab.key, tab]));
   const [prevA, prevB] = [prevOf(before), prevOf(after)];
   const [recA, recB] = [recordOf(before), recordOf(after)];
   const keys = new Set([...recA.keys(), ...recB.keys()]);
   return new Set(
     [...keys].filter(
       (key) =>
-        recA.get(key) !== recB.get(key) || prevA.get(key) !== prevB.get(key),
+        !isEqual(recA.get(key), recB.get(key)) ||
+        prevA.get(key) !== prevB.get(key),
     ),
   );
 }

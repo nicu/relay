@@ -10,7 +10,7 @@ import {
   useIssueConversation,
 } from '../data/useConversations';
 import { useRules } from '../data/useRules';
-import { chatPick, sidebarPlace } from '../view/assistantSidebarShape';
+import { chatPick, sidebarPlace } from '../../shared/conversation-place';
 import {
   clearChosenChat,
   scopeIssueOf,

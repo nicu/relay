@@ -19,7 +19,7 @@ import { useStore } from '../hooks/useStore';
 import { ConversationComposerPresenter } from '../presenters/ConversationComposerPresenter';
 import { ConversationScopeChipsPresenter } from '../presenters/ConversationScopeChipsPresenter';
 import { RichTextEditor, type RichTextEditorHandle } from '../primitives';
-import { askLabel, COMPOSER_HINT, pickedAbout } from '../view/composerShape';
+import { askLabel, COMPOSER_HINT, pickedAbout } from '../view-models/composer';
 
 /**
  * The Assistant's ask box, the same wherever the chat sits (the side

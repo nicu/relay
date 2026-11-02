@@ -10,7 +10,7 @@ import {
 } from '../../shared/issue-thread';
 import { useIssueDetails } from '../data/useIssueDetails';
 import { useIssueFieldAssistant } from '../data/useFieldAssistant';
-import { issueThreadTabs } from '../view/issuePanelShape';
+import { issueThreadTabs } from '../view-models/issuePanel';
 import { useIssueSeen } from './useIssueSeen';
 import { useStore } from './useStore';
 import type { IssueComment } from '../../shared/data/models';

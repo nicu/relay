@@ -20,7 +20,7 @@ import type { useThreadEarlier } from '../hooks/useThreadEarlier';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
 import type { RenderAttachment } from '../presenters/MarkdownPresenter';
 import { NewDivider } from '../primitives';
-import { richImageOf } from '../view/richImages';
+import { richImageOf } from '../view-models/richImages';
 import { ActivityEntryContainer } from './ActivityEntryContainer';
 import { ThreadListContainer, type ThreadRow } from './ThreadListContainer';
 import { WorklogEntryContainer } from './WorklogEntryContainer';

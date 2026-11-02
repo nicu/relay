@@ -1,4 +1,7 @@
-import type { ConversationPlace } from '../../shared/conversation-place';
+import {
+  type ConversationPlace,
+  conversationStarted,
+} from '../../shared/conversation-place';
 import type { ConversationSummary } from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
 import { useAssistantRecipes } from '../hooks/useAssistantRecipes';
@@ -22,8 +25,7 @@ import { AssistantPageChatLayout } from '../layouts/AssistantPageChatLayout';
 import { ConversationHeaderPresenter } from '../presenters/ConversationHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { Loader } from '../primitives';
-import { historyRow } from '../view/assistantPageShape';
-import { conversationStarted } from '../view/conversationShape';
+import { historyRow } from '../view-models/assistantHistory';
 import { ConversationComposerContainer } from './ConversationComposerContainer';
 import { ConversationContainer } from './ConversationContainer';
 

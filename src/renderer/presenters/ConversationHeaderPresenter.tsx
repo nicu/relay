@@ -8,7 +8,7 @@ import {
   type IconName,
   type IssueLinkActions,
 } from '../primitives';
-import type { IssueTypeView } from '../view/issueShape';
+import type { IssueTypeView } from '../view-models/issueRow';
 import { PanelTogglePresenter } from './PanelTogglePresenter';
 
 interface ConversationHeaderPresenterProps {

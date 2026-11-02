@@ -12,7 +12,7 @@ import {
   MoveIssuePresenter,
   type MoveFieldView,
 } from '../presenters/MoveIssuePresenter';
-import { moveFieldInput } from '../view/moveFieldShape';
+import { moveFieldInput } from '../view-models/moveField';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 
 /** A move the dialog makes (`issue.moveWithFields`). */

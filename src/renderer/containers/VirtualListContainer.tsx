@@ -10,7 +10,7 @@ import {
   VirtualListLayout,
   type VirtualRowSlot,
 } from '../layouts/VirtualListLayout';
-import { virtualRowId } from '../view/virtualList';
+import { virtualRowId } from '../view-models/virtualList';
 
 export type { VirtualListHandle, VirtualListItemState };
 

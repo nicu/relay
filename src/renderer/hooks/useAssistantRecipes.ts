@@ -1,9 +1,8 @@
-import { quickActionsFor } from '../../shared/recipes';
+import { quickActionsFor, starterDetail } from '../../shared/recipes';
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { useRecipes } from '../data/useRecipes';
 import { caretAnchor } from '../primitives';
 import type { StarterView } from '../presenters/ConversationStartPresenter';
-import { starterDetail } from '../view/assistantPageShape';
 import { useChatRecipes } from './useChatRecipes';
 import { useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';

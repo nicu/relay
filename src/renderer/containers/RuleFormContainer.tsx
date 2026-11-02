@@ -7,7 +7,7 @@ import { RuleEditorSectionPresenter } from '../presenters/RuleEditorSectionPrese
 import { RuleOptionsPresenter } from '../presenters/RuleOptionsPresenter';
 import { RuleWhenPresenter } from '../presenters/RuleWhenPresenter';
 import { InlineInput, Notice } from '../primitives';
-import { whenDays } from '../view/ruleFormShape';
+import { whenDays } from '../view-models/ruleForm';
 import { RuleActionContainer } from './RuleActionContainer';
 import { RuleConditionBlockContainer } from './RuleConditionBlockContainer';
 import { RuleHeadsUpContainer } from './RuleHeadsUpContainer';

@@ -6,6 +6,7 @@ import {
   entryIssues,
   gridKey,
   stepDate,
+  weekSummaryHeading,
   weekTitle,
 } from '../week-view';
 
@@ -67,5 +68,27 @@ describe('drafts and entries', () => {
       MockWorklog({ issueKey: 'PAY-2' }),
     ];
     expect(entryIssues(entries)).toEqual(['PAY-1', 'PAY-2']);
+  });
+});
+
+describe('weekSummaryHeading', () => {
+  const today = '2026-10-07';
+
+  it('names the period in view when it is the current one', () => {
+    expect(weekSummaryHeading('day', today, today, 1)).toBe('Today');
+    expect(weekSummaryHeading('week', '2026-10-05', today, 1)).toBe(
+      'This week',
+    );
+    expect(weekSummaryHeading('month', '2026-10-30', today, 1)).toBe(
+      'This month',
+    );
+  });
+
+  it('else says which', () => {
+    expect(weekSummaryHeading('week', '2026-09-28', today, 1)).toBe('Week');
+    expect(weekSummaryHeading('month', '2026-09-28', today, 1)).not.toBe(
+      'This month',
+    );
+    expect(weekSummaryHeading('day', '2026-10-06', today, 1)).not.toBe('Today');
   });
 });

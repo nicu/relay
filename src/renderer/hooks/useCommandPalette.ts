@@ -13,8 +13,8 @@ import {
   selectionChip,
   type CommandPaletteRow,
   type PaletteAction,
-} from '../view/commandPaletteRows';
-import { SEARCH_NOTE } from '../view/issueSearchShape';
+} from '../view-models/commandPaletteRows';
+import { SEARCH_NOTE } from '../view-models/issueSearchMatch';
 import { runPaletteCalls } from './paletteCalls';
 import { canRunCommand, useCommandHandler } from './useCommands';
 import { hasWaitingSuggestion } from './useFieldTabRequest';

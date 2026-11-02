@@ -6,7 +6,7 @@ import {
   isModPress,
   viewCommandForKeyPress,
 } from '../../shared/keymap';
-import type { InboxRow } from '../view/inboxPageShape';
+import type { InboxRow } from '../view-models/inboxTree';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useInboxCursor } from './useInboxCursor';
 import type { InboxPicks } from './useInboxPicks';

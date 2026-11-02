@@ -7,7 +7,7 @@ import { useTokenPx } from '../hooks/useTokenPx';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { RecipeRowPresenter } from '../presenters/RecipeRowPresenter';
 import { Loader } from '../primitives';
-import { recipeRowView } from '../view/recipesPageShape';
+import { recipeRowView } from '../view-models/recipesPage';
 import { VirtualListContainer } from './VirtualListContainer';
 
 /** The Recipes page's list, or what stands in for it while it can't show. */

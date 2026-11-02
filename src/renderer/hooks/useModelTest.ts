@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ModelTest } from '../view/settingsShape';
+import type { ModelTest } from '../view-models/settingsPage';
 import { runCommand } from './useCommands';
 
 /**

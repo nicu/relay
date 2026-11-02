@@ -9,6 +9,7 @@ import {
 } from '../../shared/calendar';
 import { epicTone } from '../../shared/workflow';
 import { generateParams } from '../../shared/timesheet';
+import { weekSummaryHeading } from '../../shared/week-view';
 import {
   useWorklogDrafts,
   useWorklogDraftsStatus,
@@ -23,7 +24,6 @@ import {
   WeekSummaryPresenter,
   type SummaryRow,
 } from '../presenters/WeekSummaryPresenter';
-import { weekSummaryHeading } from '../view/weekSummaryHeading';
 
 /** The side panel on the Timesheet: time logged in view, by epic. */
 export function WeekSummaryContainer() {

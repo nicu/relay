@@ -15,7 +15,7 @@ import { BoardLayout } from '../layouts/BoardLayout';
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { GroupMarkerPresenter } from '../presenters/GroupMarkerPresenter';
 import { IssueCardPresenter } from '../presenters/IssueCardPresenter';
-import type { IssueViewGroup, IssueViewItem } from '../view/issueShape';
+import type { IssueViewGroup, IssueViewItem } from '../view-models/issueRow';
 import {
   VirtualListContainer,
   type VirtualListHandle,

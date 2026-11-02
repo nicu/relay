@@ -6,7 +6,7 @@ import {
   TimelineTrack,
   type IssueLinkActions,
 } from '../primitives';
-import type { IssueTypeView } from '../view/issueShape';
+import type { IssueTypeView } from '../view-models/issueRow';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './TimelineRowPresenter.module.css';
 

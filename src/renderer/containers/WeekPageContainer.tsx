@@ -13,7 +13,7 @@ import { useWeekSelection } from '../hooks/useWeekSelection';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { WeekHeaderPresenter } from '../presenters/WeekHeaderPresenter';
-import { calendarDays } from '../view/weekShape';
+import { calendarDays } from '../view-models/timesheetCalendar';
 import { MonthCalendarContainer } from './MonthCalendarContainer';
 import { WeekCalendarContainer } from './WeekCalendarContainer';
 

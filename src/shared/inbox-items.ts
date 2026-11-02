@@ -5,13 +5,6 @@ import { INBOX_GROUPS, type InboxGroup, type InboxItem } from './data/inbox';
 import { GROUP_TITLES } from './inbox-text';
 import { epicTone, type EpicTone } from './workflow';
 
-/** A day rule's day: the check's, else the subject at the end of the id. */
-export function itemDay(item: InboxItem) {
-  if (item.check?.day) return item.check.day;
-  const subject = item.id.slice(item.id.lastIndexOf(':') + 1);
-  return /^\d{4}-\d{2}-\d{2}$/.test(subject) ? subject : undefined;
-}
-
 /** Whether any of these items is unread. */
 export const anyUnread = (
   items: readonly InboxItem[],

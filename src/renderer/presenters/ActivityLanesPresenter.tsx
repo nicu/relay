@@ -1,4 +1,4 @@
-import type { HeatLaneRow } from '../view/activityShape';
+import type { HeatLaneRow } from '../view-models/activityHeatmap';
 import { Card, HeatAxis, HeatRow, Swatch, Text } from '../primitives';
 import styles from './ActivityLanesPresenter.module.css';
 

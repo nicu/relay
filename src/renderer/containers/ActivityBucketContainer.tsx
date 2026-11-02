@@ -1,6 +1,13 @@
 import { useState } from 'react';
-import { formatClock } from '../../shared/format';
+import {
+  ACTIVITY_NOUNS,
+  bucketSignals,
+  rootsOf,
+  type BucketNode,
+} from '../../shared/activity';
+import { counted, formatClock } from '../../shared/format';
 import { isoDate } from '../../shared/calendar';
+import { withoutKey } from '../../shared/issue-key';
 import { useActivityWeeks } from '../data/useActivity';
 import { useActivityCursor } from '../hooks/useActivityCursor';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
@@ -13,16 +20,10 @@ import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { Text } from '../primitives';
 import { SignalRowPresenter } from '../presenters/SignalRowPresenter';
 import {
-  bucketSignals,
   bucketTitle,
-  COMMITS,
-  counted,
-  KINDS,
+  KIND_ICONS,
   laneTone,
-  rootsOf,
-  withoutKey,
-  type BucketNode,
-} from '../view/activityShape';
+} from '../view-models/activityHeatmap';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
 
 /**
@@ -58,8 +59,8 @@ export function ActivityBucketContainer() {
     <ActivityBucketPresenter
       heading={bucketTitle(bucket, view.window)}
       count={[
-        counted(jira, ['Jira event', 'Jira events']),
-        counted(signals.length - jira, COMMITS),
+        counted(jira, 'Jira event'),
+        counted(signals.length - jira, ...ACTIVITY_NOUNS.commit),
       ].join(' · ')}
       list={
         roots.length > 0 && (
@@ -107,7 +108,7 @@ export function ActivityBucketContainer() {
                 />
               ) : (
                 <SignalRowPresenter
-                  icon={KINDS[node.signal.kind].icon}
+                  icon={KIND_ICONS[node.signal.kind]}
                   tone={laneTone(activity, node.signal)}
                   label={
                     node.issueKey && node.signal.commit

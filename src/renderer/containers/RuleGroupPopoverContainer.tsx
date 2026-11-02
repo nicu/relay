@@ -3,7 +3,7 @@ import type { ConditionBlock, ConditionGroup } from '../../shared/rules/model';
 import type { RuleForm } from '../hooks/useRuleForm';
 import { RuleFormPopoverPresenter } from '../presenters/RuleFormPopoverPresenter';
 import { GhostButton } from '../primitives';
-import { groupMatchLabel } from '../view/ruleFormShape';
+import { groupMatchLabel } from '../view-models/ruleForm';
 import { RuleConditionContainer } from './RuleConditionContainer';
 
 /** A group's rows in its popover, each value's picker inline, + Add. */

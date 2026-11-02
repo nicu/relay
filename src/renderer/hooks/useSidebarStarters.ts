@@ -1,5 +1,5 @@
 import { RULE_QUESTIONS } from '../../shared/conversations';
-import { recipesPlaceOf } from '../view/assistantSidebarShape';
+import { recipesPlaceOf } from '../../shared/recipes';
 import { useAssistantRecipes } from './useAssistantRecipes';
 import type { AssistantScope } from './useAssistantSide';
 import { runCommand } from './useCommands';

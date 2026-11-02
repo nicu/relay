@@ -4,6 +4,7 @@
 import type { RulesImportPreview } from '../../shared/commands';
 import type { IssueStatus } from '../../shared/data/models';
 import { ruleStatuses, type Rule } from '../../shared/rules/model';
+import { isEqual } from '../../shared/equal';
 
 /** A rules file's name: the rule's, or the list's. */
 export const exportFileName = (chosen: Rule[]) =>
@@ -11,8 +12,7 @@ export const exportFileName = (chosen: Rule[]) =>
     ? `${chosen[0].name.replace(/[^\w -]+/g, '').trim() || 'rule'}.json`
     : 'relay-rules.json';
 
-const withoutBuiltIn = (rule: Rule) =>
-  JSON.stringify({ ...rule, builtIn: undefined });
+const withoutBuiltIn = (rule: Rule) => ({ ...rule, builtIn: undefined });
 
 /** The names of a rule's statuses this site doesn't have. */
 function unknownStatuses(rule: Rule, known: IssueStatus[]) {
@@ -45,7 +45,7 @@ export function importEntries(
       rule,
       state: !existing
         ? 'new'
-        : withoutBuiltIn(existing) === withoutBuiltIn(rule)
+        : isEqual(withoutBuiltIn(existing), withoutBuiltIn(rule))
           ? 'unchanged'
           : 'replaces',
       unknownStatuses: unknownStatuses(rule, known),

@@ -1,7 +1,7 @@
 import { rowAt, type RowPath } from '../../shared/rules/edit';
 import type { StatusRef } from '../../shared/rules/model';
 import type { RuleForm } from '../hooks/useRuleForm';
-import { conditionPicker } from '../view/ruleConditionShape';
+import { conditionPicker } from '../view-models/ruleCondition';
 import { ValuePickerContainer } from './ValuePickerContainer';
 
 /** A condition's value picker, whatever its field's kind offers. */

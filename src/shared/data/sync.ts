@@ -1,5 +1,6 @@
 // Data IPC channels and the sync status every window can show.
 
+import { isRefused, type OutboxStatus } from './outbox';
 import type { Topic } from './topics';
 
 export const DATA_IPC = {
@@ -24,4 +25,46 @@ export interface TopicSyncStatus {
   state: SyncState;
   lastSyncedAt: number | null;
   error?: string;
+}
+
+/**
+ * Where the app stands with Jira overall, for the title bar, the tray and
+ * MCP: `refused` (changes Jira won't take, `conflict` when one changed in Jira
+ * since), `fetching` (Fetch Everything), `offline` (`signedOut` when sending
+ * waits for a sign-in), `sending` (or reading), `failed` (reads that failed),
+ * else `synced`.
+ */
+export type OverallSync =
+  | { state: 'refused'; refused: number; conflict: boolean }
+  | { state: 'fetching' }
+  | { state: 'offline'; waiting: number; signedOut: boolean }
+  | { state: 'sending'; waiting: number }
+  | { state: 'failed'; failures: number }
+  | { state: 'synced' };
+
+/**
+ * Refused changes win, then a long fetch, then offline (with what waits),
+ * then sending; else the read sync's own state.
+ */
+export function overallSync(
+  state: SyncState,
+  fetching: boolean,
+  outbox: OutboxStatus,
+  failures: number,
+): OverallSync {
+  const refused = outbox.entries.filter(isRefused);
+  if (refused.length) {
+    return {
+      state: 'refused',
+      refused: refused.length,
+      conflict: refused.some((e) => e.state === 'conflict'),
+    };
+  }
+  if (fetching) return { state: 'fetching' };
+  const waiting = outbox.entries.length;
+  if (state === 'offline' || outbox.paused)
+    return { state: 'offline', waiting, signedOut: outbox.paused };
+  if (waiting || state === 'syncing') return { state: 'sending', waiting };
+  if (state === 'error') return { state: 'failed', failures };
+  return { state: 'synced' };
 }

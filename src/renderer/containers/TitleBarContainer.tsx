@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { overallSync } from '../../shared/data/sync';
 import { useSyncFailures, useSyncStatus } from '../data/useSyncStatus';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
@@ -13,14 +14,14 @@ import { HistoryNavPresenter } from '../presenters/HistoryNavPresenter';
 import { PanelTogglePresenter } from '../presenters/PanelTogglePresenter';
 import { SyncStatusPresenter } from '../presenters/SyncStatusPresenter';
 import { OutboxPopoverPresenter } from '../presenters/OutboxPopoverPresenter';
-import { fetchHeading, fetchProgress } from '../view/fetchEverything';
+import { fetchHeading, fetchProgress } from '../view-models/fetchEverything';
 import {
   outboxHeading,
   outboxRows,
   SYNC_STATUS_LABELS,
   syncFailureRows,
   syncStatusView,
-} from '../view/syncStatus';
+} from '../view-models/syncStatus';
 import { WindowCaptionsContainer } from './WindowCaptionsContainer';
 
 interface TitleBarContainerProps {
@@ -45,10 +46,7 @@ export function TitleBarContainer({
   const { timeFormat } = useStore('app.preferences');
   const failures = useSyncFailures();
   const status = syncStatusView(
-    syncState,
-    fetchAll.running,
-    outbox,
-    failures.length,
+    overallSync(syncState, fetchAll.running, outbox, failures.length),
   );
   const waiting = outbox.entries.length;
   const listed = waiting + failures.length;

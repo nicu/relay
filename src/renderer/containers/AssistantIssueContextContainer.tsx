@@ -16,12 +16,9 @@ import {
   DevRowPresenter,
   type DevRowView,
 } from '../presenters/IssueRailPresenter';
-import { contextIssue } from '../view/assistantContextShape';
-import {
-  fieldStates,
-  usedInChat,
-  type FieldStateView,
-} from '../view/assistantPageShape';
+import { contextIssue } from '../view-models/assistantContext';
+import { fieldStates, type FieldStatus } from '../../shared/field-suggestions';
+import { usedInChat } from '../../shared/assistant';
 import { RailListContainer } from './RailListContainer';
 
 /** An issue chat's context: its issue, its text fields, what it read of code. */
@@ -61,7 +58,7 @@ export function AssistantIssueContextContainer({
       <ContextListPresenter
         title="Fields"
         list={
-          <RailListContainer<FieldStateView>
+          <RailListContainer<FieldStatus>
             items={fields}
             getKey={(field) => field.field}
             getLabel={(field) => field.name}

@@ -30,7 +30,9 @@ import {
   type WhenKind,
 } from './model';
 import { NO_WHEN } from './normalize';
+import { isStatusKey, statusFromKey, type StatusChoice } from './statuses';
 import { valueText } from './text';
+import { isEqual } from '../equal';
 
 /** Where a condition row lives: its block, top level or inside a group. */
 export interface RowPath {
@@ -196,6 +198,64 @@ export const toggledValue = <T>(list: readonly T[], item: T): T[] =>
 export function toggledKind(chosen: readonly string[], id: string): string[] {
   if (chosen.includes(id)) return chosen.filter((v) => v !== id);
   return [...(id === 'any' ? [] : chosen.filter((v) => v !== 'any')), id];
+}
+
+/** The statuses with the choice keyed `key` taken out, or added. */
+export function toggledStatus(
+  choices: readonly StatusChoice[],
+  chosen: readonly StatusRef[],
+  key: string,
+): StatusRef[] {
+  const existing = chosen.find((s) => isStatusKey(choices, s, key));
+  if (existing) return chosen.filter((s) => s !== existing);
+  const ref = statusFromKey(choices, key);
+  return [...chosen, ...(ref ? [ref] : [])];
+}
+
+/** Move to's status after a pick: the one keyed `key`, or none again. */
+export function pickedStatus(
+  choices: readonly StatusChoice[],
+  current: StatusRef | null,
+  key: string,
+): StatusRef | null {
+  const to = statusFromKey(choices, key);
+  const picked = !!current && isStatusKey(choices, current, key);
+  return to && !picked ? to : null;
+}
+
+/** The statuses with `ref` under the name it has now. */
+export const renamedStatus = (
+  chosen: readonly StatusRef[],
+  ref: StatusRef,
+  name: string,
+): StatusRef[] => chosen.map((s) => (s === ref ? { ...s, name } : s));
+
+/** The people with `user` taken out (by id), or added at the end. */
+export const toggledUser = (
+  chosen: readonly UserRef[],
+  user: UserRef,
+): UserRef[] =>
+  chosen.some((u) => u.id === user.id)
+    ? chosen.filter((u) => u.id !== user.id)
+    : [...chosen, user];
+
+/** A typed account ID added; undefined when blank or already there. */
+export function withTypedUser(
+  chosen: readonly UserRef[],
+  typed: string,
+): UserRef[] | undefined {
+  const id = typed.trim();
+  if (!id || chosen.some((u) => u.id === id)) return undefined;
+  return [...chosen, { id, name: id }];
+}
+
+/** A typed value added; undefined when blank or already there. */
+export function withTypedValue(
+  chosen: readonly string[],
+  typed: string,
+): string[] | undefined {
+  const text = typed.trim();
+  return text && !chosen.includes(text) ? [...chosen, text] : undefined;
 }
 
 /** Everyone a user picker can offer: you, those in rules, those chosen. */
@@ -370,3 +430,12 @@ export function assistantActionFor(
       : {}),
   };
 }
+
+// ── Proposals ──────────────────────────────────────────────────────────
+
+/**
+ * A proposed rule is the saved one: the same rule but for `enabled`, the
+ * switch the list owns. A change counts as made once this holds.
+ */
+export const sameRule = (a: Rule, b: Rule) =>
+  isEqual({ ...a, enabled: true }, { ...b, enabled: true });

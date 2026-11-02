@@ -13,7 +13,7 @@ import {
   type FloatingAnchor,
 } from '../primitives';
 import type { Topic } from '../../shared/data/topics';
-import type { FetchStepView } from '../view/fetchEverything';
+import type { FetchStepView } from '../view-models/fetchEverything';
 import styles from './OutboxPopoverPresenter.module.css';
 
 export interface OutboxRowView {

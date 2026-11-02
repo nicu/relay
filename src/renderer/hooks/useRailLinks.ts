@@ -3,7 +3,7 @@ import type { IssueWebLink } from '../../shared/data/models';
 import { linkUrl } from '../../shared/issue-rail';
 import { useMutation } from '../data/useMutation';
 import type { LinkView } from '../presenters/IssueRailPresenter';
-import { linkView } from '../view/issueRailShape';
+import { linkView } from '../view-models/issueRail';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 

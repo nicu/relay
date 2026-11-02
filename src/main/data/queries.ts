@@ -5,7 +5,7 @@ import type { Person } from '../../shared/data/models';
 import { openSprintDatesOf } from '../jira/sprints';
 import { statSync } from 'node:fs';
 import { epicProgress, epicReleases } from '../../shared/epic';
-import { eventLevel } from '../../shared/data/inbox';
+import { eventLevel, unreadCount } from '../../shared/data/inbox';
 import { isNoiseChange } from '../../shared/inbox-text';
 import type {
   Issue,
@@ -144,12 +144,7 @@ export function createQueries(deps: {
     const transitions = waiting
       ? null
       : deps.issueDetails.transitions(issue.key);
-    const choices =
-      transitions ??
-      deps.statuses
-        .all()
-        .filter((project) => project.projectKey === issue.projectKey)
-        .flatMap((project) => project.statuses);
+    const choices = transitions ?? deps.statuses.ofProject(issue.projectKey);
     return choices.filter((status) => status.id !== issue.status.id);
   };
   // An issue's worklogs (everyone's), with the markers of the user's waiting ones.
@@ -255,17 +250,11 @@ export function createQueries(deps: {
   // `related` shows each linked issue as the app holds it now.
   const linkedTopics = (shown: IssueFields | null | undefined) =>
     shown?.related.map((item) => topics.issue(item.key));
-  const activityOf = (key: string) => {
-    const levels = deps.rules.levels();
-    const since = Date.now() - deps.keepFor();
-    return deps.inboxEvents
-      .events()
-      .filter(
-        (event) =>
-          event.issueKey === key && event.at >= since && !isNoiseChange(event),
-      )
-      .map((event) => ({ ...event, ...eventLevel(levels.get(event.id)) }));
-  };
+  const activityOf = (key: string) =>
+    deps.inboxEvents
+      .issueEvents(key, Date.now() - deps.keepFor())
+      .filter(({ event }) => !isNoiseChange(event))
+      .map(({ event, decided }) => ({ ...event, ...eventLevel(decided) }));
   // The issue page's links: added in the app, attached in Jira, and found in
   // the description and comments (not Jira's own pages or files).
   const linksOf = (key: string, description: string | null) => {
@@ -312,7 +301,13 @@ export function createQueries(deps: {
     inbox: (params) => {
       const { ruleNames, items, snoozed, clearedToday } = deps.inbox();
       return {
-        data: { ruleNames, items, snoozed, clearedToday },
+        data: {
+          ruleNames,
+          items,
+          unread: unreadCount(items),
+          snoozed,
+          clearedToday,
+        },
         syncedAt: syncState.get(QUERY_TOPICS.inbox(params)).lastSyncedAt,
       };
     },
@@ -425,7 +420,6 @@ export function createQueries(deps: {
     },
     settingsInfo: (params) => {
       const { about } = deps;
-      const keys = new Set(issues.list('involved').map((issue) => issue.key));
       const rules = deps.rules.list();
       const test = deps.rulesService.testInUse();
       return {
@@ -436,7 +430,7 @@ export function createQueries(deps: {
           attachmentCache: deps.attachmentCache(),
           clearSizes: deps.clearSizes(),
           lastSync: synced(topics.inbox()),
-          issueCount: keys.size,
+          issueCount: issues.count('involved'),
           ruleCount: rules.length,
           rulesOn: rules.filter((rule) => rule.enabled).length,
           fields: deps.customFields(),

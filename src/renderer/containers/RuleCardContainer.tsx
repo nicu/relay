@@ -6,7 +6,7 @@ import { useRules } from '../data/useRules';
 import { runCommand } from '../hooks/useCommands';
 import { RuleCardPresenter } from '../presenters/RuleCardPresenter';
 import { SaveImpactPresenter } from '../presenters/SaveImpactPresenter';
-import { ruleCardView } from '../view/ruleCardShape';
+import { ruleCardView } from '../view-models/ruleCard';
 
 /**
  * The rule card on an answer (docs/assistant.md › Rule tools): the rule

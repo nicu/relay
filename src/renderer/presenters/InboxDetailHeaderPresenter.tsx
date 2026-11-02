@@ -12,7 +12,7 @@ import {
   type IconName,
   type IssueLinkActions,
 } from '../primitives';
-import type { IssueTypeView } from '../view/issueShape';
+import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './InboxDetailHeaderPresenter.module.css';
 
 /** The item's actions; shortcuts are labels for the tooltips. */

@@ -5,7 +5,7 @@ import type { IssueComposer } from '../hooks/useIssueComposer';
 import { usePlatform } from '../hooks/usePlatform';
 import { IssueComposerPresenter } from '../presenters/IssueComposerPresenter';
 import { RichTextEditor } from '../primitives';
-import { richImageOf } from '../view/richImages';
+import { richImageOf } from '../view-models/richImages';
 
 /** The comment box under an issue's thread; `useIssueComposer` holds its state. */
 export function IssueComposerContainer({

@@ -36,3 +36,177 @@ describe('issues on a real schema', () => {
     expect(issues.row('NW-1')).toBeNull();
   });
 });
+
+describe('reading several lists', () => {
+  const seeded = () => {
+    const issues = createIssueRepository(testDatabase());
+    issues.replaceList('involved', [
+      row('NW-2', { epic_key: 'NW-9', epic_summary: 'Epic' }),
+      row('NW-1'),
+    ]);
+    issues.replaceList('mentioned', [row('NW-3', { project_key: 'AP' })]);
+    issues.replaceList('needs-me', [row('NW-1'), row('NW-4')]);
+    issues.replaceList('assigned', [
+      row('NW-5', { epic_key: 'NW-8', epic_summary: 'Other epic' }),
+      row('NW-6', { epic_key: 'NW-9', epic_summary: 'Epic' }),
+      row('NW-7'),
+    ]);
+    issues.replaceList('epics', [row('NW-9'), row('NW-10')]);
+    return issues;
+  };
+  const views = ['involved', 'mentioned', 'needs-me'] as const;
+
+  it('reads the issues of the lists each once, in list order', () => {
+    const issues = seeded();
+    expect(issues.listKeys([...views])).toEqual([
+      'NW-2',
+      'NW-1',
+      'NW-3',
+      'NW-4',
+    ]);
+    const rows = issues.listsWithRaw([...views]);
+    expect(rows.map((one) => one.issue.key)).toEqual([
+      'NW-2',
+      'NW-1',
+      'NW-3',
+      'NW-4',
+    ]);
+    expect(rows[0]).toEqual({
+      issue: issues.byKeys(['NW-2']).get('NW-2'),
+      raw: {},
+    });
+    expect(issues.listKeys(['drafts'])).toEqual([]);
+  });
+
+  it("reads the lists' projects", () => {
+    expect(
+      seeded()
+        .listProjects([...views])
+        .sort(),
+    ).toEqual(['AP', 'NW']);
+  });
+
+  it("reads the epics of a list's issues, then a list of epics", () => {
+    expect(seeded().epicKeys('assigned', 'epics')).toEqual([
+      'NW-8',
+      'NW-9',
+      'NW-10',
+    ]);
+  });
+
+  it('tells which issues are stored', () => {
+    const issues = seeded();
+    expect(issues.has('NW-1')).toBe(true);
+    expect(issues.has('NW-99')).toBe(false);
+    expect(issues.storedKeys(['NW-1', 'NW-99', 'NW-3'])).toEqual(
+      new Set(['NW-1', 'NW-3']),
+    );
+  });
+});
+
+describe("an issue's payload facts", () => {
+  const blocks = { name: 'Blocks', inward: 'is blocked by', outward: 'blocks' };
+  const linked = (key: string, category: string) => ({
+    key,
+    fields: { status: { statusCategory: { key: category } } },
+  });
+  const raw = JSON.stringify({
+    fields: {
+      priority: { name: 'High' },
+      reporter: {
+        accountId: 'acc-1',
+        displayName: 'Ana',
+        avatarUrls: { '48x48': 'https://a/48.png', '24x24': 'x' },
+      },
+      duedate: '2026-11-05T10:00:00',
+      issuelinks: [
+        { type: blocks, inwardIssue: linked('NW-10', 'indeterminate') },
+        { type: blocks, inwardIssue: linked('NW-11', 'done') },
+        { type: blocks, outwardIssue: linked('NW-12', 'new') },
+        { type: { name: 'Relates' }, outwardIssue: linked('NW-13', 'new') },
+      ],
+    },
+  });
+
+  it('reads priority, reporter, due date and links from the payload', () => {
+    const issues = createIssueRepository(testDatabase());
+    issues.replaceList('assigned', [
+      row('NW-1', { raw }),
+      row('NW-2', {
+        raw: JSON.stringify({
+          fields: {
+            priority: { name: 3 },
+            reporter: { accountId: 'acc-2' },
+            duedate: '',
+            issuelinks: 'none',
+          },
+        }),
+      }),
+    ]);
+    issues.replaceList('mentioned', [row('NW-3', { raw: 'not json' })]);
+    const [first, second] = issues.list('assigned');
+    const [third] = issues.list('mentioned');
+    expect(first).toMatchObject({
+      key: 'NW-1',
+      priority: 'High',
+      reporter: { id: 'acc-1', name: 'Ana', avatarUrl: 'https://a/48.png' },
+      dueDate: '2026-11-05',
+      links: 4,
+      blockedBy: ['NW-10'],
+      blocks: ['NW-12'],
+    });
+    expect(second.reporter).toEqual({ id: 'acc-2', name: 'acc-2' });
+    for (const fact of ['priority', 'dueDate', 'links', 'blockedBy', 'blocks'])
+      expect(second).not.toHaveProperty(fact);
+    expect(third).toEqual(
+      expect.not.objectContaining({ priority: expect.anything() }),
+    );
+    expect(third.reporter).toBeUndefined();
+
+    // Every read of an issue shows it the same.
+    expect(issues.byKeys(['NW-1']).get('NW-1')).toEqual(first);
+    expect(issues.withRaw('NW-1')).toMatchObject({
+      issue: first,
+      raw: JSON.parse(raw),
+    });
+    expect(issues.listWithRaw('assigned')[0]).toEqual({
+      issue: first,
+      raw: JSON.parse(raw),
+    });
+  });
+});
+
+describe("an issue's payload fields", () => {
+  it('finds the first of the fields the payload has, even empty', () => {
+    const issues = createIssueRepository(testDatabase());
+    issues.upsertRows([
+      row('NW-1', {
+        raw: JSON.stringify({ fields: { cf_2: null, cf_3: 5 } }),
+      }),
+    ]);
+    expect(issues.firstField('NW-1', ['cf_1', 'cf_3', 'cf_2'])).toBe('cf_3');
+    expect(issues.firstField('NW-1', ['cf_2', 'cf_3'])).toBe('cf_2');
+    expect(issues.firstField('NW-1', ['cf_1'])).toBeNull();
+    expect(issues.firstField('NW-9', ['cf_3'])).toBeNull();
+    expect(issues.firstField('NW-1', [])).toBeNull();
+  });
+});
+
+describe("a list's entries and size", () => {
+  it('reads the entries of the keys asked, and counts the list', () => {
+    const issues = createIssueRepository(testDatabase());
+    issues.replaceList('involved', [row('NW-1'), row('NW-2'), row('NW-3')]);
+    issues.replaceList('assigned', [row('NW-4')]);
+    expect(
+      issues
+        .entries('involved', ['NW-3', 'NW-1', 'NW-4'])
+        .sort((a, b) => a.position - b.position),
+    ).toEqual([
+      { key: 'NW-1', position: 0, at: null },
+      { key: 'NW-3', position: 2, at: null },
+    ]);
+    expect(issues.entries('involved')).toHaveLength(3);
+    expect(issues.count('involved')).toBe(3);
+    expect(issues.count('drafts')).toBe(0);
+  });
+});

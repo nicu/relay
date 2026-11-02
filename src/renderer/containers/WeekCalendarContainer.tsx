@@ -6,6 +6,7 @@ import {
   HOUR_MS,
   parseIsoDate,
   placeDay,
+  type CalendarDay,
   type Placed,
 } from '../../shared/calendar';
 import {
@@ -25,14 +26,10 @@ import {
 } from '../layouts/WeekCalendarLayout';
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
-import { issueTypeView } from '../view/issueShape';
-import { syncMarkView } from '../view/syncStatus';
+import { issueTypeView } from '../view-models/issueRow';
+import { syncMarkView } from '../view-models/syncStatus';
 
-export interface CalendarDay {
-  date: string;
-  label: string;
-  today: boolean;
-}
+export type { CalendarDay };
 
 /** What the grid places: logged time, and timesheet drafts beside it. */
 type Entry = Worklog | WorklogDraft;

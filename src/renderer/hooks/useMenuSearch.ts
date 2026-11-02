@@ -7,7 +7,7 @@ import {
   type MenuItem,
   type MenuLevel,
   type MenuRow,
-} from '../view/menuRows';
+} from '../view-models/menuRows';
 import type { MenuEntry } from './useContextMenu';
 
 /** A menu's `find` runs once typing pauses this long. */

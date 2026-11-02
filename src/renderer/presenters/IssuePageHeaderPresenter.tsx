@@ -13,7 +13,7 @@ import {
   type IssueLinkActions,
   ToolButton,
 } from '../primitives';
-import { pinTool } from '../view/issuePanelShape';
+import { pinTool } from '../view-models/issuePanel';
 import {
   IssueViewControlsPresenter,
   type IssueViewControls,

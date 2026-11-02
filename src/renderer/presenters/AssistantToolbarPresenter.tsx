@@ -1,6 +1,6 @@
 import type { Ref } from 'react';
 import { Divider, Icon, Text, ToolButton } from '../primitives';
-import type { IssueTypeView } from '../view/issueShape';
+import type { IssueTypeView } from '../view-models/issueRow';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 import styles from './AssistantToolbarPresenter.module.css';
 

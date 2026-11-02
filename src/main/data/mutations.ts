@@ -46,7 +46,7 @@ export function createMutations(deps: {
     change: (state: ItemState, built: BuiltInbox) => void,
   ) => {
     const built = deps.current();
-    const states = deps.inbox.states();
+    const states = deps.inbox.states(ids);
     for (const id of ids) {
       if (!built.signatures.has(id)) continue;
       const state = states.get(id) ?? emptyState(id);
@@ -107,7 +107,7 @@ export function createMutations(deps: {
 
   // Undo: the rows as they were (or their absence), put back on revert.
   const snapshot = (ids: string[]): Revert => {
-    const states = deps.inbox.states();
+    const states = deps.inbox.states(ids);
     const before = ids.map((id) => [id, states.get(id)] as const);
     return () => {
       for (const [id, state] of before) {

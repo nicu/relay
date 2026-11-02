@@ -25,7 +25,7 @@ export function registerWriteCommands(
   context: AppContext,
   write: Write,
   queries: Queries,
-  rules: Pick<RulesRepository, 'asks' | 'resolveAsk' | 'reopenAsk'>,
+  rules: Pick<RulesRepository, 'ask' | 'resolveAsk' | 'reopenAsk'>,
   changed: (topics: Topic[]) => void,
   outbox: Pick<Outbox, 'discard' | 'newIssueAt'>,
 ) {
@@ -170,10 +170,9 @@ export function registerWriteCommands(
 
   // A rule's Jira action, once the user agrees: the same verbs anyone runs.
   commands.handle('inbox.approveAsk', async ({ id }, origin) => {
-    const ask = rules
-      .asks()
-      .find((one) => one.id === id && one.resolvedAt === null);
-    if (!ask) throw new Error('That is no longer waiting.');
+    const ask = rules.ask(id);
+    if (!ask || ask.resolvedAt !== null)
+      throw new Error('That is no longer waiting.');
     return performRuleAction(ask.action, ask.issueKey, id, origin);
   });
 

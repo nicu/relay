@@ -2,6 +2,7 @@
 // panel is like, and where a new window opens. Page ids are `needs-me`,
 // `my-work`, `issue:ONE-12`, `epic:ONE-5`, `project:PAY`…
 
+import type { InboxItem } from './data/inbox';
 import type { Issue } from './data/models';
 import { issueKeyProject } from './issue-key';
 import { isNewIssueKey } from './new-issue';
@@ -135,3 +136,49 @@ export const projectEmpty = (followed: boolean) =>
         detail:
           'Follow this project (its sidebar row’s menu) to see its issues nobody has.',
       };
+
+/**
+ * What a side panel's Assistant is about: what the page has selected. An
+ * issue (its page, My work's row, an epic's selected issue), an epic (its
+ * page with nothing selected), an Inbox item (its issue) or a rule (the
+ * Rules page's open rule; `key` is `ruleScope`'s, never an issue key).
+ * Switching the selection switches the chat.
+ */
+export type AssistantScope =
+  | { kind: 'issue'; key: string }
+  | { kind: 'epic'; key: string }
+  | { kind: 'inboxItem'; key: string; itemId: string }
+  | { kind: 'rule'; key: string; ruleId: string };
+
+/** What the page has selected. */
+export interface PageSelection {
+  /** The issue a list's panel shows, on this page. */
+  listIssue: string | null;
+  /** The issue selected on an epic's page. */
+  epicIssue: string | null;
+  /** Inbox's open item, on Inbox. */
+  inboxItem?: InboxItem;
+}
+
+/** What the side panel's Assistant is about: the page's selection. */
+export function pageScope(
+  page: PageView,
+  { listIssue, epicIssue, inboxItem }: PageSelection,
+): AssistantScope | null {
+  if (page.pageIssue) {
+    if (!page.epicPage) return { kind: 'issue', key: page.pageIssue };
+    return epicIssue
+      ? { kind: 'issue', key: epicIssue }
+      : { kind: 'epic', key: page.pageIssue };
+  }
+  if (inboxItem?.issue) {
+    return {
+      kind: 'inboxItem',
+      key: inboxItem.issue.key,
+      itemId: inboxItem.id,
+    };
+  }
+  return page.issuesPage && listIssue
+    ? { kind: 'issue', key: listIssue }
+    : null;
+}

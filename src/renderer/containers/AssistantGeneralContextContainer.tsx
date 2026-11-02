@@ -1,4 +1,7 @@
-import type { ConversationDetail } from '../../shared/conversations';
+import {
+  type ConversationDetail,
+  scopeLabel,
+} from '../../shared/conversations';
 import { runCommand } from '../hooks/useCommands';
 import { useGeneralChatContext } from '../hooks/useGeneralChatContext';
 import { useIssueRowMenu } from '../hooks/useIssueRowMenu';
@@ -13,7 +16,6 @@ import {
   RelatedRowPresenter,
   type RelatedView,
 } from '../presenters/IssueRailPresenter';
-import { scopeLabel } from '../view/assistantShape';
 import { RailListContainer } from './RailListContainer';
 
 /**

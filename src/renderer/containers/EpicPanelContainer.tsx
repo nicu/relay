@@ -3,7 +3,7 @@ import { useEpicPage } from '../data/useEpicPage';
 import type { AssistantScope } from '../hooks/useAssistantSide';
 import { epicCursorView, useIssueCursor } from '../hooks/useIssueCursor';
 import { StatusIcon, Swatch } from '../primitives';
-import { pagePanes, type PagePane } from '../view/pageShape';
+import { pagePanes, type PagePane } from '../view-models/windowPage';
 import { EpicRailContainer } from './IssueRailContainer';
 import { PagePanelContainer } from './PagePanelContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';

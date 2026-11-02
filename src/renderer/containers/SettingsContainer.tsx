@@ -33,10 +33,9 @@ import {
   noSettingsFound,
   searchPage,
   sectionPage,
-  sectionShown,
   settingsNav,
   type SettingsBarePage,
-} from '../view/settingsShape';
+} from '../view-models/settingsPage';
 import { LicensesContainer } from './LicensesContainer';
 import { SearchOperatorsContainer } from './SearchOperatorsContainer';
 import {
@@ -98,9 +97,7 @@ export function SettingsContainer({
     onClose,
   });
 
-  const results = searchSettings(query).filter((r) =>
-    sectionShown(r.section.id, assistant),
-  );
+  const results = searchSettings(query, assistant);
   const page = searching
     ? searchPage(results, query)
     : sectionPage(section, assistant);

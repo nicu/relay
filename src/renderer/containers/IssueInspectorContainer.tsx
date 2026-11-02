@@ -8,7 +8,7 @@ import { useIssueTools } from '../hooks/useIssueTools';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { InboxDetailHeaderPresenter } from '../presenters/InboxDetailHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import { issueTypeView } from '../view/issueShape';
+import { issueTypeView } from '../view-models/issueRow';
 import { IssuePanelContainer } from './IssuePanelContainer';
 
 /**

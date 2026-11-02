@@ -12,6 +12,7 @@ import {
 import type { AppContext } from '../core/context';
 import type { CommandContext } from '../core/commands';
 import type { RecordUndo } from '../data/mutations';
+import { isEqual } from '../../shared/equal';
 
 export function registerFilters(context: AppContext, record: RecordUndo) {
   const { commands, stores, settings } = context;
@@ -40,7 +41,7 @@ export function registerFilters(context: AppContext, record: RecordUndo) {
     words: { label: string; done: string },
   ) => {
     const before = state[view] ?? {};
-    if (JSON.stringify(before) === JSON.stringify(next)) return;
+    if (isEqual(before, next)) return;
     if (!origin.window) {
       save(view, next);
       return;

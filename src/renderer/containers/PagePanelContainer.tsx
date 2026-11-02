@@ -4,7 +4,7 @@ import { useIssueTools } from '../hooks/useIssueTools';
 import { useSwitchedPane } from '../hooks/useSwitchedPane';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { SwitchedPanelHeaderPresenter } from '../presenters/SwitchedPanelHeaderPresenter';
-import { pagePanes, type PagePane } from '../view/pageShape';
+import { pagePanes, type PagePane } from '../view-models/windowPage';
 import {
   IssueInspectorContainer,
   type InspectorFocus,

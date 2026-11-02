@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { Worklog, WorklogDraft } from '../../shared/data/models';
-import { worklogPalette } from '../view/weekShape';
+import { issuesPaletteSelection } from '../../shared/palette';
 import { useIssueCursor, WEEK_CURSOR_VIEW } from './useIssueCursor';
 import { usePaletteContext } from './usePaletteContext';
 import { useSelectedDraft } from './useSelectedDraft';
@@ -24,7 +24,18 @@ export function useWeekSelection(all: Worklog[], drafts: WorklogDraft[]) {
   }, [selectedDraft, setSelectedDraft]);
   useEffect(() => () => setSelectedDraft(null), [setSelectedDraft]);
 
-  usePaletteContext(worklogPalette(all.filter((w) => selection.has(w.id))));
+  // The palette offers issue commands for the selected worklogs' issues.
+  usePaletteContext(
+    issuesPaletteSelection(
+      all
+        .filter((w) => selection.has(w.id))
+        .map((w) => ({
+          key: w.issueKey,
+          type: w.issueType,
+          title: w.issueSummary,
+        })),
+    ),
+  );
 
   const setSelection = (next: ReadonlySet<string>) => {
     setSelectionState(next);

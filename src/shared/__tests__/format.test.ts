@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { MockDayOff } from '../../test/mocks/src/shared/calendar.mock';
 import { parseIsoDate } from '../calendar';
 import {
+  commonFolder,
+  counted,
   formatBytes,
   formatDay,
   formatDayOff,
+  formatSeconds,
+  formatShortDay,
   formatStorageSize,
+  listed,
+  sentenceCase,
 } from '../format';
 
 const GB = 1024 * 1024 * 1024;
@@ -34,6 +40,97 @@ describe('formatDayOff', () => {
     const off = MockDayOff({ start: '2025-12-22', end: '2026-01-02' });
     expect(formatDayOff(off)).toBe(
       `${day('2025-12-22')} – ${day('2026-01-02')}`,
+    );
+  });
+});
+
+describe('listed', () => {
+  it('lists words as a sentence does', () => {
+    expect(listed([])).toBe('');
+    expect(listed(['a'])).toBe('a');
+    expect(listed(['a', 'b'])).toBe('a and b');
+    expect(listed(['a', 'b', 'c'])).toBe('a, b and c');
+  });
+});
+
+describe('commonFolder', () => {
+  it('finds the folder files share, if any', () => {
+    expect(commonFolder(['web/checkout/a.ts', 'web/checkout/b/c.ts'])).toBe(
+      'web/checkout',
+    );
+    expect(commonFolder(['web/a.ts', 'api/b.ts'])).toBeNull();
+    expect(commonFolder(['a.ts'])).toBeNull();
+    expect(commonFolder([])).toBeNull();
+  });
+});
+
+describe('formatSeconds', () => {
+  it('keeps a tenth under ten seconds', () => {
+    expect(formatSeconds(300)).toBe('0.3s');
+    expect(formatSeconds(12_000)).toBe('12s');
+    expect(formatSeconds(65_000)).toBe('1m 05s');
+  });
+});
+
+describe('counted', () => {
+  it('reads one, many and grouped thousands', () => {
+    expect(counted(1, 'commit')).toBe('1 commit');
+    expect(counted(0, 'commit')).toBe('0 commits');
+    expect(counted(1234, 'commit')).toBe(`${(1234).toLocaleString()} commits`);
+    expect(counted(2, 'match', 'matches')).toBe('2 matches');
+  });
+});
+
+describe('sentenceCase', () => {
+  it('starts upper case, and leaves empty text empty', () => {
+    expect(sentenceCase('status → Done')).toBe('Status → Done');
+    expect(sentenceCase('')).toBe('');
+  });
+});
+
+describe('formatShortDay', () => {
+  const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+  const month = new Intl.DateTimeFormat(undefined, { month: 'short' });
+  const JUNE_25 = new Date(2026, 5, 25, 10);
+  const JUNE_2 = new Date(2026, 5, 2, 10);
+  const MAY_30 = new Date(2026, 4, 30, 10);
+  const DEC_30_LAST_YEAR = new Date(2025, 11, 30, 10);
+  const near = JUNE_25.getTime();
+
+  it('says the weekday and the date', () => {
+    expect(formatShortDay(JUNE_25.getTime())).toBe(
+      `${weekday.format(JUNE_25)} 25`,
+    );
+  });
+
+  it('adds the month when asked', () => {
+    expect(formatShortDay(JUNE_25, { month: true })).toBe(
+      `${weekday.format(JUNE_25)} 25 ${month.format(JUNE_25)}`,
+    );
+  });
+
+  it('leaves the month out when it is the near day’s', () => {
+    expect(formatShortDay(JUNE_2.getTime(), { near })).toBe(
+      `${weekday.format(JUNE_2)} 2`,
+    );
+  });
+
+  it('adds the month when it isn’t the near day’s', () => {
+    expect(formatShortDay(MAY_30.getTime(), { near })).toBe(
+      `${weekday.format(MAY_30)} 30 ${month.format(MAY_30)}`,
+    );
+  });
+
+  it('adds the month and year when the year isn’t the near day’s', () => {
+    expect(formatShortDay(DEC_30_LAST_YEAR.getTime(), { near })).toBe(
+      `${weekday.format(DEC_30_LAST_YEAR)} 30 ${month.format(DEC_30_LAST_YEAR)} 2025`,
+    );
+  });
+
+  it('adds the month and year for the same month of another year', () => {
+    const lastJune = new Date(2025, 5, 25, 10);
+    expect(formatShortDay(lastJune.getTime(), { near })).toBe(
+      `${weekday.format(lastJune)} 25 ${month.format(lastJune)} 2025`,
     );
   });
 });

@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { Chip, FragPart, FragRow, InlineInput, Text } from '../primitives';
-import type { WhenDayView } from '../view/ruleFormShape';
+import type { WhenDayView } from '../view-models/ruleForm';
 import styles from './RuleWhenPresenter.module.css';
 
 /**

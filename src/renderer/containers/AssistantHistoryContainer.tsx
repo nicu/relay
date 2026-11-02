@@ -18,12 +18,12 @@ import { ConversationRowPresenter } from '../presenters/ConversationRowPresenter
 import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { Loader } from '../primitives';
+import type { HistoryNode } from '../../shared/conversations';
 import {
   historyEmpty,
   historyNodeLabel,
   historyRow,
-  type HistoryNode,
-} from '../view/assistantPageShape';
+} from '../view-models/assistantHistory';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
 
 /**

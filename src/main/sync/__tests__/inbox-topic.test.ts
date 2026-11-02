@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { topics } from '../../../shared/data/topics';
 import { DEFAULT_PREFERENCES } from '../../../shared/settings';
 import { badgeCount, createInboxData } from '../../data/inbox-data';
+import { testDatabase } from '../../../test/db';
+import { createInboxRepository } from '../../db/inbox';
+import { createIssueRepository, type IssueRow } from '../../db/issues';
 import { keepMentioned } from '../topics/inbox';
 import { issueDto, issueHarness, type IssueDto } from './issue-data-harness';
 
@@ -12,6 +15,21 @@ vi.mock('electron', () => {
 });
 
 const inboxTopic = topics.inbox();
+
+const issueRow = (key: string) =>
+  ({
+    key,
+    id: key.replace(/\D/g, ''),
+    project_key: 'NW',
+    summary: key,
+    status_id: '1',
+    status_name: 'To Do',
+    status_category: 'new',
+    issue_type: 'Task',
+    updated_at: 1,
+    created_at: 1,
+    raw: '{}',
+  }) as IssueRow;
 
 function setup() {
   const harness = issueHarness();
@@ -147,34 +165,31 @@ describe('badgeCount', () => {
 
 describe('keepMentioned', () => {
   const mention = (issueKey: string, at: number, self = false) => ({
-    type: 'mention',
+    id: `${issueKey}:${at}`,
+    type: 'mention' as const,
     issueKey,
     at,
-    self,
+    ...(self ? { self } : {}),
   });
 
   it('holds stored issues mentioned by someone else in the window', () => {
-    const keep = vi.fn();
-    keepMentioned(
-      {
-        events: () =>
-          [
-            mention('NW-1', 200),
-            mention('NW-2', 50),
-            mention('NW-3', 200, true),
-            mention('NW-4', 300),
-            { ...mention('NW-5', 200), type: 'comment' },
-          ] as never,
-      },
-      {
-        byKeys: (keys: string[]) =>
-          new Map(
-            keys.filter((key) => key !== 'NW-4').map((key) => [key, {}]),
-          ) as never,
-        keep,
-      },
-      100,
+    const db = testDatabase();
+    const inboxEvents = createInboxRepository(db);
+    const issues = createIssueRepository(db);
+    issues.upsertRows(
+      ['NW-1', 'NW-2', 'NW-3', 'NW-5', 'NW-6'].map((key) => issueRow(key)),
     );
-    expect(keep).toHaveBeenCalledWith('mentioned', ['NW-1']);
+    inboxEvents.upsertEvents([
+      mention('NW-1', 200),
+      mention('NW-2', 50),
+      mention('NW-3', 200, true),
+      mention('NW-4', 300),
+      { ...mention('NW-5', 200), type: 'comment' },
+      mention('NW-6', 150),
+      mention('NW-6', 120),
+    ]);
+    const keep = vi.fn();
+    keepMentioned(inboxEvents, { keep }, 100);
+    expect(keep).toHaveBeenCalledWith('mentioned', ['NW-1', 'NW-6']);
   });
 });

@@ -1,3 +1,4 @@
+import type { InboxItem } from '../../../shared/data/inbox';
 import { testDatabase } from '../../../test/db';
 import { createIssueMutations } from '../../data/issue-mutations';
 import { createMcpMutations } from '../../data/mcp-mutations';
@@ -61,6 +62,8 @@ interface Options {
   richFields?: { id: string; name: string }[];
   allowJql?: boolean;
   online?: boolean;
+  /** Inbox's items, as main built them. */
+  inboxItems?: InboxItem[];
 }
 
 /**
@@ -116,7 +119,7 @@ export function toolHarness(options: Options = {}) {
       syncState: createSyncStateRepository(db),
       inbox: () =>
         ({
-          items: [],
+          items: options.inboxItems ?? [],
           snoozed: [],
           clearedToday: [],
           ruleNames: {},

@@ -9,7 +9,7 @@ import {
   type IssueLinkActions,
   type TestId,
 } from '../primitives';
-import type { IssueTypeView } from '../view/issueShape';
+import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './IssueKeyPresenter.module.css';
 
 /** What a key in text knows of its issue, when Relay holds it. */

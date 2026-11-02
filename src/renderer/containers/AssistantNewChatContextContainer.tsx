@@ -17,8 +17,8 @@ import {
   newChatContextScope,
   RECENT_MAX,
   relatedOf,
-} from '../view/assistantContextShape';
-import { pickedAbout } from '../view/composerShape';
+} from '../view-models/assistantContext';
+import { pickedAbout } from '../view-models/composer';
 import { RailListContainer } from './RailListContainer';
 
 /** A new chat's context: the recently open issues to scope it to. */

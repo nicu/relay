@@ -1,7 +1,7 @@
 import { neighbourOf } from '../../shared/conversation-place';
 import type { ConversationSummary } from '../../shared/conversations';
 import { useMutation } from '../data/useMutation';
-import { chatsHeading, historyEntries } from '../view/assistantSidebarShape';
+import { chatsHeading, historyEntries } from '../view-models/assistantSidebar';
 import { showInSidebar, showNewChat, showSide } from './useAssistantSide';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton, type MenuEntry } from './useContextMenu';

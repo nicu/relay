@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
 import {
+  type ConversationPlace,
+  conversationStarted,
   startDetail,
   startTitle,
-  type ConversationPlace,
 } from '../../shared/conversation-place';
 import { useStore } from '../hooks/useStore';
 import {
   ConversationStartPresenter,
   type StarterView,
 } from '../presenters/ConversationStartPresenter';
-import { conversationStarted } from '../view/conversationShape';
 import { ConversationThreadContainer } from './ConversationThreadContainer';
 
 /**

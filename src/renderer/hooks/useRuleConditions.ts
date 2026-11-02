@@ -26,8 +26,12 @@ import { useRuleStatusChoices } from './useRuleStatusChoices';
 import {
   conditionValueView,
   conditionWarnings,
-} from '../view/ruleConditionShape';
-import { fieldEntries, groupEntries, opEntries } from '../view/ruleMenus';
+} from '../view-models/ruleCondition';
+import {
+  fieldEntries,
+  groupEntries,
+  opEntries,
+} from '../view-models/ruleMenus';
 
 /** How the rule form changes its draft. */
 export interface RuleEdit {

@@ -18,14 +18,14 @@ import {
   type ProjectNavItem,
   type SidebarRow,
 } from '../presenters/SidebarRowPresenter';
-import { toSidebarIssue } from '../view/issueShape';
+import { toSidebarIssue } from '../view-models/issueRow';
 import {
   arrowsFold,
   isPageRow,
   sidebarRowKey,
   sidebarRowView,
   sidebarTree,
-} from '../view/sidebarShape';
+} from '../view-models/sidebar';
 import { VirtualTreeContainer } from './VirtualTreeContainer';
 
 interface SidebarContainerProps {

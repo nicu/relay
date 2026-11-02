@@ -7,7 +7,7 @@ import {
   type ConversationPlace,
 } from '../../shared/conversation-place';
 import type { MenuPoint } from '../primitives';
-import { sendToEntries } from '../view/composerShape';
+import { sendToEntries } from '../view-models/composer';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu } from './useContextMenu';
 import { newChatSubject, startNewChat } from './useNewChatScope';

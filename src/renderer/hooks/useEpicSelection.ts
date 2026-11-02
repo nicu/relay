@@ -1,5 +1,5 @@
 import type { Issue } from '../../shared/data/models';
-import { epicPaletteSelection } from '../view/epicShape';
+import { issuesPaletteSelection, paletteIssue } from '../../shared/palette';
 import { openIssues } from './openIssues';
 import { runCommand } from './useCommands';
 import { epicCursorView, useIssueCursor } from './useIssueCursor';
@@ -33,11 +33,14 @@ export function useEpicSelection(
       void runCommand('panel.showIssue', undefined);
     },
   });
+  // ⌘K's commands apply to the selected issues, else to the epic itself.
   usePaletteContext(
-    epicPaletteSelection(
-      { ...epic, key: issueKey },
-      children.filter((child) => selection.has(child.key)),
-    ),
+    issuesPaletteSelection(
+      children.filter((child) => selection.has(child.key)).map(paletteIssue),
+    ) ??
+      issuesPaletteSelection([paletteIssue({ ...epic, key: issueKey })], {
+        page: true,
+      }),
   );
   return {
     hints: listKeys.hints,

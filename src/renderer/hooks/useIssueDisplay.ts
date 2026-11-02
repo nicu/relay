@@ -19,6 +19,7 @@ import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton, type MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
 import { useStore } from './useStore';
+import { isEqual } from '../../shared/equal';
 
 /**
  * An issue view's options (store `issues.display`, per view): the View
@@ -183,8 +184,7 @@ export function useIssueDisplay(
       },
       {
         label: 'Set as Default',
-        enabled:
-          JSON.stringify(display) !== JSON.stringify(displayState.defaults),
+        enabled: !isEqual(display, displayState.defaults),
         run: async () => {
           if (shown.grouping) {
             await runCommand('issues.setDisplay', {

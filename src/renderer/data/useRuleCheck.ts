@@ -4,6 +4,7 @@ import type { RuleCheck } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
 import { topics, type Topic } from '../../shared/data/topics';
 import { runCommand } from '../hooks/useCommands';
+import { isEqual } from '../../shared/equal';
 
 /** How long edits rest before the check runs again. */
 const SETTLE_DELAY = 300;
@@ -73,8 +74,7 @@ function useRuleRead<P, T>(
   return {
     data: query.data,
     status: query.data ? 'ready' : query.isError ? 'error' : 'loading',
-    running:
-      query.isFetching || JSON.stringify(params) !== JSON.stringify(settled),
+    running: query.isFetching || !isEqual(params, settled),
     error,
   };
 }

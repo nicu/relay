@@ -25,12 +25,12 @@ import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
-import { fetchProgress } from '../view/fetchEverything';
+import { fetchProgress } from '../view-models/fetchEverything';
 import {
   draftsGroup,
   toViewItem,
   type IssueViewGroup,
-} from '../view/issueShape';
+} from '../view-models/issueRow';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { Loader } from '../primitives';
 

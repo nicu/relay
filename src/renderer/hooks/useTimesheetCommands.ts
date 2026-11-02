@@ -1,6 +1,6 @@
 import { isoDate, monthRange } from '../../shared/calendar';
 import { useMutation } from '../data/useMutation';
-import { cleanIpcError } from '../view/ipcError';
+import { cleanIpcError } from '../view-models/ipcError';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useWeekCursor } from './useWeekCursor';
 

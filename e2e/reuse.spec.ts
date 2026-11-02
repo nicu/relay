@@ -29,10 +29,16 @@ function expectSameLook(looks: Awaited<ReturnType<typeof look>>[]) {
 }
 
 /** The ids of a menu's rows, in order, however it was opened. */
-const menuRows = (page: Page) =>
-  page
-    .locator('[data-testid^="menu-item-"]:not([data-testid$="-label"])')
-    .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-testid')));
+/** The open menu's rows, once it shows. */
+async function menuRows(page: Page) {
+  const rows = page.locator(
+    '[data-testid^="menu-item-"]:not([data-testid$="-label"])',
+  );
+  await expect(rows.first()).toBeVisible();
+  return rows.evaluateAll((all) =>
+    all.map((row) => row.getAttribute('data-testid')),
+  );
+}
 
 test.describe('an issue', () => {
   test('its row is one component on My work, Triage, a project and an epic', async ({
@@ -305,9 +311,6 @@ test.describe('a menu', () => {
       .locator('[data-testid="worklog-block"][data-issue-key="NW-118"]')
       .first()
       .click({ button: 'right' });
-    await expect(
-      page.locator('[data-testid^="menu-item-"]').first(),
-    ).toBeVisible();
     expect(await menuRows(page)).toEqual(expect.arrayContaining(rows));
   });
 

@@ -41,24 +41,11 @@ interface InboxTopicDeps extends Pick<
  * by someone else within the keep window (docs/data-layer.md → Issue sets).
  */
 export function keepMentioned(
-  inbox: Pick<InboxRepository, 'events'>,
-  issues: Pick<IssueData['issues'], 'byKeys' | 'keep'>,
+  inbox: Pick<InboxRepository, 'mentionedKeys'>,
+  issues: Pick<IssueData['issues'], 'keep'>,
   after: number,
 ) {
-  const keys = [
-    ...new Set(
-      inbox
-        .events()
-        .filter((e) => e.type === 'mention' && !e.self && e.at >= after)
-        .sort((a, b) => b.at - a.at)
-        .map((e) => e.issueKey),
-    ),
-  ];
-  const stored = issues.byKeys(keys);
-  issues.keep(
-    'mentioned',
-    keys.filter((key) => stored.has(key)),
-  );
+  issues.keep('mentioned', inbox.mentionedKeys(after));
 }
 
 /**
@@ -110,7 +97,7 @@ export function registerInboxTopic({
     const involved = first
       ? null
       : await fetchInvolvedKeys(jira, prefs.keepDays);
-    const known = issues.byKeys(involved ?? []);
+    const known = issues.storedKeys(involved ?? []);
     const joined = (involved ?? []).filter((key) => !known.has(key));
     const joinedRows = (
       await Promise.all(
@@ -133,10 +120,7 @@ export function registerInboxTopic({
       // My work is involved too, whatever the timing of its own sync.
       if (involved) {
         issues.keep('involved', [
-          ...new Set([
-            ...involved,
-            ...issues.list('assigned').map((issue) => issue.key),
-          ]),
+          ...new Set([...involved, ...issues.listKeys(['assigned'])]),
         ]);
       }
     }

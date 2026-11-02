@@ -15,6 +15,7 @@ import {
   type ConversationsRepository,
 } from '../db/conversations';
 import type { Database } from '../db/database';
+import { createRulesRepository } from '../db/rules';
 import type { Queries } from './queries';
 
 export type ConversationQueries = Pick<
@@ -43,20 +44,7 @@ export function listConversations(
   filter: ConversationFilter = {},
   ruleNames: ReadonlyMap<string, string> = new Map(),
 ): ConversationSummary[] {
-  let list = repo.all();
-  if (filter.kind === 'issue') list = list.filter((c) => c.issueKey);
-  if (filter.kind === 'general') list = list.filter((c) => !c.issueKey);
-  if (filter.kind === 'scheduled') {
-    list = list.filter((c) => c.origin.kind !== 'app');
-  }
-  if (filter.issueKey) {
-    list = list.filter((c) => c.issueKey === filter.issueKey);
-  }
-  if (filter.ruleId) {
-    list = list.filter(
-      (c) => c.scope?.kind === 'rule' && c.scope.id === filter.ruleId,
-    );
-  }
+  let list = repo.filtered(filter);
   const issues = repo.issueSummaries(
     list.flatMap((c) => {
       const key = aboutKey(c);
@@ -68,7 +56,10 @@ export function listConversations(
     c.scope?.kind === 'rule' ? ruleNames.get(c.scope.id) : undefined;
   const text = filter.text?.trim().toLowerCase();
   if (text) {
-    const inMessages = repo.matchingMessages(text);
+    const inMessages = repo.matchingMessages(
+      text,
+      list.map((c) => c.id),
+    );
     list = list.filter((c) => {
       const key = aboutKey(c);
       return (
@@ -80,9 +71,10 @@ export function listConversations(
       );
     });
   }
-  const last = repo.lastMessages();
-  const handoffs = repo.lastHandoffs();
-  const drafts = repo.withWaitingDrafts();
+  const ids = list.map((c) => c.id);
+  const last = repo.lastMessages(ids);
+  const handoffs = repo.lastHandoffs(ids);
+  const drafts = repo.withWaitingDrafts(ids);
   return list.map((conversation) => {
     const newest = last.get(conversation.id);
     const handoff = handoffs.get(conversation.id);
@@ -125,24 +117,16 @@ export function conversationDetail(
 
 export function createConversationQueries(deps: {
   db: Database;
-  /**
-   * For the list's issue summaries and search (read from the issues table
-   * instead), and rule chats' rule names.
-   */
-  queries: () => Pick<Queries, 'issueDetails' | 'rules'>;
 }): ConversationQueries {
   const repo = createConversationsRepository(deps.db);
+  // Rule chats' rule names (the rules alone, not their runs).
+  const rules = createRulesRepository(deps.db);
   return {
     conversations: ({ filter }) => ({
       data: listConversations(
         repo,
         filter,
-        new Map(
-          deps
-            .queries()
-            .rules({})
-            .data.rules.map(({ rule }) => [rule.id, rule.name]),
-        ),
+        new Map(rules.list().map((rule) => [rule.id, rule.name])),
       ),
       syncedAt: null,
     }),

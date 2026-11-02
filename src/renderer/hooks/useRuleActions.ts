@@ -10,7 +10,7 @@ import { assistantReady } from './useCommands';
 import { menuAnchor, useContextMenu } from './useContextMenu';
 import { useDragReorder } from './useDragReorder';
 import type { RuleEdit } from './useRuleConditions';
-import { actionEntries } from '../view/ruleMenus';
+import { actionEntries } from '../view-models/ruleMenus';
 
 /** A rule's Then: its action menu, edits, and dragging rows to reorder. */
 export function useRuleActions({ latest, edit }: RuleEdit) {

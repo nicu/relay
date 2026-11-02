@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { inboxOrder } from '../../shared/inbox-selection';
 import { useInbox } from '../data/useInbox';
 import type { InboxFilter } from '../presenters/InboxHeaderPresenter';
-import { inboxOrder, inboxTree } from '../view/inboxPageShape';
-import { groupItems } from '../view/inboxShape';
+import { inboxTree } from '../view-models/inboxTree';
+import { groupItems } from '../view-models/inboxItem';
 import { usePersistentState } from './usePersistentState';
 import { useStore } from './useStore';
 

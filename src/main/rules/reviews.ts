@@ -102,8 +102,7 @@ export function createReviews(deps: ReviewDeps) {
 
   /** Asks clear themselves once the issue shows the change was made. */
   const resolveAsks = ({ all: events, facts }: Snapshot) => {
-    for (const ask of repo.asks()) {
-      if (ask.resolvedAt !== null) continue;
+    for (const ask of repo.openAsks()) {
       const issue = facts.get(ask.issueKey);
       if (issue && askDone(ask, issue, events)) repo.resolveAsk(ask.id, now());
     }
@@ -151,9 +150,7 @@ export function createReviews(deps: ReviewDeps) {
     if (turn.origin.kind === 'app') return false;
     if (turn.state !== 'done' && turn.state !== 'failed') return false;
     const { ruleId } = turn.origin;
-    if (repo.asks().some((ask) => ask.id === `assistant:${turn.id}`)) {
-      return false;
-    }
+    if (repo.ask(`assistant:${turn.id}`)) return false;
     const rule = repo.list().find((r) => r.id === ruleId);
     const action = turnAction(rule, turn);
     const recipeName = turn.recipeName || action?.recipeName || 'Draft';

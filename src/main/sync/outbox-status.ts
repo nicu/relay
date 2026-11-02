@@ -2,14 +2,15 @@
 // rows. Pure: it reads ops and decides nothing about them.
 
 import type { Issue } from '../../shared/data/models';
-import type { OutboxEntry, SyncMarkers } from '../../shared/data/outbox';
+import {
+  isRefused,
+  type OutboxEntry,
+  type SyncMarkers,
+} from '../../shared/data/outbox';
 import type { OutboxOp } from '../db/outbox';
 import type { OpTable } from './ops/types';
 
 const REFUSED = 'Jira refused this change.';
-
-const isRefused = (op: OutboxOp) =>
-  op.state === 'failed' || op.state === 'conflict';
 
 /** The words a change carries that a discard would lose. */
 function copyTextOf(op: OutboxOp): string | undefined {

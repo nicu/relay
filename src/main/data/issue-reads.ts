@@ -222,7 +222,7 @@ export function createIssueReads(deps: IssueReadsDeps) {
     newDraftKey() {
       const highest = Math.max(
         0,
-        ...issues.list('drafts').map((issue) => draftNumber(issue.key)),
+        ...issues.listKeys(['drafts']).map(draftNumber),
       );
       const next = Math.max(settings.get('drafts.next') ?? 1, highest + 1);
       settings.set('drafts.next', next + 1);

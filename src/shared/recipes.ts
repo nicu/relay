@@ -3,6 +3,9 @@
 // repositories. Shared by main (storage, runs, import/export) and the
 // renderer (the Recipes page, recipe buttons, the rule editor's picker).
 
+import { listed } from './format';
+import { plainMarkdown } from './markdown';
+import type { AssistantScope } from './pages';
 import {
   isRichFieldId,
   type RichFieldId,
@@ -156,6 +159,34 @@ export function targetLabel(target: RecipeTarget): string {
       return target.fieldName;
     case 'note':
       return 'Note in the conversation';
+  }
+}
+
+/** The button that applies a draft: where it goes. */
+export function applyLabel(target: RecipeTarget): string {
+  switch (target.kind) {
+    case 'comment':
+      return 'Post as comment';
+    case 'description':
+      return 'Save as description';
+    case 'field':
+      return `Save to ${target.fieldName}`;
+    default:
+      return '';
+  }
+}
+
+/** What became of an applied draft. */
+export function appliedLabel(target: RecipeTarget): string {
+  switch (target.kind) {
+    case 'comment':
+      return 'Posted as a comment';
+    case 'description':
+      return 'Saved as the description';
+    case 'field':
+      return `Saved to ${target.fieldName}`;
+    default:
+      return '';
   }
 }
 
@@ -640,6 +671,33 @@ export const INBOX_PILL_LABELS: Readonly<
 > = {
   summary: { shipped: 'Summary', label: 'Summarise' },
 };
+
+/** The recipes a side panel offers, by what it's about. */
+export function recipesPlaceOf(scope: AssistantScope): QuickActionPlace {
+  if (scope.kind === 'inboxItem') return 'inbox';
+  return scope.kind === 'rule' ? 'general' : 'issue';
+}
+
+/** The new chat's recipe cards: what each one does, in a line. */
+const STARTER_DETAILS: Record<string, string> = {
+  'weekly-summary': 'What moved in my issues and epics, grouped by epic.',
+  'standup-notes': 'Yesterday, today, blockers, from activity and commits.',
+  'whats-blocked': 'Issues waiting on someone else, oldest first.',
+  'timesheet-gaps': 'Days under 6h with the issues you touched.',
+};
+
+/** A starter's line: its own, else its prompt's first sentence. */
+export function starterDetail(id: string, prompt: string): string {
+  const own = STARTER_DETAILS[id];
+  if (own) return own;
+  const flat = plainMarkdown(prompt);
+  const sentence = /^.*?[.!?](\s|$)/.exec(flat)?.[0].trim() ?? flat;
+  return sentence.length > 90 ? `${sentence.slice(0, 89)}…` : sentence;
+}
+
+/** Start clean's confirmation: "Test instructions, Release notes and …". */
+export const startCleanText = () =>
+  `${listed(DEFAULT_RECIPES.map((r) => r.name))} leave the list, edited or not. Your own recipes stay. Restore defaults brings them back.`;
 
 /** A quick action's pill label in `place`. */
 export function quickActionLabel(place: QuickActionPlace, recipe: Recipe) {

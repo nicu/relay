@@ -18,7 +18,7 @@ import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import { SettingsStatusPresenter } from '../presenters/SettingsStatusPresenter';
 import { Segmented, SettingsBlock } from '../primitives';
-import { modelTestLine, type SettingsRowOf } from '../view/settingsShape';
+import { modelTestLine, type SettingsRowOf } from '../view-models/settingsPage';
 import { SettingsAnswerTimesContainer } from './SettingsAnswerTimesContainer';
 import { SettingsQuickActionsContainer } from './SettingsQuickActionsContainer';
 import { SettingsSecretContainer } from './SettingsSecretContainer';

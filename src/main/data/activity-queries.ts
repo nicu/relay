@@ -163,27 +163,30 @@ export function createActivityQueries(deps: {
       }
 
       // Worklogs are kept by Monday week.
-      for (let week = startOfWeek(from); week < to; week = addDays(week, 7)) {
-        for (const worklog of deps.worklogs.week(week)) {
-          if (worklog.startedAt < start || worklog.startedAt >= end) continue;
-          signals.push({
-            id: `w:${worklog.id}`,
-            source: 'jira',
-            lane: 'jira',
-            at: worklog.startedAt,
-            kind: 'worklog',
-            issueKey: worklog.issueKey,
-            label: `worklog ${formatDuration(worklog.seconds)}`,
-            seconds: worklog.seconds,
-          });
-        }
+      for (const worklog of deps.worklogs.between(
+        startOfWeek(from),
+        to,
+        start,
+        end,
+      )) {
+        signals.push({
+          id: `w:${worklog.id}`,
+          source: 'jira',
+          lane: 'jira',
+          at: worklog.startedAt,
+          kind: 'worklog',
+          issueKey: worklog.issueKey,
+          label: `worklog ${formatDuration(worklog.seconds)}`,
+          seconds: worklog.seconds,
+        });
       }
 
-      const linked = new Set(repos.map((repo) => repo.id));
       const repoNames = new Map(repos.map((repo) => [repo.id, repo.name]));
-      const commits = deps.activity
-        .commits(start, end)
-        .filter((commit) => linked.has(commit.repoId));
+      const commits = deps.activity.commits(
+        start,
+        end,
+        repos.map((repo) => repo.id),
+      );
       const likely = likelyProjects(commits);
       for (const commit of commits) {
         // A key of a project the user can browse first; else one whose

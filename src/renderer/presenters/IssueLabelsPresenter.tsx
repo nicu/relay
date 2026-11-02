@@ -5,7 +5,7 @@ import {
   SyncMark,
   type SyncMarkView,
 } from '../primitives';
-import type { IssueLabelsView } from '../view/issuePanelShape';
+import type { IssueLabelsView } from '../view-models/issuePanel';
 import styles from './IssueLabelsPresenter.module.css';
 
 const syncMark = (view: SyncMarkView | undefined, testId: string) =>

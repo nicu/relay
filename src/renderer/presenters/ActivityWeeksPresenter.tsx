@@ -1,4 +1,4 @@
-import type { HeatWeeks } from '../view/activityShape';
+import type { HeatWeeks } from '../view-models/activityHeatmap';
 import { Card, HeatAxis, HeatRow, Swatch, Text } from '../primitives';
 import styles from './ActivityWeeksPresenter.module.css';
 

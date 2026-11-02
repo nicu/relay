@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { neighbourOf } from '../../shared/conversation-place';
-import type {
-  ConversationFilter,
-  ConversationSummary,
-} from '../../shared/conversations';
-import { useConversations } from '../data/useConversations';
-import { useMutation } from '../data/useMutation';
 import {
-  chatPaletteSelection,
-  historyTree,
   newestChatId,
   orderedChats,
-} from '../view/assistantPageShape';
+  type ConversationFilter,
+  type ConversationSummary,
+} from '../../shared/conversations';
+import {
+  useConversationHistory,
+  useConversations,
+} from '../data/useConversations';
+import { useMutation } from '../data/useMutation';
+import { chatPaletteSelection } from '../view-models/assistantHistory';
 import { useCommandHandler } from './useCommands';
 import { useConversationCursor } from './useConversationCursor';
 import { usePaletteContext } from './usePaletteContext';
@@ -29,11 +29,10 @@ export function useAssistantPageChats(query: string) {
     () => (text ? { text } : undefined),
     [text],
   );
-  const conversations = useConversations(params);
+  const conversations = useConversationHistory(params);
   const everything = useConversations();
   const all = useMemo(() => everything.data ?? [], [everything.data]);
-  const shown = useMemo(() => conversations.data ?? [], [conversations.data]);
-  const roots = useMemo(() => historyTree(shown), [shown]);
+  const roots = useMemo(() => conversations.data ?? [], [conversations.data]);
   const ordered = useMemo(() => orderedChats(roots), [roots]);
 
   const current = all.find((s) => s.conversation.id === cursor.current);

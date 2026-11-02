@@ -9,7 +9,7 @@ import {
 import type { WhenKind } from '../../shared/rules/model';
 import { menuAnchor, useContextMenu } from './useContextMenu';
 import type { RuleEdit } from './useRuleConditions';
-import { whenEntries } from '../view/ruleMenus';
+import { whenEntries } from '../view-models/ruleMenus';
 
 /**
  * A rule's When: the menu of its kinds and a summary's days and time.

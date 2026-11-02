@@ -6,7 +6,11 @@
 // in ops/; what meets a waiting op is outbox-coalesce.ts, pushing
 // outbox-worker.ts.
 
-import type { OutboxStatus, SyncMarkers } from '../../shared/data/outbox';
+import type {
+  OutboxKind,
+  OutboxStatus,
+  SyncMarkers,
+} from '../../shared/data/outbox';
 import type { Issue } from '../../shared/data/models';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { transaction } from '../db/database';
@@ -80,8 +84,7 @@ export class Outbox {
       // yet: they go back, each with its later changes over it (the create
       // alone would put back a draft's first state, its fields lost).
       const created = this.deps.outbox
-        .all()
-        .filter((op) => op.kind === 'issue.create')
+        .byKinds(['issue.create'])
         .map((op) => op.issueKey);
       if (created.length > 0) this.reapply(created);
     });
@@ -196,9 +199,16 @@ export class Outbox {
 
   /** Puts pending worklog changes back over the worklogs Jira sent. */
   private reapplyWorklogs() {
-    for (const op of this.deps.outbox.all()) {
-      if (op.kind.startsWith('worklog.')) this.kinds[op.kind].apply(op);
+    for (const op of this.deps.outbox.byKinds(this.worklogKinds())) {
+      this.kinds[op.kind].apply(op);
     }
+  }
+
+  /** The kinds of op that change a worklog. */
+  private worklogKinds() {
+    return (Object.keys(this.kinds) as OutboxKind[]).filter((kind) =>
+      kind.startsWith('worklog.'),
+    );
   }
 
   /** The topics besides their issues' that these ops touch. */
@@ -312,19 +322,19 @@ export class Outbox {
 
   /** Markers of every worklog with a change waiting, by its id. */
   worklogMarkers(): Map<string, SyncMarkers> {
-    return markersOf(
-      this.waiting().filter((op) => op.kind.startsWith('worklog.')),
-    );
+    return markersOf(this.waiting(this.worklogKinds()));
   }
 
   /** Status and assignee markers of every issue with such a change waiting. */
   issuePending(): Map<string, NonNullable<Issue['pending']>> {
-    return issuePendingOf(this.waiting());
+    return issuePendingOf(this.waiting(['transition', 'assign']));
   }
 
-  /** Every op waiting for Jira: all but drafts'. */
-  private waiting() {
-    return this.deps.outbox.all().filter((op) => !isDraftIssueKey(op.issueKey));
+  /** Every op waiting for Jira (of these kinds, if given): all but drafts'. */
+  private waiting(kinds?: OutboxKind[]) {
+    return (
+      kinds ? this.deps.outbox.byKinds(kinds) : this.deps.outbox.all()
+    ).filter((op) => !isDraftIssueKey(op.issueKey));
   }
 
   /** Publishes drafts (outbox-drafts.ts); returns the new keys. */
@@ -344,10 +354,7 @@ export class Outbox {
 
   /** The local ids of every file waiting to upload, drafts' included. */
   fileTargets() {
-    return this.deps.outbox
-      .all()
-      .filter((op) => op.kind === 'attachment.add')
-      .map((op) => op.target);
+    return this.deps.outbox.byKinds(['attachment.add']).map((op) => op.target);
   }
 
   /** Issues with waiting changes: kept stored whatever the lists let go. */

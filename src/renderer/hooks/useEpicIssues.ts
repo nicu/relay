@@ -5,7 +5,7 @@ import { epicPeople } from '../../shared/epic-people';
 import { isDraftIssueKey } from '../../shared/new-issue';
 import { statusColumns } from '../../shared/workflow';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
-import { epicGroups } from '../view/epicShape';
+import { epicGroups } from '../view-models/epicPage';
 import { useEpicPeopleFilter } from './useEpicPeopleFilter';
 import { useIssueDisplay } from './useIssueDisplay';
 import { useIssueFilters } from './useIssueFilters';

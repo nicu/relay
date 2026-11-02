@@ -1,0 +1,509 @@
+import {
+  basisSummary,
+  chatState,
+  timingText,
+  type AnswerSources,
+  type AssistantTurn,
+  type ChatState,
+  type DraftBasis,
+  type RepoResolution,
+  type TurnCall,
+} from '../../shared/assistant';
+import {
+  argsLine,
+  callInput,
+  callLabel,
+  callOutput,
+  callResult,
+  stoppedTurn,
+  turnSteps,
+  type CallValue,
+} from '../../shared/assistant-turns';
+import {
+  scopeLabel,
+  type ConversationMessage,
+  type ConversationSummary,
+  type MessageDraft,
+} from '../../shared/conversations';
+import {
+  fieldOfTarget,
+  type FieldTarget,
+} from '../../shared/field-suggestions';
+import { agentLabel } from '../../shared/agents';
+import {
+  formatAge,
+  formatElapsed,
+  formatSeconds,
+  plural,
+} from '../../shared/format';
+import { appliedLabel, applyLabel, type Recipe } from '../../shared/recipes';
+import { isIconName, type IconName } from '../primitives/Icon';
+
+// Answer times (`answerTimes.ts`) still read the chat's durations from here.
+
+/** A row's last message, cut to one line's worth. */
+const LAST_CHARS = 140;
+/** A pause this long before a question shows its age over it. */
+const PAUSE_MS = 10 * 60_000;
+
+/** A recipe's icon as drawn; an unknown name (an old file) is the sparkle. */
+export function recipeIcon(icon: string | undefined): IconName {
+  return icon && isIconName(icon) ? icon : 'sparkle';
+}
+
+const RESOLUTION_LABELS: Record<RepoResolution, string> = {
+  picked: 'Picked',
+  all: 'All repositories',
+  only: 'The only one linked',
+  key: 'Code that names the issue',
+  none: 'None',
+};
+
+export interface DraftBasisView {
+  /** "6 files · storefront, backend" */
+  summary: string;
+  rows: { label: string; value: string; mono?: boolean }[];
+  files: string[];
+}
+
+/** What an answer rests on, folded under it. */
+export function basisView(basis: DraftBasis): DraftBasisView {
+  const repos = basis.repos ?? [];
+  const branches = repos
+    .filter((repo) => repo.branch)
+    .map((repo) => `${repo.name}: ${repo.branch}`);
+  return {
+    summary: basisSummary(basis),
+    rows: [
+      ...(repos.length > 0
+        ? [
+            {
+              label: 'Repositories',
+              value: repos.map((repo) => repo.name).join(', '),
+            },
+          ]
+        : []),
+      ...(basis.resolution
+        ? [{ label: 'Chosen by', value: RESOLUTION_LABELS[basis.resolution] }]
+        : []),
+      ...(branches.length > 0
+        ? [{ label: 'Branches', value: branches.join(', '), mono: true }]
+        : basis.branch
+          ? [{ label: 'Branch', value: basis.branch, mono: true }]
+          : []),
+      ...(basis.commits?.length
+        ? [{ label: 'Commits', value: basis.commits.join(' '), mono: true }]
+        : []),
+      ...(basis.comments
+        ? [{ label: 'Comments', value: String(basis.comments) }]
+        : []),
+      { label: 'Model', value: basis.model, mono: true },
+      { label: 'Took', value: formatElapsed(basis.ms) },
+    ],
+    files: basis.files,
+  };
+}
+
+/** One part of an answer card's sources row (`SourceRow`). */
+export interface SourceItemView {
+  icon: IconName;
+  text: string;
+}
+
+/**
+ * An answer card's one sources row: the branch, then how many commits,
+ * files and comments it read (`feature/PAY-12 · 2 commits · 6 files · 3`);
+ * the sentence (`plain`) when no code shows. Null: nothing to say.
+ */
+export function sourceRow(
+  sources: AnswerSources | null | undefined,
+): { items: SourceItemView[]; plain: boolean } | null {
+  if (!sources) return null;
+  const code = sources.code;
+  if (!code) {
+    return sources.sentence
+      ? { items: [{ icon: 'commit', text: sources.sentence }], plain: true }
+      : null;
+  }
+  const items: SourceItemView[] = [
+    ...(code.branch ? [{ icon: 'branch' as const, text: code.branch }] : []),
+    ...(code.commitCount > 0
+      ? [{ icon: 'commit' as const, text: plural(code.commitCount, 'commit') }]
+      : []),
+    ...(code.fileCount > 0
+      ? [{ icon: 'file' as const, text: plural(code.fileCount, 'file') }]
+      : []),
+    ...(code.commentCount > 0
+      ? [{ icon: 'comment' as const, text: String(code.commentCount) }]
+      : []),
+  ];
+  return items.length > 0 ? { items, plain: false } : null;
+}
+
+export interface DraftView {
+  state: MessageDraft['state'];
+  /** The apply button ("Post as comment", "Save to Testing instructions"). */
+  apply: string;
+  /** Once applied or discarded: what became of it. */
+  outcome?: string;
+  /**
+   * It writes the description or a field: the suggestion waits in that
+   * field (Accept, Edit first, Discard there), and the chat shows one line
+   * for it (`Suggested in Description · Show`), not the text.
+   */
+  field?: { target: FieldTarget; name: string };
+}
+
+/** What became of a draft; none while it waits. */
+function draftOutcome(
+  draft: MessageDraft,
+  field: DraftView['field'],
+): string | undefined {
+  if (draft.state === 'discarded') return 'Discarded';
+  if (draft.state === 'draft') return undefined;
+  return field ? `Accepted into ${field.name}` : appliedLabel(draft.target);
+}
+
+function draftView(draft: MessageDraft): DraftView {
+  const target = fieldOfTarget(draft.target);
+  const field = target
+    ? {
+        target,
+        name:
+          draft.target.kind === 'field'
+            ? draft.target.fieldName
+            : 'Description',
+      }
+    : undefined;
+  return {
+    state: draft.state,
+    ...(field ? { field } : {}),
+    apply: applyLabel(draft.target),
+    outcome: draftOutcome(draft, field),
+  };
+}
+
+/** One row of a conversation, as `ConversationMessagePresenter` draws it. */
+export type ConversationEntryView =
+  | {
+      kind: 'user';
+      id: string;
+      /** The recipe it ran ("Test instructions"), else the words asked. */
+      recipe?: string;
+      /** That recipe's id, for Run again. */
+      recipeId?: string;
+      text: string;
+      age: string;
+      /** After a pause: its age, shown over it (`── 18m ──`). */
+      pause?: string;
+    }
+  | {
+      kind: 'answer';
+      id: string;
+      recipe?: string;
+      /** Markdown: the draft (as edited), else the answer. */
+      text: string;
+      age: string;
+      basis?: DraftBasisView;
+      /** The raw basis, for the sources line (`answerSources`). */
+      sources?: DraftBasis;
+      /** Said with it: "No code mentions PAY-12 yet; …". */
+      note?: string;
+      draft?: DraftView;
+      error?: string;
+      /** The fix is in Settings › Model: a model, or a repository. */
+      fix?: 'model' | 'repo';
+      /** The tools it called, in order. */
+      calls: TurnCallView[];
+      /** How long it took: "12s · first words after 3s · 4 model calls". */
+      timing?: string;
+    }
+  | {
+      kind: 'turn';
+      id: string;
+      state: 'queued' | 'running';
+      recipe?: string;
+      /** Earlier steps, oldest first; then the one it's on. */
+      earlier: string[];
+      current: string;
+      elapsed: string;
+      /** The tools called so far; the last may still run. */
+      calls: TurnCallView[];
+      /** The answer so far, as it's written. */
+      text?: string;
+    }
+  | {
+      /** The last turn was stopped before it answered (`■ Stopped · Continue`). */
+      kind: 'stopped';
+      id: string;
+      /** The turn's recipe, run again by Continue; none: its question is asked again. */
+      recipeId?: string;
+    }
+  | {
+      /**
+       * Main asks which repository to read (`RepoQuestionContainer`): a
+       * system message of kind `repoQuestion`.
+       */
+      kind: 'repoQuestion';
+      id: string;
+    }
+  | {
+      /** The chat went to an outside app (`ConversationHandoffContainer`). */
+      kind: 'handoff';
+      id: string;
+      age: string;
+    };
+
+/** A conversation's messages as rows: tool messages left out, oldest first. */
+export function conversationEntries(
+  messages: ConversationMessage[],
+  recipes: Recipe[] | undefined,
+  now: number,
+): ConversationEntryView[] {
+  const recipeName = (id: string | undefined) =>
+    id ? recipes?.find((recipe) => recipe.id === id)?.name : undefined;
+  let previous: number | null = null;
+  // The tool calls since the last question, for the answer they led to,
+  // with when each ran (for its bar along the answer's time).
+  let calls: { view: TurnCallView; at?: number; ms?: number }[] = [];
+  return messages.flatMap((message): ConversationEntryView[] => {
+    const age = formatAge(message.createdAt, now);
+    if (message.role === 'tool') {
+      if (message.tool) {
+        calls.push({
+          view: storedCallView(message, calls.length),
+          at: message.tool.at,
+          ms: message.tool.ms,
+        });
+      }
+      return [];
+    }
+    if (message.role === 'system') {
+      if (message.handoff) return [{ kind: 'handoff', id: message.id, age }];
+      if (!message.repoQuestion) return [];
+      return [{ kind: 'repoQuestion', id: message.id }];
+    }
+    if (message.role === 'user') {
+      calls = [];
+      const paused =
+        previous !== null && message.createdAt - previous >= PAUSE_MS;
+      previous = message.createdAt;
+      return [
+        {
+          kind: 'user',
+          id: message.id,
+          recipe: recipeName(message.recipeId),
+          ...(message.recipeId ? { recipeId: message.recipeId } : {}),
+          text: message.text,
+          age,
+          ...(paused ? { pause: age } : {}),
+        },
+      ];
+    }
+    if (message.role === 'assistant') previous = message.createdAt;
+    if (message.role !== 'assistant') return [];
+    // Each call's bar: when it ran, along the whole answer's time.
+    const total = message.basis?.ms;
+    const answerCalls = calls.map(({ view, at, ms }) =>
+      total && at !== undefined && ms !== undefined
+        ? {
+            ...view,
+            span: {
+              from: at / total,
+              to: Math.min(1, (at + ms) / total),
+              tone: view.failed ? ('bad' as const) : ('sel' as const),
+              label: `${view.label}: ${view.detail}`,
+            },
+          }
+        : view,
+    );
+    calls = [];
+    const timing = message.basis && timingText(message.basis);
+    return [
+      {
+        kind: 'answer',
+        id: message.id,
+        recipe: recipeName(message.recipeId),
+        text: message.draft?.text ?? message.text,
+        age,
+        basis: message.basis && basisView(message.basis),
+        sources: message.basis,
+        note: message.basis?.note,
+        draft: message.draft && draftView(message.draft),
+        error: message.error,
+        fix:
+          message.reason === 'no-repo'
+            ? 'repo'
+            : message.reason === 'no-model'
+              ? 'model'
+              : undefined,
+        calls: answerCalls,
+        ...(timing ? { timing } : {}),
+      },
+    ];
+  });
+}
+
+/** A tool call as the chat lists it: what it did, how long, what went in and out. */
+export interface TurnCallView {
+  id: string;
+  /** In words: "Searching issues for blocked". */
+  label: string;
+  /** "0.3s", "running…", "failed · 0.3s". */
+  detail: string;
+  running: boolean;
+  failed: boolean;
+  /** Its input, readable: `from 2026-10-23 · to 2026-10-24`. */
+  args: string;
+  /** What it returned, readable: values, rows, or text; absent while it runs. */
+  result?: CallValue[];
+  /** The tool and its input, as code (Raw). */
+  input: string;
+  /** What it returned, as code (its first lines; Raw); absent while it runs. */
+  output?: string;
+  /**
+   * When it ran along the answer's whole time (0–1): a finished answer's
+   * waterfall; none for calls stored before timings or still running.
+   */
+  span?: { from: number; to: number; tone: 'bad' | 'sel'; label: string };
+}
+
+/** A call of the running turn. */
+export function callView(call: TurnCall): TurnCallView {
+  const running = call.output === undefined;
+  const ms = call.ms === undefined ? '' : formatSeconds(call.ms);
+  return {
+    id: call.id,
+    label: call.label,
+    detail: running ? 'running…' : call.failed ? `failed · ${ms}` : ms,
+    running,
+    failed: !!call.failed,
+    args: argsLine(call.input),
+    input: callInput(call.name, call.input),
+    ...(running
+      ? {}
+      : {
+          result: call.failed
+            ? [{ kind: 'text' as const, text: call.output ?? '' }]
+            : callResult(call.output ?? ''),
+          output: callOutput(call.output ?? ''),
+        }),
+  };
+}
+
+/** A call kept with an answer (a `tool` message). */
+function storedCallView(
+  message: ConversationMessage,
+  index: number,
+): TurnCallView {
+  const tool = message.tool!;
+  return {
+    id: `${message.id}:${index}`,
+    label: callLabel(tool.name, tool.input),
+    detail: tool.ms === undefined ? '' : formatSeconds(tool.ms),
+    running: false,
+    failed: message.text.startsWith('Error:'),
+    args: argsLine(tool.input),
+    result: callResult(message.text),
+    input: callInput(tool.name, tool.input),
+    output: callOutput(message.text),
+  };
+}
+
+/** The conversation's last turn when it was stopped, as a `Stopped · Continue` row. */
+export function stoppedEntry(
+  turns: Record<string, AssistantTurn> | undefined,
+  conversationId: string | undefined,
+  messages: ConversationMessage[],
+): ConversationEntryView | null {
+  const last = stoppedTurn(turns, conversationId, messages);
+  if (!last) return null;
+  return {
+    kind: 'stopped',
+    id: `stopped:${last.id}`,
+    ...(last.recipeId ? { recipeId: last.recipeId } : {}),
+  };
+}
+
+/** The turn in progress, as the conversation's last row. */
+export function turnEntry(
+  turn: AssistantTurn,
+  now: number,
+): ConversationEntryView {
+  const { running, earlier, current } = turnSteps(turn);
+  return {
+    kind: 'turn',
+    id: `turn:${turn.id}`,
+    state: running ? 'running' : 'queued',
+    recipe: turn.recipeName,
+    earlier,
+    current,
+    elapsed: formatElapsed(now - (turn.startedAt ?? turn.queuedAt)),
+    calls: (turn.calls ?? []).map(callView),
+    ...(turn.text ? { text: turn.text } : {}),
+  };
+}
+
+export interface ConversationRowView {
+  id: string;
+  /** The issue it's about. */
+  issueKey?: string;
+  title: string;
+  /** The last message, or the scope while there's none. */
+  detail: string;
+  /** Who said the last thing. */
+  actor?: string;
+  /** The last thing went to an outside app. */
+  external?: boolean;
+  age: string;
+  /** Answering, or needing you (a question, a draft to review). */
+  state: ChatState | null;
+  /** Started by a rule or a schedule. */
+  scheduled: boolean;
+}
+
+/** A row's second line: the handoff's ask, the last message, else its subject. */
+function rowDetail({
+  conversation,
+  last,
+  handoff,
+  issueSummary,
+}: ConversationSummary) {
+  if (handoff?.ask) return handoff.ask;
+  if (last) {
+    const text = last.text.replace(/\s+/g, ' ').trim();
+    return text.length > LAST_CHARS ? `${text.slice(0, LAST_CHARS)}…` : text;
+  }
+  if (conversation.issueKey) return issueSummary ?? '';
+  return scopeLabel(conversation.scope);
+}
+
+/** Who said a row's last thing. */
+function rowActor({ last, handoff }: ConversationSummary) {
+  if (handoff) return `${agentLabel(handoff.target)}:`;
+  if (!last) return undefined;
+  return last.role === 'user' ? 'You:' : 'Assistant:';
+}
+
+/** A conversation as the Assistant page lists it. */
+export function conversationRow(
+  summary: ConversationSummary,
+  now: number,
+  turns?: Record<string, AssistantTurn>,
+): ConversationRowView {
+  const { conversation, last, handoff } = summary;
+  return {
+    id: conversation.id,
+    issueKey: conversation.issueKey,
+    title:
+      conversation.title ||
+      summary.issueSummary ||
+      scopeLabel(conversation.scope),
+    detail: rowDetail(summary),
+    actor: rowActor(summary),
+    ...(handoff ? { external: true } : {}),
+    age: formatAge(handoff?.at ?? last?.at ?? conversation.updatedAt, now),
+    state: chatState(turns, conversation.id, summary.hasDraft),
+    scheduled: conversation.origin.kind !== 'app',
+  };
+}

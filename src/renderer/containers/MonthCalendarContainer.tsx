@@ -24,8 +24,8 @@ import {
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { MoreLinkPresenter } from '../presenters/MoreLinkPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
-import { syncMarkView } from '../view/syncStatus';
-import { issueTypeView } from '../view/issueShape';
+import { syncMarkView } from '../view-models/syncStatus';
+import { issueTypeView } from '../view-models/issueRow';
 
 const weekdayName = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const dayMonth = new Intl.DateTimeFormat(undefined, {

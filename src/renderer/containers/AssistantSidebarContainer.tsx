@@ -13,8 +13,8 @@ import { AssistantSidebarLayout } from '../layouts/AssistantSidebarLayout';
 import { AssistantChatMarkPresenter } from '../presenters/AssistantChatMarkPresenter';
 import { AssistantSidebarHeaderPresenter } from '../presenters/AssistantSidebarHeaderPresenter';
 import { AssistantToolbarPresenter } from '../presenters/AssistantToolbarPresenter';
-import { chatsLabel } from '../view/assistantSidebarShape';
-import { issueTypeView } from '../view/issueShape';
+import { chatsLabel } from '../view-models/assistantSidebar';
+import { issueTypeView } from '../view-models/issueRow';
 import { ConversationComposerContainer } from './ConversationComposerContainer';
 import { ConversationContainer } from './ConversationContainer';
 

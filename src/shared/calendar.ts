@@ -21,6 +21,13 @@ export const SHORT_DAY_NAMES = DAY_NAMES.map((name) => name.slice(0, 3));
 /** What the Timesheet shows: one day, the week around it, or its month. */
 export type CalendarRange = 'day' | 'week' | 'month';
 
+/** A column of the Timesheet's grid: its day (YYYY-MM-DD) and heading. */
+export interface CalendarDay {
+  date: string;
+  label: string;
+  today: boolean;
+}
+
 /** How the Timesheet draws worklogs. Store `week.display`. */
 export interface WeekDisplay {
   /**

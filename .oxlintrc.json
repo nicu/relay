@@ -37,7 +37,7 @@
       }
     },
     {
-      "files": ["src/renderer/view/**"],
+      "files": ["src/renderer/view-models/**"],
       "rules": {
         "no-restricted-imports": [
           "error",

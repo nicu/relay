@@ -9,7 +9,13 @@ import type {
   InboxItem,
   SnoozeCondition,
 } from './data/inbox';
-import { formatDay, plural } from './format';
+import {
+  formatClock,
+  formatDay,
+  plural,
+  sentenceCase,
+  type TimeFormat,
+} from './format';
 
 /** The Jira comment id of a comment event (`c:<id>`), else null. */
 export function commentIdOf(event: { id: string }): string | null {
@@ -130,7 +136,7 @@ export function textChangeOf(event: InboxEvent): TextChange | null {
   }
   if (!from.trim() && !to.trim()) return null;
   const how = !from.trim() ? 'set' : !to.trim() ? 'cleared' : 'changed';
-  const name = event.field.charAt(0).toUpperCase() + event.field.slice(1);
+  const name = sentenceCase(event.field);
   return { text: `${how} ${name}`, how, from, to };
 }
 
@@ -197,4 +203,43 @@ export function itemText(item: InboxItem) {
   if (item.headline) return eventText(item.headline, item.issue?.type);
   if (item.check) return checkText(item.check);
   return item.rule ? item.rule.reason || item.rule.name : '';
+}
+
+/** A day rule's day: the check's, else the subject at the end of the id. */
+export function itemDay(item: InboxItem) {
+  if (item.check?.day) return item.check.day;
+  const subject = item.id.slice(item.id.lastIndexOf(':') + 1);
+  return /^\d{4}-\d{2}-\d{2}$/.test(subject) ? subject : undefined;
+}
+
+/**
+ * What an item is about, as its row's title: the request's summary, the
+ * issue's, a general draft's title, a summary rule's name, else a day rule's
+ * day.
+ */
+export function itemTitle(item: InboxItem): string {
+  const review = item.ask?.review;
+  // A general conversation's draft: no issue, the Assistant's.
+  const general = review && !item.issue ? review : undefined;
+  const summary = item.check?.rule === 'summary' ? item.rule?.name : undefined;
+  const day = itemDay(item);
+  return (
+    item.request?.summary ??
+    item.issue?.summary ??
+    (general
+      ? (general.title ?? general.issueKey ?? 'Assistant')
+      : undefined) ??
+    summary ??
+    (day ? formatDay(parseIsoDate(day)) : '')
+  );
+}
+
+/** A snoozed item's "Until …": its condition, else when it wakes. */
+export function untilText(item: InboxItem, format: TimeFormat) {
+  const snooze = item.snooze;
+  if (!snooze) return '';
+  if (snooze.condition) return snoozeText(snooze.condition);
+  return snooze.until
+    ? `Until ${formatClock(snooze.until, format, { weekday: true })}`
+    : '';
 }

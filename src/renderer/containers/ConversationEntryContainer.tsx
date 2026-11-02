@@ -4,8 +4,8 @@ import { ConversationMessagePresenter } from '../presenters/ConversationMessageP
 import type { IssueRefView } from '../presenters/IssueKeyPresenter';
 import { TextEditPresenter } from '../presenters/TextEditPresenter';
 import { RichTextEditor, type IssueLinkActions } from '../primitives';
-import type { ConversationEntryView } from '../view/assistantShape';
-import type { MessageShape } from '../view/conversationShape';
+import type { ConversationEntryView } from '../view-models/conversationEntries';
+import type { MessageShape } from '../view-models/conversationMessage';
 import { ConversationHandoffContainer } from './ConversationHandoffContainer';
 import { RepoQuestionContainer } from './RepoQuestionContainer';
 import { RuleCardContainer } from './RuleCardContainer';

@@ -86,3 +86,32 @@ export const topics = {
   /** Timesheet drafts made from the activity signals (local only). */
   drafts: (): Topic => 'drafts',
 };
+
+/** A topic that names one thing and carries nothing: `inbox`, `rules`. */
+type NamedTopic = Exclude<
+  Topic,
+  `issue:${string}` | `list:${string}` | `worklogs:${string}`
+>;
+
+/** A topic read back into what it names. */
+export type TopicParts =
+  | { kind: 'issue'; key: string }
+  /** An epic's list (`list:epic:ONE-12`): the epic's key. */
+  | { kind: 'epic'; key: string }
+  | { kind: 'list'; view: IssueListView }
+  /** The Monday the week starts on, YYYY-MM-DD. */
+  | { kind: 'worklogs'; week: string }
+  | { kind: NamedTopic };
+
+/** The inverse of `topics`: `issue:ONE-2` → `{ kind: 'issue', key: 'ONE-2' }`. */
+export function parseTopic(topic: Topic): TopicParts {
+  const at = topic.indexOf(':');
+  if (at < 0) return { kind: topic as NamedTopic };
+  const head = topic.slice(0, at);
+  const tail = topic.slice(at + 1);
+  if (head === 'issue') return { kind: 'issue', key: tail };
+  if (head === 'worklogs') return { kind: 'worklogs', week: tail };
+  if (tail.startsWith('epic:'))
+    return { kind: 'epic', key: tail.slice('epic:'.length) };
+  return { kind: 'list', view: tail as IssueListView };
+}

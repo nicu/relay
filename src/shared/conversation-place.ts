@@ -144,6 +144,73 @@ export function answerComment(
   return { key: issueKey, body: message.text };
 }
 
+/** A message the chat draws as a row: not a tool's, nor a bare system note. */
+export const shownInChat = (message: ConversationMessage) =>
+  message.role === 'user' ||
+  message.role === 'assistant' ||
+  (message.role === 'system' && (!!message.handoff || !!message.repoQuestion));
+
+/** Something asked, or a turn on its way: the chat shows its thread. */
+export function conversationStarted(
+  turns: Record<string, AssistantTurn> | undefined,
+  place: ConversationPlace,
+): boolean {
+  return (
+    !!conversationTurn(turns, place) ||
+    (place.detail?.messages ?? []).some(shownInChat)
+  );
+}
+
+// ── The side panel's Assistant ──────────────────────────────────────────
+
+/** The chat asked for: a general one moved here, else this scope's pick. */
+export function chatPick(
+  side: {
+    /** The chat picked per issue key; null: a new chat not asked yet. */
+    chats: Record<string, string | null>;
+    /** A general chat moved beside the selection. */
+    general: string | null;
+  },
+  key: string,
+) {
+  if (side.general !== null) return { conversationId: side.general };
+  return key in side.chats ? { conversationId: side.chats[key] } : null;
+}
+
+/** Where the side panel's chat is, loaded or not. */
+export function sidebarPlace({
+  detail,
+  key,
+  ruleChat,
+  conversationId,
+  fresh,
+  subject,
+}: {
+  detail: ConversationDetail | null;
+  /** The scope's key: its issue, while no chat is loaded. */
+  key: string;
+  ruleChat: ConversationScope | undefined;
+  /** Picked but not loaded yet: that chat's turn, not the issue's. */
+  conversationId: string | undefined;
+  fresh: boolean;
+  subject: string | undefined;
+}): ConversationPlace {
+  const issueKey = detail?.conversation.issueKey;
+  if (issueKey) return { issueKey, detail };
+  if (detail) return { issueKey: undefined, detail, subject };
+  if (ruleChat) {
+    return {
+      issueKey: undefined,
+      detail: null,
+      scope: ruleChat,
+      conversationId,
+      fresh,
+      subject,
+    };
+  }
+  return { issueKey: key, detail: null, conversationId, fresh };
+}
+
 /**
  * Who comes next when `list[at]` goes: the one after it, else the one
  * before; none when it was the last.

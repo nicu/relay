@@ -8,7 +8,7 @@ import {
   type IssueLinkActions,
   type SyncMarkView,
 } from '../primitives';
-import type { RichFieldRow } from '../view/issuePanelShape';
+import type { RichFieldRow } from '../view-models/issuePanel';
 import type { FieldEditing } from './IssueDescriptionPresenter';
 import { RichTextPresenter } from './RichTextPresenter';
 import { TextEditPresenter } from './TextEditPresenter';

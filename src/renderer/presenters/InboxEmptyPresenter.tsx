@@ -6,7 +6,7 @@ import {
   ToneIcon,
   type IssueLinkActions,
 } from '../primitives';
-import type { IssueTypeView } from '../view/issueShape';
+import type { IssueTypeView } from '../view-models/issueRow';
 import { MessagePresenter } from './MessagePresenter';
 import styles from './InboxEmptyPresenter.module.css';
 

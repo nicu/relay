@@ -87,11 +87,8 @@ export class OutboxWorker {
   private schedule() {
     clearTimeout(this.timer);
     const now = this.engine.now();
-    const next = this.deps.outbox
-      .all()
-      .filter((op) => op.state === 'queued' && op.nextAt > now)
-      .reduce((soonest, op) => Math.min(soonest, op.nextAt), Infinity);
-    if (!Number.isFinite(next)) return;
+    const next = this.deps.outbox.nextDue(now);
+    if (next === null) return;
     this.timer = setTimeout(
       () => this.kick(),
       Math.max(1_000, next - this.engine.now()),

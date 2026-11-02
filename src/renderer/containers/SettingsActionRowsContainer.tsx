@@ -8,7 +8,7 @@ import {
   describedWith,
   detailText,
   type SettingsRowOf,
-} from '../view/settingsShape';
+} from '../view-models/settingsPage';
 
 /** The Keyboard page's editor: it fills its page; a search hit points there. */
 export function SettingsShortcutsRowContainer(

@@ -4,11 +4,13 @@
 // - colours are tokens: no literal outside tokens.css, but for a mask's black
 //   and the colour wheel;
 // - containers hold no top-level helpers: a lowercase function or arrow-function
-//   const goes to src/shared, renderer/view or renderer/hooks. Data and small
+//   const goes to src/shared, renderer/view-models or renderer/hooks. Data and small
 //   capitalised components stay;
 // - ternaries are welcome, two levels deep at most: `a ? x : b ? y : z` reads
 //   well, and past that a named function or a lookup does. A callback starts
-//   again, since it reads on its own.
+//   again, since it reads on its own;
+// - data is compared with isEqual (src/shared/equal.ts), not by comparing
+//   JSON.stringify's strings: those differ by key order and lose undefined.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -66,27 +68,62 @@ const topLevelHelpers = (file, source) => {
 
 const MAX_TERNARY_DEPTH = 2;
 
-/** Where ternaries in a file go deeper than the limit, the first level past it. */
-const deepTernaries = (file, source) => {
-  const tree = ts.createSourceFile(
+const parse = (file, source) =>
+  ts.createSourceFile(
     file,
     source,
     ts.ScriptTarget.Latest,
     true,
     file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
+
+const lineOf = (tree, node) =>
+  tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1;
+
+/** Where ternaries in a file go deeper than the limit, the first level past it. */
+const deepTernaries = (tree) => {
   const found = [];
   const walk = (node, depth) => {
     const here = ts.isConditionalExpression(node) ? depth + 1 : depth;
     if (ts.isConditionalExpression(node) && here === MAX_TERNARY_DEPTH + 1) {
-      found.push(
-        tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1,
-      );
+      found.push(lineOf(tree, node));
     }
     const next = ts.isFunctionLike(node) ? 0 : here;
     ts.forEachChild(node, (child) => walk(child, next));
   };
   walk(tree, 0);
+  return found;
+};
+
+const EQUALITY = new Set([
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+  ts.SyntaxKind.EqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsToken,
+]);
+
+const isStringify = (node) => {
+  const inner = ts.skipOuterExpressions(node);
+  return (
+    ts.isCallExpression(inner) &&
+    inner.expression.getText() === 'JSON.stringify'
+  );
+};
+
+/** Where a file compares JSON.stringify's strings. */
+const stringifiedCompares = (tree) => {
+  const found = [];
+  const walk = (node) => {
+    if (
+      ts.isBinaryExpression(node) &&
+      EQUALITY.has(node.operatorToken.kind) &&
+      (isStringify(node.left) || isStringify(node.right))
+    ) {
+      found.push(lineOf(tree, node));
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(tree);
   return found;
 };
 
@@ -96,9 +133,15 @@ const code = (dir) =>
     (file) => /\.tsx?$/.test(file) && !file.startsWith('src/test/mocks/'),
   );
 for (const file of [...code('src'), ...code('e2e')]) {
-  for (const line of deepTernaries(file, readFileSync(file, 'utf8'))) {
+  const tree = parse(file, readFileSync(file, 'utf8'));
+  for (const line of deepTernaries(tree)) {
     problems.push(
       `${file}:${line}: a ternary this deep reads badly: name it, or use a lookup`,
+    );
+  }
+  for (const line of stringifiedCompares(tree)) {
+    problems.push(
+      `${file}:${line}: compare data with isEqual (src/shared/equal.ts), not JSON.stringify`,
     );
   }
 }
@@ -108,7 +151,7 @@ for (const file of files('src/renderer')) {
   if (CONTAINER.test(file)) {
     for (const { name, line } of topLevelHelpers(file, source)) {
       problems.push(
-        `${file}:${line}: containers hold no top-level helpers: move ${name} to src/shared, view/ or hooks/`,
+        `${file}:${line}: containers hold no top-level helpers: move ${name} to src/shared, view-models/ or hooks/`,
       );
     }
   }

@@ -16,7 +16,7 @@ import {
   menuRowViews,
   type MenuItem,
   type MenuLevel,
-} from '../view/menuRows';
+} from '../view-models/menuRows';
 import type { MenuEntry } from './useContextMenu';
 import { useMenuHover } from './useMenuHover';
 import { useMenuSearch } from './useMenuSearch';

@@ -15,7 +15,7 @@ import { useIssuePanel } from '../hooks/useIssuePanel';
 import { useThreadEarlier } from '../hooks/useThreadEarlier';
 import { IssuePanelLayout } from '../layouts/IssuePanelLayout';
 import { Text } from '../primitives';
-import { shownThreadTab } from '../view/issuePanelShape';
+import { shownThreadTab } from '../view-models/issuePanel';
 import { AttachmentViewerContainer } from './AttachmentViewerContainer';
 import { IssueAttachmentsContainer } from './IssueAttachmentsContainer';
 import { IssueComposerContainer } from './IssueComposerContainer';

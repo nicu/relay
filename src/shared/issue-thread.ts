@@ -54,6 +54,12 @@ export function openingTab(
   return focus.comment ? 'comments' : (start ?? 'comments');
 }
 
+/** A comment counts as edited when it changed a minute or more after posting. */
+const EDITED_AFTER = 60_000;
+
+export const isEdited = (comment: IssueComment) =>
+  comment.updatedAt - comment.createdAt >= EDITED_AFTER;
+
 /** Someone else's comment, since you last saw the issue. */
 export function commentIsNew(
   comment: IssueComment,

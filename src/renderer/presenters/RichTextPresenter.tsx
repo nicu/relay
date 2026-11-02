@@ -40,7 +40,7 @@ import {
   statusChip,
   str,
   textOf,
-} from '../view/richTextShape';
+} from '../view-models/richText';
 
 interface RichTextPresenterProps {
   /** Jira's ADF, when it was stored with the text. */

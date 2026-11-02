@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { PaletteLookup } from '../view/commandPaletteRows';
+import type { PaletteLookup } from '../view-models/commandPaletteRows';
 import { runCommand } from './useCommands';
 
 /**

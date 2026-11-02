@@ -48,6 +48,49 @@ type PayloadFacts = Pick<
   'priority' | 'reporter' | 'dueDate' | 'blockedBy' | 'blocks' | 'links'
 >;
 
+/**
+ * The payload's facts as SQLite selects them (`issueSelect`): each a JSON
+ * string where the payload has one there, else null; `fact_links` the
+ * issue links array as JSON. The payload itself isn't read.
+ */
+interface FactColumns {
+  fact_priority: string | null;
+  fact_reporter_id: string | null;
+  fact_reporter_name: string | null;
+  fact_reporter_avatar: string | null;
+  fact_duedate: string | null;
+  fact_links: string | null;
+}
+
+/** An `issues` row as `issueSelect` reads it, for `toIssue`. */
+export type IssueFactRow = Omit<IssueRow, 'raw'> & FactColumns;
+
+// The value at `path` in the payload if it's of `type`, else null
+// (malformed JSON reads as none).
+const valueAt = (raw: string, path: string, type: 'text' | 'array') =>
+  `CASE WHEN json_valid(${raw}) THEN
+     CASE json_type(${raw}, '${path}') WHEN '${type}'
+       THEN json_extract(${raw}, '${path}') END END`;
+
+/**
+ * The columns `toIssue` reads, of `issues` (or the table `alias` names):
+ * the modelled ones and the payload's facts, selected by SQLite so a row's
+ * whole payload is never parsed to show it.
+ */
+export function issueSelect(alias?: string) {
+  const at = (column: string) => (alias ? `${alias}.${column}` : column);
+  const raw = at('raw');
+  return [
+    ...ISSUE_COLUMNS.filter((column) => column !== 'raw').map(at),
+    `${valueAt(raw, '$.fields.priority.name', 'text')} AS fact_priority`,
+    `${valueAt(raw, '$.fields.reporter.accountId', 'text')} AS fact_reporter_id`,
+    `${valueAt(raw, '$.fields.reporter.displayName', 'text')} AS fact_reporter_name`,
+    `${valueAt(raw, '$.fields.reporter.avatarUrls."48x48"', 'text')} AS fact_reporter_avatar`,
+    `${valueAt(raw, '$.fields.duedate', 'text')} AS fact_duedate`,
+    `${valueAt(raw, '$.fields.issuelinks', 'array')} AS fact_links`,
+  ].join(', ');
+}
+
 interface LinkEntry {
   type?: { name?: string; inward?: string; outward?: string };
   inwardIssue?: LinkedIssue;
@@ -60,44 +103,24 @@ interface LinkedIssue {
 
 /**
  * Its priority, reporter, due date and issue links (what blocks it and
- * isn't done, what it blocks that isn't, how many links), from the stored
- * payload, read once.
+ * isn't done, what it blocks that isn't, how many links), from the facts
+ * selected out of the stored payload.
  */
-function payloadFacts(raw: string): PayloadFacts {
-  let fields: Record<string, unknown>;
-  try {
-    fields =
-      (JSON.parse(raw) as { fields?: Record<string, unknown> }).fields ?? {};
-  } catch {
-    return {};
-  }
+function payloadFacts(row: FactColumns): PayloadFacts {
   const facts: PayloadFacts = {};
-  const priority = fields.priority as { name?: unknown } | null | undefined;
-  if (typeof priority?.name === 'string') facts.priority = priority.name;
-  const reporter = fields.reporter as
-    | {
-        accountId?: unknown;
-        displayName?: unknown;
-        avatarUrls?: Record<string, unknown>;
-      }
-    | null
-    | undefined;
-  if (typeof reporter?.accountId === 'string') {
-    const avatar = reporter.avatarUrls?.['48x48'];
+  if (row.fact_priority !== null) facts.priority = row.fact_priority;
+  if (row.fact_reporter_id !== null) {
     facts.reporter = {
-      id: reporter.accountId,
-      name:
-        typeof reporter.displayName === 'string'
-          ? reporter.displayName
-          : reporter.accountId,
-      ...(typeof avatar === 'string' ? { avatarUrl: avatar } : {}),
+      id: row.fact_reporter_id,
+      name: row.fact_reporter_name ?? row.fact_reporter_id,
+      ...(row.fact_reporter_avatar !== null
+        ? { avatarUrl: row.fact_reporter_avatar }
+        : {}),
     };
   }
-  if (typeof fields.duedate === 'string' && fields.duedate)
-    facts.dueDate = fields.duedate.slice(0, 10);
-  const links = Array.isArray(fields.issuelinks)
-    ? (fields.issuelinks as LinkEntry[])
-    : [];
+  if (row.fact_duedate) facts.dueDate = row.fact_duedate.slice(0, 10);
+  const links =
+    row.fact_links === null ? [] : (JSON.parse(row.fact_links) as LinkEntry[]);
   if (links.length > 0) facts.links = links.length;
   // Open ones only: a done blocker no longer blocks.
   const open = (issue?: LinkedIssue) =>
@@ -114,9 +137,9 @@ function payloadFacts(raw: string): PayloadFacts {
   return facts;
 }
 
-export function toIssue(row: IssueRow): Issue {
+export function toIssue(row: IssueFactRow): Issue {
   return {
-    ...payloadFacts(row.raw),
+    ...payloadFacts(row),
     key: row.key,
     id: row.id,
     projectKey: row.project_key,
@@ -202,6 +225,31 @@ export interface IssueRepository {
   /** A list's issues with their raw Jira payload (for fields not modelled). */
   listWithRaw(view: IssueListView): { issue: Issue; raw: unknown }[];
   /**
+   * The issues in any of these lists with their raw payload, each once: in
+   * list order, a list's before the next's.
+   */
+  listsWithRaw(views: IssueListView[]): { issue: Issue; raw: unknown }[];
+  /** The keys in any of these lists, each once, in the order of `listsWithRaw`. */
+  listKeys(views: IssueListView[]): string[];
+  /** The projects of the issues in any of these lists. */
+  listProjects(views: IssueListView[]): string[];
+  /**
+   * The epics `children`'s issues belong to, then the issues of `epics` (a
+   * list of epics), each once, in list order.
+   */
+  epicKeys(children: IssueListView, epics: IssueListView): string[];
+  /** How many issues a list holds. */
+  count(view: IssueListView): number;
+  /** Whether the issue is stored. */
+  has(key: string): boolean;
+  /**
+   * The first of these fields the issue's payload has (even empty); null
+   * when it has none, or isn't stored.
+   */
+  firstField(key: string, fields: string[]): string | null;
+  /** Which of these keys are stored. */
+  storedKeys(keys: string[]): Set<string>;
+  /**
    * One issue with its raw Jira payload and when the user last opened it in
    * the app (`issue_seen`, local only).
    */
@@ -271,9 +319,57 @@ const RENAMES = [
 export function createIssueRepository(db: Database): IssueRepository {
   // Timed lists (`at` set) newest first; the others in position order.
   const selectList = db.prepare(
-    `SELECT ${ISSUE_COLUMNS.map((column) => `i.${column}`).join(', ')}, l.at
+    `SELECT ${issueSelect('i')}, l.at
        FROM issue_lists l JOIN issues i ON i.key = l.issue_key
       WHERE l.list = ? ORDER BY l.at DESC, l.position`,
+  );
+  const selectListRaw = db.prepare(
+    `SELECT ${issueSelect('i')}, i.raw
+       FROM issue_lists l JOIN issues i ON i.key = l.issue_key
+      WHERE l.list = ? ORDER BY l.at DESC, l.position`,
+  );
+  // The lists in the order given (json_each's key), each issue at its first.
+  const selectLists = db.prepare(
+    `SELECT ${issueSelect()}, raw FROM (
+       SELECT i.*, v.key AS rank, l.at, l.position,
+              ROW_NUMBER() OVER (PARTITION BY l.issue_key
+                ORDER BY v.key, l.at DESC, l.position) AS nth
+         FROM json_each(?) v
+         JOIN issue_lists l ON l.list = v.value
+         JOIN issues i ON i.key = l.issue_key)
+      WHERE nth = 1 ORDER BY rank, at DESC, position`,
+  );
+  const selectListsKeys = db.prepare(
+    `SELECT l.issue_key AS key
+       FROM json_each(?) v
+       JOIN issue_lists l ON l.list = v.value
+       JOIN issues i ON i.key = l.issue_key
+      ORDER BY v.key, l.at DESC, l.position`,
+  );
+  const selectListsProjects = db.prepare(
+    `SELECT DISTINCT i.project_key FROM issue_lists l
+       JOIN issues i ON i.key = l.issue_key
+      WHERE l.list IN (SELECT value FROM json_each(?))`,
+  );
+  const selectEpicKeys = db.prepare(
+    `SELECT key FROM (
+       SELECT i.epic_key AS key, 0 AS part, l.at, l.position
+         FROM issue_lists l JOIN issues i ON i.key = l.issue_key
+        WHERE l.list = :children AND i.epic_key IS NOT NULL
+       UNION ALL
+       SELECT l.issue_key AS key, 1 AS part, l.at, l.position
+         FROM issue_lists l JOIN issues i ON i.key = l.issue_key
+        WHERE l.list = :epics)
+      ORDER BY part, at DESC, position`,
+  );
+  const selectExists = db.prepare('SELECT 1 FROM issues WHERE key = ?');
+  const selectFirstField = db.prepare(
+    `SELECT f.value AS field FROM issues i, json_each(?) f
+      WHERE i.key = ? AND json_type(i.raw, '$.fields."' || f.value || '"') IS NOT NULL
+      ORDER BY f.key LIMIT 1`,
+  );
+  const selectStoredKeys = db.prepare(
+    'SELECT key FROM issues WHERE key IN (SELECT value FROM json_each(?))',
   );
   const upsert = db.prepare(
     `INSERT INTO issues (${ISSUE_COLUMNS.join(', ')})
@@ -289,8 +385,13 @@ export function createIssueRepository(db: Database): IssueRepository {
   const selectByKey = db.prepare(
     `SELECT ${ISSUE_COLUMNS.join(', ')} FROM issues WHERE key = ?`,
   );
+  // In the order asked (json_each's key); the keys come once each.
+  const selectIssues = db.prepare(
+    `SELECT ${issueSelect('i')} FROM json_each(?) v
+       JOIN issues i ON i.key = v.value ORDER BY v.key`,
+  );
   const selectWithSeen = db.prepare(
-    `SELECT ${ISSUE_COLUMNS.map((column) => `i.${column}`).join(', ')}, s.seen_at
+    `SELECT ${issueSelect('i')}, i.raw, s.seen_at
        FROM issues i LEFT JOIN issue_seen s ON s.key = i.key WHERE i.key = ?`,
   );
   const updateSeen = db.prepare(
@@ -320,6 +421,14 @@ export function createIssueRepository(db: Database): IssueRepository {
   );
   const selectEntries = db.prepare(
     'SELECT issue_key AS key, position, at FROM issue_lists WHERE list = ?',
+  );
+  const selectSomeEntries = db.prepare(
+    `SELECT issue_key AS key, position, at FROM issue_lists
+      WHERE list = ? AND issue_key IN (SELECT value FROM json_each(?))`,
+  );
+  const selectCount = db.prepare(
+    `SELECT COUNT(*) AS count FROM issue_lists l
+       JOIN issues i ON i.key = l.issue_key WHERE l.list = ?`,
   );
   const removeEntry = db.prepare(
     'DELETE FROM issue_lists WHERE list = ? AND issue_key = ?',
@@ -395,11 +504,10 @@ export function createIssueRepository(db: Database): IssueRepository {
 
   return {
     list(view) {
-      return rowsOf<IssueRow & { at: number | null }>(selectList.all(view)).map(
-        (row) =>
-          row.at === null
-            ? toIssue(row)
-            : { ...toIssue(row), openedAt: row.at },
+      return rowsOf<IssueFactRow & { at: number | null }>(
+        selectList.all(view),
+      ).map((row) =>
+        row.at === null ? toIssue(row) : { ...toIssue(row), openedAt: row.at },
       );
     },
     replaceList(view, rows) {
@@ -453,10 +561,11 @@ export function createIssueRepository(db: Database): IssueRepository {
       });
     },
     entries(view, keys) {
-      const all = rowsOf<ListEntry>(selectEntries.all(view));
-      if (!keys) return all;
-      const wanted = new Set(keys);
-      return all.filter((entry) => wanted.has(entry.key));
+      return rowsOf<ListEntry>(
+        keys
+          ? selectSomeEntries.all(view, JSON.stringify(keys))
+          : selectEntries.all(view),
+      );
     },
     removeFromList(view, keys) {
       transaction(db, () => {
@@ -580,22 +689,75 @@ export function createIssueRepository(db: Database): IssueRepository {
       listeners.push(listener);
     },
     byKeys(keys) {
-      const found = new Map<string, Issue>();
-      for (const key of new Set(keys)) {
-        const row = selectByKey.get(key) as IssueRow | undefined;
-        if (row) found.set(key, toIssue(row));
-      }
-      return found;
+      if (keys.length === 0) return new Map();
+      return new Map(
+        rowsOf<IssueFactRow>(
+          selectIssues.all(JSON.stringify([...new Set(keys)])),
+        ).map((row) => [row.key, toIssue(row)]),
+      );
     },
     listWithRaw(view) {
-      return rowsOf<IssueRow>(selectList.all(view)).map((row) => ({
+      return rowsOf<IssueFactRow & { raw: string }>(
+        selectListRaw.all(view),
+      ).map((row) => ({
         issue: toIssue(row),
         raw: JSON.parse(row.raw) as unknown,
       }));
     },
+    listsWithRaw(views) {
+      return rowsOf<IssueFactRow & { raw: string }>(
+        selectLists.all(JSON.stringify(views)),
+      ).map((row) => ({
+        issue: toIssue(row),
+        raw: JSON.parse(row.raw) as unknown,
+      }));
+    },
+    listKeys(views) {
+      return [
+        ...new Set(
+          rowsOf<{ key: string }>(
+            selectListsKeys.all(JSON.stringify(views)),
+          ).map((row) => row.key),
+        ),
+      ];
+    },
+    listProjects(views) {
+      return rowsOf<{ project_key: string }>(
+        selectListsProjects.all(JSON.stringify(views)),
+      ).map((row) => row.project_key);
+    },
+    epicKeys(children, epics) {
+      return [
+        ...new Set(
+          rowsOf<{ key: string }>(selectEpicKeys.all({ children, epics })).map(
+            (row) => row.key,
+          ),
+        ),
+      ];
+    },
+    count(view) {
+      return (selectCount.get(view) as { count: number }).count;
+    },
+    has(key) {
+      return selectExists.get(key) !== undefined;
+    },
+    firstField(key, fields) {
+      if (fields.length === 0) return null;
+      const row = selectFirstField.get(JSON.stringify(fields), key) as
+        | { field: string }
+        | undefined;
+      return row?.field ?? null;
+    },
+    storedKeys(keys) {
+      return new Set(
+        rowsOf<{ key: string }>(selectStoredKeys.all(JSON.stringify(keys))).map(
+          (row) => row.key,
+        ),
+      );
+    },
     withRaw(key) {
       const row = selectWithSeen.get(key) as
-        | (IssueRow & { seen_at: number | null })
+        | (IssueFactRow & { raw: string; seen_at: number | null })
         | undefined;
       if (!row) return null;
       return {

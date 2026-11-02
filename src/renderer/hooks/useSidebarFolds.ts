@@ -5,7 +5,11 @@ import type {
   SidebarRow,
   SidebarSection,
 } from '../presenters/SidebarRowPresenter';
-import { foldsFrom, foldsHolding, sidebarExpanded } from '../view/sidebarShape';
+import {
+  foldsFrom,
+  foldsHolding,
+  sidebarExpanded,
+} from '../view-models/sidebar';
 import { runCommand, useCommandHandler } from './useCommands';
 import { usePersistentState } from './usePersistentState';
 import { readStore } from './useStore';

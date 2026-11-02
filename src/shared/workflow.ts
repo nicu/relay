@@ -113,7 +113,7 @@ export const EPIC_COLUMNS: IssueColumn[] = [
  * then the app's kinds within In progress. Groups, columns and the Status
  * ordering all follow it.
  */
-const CATEGORY_ORDER: readonly StatusCategory[] = [
+export const CATEGORY_ORDER: readonly StatusCategory[] = [
   'new',
   'indeterminate',
   'done',

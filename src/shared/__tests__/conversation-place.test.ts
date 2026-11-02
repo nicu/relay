@@ -3,7 +3,9 @@ import { MockDetail, MockMessage, MockTurn } from '../../test/conversations';
 import {
   answerComment,
   askPlaceholder,
+  chatPick,
   composerOwner,
+  conversationStarted,
   conversationTurn,
   isNewChat,
   neighbourOf,
@@ -11,6 +13,7 @@ import {
   pendingScope,
   placeSubject,
   questionToEdit,
+  sidebarPlace,
   startDetail,
   startTitle,
   type ConversationPlace,
@@ -130,5 +133,81 @@ describe('neighbourOf', () => {
     expect(neighbourOf(['a', 'b', 'c'], 1)).toBe('c');
     expect(neighbourOf(['a', 'b', 'c'], 2)).toBe('b');
     expect(neighbourOf(['a'], 0)).toBeUndefined();
+  });
+});
+
+describe('conversationStarted', () => {
+  it('is false until something is asked or on its way', () => {
+    expect(conversationStarted({}, { detail: MockDetail() })).toBe(false);
+  });
+
+  it('is true with a message, or a turn with none yet', () => {
+    const detail = MockDetail([MockMessage()]);
+    expect(conversationStarted({}, { detail })).toBe(true);
+    expect(
+      conversationStarted(
+        { t1: MockTurn() },
+        { detail: MockDetail([], { id: 'c1' }) },
+      ),
+    ).toBe(true);
+  });
+
+  it('counts no tool output or bare system note as asked', () => {
+    const detail = MockDetail([
+      MockMessage({ role: 'tool' }),
+      MockMessage({ role: 'system' }),
+    ]);
+    expect(conversationStarted({}, { detail })).toBe(false);
+  });
+});
+
+describe('the side panel’s chat', () => {
+  const side = { chats: { 'A-1': 'c2' }, general: null };
+
+  it('prefers a general chat moved here, then the issue’s pick', () => {
+    expect(chatPick({ ...side, general: 'g1' }, 'A-1')).toEqual({
+      conversationId: 'g1',
+    });
+    expect(chatPick(side, 'A-1')).toEqual({ conversationId: 'c2' });
+    expect(chatPick(side, 'B-2')).toBeNull();
+  });
+
+  it('keeps a new chat apart from the issue’s newest', () => {
+    expect(chatPick({ chats: { 'A-1': null }, general: null }, 'A-1')).toEqual({
+      conversationId: null,
+    });
+  });
+
+  const place = (over = {}) =>
+    sidebarPlace({
+      detail: null,
+      key: 'A-1',
+      ruleChat: undefined,
+      conversationId: undefined,
+      fresh: false,
+      subject: undefined,
+      ...over,
+    });
+
+  it('places a chat on its own issue, whatever the selection', () => {
+    const detail = MockDetail([], { issueKey: 'B-2' });
+    expect(place({ detail })).toEqual({ issueKey: 'B-2', detail });
+  });
+
+  it('places a rule’s first chat on the rule', () => {
+    const ruleChat = { kind: 'rule', id: 'r' } as const;
+    expect(place({ ruleChat })).toMatchObject({
+      issueKey: undefined,
+      scope: ruleChat,
+    });
+  });
+
+  it('places a chat not loaded yet on the selected issue', () => {
+    expect(place({ conversationId: 'c9' })).toEqual({
+      issueKey: 'A-1',
+      detail: null,
+      conversationId: 'c9',
+      fresh: false,
+    });
   });
 });

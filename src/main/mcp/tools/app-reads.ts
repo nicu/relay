@@ -43,7 +43,7 @@ export function appReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'get_inbox',
       mode: 'read',
       description:
-        "The user's inbox, as the app shows it: `items` (what needs the user now, newest first), `snoozed`, and `clearedToday`. Each item has an `id` (`issue:ONE-12`, `rule:<ruleId>:<subject>`, `ask:…`, `request:<id>`) that the inbox_* tools take, its group, issue, headline event, the rule that put it there, and whether it's unread. `ruleNames` maps rule ids to names.",
+        "The user's inbox, as the app shows it: `items` (what needs the user now, newest first), `snoozed`, and `clearedToday`. Each item has an `id` (`issue:ONE-12`, `rule:<ruleId>:<subject>`, `ask:…`, `request:<id>`) that the inbox_* tools take, its group, issue, headline event, the rule that put it there, and whether it's unread; `unread` counts those. `ruleNames` maps rule ids to names.",
       input: {},
       run: () => {
         const { data, syncedAt } = read(deps, 'inbox', {});

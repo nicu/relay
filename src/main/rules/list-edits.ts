@@ -12,6 +12,7 @@ import {
   type Rule,
   type StatusRef,
 } from '../../shared/rules/model';
+import { isEqual } from '../../shared/equal';
 
 /** Every status ref in a rule, rewritten by `map` (null keeps it). */
 function mapStatuses(
@@ -157,7 +158,7 @@ export function replacedStatus(
     const updated = mapStatuses(rule, (status) =>
       sameStatus(status, from) ? to : null,
     );
-    if (JSON.stringify(updated) !== JSON.stringify(rule)) changed = true;
+    if (!isEqual(updated, rule)) changed = true;
     return updated;
   });
   return changed ? next : null;

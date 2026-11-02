@@ -7,7 +7,7 @@ import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { RuleRowPresenter } from '../presenters/RuleRowPresenter';
 import { Loader } from '../primitives';
-import { ruleRowView } from '../view/rulesPageShape';
+import { ruleRowView } from '../view-models/rulesPage';
 import { VirtualListContainer } from './VirtualListContainer';
 
 /** The Rules page's list, or what stands in for it while it can't show. */

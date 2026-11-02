@@ -5,8 +5,8 @@ import {
   type IconName,
   type SideRowDrag,
 } from '../primitives';
-import type { SidebarIssueView } from '../view/issueShape';
-import type { SidebarRowView } from '../view/sidebarShape';
+import type { SidebarIssueView } from '../view-models/issueRow';
+import type { SidebarRowView } from '../view-models/sidebar';
 import type { EpicNavItem } from './EpicNavPresenter';
 import type { NavListItem } from './NavListPresenter';
 

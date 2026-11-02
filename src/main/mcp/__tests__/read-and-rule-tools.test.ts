@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Rule } from '../../../shared/rules/model';
 import { blankRule } from '../../../shared/rules/factory';
+import { MockInboxItem } from '../../../test/mocks/inbox.mock';
 import { data, NOW, READER, toolHarness } from './harness';
 
 describe('reading issues', () => {
@@ -71,6 +72,16 @@ describe('the app', () => {
     const { call } = toolHarness({ online: false });
     const result = await call('refresh');
     expect(!result.ok && result.error).toMatch(/Jira can't be reached/);
+  });
+
+  it('counts what Inbox holds unread', async () => {
+    const { call } = toolHarness({
+      inboxItems: [
+        MockInboxItem({ unread: true }),
+        MockInboxItem({ unread: false }),
+      ],
+    });
+    expect(data(await call('get_inbox'))).toMatchObject({ unread: 1 });
   });
 
   it('shows a week of worklogs', async () => {

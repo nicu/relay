@@ -3,7 +3,8 @@
 
 import { isIssueKey } from './issue-key';
 import type { PaletteCall } from './palette';
-import type { IssueTab } from './tabs';
+import type { Issue, IssueSearchResult } from './data/models';
+import type { IssueTab, TabsView } from './tabs';
 
 /** Which issues show: all, or only those with a tab (or pinned). */
 export type TabFilter = 'all' | 'open' | 'pinned';
@@ -60,4 +61,85 @@ export function openIssueCall(
   return standalone
     ? { id: 'spotlight.openIssue', params: { key } }
     : { id: 'issue.open', params: { key, groupId } };
+}
+
+const MAX_RECENT = 8;
+const MAX_MINE = 6;
+const MAX_MATCHES = 12;
+
+/**
+ * ⌘P with nothing searched: the recently opened issues, then My work's open
+ * ones not already among them.
+ */
+export function browseIssues(
+  view: Pick<TabsView, 'recent' | 'issues'>,
+  assigned: readonly Issue[],
+): { recent: Issue[]; mine: Issue[] } {
+  const recent = view.recent
+    .map((r) => view.issues[r.key])
+    .filter((issue): issue is Issue => !!issue)
+    .slice(0, MAX_RECENT);
+  const shown = new Set(recent.map((issue) => issue.key));
+  const mine = assigned
+    .filter((i) => i.status.category !== 'done' && !shown.has(i.key))
+    .slice(0, MAX_MINE);
+  return { recent, mine };
+}
+
+/** A Go to row: a known issue, or a key to try. */
+export type IssueJump<I extends Issue = Issue> = { issue: I } | { key: string };
+
+/**
+ * ⌘P searching: what it jumps to (a bare number's issue, a whole key typed),
+ * the stored matches, then Jira's for the same text; each issue once, all
+ * through the tab filter.
+ */
+export function searchIssueResults({
+  needle,
+  filter,
+  project,
+  tabs,
+  view,
+  found,
+  jira,
+}: {
+  needle: string;
+  filter: TabFilter;
+  /** The project a bare number belongs to. */
+  project: string | undefined;
+  tabs: ReadonlyMap<string, IssueTab>;
+  view: Pick<TabsView, 'issues'>;
+  found: readonly IssueSearchResult[] | undefined;
+  /** Jira's matches, for the query it was asked. */
+  jira: { query: string; issues: readonly Issue[] } | undefined;
+}): {
+  jumps: IssueJump<Issue | IssueSearchResult>[];
+  best: IssueSearchResult[];
+  jira: Issue[];
+} {
+  const passes = (issue: Issue) => passesTabFilter(filter, tabs.get(issue.key));
+  const jumps: IssueJump<Issue | IssueSearchResult>[] = [];
+  const jump = numberJump<Issue | IssueSearchResult>(
+    needle,
+    project,
+    view.issues,
+    found,
+  );
+  if (jump) jumps.push(jump);
+  const keyOf = (j: IssueJump) => ('issue' in j ? j.issue.key : j.key);
+  const jumped = new Set(jumps.map(keyOf));
+  const best = (found ?? [])
+    .filter((issue) => !jumped.has(issue.key) && passes(issue))
+    .slice(0, MAX_MATCHES);
+  const shown = new Set([...jumped, ...best.map((issue) => issue.key)]);
+  const typedKey = typedKeyJump(needle, shown);
+  if (typedKey) {
+    jumps.push({ key: typedKey });
+    shown.add(typedKey);
+  }
+  const remote =
+    jira?.query === needle
+      ? jira.issues.filter((issue) => !shown.has(issue.key) && passes(issue))
+      : [];
+  return { jumps, best, jira: remote };
 }

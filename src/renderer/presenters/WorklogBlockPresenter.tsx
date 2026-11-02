@@ -7,7 +7,7 @@ import {
   WorklogBlock,
   type SyncMarkView,
 } from '../primitives';
-import type { IssueTypeView } from '../view/issueShape';
+import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './WorklogBlockPresenter.module.css';
 
 interface WorklogBlockPresenterProps {

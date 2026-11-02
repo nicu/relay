@@ -199,14 +199,7 @@ function siteFields({ settings, stores, issues, client, changed }: SiteDeps) {
      */
     pointsField: (key: string) => {
       const candidates = storyPointFields();
-      const raw = issues.withRaw(key)?.raw as
-        | { fields?: Record<string, unknown> }
-        | undefined;
-      return (
-        candidates.find((field) => raw?.fields && field in raw.fields) ??
-        candidates[0] ??
-        null
-      );
+      return issues.firstField(key, candidates) ?? candidates[0] ?? null;
     },
     /**
      * A key-shaped word (`UVX-0750749` in a member's id) is asked of Jira
@@ -214,8 +207,7 @@ function siteFields({ settings, stores, issues, client, changed }: SiteDeps) {
      * list yet, the pattern alone decides.
      */
     knownKey: (key: string) =>
-      issues.byKeys([key]).has(key) ||
-      inKnownProject(key, stores.get('jira.projects')),
+      issues.has(key) || inKnownProject(key, stores.get('jira.projects')),
   };
 }
 

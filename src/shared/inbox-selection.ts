@@ -4,6 +4,8 @@
 
 import type { InboxItem } from './data/inbox';
 import { plural } from './format';
+import { itemTitle } from './inbox-text';
+import { issuesPaletteSelection } from './palette';
 
 /** What inbox commands act on: the ticked rows, else the open item. */
 export const inboxTargets = (picked: string[], current: string | null) =>
@@ -94,3 +96,34 @@ export const snoozeTitle = (count: number, key?: string) =>
 /** The panel's menu is about more than its item: ticked rows are what snoozes. */
 export const snoozesOthers = (picked: ReadonlySet<string>, itemId: string) =>
   picked.size > 1 || (picked.size === 1 && !picked.has(itemId));
+
+/**
+ * The items' visible order, by id: for ranges, ⌘A, and moving on after an
+ * item leaves. A folded group's items aren't in it, unless nothing groups.
+ */
+export const inboxOrder = (
+  groups: readonly { id: string; items: readonly { id: string }[] }[],
+  grouping: string,
+  collapsed: readonly string[],
+) =>
+  groups
+    .filter((group) => grouping === 'none' || !collapsed.includes(group.id))
+    .flatMap((group) => group.items.map((item) => item.id));
+
+/**
+ * What the command palette acts on: the same items inbox commands do, and
+ * issue commands too while every one has an issue.
+ */
+export const inboxPaletteSelection = (items: readonly InboxItem[]) =>
+  issuesPaletteSelection(
+    items.map((item) => ({
+      key: item.issue?.key,
+      type: item.issue?.type,
+      title: itemTitle(item),
+    })),
+    {
+      kinds: items.every((item) => item.issue)
+        ? ['inboxItem', 'issue']
+        : ['inboxItem'],
+    },
+  );

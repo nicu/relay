@@ -8,7 +8,7 @@ import { useMenuButton } from './useContextMenu';
 import { useFocusRequest } from './useFocusRequest';
 import { useLocalUndo } from './useLocalUndo';
 import { useSavedFlash } from './useSavedFlash';
-import { recipeTargetEntries } from '../view/recipesPageShape';
+import { recipeTargetEntries } from '../view-models/recipesPage';
 
 /** Edits save this long after the last change (or at once with Save). */
 const AUTOSAVE_MS = 600;

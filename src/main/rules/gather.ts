@@ -117,16 +117,12 @@ export function createGather(deps: GatherDeps) {
       ? (deps.preferences().testTemplate ?? learnTemplate(raws, testField))
       : null;
 
-  const involvedRows = () => {
-    const rows = new Map<string, { issue: Issue; raw: unknown }>();
-    for (const view of RULE_SCOPE) {
-      for (const row of issues.listWithRaw(view)) rows.set(row.issue.key, row);
-    }
-    return rows;
-  };
+  const involvedRows = () =>
+    new Map<string, { issue: Issue; raw: unknown }>(
+      issues.listsWithRaw(RULE_SCOPE).map((row) => [row.issue.key, row]),
+    );
 
-  const involvedKeys = () =>
-    new Set(RULE_SCOPE.flatMap((view) => issues.list(view)).map((i) => i.key));
+  const involvedKeys = () => new Set(issues.listKeys(RULE_SCOPE));
 
   /** Every involved issue as facts, keyed by issue key. */
   const scope = (events: StoredEvent[]) => {
@@ -167,8 +163,7 @@ export function createGather(deps: GatherDeps) {
 
   const holding = () => {
     const map = new Map<string, Set<string>>();
-    for (const match of rules.matches()) {
-      if (!match.active) continue;
+    for (const match of rules.activeMatches()) {
       const set = map.get(match.ruleId) ?? new Set<string>();
       set.add(match.subject);
       map.set(match.ruleId, set);
@@ -179,8 +174,8 @@ export function createGather(deps: GatherDeps) {
   /** What Inbox is built from now (features/inbox `current`). */
   const inboxInputs = (): InboxInputs => {
     const events = inbox.events();
-    const matches = rules.matches().filter((m) => m.active);
-    const asks = rules.asks().filter((a) => a.resolvedAt === null);
+    const matches = rules.activeMatches();
+    const asks = rules.openAsks();
     return {
       events,
       levels: rules.levels(),

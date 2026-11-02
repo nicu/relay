@@ -7,7 +7,7 @@ import { useRailFieldEditor } from '../hooks/useRailFieldEditor';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { EmptyPanelPresenter } from '../presenters/EmptyPanelPresenter';
 import { HeaderBar, Loader } from '../primitives';
-import { issueFieldViews } from '../view/issueRailShape';
+import { issueFieldViews } from '../view-models/issueRail';
 import { EpicRail } from './EpicRailContainer';
 import { IssueRailSectionsContainer } from './IssueRailSectionsContainer';
 

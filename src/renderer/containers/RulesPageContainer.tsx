@@ -9,7 +9,7 @@ import { ConfirmPresenter } from '../presenters/ConfirmPresenter';
 import { ImportChecklistPresenter } from '../presenters/ImportChecklistPresenter';
 import { ListPageHeaderPresenter } from '../presenters/ListPageHeaderPresenter';
 import { RulesFooterPresenter } from '../presenters/RulesFooterPresenter';
-import { RULE_FILTERS, ruleImportRows } from '../view/rulesPageShape';
+import { RULE_FILTERS, ruleImportRows } from '../view-models/rulesPage';
 import { KeyHintsContainer } from './KeyHintsContainer';
 import { RulesListContainer } from './RulesListContainer';
 import { RulesListQuestionContainer } from './RulesListQuestionContainer';

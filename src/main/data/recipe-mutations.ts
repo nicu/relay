@@ -13,6 +13,7 @@ import type { Database } from '../db/database';
 import { createRecipesRepository, type RecipesState } from '../db/recipes';
 import type { MutationImpl } from './mutations';
 import type { UndoPlan } from './undo';
+import { isEqual } from '../../shared/equal';
 
 type RecipeMutationName = Extract<
   MutationName,
@@ -158,7 +159,7 @@ export function createRecipeMutations(deps: { db: Database }): RecipeMutations {
       }
     }
     const next = { recipes, removed: [] };
-    return JSON.stringify(next) === JSON.stringify(state) ? null : next;
+    return isEqual(next, state) ? null : next;
   };
 
   // Every default goes, the user's own stay; none is seeded again.

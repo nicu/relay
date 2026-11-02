@@ -3,7 +3,8 @@
 // list, the editor, ⌘K and exported files.
 
 import { formatDuration, SHORT_DAY_NAMES } from '../calendar';
-import type { WorkScope } from '../conversations';
+import { scopeLabel, type WorkScope } from '../conversations';
+import { listed, sentenceCase } from '../format';
 import { isRole, ROLE_LABELS } from '../involvement';
 import type { RuleWarning, SaveImpact } from './check';
 import {
@@ -12,6 +13,7 @@ import {
   conditionRows,
   FIELDS,
   OP_LABELS,
+  PLACEHOLDERS,
   isEventRule,
   isGroup,
   needsValue,
@@ -53,7 +55,7 @@ export function scheduleDays(days: number[]) {
 /** A summary's slot: "Weekdays at 9:00". */
 export function slotText(days: number[], at: string) {
   const text = `${scheduleDays(days)} at ${at.replace(/^0/, '')}`;
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return sentenceCase(text);
 }
 
 /** The editor's When choices: a label and a short description each. */
@@ -376,6 +378,10 @@ export type PlaceholderName =
   | 'count'
   | 'keys';
 
+/** The placeholders a rule's When fills, as a hint: "{key} {title}". */
+export const placeholderHint = (when: WhenKind) =>
+  PLACEHOLDERS[when].map((name) => `{${name}}`).join(' ');
+
 /**
  * Fills placeholders in action text ({key}, {status.to}, {count}, ...);
  * one the subject doesn't have reads as empty.
@@ -421,20 +427,7 @@ export const dayPlaceholders = (
 
 /** A general run's scope in words: "My work", "The matched issues". */
 export function scopeText(scope: WorkScope): string {
-  switch (scope.kind) {
-    case 'issues':
-      return scope.keys.length > 0
-        ? scope.keys.join(', ')
-        : 'The matched issues';
-    case 'epic':
-      return `Epic ${scope.key}`;
-    case 'myWork':
-      return 'My work';
-    case 'sprint':
-      return scope.name ?? 'The sprint';
-    case 'jql':
-      return scope.jql ? `JQL: ${scope.jql}` : 'JQL';
-  }
+  return scopeLabel(scope);
 }
 
 /**
@@ -500,10 +493,7 @@ export function saveImpactKeys(impact: SaveImpact): string {
     .join('\n');
 }
 
-const keysText = (keys: string[]) =>
-  keys.length <= 1
-    ? (keys[0] ?? '')
-    : `${keys.slice(0, -1).join(', ')} and ${keys.at(-1)}`;
+const keysText = (keys: string[]) => listed(keys);
 
 /**
  * A heads-up as one sentence (docs/rules.md › Heads-up), the same in the

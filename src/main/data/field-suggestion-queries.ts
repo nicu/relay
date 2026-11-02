@@ -36,45 +36,41 @@ function fieldAssistant(
   const events: FieldAssistantEvent[] = [];
   const origins: IssueFieldAssistant['origins'] = {};
   const accepted = new Map<string, number>();
-  for (const conversation of repo.all()) {
-    if (conversation.issueKey !== key) continue;
-    for (const message of repo.messages(conversation.id)) {
-      const draft = message.draft;
-      if (message.role !== 'assistant' || !draft) continue;
-      const field = fieldOfTarget(draft.target);
-      if (!field) continue;
-      const fieldName =
-        draft.target.kind === 'field' ? draft.target.fieldName : 'Description';
-      const base = { messageId: message.id, issueKey: key, field, fieldName };
-      const waiting = draft.state === 'draft';
+  for (const message of repo.issueDrafts(key)) {
+    const draft = message.draft;
+    const field = fieldOfTarget(draft.target);
+    if (!field) continue;
+    const fieldName =
+      draft.target.kind === 'field' ? draft.target.fieldName : 'Description';
+    const base = { messageId: message.id, issueKey: key, field, fieldName };
+    const waiting = draft.state === 'draft';
+    events.push({
+      ...base,
+      id: `${message.id}:suggested`,
+      kind: 'suggested',
+      waiting,
+      at: message.createdAt,
+    });
+    if (draft.state === 'saved') {
+      const at = draft.appliedAt ?? message.createdAt;
       events.push({
         ...base,
-        id: `${message.id}:suggested`,
-        kind: 'suggested',
-        waiting,
-        at: message.createdAt,
+        id: `${message.id}:accepted`,
+        kind: 'accepted',
+        waiting: false,
+        at,
       });
-      if (draft.state === 'saved') {
-        const at = draft.appliedAt ?? message.createdAt;
-        events.push({
-          ...base,
-          id: `${message.id}:accepted`,
-          kind: 'accepted',
-          waiting: false,
-          at,
-        });
-        if (at > (accepted.get(field) ?? 0)) accepted.set(field, at);
-      }
-      const newer = suggestions.get(field);
-      if (waiting && (!newer || newer.createdAt < message.createdAt)) {
-        suggestions.set(field, {
-          ...base,
-          conversationId: conversation.id,
-          text: draft.text,
-          ...(message.basis ? { basis: message.basis } : {}),
-          createdAt: message.createdAt,
-        });
-      }
+      if (at > (accepted.get(field) ?? 0)) accepted.set(field, at);
+    }
+    const newer = suggestions.get(field);
+    if (waiting && (!newer || newer.createdAt < message.createdAt)) {
+      suggestions.set(field, {
+        ...base,
+        conversationId: message.conversationId,
+        text: draft.text,
+        ...(message.basis ? { basis: message.basis } : {}),
+        createdAt: message.createdAt,
+      });
     }
   }
   for (const [field, at] of accepted) {

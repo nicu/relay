@@ -3,6 +3,8 @@ import { COMMANDS } from '../commands';
 import {
   appliesToSelection,
   isCompletingOperator,
+  issuesPaletteSelection,
+  paletteIssue,
   paletteGroups,
   readPaletteQuery,
   recipeIssueKey,
@@ -11,11 +13,13 @@ import {
   selectionIssueKeys,
   selectionRowLabel,
   undoRowLabels,
-  type PaletteTarget,
+  type PaletteSelection,
   type RankedRow,
 } from '../palette';
 
-const target = (overrides: Partial<PaletteTarget> = {}): PaletteTarget => ({
+const target = (
+  overrides: Partial<PaletteSelection> = {},
+): PaletteSelection => ({
   kinds: ['issue'],
   count: 1,
   key: 'APP-1',
@@ -270,5 +274,36 @@ describe('paletteGroups', () => {
       words: 'from',
     });
     expect(groups[0].id).toBe('operators');
+  });
+});
+
+describe('issuesPaletteSelection', () => {
+  it('publishes nothing with nothing picked', () => {
+    expect(issuesPaletteSelection([])).toBeNull();
+  });
+
+  it('names the first, and runs on each issue once', () => {
+    const selection = issuesPaletteSelection([
+      { key: 'PAY-1', type: 'Bug', title: 'One' },
+      { key: 'PAY-1', title: 'Again' },
+      { key: 'PAY-2' },
+      { title: 'A worklog check, no issue' },
+    ]);
+    expect(selection).toEqual({
+      kinds: ['issue'],
+      count: 4,
+      key: 'PAY-1',
+      type: 'Bug',
+      title: 'One',
+      issueKeys: ['PAY-1', 'PAY-2'],
+    });
+  });
+
+  it('takes the kinds that apply, and marks the page’s own issue', () => {
+    const epic = paletteIssue({ key: 'E-1', type: 'Epic', summary: 'Pay' });
+    expect(
+      issuesPaletteSelection([epic], { kinds: ['inboxItem'], page: true }),
+    ).toMatchObject({ kinds: ['inboxItem'], title: 'Pay', page: true });
+    expect(issuesPaletteSelection([epic])?.page).toBeUndefined();
   });
 });

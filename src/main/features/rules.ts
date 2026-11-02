@@ -21,6 +21,7 @@ import type { PendingNotification } from '../rules/service';
 import type { InboxFeature } from './inbox';
 import type { IssueData } from './issues';
 import type { JiraService } from './jira-connection';
+import { isEqual } from '../../shared/equal';
 
 /** A project's statuses are read again after this long (they rarely change). */
 const STATUSES_FRESH_FOR = 60 * 60_000;
@@ -133,11 +134,7 @@ function registerStatuses(
     const client = jira.client();
     if (!client) return;
     const stored = new Set(statuses.all().map((p) => p.projectKey));
-    const projects = new Set(
-      RULE_SCOPE.flatMap((view) => issues.list(view)).map(
-        (issue) => issue.projectKey,
-      ),
-    );
+    const projects = issues.listProjects(RULE_SCOPE);
     for (const project of projects) {
       const at = statusesFetchedAt.get(project);
       if (stored.has(project) && at && Date.now() - at < STATUSES_FRESH_FOR)
@@ -189,8 +186,7 @@ function registerWorklogRecheck(
 ) {
   const holdingNow = () =>
     rules
-      .matches()
-      .filter((m) => m.active)
+      .activeMatches()
       .map((m) => `${m.ruleId}:${m.subject}`)
       .sort()
       .join();
@@ -218,11 +214,9 @@ function registerRuleCommands({ commands }: AppContext, inbox: InboxFeature) {
       // The stored changes aren't new: the Assistant wouldn't draft.
       noDrafts: 'Not on a manual run: those changes aren’t new',
       // Change rules look at the events stored for the selection.
-      events: inbox.inbox
-        .events()
-        .filter(
-          (e) => !params?.issueKeys || params.issueKeys.includes(e.issueKey),
-        ),
+      events: params?.issueKeys
+        ? inbox.inbox.eventsOf(params.issueKeys)
+        : inbox.inbox.events(),
     });
     if (!result) throw new Error('Connect to Jira to run rules.');
     return result;
@@ -314,7 +308,7 @@ function startScheduler(
     if (!settings.get('jira.account')) return;
     const stored = settings.get('rules.lastScheduled') ?? {};
     const { last, due, late } = dueSummaries(rules.list(), stored, Date.now());
-    if (JSON.stringify(last) !== JSON.stringify(stored)) {
+    if (!isEqual(last, stored)) {
       settings.set('rules.lastScheduled', last);
     }
     if (due.length === 0) return;

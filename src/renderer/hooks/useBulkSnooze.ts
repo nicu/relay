@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { InboxItem } from '../../shared/data/inbox';
 import { issueKeysOf, snoozeTitle } from '../../shared/inbox-selection';
-import { snoozeMenu, snoozeTimes } from '../view/snoozeMenu';
+import { snoozeMenu, snoozeTimes } from '../view-models/snoozeMenu';
 import { runCommand } from './useCommands';
 import { menuAnchor, useContextMenu } from './useContextMenu';
 import { useStore } from './useStore';

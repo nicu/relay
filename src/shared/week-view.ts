@@ -5,6 +5,7 @@ import {
   addMonths,
   isoDate,
   parseIsoDate,
+  startOfMonth,
   startOfWeekOn,
   type CalendarRange,
 } from './calendar';
@@ -75,3 +76,26 @@ export const draftsOn = (
 export const entryIssues = (entries: readonly (Worklog | WorklogDraft)[]) => [
   ...new Set(entries.flatMap((w) => (w.issueKey ? [w.issueKey] : []))),
 ];
+
+const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
+
+/** The Timesheet summary's heading: the period in view, by name if current. */
+export function weekSummaryHeading(
+  range: CalendarRange,
+  date: string,
+  today: string,
+  weekStartsOn: number,
+) {
+  if (range === 'month') {
+    return startOfMonth(today) === startOfMonth(date)
+      ? 'This month'
+      : monthName.format(parseIsoDate(date));
+  }
+  if (range === 'week') {
+    return startOfWeekOn(today, weekStartsOn) ===
+      startOfWeekOn(date, weekStartsOn)
+      ? 'This week'
+      : 'Week';
+  }
+  return date === today ? 'Today' : formatDay(parseIsoDate(date));
+}

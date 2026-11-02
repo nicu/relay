@@ -398,6 +398,42 @@ export function inlineText(inlines: MdInline[]): string {
     .join('');
 }
 
+/** Blocks as plain text: code blocks and rules left out, items numbered as written. */
+function blocksText(blocks: readonly MdBlock[]): string {
+  return blocks
+    .map((block) => {
+      switch (block.kind) {
+        case 'paragraph':
+        case 'heading':
+          return inlineText(block.children);
+        case 'quote':
+          return blocksText(block.blocks);
+        case 'list':
+          return block.items
+            .map((item, at) => {
+              const number = block.ordered ? `${block.start + at}. ` : '';
+              return `${number}${blocksText(item.blocks)}`;
+            })
+            .join(' ');
+        case 'table':
+          return [block.header, ...block.rows]
+            .map((row) => row.map(inlineText).join(' '))
+            .join(' ');
+        default:
+          return '';
+      }
+    })
+    .join(' ');
+}
+
+/**
+ * A Markdown text as one plain run of text (a draft's card, a starter's
+ * line): no marks or markers, links as their words, code blocks left out.
+ */
+export function plainMarkdown(source: string): string {
+  return blocksText(parseMarkdown(source)).replace(/\s+/g, ' ').trim();
+}
+
 /**
  * The first paragraph of a Markdown text with words in it, as plain text (an
  * epic's summary under its title): skips any other blocks (headings, lists)

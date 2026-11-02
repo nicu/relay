@@ -7,7 +7,7 @@ import {
   Text,
   testPart,
 } from '../primitives';
-import type { ActionSettingView } from '../view/ruleActionShape';
+import type { ActionSettingView } from '../view-models/ruleActionSettings';
 import styles from './RuleActionSettingsPresenter.module.css';
 
 interface RuleActionSettingsPresenterProps {

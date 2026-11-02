@@ -7,7 +7,7 @@ import {
   type IssueLinkActions,
 } from '../primitives';
 import { LinkedTextPresenter } from './LinkedTextPresenter';
-import type { IssueTypeView } from '../view/issueShape';
+import type { IssueTypeView } from '../view-models/issueRow';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
 
 type LinkFor = (key: string) => IssueLinkActions & { href: string };

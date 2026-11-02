@@ -1,5 +1,5 @@
 import type { InboxItem } from '../../shared/data/inbox';
-import { itemActions } from '../view/inboxDetailShape';
+import { itemActions } from '../view-models/inboxDetail';
 import { assistantReady, runCommand } from './useCommands';
 import type { McpRequestDecision } from './useMcpRequestDecision';
 

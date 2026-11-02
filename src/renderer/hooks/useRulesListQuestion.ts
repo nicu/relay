@@ -3,6 +3,7 @@ import type { SaveImpact } from '../../shared/rules/check';
 import type { Rule } from '../../shared/rules/model';
 import { useMutation } from '../data/useMutation';
 import { useSaveImpact } from '../data/useSaveImpact';
+import { isEqual } from '../../shared/equal';
 
 /** Rules whose latest change was saved with the question already asked. */
 const answered = new Set<string>();
@@ -57,7 +58,7 @@ export function useRulesListQuestion(rules: Rule[] | undefined): {
     if (!rules) return;
     const before = last.current;
     // A refresh with the same rules (match counts) changes nothing.
-    if (before && JSON.stringify(before) === JSON.stringify(rules)) return;
+    if (before && isEqual(before, rules)) return;
     last.current = rules;
     // The first list is where the page starts, not a change.
     if (before) setAsking(listAction(before, rules));

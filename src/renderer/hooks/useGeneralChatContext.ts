@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import type { ConversationDetail } from '../../shared/conversations';
+import {
+  type ConversationDetail,
+  mentionedEpics,
+  mentionedKeys,
+  scopeTarget,
+  type ScopeTarget,
+} from '../../shared/conversations';
 import {
   useEpicsProgress,
   useIssuesDetails,
@@ -9,12 +15,8 @@ import {
   contextRule,
   epicProgressRows,
   MENTIONED_MAX,
-  mentionedEpics,
   mentionedRows,
-  scopeTarget,
-  type ScopeTarget,
-} from '../view/assistantContextShape';
-import { mentionedKeys } from '../view/assistantPageShape';
+} from '../view-models/assistantContext';
 import { runCommand } from './useCommands';
 import { useNow } from './useNow';
 

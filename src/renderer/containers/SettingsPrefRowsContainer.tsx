@@ -3,7 +3,10 @@ import { runCommand } from '../hooks/useCommands';
 import { setPref } from '../hooks/settingsCommands';
 import { SettingsRowPresenter } from '../presenters/SettingsRowPresenter';
 import { SeedPicker, Segmented, Switch } from '../primitives';
-import { testFieldChoice, type SettingsRowOf } from '../view/settingsShape';
+import {
+  testFieldChoice,
+  type SettingsRowOf,
+} from '../view-models/settingsPage';
 import { SettingsNumberContainer } from './SettingsNumberContainer';
 import { SettingsSelectContainer } from './SettingsSelectContainer';
 import { SettingsTextContainer } from './SettingsTextContainer';

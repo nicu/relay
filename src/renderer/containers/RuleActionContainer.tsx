@@ -4,7 +4,7 @@ import { ACTION_LABELS, actionSummary } from '../../shared/rules/text';
 import type { RuleForm } from '../hooks/useRuleForm';
 import { RuleActionRowPresenter } from '../presenters/RuleActionRowPresenter';
 import { RuleFormPopoverPresenter } from '../presenters/RuleFormPopoverPresenter';
-import { ACTION_IDENTITY } from '../view/ruleActions';
+import { ACTION_IDENTITY } from '../view-models/ruleActionKinds';
 import { RuleActionSettingsContainer } from './RuleActionSettingsContainer';
 
 /** One action row, its settings in the form's popover. */

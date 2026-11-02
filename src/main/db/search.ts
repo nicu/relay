@@ -6,7 +6,7 @@ import type {
 import { formatDuration } from '../../shared/calendar';
 import { parseSearch } from '../../shared/issue-search';
 import { rowsOf, transaction, type Database } from './database';
-import { ISSUE_COLUMNS, toIssue, type IssueRow } from './issues';
+import { issueSelect, toIssue, type IssueFactRow } from './issues';
 import { planSearch, type SearchContext, type SearchPlan } from './search-plan';
 
 // Around each matched word in highlights and excerpts; never in Jira text.
@@ -132,7 +132,7 @@ export interface SearchRepository {
   find(text: string, limit: number): Issue[];
 }
 
-type SearchRow = IssueRow & {
+type SearchRow = IssueFactRow & {
   key_hit?: string;
   summary_hit?: string;
   description_hit?: string;
@@ -169,13 +169,13 @@ export function createSearchRepository(
 
   // `_` is a LIKE wildcard; keys can hold it.
   const selectKeyPrefix = db.prepare(
-    `SELECT ${ISSUE_COLUMNS.join(', ')} FROM issues
+    `SELECT ${issueSelect()} FROM issues
       WHERE key LIKE :prefix ESCAPE '\\'
       ORDER BY length(key), key
       LIMIT :limit`,
   );
   const selectKeyNumber = db.prepare(
-    `SELECT ${ISSUE_COLUMNS.join(', ')} FROM issues
+    `SELECT ${issueSelect()} FROM issues
       WHERE key LIKE '%-' || :number
       ORDER BY updated_at DESC
       LIMIT :limit`,
@@ -203,7 +203,7 @@ export function createSearchRepository(
         (_, index) => `instr(lower(key || ' ' || summary), :w${index}) > 0`,
       ).join(' AND ');
       statement = db.prepare(
-        `SELECT ${ISSUE_COLUMNS.join(', ')} FROM issues
+        `SELECT ${issueSelect()} FROM issues
           WHERE ${each}
           ORDER BY CASE WHEN lower(key) = :typed THEN 0
                         WHEN lower(key) LIKE :prefix ESCAPE '\\' THEN 1
@@ -228,7 +228,7 @@ export function createSearchRepository(
   /** The SQL a plan runs: ranked by FTS when it has words, else newest first. */
   const sqlOf = (plan: SearchPlan) => {
     const columns = [
-      ...ISSUE_COLUMNS.map((column) => `i.${column}`),
+      issueSelect('i'),
       ...(plan.match
         ? [
             'highlight(issue_search, 0, :open, :close) AS key_hit',
@@ -360,7 +360,7 @@ export function createSearchRepository(
       } else if (plain && (draft || KEY_PREFIX.test(typed))) {
         keyRows = selectKeyPrefix.all({ prefix: `${prefix}%`, limit });
       }
-      const byKey = (keyRows as IssueRow[]).map(toIssue);
+      const byKey = (keyRows as IssueFactRow[]).map(toIssue);
       const keys = new Set(byKey.map((issue) => issue.key));
       if (plan.fts) catchUp();
       const rows = rowsOf<SearchRow>(
@@ -396,7 +396,9 @@ export function createSearchRepository(
         limit,
       };
       words.forEach((word, index) => (params[`w${index}`] = word));
-      return rowsOf<IssueRow>(finder(words.length).all(params)).map(toIssue);
+      return rowsOf<IssueFactRow>(finder(words.length).all(params)).map(
+        toIssue,
+      );
     },
   };
 }

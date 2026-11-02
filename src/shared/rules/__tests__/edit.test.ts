@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MockRule } from '../../../test/mocks/src/shared/rules/model.mock';
 import { NO_WHEN } from '../normalize';
+import type { StatusChoice } from '../statuses';
 import {
   actionScope,
   actionScopeKinds,
@@ -10,12 +11,17 @@ import {
   freshRow,
   groupSummary,
   isClockText,
+  pickedStatus,
+  renamedStatus,
   replacementText,
   rowAt,
   rowWithOp,
+  sameRule,
   statusReplacement,
   toggledDay,
   toggledKind,
+  toggledStatus,
+  toggledUser,
   toggledValue,
   usersInRules,
   whenSwitch,
@@ -25,6 +31,8 @@ import {
   withRow,
   withRowGrouped,
   withSlot,
+  withTypedUser,
+  withTypedValue,
   withoutAction,
   withoutGroup,
 } from '../edit';
@@ -302,5 +310,69 @@ describe('actions', () => {
       kind: 'jql',
       jql: '',
     });
+  });
+});
+
+describe('picked statuses', () => {
+  const qa: StatusChoice = {
+    name: 'QA',
+    category: 'indeterminate',
+    ids: ['1'],
+    projects: ['PAY'],
+  };
+  const ref = { id: '1', name: 'QA' };
+
+  it('adds and removes a status by its key', () => {
+    expect(toggledStatus([qa], [], 'qa')).toEqual([ref]);
+    expect(toggledStatus([qa], [ref], 'qa')).toEqual([]);
+  });
+
+  it('removes a chosen status the site lacks', () => {
+    const gone = { id: '9', name: 'Gone' };
+    expect(toggledStatus([qa], [gone], 'gone')).toEqual([]);
+  });
+
+  it('picks Move to’s status, and none on picking it again', () => {
+    expect(pickedStatus([qa], null, 'qa')).toEqual(ref);
+    expect(pickedStatus([qa], ref, 'qa')).toBeNull();
+  });
+
+  it('updates a renamed status in place', () => {
+    const other = { id: '2', name: 'Done' };
+    expect(renamedStatus([ref, other], ref, 'In QA')).toEqual([
+      { id: '1', name: 'In QA' },
+      other,
+    ]);
+  });
+});
+
+describe('typed values', () => {
+  const ana = { id: 'ana', name: 'Ana' };
+
+  it('adds a typed account once', () => {
+    expect(withTypedUser([ana], '  ')).toBeUndefined();
+    expect(withTypedUser([ana], 'ana')).toBeUndefined();
+    expect(withTypedUser([ana], ' bob ')).toEqual([
+      ana,
+      { id: 'bob', name: 'bob' },
+    ]);
+  });
+
+  it('toggles a person by id', () => {
+    expect(toggledUser([ana], { id: 'ana', name: 'Ana B' })).toEqual([]);
+    expect(toggledUser([], ana)).toEqual([ana]);
+  });
+
+  it('adds typed text once', () => {
+    expect(withTypedValue(['PAY'], 'PAY')).toBeUndefined();
+    expect(withTypedValue(['PAY'], ' APP ')).toEqual(['PAY', 'APP']);
+  });
+});
+
+describe('sameRule', () => {
+  it('ignores only the switch the list owns', () => {
+    const rule = MockRule({ enabled: true });
+    expect(sameRule(rule, { ...rule, enabled: false })).toBe(true);
+    expect(sameRule(rule, { ...rule, name: `${rule.name}!` })).toBe(false);
   });
 });

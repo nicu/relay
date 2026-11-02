@@ -12,6 +12,7 @@ import {
 import {
   ANY_PROJECT,
   ASSISTANT_PROVIDERS,
+  assistantSetUp,
   DEFAULT_ASSISTANT,
   folderName,
   repositoriesFromRepoMap,
@@ -1912,11 +1913,34 @@ export const SETTINGS: SettingsSection[] = [
 export const settingsSection = (id: SettingsSectionId) =>
   SETTINGS.find((section) => section.id === id) as SettingsSection;
 
-/** Rows matching a search, grouped by section, with each row's group title. */
-export function searchSettings(query: string) {
+/** The section holding a row (`settings.open`'s target). */
+export function sectionOfRow(rowId: string | undefined) {
+  if (!rowId) return undefined;
+  return SETTINGS.find((section) =>
+    section.groups.some((group) => group.rows.some((r) => r.id === rowId)),
+  )?.id;
+}
+
+/**
+ * Settings › Assistant (quick actions, code) only once a model is set up;
+ * Model, where it's set up, always shows.
+ */
+export const sectionShown = (
+  id: SettingsSectionId,
+  assistant: AssistantSettings,
+) => id !== 'assistant' || assistantSetUp(assistant);
+
+/**
+ * Rows matching a search, grouped by section, with each row's group title;
+ * with `assistant`, only in the sections shown.
+ */
+export function searchSettings(query: string, assistant?: AssistantSettings) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  return SETTINGS.flatMap((section) => {
+  const shown = assistant
+    ? SETTINGS.filter((section) => sectionShown(section.id, assistant))
+    : SETTINGS;
+  return shown.flatMap((section) => {
     const rows = section.groups.flatMap((group) =>
       group.rows
         .filter((row) =>
@@ -1927,6 +1951,23 @@ export function searchSettings(query: string) {
         .map((row) => ({ row, group: group.title })),
     );
     return rows.length ? [{ section, rows }] : [];
+  });
+}
+
+export type SettingsSearchResults = ReturnType<typeof searchSettings>;
+
+/** A search's hits as one group per group of each section, in registry order. */
+export function searchGroups(results: SettingsSearchResults) {
+  return results.flatMap(({ section, rows }) => {
+    const byGroup = new Map<string, SettingRow[]>();
+    for (const { row, group } of rows) {
+      byGroup.set(group, [...(byGroup.get(group) ?? []), row]);
+    }
+    return [...byGroup].map(([group, groupRows]) => ({
+      section,
+      group,
+      rows: groupRows,
+    }));
   });
 }
 

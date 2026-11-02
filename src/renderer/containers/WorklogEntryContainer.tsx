@@ -9,7 +9,7 @@ import { useStore } from '../hooks/useStore';
 import { ownWorklogEntries } from '../hooks/useWorklogMenu';
 import { ThreadEntryPresenter } from '../presenters/ThreadEntryPresenter';
 import { SyncMark, type MenuPoint } from '../primitives';
-import { syncMarkView } from '../view/syncStatus';
+import { syncMarkView } from '../view-models/syncStatus';
 
 /**
  * One worklog on an issue's Worklogs tab: who, how long, when they started,

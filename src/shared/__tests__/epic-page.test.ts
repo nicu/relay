@@ -3,6 +3,7 @@ import { MockIssue } from '../../test/mocks/models.mock';
 import { dayStart } from '../calendar';
 import { formatDayMonth } from '../format';
 import {
+  donePercent,
   epicDay,
   paceDetail,
   paceOf,
@@ -118,5 +119,12 @@ describe('paceDetail', () => {
   it('has nothing to add without a pace', () => {
     expect(paceDetail({ kind: 'done' }, 'this', unit)).toBeUndefined();
     expect(paceDetail(null, 'this', unit)).toBeUndefined();
+  });
+});
+
+describe('donePercent', () => {
+  it('rounds how far along an epic is', () => {
+    expect(donePercent(0.5)).toBe('50%');
+    expect(donePercent(0.666)).toBe('67%');
   });
 });

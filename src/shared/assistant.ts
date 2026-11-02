@@ -2,6 +2,9 @@
 // issue, then drafts something for the user to review (docs/assistant.md).
 // Shared by main (runs it) and the renderer (starts it, shows the draft).
 
+import type { ConversationMessage } from './conversations';
+import { commonFolder, formatSeconds, listed, plural } from './format';
+
 /**
  * Where the model runs. `openai-compatible`: any server with that API, local
  * or remote. `anthropic`: Claude with an API key. `openai`: OpenAI (GPT,
@@ -350,4 +353,175 @@ export function endpointUrl(
     };
   }
   return { url };
+}
+
+// ── What an answer rests on, in words ───────────────────────────────────
+
+/** Each part of Jira an answer read, as its sources line names it. */
+const READ_NAMES = {
+  issue: 'the issue',
+  comments: 'comments',
+  fields: 'fields',
+  epic: 'the epic',
+} as const;
+
+/** `6 files`, `6 files in frontend/checkout`, by the folder they share. */
+function filesText(files: readonly string[]) {
+  const folder = commonFolder(files);
+  return `${plural(files.length, 'file')}${folder ? ` in ${folder}` : ''}`;
+}
+
+/**
+ * What an answer rests on, in the line under it. With a repository linked
+ * (`codeShown`): the branch, the commits and the changed files; otherwise a
+ * sentence (`Based on 2 commits and 3 comments`, `Based on the issue, the
+ * epic and comments`). Code is never named while `codeShown` is off and
+ * nothing came from it; nothing read: null (never "Based on 0 files").
+ */
+export interface AnswerSources {
+  /** The sentence; the fallback when code shows but none was found. */
+  sentence: string | null;
+  /** Code controls on, and code was found. */
+  code?: {
+    branch?: string;
+    commits: string[];
+    /** "6 files in frontend/checkout". */
+    files?: string;
+    /** How many commits and files it read (`commits` shows the first few). */
+    commitCount: number;
+    fileCount: number;
+    /** How many comments it read. */
+    commentCount: number;
+  };
+}
+
+export function answerSources(
+  basis: DraftBasis | undefined,
+  codeShown: boolean,
+): AnswerSources | null {
+  if (!basis) return null;
+  const commits = basis.commits ?? [];
+  const changed = basis.changed ?? [];
+  const files = changed.length > 0 ? changed : basis.files;
+  const branch =
+    basis.branch ?? basis.repos?.find((repo) => repo.branch)?.branch;
+  const usedCode = !!branch || commits.length > 0 || files.length > 0;
+  if (codeShown && usedCode) {
+    return {
+      sentence: null,
+      code: {
+        branch,
+        commits: commits.slice(0, 3),
+        files: files.length > 0 ? filesText(files) : undefined,
+        commitCount: commits.length,
+        fileCount: files.length,
+        commentCount: basis.comments ?? 0,
+      },
+    };
+  }
+  const counts = [
+    ...(commits.length > 0 ? [plural(commits.length, 'commit')] : []),
+    ...(basis.comments ? [plural(basis.comments, 'comment')] : []),
+  ];
+  if (counts.length > 0) return { sentence: `Based on ${listed(counts)}` };
+  const parts: string[] = (basis.reads ?? []).map((read) => READ_NAMES[read]);
+  if (usedCode) parts.push('code');
+  return parts.length > 0 ? { sentence: `Based on ${listed(parts)}` } : null;
+}
+
+/**
+ * What a field suggestion rests on, for its block's header (`based on 2
+ * commits`); null when there's nothing to say.
+ */
+export function basisSentence(basis: DraftBasis | undefined): string | null {
+  const sentence = answerSources(basis, false)?.sentence;
+  return sentence ? sentence.replace(/^Based/, 'based') : null;
+}
+
+/** An answer's basis folded under it, in a line: "6 files · storefront, backend". */
+export function basisSummary(basis: DraftBasis): string {
+  const repos = basis.repos ?? [];
+  return [
+    // Never "0 files" (reference/assistant › Small fixes).
+    basis.files.length > 0 ? plural(basis.files.length, 'file') : '',
+    repos.length > 0 ? repos.map((repo) => repo.name).join(', ') : basis.branch,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * How long an answer took, from its basis: "12s · first words after 3.1s
+ * · 4 model calls · tools 0.8s"; null for answers from before timings.
+ */
+export function timingText(basis: DraftBasis): string | null {
+  if (basis.modelCalls === undefined) return null;
+  return [
+    formatSeconds(basis.ms),
+    basis.firstMs !== undefined &&
+      `first words after ${formatSeconds(basis.firstMs)}`,
+    plural(basis.modelCalls, 'model call'),
+    basis.toolMs ? `tools ${formatSeconds(basis.toolMs)}` : '',
+    basis.model,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** A line of what a chat read from code: a branch, a commit, or its files. */
+export interface CodeUseRow {
+  id: string;
+  kind: 'branch' | 'commits' | 'file';
+  label: string;
+  mono: boolean;
+  /** A branch's repository. */
+  meta?: string;
+}
+
+/**
+ * What the chat's answers read from code: each branch, its commits, then
+ * the files (one row, by the folder they share). Empty when nothing was
+ * read: the section then stays away ("Based on 0 files" never shows).
+ */
+export function usedInChat(
+  messages: readonly ConversationMessage[],
+): CodeUseRow[] {
+  const branches = new Map<string, string | undefined>();
+  const files = new Set<string>();
+  const commits = new Set<string>();
+  for (const message of messages) {
+    const basis = message.basis;
+    if (!basis) continue;
+    if (basis.branch) branches.set(basis.branch, undefined);
+    for (const repo of basis.repos ?? []) {
+      if (repo.branch) branches.set(repo.branch, repo.name);
+    }
+    for (const commit of basis.commits ?? []) commits.add(commit);
+    for (const file of basis.changed ?? basis.files) files.add(file);
+  }
+  const rows: CodeUseRow[] = [...branches].map(([branch, repo]) => ({
+    id: `branch:${branch}`,
+    kind: 'branch',
+    label: branch,
+    mono: true,
+    ...(repo ? { meta: repo } : {}),
+  }));
+  for (const commit of commits) {
+    rows.push({
+      id: `commit:${commit}`,
+      kind: 'commits',
+      label: commit,
+      mono: true,
+    });
+  }
+  if (files.size > 0) {
+    const list = [...files];
+    rows.push({
+      id: 'files',
+      kind: 'file',
+      label: list.length === 1 ? list[0] : filesText(list),
+      mono: list.length === 1,
+    });
+  }
+  return rows;
 }

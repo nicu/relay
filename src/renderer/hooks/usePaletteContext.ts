@@ -1,24 +1,8 @@
 import { useEffect, useRef } from 'react';
-import type { SelectionKind } from '../../shared/commands';
+import { isEqual } from '../../shared/equal';
+import type { PaletteSelection } from '../../shared/palette';
 
-/**
- * What the shown page has selected, as the command palette offers it: a chip
- * at the top and a first section of the commands that apply to it.
- */
-export interface PaletteSelection {
-  /** Which selection commands apply (`PaletteSpec.appliesTo`). */
-  kinds: SelectionKind[];
-  /** How many items are selected (the chip reads `N selected` above one). */
-  count: number;
-  /** One item: its Jira key, if it has one, its issue type, and its title. */
-  key?: string;
-  type?: string;
-  title?: string;
-  /** What `issue` commands run on, once each. */
-  issueKeys: string[];
-  /** The page's own issue, not one picked in a list: no Open or Peek. */
-  page?: boolean;
-}
+export type { PaletteSelection };
 
 // One window, one shown page: the last page to publish wins.
 let published: { owner: object; selection: PaletteSelection } | null = null;
@@ -34,13 +18,16 @@ export function currentPaletteSelection() {
  */
 export function usePaletteContext(selection: PaletteSelection | null) {
   const owner = useRef({}).current;
-  const signature = JSON.stringify(selection);
+  // The same selection again (a new object each render) keeps its identity,
+  // so the effect runs only when it changes.
+  const kept = useRef(selection);
+  if (!isEqual(kept.current, selection)) kept.current = selection;
+  const shown = kept.current;
 
   useEffect(() => {
-    if (selection) published = { owner, selection };
+    if (shown) published = { owner, selection: shown };
     else if (published?.owner === owner) published = null;
-    // `signature` stands for `selection`.
-  }, [signature]);
+  }, [owner, shown]);
 
   useEffect(
     () => () => {

@@ -60,3 +60,7 @@ export interface SyncMarkers {
   /** Jira refused it, or it conflicts: the reason. */
   syncError?: string;
 }
+
+/** Jira refused the change, or it conflicts: it waits on the user, not on Jira. */
+export const isRefused = (change: { state: OutboxState }) =>
+  change.state === 'failed' || change.state === 'conflict';

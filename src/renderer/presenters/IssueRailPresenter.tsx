@@ -30,8 +30,8 @@ import {
   checksStatus,
   devRowIcon,
   fieldActionTitle,
-} from '../view/issueRailShape';
-import type { IssueTypeView } from '../view/issueShape';
+} from '../view-models/issueRail';
+import type { IssueTypeView } from '../view-models/issueRow';
 import styles from './IssueRailPresenter.module.css';
 
 export interface FieldView {

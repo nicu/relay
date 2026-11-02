@@ -223,10 +223,16 @@ export interface Inbox {
   /** Rule names by id, for "Hidden by …" in an item's activity. */
   ruleNames: Record<string, string>;
   items: InboxItem[];
+  /** How many of `items` are new for the user: the sidebar's count. */
+  unread: number;
   snoozed: InboxItem[];
   /** Cleared since local midnight, newest first. */
   clearedToday: ClearedItem[];
 }
+
+/** How many items are new for the user (Inbox's count, the dock's `unread`). */
+export const unreadCount = (items: readonly Pick<InboxItem, 'unread'>[]) =>
+  items.filter((item) => item.unread).length;
 
 /** How the inbox list is grouped. Store `inbox.display`. */
 export type InboxGrouping = 'type' | 'epic' | 'none';

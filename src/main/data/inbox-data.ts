@@ -1,3 +1,4 @@
+import { unreadCount } from '../../shared/data/inbox';
 import { topics } from '../../shared/data/topics';
 import type { Preferences } from '../../shared/settings';
 import type { CommandBus } from '../core/commands';
@@ -89,7 +90,7 @@ export const badgeCount = (
   badge === 'off'
     ? 0
     : badge === 'unread'
-      ? built.items.filter((item) => item.unread).length
+      ? unreadCount(built.items)
       : built.items.length;
 
 /**
@@ -280,10 +281,7 @@ function allMutations(
       linkTypes: data.linkTypes,
       // The project's first To do status, else Jira's usual first.
       firstStatus: (projectKey) =>
-        statuses
-          .all()
-          .find((project) => project.projectKey === projectKey)
-          ?.statuses.find((status) => status.category === 'new') ?? {
+        statuses.firstNew(projectKey) ?? {
           id: '',
           name: 'To Do',
           category: 'new',

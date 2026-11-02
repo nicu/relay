@@ -11,7 +11,7 @@ import {
   shortcutsEmptyNote,
   shortcutSearchPlaceholder,
   shortcutSearchValue,
-} from '../view/shortcutRows';
+} from '../view-models/shortcutRows';
 
 /**
  * Settings → Keyboard shortcuts: every bindable command, grouped, with its

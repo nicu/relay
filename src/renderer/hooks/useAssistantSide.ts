@@ -1,17 +1,7 @@
+import type { AssistantScope } from '../../shared/pages';
 import { createLocalStore, useLocalStore } from './localStore';
 
-/**
- * What a side panel's Assistant is about: what the page has selected. An
- * issue (its page, My work's row, an epic's selected issue), an epic (its
- * page with nothing selected), an Inbox item (its issue) or a rule (the
- * Rules page's open rule; `key` is `ruleScope`'s, never an issue key).
- * Switching the selection switches the chat.
- */
-export type AssistantScope =
-  | { kind: 'issue'; key: string }
-  | { kind: 'epic'; key: string }
-  | { kind: 'inboxItem'; key: string; itemId: string }
-  | { kind: 'rule'; key: string; ruleId: string };
+export type { AssistantScope };
 
 /** The Rules page's open rule as a side panel scope. */
 export const ruleScope = (ruleId: string): AssistantScope => ({

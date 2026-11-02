@@ -1,24 +1,15 @@
-import { useMemo } from 'react';
-import type { ProjectStatuses } from '../../shared/data/rules';
+import { siteStatuses, type SiteStatuses } from '../../shared/rules/statuses';
 import { useProjectStatuses } from '../data/useProjectStatuses';
-import { statusNames } from '../view/ruleConditionShape';
-import { nameKey, statusChoices } from '../view/ruleStatuses';
+
+const NONE: SiteStatuses = siteStatuses([]);
 
 /** The site's statuses as the rule form picks and checks them. */
 export function useRuleStatusChoices() {
-  const statuses = useProjectStatuses();
-  const projects: ProjectStatuses[] = statuses.data ?? [];
-  const current = useMemo(() => statusNames(projects), [projects]);
-  const choices = useMemo(() => statusChoices(projects), [projects]);
-  const names = useMemo(
-    () => new Set(choices.map((c) => nameKey(c.name))),
-    [choices],
-  );
+  const statuses = useProjectStatuses(siteStatuses);
+  const site = statuses.data ?? NONE;
   return {
-    choices,
-    current,
-    names,
+    ...site,
     loading: statuses.status === 'loading',
-    settled: projects.length > 0 && statuses.status === 'ready',
+    settled: site.current.size > 0 && statuses.status === 'ready',
   };
 }

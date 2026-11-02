@@ -10,7 +10,7 @@ import {
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { useRecipes } from '../data/useRecipes';
 import { Icon } from '../primitives';
-import { recipeIcon } from '../view/assistantShape';
+import { recipeIcon } from '../view-models/conversationEntries';
 import type { MenuEntry } from './useContextMenu';
 import { runCommand } from './useCommands';
 import { useOpenInAgent } from './useOpenInAgent';

@@ -4,7 +4,13 @@
 // (15 minutes by default) of at least 30 minutes, stacked from the start of the work day around the
 // time already logged. Pure and deterministic: main runs it, tests can too.
 
-import type { ActivityKind, ActivitySignal, CommitSource } from './activity';
+import {
+  ACTIVITY_KINDS,
+  ACTIVITY_NOUNS,
+  type ActivityKind,
+  type ActivitySignal,
+  type CommitSource,
+} from './activity';
 import {
   addDays,
   dayStart,
@@ -14,6 +20,8 @@ import {
   startOfMonth,
   type CalendarRange,
 } from './calendar';
+import type { WorklogDraft } from './data/models';
+import { formatDay, sentenceCase } from './format';
 
 /**
  * How much each kind of signal says about where the time went, until
@@ -214,17 +222,6 @@ export interface DraftInput {
   rules?: DraftRules;
 }
 
-const NOUNS: Record<ActivityKind, [string, string]> = {
-  commit: ['commit', 'commits'],
-  comment: ['comment', 'comments'],
-  status: ['status move', 'status moves'],
-  created: ['created', 'created'],
-  assigned: ['assignment', 'assignments'],
-  handoff: ['hand-off', 'hand-offs'],
-  field: ['change', 'changes'],
-  worklog: ['worklog', 'worklogs'],
-};
-
 interface IssueDay {
   key: string;
   weight: number;
@@ -285,7 +282,7 @@ const counts = (issue: IssueDay) =>
 
 const reasonOf = (issue: IssueDay) =>
   [...issue.kinds]
-    .map(([kind, n]) => `${n} ${NOUNS[kind][n === 1 ? 0 : 1]}`)
+    .map(([kind, n]) => `${n} ${ACTIVITY_NOUNS[kind][n === 1 ? 0 : 1]}`)
     .join(', ');
 
 /**
@@ -340,12 +337,6 @@ function nextFree(
   return start;
 }
 
-const shortDay = new Intl.DateTimeFormat(undefined, {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-});
-
 /**
  * What a later day without signals may carry from `day`: its weighed issues,
  * and the issues time was logged on (weighed by the hours).
@@ -398,7 +389,7 @@ function carryTo(
     if (from.day < earliest) break;
     const issues = from.issues.filter((issue) => canCarry(issue.key));
     if (issues.length === 0) continue;
-    const reason = `Carried from ${shortDay.format(new Date(dayStart(from.day)))}`;
+    const reason = `Carried from ${formatDay(dayStart(from.day))}`;
     return issues.map((issue) => ({
       key: issue.key,
       weight: issue.weight,
@@ -547,8 +538,52 @@ export function draftsStale(
       ? [`logged time changed on ${changed} ${changed === 1 ? 'day' : 'days'}`]
       : []),
   ];
-  return `${parts.join(' and ')} since these drafts were made.`.replace(
-    /^./,
-    (c) => c.toUpperCase(),
-  );
+  return sentenceCase(`${parts.join(' and ')} since these drafts were made.`);
+}
+
+/** `1 commit, 4 status moves`: a draft's signals counted by kind, commits first. */
+export function draftSummary(draft: WorklogDraft): string {
+  return ACTIVITY_KINDS.map(
+    (kind) =>
+      [kind, draft.evidence.filter((s) => s.kind === kind).length] as const,
+  )
+    .filter(([, n]) => n > 0)
+    .map(([kind, n]) => `${n} ${ACTIVITY_NOUNS[kind][n === 1 ? 0 : 1]}`)
+    .join(', ');
+}
+
+/** A draft's signals of one kind, in time order. */
+export interface DraftKind {
+  kind: ActivityKind;
+  signals: DraftEvidence[];
+}
+
+/** The signals by kind (commits first), each kind in time order. */
+export function draftKinds(draft: WorklogDraft): DraftKind[] {
+  return ACTIVITY_KINDS.map((kind) => {
+    const signals = draft.evidence
+      .filter((s) => s.kind === kind)
+      .sort((a, b) => a.at - b.at);
+    return { kind, signals };
+  }).filter((group) => group.signals.length > 0);
+}
+
+/** `6 status moves → Ready to test`: how many, and where they ended. */
+export function statusMovesLabel(signals: readonly DraftEvidence[]): string {
+  const last = signals.at(-1)?.label.split(' → ').at(-1);
+  return `${signals.length} ${ACTIVITY_NOUNS.status[1]}${last ? ` → ${last}` : ''}`;
+}
+
+/** `13 commits on feature/PAY-995`: the branch when they share one. */
+export function commitsLabel(signals: readonly DraftEvidence[]): string {
+  const branches = new Set(signals.map((s) => s.commit?.branch));
+  const [branch] = branches;
+  return `${signals.length} ${ACTIVITY_NOUNS.commit[1]}${branches.size === 1 && branch ? ` on ${branch}` : ''}`;
+}
+
+/** Several signals of a kind as one line: commits by branch, status moves by where they ended. */
+export function draftKindLabel({ kind, signals }: DraftKind): string {
+  if (kind === 'commit') return commitsLabel(signals);
+  if (kind === 'status') return statusMovesLabel(signals);
+  return `${signals.length} ${ACTIVITY_NOUNS[kind][1]}`;
 }

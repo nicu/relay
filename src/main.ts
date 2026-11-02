@@ -229,7 +229,7 @@ function startApp() {
     const queries: Queries = {
       ...coreQueries,
       ...createRecipeQueries({ db }),
-      ...createConversationQueries({ db, queries: () => queries }),
+      ...createConversationQueries({ db }),
       ...createFieldQueries({ data, outbox }),
       ...createFieldSuggestionQueries({ db }),
       ...createActivityQueries({

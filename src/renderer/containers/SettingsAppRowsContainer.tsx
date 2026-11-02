@@ -15,7 +15,7 @@ import {
   updateActions,
   updateStatusLine,
   type SettingsRowOf,
-} from '../view/settingsShape';
+} from '../view-models/settingsPage';
 import { SettingsMcpClientsContainer } from './SettingsMcpClientsContainer';
 import { SettingsMcpToolsContainer } from './SettingsMcpToolsContainer';
 import { SettingsProjectsContainer } from './SettingsProjectsContainer';

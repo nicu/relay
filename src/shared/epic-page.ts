@@ -9,8 +9,14 @@ import {
   type TimelinePace,
 } from './epic-timeline';
 import { formatDayMonth, formatDayTitle, plural } from './format';
+import { formatPoints, type EpicProgress } from './epic';
+import type { IssueGrouping } from './issue-display';
 import { filterIssues, type IssueFilters } from './issue-filters';
 import { isDraftIssueKey } from './new-issue';
+import { groupIssues, type IssueColumn, type IssueGroup } from './workflow';
+
+/** How far along an epic is (`EpicProgress.done`, 0–1), as its bar says it: `50%`. */
+export const donePercent = (done: number) => `${Math.round(done * 100)}%`;
 
 /** A day on an epic's page: `Today`, `Mon, 5 Oct`, with its year if another. */
 export function epicDay(day: string, now: number) {
@@ -98,4 +104,36 @@ export function paceDetail(
   const wants =
     pace.kind === 'thin' ? ` A date needs at least ${PACE_MIN_FINISHED}.` : '';
   return `Based on ${plural(pace.finished, 'issue')} done in the last ${PACE_WEEKS} weeks${by}; ${unit(pace.left)} left.${wants}`;
+}
+
+// ── Its size and its groups ────────────────────────────────────────────────
+
+/** `10 issues · 27 pts`; points only when some issue has them. */
+export function epicSize(count: number, progress: EpicProgress | undefined) {
+  return [
+    plural(count, 'issue'),
+    progress?.unit === 'points' && `${formatPoints(progress.total)} pts`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * Drafts apart (they lead, in their own group, as on My work); the rest
+ * grouped as the view says, by status in workflow order: the epic's columns
+ * (Blocked split out), or one per Jira status.
+ */
+export function epicIssueGroups<T extends Issue>(
+  children: readonly T[],
+  grouping: IssueGrouping,
+  columns: readonly IssueColumn[] | undefined,
+): { drafts: T[]; groups: IssueGroup<T>[] } {
+  return {
+    drafts: children.filter((child) => isDraftIssueKey(child.key)),
+    groups: groupIssues(
+      children.filter((child) => !isDraftIssueKey(child.key)),
+      grouping,
+      columns,
+    ),
+  };
 }

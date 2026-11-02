@@ -8,7 +8,8 @@ import { useTokenPx } from '../hooks/useTokenPx';
 import { DetailPanelLayout } from '../layouts/DetailPanelLayout';
 import { SnoozedHeaderPresenter } from '../presenters/SnoozedHeaderPresenter';
 import { SnoozedRowPresenter } from '../presenters/SnoozedRowPresenter';
-import { itemRow, untilText } from '../view/inboxShape';
+import { untilText } from '../../shared/inbox-text';
+import { itemRow } from '../view-models/inboxItem';
 import { VirtualListContainer } from './VirtualListContainer';
 
 /** What's snoozed and until when, as Inbox's own snoozed rows. */

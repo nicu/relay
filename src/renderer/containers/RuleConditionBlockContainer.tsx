@@ -9,7 +9,7 @@ import type { RuleForm } from '../hooks/useRuleForm';
 import { RuleEditorSectionPresenter } from '../presenters/RuleEditorSectionPresenter';
 import { RuleGroupRowPresenter } from '../presenters/RuleGroupRowPresenter';
 import { Segmented } from '../primitives';
-import { groupMatchLabel, MATCH_OPTIONS } from '../view/ruleFormShape';
+import { groupMatchLabel, MATCH_OPTIONS } from '../view-models/ruleForm';
 import { RuleConditionContainer } from './RuleConditionContainer';
 import { RuleGroupPopoverContainer } from './RuleGroupPopoverContainer';
 

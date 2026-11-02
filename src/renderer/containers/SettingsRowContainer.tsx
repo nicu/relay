@@ -1,6 +1,9 @@
 import type { ComponentType } from 'react';
 import type { SettingControl } from '../../shared/settings';
-import type { SettingsRowOf, SettingsRowProps } from '../view/settingsShape';
+import type {
+  SettingsRowOf,
+  SettingsRowProps,
+} from '../view-models/settingsPage';
 import {
   SettingsButtonRowContainer,
   SettingsButtonsRowContainer,

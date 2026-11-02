@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { MockIssue } from '../../test/mocks/models.mock';
+import { MockIssue, MockIssueStatus } from '../../test/mocks/models.mock';
 import {
+  browseIssues,
   numberJump,
+  searchIssueResults,
   openIssueCall,
   passesTabFilter,
   typedKeyJump,
@@ -82,5 +84,71 @@ describe('openIssueCall', () => {
     expect(openIssueCall('APP-1', 'show', { standalone: true }).id).toBe(
       'spotlight.openIssue',
     );
+  });
+});
+
+describe('browseIssues', () => {
+  const open = MockIssueStatus({ category: 'indeterminate' });
+  const done = MockIssueStatus({ category: 'done' });
+
+  it('lists the recent, then My work’s open issues not among them', () => {
+    const recent = MockIssue({ key: 'A-1', status: open });
+    const mine = MockIssue({ key: 'A-2', status: open });
+    const closed = MockIssue({ key: 'A-3', status: done });
+    const shown = browseIssues(
+      { recent: [{ key: 'A-1' }] as never, issues: { 'A-1': recent } },
+      [recent, mine, closed],
+    );
+    expect(shown.recent.map((i) => i.key)).toEqual(['A-1']);
+    expect(shown.mine.map((i) => i.key)).toEqual(['A-2']);
+  });
+});
+
+describe('searchIssueResults', () => {
+  const results = (over: Partial<Parameters<typeof searchIssueResults>[0]>) =>
+    searchIssueResults({
+      needle: 'login',
+      filter: 'all',
+      project: undefined,
+      tabs: new Map(),
+      view: { issues: {} },
+      found: [],
+      jira: undefined,
+      ...over,
+    });
+
+  it('jumps to a bare number’s issue, and lists it once', () => {
+    const issue = MockIssue({ key: 'PAY-12' });
+    const { jumps, best } = results({
+      needle: '12',
+      project: 'PAY',
+      found: [issue],
+    });
+    expect(jumps).toEqual([{ issue }]);
+    expect(best).toEqual([]);
+  });
+
+  it('offers a whole key typed, and Jira’s for the same text only', () => {
+    const remote = MockIssue({ key: 'PAY-9' });
+    const typed = results({
+      needle: 'pay-12',
+      jira: { query: 'pay-12', issues: [remote] },
+    });
+    expect(typed.jumps).toEqual([{ key: 'PAY-12' }]);
+    expect(typed.jira).toEqual([remote]);
+    expect(
+      results({ jira: { query: 'other', issues: [remote] } }).jira,
+    ).toEqual([]);
+  });
+
+  it('lets through what the tab filter does', () => {
+    const tabbed = MockIssue({ key: 'A-1' });
+    const other = MockIssue({ key: 'A-2' });
+    const { best } = results({
+      filter: 'open',
+      tabs: new Map([['A-1', { key: 'A-1', pinned: false }]]),
+      found: [tabbed, other],
+    });
+    expect(best.map((i) => i.key)).toEqual(['A-1']);
   });
 });

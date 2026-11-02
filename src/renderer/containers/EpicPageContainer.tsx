@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { IssueDetails } from '../../shared/data/queries';
-import { epicDay } from '../../shared/epic-page';
+import { epicDay, epicSize } from '../../shared/epic-page';
 import { leadParagraph } from '../../shared/markdown';
 import { epicTone, statusView } from '../../shared/workflow';
 import { epicIssuesLoading, useEpicPage } from '../data/useEpicPage';
@@ -19,12 +19,8 @@ import { IssueLabelsPresenter } from '../presenters/IssueLabelsPresenter';
 import { IssueUnavailablePresenter } from '../presenters/IssueUnavailablePresenter';
 import type { IssueViewControls } from '../presenters/IssueViewControlsPresenter';
 import { Loader } from '../primitives';
-import {
-  epicProgressView,
-  epicSize,
-  VIEW_MODE_COMMANDS,
-} from '../view/epicShape';
-import { issueLabelsView } from '../view/issuePanelShape';
+import { epicProgressView, VIEW_MODE_COMMANDS } from '../view-models/epicPage';
+import { issueLabelsView } from '../view-models/issuePanel';
 import { EpicIssuesContainer } from './EpicIssuesContainer';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { KeyHintsContainer } from './KeyHintsContainer';

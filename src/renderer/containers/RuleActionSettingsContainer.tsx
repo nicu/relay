@@ -1,10 +1,13 @@
-import { assistantActionFor } from '../../shared/rules/edit';
+import { assistantActionFor, pickedStatus } from '../../shared/rules/edit';
 import type { Action } from '../../shared/rules/model';
 import { runCommand } from '../hooks/useCommands';
 import type { RuleForm } from '../hooks/useRuleForm';
 import { RuleActionSettingsPresenter } from '../presenters/RuleActionSettingsPresenter';
-import { actionSettings, recipeGroups } from '../view/ruleActionShape';
-import { isStatusKey, statusFromKey, statusGroups } from '../view/ruleStatuses';
+import {
+  actionSettings,
+  recipeGroups,
+} from '../view-models/ruleActionSettings';
+import { statusGroups } from '../view-models/ruleStatuses';
 import { PickerListContainer } from './PickerListContainer';
 import { ValuePickerContainer } from './ValuePickerContainer';
 
@@ -42,9 +45,7 @@ export function RuleActionSettingsContainer({
             groups={statusGroups(choices, action.to ? [action.to] : [])}
             empty="No statuses yet; they’re loading from Jira."
             onToggle={(key) => {
-              const to = statusFromKey(choices, key);
-              const picked = action.to && isStatusKey(choices, action.to, key);
-              const next = to && !picked ? to : null;
+              const next = pickedStatus(choices, action.to, key);
               setAction({ ...action, to: next });
               popover.noteReplacement(next ? [next] : []);
             }}

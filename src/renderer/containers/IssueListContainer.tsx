@@ -6,7 +6,7 @@ import { GroupHeaderPresenter } from '../presenters/GroupHeaderPresenter';
 import { GroupMarkerPresenter } from '../presenters/GroupMarkerPresenter';
 import { IssueRowPresenter } from '../presenters/IssueRowPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
-import type { IssueViewGroup, IssueViewItem } from '../view/issueShape';
+import type { IssueViewGroup, IssueViewItem } from '../view-models/issueRow';
 import { VirtualTreeContainer, type TreeNode } from './VirtualTreeContainer';
 
 type Row =

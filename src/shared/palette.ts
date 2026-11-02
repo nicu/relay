@@ -23,14 +23,64 @@ export interface PaletteCall {
   params?: unknown;
 }
 
-/** What a palette needs of the page's selection. */
-export interface PaletteTarget {
+/**
+ * What the shown page has selected, as the command palette offers it: a chip
+ * at the top and a first section of the commands that apply to it.
+ */
+export interface PaletteSelection {
+  /** Which selection commands apply (`PaletteSpec.appliesTo`). */
   kinds: SelectionKind[];
+  /** How many items are selected (the chip reads `N selected` above one). */
   count: number;
+  /** One item: its Jira key, if it has one, its issue type, and its title. */
   key?: string;
+  type?: string;
   title?: string;
+  /** What `issue` commands run on, once each. */
   issueKeys: string[];
+  /** The page's own issue, not one picked in a list: no Open or Peek. */
   page?: boolean;
+}
+
+/** One picked thing as the palette names it: its issue, if it has one. */
+export interface PaletteIssue {
+  key?: string;
+  type?: string;
+  title?: string;
+}
+
+/** An issue as a `PaletteIssue`. */
+export const paletteIssue = ({
+  key,
+  type,
+  summary,
+}: {
+  key: string;
+  type?: string;
+  summary?: string;
+}): PaletteIssue => ({ key, type, title: summary });
+
+/**
+ * What's picked on a page (issues, worklogs, Inbox items) as ⌘K's
+ * selection: the first named, its issues once each; nothing picked, none.
+ * `kinds`: which commands apply (`issue` by default); `page`: it's the
+ * page's own issue.
+ */
+export function issuesPaletteSelection(
+  picked: readonly PaletteIssue[],
+  options: { kinds?: SelectionKind[]; page?: boolean } = {},
+): PaletteSelection | null {
+  const [first] = picked;
+  if (!first) return null;
+  return {
+    kinds: options.kinds ?? ['issue'],
+    count: picked.length,
+    key: first.key,
+    type: first.type,
+    title: first.title,
+    issueKeys: [...new Set(picked.flatMap((p) => (p.key ? [p.key] : [])))],
+    ...(options.page ? { page: true } : {}),
+  };
 }
 
 // Shown only while a selected issue is a draft.
@@ -82,7 +132,7 @@ export const isCompletingOperator = (query: string) => /\S*:\S*$/.test(query);
 export function appliesToSelection<K extends CommandId>(
   id: K,
   palette: PaletteSpec<K>,
-  selection: PaletteTarget | null,
+  selection: PaletteSelection | null,
   hasSuggestion: (key: string) => boolean,
 ) {
   if (!palette.appliesTo || !selection?.kinds.includes(palette.appliesTo))
@@ -98,7 +148,7 @@ export function appliesToSelection<K extends CommandId>(
 }
 
 /** The issues a selection command runs on, one call each. */
-export function selectionIssueKeys(id: CommandId, selection: PaletteTarget) {
+export function selectionIssueKeys(id: CommandId, selection: PaletteSelection) {
   return selection.issueKeys
     .filter((key) => !DRAFT_COMMANDS.has(id) || isDraftIssueKey(key))
     .slice(0, MAX_RUN);
@@ -127,14 +177,14 @@ export function undoRowLabels(
 }
 
 /** The one issue a selection's recipes run on, if there is just one. */
-export function recipeIssueKey(selection: PaletteTarget | null) {
+export function recipeIssueKey(selection: PaletteSelection | null) {
   return selection?.kinds.includes('issue') && selection.count === 1
     ? selection.issueKeys[0]
     : undefined;
 }
 
 /** A selection's name, heading its commands. */
-export function selectionHeading(selection: PaletteTarget | null) {
+export function selectionHeading(selection: PaletteSelection | null) {
   if (!selection) return '';
   return selection.count > 1
     ? `${selection.count} selected`

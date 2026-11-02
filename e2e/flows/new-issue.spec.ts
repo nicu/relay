@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { issueRow, press, ready, show, toast, undo } from '../helpers';
+import { issueRow, press, ready, show, toast, undo, waiting } from '../helpers';
 
 const draftRow = (page: Page) => issueRow(page, 'D-1');
 const drafts = (page: Page) =>
@@ -43,6 +43,40 @@ test('Ctrl+N opens the form, Esc leaves nothing', async ({ page }) => {
 
   await expect(page.getByTestId('new-issue')).toHaveCount(0);
   await expect(drafts(page)).toHaveCount(0);
+});
+
+test('discarding a waiting new issue takes its comment, and undo brings both back', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await page.getByTestId('issue-view-controls-new-issue').click();
+  await page.getByTestId('new-issue-summary').fill('Empty basket copy');
+  await page.getByTestId('new-issue-create').click();
+  const created = page.getByTestId('issue-title');
+  await expect(created).toHaveText('Empty basket copy');
+
+  await page.getByTestId('editor-comment').click();
+  await page.keyboard.type('Worth a look');
+  await page.getByTestId('issue-composer-comment').click();
+  await expect(page.getByTestId('comment-body')).toContainText('Worth a look');
+  await expect(waiting(page)).toHaveText('2');
+
+  await page.getByTestId('sync-status').click();
+  const change = page
+    .getByTestId('outbox-change')
+    .filter({ hasNotText: 'Worth a look' })
+    .first();
+  await change.hover();
+  await change.getByRole('button', { name: 'Discard' }).click();
+
+  await expect(toast(page)).toContainText(
+    'Discarded new issue “Empty basket copy” and 1 comment',
+  );
+  await expect(waiting(page)).toHaveCount(0);
+
+  await undo(page, 'Empty basket copy');
+  await expect(waiting(page)).toHaveText('2');
 });
 
 test('a draft cannot be saved without a summary', async ({ page }) => {

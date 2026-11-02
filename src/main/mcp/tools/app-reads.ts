@@ -1,0 +1,185 @@
+// Reads of the app around the issues: Inbox, worklogs, notifications, sync,
+// settings and approval requests. Like the issue reads, they answer from
+// SQLite at once and every result carries `syncedAt`.
+
+import { z } from 'zod';
+import { isoDate, startOfWeek } from '../../../shared/calendar';
+import { MCP_REQUEST_TTL } from '../../../shared/mcp';
+import type { PreferenceKey } from '../../../shared/settings';
+import type { McpToolDef } from '../types';
+import { now, online } from './issue-helpers';
+import {
+  fail,
+  isJiraWrite,
+  JIRA_SYNC,
+  ok,
+  read,
+  tool,
+  type McpToolDeps,
+} from './shared';
+
+/**
+ * The preferences settings_get shows: what reading issues, worklogs and rules
+ * needs (the calendar, sync and keep windows). Never the MCP server's own
+ * settings, the Assistant's, linked repositories or anything else with a path
+ * or a URL.
+ */
+const SHOWN_PREFERENCES = [
+  'weekStartsOn',
+  'timeFormat',
+  'workingHours',
+  'breakMinutes',
+  'workingDays',
+  'daysOff',
+  'syncEveryMinutes',
+  'keepDays',
+  'rulesRunAfterSync',
+  'notifyFor',
+] as const satisfies readonly PreferenceKey[];
+
+export function appReadTools(deps: McpToolDeps): McpToolDef[] {
+  return [
+    tool({
+      name: 'get_inbox',
+      mode: 'read',
+      description:
+        "The user's inbox, as the app shows it: `items` (what needs the user now, newest first), `snoozed`, and `clearedToday`. Each item has an `id` (`issue:ONE-12`, `rule:<ruleId>:<subject>`, `ask:…`, `request:<id>`) that the inbox_* tools take, its group, issue, headline event, the rule that put it there, and whether it's unread. `ruleNames` maps rule ids to names.",
+      input: {},
+      run: () => {
+        const { data, syncedAt } = read(deps, 'inbox', {});
+        return ok({ ...data, syncedAt });
+      },
+    }),
+
+    tool({
+      name: 'get_worklogs',
+      mode: 'read',
+      description:
+        "The user's own worklogs for one week (Monday to Sunday), by start time, with the issue and seconds logged. Defaults to this week.",
+      input: {
+        week: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, 'a date as YYYY-MM-DD')
+          .optional()
+          .describe('Any date in the week, as YYYY-MM-DD (default: today).'),
+      },
+      run: ({ week }) => {
+        const monday = startOfWeek(week ?? isoDate(new Date(now(deps))));
+        const { data, syncedAt } = read(deps, 'worklogs', { week: monday });
+        const seconds = data.reduce((sum, log) => sum + log.seconds, 0);
+        return ok({
+          week: monday,
+          totalSeconds: seconds,
+          worklogs: data,
+          syncedAt,
+        });
+      },
+    }),
+
+    tool({
+      name: 'get_notifications',
+      mode: 'read',
+      description:
+        'Desktop notifications the app has shown (or held for quiet hours), newest first, each with its title, body, issue and the rule behind it.',
+      input: {
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(1000)
+          .optional()
+          .describe('At most this many (default 200).'),
+      },
+      run: ({ limit }) => {
+        const { data, syncedAt } = read(deps, 'notifications', { limit });
+        return ok({ count: data.length, notifications: data, syncedAt });
+      },
+    }),
+
+    tool({
+      name: 'get_sync_status',
+      mode: 'read',
+      description:
+        "Whether Jira is reachable, and each synced topic's state (`idle`, `syncing`, `error`, `offline`) with `lastSyncedAt` (epoch ms) and any error. Use it to judge how fresh other results are, or why a refresh did nothing.",
+      input: {},
+      run: () =>
+        ok({
+          online: online(deps),
+          topics: deps.sync.status(),
+          syncedAt: now(deps),
+        }),
+    }),
+
+    tool({
+      name: 'refresh',
+      mode: 'read',
+      description:
+        "Asks the app to re-sync its lists, Inbox and this week's worklogs from Jira now, and waits for it. Reads already refresh stale data on their own; use this only when the user expects something that just changed in Jira.",
+      input: {},
+      run: async () => {
+        if (!online(deps)) {
+          return fail(
+            "Jira can't be reached right now; the local data is what the app last synced (see get_sync_status).",
+          );
+        }
+        await deps.commands.run('issues.refresh', undefined, null);
+        return ok({
+          message: 'Refreshed.',
+          topics: deps.sync.status(),
+          syncedAt: now(deps),
+        });
+      },
+    }),
+
+    tool({
+      name: 'settings_get',
+      mode: 'read',
+      description:
+        "The user's calendar and sync preferences: week start, time format, working hours, break, working days, days off, sync interval, how many days data is kept, whether rules run after sync, and what notifies. Read only: the user changes them in Settings; no tool can.",
+      input: {},
+      run: () => {
+        const prefs = deps.stores.get('app.preferences');
+        return ok({
+          preferences: Object.fromEntries(
+            SHOWN_PREFERENCES.map((key) => [key, prefs[key]]),
+          ),
+          syncedAt: now(deps),
+        });
+      },
+    }),
+
+    tool({
+      name: 'get_request',
+      mode: 'read',
+      description:
+        'The state of a write that waits for approval (the `requestId` a write tool returned with `status: "pending"`): `pending`, `approved` (with its `result`, or an `error`), `denied` or `expired` (after 24 hours).',
+      input: {
+        id: z.string().min(1).describe('The requestId.'),
+      },
+      run: ({ id }, caller) => {
+        const found = deps.requests.get(id);
+        // Another client's request is none of this one's business.
+        const request = found?.clientId === caller.client.id ? found : null;
+        if (!request) {
+          return fail(
+            `No request with id ${id}. Requests are kept for a week; check the id the write tool returned.`,
+          );
+        }
+        const {
+          args: _args,
+          call: _call,
+          clientId: _clientId,
+          ...shown
+        } = request;
+        return ok({
+          ...shown,
+          ...(request.status === 'approved' && isJiraWrite(request.call)
+            ? { jira: JIRA_SYNC }
+            : {}),
+          expiresAt: request.createdAt + MCP_REQUEST_TTL,
+          syncedAt: now(deps),
+        });
+      },
+    }),
+  ];
+}

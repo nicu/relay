@@ -247,8 +247,13 @@ function startApp() {
       data.sync.changed(touched),
     );
     registerDataIpc(queries, write, data.sync);
-    registerWriteCommands(context, write, queries, inbox.rules, (touched) =>
-      data.sync.changed(touched),
+    registerWriteCommands(
+      context,
+      write,
+      queries,
+      inbox.rules,
+      (touched) => data.sync.changed(touched),
+      outbox,
     );
     const mcpTools = createMcpToolset({
       queries,

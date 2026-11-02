@@ -5,7 +5,6 @@ import type { AssistantTurn } from '../../shared/assistant';
 import type { RulesImportPreview } from '../../shared/commands';
 import { RULE_SCOPE } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
-import { ruleStatuses, type Rule } from '../../shared/rules/model';
 import type { Preferences } from '../../shared/settings';
 import {
   normalizeRule,
@@ -16,6 +15,8 @@ import type { AppContext } from '../core/context';
 import { fetchProjectStatuses } from '../jira/statuses';
 import { handleRuleAgent } from '../rules/agent';
 import { holdReason, nextRelease, type HeldNotification } from '../rules/hold';
+import { exportFileName, importEntries } from '../rules/rule-files';
+import { dueSummaries, nextWake } from '../rules/schedule';
 import type { PendingNotification } from '../rules/service';
 import type { InboxFeature } from './inbox';
 import type { IssueData } from './issues';
@@ -23,62 +24,24 @@ import type { JiraService } from './jira-connection';
 
 /** A project's statuses are read again after this long (they rarely change). */
 const STATUSES_FRESH_FOR = 60 * 60_000;
-/**
- * The scheduler's longest sleep: a backstop for what moves a slot without
- * telling it (the clock or time zone changing, a timer late after sleep).
- */
-const MAX_SLEEP = 60 * 60_000;
 /** macOS system sound for Settings → Sound "Subtle". */
 const SUBTLE_SOUND = 'Tink';
-/** A slot older than this when first noticed was missed while the app was closed. */
-const LATE = 2 * 60_000;
 
-/** The latest time at or before `now` that a summary rule's slot comes. */
-export function lastSlot(days: number[], at: string, now: number) {
-  const [hours, minutes] = at.split(':').map(Number);
-  for (let back = 0; back <= 7; back++) {
-    const date = new Date(now);
-    date.setDate(date.getDate() - back);
-    date.setHours(hours, minutes, 0, 0);
-    if (days.includes(date.getDay()) && date.getTime() <= now) {
-      return date.getTime();
-    }
-  }
-  return null;
-}
-
-/** The first time after `now` that a summary rule's slot comes. */
-export function nextSlot(days: number[], at: string, now: number) {
-  const [hours, minutes] = at.split(':').map(Number);
-  for (let ahead = 0; ahead <= 7; ahead++) {
-    const date = new Date(now);
-    date.setDate(date.getDate() + ahead);
-    date.setHours(hours, minutes, 0, 0);
-    if (days.includes(date.getDay()) && date.getTime() > now) {
-      return date.getTime();
-    }
-  }
-  return null;
-}
+type Sync = IssueData['sync'];
 
 /**
- * Rules from the outside: dry runs, import and export, the scheduler,
- * desktop notifications, and the statuses the editor offers.
+ * Desktop notifications, at most one per run: one shows itself, several show
+ * a summary that opens Inbox. Every one goes into the history at once;
+ * Settings decide whether and when it shows (off, sound, quiet hours, digest).
  */
-export function registerRules(
+function registerNotifications(
   context: AppContext,
-  jira: JiraService,
-  data: IssueData,
+  sync: Sync,
   inbox: InboxFeature,
+  /** Something is held: the scheduler wakes when the hold may lift. */
+  onHeld: () => void,
 ) {
   const { commands, settings, windows } = context;
-  const { sync, issues } = data;
-  const { rules, rulesService, statuses, notifications } = inbox;
-
-  // Notifications: at most one per run. One shows itself; several show a
-  // summary that opens Inbox. Every one goes into the history
-  // at once; Settings decide whether and when it shows (off, sound, quiet
-  // hours, digest).
   type Shown = { title: string; body?: string; issueKey?: string };
   const show = (batch: Shown[], summaryTitle?: string) => {
     const prefs = context.stores.get('app.preferences');
@@ -129,7 +92,9 @@ export function registerRules(
 
   inbox.setNotifier((batch: PendingNotification[]) => {
     const at = Date.now();
-    notifications.add(batch.map((entry) => ({ ...entry, at, batch: at })));
+    inbox.notifications.add(
+      batch.map((entry) => ({ ...entry, at, batch: at })),
+    );
     sync.changed([topics.notifications()]);
     const prefs = context.stores.get('app.preferences');
     if (prefs.notifyFor === 'off') return;
@@ -143,17 +108,26 @@ export function registerRules(
         reason,
       }));
       settings.set('notifications.held', [...held(), ...waiting]);
-      // The scheduler wakes when the hold may lift.
-      setImmediate(wake);
+      onHeld();
       return;
     }
     show(batch);
   });
 
-  // Statuses per project, for the editor's picker. Jira has no one-call
-  // equivalent a regular user may run (statuses/search needs admin; /status
-  // lacks company-managed project scope), so each project is read on its
-  // own, but only when new or older than STATUSES_FRESH_FOR.
+  return { held, releaseHeld };
+}
+
+/**
+ * Statuses per project, for the editor's picker. Jira has no one-call
+ * equivalent a regular user may run (statuses/search needs admin; /status
+ * lacks company-managed project scope), so each project is read on its own,
+ * but only when new or older than STATUSES_FRESH_FOR.
+ */
+function registerStatuses(
+  jira: JiraService,
+  { sync, issues }: IssueData,
+  { statuses }: InboxFeature,
+) {
   const statusesFetchedAt = new Map<string, number>();
   sync.register(topics.statuses(), async (stale) => {
     const client = jira.client();
@@ -200,10 +174,19 @@ export function registerRules(
     if (changed.some((t) => t.startsWith('list:') || t === topics.inbox()))
       refreshStatuses();
   });
-  // Time logged in the app (each worklog write announces its week) or
-  // brought from Jira by a worklogs sync: day rules (and state rules) are
-  // re-checked at once, silently, so a day that no longer holds leaves
-  // Inbox and one that starts to hold shows (docs/rules.md › Model).
+  return refreshStatuses;
+}
+
+/**
+ * Time logged in the app (each worklog write announces its week) or brought
+ * from Jira by a worklogs sync: day rules (and state rules) are re-checked at
+ * once, silently, so a day that no longer holds leaves Inbox and one that
+ * starts to hold shows (docs/rules.md › Model).
+ */
+function registerWorklogRecheck(
+  sync: Sync,
+  { rules, rulesService }: InboxFeature,
+) {
   const holdingNow = () =>
     rules
       .matches()
@@ -217,9 +200,11 @@ export function registerRules(
     rulesService.recheckState();
     if (holdingNow() !== before) sync.changed([topics.inbox()]);
   });
-  // None stored while issues are (an earlier fetch ran before the lists
-  // arrived): fetch now rather than waiting for the next list change.
-  if (statuses.all().length === 0) refreshStatuses();
+}
+
+/** Dry runs, what a save would move, the rule tools, import and export. */
+function registerRuleCommands({ commands }: AppContext, inbox: InboxFeature) {
+  const { rules, rulesService, statuses } = inbox;
 
   // A dry run of every kind over the stored data (MCP `rules_run`): nothing
   // is stored, nothing notifies. Applying is Re-check Inbox.
@@ -270,12 +255,8 @@ export function registerRules(
       ? all.filter((r) => params.ids?.includes(r.id))
       : all;
     if (chosen.length === 0) return;
-    const name =
-      chosen.length === 1
-        ? `${chosen[0].name.replace(/[^\w -]+/g, '').trim() || 'rule'}.json`
-        : 'relay-rules.json';
     const options = {
-      defaultPath: name,
+      defaultPath: exportFileName(chosen),
       filters: [{ name: 'Rules', extensions: ['json'] }],
     };
     const window = focused();
@@ -302,80 +283,37 @@ export function registerRules(
         : await dialog.showOpenDialog(options);
       if (canceled || !filePaths[0]) return null;
       const incoming = parseRulesFile(await readFile(filePaths[0], 'utf8'));
-      const current = new Map(rules.list().map((rule) => [rule.id, rule]));
-      const known = statuses.all().flatMap((p) => p.statuses);
-      const strip = (rule: Rule) =>
-        JSON.stringify({ ...rule, builtIn: undefined });
       return {
         fileName: path.basename(filePaths[0]),
-        entries: incoming.map((rule) => {
-          const existing = current.get(rule.id);
-          return {
-            rule,
-            state: !existing
-              ? 'new'
-              : strip(existing) === strip(rule)
-                ? 'unchanged'
-                : 'replaces',
-            unknownStatuses:
-              known.length === 0
-                ? []
-                : [
-                    ...new Set(
-                      ruleStatuses(rule)
-                        .filter(
-                          (s) =>
-                            !known.some(
-                              (k) =>
-                                k.id === s.id ||
-                                k.name.toLowerCase() === s.name.toLowerCase(),
-                            ),
-                        )
-                        .map((s) => s.name),
-                    ),
-                  ],
-          };
-        }),
+        entries: importEntries(
+          incoming,
+          rules.list(),
+          statuses.all().flatMap((p) => p.statuses),
+        ),
       };
     },
   );
+}
 
-  // The scheduler: due summary rules run together; slots missed while the
-  // app was closed (or the computer slept) merge into one catch-up run.
+/**
+ * The scheduler: due summary rules run together; slots missed while the app
+ * was closed (or the computer slept) merge into one catch-up run. One timer,
+ * set for the next thing due: the earliest summary slot, or the moment held
+ * notifications may show. Waking, the system resuming or unlocking, and
+ * rules, preferences or the connection changing all check what is due now
+ * and set it again.
+ */
+function startScheduler(
+  context: AppContext,
+  sync: Sync,
+  { rules, rulesService }: InboxFeature,
+  notifications: ReturnType<typeof registerNotifications>,
+) {
+  const { settings } = context;
   const tick = () => {
     if (!settings.get('jira.account')) return;
-    const now = Date.now();
     const stored = settings.get('rules.lastScheduled') ?? {};
-    const last = { ...stored };
-    const due: string[] = [];
-    let late = false;
-    const list = rules.list();
-    // Forget deleted rules.
-    for (const id of Object.keys(last)) {
-      if (!list.some((rule) => rule.id === id)) delete last[id];
-    }
-    for (const rule of list) {
-      // A rule turned off starts again from its next slot, not a catch-up.
-      if (!rule.enabled) {
-        if (last[rule.id] !== undefined) last[rule.id] = now;
-        continue;
-      }
-      const { when } = rule;
-      if (when.kind !== 'summary') {
-        delete last[rule.id];
-        continue;
-      }
-      const slot = lastSlot(when.days, when.at, now);
-      if (slot === null) continue;
-      if (last[rule.id] === undefined) {
-        // A rule seen for the first time starts from its next slot.
-        last[rule.id] = now;
-      } else if (slot > last[rule.id]) {
-        due.push(rule.id);
-        if (now - slot > LATE) late = true;
-        last[rule.id] = now;
-      }
-    }
+    const { last, due, late } = dueSummaries(rules.list(), stored, Date.now());
     if (JSON.stringify(last) !== JSON.stringify(stored)) {
       settings.set('rules.lastScheduled', last);
     }
@@ -388,39 +326,36 @@ export function registerRules(
     });
     sync.changed([topics.rules(), topics.inbox()]);
   };
-  // One timer, set for the next thing due: the earliest summary slot, or
-  // the moment held notifications may show. Waking, the system resuming or
-  // unlocking, and rules, preferences or the connection changing all check
-  // what is due now and set it again.
   let timer: ReturnType<typeof setTimeout> | undefined;
   const wake = () => {
     clearTimeout(timer);
     tick();
-    releaseHeld();
+    notifications.releaseHeld();
     const now = Date.now();
-    let next = now + MAX_SLEEP;
-    for (const rule of rules.list()) {
-      if (!rule.enabled || rule.when.kind !== 'summary') continue;
-      const slot = nextSlot(rule.when.days, rule.when.at, now);
-      if (slot !== null) next = Math.min(next, slot);
-    }
-    if (held().length > 0) {
-      const release = nextRelease(context.stores.get('app.preferences'), now);
-      if (release !== null) next = Math.min(next, release);
-    }
-    timer = setTimeout(wake, next - now);
+    const release =
+      notifications.held().length > 0
+        ? nextRelease(context.stores.get('app.preferences'), now)
+        : null;
+    timer = setTimeout(wake, nextWake(rules.list(), now, release) - now);
   };
-  wake();
+  // Not yet: a slot missed while closed may start a recipe, and the features
+  // that run them (the Assistant) register after this one.
+  setImmediate(wake);
   powerMonitor.on('resume', wake);
   powerMonitor.on('unlock-screen', wake);
   // Deferred: a scheduled run itself announces `rules`.
   sync.onChanged((changed) => {
     if (changed.includes(topics.rules())) setImmediate(wake);
   });
+  return wake;
+}
 
-  // Ask the Assistant (docs/rules.md): a run's requests queue in the
-  // background through the Assistant's own command, no window needed.
-  rulesService.onDrafts((requests) => {
+/**
+ * Ask the Assistant (docs/rules.md): a run's requests queue in the background
+ * through the Assistant's own command, no window needed.
+ */
+function registerDrafts({ commands }: AppContext, inbox: InboxFeature) {
+  inbox.rulesService.onDrafts((requests) => {
     for (const request of requests) {
       void commands
         .run('assistant.runRecipe', {
@@ -437,9 +372,15 @@ export function registerRules(
         );
     }
   });
+}
 
-  // A rule's turn that finished becomes an Inbox item (its draft to review,
-  // or why it failed). Turns are live state: each is looked at once.
+/**
+ * A rule's turn that finished becomes an Inbox item (its draft to review, or
+ * why it failed); the draft posted, saved or discarded (or its conversation
+ * deleted), its item leaves. Returns what reads the turns: they're live
+ * state, so each is looked at once.
+ */
+function registerReviews(sync: Sync, { rulesService }: InboxFeature) {
   const reviewed = new Set<string>();
   const reviewTurns = (turns: Record<string, AssistantTurn> | undefined) => {
     let added = false;
@@ -452,8 +393,6 @@ export function registerRules(
     if (added) sync.changed([topics.inbox(), topics.notifications()]);
   };
 
-  // The draft posted, saved or discarded (or its conversation deleted):
-  // its item leaves Inbox.
   const resolveReviews = () => {
     if (rulesService.resolveReviews()) sync.changed([topics.inbox()]);
   };
@@ -461,6 +400,35 @@ export function registerRules(
     if (changed.includes(topics.conversations())) resolveReviews();
   });
   resolveReviews();
+  return reviewTurns;
+}
+
+/**
+ * Rules from the outside: dry runs, import and export, the scheduler,
+ * desktop notifications, and the statuses the editor offers.
+ */
+export function registerRules(
+  context: AppContext,
+  jira: JiraService,
+  data: IssueData,
+  inbox: InboxFeature,
+) {
+  const { settings } = context;
+  const { sync } = data;
+
+  const notifications = registerNotifications(context, sync, inbox, () =>
+    setImmediate(wake),
+  );
+  const refreshStatuses = registerStatuses(jira, data, inbox);
+  registerWorklogRecheck(sync, inbox);
+  // None stored while issues are (an earlier fetch ran before the lists
+  // arrived): fetch now rather than waiting for the next list change.
+  if (inbox.statuses.all().length === 0) refreshStatuses();
+
+  registerRuleCommands(context, inbox);
+  const wake = startScheduler(context, sync, inbox, notifications);
+  registerDrafts(context, inbox);
+  const reviewTurns = registerReviews(sync, inbox);
 
   context.stores.subscribe((id, value) => {
     if (id === 'assistant.turns') {

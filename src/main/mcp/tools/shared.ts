@@ -131,6 +131,10 @@ const JIRA_MUTATIONS = new Set<MutationName>([
   'worklogAdd',
   'worklogEdit',
   'worklogDelete',
+  'issueRelationAdd',
+  'issueRelationRemove',
+  'issueAttachmentRemove',
+  'issueDraftPublish',
 ]);
 
 export const isJiraWrite = (call: McpWriteCall) =>

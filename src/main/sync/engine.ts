@@ -1,5 +1,4 @@
-import { net, webContents } from 'electron';
-import { DATA_IPC, type TopicSyncStatus } from '../../shared/data/sync';
+import type { TopicSyncStatus } from '../../shared/data/sync';
 import type { Topic } from '../../shared/data/topics';
 import type { SyncStateRepository } from '../db/sync-state';
 import { jiraMessage } from '../jira/errors';
@@ -17,15 +16,14 @@ export const FRESH_FOR = 2 * 60_000;
 /** Family topics (a week's worklogs) stay in the background sweep this long after a read. */
 const KEEP_WARM_FOR = 30 * 60_000;
 
-function broadcast(channel: string, payload: unknown) {
-  for (const contents of webContents.getAllWebContents()) {
-    if (!contents.isDestroyed()) contents.send(channel, payload);
-  }
-}
-
-/** Tells every window which topics changed so their caches re-read SQLite. */
-export function broadcastChanged(topics: Topic[]) {
-  broadcast(DATA_IPC.changed, topics);
+/** What the engine needs from whatever runs it: the app's windows, or a test. */
+export interface SyncHost {
+  /** Whether a request has a chance: offline, a refresh is skipped. */
+  online(): boolean;
+  /** Tells every client which topics changed so their caches re-read SQLite. */
+  announceChanged(topics: Topic[]): void;
+  /** Tells every client how a topic's sync stands. */
+  announceStatus(status: TopicSyncStatus): void;
 }
 
 /**
@@ -49,6 +47,7 @@ export class SyncEngine {
   constructor(
     private readonly syncState: SyncStateRepository,
     private readonly isOfflineError: (error: unknown) => boolean,
+    private readonly host: SyncHost,
   ) {
     for (const row of syncState.all()) {
       this.statuses.set(row.topic, {
@@ -112,7 +111,7 @@ export class SyncEngine {
       }
     }
     const list = [...all];
-    broadcastChanged(list);
+    this.host.announceChanged(list);
     for (const listener of this.listeners) listener(list);
   }
 
@@ -146,7 +145,7 @@ export class SyncEngine {
     const { lastSyncedAt } = this.syncState.get(topic);
     if (!options.force && lastSyncedAt && Date.now() - lastSyncedAt < FRESH_FOR)
       return Promise.resolve();
-    if (!net.isOnline()) {
+    if (!this.host.online()) {
       this.setStatus({ topic, state: 'offline', lastSyncedAt });
       return Promise.resolve();
     }
@@ -255,6 +254,6 @@ export class SyncEngine {
 
   private setStatus(status: TopicSyncStatus) {
     this.statuses.set(status.topic, status);
-    broadcast(DATA_IPC.syncStatus, status);
+    this.host.announceStatus(status);
   }
 }

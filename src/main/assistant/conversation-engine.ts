@@ -1,0 +1,96 @@
+// Conversations with no app around them: every part wired together, given
+// the database, the queries, the worker and where preferences come from.
+// conversations.ts connects it to commands and stores; a test or another
+// host can run it as it stands.
+
+import type { AssistantProvider } from '../../shared/assistant';
+import type { MessageRule } from '../../shared/conversations';
+import type { Topic } from '../../shared/data/topics';
+import type { Preferences } from '../../shared/settings';
+import type { Mutations, RecordUndo } from '../data/mutations';
+import {
+  createConversationsRepository,
+  onConversationsRemoved,
+} from '../db/conversations';
+import type { Database } from '../db/database';
+import type { McpToolDef, McpToolset } from '../mcp/types';
+import { createChatLog } from './chat-log';
+import { createConversationAsks } from './conversation-asks';
+import { createDrafts } from './drafts';
+import { createFieldAsks } from './field-asks';
+import { createRepoQuestions } from './repo-questions';
+import { createTurnEndings } from './turn-endings';
+import { createTurnPreparer, type TurnQueries } from './turn-request';
+import { createTurnRunner, type TurnWorker } from './turn-runner';
+import { createTurnStore, type TurnsCell } from './turn-store';
+
+export interface ConversationEngineDeps {
+  db: Database;
+  queries: TurnQueries;
+  mutations: Mutations;
+  /** The undo stack's `record` (features/undo.ts). */
+  record: RecordUndo;
+  /** Tells every window the topics changed. */
+  changed: (topics: Topic[]) => void;
+  /** Relay's data for general conversations: the MCP server's tools. */
+  mcpTools: McpToolset;
+  /** Where the turns are held. */
+  turnsCell: TurnsCell;
+  prefs: () => Preferences;
+  /** The provider's stored API key. */
+  apiKey: (provider: AssistantProvider) => string | undefined;
+  /** Starts a turn's worker; may throw. */
+  fork: () => TurnWorker;
+  /** The rule tools, given how `rules_propose` reaches the running turn. */
+  ruleTools: (propose: (proposal: MessageRule) => void) => McpToolDef[];
+  setProjectRepos: (value: Preferences['projectRepos']) => Promise<unknown>;
+  linkRepository: () => Promise<{ id: string } | null | undefined>;
+}
+
+export function createConversationEngine(deps: ConversationEngineDeps) {
+  const { db, queries, changed, prefs } = deps;
+  const repo = createConversationsRepository(db);
+  const turns = createTurnStore(deps.turnsCell);
+  const chats = createChatLog({ repo, changed, prefs });
+  const prepare = createTurnPreparer({
+    repo,
+    queries,
+    mcpTools: deps.mcpTools,
+    ruleTools: deps.ruleTools((proposal) => runner.propose(proposal)),
+    turns,
+    prefs,
+    apiKey: deps.apiKey,
+  });
+  const runner = createTurnRunner({
+    repo,
+    turns,
+    prefs,
+    prepare,
+    fork: deps.fork,
+    endings: (end) =>
+      createTurnEndings({ db, repo, queries, chats, turns, prefs, end }),
+  });
+  const parts = { repo, queries, chats, turns, runner, prefs };
+  const asks = createConversationAsks(parts);
+  const generateField = createFieldAsks({
+    ...parts,
+    askRecipe: asks.askRecipe,
+  });
+  const questions = createRepoQuestions({
+    ...parts,
+    setProjectRepos: deps.setProjectRepos,
+    linkRepository: deps.linkRepository,
+  });
+  const drafts = createDrafts({
+    repo,
+    mutations: deps.mutations,
+    record: deps.record,
+    changed,
+  });
+
+  onConversationsRemoved((ids) => {
+    for (const id of ids) runner.stopConversation(id);
+  });
+
+  return { repo, turns, chats, runner, asks, generateField, questions, drafts };
+}

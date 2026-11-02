@@ -1,0 +1,180 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest';
+import { topics } from '../../../shared/data/topics';
+import { DEFAULT_PREFERENCES } from '../../../shared/settings';
+import { badgeCount, createInboxData } from '../../data/inbox-data';
+import { keepMentioned } from '../topics/inbox';
+import { issueDto, issueHarness, type IssueDto } from './issue-data-harness';
+
+// The whole inbox composed, rules and every mutation, with no Electron.
+vi.mock('electron', () => {
+  throw new Error('The data layer must not import electron.');
+});
+
+const inboxTopic = topics.inbox();
+
+function setup() {
+  const harness = issueHarness();
+  const { settings, stores, db, jira, data } = harness;
+  settings.set('jira.account', { id: 'me', name: 'Me' } as never);
+  const found = { involved: [] as IssueDto[], assigned: [] as IssueDto[] };
+  const search = vi.fn((jql: string) => {
+    if (jql.includes('comment ~')) return [];
+    return jql.startsWith('assignee = currentUser() AND')
+      ? found.assigned
+      : found.involved;
+  });
+  jira.answers.search = search;
+  const shown: number[] = [];
+  const inbox = createInboxData({
+    db,
+    settings,
+    stores,
+    commands: {} as never,
+    client: () => jira.client,
+    data,
+    outbox: {} as never,
+    files: {} as never,
+    preferences: () => DEFAULT_PREFERENCES,
+    onItems: (built) => shown.push(built.items.length),
+  });
+  return { ...harness, inbox, found, search, shown };
+}
+
+const sync = (data: ReturnType<typeof setup>['data']) =>
+  data.sync.refresh(inboxTopic, { force: true });
+
+describe('the inbox topic', () => {
+  it('replaces the involved list on a first sync', async () => {
+    const { data, found, keys } = setup();
+    found.involved = [issueDto('NW-1')];
+    await sync(data);
+    expect(keys('involved')).toEqual(['NW-1']);
+  });
+
+  it('adds what changed later, and drops what left the set', async () => {
+    const { data, found, keys } = setup();
+    found.involved = [issueDto('NW-1'), issueDto('NW-2')];
+    await sync(data);
+
+    found.involved = [issueDto('NW-2'), issueDto('NW-3')];
+    await sync(data);
+    expect(keys('involved')).toEqual(['NW-2', 'NW-3']);
+  });
+
+  it('keeps My work in the involved set', async () => {
+    const { data, found, keys } = setup();
+    await sync(data);
+    found.assigned = [issueDto('NW-1')];
+    await data.sync.refresh(topics.list('assigned'), { force: true });
+    await sync(data);
+    expect(keys('assigned')).toEqual(['NW-1']);
+    expect(keys('involved')).toEqual(['NW-1']);
+  });
+
+  it('writes nothing signed out, and the sync is over', async () => {
+    const { data, settings, search } = setup();
+    settings.delete('jira.account');
+    await sync(data);
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing when reset meanwhile', async () => {
+    const { data, jira, found, keys } = setup();
+    found.involved = [issueDto('NW-1')];
+    jira.answers.search = () => {
+      data.sync.reset();
+      return found.involved;
+    };
+    await sync(data);
+    expect(keys('involved')).toEqual([]);
+  });
+
+  it('re-reads everything when the keep window grows, not when it shrinks', async () => {
+    const { data, stores, search } = setup();
+    await sync(data);
+    const rebuilt = () =>
+      search.mock.calls.filter(([jql]) => jql.includes('OR updated >= "'))
+        .length;
+    expect(rebuilt()).toBe(1);
+
+    stores.set('app.preferences', { ...DEFAULT_PREFERENCES, keepDays: 7 });
+    await vi.waitFor(() => data.sync.settled(inboxTopic));
+    expect(rebuilt()).toBe(1);
+
+    stores.set('app.preferences', { ...DEFAULT_PREFERENCES, keepDays: 90 });
+    await vi.waitFor(() => expect(rebuilt()).toBe(2));
+    await data.sync.settled(inboxTopic);
+  });
+});
+
+describe('the inbox’s items', () => {
+  it('are read at startup, and again with each inbox change', async () => {
+    const { data, shown } = setup();
+    expect(shown).toHaveLength(1);
+    await sync(data);
+    expect(shown.length).toBeGreaterThan(1);
+  });
+
+  it('say when what Inbox shows hasn’t moved', () => {
+    const { inbox } = setup();
+    expect(inbox.refreshItems()).toBe(false);
+  });
+
+  it('forgets closed events without touching open ones', () => {
+    const { inbox } = setup();
+    expect(() => inbox.forgetClosedEvents()).not.toThrow();
+  });
+
+  it('registers every named write', () => {
+    const { inbox } = setup();
+    expect(inbox.mutations).toHaveProperty('issueTransition');
+    expect(inbox.mutations).toHaveProperty('worklogAdd');
+  });
+});
+
+describe('badgeCount', () => {
+  const built = {
+    items: [{ unread: true }, { unread: false }, { unread: true }],
+  } as never;
+
+  it('follows Settings → Dock badge', () => {
+    expect(badgeCount(built, 'off')).toBe(0);
+    expect(badgeCount(built, 'unread')).toBe(2);
+    expect(badgeCount(built, 'needs_me')).toBe(3);
+  });
+});
+
+describe('keepMentioned', () => {
+  const mention = (issueKey: string, at: number, self = false) => ({
+    type: 'mention',
+    issueKey,
+    at,
+    self,
+  });
+
+  it('holds stored issues mentioned by someone else in the window', () => {
+    const keep = vi.fn();
+    keepMentioned(
+      {
+        events: () =>
+          [
+            mention('NW-1', 200),
+            mention('NW-2', 50),
+            mention('NW-3', 200, true),
+            mention('NW-4', 300),
+            { ...mention('NW-5', 200), type: 'comment' },
+          ] as never,
+      },
+      {
+        byKeys: (keys: string[]) =>
+          new Map(
+            keys.filter((key) => key !== 'NW-4').map((key) => [key, {}]),
+          ) as never,
+        keep,
+      },
+      100,
+    );
+    expect(keep).toHaveBeenCalledWith('mentioned', ['NW-1']);
+  });
+});

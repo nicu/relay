@@ -1,0 +1,301 @@
+import { testDatabase } from '../../../test/db';
+import { createIssueMutations } from '../../data/issue-mutations';
+import { createMcpMutations } from '../../data/mcp-mutations';
+import type { Mutations } from '../../data/mutations';
+import { createQueries, type Queries } from '../../data/queries';
+import { createRuleMutations } from '../../data/rule-mutations';
+import { createWorklogMutations } from '../../data/worklog-mutations';
+import { createInboxRepository } from '../../db/inbox';
+import {
+  createIssueDetailsRepository,
+  type IssueDetailsRow,
+} from '../../db/issue-details';
+import { createIssueLinkRepository } from '../../db/issue-links';
+import { createIssueRepository, type IssueRow } from '../../db/issues';
+import { createMcpRequestRepository } from '../../db/mcp-requests';
+import { createNotificationRepository } from '../../db/notifications';
+import { createOutboxRepository } from '../../db/outbox';
+import { createRulesRepository } from '../../db/rules';
+import { createSearchRepository } from '../../db/search';
+import { createStatusRepository } from '../../db/statuses';
+import { createSyncStateRepository } from '../../db/sync-state';
+import { createWorklogRepository } from '../../db/worklogs';
+import { Outbox } from '../../sync/outbox';
+import { createMcpToolset } from '../tools';
+import type { McpCaller } from '../types';
+
+export const ME = { id: 'me-1', name: 'Ana Pop' };
+export const NOW = Date.parse('2026-10-14T10:00:00Z');
+
+const client = (id: string, canWrite: boolean): McpCaller => ({
+  client: {
+    id,
+    kind: 'other',
+    label: id,
+    access: canWrite ? 'read-write' : 'read',
+    createdAt: 0,
+    lastUsedAt: null,
+    reportedName: null,
+    reportedVersion: null,
+  },
+  canWrite,
+});
+
+/** A client that may write, and one that may not. */
+export const WRITER = client('writer', true);
+export const READER = client('reader', false);
+
+const PRIORITIES = [
+  { id: '1', name: 'High' },
+  { id: '2', name: 'Low' },
+];
+
+interface Options {
+  /** "Ask before write tools". */
+  askFirst?: boolean;
+  /** Signed in to Jira (default) or not. */
+  connected?: boolean;
+  /** What main-host commands answer, by id: the edge that reaches Jira. */
+  commands?: Record<string, unknown>;
+  /** The site's rich-text fields. */
+  richFields?: { id: string; name: string }[];
+  allowJql?: boolean;
+  online?: boolean;
+}
+
+/**
+ * The tools over a real schema, real queries and real mutations, offline: only
+ * Jira's answers (commands), the clock and sync's announcements are fake.
+ */
+export function toolHarness(options: Options = {}) {
+  const db = testDatabase();
+  const issues = createIssueRepository(db);
+  const issueDetails = createIssueDetailsRepository(db);
+  const issueLinks = createIssueLinkRepository(db);
+  const worklogs = createWorklogRepository(db);
+  const rules = createRulesRepository(db);
+  const statuses = createStatusRepository(db);
+  const requests = createMcpRequestRepository(db, { now: () => NOW });
+  const files = {
+    save: () => undefined,
+    hold: () => undefined,
+    take: () => undefined,
+    release: () => undefined,
+  } as never;
+  const outbox = new Outbox({
+    db,
+    outbox: createOutboxRepository(db),
+    issueDetails,
+    issues,
+    worklogs,
+    client: () => null,
+    online: () => false,
+    settled: async () => undefined,
+    refresh: async () => undefined,
+    changed: () => undefined,
+    isOfflineError: () => true,
+    me: () => ME.id,
+    siteUrl: () => null,
+    files,
+    now: () => NOW,
+  });
+  const none = () => null;
+  const service = {
+    recheckState: () => undefined,
+    resort: () => undefined,
+    resetBuiltIn: (rule: unknown) => rule,
+  } as never;
+  const queries = {
+    ...createQueries({
+      issues,
+      search: createSearchRepository(db, { me: () => ME.id } as never),
+      issueDetails,
+      outbox,
+      issueLinks,
+      worklogs,
+      syncState: createSyncStateRepository(db),
+      inbox: () =>
+        ({
+          items: [],
+          snoozed: [],
+          clearedToday: [],
+          ruleNames: {},
+        }) as never,
+      inboxEvents: createInboxRepository(db),
+      rules,
+      rulesService: service,
+      statuses,
+      notifications: createNotificationRepository(db),
+      customFields: () => [],
+      sprintField: none,
+      person: none,
+      priorities: () => PRIORITIES,
+      linkTypes: () => [],
+      pointsField: none,
+      storyPointFields: () => [],
+      startDateField: none,
+      siteUrl: none,
+      keepFor: () => 30 * 86_400_000,
+      me: () => ME.id,
+      about: { version: '0', buildDate: '', dbFile: '' },
+      attachmentCache: () => ({ bytes: 0, files: 0 }),
+      clearSizes: () => ({}) as never,
+    }),
+    issueRichFields: () => ({ data: [], syncedAt: null }),
+    richTextFields: () => ({ data: options.richFields ?? [], syncedAt: null }),
+  } as unknown as Queries;
+
+  const ran: { id: string; params: unknown }[] = [];
+  const commands = {
+    run: async (id: string, params: unknown) => {
+      ran.push({ id, params });
+      return options.commands?.[id];
+    },
+  } as never;
+  const mutations = {
+    ...createIssueMutations({
+      issues,
+      issueLinks,
+      outbox,
+      me: () => ME as never,
+      person: none,
+      statusOf: (key, statusId) =>
+        issueDetails.transitions(key)?.find((s) => s.id === statusId) ?? null,
+      firstStatus: () => ({ id: '1', name: 'To Do', category: 'new' }),
+      priorities: () => PRIORITIES,
+      linkTypes: () => [],
+      pointsField: none,
+      sprintField: none,
+      sprints: () => [],
+      startDateField: none,
+      versions: () => [],
+      issueDetails,
+      files,
+      now: () => NOW,
+    }),
+    ...createWorklogMutations({
+      issues,
+      worklogs,
+      issueDetails,
+      outbox,
+      me: () => ME as never,
+      stepMinutes: () => 1,
+    }),
+    ...createRuleMutations({ rules, statuses, service }),
+  } as unknown as Mutations;
+  Object.assign(
+    mutations,
+    createMcpMutations({
+      mutations: () => mutations,
+      commands,
+      requests,
+      now: () => NOW,
+    }),
+  );
+
+  const preferences = {
+    mcpMode: 'read-write',
+    mcpAskBeforeWrite: options.askFirst ?? false,
+    mcpAllowJql: options.allowJql ?? false,
+  };
+  const connection =
+    options.connected === false
+      ? { status: 'disconnected' }
+      : { status: 'connected', account: ME };
+  const toolset = createMcpToolset({
+    queries,
+    mutations,
+    commands,
+    stores: {
+      get: (name: string) =>
+        name === 'jira.connection' ? connection : preferences,
+    } as never,
+    sync: {
+      read: async () => undefined,
+      refresh: async () => undefined,
+      status: () => [],
+      changed: () => undefined,
+    } as never,
+    requests,
+    online: () => options.online ?? true,
+    now: () => NOW,
+    newId: () => 'request-1',
+  });
+
+  /** Stores an issue as sync would, its details fetched. */
+  const addIssue = (
+    key: string,
+    fields: Partial<IssueRow> = {},
+    details: Partial<IssueDetailsRow> = {},
+  ) => {
+    const row: IssueRow = {
+      key,
+      id: key.replace(/\D/g, ''),
+      project_key: key.split('-')[0],
+      summary: `${key} summary`,
+      status_id: '1',
+      status_name: 'To Do',
+      status_category: 'new',
+      issue_type: 'Task',
+      parent_key: null,
+      parent_summary: null,
+      epic_key: null,
+      epic_summary: null,
+      assignee_id: null,
+      created_at: 1,
+      updated_at: 1,
+      raw: '{}',
+      ...fields,
+    };
+    issues.upsertRows([row]);
+    issueDetails.replace(
+      { key, description_md: '', comments: [], attachments: [], ...details },
+      NOW,
+    );
+    issueDetails.replaceExtras(
+      key,
+      {
+        transitions: {
+          from: row.status_id,
+          moves: [
+            {
+              transitionId: 't1',
+              to: {
+                id: 'review',
+                name: 'In Review',
+                category: 'indeterminate',
+              },
+            },
+          ],
+        },
+      },
+      NOW,
+    );
+  };
+
+  return {
+    tools: toolset.tools(),
+    call: (
+      name: string,
+      args: Record<string, unknown> = {},
+      caller: McpCaller = WRITER,
+    ) => {
+      const found = toolset.tools().find((tool) => tool.name === name);
+      if (!found) throw new Error(`No tool ${name}.`);
+      return found.run(args, caller);
+    },
+    addIssue,
+    issueDetails,
+    issues,
+    requests,
+    mutations,
+    rules,
+    ran,
+  };
+}
+
+/** A tool's answer when it worked; fails the test when it didn't. */
+export function data(result: { ok: boolean; data?: unknown; error?: string }) {
+  if (!result.ok) throw new Error(`The tool failed: ${result.error}`);
+  return result.data as Record<string, never>;
+}

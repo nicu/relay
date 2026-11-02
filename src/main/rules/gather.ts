@@ -1,0 +1,235 @@
+// Gathers what rules look at from local data: issues as facts, stored
+// events, workdays, what already holds, and what Inbox is built from. Reads
+// only.
+
+import { addDays, isoDate, startOfWeek } from '../../shared/calendar';
+import type { Issue } from '../../shared/data/models';
+import { RULE_SCOPE } from '../../shared/data/queries';
+import type { ProjectStatuses } from '../../shared/data/rules';
+import { topics } from '../../shared/data/topics';
+import type { Preferences } from '../../shared/settings';
+import type { InboxInputs } from '../data/inbox';
+import type { InboxRepository, StoredEvent } from '../db/inbox';
+import type { IssueRepository } from '../db/issues';
+import type { RulesRepository } from '../db/rules';
+import type { SyncStateRepository } from '../db/sync-state';
+import type { WorklogRepository } from '../db/worklogs';
+import {
+  dayFacts,
+  editedTestIssues,
+  issueFacts,
+  learnTemplate,
+  workContext,
+  type FactsContext,
+  type IssueFacts,
+} from './facts';
+
+/** Working days back that day rules look at. */
+const DAYS_BACK = 10;
+
+export interface GatherDeps {
+  rules: RulesRepository;
+  inbox: InboxRepository;
+  issues: IssueRepository;
+  worklogs: WorklogRepository;
+  syncState: SyncStateRepository;
+  /** The testing instructions field in use (chosen in Settings or found). */
+  testField: () => string | null;
+  /**
+   * The rule settings, the testing instructions template override, and the
+   * working days and hours rules count by.
+   */
+  preferences: () => Pick<
+    Preferences,
+    | 'rulesRunAfterSync'
+    | 'keepDays'
+    | 'testTemplate'
+    | 'notifyFor'
+    | 'workingDays'
+    | 'daysOff'
+    | 'workingHours'
+    | 'breakMinutes'
+  >;
+  now: () => number;
+}
+
+/** Stored events and the facts of every issue they or the involved set touch. */
+export interface Snapshot {
+  all: StoredEvent[];
+  facts: Map<string, IssueFacts>;
+}
+
+export interface EventSubject {
+  event: StoredEvent;
+  issue: IssueFacts;
+}
+
+/** Events as subjects; one whose issue isn't stored has none. */
+export const subjectsOf = (
+  events: StoredEvent[],
+  facts: Snapshot['facts'],
+): EventSubject[] =>
+  events
+    .filter((e) => facts.has(e.issueKey))
+    .map((event) => ({ event, issue: facts.get(event.issueKey)! }));
+
+export type Gather = ReturnType<typeof createGather>;
+
+export function createGather(deps: GatherDeps) {
+  const { now, rules, inbox, issues } = deps;
+  /** The user's working days and hours, as rules count them. */
+  const work = () => workContext(deps.preferences());
+
+  /** The weeks covering the days day rules look at. */
+  const checkedWeeks = () => {
+    const today = isoDate(new Date(now()));
+    const weeks = new Set<string>();
+    for (let back = 0; back <= DAYS_BACK * 2; back += 7) {
+      weeks.add(startOfWeek(addDays(today, -back)));
+    }
+    return [...weeks];
+  };
+
+  const dayInputs = () => {
+    const syncedDays = new Set<string>();
+    const logs = checkedWeeks().flatMap((week) => {
+      if (deps.syncState.get(topics.worklogs(week)).lastSyncedAt !== null) {
+        for (let i = 0; i < 7; i++) syncedDays.add(addDays(week, i));
+      }
+      return deps.worklogs.week(week);
+    });
+    const days = dayFacts({
+      now: now(),
+      worklogs: logs,
+      syncedDays,
+      count: DAYS_BACK,
+      calendar: work().calendar,
+    });
+    return {
+      days,
+      logged: new Map(days.map((d) => [d.day, d.loggedSeconds])),
+    };
+  };
+
+  /** The template text set in Settings, or the one learned from issues. */
+  const templateOf = (raws: unknown[], testField: string | null) =>
+    testField
+      ? (deps.preferences().testTemplate ?? learnTemplate(raws, testField))
+      : null;
+
+  const involvedRows = () => {
+    const rows = new Map<string, { issue: Issue; raw: unknown }>();
+    for (const view of RULE_SCOPE) {
+      for (const row of issues.listWithRaw(view)) rows.set(row.issue.key, row);
+    }
+    return rows;
+  };
+
+  const involvedKeys = () =>
+    new Set(RULE_SCOPE.flatMap((view) => issues.list(view)).map((i) => i.key));
+
+  /** Every involved issue as facts, keyed by issue key. */
+  const scope = (events: StoredEvent[]) => {
+    const rows = involvedRows();
+    const testField = deps.testField();
+    const context: FactsContext = {
+      testField,
+      template: templateOf(
+        [...rows.values()].map((r) => r.raw),
+        testField,
+      ),
+      editedTests: editedTestIssues(events, testField),
+    };
+    const facts = new Map<string, IssueFacts>();
+    for (const [key, row] of rows) {
+      facts.set(key, issueFacts(row.issue, row.raw, context));
+    }
+    return facts;
+  };
+
+  /** Built once per sync and shared by its steps. */
+  const snapshot = (): Snapshot => {
+    const all = inbox.events();
+    const facts = scope(all);
+    const missing = [
+      ...new Set(all.map((e) => e.issueKey).filter((k) => !facts.has(k))),
+    ];
+    const bare: FactsContext = {
+      testField: null,
+      template: null,
+      editedTests: new Set(),
+    };
+    for (const [key, issue] of issues.byKeys(missing)) {
+      facts.set(key, issueFacts(issue, {}, bare));
+    }
+    return { all, facts };
+  };
+
+  const holding = () => {
+    const map = new Map<string, Set<string>>();
+    for (const match of rules.matches()) {
+      if (!match.active) continue;
+      const set = map.get(match.ruleId) ?? new Set<string>();
+      set.add(match.subject);
+      map.set(match.ruleId, set);
+    }
+    return map;
+  };
+
+  /** What Inbox is built from now (features/inbox `current`). */
+  const inboxInputs = (): InboxInputs => {
+    const events = inbox.events();
+    const matches = rules.matches().filter((m) => m.active);
+    const asks = rules.asks().filter((a) => a.resolvedAt === null);
+    return {
+      events,
+      levels: rules.levels(),
+      states: inbox.states(),
+      issues: issues.byKeys([
+        ...events.map((e) => e.issueKey),
+        ...matches.map((m) => m.subject),
+        ...asks.map((a) => a.issueKey),
+      ]),
+      rules: rules.list(),
+      matches,
+      asks,
+      logged: dayInputs().logged,
+      work: work(),
+      now: now(),
+    };
+  };
+
+  /** What examples and tests are made from: stored issues, people, days, statuses. */
+  const storedFacts = (statuses: ProjectStatuses[]) => {
+    const snap = snapshot();
+    return {
+      snap,
+      issues: [...snap.facts.values()],
+      events: snap.all,
+      days: dayInputs().days,
+      statuses,
+    };
+  };
+
+  /** The testing instructions field and template in use now. */
+  const testInUse = () => {
+    const field = deps.testField();
+    const raws = [...involvedRows().values()].map((row) => row.raw);
+    return { field, template: templateOf(raws, field) };
+  };
+
+  return {
+    work,
+    checkedWeeks,
+    dayInputs,
+    involvedKeys,
+    scope,
+    snapshot,
+    holding,
+    inboxInputs,
+    storedFacts,
+    testInUse,
+  };
+}
+
+export type StoredFacts = ReturnType<Gather['storedFacts']>;

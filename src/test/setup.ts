@@ -9,29 +9,51 @@ declare global {
   var fakeBridge: FakeBridge;
 }
 
-// Before any renderer module loads: several subscribe to the bridge on import.
+// `@vitest-environment node` tests (src/main) have no DOM and no bridge.
+const hasDom = typeof window !== 'undefined';
 const fake = createFakeBridge();
 globalThis.fakeBridge = fake;
-Object.defineProperty(window, 'relay', { value: fake.bridge });
 
-// What jsdom doesn't have and the app's layout code asks for.
-class NoopObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-  takeRecords() {
-    return [];
+// jsdom has no layout: lists window to a screenful, and tokens have no value.
+vi.mock('../renderer/hooks/useTokenPx', () => ({
+  useTokenPx: () => 32,
+}));
+
+if (hasDom) {
+  // Before any renderer module loads: several subscribe to the bridge on import.
+  Object.defineProperty(window, 'relay', { value: fake.bridge });
+
+  // What jsdom doesn't have and the app's layout code asks for.
+  class NoopObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+  }
+  globalThis.ResizeObserver ??= NoopObserver as never;
+  globalThis.IntersectionObserver ??= NoopObserver as never;
+  Element.prototype.scrollIntoView ??= () => undefined;
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as never;
+  for (const size of ['clientHeight', 'offsetHeight'] as const) {
+    Object.defineProperty(HTMLElement.prototype, size, {
+      configurable: true,
+      get: () => 800,
+    });
+  }
+  for (const size of ['clientWidth', 'offsetWidth'] as const) {
+    Object.defineProperty(HTMLElement.prototype, size, {
+      configurable: true,
+      get: () => 1200,
+    });
   }
 }
-globalThis.ResizeObserver ??= NoopObserver as never;
-globalThis.IntersectionObserver ??= NoopObserver as never;
-Element.prototype.scrollIntoView ??= () => undefined;
-window.matchMedia ??= ((query: string) => ({
-  matches: false,
-  media: query,
-  addEventListener: () => undefined,
-  removeEventListener: () => undefined,
-})) as never;
 
 beforeEach(() => {
   // The same mocks every run, so a failure reproduces.
@@ -39,21 +61,6 @@ beforeEach(() => {
   fake.reset();
 });
 
-afterEach(() => cleanup());
-
-// jsdom has no layout: lists window to a screenful, and tokens have no value.
-vi.mock('../renderer/hooks/useTokenPx', () => ({
-  useTokenPx: () => 32,
-}));
-for (const size of ['clientHeight', 'offsetHeight'] as const) {
-  Object.defineProperty(HTMLElement.prototype, size, {
-    configurable: true,
-    get: () => 800,
-  });
-}
-for (const size of ['clientWidth', 'offsetWidth'] as const) {
-  Object.defineProperty(HTMLElement.prototype, size, {
-    configurable: true,
-    get: () => 1200,
-  });
-}
+afterEach(() => {
+  if (hasDom) cleanup();
+});

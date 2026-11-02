@@ -1,0 +1,195 @@
+// Pushes queued ops to Jira, each issue's in order, while online: backs off,
+// waits for sign-in, or asks the user (docs/data-layer.md › Outbox › Pushing).
+
+import { isApiError, isRateLimitError } from 'jira.js';
+import { isDraftIssueKey, isLocalIssueKey } from '../../shared/new-issue';
+import type { Topic } from '../../shared/data/topics';
+import type { OutboxOp } from '../db/outbox';
+import type { JiraClient } from '../jira/client';
+import { jiraMessage } from '../jira/errors';
+import { TransitionRefused } from '../jira/transitions';
+import { mapLimit } from '../jira/worklogs';
+import { FieldConflict } from './ops/fields';
+import type { OpTable, OutboxDeps } from './ops/types';
+
+/** Issues pushed at once. */
+const CONCURRENCY = 4;
+/** Backoff after a retryable failure: doubles per attempt, up to the cap. */
+const BACKOFF_FIRST = 15_000;
+const BACKOFF_MAX = 30 * 60_000;
+
+/** What the worker needs of the engine. */
+interface WorkerEngine {
+  kinds: OpTable;
+  now: () => number;
+  topicsOf(op: OutboxOp): Topic[];
+  discard(id: number): void;
+}
+
+export class OutboxWorker {
+  /** Ops whose last attempt may have reached Jira: look before sending again. */
+  private readonly uncertain = new Set<number>();
+  /** Pushing waits for sign-in. */
+  paused = false;
+  private draining: Promise<void> | null = null;
+  private again = false;
+  private urgent = false;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(
+    private readonly deps: OutboxDeps,
+    private readonly engine: WorkerEngine,
+  ) {
+    // The app quit mid-request: those may be in Jira already. So may one
+    // that's been tried before: this mark doesn't outlive a run.
+    for (const id of deps.outbox.resetPushing()) this.uncertain.add(id);
+    for (const op of deps.outbox.all()) {
+      if (op.state === 'queued' && op.attempts > 0) this.uncertain.add(op.id);
+    }
+  }
+
+  isUncertain(id: number) {
+    return this.uncertain.has(id);
+  }
+
+  /** The op is gone: nothing to look for. */
+  forget(id: number) {
+    this.uncertain.delete(id);
+  }
+
+  /**
+   * Pushes due ops soon (after a change, on reconnect, on focus). `now`:
+   * also those backing off, since the connection may be back (focus, online).
+   */
+  kick({ now = false }: { now?: boolean } = {}) {
+    if (now) this.urgent = true;
+    if (this.draining) {
+      this.again = true;
+      return;
+    }
+    const urgent = this.urgent;
+    this.urgent = false;
+    this.draining = this.drain(urgent)
+      .then((ran) => {
+        // Offline, signed out or paused: online, focus or sign-in kick it.
+        if (ran) this.schedule();
+      })
+      .finally(() => {
+        this.draining = null;
+        if (this.again) {
+          this.again = false;
+          this.kick();
+        }
+      });
+  }
+
+  /** Wakes again when the next backed-off op is due. */
+  private schedule() {
+    clearTimeout(this.timer);
+    const now = this.engine.now();
+    const next = this.deps.outbox
+      .all()
+      .filter((op) => op.state === 'queued' && op.nextAt > now)
+      .reduce((soonest, op) => Math.min(soonest, op.nextAt), Infinity);
+    if (!Number.isFinite(next)) return;
+    this.timer = setTimeout(
+      () => this.kick(),
+      Math.max(1_000, next - this.engine.now()),
+    );
+  }
+
+  /** Pushes what is due; false when it couldn't try (offline, signed out, paused). */
+  private async drain(urgent: boolean) {
+    const client = this.deps.client();
+    if (!client || this.paused || !this.deps.online()) return false;
+    const now = this.engine.now();
+    const byIssue = new Map<string, OutboxOp[]>();
+    for (const op of this.deps.outbox.all()) {
+      // A draft waits for Publish.
+      if (isDraftIssueKey(op.issueKey)) continue;
+      byIssue.set(op.issueKey, [...(byIssue.get(op.issueKey) ?? []), op]);
+    }
+    // An issue's ops go in order: one that failed holds the rest back.
+    const due = [...byIssue].filter(([, ops]) => {
+      const first = ops[0];
+      return first.state === 'queued' && (urgent || first.nextAt <= now);
+    });
+    await mapLimit(due, CONCURRENCY, ([key]) =>
+      this.pushIssue(client, key, urgent),
+    );
+    return true;
+  }
+
+  private async pushIssue(client: JiraClient, key: string, urgent: boolean) {
+    let pushed = false;
+    for (;;) {
+      if (this.paused || this.deps.client() !== client) break;
+      // Read each time: undo may have cancelled one, or added one.
+      const op = this.deps.outbox.byIssues([key])[0];
+      if (!op || op.state !== 'queued') break;
+      if (!urgent && op.nextAt > this.engine.now()) break;
+      this.deps.outbox.setState(op.id, 'pushing', { attempt: true });
+      const touched = this.engine.topicsOf(op);
+      this.deps.changed([key], touched);
+      const kind = this.engine.kinds[op.kind];
+      try {
+        const adopted =
+          this.uncertain.has(op.id) && kind.adopt
+            ? await kind.adopt(client, op)
+            : false;
+        if (!adopted) await kind.push(client, op);
+        this.uncertain.delete(op.id);
+        pushed = true;
+        this.deps.changed([key], touched);
+      } catch (error) {
+        this.failed(op, error);
+        this.deps.changed([key], touched);
+        break;
+      }
+    }
+    // A new issue is under Jira's key now, read when it moved there; this
+    // one Jira never heard of.
+    if (!pushed || !this.deps.online() || isLocalIssueKey(key)) return;
+    // Jira derives more than it answered (`updated`, the thread's order):
+    // read the issue again, after any read that began before the push.
+    await this.deps.settled(key);
+    await this.deps.refresh(key).catch(() => undefined);
+  }
+
+  /** Sorts a failed attempt: try later, wait for sign-in, or ask the user. */
+  private failed(op: OutboxOp, error: unknown) {
+    if (error instanceof FieldConflict) {
+      this.deps.outbox.setConflict(op.id, error.theirs, error.message);
+      return;
+    }
+    const later = (uncertain: boolean, wait?: number) => {
+      if (uncertain) this.uncertain.add(op.id);
+      const backoff = Math.min(
+        BACKOFF_MAX,
+        BACKOFF_FIRST * 2 ** Math.max(0, op.attempts),
+      );
+      this.deps.outbox.setState(op.id, 'queued', {
+        nextAt: this.engine.now() + Math.max(wait ?? 0, backoff),
+        error: jiraMessage(error),
+      });
+    };
+    // The request may have reached Jira before the connection dropped.
+    if (this.deps.isOfflineError(error)) return later(true);
+    if (isRateLimitError(error)) return later(false, error.retryAfterMs);
+    if (isApiError(error)) {
+      if (error.status === 401) {
+        this.paused = true;
+        this.deps.outbox.setState(op.id, 'queued');
+        return;
+      }
+      if (error.status >= 500) return later(true);
+    }
+    this.deps.outbox.setState(op.id, 'failed', { error: jiraMessage(error) });
+    // A move the workflow won't make can't succeed later: it's undone, and
+    // said why, instead of waiting in Not saved for a retry that can't work.
+    if (op.kind === 'transition' && error instanceof TransitionRefused) {
+      this.engine.discard(op.id);
+      this.deps.moveRefused?.(op, error.message, error.reason);
+    }
+  }
+}

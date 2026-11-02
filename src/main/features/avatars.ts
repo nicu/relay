@@ -9,7 +9,7 @@ import {
   parseAvatarUrl,
 } from '../../shared/avatars';
 import type { AppContext } from '../core/context';
-import { sniff } from './attachments';
+import { sniff } from '../attachments/bytes';
 
 /** An avatar is a small picture: anything bigger isn't one. */
 const MAX_AVATAR_BYTES = 1024 * 1024;

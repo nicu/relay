@@ -4,7 +4,7 @@ import { createClient, type ClientConfig } from 'jira.js/core';
 /**
  * Jira Cloud REST v3, plus `sendRequest` for what jira.js doesn't wrap: the
  * undocumented dev-status API (jira/development.ts), and attachment content
- * with a `Range` header (features/attachments.ts). Auth, token refresh and
+ * with a `Range` header (attachments/videos.ts). Auth, token refresh and
  * retries stay jira.js's either way.
  */
 export type JiraClient = CloudClient & {

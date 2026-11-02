@@ -6,6 +6,10 @@ Three layers, each for what it's good at. `npm test`, then `npm run test:e2e`.
 
 Pure decisions and verbs: `shared/`, `main/data/derive/`, `features/write-commands`, the read layer. Containers render through the real hooks against a fake preload bridge (`src/test/bridge.ts`, `globalThis.fakeBridge`): `answer(query, value)` says what a read returns, `calls` and `reads` record what was written and how many reads happened, `changed(topics)` broadcasts as main does. `renderApp` (`src/test/render.tsx`) renders as the app does.
 
+## Main on a real schema
+
+Tests of `src/main` are marked `// @vitest-environment node` and run on every migration in memory (`testDatabase`), with fakes only at the edges: Jira, the network, the model, the clock. `vi.mock('electron')` throwing proves a module needs no Electron. Tests marked `it.fails` are known bugs waiting on a decision: making one pass fails the suite until the marker goes.
+
 ## Mock builders (`typemockr`)
 
 `npm run mocks` generates builders from the data models into `src/test/mocks/` (not committed): `MockIssue({ summary: 'Fix it' })` is a complete, valid `Issue` with sensible defaults, so a test names only what it cares about. `typemockr.json` maps names to realistic values (a status name is a status, not a person's name). Optional fields are left out, so add what a test needs. The seed is fixed in `src/test/setup.ts`, so a failure reproduces.

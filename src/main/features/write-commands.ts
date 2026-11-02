@@ -3,6 +3,7 @@ import type { CommandContext } from '../core/commands';
 import type { Write } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import type { RulesRepository } from '../db/rules';
+import type { Outbox } from '../sync/outbox';
 import type { CommandParams } from '../../shared/commands';
 import type { MoveOutcome } from '../../shared/data/models';
 import { topics, type Topic } from '../../shared/data/topics';
@@ -26,6 +27,7 @@ export function registerWriteCommands(
   queries: Queries,
   rules: Pick<RulesRepository, 'asks' | 'resolveAsk'>,
   changed: (topics: Topic[]) => void,
+  outbox: Pick<Outbox, 'discard' | 'newIssueAt'>,
 ) {
   const { commands, stores } = context;
 
@@ -63,6 +65,15 @@ export function registerWriteCommands(
     for (const id of ids) {
       if (!isDraftId(id)) write('worklogDelete', { id }, { record });
     }
+  });
+
+  // A new issue goes as a draft does, its comments with it, and undo brings
+  // them all back. Any other change has its own way back: its base.
+  commands.handle('outbox.discard', ({ id }, origin) => {
+    const key = outbox.newIssueAt(id);
+    if (key) {
+      write('issueDraftDiscard', { keys: [key] }, { record: !!origin.window });
+    } else outbox.discard(id);
   });
 
   commands.handle('issue.assignToMe', ({ key }, origin) => {

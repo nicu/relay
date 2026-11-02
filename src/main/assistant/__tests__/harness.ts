@@ -1,0 +1,247 @@
+import { vi } from 'vitest';
+import type { AssistantTurn } from '../../../shared/assistant';
+import type { MessageRule } from '../../../shared/conversations';
+import type { Topic } from '../../../shared/data/topics';
+import type { Recipe } from '../../../shared/recipes';
+import type { IssueRichField } from '../../../shared/rich-fields';
+import {
+  DEFAULT_PREFERENCES,
+  type Preferences,
+} from '../../../shared/settings';
+import { testDatabase } from '../../../test/db';
+import { MockIssueDetails } from '../../../test/mocks/issue-models.mock';
+import { MockIssue } from '../../../test/mocks/models.mock';
+import type { Mutations, RecordUndo } from '../../data/mutations';
+import type { Revert } from '../../data/undo';
+import type { McpToolDef } from '../../mcp/types';
+import { createConversationEngine } from '../conversation-engine';
+import type { FromWorker, StartTurn, ToWorker } from '../protocol';
+import type { TurnQueries } from '../turn-request';
+import type { TurnWorker } from '../turn-runner';
+
+/** The model's end of a turn: the test says what it answers. */
+export class FakeWorker implements TurnWorker {
+  sent: ToWorker[] = [];
+  killed = false;
+  /** Whether `postMessage` throws: the worker is gone. */
+  gone = false;
+  private replies: ((reply: FromWorker) => void)[] = [];
+  private exits: (() => void)[] = [];
+
+  on(event: 'message', listener: (reply: FromWorker) => void): void;
+  on(event: 'exit', listener: () => void): void;
+  on(event: string, listener: (reply: FromWorker) => void) {
+    if (event === 'message') this.replies.push(listener);
+    else this.exits.push(listener as () => void);
+  }
+  once(_event: 'exit', listener: () => void) {
+    this.exits.push(listener);
+  }
+  postMessage(message: ToWorker) {
+    if (this.gone) throw new Error('gone');
+    this.sent.push(message);
+  }
+  kill() {
+    this.killed = true;
+  }
+
+  get turn() {
+    return this.sent.find((m): m is StartTurn => m.type === 'turn')!;
+  }
+  get stopped() {
+    return this.sent.some((m) => m.type === 'stop');
+  }
+  say(reply: FromWorker) {
+    for (const listener of this.replies) listener(reply);
+  }
+  exit() {
+    for (const listener of this.exits) listener();
+  }
+  answer(text: string, more: Partial<FromWorker & { type: 'done' }> = {}) {
+    this.say({
+      type: 'done',
+      text,
+      files: [],
+      repos: [],
+      commits: [],
+      changed: [],
+      toolCalls: [],
+      toolMs: 0,
+      modelCalls: 1,
+      ...more,
+    });
+  }
+}
+
+export const repository = (id: string) => ({
+  id,
+  name: id,
+  path: `/code/${id}`,
+});
+
+export function MockRecipe(overrides: Partial<Recipe> = {}): Recipe {
+  return {
+    id: 'recipe-1',
+    name: 'Testing instructions',
+    icon: 'sparkle',
+    prompt: 'Write testing instructions.',
+    reads: ['issue'],
+    target: { kind: 'comment' },
+    scope: 'issue',
+    updatedAt: 1,
+    ...overrides,
+  };
+}
+
+export const RICH_FIELD: IssueRichField = {
+  id: 'customfield_1',
+  name: 'Testing instructions',
+  text: null,
+  adf: null,
+};
+
+/** Lets queued turns start and ended ones hand over. Needs fake timers. */
+export const flush = () => vi.advanceTimersByTimeAsync(0);
+
+/** A fake undo stack that runs plans as features/undo.ts does. */
+function fakeUndo() {
+  const undos: Revert[] = [];
+  const labels: string[] = [];
+  const record: RecordUndo = (plan) => {
+    labels.push(plan.label);
+    const revert = plan.capture();
+    plan.apply();
+    undos.push(revert);
+  };
+  return { record, labels, undo: () => undos.pop()?.() };
+}
+
+/**
+ * The whole of conversations on a real schema: only the worker, Jira's
+ * writes and the query layer's issue reads are stand-ins.
+ */
+export function chatHarness(preferences: Partial<Preferences> = {}) {
+  const db = testDatabase();
+  let prefs: Preferences = {
+    ...DEFAULT_PREFERENCES,
+    assistant: {
+      provider: 'openai-compatible',
+      baseUrl: 'http://localhost:1234/v1',
+      model: 'local-model',
+    },
+    ...preferences,
+  };
+  let turns: Record<string, AssistantTurn> = {};
+  const workers: FakeWorker[] = [];
+  const changes: Topic[][] = [];
+  const written: { mutation: string; params: unknown }[] = [];
+  const recipes: Recipe[] = [];
+  const fields: IssueRichField[] = [];
+  const tools: McpToolDef[] = [];
+  const ruleTools: McpToolDef[] = [];
+  const issues = new Map<string, ReturnType<typeof MockIssueDetails>>();
+  const undo = fakeUndo();
+  const box: {
+    propose: (proposal: MessageRule) => void;
+    forkFails: boolean;
+    linked: { id: string } | null;
+  } = { propose: () => undefined, forkFails: false, linked: null };
+
+  const issue = (key: string, type = 'Task') =>
+    issues.set(
+      key,
+      MockIssueDetails({
+        issue: MockIssue({
+          key,
+          type,
+          projectKey: key.split('-')[0],
+          epic: undefined,
+          parent: undefined,
+        }),
+        comments: [],
+        description: 'What it is about',
+      }),
+    );
+
+  const queries = {
+    recipes: () => ({ data: recipes }),
+    issueDetails: ({ key }: { key: string }) => ({
+      data: issues.get(key) ?? null,
+    }),
+    issueRichFields: () => ({ data: fields }),
+    rules: () => ({ data: { rules: [], runs: [] } }),
+    ruleRuns: () => ({ data: [] }),
+  } as unknown as TurnQueries;
+
+  const write = (mutation: string) => ({
+    run: (params: unknown) => written.push({ mutation, params }),
+    undoable: (params: unknown) => ({
+      label: 'write',
+      done: 'written',
+      capture: () => () => {
+        written.splice(
+          written.findIndex((entry) => entry.params === params),
+          1,
+        );
+      },
+      apply: () => written.push({ mutation, params }),
+    }),
+  });
+
+  const engine = createConversationEngine({
+    db,
+    queries,
+    mutations: {
+      issueCommentAdd: write('issueCommentAdd'),
+      issueSetField: write('issueSetField'),
+    } as unknown as Mutations,
+    record: undo.record,
+    changed: (topics) => changes.push(topics),
+    mcpTools: { tools: () => tools },
+    turnsCell: {
+      get: () => turns,
+      set: (next) => {
+        turns = next;
+      },
+    },
+    prefs: () => prefs,
+    apiKey: () => undefined,
+    fork: () => {
+      if (box.forkFails) throw new Error('no process');
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker;
+    },
+    ruleTools: (propose) => {
+      box.propose = propose;
+      return ruleTools;
+    },
+    setProjectRepos: async (projectRepos) => {
+      prefs = { ...prefs, projectRepos };
+    },
+    linkRepository: async () => box.linked,
+  });
+
+  return {
+    ...engine,
+    db,
+    box,
+    workers,
+    changes,
+    written,
+    recipes,
+    fields,
+    tools,
+    issue,
+    undo,
+    prefs: () => prefs,
+    setPrefs: (change: Partial<Preferences>) => {
+      prefs = { ...prefs, ...change };
+    },
+    turn: (id: string) => turns[id],
+    /** The worker running now. */
+    worker: () => workers[workers.length - 1],
+  };
+}
+
+export type ChatHarness = ReturnType<typeof chatHarness>;

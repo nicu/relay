@@ -150,4 +150,5 @@ reference/
 .demo/
 src/test/mocks/
 test-results/
+.vitest/
 playwright-report/

@@ -5,7 +5,7 @@
 // exits.
 
 import type { RepoResolution } from '../../shared/assistant';
-import type { RepoCandidates } from './repositories';
+import type { RepoCandidates } from './repo-candidates';
 
 /** A comment on the issue, as the prompt shows it. */
 export interface ContextComment {

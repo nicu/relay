@@ -29,6 +29,7 @@ function setup(overrides: { asks?: unknown } = {}) {
   ];
   const resolved: string[] = [];
   const changed: unknown[] = [];
+  const discarded: number[] = [];
   const moveAsks = overrides.asks ?? { state: 'unknown', to: null, asks: null };
   registerWriteCommands(
     {
@@ -67,13 +68,17 @@ function setup(overrides: { asks?: unknown } = {}) {
       resolveAsk: (id: string) => void resolved.push(id),
     },
     (topics) => changed.push(topics),
+    {
+      discard: (id) => void discarded.push(id),
+      newIssueAt: (id) => (id === 1 ? 'NEW-0000000A' : null),
+    },
   );
   const run = (
     id: string,
     params?: unknown,
     origin: { window: unknown } = inWindow,
   ) => handlers.get(id)!(params, origin);
-  return { run, writes, resolved, changed };
+  return { run, writes, resolved, changed, discarded };
 }
 
 describe('moving an issue', () => {
@@ -195,6 +200,34 @@ describe('approving what a rule asked', () => {
     });
     expect(resolved).toEqual([]);
     expect(writes).toEqual([]);
+  });
+});
+
+describe('discarding a change', () => {
+  it('takes a new issue as an undo step when it comes from a window', async () => {
+    const { run, writes, discarded } = setup();
+    await run('outbox.discard', { id: 1 });
+    expect(writes).toEqual([
+      {
+        name: 'issueDraftDiscard',
+        params: { keys: ['NEW-0000000A'] },
+        record: true,
+      },
+    ]);
+    expect(discarded).toEqual([]);
+  });
+
+  it('runs off the undo stack with no window', async () => {
+    const { run, writes } = setup();
+    await run('outbox.discard', { id: 1 }, headless);
+    expect(writes).toMatchObject([{ record: false }]);
+  });
+
+  it('leaves any other change to the outbox', async () => {
+    const { run, writes, discarded } = setup();
+    await run('outbox.discard', { id: 2 });
+    expect(writes).toEqual([]);
+    expect(discarded).toEqual([2]);
   });
 });
 

@@ -1,15 +1,25 @@
 // The MCP tools (docs/mcp-server.md › Tools): a thin adapter over the query
-// and mutation registries and main-host commands. The server shell lists and
-// calls them through `McpToolset` (../types.ts).
+// and mutation registries and main-host commands, one file per family. The
+// server shell lists and calls them through `McpToolset` (../types.ts). The
+// order here is the order clients list them in.
 
 import type { McpToolset } from '../types';
+import { appReadTools } from './app-reads';
+import { attachmentTools } from './attachments';
+import { commentTools } from './comments';
 import { draftTools } from './drafts';
-import { jiraTools } from './jira';
+import { issueChangeTools } from './issue-changes';
+import { issueDraftTools } from './issue-drafts';
+import { fieldTools } from './issue-fields';
+import { issueReadTools } from './issue-reads';
 import { libraryTools } from './library';
-import { readTools } from './read';
-import { ruleTools } from './rules';
+import { linkTools } from './links';
+import { ruleChangeTools } from './rule-changes';
+import { ruleDraftingTools } from './rule-drafting';
+import { ruleReadTools } from './rule-reads';
 import type { McpToolDeps } from './shared';
 import { tabTools } from './tabs';
+import { worklogTools } from './worklogs';
 import { writeTools } from './write';
 
 export type { McpToolDeps } from './shared';
@@ -22,11 +32,20 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
       (() => !input.sync.status().some((s) => s.state === 'offline')),
   };
   const tools = [
-    ...readTools(deps),
+    ...issueReadTools(deps),
+    ...appReadTools(deps),
     ...writeTools(deps),
-    ...jiraTools(deps),
+    ...issueDraftTools(deps),
+    ...issueChangeTools(deps),
+    ...fieldTools(deps),
+    ...commentTools(deps),
+    ...linkTools(deps),
+    ...attachmentTools(deps),
+    ...worklogTools(deps),
     ...draftTools(deps),
-    ...ruleTools(deps),
+    ...ruleReadTools(deps),
+    ...ruleDraftingTools(deps),
+    ...ruleChangeTools(deps),
     ...tabTools(deps),
     ...libraryTools(deps),
   ];

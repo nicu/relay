@@ -1,5 +1,5 @@
 // Auto's last step, in the worker (git never runs in main): of the
-// repositories main sent (repositories.ts › repoCandidates), the only one
+// repositories main sent (repo-candidates.ts › repoCandidates), the only one
 // linked, or those whose branch name or commits name the issue; else it
 // asks (`unsure`, an issue's chat), or reads all (a general chat, or a turn
 // nobody can be asked about).

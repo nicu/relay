@@ -1,0 +1,254 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest';
+import { epicList } from '../../../shared/data/queries';
+import { topics } from '../../../shared/data/topics';
+import { toIssueRow } from '../../jira/issues';
+import { FRESH_FOR } from '../engine';
+import {
+  fakeStores,
+  issueDto,
+  issueHarness,
+  refused,
+} from './issue-data-harness';
+
+// Any import of Electron on the way to the data fails the whole file.
+vi.mock('electron', () => {
+  throw new Error('The data layer must not import electron.');
+});
+
+const assigned = topics.list('assigned');
+
+describe('list topics', () => {
+  it('replaces a list on each sync, and prunes what left it', async () => {
+    const { data, jira, keys } = issueHarness();
+    jira.answers.search = () => [issueDto('NW-1'), issueDto('NW-2')];
+    await data.sync.refresh(assigned);
+    expect(keys('assigned')).toEqual(['NW-1', 'NW-2']);
+
+    jira.answers.search = () => [issueDto('NW-2')];
+    await data.sync.refresh(assigned, { force: true });
+    expect(keys('assigned')).toEqual(['NW-2']);
+    expect(data.issues.row('NW-2')).not.toBeNull();
+  });
+
+  it('adds My work to the involved set and says so', async () => {
+    const { data, jira, keys, announced } = issueHarness();
+    jira.answers.search = () => [issueDto('NW-1')];
+    await data.sync.refresh(assigned);
+    expect(keys('involved')).toEqual(['NW-1']);
+    expect(announced.flat()).toContain(topics.list('involved'));
+  });
+
+  it('asks Jira nothing while a topic is fresh, unless forced', async () => {
+    const { data, jira } = issueHarness();
+    await data.sync.refresh(assigned);
+    expect(jira.searchIssues).toHaveBeenCalledTimes(1);
+
+    await data.sync.refresh(assigned);
+    expect(jira.searchIssues).toHaveBeenCalledTimes(1);
+
+    await data.sync.refresh(assigned, { force: true });
+    expect(jira.searchIssues).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads a topic again once it has gone stale', async () => {
+    const now = vi.spyOn(Date, 'now');
+    const { data, jira } = issueHarness();
+    now.mockReturnValue(1_000_000);
+    await data.sync.refresh(assigned);
+    now.mockReturnValue(1_000_000 + FRESH_FOR + 1);
+    await data.sync.refresh(assigned);
+    expect(jira.searchIssues).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips the request offline and reports it', async () => {
+    const { data, jira, net, statuses } = issueHarness();
+    net.online = false;
+    await data.sync.refresh(assigned);
+    expect(jira.searchIssues).not.toHaveBeenCalled();
+    expect(statuses.at(-1)).toMatchObject({
+      topic: assigned,
+      state: 'offline',
+    });
+  });
+
+  it('writes nothing when a reset came while it was fetching', async () => {
+    const { data, jira, keys } = issueHarness();
+    jira.answers.search = () => {
+      data.sync.reset();
+      return [issueDto('NW-1')];
+    };
+    await data.sync.refresh(assigned);
+    expect(keys('assigned')).toEqual([]);
+  });
+
+  it('asks nothing when signed out', async () => {
+    const { data, jira, net } = issueHarness();
+    net.connected = false;
+    await data.sync.refresh(assigned);
+    expect(jira.searchIssues).not.toHaveBeenCalled();
+  });
+
+  it('reads Triage and the sidebar’s epics again when the projects change', async () => {
+    const stores = fakeStores({ 'projects.followed': [] });
+    const { data, jira, keys } = issueHarness({ stores });
+    jira.answers.search = (jql) =>
+      jql.includes('type = Epic') ? [issueDto('NW-9')] : [issueDto('NW-3')];
+    stores.set('projects.followed', ['NW']);
+    await Promise.all([
+      data.sync.settled(topics.list('triage')),
+      data.sync.settled(topics.list('epics')),
+    ]);
+    expect(keys('triage')).toEqual(['NW-3']);
+    expect(keys('epics')).toEqual(['NW-9']);
+  });
+});
+
+describe('the site’s setup', () => {
+  it('reads the site’s fields once a run, however many lists sync', async () => {
+    const { data, jira } = issueHarness();
+    await Promise.all([
+      data.sync.refresh(assigned),
+      data.sync.refresh(topics.list('triage')),
+    ]);
+    await data.sync.refresh(assigned, { force: true });
+    expect(jira.getFields).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails the Settings topic while the fields can’t be read', async () => {
+    const { data, jira } = issueHarness();
+    jira.getFields.mockRejectedValue(new Error('no'));
+    await data.sync.refresh(topics.settings());
+    expect(data.sync.failed()).toEqual([topics.settings()]);
+  });
+});
+
+describe('epic topics', () => {
+  const epic = topics.list(epicList('NW-1'));
+
+  it('replaces the epic’s issues, once its project is known', async () => {
+    const { data, jira, keys, stores } = issueHarness();
+    stores.set('jira.projects', ['NW']);
+    jira.answers.search = () => [issueDto('NW-2')];
+    await data.sync.refresh(epic);
+    expect(keys(epicList('NW-1'))).toEqual(['NW-2']);
+  });
+
+  it('never asks Jira about a key whose project doesn’t exist', async () => {
+    const { data, jira } = issueHarness();
+    jira.answers.projects = [{ key: 'NW', name: 'Network' }];
+    await data.sync.refresh(topics.list(epicList('UVX-1')));
+    await data.sync.refresh(topics.issue('UVX-1'));
+    expect(jira.searchIssues).not.toHaveBeenCalled();
+    expect(jira.bulkFetchIssues).not.toHaveBeenCalled();
+  });
+
+  it('drops epics no longer kept, counted stale when opened again', async () => {
+    const { data, jira, keys, stores, announced } = issueHarness();
+    stores.set('jira.projects', ['NW']);
+    jira.answers.search = () => [issueDto('NW-2')];
+    await data.sync.refresh(epic);
+    expect(data.syncState.get(epic).lastSyncedAt).not.toBeNull();
+
+    data.keepEpicLists([]);
+    expect(keys(epicList('NW-1'))).toEqual([]);
+    expect(data.syncState.get(epic).lastSyncedAt).toBeNull();
+    expect(announced.at(-1)).toContain(epic);
+  });
+
+  it('keeps the epics asked for', async () => {
+    const { data, jira, keys, stores } = issueHarness();
+    stores.set('jira.projects', ['NW']);
+    jira.answers.search = () => [issueDto('NW-2')];
+    await data.sync.refresh(epic);
+    data.keepEpicLists(['NW-1']);
+    expect(keys(epicList('NW-1'))).toEqual(['NW-2']);
+  });
+});
+
+describe('issue topics', () => {
+  it('shares one bulk fetch between issues due together', async () => {
+    const { data, jira } = issueHarness();
+    await Promise.all([
+      data.sync.refresh(topics.issue('NW-1')),
+      data.sync.refresh(topics.issue('NW-2')),
+    ]);
+    expect(jira.bulkFetchIssues).toHaveBeenCalledTimes(1);
+    expect(data.issueDetails.details('NW-1')).not.toBeNull();
+    expect(data.issues.row('NW-2')).not.toBeNull();
+  });
+
+  it('reads the details once while they’re fresh', async () => {
+    const { data, jira } = issueHarness();
+    await data.sync.refresh(topics.issue('NW-1'));
+    await data.sync.refresh(topics.issue('NW-1'), { force: true });
+    expect(jira.bulkFetchIssues).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a local key alone', async () => {
+    const { data, jira } = issueHarness();
+    await data.sync.refresh(topics.issue('NEW-ABCD1234'));
+    await data.sync.refresh(topics.issue('D-1'));
+    expect(jira.bulkFetchIssues).not.toHaveBeenCalled();
+  });
+
+  it('says so when a looked-up issue has gone from Jira', async () => {
+    const { data, jira, stores } = issueHarness();
+    data.issues.addAt('searched', toIssueRow(issueDto('NW-1'))!, 1);
+    jira.bulkFetchIssues.mockRejectedValue(refused(404, 'Gone'));
+    await data.sync.refresh(topics.issue('NW-1'));
+    expect(stores.get('app.toast')?.message).toContain('NW-1 isn’t in Jira');
+    expect(data.sync.failed()).toEqual([topics.issue('NW-1')]);
+  });
+
+  it('stores details in bulk, marking what Jira wouldn’t give', async () => {
+    const { data, jira } = issueHarness();
+    jira.answers.bulk = (keys) =>
+      keys.filter((key) => key !== 'NW-2').map((key) => issueDto(key));
+    jira.getIssue.mockRejectedValue(refused(404, 'Gone'));
+    const progress: number[] = [];
+    const stored = await data.storeDetails(
+      ['NW-1', 'NW-2'],
+      (done) => progress.push(done),
+      () => false,
+    );
+    expect(stored).toBe(1);
+    expect(progress).toEqual([2]);
+    expect(data.sync.failed()).toEqual([topics.issue('NW-2')]);
+  });
+
+  it('stops before the next batch, and writes nothing after sign-out', async () => {
+    const { data, jira, net } = issueHarness();
+    expect(
+      await data.storeDetails(
+        ['NW-1'],
+        () => undefined,
+        () => true,
+      ),
+    ).toBe(0);
+    expect(jira.bulkFetchIssues).not.toHaveBeenCalled();
+
+    jira.answers.bulk = (keys) => {
+      net.connected = false;
+      return keys.map((key) => issueDto(key));
+    };
+    expect(
+      await data.storeDetails(
+        ['NW-1'],
+        () => undefined,
+        () => false,
+      ),
+    ).toBe(0);
+    expect(data.issueDetails.details('NW-1')).toBeNull();
+  });
+});
+
+describe('at startup', () => {
+  it('forgets failed reads of keys Jira never had', () => {
+    const first = issueHarness();
+    first.data.sync.recordFailure(topics.issue('D-1'), new Error('no'));
+    first.data.sync.recordFailure(topics.issue('NW-1'), new Error('no'));
+    const again = issueHarness({ db: first.db });
+    expect(again.data.sync.failed()).toEqual([topics.issue('NW-1')]);
+  });
+});

@@ -199,7 +199,7 @@ function tabsState({ data, settings, stores, record }: TabsDeps) {
       .filter((key) => !first.tabs.some((tab) => tab.key === key));
     const afterUndo =
       shown && closed.includes(shown)
-        ? { id: 'issue.open' as const, params: { key: shown } }
+        ? { id: 'issue.open' as const, params: { key: shown, reveal: true } }
         : {
             id: 'tabs.reveal' as const,
             params: { keys: [...touchedTabs(state, first)] },

@@ -93,7 +93,7 @@ export const creationMutations = (
         },
         afterUndo:
           drafts.length === 1
-            ? { id: 'issue.open', params: { key: drafts[0] } }
+            ? { id: 'issue.open', params: { key: drafts[0], reveal: true } }
             : undefined,
       };
     },

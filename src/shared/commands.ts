@@ -156,9 +156,15 @@ export interface CommandMap {
   /**
    * Shows an issue's page, in its tab (opened if needed). With "Open issues
    * in preview" on, an issue without a tab shows in the preview slot instead,
-   * unless `tab` (or a group) asks for a tab.
+   * unless `tab` (or a group) asks for a tab. `reveal`: showing what an
+   * undo brought back, so a tab it opens is no undo step of its own.
    */
-  'issue.open': Spec<{ key: string; groupId?: string; tab?: boolean }>;
+  'issue.open': Spec<{
+    key: string;
+    groupId?: string;
+    tab?: boolean;
+    reveal?: boolean;
+  }>;
   /**
    * Shows an issue in a list's right panel without opening a tab: its Inbox
    * item, else My work's panel; else its page.
@@ -766,8 +772,11 @@ export interface CommandMap {
   // Issue tabs (main; docs/commands.md › Issue tabs). Each changes the
   // `issues.tabs` store; the window decides what to show after. Without a
   // key or group id they act on the shown tab (`app.page`) and its group.
-  /** Opens a tab for the issue (into `groupId`, else its epic's group). */
-  'tabs.open': Spec<{ key: string; groupId?: string }>;
+  /**
+   * Opens a tab for the issue (into `groupId`, else its epic's group): an
+   * undo step, unless `reveal` (it shows what an undo brought back).
+   */
+  'tabs.open': Spec<{ key: string; groupId?: string; reveal?: boolean }>;
   /** Records an issue as just opened, for ⌘P's Recent. */
   'tabs.visit': Spec<{ key: string }>;
   /** Puts an issue without a tab in the preview slot (`issues.preview`). */

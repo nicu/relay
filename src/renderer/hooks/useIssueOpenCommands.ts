@@ -50,7 +50,7 @@ export function useIssueOpenCommands({
   // hold is looked up in Jira first (and kept a while); one Jira
   // doesn't have opens there. The epic of an issue it holds is known to
   // exist: its page fetches it.
-  useCommandHandler('issue.open', ({ key, groupId, tab }) => {
+  useCommandHandler('issue.open', ({ key, groupId, tab, reveal }) => {
     const previewing =
       prefs.issuePreview &&
       !tab &&
@@ -58,7 +58,7 @@ export function useIssueOpenCommands({
       !tabs.tabs.some((t) => t.key === key);
     const showIssue = (key: string, groupId?: string) => {
       if (previewing) void runCommand('tabs.preview', { key });
-      else void runCommand('tabs.open', { key, groupId });
+      else void runCommand('tabs.open', { key, groupId, reveal });
       navigation.go(issuePage(key));
     };
     const held = (i: Issue) => i.key === key || i.epic?.key === key;

@@ -60,6 +60,13 @@ export async function undo(page: Page, what: string | RegExp) {
   await expect(toast(page)).toContainText(what);
 }
 
+/** Redoes the last undone step, and sees that it was the one meant. */
+export async function redo(page: Page, what: string | RegExp) {
+  await press(page, 'Mod+Shift+Z');
+  await expect(toast(page)).toContainText('Redone:');
+  await expect(toast(page)).toContainText(what);
+}
+
 /** Opens `key` on its own page, from My work. */
 export async function openIssue(page: Page, key: string) {
   await show(page, 'myWork');

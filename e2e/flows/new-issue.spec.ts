@@ -1,6 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { issueRow, press, ready, show, toast, undo, waiting } from '../helpers';
+import {
+  issueRow,
+  press,
+  ready,
+  redo,
+  show,
+  toast,
+  undo,
+  waiting,
+} from '../helpers';
 
 const draftRow = (page: Page) => issueRow(page, 'D-1');
 const drafts = (page: Page) =>
@@ -77,6 +86,11 @@ test('discarding a waiting new issue takes its comment, and undo brings both bac
 
   await undo(page, 'Empty basket copy');
   await expect(waiting(page)).toHaveText('2');
+  // Showing it again opened its tab, but that is no step of its own: the
+  // discard is still the one to redo.
+  await expect(page.getByTestId('issue-title')).toHaveText('Empty basket copy');
+  await redo(page, 'Empty basket copy');
+  await expect(waiting(page)).toHaveCount(0);
 });
 
 test('a draft cannot be saved without a summary', async ({ page }) => {

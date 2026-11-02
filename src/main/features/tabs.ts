@@ -21,8 +21,8 @@ export function registerTabs(
   const { commands, stores, settings } = context;
   const tabs = createTabs({ data, settings, stores, record });
 
-  commands.handle('tabs.open', ({ key, groupId }, origin) =>
-    tabs.open(key, groupId, origin),
+  commands.handle('tabs.open', ({ key, groupId, reveal }, origin) =>
+    tabs.open(key, groupId, reveal ? { window: null } : origin),
   );
   commands.handle('tabs.visit', ({ key }) => tabs.visit(key));
   commands.handle('tabs.preview', ({ key }) => tabs.showPreview(key));

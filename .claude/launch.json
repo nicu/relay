@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "docs",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "website",
+        "run",
+        "serve",
+        "--",
+        "--port",
+        "3010",
+        "--no-open"
+      ],
+      "port": 3010
+    }
+  ]
+}

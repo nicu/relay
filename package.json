@@ -26,7 +26,9 @@
     "test:watch": "npm run mocks && vitest",
     "test:e2e": "npm run package && playwright test",
     "icons": "electron scripts/build-icons.mjs",
-    "audit": "npm audit --audit-level=high"
+    "audit": "npm audit --audit-level=high",
+    "docs": "npm --prefix website start",
+    "docs:build": "npm --prefix website run build"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",

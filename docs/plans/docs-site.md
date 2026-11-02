@@ -32,7 +32,7 @@ The docs in `docs/` are written for whoever changes the code (and for agents): e
 
 ## Phases
 
-1. The site: `website/`, both sections, local search, the Guide's generated reference pages, the secrets check. No screenshots yet.
+1. The site: `website/`, both sections, local search, the Guide's generated reference pages, the secrets check. No screenshots yet. **Built** (`npm run docs` to preview, `npm run docs:build` to build and check): the Guide has an overview, Getting started, Inbox and rules, Offline and sync, Privacy and security, and three generated pages (keyboard shortcuts, search operators, settings); the Plugin guide has its overview and Concepts.
 2. The screenshot pipeline: `e2e/guides/`, `shot()`, both themes, three guide pages to prove it (getting started, Inbox and rules, Timesheet).
 3. The fake model, the Assistant guides, and the remaining guide pages; the cookbook.
 4. The Plugin guide, with the plugin system: concepts, example plugins as how-tos, the generated reference.

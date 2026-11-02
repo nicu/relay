@@ -1,0 +1,6 @@
+node_modules
+build
+.docusaurus
+.cache-loader
+# Made from the app by scripts/reference.ts before every build.
+guide/reference

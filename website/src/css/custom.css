@@ -1,0 +1,30 @@
+/* Relay's docs: Infima, with the app's blue and its fonts' fallbacks. */
+
+:root {
+  --ifm-color-primary: #2f6fdf;
+  --ifm-color-primary-dark: #2463cf;
+  --ifm-color-primary-darker: #225dc3;
+  --ifm-color-primary-darkest: #1c4ca1;
+  --ifm-color-primary-light: #4880e3;
+  --ifm-color-primary-lighter: #5488e5;
+  --ifm-color-primary-lightest: #78a2ea;
+  --ifm-font-family-base: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ifm-font-family-monospace: ui-monospace, Menlo, Consolas, monospace;
+  --ifm-code-font-size: 92%;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #6b9cf0;
+  --ifm-color-primary-dark: #4f88ed;
+  --ifm-color-primary-darker: #417fec;
+  --ifm-color-primary-darkest: #1a62e2;
+  --ifm-color-primary-light: #87b0f3;
+  --ifm-color-primary-lighter: #95b9f4;
+  --ifm-color-primary-lightest: #bed4f8;
+}
+
+/* Keys as the app draws them in its menus. */
+kbd {
+  font-family: var(--ifm-font-family-monospace);
+  white-space: nowrap;
+}

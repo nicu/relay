@@ -4,7 +4,7 @@ import styles from './RepoQuestionPresenter.module.css';
 
 /** What a repository question shows (reference/assistant-current §4). */
 export type RepoQuestionView =
-  /** `Which repository? [one-storefront ⌄] [Continue]` */
+  /** `Which repository? [northwind ⌄] [Continue]` */
   | {
       state: 'ambiguous';
       /** The ticked repositories as the button says them. */
@@ -27,12 +27,12 @@ export type RepoQuestionView =
       menuOpen: boolean;
       canContinue: boolean;
     }
-  /** `Using one-storefront · Change` */
+  /** `Using northwind · Change` */
   | { state: 'answered'; answer: string };
 
 /**
  * A conversation's repository question: while it waits, a `Notice` with its
- * controls; answered, a system event (`Using one-storefront · Change`).
+ * controls; answered, a system event (`Using northwind · Change`).
  */
 export function RepoQuestionPresenter({
   view,

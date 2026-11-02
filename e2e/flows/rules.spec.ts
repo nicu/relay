@@ -181,11 +181,11 @@ test('approving a rule’s comment posts the comment', async ({
   await ready(page);
   await ruleAsks(page, folder, 'NW-220', {
     do: 'comment',
-    text: 'Blocked until the queue survives a restart',
+    text: 'Blocked until the stock feed survives a restart',
   });
   await inboxRow(page, 'NW-220').click();
   await expect(page.getByTestId('issue-reason-ask')).toContainText(
-    'Blocked until the queue survives a restart',
+    'Blocked until the stock feed survives a restart',
   );
   await page.getByRole('button', { name: 'Approve' }).click();
 
@@ -194,7 +194,7 @@ test('approving a rule’s comment posts the comment', async ({
   await expect(
     page
       .getByTestId('comment')
-      .filter({ hasText: 'Blocked until the queue survives a restart' }),
+      .filter({ hasText: 'Blocked until the stock feed survives a restart' }),
   ).toBeVisible();
 });
 

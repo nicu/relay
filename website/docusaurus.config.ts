@@ -16,6 +16,9 @@ const config: Config = {
   baseUrl: '/relay-releases/',
   organizationName: 'nicu',
   projectName: 'relay-releases',
+  // `npm run deploy` pushes the built site to this branch of the releases
+  // repository; its Pages serve it.
+  deploymentBranch: 'gh-pages',
   trailingSlash: false,
 
   onBrokenLinks: 'throw',

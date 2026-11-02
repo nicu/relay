@@ -1,9 +1,10 @@
 // Views and filters (website/guide/views-and-filters.mdx): My work as a list
 // grouped by status with an issue selected, the same as a board, the View
-// menu, and the filter bar with a filter in place and its values.
+// menu, and the filter bar with a filter in place and its values. Then an
+// issue's page, with what GitHub reports on it in the rail's Development.
 
 import type { Page } from '@playwright/test';
-import { issueRow, press, ready, show } from '../helpers';
+import { issueRow, openIssue, press, ready, show } from '../helpers';
 import { expect, test } from './shots';
 
 const toastsGone = (page: Page) =>
@@ -61,4 +62,21 @@ test('a list, a board, the View menu and the filter bar', async ({
   await page.getByTestId('menu-item-priority').hover();
   await expect(page.getByTestId('menu-item-medium')).toBeVisible();
   await shot('views/filter');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('issue-filter-bar-clear').click();
+
+  // An issue's page: Development, from GitHub through Jira, in its rail.
+  await openIssue(page, 'NW-118');
+  const development = page.getByTestId('issue-development');
+  await expect(
+    development.locator('[data-testid="dev-row"][data-kind="pull-request"]'),
+  ).toContainText('#44');
+  await expect(
+    development.locator('[data-testid="dev-row"][data-kind="checks"]'),
+  ).toContainText('Checks passed');
+  await toastsGone(page);
+  await page.mouse.move(0, 0);
+  await shot('issues/development-page');
+  await shot('issues/development', development);
 });

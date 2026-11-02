@@ -271,9 +271,7 @@ export function draftTools(deps: McpToolDeps): McpToolDef[] {
                 .string()
                 .max(200)
                 .optional()
-                .describe(
-                  'Why: "Pairing on the checkout bug", in a few words.',
-                ),
+                .describe('Why: "Pairing on the invoice bug", in a few words.'),
             }),
           )
           .min(1)

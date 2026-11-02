@@ -1,7 +1,7 @@
 // The Assistant's code tools over one linked repository or several: git,
 // file reads, search (ripgrep) and structure (tree-sitter outlines for
 // TypeScript, TSX and C#). With several, every path starts with its
-// repository's name (`storefront/src/…`) and each stays confined on its own.
+// repository's name (`northwind/src/…`) and each stays confined on its own.
 // Every result is trimmed for a small model's context. Read-only.
 
 import { tool, type ToolSet } from 'ai';
@@ -68,7 +68,7 @@ async function answer(body: () => Promise<string>): Promise<string> {
 /** One repository the tools reach: its folder and the prefix of its paths. */
 interface Place {
   folder: string;
-  /** `storefront/`, or '' for v1's single unprefixed repository. */
+  /** `northwind/`, or '' for v1's single unprefixed repository. */
   prefix: string;
 }
 

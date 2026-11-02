@@ -234,7 +234,7 @@ export function listed(items: readonly string[]) {
     : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
 }
 
-/** The folder all of `files` share ("frontend/checkout"); none: null. */
+/** The folder all of `files` share ("frontend/orders"); none: null. */
 export function commonFolder(files: readonly string[]): string | null {
   const folders = files.map((file) => file.split('/').slice(0, -1));
   if (folders.length === 0) return null;

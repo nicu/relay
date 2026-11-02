@@ -3,7 +3,8 @@
 // their issues, months of worklogs, the user's own Jira activity on the days
 // left unlogged (what drafts are made from), teammates' changes for Inbox, a
 // git repository of the user's commits, a vacation in the calendar feed and
-// a day off added by hand. Dates are relative to the day it's seeded.
+// a day off added by hand, and what GitHub reports on a few issues through
+// Jira's Development panel. Dates are relative to the day it's seeded.
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -18,6 +19,7 @@ import {
 } from '../../shared/calendar';
 import { epicList } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
+import type { IssueDevelopment } from '../../shared/data/models';
 import { normalizePreferences } from '../../shared/settings';
 import type { AppContext } from '../core/context';
 import { createActivityRepository } from '../db/activity';
@@ -63,18 +65,18 @@ const EPICS: Record<
   { summary: string; lead: Person; due: number; description: string }
 > = {
   'NW-100': {
-    summary: 'Checkout redesign',
+    summary: 'Supplier portal',
     lead: PRIYA,
     due: 24,
     description:
-      'One-page checkout: address, delivery and payment on one screen, with inline errors instead of reloads. Target: checkout drop-off under 18%.',
+      'Suppliers keep their own price lists, stock and lead times up to date, with problems shown next to the row instead of emailed back. Target: a new price list live within a day.',
   },
   'NW-200': {
-    summary: 'Mobile offline mode',
+    summary: 'Order tracking',
     lead: TOM,
     due: 45,
     description:
-      'Orders placed without a connection queue on the device and sync when back online, with a banner when something conflicts.',
+      'Customers and the sales team see where each order is, from the warehouse to the door, with a banner when a shipment runs late.',
   },
 };
 
@@ -94,133 +96,141 @@ interface DemoIssue {
 const ISSUES: DemoIssue[] = [
   {
     key: 'NW-112',
-    summary: 'Address autocomplete on checkout',
+    summary: 'Supplier price list import',
     type: 'Story',
     epic: 'NW-100',
     status: 'review',
     assignee: ME,
     created: 34,
     description:
-      'Suggest addresses as the customer types the postcode, from the new address API. Falls back to manual entry when the API is slow (over 400 ms).',
+      'Suppliers upload their price list as a CSV and each product takes its new price. A price that moves by more than 20% waits for purchasing to approve it.',
     comments: [
-      [PRIYA, 6, 'Design is final in Figma, page "Checkout v3".'],
-      [ME, 2, 'Wired the postcode lookup to the new address API.'],
+      [PRIYA, 6, 'Design is final, page "Supplier portal v3".'],
+      [ME, 2, 'Wired the CSV upload to the new price list API.'],
     ],
   },
   {
     key: 'NW-118',
-    summary: 'Payment step error states',
+    summary: 'Price list error states',
     type: 'Story',
     epic: 'NW-100',
     status: 'progress',
     assignee: ME,
     created: 30,
     description:
-      'Declined cards, 3-D Secure timeouts and network errors show inline under the card field, with what to do next. No full-page errors.',
+      'Unknown product codes, bad currencies and missing columns show next to the row they are on, with what to fix. No rejected uploads by email.',
     comments: [
-      [ME, 3, 'Card declined and 3-D Secure timeout now show inline.'],
+      [ME, 3, 'Unknown product codes and bad currencies now show inline.'],
       [
         PRIYA,
         0,
-        '@Alex Morgan can you check the declined-card copy with design before Friday?',
+        '@Alex Morgan can you check the unknown-product copy with design before Friday?',
       ],
     ],
   },
   {
     key: 'NW-121',
-    summary: 'Saved cards list',
+    summary: 'Supplier lead times page',
     type: 'Story',
     epic: 'NW-100',
     status: 'todo',
     assignee: ME,
     created: 21,
     description:
-      'Returning customers pick a saved card; the last used one is first. Expired cards show greyed with Update.',
+      'Suppliers set a lead time per product; the slowest come first. Discontinued products show greyed with Restore.',
   },
   {
     key: 'NW-124',
-    summary: 'Delivery slot picker',
+    summary: 'Supplier contacts by role',
     type: 'Story',
     epic: 'NW-100',
     status: 'done',
     assignee: PRIYA,
     created: 38,
     description:
-      'Pick a delivery day and a two-hour slot; full slots show why.',
+      'Each supplier lists a contact for sales, shipping and invoices; a missing one says who to ask.',
   },
   {
     key: 'NW-127',
-    summary: 'Checkout analytics events',
+    summary: 'Supplier portal audit events',
     type: 'Task',
     epic: 'NW-100',
     status: 'progress',
     assignee: SAM,
     created: 16,
     description:
-      'Send step_viewed and step_completed for each checkout step, for the drop-off dashboard.',
+      'Record price_changed and stock_updated for each supplier edit, for the purchasing report.',
   },
   {
     key: 'NW-221',
-    summary: 'Apple Pay button misaligned on iPad',
+    summary: 'Supplier invoice totals off by a cent',
     type: 'Bug',
     epic: 'NW-100',
     status: 'todo',
     assignee: ME,
     created: 0,
     description:
-      'On iPad in landscape the Apple Pay button sits 8 px below the card field. Seen on iPadOS 18, Safari.',
+      'Invoices with more than 40 lines round each line before adding them up, so the total is a cent off. Seen on invoices in euros.',
   },
   {
     key: 'NW-204',
-    summary: 'Sync queue for offline orders',
+    summary: 'Shipment ETA on the order page',
     type: 'Story',
     epic: 'NW-200',
     status: 'progress',
     assignee: ME,
     created: 26,
     description:
-      'Orders placed offline go to a local queue and are sent in order once the device is back online, retrying with backoff.',
+      'Each order shows its carrier’s estimated arrival, read every hour; when the carrier doesn’t answer it keeps the last one and retries with backoff.',
     comments: [
-      [TOM, 5, 'Can the queue survive an app update?'],
-      [ME, 4, 'Queue retries with backoff; orders keep their local ids.'],
+      [TOM, 5, 'Does the ETA survive a change of carrier?'],
+      [
+        ME,
+        4,
+        'ETA lookups retry with backoff; shipments keep their tracking ids.',
+      ],
     ],
   },
   {
     key: 'NW-209',
-    summary: 'Conflict banner when back online',
+    summary: 'Delay banner on late shipments',
     type: 'Story',
     epic: 'NW-200',
     status: 'todo',
     assignee: ME,
     created: 12,
     description:
-      'When a queued order no longer applies (an item sold out), show a banner that opens the order to fix it.',
+      'When a shipment misses its ETA by a day, show a banner that opens the order, to let the customer know.',
   },
   {
     key: 'NW-215',
-    summary: 'Crash on resume with an empty cart',
+    summary: 'Crash on an order with no shipments',
     type: 'Bug',
     epic: 'NW-200',
     status: 'done',
     assignee: ME,
     created: 18,
     description:
-      'Resuming the app after the cart was cleared on another device crashes on the cart badge.',
+      'Opening an order whose shipments were all cancelled crashes on the tracking badge.',
     comments: [
-      [ME, 7, 'Root cause: resume restored a cart that was already cleared.'],
+      [
+        ME,
+        7,
+        'Root cause: the badge read the first shipment of an empty list.',
+      ],
       [TOM, 1, 'Verified on 4.2 RC, closing.'],
     ],
   },
   {
     key: 'NW-212',
-    summary: 'Offline indicator in the header',
+    summary: 'Warehouse status in the order header',
     type: 'Story',
     epic: 'NW-200',
     status: 'review',
     assignee: TOM,
     created: 14,
     description:
-      'A quiet "Offline" pill in the header while there is no connection.',
+      'A quiet pill in the order header: Picking, Packed, Shipped or Delivered.',
   },
   {
     key: 'NW-220',
@@ -231,7 +241,7 @@ const ISSUES: DemoIssue[] = [
     assignee: ME,
     created: 9,
     description:
-      'Feature flags, store screenshots, release notes and the staged rollout plan for 4.2.',
+      'Feature flags, help centre screenshots, release notes and the staged rollout plan for 4.2.',
   },
 ];
 
@@ -264,17 +274,138 @@ const DAY_PLANS: [string, number, number][][] = [
 
 /** Commits on the unlogged days and before: issue, branch, subject. */
 const COMMITS: [string, string, string][] = [
-  ['NW-118', 'feature/NW-118-payment-errors', 'Show card declined inline'],
-  ['NW-118', 'feature/NW-118-payment-errors', 'Handle 3-D Secure timeout'],
-  ['NW-204', 'feature/NW-204-sync-queue', 'Retry queued orders with backoff'],
+  [
+    'NW-118',
+    'feature/NW-118-price-list-errors',
+    'Show unknown product codes inline',
+  ],
+  ['NW-118', 'feature/NW-118-price-list-errors', 'Handle bad currency codes'],
   [
     'NW-204',
-    'feature/NW-204-sync-queue',
-    'Keep local order ids across retries',
+    'feature/NW-204-shipment-eta',
+    'Retry carrier ETA lookups with backoff',
   ],
-  ['NW-112', 'feature/NW-112-address-autocomplete', 'Debounce postcode lookup'],
-  ['NW-215', 'fix/NW-215-resume-crash', 'Guard the cart badge on resume'],
+  ['NW-204', 'feature/NW-204-shipment-eta', 'Keep tracking ids across retries'],
+  ['NW-112', 'feature/NW-112-price-list-import', 'Parse supplier CSV columns'],
+  [
+    'NW-215',
+    'fix/NW-215-empty-shipments',
+    'Guard the tracking badge on empty orders',
+  ],
 ];
+
+/** Where the repository lives on GitHub: Development's links. */
+const GITHUB = 'https://github.com/example/northwind';
+
+/**
+ * What Jira's Development panel reports for a few issues (GitHub, through
+ * the dev-status API): branch, pull request, commits, checks. Kept as the
+ * app stores it; the fake Jira answers its dev-status routes from it.
+ */
+const DEVELOPMENT: Record<
+  string,
+  {
+    branch: string;
+    pr: {
+      number: number;
+      title: string;
+      status: IssueDevelopment['pullRequests'][number]['status'];
+      review?: IssueDevelopment['pullRequests'][number]['review'];
+      /** Hours ago it last changed. */
+      updated: number;
+    };
+    commits: { count: number; sha: string; hoursAgo: number };
+    builds?: { passed: number; failed: number };
+  }
+> = {
+  'NW-112': {
+    branch: 'feature/NW-112-price-list-import',
+    pr: {
+      number: 41,
+      title: 'NW-112 Supplier price list import',
+      status: 'open',
+      review: 'approved',
+      updated: 20,
+    },
+    commits: { count: 3, sha: '4c1e9a2', hoursAgo: 22 },
+    builds: { passed: 4, failed: 0 },
+  },
+  'NW-118': {
+    branch: 'feature/NW-118-price-list-errors',
+    pr: {
+      number: 44,
+      title: 'NW-118 Price list error states',
+      status: 'open',
+      review: 'pending',
+      updated: 3,
+    },
+    commits: { count: 2, sha: 'a7d03f5', hoursAgo: 5 },
+    builds: { passed: 3, failed: 0 },
+  },
+  'NW-204': {
+    branch: 'feature/NW-204-shipment-eta',
+    pr: {
+      number: 43,
+      title: 'NW-204 Shipment ETA on the order page',
+      status: 'open',
+      review: 'changes-requested',
+      updated: 4,
+    },
+    commits: { count: 4, sha: '9b52e10', hoursAgo: 6 },
+    builds: { passed: 2, failed: 1 },
+  },
+  'NW-215': {
+    branch: 'fix/NW-215-empty-shipments',
+    pr: {
+      number: 39,
+      title: 'NW-215 Crash on an order with no shipments',
+      status: 'merged',
+      updated: 30,
+    },
+    commits: { count: 1, sha: 'e31b7c8', hoursAgo: 52 },
+  },
+};
+
+function developmentOf(key: string, now: number): IssueDevelopment | null {
+  const dev = DEVELOPMENT[key];
+  if (!dev) return null;
+  return {
+    branches: [
+      {
+        name: dev.branch,
+        url: `${GITHUB}/tree/${dev.branch}`,
+        repo: 'example/northwind',
+      },
+    ],
+    pullRequests: [
+      {
+        id: `#${dev.pr.number}`,
+        title: dev.pr.title,
+        url: `${GITHUB}/pull/${dev.pr.number}`,
+        status: dev.pr.status,
+        ...(dev.pr.review ? { review: dev.pr.review } : {}),
+        updatedAt: now - dev.pr.updated * 3_600_000,
+      },
+    ],
+    commits: {
+      count: dev.commits.count,
+      latest: {
+        id: dev.commits.sha,
+        url: `${GITHUB}/commit/${dev.commits.sha}`,
+        at: now - dev.commits.hoursAgo * 3_600_000,
+      },
+    },
+    ...(dev.builds
+      ? {
+          builds: {
+            ...dev.builds,
+            total: dev.builds.passed + dev.builds.failed,
+          },
+        }
+      : {}),
+    syncedAt: now,
+  };
+}
 
 const DAY = 86_400_000;
 const at = (day: string, hours: number) =>
@@ -363,7 +494,7 @@ function seedRepository(dir: string, days: string[]) {
   if (git(['init', '-q', '-b', 'main']).status !== 0) return false;
   git(['config', 'user.email', EMAIL]);
   git(['config', 'user.name', ME.name]);
-  git(['remote', 'add', 'origin', 'git@github.com:northwind/storefront.git']);
+  git(['remote', 'add', 'origin', `${GITHUB}.git`]);
   const commit = (message: string, when: number) => {
     writeFileSync(path.join(dir, 'CHANGES.md'), `${message}\n${when}\n`, {
       flag: 'a',
@@ -375,7 +506,7 @@ function seedRepository(dir: string, days: string[]) {
       GIT_COMMITTER_DATE: date,
     });
   };
-  commit('Initial storefront', parseIsoDate(days[0]).getTime() - 30 * DAY);
+  commit('Initial commit', parseIsoDate(days[0]).getTime() - 30 * DAY);
   days.forEach((day, i) => {
     for (const [n, [key, branch, subject]] of COMMITS.entries()) {
       if ((n + i) % 3 !== 0) continue;
@@ -476,7 +607,11 @@ export function seedDemo(
     now,
   );
   for (const raw of raws) {
-    details.replaceExtras(raw.key, { remoteLinks: [], development: null }, now);
+    details.replaceExtras(
+      raw.key,
+      { remoteLinks: [], development: developmentOf(raw.key, now) },
+      now,
+    );
     syncState.markSynced(topics.issue(raw.key), now);
   }
 
@@ -572,7 +707,7 @@ export function seedDemo(
     event(own, at(day, 10.2), ME, {
       issueKey: 'NW-118',
       type: 'comment',
-      body: 'Declined card copy updated.',
+      body: 'Unknown-product copy updated.',
     });
     event(own, at(day, 11.4), ME, {
       issueKey: 'NW-204',
@@ -605,7 +740,7 @@ export function seedDemo(
   event(inbox, hoursAgo(1), PRIYA, {
     issueKey: 'NW-118',
     type: 'mention',
-    body: '@Alex Morgan can you check the declined-card copy with design before Friday?',
+    body: '@Alex Morgan can you check the unknown-product copy with design before Friday?',
   });
   event(inbox, hoursAgo(2), TOM, {
     issueKey: 'NW-221',
@@ -626,7 +761,7 @@ export function seedDemo(
   event(inbox, hoursAgo(4.1), TOM, {
     issueKey: 'NW-204',
     type: 'comment',
-    body: 'Sending back: the queue loses orders when the app is killed mid-retry.',
+    body: 'Sending back: the ETA goes blank when the carrier times out mid-retry.',
   });
   event(inbox, hoursAgo(20), TOM, {
     issueKey: 'NW-215',
@@ -656,7 +791,7 @@ export function seedDemo(
   event(inbox, hoursAgo(50), PRIYA, {
     issueKey: 'NW-112',
     type: 'comment',
-    body: 'Design is final in Figma, page "Checkout v3".',
+    body: 'Design is final, page "Supplier portal v3".',
   });
   createInboxRepository(db).upsertEvents(inbox);
   syncState.markSynced(topics.inbox(), now);
@@ -676,7 +811,7 @@ export function seedDemo(
   settings.set('jira.issueTypes', ISSUE_TYPES);
 
   // Preferences: the holiday, and the repository Activity scans.
-  const repoDir = path.join(demoDir, 'repos', 'storefront');
+  const repoDir = path.join(demoDir, 'repos', 'northwind');
   const repo = seedRepository(repoDir, workedDays.slice(-12));
   settings.set(
     'app.preferences',
@@ -684,7 +819,7 @@ export function seedDemo(
       ...settings.get('app.preferences'),
       daysOff: normalizeDaysOff([{ start: holiday, end: holiday }]),
       repositories: repo
-        ? [{ id: 'repo-storefront', name: 'storefront', path: repoDir }]
+        ? [{ id: 'repo-northwind', name: 'northwind', path: repoDir }]
         : [],
     }),
   );

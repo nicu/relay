@@ -69,7 +69,7 @@ interface IssuePageHeaderPresenterProps {
 }
 
 /**
- * `ONE › ⚡ Rewards checkout › ▢ ONE-2318 ……… ☆ ◷ ▷ ✦ 🔗 | ↗ ⧉` atop an
+ * `ONE › ⚡ Supplier portal › ▢ ONE-2318 ……… ☆ ◷ ▷ ✦ 🔗 | ↗ ⧉` atop an
  * issue's page; a draft's starts with `🗑 [Publish] |`; an epic's adds
  * `| + New issue` (its Display, sort and
  * layout switch are in its filter bar, by the list). The key's menu has

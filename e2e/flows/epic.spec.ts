@@ -17,9 +17,9 @@ test('an epic shows its head, its progress and its issues', async ({
   await ready(page);
   await openEpic(page, 'NW-100');
 
-  await expect(page.getByTestId('epic-title')).toHaveText('Checkout redesign');
+  await expect(page.getByTestId('epic-title')).toHaveText('Supplier portal');
   await expect(page.getByTestId('epic-summary')).toContainText(
-    'One-page checkout',
+    'Suppliers keep their own price lists',
   );
   await expect(page.getByTestId('epic-progress-label')).toContainText(/\d/);
   await expect(page.getByTestId('issue-row')).toHaveCount(6);
@@ -115,7 +115,7 @@ test('picking a card shows it beside the epic', async ({ page }) => {
   await page.getByTestId('view-mode-switch-board').click();
   await issueCard(page, 'NW-112').click();
   await expect(page.getByTestId('issue-title')).toHaveText(
-    'Address autocomplete on checkout',
+    'Supplier price list import',
   );
   await press(page, 'Mod+Alt+1');
   await expect(page.getByTestId('issue-rail')).toBeVisible();
@@ -126,9 +126,7 @@ test('picking a card shows it beside the epic', async ({ page }) => {
 test('the other epic keeps its own issues', async ({ page }) => {
   await ready(page);
   await openEpic(page, 'NW-200');
-  await expect(page.getByTestId('epic-title')).toHaveText(
-    'Mobile offline mode',
-  );
+  await expect(page.getByTestId('epic-title')).toHaveText('Order tracking');
   await expect(issueRow(page, 'NW-204')).toBeVisible();
   await expect(issueRow(page, 'NW-118')).toHaveCount(0);
 });

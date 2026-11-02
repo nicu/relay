@@ -99,3 +99,19 @@ The **key strip** under the list shows these keys as you work. ⌘/ hides or sho
 ## The right panel
 
 The right panel shows the issue selected in the list or board, and follows the selection. **⌥⌘\\** hides or shows it, for example to see every column of a wide board.
+
+## Development: branches, pull requests and checks
+
+When your Jira is connected to GitHub or Bitbucket, an issue's rail has a **Development** section: the branches, pull requests and commits that name the issue's key, and how their checks went. An open pull request shows its review (Approved, Changes requested, In review), a closed one how it closed. Click a row to open it in your browser.
+
+<Shot
+  name="issues/development-page"
+  alt="NW-118 on its own page, with Development in the rail: its branch, pull request #44, two commits and checks passed."
+/>
+
+<Shot
+  name="issues/development"
+  alt="The Development section of NW-118: the branch feature/NW-118-price-list-errors, pull request #44 NW-118 Price list error states In review, 2 commits, and Checks passed 3 / 3."
+/>
+
+An [epic's page](epics.mdx) shows it on each of its rows: the pull request's number beside the summary (**#44**). The filter bar's **Pull request** filter keeps only the issues that have one, or only those that don't. Like everything else, it's kept on your computer, so it shows offline too.

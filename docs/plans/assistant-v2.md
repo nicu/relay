@@ -4,10 +4,10 @@ Builds on v1 (docs/assistant.md: one "Draft test instructions" job, one repo per
 
 ## Repositories
 
-- A list of repositories in Settings › Model › Repositories: name, folder, an optional role (Backend, Storefront, Backoffice), and the Jira projects it serves. Many-to-many: a repository serves several projects, a project has several repositories.
+- A list of repositories in Settings › Model › Repositories: name, folder, an optional role (Backend, Web, Backoffice), and the Jira projects it serves. Many-to-many: a repository serves several projects, a project has several repositories.
 - Optional mapping from Jira components or labels to repositories, used when no code mentions the issue's key yet.
 - Every run and conversation has a **Repositories** picker, **Auto** by default: every linked repository of the issue's project where the key appears in a branch name or commit (one change across several repos is covered). Else the component / label mapping; else all the project's repositories, and the conversation says so. The picker can tick specific repositories instead.
-- Code tools see every chosen repository, paths prefixed with its name (`storefront/src/…`), each still read-only and confined.
+- Code tools see every chosen repository, paths prefixed with its name (`northwind/src/…`), each still read-only and confined.
 - The v1 preference `repos` (project → one folder) migrates into the list.
 
 ## Recipes

@@ -29,15 +29,17 @@ test('a new issue stays a draft in My work until published', async ({
   await show(page, 'myWork');
   await expect(drafts(page)).toHaveCount(0);
 
-  await saveDraft(page, 'Empty basket copy');
+  await saveDraft(page, 'Empty price list copy');
 
-  await expect(page.getByTestId('issue-title')).toHaveText('Empty basket copy');
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Empty price list copy',
+  );
   await expect(page.getByTestId('issue-page-header-publish')).toBeVisible();
 
   await show(page, 'myWork');
   await expect(drafts(page).getByTestId('group-header-count')).toHaveText('1');
   await expect(draftRow(page).getByTestId('issue-row-title')).toHaveText(
-    'Empty basket copy',
+    'Empty price list copy',
   );
 });
 
@@ -60,10 +62,10 @@ test('discarding a waiting new issue takes its comment, and undo brings both bac
   await ready(page);
   await show(page, 'myWork');
   await page.getByTestId('issue-view-controls-new-issue').click();
-  await page.getByTestId('new-issue-summary').fill('Empty basket copy');
+  await page.getByTestId('new-issue-summary').fill('Empty price list copy');
   await page.getByTestId('new-issue-create').click();
   const created = page.getByTestId('issue-title');
-  await expect(created).toHaveText('Empty basket copy');
+  await expect(created).toHaveText('Empty price list copy');
 
   await page.getByTestId('editor-comment').click();
   await page.keyboard.type('Worth a look');
@@ -80,16 +82,18 @@ test('discarding a waiting new issue takes its comment, and undo brings both bac
   await change.getByRole('button', { name: 'Discard' }).click();
 
   await expect(toast(page)).toContainText(
-    'Discarded new issue “Empty basket copy” and 1 comment',
+    'Discarded new issue “Empty price list copy” and 1 comment',
   );
   await expect(waiting(page)).toHaveCount(0);
 
-  await undo(page, 'Empty basket copy');
+  await undo(page, 'Empty price list copy');
   await expect(waiting(page)).toHaveText('2');
   // Showing it again opened its tab, but that is no step of its own: the
   // discard is still the one to redo.
-  await expect(page.getByTestId('issue-title')).toHaveText('Empty basket copy');
-  await redo(page, 'Empty basket copy');
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Empty price list copy',
+  );
+  await redo(page, 'Empty price list copy');
   await expect(waiting(page)).toHaveCount(0);
 });
 
@@ -105,40 +109,44 @@ test('a draft cannot be saved without a summary', async ({ page }) => {
 test('edit a draft from its page', async ({ page }) => {
   await ready(page);
   await show(page, 'myWork');
-  await saveDraft(page, 'Empty basket copy');
+  await saveDraft(page, 'Empty price list copy');
 
   await show(page, 'myWork');
   await draftRow(page).dblclick();
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
 
   await page.getByTestId('issue-title').click();
-  await page.getByTestId('issue-title-input').fill('Empty cart copy');
+  await page.getByTestId('issue-title-input').fill('Empty stock list copy');
   await press(page, 'Enter');
-  await expect(page.getByTestId('issue-title')).toHaveText('Empty cart copy');
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Empty stock list copy',
+  );
 
   await show(page, 'myWork');
   await expect(draftRow(page).getByTestId('issue-row-title')).toHaveText(
-    'Empty cart copy',
+    'Empty stock list copy',
   );
 });
 
 test('discard a draft, and undo', async ({ page }) => {
   await ready(page);
   await show(page, 'myWork');
-  await saveDraft(page, 'Empty basket copy');
+  await saveDraft(page, 'Empty price list copy');
 
   await page.getByTestId('issue-page-header-discard').click();
 
-  await expect(toast(page)).toHaveText('Discarded draft “Empty basket copy”');
+  await expect(toast(page)).toHaveText(
+    'Discarded draft “Empty price list copy”',
+  );
   await expect(page.getByTestId('issue-page-header-key')).toHaveCount(0);
   await expect(page.getByTestId('sidebar-issue')).toHaveCount(0);
   await show(page, 'myWork');
   await expect(drafts(page)).toHaveCount(0);
 
-  await undo(page, 'Empty basket copy');
+  await undo(page, 'Empty price list copy');
 
   await show(page, 'myWork');
   await expect(draftRow(page).getByTestId('issue-row-title')).toHaveText(
-    'Empty basket copy',
+    'Empty price list copy',
   );
 });

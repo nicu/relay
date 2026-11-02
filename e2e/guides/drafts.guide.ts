@@ -49,4 +49,24 @@ test('signals, drafts, and why each is there', async ({ page, shot }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByText('Signal weights')).toBeVisible();
   await shot('time-tracking/settings');
+  await press(page, 'Escape');
+
+  // Where commits come from: Settings › Repositories, the demo's northwind
+  // clone linked, and the commit emails under it.
+  await palette(page, 'Commit emails');
+  await page.keyboard.press('Enter');
+  const settings = page.getByRole('dialog');
+  const add = settings.getByRole('button', { name: 'Add a repository…' });
+  await expect(add).toBeVisible();
+  await expect(settings.getByText('Git repository')).toBeVisible();
+  // The demo's folder is a temporary one, on this computer: the shot shows
+  // where a clone usually is instead, the same on every run.
+  await settings.getByTestId('settings-list-item-meta').evaluate((meta) => {
+    meta.textContent = '~/code/northwind · Git repository';
+  });
+  await expect(settings.getByText('~/code/northwind')).toBeVisible();
+  await shot('time-tracking/repositories');
+  // The linked list alone: the repository's row and Add a repository….
+  const linked = settings.getByTestId('settings-list-item').locator('xpath=..');
+  await shot('time-tracking/repositories-add', linked);
 });

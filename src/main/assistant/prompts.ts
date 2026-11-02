@@ -36,7 +36,7 @@ Relay's rules decide which Jira changes reach the user's Inbox, are hidden, or n
 4. rules_propose it: a card under your answer where the user creates, edits or dismisses it. You can't save rules; nothing changes until they click.
 rules_list and rules_get read the saved rules.`;
 
-const ISSUE_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below, and the code written for it. Code tools read the linked repositories; every path starts with the repository's name (storefront/src/app.ts).`;
+const ISSUE_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below, and the code written for it. Code tools read the linked repositories; every path starts with the repository's name (web/src/app.ts).`;
 
 const ISSUE_ROLE_NO_CODE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below. You have no access to its code: work from the issue, its fields, comments and epic.`;
 

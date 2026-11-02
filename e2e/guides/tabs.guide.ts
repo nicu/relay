@@ -31,7 +31,7 @@ test('tabs by epic, pinned ones, and ⌘P’s Pinned', async ({ page, shot }) =>
     'true',
   );
 
-  // Back on a tab of the Checkout redesign group.
+  // Back on a tab of the Supplier portal group.
   await sidebarTab(page, 'NW-118').click();
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-118');
   await expect(page.getByTestId('sidebar-group')).toHaveCount(2);

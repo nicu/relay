@@ -55,8 +55,8 @@ describe('listed', () => {
 
 describe('commonFolder', () => {
   it('finds the folder files share, if any', () => {
-    expect(commonFolder(['web/checkout/a.ts', 'web/checkout/b/c.ts'])).toBe(
-      'web/checkout',
+    expect(commonFolder(['web/orders/a.ts', 'web/orders/b/c.ts'])).toBe(
+      'web/orders',
     );
     expect(commonFolder(['web/a.ts', 'api/b.ts'])).toBeNull();
     expect(commonFolder(['a.ts'])).toBeNull();

@@ -139,7 +139,7 @@ export const SEARCH_OPERATORS: readonly SearchOperatorSpec[] = [
     hint: 'Words in the summary',
     syntax: 'summary:words',
     detail: 'The words in the summary only.',
-    examples: ['summary:payment -is:done'],
+    examples: ['summary:invoice -is:done'],
   },
   {
     name: 'field',
@@ -256,7 +256,7 @@ export const SEARCH_OPERATORS: readonly SearchOperatorSpec[] = [
     hint: 'In an epic, by key or title',
     syntax: 'epic:KEY',
     detail: 'In an epic, by its key or words of its title.',
-    examples: ['epic:PAY-776', 'epic:checkout'],
+    examples: ['epic:PAY-776', 'epic:supplier'],
   },
   {
     name: 'parent',

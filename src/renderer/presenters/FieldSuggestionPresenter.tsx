@@ -18,7 +18,7 @@ export function FieldSuggestionPresenter({
   onEditFirst,
   onDiscard,
 }: {
-  /** "based on 6 files · storefront · 26m", or just its age. */
+  /** "based on 6 files · northwind · 26m", or just its age. */
   meta: string;
   /** Markdown. */
   text: string;

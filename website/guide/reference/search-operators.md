@@ -32,7 +32,7 @@ The words in the summary only.
 
 Also written `summary:`, `title:`.
 
-Try: `summary:payment -is:done`.
+Try: `summary:invoice -is:done`.
 
 ### `field:name words`
 
@@ -130,7 +130,7 @@ Try: `version:2.4`.
 
 In an epic, by its key or words of its title.
 
-Try: `epic:PAY-776`, `epic:checkout`.
+Try: `epic:PAY-776`, `epic:supplier`.
 
 ### `parent:KEY`
 

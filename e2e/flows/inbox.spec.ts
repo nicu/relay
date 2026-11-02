@@ -16,11 +16,11 @@ test('opening an item shows it and reads it', async ({ page }) => {
   await inboxRow(page, 'NW-118').click();
 
   await expect(page.getByTestId('issue-title')).toHaveText(
-    'Payment step error states',
+    'Price list error states',
   );
   await expect(page.getByTestId('inbox-detail-key')).toHaveText('NW-118');
   await expect(page.getByTestId('issue-description-body')).toContainText(
-    'Declined cards',
+    'Unknown product codes',
   );
   await expect(page.getByTestId('issue-reason-rule-text')).toHaveText(
     'Here because: Mentioned you',
@@ -63,7 +63,7 @@ test('done goes away, and undo brings it back open', async ({ page }) => {
   await expect(toast(page)).toHaveText('Marked NW-118 as done');
   // The next item takes its place.
   await expect(page.getByTestId('issue-title')).toHaveText(
-    'Address autocomplete on checkout',
+    'Supplier price list import',
   );
 
   await undo(page, 'Mark NW-118 as done');
@@ -79,7 +79,7 @@ test('undoing done opens the item that came back', async ({ page }) => {
   await expect(inboxRow(page, 'NW-118')).toHaveCount(0);
   await undo(page, 'Mark NW-118 as done');
   await expect(page.getByTestId('issue-title')).toHaveText(
-    'Payment step error states',
+    'Price list error states',
   );
 });
 

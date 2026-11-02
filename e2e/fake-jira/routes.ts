@@ -3,12 +3,13 @@
 // (src/main/jira/). Writes change the state and leave a changelog entry, as
 // Jira does, so the refresh after a push reads them back.
 
-import { runJql } from './jql';
+import { runJql, Unsupported } from './jql';
 import { HttpError, jiraError } from './errors';
 import {
   jiraTime,
   nextId,
   type Comment,
+  type Development,
   type HistoryItem,
   type Issue,
   type State,
@@ -555,6 +556,7 @@ function createIssue(state: State, body: Fields) {
     attachments: [],
     histories: [],
     watching: true,
+    development: null,
   };
   for (const [id, value] of Object.entries(fields)) {
     if (id === 'project' || id === 'issuetype') continue;
@@ -989,9 +991,27 @@ export const routes: Route[] = [
     issueOf(state, params[0]);
     return { body: [] };
   }),
+  // Development, as GitHub reports it through Jira's dev-status API.
   route('GET', '/rest/dev-status/latest/issue/summary', ({ state, query }) => {
-    issueOf(state, query.get('issueId') ?? '');
-    return { body: { errors: [], configErrors: [], summary: {} } };
+    const { development } = issueOf(state, query.get('issueId') ?? '');
+    return {
+      body: {
+        errors: [],
+        configErrors: [],
+        summary: development ? devSummary(development) : {},
+      },
+    };
+  }),
+  route('GET', '/rest/dev-status/latest/issue/detail', ({ state, query }) => {
+    const { development } = issueOf(state, query.get('issueId') ?? '');
+    const dataType = query.get('dataType');
+    if (query.get('applicationType') !== 'GitHub' || !development)
+      return { body: { errors: [], detail: [] } };
+    if (dataType === 'pullrequest' || dataType === 'repository')
+      return {
+        body: { errors: [], detail: [devDetail(development, dataType)] },
+      };
+    throw new Unsupported(`The fake has no dev-status ${dataType}.`);
   }),
   route('GET', `${API}/issue/{key}/editmeta`, ({ state, params }) => {
     issueOf(state, params[0]);
@@ -1088,3 +1108,85 @@ export const routes: Route[] = [
     };
   }),
 ];
+
+/** `GET /issue/summary`'s sections: counts by instance type (GitHub only). */
+function devSummary(dev: Development) {
+  const section = (count: number) => ({
+    overall: { count },
+    byInstanceType: { GitHub: { count, name: 'GitHub' } },
+  });
+  return {
+    branch: section(dev.branches.length),
+    pullrequest: section(dev.pullRequests.length),
+    repository: section(dev.commits.count > 0 ? 1 : 0),
+    ...(dev.builds
+      ? {
+          build: {
+            overall: {
+              count: dev.builds.total,
+              successfulBuildCount: dev.builds.passed,
+              failedBuildCount: dev.builds.failed,
+            },
+          },
+        }
+      : {}),
+  };
+}
+
+const PR_STATUS = {
+  open: 'OPEN',
+  merged: 'MERGED',
+  declined: 'DECLINED',
+  draft: 'DRAFT',
+} as const;
+const REVIEW = {
+  approved: 'APPROVED',
+  'changes-requested': 'NEEDS_WORK',
+  pending: 'UNAPPROVED',
+} as const;
+
+/**
+ * `GET /issue/detail`: the pull requests with their branches, or the
+ * repository's commits (the latest, then older ones, one hour apart).
+ */
+function devDetail(dev: Development, dataType: 'pullrequest' | 'repository') {
+  const repository = dev.branches[0]?.repo ?? 'repository';
+  if (dataType === 'pullrequest')
+    return {
+      branches: dev.branches.map((branch) => ({
+        name: branch.name,
+        url: branch.url,
+        repository: { name: branch.repo },
+      })),
+      pullRequests: dev.pullRequests.map((pr) => ({
+        id: pr.id,
+        name: pr.title,
+        url: pr.url,
+        status: PR_STATUS[pr.status],
+        repositoryName: repository,
+        reviewers: pr.review ? [{ status: REVIEW[pr.review] }] : [],
+        ...(pr.updatedAt ? { lastUpdate: jiraTime(pr.updatedAt) } : {}),
+      })),
+    };
+  const latest = dev.commits.latest;
+  return {
+    repositories: [
+      {
+        name: repository,
+        commits: Array.from({ length: dev.commits.count }, (_, index) => {
+          const id =
+            index === 0 && latest
+              ? latest.id
+              : `${(latest?.id ?? 'c0ffee0').slice(0, 6)}${index}`;
+          const at = (latest?.at ?? 0) - index * 3_600_000;
+          return {
+            id: `${id}${'0'.repeat(33)}`,
+            displayId: id,
+            ...(index === 0 && latest?.url ? { url: latest.url } : {}),
+            authorTimestamp: jiraTime(at),
+          };
+        }),
+      },
+    ],
+  };
+}

@@ -2,7 +2,7 @@
 // asked about an issue beside it, drafting a comment that waits for Post,
 // and the Assistant page with every chat. The model is the fake one
 // (e2e/fake-model/), answering what this script queues, about the demo's
-// NW-118 and its branch in the linked storefront repository.
+// NW-118 and its branch in the linked northwind repository.
 
 import type { Page } from '@playwright/test';
 import { fakeModel } from '../fake-model';
@@ -57,20 +57,20 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
 
   // A question: it reads the branch and searches the code, then answers.
   model.answer(
-    { calls: [{ name: 'search', input: { pattern: '3-D Secure' } }] },
+    { calls: [{ name: 'search', input: { pattern: 'currency' } }] },
     [
-      'The branch `feature/NW-118-payment-errors` covers two of the three error states:',
+      'The branch `feature/NW-118-price-list-errors` covers two of the three error states:',
       '',
-      '- **Card declined** shows inline under the card field.',
-      '- **3-D Secure timeout** shows inline, with a Try again button.',
-      '- **Network errors** have no commit yet: nothing on the branch handles a dropped connection.',
+      '- **Unknown product codes** show inline next to their row.',
+      '- **Bad currency codes** show inline, with the currencies the supplier can use.',
+      '- **Missing columns** have no commit yet: nothing on the branch handles a file without a price column.',
       '',
-      'Priya also asked you to check the declined-card copy with design before Friday. Once the network error is in and the copy is agreed, it can go to review.',
+      'Priya also asked you to check the unknown-product copy with design before Friday. Once missing columns are in and the copy is agreed, it can go to review.',
     ].join('\n'),
   );
   await ask(page, 'What’s left before this can go to review?');
   await press(page, 'Mod+Enter');
-  await expect(answers(page).last()).toContainText('Network errors');
+  await expect(answers(page).last()).toContainText('Missing columns');
   await expect(page.getByTestId('turn-calls-summary')).toBeVisible();
   await shot('assistant/issue-answer');
 
@@ -80,14 +80,14 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
   await shot('assistant/slash-recipes');
   model.answer(
     [
-      '**Clearer payment errors at checkout**',
+      '**Clearer price list errors for suppliers**',
       '',
-      'When a card is declined or 3-D Secure verification times out, checkout now tells you right under the card field, with what to do next: try another card, or try the verification again. You stay on the payment step and keep everything you entered.',
+      'When a price list has an unknown product code or a currency we don’t take, the supplier portal now shows it right next to the row, with what to fix. The rest of the list still goes in, and nobody has to wait for an email.',
     ].join('\n'),
   );
   await page.getByTestId('menu-item-release-notes').click();
   const draft = answers(page).last();
-  await expect(draft).toContainText('Clearer payment errors');
+  await expect(draft).toContainText('Clearer price list errors');
   await expect(draft.getByTestId('chat-answer-primary')).toBeVisible();
   await shot('assistant/draft');
 
@@ -99,7 +99,7 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
 
   // A follow-up in the same chat: it remembers what was said.
   model.answer(
-    'Priya Nair: she wrote the error states into the design and asked about the declined-card copy, so she can check both at once. Tom Becker knows the payment API if the network error needs a second look.',
+    'Priya Nair: she wrote the error states into the design and asked about the unknown-product copy, so she can check both at once. Tom Becker knows the price list API if missing columns need a second look.',
   );
   await ask(page, 'Who should review it?');
   await press(page, 'Mod+Enter');
@@ -138,14 +138,14 @@ test('ask about an issue, a draft to post, and the Assistant page', async ({
 
 const STANDUP = [
   '**Yesterday**',
-  '- NW-118 Payment step error states: started it, and updated the declined-card copy.',
-  '- NW-204 Sync queue for offline orders: queued orders retry with backoff, capped at 5 minutes.',
-  '- NW-215 Crash on resume with an empty cart: guarded the cart badge on resume.',
+  '- NW-118 Price list error states: started it, and updated the unknown-product copy.',
+  '- NW-204 Shipment ETA on the order page: carrier ETA lookups retry with backoff, capped at 5 minutes.',
+  '- NW-215 Crash on an order with no shipments: guarded the tracking badge on empty orders.',
   '',
   '**Today**',
-  '- NW-118: the network error state, then the declined-card copy with Priya.',
+  '- NW-118: the missing-columns state, then the unknown-product copy with Priya.',
   '- NW-220 Release checklist for 4.2: release notes and the staged rollout plan.',
   '',
   '**Blockers**',
-  '- None. NW-112 Address autocomplete on checkout waits in review.',
+  '- None. NW-112 Supplier price list import waits in review.',
 ].join('\n');

@@ -49,10 +49,10 @@ test('Ctrl+K finds an issue, by key and by words', async ({ page }) => {
   await ready(page);
   await palette(page, 'NW-204');
   await expect(paletteIssue(page, 'NW-204')).toContainText(
-    'Sync queue for offline orders',
+    'Shipment ETA on the order page',
   );
 
-  await page.getByTestId('command-palette-input').fill('apple pay');
+  await page.getByTestId('command-palette-input').fill('invoice totals');
   await expect(paletteIssue(page, 'NW-221')).toBeVisible();
 
   await press(page, 'Enter');
@@ -61,9 +61,9 @@ test('Ctrl+K finds an issue, by key and by words', async ({ page }) => {
 
 test('a query with > lists only commands', async ({ page }) => {
   await ready(page);
-  await palette(page, '>saved');
+  await palette(page, '>lead times');
   await expect(paletteIssue(page, 'NW-121')).toHaveCount(0);
-  await page.getByTestId('command-palette-input').fill('saved');
+  await page.getByTestId('command-palette-input').fill('lead times');
   await expect(paletteIssue(page, 'NW-121')).toBeVisible();
 });
 
@@ -102,7 +102,7 @@ test('Ctrl+P opens an issue', async ({ page }) => {
   await ready(page);
   await press(page, 'Mod+P');
   await expect(page.getByTestId('quick-open')).toBeVisible();
-  await page.getByTestId('quick-open-input').fill('Saved');
+  await page.getByTestId('quick-open-input').fill('Lead times');
   await expect(paletteIssue(page, 'NW-121')).toBeVisible();
 
   await press(page, 'Enter');
@@ -114,7 +114,7 @@ test('Ctrl+P opens an issue', async ({ page }) => {
 test('Ctrl+P lists what was opened last first', async ({ page }) => {
   await ready(page);
   await press(page, 'Mod+P');
-  await page.getByTestId('quick-open-input').fill('Saved');
+  await page.getByTestId('quick-open-input').fill('Lead times');
   await expect(paletteIssue(page, 'NW-121')).toBeVisible();
   await press(page, 'Enter');
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-121');

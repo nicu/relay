@@ -88,7 +88,7 @@ export type RepoMap = Record<string, string>;
 export interface Repository {
   /** Stable id, made when it's added (`repo-…`). */
   id: string;
-  /** Unique among repositories; prefixes its paths in code tools (`storefront/src/…`). */
+  /** Unique among repositories; prefixes its paths in code tools (`northwind/src/…`). */
   name: string;
   /** Absolute folder. */
   path: string;
@@ -108,7 +108,7 @@ export type RepoChoice = 'auto' | 'all' | string[];
  */
 export type RepoResolution = 'picked' | 'all' | 'only' | 'key' | 'none';
 
-/** The last path segment of a folder (`/src/storefront/` → `storefront`). */
+/** The last path segment of a folder (`/src/northwind/` → `northwind`). */
 export function folderName(folder: string): string {
   const parts = folder.split(/[\\/]+/).filter(Boolean);
   return parts[parts.length - 1] ?? folder;
@@ -365,7 +365,7 @@ const READ_NAMES = {
   epic: 'the epic',
 } as const;
 
-/** `6 files`, `6 files in frontend/checkout`, by the folder they share. */
+/** `6 files`, `6 files in frontend/orders`, by the folder they share. */
 function filesText(files: readonly string[]) {
   const folder = commonFolder(files);
   return `${plural(files.length, 'file')}${folder ? ` in ${folder}` : ''}`;
@@ -385,7 +385,7 @@ export interface AnswerSources {
   code?: {
     branch?: string;
     commits: string[];
-    /** "6 files in frontend/checkout". */
+    /** "6 files in frontend/orders". */
     files?: string;
     /** How many commits and files it read (`commits` shows the first few). */
     commitCount: number;
@@ -438,7 +438,7 @@ export function basisSentence(basis: DraftBasis | undefined): string | null {
   return sentence ? sentence.replace(/^Based/, 'based') : null;
 }
 
-/** An answer's basis folded under it, in a line: "6 files · storefront, backend". */
+/** An answer's basis folded under it, in a line: "6 files · northwind, backend". */
 export function basisSummary(basis: DraftBasis): string {
   const repos = basis.repos ?? [];
   return [

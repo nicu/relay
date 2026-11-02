@@ -18,14 +18,14 @@ describe('answerSources', () => {
         ...basis,
         branch: 'feature/PAY-12',
         commits: ['a1', 'b2', 'c3', 'd4'],
-        changed: ['web/checkout/a.ts', 'web/checkout/b.ts'],
+        changed: ['web/orders/a.ts', 'web/orders/b.ts'],
       },
       true,
     );
     expect(sources?.code).toMatchObject({
       branch: 'feature/PAY-12',
       commits: ['a1', 'b2', 'c3'],
-      files: '2 files in web/checkout',
+      files: '2 files in web/orders',
       commitCount: 4,
       fileCount: 2,
     });

@@ -35,11 +35,9 @@ test('My work lists my issues by status', async ({ page }) => {
   ]);
   const row = issueRow(page, 'NW-118');
   await expect(row.getByTestId('issue-row-title')).toHaveText(
-    'Payment step error states',
+    'Price list error states',
   );
-  await expect(row.getByTestId('issue-row-epic')).toHaveText(
-    'Checkout redesign',
-  );
+  await expect(row.getByTestId('issue-row-epic')).toHaveText('Supplier portal');
 });
 
 test('a click peeks at an issue, a double click opens its page', async ({
@@ -51,7 +49,7 @@ test('a click peeks at an issue, a double click opens its page', async ({
 
   await issueRow(page, 'NW-118').click();
   await expect(page.getByTestId('issue-title')).toHaveText(
-    'Payment step error states',
+    'Price list error states',
   );
   await expect(page.getByTestId('comment')).toHaveCount(2);
   await expect(page.getByTestId('issue-page-header')).toHaveCount(0);
@@ -250,7 +248,7 @@ test('a list is walked with the keyboard and changed from its row', async ({
   await issueRow(page, 'NW-121').click();
   await page.keyboard.press('ArrowDown');
   await expect(page.getByTestId('issue-title')).toHaveText(
-    'Apple Pay button misaligned on iPad',
+    'Supplier invoice totals off by a cent',
   );
   await press(page, 'Alt+P');
   await pick(page, 'high');

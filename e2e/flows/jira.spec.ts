@@ -11,6 +11,7 @@ import {
   choose,
   inboxRow,
   issueAssignee,
+  openEpic,
   issuePriority,
   issueRow,
   issueStatus,
@@ -221,8 +222,8 @@ test('comment, edit and delete, each undone, as Jira has them after each refresh
   jira,
 }) => {
   const SEEDED = [
-    'Card declined and 3-D Secure timeout now show inline.',
-    '@Alex Morgan can you check the declined-card copy with design before Friday?',
+    'Unknown product codes and bad currencies now show inline.',
+    '@Alex Morgan can you check the unknown-product copy with design before Friday?',
   ];
   const path = `${API}/issue/NW-118/comment`;
   await ready(page);
@@ -422,9 +423,11 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await goOffline(app);
   await show(page, 'myWork');
   await page.getByTestId('issue-view-controls-new-issue').click();
-  await page.getByTestId('new-issue-summary').fill('Empty basket copy');
+  await page.getByTestId('new-issue-summary').fill('Empty price list copy');
   await page.getByTestId('new-issue-create').click();
-  await expect(page.getByTestId('issue-title')).toHaveText('Empty basket copy');
+  await expect(page.getByTestId('issue-title')).toHaveText(
+    'Empty price list copy',
+  );
   await writeComment(page, 'Worth a look');
   await expect(comment(page, 'Worth a look')).toBeVisible();
   await expect(waiting(page)).toHaveText('2');
@@ -437,16 +440,16 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await change.hover();
   await change.getByRole('button', { name: 'Discard' }).click();
   await expect(toast(page)).toContainText(
-    'Discarded new issue “Empty basket copy” and 1 comment',
+    'Discarded new issue “Empty price list copy” and 1 comment',
   );
   await allSent(page);
-  await undo(page, 'Empty basket copy');
+  await undo(page, 'Empty price list copy');
   await expect(waiting(page)).toHaveText('2');
   expect(jira.received({ method: 'POST', path: `${API}/issue` })).toEqual([]);
   await show(page, 'myWork');
   const row = page
     .getByTestId('issue-row')
-    .filter({ hasText: 'Empty basket copy' });
+    .filter({ hasText: 'Empty price list copy' });
   await expect(row).toHaveAttribute('data-issue-key', /^NEW-/);
   await expect(row.getByTestId('issue-row-key')).toHaveText('New');
 
@@ -456,7 +459,7 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
     fields: {
       project: { key: 'NW' },
       issuetype: { id: '101' },
-      summary: 'Empty basket copy',
+      summary: 'Empty price list copy',
       assignee: { accountId: 'demo-me' },
     },
   });
@@ -474,7 +477,7 @@ test('a new issue with a comment: discarded before Jira has it, undone, then cre
   await row.click();
   await expect(comment(page, 'Worth a look')).toBeVisible();
   expect(thread(jira, 'NW-222')).toEqual(['Worth a look']);
-  expect(inJira(jira, 'NW-222').fields.summary).toBe('Empty basket copy');
+  expect(inJira(jira, 'NW-222').fields.summary).toBe('Empty price list copy');
 });
 
 test('a change Jira refuses shows Not saved, in Jira’s words', async ({
@@ -650,7 +653,7 @@ test('attach a file from the issue page, undo takes it off Jira, redo and remove
   jira,
 }) => {
   const path = `${API}/issue/NW-118/attachments`;
-  const notes = Buffer.from('Declined-card copy, checked with design.\n');
+  const notes = Buffer.from('Unknown-product copy, checked with design.\n');
   await ready(page);
   await openIssue(page, 'NW-118');
 
@@ -918,4 +921,67 @@ test('edit and delete a worklog, each undone, read back through what changed sin
     timeSpentSeconds,
   });
   await expect(block.getByTestId('worklog-block-duration')).toHaveText(before);
+});
+
+test('Development shows what GitHub reports through Jira, offline first, then read again', async ({
+  app,
+  page,
+  jira,
+}) => {
+  await ready(page);
+  // An epic's rows carry their pull request, from what's stored.
+  await openEpic(page, 'NW-100');
+  await expect(
+    issueRow(page, 'NW-118').getByTestId('issue-row-pull-request'),
+  ).toHaveText('#44');
+  await expect(
+    issueRow(page, 'NW-121').getByTestId('issue-row-pull-request'),
+  ).toHaveCount(0);
+
+  await openIssue(page, 'NW-118');
+  const development = page.getByTestId('issue-development');
+  const pr = development.locator(
+    '[data-testid="dev-row"][data-kind="pull-request"]',
+  );
+  await expect(pr).toContainText('#44 NW-118 Price list error states');
+  await expect(pr.getByTestId('dev-row-pill')).toHaveText('In review');
+  await expect(
+    development.locator('[data-testid="dev-row"][data-kind="branch"]'),
+  ).toHaveText('feature/NW-118-price-list-errors');
+  await expect(
+    development.locator('[data-testid="dev-row"][data-kind="commits"]'),
+  ).toContainText('2 commits');
+
+  // Meanwhile the pull request is approved and merged on GitHub.
+  const pullRequest = inJira(jira, 'NW-118').development?.pullRequests[0];
+  if (!pullRequest) throw new Error('NW-118 has no pull request.');
+  pullRequest.status = 'merged';
+  delete pullRequest.review;
+  await palette(page, 'Refresh issue NW-118');
+  await press(page, 'Enter');
+  await jira.request({
+    path: '/rest/dev-status/latest/issue/detail',
+    where: (read) =>
+      read.query.issueId === inJira(jira, 'NW-118').id &&
+      read.query.dataType === 'pullrequest',
+  });
+  await expect(pr.getByTestId('dev-row-pill')).toHaveText('Merged');
+
+  // A row opens on GitHub (demo mode records the link instead).
+  await pr.click();
+  await expect
+    .poll(() =>
+      app.evaluate(() =>
+        (
+          globalThis as unknown as Record<
+            string,
+            { records(): { kind: string; target: string }[] }
+          >
+        ).__relayOutbound.records(),
+      ),
+    )
+    .toContainEqual({
+      kind: 'open',
+      target: 'https://github.com/example/northwind/pull/44',
+    });
 });

@@ -80,6 +80,26 @@ export interface Issue {
   attachments: Attachment[];
   histories: History[];
   watching: boolean;
+  /** What the dev tool (GitHub) reports: the dev-status routes' answers. */
+  development: Development | null;
+}
+
+/** An issue's Development panel, as the demo stores it (IssueDevelopment). */
+export interface Development {
+  branches: { name: string; url?: string; repo?: string }[];
+  pullRequests: {
+    id: string;
+    title: string;
+    url?: string;
+    status: 'open' | 'merged' | 'declined' | 'draft';
+    review?: 'approved' | 'changes-requested' | 'pending';
+    updatedAt?: number;
+  }[];
+  commits: {
+    count: number;
+    latest?: { id: string; url?: string; at?: number };
+  };
+  builds?: { passed: number; failed: number; total: number };
 }
 
 export interface Status {
@@ -210,7 +230,14 @@ export function loadState(folder: string): State {
         attachments: [],
         histories: [],
         watching: false,
+        development: null,
       });
+    }
+    for (const row of db
+      .prepare('SELECT key, json FROM issue_development')
+      .all()) {
+      const issue = issues.get(text(row, 'key'));
+      if (issue) issue.development = parse<Development | null>(row.json, null);
     }
     for (const row of db
       .prepare('SELECT key, description_adf FROM issue_details')

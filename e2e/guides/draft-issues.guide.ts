@@ -43,25 +43,25 @@ test('drafts: a plan, a note, a comment and a file, then published', async ({
   await openEpic(page, 'NW-100');
   const form = await fillForm(
     page,
-    'Keep the basket for signed-out shoppers',
-    'Hold the basket for 30 days on the device, and merge it on sign-in.',
+    'Price history for each product',
+    'Keep every price a supplier sent for a year, and show the last three beside the current one.',
   );
   await expect(page.getByTestId('new-issue-epic')).toContainText(
-    'Checkout redesign',
+    'Supplier portal',
   );
   await shot('draft-issues/new-issue', form);
   await saveDraft(page, 'D-1');
 
   await openEpic(page, 'NW-100');
-  await fillForm(page, 'Apple Pay on the payment step');
+  await fillForm(page, 'Bulk stock update from a CSV');
   await saveDraft(page, 'D-2');
   await openEpic(page, 'NW-100');
-  await fillForm(page, 'Spike: pick an address lookup provider');
+  await fillForm(page, 'Spike: pick a currency rates provider');
   await saveDraft(page, 'D-3');
 
   // A note to yourself, from My work.
   await show(page, 'myWork');
-  await fillForm(page, 'Ask design about the empty basket copy');
+  await fillForm(page, 'Ask design about the empty price list copy');
   await saveDraft(page, 'D-4');
 
   await show(page, 'myWork');
@@ -80,21 +80,25 @@ test('drafts: a plan, a note, a comment and a file, then published', async ({
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
   await page.getByTestId('editor-comment').click();
   await page.keyboard.type(
-    'Check with legal how long we may keep a basket for someone signed out.',
+    'Check with purchasing how long we must keep a supplier’s old prices.',
   );
   await page.getByTestId('issue-composer-comment').click();
-  await expect(page.getByTestId('comment-body')).toContainText('legal');
+  await expect(page.getByTestId('comment-body')).toContainText('purchasing');
   const chooser = page.waitForEvent('filechooser');
   await page.getByTestId('issue-page-header-attach').click();
   await (
     await chooser
   ).setFiles({
-    name: 'basket-flow.txt',
+    name: 'price-history.txt',
     mimeType: 'text/plain',
-    buffer: Buffer.from('Signed out: keep. Sign in: merge, newest wins.\n'),
+    buffer: Buffer.from(
+      'Keep: 12 months. Show: last 3 prices, newest first.\n',
+    ),
   });
   await expect(
-    page.getByTestId('issue-attachment').filter({ hasText: 'basket-flow.txt' }),
+    page
+      .getByTestId('issue-attachment')
+      .filter({ hasText: 'price-history.txt' }),
   ).toBeVisible();
   await toastsGone(page);
   await shot('draft-issues/draft-page');

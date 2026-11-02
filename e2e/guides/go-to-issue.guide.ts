@@ -31,7 +31,7 @@ test('recent first, a search, and the filters', async ({
 
   // Stored matches at once; Jira's text search once typing pauses.
   const input = page.getByTestId('quick-open-input');
-  await input.fill('offline');
+  await input.fill('shipment');
   await jira.request({
     path: /\/search\/jql$/,
     where: (request) =>
@@ -43,7 +43,7 @@ test('recent first, a search, and the filters', async ({
   await shot('go-to-issue/search');
 
   // The filters: only what isn't done, words in comments only.
-  await input.fill('card');
+  await input.fill('design');
   await pill(page, 'state:open').click();
   await pill(page, 'scope:comment').click();
   await expect(pill(page, 'scope:comment')).toHaveAttribute(

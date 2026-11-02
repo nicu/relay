@@ -114,7 +114,7 @@ Every issue panel and page shows the description as its own section (heading, **
 
 ### Code tools
 
-All read-only, each result cut at 30 KB. Every path starts with the repository's name (`storefront/src/app.ts`); an unknown name is refused, and each repository is confined on its own.
+All read-only, each result cut at 30 KB. Every path starts with the repository's name (`northwind/src/app.ts`); an unknown name is refused, and each repository is confined on its own.
 
 | Tool         | Does                                                                                                          |
 | ------------ | ------------------------------------------------------------------------------------------------------------- |

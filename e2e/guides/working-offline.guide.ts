@@ -29,14 +29,14 @@ const screenshotPng = async (page: Page) =>
       g.strokeRect(120, 70, 400, 260);
       g.fillStyle = '#1f2328';
       g.font = 'bold 22px sans-serif';
-      g.fillText('Payment', 150, 115);
+      g.fillText('Price list', 150, 115);
       g.fillStyle = '#e9ebee';
       g.fillRect(150, 140, 340, 40);
       g.fillRect(150, 195, 160, 40);
       g.fillRect(330, 195, 160, 40);
       g.fillStyle = '#c62828';
       g.font = '16px sans-serif';
-      g.fillText('Your card was declined.', 150, 270);
+      g.fillText('Product code not found.', 150, 270);
       g.fillStyle = '#2f6fde';
       g.fillRect(150, 285, 340, 30);
       const blob = await canvas.convertToBlob({ type: 'image/png' });
@@ -60,15 +60,15 @@ test('changes made offline, marked until Jira has them', async ({
   // A priority, a comment and an hour logged, all while offline.
   await choose(page, issuePriority(page), 'low');
   await page.getByTestId('editor-comment').click();
-  await page.keyboard.type('Checked the declined-card copy with design.');
+  await page.keyboard.type('Checked the unknown-product copy with design.');
   await page.getByTestId('issue-composer-comment').click();
   const comment = page
     .getByTestId('comment')
-    .filter({ hasText: 'Checked the declined-card copy' });
+    .filter({ hasText: 'Checked the unknown-product copy' });
   await expect(comment.getByTestId('sync-mark')).toBeVisible();
   await page.getByTestId('issue-page-header-log-time').click();
   await page.getByTestId('worklog-fields-duration').fill('1h 30m');
-  await page.getByTestId('worklog-fields-comment').fill('Declined card copy');
+  await page.getByTestId('worklog-fields-comment').fill('Unknown-product copy');
   await page.getByTestId('log-time-submit').click();
   await expect(page.getByTestId('sync-status-count')).toHaveText('3');
   await toastsGone(page);
@@ -105,17 +105,17 @@ test('files attached while offline', async ({ app, page, shot }) => {
   await (
     await chooser
   ).setFiles([
-    { name: 'declined-card.png', mimeType: 'image/png', buffer: png },
+    { name: 'unknown-product.png', mimeType: 'image/png', buffer: png },
     {
       name: 'copy-notes.txt',
       mimeType: 'text/plain',
-      buffer: Buffer.from('Declined-card copy, checked with design.\n'),
+      buffer: Buffer.from('Unknown-product copy, checked with design.\n'),
     },
   ]);
   const tiles = page.getByTestId('issue-attachment');
   await expect(tiles).toHaveCount(2);
   await expect(
-    tiles.filter({ hasText: 'declined-card.png' }).locator('img'),
+    tiles.filter({ hasText: 'unknown-product.png' }).locator('img'),
   ).toBeVisible();
   await expect(page.getByTestId('sync-status-count')).toHaveText('2');
   await toastsGone(page);

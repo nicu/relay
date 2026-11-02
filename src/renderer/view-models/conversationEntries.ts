@@ -60,7 +60,7 @@ const RESOLUTION_LABELS: Record<RepoResolution, string> = {
 };
 
 export interface DraftBasisView {
-  /** "6 files · storefront, backend" */
+  /** "6 files · northwind, backend" */
   summary: string;
   rows: { label: string; value: string; mono?: boolean }[];
   files: string[];

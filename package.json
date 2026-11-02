@@ -30,7 +30,8 @@
     "docs": "npm --prefix website start",
     "docs:build": "npm --prefix website run build",
     "docs:shots": "playwright test -c playwright.guides.config.ts",
-    "docs:refresh": "node scripts/docs-refresh.mjs"
+    "docs:refresh": "node scripts/docs-refresh.mjs",
+    "docs:deploy": "npm --prefix website run deploy"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",

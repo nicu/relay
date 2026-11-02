@@ -14,7 +14,7 @@ interface LabelProps {
   children: ReactNode;
 }
 
-/** Outlined pill: an epic (`● Rewards checkout`) or a kind (`⟳ Status changes`). */
+/** Outlined pill: an epic (`● Supplier portal`) or a kind (`⟳ Status changes`). */
 export function Label({ testId, tone, icon, title, children }: LabelProps) {
   return (
     <span {...testAttrs(testId)} className={styles.label} title={title}>

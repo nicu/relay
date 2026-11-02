@@ -1,0 +1,51 @@
+---
+title: Signals
+description: What Relay counts as evidence of your work, where it comes from, and how to see it on the Activity page.
+---
+
+A **signal** is one thing you did, at a time, usually on an issue. Drafts are made from signals, and nothing else: if Relay can't point to something you did, it doesn't propose time for it.
+
+## Where signals come from
+
+**From Jira**, your own activity on any issue:
+
+- a comment you wrote
+- a status you moved (To Do → In Progress)
+- an issue you created
+- an issue assigned to you, or one you handed to someone else
+- a field you changed
+
+**From your code**: every commit of yours in the repositories you connect (Settings › Repositories › **Add a repository…**, see [Setting it up](setup.mdx#your-repositories)). Relay reads their git history from your computer; it never pushes, fetches or changes anything.
+
+- **Which issue**: the issue key in the commit message (`NW-118 Handle 3-D Secure timeout`), or else in the name of the branch the commit is on.
+- **Whose**: commits whose author email is yours: git's `user.email` for that repository, or one of your commit emails in Settings › Repositories. Nothing is guessed from names.
+- A commit that names no issue still shows on the Activity page, but makes no time.
+
+## The Activity page
+
+The Activity page (⌘7) shows your signals: thirteen weeks at a glance, a square per day for Jira and for each repository, then the day you pick, half hour by half hour, and beside it every signal of that day, grouped by issue, the busiest first.
+
+<Shot
+  name="time-tracking/activity"
+  alt="Activity: thirteen weeks of Jira events and commits as squares, Wednesday's signals as dots per half hour, and the day's signals listed by issue."
+/>
+
+Open a signal to go to it: a commit on its remote, a comment or a change on its issue.
+
+## What a signal weighs
+
+Not every signal says the same about your time. By default:
+
+| Signal                 | Weight                                               |
+| ---------------------- | ---------------------------------------------------- |
+| A commit               | 1                                                    |
+| A comment              | 1                                                    |
+| A status move          | 1                                                    |
+| An issue created       | 1                                                    |
+| Assigned to you        | 0.5                                                  |
+| Another field changed  | 0.5                                                  |
+| Handed to someone else | 0.5, only alongside other work on the issue that day |
+
+**Repeats fade.** On one day, each further status move, field change or assignment on an issue counts half the one before, so thirteen moves while grooming a board weigh about two, not thirteen. Commits and comments always count in full.
+
+You can change every weight, leave projects or issues out, and say which fields' changes aren't signals at all: see [Setting it up](setup.mdx).

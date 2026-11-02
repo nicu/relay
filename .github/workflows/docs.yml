@@ -1,0 +1,108 @@
+# The docs site, made again from the app on every change (docs/plans/docs-site.md,
+# docs/testing.md › The Guide's screenshots). This runner is the one machine
+# whose screenshots are committed, so a change in an image is a change in the
+# app, never in whoever ran the script.
+#
+# - Pull requests and main: `npm run docs:refresh` (package, every guide
+#   script, the reference pages, the site with its secrets check), then the
+#   report on the run's summary page and the new screenshots, diffs and
+#   reference pages as an artifact.
+# - Run by hand with "commit": the refreshed screenshots and reference pages
+#   are committed to the branch it ran on.
+
+name: Docs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit the refreshed screenshots and reference pages to this branch
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            website/package-lock.json
+
+      # Electron on a headless runner: a virtual display, the libraries
+      # Chromium needs, and user namespaces for its sandbox (Ubuntu 24.04's
+      # AppArmor refuses them by default).
+      - name: Display and libraries for Electron
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgbm1 libnss3 libgtk-3-0 libasound2t64
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Install
+        run: |
+          npm ci
+          node node_modules/electron/install.js
+          npm ci --prefix website
+
+      - name: Refresh the docs
+        run: xvfb-run -a npm run docs:refresh
+
+      - name: Keep what it made
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs
+          path: |
+            website/static/shots
+            website/guide/reference
+            test-results/docs-report.md
+            test-results/docs-report
+          if-no-files-found: ignore
+          retention-days: 14
+
+  commit:
+    needs: refresh
+    if: github.event_name == 'workflow_dispatch' && inputs.commit
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # The run's screenshots replace the committed ones, so one no script
+      # takes any more goes too.
+      - name: Clear the committed docs
+        run: rm -rf website/static/shots website/guide/reference
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: docs
+          path: .
+
+      - name: Commit the refreshed docs
+        run: |
+          git add website/static/shots website/guide/reference
+          if git diff --cached --quiet; then
+            echo "The docs already match."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Docs: screenshots and reference pages refreshed by CI"
+          git push

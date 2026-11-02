@@ -23,6 +23,17 @@
   --ifm-color-primary-lightest: #bed4f8;
 }
 
+/* A screenshot: the window as it is, set off from the page. */
+.shot {
+  margin: 1.5rem 0;
+}
+.shot img {
+  display: block;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 12%);
+}
+
 /* Keys as the app draws them in its menus. */
 kbd {
   font-family: var(--ifm-font-family-monospace);

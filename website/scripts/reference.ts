@@ -2,7 +2,8 @@
 // every build (docs/plans/docs-site.md › Reference pages are generated):
 // shortcuts as Settings › Keyboard groups them, search operators as
 // Settings › Search lists them, every setting as the Settings window shows
-// it. Written to guide/reference/ (gitignored); never edited by hand.
+// it. Written to guide/reference/ and committed, so a change in the app
+// shows as a change in its docs (npm run docs:refresh); never edited by hand.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

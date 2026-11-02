@@ -146,7 +146,7 @@ vite.config.ts.timestamp-*
 out/
 
 # Design references (local only)
-reference/
+/reference/
 .demo/
 src/test/mocks/
 test-results/

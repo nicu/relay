@@ -10,6 +10,8 @@
 import { app, autoUpdater, net, session } from 'electron';
 import path from 'node:path';
 import type { Secrets, SecretName } from '../secrets';
+import type { FramePreview } from '../windows/frame';
+import { demoNow, shiftClock } from './clock';
 import {
   demoAllows,
   fakeJiraOrigin,
@@ -27,6 +29,22 @@ export const DEMO_JIRA = DEMO_DIR
   ? fakeJiraOrigin(process.env.RELAY_DEMO_JIRA)
   : null;
 
+const FRAMES: readonly FramePreview[] = [
+  'macos',
+  'windows',
+  'linux',
+  'linux-native',
+];
+
+/**
+ * RELAY_DEMO_FRAME=macos (only with RELAY_DEMO): every window drawn with
+ * another platform's frame from the start, as the Developer menu's preview
+ * does, so the Guide's shots show a Mac on any computer (e2e/guides/).
+ */
+export const DEMO_FRAME = DEMO_DIR
+  ? FRAMES.find((frame) => frame === process.env.RELAY_DEMO_FRAME)
+  : undefined;
+
 const replace = (target: object, name: string, value: unknown) =>
   Object.defineProperty(target, name, {
     value,
@@ -42,6 +60,9 @@ export function prepareDemo() {
   if (!DEMO_DIR) return;
   if (process.env.RELAY_DEMO_JIRA && !DEMO_JIRA)
     console.warn('[demo] RELAY_DEMO_JIRA is not on this machine; offline');
+  // Before the seed reads the time: the same days every run.
+  const start = demoNow(process.env.RELAY_DEMO_NOW);
+  if (start !== null) shiftClock(start, globalThis);
   app.setPath('userData', DEMO_DIR);
   const allows = demoAllows(DEMO_JIRA ? [DEMO_JIRA] : []);
   try {

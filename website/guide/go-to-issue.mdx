@@ -1,0 +1,62 @@
+---
+title: Go to issue
+description: '⌘P: your recent issues first, then a search across what Relay keeps and Jira, narrowed with filters.'
+sidebar_position: 3
+---
+
+⌘P (Ctrl+P on Windows and Linux) opens **Go to issue**: the quickest way to any issue, whether you opened it a minute ago or have never seen it.
+
+## Before you type: recent first
+
+With nothing typed, Go to issue lists:
+
+- **Recent**: the issues you opened lately, newest first. One still open in a tab has a dot beside it.
+- **My work**: your issues that aren't done yet and aren't already under Recent.
+
+So the issue you were just on is usually first: ⌘P, then ↵.
+
+<Shot
+  name="go-to-issue/recent"
+  alt="Go to issue with nothing typed: Recent issues first, then My work."
+/>
+
+**Jump by number.** Type just a number, such as `2318`, to go to that issue in the project you used last (`NW-2318`). The key bar shows which project that is.
+
+## Searching
+
+Type to search. Relay searches the issues it keeps on your computer as you type, the key, summary, description and comments, and lists the **best matches** at once. A match found somewhere other than its summary says where on a second line (a comment, the description).
+
+Once you pause, Relay also asks Jira and adds what it finds that isn't already listed, under **In Jira**. So an issue you've never opened in Relay is found too.
+
+<Shot
+  name="go-to-issue/search"
+  alt="Go to issue with “offline” typed: best matches, then ways to narrow the search under Look for."
+/>
+
+Under **Look for**, Relay offers to turn what you typed into a narrower search: the words only in comments, the description or the summary, or a person ("Comments by", "Anything by", "Assigned to", "Mentioning").
+
+You can also type search operators, such as `from:me`, `status:review` or `updated:>7d`. They're the same as in ⌘K; see [Search operators](reference/search-operators.md).
+
+## Filters
+
+The filters sit under the search field. Click them, or press ⇥ to reach them: ← and → move between them, ↵ turns one on or off, ⌫ removes a person, and ↓ goes back to the results.
+
+- **Where the words are**: Comments, Description or Summary.
+- **Who**: By… (comments by someone), From… (anything by someone), Assignee… and Mentions…. Each asks for the person.
+- **Which issues**: Not done, In tabs (open in a tab), and Pinned.
+
+<Shot
+  name="go-to-issue/filters"
+  alt="“card” searched in comments only, among issues not done: the match shows the comment it was found in."
+/>
+
+## Opening what you found
+
+The key bar at the bottom shows the keys:
+
+- ↵ opens the issue.
+- ⌘T opens it in a tab in the background, so you can open several.
+- ⌥⌘P pins it.
+- ⌘↵ opens it in Jira, in your browser.
+
+These are the defaults; [Keyboard shortcuts](reference/keyboard-shortcuts.md) lists them all, and you can change them in Settings › Keyboard.

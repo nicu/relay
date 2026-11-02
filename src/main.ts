@@ -51,7 +51,13 @@ import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
-import { DEMO_DIR, DEMO_JIRA, demoSecrets, prepareDemo } from './main/demo';
+import {
+  DEMO_DIR,
+  DEMO_FRAME,
+  DEMO_JIRA,
+  demoSecrets,
+  prepareDemo,
+} from './main/demo';
 import { seedDemo } from './main/demo/seed';
 import { registerAgents } from './main/features/agents';
 import { systemOutbound } from './main/outbound/system';
@@ -157,6 +163,7 @@ function startApp() {
       windows: new WindowManager({
         preloadPath: path.join(__dirname, 'preload.cjs'),
         icon: devIcon,
+        framePreview: DEMO_FRAME,
       }),
       db,
       settings,

@@ -1,0 +1,39 @@
+---
+title: Setting it up
+description: Your working hours and days off, the repositories you commit to, and how drafts weigh what you did.
+---
+
+Drafts are only as good as what Relay knows about your days. A minute here makes them right from the first month.
+
+## Your working days
+
+In **Settings › General**:
+
+- **Working hours** and the break inside them: a day's hours are what drafts fill.
+- **Working days**: the days drafts are made for.
+- **Days off**, and a **calendar feed**: a private calendar link (iCal) whose out-of-office days count as days off. Days off show on the Timesheet, named, and get no drafts.
+
+## Your repositories
+
+Your commits are the strongest signal there is, so this is the step that matters most.
+
+1. In **Settings › Repositories**, click **Add a repository…** and pick the folder of a local clone. Add every repository you work in.
+2. If git doesn't know who you are there (no `user.email`), add **your commit emails**, comma-separated. Relay asks for one when you first connect, if it needs it.
+
+Relay reads each repository's git history on your computer: every local branch, the last three months, again in the background while you look at the Activity page. A commit counts when its author email is yours, toward the issue its message or branch names. Relay never fetches, pushes or changes anything in a repository.
+
+## How drafts weigh your work
+
+In **Settings › Timesheet**:
+
+<Shot
+  name="time-tracking/settings"
+  alt="Settings › Timesheet: worklog steps, projects and issues never drafted, fields whose changes aren't signals, and the signal weights."
+/>
+
+- **Worklog steps**: drafts round to this (15 minutes by default).
+- **Never draft time for**: projects (`SUPPORT`) or issues (`PAY-12`) that should never get drafts.
+- **Ignore changes to**: fields whose changes aren't work (`Rank, Sprint` by default).
+- **Signal weights**: how much a commit, a comment, a status move and the rest count. See [Signals](signals.mdx).
+
+Left-out projects and fields still show on the Activity page; they just make no time.

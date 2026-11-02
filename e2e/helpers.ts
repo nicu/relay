@@ -4,11 +4,16 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect } from './app';
 
-/** ⌘ on macOS, Ctrl elsewhere: `press(page, 'Mod+K')`. */
-export const press = (page: Page, keys: string) =>
-  page.keyboard.press(
-    keys.replace('Mod', process.platform === 'darwin' ? 'Meta' : 'Control'),
-  );
+/**
+ * ⌘ where the app is a Mac, Ctrl elsewhere: `press(page, 'Mod+K')`. The app's
+ * platform, not the computer's: the Guide's shots run a Mac's frame anywhere.
+ */
+export async function press(page: Page, keys: string) {
+  const mac =
+    (await page.evaluate(() => document.documentElement.dataset.platform)) ===
+    'macos';
+  await page.keyboard.press(keys.replace('Mod', mac ? 'Meta' : 'Control'));
+}
 
 /** The pages, by their shortcut (`keymap.ts`), and what shows when they have. */
 const PAGES = {

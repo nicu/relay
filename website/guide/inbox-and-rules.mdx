@@ -14,15 +14,30 @@ Relay comes with rules that cover the usual cases (mentions, assignments, review
 - Mark it read, snooze it until later, or clear it when you're done.
 - Act on the issue right there: move it, reply, assign it. Each change can be undone with ⌘Z.
 
+<Shot
+  name="inbox/inbox"
+  alt="Inbox grouped by why each item is there, with a mention open beside the list."
+/>
+
 ## What a rule says
 
 A rule reads like a sentence: **when** something happens, **if** the issue is a certain way, **then** do something.
 
-- **When**: a change arrives (a comment, a status change, a mention), an issue is in a certain state (waiting on you for two days), or a workday is a certain way (time not logged).
+- **When**: a change arrives (a comment, a status change, a mention), an issue is in a certain state (in progress with no update for three working days), or a workday is a certain way (time not logged).
 - **If**: conditions on the issue or the change: project, status, who did it, what field changed.
 - **Then**: send it to Inbox, hide it, notify you, snooze it, ask the Assistant, or change the issue in Jira (move it, comment, set a field, add it to a release). A rule that changes Jira can ask you first: its change waits in Inbox until you approve it.
 
+<Shot
+  name="inbox/ask"
+  alt="A rule's change waiting under Asks first: Move to Done, with Approve and Done."
+/>
+
 Rules run on your computer, the same way every time, and need no model. Before you save a rule, its preview shows what it would have done with what's already stored.
+
+<Shot
+  name="inbox/rule"
+  alt="The Rules page with the Mentioned me rule open: when, conditions and actions."
+/>
 
 ## Changing your mind
 

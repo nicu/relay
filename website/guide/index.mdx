@@ -1,0 +1,53 @@
+---
+title: Relay
+description: 'Two things Jira never did for you: a timesheet that fills itself from what you did, and an Inbox of only what needs you.'
+slug: /
+sidebar_position: 1
+---
+
+Relay does two things Jira never did for you: **it fills your timesheet from what you actually did**, and **it shows you only what needs you**. Everything else, Jira the way you'd want it, offline and from the keyboard, comes with them.
+
+## 1. Your timesheet, filled from what you actually did
+
+**No timers.** You work as you always do, and Relay proposes your timesheet from the evidence: the commits you made, the comments you wrote, the issues you moved. Each day is filled to your working hours, every draft says why it's there, and nothing reaches Jira until you accept it, one key for a whole month.
+
+<Shot
+  name="time-tracking/drafts-week"
+  alt="A week on the Timesheet: Monday logged, Tuesday and Wednesday as dashed drafts made from the week's commits, comments and status moves, ready to accept."
+/>
+
+**Connect your repositories and your commits count too.** In Settings › Repositories, **Add a repository…** and pick the folder where you cloned your code. Relay reads its git history on your computer, never changing it, and weighs each commit toward the issue it names. Without a repository, drafts come from your Jira activity alone.
+
+[See how time tracking without timers works →](time-tracking/index.mdx)
+
+## 2. An Inbox of only what needs you
+
+**Not every notification Jira sends.** Every change in Jira, every issue's state and every workday is checked against **your rules**, on your computer. Only what a rule sends to your Inbox shows there: the mention waiting for your answer, the issue just assigned to you, the blocker that moved, the issue in progress with no update for three working days, the day you logged less than your hours. Everything else stays out of the way, kept in the issue's history, never in your list or your badge.
+
+<Shot
+  name="inbox/inbox"
+  alt="Inbox grouped by why each item is there, with a mention open beside the list, ready to answer."
+/>
+
+- **Each item says why it's there**, and you act on the issue right beside it: reply, move, assign, snooze, done.
+- **Rules can act for you**, and ask first when they'd change Jira: the change waits in your Inbox until you approve it.
+- **Quiet when you want it**: quiet hours hold notifications and deliver one summary, and a morning digest starts your day.
+- **The same answer every time**: rules run locally, need no AI, and show what they'd do before you save them.
+
+[See how Inbox and rules work →](inbox-and-rules.mdx)
+
+## And Jira, the way you'd want it
+
+Relay is a desktop app for Jira Cloud. It keeps your issues on your computer, so everything opens at once and keeps working without a connection.
+
+- **Change issues without waiting.** Move, assign, comment and log time; the change shows at once, is marked until Jira has it, and reaches Jira in the background. Everything can be undone with ⌘Z. See [Offline and sync](offline-and-sync.mdx).
+- **Work anywhere.** Fetch everything before a flight and keep working: reading, searching, editing, commenting, files, logging time. See [Working offline](working-offline.mdx).
+- **See your work your way.** Lists or boards, grouped and filtered as you like, and an epic's progress, pace and timeline at a glance. See [Lists, boards and filters](views-and-filters.mdx) and [Epics](epics.mdx).
+- **Keep notes and plans of your own.** Draft issues live only on your computer, with comments and files, until you publish them. See [Draft issues](draft-issues.mdx).
+- **Find anything.** ⌘P goes to any issue, your recent ones first; tabs keep the ones you're on open. See [Go to issue](go-to-issue.mdx) and [Tabs](tabs.mdx).
+- **Do it from the keyboard.** Every action is in ⌘K, every menu filters as you type, and most things have a shortcut. See [Menus you can type in](menus.mdx) and [Keyboard shortcuts](reference/keyboard-shortcuts.md).
+- **Ask the Assistant.** It answers and drafts comments, release notes and summaries from an issue and its code, with a model you choose, and recipes make your own prompts one key away. Nothing reaches Jira until you post it. See [The Assistant](assistant.mdx) and [Recipes](recipes.mdx).
+
+## Getting it
+
+Download Relay for macOS, Windows or Linux from the [releases page](https://github.com/nicu/relay-releases/releases), then follow [Getting started](getting-started.mdx).

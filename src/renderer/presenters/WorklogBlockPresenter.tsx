@@ -62,7 +62,11 @@ export function WorklogBlockPresenter({
   );
   return (
     <WorklogBlock
-      testId={{ id: 'worklog-block', 'data-issue-key': issueKey }}
+      testId={{
+        id: 'worklog-block',
+        'data-issue-key': issueKey,
+        ...(draft ? { 'data-draft': 'true' } : {}),
+      }}
       tone={epicTone}
       compact={compact}
       top={top}

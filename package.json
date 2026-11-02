@@ -28,7 +28,9 @@
     "icons": "electron scripts/build-icons.mjs",
     "audit": "npm audit --audit-level=high",
     "docs": "npm --prefix website start",
-    "docs:build": "npm --prefix website run build"
+    "docs:build": "npm --prefix website run build",
+    "docs:shots": "playwright test -c playwright.guides.config.ts",
+    "docs:refresh": "node scripts/docs-refresh.mjs"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.0.1",
@@ -53,6 +55,8 @@
     "jsdom": "^30.1.3",
     "oxfmt": "^0.74.0",
     "oxlint": "^1.87.0",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
     "typemockr": "^0.2.9",
     "typescript": "^6.0.3",
     "vite": "^8.3.4",

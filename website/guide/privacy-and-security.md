@@ -1,7 +1,7 @@
 ---
 title: Privacy and security
 description: Where Relay keeps your data and credentials, what it sends where, and how it protects you from what's in Jira.
-sidebar_position: 5
+sidebar_position: 6
 ---
 
 ## Your data stays on your computer

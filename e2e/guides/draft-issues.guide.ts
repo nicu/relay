@@ -1,0 +1,119 @@
+// Draft issues (website/guide/draft-issues.mdx): issues of your own, kept on
+// your computer until you publish them. A plan under an epic, a note to
+// yourself, a draft with a comment and a file, and publishing one to Jira.
+
+import type { Page } from '@playwright/test';
+import { issueRow, openEpic, palette, ready, show } from '../helpers';
+import { expect, test } from './shots';
+
+const drafts = (page: Page) =>
+  page.getByTestId('group-header').filter({ hasText: 'Drafts' });
+
+const toastsGone = (page: Page) =>
+  expect(page.getByTestId('toast-message')).toHaveCount(0, {
+    timeout: 20_000,
+  });
+
+/** The New issue form, opened from the page's New issue, titled. */
+async function fillForm(page: Page, summary: string, description?: string) {
+  await page.getByTestId('issue-view-controls-new-issue').click();
+  const form = page.getByTestId('new-issue');
+  await expect(form).toBeVisible();
+  await page.getByTestId('new-issue-summary').fill(summary);
+  if (description) {
+    await form.getByTestId('editor-description').click();
+    await page.keyboard.type(description);
+  }
+  return form;
+}
+
+/** Saves the form as a draft, and sees it open under its own key. */
+async function saveDraft(page: Page, key: string) {
+  await page.getByTestId('new-issue-draft').click();
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText(key);
+}
+
+test('drafts: a plan, a note, a comment and a file, then published', async ({
+  page,
+  shot,
+}) => {
+  await ready(page);
+
+  // A feature planned under its epic, before anyone sees it.
+  await openEpic(page, 'NW-100');
+  const form = await fillForm(
+    page,
+    'Keep the basket for signed-out shoppers',
+    'Hold the basket for 30 days on the device, and merge it on sign-in.',
+  );
+  await expect(page.getByTestId('new-issue-epic')).toContainText(
+    'Checkout redesign',
+  );
+  await shot('draft-issues/new-issue', form);
+  await saveDraft(page, 'D-1');
+
+  await openEpic(page, 'NW-100');
+  await fillForm(page, 'Apple Pay on the payment step');
+  await saveDraft(page, 'D-2');
+  await openEpic(page, 'NW-100');
+  await fillForm(page, 'Spike: pick an address lookup provider');
+  await saveDraft(page, 'D-3');
+
+  // A note to yourself, from My work.
+  await show(page, 'myWork');
+  await fillForm(page, 'Ask design about the empty basket copy');
+  await saveDraft(page, 'D-4');
+
+  await show(page, 'myWork');
+  await expect(drafts(page).getByTestId('group-header-count')).toHaveText('4');
+  await toastsGone(page);
+  await shot('draft-issues/my-work');
+
+  await openEpic(page, 'NW-100');
+  await expect(issueRow(page, 'D-3')).toBeVisible();
+  await toastsGone(page);
+  await shot('draft-issues/epic');
+
+  // The draft's own page: a comment and a file, both waiting for Publish.
+  await show(page, 'myWork');
+  await issueRow(page, 'D-1').dblclick();
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
+  await page.getByTestId('editor-comment').click();
+  await page.keyboard.type(
+    'Check with legal how long we may keep a basket for someone signed out.',
+  );
+  await page.getByTestId('issue-composer-comment').click();
+  await expect(page.getByTestId('comment-body')).toContainText('legal');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByTestId('issue-page-header-attach').click();
+  await (
+    await chooser
+  ).setFiles({
+    name: 'basket-flow.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Signed out: keep. Sign in: merge, newest wins.\n'),
+  });
+  await expect(
+    page.getByTestId('issue-attachment').filter({ hasText: 'basket-flow.txt' }),
+  ).toBeVisible();
+  await toastsGone(page);
+  await shot('draft-issues/draft-page');
+
+  // Publish, from ⌘K.
+  await palette(page, 'publish');
+  await expect(
+    page.getByTestId('palette-item').filter({ hasText: 'Publish' }).first(),
+  ).toBeVisible();
+  await shot('draft-issues/publish');
+
+  // Published: in Jira under its real key, its comment and file after it.
+  await page.keyboard.press('Enter');
+  // The fake Jira keys it after the project's last issue.
+  await expect(issueRow(page, 'NW-222')).toBeVisible({ timeout: 20_000 });
+  await expect(drafts(page).getByTestId('group-header-count')).toHaveText('3');
+  await expect(page.getByTestId('sync-status-count')).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await toastsGone(page);
+  await shot('draft-issues/published');
+});

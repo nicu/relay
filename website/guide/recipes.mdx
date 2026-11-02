@@ -1,0 +1,135 @@
+---
+title: Recipes
+description: Saved jobs for the Assistant — testing instructions, release notes, standup notes and your own — run in one click from an issue, ⌘K, a rule, or an outside AI app.
+---
+
+A **recipe** is a job you give the Assistant again and again: what to ask, what it reads, and where the answer goes. **Testing instructions** reads the issue, its comments and its code, and writes instructions a tester can follow; **Standup notes** reads what you did yesterday and what's in progress, and writes your standup. Relay comes with a set, and you can change them or write your own.
+
+Recipes need the [Assistant](assistant.mdx): they show once a model is set up.
+
+## The recipes Relay comes with
+
+On one issue:
+
+| Recipe                        | What it does                                                                                      | Result                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Description from code         | Writes the issue's description from the code change: summary, changes, how to try it              | The description                                                             |
+| Release notes                 | A release note for the people who use the product, from the issue and its change                  | A comment draft                                                             |
+| Testing instructions          | Steps a tester who can't read code can follow, with what to expect, edge cases and open questions | The issue's Testing instructions field, if it has one; else a comment draft |
+| What’s left in code?          | TODOs, parts of the issue the change doesn't cover yet, missing tests, whether it's merged        | An answer in the chat                                                       |
+| What changed since last test? | What happened since the issue last went to testing, and which steps to run again                  | An answer in the chat                                                       |
+| Steps to reproduce            | Numbered steps, with the expected and the actual result                                           | An answer in the chat                                                       |
+| Edge cases                    | Up to ten unusual inputs or states to try, each with its expected result                          | An answer in the chat                                                       |
+| Summary                       | The issue in a few sentences, for someone who hasn't followed it                                  | An answer in the chat                                                       |
+| Release note, plain language  | A shorter release note, with no technical words                                                   | A comment draft                                                             |
+| What’s blocking it?           | What it waits on, since when, and who could unblock it                                            | An answer in the chat                                                       |
+| Ready to ship?                | Yes, Not yet or Unclear, with what's done and what's missing                                      | An answer in the chat                                                       |
+| Why is this here?             | Why an item is in your Inbox, and whether you need to do anything                                 | An answer in the chat                                                       |
+| Draft a reply                 | A short reply to the latest comment addressed to you, in your voice                               | A comment draft                                                             |
+| Was it shipped?               | Yes, No or Unclear, from its status, fix versions and merged code                                 | An answer in the chat                                                       |
+
+About your work in general:
+
+| Recipe          | What it does                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Weekly summary  | What moved this week in your issues and epics, grouped by epic, and what needs attention next |
+| Standup notes   | Yesterday, Today and Blockers, from your activity, worklogs and commits                       |
+| What’s blocked? | Your issues waiting on someone else, oldest first, with who or what they wait on              |
+| Timesheet gaps  | Days this week with less than 6 hours logged, and the issues you touched those days           |
+
+Recipes that need code (Description from code, What’s left in code?) are offered only while a repository is linked.
+
+## Running a recipe
+
+On an issue, wherever you are:
+
+- **Its menu** (right-click it, or ⇧F10): **Ask the Assistant ▸** lists your quick actions, then **More recipes ▸**.
+- **⌘K**: with an issue selected, every recipe is there as "Testing instructions for NW-118".
+- **The chat**: a new chat shows your quick actions as cards; in the box, `/` lists every recipe.
+
+<Shot
+  name="recipes/issue-menu"
+  alt="NW-118's menu with Ask the Assistant open: Description from code, Testing instructions, Release notes, Summary, More recipes, Open chat and Edit recipes."
+/>
+
+<Shot
+  name="recipes/palette"
+  alt="⌘K with NW-118 selected and 'testing' typed: Testing instructions for NW-118 first."
+/>
+
+The recipe runs in the issue's chat, and its answer arrives like any other: a draft to post, or an answer to read.
+
+<Shot
+  name="recipes/testing-instructions"
+  alt="Testing instructions for NW-118 in the chat beside the issue: preconditions, steps with what to expect, edge cases and open questions, with Post as comment."
+/>
+
+**Quick actions**, the recipes one click away, are yours to pick: **Settings › Assistant › Quick actions** lists the issue recipes to tick and drag into order. In Inbox, an item's chat offers its own: Why is this here?, Summarise, Draft a reply and Was it shipped?.
+
+Recipes about your work in general start a chat on the Assistant page (⌘6, then ⌘N): pick one of the cards, or type `/`.
+
+<Shot
+  name="recipes/standup-notes"
+  alt="Standup notes on the Assistant page: Yesterday, Today and Blockers, naming the issues, with the issues mentioned listed under Context."
+/>
+
+## Writing your own
+
+**⌘5** opens the Recipes page: every recipe, filtered by **All**, **Issue** or **General**, in the order menus show them (drag to reorder). Pick one to change it in the editor on the right.
+
+<Shot
+  name="recipes/page"
+  alt="The Recipes page with Testing instructions open: its icon, Runs on One issue, and its instructions."
+/>
+
+**⌘N** (or **New recipe**) starts one:
+
+- **Name** and **Icon**: how it shows in menus, ⌘K and the chat.
+- **Runs on**: **One issue**, or **General** (your work, an epic, a sprint; its answer is always a note in the chat).
+- **Instructions**: what the Assistant is asked to do, in your own words (Markdown).
+- **Reads**: **The issue**, **Comments**, **Rich-text fields** and **Code**. **Needs code** keeps it out of quick actions while no repository is linked.
+- **Result**: a **Comment draft**, the **Description**, one of your site's rich-text fields, or a **Note in the conversation**. Whatever it is, nothing reaches Jira until you post or save it.
+
+<Shot
+  name="recipes/new-recipe"
+  alt="A new recipe, Demo script: runs on one issue, with its instructions, reading the issue and comments, and a comment draft as its result."
+/>
+
+Changes save as you type; ⌘Z steps back through them. ⌘D duplicates a recipe and ⌘⌫ deletes it.
+
+The **Recipes** menu at the top of the page imports and exports recipes as files (**Import…**, **Export ▸ All Recipes…** or **This Recipe…**), so you can share them with your team. A recipe Relay came with that you deleted stays deleted; **Restore Default Recipes** brings them all back as they shipped, and **Start Clean…** removes them, keeping your own.
+
+## Recipes from rules
+
+A rule can run a recipe for you: add the **Ask the Assistant** action to it and pick the recipe. On a rule about changes or an issue's state, an issue recipe runs on each issue the rule matched; a general one looks at the **Matched issues**, **My work**, the **Sprint** or a **JQL** search.
+
+With **When › Every … at …**, it runs on a schedule. A rule that writes your standup notes every weekday at 9:15:
+
+<Shot
+  name="recipes/rule"
+  alt="The rule Standup notes each morning: Every weekday at 09:15, Then Ask the Assistant, Standup notes for My work."
+/>
+
+When it's done, Inbox says so ("Standup notes ready", or "Release notes ready to review" for a draft), and opening the item opens the chat. The rule never posts anything: a draft waits for you there. Chats a scheduled rule starts are under **Scheduled** on the Assistant page. See [Inbox and rules](inbox-and-rules.mdx) for how rules work.
+
+## Open in another AI app
+
+An issue, or any chat's subject, can also go to an outside AI app instead of Relay's own Assistant: **Claude Code**, **Claude**, **Codex / ChatGPT** or **ChatGPT (web)**. The app opens with a short prompt already written (the issue and, if you picked one, a recipe's job), and **nothing is sent until you send it there**. Apps that work in a folder, Claude Code and Codex, open in the issue's repository.
+
+- An issue's menu: **Open in ▸**, then the app: the issue as it is, or with one of your recipes.
+- **⇧⌘J** opens the issue in your default app, set in **Settings › MCP & integrations › Open in**, where you also choose whether Claude Code opens in Claude Desktop or a terminal.
+- In any Assistant chat, the **⌄** beside **Ask** sends what you write to an outside app instead; Ask then reads "Ask Claude Code", and recipes picked with `/` go there too.
+
+<Shot
+  name="recipes/open-in"
+  alt="NW-118's menu: Open in, Claude Code, with NW-118 as it is, the quick action recipes and More recipes."
+/>
+
+The prompt stays short because the app reads the issue itself, through Relay's MCP tools. Turn on Relay's MCP server in **Settings › MCP & integrations › Local MCP server**, and add the app under **Clients** once. If an app isn't installed, Relay copies the prompt for you to paste.
+
+The chat keeps a note of what went where, with **Open again**, **Copy prompt** and **Show prompt**. Open in works without a model set up.
+
+<Shot
+  name="recipes/handoff"
+  alt="NW-118's chat after Open in Claude Code: the handoff to Claude Code in the storefront repository, with Open again, Copy prompt and Show prompt."
+/>

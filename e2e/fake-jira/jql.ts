@@ -317,8 +317,14 @@ class Parser {
     throw new Unsupported(`The fake doesn't compare ${name} with ${op}.`);
   }
 
-  /** `comment ~ currentUser()` and the like: an @mention of the user. */
+  /**
+   * `comment ~ currentUser()` and the like: an @mention of the user. And
+   * `text ~ "pay step*"` as ⌘P sends it: every word in the summary, the
+   * description or a comment, the last one as a word's start (`*`).
+   */
   private contains(name: string, value: Value): Predicate {
+    if (name === 'text' && value.kind === 'text')
+      return textMatches(value.value);
     if (value.kind !== 'call' || value.name !== 'currentuser')
       throw new Unsupported(`The fake searches no text (${name} ~).`);
     const me = this.state.me.accountId;
@@ -392,6 +398,33 @@ function comparing<T>(op: string, diff: (subject: T) => number) {
 }
 
 /** The account ids an ADF document @mentions. */
+/** The words of an ADF document, in order. */
+function adfText(doc: unknown): string {
+  if (!doc || typeof doc !== 'object') return '';
+  const { text, content } = doc as { text?: string; content?: unknown[] };
+  return [text ?? '', ...(content ?? []).map(adfText)].join(' ');
+}
+
+/** `text ~`'s words: each a whole word, a trailing `*` a word's start. */
+function textMatches(query: string): (issue: Issue) => boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const tests = words.map((word) => {
+    const prefix = word.endsWith('*');
+    const bare = word.replace(/\*$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`\\b${bare}${prefix ? '' : '\\b'}`);
+  });
+  return (issue) => {
+    const all = [
+      String(issue.fields.summary ?? ''),
+      adfText(issue.fields.description),
+      ...issue.comments.map((comment) => adfText(comment.body)),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return tests.every((test) => test.test(all));
+  };
+}
+
 export function mentions(doc: unknown): string[] {
   const found: string[] = [];
   const walk = (node: unknown) => {

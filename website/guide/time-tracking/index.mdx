@@ -1,0 +1,37 @@
+---
+title: Time tracking without timers
+description: 'Relay fills your timesheet from what you actually did: your commits, comments and status moves become drafts you accept with one key. No timers to start, stop or forget.'
+sidebar_label: How it works
+---
+
+**You never start a timer.** You work as you always do, in Jira and in your code, and Relay fills your timesheet from what you did: the commits you made, the comments you wrote, the issues you moved, opened and picked up. It proposes the day as **drafts**, each saying why it's there. You look them over and accept them with one key. Only then does anything reach Jira.
+
+<Shot
+  name="time-tracking/drafts-month"
+  alt="October on the Timesheet: weeks already logged, a vacation week, and dashed drafts on the days not logged yet, with “11 drafts · 24h → 112h of 128h if accepted” and Accept All."
+/>
+
+:::tip Connect your repositories first
+
+Your commits are the strongest evidence of your work, and Relay can only count them once it knows where your code is. In **Settings › Repositories**, click **Add a repository…** and pick the folder of a local clone (add as many as you work in). Relay then reads their git history on your computer, for the last three months, and the Activity page and your drafts include every commit of yours. It never changes a repository.
+
+Without one, drafts still work, from your Jira activity alone. See [Setting it up](setup.mdx).
+
+:::
+
+## Why it's different
+
+- **Nothing to remember.** No timer left running over lunch, none forgotten in the morning, no Friday afternoon trying to recall Tuesday.
+- **Evidence, not guesses.** Every draft comes from signals you can see: this commit, that comment, this move from To Do to In Progress. A draft says why it's there, and how sure it is.
+- **Your day, your hours.** Drafts fill each working day to your working hours, less what you already logged, and skip days off, weekends and vacations.
+- **You decide.** Drafts stay on your computer until you accept them. Change one, discard one, or accept a whole month in one go, and undo any of it.
+- **On your computer.** Your commits are read from your own repositories, locally. Nothing about them is sent anywhere.
+
+## How it works
+
+1. **Signals.** Relay keeps what you did, from Jira and from the git history of the repositories you connect, by time and by issue. See it on the Activity page. → [Signals](signals.mdx)
+2. **Drafts.** ⇧⌘G turns a month of signals into drafts: each working day shared out between the issues you worked on, by what the signals weigh. → [Drafts](drafts.mdx)
+3. **Review.** Each draft says why it's there, down to the commit. Accept it, change its issue or time, or discard it. → [Reviewing and accepting](review.mdx)
+4. **Logged.** Accepted drafts become worklogs in Jira, like any time you log, offline too.
+
+Getting the most from it takes a minute of setup: your working hours, your days off, and the repositories you commit to. → [Setting it up](setup.mdx)

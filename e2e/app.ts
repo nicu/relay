@@ -27,6 +27,8 @@ export const test = base.extend<{
   folder: string;
   /** More environment for the app (a fake Jira's, e2e/fake-jira/). */
   env: Record<string, string>;
+  /** Chromium switches for the app (the Guide's shots fix size and language). */
+  switches: string[];
   app: ElectronApplication;
   page: Page;
 }>({
@@ -38,9 +40,11 @@ export const test = base.extend<{
   },
   // oxlint-disable-next-line no-empty-pattern -- Playwright reads the pattern.
   env: async ({}, use) => use({}),
-  app: async ({ folder, env }, use) => {
+  // oxlint-disable-next-line no-empty-pattern -- Playwright reads the pattern.
+  switches: async ({}, use) => use([]),
+  app: async ({ folder, env, switches }, use) => {
     const app = await electron.launch({
-      args: ['.vite/build/main.cjs'],
+      args: ['.vite/build/main.cjs', ...switches],
       // Offline unless a test brings its own Jira.
       env: { ...process.env, RELAY_DEMO_JIRA: '', RELAY_DEMO: folder, ...env },
     });

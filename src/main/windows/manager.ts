@@ -48,16 +48,19 @@ const KIND_OPTIONS: Record<WindowKind, BrowserWindowConstructorOptions> = {
 export class WindowManager {
   private windows = new Map<WindowKind, BrowserWindow>();
   private kinds = new WeakMap<WebContents, WindowKind>();
-  private frame: FrameStyle = resolveWindowFrame();
+  private frame: FrameStyle;
   private icon: string | undefined;
 
   constructor(
     private readonly options: {
       preloadPath: string;
       icon?: string;
+      /** Another platform's frame from the start (demo mode's guide shots). */
+      framePreview?: FramePreview;
     },
   ) {
     this.icon = options.icon;
+    this.frame = resolveWindowFrame(options.framePreview);
   }
 
   frameInfo(contents: WebContents): WindowFrameInfo {

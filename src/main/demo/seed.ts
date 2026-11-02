@@ -389,7 +389,6 @@ function seedRepository(dir: string, days: string[]) {
   return true;
 }
 
-/** Seeds the demo folder once: nothing happens when it already has an account. */
 const WORKFLOW = [
   { id: '1', name: 'To Do', category: 'new' as const },
   { id: '3', name: 'In Progress', category: 'indeterminate' as const },
@@ -407,13 +406,22 @@ const ISSUE_TYPES = {
   })),
 };
 
-export function seedDemo(context: AppContext, demoDir: string) {
+/**
+ * Seeds the demo folder once: nothing happens when it already has an
+ * account. `siteUrl`: where its Jira answers (a fake one, RELAY_DEMO_JIRA),
+ * else Northwind's made-up site, which nothing reaches.
+ */
+export function seedDemo(
+  context: AppContext,
+  demoDir: string,
+  siteUrl: string | null = null,
+) {
   const { settings, db } = context;
   if (settings.get('jira.account')) return;
   const now = Date.now();
   const today = isoDate(new Date(now));
 
-  settings.set('jira.site', SITE);
+  settings.set('jira.site', { ...SITE, url: siteUrl ?? SITE.url });
   settings.set('jira.account', ME);
   settings.set('jira.email', EMAIL);
   settings.set('jira.auth', 'token');

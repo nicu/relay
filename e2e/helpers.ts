@@ -115,7 +115,8 @@ function database(folder: string) {
 type JiraAction =
   | { do: 'transition'; to: { id: string; name: string } }
   | { do: 'comment'; text: string }
-  | { do: 'set_field'; field: string; value: string };
+  | { do: 'set_field'; field: string; value: string }
+  | { do: 'add_to_release'; version: string };
 
 /**
  * A rule that wants a Jira change, and what it leaves after a sync: an ask.

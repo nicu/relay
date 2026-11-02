@@ -1,0 +1,258 @@
+// A fake Jira Cloud the real app talks to over HTTP in end-to-end tests
+// (docs/testing.md › Jira): REST v3 as jira.js sends it and the app's
+// mappers read it (src/main/jira/), only the routes the app calls. It starts
+// from the demo's seed, keeps every write, records every request, and
+// answers 501 to anything it doesn't know, which fails the test.
+
+import http, { type IncomingMessage, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { HttpError } from './errors';
+import { Unsupported } from './jql';
+import { routes, type Route } from './routes';
+import { loadState, type ScreenField, type State } from './state';
+
+/** A request the fake received, as the app sent it. */
+export interface Received {
+  method: string;
+  path: string;
+  /** Repeated parameters joined with commas, as Jira reads them. */
+  query: Record<string, string>;
+  /** The JSON body, or null. */
+  body: unknown;
+  /** What the fake answered (0 when it dropped the answer). */
+  status: number;
+}
+
+/** Which requests a fault or a wait is for. */
+export interface Match {
+  method?: string;
+  path: string | RegExp;
+  /** Anything else the request must be (its body, its place). */
+  where?: (request: Received) => boolean;
+}
+
+type Fault =
+  | {
+      kind: 'answer';
+      status: number;
+      body: unknown;
+      headers?: Record<string, string>;
+    }
+  /** Does the work, then closes the connection: the answer is lost. */
+  | { kind: 'drop' };
+
+export const matches = (match: Match, request: Received) =>
+  (!match.method || match.method === request.method) &&
+  (typeof match.path === 'string'
+    ? request.path === match.path
+    : match.path.test(request.path)) &&
+  (!match.where || match.where(request));
+
+export class FakeJira {
+  readonly requests: Received[] = [];
+  /** Requests the fake has no route for (501): any fails the test. */
+  readonly unknown: Received[] = [];
+  private server = http.createServer(
+    (request, response) => void this.handle(request, response),
+  );
+  private faults: { match: Match; fault: Fault }[] = [];
+  private waiters: { match: Match; done: (request: Received) => void }[] = [];
+  private loaded: State | null = null;
+  origin = '';
+
+  /** `folder`: the demo's, whose seed is the fake's first state. */
+  constructor(private readonly folder: string) {}
+
+  async start() {
+    await new Promise<void>((resolve) =>
+      this.server.listen(0, '127.0.0.1', resolve),
+    );
+    const { port } = this.server.address() as AddressInfo;
+    this.origin = `http://127.0.0.1:${port}`;
+    return this;
+  }
+
+  async stop() {
+    this.server.closeAllConnections();
+    await new Promise((resolve) => this.server.close(resolve));
+  }
+
+  /** What Jira holds: read from the seed on the first request. */
+  get state(): State {
+    this.loaded ??= loadState(this.folder);
+    return this.loaded;
+  }
+
+  /** The next request matching answers `status` with Jira's error body. */
+  failNext(match: Match, status: number, messages: string[], errors = {}) {
+    this.faults.push({
+      match,
+      fault: {
+        kind: 'answer',
+        status,
+        body: { errorMessages: messages, errors },
+      },
+    });
+  }
+
+  /** The next request matching is done, but its answer never arrives. */
+  dropNext(match: Match) {
+    this.faults.push({ match, fault: { kind: 'drop' } });
+  }
+
+  /** The next request matching is turned away: too many requests. */
+  rateLimitNext(match: Match, retryAfterSeconds = 0) {
+    this.faults.push({
+      match,
+      fault: {
+        kind: 'answer',
+        status: 429,
+        body: { errorMessages: ['Rate limit exceeded.'], errors: {} },
+        headers: { 'Retry-After': String(retryAfterSeconds) },
+      },
+    });
+  }
+
+  /** Moves into this status ask for these fields on their screen. */
+  screen(statusId: string, fields: Record<string, ScreenField>) {
+    this.state.screens.set(statusId, fields);
+  }
+
+  /** The requests matching, in the order they came. */
+  received(match: Match) {
+    return this.requests.filter((request) => matches(match, request));
+  }
+
+  /** The `nth` request matching (1: the first), once it has come. */
+  request(match: Match, nth = 1, timeout = 10_000): Promise<Received> {
+    const found = this.received(match)[nth - 1];
+    if (found) return Promise.resolve(found);
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.waiters = this.waiters.filter((w) => w.done !== done);
+        reject(
+          new Error(
+            `Jira got no ${match.method ?? ''} ${match.path} (#${nth}) in ${timeout} ms; it got:\n${this.requests
+              .map((r) => `${r.method} ${r.path} ${r.status}`)
+              .join('\n')}`,
+          ),
+        );
+      }, timeout);
+      const done = (request: Received) => {
+        if (this.received(match).length < nth) return;
+        clearTimeout(timer);
+        this.waiters = this.waiters.filter((w) => w.done !== done);
+        resolve(request);
+      };
+      this.waiters.push({ match, done });
+    });
+  }
+
+  private async handle(request: IncomingMessage, response: ServerResponse) {
+    const url = new URL(request.url ?? '/', this.origin);
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk as Buffer);
+    const raw = Buffer.concat(chunks);
+    const type = request.headers['content-type'] ?? '';
+    let body: unknown = null;
+    if (raw.length && type.includes('json')) {
+      try {
+        body = JSON.parse(raw.toString('utf8'));
+      } catch {
+        body = raw.toString('utf8');
+      }
+    }
+    const query: Record<string, string> = {};
+    for (const name of new Set(url.searchParams.keys()))
+      query[name] = url.searchParams.getAll(name).join(',');
+    const received: Received = {
+      method: request.method ?? 'GET',
+      path: url.pathname,
+      query,
+      body,
+      status: 0,
+    };
+    this.requests.push(received);
+
+    const send = (status: number, payload: unknown, headers = {}) => {
+      received.status = status;
+      if (status === 204 || payload === undefined) {
+        response.writeHead(status, headers).end();
+      } else {
+        response
+          .writeHead(status, { 'Content-Type': 'application/json', ...headers })
+          .end(JSON.stringify(payload));
+      }
+    };
+
+    const faulty = this.faults.findIndex(({ match }) =>
+      matches(match, received),
+    );
+    const fault = faulty >= 0 ? this.faults.splice(faulty, 1)[0].fault : null;
+    try {
+      if (fault?.kind === 'answer') {
+        send(fault.status, fault.body, fault.headers);
+        return;
+      }
+      const found = this.route(received);
+      if (!found) {
+        this.unknown.push(received);
+        send(501, {
+          errorMessages: [
+            `The fake Jira has no route for ${received.method} ${received.path}.`,
+          ],
+          errors: {},
+        });
+        return;
+      }
+      const answer = await found.route.handle({
+        state: this.state,
+        origin: this.origin,
+        params: found.params,
+        query: url.searchParams,
+        body,
+        raw,
+        contentType: type,
+      });
+      if (fault?.kind === 'drop') {
+        received.status = 0;
+        response.socket?.destroy();
+        return;
+      }
+      if (answer.file) {
+        received.status = 200;
+        response
+          .writeHead(200, { 'Content-Type': answer.file.type })
+          .end(answer.file.content);
+        return;
+      }
+      send(
+        answer.status ?? (answer.body === undefined ? 204 : 200),
+        answer.body,
+      );
+    } catch (error) {
+      if (error instanceof Unsupported) {
+        this.unknown.push(received);
+        send(501, { errorMessages: [error.message], errors: {} });
+      } else if (error instanceof HttpError) {
+        send(error.status, error.body);
+      } else {
+        send(500, { errorMessages: [String(error)], errors: {} });
+      }
+    } finally {
+      // A copy: a waiter that is done leaves the list.
+      for (const waiter of this.waiters.slice())
+        if (matches(waiter.match, received)) waiter.done(received);
+    }
+  }
+
+  private route(request: Received) {
+    for (const route of routes as Route[]) {
+      if (route.method !== request.method) continue;
+      const found = route.path.exec(request.path);
+      if (found)
+        return { route, params: found.slice(1).map(decodeURIComponent) };
+    }
+    return null;
+  }
+}

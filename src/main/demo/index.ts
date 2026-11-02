@@ -2,33 +2,75 @@
 // seeded with a made-up team, offline, with secrets in memory. Nothing reaches
 // Jira or the keychain, so end-to-end tests and the guides' screenshots run
 // the real app against it (docs/testing.md).
+//
+// RELAY_DEMO_JIRA=<origin> (only with RELAY_DEMO, only on this machine) puts
+// it online against a fake Jira there (e2e/fake-jira/): the site points at
+// it, and it is the one host anything in main reaches.
 
-import { app, net } from 'electron';
+import { app, autoUpdater, net, session } from 'electron';
 import path from 'node:path';
 import type { Secrets, SecretName } from '../secrets';
+import {
+  demoAllows,
+  fakeJiraOrigin,
+  guardFetch,
+  guardNodeHttp,
+  unreachable,
+} from './network';
 
 export const DEMO_DIR = process.env.RELAY_DEMO
   ? path.resolve(process.env.RELAY_DEMO)
   : null;
 
-/** Before anything reads userData or the network: the demo's own folder, offline. */
+/** The fake Jira the demo talks to, or null: offline. */
+export const DEMO_JIRA = DEMO_DIR
+  ? fakeJiraOrigin(process.env.RELAY_DEMO_JIRA)
+  : null;
+
+const replace = (target: object, name: string, value: unknown) =>
+  Object.defineProperty(target, name, {
+    value,
+    configurable: true,
+    writable: true,
+  });
+
+/**
+ * Before anything reads userData or the network: the demo's own folder,
+ * offline, or online with the fake Jira as the only host.
+ */
 export function prepareDemo() {
   if (!DEMO_DIR) return;
+  if (process.env.RELAY_DEMO_JIRA && !DEMO_JIRA)
+    console.warn('[demo] RELAY_DEMO_JIRA is not on this machine; offline');
   app.setPath('userData', DEMO_DIR);
-  // Every check for the network says no, and nothing reaches Jira.
+  const allows = demoAllows(DEMO_JIRA ? [DEMO_JIRA] : []);
   try {
-    Object.defineProperty(net, 'isOnline', { value: () => false });
-  } catch (error) {
-    console.warn('[demo] could not force offline', error);
-  }
-  globalThis.fetch = () =>
-    Promise.reject(
-      Object.assign(new TypeError('fetch failed'), {
-        cause: Object.assign(new Error('getaddrinfo ENOTFOUND'), {
-          code: 'ENOTFOUND',
-        }),
-      }),
+    // Offline unless there's the fake to reach; a test may say otherwise.
+    replace(net, 'isOnline', () => DEMO_JIRA !== null);
+    replace(net, 'fetch', guardFetch(net.fetch.bind(net), allows));
+    const request = net.request.bind(net);
+    replace(net, 'request', (options: Parameters<typeof net.request>[0]) => {
+      const target =
+        typeof options === 'string'
+          ? options
+          : (options.url ??
+            `${options.protocol ?? 'https:'}//${options.hostname ?? options.host ?? ''}`);
+      if (!allows(target)) throw unreachable(target).cause;
+      return request(options);
+    });
+    // Squirrel's update check is native: it never runs here.
+    replace(autoUpdater, 'checkForUpdates', () =>
+      autoUpdater.emit('error', new Error('No updates in demo mode.')),
     );
+  } catch (error) {
+    console.warn('[demo] could not guard Electron’s network', error);
+  }
+  globalThis.fetch = guardFetch(globalThis.fetch, allows);
+  guardNodeHttp(allows);
+  void app.whenReady().then(() => {
+    const own = session.defaultSession;
+    replace(own, 'fetch', guardFetch(own.fetch.bind(own), allows));
+  });
 }
 
 /** Secrets kept in memory: the demo never touches the keychain. */

@@ -16,12 +16,13 @@ Tests of `src/main` are marked `// @vitest-environment node` and run on every mi
 
 ## End to end (Playwright, `e2e/`)
 
-The real app, built, on demo data (`RELAY_DEMO`, `src/main/demo/`): a seeded team in its own folder, offline, secrets in memory, so nothing can reach Jira or the keychain. Each test gets a fresh seed.
+The real app, built, on demo data (`RELAY_DEMO`, `src/main/demo/`): a seeded team in its own folder, offline, secrets in memory, so nothing can reach Jira or the keychain. Each test gets a fresh seed. Only the Jira flows put it online, against a fake Jira (below).
 
 - `e2e/flows/`: what a user does, across pages.
 - `e2e/reuse.spec.ts`: the same thing is the same component wherever it shows.
 - `e2e/performance.spec.ts`: budgets for what a user would feel, and memory, DOM nodes and listeners after walking the pages.
-- `e2e/privacy.spec.ts`: secrets never reach the renderer, and it reaches nothing outside the app.
+- `e2e/privacy.spec.ts`: secrets never reach the renderer, and neither it nor main reaches anything outside the app (with a fake Jira, nothing but it).
+- `e2e/flows/jira.spec.ts`: what reaches Jira. The `test` of `e2e/fake-jira/` starts a fake Jira for the test (`FakeJira`, a Node server on `127.0.0.1`) and launches the app with `RELAY_DEMO_JIRA=<its origin>`: the demo's site points there and it is online, and the fake is the only host main reaches (`src/main/demo/network.ts` guards `fetch`, Electron's `net` and session, Node's `http`/`https`). The fake starts from the seed (read from the demo's database), keeps every write, and records every request (`jira.request(match)` waits for one, `jira.received(match)` lists them). It answers only the routes and JQL the app sends (`routes.ts`, `jql.ts`); anything else is a 501, which fails the test. `failNext`, `dropNext` (done, but the answer is lost) and `rateLimitNext` make the next matching request fail; `screen(statusId, fields)` gives the moves into a status a screen. `goOffline(app)` / `goOnline(app, page)` take the connection away and give it back.
 
 ## data-testid
 

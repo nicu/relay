@@ -32,6 +32,11 @@ import type {
 import { createCodeTools, findIssueCode } from './tools';
 import { resolveRepos, type ResolvedRepos } from './tools/resolve';
 import { stopAll, stopSignal } from './tools/run';
+import { demoAllows, guardFetch } from '../demo/network';
+
+// Demo mode (src/main/demo/): a model on this machine only, as main allows.
+if (process.env.RELAY_DEMO)
+  globalThis.fetch = guardFetch(globalThis.fetch, demoAllows(['loopback']));
 
 /**
  * Said to the model when the repositories weren't read for a plain

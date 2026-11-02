@@ -579,11 +579,13 @@ export interface CommandMap {
   'issue.changeSprint': Spec<{ key: string }>;
   /**
    * The versions an issue's fix versions can be: its project's unreleased
-   * versions, from Jira when reachable, else as last looked up.
+   * versions in Jira's order, from Jira when reachable, else as last looked
+   * up, then those its project's stored issues have (`unreleased` false:
+   * not known to be).
    */
   'issues.versionChoices': Spec<
     { key: string },
-    { versions: { id: string; name: string }[] }
+    { versions: { id: string; name: string; unreleased: boolean }[] }
   >;
   /** Opens the fix versions menu of an issue (a checklist). */
   'issue.changeFixVersions': Spec<{ key: string }>;

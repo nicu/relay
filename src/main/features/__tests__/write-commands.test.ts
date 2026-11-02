@@ -28,11 +28,13 @@ function setup(overrides: { asks?: unknown } = {}) {
     ask('ask:2', { do: 'comment', text: 'Hi' }),
     ask('ask:3', { do: 'set_field', field: 'Team', value: 'x' }),
     ask('ask:4', { do: 'add_to_release', version: '2.0' }),
+    ask('ask:5', { do: 'add_to_release', version: 'next_unreleased' }),
   ];
   const versions = {
     versions: [
-      { id: 'v1', name: '1.0' },
-      { id: 'v2', name: '2.0' },
+      { id: 'v1', name: '1.0', unreleased: false },
+      { id: 'v2', name: '2.0', unreleased: true },
+      { id: 'v3', name: '3.0', unreleased: true },
     ],
   };
   const resolved: string[] = [];
@@ -209,6 +211,14 @@ describe('approving what a rule asked', () => {
       params: { key: 'A-1', field: 'fixVersions', value: ['v1', 'v2'] },
     });
     expect(t.resolved).toEqual(['ask:4']);
+  });
+
+  it('adds the next unreleased version: Jira’s first unreleased one', async () => {
+    await t.run('inbox.approveAsk', { id: 'ask:5' });
+    expect(t.writes[0]).toMatchObject({
+      name: 'issueSetField',
+      params: { key: 'A-1', field: 'fixVersions', value: ['v1', 'v2'] },
+    });
   });
 
   it('leaves the ask waiting when it can not be done', async () => {

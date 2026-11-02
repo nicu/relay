@@ -372,10 +372,16 @@ function siteChoices(
       if (settings.get('jira.versions')?.[issue.projectKey])
         void refreshVersions(issue.projectKey);
       else await refreshVersions(issue.projectKey);
+      const open = new Set(
+        (settings.get('jira.versions')?.[issue.projectKey] ?? []).map(
+          (v) => v.versionId,
+        ),
+      );
       return {
         versions: versions(issue.projectKey).map((v) => ({
           id: v.versionId,
           name: v.name,
+          unreleased: open.has(v.versionId),
         })),
       };
     },

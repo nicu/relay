@@ -216,20 +216,28 @@ export function registerWriteCommands(
           { key },
           origin.window,
         )) ?? { versions: [] };
-        const known = versions.filter(
-          (one) =>
-            one.name === action.version ||
-            fields.fixVersions.includes(one.name),
-        );
-        if (!known.some((one) => one.name === action.version)) {
-          throw new Error(`${key}'s project has no version ${action.version}.`);
+        const next = action.version === 'next_unreleased';
+        // Jira lists unreleased versions oldest first: the next is the first.
+        const target = next
+          ? versions.find((one) => one.unreleased)
+          : versions.find((one) => one.name === action.version);
+        if (!target) {
+          throw new Error(
+            next
+              ? `${key}'s project has no unreleased version.`
+              : `${key}'s project has no version ${action.version}.`,
+          );
         }
+        const kept = versions.filter(
+          (one) =>
+            one.id !== target.id && fields.fixVersions.includes(one.name),
+        );
         write(
           'issueSetField',
           {
             key,
             field: 'fixVersions',
-            value: known.map((one) => one.id),
+            value: [...kept, target].map((one) => one.id),
           },
           { record, also },
         );

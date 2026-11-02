@@ -52,7 +52,7 @@ import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
 import { createMcpToolset } from './main/mcp/tools';
 import { createSecrets } from './main/secrets';
-import { DEMO_DIR, demoSecrets, prepareDemo } from './main/demo';
+import { DEMO_DIR, DEMO_JIRA, demoSecrets, prepareDemo } from './main/demo';
 import { seedDemo } from './main/demo/seed';
 import { registerAgents } from './main/features/agents';
 import { registerAssistant } from './main/features/assistant';
@@ -168,7 +168,7 @@ function startApp() {
             },
     };
 
-    if (DEMO_DIR) seedDemo(context, DEMO_DIR);
+    if (DEMO_DIR) seedDemo(context, DEMO_DIR, DEMO_JIRA);
     // Feature modules register their commands and stores. Add new ones here.
     registerAppFeature(context);
     // Before the features that read the preferences at startup.

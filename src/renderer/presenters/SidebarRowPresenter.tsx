@@ -5,7 +5,7 @@ import {
   type IconName,
   type SideRowDrag,
 } from '../primitives';
-import type { SidebarIssueView } from '../view-models/issueRow';
+import type { IssueRowBase } from '../view-models/issueRow';
 import type { SidebarRowView } from '../view-models/sidebar';
 import type { EpicNavItem } from './EpicNavPresenter';
 import type { NavListItem } from './NavListPresenter';
@@ -48,7 +48,7 @@ interface SidebarRowPresenterProps {
   /** The collapsed rail: icons only. */
   compact: boolean;
   /** An issue row's stored issue (absent until synced). */
-  issue?: SidebarIssueView;
+  issue?: IssueRowBase;
   onCloseTab: (key: string) => void;
   /** A tab group's × on hover: closes its tabs. */
   onCloseGroup: (id: string) => void;
@@ -123,7 +123,7 @@ export function SidebarRowPresenter({
           issueKey={row.key}
           keyLead={
             issue?.type && (
-              <IssueTypeIcon kind={issue.typeKind} label={issue.type} />
+              <IssueTypeIcon kind={issue.type.kind} label={issue.type.name} />
             )
           }
           {...view}

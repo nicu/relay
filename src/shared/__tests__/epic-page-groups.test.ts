@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MockEpicChild } from '../../test/mocks/issue-models.mock';
 import { MockEpicProgress } from '../../test/mocks/src/shared/epic.mock';
 import { MockIssueStatus } from '../../test/mocks/models.mock';
-import { epicIssueGroups, epicSize } from '../epic-page';
+import { epicIssueGroups, epicSize, splitDrafts } from '../epic-page';
 import { EPIC_COLUMNS } from '../workflow';
 
 describe('epicSize', () => {
@@ -31,5 +31,16 @@ describe('epicIssueGroups', () => {
     );
     expect(drafts.map((d) => d.key)).toEqual(['D-1']);
     expect(groups.flatMap((g) => g.issues.map((i) => i.key))).toEqual(['A-1']);
+  });
+});
+
+describe('splitDrafts', () => {
+  it('puts drafts apart from the rest, each in order', () => {
+    const keys = ['A-2', 'D-2', 'A-1', 'D-1'].map((key) =>
+      MockEpicChild({ key }),
+    );
+    const { drafts, rest } = splitDrafts(keys);
+    expect(drafts.map((d) => d.key)).toEqual(['D-2', 'D-1']);
+    expect(rest.map((r) => r.key)).toEqual(['A-2', 'A-1']);
   });
 });

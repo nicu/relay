@@ -8,14 +8,17 @@ import { licenses } from './scripts/vite-licenses.mts';
  * attachments (`jira-attachment:`) and avatars (`jira-avatar:`, which main
  * fetches from Jira's avatar hosts and caches). A scheme missing here is
  * blocked in the renderer before main ever sees the request. Videos come
- * from attachments only. Dev adds what Vite's HMR needs: its inline preamble,
+ * from attachments only. Styles come from the bundle's stylesheets; React's
+ * `style={}` sets properties through the CSSOM, which the CSP doesn't govern,
+ * so nothing needs inline styles (TipTap's injected rules are in our CSS).
+ * Dev adds what Vite's HMR needs: its inline preamble and injected styles,
  * websocket, and the blob worker that pings for the server after a disconnect.
  */
 function contentSecurityPolicy(dev: boolean) {
   return [
     "default-src 'self'",
     `script-src 'self'${dev ? " 'unsafe-inline'" : ''}`,
-    "style-src 'self' 'unsafe-inline'",
+    `style-src 'self'${dev ? " 'unsafe-inline'" : ''}`,
     "img-src 'self' data: jira-attachment: jira-avatar:",
     "font-src 'self' data:",
     `connect-src 'self'${dev ? ' ws://localhost:* http://localhost:*' : ''}`,

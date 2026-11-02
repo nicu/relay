@@ -1,12 +1,15 @@
 // @vitest-environment node
 // Issue mutations through the real outbox: what each queues, what it refuses,
 // and what undo does while the change waits and once Jira has it.
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IssueStatus } from '../../../shared/data/models';
 import type { FieldEdit } from '../../../shared/data/mutations';
 import type { AdfDoc } from '../../../shared/rich-text';
 import { createIssueLinkRepository } from '../../db/issue-links';
-import type { HeldFile } from '../../sync/pending-files';
+import { createPendingFiles, type HeldFile } from '../../sync/pending-files';
 import {
   ANA,
   DOING,
@@ -18,7 +21,9 @@ import {
   refused,
 } from '../../sync/__tests__/outbox-harness';
 import { createIssueMutations } from '../issue-mutations';
+import type { IssueWriteContext } from '../issue-writes/context';
 import type { MutationImpl } from '../mutations';
+import { UndoStack } from '../undo';
 import { createWorklogMutations } from '../worklog-mutations';
 
 beforeEach(() => {
@@ -49,12 +54,16 @@ const showing = (id: string) =>
 
 const FILE_ID = 'local:00000000-0000-4000-8000-000000000001';
 
-function setup({ online = false } = {}) {
+function setup({
+  online = false,
+  files,
+}: { online?: boolean; files?: IssueWriteContext['files'] } = {}) {
   const h = outboxHarness();
   h.world.online = online;
   const issueLinks = createIssueLinkRepository(h.db);
   const held = new Map<string, HeldFile>();
   const saved = new Map<string, Uint8Array>();
+  const undoCopies = new Map<string, Uint8Array>();
   let ids = 0;
   const m = createIssueMutations({
     issues: h.issues,
@@ -73,7 +82,7 @@ function setup({ online = false } = {}) {
     startDateField: () => 'customfield_12',
     versions: () => [{ versionId: '2', name: '2.0' }],
     issueDetails: h.issueDetails,
-    files: {
+    files: files ?? {
       save: (id, bytes) => void saved.set(id, bytes),
       hold: (id, bytes, file) => {
         saved.set(id, bytes);
@@ -85,6 +94,13 @@ function setup({ online = false } = {}) {
         return file;
       },
       release: (id, file) => void held.set(id, file),
+      keepForUndo: (id, bytes) => void undoCopies.set(id, bytes),
+      restoreFromUndo: (id) => {
+        const bytes = undoCopies.get(id);
+        if (!bytes) throw new Error('No undo copy.');
+        saved.set(id, bytes);
+      },
+      forgetUndo: (id) => void undoCopies.delete(id),
     },
     now: () => h.world.time,
     newId: () => `id${(ids += 1)}`,
@@ -96,7 +112,7 @@ function setup({ online = false } = {}) {
     plan.apply();
     return { plan, revert };
   };
-  return { ...h, m, issueLinks, held, saved, undoStep };
+  return { ...h, m, issueLinks, held, saved, undoCopies, undoStep };
 }
 
 const storedComment = (h: ReturnType<typeof setup>, id = '9') =>
@@ -434,6 +450,72 @@ describe('files', () => {
     });
   });
 
+  it('keeps a redo’s bytes on disk, not in the undo stack, until the step leaves it', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'relay-undo-files-'));
+    try {
+      const files = createPendingFiles(dir);
+      const h = setup({ files });
+      h.seed('NW-1');
+      const stack = new UndoStack(2);
+      const other = 'local:00000000-0000-4000-8000-000000000002';
+      const copyOf = (id: string) => path.join(dir, 'undo', id.slice(6));
+      const pending = (id: string) => files.pathOf(id) ?? '';
+      const attach = (id: string) => {
+        const { plan, revert } = h.undoStep(h.m.issueAttachmentAdd, add(id));
+        stack.push(plan, [], revert);
+      };
+
+      attach(FILE_ID);
+      expect(readFileSync(copyOf(FILE_ID))).toEqual(Buffer.from([1, 2, 3]));
+
+      // Undone, and uploaded meanwhile (its pending copy went): redo puts
+      // the bytes back from the undo copy.
+      const undone = stack.takeUndo();
+      undone?.revert();
+      if (undone) stack.pushUndone(undone);
+      rmSync(pending(FILE_ID));
+      const redo = stack.takeRedo();
+      redo?.plan.capture();
+      redo?.plan.apply();
+      if (redo) stack.pushRedone(redo);
+      expect(readFileSync(pending(FILE_ID))).toEqual(Buffer.from([1, 2, 3]));
+
+      // Undone, then a new step clears the redo side: the copy goes.
+      const again = stack.takeUndo();
+      again?.revert();
+      if (again) stack.pushUndone(again);
+      attach(other);
+      expect(() => readFileSync(copyOf(FILE_ID))).toThrow();
+
+      // Off the bottom of the stack: its copy goes too.
+      attach('local:00000000-0000-4000-8000-000000000003');
+      attach('local:00000000-0000-4000-8000-000000000004');
+      expect(() => readFileSync(copyOf(other))).toThrow();
+
+      // At launch nothing is left of the steps.
+      files.sweepUndo();
+      expect(() =>
+        readFileSync(copyOf('local:00000000-0000-4000-8000-000000000004')),
+      ).toThrow();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('redoing an add Jira had writes the file back to upload again', () => {
+    const h = setup();
+    h.seed('NW-1');
+    const { plan, revert } = h.undoStep(h.m.issueAttachmentAdd, add());
+    revert();
+    // Uploaded, its pending copy went (`settle`).
+    h.saved.delete(FILE_ID);
+    plan.apply();
+    expect(h.saved.get(FILE_ID)).toEqual(new Uint8Array([1, 2, 3]));
+    expect(h.ops()).toMatchObject([
+      { kind: 'attachment.add', target: FILE_ID },
+    ]);
+  });
+
   it('removing one not uploaded keeps it held, and undo attaches it again', () => {
     const h = setup();
     h.seed('NW-1');
@@ -671,7 +753,8 @@ describe('drafts', () => {
     expect(plan.done).toBe('Discarded draft “One”');
     expect(plan.afterUndo).toEqual({
       id: 'issue.open',
-      params: { key: 'D-1' },
+      // Shown again without an undo step of its own.
+      params: { key: 'D-1', reveal: true },
     });
     expect(h.ops()).toEqual([]);
     revert();

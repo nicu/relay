@@ -1,0 +1,91 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vitest';
+import { checkLink, type SafeLink } from '../links';
+import { createOutbound, type OutboundSystem } from '../outbound';
+
+vi.mock('electron', () => {
+  throw new Error('Outbound needs no Electron.');
+});
+
+const fakeSystem = (): OutboundSystem => ({
+  openExternal: vi.fn(async () => undefined),
+  openPath: vi.fn(async () => ''),
+  showItemInFolder: vi.fn(),
+  appFor: vi.fn(() => ''),
+  openAtLogin: vi.fn(() => true),
+  setOpenAtLogin: vi.fn(),
+  registerShortcut: vi.fn(() => false),
+  unregisterShortcut: vi.fn(),
+  unregisterShortcuts: vi.fn(),
+  notify: vi.fn(),
+  relaunch: vi.fn(),
+});
+
+const link = (url: string) =>
+  checkLink(url, { schemes: ['claude:'] }) as SafeLink;
+
+describe('what main hands the system', () => {
+  it('goes to the system as asked, with nothing recorded', async () => {
+    const system = fakeSystem();
+    const outbound = createOutbound(system, false);
+    await outbound.open(link('https://example.com/'));
+    expect(system.openExternal).toHaveBeenCalledWith('https://example.com/');
+    outbound.appFor(link('claude://code/new?q=x'));
+    expect(system.appFor).toHaveBeenCalledWith('claude://code/new?q=x');
+    expect(outbound.registerShortcut('Alt+Space', () => undefined)).toBe(false);
+    expect(outbound.openAtLogin()).toBe(true);
+    expect(outbound.records()).toEqual([]);
+  });
+});
+
+describe('demo mode', () => {
+  it('hands the system nothing', async () => {
+    const system = fakeSystem();
+    const outbound = createOutbound(system, true);
+    await outbound.open(link('https://example.com/'));
+    await outbound.openPath('/logs');
+    outbound.showItemInFolder('/data/relay.db');
+    outbound.setOpenAtLogin(true);
+    outbound.registerShortcut('Alt+Space', () => undefined);
+    outbound.unregisterShortcut('Alt+Space');
+    outbound.unregisterShortcuts();
+    outbound.relaunch();
+    outbound.notify({
+      title: 'ONE-1 moved',
+      body: '',
+      silent: true,
+      onClick: () => undefined,
+    });
+    for (const call of Object.values(system))
+      expect(call).not.toHaveBeenCalled();
+  });
+
+  it('answers as if it happened, and records each', async () => {
+    const outbound = createOutbound(fakeSystem(), true);
+    await outbound.open(link('https://example.com/'));
+    // An AI app is always there, so its link opens rather than copies.
+    expect(outbound.appFor(link('claude://code/new?q=x'))).not.toBe('');
+    expect(await outbound.openPath('/logs')).toBe('');
+    outbound.showItemInFolder('/data/relay.db');
+    expect(outbound.openAtLogin()).toBe(false);
+    outbound.setOpenAtLogin(true);
+    expect(outbound.openAtLogin()).toBe(true);
+    expect(outbound.registerShortcut('Alt+Space', () => undefined)).toBe(true);
+    outbound.notify({
+      title: 'ONE-1 moved',
+      body: '',
+      silent: true,
+      onClick: () => undefined,
+    });
+    outbound.relaunch();
+    expect(outbound.records()).toEqual([
+      { kind: 'open', target: 'https://example.com/' },
+      { kind: 'openPath', target: '/logs' },
+      { kind: 'showItem', target: '/data/relay.db' },
+      { kind: 'openAtLogin', target: 'on' },
+      { kind: 'shortcut', target: 'Alt+Space' },
+      { kind: 'notification', target: 'ONE-1 moved' },
+      { kind: 'relaunch', target: '' },
+    ]);
+  });
+});

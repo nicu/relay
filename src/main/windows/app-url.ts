@@ -124,4 +124,6 @@ export function hardenContents(
     if (isAppUrl(url)) return;
     event.preventDefault();
   });
+  // No embedded pages, even if a <webview> got into the DOM.
+  contents.on('will-attach-webview', (event) => event.preventDefault());
 }

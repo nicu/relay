@@ -4,6 +4,7 @@
 import type { Face, Issue } from '../../shared/data/models';
 import type { EpicChild } from '../../shared/data/queries';
 import type { SyncMarkView } from '../primitives';
+import type { RelatedView } from '../presenters/IssueRailPresenter';
 import { syncMarkView } from './syncStatus';
 import { formatPoints } from '../../shared/epic';
 import { formatAge } from '../../shared/format';
@@ -30,28 +31,42 @@ export function issueTypeView(
   return name ? { kind: issueTypeKind(name), name } : undefined;
 }
 
-/** An issue shaped for rows and cards. */
-/** An issue as a sidebar row shows it. */
-export interface SidebarIssueView {
+/** What an issue row is drawn from: a stored issue, a search hit, a link. */
+export type IssueRowSource = Pick<Issue, 'key' | 'summary' | 'status'> & {
+  type?: string;
+};
+
+/**
+ * What every issue row shows: its key, type icon, summary and status. Each
+ * place names them for its presenter (a list row's `issueKey` and `title`,
+ * a palette row's `label`) and adds its own.
+ */
+export interface IssueRowBase {
+  key: string;
+  type?: IssueTypeView;
   summary: string;
   status: StatusKind;
+  /** Jira's name for its status ("Ready to test - DEV"). */
   statusName: string;
-  type: string;
-  typeKind: IssueTypeKind;
 }
 
-export function toSidebarIssue(
-  issue: Pick<Issue, 'summary' | 'status' | 'type'>,
-): SidebarIssueView {
+export function issueRowBase(issue: IssueRowSource): IssueRowBase {
   return {
+    key: issue.key,
+    type: issueTypeView(issue.type),
     summary: issue.summary,
     status: statusKind(issue.status),
     statusName: issue.status.name,
-    type: issue.type,
-    typeKind: issueTypeKind(issue.type),
   };
 }
 
+/** An issue as a rail row draws it (Related, the Assistant's context). */
+export function relatedView(issue: IssueRowSource): RelatedView {
+  const { key, summary, status, type } = issueRowBase(issue);
+  return { key, summary, status, type };
+}
+
+/** An issue shaped for rows and cards. */
 export interface IssueViewItem {
   issueKey: string;
   type?: IssueTypeView;
@@ -89,12 +104,11 @@ export function toViewItem(
   now: number,
 ): IssueViewItem {
   const extra = 'fixVersions' in issue ? issue : undefined;
+  const { key, summary, ...row } = issueRowBase(issue);
   return {
-    issueKey: issue.key,
-    type: issueTypeView(issue.type),
-    title: issue.summary,
-    status: statusKind(issue.status),
-    statusName: issue.status.name,
+    ...row,
+    issueKey: key,
+    title: summary,
     parentKey: issue.parent?.key,
     epic: issue.epic ? epicView(issue.epic) : undefined,
     age: formatAge(issue.updatedAt, now),

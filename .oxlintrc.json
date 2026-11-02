@@ -57,6 +57,31 @@
       }
     },
     {
+      "files": ["src/renderer/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "../hooks/*",
+                  "../data/*",
+                  "../containers/*",
+                  "../presenters/*",
+                  "../layouts/*",
+                  "../primitives",
+                  "../primitives/*",
+                  "../view-models/*"
+                ],
+                "message": "lib/ is plain helpers every role uses (list geometry, error text): it knows nothing above it (docs/ui-structure.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/renderer/presenters/**", "src/renderer/layouts/**"],
       "rules": {
         "no-restricted-imports": [

@@ -449,11 +449,11 @@ test.describe('the frame of a page', () => {
     expect(board).toEqual(inbox);
   });
 
-  test('every list of rows shows its key hints', async ({ page }) => {
+  test('every list of rows shows its key hints', async ({ app, page }) => {
     await ready(page);
     await show(page, 'rules');
     const rules = await look(page.getByTestId('key-hints'));
-    await assistantOn(page);
+    await assistantOn(page, app);
     await expect(
       page.locator('[data-testid="sidebar-nav"][data-nav-id="recipes"]'),
     ).toBeVisible();

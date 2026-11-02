@@ -143,7 +143,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
       otherSettings.set('jira.account', found.account);
       other.close();
       accounts.select(owner);
-      app.relaunch();
+      context.outbound.relaunch();
       app.exit(0);
       return false;
     }

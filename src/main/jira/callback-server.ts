@@ -62,6 +62,13 @@ export async function listenForCallback(options: {
         })
         .end(PAGE(title, body));
 
+    // Only the browser coming back to the address it was sent to: a page
+    // elsewhere whose name now points here (DNS rebinding) is refused, and
+    // the sign-in goes on.
+    if (request.headers.host !== target.host) {
+      response.writeHead(421).end();
+      return;
+    }
     if (url.pathname === DONE_PATH && received) {
       response.on('finish', stop);
       reply(
@@ -77,14 +84,10 @@ export async function listenForCallback(options: {
     }
     const params = url.searchParams;
 
+    // Any page can send the browser here: one without the state this
+    // sign-in sent gets a 400 and the sign-in waits on, so it can't end it.
     if (params.get('state') !== options.state) {
       reply(400, 'Sign-in link expired', 'Start again from Relay.');
-      rejectCode(
-        new JiraAuthError(
-          'state-mismatch',
-          'The sign-in response did not match. Try again.',
-        ),
-      );
       return;
     }
     const error = params.get('error');

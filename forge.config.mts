@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ForgeConfig } from '@electron-forge/shared-types';
 import { MakerSquirrel } from '@electron-forge/maker-squirrel';
@@ -11,6 +11,60 @@ import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { AutoUnpackNativesPlugin } from '@electron-forge/plugin-auto-unpack-natives';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
+import { RELEASE_PUBLIC_KEYS } from './src/shared/updates';
+import {
+  addReleaseManifests,
+  checkRelease,
+  loadSigningKey,
+  publicKeyBase64,
+  signingPlan,
+} from './src/main/updates/sign';
+
+/**
+ * The GitHub publisher, refusing to upload a release whose manifest isn't
+ * signed by a key in RELEASE_PUBLIC_KEYS or whose files differ from it,
+ * however publish was started (docs/updates.md › Signing).
+ */
+class SignedPublisherGitHub extends PublisherGitHub {
+  override async publish(options: Parameters<PublisherGitHub['publish']>[0]) {
+    await checkRelease(options.makeResults, RELEASE_PUBLIC_KEYS, process.env);
+    return super.publish(options);
+  }
+}
+
+/** `electron-forge publish` (or `release`) runs in a subcommand of its own. */
+const publishing =
+  process.env.RELAY_PUBLISHING === '1' ||
+  /electron-forge-(publish|release)\.[cm]?js$/.test(process.argv[1] ?? '');
+
+/**
+ * After make: each platform's `release-<platform>-<arch>.json` and, with the
+ * release key, its signature. Publishing without a key stops here unless
+ * RELAY_UNSIGNED=1 says so.
+ */
+async function signMade<
+  Made extends Parameters<typeof addReleaseManifests>[0][number],
+>(results: Made[]) {
+  const plan = signingPlan(process.env, publishing);
+  if (plan.kind === 'refuse') throw new Error(plan.message);
+  if (plan.kind === 'unsigned') {
+    if (plan.loud)
+      console.warn(
+        '\n!!! RELAY_UNSIGNED=1: this release is NOT signed. Apps holding a release key will refuse to install it. !!!\n',
+      );
+    return addReleaseManifests(results, null);
+  }
+  const key = loadSigningKey(
+    readFileSync(plan.keyFile, 'utf8'),
+    plan.passphrase,
+  );
+  const listed = publicKeyBase64(key);
+  if (!RELEASE_PUBLIC_KEYS.includes(listed))
+    throw new Error(
+      `The release key's public key isn't in RELEASE_PUBLIC_KEYS (src/shared/updates.ts), so apps would refuse this release. Add ${listed} first.`,
+    );
+  return addReleaseManifests(results, key);
+}
 
 // The Vite plugin bundles everything into .vite/, except modules Vite must
 // leave external: native addons, and the Assistant worker's modules that load
@@ -76,6 +130,7 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   hooks: {
+    postMake: (_config, results) => signMade(results),
     // Packaging rewrites Electron's Info.plist (name, bundle id, icon), which
     // breaks its signature, and macOS then refuses the keychain ("invalid
     // Info.plist"). With no Developer ID to sign with, sign the finished app
@@ -111,7 +166,7 @@ const config: ForgeConfig = {
   // reads the latest published release. Needs GITHUB_TOKEN with write access
   // to that repository.
   publishers: [
-    new PublisherGitHub({
+    new SignedPublisherGitHub({
       // RELEASES_REPO in src/shared/updates.ts, which the app checks.
       repository: { owner: 'nicu', name: 'relay-releases' },
       draft: true,

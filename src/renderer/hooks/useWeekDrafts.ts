@@ -2,7 +2,7 @@ import type { WorklogDraft } from '../../shared/data/models';
 import { generateParams } from '../../shared/timesheet';
 import { draftsOn } from '../../shared/week-view';
 import { useMutation } from '../data/useMutation';
-import { cleanIpcError } from '../view-models/ipcError';
+import { cleanIpcError } from '../lib/ipcError';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useMenuButton } from './useContextMenu';
 import { useDraftMenus } from './useDraftMenus';

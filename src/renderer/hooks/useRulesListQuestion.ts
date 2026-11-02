@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SaveImpact } from '../../shared/rules/check';
+import { sameRule } from '../../shared/rules/edit';
 import type { Rule } from '../../shared/rules/model';
 import { useMutation } from '../data/useMutation';
 import { useSaveImpact } from '../data/useSaveImpact';
@@ -17,8 +18,6 @@ export function answeredAtSave(ruleId: string) {
   answered.add(ruleId);
 }
 
-const comparable = (rule: Rule) => JSON.stringify({ ...rule, enabled: true });
-
 /**
  * Whether the list changed by a list action (toggle, delete, reorder,
  * import, a rule added elsewhere) rather than by a save that asked.
@@ -34,7 +33,7 @@ function listAction(before: Rule[], after: Rule[]): boolean {
   for (const rule of after) {
     const was = old.get(rule.id);
     if (was && was.enabled !== rule.enabled) acted = true;
-    if (was && comparable(was) === comparable(rule)) continue;
+    if (was && sameRule(was, rule)) continue;
     if (!answered.delete(rule.id)) acted = true;
   }
   return acted;

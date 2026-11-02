@@ -5,6 +5,7 @@ import {
   type EditHistory,
 } from './editHistory';
 import { createLocalStore, useLocalStore } from './localStore';
+import { sameRule } from '../../shared/rules/edit';
 import type { Rule } from '../../shared/rules/model';
 
 // Unsaved edits to rules, per rule id, kept in this window until Save or
@@ -59,15 +60,13 @@ export function stepRuleDraft(id: string, which: 'undo' | 'redo') {
 /** A draft as it stands, saved or not (a new rule's, before Create). */
 export const draftOf = (id: string) => drafts.get(id)?.current;
 
-const comparable = (rule: Rule) => JSON.stringify({ ...rule, enabled: true });
-
 /**
  * A rule's unsaved draft, if it differs from the saved rule; the saved
  * `enabled` always wins (the list's switch).
  */
 export function ruleDraft(saved: Rule): Rule | undefined {
   const draft = drafts.get(saved.id)?.current;
-  if (!draft || comparable(draft) === comparable(saved)) return undefined;
+  if (!draft || sameRule(draft, saved)) return undefined;
   return { ...draft, enabled: saved.enabled };
 }
 

@@ -10,7 +10,8 @@ const MAX_FILE_BYTES = 1024 * 1024;
 /**
  * File and folder names never read, listed, searched or diffed: env files,
  * keys and keystores, credentials of package managers, clouds, databases
- * and VPNs, secrets files, Terraform state and variables. A folder's name
+ * and VPNs, secrets files, Terraform state, variables and CLI tokens,
+ * PuTTY and GnuPG keyrings, kubeconfigs. A folder's name
  * (`.aws`, `.ssh`, `.gnupg`) refuses everything under it.
  */
 const SECRET_NAMES = [
@@ -27,7 +28,19 @@ const SECRET_NAMES = [
   /^id_rsa/i,
   /^id_ed25519/i,
   /^id_ecdsa/i,
+  /^id_dsa/i,
+  /\.ppk$/i,
+  /\.gpg$/i,
+  /^secring\./i,
+  /^kubeconfig$/i,
   /^\.npmrc$/i,
+  /^\.pypirc$/i,
+  /^\.yarnrc\.yml$/i,
+  /^\.vault-token$/i,
+  /^\.s3cfg$/i,
+  /^\.boto$/i,
+  /^\.terraformrc$/i,
+  /^credentials\.tfrc\.json$/i,
   /^[._]netrc$/i,
   /^\.pgpass$/i,
   /^\.git-credentials$/i,
@@ -43,7 +56,11 @@ const SECRET_NAMES = [
 ];
 
 /** Paths never touched though neither part is a secret name on its own. */
-const SECRET_PATHS = [/(^|\/)\.docker\/config\.json$/i];
+const SECRET_PATHS = [
+  /(^|\/)\.docker\/config\.json$/i,
+  /(^|\/)\.kube\/config$/i,
+  /(^|\/)\.gem\/credentials$/i,
+];
 
 // SECRET_PATHSPECS and SECRET_GLOBS say the same as the two lists above;
 // change all of them together.
@@ -64,7 +81,19 @@ export const SECRET_PATHSPECS = [
   '**/id_rsa*',
   '**/id_ed25519*',
   '**/id_ecdsa*',
+  '**/id_dsa*',
+  '**/*.ppk',
+  '**/*.gpg',
+  '**/secring.*',
+  '**/kubeconfig',
   '**/.npmrc',
+  '**/.pypirc',
+  '**/.yarnrc.yml',
+  '**/.vault-token',
+  '**/.s3cfg',
+  '**/.boto',
+  '**/.terraformrc',
+  '**/credentials.tfrc.json',
   '**/.netrc',
   '**/_netrc',
   '**/.pgpass',
@@ -83,6 +112,8 @@ export const SECRET_PATHSPECS = [
   '**/.ssh/**',
   '**/.gnupg/**',
   '**/.docker/config.json',
+  '**/.kube/config',
+  '**/.gem/credentials',
 ].map((glob) => `:(exclude,glob,icase)${glob}`);
 
 /** The same, as ripgrep globs; pass each with `--iglob` (any case). */
@@ -102,7 +133,19 @@ export const SECRET_GLOBS = [
   '!id_rsa*',
   '!id_ed25519*',
   '!id_ecdsa*',
+  '!id_dsa*',
+  '!*.ppk',
+  '!*.gpg',
+  '!secring.*',
+  '!kubeconfig',
   '!.npmrc',
+  '!.pypirc',
+  '!.yarnrc.yml',
+  '!.vault-token',
+  '!.s3cfg',
+  '!.boto',
+  '!.terraformrc',
+  '!credentials.tfrc.json',
   '!.netrc',
   '!_netrc',
   '!.pgpass',
@@ -121,6 +164,8 @@ export const SECRET_GLOBS = [
   '!.ssh',
   '!.gnupg',
   '!**/.docker/config.json',
+  '!**/.kube/config',
+  '!**/.gem/credentials',
 ];
 
 export function isSecretName(name: string): boolean {

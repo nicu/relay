@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { BrowserWindow, dialog, Notification, powerMonitor } from 'electron';
+import { BrowserWindow, dialog, powerMonitor } from 'electron';
 import type { AssistantTurn } from '../../shared/assistant';
 import type { RulesImportPreview } from '../../shared/commands';
 import { RULE_SCOPE } from '../../shared/data/queries';
@@ -42,15 +42,14 @@ function registerNotifications(
   /** Something is held: the scheduler wakes when the hold may lift. */
   onHeld: () => void,
 ) {
-  const { commands, settings, windows } = context;
+  const { commands, settings, windows, outbound } = context;
   type Shown = { title: string; body?: string; issueKey?: string };
   const show = (batch: Shown[], summaryTitle?: string) => {
     const prefs = context.stores.get('app.preferences');
     if (prefs.notifyFor === 'off' || batch.length === 0) return;
-    if (!Notification.isSupported()) return;
     const single = batch.length === 1 && !summaryTitle ? batch[0] : null;
     const keys = [...new Set(batch.map((n) => n.issueKey).filter(Boolean))];
-    const notification = new Notification({
+    outbound.notify({
       ...(single
         ? { title: single.title, body: single.body ?? '' }
         : {
@@ -60,17 +59,16 @@ function registerNotifications(
       silent: prefs.sound === 'off',
       // Default: the system sound; "Subtle": a soft one (macOS).
       ...(prefs.sound === 'subtle' ? { sound: SUBTLE_SOUND } : {}),
+      onClick: () => {
+        windows.open('main');
+        if (single?.issueKey) {
+          // Its Inbox item, where the change is.
+          void commands.run('issue.peek', { key: single.issueKey });
+        } else {
+          void commands.run('nav.open', { page: 'needs-me' });
+        }
+      },
     });
-    notification.on('click', () => {
-      windows.open('main');
-      if (single?.issueKey) {
-        // Its Inbox item, where the change is.
-        void commands.run('issue.peek', { key: single.issueKey });
-      } else {
-        void commands.run('nav.open', { page: 'needs-me' });
-      }
-    });
-    notification.show();
   };
 
   // Held ones wait in settings, so a restart doesn't lose them.

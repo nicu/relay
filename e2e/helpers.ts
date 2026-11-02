@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -233,11 +233,25 @@ const run = (page: Page, id: string, params: unknown) =>
   );
 
 /**
- * A model set up (the demo has none), so the Assistant's pages and commands
- * show, on a local endpoint nothing answers on.
+ * Main's next dialog answered with its first button, as the user would click
+ * it: a window's change that widens access asks first (docs/security.md).
  */
-export const assistantOn = (page: Page) =>
-  run(page, 'settings.set', {
+export const approveNextDialog = (app: ElectronApplication) =>
+  app.evaluate(({ dialog }) => {
+    const original = dialog.showMessageBox;
+    dialog.showMessageBox = (async () => {
+      dialog.showMessageBox = original;
+      return { response: 0, checkboxChecked: false };
+    }) as typeof original;
+  });
+
+/**
+ * A model set up (the demo has none), so the Assistant's pages and commands
+ * show, on a local endpoint nothing answers on. Its address asks first.
+ */
+export async function assistantOn(page: Page, app: ElectronApplication) {
+  await approveNextDialog(app);
+  await run(page, 'settings.set', {
     key: 'assistant',
     value: {
       provider: 'openai-compatible',
@@ -245,6 +259,7 @@ export const assistantOn = (page: Page) =>
       model: 'demo',
     },
   });
+}
 
 /**
  * An issue on Triage: the project followed, the issue free, and on the list a

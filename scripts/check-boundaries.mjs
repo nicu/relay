@@ -10,7 +10,11 @@
 //   well, and past that a named function or a lookup does. A callback starts
 //   again, since it reads on its own;
 // - data is compared with isEqual (src/shared/equal.ts), not by comparing
-//   JSON.stringify's strings: those differ by key order and lose undefined.
+//   JSON.stringify's strings: those differ by key order and lose undefined;
+// - only src/main/outbound/ hands the system a link, a file, a login item, a
+//   system-wide shortcut, a notification or a relaunch (docs/security.md): everything
+//   else goes through `context.outbound`, which checks links and keeps demo
+//   mode inside the app.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
@@ -127,6 +131,9 @@ const stringifiedCompares = (tree) => {
   return found;
 };
 
+const OUTBOUND =
+  /\bshell\.(openExternal|openPath|showItemInFolder|trashItem|writeShortcutLink)\b|\bglobalShortcut\.register|\bset(LoginItemSettings|AsDefaultProtocolClient)\(|\bnew Notification\(|\bgetApplicationNameForProtocol\(|\bapp\.relaunch\(/;
+
 const problems = [];
 const code = (dir) =>
   files(dir).filter(
@@ -144,6 +151,20 @@ for (const file of [...code('src'), ...code('e2e')]) {
       `${file}:${line}: compare data with isEqual (src/shared/equal.ts), not JSON.stringify`,
     );
   }
+}
+for (const file of code('src')) {
+  if (file.startsWith('src/main/outbound/') || file.includes('__tests__')) {
+    continue;
+  }
+  readFileSync(file, 'utf8')
+    .split('\n')
+    .forEach((line, index) => {
+      if (OUTBOUND.test(line)) {
+        problems.push(
+          `${file}:${index + 1}: only src/main/outbound/ hands things to the system: use context.outbound`,
+        );
+      }
+    });
 }
 for (const file of files('src/renderer')) {
   const source = readFileSync(file, 'utf8');

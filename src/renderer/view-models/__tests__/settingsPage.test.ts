@@ -17,6 +17,7 @@ import {
   testFieldChoice,
   themeChoices,
   updateActions,
+  updateStatusLine,
   weekDayChips,
 } from '../settingsPage';
 
@@ -38,6 +39,38 @@ const handlers = () => ({
 });
 const status = (over: Partial<UpdateStatus>) =>
   ({ state: 'idle', version: '1.0.0', ...over }) as UpdateStatus;
+
+describe('updateStatusLine', () => {
+  const found = { version: '1.2.0', url: '', publishedAt: '' };
+
+  it('says when this build installs updates without a signature check', () => {
+    const unsigned = status({
+      state: 'available',
+      latest: found,
+      unsigned: true,
+    });
+    expect(updateStatusLine(unsigned, 0).text).toBe(
+      'Relay 1.2.0 is available · unsigned build',
+    );
+    const signed = status({
+      state: 'available',
+      latest: found,
+      unsigned: false,
+    });
+    expect(updateStatusLine(signed, 0).text).toBe('Relay 1.2.0 is available');
+  });
+
+  it('says why a release was refused', () => {
+    const refused = status({
+      state: 'error',
+      error: 'The update isn’t signed. It wasn’t installed.',
+    });
+    expect(updateStatusLine(refused, 0)).toEqual({
+      tone: 'bad',
+      text: 'The update isn’t signed. It wasn’t installed.',
+    });
+  });
+});
 
 describe('updateActions', () => {
   it('offers nothing while it works', () => {

@@ -1,12 +1,6 @@
-import {
-  app,
-  clipboard,
-  dialog,
-  shell,
-  type MessageBoxOptions,
-} from 'electron';
-import { isIP } from 'node:net';
+import { app, clipboard, dialog, type MessageBoxOptions } from 'electron';
 import type { AppContext } from '../core/context';
+import { checkLink, type LinkConcern } from '../outbound/links';
 import type { Settings } from '../db/settings';
 import type { Preferences } from '../../shared/settings';
 import { normalizeHistory, normalizePlace } from '../../shared/place';
@@ -19,6 +13,7 @@ export function registerAppFeature({
   stores,
   windows,
   settings,
+  outbound,
 }: AppContext) {
   stores.define('app.theme', migrateTheme(settings));
 
@@ -60,22 +55,26 @@ export function registerAppFeature({
     stores.set('app.theme', theme);
   });
 
-  // Links from anywhere (Jira's text, the Assistant, main): web and mail
-  // links open; anything else is dropped without a word. Plain http and
-  // addresses on this machine or the local network ask first.
+  // Links from anywhere (Jira's text, the Assistant, main): only what
+  // `checkLink` lets through opens (docs/security.md); anything else is
+  // dropped without a word. Plain http, addresses on this machine or the
+  // local network, and international host names ask first.
   commands.handle('app.openExternal', async (params, { window }) => {
     const link = checkLink(params?.url);
     if (!link) return;
-    if (link.confirm) {
+    if (link.concern) {
       const options: MessageBoxOptions = {
         type: 'warning',
         buttons: ['Open', 'Cancel'],
         defaultId: 1,
         cancelId: 1,
-        message: link.local
-          ? 'Open a link to this computer or your local network?'
-          : 'Open a link that isn’t secure (http)?',
-        detail: link.href,
+        message: ASK[link.concern],
+        detail:
+          link.concern === 'lookalike'
+            ? `${link.href}
+
+Shown as ${link.shownHost}`
+            : link.href,
       };
       const { response } = window
         ? await dialog.showMessageBox(window, options)
@@ -83,7 +82,7 @@ export function registerAppFeature({
       if (response !== 0) return;
     }
     try {
-      await shell.openExternal(link.href);
+      await outbound.open(link);
     } catch {
       // No app for it: nothing to open.
     }
@@ -110,66 +109,13 @@ export function registerAppFeature({
   });
 }
 
-/** Loopback, link-local, private (RFC 1918, ULA) or `.local` hosts. */
-function isLocalHost(hostname: string) {
-  const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (
-    host === 'localhost' ||
-    host.endsWith('.localhost') ||
-    host.endsWith('.local')
-  ) {
-    return true;
-  }
-  const version = isIP(host);
-  if (version === 4) {
-    const [a, b] = host.split('.').map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
-    );
-  }
-  if (version === 6) {
-    if (host === '::' || host === '::1') return true;
-    // An IPv4 address written as IPv6 (::ffff:7f00:1).
-    if (host.startsWith('::ffff:')) return true;
-    const first = parseInt(host.split(':')[0] || '0', 16);
-    // fc00::/7 (unique local), fe80::/10 (link-local).
-    return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80;
-  }
-  return false;
-}
-
-/**
- * What `app.openExternal` may open: https, http and mailto links, as
- * parsed; `confirm` when it's plain http or points at this machine or the
- * local network. Null for anything else.
- */
-function checkLink(
-  url: unknown,
-): { href: string; confirm: boolean; local: boolean } | null {
-  if (typeof url !== 'string' || url.length > 8192) return null;
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return null;
-  }
-  if (parsed.protocol === 'mailto:') {
-    return { href: parsed.href, confirm: false, local: false };
-  }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-  if (!parsed.hostname) return null;
-  const local = isLocalHost(parsed.hostname);
-  return {
-    href: parsed.href,
-    confirm: local || parsed.protocol === 'http:',
-    local,
-  };
-}
+/** The question a link that asks first puts, by its concern. */
+const ASK: Record<LinkConcern, string> = {
+  local: 'Open a link to this computer or your local network?',
+  lookalike:
+    'Open a link whose address uses international letters? It may imitate another site.',
+  insecure: 'Open a link that isn’t secure (http)?',
+};
 
 /**
  * The fixed themes before there was one (Graphite, Paper, Clay, Clay Dark,

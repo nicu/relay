@@ -26,7 +26,7 @@ import type { UndoState } from '../../shared/undo';
 import type { PaletteRowView } from '../presenters/CommandPalettePresenter';
 import { recipeIcon } from './conversationEntries';
 import { commandIcon } from './commandIcons';
-import { cleanIpcError } from './ipcError';
+import { cleanIpcError } from '../lib/ipcError';
 import { issueTypeView, type IssueTypeView } from './issueRow';
 import { issueRowFields, operatorRows } from './paletteIssueRows';
 

@@ -207,8 +207,9 @@ export function attachmentMutations(
       },
       undoable: (params) => {
         const file = newAttachment(params);
-        // On disk once: redo uploads the same file again.
-        deps.files.save(file.target, params.data);
+        // Redo uploads the same bytes again: they wait on disk while the
+        // step is on the undo stack, so the stack holds no file's bytes.
+        deps.files.keepForUndo(file.target, params.data);
         let op: number | null = null;
         return {
           label: `Attach ${file.payload.name} to ${file.issueKey}`,
@@ -227,9 +228,13 @@ export function attachmentMutations(
                   origin: 'app',
                 }),
             }),
+          // On disk again each time: once Jira has it, its pending copy
+          // goes (`settle`), so a redo after undo puts it back to upload.
           apply: () => {
+            deps.files.restoreFromUndo(file.target);
             op = queueAttachment(deps, file);
           },
+          release: () => deps.files.forgetUndo(file.target),
         };
       },
     },

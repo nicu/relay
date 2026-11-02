@@ -1,5 +1,5 @@
 import { app, net } from 'electron';
-import { statSync } from 'node:fs';
+import { rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { registerBusIpc } from './main/core/bus-ipc';
@@ -11,7 +11,6 @@ import { openDatabase } from './main/db/database';
 import { clearDataSizes } from './main/db/storage';
 import { createSettings } from './main/db/settings';
 import { registerAppFeature } from './main/features/app';
-import { registerAppIcon } from './main/features/app-icon';
 import {
   registerAttachments,
   registerImageSchemes,
@@ -55,10 +54,11 @@ import { createSecrets } from './main/secrets';
 import { DEMO_DIR, DEMO_JIRA, demoSecrets, prepareDemo } from './main/demo';
 import { seedDemo } from './main/demo/seed';
 import { registerAgents } from './main/features/agents';
+import { systemOutbound } from './main/outbound/system';
 import { registerAssistant } from './main/features/assistant';
 import { APP_SCHEME_PRIVILEGES, serveAppBundle } from './main/windows/app-url';
 import { registerWindowIpc } from './main/windows/ipc';
-import { restrictPermissions } from './main/windows/permissions';
+import { hardenEveryContents } from './main/windows/harden';
 import { WindowManager } from './main/windows/manager';
 
 // `Relay --mcp-bridge`: the MCP stdio bridge for Claude Desktop
@@ -118,7 +118,12 @@ function startApp() {
     : path.join(app.getAppPath(), 'assets/icons/icon.png');
 
   app.whenReady().then(() => {
-    restrictPermissions();
+    // Every window and view, kept on the app's pages; the links they try to
+    // leave by go to `app.openExternal` (no window opens before `context`).
+    hardenEveryContents(
+      (url, from) =>
+        void context.commands.run('app.openExternal', { url }, from),
+    );
     serveAppBundle();
     // The macOS variant carries the Dock's standard padding; the plain icon would look oversized.
     if (devIcon) {
@@ -131,6 +136,11 @@ function startApp() {
     // images. Data stored before accounts existed belongs to whoever its
     // settings say signed in.
     const accounts = openAccounts(app.getPath('userData'));
+    // The coloured app icon is gone; so is the image it kept.
+    rmSync(path.join(app.getPath('userData'), 'app-icon'), {
+      recursive: true,
+      force: true,
+    });
     const dbFile = accounts.dbFile;
     const db = openDatabase(dbFile);
     const settings = createSettings(db);
@@ -147,13 +157,12 @@ function startApp() {
       windows: new WindowManager({
         preloadPath: path.join(__dirname, 'preload.cjs'),
         icon: devIcon,
-        openLink: (url, from) =>
-          void context.commands.run('app.openExternal', { url }, from),
       }),
       db,
       settings,
       secrets: DEMO_DIR ? demoSecrets() : createSecrets(),
       accounts,
+      outbound: systemOutbound(DEMO_DIR !== null),
       // Dev: the bridge script under the plain Electron binary (its RunAsNode
       // fuse is on). Packaged: the app binary itself, with BRIDGE_FLAG.
       mcpBridge: () =>
@@ -173,13 +182,14 @@ function startApp() {
     registerAppFeature(context);
     // Before the features that read the preferences at startup.
     const preferences = registerSettings(context, { dbFile });
-    registerAppIcon(context);
     const jira = registerJiraConnection(context);
     const data = registerIssues(context, jira);
     // Files added in the app, on disk until Jira has them.
     const pendingFiles = createPendingFiles(
       path.join(accounts.dataDir, 'attachments'),
     );
+    // Undo steps don't outlive the app: the bytes they kept go too.
+    pendingFiles.sweepUndo();
     const attachments = registerAttachments(context, {
       jira,
       issueDetails: data.issueDetails,

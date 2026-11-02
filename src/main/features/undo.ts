@@ -89,7 +89,14 @@ export function registerUndo(
     });
 
   const record: RecordUndo = (plan, topics) => {
-    const revert = applyStep({ plan });
+    let revert: UndoEntry['revert'];
+    try {
+      revert = applyStep({ plan });
+    } catch (error) {
+      // Never on the stack: what it kept for a redo goes now.
+      plan.release?.();
+      throw error;
+    }
     stack.push(plan, topics, revert, stores.get('app.page') ?? undefined);
     publish();
     toast(plan.done, undoAction);

@@ -15,7 +15,11 @@ import {
   issueRow,
   issueStatus,
   openIssue,
+  palette,
+  pick,
+  press,
   ready,
+  redo,
   ruleAsks,
   show,
   toast,
@@ -626,4 +630,292 @@ test('turned away for too many requests, a change waits and goes on Try now', as
   expect(inJira(jira, 'NW-220').fields.assignee).toMatchObject({
     accountId: 'demo-sam',
   });
+});
+
+/** A file tile under the description, by its name. */
+const fileTile = (page: Page, name: string) =>
+  page.getByTestId('issue-attachment').filter({ hasText: name });
+
+/** Attaches a text file from the issue page's header, as the picker gives it. */
+async function attach(page: Page, name: string, content: Buffer) {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByTestId('issue-page-header-attach').click();
+  await (
+    await chooser
+  ).setFiles({ name, mimeType: 'text/plain', buffer: content });
+}
+
+test('attach a file from the issue page, undo takes it off Jira, redo and remove', async ({
+  page,
+  jira,
+}) => {
+  const path = `${API}/issue/NW-118/attachments`;
+  const notes = Buffer.from('Declined-card copy, checked with design.\n');
+  await ready(page);
+  await openIssue(page, 'NW-118');
+
+  await attach(page, 'copy-notes.txt', notes);
+  await expect(fileTile(page, 'copy-notes.txt')).toBeVisible();
+  // One multipart part, the file as chosen, with the header Jira's XSRF
+  // check wants.
+  const sent = await jira.request({ method: 'POST', path });
+  expect(sent.status).toBe(200);
+  expect(sent.headers['x-atlassian-token']).toBe('no-check');
+  expect(sent.headers['content-type']).toMatch(/^multipart\/form-data;/);
+  await refreshAfter(jira, 'NW-118', sent);
+  await allSent(page);
+  const [file] = inJira(jira, 'NW-118').attachments;
+  expect(file).toMatchObject({
+    filename: 'copy-notes.txt',
+    mimeType: 'text/plain',
+    size: notes.length,
+  });
+  expect(file.content.equals(notes)).toBe(true);
+
+  await undo(page, 'Attach copy-notes.txt to NW-118');
+  const removed = await jira.request({
+    method: 'DELETE',
+    path: `${API}/attachment/${file.id}`,
+  });
+  await refreshAfter(jira, 'NW-118', removed);
+  await allSent(page);
+  await expect(fileTile(page, 'copy-notes.txt')).toHaveCount(0);
+  expect(inJira(jira, 'NW-118').attachments).toEqual([]);
+
+  await redo(page, 'Attach copy-notes.txt to NW-118');
+  const again = await jira.request({ method: 'POST', path }, 2);
+  await refreshAfter(jira, 'NW-118', again);
+  await allSent(page);
+  await expect(fileTile(page, 'copy-notes.txt')).toBeVisible();
+  const [back] = inJira(jira, 'NW-118').attachments;
+  expect(back.content.equals(notes)).toBe(true);
+
+  // Removed from its menu: Jira deletes it.
+  await fileTile(page, 'copy-notes.txt').click({ button: 'right' });
+  await pick(page, 'remove-file');
+  const deleted = await jira.request({
+    method: 'DELETE',
+    path: `${API}/attachment/${back.id}`,
+  });
+  await refreshAfter(jira, 'NW-118', deleted);
+  await allSent(page);
+  await expect(fileTile(page, 'copy-notes.txt')).toHaveCount(0);
+  expect(inJira(jira, 'NW-118').attachments).toEqual([]);
+});
+
+test('a file removed while offline and undone never leaves Jira', async ({
+  app,
+  page,
+  jira,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  await attach(page, 'checklist.txt', Buffer.from('Release checklist.\n'));
+  const sent = await jira.request({
+    method: 'POST',
+    path: `${API}/issue/NW-118/attachments`,
+  });
+  await refreshAfter(jira, 'NW-118', sent);
+  await allSent(page);
+
+  await goOffline(app);
+  await fileTile(page, 'checklist.txt').click({ button: 'right' });
+  await pick(page, 'remove-file');
+  await expect(fileTile(page, 'checklist.txt')).toHaveCount(0);
+  await expect(waiting(page)).toHaveText('1');
+
+  await undo(page, 'Remove checklist.txt from NW-118');
+  await expect(fileTile(page, 'checklist.txt')).toBeVisible();
+  await allSent(page);
+  await goOnline(app, page);
+  expect(jira.received({ method: 'DELETE', path: /\/attachment\// })).toEqual(
+    [],
+  );
+  expect(inJira(jira, 'NW-118').attachments).toHaveLength(1);
+});
+
+/** A row of Related, by the other issue's key. */
+const relatedRow = (page: Page, key: string) =>
+  page.locator(`[data-testid="related-row"][data-issue-key="${key}"]`);
+
+test('link a blocker, remove the link, undo: Jira has it the right way round', async ({
+  page,
+  jira,
+}) => {
+  const path = `${API}/issueLink`;
+  await ready(page);
+  await openIssue(page, 'NW-118');
+
+  await page.getByTestId('issue-related-link-to-issue').click();
+  await pick(page, 'blocked-by');
+  await page
+    .getByTestId('menu-item-issue')
+    .filter({ hasText: 'NW-121' })
+    .click();
+  await expect(relatedRow(page, 'NW-121')).toBeVisible();
+  await expect(
+    page.locator('[data-testid="related-group"][data-group="Blocked by"]'),
+  ).toBeVisible();
+
+  // NW-121 blocks NW-118: made once, the right way round, nothing undone.
+  const made = await jira.request({ method: 'POST', path });
+  expect(made.body).toEqual({
+    type: { name: 'Blocks' },
+    inwardIssue: { key: 'NW-121' },
+    outwardIssue: { key: 'NW-118' },
+  });
+  await allSent(page);
+  expect(jira.received({ method: 'POST', path })).toHaveLength(1);
+  expect(jira.received({ method: 'DELETE', path: /\/issueLink\// })).toEqual(
+    [],
+  );
+  const [link] = jira.state.links;
+  expect(link).toMatchObject({ inwardIssue: 'NW-121', outwardIssue: 'NW-118' });
+  await expect(
+    relatedRow(page, 'NW-121').getByTestId('related-row-sync'),
+  ).toHaveCount(0);
+
+  await relatedRow(page, 'NW-121').click({ button: 'right' });
+  await pick(page, 'remove-link');
+  const removed = await jira.request({
+    method: 'DELETE',
+    path: `${path}/${link.id}`,
+  });
+  expect(removed.body).toBeNull();
+  await refreshAfter(jira, 'NW-118', removed);
+  await allSent(page);
+  await expect(relatedRow(page, 'NW-121')).toHaveCount(0);
+  expect(jira.state.links).toEqual([]);
+
+  await undo(page, 'Remove link from NW-118');
+  const back = await jira.request({ method: 'POST', path }, 2);
+  expect(back.body).toEqual(made.body);
+  await allSent(page);
+  await expect(relatedRow(page, 'NW-121')).toBeVisible();
+  expect(jira.state.links).toEqual([
+    expect.objectContaining({ inwardIssue: 'NW-121', outwardIssue: 'NW-118' }),
+  ]);
+});
+
+/** The time a worklog write sends, as Jira takes it: `started` with its offset. */
+const worklogBody = (seconds: number) => ({
+  started: expect.stringMatching(
+    /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]\d{4}$/,
+  ),
+  timeSpentSeconds: seconds,
+});
+
+/** A week's worklogs as the app asks Jira for them. */
+const WEEK_SEARCH = {
+  method: 'GET',
+  path: `${API}/search/jql`,
+  where: (read: Received) => read.query.jql?.startsWith('worklogAuthor'),
+};
+
+/** Refresh Everything, from the palette, as a user asks for it. */
+async function refreshEverything(page: Page) {
+  await palette(page, 'Refresh everything');
+  await press(page, 'Enter');
+}
+
+test('edit and delete a worklog, each undone, read back through what changed since', async ({
+  page,
+  jira,
+}) => {
+  // Searches bring ten worklogs inline: NW-118, NW-204 and NW-215 have more,
+  // so a week holding them reads the rest another way.
+  jira.inlineWorklogs(10);
+  await ready(page);
+  await show(page, 'timesheet');
+  await page.getByTestId('week-header-previous').click();
+  const block = page
+    .locator('[data-testid="worklog-block"][data-issue-key="NW-220"]')
+    .first();
+  await expect(block).toBeVisible();
+  const before = await block.getByTestId('worklog-block-duration').innerText();
+
+  // The week's first read from Jira: each of those issues' worklogs.
+  await refreshEverything(page);
+  await jira.request(WEEK_SEARCH);
+  await jira.request({ method: 'GET', path: `${API}/issue/NW-204/worklog` });
+  expect(jira.received({ path: /^\/rest\/api\/3\/worklog\// })).toEqual([]);
+
+  await block.click({ button: 'right' });
+  await pick(page, 'edit-worklog');
+  await page.getByTestId('worklog-fields-duration').fill('3h 15m');
+  await page.getByTestId('log-time-submit').click();
+  const edited = await jira.request({
+    method: 'PUT',
+    path: /\/issue\/NW-220\/worklog\/\d+$/,
+  });
+  expect(edited.body).toEqual(worklogBody(11_700));
+  const id = edited.path.split('/').at(-1);
+  const worklog = () =>
+    inJira(jira, 'NW-220').worklogs.find((one) => one.id === id);
+  await allSent(page);
+  expect(worklog()?.timeSpentSeconds).toBe(11_700);
+  // Meanwhile someone makes NW-204's worklogs 7h each in Jira.
+  const theirs = inJira(jira, 'NW-204').worklogs;
+  for (const one of theirs) {
+    one.timeSpentSeconds = 7 * 3600;
+    one.updated = new Date().toISOString();
+  }
+
+  // Read again: only what changed since, site-wide, then those in full.
+  await refreshEverything(page);
+  await jira.request(WEEK_SEARCH, 2);
+  await jira.request({ method: 'GET', path: `${API}/worklog/updated` });
+  await jira.request({ method: 'GET', path: `${API}/worklog/deleted` });
+  const changed = await jira.request({
+    method: 'POST',
+    path: `${API}/worklog/list`,
+  });
+  expect((changed.body as { ids: number[] }).ids.sort()).toEqual(
+    [id, ...theirs.map((one) => one.id)].map(Number).sort(),
+  );
+  // Not each issue's worklogs again.
+  expect(
+    jira.received({ method: 'GET', path: `${API}/issue/NW-204/worklog` }),
+  ).toHaveLength(1);
+  await expect(block.getByTestId('worklog-block-duration')).toHaveText(
+    '3h 15m',
+  );
+  await expect(
+    page
+      .locator('[data-testid="worklog-block"][data-issue-key="NW-204"]')
+      .first()
+      .getByTestId('worklog-block-duration'),
+  ).toHaveText('7h');
+
+  await undo(page, /NW-220/);
+  const unedited = await jira.request({ method: 'PUT', path: edited.path }, 2);
+  const { started, timeSpentSeconds } = unedited.body as {
+    started: string;
+    timeSpentSeconds: number;
+  };
+  expect(unedited.body).toEqual(worklogBody(timeSpentSeconds));
+  expect(timeSpentSeconds).not.toBe(11_700);
+  await allSent(page);
+  expect(worklog()?.timeSpentSeconds).toBe(timeSpentSeconds);
+  await expect(block.getByTestId('worklog-block-duration')).toHaveText(before);
+
+  await block.click({ button: 'right' });
+  await pick(page, 'delete-worklog');
+  const deleted = await jira.request({ method: 'DELETE', path: edited.path });
+  expect(deleted.body).toBeNull();
+  await allSent(page);
+  expect(worklog()).toBeUndefined();
+
+  await undo(page, /NW-220/);
+  const restored = await jira.request({
+    method: 'POST',
+    path: `${API}/issue/NW-220/worklog`,
+  });
+  expect(restored.body).toEqual({ started, timeSpentSeconds });
+  await allSent(page);
+  expect(inJira(jira, 'NW-220').worklogs.at(-1)).toMatchObject({
+    started,
+    timeSpentSeconds,
+  });
+  await expect(block.getByTestId('worklog-block-duration')).toHaveText(before);
 });

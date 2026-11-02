@@ -6,9 +6,30 @@ import {
   findAttachment,
   isImage,
   isLocalAttachment,
+  viewerKind,
 } from '../../shared/attachments';
 import type { Attachment } from '../../shared/data/models';
 import type { RichNode } from '../../shared/rich-text';
+
+/**
+ * A file the text embeds by name, among the issue's attachments (`near`:
+ * when it was posted, when names repeat): the file, how a viewer shows it,
+ * and its thumbnail's address.
+ */
+export function embeddedFile(
+  attachments: Attachment[],
+  name: string,
+  near?: number,
+) {
+  const found = findAttachment(attachments, name, near);
+  return found
+    ? {
+        found,
+        kind: viewerKind(found),
+        thumb: attachmentUrl(found.id, 'thumb'),
+      }
+    : null;
+}
 
 /**
  * An ADF `mediaSingle` → its image's address, or null (not an image, or
@@ -23,7 +44,9 @@ export function richImageOf(attachments: Attachment[], near?: number) {
     const id = String(media?.attrs?.id ?? '');
     if (isLocalAttachment(id)) return attachmentUrl(id, 'thumb');
     const name = String(media?.attrs?.alt ?? '');
-    const found = name ? findAttachment(attachments, name, near) : null;
-    return found && isImage(found) ? attachmentUrl(found.id, 'thumb') : null;
+    const file = name ? embeddedFile(attachments, name, near) : null;
+    // Any image, however large, draws in the editor; reading
+    // (`attachmentRef`) shows one too large for the viewer as a file.
+    return file && isImage(file.found) ? file.thumb : null;
   };
 }

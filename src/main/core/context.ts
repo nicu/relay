@@ -1,5 +1,6 @@
 import type { Accounts } from '../accounts';
 import type { Database } from '../db/database';
+import type { Outbound } from '../outbound/outbound';
 import type { Settings } from '../db/settings';
 import type { Secrets } from '../secrets';
 import type { WindowManager } from '../windows/manager';
@@ -17,6 +18,11 @@ export interface AppContext {
   secrets: Secrets;
   /** Per-account storage: the open account's folder, switching accounts. */
   accounts: Accounts;
+  /**
+   * Everything handed to the system or another app (links, files, login
+   * item, shortcuts, notifications); recorded instead in demo mode.
+   */
+  outbound: Outbound;
   /** How an MCP client runs the stdio bridge: the app binary and its args. */
   mcpBridge(): {
     command: string;

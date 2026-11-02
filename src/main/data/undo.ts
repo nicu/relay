@@ -33,6 +33,12 @@ export interface UndoPlan {
   apply(): void;
   /** Run in the triggering window after an undo (the item came back: open it). */
   afterUndo?: CommandCall;
+  /**
+   * The step left the stack for good (fell off the bottom, its redo was
+   * cleared by a new step, or it never got on): free what it kept for a
+   * redo (an attachment's bytes on disk).
+   */
+  release?(): void;
 }
 
 /** What a Jira write needs for undo once the outbox exists (data-layer.md › Outbox). */
@@ -77,8 +83,8 @@ export class UndoStack {
   /** Records a step that has just been applied; clears the redo side. */
   push(plan: UndoPlan, topics: Topic[], revert: Revert, place?: string) {
     this.done.push({ plan, topics, revert, place });
-    if (this.done.length > this.depth) this.done.shift();
-    this.undone = [];
+    if (this.done.length > this.depth) release(this.done.shift());
+    this.undone.splice(0).forEach(release);
   }
 
   /** The step Undo would revert, taken off the stack. */
@@ -110,7 +116,15 @@ export class UndoStack {
   }
 
   clear() {
-    this.done = [];
-    this.undone = [];
+    [...this.done.splice(0), ...this.undone.splice(0)].forEach(release);
+  }
+}
+
+/** Frees what a step kept; a failure there never stops the stack. */
+function release(entry: UndoEntry | undefined) {
+  try {
+    entry?.plan.release?.();
+  } catch (error) {
+    console.warn('[undo] releasing a step failed', error);
   }
 }

@@ -118,6 +118,14 @@ export function epicSize(count: number, progress: EpicProgress | undefined) {
     .join(' · ');
 }
 
+/** Drafts apart from the rest, each in the order given. */
+export function splitDrafts<T extends { key: string }>(children: readonly T[]) {
+  return {
+    drafts: children.filter((child) => isDraftIssueKey(child.key)),
+    rest: children.filter((child) => !isDraftIssueKey(child.key)),
+  };
+}
+
 /**
  * Drafts apart (they lead, in their own group, as on My work); the rest
  * grouped as the view says, by status in workflow order: the epic's columns
@@ -128,12 +136,6 @@ export function epicIssueGroups<T extends Issue>(
   grouping: IssueGrouping,
   columns: readonly IssueColumn[] | undefined,
 ): { drafts: T[]; groups: IssueGroup<T>[] } {
-  return {
-    drafts: children.filter((child) => isDraftIssueKey(child.key)),
-    groups: groupIssues(
-      children.filter((child) => !isDraftIssueKey(child.key)),
-      grouping,
-      columns,
-    ),
-  };
+  const { drafts, rest } = splitDrafts(children);
+  return { drafts, groups: groupIssues(rest, grouping, columns) };
 }

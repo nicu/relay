@@ -18,7 +18,7 @@ import {
   type ProjectNavItem,
   type SidebarRow,
 } from '../presenters/SidebarRowPresenter';
-import { toSidebarIssue } from '../view-models/issueRow';
+import { issueRowBase } from '../view-models/issueRow';
 import {
   arrowsFold,
   isPageRow,
@@ -114,7 +114,7 @@ export function SidebarContainer({
           renderItem={(row, state) => {
             const issue =
               row.kind === 'issue' && view.issues[row.key]
-                ? toSidebarIssue(view.issues[row.key])
+                ? issueRowBase(view.issues[row.key])
                 : undefined;
             return (
               <SidebarRowPresenter

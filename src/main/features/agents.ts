@@ -1,4 +1,3 @@
-import { app, shell } from 'electron';
 import {
   AGENT_SCHEMES,
   AGENT_TARGETS,
@@ -13,6 +12,7 @@ import { gatherRuleContext } from '../assistant/context';
 import { scopeText } from '../assistant/prompts';
 import type { AppContext } from '../core/context';
 import type { Queries } from '../data/queries';
+import { checkLink } from '../outbound/links';
 
 /** A handoff's note quotes this much of what was asked. */
 const ASK_MAX = 80;
@@ -33,7 +33,7 @@ export function registerAgents(
   context: AppContext,
   { queries }: { queries: Queries },
 ) {
-  const { commands, stores } = context;
+  const { commands, stores, outbound } = context;
   const prefs = () => stores.get('app.preferences');
 
   commands.handle('agents.open', async (params) => {
@@ -114,20 +114,22 @@ export function registerAgents(
       folder: folder?.path,
       claudeCodeIn: settings.claudeCodeIn,
     });
-    const scheme = new URL(url).protocol;
-    if (!AGENT_SCHEMES.includes(scheme)) {
+    // The apps' own schemes open from here only; https (ChatGPT) goes
+    // through `app.openExternal` as every other link does.
+    const link = checkLink(url, { schemes: AGENT_SCHEMES });
+    if (!link || !AGENT_SCHEMES.includes(new URL(link.href).protocol)) {
       await commands.run('app.openExternal', { url });
       return handOff('opened');
     }
     // No app registered for the link: the prompt is still useful.
-    if (!app.getApplicationNameForProtocol(url)) {
+    if (!outbound.appFor(link)) {
       await commands.run('app.copyText', { text: prompt });
       await commands.run('app.toast', {
         message: `${agentLabel(target)} isn’t installed here — prompt copied.`,
       });
       return handOff('copied');
     }
-    await shell.openExternal(url);
+    await outbound.open(link);
     return handOff('opened');
   });
 

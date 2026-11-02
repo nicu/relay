@@ -111,6 +111,8 @@ export function feedStatusLine(feed: CalendarFeed, now: number) {
 /** The update's line: checking, up to date, what was found, how getting it goes. */
 export function updateStatusLine(update: UpdateStatus, now: number) {
   const latest = update.latest?.version;
+  // A build without a release key installs what GitHub serves unchecked.
+  const unsigned = update.unsigned ? ' · unsigned build' : '';
   switch (update.state) {
     case 'idle':
       return { tone: 'muted' as const, text: 'Not checked yet' };
@@ -124,7 +126,10 @@ export function updateStatusLine(update: UpdateStatus, now: number) {
           : 'Up to date',
       };
     case 'available':
-      return { tone: 'info' as const, text: `Relay ${latest} is available` };
+      return {
+        tone: 'info' as const,
+        text: `Relay ${latest} is available${unsigned}`,
+      };
     case 'downloading':
       return {
         tone: 'muted' as const,
@@ -138,8 +143,8 @@ export function updateStatusLine(update: UpdateStatus, now: number) {
         tone: 'ok' as const,
         text:
           update.method === 'install'
-            ? `Relay ${latest} is ready`
-            : `Relay ${latest} is in Downloads: quit Relay and replace it`,
+            ? `Relay ${latest} is ready${unsigned}`
+            : `Relay ${latest} is in Downloads: quit Relay and replace it${unsigned}`,
       };
     case 'error':
       return { tone: 'bad' as const, text: update.error ?? 'Update failed' };

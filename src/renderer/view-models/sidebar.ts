@@ -16,7 +16,7 @@ import type {
   SidebarRow,
   SidebarSection,
 } from '../presenters/SidebarRowPresenter';
-import type { SidebarIssueView } from './issueRow';
+import type { IssueRowBase } from './issueRow';
 
 const SECTIONS: SidebarSection[] = ['pinned', 'open', 'epics'];
 
@@ -248,7 +248,7 @@ export function sidebarRowView(
     expanded: boolean;
     showCounts: boolean;
     /** An issue row's stored issue (absent until synced). */
-    issue?: SidebarIssueView;
+    issue?: IssueRowBase;
     /** An issue row's × on hover. */
     closeLabel: string;
   },

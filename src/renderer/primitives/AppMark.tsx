@@ -7,8 +7,8 @@ interface AppMarkProps {
 
 /**
  * The app's mark (assets/icons/icon.svg) drawn inline, so its colours are
- * tokens (`--mark-*`) and follow the theme; features/app-icon.ts gives the
- * Dock and window icons the same colours while the app runs.
+ * tokens (`--mark-*`) and follow the theme. The Dock and window icons stay
+ * the packaged black and white ones.
  */
 export function AppMark({ size = 'sm' }: AppMarkProps) {
   return (

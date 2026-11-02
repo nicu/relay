@@ -19,6 +19,8 @@ export interface Received {
   query: Record<string, string>;
   /** The JSON body, or null. */
   body: unknown;
+  /** Its headers, by lower-case name. */
+  headers: Record<string, string>;
   /** What the fake answered (0 when it dropped the answer). */
   status: number;
 }
@@ -113,6 +115,14 @@ export class FakeJira {
     });
   }
 
+  /**
+   * A search brings at most this many of an issue's worklogs inline (Jira:
+   * 20), with their total: past it, the app reads the rest another way.
+   */
+  inlineWorklogs(limit: number) {
+    this.state.worklogsInline = limit;
+  }
+
   /** Moves into this status ask for these fields on their screen. */
   screen(statusId: string, fields: Record<string, ScreenField>) {
     this.state.screens.set(statusId, fields);
@@ -170,6 +180,12 @@ export class FakeJira {
       path: url.pathname,
       query,
       body,
+      headers: Object.fromEntries(
+        Object.entries(request.headers).map(([name, value]) => [
+          name,
+          String(value),
+        ]),
+      ),
       status: 0,
     };
     this.requests.push(received);
@@ -213,6 +229,7 @@ export class FakeJira {
         body,
         raw,
         contentType: type,
+        headers: received.headers,
       });
       if (fault?.kind === 'drop') {
         received.status = 0;

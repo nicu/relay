@@ -220,6 +220,8 @@ export function RichTextEditor({
   const listRef = useRef<MentionListState | null>(null);
   listRef.current = mentionList;
   const editor = useEditor({
+    // Its base rules are in our CSS: an injected <style> breaks the CSP.
+    injectCSS: false,
     editable: !disabled,
     autofocus: autoFocus ? 'end' : false,
     content: initial as JSONContent,

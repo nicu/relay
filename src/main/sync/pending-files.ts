@@ -4,9 +4,13 @@
 // held (`hold`): on disk and shown in the editor, but not attached until
 // the text is saved (`take`); held files are forgotten at quit, and the
 // next sweep removes them. Uploaded images move into the attachment cache
-// as `<jira id>-full`, so they're never downloaded back.
+// as `<jira id>-full`, so they're never downloaded back. A file an undo step
+// may attach again (redo) keeps its bytes in `attachments/undo/<uuid>` while
+// the step is on the undo stack, not in memory; the folder is emptied at
+// launch, since the stack doesn't outlive the app.
 
 import {
+  copyFileSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -41,10 +45,19 @@ export interface PendingFileStore extends PendingFiles {
   pathOf(localId: string): string | null;
   /** Removes the files no waiting op names (at launch). */
   sweep(keep: ReadonlySet<string>): void;
+  /** Keeps a copy of a file for its undo step's redo, on disk. */
+  keepForUndo(localId: string, bytes: Uint8Array): void;
+  /** The undo step's copy, back as the file to upload (redo). */
+  restoreFromUndo(localId: string): void;
+  /** Drops the undo step's copy: the step left the undo stack. */
+  forgetUndo(localId: string): void;
+  /** Removes every undo copy (at launch: no step outlives the app). */
+  sweepUndo(): void;
 }
 
 export function createPendingFiles(attachmentsDir: string): PendingFileStore {
   const dir = path.join(attachmentsDir, 'pending');
+  const undoDir = path.join(attachmentsDir, 'undo');
   // `local:<uuid>` → `<uuid>`: checked, so never a path.
   const pathOf = (localId: string) =>
     isLocalAttachment(localId)
@@ -55,6 +68,11 @@ export function createPendingFiles(attachmentsDir: string): PendingFileStore {
     if (!file) throw new Error('Not a local file id.');
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     writeFileSync(file, bytes, { mode: 0o600 });
+  };
+  /** The undo copy's path; checked like `pathOf`, so never a path given. */
+  const undoPathOf = (localId: string) => {
+    if (!isLocalAttachment(localId)) throw new Error('Not a local file id.');
+    return path.join(undoDir, localId.slice('local:'.length));
   };
   const held = new Map<string, HeldFile>();
   return {
@@ -91,6 +109,22 @@ export function createPendingFiles(attachmentsDir: string): PendingFileStore {
       } catch {
         // Gone already: nothing to keep.
       }
+    },
+    keepForUndo(localId, bytes) {
+      mkdirSync(undoDir, { recursive: true, mode: 0o700 });
+      writeFileSync(undoPathOf(localId), bytes, { mode: 0o600 });
+    },
+    restoreFromUndo(localId) {
+      const file = pathOf(localId);
+      if (!file) throw new Error('Not a local file id.');
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
+      copyFileSync(undoPathOf(localId), file);
+    },
+    forgetUndo(localId) {
+      rmSync(undoPathOf(localId), { force: true });
+    },
+    sweepUndo() {
+      rmSync(undoDir, { recursive: true, force: true });
     },
     sweep(keep) {
       let names: string[] = [];

@@ -1,4 +1,4 @@
-import { app, shell } from 'electron';
+import { app } from 'electron';
 import { topics, type Topic } from '../../shared/data/topics';
 import { COMMANDS } from '../../shared/commands';
 import {
@@ -65,7 +65,7 @@ export function registerSettings(
   context: AppContext,
   options: { dbFile: string },
 ): SettingsFeature {
-  const { commands, stores, settings } = context;
+  const { commands, stores, settings, outbound } = context;
 
   const loaded = normalize(settings.get('app.preferences'));
   // "Where you left off" became the default after Inbox was: installs
@@ -85,13 +85,10 @@ export function registerSettings(
 
   const applyLoginItem = (openAtLogin: boolean) => {
     if (process.platform === 'linux') return;
-    app.setLoginItemSettings({ openAtLogin });
+    outbound.setOpenAtLogin(openAtLogin);
   };
   let openAtLogin = stores.get('app.preferences').openAtLogin;
-  if (
-    app.isPackaged &&
-    app.getLoginItemSettings().openAtLogin !== openAtLogin
-  ) {
+  if (app.isPackaged && outbound.openAtLogin() !== openAtLogin) {
     applyLoginItem(openAtLogin);
   }
   stores.subscribe((id) => {
@@ -140,11 +137,11 @@ export function registerSettings(
   });
 
   commands.handle('settings.showDatabase', () => {
-    shell.showItemInFolder(options.dbFile);
+    outbound.showItemInFolder(options.dbFile);
   });
 
   commands.handle('settings.showLogs', async () => {
-    const error = await shell.openPath(app.getPath('logs'));
+    const error = await outbound.openPath(app.getPath('logs'));
     if (error) throw new Error(error);
   });
 
@@ -261,7 +258,7 @@ export function registerSettings(
         mcp.removeAllClients();
         context.db.close();
         context.accounts.removeCurrent();
-        app.relaunch();
+        context.outbound.relaunch();
         app.exit(0);
       });
     },

@@ -12,6 +12,7 @@ import {
   shownThreadTab,
   viewable,
 } from '../issuePanel';
+import { richImageOf } from '../richImages';
 
 const image = MockAttachment({
   id: 'img',
@@ -118,6 +119,20 @@ describe('attachments', () => {
     });
     expect(attachmentRef(files, 'demo.mp4', false).view.kind).toBe('video');
     expect(attachmentRef(files, 'spec.pdf', false).view.kind).toBe('file');
+  });
+
+  it('draws an image too large for the viewer in the editor, as a file in reading', () => {
+    const big = MockAttachment({
+      filename: 'big.png',
+      mimeType: 'image/png',
+      size: 26 * 1024 * 1024,
+    });
+    const media = {
+      type: 'mediaSingle',
+      content: [{ type: 'media', attrs: { id: '10001', alt: 'big.png' } }],
+    };
+    expect(richImageOf([big])(media)).toBeTruthy();
+    expect(attachmentRef([big], 'big.png', true).view.kind).toBe('file');
   });
 
   it('names a file it no longer has', () => {

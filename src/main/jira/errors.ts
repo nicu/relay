@@ -13,8 +13,6 @@ export type JiraAuthErrorCode =
   | 'invalid-client'
   /** The refresh token is expired or revoked: sign in again. */
   | 'reauthorize'
-  /** The callback did not carry the state we sent. */
-  | 'state-mismatch'
   /** The account can reach no Jira site. */
   | 'no-site'
   | 'cancelled'

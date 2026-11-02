@@ -18,7 +18,7 @@ import type {
   ContextScopeView,
 } from '../presenters/AssistantContextPresenter';
 import type { RelatedView } from '../presenters/IssueRailPresenter';
-import { issueTypeView } from './issueRow';
+import { relatedView } from './issueRow';
 
 /** Recently open issues the new chat's context lists. */
 export const RECENT_MAX = 5;
@@ -27,10 +27,7 @@ export const MENTIONED_MAX = 50;
 
 /** An issue as a context row draws it (Mentioned, Recently open). */
 export const relatedOf = (issue: Issue): RelatedView => ({
-  key: issue.key,
-  summary: issue.summary,
-  status: statusKind(issue.status),
-  type: issueTypeView(issue.type),
+  ...relatedView(issue),
   relation: '',
 });
 

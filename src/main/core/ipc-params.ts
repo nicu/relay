@@ -1,5 +1,9 @@
 import type { CommandId } from '../../shared/commands';
-import { DEFAULT_PREFERENCES } from '../../shared/settings';
+import {
+  DEFAULT_PREFERENCES,
+  normalizePreferences,
+  type Preferences,
+} from '../../shared/settings';
 
 /**
  * Checks on what a renderer sends over IPC, before a command, query or
@@ -45,4 +49,132 @@ export function refusedFromWindow(
     }
   }
   return null;
+}
+
+/** A question main asks in a dialog of its own before a window's change runs. */
+export interface WindowAsk {
+  message: string;
+  detail: string;
+  /** The button that goes ahead (Cancel is the default). */
+  confirm: string;
+}
+
+const MCP_MODES: Preferences['mcpMode'][] = ['off', 'read', 'read-write'];
+
+/** What each preference that widens access asks, given its value before and after. */
+const WIDENING: {
+  [Key in keyof Preferences]?: (
+    before: Preferences[Key],
+    after: Preferences[Key],
+  ) => WindowAsk | null;
+} = {
+  mcpMode: (before, after) =>
+    MCP_MODES.indexOf(after) > MCP_MODES.indexOf(before)
+      ? {
+          message:
+            after === 'read-write'
+              ? 'Let MCP clients read and change your Jira data?'
+              : 'Let MCP clients read your Jira data?',
+          detail:
+            'Apps on this computer holding a client token will reach your issues through Relay’s MCP server.',
+          confirm: 'Turn On',
+        }
+      : null,
+  mcpAskBeforeWrite: (before, after) =>
+    before && !after
+      ? {
+          message: 'Let MCP clients change Jira without asking?',
+          detail:
+            'Their changes will go to Jira without waiting in Inbox for your OK.',
+          confirm: 'Don’t Ask',
+        }
+      : null,
+  mcpAllowJql: (before, after) =>
+    !before && after
+      ? {
+          message: 'Let MCP clients search Jira itself?',
+          detail:
+            'They will reach any issue your account can see, not only what Relay has stored.',
+          confirm: 'Allow',
+        }
+      : null,
+  mcpDisabledTools: (before, after) =>
+    before.some((tool) => !after.includes(tool))
+      ? {
+          message: 'Give MCP clients more tools?',
+          detail: `Turns on ${before.filter((tool) => !after.includes(tool)).join(', ')}.`,
+          confirm: 'Turn On',
+        }
+      : null,
+  assistantAccess: (before, after) =>
+    before === 'read' && after === 'read-write'
+      ? {
+          message: 'Let the Assistant change your Jira data?',
+          detail:
+            'It gets the MCP server’s write tools: timesheet drafts, Jira changes and Inbox triage.',
+          confirm: 'Allow Changes',
+        }
+      : null,
+  assistantAskBeforeWrite: (before, after) =>
+    before && !after
+      ? {
+          message: 'Let the Assistant change Jira without asking?',
+          detail:
+            'Its changes will go to Jira without waiting in Inbox for your OK.',
+          confirm: 'Don’t Ask',
+        }
+      : null,
+  useCode: (before, after) =>
+    !before && after
+      ? {
+          message: 'Let the Assistant read your linked repositories?',
+          detail:
+            'Answers and drafts will include code from them, sent to the model.',
+          confirm: 'Allow',
+        }
+      : null,
+  // The compatible endpoint's API key goes to this address.
+  assistant: (before, after) =>
+    after.baseUrl && after.baseUrl !== before.baseUrl
+      ? {
+          message: 'Send the Assistant’s requests and API key to this address?',
+          detail: after.baseUrl,
+          confirm: 'Use It',
+        }
+      : null,
+};
+
+function widened<Key extends keyof Preferences>(
+  key: Key,
+  before: Preferences,
+  after: Preferences,
+) {
+  return WIDENING[key]?.(before[key], after[key]) ?? null;
+}
+
+/**
+ * What to ask before a window's command runs, or null to run it as is:
+ * a change that widens what other apps or the model may reach, or points a
+ * credential somewhere else. Narrowing (turning things off) asks nothing.
+ * Only a window's requests pass through here: main's own callers (menus,
+ * other commands, MCP with its own gating) run unasked.
+ */
+export function askFromWindow(
+  id: CommandId,
+  params: unknown,
+  prefs: Preferences,
+): WindowAsk | null {
+  const given = (params ?? {}) as Record<string, unknown>;
+  if (id === 'mcp.setClientAccess' && given.access === 'read-write') {
+    return {
+      message: 'Let this MCP client change your Jira data?',
+      detail: 'Its writes still need the MCP server in read-write mode.',
+      confirm: 'Allow Changes',
+    };
+  }
+  if (id !== 'settings.set' || typeof given.key !== 'string') return null;
+  if (!Object.hasOwn(DEFAULT_PREFERENCES, given.key)) return null;
+  const key = given.key as keyof Preferences;
+  const after = normalizePreferences({ ...prefs, [key]: given.value });
+  return widened(key, prefs, after);
 }

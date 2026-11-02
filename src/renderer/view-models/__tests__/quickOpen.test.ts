@@ -59,7 +59,10 @@ const section = (sections: { id: string; rows: unknown[] }[], id: string) =>
 describe('browseSections', () => {
   it('lists recent issues first, then My work without them', () => {
     const recent = MockIssue({ key: 'APP-1' });
-    const assigned = MockIssue({ key: 'APP-2' });
+    const assigned = MockIssue({
+      key: 'APP-2',
+      status: MockIssueStatus({ category: 'indeterminate' }),
+    });
     const sections = browseSections(
       view({
         recent: [{ key: 'APP-1', at: 1 }],

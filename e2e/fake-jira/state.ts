@@ -46,6 +46,13 @@ export interface History {
   items: HistoryItem[];
 }
 
+/**
+ * A link as `POST /issueLink` named its sides: `inwardIssue` is the issue its
+ * outward words read from (Blocks: `inwardIssue` blocks `outwardIssue`), so
+ * its own `issuelinks` lists the other as `outwardIssue`. Jira's docs call
+ * the create's outward issue "from"; sites are reported to do it this way,
+ * and the app reads back which way a link landed (jira/issue-links.ts).
+ */
 export interface Link {
   id: string;
   type: { name: string; inward: string; outward: string };
@@ -111,6 +118,10 @@ export interface State {
   versions: Map<string, Version[]>;
   linkTypes: Link['type'][];
   links: Link[];
+  /** Worklogs deleted, and when: `GET /worklog/deleted`. */
+  deletedWorklogs: { id: string; at: number }[];
+  /** How many of an issue's worklogs a search brings inline. */
+  worklogsInline: number;
   /** Screens of the moves into a status, by status id. */
   screens: Map<string, Record<string, ScreenField>>;
   next: { id: number };
@@ -297,6 +308,8 @@ export function loadState(folder: string): State {
         { name: 'Relates', inward: 'relates to', outward: 'relates to' },
       ],
       links: [],
+      deletedWorklogs: [],
+      worklogsInline: 20,
       screens: new Map(),
       next: { id: 30000 },
     };

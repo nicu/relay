@@ -3,7 +3,6 @@
 
 import {
   attachmentUrl,
-  findAttachment,
   isLocalAttachment,
   viewerKind,
 } from '../../shared/attachments';
@@ -14,6 +13,7 @@ import type { EpicTone, StatusKind } from '../../shared/workflow';
 import type { AttachmentRefView } from '../presenters/AttachmentRefPresenter';
 import type { AttachmentTileView } from '../presenters/IssueAttachmentsPresenter';
 import type { PanelTab, PriorityLevel, SyncMarkView } from '../primitives';
+import { embeddedFile } from './richImages';
 
 /** The tabs of an issue with details; none without. */
 export function issueThreadTabs({
@@ -97,10 +97,9 @@ export function attachmentRef(
   block: boolean,
   near?: number,
 ): { found?: Attachment; view: AttachmentRefView } {
-  const found = findAttachment(attachments, name, near);
-  if (!found) return { view: { kind: 'missing', name } };
-  const kind = viewerKind(found);
-  const thumb = attachmentUrl(found.id, 'thumb');
+  const file = embeddedFile(attachments, name, near);
+  if (!file) return { view: { kind: 'missing', name } };
+  const { found, kind, thumb } = file;
   if (kind === 'image') {
     return {
       found,

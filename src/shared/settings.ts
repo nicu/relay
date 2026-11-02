@@ -103,8 +103,6 @@ export interface Preferences {
   surfaces: 'neutral' | 'warm' | 'tinted';
   /** Clay's shape: soft raised surfaces, sunken fields, rounder corners. */
   clay: boolean;
-  /** The Dock and window icons in the theme's colour while Relay runs. */
-  tintAppIcon: boolean;
   density: 'compact' | 'comfortable';
   fontSize: 12 | 13 | 14;
   sidebarEpics: boolean;
@@ -248,7 +246,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   seed: '#5e6ad2',
   surfaces: 'neutral',
   clay: false,
-  tintAppIcon: true,
   density: 'compact',
   fontSize: 13,
   sidebarEpics: true,
@@ -503,7 +500,6 @@ export function normalizePreferences(value: unknown): Preferences {
         : d.seed,
     surfaces: oneOf(v.surfaces, ['neutral', 'warm', 'tinted'], d.surfaces),
     clay: bool(v.clay, d.clay),
-    tintAppIcon: bool(v.tintAppIcon, d.tintAppIcon),
     density: oneOf(v.density, ['compact', 'comfortable'], d.density),
     fontSize: oneOf(v.fontSize, [12, 13, 14] as const, d.fontSize),
     sidebarEpics: bool(v.sidebarEpics, d.sidebarEpics),
@@ -1000,13 +996,6 @@ export const SETTINGS: SettingsSection[] = [
             description:
               'Soft raised surfaces and sunken fields instead of lines, rounder corners and pills.',
             control: { type: 'toggle', pref: 'clay' },
-          },
-          {
-            id: 'appearance.tintAppIcon',
-            label: 'Colour the app icon',
-            description:
-              'The Dock and window icons take the colour while Relay runs. While it’s closed the icon is black and white.',
-            control: { type: 'toggle', pref: 'tintAppIcon' },
           },
         ],
       },

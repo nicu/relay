@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import type { EpicChild } from '../../shared/data/queries';
-import { shownEpicIssues } from '../../shared/epic-page';
+import { shownEpicIssues, splitDrafts } from '../../shared/epic-page';
 import { epicPeople } from '../../shared/epic-people';
-import { isDraftIssueKey } from '../../shared/new-issue';
 import { statusColumns } from '../../shared/workflow';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { epicGroups } from '../view-models/epicPage';
@@ -48,10 +47,7 @@ export function useEpicIssues({
     [all, filters.filters, now],
   );
   const children = useMemo(() => sort(theirs), [theirs, sort]);
-  const rest = useMemo(
-    () => children.filter((child) => !isDraftIssueKey(child.key)),
-    [children],
-  );
+  const { rest } = useMemo(() => splitDrafts(children), [children]);
   // On the board, every status of the epic's projects (Empty Status
   // Columns, those checked), so a card can be dragged to any of them.
   const columns = useMemo(

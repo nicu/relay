@@ -3,17 +3,17 @@
 
 import type { Issue, IssueSearchResult } from '../../shared/data/models';
 import { searchSuggestions } from '../../shared/issue-search';
-import { statusKind } from '../../shared/workflow';
 import { matchExcerpt } from './issueSearchMatch';
-import { issueTypeView } from './issueRow';
+import { issueRowBase } from './issueRow';
 
 /** An issue's row, as either palette draws it. */
 export function issueRowFields(issue: Issue | IssueSearchResult) {
+  const { key, type, status, summary } = issueRowBase(issue);
   return {
-    issueKey: issue.key,
-    type: issueTypeView(issue.type),
-    status: statusKind(issue.status),
-    label: issue.summary,
+    issueKey: key,
+    type,
+    status,
+    label: summary,
     excerpt: 'match' in issue ? matchExcerpt(issue) : undefined,
   };
 }

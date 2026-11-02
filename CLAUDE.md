@@ -87,6 +87,12 @@ Read [docs/mcp-server.md](docs/mcp-server.md) before touching MCP tools, its tra
 
 Read [docs/assistant.md](docs/assistant.md) before touching the Assistant, its worker or code tools, the Model settings, linked repositories, or the suggestion card, and [docs/open-in-apps.md](docs/open-in-apps.md) before touching Open in…, its links or the composer's Send menu.
 
+## Security: nothing leaves unchecked
+
+- Everything main hands the system or another app (links, AI apps, files shown, login item, global shortcut, notifications, relaunch) goes through `context.outbound` (`src/main/outbound/`); links only through `checkLink`'s allow-list. Demo mode records them instead.
+
+Read [docs/security.md](docs/security.md) before touching opening links, windows' webPreferences or navigation, the app's schemes, or anything that launches another app.
+
 ## Updates: a public releases repository
 
 - Builds publish to `nicu/relay-releases` (releases and issues, no source); the app checks its latest release. macOS downloads the zip (no Developer ID yet), Windows installs with Squirrel, Linux opens the release page.

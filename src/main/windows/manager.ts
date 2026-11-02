@@ -2,7 +2,6 @@ import {
   app,
   BrowserWindow,
   type BrowserWindowConstructorOptions,
-  type NativeImage,
   type WebContents,
 } from 'electron';
 import type { WindowFrameInfo, WindowKind } from '../../shared/window-frame';
@@ -12,7 +11,7 @@ import {
   type FramePreview,
   type FrameStyle,
 } from './frame';
-import { appEntryUrl, hardenContents } from './app-url';
+import { appEntryUrl } from './app-url';
 import { forwardWindowState } from './ipc';
 
 const KIND_OPTIONS: Record<WindowKind, BrowserWindowConstructorOptions> = {
@@ -50,25 +49,15 @@ export class WindowManager {
   private windows = new Map<WindowKind, BrowserWindow>();
   private kinds = new WeakMap<WebContents, WindowKind>();
   private frame: FrameStyle = resolveWindowFrame();
-  private icon: string | NativeImage | undefined;
+  private icon: string | undefined;
 
   constructor(
     private readonly options: {
       preloadPath: string;
       icon?: string;
-      /** Where links leaving a window go (`app.openExternal`). */
-      openLink: (url: string, from: BrowserWindow) => void;
     },
   ) {
     this.icon = options.icon;
-  }
-
-  /** Windows and Linux: every window's icon, open ones and those to come. */
-  setIcon(icon: NativeImage) {
-    this.icon = icon;
-    for (const win of this.windows.values()) {
-      if (!win.isDestroyed()) win.setIcon(icon);
-    }
   }
 
   frameInfo(contents: WebContents): WindowFrameInfo {
@@ -127,11 +116,18 @@ export class WindowManager {
       ...windowFrameOptions(this.frame, kind),
       webPreferences: {
         preload: this.options.preloadPath,
+        // Electron's defaults, said so a change of them never loosens a
+        // window (docs/security.md): the page reaches main only through
+        // the preload bridge.
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+        webviewTag: false,
         // Packaged builds have no devtools.
         devTools: !app.isPackaged,
       },
     });
-    hardenContents(win.webContents, (url) => this.options.openLink(url, win));
     if (app.isPackaged) {
       win.webContents.on('devtools-opened', () =>
         win.webContents.closeDevTools(),

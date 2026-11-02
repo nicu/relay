@@ -6,6 +6,17 @@ The token broker is a Cloudflare Worker in `server/auth-broker/`. It holds the O
 - **The code in the browser**: the loopback server (`src/main/jira/callback-server.ts`) answers the callback carrying `code` and `state` with a `303` to `/done`, a page without them, so the tab's history keeps no code. It checks `state` first and stays up until `/done` is loaded (at most 5 s after the code arrives).
 - **No PKCE**: Atlassian's OAuth 2.0 (3LO) has no PKCE, so nothing binds a code to the app that started the sign-in. Whoever reads a code before it is used (another local process on the callback port, a browser extension, a copied URL) can redeem it through the broker within the code's short lifetime, since the broker can't tell them apart from the app. The fixed loopback `redirect_uri`, the `state` check and the redirect to `/done` keep that window small.
 
+## Trade-off
+
+The broker holds the `client_secret` so the app doesn't, but it exchanges and refreshes for anyone who calls it: the OAuth client is effectively public. With no PKCE on Atlassian's side, a stolen authorization code (while it lives, minutes) or a stolen refresh token (until it's rotated or revoked) can be redeemed through the broker as easily as by the app. What limits it:
+
+- **Pinned redirect**: `/exchange` accepts only `JIRA_CALLBACK_URL`, and Atlassian issues codes only to the callback URL registered for the app, so codes are only ever sent to `127.0.0.1` on this machine.
+- **Loopback callback with `state`**: the callback server runs only while a sign-in waits, takes a code only with the `state` it sent (a wrong one gets 400 and can't end the sign-in), refuses other `Host`s (DNS rebinding) and redirects the browser to a code-free page.
+- **Rate limit and size limits**: 30 requests a minute per IP, small bodies, short fields, so the broker can't be used to grind through codes or tokens.
+- **Refresh tokens stay in the OS credential store** in main, never in SQLite or a window; Atlassian rotates them on each refresh, so a copied one stops working once the app refreshes.
+
+What would close it: PKCE (if Atlassian adds it), or the broker binding a code to a per-install secret, which a stolen code alone wouldn't have.
+
 ## 1. Atlassian OAuth app
 
 At developer.atlassian.com/console/myapps:

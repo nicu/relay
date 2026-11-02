@@ -155,6 +155,7 @@ export function createMcpMutations(
         });
       },
       afterUndo: { id: 'inbox.reveal', params: { ids: [`request:${id}`] } },
+      release: () => inner.release?.(),
     };
   };
 

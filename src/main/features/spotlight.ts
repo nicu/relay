@@ -1,4 +1,4 @@
-import { app, globalShortcut, screen, type BrowserWindow } from 'electron';
+import { app, screen, type BrowserWindow } from 'electron';
 import type { AppContext } from '../core/context';
 
 /** How far down the screen the spotlight sits, as Spotlight and Raycast do. */
@@ -26,7 +26,7 @@ const ready = (win: BrowserWindow) =>
  * so it appears at once.
  */
 export function registerSpotlight(context: AppContext) {
-  const { commands, stores, windows } = context;
+  const { commands, stores, windows, outbound } = context;
 
   let made: BrowserWindow | null = null;
   const spotlight = () => {
@@ -94,11 +94,11 @@ export function registerSpotlight(context: AppContext) {
     const wanted = stores.get('app.preferences').spotlightShortcut;
     const next = wanted === 'off' ? null : wanted;
     if (next === held) return;
-    if (held) globalShortcut.unregister(held);
+    if (held) outbound.unregisterShortcut(held);
     held = null;
     if (!next) return;
     if (
-      globalShortcut.register(
+      outbound.registerShortcut(
         next,
         () => void commands.run('spotlight.toggle', undefined),
       )
@@ -116,7 +116,7 @@ export function registerSpotlight(context: AppContext) {
   stores.subscribe((id) => {
     if (id === 'app.preferences') apply();
   });
-  app.on('will-quit', () => globalShortcut.unregisterAll());
+  app.on('will-quit', () => outbound.unregisterShortcuts());
   // Where closing the last window quits (not macOS), the hidden spotlight
   // mustn't keep the app running: it goes with the last real window.
   app.on('browser-window-created', (_event, win) => {

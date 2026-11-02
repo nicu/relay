@@ -28,9 +28,9 @@ The app exposes its data and actions to LLM apps (Claude Code, Claude Desktop, C
 
 - **One token per client.** Settings › MCP & integrations › **Add client** picks Claude Code, Claude Desktop, Codex / ChatGPT, Cursor or Other. The pick decides the config snippet and is the client's label, which can be renamed.
   - Main generates 32 random bytes per client and keeps them in the OS credential store; SQLite holds only the client row (id, kind, label, created, last used, and the `clientInfo` name and version it reported).
-  - A token leaves main only as the result of an explicit user action (`mcp.copyConfig`, `mcp.revealToken`).
+  - A token leaves main only as the result of an explicit user action, and only to the clipboard, never to a window: `mcp.copyConfig` (the config snippet) and `mcp.revealToken` (the token alone). Either is cleared from the clipboard after a minute if it's still there.
   - Each client can be revoked or have its token regenerated on its own.
-  - **Each client has its own access**, `read` (the default, also for clients added before it existed) or `read-write`, set in its row (`mcp.setClientAccess`). A client may write only when the server and the client are both read-write. Access is read on every request, so narrowing a client takes effect at once.
+  - **Each client has its own access**, `read` (the default, also for clients added before it existed) or `read-write`, set in its row (`mcp.setClientAccess`; read-write from a window asks first in a dialog main draws, [security.md](security.md) › Settings that widen access). A client may write only when the server and the client are both read-write. Access is read on every request, so narrowing a client takes effect at once.
 - Every request passes all of these before it reaches the SDK:
   - `Authorization: Bearer <token>` matching a client;
   - `Host` must be `127.0.0.1:<port>` or `localhost:<port>`;

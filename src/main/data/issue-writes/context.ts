@@ -56,7 +56,16 @@ export interface IssueMutationDeps {
     'details' | 'commentRow' | 'richFields' | 'attachmentRow'
   >;
   /** Files added in the app, kept on disk until uploaded. */
-  files: Pick<PendingFileStore, 'save' | 'hold' | 'take' | 'release'>;
+  files: Pick<
+    PendingFileStore,
+    | 'save'
+    | 'hold'
+    | 'take'
+    | 'release'
+    | 'keepForUndo'
+    | 'restoreFromUndo'
+    | 'forgetUndo'
+  >;
   now?: () => number;
   newId?: () => string;
 }

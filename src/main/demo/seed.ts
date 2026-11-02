@@ -512,7 +512,8 @@ export function seedDemo(
     for (const [key, from, hours] of plan) {
       const issue = issueOf.get(key);
       if (!issue) continue;
-      const worklogId = `demo-${id++}`;
+      // Numeric, as Jira's are (its worklog/updated and /list take numbers).
+      const worklogId = String(20_000 + id++);
       const started = at(day, from);
       const epic = issue.epic ? EPICS[issue.epic] : null;
       byWeek.get(week)?.push({

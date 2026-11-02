@@ -12,7 +12,7 @@ import {
   rowsBetween,
   scrollTopToReveal,
   type VirtualItem,
-} from '../view-models/virtualList';
+} from '../lib/virtualList';
 
 export type { VirtualItem };
 

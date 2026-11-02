@@ -35,6 +35,8 @@ export interface McpFeature {
 }
 
 const LABEL_MAX = 60;
+/** A copied token leaves the clipboard after this long. */
+const CLIPBOARD_CLEAR_MS = 60_000;
 /** A failed listen is retried after this long, doubling up to the max. */
 const RETRY_FIRST = 30_000;
 const RETRY_MAX = 5 * 60_000;
@@ -233,12 +235,24 @@ export function registerMcp(
     }, TOAST_MS);
   };
 
+  /**
+   * Text holding a token, to the clipboard on the user's click: never to a
+   * window. Cleared after a minute if it's still what the clipboard holds.
+   */
+  const copySecret = async (text: string, message: string) => {
+    await clipboard.writeText(text);
+    toast(`${message} · clears in a minute`);
+    setTimeout(async () => {
+      if ((await clipboard.readText()) === text) clipboard.clear();
+    }, CLIPBOARD_CLEAR_MS).unref();
+  };
+
   const copyConfig = (
     client: McpClient,
     token: string,
     message = 'Config copied',
-  ) => {
-    clipboard.writeText(
+  ) =>
+    copySecret(
       mcpConfigSnippet({
         kind: client.kind,
         port: prefs().mcpPort,
@@ -246,9 +260,8 @@ export function registerMcp(
         bridge:
           client.kind === 'claude-desktop' ? context.mcpBridge() : undefined,
       }),
+      message,
     );
-    toast(message);
-  };
 
   const tokenOf = (id: string) => {
     const token = clients.token(id);
@@ -265,7 +278,7 @@ export function registerMcp(
       MCP_CLIENT_KINDS.find((entry) => entry.kind === kind)?.label ?? 'Other';
     const { client, token } = clients.add(kind, label);
     publish();
-    copyConfig(client, token);
+    void copyConfig(client, token);
     return client.id;
   });
 
@@ -285,16 +298,19 @@ export function registerMcp(
   commands.handle('mcp.copyConfig', ({ id }) => {
     const client = clients.get(id);
     if (!client) throw new Error('That MCP client no longer exists.');
-    copyConfig(client, tokenOf(id));
+    return copyConfig(client, tokenOf(id));
   });
 
-  commands.handle('mcp.revealToken', ({ id }) => tokenOf(id));
+  // The token itself, copied: the window that asked never sees it.
+  commands.handle('mcp.revealToken', ({ id }) =>
+    copySecret(tokenOf(id), 'Token copied'),
+  );
 
   // The client needs the new token at once, so its config is copied too.
   commands.handle('mcp.regenerateToken', ({ id }) => {
     const client = clients.get(id);
     if (!client) throw new Error('That MCP client no longer exists.');
-    copyConfig(client, clients.regenerate(id), 'New token copied');
+    void copyConfig(client, clients.regenerate(id), 'New token copied');
     publish();
   });
 

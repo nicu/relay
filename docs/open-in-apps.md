@@ -26,7 +26,7 @@ The terminal link works once Claude Code has run interactively on that computer 
 - **The last line** tells the app to use Relay's MCP tools, by name (`USE_TOOLS`): `get_issue`, `get_comments` for an ask about the latest comments, the searches.
 - **The cap.** Each target's limit is a hard cap, for a long ask or recipe: anything over is cut.
 - **The folder**, for targets that open one: the `repoId` given, else the project's last pick (`projectRepos`, `*` for a scope without one project), else the only linked repository. With several and no pick the command answers `needsRepo` with them; the window asks (`useOpenInAgent`) and runs it again, and the pick becomes the project's.
-- **Opening.** `claude:`, `claude-cli:` and `codex:` links go to `shell.openExternal` only from here (`AGENT_SCHEMES`); `app.openExternal`'s own check stays https, http and mailto. https links (ChatGPT) go through `app.openExternal`. When the system has no app for the link (`app.getApplicationNameForProtocol`), the prompt is copied and a toast says the app isn't installed.
+- **Opening.** `claude:`, `claude-cli:` and `codex:` links open only from here: `checkLink(url, { schemes: AGENT_SCHEMES })`, then `context.outbound.open` ([security.md](security.md)); `app.openExternal`'s own check stays https, http and mailto. https links (ChatGPT) go through `app.openExternal`. Nothing is spawned: the prompt and folder are percent-encoded into the link, so no text reaches a command line. When the system has no app for the link (`outbound.appFor`), the prompt is copied and a toast says the app isn't installed. In demo mode every app is there, and the link is recorded instead of opened.
 
 ## The external turn in the chat
 

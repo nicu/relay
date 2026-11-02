@@ -1,7 +1,6 @@
 import type { RelatedIssue } from '../../shared/data/models';
 import { relatedGroups } from '../../shared/issue-relations';
 import { groupKey } from '../../shared/tree';
-import { statusKind } from '../../shared/workflow';
 import { runCommand } from '../hooks/useCommands';
 import { useContextMenu } from '../hooks/useContextMenu';
 import { useIssueFieldMenus } from '../hooks/useIssueFieldMenus';
@@ -12,7 +11,7 @@ import {
   RelatedRowPresenter,
   type RelatedView,
 } from '../presenters/IssueRailPresenter';
-import { issueTypeView } from '../view-models/issueRow';
+import { relatedView } from '../view-models/issueRow';
 import { syncMarkView } from '../view-models/syncStatus';
 import { RailListContainer } from './RailListContainer';
 
@@ -47,13 +46,7 @@ export function IssueRelatedContainer({
       kind: 'issue' as const,
       group: group.title,
       item,
-      view: {
-        key: item.key,
-        summary: item.summary,
-        status: statusKind(item.status),
-        type: issueTypeView(item.type),
-        sync: syncMarkView('link', item),
-      },
+      view: { ...relatedView(item), sync: syncMarkView('link', item) },
     })),
   ]);
 

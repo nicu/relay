@@ -23,6 +23,8 @@ export interface Context {
   body: unknown;
   raw: Buffer;
   contentType: string;
+  /** The request's headers, by lower-case name. */
+  headers: Record<string, string>;
 }
 
 export interface Answer {
@@ -122,6 +124,14 @@ function linksOf(state: State, issue: Issue) {
   );
 }
 
+const worklogJson = (worklog: Issue['worklogs'][number]) => ({
+  ...worklog,
+  author: userJson(worklog.author),
+  updateAuthor: userJson(worklog.author),
+  created: worklog.updated,
+  timeSpent: `${Math.round(worklog.timeSpentSeconds / 60)}m`,
+});
+
 /** Every field the issue has, its parts kept apart put back in. */
 function allFields(state: State, origin: string, issue: Issue): Fields {
   return {
@@ -129,16 +139,13 @@ function allFields(state: State, origin: string, issue: Issue): Fields {
     issuelinks: linksOf(state, issue),
     watches: { isWatching: issue.watching, watchCount: issue.watching ? 1 : 0 },
     comment: page(issue.comments.map(commentJson), 'comments'),
-    worklog: page(
-      issue.worklogs.map((worklog) => ({
-        ...worklog,
-        author: userJson(worklog.author),
-        updateAuthor: userJson(worklog.author),
-        timeSpent: `${Math.round(worklog.timeSpentSeconds / 60)}m`,
-        created: worklog.updated,
-      })),
-      'worklogs',
-    ),
+    // The first few inline, and how many there are.
+    worklog: {
+      startAt: 0,
+      maxResults: state.worklogsInline,
+      total: issue.worklogs.length,
+      worklogs: issue.worklogs.slice(0, state.worklogsInline).map(worklogJson),
+    },
     attachment: issue.attachments.map((file) => ({
       id: file.id,
       filename: file.filename,
@@ -431,13 +438,21 @@ function addWorklog(
   return worklog;
 }
 
-const worklogJson = (worklog: Issue['worklogs'][number]) => ({
-  ...worklog,
-  author: userJson(worklog.author),
-  updateAuthor: userJson(worklog.author),
-  created: worklog.updated,
-  timeSpent: `${Math.round(worklog.timeSpentSeconds / 60)}m`,
-});
+/** `GET /worklog/updated` or `/deleted`: the ids changed since, oldest first. */
+function changedWorklogs(since: number, all: { id: string; at: number }[]) {
+  const values = all
+    .filter((one) => one.at >= since)
+    .sort((a, b) => a.at - b.at)
+    .map((one) => ({ worklogId: Number(one.id), updatedTime: one.at }));
+  return {
+    body: {
+      values,
+      since,
+      until: values.at(-1)?.updatedTime ?? since,
+      lastPage: true,
+    },
+  };
+}
 
 /** `POST /issue/{key}/transitions`: the move, with what its screen asks for. */
 function transition(state: State, issue: Issue, body: Fields) {
@@ -816,8 +831,40 @@ export const routes: Route[] = [
     issue.worklogs = issue.worklogs.filter((one) => one.id !== params[1]);
     if (issue.worklogs.length === before)
       throw jiraError(404, ['Cannot find worklog with id.']);
+    state.deletedWorklogs.push({ id: params[1], at: Date.now() });
     record(state, issue, []);
     return {};
+  }),
+
+  // What changed site-wide since a time (ms), one page; then the changed
+  // ones in full. Jira leaves out the last minute; the fake doesn't, so a
+  // flow needn't wait one out.
+  route('GET', `${API}/worklog/updated`, ({ state, query }) =>
+    changedWorklogs(
+      Number(query.get('since') ?? 0),
+      [...state.issues.values()].flatMap((issue) =>
+        issue.worklogs.map((one) => ({
+          id: one.id,
+          at: Date.parse(one.updated),
+        })),
+      ),
+    ),
+  ),
+
+  route('GET', `${API}/worklog/deleted`, ({ state, query }) =>
+    changedWorklogs(Number(query.get('since') ?? 0), state.deletedWorklogs),
+  ),
+
+  route('POST', `${API}/worklog/list`, ({ state, body }) => {
+    const { ids } = requireBody(body) as { ids?: (number | string)[] };
+    if (!Array.isArray(ids) || ids.length > 1000)
+      throw jiraError(400, ['Between 1 and 1000 worklog ids, please.']);
+    const wanted = new Set(ids.map(String));
+    return {
+      body: [...state.issues.values()].flatMap((issue) =>
+        issue.worklogs.filter((one) => wanted.has(one.id)).map(worklogJson),
+      ),
+    };
   }),
 
   // Links between issues, and their types.
@@ -855,10 +902,11 @@ export const routes: Route[] = [
   }),
 
   route('DELETE', `${API}/issueLink/{id}`, ({ state, params }) => {
-    const before = state.links.length;
-    state.links = state.links.filter((link) => link.id !== params[0]);
-    if (state.links.length === before)
-      throw jiraError(404, ['No issue link with id exists.']);
+    const link = state.links.find((one) => one.id === params[0]);
+    if (!link) throw jiraError(404, ['No issue link with id exists.']);
+    state.links = state.links.filter((one) => one !== link);
+    record(state, issueOf(state, link.inwardIssue), []);
+    record(state, issueOf(state, link.outwardIssue), []);
     return {};
   }),
 
@@ -866,7 +914,10 @@ export const routes: Route[] = [
   route(
     'POST',
     `${API}/issue/{key}/attachments`,
-    ({ state, origin, params, raw, contentType }) => {
+    ({ state, origin, params, raw, contentType, headers }) => {
+      // Jira refuses an upload without it (its XSRF check).
+      if (headers['x-atlassian-token'] !== 'no-check')
+        throw jiraError(403, ['XSRF check failed']);
       const issue = issueOf(state, params[0]);
       const boundary = /boundary=([^;]+)/.exec(contentType)?.[1];
       if (!boundary) throw jiraError(400, ['A multipart body, please.']);

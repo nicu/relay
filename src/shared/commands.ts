@@ -1121,8 +1121,11 @@ export interface CommandMap {
   'mcp.setClientAccess': Spec<{ id: string; access: McpClientAccess }>;
   /** Copies the client's config snippet, token included. */
   'mcp.copyConfig': Spec<{ id: string }>;
-  /** Shows the token once, on an explicit click. */
-  'mcp.revealToken': Spec<{ id: string }, string>;
+  /**
+   * Copies the token on an explicit click, cleared from the clipboard after
+   * a minute; it never reaches a window.
+   */
+  'mcp.revealToken': Spec<{ id: string }>;
   /** A new token; the old one stops working. */
   'mcp.regenerateToken': Spec<{ id: string }>;
   'mcp.removeClient': Spec<{ id: string }>;
@@ -2578,7 +2581,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'mcp.renameClient': { host: 'main', title: 'Rename MCP Client' },
   'mcp.setClientAccess': { host: 'main', title: 'Set MCP Client Access' },
   'mcp.copyConfig': { host: 'main', title: 'Copy MCP Config' },
-  'mcp.revealToken': { host: 'main', title: 'Show MCP Token' },
+  'mcp.revealToken': { host: 'main', title: 'Copy MCP Token' },
   'mcp.regenerateToken': { host: 'main', title: 'Regenerate MCP Token' },
   'mcp.removeClient': { host: 'main', title: 'Remove MCP Client' },
 

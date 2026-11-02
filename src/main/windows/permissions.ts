@@ -1,4 +1,4 @@
-import { session, type WebContents } from 'electron';
+import type { Session, WebContents } from 'electron';
 import { isAppUrl } from './app-url';
 
 /**
@@ -12,19 +12,16 @@ const ALLOWED = new Set<string>(['clipboard-sanitized-write', 'fullscreen']);
 const fromApp = (contents: WebContents | null, url: string | undefined) =>
   isAppUrl(url || contents?.getURL());
 
-/** Installs the default session's permission handlers (after ready). */
-export function restrictPermissions() {
-  const { defaultSession } = session;
-  defaultSession.setPermissionRequestHandler(
-    (contents, permission, callback, details) => {
-      callback(
-        ALLOWED.has(permission) && fromApp(contents, details.requestingUrl),
-      );
-    },
-  );
-  defaultSession.setPermissionCheckHandler(
+/** Installs a session's permission handlers (`hardenEveryContents`). */
+export function restrictPermissions(of: Session) {
+  of.setPermissionRequestHandler((contents, permission, callback, details) => {
+    callback(
+      ALLOWED.has(permission) && fromApp(contents, details.requestingUrl),
+    );
+  });
+  of.setPermissionCheckHandler(
     (contents, permission, requestingOrigin) =>
       ALLOWED.has(permission) && fromApp(contents, requestingOrigin),
   );
-  defaultSession.setDevicePermissionHandler(() => false);
+  of.setDevicePermissionHandler(() => false);
 }

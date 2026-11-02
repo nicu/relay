@@ -119,7 +119,7 @@ export function registerUndo(
       await commands.run('nav.revisit', { page: entry.place }, window);
     }
     const after = entry.plan.afterUndo;
-    if (after) await commands.run(after.id, after.params as never, window);
+    if (after) await commands.run(after.id, after.params, window);
   });
 
   commands.handle('app.redo', async (params, { window }) => {

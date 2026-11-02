@@ -10,6 +10,7 @@ import {
   writesTo,
 } from './assistant-turns';
 import type { Recipe } from './recipes';
+import { MockRecipe } from '../test/mocks/src/shared/recipes.mock';
 
 describe('a chat’s title', () => {
   it('is the first words, flat and cut', () => {
@@ -54,7 +55,7 @@ describe('what writes to a field', () => {
 describe('reading code', () => {
   it('holds for a recipe that reads it or needs it', () => {
     const recipe = (more: Partial<Recipe>) =>
-      ({ reads: [], ...more }) as unknown as Recipe;
+      MockRecipe({ reads: [], ...more });
     expect(recipeReadsCode(recipe({ reads: ['code'] }))).toBe(true);
     expect(recipeReadsCode(recipe({ needsCode: true }))).toBe(true);
     expect(recipeReadsCode(recipe({ reads: ['issue'] }))).toBe(false);

@@ -39,10 +39,10 @@ export async function addWorklog(
   key: string,
   fields: WorklogFields,
 ): Promise<WorklogDto> {
-  return (await client.issueWorklogs.addWorklog({
+  return client.issueWorklogs.addWorklog({
     issueIdOrKey: key,
     ...worklogBody(fields),
-  } as never)) as WorklogDto;
+  });
 }
 
 export async function updateWorklog(
@@ -55,7 +55,7 @@ export async function updateWorklog(
     issueIdOrKey: key,
     id,
     body: worklogBody(fields),
-  } as never);
+  });
 }
 
 export async function deleteWorklog(

@@ -1,9 +1,10 @@
 import { Mark, mergeAttributes, Node, type JSONContent } from '@tiptap/core';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
-import Mention from '@tiptap/extension-mention';
+import Mention, { type MentionNodeAttrs } from '@tiptap/extension-mention';
 import { Placeholder } from '@tiptap/extensions';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import type { SuggestionProps } from '@tiptap/suggestion';
 import {
   useEffect,
   useImperativeHandle,
@@ -249,24 +250,24 @@ export function RichTextEditor({
           items: async ({ query }) =>
             (await latest.current.searchMentions?.(query)) ?? [],
           command: ({ editor: ed, range, props }) => {
-            const person = props as unknown as MentionCandidate;
             ed.chain()
               .focus()
               .insertContentAt(range, [
                 {
                   type: 'mention',
-                  attrs: { id: person.id, label: person.name },
+                  attrs: { id: props.id, label: props.label },
                 },
                 { type: 'text', text: ' ' },
               ])
               .run();
           },
           render: () => {
-            const show = (props: {
-              items: MentionCandidate[];
-              clientRect?: (() => DOMRect | null) | null;
-              command: (person: MentionCandidate) => void;
-            }) => {
+            const show = (
+              props: Pick<
+                SuggestionProps<MentionCandidate, MentionNodeAttrs>,
+                'items' | 'clientRect' | 'command'
+              >,
+            ) => {
               const rect = props.clientRect?.();
               if (!rect || props.items.length === 0) {
                 setMentionList(null);
@@ -281,15 +282,14 @@ export function RichTextEditor({
                 at: { left: rect.left, top: rect.top, bottom: rect.bottom },
                 pick: (index) => {
                   const person = props.items[index];
-                  if (person) props.command(person);
+                  if (person)
+                    props.command({ id: person.id, label: person.name });
                 },
               }));
             };
             return {
-              onStart: (props) =>
-                show(props as unknown as Parameters<typeof show>[0]),
-              onUpdate: (props) =>
-                show(props as unknown as Parameters<typeof show>[0]),
+              onStart: show,
+              onUpdate: show,
               onExit: () => setMentionList(null),
               onKeyDown: ({ event }) => {
                 const list = listRef.current;

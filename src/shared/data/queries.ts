@@ -189,3 +189,13 @@ export const QUERY_TOPICS: {
 export function isQueryName(value: unknown): value is QueryName {
   return typeof value === 'string' && Object.hasOwn(QUERY_TOPICS, value);
 }
+
+/**
+ * Params from outside typed code (IPC, a stored MCP request) taken as the query's.
+ * Only their shape is checked before (`isParams`) and each query checks its
+ * own fields, so this is the one place they're taken on trust.
+ */
+export const paramsOfQuery = <Q extends QueryName>(
+  _query: Q,
+  params: unknown,
+) => params as QueryParams<Q>;

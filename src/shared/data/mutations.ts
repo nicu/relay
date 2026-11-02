@@ -20,6 +20,36 @@ import type { EditableField } from './models';
 /** The fields the app edits (issueSetField). */
 export type { EditableField };
 
+/**
+ * What `issueSetField` takes for each field, before main shapes it as the
+ * field keeps it (docs/data-layer.md › Field edits): a choice by its id or
+ * key, a day as `YYYY-MM-DD`, labels as a list or one string split on spaces
+ * and commas. Null clears it.
+ */
+export interface FieldInputs {
+  summary: string;
+  description: string | AdfDoc | null;
+  labels: string[] | string;
+  duedate: string | null;
+  startDate: string | null;
+  /** The priority's id. */
+  priority: string | null;
+  points: number | null;
+  /** The epic's key. */
+  epic: string | null;
+  /** The sprint's id; null: the backlog. */
+  sprint: number | null;
+  /** An account id, or the person. */
+  reporter: string | Person | null;
+  /** The versions' ids. */
+  fixVersions: string[] | null;
+}
+
+/** One field and its value: a field the app edits, or a rich-text one (ADF or Markdown). */
+export type FieldEdit =
+  | { [F in EditableField]: { field: F; value: FieldInputs[F] } }[EditableField]
+  | { field: RichFieldId; value: string | AdfDoc | null };
+
 interface Spec<P> {
   params: P;
 }
@@ -192,11 +222,7 @@ export interface MutationMap {
    * clears it. A rich-text custom field (`customfield_…`, shared/rich-fields.ts)
    * takes ADF or Markdown, like the description.
    */
-  issueSetField: Spec<{
-    key: string;
-    field: EditableField | RichFieldId;
-    value: string | string[] | number | AdfDoc | Person | null;
-  }>;
+  issueSetField: Spec<{ key: string } & FieldEdit>;
   /** Logs time on an issue (start epoch ms, seconds, comment), through the outbox. */
   worklogAdd: Spec<{
     key: string;
@@ -404,3 +430,13 @@ export interface MutateOptions {
 export function isMutationName(value: unknown): value is MutationName {
   return typeof value === 'string' && Object.hasOwn(MUTATION_TOPICS, value);
 }
+
+/**
+ * Params from outside typed code (IPC, a stored MCP request) taken as the mutation's.
+ * Only their shape is checked before (`isParams`) and each mutation checks its
+ * own fields, so this is the one place they're taken on trust.
+ */
+export const paramsOfMutation = <M extends MutationName>(
+  _mutation: M,
+  params: unknown,
+) => params as MutationParams<M>;

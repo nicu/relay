@@ -10,7 +10,7 @@ import {
   type McpClientAccess,
   type McpClientKind,
 } from '../../shared/mcp';
-import type { Database } from '../db/database';
+import { rowsOf, type Database } from '../db/database';
 import type { SecretName, Secrets } from '../secrets';
 
 /** `lastUsedAt` reaches SQLite at most this often per client. */
@@ -97,7 +97,7 @@ export function createMcpClients(db: Database, secrets: Secrets): McpClients {
   );
   const deleteOne = db.prepare('DELETE FROM mcp_clients WHERE id = ?');
 
-  const rows = () => (selectAll.all() as unknown as Row[]).map(toClient);
+  const rows = () => rowsOf<Row>(selectAll.all()).map(toClient);
 
   // Token digests by client id; a client whose secret can't be read (locked
   // keychain) has none and can't authenticate.
@@ -119,7 +119,7 @@ export function createMcpClients(db: Database, secrets: Secrets): McpClients {
   };
 
   const get = (id: string) => {
-    const row = selectOne.get(id) as unknown as Row | undefined;
+    const row = selectOne.get(id) as Row | undefined;
     return row ? withUsed(toClient(row)) : undefined;
   };
 

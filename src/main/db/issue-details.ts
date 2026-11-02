@@ -7,7 +7,7 @@ import type {
 } from '../../shared/data/models';
 import type { RichTextField } from '../../shared/rich-fields';
 import type { TransitionSet } from '../jira/transitions';
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 import {
   parseRichValues,
   parseScreen,
@@ -467,21 +467,19 @@ export function createIssueDetailsRepository(
       };
     },
     comments(key) {
-      return (selectComments.all(key) as unknown as IssueCommentRow[]).map(
-        toComment,
-      );
+      return rowsOf<IssueCommentRow>(selectComments.all(key)).map(toComment);
     },
     attachments(key) {
-      return (
-        selectAttachments.all(key) as unknown as IssueAttachmentRow[]
-      ).map(toAttachment);
+      return rowsOf<IssueAttachmentRow>(selectAttachments.all(key)).map(
+        toAttachment,
+      );
     },
     attachment(id) {
       const row = selectAttachment.get(id) as IssueAttachmentRow | undefined;
       return row ? toAttachment(row) : null;
     },
     remoteLinks(key) {
-      return selectRemoteLinks.all(key) as unknown as IssueRemoteLinkRow[];
+      return rowsOf<IssueRemoteLinkRow>(selectRemoteLinks.all(key));
     },
     development(key) {
       const row = selectDevelopment.get(key) as { json: string } | undefined;
@@ -605,7 +603,7 @@ export function createIssueDetailsRepository(
       );
     },
     worklogs(key) {
-      return (selectWorklogs.all(key) as unknown as IssueWorklogRow[]).map(
+      return rowsOf<IssueWorklogRow>(selectWorklogs.all(key)).map(
         toIssueWorklog,
       );
     },

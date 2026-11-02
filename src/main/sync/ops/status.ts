@@ -10,6 +10,8 @@ import {
 } from '../../jira/transitions';
 import { patchRow } from './shared';
 import type { KindImpl, OpContext } from './types';
+import { transaction } from '../../db/database';
+import { topics } from '../../../shared/data/topics';
 
 /**
  * A `transition` op's payload and base: the status, as the row stores it;
@@ -55,6 +57,7 @@ const setAssignee = (
   });
 
 export const statusKinds = ({
+  db,
   issues,
   issueDetails,
   outbox,
@@ -100,10 +103,17 @@ export const statusKinds = ({
     apply: (op) =>
       setAssignee(issues, op.issueKey, op.payload as AssignPayload),
     revert: (op) => setAssignee(issues, op.issueKey, op.base as AssignPayload),
+    // Jira has it: My work holds the user's issues, so it leaves or joins
+    // now rather than at the next sync.
+    topics: () => [topics.list('assigned')],
     push: async (client, op) => {
       const person = op.payload as AssignPayload;
       await assignIssue(client, op.issueKey, person?.id ?? null);
-      outbox.remove(op.id);
+      transaction(db, () => {
+        outbox.remove(op.id);
+        if (person?.id === me()) issues.joinList('assigned', op.issueKey);
+        else issues.leaveList('assigned', op.issueKey);
+      });
     },
   },
 });

@@ -1,5 +1,5 @@
 import { chmodSync } from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 import init from './migrations/0001_init.sql?raw';
 import issues from './migrations/0002_issues.sql?raw';
 import worklogs from './migrations/0003_worklogs.sql?raw';
@@ -90,6 +90,14 @@ const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
 ];
 
 export type Database = DatabaseSync;
+
+/**
+ * A statement's rows (`.all()`) as its SELECT names them. SQLite can't tell
+ * TypeScript a query's columns, so this is the one place a row's shape is
+ * claimed rather than checked.
+ */
+export const rowsOf = <Row>(rows: Record<string, SQLOutputValue>[]) =>
+  rows as unknown as Row[];
 
 /** Open transactions per connection, so nested calls join the outer one. */
 const depth = new WeakMap<Database, number>();

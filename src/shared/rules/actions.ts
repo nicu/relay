@@ -2,7 +2,13 @@
 // name and a value as typed in the editor; a write takes the app's shapes.
 
 import type { IssueFields } from '../data/issue-models';
-import type { EditableField } from '../data/models';
+import type { FieldEdit } from '../data/mutations';
+
+/** The fields a rule's `set_field` can set, with their values. */
+export type RuleFieldEdit = Extract<
+  FieldEdit,
+  { field: 'summary' | 'description' | 'duedate' | 'labels' | 'priority' }
+>;
 
 const named = (text: string) =>
   text
@@ -15,7 +21,7 @@ export function ruleFieldValue(
   field: string,
   value: string,
   issue: Pick<IssueFields, 'labels' | 'priorityChoices'>,
-): { field: EditableField; value: unknown } {
+): RuleFieldEdit {
   switch (named(field)) {
     case 'summary':
     case 'title':

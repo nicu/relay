@@ -6,7 +6,7 @@ import type {
   RunLogEntry,
   RunResult,
 } from '../../shared/rules/run';
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 
 export interface EventLevel {
   eventId: string;
@@ -93,6 +93,8 @@ export interface RulesRepository {
   asks(): RuleAsk[];
   addAsk(ask: RuleAsk): void;
   resolveAsk(id: string, at: number): void;
+  /** Waits again (an approval undone). */
+  reopenAsk(id: string): void;
   /**
    * Open review asks whose draft was dealt with: posted, saved or discarded
    * (its message's draft is no longer waiting), or its conversation deleted.
@@ -184,6 +186,9 @@ export function createRulesRepository(db: Database): RulesRepository {
   );
   const resolve = db.prepare(
     'UPDATE rule_asks SET resolved_at = ? WHERE id = ? AND resolved_at IS NULL',
+  );
+  const reopen = db.prepare(
+    'UPDATE rule_asks SET resolved_at = NULL WHERE id = ?',
   );
   // The Assistant's tables (0022_conversations.sql), read only.
   const selectConversation = db.prepare(
@@ -355,7 +360,7 @@ export function createRulesRepository(db: Database): RulesRepository {
       return Number(info.lastInsertRowid);
     },
     runs(limit) {
-      return (selectRuns.all(limit) as unknown as RunRow[]).map((row) => ({
+      return rowsOf<RunRow>(selectRuns.all(limit)).map((row) => ({
         id: row.id,
         at: row.at,
         trigger: row.trigger,
@@ -365,10 +370,9 @@ export function createRulesRepository(db: Database): RulesRepository {
       }));
     },
     ruleRuns(ruleId, limit) {
-      const rows = selectRuleRuns.all(
-        `"ruleId":${JSON.stringify(ruleId)}`,
-        limit,
-      ) as unknown as (Omit<RunRow, 'summary'> & { result: string })[];
+      const rows = rowsOf<Omit<RunRow, 'summary'> & { result: string }>(
+        selectRuleRuns.all(`"ruleId":${JSON.stringify(ruleId)}`, limit),
+      );
       return rows.map((row) => {
         const result = JSON.parse(row.result) as RunResult;
         return {
@@ -413,6 +417,9 @@ export function createRulesRepository(db: Database): RulesRepository {
     },
     resolveAsk(id, at) {
       resolve.run(at, id);
+    },
+    reopenAsk(id) {
+      reopen.run(id);
     },
     settledReviews() {
       return readAsks()

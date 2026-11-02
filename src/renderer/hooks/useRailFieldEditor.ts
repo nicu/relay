@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { railFieldValue, type RailField } from '../../shared/issue-rail';
+import { railFieldEdit, type RailField } from '../../shared/issue-rail';
 import { useMutation } from '../data/useMutation';
 
 /** The Details row edited in place (one at a time), committed through `issueSetField`. */
@@ -19,8 +19,7 @@ export function useRailFieldEditor(issueKey: string) {
       setEdit(null);
       void setField.run({
         key: issueKey,
-        field: edit.field,
-        value: railFieldValue(edit.field, edit.value),
+        ...railFieldEdit(edit.field, edit.value),
       });
     },
   };

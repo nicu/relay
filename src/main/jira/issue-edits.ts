@@ -205,7 +205,7 @@ export async function editField(
   await client.issues.editIssue({
     issueIdOrKey: key,
     fields: { [field]: toJira(field, value) },
-  } as never);
+  });
 }
 
 /**

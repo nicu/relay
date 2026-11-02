@@ -311,12 +311,13 @@ export const withoutAction = (rule: Rule, index: number): Rule => ({
   then: rule.then.filter((_, i) => i !== index),
 });
 
-/** The rule with the action at `from` dropped before the one at `to`. */
-export function withActionMoved(rule: Rule, from: number, to: number): Rule {
-  const then = [...rule.then];
-  const [moved] = then.splice(from, 1);
-  then.splice(to > from ? to - 1 : to, 0, moved);
-  return { ...rule, then };
+/**
+ * The rule with its actions in `order` (each an index into `then`, as a drag
+ * reorders them); the same rule when the order hasn't changed.
+ */
+export function withActionsInOrder(rule: Rule, order: readonly number[]): Rule {
+  if (order.every((from, to) => from === to)) return rule;
+  return { ...rule, then: order.map((from) => rule.then[from]) };
 }
 
 /** A day or summary rule has no issue to run a recipe on, only general ones. */

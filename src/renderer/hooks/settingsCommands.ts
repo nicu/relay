@@ -1,6 +1,6 @@
 import type { AssistantSettings } from '../../shared/assistant';
 import { normalizeDaysOff, type DayOff } from '../../shared/calendar';
-import type { CommandId } from '../../shared/commands';
+import type { PlainCommandId } from '../../shared/commands';
 import type { PreferenceKey, Preferences } from '../../shared/settings';
 import { runCommand } from './useCommands';
 
@@ -21,5 +21,5 @@ export const setDaysOff = (daysOff: DayOff[]) =>
   setPref('daysOff', normalizeDaysOff(daysOff));
 
 /** Runs a row's command, which takes no params. */
-export const runRowCommand = (command: CommandId) =>
-  runCommand(command, undefined as never);
+export const runRowCommand = (command: PlainCommandId) =>
+  runCommand(command, undefined);

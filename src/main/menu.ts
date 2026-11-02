@@ -5,6 +5,7 @@ import {
   needsAssistant,
   type CommandId,
   type CommandParams,
+  type PlainCommandId,
 } from '../shared/commands';
 import {
   effectiveKeymap,
@@ -109,8 +110,8 @@ export function installAppMenu(
       },
     );
   };
-  const inbox = (id: CommandId) =>
-    item(id, undefined as never, {
+  const inbox = (id: PlainCommandId) =>
+    item(id, undefined, {
       enabled: stores.get('app.page') === 'needs-me',
     });
 

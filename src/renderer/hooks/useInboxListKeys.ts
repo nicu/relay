@@ -62,7 +62,7 @@ export function useInboxListKeys({
       const ids = picking ? picked : item ? [item.id] : targets();
       copy(ids, command === 'issue.copyKey' ? 'key' : 'link');
     } else {
-      void runCommand(command, undefined as never);
+      void runCommand(command, undefined);
     }
   };
 

@@ -3,6 +3,7 @@
 // and what undo does while the change waits and once Jira has it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { IssueStatus } from '../../../shared/data/models';
+import type { FieldEdit } from '../../../shared/data/mutations';
 import type { AdfDoc } from '../../../shared/rich-text';
 import { createIssueLinkRepository } from '../../db/issue-links';
 import type { HeldFile } from '../../sync/pending-files';
@@ -864,12 +865,15 @@ describe('links between issues', () => {
 });
 
 describe('fields', () => {
+  // Values as an untyped caller (MCP, IPC) may send them: main checks each.
   const edit = (
     h: ReturnType<typeof setup>,
-    field: Parameters<typeof h.m.issueSetField.run>[0]['field'],
-    value: Parameters<typeof h.m.issueSetField.run>[0]['value'],
+    field: FieldEdit['field'],
+    value: unknown,
   ) => {
-    h.m.issueSetField.run({ key: 'nw-1', field, value });
+    h.m.issueSetField.run({ key: 'nw-1', field, value } as FieldEdit & {
+      key: string;
+    });
     return h.ops().at(-1);
   };
 
@@ -959,7 +963,7 @@ describe('fields', () => {
     const h = setup();
     h.seed('NW-1');
     h.seed('NW-9');
-    expect(edit(h, field, value as never)).toMatchObject({
+    expect(edit(h, field, value)).toMatchObject({
       issueKey: 'NW-1',
       kind: 'field',
       target,

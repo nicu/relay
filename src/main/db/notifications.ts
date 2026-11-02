@@ -1,5 +1,5 @@
 import type { NotificationEntry } from '../../shared/data/notifications';
-import type { Database } from './database';
+import { rowsOf, type Database } from './database';
 
 export interface NotificationRepository {
   /** Newest first. */
@@ -36,7 +36,7 @@ export function createNotificationRepository(
   const prune = db.prepare('DELETE FROM notifications WHERE at < ?');
   return {
     list(limit) {
-      return (select.all(limit) as unknown as Row[]).map((row) => ({
+      return rowsOf<Row>(select.all(limit)).map((row) => ({
         id: row.id,
         at: row.at,
         batch: row.batch,

@@ -3,10 +3,11 @@
 
 import type {
   EditableField,
+  FieldEdit,
   MutationParams,
 } from '../../../shared/data/mutations';
 import { markdownAdf } from '../../../shared/markdown-adf';
-import { isRichFieldId } from '../../../shared/rich-fields';
+import { isRichFieldId, type RichFieldId } from '../../../shared/rich-fields';
 import type { AdfDoc } from '../../../shared/rich-text';
 import {
   fromJira,
@@ -34,16 +35,30 @@ const FIELD_NAMES: Record<EditableField, string> = {
   fixVersions: 'fix versions',
 };
 
-/** The typed value checked and shaped as the field keeps it. */
+/** Null, or the empty text an untyped caller clears a field with. */
+const cleared = (value: unknown): value is null | '' =>
+  value === null || value === '';
+
+/** An edit of a field the app edits: not a rich-text custom field. */
+type BuiltInEdit = Extract<FieldEdit, { field: EditableField }>;
+
+/** An edit of a rich-text custom field (shared/rich-fields.ts). */
+const isRichEdit = <E extends FieldEdit>(
+  edit: E,
+): edit is Extract<E, { field: RichFieldId }> => isRichFieldId(edit.field);
+
+/**
+ * The typed value checked and shaped as the field keeps it. MCP and IPC
+ * callers send it untyped, so each case still checks what it's given.
+ */
 const fieldValue = (
   deps: IssueWriteContext,
   key: string,
-  field: EditableField,
-  value: MutationParams<'issueSetField'>['value'],
+  { field, value }: BuiltInEdit,
 ): FieldValue => {
   switch (field) {
     case 'sprint': {
-      if (value === null || value === '') return { sprintId: null, name: '' };
+      if (cleared(value)) return { sprintId: null, name: '' };
       const project = deps.issues.byKeys([key]).get(key)?.projectKey ?? '';
       const found = deps
         .sprints(project)
@@ -77,13 +92,13 @@ const fieldValue = (
     }
     case 'duedate':
     case 'startDate': {
-      if (value === null || value === '') return null;
+      if (cleared(value)) return null;
       if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value))
         throw new Error('A date is a day: YYYY-MM-DD.');
       return value;
     }
     case 'reporter': {
-      if (value === null || value === '') return null;
+      if (cleared(value)) return null;
       if (typeof value === 'object' && 'id' in value && 'name' in value)
         return {
           accountId: value.id,
@@ -100,7 +115,7 @@ const fieldValue = (
       };
     }
     case 'fixVersions': {
-      if (value === null || value === '') return [];
+      if (cleared(value)) return [];
       const project = deps.issues.byKeys([key]).get(key)?.projectKey ?? '';
       const known = deps.versions(project);
       const ids = Array.isArray(value) ? value : [String(value)];
@@ -110,19 +125,19 @@ const fieldValue = (
       }));
     }
     case 'priority': {
-      if (value === null || value === '') return null;
+      if (cleared(value)) return null;
       const found = deps.priorities().find((p) => p.id === String(value));
       if (!found) throw new Error('That priority isn’t known for this site.');
       return found;
     }
     case 'epic': {
-      if (value === null || value === '') return null;
+      if (cleared(value)) return null;
       const key = String(value).trim().toUpperCase();
       const epic = deps.issues.byKeys([key]).get(key);
       return { key, summary: epic?.summary ?? key };
     }
     case 'points': {
-      if (value === null || value === '') return null;
+      if (cleared(value)) return null;
       const points = Number(value);
       if (!Number.isFinite(points) || points < 0)
         throw new Error('Story points are a number, 0 or more.');
@@ -201,7 +216,7 @@ export function fieldMutations(
     // Rich-text custom fields (shared/rich-fields.ts): queued like the
     // description, for a field the issue has (its edit screen, else a value
     // read from Jira).
-    if (isRichFieldId(params.field)) {
+    if (isRichEdit(params)) {
       const id = params.field;
       const stored = deps.issueDetails.richFields(key);
       const name =
@@ -216,7 +231,7 @@ export function fieldMutations(
         'type' in value;
       if (value !== null && typeof value !== 'string' && !isDoc)
         throw new Error(`${name} takes rich text or Markdown.`);
-      const text = value === null ? null : richText(value as string | AdfDoc);
+      const text = value === null ? null : richText(value);
       return { key, id, value: text?.adf ?? null, name };
     }
     if (params.field === 'epic' && (issue.parent || issue.type === 'Epic')) {
@@ -229,7 +244,7 @@ export function fieldMutations(
     return {
       key,
       id: fieldId(key, params.field),
-      value: fieldValue(deps, key, params.field, params.value),
+      value: fieldValue(deps, key, params),
       name: FIELD_NAMES[params.field],
     };
   };

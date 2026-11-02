@@ -3,6 +3,7 @@
 
 import type { JiraClient } from '../../jira/client';
 import { attachmentMediaId } from '../../jira/attachment-writes';
+import { isObject } from '../../data/derive/issue-fields';
 import type { OpContext } from './types';
 
 /** A node of Jira's rich text, as resolveMedia walks it. */
@@ -13,6 +14,9 @@ interface AdfNode {
   marks?: unknown[];
   text?: string;
 }
+
+const isAdfNode = (value: unknown): value is AdfNode =>
+  isObject(value) && typeof value.type === 'string';
 
 /** The files added in the app (`local:` ids) that rich text shows. */
 export function localMediaIds(value: unknown): Set<string> {
@@ -46,7 +50,7 @@ export async function resolveMedia<T>(
   client: JiraClient,
   doc: T,
 ): Promise<T> {
-  if (!doc || typeof doc !== 'object') return doc;
+  if (!isAdfNode(doc)) return doc;
   const site = siteUrl();
   const fix = async (node: AdfNode): Promise<AdfNode[]> => {
     const media = (
@@ -98,5 +102,6 @@ export async function resolveMedia<T>(
     for (const child of node.content) content.push(...(await fix(child)));
     return [{ ...node, content }];
   };
-  return (await fix(doc as unknown as AdfNode))[0] as unknown as T;
+  // The same document, its media nodes changed: still the caller's shape.
+  return (await fix(doc))[0] as T;
 }

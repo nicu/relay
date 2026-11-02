@@ -42,7 +42,7 @@ export async function createIssue(
       ...(fields.epicKey ? { parent: { key: fields.epicKey } } : {}),
       ...fields.fields,
     },
-  } as never);
+  });
   if (!created.id || !created.key) {
     throw new Error('Jira created the issue but returned no key.');
   }

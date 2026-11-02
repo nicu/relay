@@ -26,7 +26,7 @@ import {
   WORK_WEEK,
   type DayOff,
 } from './calendar';
-import type { CommandId } from './commands';
+import type { CommandId, PlainCommandId } from './commands';
 import type { QuickActionPref } from './recipes';
 import { SIGNAL_WEIGHTS } from './timesheet';
 
@@ -685,15 +685,15 @@ export type SettingControl =
   | {
       type: 'button';
       label: string;
-      command: CommandId;
+      command: PlainCommandId;
       detail?: SettingDetail;
     }
   | {
       type: 'buttons';
-      buttons: { label: string; command: CommandId }[];
+      buttons: { label: string; command: PlainCommandId }[];
       detail?: SettingDetail;
     }
-  | { type: 'danger'; label: string; command: CommandId; confirm: string }
+  | { type: 'danger'; label: string; command: PlainCommandId; confirm: string }
   /** Clear data…: a checklist of CLEAR_DATA, then `settings.clearData`. */
   | { type: 'clear-data' }
   /** Navigates somewhere (a page id for `nav.open`). */

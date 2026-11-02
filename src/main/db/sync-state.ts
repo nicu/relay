@@ -1,5 +1,5 @@
 import type { Topic } from '../../shared/data/topics';
-import type { Database } from './database';
+import { rowsOf, type Database } from './database';
 
 export interface SyncStateRow {
   topic: Topic;
@@ -69,7 +69,7 @@ export function createSyncStateRepository(db: Database): SyncStateRepository {
       return row ? toState(row) : { topic, lastSyncedAt: null, error: null };
     },
     all() {
-      return (selectAll.all() as unknown as Row[]).map(toState);
+      return rowsOf<Row>(selectAll.all()).map(toState);
     },
     markSynced(topic, at) {
       synced.run(topic, at);

@@ -5,7 +5,7 @@ import {
   type McpRequest,
   type McpRequestStatus,
 } from '../../shared/mcp';
-import type { Database } from './database';
+import { rowsOf, type Database } from './database';
 
 /** What an approved request runs: a mutation or a main-host command, by name. */
 export type McpWriteCall =
@@ -179,7 +179,7 @@ export function createMcpRequestRepository(
     },
     pending() {
       expireStale(now());
-      return (waiting.all() as unknown as Row[]).map(fromRow);
+      return rowsOf<Row>(waiting.all()).map(fromRow);
     },
     decide(id, status, at, result) {
       decide.run(status, at, json(result?.result), result?.error ?? null, id);

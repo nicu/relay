@@ -91,7 +91,7 @@ export function useKeymap(platform: Platform) {
       }
       // A shared key (⌘N, ⌘R): the page's own.
       const id: CommandId | undefined = pickRunnable(ids);
-      if (id) void runCommand(id, undefined as never);
+      if (id) void runCommand(id, undefined);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

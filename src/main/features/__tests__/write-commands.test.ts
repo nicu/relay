@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockIssueStatus } from '../../../test/mocks/models.mock';
+import type { WriteAlso } from '../../data/mutations';
 import { registerWriteCommands } from '../write-commands';
 
 vi.mock('electron', () => ({}));
@@ -26,9 +27,18 @@ function setup(overrides: { asks?: unknown } = {}) {
     ask('ask:1', { do: 'transition', to: { id: 's2', name: 'In Review' } }),
     ask('ask:2', { do: 'comment', text: 'Hi' }),
     ask('ask:3', { do: 'set_field', field: 'Team', value: 'x' }),
+    ask('ask:4', { do: 'add_to_release', version: '2.0' }),
   ];
+  const versions = {
+    versions: [
+      { id: 'v1', name: '1.0' },
+      { id: 'v2', name: '2.0' },
+    ],
+  };
   const resolved: string[] = [];
   const changed: unknown[] = [];
+  const reopened: string[] = [];
+  const undos: (() => void)[] = [];
   const discarded: number[] = [];
   const moveAsks = overrides.asks ?? { state: 'unknown', to: null, asks: null };
   registerWriteCommands(
@@ -36,12 +46,21 @@ function setup(overrides: { asks?: unknown } = {}) {
       commands: {
         handle: (id: string, fn: Handler) => handlers.set(id, fn),
         run: async (id: string) =>
-          id === 'issues.moveAsks' ? moveAsks : undefined,
+          ({ 'issues.moveAsks': moveAsks, 'issues.versionChoices': versions })[
+            id
+          ],
       },
       stores: { get: () => ({ status: 'off' }) },
     } as never,
-    ((name: string, params: unknown, options: { record: boolean }) =>
-      writes.push({ name, params, record: options.record })) as never,
+    ((
+      name: string,
+      params: unknown,
+      options: { record: boolean; also?: WriteAlso },
+    ) => {
+      writes.push({ name, params, record: options.record });
+      options.also?.apply();
+      undos.push(() => options.also?.revert());
+    }) as never,
     {
       issueFields: () => ({
         data: {
@@ -49,7 +68,7 @@ function setup(overrides: { asks?: unknown } = {}) {
           statusChoices: [review],
           labels: [],
           priorityChoices: [],
-          fixVersions: [],
+          fixVersions: ['1.0'],
         },
         syncedAt: 1,
       }),
@@ -66,6 +85,7 @@ function setup(overrides: { asks?: unknown } = {}) {
     {
       asks: () => asks as never,
       resolveAsk: (id: string) => void resolved.push(id),
+      reopenAsk: (id: string) => void reopened.push(id),
     },
     (topics) => changed.push(topics),
     {
@@ -78,7 +98,7 @@ function setup(overrides: { asks?: unknown } = {}) {
     params?: unknown,
     origin: { window: unknown } = inWindow,
   ) => handlers.get(id)!(params, origin);
-  return { run, writes, resolved, changed, discarded };
+  return { run, writes, resolved, changed, discarded, reopened, undos };
 }
 
 describe('moving an issue', () => {
@@ -159,7 +179,19 @@ describe('approving what a rule asked', () => {
       params: { statusId: 's2' },
     });
     expect(t.resolved).toEqual(['ask:1']);
-    expect(t.changed).toEqual([['inbox']]);
+  });
+
+  it('comes back when the change it made is undone', async () => {
+    await t.run('inbox.approveAsk', { id: 'ask:2' });
+    expect(t.resolved).toEqual(['ask:2']);
+    t.undos.at(-1)?.();
+    expect(t.reopened).toEqual(['ask:2']);
+  });
+
+  it('is resolved the same with no window, off the undo stack', async () => {
+    await t.run('inbox.approveAsk', { id: 'ask:2' }, headless);
+    expect(t.writes).toMatchObject([{ record: false }]);
+    expect(t.resolved).toEqual(['ask:2']);
   });
 
   it('posts its comment', async () => {
@@ -168,6 +200,15 @@ describe('approving what a rule asked', () => {
       name: 'issueCommentAdd',
       params: { key: 'A-1', body: 'Hi' },
     });
+  });
+
+  it('adds its release by the version ids, keeping the ones it has', async () => {
+    await t.run('inbox.approveAsk', { id: 'ask:4' });
+    expect(t.writes[0]).toMatchObject({
+      name: 'issueSetField',
+      params: { key: 'A-1', field: 'fixVersions', value: ['v1', 'v2'] },
+    });
+    expect(t.resolved).toEqual(['ask:4']);
   });
 
   it('leaves the ask waiting when it can not be done', async () => {

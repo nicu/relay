@@ -468,6 +468,8 @@ export interface CommandMap {
     logWork?: boolean;
     /** What the move asks for, as just read (`issues.moveAsks`); else read now. */
     prepared?: { to: IssueStatus; asks: MoveAsks };
+    /** The rule's ask this move approves. */
+    approves?: string;
   }>;
   /**
    * Moves the issue on the board shown into a column (`status:in-review`):
@@ -547,6 +549,8 @@ export interface CommandMap {
       statusId: string;
       logFirst?: MoveWorklog;
       checked?: boolean;
+      /** The rule's ask this move approves: resolved with it, back with its undo. */
+      approves?: string;
     },
     MoveOutcome
   >;
@@ -1129,6 +1133,16 @@ export interface RulesImportPreview {
 export type CommandId = keyof CommandMap;
 export type CommandParams<K extends CommandId> = CommandMap[K]['params'];
 export type CommandResult<K extends CommandId> = CommandMap[K]['result'];
+
+/** The commands that run with no params: a menu row or a button runs one by id alone. */
+export type PlainCommandId = {
+  [K in CommandId]: undefined extends CommandParams<K> ? K : never;
+}[CommandId];
+
+/** A command with its params, paired, so a call kept to run later is checked where it's made. */
+export type CommandCall =
+  | { [K in CommandId]: { id: K; params: CommandParams<K> } }[CommandId]
+  | { id: PlainCommandId; params?: undefined };
 
 export interface CommandSpec<K extends CommandId = CommandId> {
   host: CommandHost;
@@ -2632,6 +2646,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
 export function isCommandId(value: unknown): value is CommandId {
   return typeof value === 'string' && Object.hasOwn(COMMANDS, value);
 }
+
+/**
+ * Params typed code can't pair with their id, taken as the command's: from
+ * IPC or a stored MCP request (only their shape checked, `isParams`), or a
+ * palette row built from the catalog by id. Each handler checks its own
+ * fields, so this is the one place they're taken on trust.
+ */
+export const paramsOfCommand = <K extends CommandId>(_id: K, params: unknown) =>
+  params as CommandParams<K>;
 
 /** Settings › Model's own: they set the Assistant up, so they always show. */
 const ASSISTANT_SETUP = new Set<CommandId>([

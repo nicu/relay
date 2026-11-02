@@ -22,7 +22,7 @@ export async function addComment(
   const dto = (await client.issueComments.addComment({
     issueIdOrKey: key,
     body: asAdf(body),
-  } as never)) as CommentDto;
+  })) as CommentDto;
   const row = toCommentRow(key, dto);
   if (!row) throw new Error('Jira took the comment but returned no id.');
   return row;
@@ -39,7 +39,7 @@ export async function updateComment(
     issueIdOrKey: key,
     id,
     body: { body: asAdf(body) },
-  } as never);
+  });
 }
 
 export async function deleteComment(

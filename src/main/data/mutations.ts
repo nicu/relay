@@ -216,21 +216,59 @@ export type RecordUndo = (plan: UndoPlan, topics: Topic[]) => void;
  * A write by name, as any caller makes it: the mutation runs, and what it
  * touched is announced. `record`: it's the user's own action, an undo step.
  */
+/**
+ * Local state that goes with a write and comes back with its undo, as one
+ * step (a rule's ask, resolved by the change it asked for).
+ */
+export interface WriteAlso {
+  apply(): void;
+  revert(): void;
+  /** Topics it changes, announced with the write's. */
+  topics: Topic[];
+}
+
 export type Write = <M extends MutationName>(
   mutation: M,
   params: MutationParams<M>,
-  options: { record: boolean },
+  options: { record: boolean; also?: WriteAlso },
 ) => void;
+
+/** The plan with `also` done in its step and put back by its undo. */
+const withAlso = (plan: UndoPlan, also: WriteAlso): UndoPlan => ({
+  ...plan,
+  capture: () => {
+    const revert = plan.capture();
+    return () => {
+      revert();
+      also.revert();
+    };
+  },
+  apply: () => {
+    plan.apply();
+    also.apply();
+  },
+});
 
 export function createWrite(
   mutations: Mutations,
   recordUndo: RecordUndo,
   changed: (topics: Topic[]) => void,
 ): Write {
-  return (mutation, params, { record }) => {
-    const touched = mutationTopics(mutation, params);
-    const undo = record ? recordUndo : undefined;
+  return (mutation, params, { record, also }) => {
+    const touched = [
+      ...mutationTopics(mutation, params),
+      ...(also?.topics ?? []),
+    ];
+    // Recorded, `also` rides in the step; otherwise it runs after the write.
+    let recorded = false;
+    const undo: RecordUndo | undefined = record
+      ? (plan, topics) => {
+          recorded = true;
+          recordUndo(also ? withAlso(plan, also) : plan, topics);
+        }
+      : undefined;
     runMutation(mutations, mutation, params, touched, undo);
+    if (also && !recorded) also.apply();
     changed(touched);
   };
 }

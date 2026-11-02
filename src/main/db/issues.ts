@@ -1,7 +1,7 @@
 import type { Issue, StatusCategory } from '../../shared/data/models';
 import { isBlocksType } from '../../shared/issue-relations';
 import type { IssueListView } from '../../shared/data/queries';
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 
 /** One `issues` row as sync writes it. */
 export interface IssueRow {
@@ -395,10 +395,11 @@ export function createIssueRepository(db: Database): IssueRepository {
 
   return {
     list(view) {
-      return (
-        selectList.all(view) as unknown as (IssueRow & { at: number | null })[]
-      ).map((row) =>
-        row.at === null ? toIssue(row) : { ...toIssue(row), openedAt: row.at },
+      return rowsOf<IssueRow & { at: number | null }>(selectList.all(view)).map(
+        (row) =>
+          row.at === null
+            ? toIssue(row)
+            : { ...toIssue(row), openedAt: row.at },
       );
     },
     replaceList(view, rows) {
@@ -452,7 +453,7 @@ export function createIssueRepository(db: Database): IssueRepository {
       });
     },
     entries(view, keys) {
-      const all = selectEntries.all(view) as unknown as ListEntry[];
+      const all = rowsOf<ListEntry>(selectEntries.all(view));
       if (!keys) return all;
       const wanted = new Set(keys);
       return all.filter((entry) => wanted.has(entry.key));
@@ -505,10 +506,10 @@ export function createIssueRepository(db: Database): IssueRepository {
       });
     },
     epicsOf(projectKey) {
-      return selectEpics.all({ project: projectKey }) as unknown as {
+      return rowsOf<{
         key: string;
         summary: string;
-      }[];
+      }>(selectEpics.all({ project: projectKey }));
     },
     rename(from, to, id) {
       transaction(db, () => {
@@ -587,7 +588,7 @@ export function createIssueRepository(db: Database): IssueRepository {
       return found;
     },
     listWithRaw(view) {
-      return (selectList.all(view) as unknown as IssueRow[]).map((row) => ({
+      return rowsOf<IssueRow>(selectList.all(view)).map((row) => ({
         issue: toIssue(row),
         raw: JSON.parse(row.raw) as unknown,
       }));

@@ -1,7 +1,7 @@
 // What Settings' rows say: sizes, statuses and test results as sentences.
 
 import { assistantSetUp, type AssistantSettings } from '../../shared/assistant';
-import type { CommandId, CommandResult } from '../../shared/commands';
+import type { CommandResult, PlainCommandId } from '../../shared/commands';
 import { SHORT_DAY_NAMES, type CalendarFeed } from '../../shared/calendar';
 import { formatAgo, plural } from '../../shared/format';
 import { siteHost } from '../../shared/jira-connection';
@@ -318,12 +318,12 @@ export function testFieldChoice(
 /** A destructive row's question: the button, less its `…`, confirms it. */
 export const dangerConfirm = (
   label: string,
-  control: { label: string; confirm: string; command: CommandId },
+  control: { label: string; confirm: string; command: PlainCommandId },
 ): SettingsConfirm => ({
   title: `${label}?`,
   detail: control.confirm,
   confirmLabel: control.label.replace(/…$/, ''),
-  command: control.command,
+  call: { id: control.command },
 });
 
 /** Clear data's checklist dialog. */
@@ -331,7 +331,6 @@ export const CLEAR_DATA_CONFIRM: SettingsConfirm = {
   title: 'Clear data',
   detail: '',
   confirmLabel: 'Clear',
-  command: 'settings.clearData',
   clearData: true,
 };
 

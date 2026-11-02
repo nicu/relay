@@ -141,6 +141,7 @@ export function MoveIssueContainer({
       ...(time && withMove ? { worklog: time } : {}),
       ...(time && !withMove ? { logFirst: time } : {}),
       checked: true,
+      approves: request.approves,
     });
   };
 

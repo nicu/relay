@@ -1,25 +1,30 @@
-import { useState, type DragEvent, type MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import {
   withAction,
-  withActionMoved,
+  withActionsInOrder,
   withoutAction,
 } from '../../shared/rules/edit';
 import { defaultAction } from '../../shared/rules/factory';
 import type { Action, ActionKind } from '../../shared/rules/model';
 import { assistantReady } from './useCommands';
 import { menuAnchor, useContextMenu } from './useContextMenu';
+import { useDragReorder } from './useDragReorder';
 import type { RuleEdit } from './useRuleConditions';
 import { actionEntries } from '../view/ruleMenus';
 
 /** A rule's Then: its action menu, edits, and dragging rows to reorder. */
 export function useRuleActions({ latest, edit }: RuleEdit) {
   const openMenu = useContextMenu();
-  const [dragged, setDragged] = useState<number | null>(null);
-  const [dropAt, setDropAt] = useState<number | null>(null);
-  const endDrag = () => {
-    setDragged(null);
-    setDropAt(null);
-  };
+  // An action has no id: a row is its index, and a drop only goes above it
+  // (the row draws no line below).
+  const reorderable = useDragReorder(
+    latest().then.map((_, index) => String(index)),
+    (ids) => {
+      const moved = withActionsInOrder(latest(), ids.map(Number));
+      if (moved !== latest()) edit(() => moved);
+    },
+    { after: false },
+  );
 
   const menu = (
     event: MouseEvent<HTMLElement>,
@@ -54,26 +59,16 @@ export function useRuleActions({ latest, edit }: RuleEdit) {
       }),
     remove: (index: number) => edit((rule) => withoutAction(rule, index)),
     /** What a row takes to be dragged, and to take a drop. */
-    dragProps: (index: number) => ({
-      dropBefore: dropAt === index && dragged !== null,
-      onDragStart: (event: DragEvent<HTMLDivElement>) => {
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', String(index));
-        setDragged(index);
-      },
-      onDragOver: (event: DragEvent<HTMLDivElement>) => {
-        if (dragged === null) return;
-        event.preventDefault();
-        if (dropAt !== index) setDropAt(index);
-      },
-      onDrop: (event: DragEvent<HTMLDivElement>) => {
-        event.preventDefault();
-        if (dragged !== null && dragged !== index) {
-          edit((rule) => withActionMoved(rule, dragged, index));
-        }
-        endDrag();
-      },
-      onDragEnd: endDrag,
-    }),
+    dragProps: (index: number) => {
+      const row = reorderable.rowProps(String(index));
+      return {
+        dropBefore: row.drop === 'before',
+        onDragStart: row.onDragStart,
+        onDragOver: row.onDragOver,
+        onDragLeave: row.onDragLeave,
+        onDrop: row.onDrop,
+        onDragEnd: row.onDragEnd,
+      };
+    },
   };
 }

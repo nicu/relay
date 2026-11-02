@@ -1114,6 +1114,35 @@ describe('discarding', () => {
   });
 });
 
+describe('an assignment Jira confirms', () => {
+  it('takes an issue given to someone else out of My work', async () => {
+    const h = outboxHarness();
+    h.seed('NW-1', { assignee_id: ME.id });
+    h.issues.joinList('assigned', 'NW-1');
+    h.write('assign', 'NW-1', 'assignee', ANA, ME);
+    expect(h.issues.list('assigned').map((one) => one.key)).toEqual(['NW-1']);
+    await h.flush();
+    expect(h.issues.list('assigned')).toEqual([]);
+    expect(h.issues.row('NW-1')?.assignee_id).toBe(ANA.id);
+  });
+
+  it('keeps it in My work while Jira hasn’t answered', () => {
+    const h = offline();
+    h.seed('NW-1', { assignee_id: ME.id });
+    h.issues.joinList('assigned', 'NW-1');
+    h.write('assign', 'NW-1', 'assignee', ANA, ME);
+    expect(h.issues.list('assigned').map((one) => one.key)).toEqual(['NW-1']);
+  });
+
+  it('puts an issue given to the user in My work', async () => {
+    const h = outboxHarness();
+    h.seed('NW-1', { assignee_id: ANA.id });
+    h.write('assign', 'NW-1', 'assignee', ME, ANA);
+    await h.flush();
+    expect(h.issues.list('assigned').map((one) => one.key)).toEqual(['NW-1']);
+  });
+});
+
 describe('sync writes', () => {
   it('put a waiting status back over Jira’s copy', () => {
     const h = offline();

@@ -72,8 +72,10 @@ export function SettingsReposContainer({
                   detail:
                     'The Assistant stops reading it. The folder itself stays as it is.',
                   confirmLabel: 'Remove',
-                  command: 'assistant.removeRepository',
-                  params: { id: repo.id },
+                  call: {
+                    id: 'assistant.removeRepository',
+                    params: { id: repo.id },
+                  },
                 }),
             },
           ],

@@ -73,6 +73,24 @@ describe('repository questions', () => {
       expect(answered.answer).toEqual({ kind: 'repos', repoIds: ['web'] });
     });
 
+    it('isn’t failed by the paused worker exiting late', async () => {
+      const { h, turnId, question } = await paused();
+      const old = h.worker();
+      await h.questions.answerRepos(question.id, ['web']);
+      await flush();
+      expect(h.turn(turnId).state).toBe('running');
+
+      // The old worker outlives its grace, or answers late.
+      old.say({ type: 'delta', text: 'from before' } as never);
+      old.exit();
+      await flush();
+      expect(h.turn(turnId).state).toBe('running');
+      expect(h.turn(turnId).error).toBeUndefined();
+
+      h.worker().exit();
+      expect(h.turn(turnId).error).toBe('The Assistant stopped unexpectedly.');
+    });
+
     it('refuses a pick of nothing it knows', async () => {
       const { h, question } = await paused();
       await expect(

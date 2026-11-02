@@ -19,7 +19,7 @@ import {
   toggledValue,
   usersInRules,
   whenSwitch,
-  withActionMoved,
+  withActionsInOrder,
   withGroupMatch,
   withGroupRow,
   withRow,
@@ -246,17 +246,22 @@ describe('a summary slot', () => {
 describe('actions', () => {
   const kinds = (next: Rule) => next.then.map((action) => action.do);
 
-  it('moves an action before the one it was dropped on', () => {
-    expect(kinds(withActionMoved(rule(), 2, 0))).toEqual([
+  it('puts the actions in the order a drag left them', () => {
+    expect(kinds(withActionsInOrder(rule(), [2, 0, 1]))).toEqual([
       'mark_read',
       'hide',
       'clear',
     ]);
-    expect(kinds(withActionMoved(rule(), 0, 2))).toEqual([
+    expect(kinds(withActionsInOrder(rule(), [1, 0, 2]))).toEqual([
       'clear',
       'hide',
       'mark_read',
     ]);
+  });
+
+  it('keeps the rule when the order is unchanged', () => {
+    const same = rule();
+    expect(withActionsInOrder(same, [0, 1, 2])).toBe(same);
   });
 
   it('removes one', () => {

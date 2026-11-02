@@ -16,6 +16,8 @@ const PAGES = {
   myWork: ['Mod+2', 'issues-view-title'],
   timesheet: ['Mod+3', 'week-header'],
   rules: ['Mod+4', 'rules-page'],
+  // Only once a model is set up (`assistantOn`).
+  recipes: ['Mod+5', 'rules-page'],
   activity: ['Mod+7', 'activity-page'],
   triage: ['Mod+8', 'issues-view-title'],
 } as const;
@@ -208,20 +210,40 @@ export const look = (root: Locator) =>
     };
   });
 
+/** Runs a command by id in the window, as a click or a shortcut would. */
+const run = (page: Page, id: string, params: unknown) =>
+  page.evaluate(
+    (command) =>
+      (
+        window as unknown as {
+          relay: {
+            commands: { run(id: string, params: unknown): Promise<unknown> };
+          };
+        }
+      ).relay.commands.run(command.id, command.params),
+    { id, params },
+  );
+
+/**
+ * A model set up (the demo has none), so the Assistant's pages and commands
+ * show, on a local endpoint nothing answers on.
+ */
+export const assistantOn = (page: Page) =>
+  run(page, 'settings.set', {
+    key: 'assistant',
+    value: {
+      provider: 'openai-compatible',
+      baseUrl: 'http://127.0.0.1:9/v1',
+      model: 'demo',
+    },
+  });
+
 /**
  * An issue on Triage: the project followed, the issue free, and on the list a
  * sync would have put it on (the demo's seed has none, and never syncs).
  */
 export async function offerToTriage(page: Page, folder: string, key: string) {
-  await page.evaluate(() =>
-    (
-      window as unknown as {
-        relay: {
-          commands: { run(id: string, params: unknown): Promise<unknown> };
-        };
-      }
-    ).relay.commands.run('projects.follow', { key: 'NW' }),
-  );
+  await run(page, 'projects.follow', { key: 'NW' });
   await openIssue(page, key);
   await choose(page, issueAssignee(page), 'unassigned');
   const db = database(folder);

@@ -1,4 +1,4 @@
-import type { Database } from './database';
+import { rowsOf, type Database } from './database';
 
 /** One `issue_local_links` row: a link the user added to an issue in the app. */
 export interface LocalLinkRow {
@@ -50,7 +50,7 @@ export function createIssueLinkRepository(db: Database): IssueLinkRepository {
 
   return {
     list(key) {
-      return selectList.all(key) as unknown as LocalLinkRow[];
+      return rowsOf<LocalLinkRow>(selectList.all(key));
     },
     get(id) {
       return (selectOne.get(id) as LocalLinkRow | undefined) ?? null;

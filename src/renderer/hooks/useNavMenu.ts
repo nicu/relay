@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { CommandId } from '../../shared/commands';
+import type { PlainCommandId } from '../../shared/commands';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useInboxWideEntries } from './useInboxCommands';
@@ -19,10 +19,10 @@ export function useNavMenu() {
 
   return useCallback(
     (id: string, label: string, at: At) => {
-      const entry = (command: CommandId, text: string): MenuEntry => ({
+      const entry = (command: PlainCommandId, text: string): MenuEntry => ({
         label: text,
         accelerator: acceleratorFor(command),
-        run: () => void runCommand(command, undefined as never),
+        run: () => void runCommand(command, undefined),
       });
       let rest: MenuEntry[] = [];
       if (id === 'needs-me') {

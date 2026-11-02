@@ -1,5 +1,5 @@
 import type { DraftPlan } from '../../shared/timesheet';
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 
 /** A stored draft: a generated plan with its id. */
 export interface DraftRow extends DraftPlan {
@@ -114,7 +114,7 @@ export function createWorklogDraftRepository(
     );
   return {
     range(from, to) {
-      return (select.all(from, to) as unknown as StoredDraft[]).map(toRow);
+      return rowsOf<StoredDraft>(select.all(from, to)).map(toRow);
     },
     replaceRange(from, to, rows) {
       transaction(db, () => {
@@ -139,15 +139,13 @@ export function createWorklogDraftRepository(
       });
     },
     runs(from, to) {
-      return (selectRuns.all(to, from) as unknown as StoredRun[]).map(
-        (row) => ({
-          from: row.from_day,
-          to: row.to_day,
-          madeAt: row.made_at,
-          signals: JSON.parse(row.signals) as string[],
-          logged: JSON.parse(row.logged) as Record<string, number>,
-        }),
-      );
+      return rowsOf<StoredRun>(selectRuns.all(to, from)).map((row) => ({
+        from: row.from_day,
+        to: row.to_day,
+        madeAt: row.made_at,
+        signals: JSON.parse(row.signals) as string[],
+        logged: JSON.parse(row.logged) as Record<string, number>,
+      }));
     },
     putRun(run) {
       transaction(db, () => {

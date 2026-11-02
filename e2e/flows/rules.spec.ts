@@ -160,6 +160,7 @@ test('approving a rule’s move makes the move', async ({ page, folder }) => {
   await page.getByTestId('toast-action').click();
   await expect(toast(page)).toContainText('Undone:');
   await expect(waiting(page)).toHaveCount(0);
+  await expect(ask).toBeVisible();
 
   await show(page, 'myWork');
   await expect(

@@ -1,4 +1,4 @@
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 import {
   EVENT_COLUMNS,
   eventValues,
@@ -70,7 +70,7 @@ export function createActivityRepository(db: Database): ActivityRepository {
 
   return {
     ownEvents(from, to) {
-      return (selectOwn.all(from, to, from, to) as unknown as EventRow[])
+      return rowsOf<EventRow>(selectOwn.all(from, to, from, to))
         .map(toEvent)
         .filter((event) => event.self);
     },
@@ -80,16 +80,14 @@ export function createActivityRepository(db: Database): ActivityRepository {
       });
     },
     commits(from, to) {
-      return (selectCommits.all(from, to) as unknown as StoredCommit[]).map(
-        (row) => ({
-          repoId: row.repo_id,
-          sha: row.sha,
-          at: row.at,
-          subject: row.subject,
-          issueKeys: JSON.parse(row.issue_keys) as string[],
-          branch: row.branch,
-        }),
-      );
+      return rowsOf<StoredCommit>(selectCommits.all(from, to)).map((row) => ({
+        repoId: row.repo_id,
+        sha: row.sha,
+        at: row.at,
+        subject: row.subject,
+        issueKeys: JSON.parse(row.issue_keys) as string[],
+        branch: row.branch,
+      }));
     },
     replaceCommits(repoId, since, rows) {
       transaction(db, () => {

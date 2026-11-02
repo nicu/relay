@@ -1,16 +1,18 @@
 import type { ClearDataTarget } from '../../shared/settings';
-import type { Database } from './database';
+import { rowsOf, type Database } from './database';
 
 /** Bytes each table takes on disk, its indexes included (SQLite's `dbstat`). */
 function tableBytes(db: Database): Map<string, number> {
   try {
-    const rows = db
-      .prepare(
-        `SELECT s.tbl_name AS name, sum(d.pgsize) AS bytes
+    const rows = rowsOf<{ name: string; bytes: number }>(
+      db
+        .prepare(
+          `SELECT s.tbl_name AS name, sum(d.pgsize) AS bytes
            FROM dbstat d JOIN sqlite_schema s ON s.name = d.name
           GROUP BY s.tbl_name`,
-      )
-      .all() as unknown as { name: string; bytes: number }[];
+        )
+        .all(),
+    );
     return new Map(rows.map((row) => [row.name, row.bytes]));
   } catch {
     // A build without dbstat: sizes read as 0 rather than failing Settings.

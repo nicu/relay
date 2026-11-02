@@ -5,7 +5,7 @@ import type {
 } from '../../shared/data/models';
 import { formatDuration } from '../../shared/calendar';
 import { parseSearch } from '../../shared/issue-search';
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 import { ISSUE_COLUMNS, toIssue, type IssueRow } from './issues';
 import { planSearch, type SearchContext, type SearchPlan } from './search-plan';
 
@@ -363,18 +363,20 @@ export function createSearchRepository(
       const byKey = (keyRows as IssueRow[]).map(toIssue);
       const keys = new Set(byKey.map((issue) => issue.key));
       if (plan.fts) catchUp();
-      const rows = statement(sqlOf(plan)).all({
-        ...plan.params,
-        ...(plan.match
-          ? {
-              query: plan.match,
-              open: OPEN,
-              close: CLOSE,
-              words: EXCERPT_WORDS,
-            }
-          : {}),
-        limit,
-      }) as unknown as SearchRow[];
+      const rows = rowsOf<SearchRow>(
+        statement(sqlOf(plan)).all({
+          ...plan.params,
+          ...(plan.match
+            ? {
+                query: plan.match,
+                open: OPEN,
+                close: CLOSE,
+                words: EXCERPT_WORDS,
+              }
+            : {}),
+          limit,
+        }),
+      );
       const found = rows
         .filter((row) => !keys.has(row.key))
         .map((row): IssueSearchResult => {
@@ -394,9 +396,7 @@ export function createSearchRepository(
         limit,
       };
       words.forEach((word, index) => (params[`w${index}`] = word));
-      return (finder(words.length).all(params) as unknown as IssueRow[]).map(
-        toIssue,
-      );
+      return rowsOf<IssueRow>(finder(words.length).all(params)).map(toIssue);
     },
   };
 }

@@ -22,6 +22,7 @@ interface RuleActionRowPresenterProps {
   dropBefore: boolean;
   onDragStart: (event: DragEvent<HTMLDivElement>) => void;
   onDragOver: (event: DragEvent<HTMLDivElement>) => void;
+  onDragLeave: () => void;
   onDrop: (event: DragEvent<HTMLDivElement>) => void;
   onDragEnd: () => void;
   popover?: ReactNode;
@@ -40,6 +41,7 @@ export function RuleActionRowPresenter({
   dropBefore,
   onDragStart,
   onDragOver,
+  onDragLeave,
   onDrop,
   onDragEnd,
   popover,
@@ -50,6 +52,7 @@ export function RuleActionRowPresenter({
       draggable
       onDragStart={onDragStart}
       onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
       onDrop={onDrop}
       onDragEnd={onDragEnd}
     >

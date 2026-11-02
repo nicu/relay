@@ -12,6 +12,7 @@ async function approveAsk(id: string, key: string | undefined) {
         key,
         statusId: outcome.to.id,
         prepared: { to: outcome.to, asks: outcome.asks },
+        approves: id,
       });
     }
   } catch (error) {

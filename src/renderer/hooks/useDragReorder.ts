@@ -19,10 +19,13 @@ export interface DragReorderRow {
  * `onReorder` gets every id in the new order; `rowProps(id)` is spread on
  * the row (`RuleRow`, `QuickActionRow`). `dragging`, `drop` and
  * `onDragEnd` are the same for a presenter that draws the rows itself.
+ * `after: false` drops only before a row, wherever it's over (a rule's
+ * actions, whose rows draw only a line above).
  */
 export function useDragReorder(
   ids: readonly string[],
   onReorder: (ids: string[]) => void,
+  { after = true }: { after?: boolean } = {},
 ) {
   const [drag, setDrag] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop>(null);
@@ -44,7 +47,9 @@ export function useDragReorder(
       event.preventDefault();
       const rect = event.currentTarget.getBoundingClientRect();
       const at =
-        event.clientY < rect.top + rect.height / 2 ? 'before' : 'after';
+        !after || event.clientY < rect.top + rect.height / 2
+          ? 'before'
+          : 'after';
       if (drop?.id !== id || drop.at !== at) setDrop({ id, at });
     },
     onDragLeave: () => {

@@ -3,13 +3,8 @@
 // it into the `app.undo` store, the commands and the toast.
 // See docs/data-layer.md › Undo.
 
-import type { CommandId, CommandParams } from '../../shared/commands';
+import type { CommandCall } from '../../shared/commands';
 import type { Topic } from '../../shared/data/topics';
-
-/** A command and its params, to run after an undo or redo. */
-export type CommandCall = {
-  [K in CommandId]: { id: K; params: CommandParams<K> };
-}[CommandId];
 
 /** Puts back what a write changed. */
 export type Revert = () => void;

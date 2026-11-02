@@ -1,15 +1,25 @@
 // An issue's rail: what a Details row's text becomes, and what it says about
 // Links and Development.
 
+import type { FieldEdit } from './data/mutations';
+
 /** The Details rows edited in place. */
 export type RailField = 'labels' | 'duedate' | 'startDate' | 'points';
 
+/** A row's field edit. */
+export type RailFieldEdit = Extract<FieldEdit, { field: RailField }>;
+
 /** What's typed in a row as the field takes it: empty clears (but labels). */
-export function railFieldValue(field: RailField, typed: string) {
+export function railFieldEdit(field: RailField, typed: string): RailFieldEdit {
   const value = typed.trim();
-  if (field === 'labels') return value;
-  if (value === '') return null;
-  return field === 'points' ? Number(value) : value;
+  switch (field) {
+    case 'labels':
+      return { field, value };
+    case 'points':
+      return { field, value: value === '' ? null : Number(value) };
+    default:
+      return { field, value: value === '' ? null : value };
+  }
 }
 
 /** A pasted link as a URL: `https://` unless it says how. */

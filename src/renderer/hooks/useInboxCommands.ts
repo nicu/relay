@@ -1,4 +1,4 @@
-import type { CommandId } from '../../shared/commands';
+import type { PlainCommandId } from '../../shared/commands';
 import { runCommand, useCommandHandler } from './useCommands';
 import type { MenuEntry } from './useContextMenu';
 import { usePlatform } from './usePlatform';
@@ -6,10 +6,10 @@ import { usePlatform } from './usePlatform';
 /** The Mark All and Clear submenus, for any menu that offers them. */
 export function useInboxWideEntries(): MenuEntry[] {
   const { acceleratorFor } = usePlatform();
-  const entry = (id: CommandId, label: string): MenuEntry => ({
+  const entry = (id: PlainCommandId, label: string): MenuEntry => ({
     label,
     accelerator: acceleratorFor(id),
-    run: () => void runCommand(id, undefined as never),
+    run: () => void runCommand(id, undefined),
   });
   return [
     {

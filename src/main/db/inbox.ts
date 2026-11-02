@@ -4,7 +4,7 @@ import type {
   InboxEventType,
   SnoozeCondition,
 } from '../../shared/data/inbox';
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 
 /** A stored event; `self` marks the user's own activity on the issue. */
 export interface StoredEvent {
@@ -222,7 +222,7 @@ export function createInboxRepository(db: Database): InboxRepository {
 
   return {
     events() {
-      return (selectEvents.all() as unknown as EventRow[]).map(toEvent);
+      return rowsOf<EventRow>(selectEvents.all()).map(toEvent);
     },
     unknownIds(ids) {
       return new Set(ids.filter((id) => !exists.get(id)));
@@ -233,7 +233,7 @@ export function createInboxRepository(db: Database): InboxRepository {
       });
     },
     pruneEvents(before, keep) {
-      const old = selectOld.all(before) as unknown as { id: string }[];
+      const old = rowsOf<{ id: string }>(selectOld.all(before));
       transaction(db, () => {
         for (const { id } of old) {
           if (keep.has(id)) continue;
@@ -244,7 +244,7 @@ export function createInboxRepository(db: Database): InboxRepository {
     },
     states() {
       return new Map(
-        (selectStates.all() as unknown as StateRow[]).map((row) => [
+        rowsOf<StateRow>(selectStates.all()).map((row) => [
           row.item_id,
           toState(row),
         ]),

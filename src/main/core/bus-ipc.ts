@@ -1,6 +1,6 @@
 import { BrowserWindow, ipcMain } from 'electron';
 import { BUS_IPC } from '../../shared/bridge';
-import { COMMANDS, isCommandId } from '../../shared/commands';
+import { COMMANDS, isCommandId, paramsOfCommand } from '../../shared/commands';
 import type { StoreId } from '../../shared/stores';
 import { assertAppSender, isAppUrl } from '../windows/app-url';
 import type { CommandBus } from './commands';
@@ -18,7 +18,7 @@ export function registerBusIpc(commands: CommandBus, stores: StoreHub) {
     if (refused) throw new Error(refused);
     return commands.run(
       id,
-      params as never,
+      paramsOfCommand(id, params),
       BrowserWindow.fromWebContents(event.sender),
     );
   });

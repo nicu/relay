@@ -3,7 +3,7 @@ import type {
   OutboxOrigin,
   OutboxState,
 } from '../../shared/data/outbox';
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 
 /** One `outbox` row, with its JSON columns parsed. */
 export interface OutboxOp {
@@ -165,12 +165,10 @@ export function createOutboxRepository(db: Database): OutboxRepository {
       return row ? toOp(row) : null;
     },
     all() {
-      return (selectAll.all() as unknown as Row[]).map(toOp);
+      return rowsOf<Row>(selectAll.all()).map(toOp);
     },
     byIssues(keys) {
-      return (selectIssues.all(JSON.stringify(keys)) as unknown as Row[]).map(
-        toOp,
-      );
+      return rowsOf<Row>(selectIssues.all(JSON.stringify(keys))).map(toOp);
     },
     issueKeys() {
       return (selectKeys.all() as { issue_key: string }[]).map(

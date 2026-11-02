@@ -12,7 +12,7 @@ export interface KeyHint {
  * selecting, opening and the browser first, then the view's own (`extra`,
  * from `hint`), then ⌘K and the menu. Keys come from the user's keymap; an
  * unbound command is left out. A list of anything but issues (`issues: false`,
- * Rules) neither ticks rows nor has a browser page, so it doesn't offer them.
+ * Rules, Recipes) neither ticks rows nor has a browser page, so it doesn't offer them.
  */
 export function useListHints() {
   const { shortcutFor } = usePlatform();

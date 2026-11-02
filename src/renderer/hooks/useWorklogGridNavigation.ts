@@ -118,7 +118,7 @@ export function useWorklogGridNavigation({
     if (pageKey) {
       event.preventDefault();
       event.stopPropagation();
-      void runCommand(pageKey, undefined as never);
+      void runCommand(pageKey, undefined);
       return;
     }
     if (

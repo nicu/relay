@@ -10,7 +10,7 @@ import type {
   ConversationMessage,
 } from '../../shared/conversations';
 import type { DraftBasis, TurnTiming } from '../../shared/assistant';
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 
 /** A conversation with every message row, to put back on undo. */
 export interface ConversationSnapshot {
@@ -266,8 +266,7 @@ export function createConversationsRepository(
     );
 
   const repo: ConversationsRepository = {
-    all: () =>
-      (selectAll.all() as unknown as ConversationRow[]).map(toConversation),
+    all: () => rowsOf<ConversationRow>(selectAll.all()).map(toConversation),
     get: (id) => {
       const row = selectOne.get(id) as ConversationRow | undefined;
       return row ? toConversation(row) : null;
@@ -297,9 +296,7 @@ export function createConversationsRepository(
       for (const listener of removedListeners) listener(ids);
     },
     messages: (conversationId) =>
-      (selectMessages.all(conversationId) as unknown as MessageRow[]).map(
-        toMessage,
-      ),
+      rowsOf<MessageRow>(selectMessages.all(conversationId)).map(toMessage),
     message: (id) => {
       const row = selectMessage.get(id) as MessageRow | undefined;
       return row ? toMessage(row) : null;
@@ -329,11 +326,11 @@ export function createConversationsRepository(
       deleteMessage.run(id);
     },
     lastHandoffs: () => {
-      const rows = selectHandoffs.all() as unknown as {
+      const rows = rowsOf<{
         conversation_id: string;
         handoff: string;
         created_at: number;
-      }[];
+      }>(selectHandoffs.all());
       return new Map(
         rows.flatMap((row) => {
           const handoff = optional<AgentHandoff>(row.handoff);
@@ -344,12 +341,12 @@ export function createConversationsRepository(
       );
     },
     lastMessages: () => {
-      const rows = selectLast.all() as unknown as {
+      const rows = rowsOf<{
         conversation_id: string;
         role: 'user' | 'assistant';
         text: string;
         created_at: number;
-      }[];
+      }>(selectLast.all());
       return new Map(
         rows.map((row) => [
           row.conversation_id,
@@ -384,7 +381,7 @@ export function createConversationsRepository(
       for (const id of ids) {
         const conversation = repo.get(id);
         if (!conversation) continue;
-        const rows = selectMessages.all(id) as unknown as MessageRow[];
+        const rows = rowsOf<MessageRow>(selectMessages.all(id));
         snapshots.push({
           conversation,
           messages: rows.map((row) => ({

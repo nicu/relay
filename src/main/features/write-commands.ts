@@ -1,6 +1,6 @@
 import type { AppContext } from '../core/context';
 import type { CommandContext } from '../core/commands';
-import type { Write } from '../data/mutations';
+import type { Write, WriteAlso } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import type { RulesRepository } from '../db/rules';
 import type { Outbox } from '../sync/outbox';
@@ -25,11 +25,21 @@ export function registerWriteCommands(
   context: AppContext,
   write: Write,
   queries: Queries,
-  rules: Pick<RulesRepository, 'asks' | 'resolveAsk'>,
+  rules: Pick<RulesRepository, 'asks' | 'resolveAsk' | 'reopenAsk'>,
   changed: (topics: Topic[]) => void,
   outbox: Pick<Outbox, 'discard' | 'newIssueAt'>,
 ) {
   const { commands, stores } = context;
+
+  // A rule's ask, resolved by the change it asked for and back with its undo.
+  const approving = (id: string | undefined): WriteAlso | undefined =>
+    id
+      ? {
+          apply: () => rules.resolveAsk(id, Date.now()),
+          revert: () => rules.reopenAsk(id),
+          topics: [topics.inbox()],
+        }
+      : undefined;
 
   commands.handle('inbox.markAllRead', (_params, origin) =>
     write('inboxMarkAll', { read: true }, { record: !!origin.window }),
@@ -123,6 +133,7 @@ export function registerWriteCommands(
       worklog,
       logFirst,
       checked,
+      approves,
     }: CommandParams<'issue.move'>,
     origin: CommandContext,
   ): Promise<MoveOutcome> => {
@@ -151,7 +162,7 @@ export function registerWriteCommands(
         ...(fields?.length ? { fields } : {}),
         ...(worklog ? { worklog } : {}),
       },
-      { record },
+      { record, also: approving(approves) },
     );
     return { state: 'moved' };
   };
@@ -163,20 +174,17 @@ export function registerWriteCommands(
       .asks()
       .find((one) => one.id === id && one.resolvedAt === null);
     if (!ask) throw new Error('That is no longer waiting.');
-    const outcome = await performRuleAction(ask.action, ask.issueKey, origin);
-    if (outcome.state === 'moved' || outcome.state === 'done') {
-      rules.resolveAsk(id, Date.now());
-      changed([topics.inbox()]);
-    }
-    return outcome;
+    return performRuleAction(ask.action, ask.issueKey, id, origin);
   });
 
   const performRuleAction = async (
     action: Action,
     key: string,
+    askId: string,
     origin: CommandContext,
   ): Promise<MoveOutcome | { state: 'done' }> => {
     const record = !!origin.window;
+    const also = approving(askId);
     const fields = runQuery(queries, 'issueFields', { key }).data;
     if (!fields) throw new Error(`${key} isn't stored here.`);
     switch (action.do) {
@@ -192,14 +200,14 @@ export function registerWriteCommands(
             `${key} can't move to ${to?.name ?? 'that status'} from ${fields.issue.status.name}.`,
           );
         }
-        return move({ key, statusId: status.id }, origin);
+        return move({ key, statusId: status.id, approves: askId }, origin);
       }
       case 'comment':
-        write('issueCommentAdd', { key, body: action.text }, { record });
+        write('issueCommentAdd', { key, body: action.text }, { record, also });
         return { state: 'done' };
       case 'set_field': {
         const set = ruleFieldValue(action.field, action.value, fields);
-        write('issueSetField', { key, ...set } as never, { record });
+        write('issueSetField', { key, ...set }, { record, also });
         return { state: 'done' };
       }
       case 'add_to_release': {
@@ -221,12 +229,9 @@ export function registerWriteCommands(
           {
             key,
             field: 'fixVersions',
-            value: known.map((one) => ({
-              versionId: one.id,
-              name: one.name,
-            })) as never,
+            value: known.map((one) => one.id),
           },
-          { record },
+          { record, also },
         );
         return { state: 'done' };
       }

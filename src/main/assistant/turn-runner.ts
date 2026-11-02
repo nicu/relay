@@ -178,7 +178,10 @@ export function createTurnRunner(deps: {
     }
   };
 
-  const mine = (job: Job) => running?.job.turnId === job.turnId;
+  // Its worker, not its turn: a turn resumed after a repository question
+  // keeps its id on a new worker, and the old one's late exit or message
+  // isn't the new run's.
+  const mine = (child: TurnWorker) => running?.child === child;
 
   /** One message from the worker, while its turn is the one running. */
   const onReply = (
@@ -201,7 +204,7 @@ export function createTurnRunner(deps: {
           reply.input,
           deps.prefs(),
         ).then((text) => {
-          if (!mine(job)) return;
+          if (!mine(child)) return;
           try {
             child.postMessage({
               type: 'toolResult',
@@ -279,10 +282,10 @@ export function createTurnRunner(deps: {
       read,
     };
     child.on('message', (reply) => {
-      if (mine(job)) onReply(job, conversation, child, reply);
+      if (mine(child)) onReply(job, conversation, child, reply);
     });
     child.on('exit', () => {
-      if (mine(job)) endings.fail(job, 'The Assistant stopped unexpectedly.');
+      if (mine(child)) endings.fail(job, 'The Assistant stopped unexpectedly.');
     });
     try {
       child.postMessage(message);

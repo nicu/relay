@@ -6,8 +6,10 @@
 
 import type { CommandBus } from '../core/commands';
 import { MCP_REQUEST_TTL } from '../../shared/mcp';
+import { paramsOfCommand } from '../../shared/commands';
 import {
   mutationTopics,
+  paramsOfMutation,
   type MutationParams,
 } from '../../shared/data/mutations';
 import type { Topic } from '../../shared/data/topics';
@@ -48,14 +50,15 @@ export async function performMcpCall(
   summary: string,
 ): Promise<McpWriteDone> {
   if ('mutation' in call) {
-    const topics = mutationTopics(call.mutation, call.params as never);
-    runMutation(deps.mutations(), call.mutation, call.params as never, topics);
+    const params = paramsOfMutation(call.mutation, call.params);
+    const topics = mutationTopics(call.mutation, params);
+    runMutation(deps.mutations(), call.mutation, params, topics);
     deps.changed(topics);
     return { status: 'done', message: `Done: ${summary}.` };
   }
   const result = await deps.commands.run(
     call.command,
-    call.params as never,
+    paramsOfCommand(call.command, call.params),
     null,
   );
   return { status: 'done', message: `Done: ${summary}.`, result };
@@ -104,7 +107,8 @@ export function createMcpMutations(
     }
     // Commands are async: decided now, the outcome lands when it finishes.
     requests.decide(id, 'approved', now());
-    deps.commands.run(call.command, call.params as never, null).then(
+    const params = paramsOfCommand(call.command, call.params);
+    deps.commands.run(call.command, params, null).then(
       (result) =>
         requests.setOutcome(id, {
           result: {

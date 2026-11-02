@@ -48,8 +48,7 @@ export function SettingsMcpClientsContainer({
                 detail:
                   'The current token stops working at once. The new config is copied; paste it into the client.',
                 confirmLabel: 'Regenerate',
-                command: 'mcp.regenerateToken',
-                params: { id: client.id },
+                call: { id: 'mcp.regenerateToken', params: { id: client.id } },
               }),
           },
           {
@@ -60,8 +59,7 @@ export function SettingsMcpClientsContainer({
                 title: `Remove “${client.label}”?`,
                 detail: 'Its token stops working at once.',
                 confirmLabel: 'Remove',
-                command: 'mcp.removeClient',
-                params: { id: client.id },
+                call: { id: 'mcp.removeClient', params: { id: client.id } },
               }),
           },
         ],

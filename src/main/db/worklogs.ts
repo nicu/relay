@@ -1,5 +1,5 @@
 import type { Worklog } from '../../shared/data/models';
-import { transaction, type Database } from './database';
+import { rowsOf, transaction, type Database } from './database';
 
 /** One `worklogs` row as sync writes it. */
 export interface WorklogRow {
@@ -91,14 +91,14 @@ export function createWorklogRepository(db: Database): WorklogRepository {
 
   return {
     week(week) {
-      return (
-        selectWeek.all(week) as unknown as (WorklogRow & {
+      return rowsOf<
+        WorklogRow & {
           issue_type: string | null;
-        })[]
-      ).map(toWorklog);
+        }
+      >(selectWeek.all(week)).map(toWorklog);
     },
     weekRows(week) {
-      return select.all(week) as unknown as WorklogRow[];
+      return rowsOf<WorklogRow>(select.all(week));
     },
     replaceWeek(week, rows) {
       transaction(db, () => {

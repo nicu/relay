@@ -1,20 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { developmentHint, linkUrl, railFieldValue } from '../issue-rail';
+import { developmentHint, linkUrl, railFieldEdit } from '../issue-rail';
 
-describe('railFieldValue', () => {
+describe('railFieldEdit', () => {
   it('clears a day or points left empty', () => {
-    expect(railFieldValue('duedate', '  ')).toBeNull();
-    expect(railFieldValue('points', '')).toBeNull();
+    expect(railFieldEdit('duedate', '  ')).toEqual({
+      field: 'duedate',
+      value: null,
+    });
+    expect(railFieldEdit('points', '')).toEqual({
+      field: 'points',
+      value: null,
+    });
   });
 
   it('keeps labels as typed, empty too', () => {
-    expect(railFieldValue('labels', ' a b ')).toBe('a b');
-    expect(railFieldValue('labels', '')).toBe('');
+    expect(railFieldEdit('labels', ' a b ')).toEqual({
+      field: 'labels',
+      value: 'a b',
+    });
+    expect(railFieldEdit('labels', '')).toEqual({ field: 'labels', value: '' });
   });
 
   it('reads points as a number and a day as it is', () => {
-    expect(railFieldValue('points', '5')).toBe(5);
-    expect(railFieldValue('startDate', '2026-11-14')).toBe('2026-11-14');
+    expect(railFieldEdit('points', '5')).toEqual({ field: 'points', value: 5 });
+    expect(railFieldEdit('startDate', '2026-11-14')).toEqual({
+      field: 'startDate',
+      value: '2026-11-14',
+    });
   });
 });
 

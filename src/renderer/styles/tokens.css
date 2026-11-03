@@ -1037,17 +1037,16 @@
 }
 
 /* Both: what sits on the accent is white on a mid or deep seed, a dark
-   shade of its hue on a light one (past L 0.68). The mark is the seed with
-   its ticket in that ink; avatars in the seed's hue. */
+   shade of its hue on a light one (past L 0.68). Avatars are in the seed's
+   hue; the mark stays black and white in every theme, as the app icon is. */
 :root {
   --on-sel: oklch(
     from var(--seed) clamp(0.24, (0.68 - l) * 1000, 1)
       clamp(0, (l - 0.68) * 1000, 0.045) h
   );
   --on-sel-line: oklch(from var(--on-sel) l c h / 0.3);
-  --mark-bg: var(--seed);
-  --mark-ink: var(--on-sel);
-  --mark-spark: color-mix(in oklch, #f2c94c, var(--seed) var(--seed-mix));
+  --mark-bg: #111111;
+  --mark-ink: #ffffff;
   --avatar-from: oklch(from var(--seed) 0.62 min(c, 0.12) h);
   --avatar-to: oklch(from var(--seed) 0.45 min(c, 0.1) h);
 }

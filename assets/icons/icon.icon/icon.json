@@ -6,22 +6,8 @@
     {
       "layers": [
         {
-          "name": "spark",
-          "image-name": "spark.svg",
-          "fill": {
-            "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
-          }
-        },
-        {
-          "name": "spark-gap",
-          "image-name": "spark-gap.svg",
-          "fill": {
-            "solid": "srgb:0.06667,0.06667,0.06667,1.00000"
-          }
-        },
-        {
-          "name": "check",
-          "image-name": "check.svg",
+          "name": "arrow",
+          "image-name": "arrow.svg",
           "fill": {
             "solid": "srgb:0.06667,0.06667,0.06667,1.00000"
           }

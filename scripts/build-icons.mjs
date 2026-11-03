@@ -1,18 +1,18 @@
 // Renders the app's raster icons from assets/icons/*.svg (the logo's
-// source): `npm run icons`. Runs in Electron, whose Chromium draws the SVGs;
-// macOS's iconutil packs the .icns.
+// source): `npm run icons`, on any system. Runs in Electron, whose Chromium
+// draws the SVGs; the .ico and .icns are written here, PNGs inside.
 //
-//   icon.svg            → icon.png (512), icon.ico (16–256)
+//   icon.svg            → icon.png (512), icon.ico (16–256),
+//                         website/static/img/icon.png (the docs' favicon)
 //   icon-macos.svg      → icon-macos.png (1024), icon.icns (16–1024)
 //   tray/tray-template.svg → tray/trayTemplate.png (16), @2x (32)
 //
-// The logo is a black tile with a white ticket. icon.icon, the same for
+// The logo is a black tile with a white ticket and a black arrow (the issue
+// passed on), in black and white everywhere. icon.icon, the same for
 // macOS 26 and later, is its own source: Icon Composer opens it, and
 // packaging compiles it.
 
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow } from 'electron';
 
@@ -59,6 +59,38 @@ function ico(images) {
   return Buffer.concat([header, ...images.map((image) => image.png)]);
 }
 
+/**
+ * The .icns entries macOS reads, each a PNG: the 1x sizes, then the Retina
+ * ones (16@2x is 32 pixels, and so on), as iconutil writes them.
+ */
+const ICNS_TYPES = [
+  ['icp4', 16],
+  ['icp5', 32],
+  ['icp6', 64],
+  ['ic07', 128],
+  ['ic08', 256],
+  ['ic09', 512],
+  ['ic10', 1024],
+  ['ic11', 32],
+  ['ic12', 64],
+  ['ic13', 256],
+  ['ic14', 512],
+];
+
+/** A macOS .icns: its header, then each entry's type, length and PNG. */
+function icns(images) {
+  const entries = images.map(({ type, png }) => {
+    const head = Buffer.alloc(8);
+    head.write(type, 0, 'ascii');
+    head.writeUInt32BE(8 + png.length, 4);
+    return Buffer.concat([head, png]);
+  });
+  const header = Buffer.alloc(8);
+  header.write('icns', 0, 'ascii');
+  header.writeUInt32BE(8 + entries.reduce((sum, e) => sum + e.length, 0), 4);
+  return Buffer.concat([header, ...entries]);
+}
+
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ show: false });
   await win.loadURL('data:text/html,<meta charset="utf-8">');
@@ -86,29 +118,17 @@ app.whenReady().then(async () => {
     icoImages.push({ size, png: await render(win, icon, size) });
   writeFileSync(path.join(icons, 'icon.ico'), ico(icoImages));
 
-  // iconutil wants an .iconset folder of fixed names.
-  const work = mkdtempSync(path.join(tmpdir(), 'icons-'));
-  const iconset = path.join(work, 'icon.iconset');
-  execFileSync('mkdir', ['-p', iconset]);
-  for (const size of [16, 32, 128, 256, 512]) {
-    writeFileSync(
-      path.join(iconset, `icon_${size}x${size}.png`),
-      await render(win, macos, size),
-    );
-    writeFileSync(
-      path.join(iconset, `icon_${size}x${size}@2x.png`),
-      await render(win, macos, size * 2),
-    );
-  }
-  execFileSync('iconutil', [
-    '-c',
-    'icns',
-    iconset,
-    '-o',
-    path.join(icons, 'icon.icns'),
-  ]);
-  rmSync(work, { recursive: true, force: true });
+  const icnsImages = [];
+  for (const [type, size] of ICNS_TYPES)
+    icnsImages.push({ type, png: await render(win, macos, size) });
+  writeFileSync(path.join(icons, 'icon.icns'), icns(icnsImages));
 
-  console.log('Icons written to assets/icons.');
+  // The docs site's favicon and navbar logo are the app's icon.
+  writeFileSync(
+    path.resolve(icons, '../../website/static/img/icon.png'),
+    await render(win, icon, 512),
+  );
+
+  console.log('Icons written to assets/icons and website/static/img.');
   app.quit();
 });

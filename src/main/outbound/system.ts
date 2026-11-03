@@ -1,10 +1,23 @@
-import { app, globalShortcut, Notification, shell } from 'electron';
+import {
+  app,
+  globalShortcut,
+  nativeImage,
+  Notification,
+  shell,
+  type NativeImage,
+} from 'electron';
+import appIcon from '../../../assets/icons/icon.png?inline';
 import {
   createOutbound,
   DEMO_OUTBOUND,
   type Outbound,
   type OutboundSystem,
 } from './outbound';
+
+let icon: NativeImage | undefined;
+/** assets/icons/icon.png, made once on first use. */
+const notificationIcon = () =>
+  (icon ??= nativeImage.createFromDataURL(appIcon));
 
 /** Electron's side of `Outbound`: the only file that calls these. */
 const electronSystem: OutboundSystem = {
@@ -20,7 +33,12 @@ const electronSystem: OutboundSystem = {
   unregisterShortcuts: () => globalShortcut.unregisterAll(),
   notify: ({ onClick, ...options }) => {
     if (!Notification.isSupported()) return;
-    const notification = new Notification(options);
+    // The app's own black and white icon, built in, so no system's cached
+    // icon shows instead (macOS always shows the app bundle's icon).
+    const notification = new Notification({
+      ...options,
+      ...(process.platform === 'darwin' ? {} : { icon: notificationIcon() }),
+    });
     notification.on('click', onClick);
     notification.show();
   },

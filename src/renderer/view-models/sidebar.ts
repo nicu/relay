@@ -7,7 +7,7 @@ import { shownKey } from '../../shared/new-issue';
 import { epicPage } from '../../shared/pages';
 import { projectEpics } from '../../shared/projects';
 import { issuePage, type TabsView } from '../../shared/tabs';
-import { groupKey, type TreeNode } from '../../shared/tree';
+import { expandedAfter, groupKey, type TreeNode } from '../../shared/tree';
 import { epicView } from '../../shared/workflow';
 import type { EpicNavItem } from '../presenters/EpicNavPresenter';
 import type { NavListItem } from '../presenters/NavListPresenter';
@@ -16,6 +16,7 @@ import type {
   SidebarRow,
   SidebarSection,
 } from '../presenters/SidebarRowPresenter';
+import type { SideRowAction } from '../primitives';
 import type { IssueRowBase } from './issueRow';
 
 const SECTIONS: SidebarSection[] = ['pinned', 'open', 'epics'];
@@ -91,6 +92,86 @@ function tabNodes(view: TabsView): TreeNode<SidebarRow>[] {
   return nodes;
 }
 
+/**
+ * Whether Collapse All and Expand All would change anything under a row: a
+ * section's rows that fold, or a row's own children.
+ */
+export const foldsAll = (node: TreeNode<SidebarRow>) =>
+  node.item.kind === 'heading'
+    ? !!node.children?.some((child) => (child.children?.length ?? 0) > 0)
+    : (node.children?.length ?? 0) > 0;
+
+/** Every row that `foldsAll` gets Collapse All and Expand All first. */
+function withFoldActions(
+  nodes: readonly TreeNode<SidebarRow>[],
+  onFoldAll: (key: string, open: boolean) => void,
+): TreeNode<SidebarRow>[] {
+  return nodes.map((node) => {
+    const children = node.children && withFoldActions(node.children, onFoldAll);
+    const { item } = node;
+    if (
+      !foldsAll(node) ||
+      (item.kind !== 'heading' &&
+        item.kind !== 'group' &&
+        item.kind !== 'project')
+    ) {
+      return { ...node, children };
+    }
+    const actions: SideRowAction[] = [
+      {
+        id: 'collapse-all',
+        label: 'Collapse All',
+        icon: 'collapse-all',
+        onClick: () => onFoldAll(node.key, false),
+      },
+      {
+        id: 'expand-all',
+        label: 'Expand All',
+        icon: 'expand-all',
+        onClick: () => onFoldAll(node.key, true),
+      },
+      ...(item.actions ?? []),
+    ];
+    return { ...node, item: { ...item, actions }, children };
+  });
+}
+
+function findNode<T>(
+  nodes: readonly TreeNode<T>[],
+  key: string,
+): TreeNode<T> | undefined {
+  for (const node of nodes) {
+    if (node.key === key) return node;
+    const found = node.children && findNode(node.children, key);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/**
+ * The tree's unfolded rows after Collapse All (`open` false) or Expand All
+ * on the row `key`, else on every section: the row and all below it. A
+ * section open stays open, its rows folding, as VS Code's views do.
+ */
+export function foldAllUnder(
+  roots: readonly TreeNode<SidebarRow>[],
+  expanded: ReadonlySet<string>,
+  open: boolean,
+  key?: string,
+) {
+  const targets = key
+    ? [findNode(roots, key)].filter((node) => node !== undefined)
+    : roots.filter((node) => node.item.kind === 'heading');
+  let next: Set<string> = new Set(expanded);
+  for (const node of targets) {
+    next = expandedAfter(next, node, open, true);
+    if (!open && node.item.kind === 'heading' && expanded.has(node.key)) {
+      next.add(node.key);
+    }
+  }
+  return next;
+}
+
 /** The pages, then Pinned, Open and each project with its epics. */
 export function sidebarTree({
   navItems,
@@ -98,17 +179,15 @@ export function sidebarTree({
   projects,
   showEpics,
   onCloseAll,
-  onCollapseAll,
-  onExpandAll,
+  onFoldAll,
 }: {
   navItems: NavListItem[];
   tabs: TabsView;
   projects: ProjectNavItem[];
   showEpics: boolean;
   onCloseAll: () => void;
-  /** Projects' Collapse All and Expand All (`foldAllProjects`). */
-  onCollapseAll: () => void;
-  onExpandAll: () => void;
+  /** A row's Collapse All (`open` false) or Expand All (`foldAllUnder`). */
+  onFoldAll: (key: string, open: boolean) => void;
 }): TreeNode<SidebarRow>[] {
   const nodes: TreeNode<SidebarRow>[] = navItems.map((item) => ({
     key: item.id,
@@ -143,28 +222,7 @@ export function sidebarTree({
   if (showEpics && projects.length > 0) {
     nodes.push({
       key: sectionKey('epics'),
-      item: {
-        kind: 'heading',
-        id: 'epics',
-        label: 'Projects',
-        // Only while a project has epics to fold.
-        actions: projects.some((project) => project.epics.length > 0)
-          ? [
-              {
-                id: 'collapse-all',
-                label: 'Collapse All',
-                icon: 'collapse-all',
-                onClick: onCollapseAll,
-              },
-              {
-                id: 'expand-all',
-                label: 'Expand All',
-                icon: 'expand-all',
-                onClick: onExpandAll,
-              },
-            ]
-          : undefined,
-      },
+      item: { kind: 'heading', id: 'epics', label: 'Projects' },
       children: projects.map((project) => ({
         key: projectKey(project.key),
         item: {
@@ -180,7 +238,7 @@ export function sidebarTree({
       })),
     });
   }
-  return nodes;
+  return withFoldActions(nodes, onFoldAll);
 }
 
 /** What the user has folded (a group's fold is in the tabs store). */
@@ -220,23 +278,6 @@ export function foldsFrom(
       return collapsed === group.collapsed ? [] : [{ id: group.id, collapsed }];
     }),
   };
-}
-
-/**
- * Projects' Collapse All (`folded`: every project folds, the section stays
- * open) and Expand All (the section and every project unfold).
- */
-export function foldAllProjects(
-  folds: SidebarFolds,
-  projects: readonly ProjectNavItem[],
-  folded: boolean,
-): SidebarFolds {
-  return folded
-    ? { sections: folds.sections, projects: projects.map((p) => p.key) }
-    : {
-        sections: folds.sections.filter((id) => id !== 'epics'),
-        projects: [],
-      };
 }
 
 /** What to unfold to bring these tabs into view. */

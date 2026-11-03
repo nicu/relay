@@ -11,7 +11,7 @@ import type {
 } from '../../presenters/SidebarRowPresenter';
 import {
   arrowsFold,
-  foldAllProjects,
+  foldAllUnder,
   foldsFrom,
   foldsHolding,
   isPageRow,
@@ -53,8 +53,7 @@ describe('sidebarTree', () => {
       projects: [],
       showEpics: true,
       onCloseAll: () => undefined,
-      onCollapseAll: () => undefined,
-      onExpandAll: () => undefined,
+      onFoldAll: () => undefined,
       ...over,
     });
 
@@ -96,21 +95,50 @@ describe('sidebarTree', () => {
     expect(open.children?.map((node) => node.key)).toEqual(['issue:A-2']);
   });
 
-  it('offers Collapse All and Expand All on Projects while one has epics', () => {
-    const actions = (projects: ProjectNavItem[]) => {
-      const [heading] = tree({ projects });
-      return heading.item.kind === 'heading'
-        ? heading.item.actions?.map((action) => action.id)
-        : undefined;
-    };
-    expect(actions([project('PAY')])).toBeUndefined();
-    const withEpic: ProjectNavItem = {
-      ...project('OPS'),
-      epics: [{ id: 'epic:OPS-1', name: 'Launch', tone: 1, count: 0 }],
-    };
-    expect(actions([project('PAY'), withEpic])).toEqual([
+  const withEpic: ProjectNavItem = {
+    ...project('OPS'),
+    epics: [{ id: 'epic:OPS-1', name: 'Launch', tone: 1, count: 0 }],
+  };
+  const actionsOf = (node: { item: SidebarRow } | undefined) =>
+    node && 'actions' in node.item
+      ? node.item.actions?.map((action) => action.id)
+      : undefined;
+
+  it('offers Collapse All and Expand All on every row that folds', () => {
+    expect(actionsOf(tree({ projects: [project('PAY')] })[0])).toBeUndefined();
+    const [heading] = tree({ projects: [project('PAY'), withEpic] });
+    expect(actionsOf(heading)).toEqual(['collapse-all', 'expand-all']);
+    const [pay, ops] = heading.children ?? [];
+    expect(actionsOf(pay)).toBeUndefined();
+    expect(actionsOf(ops)).toEqual(['collapse-all', 'expand-all']);
+    expect(actionsOf(ops.children?.[0])).toBeUndefined();
+  });
+
+  it('puts them before Open’s Close all, and on a group', () => {
+    const tabs = MockTabsView({
+      groups: [MockTabGroup({ id: 'g' })],
+      tabs: [MockIssueTab({ key: 'A-1', pinned: false, groupId: 'g' })],
+    });
+    const [open] = tree({ tabs });
+    expect(actionsOf(open)).toEqual(['collapse-all', 'expand-all', undefined]);
+    expect(actionsOf(open.children?.[0])).toEqual([
       'collapse-all',
       'expand-all',
+    ]);
+  });
+
+  it('runs them on their own row', () => {
+    const calls: [string, boolean][] = [];
+    const [heading] = tree({
+      projects: [withEpic],
+      onFoldAll: (key: string, open: boolean) => calls.push([key, open]),
+    });
+    const ops = heading.children?.[0];
+    if (ops?.item.kind !== 'project') throw new Error('no project row');
+    for (const action of ops.item.actions ?? []) action.onClick();
+    expect(calls).toEqual([
+      ['project:OPS', false],
+      ['project:OPS', true],
     ]);
   });
 
@@ -146,26 +174,76 @@ describe('folds', () => {
     ]);
   });
 
-  it('folds every project, the section staying as it was', () => {
-    expect(
-      foldAllProjects(
-        { sections: ['pinned'], projects: ['OPS'] },
-        projects,
-        true,
-      ),
-    ).toEqual({ sections: ['pinned'], projects: ['PAY', 'OPS'] });
-  });
+  describe('collapse and expand all', () => {
+    const tabs = MockTabsView({
+      groups: [MockTabGroup({ id: 'g' })],
+      tabs: [MockIssueTab({ key: 'A-1', pinned: false, groupId: 'g' })],
+    });
+    const roots = sidebarTree({
+      navItems: [],
+      tabs,
+      projects: [
+        {
+          ...project('PAY'),
+          epics: [{ id: 'epic:PAY-1', name: 'P', tone: 1, count: 0 }],
+        },
+        {
+          ...project('OPS'),
+          epics: [{ id: 'epic:OPS-1', name: 'O', tone: 2, count: 0 }],
+        },
+      ],
+      showEpics: true,
+      onCloseAll: () => undefined,
+      onFoldAll: () => undefined,
+    });
+    const all = new Set([
+      'section:open',
+      'group:g',
+      'section:epics',
+      'project:PAY',
+      'project:OPS',
+    ]);
+    const folds = (expanded: Set<string>) =>
+      [...all].filter((key) => !expanded.has(key));
 
-  it('unfolds Projects and every project in it', () => {
-    const folds = foldAllProjects(
-      { sections: ['pinned', 'epics'], projects: ['OPS'] },
-      projects,
-      false,
-    );
-    expect(folds).toEqual({ sections: ['pinned'], projects: [] });
-    expect(sidebarExpanded(folds, [], projects)).toEqual(
-      new Set(['section:open', 'section:epics', 'project:PAY', 'project:OPS']),
-    );
+    it('folds a section’s rows, its heading staying open', () => {
+      expect(folds(foldAllUnder(roots, all, false, 'section:epics'))).toEqual([
+        'project:PAY',
+        'project:OPS',
+      ]);
+    });
+
+    it('leaves a folded section folded', () => {
+      const shut = new Set([...all].filter((key) => key !== 'section:epics'));
+      expect(folds(foldAllUnder(roots, shut, false, 'section:epics'))).toEqual([
+        'section:epics',
+        'project:PAY',
+        'project:OPS',
+      ]);
+    });
+
+    it('folds a row itself', () => {
+      expect(folds(foldAllUnder(roots, all, false, 'project:OPS'))).toEqual([
+        'project:OPS',
+      ]);
+    });
+
+    it('unfolds a row and everything under it', () => {
+      const none = new Set<string>();
+      expect(folds(foldAllUnder(roots, none, true, 'section:epics'))).toEqual([
+        'section:open',
+        'group:g',
+      ]);
+    });
+
+    it('without a row, acts on every section', () => {
+      expect(folds(foldAllUnder(roots, all, false))).toEqual([
+        'group:g',
+        'project:PAY',
+        'project:OPS',
+      ]);
+      expect(folds(foldAllUnder(roots, new Set(), true))).toEqual([]);
+    });
   });
 
   it('unfolds what holds the tabs an undo brought back', () => {

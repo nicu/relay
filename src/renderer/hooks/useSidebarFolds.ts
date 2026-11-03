@@ -1,12 +1,14 @@
 import { useMemo, type MouseEvent } from 'react';
 import type { TabsView } from '../../shared/tabs';
+import type { TreeNode } from '../../shared/tree';
 import type {
   ProjectNavItem,
   SidebarRow,
   SidebarSection,
 } from '../presenters/SidebarRowPresenter';
 import {
-  foldAllProjects,
+  foldAllUnder,
+  foldsAll,
   foldsFrom,
   foldsHolding,
   sidebarExpanded,
@@ -22,7 +24,7 @@ import { readStore } from './useStore';
 export function useSidebarFolds(
   view: TabsView,
   projects: ProjectNavItem[],
-  showEpics: boolean,
+  roots: readonly TreeNode<SidebarRow>[],
 ) {
   const [folded, setFolded] = usePersistentState<SidebarSection[]>(
     'relay.sidebarFolded',
@@ -44,22 +46,6 @@ export function useSidebarFolds(
     }
   });
 
-  // Projects' Collapse All and Expand All: the rows' own folds, so they
-  // persist as one row's chevron does.
-  const foldAll = (fold: boolean) => {
-    const next = foldAllProjects(
-      { sections: folded, projects: foldedProjects },
-      projects,
-      fold,
-    );
-    setFolded([...next.sections]);
-    setFoldedProjects([...next.projects]);
-  };
-  const canFold =
-    showEpics && projects.some((project) => project.epics.length > 0);
-  useCommandHandler('sidebar.collapseAll', () => foldAll(true), canFold);
-  useCommandHandler('sidebar.expandAll', () => foldAll(false), canFold);
-
   const expanded = useMemo(
     () =>
       sidebarExpanded(
@@ -78,6 +64,22 @@ export function useSidebarFolds(
       void runCommand('tabs.updateGroup', group);
     }
   };
+
+  // Collapse All and Expand All, on a row or every section: the rows' own
+  // folds, so they persist as one row's chevron does.
+  const canFold = roots.some(foldsAll);
+  useCommandHandler(
+    'sidebar.collapseAll',
+    (params) =>
+      onExpandedChange(foldAllUnder(roots, expanded, false, params?.key)),
+    canFold,
+  );
+  useCommandHandler(
+    'sidebar.expandAll',
+    (params) =>
+      onExpandedChange(foldAllUnder(roots, expanded, true, params?.key)),
+    canFold,
+  );
 
   // A project's row opens its page; its arrow folds its epics.
   const onItemMouseDown = (row: SidebarRow, event: MouseEvent) => {

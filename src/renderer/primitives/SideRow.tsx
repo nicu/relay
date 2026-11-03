@@ -59,7 +59,7 @@ interface SideRowProps {
   badge?: number;
   /** A quiet count or total. */
   trailing?: ReactNode;
-  /** A heading's quiet actions ("Close all", Collapse All). */
+  /** Quiet actions: a heading's "Close all"; Collapse All on a row that folds. */
   actions?: readonly SideRowAction[];
   /** Issues: a close button on hover. */
   onClose?: () => void;
@@ -117,6 +117,30 @@ export function SideRow({
     .filter(Boolean)
     .join(' ');
 
+  // Its quiet actions: words, or icons shown on hover or with the cursor.
+  const actionButtons = !compact && actions && actions.length > 0 && (
+    <span className={styles.actions}>
+      {actions.map((action) => (
+        <button
+          key={action.id ?? 'action'}
+          {...testAttrs(testPart(target, action.id ?? 'action'))}
+          type="button"
+          tabIndex={-1}
+          className={action.icon ? styles.iconAction : styles.action}
+          aria-label={action.icon ? action.label : undefined}
+          title={action.icon ? action.label : undefined}
+          onMouseDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation();
+            action.onClick();
+          }}
+        >
+          {action.icon ? <Icon name={action.icon} size="xs" /> : action.label}
+        </button>
+      ))}
+    </span>
+  );
+
   if (kind === 'heading') {
     if (compact) return <div className={className} aria-hidden="true" />;
     // The slot keeps the gap above the section; the box is just the title.
@@ -141,32 +165,7 @@ export function SideRow({
               </span>
             )}
           </span>
-          {actions && actions.length > 0 && (
-            <span className={styles.headingActions}>
-              {actions.map((action) => (
-                <button
-                  key={action.id ?? 'action'}
-                  {...testAttrs(testPart(target, action.id ?? 'action'))}
-                  type="button"
-                  tabIndex={-1}
-                  className={action.icon ? styles.iconAction : styles.action}
-                  aria-label={action.icon ? action.label : undefined}
-                  title={action.icon ? action.label : undefined}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    action.onClick();
-                  }}
-                >
-                  {action.icon ? (
-                    <Icon name={action.icon} size="xs" />
-                  ) : (
-                    action.label
-                  )}
-                </button>
-              ))}
-            </span>
-          )}
+          {actionButtons}
         </span>
       </div>
     );
@@ -229,6 +228,7 @@ export function SideRow({
           {trailing}
         </span>
       )}
+      {actionButtons}
       {!compact && onClose && (
         <button
           {...testAttrs(testPart(target, 'close'))}

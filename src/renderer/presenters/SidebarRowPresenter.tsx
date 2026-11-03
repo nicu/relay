@@ -35,9 +35,22 @@ export type SidebarRow =
       count?: number;
       actions?: readonly SideRowAction[];
     }
-  | { kind: 'group'; id: string; name: string; tone: EpicTone; count: number }
+  | {
+      kind: 'group';
+      id: string;
+      name: string;
+      tone: EpicTone;
+      count: number;
+      actions?: readonly SideRowAction[];
+    }
   | { kind: 'issue'; key: string; nested: boolean }
-  | { kind: 'project'; key: string; name: string; count: number }
+  | {
+      kind: 'project';
+      key: string;
+      name: string;
+      count: number;
+      actions?: readonly SideRowAction[];
+    }
   | { kind: 'epic'; item: EpicNavItem; nested: boolean };
 
 interface SidebarRowPresenterProps {
@@ -110,6 +123,7 @@ export function SidebarRowPresenter({
           focused={focused}
           compact={compact}
           anchor={row.id}
+          actions={row.actions}
           onClose={() => onCloseGroup(row.id)}
           drag={drag}
           dropHint={dropHint}
@@ -144,6 +158,7 @@ export function SidebarRowPresenter({
           kind="group"
           icon="board"
           {...view}
+          actions={row.actions}
           active={selected}
           focused={focused}
           compact={compact}

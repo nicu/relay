@@ -208,15 +208,15 @@
   color: var(--text);
 }
 
-.headingActions {
+.actions {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: var(--sp-2);
 }
 
-/* An icon action (Collapse All) shows while the heading is hovered or has
-   the cursor, as VS Code's view actions do. */
+/* An icon action (Collapse All) shows while its row or heading is hovered or
+   has the cursor, as VS Code's view actions do. */
 .iconAction {
   display: none;
   flex: none;
@@ -231,9 +231,14 @@
   color: var(--faint);
 }
 
-.heading:hover .iconAction,
-.heading.focused .iconAction {
+.row:hover .iconAction,
+.row.focused .iconAction {
   display: inline-flex;
+}
+
+/* A folded row's count gives its place to the actions on hover. */
+.row:hover:has(.iconAction) .trailing {
+  display: none;
 }
 
 .iconAction:hover {

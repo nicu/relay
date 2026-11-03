@@ -56,8 +56,8 @@ test('tabs by epic, pinned ones, and ⌘P’s Pinned', async ({ page, shot }) =>
   await page
     .locator('[data-testid="quick-open-pill"][data-pill-id="tabs:pinned"]')
     .click();
-  // The tab filters narrow a search: with nothing typed ⌘P lists Recent.
-  await page.getByTestId('quick-open-input').fill('NW');
+  // With nothing typed, the filter lists the pinned issues alone.
+  await expect(sheet.getByText('Recent')).toHaveCount(0);
   await expect(
     sheet.locator('[data-testid="palette-item"][data-item-id*=":NW-"]'),
   ).toHaveCount(2);

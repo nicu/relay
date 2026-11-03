@@ -1,6 +1,7 @@
 import { expect, test } from '../app';
 import {
   inboxRow,
+  openIssue,
   palette,
   paletteIssue,
   press,
@@ -125,4 +126,39 @@ test('Ctrl+P lists what was opened last first', async ({ page }) => {
   );
   await press(page, 'Escape');
   await undo(page, 'NW-121');
+});
+
+test('Ctrl+P’s Pinned and In tabs list their issues with nothing typed', async ({
+  page,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  await openIssue(page, 'NW-121');
+  await page.getByTestId('issue-page-header-pin').click();
+  await expect(toast(page)).toHaveText('Pinned NW-121');
+
+  await press(page, 'Mod+P');
+  const sheet = page.getByTestId('quick-open');
+  const pill = (id: string) =>
+    sheet.locator(`[data-testid="quick-open-pill"][data-pill-id="${id}"]`);
+  const rows = sheet.getByTestId('palette-item');
+  await expect(sheet.getByText('Recent')).toBeVisible();
+
+  await pill('tabs:pinned').click();
+  await expect(sheet.getByText('Recent')).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
+  await expect(paletteIssue(page, 'NW-121')).toBeVisible();
+
+  // In tabs: every tab, in the sidebar's order (pinned first).
+  await pill('tabs:open').click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toHaveAttribute('data-item-id', 'open:NW-121');
+  await expect(rows.nth(1)).toHaveAttribute('data-item-id', 'open:NW-118');
+
+  // Typing searches within the filter (Look for's rows aside).
+  await page.getByTestId('quick-open-input').fill('NW');
+  await expect(
+    sheet.locator('[data-testid="palette-item"][data-item-id*=":NW-"]'),
+  ).toHaveCount(2);
+  await press(page, 'Escape');
 });

@@ -30,6 +30,7 @@ import {
   type FieldTarget,
 } from '../../shared/field-suggestions';
 import { agentLabel } from '../../shared/agents';
+import { plainMarkdown } from '../../shared/markdown';
 import {
   formatAge,
   formatElapsed,
@@ -471,7 +472,8 @@ function rowDetail({
 }: ConversationSummary) {
   if (handoff?.ask) return handoff.ask;
   if (last) {
-    const text = last.text.replace(/\s+/g, ' ').trim();
+    // Plain text, as a row reads: no Markdown marks (`**Yesterday**`).
+    const text = plainMarkdown(last.text);
     return text.length > LAST_CHARS ? `${text.slice(0, LAST_CHARS)}…` : text;
   }
   if (conversation.issueKey) return issueSummary ?? '';

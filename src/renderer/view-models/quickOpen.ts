@@ -71,23 +71,38 @@ const jumpRow = (key: string): QuickOpenRow => ({
   label: `Go to ${key}`,
 });
 
-/** Nothing searched: the recently opened issues, then My work's open ones. */
+/**
+ * Nothing searched: the tab filter's issues (Pinned, In tabs), else the
+ * recently opened issues, then My work's open ones (`browseIssues`).
+ */
 export function browseSections(
   view: TabsView,
   assigned: readonly Issue[],
   context: IssueRowContext,
+  options: { filter?: TabFilter; notDone?: boolean } = {},
 ): QuickOpenSection[] {
-  const { recent, mine } = browseIssues(view, assigned);
+  const browse = browseIssues(view, assigned, options);
+  if (browse.kind === 'tabs') {
+    return [
+      {
+        id: browse.filter,
+        title: browse.filter === 'pinned' ? 'Pinned' : 'In tabs',
+        rows: browse.tabs.map((issue) =>
+          issueRow(issue, browse.filter, context),
+        ),
+      },
+    ];
+  }
   return [
     {
       id: 'recent',
       title: 'Recent',
-      rows: recent.map((issue) => issueRow(issue, 'recent', context)),
+      rows: browse.recent.map((issue) => issueRow(issue, 'recent', context)),
     },
     {
       id: 'mine',
       title: 'My work',
-      rows: mine.map((issue) => issueRow(issue, 'mine', context)),
+      rows: browse.mine.map((issue) => issueRow(issue, 'mine', context)),
     },
   ];
 }

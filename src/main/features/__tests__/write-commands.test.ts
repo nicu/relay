@@ -93,6 +93,7 @@ function setup(overrides: { asks?: unknown } = {}) {
     {
       discard: (id) => void discarded.push(id),
       newIssueAt: (id) => (id === 1 ? 'NEW-0000000A' : null),
+      whenPublished: async (key) => ({ state: 'published', key: `NW-${key}` }),
     },
   );
   const run = (
@@ -102,6 +103,29 @@ function setup(overrides: { asks?: unknown } = {}) {
   ) => handlers.get(id)!(params, origin);
   return { run, writes, resolved, changed, discarded, reopened, undos };
 }
+
+describe('publishing a draft', () => {
+  it('publishes it and answers with what it came to', async () => {
+    const { run, writes } = setup();
+    expect(await run('issue.publishDraft', { key: 'D-1' })).toEqual({
+      state: 'published',
+      key: 'NW-D-1',
+    });
+    expect(writes).toEqual([
+      { name: 'issueDraftPublish', params: { keys: ['D-1'] }, record: true },
+    ]);
+  });
+
+  it('says so when the key isn’t a draft, and writes nothing', async () => {
+    const { run, writes } = setup();
+    expect(await run('issue.publishDraft', { key: 'A-1' })).toEqual({
+      state: 'failed',
+      key: 'A-1',
+      error: 'A-1 isn’t a draft.',
+    });
+    expect(writes).toEqual([]);
+  });
+});
 
 describe('moving an issue', () => {
   const screen = {

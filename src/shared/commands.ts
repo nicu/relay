@@ -19,6 +19,7 @@ import type { AgentHandoff, ConversationScope } from './conversations';
 import type { RecipesImportPreview } from './recipes';
 import type { RichFieldId } from './rich-fields';
 import type {
+  DraftPublishOutcome,
   IssueStatus,
   MoveAsks,
   MoveOutcome,
@@ -690,8 +691,14 @@ export interface CommandMap {
   /** Every draft the Timesheet shows, dropped (⇧⌫). */
   'timesheet.discardAllDrafts': Spec;
   'issue.assignToMe': Spec<{ key: string }>;
-  /** A draft goes to Jira as a new issue, with its fields (`issueDraftPublish`). */
-  'issue.publishDraft': Spec<{ key: string }>;
+  /**
+   * A draft goes to Jira as a new issue, with its fields (`issueDraftPublish`),
+   * and waits for Jira's answer: what it came to (its key in Jira, its `NEW-`
+   * key while it waits, or Jira's reason, still a draft).
+   */
+  'issue.publishDraft': Spec<{ key: string }, DraftPublishOutcome>;
+  /** Publishes a draft and opens what it came to (the window's). */
+  'issue.publishDraftAndOpen': Spec<{ key: string }>;
   /** Drops a draft and everything under it; undoable (`issueDraftDiscard`). */
   'issue.discardDraft': Spec<{ key: string }>;
   'issue.unassign': Spec<{ key: string }>;
@@ -2185,8 +2192,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Unassign',
     palette: { appliesTo: 'issue', title: 'Unassign {key}' },
   },
-  'issue.publishDraft': {
-    host: 'main',
+  'issue.publishDraft': { host: 'main', title: 'Publish Draft' },
+  'issue.publishDraftAndOpen': {
+    host: 'window',
     title: 'Publish Draft',
     palette: {
       appliesTo: 'issue',

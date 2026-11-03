@@ -95,6 +95,21 @@ describe('the history', () => {
     expect(historyRow(MockChatSummary(), NOW, {}).needsYou).toBe(false);
   });
 
+  it('previews the last message as plain text, without its Markdown', () => {
+    const row = historyRow(
+      MockChatSummary({
+        last: {
+          role: 'assistant',
+          text: '**Yesterday** - [NW-118](https://example.test/NW-118) got\n`a fix`',
+          at: NOW,
+        },
+      }),
+      NOW,
+    );
+    expect(row.actor).toBe('Assistant:');
+    expect(row.detail).toBe('Yesterday - NW-118 got a fix');
+  });
+
   it('finds a row by its issue’s summary, else its title', () => {
     expect(
       historyNodeLabel({

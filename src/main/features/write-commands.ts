@@ -5,7 +5,10 @@ import { runQuery, type Queries } from '../data/queries';
 import type { RulesRepository } from '../db/rules';
 import type { Outbox } from '../sync/outbox';
 import type { CommandParams } from '../../shared/commands';
-import type { MoveOutcome } from '../../shared/data/models';
+import type {
+  DraftPublishOutcome,
+  MoveOutcome,
+} from '../../shared/data/models';
 import { topics, type Topic } from '../../shared/data/topics';
 import { anyUnread } from '../../shared/inbox-items';
 import { moveMissing } from '../../shared/move';
@@ -27,7 +30,7 @@ export function registerWriteCommands(
   queries: Queries,
   rules: Pick<RulesRepository, 'ask' | 'resolveAsk' | 'reopenAsk'>,
   changed: (topics: Topic[]) => void,
-  outbox: Pick<Outbox, 'discard' | 'newIssueAt'>,
+  outbox: Pick<Outbox, 'discard' | 'newIssueAt' | 'whenPublished'>,
 ) {
   const { commands, stores } = context;
 
@@ -111,11 +114,30 @@ export function registerWriteCommands(
     write('issueCommentDelete', { key, id }, { record: !!origin.window }),
   );
 
-  commands.handle('issue.publishDraft', ({ key }, origin) => {
-    if (isDraftIssueKey(key)) {
-      write('issueDraftPublish', { keys: [key] }, { record: !!origin.window });
-    }
-  });
+  // Waits for Jira's answer: the window opens what it came to, or stays on
+  // the draft (outbox.whenPublished).
+  commands.handle(
+    'issue.publishDraft',
+    async ({ key }, origin): Promise<DraftPublishOutcome> => {
+      if (!isDraftIssueKey(key)) {
+        return { state: 'failed', key, error: `${key} isn’t a draft.` };
+      }
+      try {
+        write(
+          'issueDraftPublish',
+          { keys: [key] },
+          { record: !!origin.window },
+        );
+      } catch (error) {
+        return {
+          state: 'failed',
+          key,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+      return outbox.whenPublished(key);
+    },
+  );
   commands.handle('issue.discardDraft', ({ key }, origin) => {
     if (isDraftIssueKey(key)) {
       write('issueDraftDiscard', { keys: [key] }, { record: !!origin.window });

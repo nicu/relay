@@ -7,7 +7,7 @@ import {
   newIssueKey,
 } from '../../shared/new-issue';
 import { isRichFieldId } from '../../shared/rich-fields';
-import type { Topic } from '../../shared/data/topics';
+import { topics, type Topic } from '../../shared/data/topics';
 import { transaction } from '../db/database';
 import type { NewOutboxOp, OutboxOp } from '../db/outbox';
 import type { FieldValue } from '../jira/issue-edits';
@@ -68,9 +68,12 @@ function foldEdits(
  * folded into the create, so Jira gets them on creation (its required
  * fields too, and one "created" for watchers instead of edits after);
  * rich text, comments, files and status moves go after, in order.
- * Returns the new keys.
+ * Returns each draft published with its new key.
  */
-export function publishDrafts(ctx: DraftContext, keys: string[]): string[] {
+export function publishDrafts(
+  ctx: DraftContext,
+  keys: string[],
+): [string, string][] {
   const { db, issues, outbox } = ctx;
   const published: [string, string][] = [];
   transaction(db, () => {
@@ -94,7 +97,27 @@ export function publishDrafts(ctx: DraftContext, keys: string[]): string[] {
     ctx.changed(published.flatMap(([from, to]) => [from, to]));
     ctx.kick();
   }
-  return published.map(([, to]) => to);
+  return published;
+}
+
+/**
+ * A published draft Jira refused to create, a draft again under its old key
+ * (`from`), its changes waiting for Publish once more, as they were folded.
+ */
+export function unpublishDraft(ctx: DraftContext, to: string, from: string) {
+  const { db, issues, outbox } = ctx;
+  const create = outbox.byIssues([to]).find((op) => op.kind === 'issue.create');
+  if (!create || !isDraftIssueKey(from)) return;
+  transaction(db, () => {
+    issues.rename(to, from, from);
+    outbox.renameIssue(to, from);
+    renameRelated(ctx, to, from);
+    outbox.setState(create.id, 'queued');
+    issues.joinList('drafts', from);
+    ctx.reapply([from]);
+  });
+  ctx.renamed?.(to, from);
+  ctx.changed([to, from], [topics.list('drafts'), topics.list('assigned')]);
 }
 
 /**

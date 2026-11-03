@@ -50,43 +50,73 @@ function addMissingIssueFieldColumns(db: DatabaseSync) {
   }
 }
 
-// Applied in order; PRAGMA user_version records how many have run. Each is
-// SQL, or a function for a step SQL can't say (adding a column only if it's
-// missing). A shipped migration is never edited: append a new one.
-const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
-  init,
-  issues,
-  worklogs,
-  inbox,
-  rules,
-  issueDetails,
-  mcp,
-  mcpRequests,
-  attachments,
-  mcpClientAccess,
-  search,
-  searchDirtyTriggers,
-  searched,
-  issueSeen,
-  issueLinks,
-  outbox,
-  issueTransitions,
-  issueWorklogs,
-  fieldEdits,
-  richText,
-  recipes,
-  conversations,
-  issueFields,
-  addMissingIssueFieldColumns,
-  repoQuestions,
-  ruleCards,
-  summaryMatches,
-  activity,
-  worklogDrafts,
-  draftEvidence,
-  dropUnassignedDrafts,
-  draftRuns,
-  agentHandoffs,
+/** A migration's step: SQL, or a function for a step SQL can't say. */
+type Step = string | ((db: DatabaseSync) => void);
+
+/** Whether a column is on a table: for steps a past build may have skipped. */
+const hasColumn = (db: DatabaseSync, table: string, column: string) =>
+  (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some(
+    (row) => row.name === column,
+  );
+
+interface Migration {
+  /** Its file's name, recorded once it has run: never changed or reused. */
+  name: string;
+  step: Step;
+  /**
+   * For one past the steps every build shared while user_version counted
+   * them: whether a database counted past it really has it (a build from
+   * another branch had a different one at its place).
+   */
+  present?: (db: DatabaseSync) => boolean;
+}
+
+// Applied in order, each once: `schema_migrations` records the names that
+// have run, so a database opened by a build with other migrations (another
+// branch's) keeps theirs and gets the ones it lacks. Each is SQL, or a
+// function for a step SQL can't say (adding a column only if it's missing).
+// A shipped migration is never edited or renamed: append a new one.
+export const MIGRATIONS: Migration[] = [
+  { name: '0001_init', step: init },
+  { name: '0002_issues', step: issues },
+  { name: '0003_worklogs', step: worklogs },
+  { name: '0004_inbox', step: inbox },
+  { name: '0005_rules', step: rules },
+  { name: '0006_issue_details', step: issueDetails },
+  { name: '0007_mcp', step: mcp },
+  { name: '0008_mcp_requests', step: mcpRequests },
+  { name: '0009_attachments', step: attachments },
+  { name: '0010_mcp_client_access', step: mcpClientAccess },
+  { name: '0011_search', step: search },
+  { name: '0012_search_dirty_triggers', step: searchDirtyTriggers },
+  { name: '0013_searched', step: searched },
+  { name: '0014_issue_seen', step: issueSeen },
+  { name: '0015_issue_links', step: issueLinks },
+  { name: '0016_outbox', step: outbox },
+  { name: '0017_issue_transitions', step: issueTransitions },
+  { name: '0018_issue_worklogs', step: issueWorklogs },
+  { name: '0019_field_edits', step: fieldEdits },
+  { name: '0020_rich_text', step: richText },
+  { name: '0021_recipes', step: recipes },
+  { name: '0022_conversations', step: conversations },
+  { name: '0023_issue_fields', step: issueFields },
+  {
+    name: '0024_missing_issue_field_columns',
+    step: addMissingIssueFieldColumns,
+  },
+  { name: '0025_repo_questions', step: repoQuestions },
+  { name: '0026_rule_cards', step: ruleCards },
+  { name: '0027_summary_matches', step: summaryMatches },
+  { name: '0028_activity', step: activity },
+  { name: '0029_worklog_drafts', step: worklogDrafts },
+  { name: '0030_draft_evidence', step: draftEvidence },
+  { name: '0031_drop_unassigned_drafts', step: dropUnassignedDrafts },
+  { name: '0032_draft_runs', step: draftRuns },
+  {
+    name: '0033_agent_handoffs',
+    step: agentHandoffs,
+    present: (db) => hasColumn(db, 'conversation_messages', 'handoff'),
+  },
 ];
 
 export type Database = DatabaseSync;
@@ -151,21 +181,81 @@ function makePrivate(file: string) {
   }
 }
 
-function migrate(db: DatabaseSync) {
-  const { user_version: applied } = db.prepare('PRAGMA user_version').get() as {
-    user_version: number;
-  };
-  for (let index = applied; index < MIGRATIONS.length; index++) {
+/**
+ * Brings the database up to `migrations`: every one not recorded runs, in
+ * order, each in its own transaction with its record. Names recorded that
+ * this build doesn't know (another branch's, a newer build's) stay as they
+ * are. A database from before the record (user_version counted the steps
+ * run) is recorded first: the first user_version steps ran, but for those
+ * whose `present` says otherwise. A step that fails says which, and why.
+ */
+export function migrate(db: DatabaseSync, migrations = MIGRATIONS) {
+  const recorded = db
+    .prepare(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",
+    )
+    .get();
+  if (!recorded) adoptUserVersion(db, migrations);
+  const applied = new Set(
+    (
+      db.prepare('SELECT name FROM schema_migrations').all() as {
+        name: string;
+      }[]
+    ).map((row) => row.name),
+  );
+  const record = db.prepare(
+    'INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)',
+  );
+  for (const { name, step } of migrations) {
+    if (applied.has(name)) continue;
     db.exec('BEGIN');
     try {
-      const step = MIGRATIONS[index];
       if (typeof step === 'string') db.exec(step);
       else step(db);
-      db.exec(`PRAGMA user_version = ${index + 1}`);
+      record.run(name, Date.now());
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
-      throw error;
+      const unknown = [...applied].filter(
+        (one) => !migrations.some((known) => known.name === one),
+      );
+      throw new Error(
+        `Relay's database couldn't be brought up to date: migration ${name} failed (${
+          error instanceof Error ? error.message : String(error)
+        }).${
+          unknown.length > 0
+            ? ` It was last opened by a build with other migrations (${unknown.join(', ')}).`
+            : ''
+        }`,
+        { cause: error },
+      );
     }
   }
+  // For a build from before the record, which counts: what it would skip.
+  const { user_version: counted } = db.prepare('PRAGMA user_version').get() as {
+    user_version: number;
+  };
+  if (counted < migrations.length) {
+    db.exec(`PRAGMA user_version = ${migrations.length}`);
+  }
+}
+
+/** The record started from user_version: the steps it counted, as they are. */
+function adoptUserVersion(db: DatabaseSync, migrations: Migration[]) {
+  const { user_version: counted } = db.prepare('PRAGMA user_version').get() as {
+    user_version: number;
+  };
+  transaction(db, () => {
+    db.exec(`CREATE TABLE schema_migrations (
+      name       TEXT PRIMARY KEY,
+      applied_at INTEGER NOT NULL
+    ) STRICT`);
+    const record = db.prepare(
+      'INSERT INTO schema_migrations (name, applied_at) VALUES (?, 0)',
+    );
+    for (const migration of migrations.slice(0, counted)) {
+      if (migration.present && !migration.present(db)) continue;
+      record.run(migration.name);
+    }
+  });
 }

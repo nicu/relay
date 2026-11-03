@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MockIssue, MockIssueStatus } from '../../test/mocks/models.mock';
+import { NO_PILLS } from '../issue-search';
 import {
   browseIssues,
+  quickOpenSearches,
   numberJump,
   searchIssueResults,
   openIssueCall,
@@ -96,11 +98,83 @@ describe('browseIssues', () => {
     const mine = MockIssue({ key: 'A-2', status: open });
     const closed = MockIssue({ key: 'A-3', status: done });
     const shown = browseIssues(
-      { recent: [{ key: 'A-1' }] as never, issues: { 'A-1': recent } },
+      {
+        tabs: [],
+        recent: [{ key: 'A-1' }] as never,
+        issues: { 'A-1': recent },
+      },
       [recent, mine, closed],
     );
-    expect(shown.recent.map((i) => i.key)).toEqual(['A-1']);
-    expect(shown.mine.map((i) => i.key)).toEqual(['A-2']);
+    expect(shown).toEqual({ kind: 'recent', recent: [recent], mine: [mine] });
+  });
+
+  const a1 = MockIssue({ key: 'A-1', status: open });
+  const a2 = MockIssue({ key: 'A-2', status: done });
+  const a3 = MockIssue({ key: 'A-3', status: open });
+  const a4 = MockIssue({ key: 'A-4', status: open });
+  const view = {
+    // The sidebar's order: pinned first.
+    tabs: [
+      { key: 'A-2', pinned: true },
+      { key: 'A-1', pinned: true },
+      { key: 'A-3', pinned: false },
+    ],
+    recent: [
+      { key: 'A-4', at: 2 },
+      { key: 'A-2', at: 1 },
+    ] as never,
+    issues: { 'A-1': a1, 'A-2': a2, 'A-3': a3, 'A-4': a4 },
+  };
+
+  it('with In tabs, lists every tab in the sidebar’s order, not Recent or My work', () => {
+    expect(browseIssues(view, [a4], { filter: 'open' })).toEqual({
+      kind: 'tabs',
+      filter: 'open',
+      tabs: [a2, a1, a3],
+    });
+  });
+
+  it('with Pinned, lists the pinned tabs only', () => {
+    expect(browseIssues(view, [a4], { filter: 'pinned' })).toEqual({
+      kind: 'tabs',
+      filter: 'pinned',
+      tabs: [a2, a1],
+    });
+  });
+
+  it('with Not done, leaves the done ones out of either', () => {
+    expect(
+      browseIssues(view, [], { filter: 'pinned', notDone: true }),
+    ).toMatchObject({ tabs: [a1] });
+    expect(browseIssues(view, [], { notDone: true })).toMatchObject({
+      recent: [a4],
+    });
+  });
+
+  it('skips a tab whose issue isn’t stored yet', () => {
+    expect(
+      browseIssues({ ...view, issues: { 'A-1': a1 } }, [], { filter: 'open' }),
+    ).toMatchObject({ tabs: [a1] });
+  });
+});
+
+describe('quickOpenSearches', () => {
+  it('searches what is typed, or a scope or a person picked', () => {
+    expect(quickOpenSearches('nw', NO_PILLS)).toBe(true);
+    expect(
+      quickOpenSearches('', { ...NO_PILLS, scope: 'comments' } as never),
+    ).toBe(true);
+    expect(
+      quickOpenSearches('', {
+        ...NO_PILLS,
+        people: { assignee: { id: 'me', name: 'Me' } },
+      } as never),
+    ).toBe(true);
+  });
+
+  it('browses with nothing typed, Not done and the tab filter included', () => {
+    expect(quickOpenSearches('', NO_PILLS)).toBe(false);
+    expect(quickOpenSearches('', { ...NO_PILLS, notDone: true })).toBe(false);
   });
 });
 

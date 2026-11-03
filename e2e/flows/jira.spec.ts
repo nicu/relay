@@ -639,14 +639,37 @@ test('turned away for too many requests, a change waits and goes on Try now', as
 const fileTile = (page: Page, name: string) =>
   page.getByTestId('issue-attachment').filter({ hasText: name });
 
-/** Attaches a text file from the issue page's header, as the picker gives it. */
-async function attach(page: Page, name: string, content: Buffer) {
+/** Attaches a file (text unless said) from the issue page's header, as the picker gives it. */
+async function attach(
+  page: Page,
+  name: string,
+  content: Buffer,
+  mimeType = 'text/plain',
+) {
   const chooser = page.waitForEvent('filechooser');
   await page.getByTestId('issue-page-header-attach').click();
-  await (
-    await chooser
-  ).setFiles({ name, mimeType: 'text/plain', buffer: content });
+  await (await chooser).setFiles({ name, mimeType, buffer: content });
 }
+
+/** A small PNG, drawn in the window. */
+const drawnPng = async (page: Page) =>
+  Buffer.from(
+    await page.evaluate(async () => {
+      const canvas = new OffscreenCanvas(160, 100);
+      const g = canvas.getContext('2d');
+      if (!g) throw new Error('no 2d context');
+      g.fillStyle = '#2f6fde';
+      g.fillRect(0, 0, 160, 100);
+      g.fillStyle = '#ffffff';
+      g.fillRect(20, 20, 120, 60);
+      const blob = await canvas.convertToBlob({ type: 'image/png' });
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let text = '';
+      for (const byte of bytes) text += String.fromCharCode(byte);
+      return btoa(text);
+    }),
+    'base64',
+  );
 
 test('attach a file from the issue page, undo takes it off Jira, redo and remove', async ({
   page,
@@ -704,6 +727,39 @@ test('attach a file from the issue page, undo takes it off Jira, redo and remove
   await allSent(page);
   await expect(fileTile(page, 'copy-notes.txt')).toHaveCount(0);
   expect(inJira(jira, 'NW-118').attachments).toEqual([]);
+});
+
+test('an image attached online shows the thumbnail Jira makes of it', async ({
+  page,
+  jira,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  const png = await drawnPng(page);
+
+  await attach(page, 'unknown-product.png', png, 'image/png');
+  const sent = await jira.request({
+    method: 'POST',
+    path: `${API}/issue/NW-118/attachments`,
+  });
+  await refreshAfter(jira, 'NW-118', sent);
+  await allSent(page);
+  const [file] = inJira(jira, 'NW-118').attachments;
+  expect(file).toMatchObject({ mimeType: 'image/png', size: png.length });
+
+  // Uploaded, the tile draws Jira's thumbnail of it, asked at the tile's size
+  // and with no generic icon in its place.
+  const thumbnail = await jira.request({
+    method: 'GET',
+    path: `${API}/attachment/thumbnail/${file.id}`,
+  });
+  expect(thumbnail.status).toBe(200);
+  expect(thumbnail.query).toMatchObject({ fallbackToDefault: 'false' });
+  const image = fileTile(page, 'unknown-product.png').locator('img');
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(160);
 });
 
 test('a file removed while offline and undone never leaves Jira', async ({

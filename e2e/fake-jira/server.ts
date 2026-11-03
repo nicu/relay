@@ -6,6 +6,7 @@
 
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { demoNow, runningFrom } from '../../src/main/demo/clock';
 import { HttpError } from './errors';
 import { Unsupported } from './jql';
 import { routes, type Route } from './routes';
@@ -62,8 +63,24 @@ export class FakeJira {
   private loaded: State | null = null;
   origin = '';
 
-  /** `folder`: the demo's, whose seed is the fake's first state. */
-  constructor(private readonly folder: string) {}
+  /** Jira's clock: what it stamps on writes and reads `now()` in JQL by. */
+  private now: () => number = () => Date.now();
+
+  /**
+   * `folder`: the demo's, whose seed is the fake's first state. `now`: the
+   * moment the app's main starts at (RELAY_DEMO_NOW, `2026-10-28T10:30`),
+   * which Jira's clock then starts at too and runs on from at the real pace,
+   * so what it stamps agrees with the app's; real time without one.
+   */
+  constructor(
+    private readonly folder: string,
+    { now }: { now?: string } = {},
+  ) {
+    const start = demoNow(now);
+    if (now !== undefined && start === null)
+      throw new Error(`Not a local date and time: ${now}`);
+    if (start !== null) this.now = runningFrom(start);
+  }
 
   async start() {
     await new Promise<void>((resolve) =>
@@ -81,7 +98,7 @@ export class FakeJira {
 
   /** What Jira holds: read from the seed on the first request. */
   get state(): State {
-    this.loaded ??= loadState(this.folder);
+    this.loaded ??= { ...loadState(this.folder), now: this.now };
     return this.loaded;
   }
 

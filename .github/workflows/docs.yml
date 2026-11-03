@@ -37,28 +37,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      # Node, the packages and Electron, a virtual display for it, and the
+      # site's packages (.github/actions/electron-setup, shared with ci.yml).
+      - uses: ./.github/actions/electron-setup
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            website/package-lock.json
-
-      # Electron on a headless runner: a virtual display, the libraries
-      # Chromium needs, and user namespaces for its sandbox (Ubuntu 24.04's
-      # AppArmor refuses them by default).
-      - name: Display and libraries for Electron
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb libgbm1 libnss3 libgtk-3-0 libasound2t64
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-
-      - name: Install
-        run: |
-          npm ci
-          node node_modules/electron/install.js
-          npm ci --prefix website
+          website: true
 
       - name: Refresh the docs
         run: xvfb-run -a npm run docs:refresh

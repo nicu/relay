@@ -3,6 +3,7 @@
 // main computes it with the page's query and MCP could too.
 
 import type { EpicChild } from './data/queries';
+import { isDraftIssueKey } from './new-issue';
 import {
   columnOf,
   EPIC_COLUMNS,
@@ -48,6 +49,14 @@ export interface EpicRelease {
   total: number;
 }
 
+/**
+ * The epic's own issues: drafts are left out of every count (they aren't in
+ * Jira's epic yet), though they show in their Drafts group.
+ */
+export const countedEpicIssues = <T extends { key: string }>(
+  children: readonly T[],
+) => children.filter((child) => !isDraftIssueKey(child.key));
+
 /** Story points when any issue has them, else issue counts. */
 export const epicUnit = (children: readonly EpicChild[]) =>
   children.some((child) => child.points !== undefined) ? 'points' : 'issues';
@@ -56,8 +65,9 @@ export const epicUnit = (children: readonly EpicChild[]) =>
 export const epicAmount = (child: EpicChild, unit: EpicProgress['unit']) =>
   unit === 'points' ? (child.points ?? 0) : 1;
 
-/** Points per status, or counts when no issue has points. */
-export function epicProgress(children: readonly EpicChild[]): EpicProgress {
+/** Points per status, or counts when no issue has points; drafts aside. */
+export function epicProgress(all: readonly EpicChild[]): EpicProgress {
+  const children = countedEpicIssues(all);
   const unit = epicUnit(children);
   const amounts = new Map<string, number>();
   for (const child of children) {
@@ -84,10 +94,13 @@ export function epicProgress(children: readonly EpicChild[]): EpicProgress {
   };
 }
 
-/** One row per fix version the issues carry, by name (`4.9` before `4.12`). */
+/**
+ * One row per fix version the issues carry, by name (`4.9` before `4.12`);
+ * drafts aside.
+ */
 export function epicReleases(children: readonly EpicChild[]): EpicRelease[] {
   const releases = new Map<string, EpicRelease>();
-  for (const child of children) {
+  for (const child of countedEpicIssues(children)) {
     for (const name of new Set(child.fixVersions)) {
       const release = releases.get(name) ?? { name, done: 0, total: 0 };
       release.total++;

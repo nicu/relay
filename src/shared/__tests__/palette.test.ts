@@ -111,8 +111,8 @@ describe('appliesToSelection', () => {
   });
 
   it('offers a draft’s commands only with a draft selected', () => {
-    const palette = COMMANDS['issue.publishDraft'].palette!;
-    const id = 'issue.publishDraft';
+    const palette = COMMANDS['issue.publishDraftAndOpen'].palette!;
+    const id = 'issue.publishDraftAndOpen';
     expect(appliesToSelection(id, palette, target(), never)).toBe(false);
     expect(
       appliesToSelection(
@@ -134,7 +134,7 @@ describe('selectionIssueKeys', () => {
 
   it('runs a draft’s command on the drafts alone', () => {
     const selection = target({ issueKeys: ['APP-1', 'D-1'], count: 2 });
-    expect(selectionIssueKeys('issue.publishDraft', selection)).toEqual([
+    expect(selectionIssueKeys('issue.publishDraftAndOpen', selection)).toEqual([
       'D-1',
     ]);
   });

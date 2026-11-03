@@ -1568,6 +1568,93 @@ describe('drafts', () => {
     expect(h.changes).toEqual([]);
   });
 
+  it('waits for Jira: published under the key Jira gave it', async () => {
+    const h = outboxHarness();
+    draft(h);
+    h.write('comment.add', 'D-1', 'local:1', comment('Hi'));
+    const [key] = h.outbox.publishDrafts(['D-1']);
+
+    const outcome = await h.outbox.whenPublished('D-1');
+
+    expect(outcome).toEqual({ state: 'published', key: 'NW-100' });
+    expect(h.renames).toEqual([
+      ['D-1', key],
+      [key, 'NW-100'],
+    ]);
+  });
+
+  it('refused, it is the draft again, its changes waiting for Publish', async () => {
+    const h = outboxHarness();
+    draft(h);
+    h.write('comment.add', 'D-1', 'local:1', comment('Hi'));
+    h.jira.issues.createIssue.mockRejectedValueOnce(
+      refused(400, 'Summary is too long.'),
+    );
+    const [key] = h.outbox.publishDrafts(['D-1']);
+
+    const outcome = await h.outbox.whenPublished('D-1');
+
+    expect(outcome).toEqual({
+      state: 'failed',
+      key: 'D-1',
+      error: expect.stringContaining('Summary is too long.'),
+    });
+    expect(h.renames).toEqual([
+      ['D-1', key],
+      [key, 'D-1'],
+    ]);
+    expect(h.issues.list('drafts').map((issue) => issue.key)).toEqual(['D-1']);
+    expect(h.ops().map((op) => [op.issueKey, op.kind, op.state])).toEqual([
+      ['D-1', 'issue.create', 'queued'],
+      ['D-1', 'comment.add', 'queued'],
+    ]);
+    // Not a change refused: nothing waits for Jira.
+    expect(h.outbox.status().entries).toEqual([]);
+    await h.flush();
+    expect(h.jira.issueComments.addComment).not.toHaveBeenCalled();
+
+    // Published again, it goes.
+    h.outbox.publishDrafts(['D-1']);
+    expect(await h.outbox.whenPublished('D-1')).toEqual({
+      state: 'published',
+      key: 'NW-100',
+    });
+  });
+
+  it('offline, it waits under its new key', async () => {
+    const h = offline();
+    draft(h);
+    const [key] = h.outbox.publishDrafts(['D-1']);
+
+    expect(await h.outbox.whenPublished('D-1')).toEqual({
+      state: 'queued',
+      key,
+    });
+    expect(h.jira.issues.createIssue).not.toHaveBeenCalled();
+  });
+
+  it('Jira not answering: it waits under its new key, and tries again', async () => {
+    const h = outboxHarness();
+    draft(h);
+    h.jira.issues.createIssue.mockRejectedValueOnce(refused(503));
+    const [key] = h.outbox.publishDrafts(['D-1']);
+
+    expect(await h.outbox.whenPublished('D-1')).toEqual({
+      state: 'queued',
+      key,
+    });
+    expect(h.ops()[0]).toMatchObject({ issueKey: key, state: 'queued' });
+  });
+
+  it('says there was no draft to publish', async () => {
+    const h = outboxHarness();
+    expect(await h.outbox.whenPublished('D-9')).toEqual({
+      state: 'failed',
+      key: 'D-9',
+      error: 'No draft to publish.',
+    });
+  });
+
   it('discard drops it and all under it; undo puts it back', () => {
     const h = offline();
     h.seed('NW-1');

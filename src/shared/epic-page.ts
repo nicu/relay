@@ -9,7 +9,7 @@ import {
   type TimelinePace,
 } from './epic-timeline';
 import { formatDayMonth, formatDayTitle, plural } from './format';
-import { formatPoints, type EpicProgress } from './epic';
+import { countedEpicIssues, formatPoints, type EpicProgress } from './epic';
 import type { IssueGrouping } from './issue-display';
 import { filterIssues, type IssueFilters } from './issue-filters';
 import { isDraftIssueKey } from './new-issue';
@@ -108,8 +108,16 @@ export function paceDetail(
 
 // ── Its size and its groups ────────────────────────────────────────────────
 
-/** `10 issues · 27 pts`; points only when some issue has them. */
-export function epicSize(count: number, progress: EpicProgress | undefined) {
+/**
+ * `10 issues · 27 pts`; points only when some issue has them. Drafts aren't
+ * counted; none of the epic's own, nothing.
+ */
+export function epicSize(
+  children: readonly { key: string }[],
+  progress: EpicProgress | undefined,
+) {
+  const count = countedEpicIssues(children).length;
+  if (count === 0) return undefined;
   return [
     plural(count, 'issue'),
     progress?.unit === 'points' && `${formatPoints(progress.total)} pts`,

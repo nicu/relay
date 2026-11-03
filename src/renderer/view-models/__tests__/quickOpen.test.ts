@@ -75,6 +75,32 @@ describe('browseSections', () => {
     expect(section(sections, 'mine').map((r) => r.key)).toEqual(['APP-2']);
   });
 
+  it('with a tab filter on, lists its tabs instead', () => {
+    const pinned = MockIssue({ key: 'APP-1' });
+    const open = MockIssue({ key: 'APP-2' });
+    const shown = view({
+      tabs: [
+        { key: 'APP-1', pinned: true },
+        { key: 'APP-2', pinned: false },
+      ],
+      recent: [{ key: 'APP-2', at: 1 }],
+      issues: { 'APP-1': pinned, 'APP-2': open },
+    });
+    const pinnedOnly = browseSections(shown, [open], context(), {
+      filter: 'pinned',
+    });
+    expect(pinnedOnly.map((s) => [s.id, s.title])).toEqual([
+      ['pinned', 'Pinned'],
+    ]);
+    expect(section(pinnedOnly, 'pinned').map((r) => r.key)).toEqual(['APP-1']);
+    const inTabs = browseSections(shown, [], context(), { filter: 'open' });
+    expect(inTabs.map((s) => s.title)).toEqual(['In tabs']);
+    expect(section(inTabs, 'open').map((r) => r.key)).toEqual([
+      'APP-1',
+      'APP-2',
+    ]);
+  });
+
   it('leaves done work out of My work', () => {
     const done = MockIssue({
       status: MockIssueStatus({ category: 'done' }),

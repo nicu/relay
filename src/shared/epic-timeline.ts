@@ -4,7 +4,12 @@
 
 import { DAY_MS, addDays, dayStart, isoDate, startOfWeekOn } from './calendar';
 import type { EpicChild } from './data/queries';
-import { epicAmount, epicUnit, type EpicProgress } from './epic';
+import {
+  countedEpicIssues,
+  epicAmount,
+  epicUnit,
+  type EpicProgress,
+} from './epic';
 import { columnOf, EPIC_COLUMNS, type GroupTone } from './workflow';
 
 /** A point on the chart: x along the axis, y up to the top, both 0–1. */
@@ -133,7 +138,9 @@ export function epicTimeline(
     weekStartsOn,
   }: { now: number; target?: string; weekStartsOn: number },
 ): EpicTimeline {
-  const unit = epicUnit(children);
+  // The burn-up counts the epic's own (drafts aside); every issue has a bar.
+  const counted = countedEpicIssues(children);
+  const unit = epicUnit(counted);
   const today = isoDate(new Date(now));
   const spans = children.map((child) => ganttSpan(child, today));
 
@@ -141,7 +148,7 @@ export function epicTimeline(
     at: number,
     when: (child: EpicChild) => number | undefined,
   ) =>
-    children.reduce((sum, child) => {
+    counted.reduce((sum, child) => {
       const time = when(child);
       return time !== undefined && time <= at
         ? sum + epicAmount(child, unit)
@@ -155,7 +162,7 @@ export function epicTimeline(
   // Where done meets scope at the last four weeks' pace.
   const paceSpan = PACE_WEEKS * 7 * DAY_MS;
   const rate = (doneNow - doneAt(now - paceSpan)) / paceSpan;
-  const finished = children.filter((child) => {
+  const finished = counted.filter((child) => {
     const at = resolvedAt(child);
     return at !== undefined && at > now - paceSpan && at <= now;
   }).length;

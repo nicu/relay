@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  hasPills,
   hasSearchOperators,
   pillQuery,
   searchFreeText,
 } from '../../shared/issue-search';
 import { matchesBinding, type KeyPress } from '../../shared/keymap';
-import { openIssueCall, type OpenHow } from '../../shared/quick-open';
+import {
+  openIssueCall,
+  quickOpenSearches,
+  type OpenHow,
+} from '../../shared/quick-open';
 import { useIssueList } from '../data/useIssueList';
 import { useIssueSearch } from '../data/useIssueSearch';
 import {
@@ -51,7 +54,8 @@ export function useQuickOpen(standalone: boolean) {
   const assigned = useIssueList('assigned');
   const needle = query.trim().toLowerCase();
   const effective = pillQuery(query, pills.pills).trim();
-  const searching = !!needle || hasPills(pills.pills);
+  // Nothing typed, the tab filter and Not done browse (`browseIssues`).
+  const searching = quickOpenSearches(needle, pills.pills);
   // The same search as ⌘K's, on what was typed and the pills.
   const search = useIssueSearch(open ? effective : '', 20);
   // Operators (`from:me`, `is:open`) filter what's stored; Jira's text
@@ -124,7 +128,10 @@ export function useQuickOpen(standalone: boolean) {
           },
           context,
         )
-      : browseSections(view, assigned.data ?? [], context);
+      : browseSections(view, assigned.data ?? [], context, {
+          filter: pills.filter,
+          notDone: pills.pills.notDone,
+        });
   const visible = sections.filter((section) => section.rows.length > 0);
   const flat = visible.flatMap((section) => section.rows);
 

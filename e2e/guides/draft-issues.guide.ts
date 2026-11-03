@@ -112,8 +112,13 @@ test('drafts: a plan, a note, a comment and a file, then published', async ({
 
   // Published: in Jira under its real key, its comment and file after it.
   await page.keyboard.press('Enter');
-  // The fake Jira keys it after the project's last issue.
-  await expect(issueRow(page, 'NW-222')).toBeVisible({ timeout: 20_000 });
+  // Once Jira has it, its page opens: the fake Jira keys it after the
+  // project's last issue.
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-222', {
+    timeout: 20_000,
+  });
+  await show(page, 'myWork');
+  await expect(issueRow(page, 'NW-222')).toBeVisible();
   await expect(drafts(page).getByTestId('group-header-count')).toHaveText('3');
   await expect(page.getByTestId('sync-status-count')).toHaveCount(0, {
     timeout: 20_000,

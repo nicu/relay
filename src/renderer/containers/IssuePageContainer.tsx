@@ -178,7 +178,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
         isDraftIssueKey(issueKey)
           ? {
               onPublish: () =>
-                void runCommand('issue.publishDraft', { key: issueKey }),
+                void runCommand('issue.publishDraftAndOpen', { key: issueKey }),
               onDiscard: () =>
                 void runCommand('issue.discardDraft', { key: issueKey }),
             }

@@ -1,6 +1,7 @@
 // ⌘P's decisions: which issues pass its tab filter, what a typed number or
 // key jumps to, and what opening a row runs.
 
+import type { SearchPills } from './issue-search';
 import { isIssueKey } from './issue-key';
 import type { PaletteCall } from './palette';
 import type { Issue, IssueSearchResult } from './data/models';
@@ -67,24 +68,52 @@ const MAX_RECENT = 8;
 const MAX_MINE = 6;
 const MAX_MATCHES = 12;
 
+/** What ⌘P lists with nothing searched: the tab filter's, or Recent and My work. */
+export type BrowseIssues =
+  | { kind: 'tabs'; filter: 'open' | 'pinned'; tabs: Issue[] }
+  | { kind: 'recent'; recent: Issue[]; mine: Issue[] };
+
 /**
- * ⌘P with nothing searched: the recently opened issues, then My work's open
- * ones not already among them.
+ * ⌘P with nothing searched. With the tab filter on, the issues it lets
+ * through (In tabs: every tab; Pinned: the pinned ones), in the sidebar's
+ * order; else the recently opened issues, then My work's open ones not
+ * already among them. Not done leaves out the done ones of either.
  */
 export function browseIssues(
-  view: Pick<TabsView, 'recent' | 'issues'>,
+  view: Pick<TabsView, 'tabs' | 'recent' | 'issues'>,
   assigned: readonly Issue[],
-): { recent: Issue[]; mine: Issue[] } {
+  {
+    filter = 'all',
+    notDone = false,
+  }: { filter?: TabFilter; notDone?: boolean } = {},
+): BrowseIssues {
+  const stored = (key: string) => view.issues[key];
+  const kept = (issue: Issue | undefined): issue is Issue =>
+    !!issue && (!notDone || issue.status.category !== 'done');
+  if (filter !== 'all') {
+    const tabs = view.tabs
+      .filter((tab) => passesTabFilter(filter, tab))
+      .map((tab) => stored(tab.key))
+      .filter(kept);
+    return { kind: 'tabs', filter, tabs };
+  }
   const recent = view.recent
-    .map((r) => view.issues[r.key])
-    .filter((issue): issue is Issue => !!issue)
+    .map((r) => stored(r.key))
+    .filter(kept)
     .slice(0, MAX_RECENT);
   const shown = new Set(recent.map((issue) => issue.key));
   const mine = assigned
     .filter((i) => i.status.category !== 'done' && !shown.has(i.key))
     .slice(0, MAX_MINE);
-  return { recent, mine };
+  return { kind: 'recent', recent, mine };
 }
+
+/**
+ * Whether ⌘P searches: something typed, or a pill that needs a search (a
+ * scope, a person). Not done and the tab filter alone browse.
+ */
+export const quickOpenSearches = (needle: string, pills: SearchPills) =>
+  !!needle || !!pills.scope || Object.keys(pills.people).length > 0;
 
 /** A Go to row: a known issue, or a key to try. */
 export type IssueJump<I extends Issue = Issue> = { issue: I } | { key: string };

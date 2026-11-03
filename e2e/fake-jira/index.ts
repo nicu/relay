@@ -8,9 +8,17 @@ import { FakeJira } from './server';
 
 export { FakeJira, type Match, type Received } from './server';
 
-export const test = base.extend<{ jira: FakeJira }>({
-  jira: async ({ folder }, use) => {
-    const jira = await new FakeJira(folder).start();
+export const test = base.extend<{
+  jira: FakeJira;
+  /**
+   * The moment Jira's clock starts at (as RELAY_DEMO_NOW), then runs on
+   * from; real time when unset. The Guide's shots set it (shots.ts).
+   */
+  jiraNow: string | undefined;
+}>({
+  jiraNow: [undefined, { option: true }],
+  jira: async ({ folder, jiraNow }, use) => {
+    const jira = await new FakeJira(folder, { now: jiraNow }).start();
     await use(jira);
     await jira.stop();
     expect(

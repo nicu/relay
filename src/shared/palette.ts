@@ -85,7 +85,7 @@ export function issuesPaletteSelection(
 
 // Shown only while a selected issue is a draft.
 const DRAFT_COMMANDS = new Set<CommandId>([
-  'issue.publishDraft',
+  'issue.publishDraftAndOpen',
   'issue.discardDraft',
 ]);
 

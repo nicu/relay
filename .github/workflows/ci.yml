@@ -1,0 +1,122 @@
+# The checks and the end-to-end suite on every pull request and push to main
+# (docs/testing.md › CI). Nothing here needs a secret: the e2e suite runs the
+# demo on seeded data and a fake Jira, offline.
+#
+# - checks: typecheck (regenerates the mock builders), lint, audit, unit tests.
+# - e2e: the flows project on the packaged app, split over three runners
+#   (one worker each, as playwright.config.ts has it on CI), each test on its
+#   own; then `e2e passed`, the one check to require.
+# - performance: the budgets alone on a runner of their own. Not blocking:
+#   they're set for a developer's machine, and a shared runner with a
+#   software-drawn display is not one. Its numbers are in the log.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/electron-setup
+        with:
+          display: false
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Audit
+        run: npm run audit
+
+      - name: Unit tests
+        run: npm test
+
+  e2e:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: e2e (${{ matrix.shard }}/3)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/electron-setup
+
+      - name: Package
+        run: npx electron-forge package
+
+      # --fully-parallel splits the shards by test, not by file, so
+      # jira.spec.ts doesn't make one shard take the rest's time. Every test
+      # launches its own app in its own folder, so order doesn't matter.
+      - name: Flows
+        run: >-
+          xvfb-run -a npx playwright test
+          --project=flows --fully-parallel
+          --shard=${{ matrix.shard }}/3
+          --reporter=github,list
+
+      - name: Keep the traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results-${{ matrix.shard }}
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  e2e-passed:
+    name: e2e passed
+    needs: e2e
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every shard passed
+        run: test "${{ needs.e2e.result }}" = success
+
+  performance:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/electron-setup
+
+      - name: Package
+        run: npx electron-forge package
+
+      - name: Budgets
+        run: >-
+          xvfb-run -a npx playwright test
+          --project=performance --no-deps
+          --reporter=github,list
+
+      - name: Keep the traces and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-results
+          path: test-results
+          if-no-files-found: ignore
+          retention-days: 14

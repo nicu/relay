@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { demoNow, shiftClock } from '../clock';
+import { demoNow, runningFrom, shiftClock } from '../clock';
 
 describe('demoNow', () => {
   it('reads a local date and time', () => {
@@ -37,5 +37,23 @@ describe('shiftClock', () => {
     expect(new scope.Date('2026-01-02T00:00:00Z').toISOString()).toBe(
       '2026-01-02T00:00:00.000Z',
     );
+  });
+});
+
+describe('runningFrom', () => {
+  it('reads the start now, then goes on at the real pace', () => {
+    let real = 1_000_000;
+    const now = runningFrom(5_000, () => real);
+    expect(now()).toBe(5_000);
+    real += 1_500;
+    expect(now()).toBe(6_500);
+  });
+
+  it('runs on real time by default', () => {
+    const now = runningFrom(0);
+    const first = now();
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(first).toBeLessThan(1000);
+    expect(now()).toBeGreaterThanOrEqual(first);
   });
 });

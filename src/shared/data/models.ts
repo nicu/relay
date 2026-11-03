@@ -71,6 +71,16 @@ export type MoveOutcome =
   | { state: 'moved' | 'gone' }
   | { state: 'asks'; to: IssueStatus; asks: MoveAsks; missing: string[] };
 
+/**
+ * What publishing a draft came to (`issue.publishDraft`): in Jira under its
+ * key; waiting to reach Jira under its `NEW-` key (offline, signed out, or
+ * Jira not answering yet), which becomes Jira's once it does; or refused,
+ * still the draft it was, with Jira's reason.
+ */
+export type DraftPublishOutcome =
+  | { state: 'published' | 'queued'; key: string }
+  | { state: 'failed'; key: string; error: string };
+
 /** A field's value for a move, as typed or picked (`options`: their ids). */
 export interface MoveFieldValue {
   id: string;

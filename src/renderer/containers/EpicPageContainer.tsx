@@ -109,10 +109,7 @@ export function EpicPageContainer({
             assigneeRole: 'Lead',
             target: details.dueDate ? epicDay(details.dueDate, now) : undefined,
             fixVersions: details.fixVersions,
-            size:
-              epic.data && all.length > 0
-                ? epicSize(all.length, progress)
-                : undefined,
+            size: epic.data ? epicSize(all, progress) : undefined,
           })}
         />
       }

@@ -56,6 +56,14 @@ const route = (
 
 type Fields = Record<string, unknown>;
 
+/** The files Jira makes a thumbnail of: still images. */
+const THUMBNAIL_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+]);
+
 const notFound = () =>
   jiraError(404, [
     'Issue does not exist or you do not have permission to see it.',
@@ -231,7 +239,7 @@ const list = (value: string | null | undefined) =>
 
 /** A change Jira records: `updated` moves, and the changelog says who did what. */
 function record(state: State, issue: Issue, items: HistoryItem[]) {
-  const now = Date.now();
+  const now = state.now();
   issue.fields.updated = jiraTime(now);
   if (items.length)
     issue.histories.push({
@@ -379,7 +387,7 @@ function setField(state: State, issue: Issue, id: string, value: unknown) {
 function addComment(state: State, issue: Issue, body: unknown): Comment {
   if (!body || typeof body !== 'object')
     throw jiraError(400, [], { comment: 'Comment body can not be empty!' });
-  const now = jiraTime(Date.now());
+  const now = jiraTime(state.now());
   const comment = {
     id: nextId(state),
     author: state.me,
@@ -430,7 +438,7 @@ function addWorklog(
     started: body.started,
     timeSpentSeconds: spent,
     ...(body.comment ? { comment: body.comment } : {}),
-    updated: jiraTime(Date.now()),
+    updated: jiraTime(state.now()),
   };
   issue.worklogs.push(worklog);
   record(state, issue, [
@@ -491,7 +499,7 @@ function transition(state: State, issue: Issue, body: Fields) {
     issue.fields[id] = option ?? value;
   }
   if (offered.to.statusCategory.key === 'done')
-    issue.fields.resolutiondate = jiraTime(Date.now());
+    issue.fields.resolutiondate = jiraTime(state.now());
   else delete issue.fields.resolutiondate;
   record(state, issue, [
     item(
@@ -526,7 +534,7 @@ function createIssue(state: State, body: Fields) {
         .filter((key) => key.startsWith(`${project}-`))
         .map((key) => Number(key.split('-')[1])),
     ) + 1;
-  const now = jiraTime(Date.now());
+  const now = jiraTime(state.now());
   const first = workflow[0];
   const issue: Issue = {
     id: nextId(state),
@@ -589,7 +597,7 @@ export const routes: Route[] = [
 
   // Search: the app's JQL only (jql.ts), paged by a token.
   route('GET', `${API}/search/jql`, ({ state, origin, query }) => {
-    const found = runJql(state, query.get('jql') ?? '');
+    const found = runJql(state, query.get('jql') ?? '', state.now());
     const start = Number(query.get('nextPageToken') ?? 0);
     const size = Number(query.get('maxResults') ?? 50);
     const shown = found.slice(start, start + size);
@@ -767,7 +775,7 @@ export const routes: Route[] = [
     if (!text || typeof text !== 'object')
       throw jiraError(400, [], { comment: 'Comment body can not be empty!' });
     comment.body = text;
-    comment.updated = jiraTime(Date.now());
+    comment.updated = jiraTime(state.now());
     record(state, issue, []);
     return { body: commentJson(comment) };
   }),
@@ -822,7 +830,7 @@ export const routes: Route[] = [
     if (started) worklog.started = started;
     if (timeSpentSeconds) worklog.timeSpentSeconds = timeSpentSeconds;
     if (comment !== undefined) worklog.comment = comment;
-    worklog.updated = jiraTime(Date.now());
+    worklog.updated = jiraTime(state.now());
     record(state, issue, []);
     return { body: worklogJson(worklog) };
   }),
@@ -833,7 +841,7 @@ export const routes: Route[] = [
     issue.worklogs = issue.worklogs.filter((one) => one.id !== params[1]);
     if (issue.worklogs.length === before)
       throw jiraError(404, ['Cannot find worklog with id.']);
-    state.deletedWorklogs.push({ id: params[1], at: Date.now() });
+    state.deletedWorklogs.push({ id: params[1], at: state.now() });
     record(state, issue, []);
     return {};
   }),
@@ -940,7 +948,7 @@ export const routes: Route[] = [
           mimeType,
           size: content.length,
           author: state.me,
-          created: jiraTime(Date.now()),
+          created: jiraTime(state.now()),
           content,
         };
         issue.attachments.push(file);
@@ -971,6 +979,29 @@ export const routes: Route[] = [
       errors: {},
     });
   }),
+
+  // A thumbnail: an image's own bytes (Jira scales it to fit the size asked,
+  // which the app's tile does anyway). Anything else has none, and with
+  // `fallbackToDefault=false` (all the app asks) Jira answers 404 rather
+  // than its generic file icon.
+  route(
+    'GET',
+    `${API}/attachment/thumbnail/{id}`,
+    ({ state, params, query }) => {
+      if (query.get('fallbackToDefault') !== 'false')
+        throw new Unsupported(
+          'The fake Jira draws no default thumbnail: ask with fallbackToDefault=false.',
+        );
+      for (const issue of state.issues.values()) {
+        const file = issue.attachments.find((one) => one.id === params[0]);
+        if (!file) continue;
+        if (THUMBNAIL_TYPES.has(file.mimeType))
+          return { file: { type: file.mimeType, content: file.content } };
+        throw jiraError(404, ['The thumbnail does not exist.']);
+      }
+      throw jiraError(404, ['The attachment does not exist.']);
+    },
+  ),
 
   route('DELETE', `${API}/attachment/{id}`, ({ state, params }) => {
     for (const issue of state.issues.values()) {

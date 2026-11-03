@@ -1,5 +1,6 @@
 import type { InboxItem } from '../../shared/data/inbox';
 import type { Issue } from '../../shared/data/models';
+import { afterPublish } from '../../shared/new-issue';
 import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import { issuePage, type TabsView } from '../../shared/tabs';
 import { readIssueFields } from '../data/useIssueDetails';
@@ -76,6 +77,17 @@ export function useIssueOpenCommands({
       if (found?.found) showIssue(found.key, groupId);
       else void runCommand('issue.openInBrowser', { key });
     });
+  });
+
+  // A draft published here waits for Jira's answer, then opens what it
+  // came to when it was the page shown, or says why Jira refused it.
+  useCommandHandler('issue.publishDraftAndOpen', async ({ key }) => {
+    const onDraftPage = pageIssue === key;
+    const outcome = await runCommand('issue.publishDraft', { key });
+    if (!outcome) return;
+    const next = afterPublish(key, outcome, { onDraftPage });
+    if (next.open) void runCommand('issue.open', { key: next.open });
+    if (next.toast) void runCommand('app.toast', { message: next.toast });
   });
 
   // The issue shown: on a page, the epic page's selected issue (its panel

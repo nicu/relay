@@ -43,3 +43,24 @@ export const shownKey = (key: string) => (isNewIssueKey(key) ? 'New' : key);
 export const defaultIssueType = <T extends { name: string }>(
   types: readonly T[],
 ) => types.find((type) => type.name === 'Task') ?? types[0] ?? null;
+
+/**
+ * What the window does once a draft's publish comes back: from the draft's
+ * own page, it opens what the publish came to (the issue in Jira, the new
+ * issue waiting for Jira, or the draft again when refused); from anywhere
+ * else it stays where it is. A refusal says why.
+ */
+export function afterPublish(
+  draft: string,
+  outcome:
+    | { state: 'published' | 'queued'; key: string }
+    | { state: 'failed'; key: string; error: string },
+  { onDraftPage }: { onDraftPage: boolean },
+): { open?: string; toast?: string } {
+  return {
+    ...(onDraftPage ? { open: outcome.key } : {}),
+    ...(outcome.state === 'failed'
+      ? { toast: `Couldn’t publish ${draft}: ${outcome.error}` }
+      : {}),
+  };
+}

@@ -82,14 +82,16 @@ What happens:
 1. The draft leaves Drafts and becomes a **new issue** on its way to Jira.
 2. Jira creates it with its title, type, epic, assignee and the other fields you set, all at once, so watchers see one "created".
 3. The rest **follows, in the order you did it**: changes to its description, its files, its comments, a move to another status.
-4. It takes its **Jira key** (NW-222, say). Its tab follows it to the new key.
+4. It takes its **Jira key** (NW-222, say). Its tab follows it to the new key, and, published from the draft's page, that page opens once Jira has it.
+
+If Jira refuses it (a field it requires, say), it stays your draft, on its page, and Relay says why: fix it and publish again.
 
 <Shot
   name="draft-issues/published"
   alt="My work after publishing: NW-222 Price history for each product in To Do, with its file and comment, and three drafts left."
 />
 
-Publishing works offline too: the issue waits with your other changes and goes when you're back online ([Offline and sync](offline-and-sync.mdx)). Publishing can't be undone with ⌘Z; while the new issue still waits for Jira, you can discard it from the list of waiting changes.
+Publishing works offline too: the issue opens as a new issue, waits with your other changes and goes when you're back online, taking its Jira key then ([Offline and sync](offline-and-sync.mdx)). Publishing can't be undone with ⌘Z; while the new issue still waits for Jira, you can discard it from the list of waiting changes.
 
 ## Discarding
 

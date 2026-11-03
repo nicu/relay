@@ -193,7 +193,7 @@ export function issueMenu(
       ? [
           {
             label: 'Publish draft',
-            run: () => void runCommand('issue.publishDraft', { key }),
+            run: () => void runCommand('issue.publishDraftAndOpen', { key }),
           },
           {
             label: 'Discard draft',

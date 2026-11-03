@@ -145,6 +145,8 @@ export interface State {
   /** Screens of the moves into a status, by status id. */
   screens: Map<string, Record<string, ScreenField>>;
   next: { id: number };
+  /** Jira's clock: real time, or the demo's moment running on (FakeJira). */
+  now: () => number;
 }
 
 /** The demo's database, wherever the app put the account's folder. */
@@ -339,6 +341,7 @@ export function loadState(folder: string): State {
       worklogsInline: 20,
       screens: new Map(),
       next: { id: 30000 },
+      now: () => Date.now(),
     };
   } finally {
     db.close();

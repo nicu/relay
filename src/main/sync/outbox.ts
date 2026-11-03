@@ -11,8 +11,8 @@ import type {
   OutboxStatus,
   SyncMarkers,
 } from '../../shared/data/outbox';
-import type { Issue } from '../../shared/data/models';
-import { isDraftIssueKey } from '../../shared/new-issue';
+import type { DraftPublishOutcome, Issue } from '../../shared/data/models';
+import { isDraftIssueKey, isNewIssueKey } from '../../shared/new-issue';
 import { transaction } from '../db/database';
 import type { NewOutboxOp, OutboxOp } from '../db/outbox';
 import { commentText } from './ops/comments';
@@ -29,6 +29,7 @@ import {
   discardDrafts,
   publishDrafts,
   restoreDrafts,
+  unpublishDraft,
   type DraftContext,
 } from './outbox-drafts';
 import { entriesOf, issuePendingOf, markersOf } from './outbox-status';
@@ -37,29 +38,52 @@ import { OutboxWorker } from './outbox-worker';
 export type { PendingFiles } from './ops/types';
 export type { WorklogAddPayload } from './ops/worklogs';
 
+/** How long publishing waits for Jira to create the issue before it says it's on its way. */
+const PUBLISH_WAIT = 60_000;
+
 export class Outbox {
   private readonly now: () => number;
   private readonly kinds: OpTable;
   private readonly worker: OutboxWorker;
   private readonly coalescing: CoalesceContext;
   private readonly drafts: DraftContext;
+  /** Drafts published this run, by their draft key: their `NEW-` key. */
+  private readonly published = new Map<string, string>();
+  /** New issues Jira created this run: their key in Jira. */
+  private readonly created = new Map<string, string>();
+  /** Waiting publishes, told of every push, failure and rename. */
+  private readonly watchers = new Set<() => void>();
 
   constructor(private readonly deps: OutboxDeps) {
     this.now = deps.now ?? Date.now;
     const reapply = (keys?: string[]) => this.reapply(keys);
     const kick = () => this.kick();
+    // Waiting publishes hear first, so a refused one is a draft again before
+    // anyone is told of the refusal.
+    const changed: OutboxDeps['changed'] = (keys, touched) => {
+      this.notify();
+      deps.changed(keys, touched);
+    };
     this.kinds = opTable({
       ...deps,
+      changed,
+      renamed: (from, to) => {
+        if (isNewIssueKey(from)) this.created.set(from, to);
+        deps.renamed?.(from, to);
+      },
       reapply,
       reapplyWorklogs: () => this.reapplyWorklogs(),
       kick,
     });
-    this.worker = new OutboxWorker(deps, {
-      kinds: this.kinds,
-      now: this.now,
-      topicsOf: (op) => this.topicsOf(op),
-      discard: (id) => this.discard(id),
-    });
+    this.worker = new OutboxWorker(
+      { ...deps, changed },
+      {
+        kinds: this.kinds,
+        now: this.now,
+        topicsOf: (op) => this.topicsOf(op),
+        discard: (id) => this.discard(id),
+      },
+    );
     const cancelOp = (op: OutboxOp) => this.cancelOp(op);
     this.coalescing = {
       outbox: deps.outbox,
@@ -339,7 +363,73 @@ export class Outbox {
 
   /** Publishes drafts (outbox-drafts.ts); returns the new keys. */
   publishDrafts(keys: string[]): string[] {
-    return publishDrafts(this.drafts, keys);
+    const published = publishDrafts(this.drafts, keys);
+    for (const [from, to] of published) this.published.set(from, to);
+    return published.map(([, to]) => to);
+  }
+
+  /**
+   * What a draft just published comes to: Jira's key once Jira creates it;
+   * its `NEW-` key when it can't be pushed now (offline, signed out, Jira
+   * not answering, so it waits and backs off as any change does) or Jira
+   * takes longer than `wait`; or, refused, the draft again with Jira's
+   * reason (nothing of it is in Jira, so nothing is lost).
+   */
+  whenPublished(
+    draftKey: string,
+    wait = PUBLISH_WAIT,
+  ): Promise<DraftPublishOutcome> {
+    const key = this.published.get(draftKey);
+    if (!key) {
+      return Promise.resolve({
+        state: 'failed',
+        key: draftKey,
+        error: 'No draft to publish.',
+      });
+    }
+    return new Promise((resolve) => {
+      const done = (outcome: DraftPublishOutcome) => {
+        clearTimeout(timer);
+        this.watchers.delete(check);
+        this.published.delete(draftKey);
+        resolve(outcome);
+      };
+      const check = () => {
+        const jiraKey = this.created.get(key);
+        if (jiraKey) return done({ state: 'published', key: jiraKey });
+        const create = this.deps.outbox
+          .byIssues([key])
+          .find((op) => op.kind === 'issue.create');
+        // Discarded from the changes list meanwhile: it went nowhere.
+        if (!create) return done({ state: 'queued', key });
+        if (create.state === 'failed') {
+          unpublishDraft(this.drafts, key, draftKey);
+          return done({
+            state: 'failed',
+            key: draftKey,
+            error: create.error ?? 'Jira refused it.',
+          });
+        }
+        if (create.state === 'pushing') return;
+        // Queued: the worker takes it next, unless it can't push now or
+        // backs off after a try (an error that may pass).
+        if (create.error !== null || !this.canPush()) {
+          done({ state: 'queued', key });
+        }
+      };
+      const timer = setTimeout(() => done({ state: 'queued', key }), wait);
+      this.watchers.add(check);
+      check();
+    });
+  }
+
+  /** Whether the worker can reach Jira now. */
+  private canPush() {
+    return !!this.deps.client() && !this.worker.paused && this.deps.online();
+  }
+
+  private notify() {
+    for (const check of this.watchers) check();
   }
 
   /** Discards drafts; returns the ops as they were, for `restoreDrafts`. */

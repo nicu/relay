@@ -27,6 +27,7 @@
   /* Type and status glyphs (IssueTypeIcon, StatusIcon) hold on the fill. */
   --glyph-ink: var(--on-sel);
   --on-glyph: var(--sel);
+  --disclosure-ink: var(--on-sel);
 }
 
 .lead {
@@ -228,7 +229,7 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .row:hover .iconAction,
@@ -244,6 +245,16 @@
 .iconAction:hover {
   background: var(--widget-hi);
   color: var(--text);
+}
+
+/* On the selected row, its own ink, as its × is. */
+.active .iconAction {
+  color: var(--on-sel);
+}
+
+.active .iconAction:hover {
+  background: var(--on-sel-line);
+  color: var(--on-sel);
 }
 
 .compact {

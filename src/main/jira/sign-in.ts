@@ -58,10 +58,20 @@ async function broker(
   }
   const tokens = (await response.json().catch(() => ({}))) as TokenResponse;
   if (!response.ok || !tokens.access_token) {
-    if (tokens.error === 'invalid_grant' || response.status === 403)
+    // Only Atlassian saying the grant is gone ends the sign-in; a bare 403
+    // (a proxy, a firewall) keeps the token for the next try.
+    if (tokens.error === 'invalid_grant')
       throw new JiraAuthError(
         'reauthorize',
         'Your Jira sign-in expired. Connect again.',
+        { cause: tokens.error_description },
+      );
+    // No answer from Atlassian behind the broker: like a dropped connection,
+    // the refresh may have happened, so it's asked again.
+    if (response.status >= 500)
+      throw new JiraAuthError(
+        'network',
+        `Atlassian didn’t answer (${response.status}). Try again in a moment.`,
       );
     if (
       tokens.error === 'invalid_client' ||
@@ -94,10 +104,18 @@ async function broker(
  * refreshes it through the broker when it's about to expire (one refresh
  * at a time). Atlassian rotates the refresh token on every refresh; the new
  * one is saved (`onRefreshToken`) before the new access token is used.
+ *
+ * A replaced refresh token still works for 10 minutes; used later, Atlassian
+ * revokes every token of the sign-in. So a refresh that got no answer (it
+ * may have rotated) is asked again within that window, and a new token that
+ * couldn't be saved is kept in memory and saved again on the next use.
  */
 export interface OAuthSession {
   accessToken(): Promise<string>;
 }
+
+/** Waits between tries of a refresh that got no answer: well inside 10 minutes. */
+const REFRESH_RETRY_MS = [2_000, 10_000, 30_000, 60_000];
 
 export function createOAuthSession(options: {
   refreshToken: string;
@@ -106,30 +124,58 @@ export function createOAuthSession(options: {
   onRefreshToken: (refreshToken: string) => void;
   /** The refresh token was refused (revoked, expired): sign in again. */
   onExpired?: (error: JiraAuthError) => void;
+  /** Overrides `REFRESH_RETRY_MS` (tests). */
+  retryDelaysMs?: readonly number[];
 }): OAuthSession {
+  const retryDelays = options.retryDelaysMs ?? REFRESH_RETRY_MS;
   let refreshToken = options.refreshToken;
   let current =
     options.accessToken && options.expiresAt
       ? { token: options.accessToken, expiresAt: options.expiresAt }
       : null;
   let refreshing: Promise<string> | null = null;
+  let unsaved = false;
+
+  const save = () => {
+    try {
+      options.onRefreshToken(refreshToken);
+      unsaved = false;
+    } catch (error) {
+      unsaved = true;
+      console.warn(
+        'The new Jira refresh token could not be saved; trying again on next use:',
+        error,
+      );
+    }
+  };
 
   const refresh = async () => {
-    try {
-      const tokens = await broker('/refresh', { refresh_token: refreshToken });
-      refreshToken = tokens.refreshToken;
-      options.onRefreshToken(tokens.refreshToken);
-      current = { token: tokens.accessToken, expiresAt: tokens.expiresAt };
-      return tokens.accessToken;
-    } catch (error) {
-      const failure = toJiraAuthError(error);
-      if (failure.code === 'reauthorize') options.onExpired?.(failure);
-      throw failure;
+    for (let tries = 0; ; tries++) {
+      try {
+        const tokens = await broker('/refresh', {
+          refresh_token: refreshToken,
+        });
+        refreshToken = tokens.refreshToken;
+        save();
+        current = { token: tokens.accessToken, expiresAt: tokens.expiresAt };
+        return tokens.accessToken;
+      } catch (error) {
+        const failure = toJiraAuthError(error);
+        if (failure.code === 'network' && tries < retryDelays.length) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, retryDelays[tries]),
+          );
+          continue;
+        }
+        if (failure.code === 'reauthorize') options.onExpired?.(failure);
+        throw failure;
+      }
     }
   };
 
   return {
     accessToken() {
+      if (unsaved) save();
       if (current && current.expiresAt - EXPIRY_MARGIN_MS > Date.now())
         return Promise.resolve(current.token);
       refreshing ??= refresh().finally(() => {
@@ -156,7 +202,11 @@ export interface SignInResult {
   site: JiraSite;
   account: JiraAccount;
   refreshToken: string;
-  /** Ready-to-use client, already holding a fresh access token. */
+  /**
+   * Ready-to-use client, already holding a fresh access token. It keeps
+   * refreshing for as long as the app runs: a second session started from
+   * the same refresh token would send it again once this one rotated it.
+   */
   client: JiraClient;
 }
 
@@ -177,6 +227,8 @@ export async function startSignIn(options: {
   onApproved?: () => void;
   /** Called with every rotated refresh token after sign-in. */
   onRefreshToken: (refreshToken: string) => void;
+  /** The refresh token was later refused: sign in again. */
+  onExpired?: (error: JiraAuthError) => void;
 }): Promise<SignIn> {
   const state = randomBytes(16).toString('hex');
   const listener = await listenForCallback({
@@ -220,6 +272,7 @@ export async function startSignIn(options: {
       const session = createOAuthSession({
         ...tokens,
         onRefreshToken: options.onRefreshToken,
+        onExpired: options.onExpired,
       });
       const client = createOAuthClient(resource.id, session);
       const account = await fetchAccount(tokens.accessToken, client);

@@ -14,6 +14,7 @@ import {
   startSignIn,
   toJiraAuthError,
   verifyApiToken,
+  type JiraAuthError,
   type JiraClient,
   type SignIn,
 } from '../jira';
@@ -48,7 +49,11 @@ export function registerJiraConnection(context: AppContext): JiraService {
 
   // A refresh token refused later (revoked, or unused too long): the data
   // stays, and the setup window asks to connect again.
-  const expired = () => {
+  const expired = (error: JiraAuthError) => {
+    console.warn(
+      'Jira refused the refresh token:',
+      error.cause ?? error.message,
+    );
     attempt++;
     client = null;
     secrets.delete('jira.refreshToken');
@@ -188,6 +193,7 @@ export function registerJiraConnection(context: AppContext): JiraService {
           if (current === attempt) set({ status: 'verifying' });
         },
         onRefreshToken: (next) => secrets.set('jira.refreshToken', next),
+        onExpired: expired,
       });
       set({ status: 'browser' });
       await commands.run('app.openExternal', { url: signIn.url });
@@ -202,9 +208,9 @@ export function registerJiraConnection(context: AppContext): JiraService {
         })
       )
         return;
-      // The client from sign-in keeps refreshing; later ones come from here.
-      client = oauthClient(result.site.cloudId ?? '', result.refreshToken);
-      await connected({ ...result, client }, 'oauth');
+      // The client from sign-in keeps refreshing; later launches start
+      // from the saved refresh token (oauthClient).
+      await connected(result, 'oauth');
     } catch (thrown) {
       signIn = null;
       if (current !== attempt) return;

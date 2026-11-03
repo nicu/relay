@@ -6,6 +6,15 @@ The token broker is a Cloudflare Worker in `server/auth-broker/`. It holds the O
 - **The code in the browser**: the loopback server (`src/main/jira/callback-server.ts`) answers the callback carrying `code` and `state` with a `303` to `/done`, a page without them, so the tab's history keeps no code. It checks `state` first and stays up until `/done` is loaded (at most 5 s after the code arrives).
 - **No PKCE**: Atlassian's OAuth 2.0 (3LO) has no PKCE, so nothing binds a code to the app that started the sign-in. Whoever reads a code before it is used (another local process on the callback port, a browser extension, a copied URL) can redeem it through the broker within the code's short lifetime, since the broker can't tell them apart from the app. The fixed loopback `redirect_uri`, the `state` check and the redirect to `/done` keep that window small.
 
+## Refreshes
+
+An access token lasts an hour; the app refreshes it only when a request needs one (`createOAuthSession`, `src/main/jira/sign-in.ts`). Atlassian rotates the refresh token on every refresh; it lapses after 90 days unused and 365 days in all. A replaced refresh token still works for 10 minutes, and used after that it revokes every token of the sign-in. So:
+
+- **One session per sign-in**: the client from sign-in keeps refreshing; a second session holding the same token would send it again once the first rotated it.
+- **No answer is not a refusal**: a refresh that fails to connect or gets a 5xx may have rotated the token, so it's asked again with the same one within a couple of minutes.
+- **Only `invalid_grant` ends the sign-in**, logged with Atlassian's reason. A bare 403, a 429 or anything else keeps the token for the next try.
+- **A new token that can't be saved** (locked keychain) stays in memory and is saved again on the next use.
+
 ## Trade-off
 
 The broker holds the `client_secret` so the app doesn't, but it exchanges and refreshes for anyone who calls it: the OAuth client is effectively public. With no PKCE on Atlassian's side, a stolen authorization code (while it lives, minutes) or a stolen refresh token (until it's rotated or revoked) can be redeemed through the broker as easily as by the app. What limits it:

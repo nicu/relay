@@ -87,6 +87,14 @@ const MIGRATIONS: (string | ((db: DatabaseSync) => void))[] = [
   draftEvidence,
   dropUnassignedDrafts,
   draftRuns,
+  // MERGE NOTE (2026-11-03): main numbers its 0033 differently
+  // (0033_agent_handoffs), and records migrations by name now
+  // (schema_migrations, docs/data-layer.md), not by this list's count. When
+  // merging main: keep main's list as it is, and append these two after it
+  // under names of their own (0034_mail, 0035_text_analyses), each with a
+  // `present` check (does its table exist?). A database this branch opened
+  // has user_version 33 or 34 and no record of its names, so without the
+  // checks the counted adoption would mark the wrong migrations as run.
   mail,
   textAnalyses,
 ];

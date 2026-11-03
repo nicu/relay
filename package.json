@@ -20,7 +20,7 @@
     "lint": "oxlint && oxfmt --check && node scripts/check-boundaries.mjs",
     "lint:fix": "oxlint --fix && oxfmt --write",
     "typecheck": "npm run mocks && tsc --noEmit",
-    "demo": "RELAY_DEMO=.demo electron-forge start",
+    "demo": "node scripts/demo.mjs",
     "mocks": "typemockr && node scripts/trim-mocks.mjs",
     "test": "npm run mocks && vitest run",
     "test:watch": "npm run mocks && vitest",

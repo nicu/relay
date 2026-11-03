@@ -98,6 +98,7 @@ export function VirtualListLayout({
         <div className={styles.stickyTrack} aria-hidden="true">
           <div
             className={styles.sticky}
+            data-virtual-sticky
             style={{
               transform: `translateY(${sticky.offset}px)`,
               height: sticky.height,

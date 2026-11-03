@@ -1,11 +1,15 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
 import {
+  assistantOn,
   boardColumn,
   issueCard,
   issueRow,
   openEpic,
+  palette,
   press,
   ready,
+  show,
   toast,
   undo,
   waiting,
@@ -173,4 +177,71 @@ test('the other epic keeps its own issues', async ({ page }) => {
   await expect(page.getByTestId('epic-title')).toHaveText('Order tracking');
   await expect(issueRow(page, 'NW-204')).toBeVisible();
   await expect(issueRow(page, 'NW-118')).toHaveCount(0);
+});
+
+/** The issue rows and cards selected (the sidebar's own row aside). */
+const selectedIssues = (page: Page) =>
+  page
+    .locator('[data-testid="virtual-row"][aria-selected="true"]')
+    .filter({ has: page.locator('[data-issue-key]') });
+
+test('deselecting gives the Assistant the whole epic again', async ({
+  page,
+  app,
+}) => {
+  await ready(page);
+  await assistantOn(page, app);
+  await openEpic(page, 'NW-100');
+  const subject = page
+    .getByTestId('assistant-sidebar-toolbar')
+    .getByTestId('issue-key');
+  const selected = selectedIssues(page);
+  // A row picked, then the Assistant beside it: about that issue.
+  const pickThenAsk = async (open: () => Promise<void>) => {
+    await open();
+    await press(page, 'Mod+J');
+    await expect(page.getByTestId('assistant-sidebar')).toBeVisible();
+  };
+
+  // Esc in the list: nothing selected, the Assistant is about the epic.
+  await pickThenAsk(() => issueRow(page, 'NW-112').click());
+  await expect(subject).toHaveText('NW-112');
+  await press(page, 'Escape');
+  await expect(selected).toHaveCount(0);
+  await expect(subject).toHaveText('NW-100');
+
+  // A click on the empty space under the rows.
+  await pickThenAsk(() => issueRow(page, 'NW-112').click());
+  await expect(subject).toHaveText('NW-112');
+  const rows = page.getByTestId('epic-page-body').getByTestId('list-issues');
+  const under = (await rows.boundingBox())!;
+  await page.mouse.click(under.x + 40, under.y + under.height + 24);
+  await expect(selected).toHaveCount(0);
+  await expect(subject).toHaveText('NW-100');
+
+  // On the board, under a column's cards; Esc with nothing selected keeps
+  // the Assistant open.
+  await page.getByTestId('view-mode-switch-board').click();
+  await pickThenAsk(() => issueCard(page, 'NW-112').click());
+  await expect(subject).toHaveText('NW-112');
+  const column = page
+    .getByTestId('board-column')
+    .filter({ has: issueCard(page, 'NW-112') });
+  const card = (await column.getByTestId('issue-card').last().boundingBox())!;
+  await page.mouse.click(card.x + card.width / 2, card.y + card.height + 40);
+  await expect(selected).toHaveCount(0);
+  await expect(subject).toHaveText('NW-100');
+  await press(page, 'Escape');
+  await expect(page.getByTestId('assistant-sidebar')).toBeVisible();
+});
+
+test('Deselect All on any issue list, from ⌘K', async ({ page }) => {
+  await ready(page);
+  await show(page, 'myWork');
+  const selected = selectedIssues(page);
+  await page.getByTestId('issue-row').first().click();
+  await expect(selected).toHaveCount(1);
+  await palette(page, '>deselect all');
+  await press(page, 'Enter');
+  await expect(selected).toHaveCount(0);
 });

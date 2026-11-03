@@ -1,6 +1,7 @@
 import type { CommandId } from '../../shared/commands';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { LIST_KEYS, viewCommandForKeyPress } from '../../shared/keymap';
+import { isEmptySpacePress } from '../lib/emptySpace';
 import { copyIssues, openIssues } from './openIssues';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
@@ -41,7 +42,9 @@ type FieldKey =
  * they apply: X adds the row under the cursor to the selection or takes it
  * out, Space peeks at it, S / A / P change its status, assignee or
  * priority, B links what blocks it, L links another, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
- * copy its keys or links. The bindings are the keymap's `LIST_KEYS`.
+ * copy its keys or links, Esc deselects them all (`list.clearSelection`).
+ * The bindings are the keymap's `LIST_KEYS`. A click on the empty space around the rows deselects them too
+ * (`onRegionMouseDown`, on the region holding the list or board).
  * `open` is the issue the right panel shows (⌘K's Select / Deselect);
  * `peek` shows an issue in it, `issue.peek` unless the view has its own.
  */
@@ -70,6 +73,8 @@ export function useIssueListKeys({
     onSelectionChange(next);
   };
   useCommandHandler('list.toggleSelect', () => open && toggle(open), !!open);
+  const clear = () => onSelectionChange(new Set());
+  useCommandHandler('list.clearSelection', clear, selection.size > 0);
 
   /** A row inside a selection of several: its keys and menu are the selection's. */
   const inSelection = (key: string | undefined) =>
@@ -86,6 +91,13 @@ export function useIssueListKeys({
   const onKeyDown = (event: KeyboardEvent, focused: string | undefined) => {
     const id = viewCommandForKeyPress(event, platform, LIST_KEYS, keymap);
     if (!id) return false;
+    // Esc with nothing selected: whoever is under the list (a panel) has it.
+    if (id === 'list.clearSelection') {
+      if (selection.size === 0) return false;
+      event.preventDefault();
+      clear();
+      return true;
+    }
     const field = FIELD_KEYS.includes(id);
     const onRow = id === 'list.toggleSelect' || id === 'issue.peek' || field;
     const keys = targets(focused);
@@ -143,9 +155,17 @@ export function useIssueListKeys({
           at,
         );
 
+  /** A press on the empty space under the rows, cards or columns. */
+  const onRegionMouseDown = (event: MouseEvent) => {
+    if (selection.size > 0 && isEmptySpacePress(event)) {
+      void runCommand('list.clearSelection', undefined);
+    }
+  };
+
   return {
     onKeyDown,
     onIssueMenu,
+    onRegionMouseDown,
     hints: hints([
       ...hint('issue.peek', 'Peek'),
       ...hint('issue.copyKey', 'Copy key'),

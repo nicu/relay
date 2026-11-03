@@ -163,6 +163,7 @@ export function EpicPageContainer({
       }
       keys={all.length > 0 && <KeyHintsContainer hints={selection.hints} />}
       fit={mode === 'board' ? 'fill' : 'flow'}
+      onBodyMouseDown={selection.onRegionMouseDown}
     />
   );
 }

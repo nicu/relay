@@ -985,6 +985,13 @@ export interface CommandMap {
    * From ⌘K, the open item.
    */
   'list.toggleSelect': Spec;
+  /**
+   * A list's Esc, or a click on the empty space under its rows, cards or
+   * columns: nothing selected (Inbox: no row ticked), so the page's
+   * selection is its own again (an epic's page: the epic, for the side
+   * panel and its Assistant).
+   */
+  'list.clearSelection': Spec;
   // Inbox: act on the selected items.
   'inbox.done': Spec;
   'inbox.dismiss': Spec;
@@ -2469,6 +2476,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Select / Deselect',
     palette: { section: 'view', title: 'Select / Deselect Item' },
+  },
+  'list.clearSelection': {
+    host: 'window',
+    title: 'Deselect All',
+    palette: { section: 'view', keywords: 'clear selection none unselect' },
   },
   'inbox.done': {
     host: 'window',

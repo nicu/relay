@@ -82,6 +82,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // the list with focus: the row under the cursor, or the selection. Open
   // in browser and Copy link also work on the issue the window shows.
   'list.toggleSelect': 'Alt+X',
+  'list.clearSelection': 'Escape',
   'issue.peek': 'Space',
   'issue.openInBrowser': 'Mod+Enter',
   'issue.copyKey': 'Mod+C',
@@ -172,6 +173,7 @@ export function mayShareKey(a: CommandId, b: CommandId) {
  */
 export const LIST_KEYS: readonly CommandId[] = [
   'list.toggleSelect',
+  'list.clearSelection',
   'issue.peek',
   'issue.openInBrowser',
   'issue.copyKey',

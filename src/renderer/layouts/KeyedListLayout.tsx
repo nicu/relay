@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import styles from './KeyedListLayout.module.css';
 
 /**
@@ -8,14 +8,19 @@ export function KeyedListLayout({
   list,
   keys,
   bulkBar,
+  onListMouseDown,
 }: {
   list: ReactNode;
   keys: ReactNode;
   bulkBar?: ReactNode;
+  /** A press anywhere on the list or board (its empty space deselects). */
+  onListMouseDown?: MouseEventHandler;
 }) {
   return (
     <div data-testid="keyed-list" className={styles.list}>
-      {list}
+      <div className={styles.body} onMouseDown={onListMouseDown}>
+        {list}
+      </div>
       {keys}
       {bulkBar && (
         <div data-testid="keyed-list-bulk" className={styles.bulk}>

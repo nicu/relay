@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import styles from './EpicPageLayout.module.css';
 
 interface EpicPageLayoutProps {
@@ -22,6 +22,8 @@ interface EpicPageLayoutProps {
    * scrolls on its own (the board's columns).
    */
   fit: 'flow' | 'fill';
+  /** A press anywhere in the body, down to the page's bottom (empty space deselects). */
+  onBodyMouseDown?: MouseEventHandler;
 }
 
 /**
@@ -37,6 +39,7 @@ export function EpicPageLayout({
   body,
   keys,
   fit,
+  onBodyMouseDown,
 }: EpicPageLayoutProps) {
   return (
     <div data-testid="epic-page" className={styles.page}>
@@ -58,7 +61,11 @@ export function EpicPageLayout({
               {toolbar}
             </div>
           )}
-          <div data-testid="epic-page-body" className={styles.body}>
+          <div
+            data-testid="epic-page-body"
+            className={styles.body}
+            onMouseDown={onBodyMouseDown}
+          >
             {body}
           </div>
         </section>

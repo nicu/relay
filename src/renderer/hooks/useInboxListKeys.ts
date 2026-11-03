@@ -83,18 +83,20 @@ export function useInboxListKeys({
       INBOX_LIST_KEYS,
       keymap,
     );
+    // Esc: unticks the rows; with none ticked it keeps the open item and
+    // bubbles.
+    if (command === 'list.clearSelection') {
+      if (!picking) return true;
+      event.preventDefault();
+      stopPicking();
+      return true;
+    }
     if (command) {
       event.preventDefault();
       runListKey(command, item);
       return true;
     }
     if (mod || event.altKey) return false;
-    if (event.key === 'Escape') {
-      if (!picking) return true; // Keeps the open item; lets Esc bubble.
-      event.preventDefault();
-      stopPicking();
-      return true;
-    }
     // Shift+↑↓: the list moves (and opens); the move then ticks.
     const extendKey = ['ArrowDown', 'ArrowUp'].includes(event.key);
     if (event.shiftKey && extendKey && item) {
@@ -108,6 +110,9 @@ export function useInboxListKeys({
     }
     return false;
   };
+
+  // ⌘K's Deselect All: unticks the rows.
+  useCommandHandler('list.clearSelection', stopPicking, picking);
 
   // ⌘K's Select / Deselect: the open item.
   useCommandHandler(

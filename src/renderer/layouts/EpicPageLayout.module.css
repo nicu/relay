@@ -27,12 +27,13 @@
   padding: var(--sp-20) var(--panel-pad-x) 0;
 }
 
-/* The issues, under the head; a list's pinned group headers stick under
-   the toolbar. */
+/* The issues, under the head, down to the page's bottom when they're
+   fewer (that space is the list's: a click there deselects); a list's
+   pinned group headers stick under the toolbar. */
 .issues {
   --virtual-sticky-top: var(--filter-bar-h);
   display: flex;
-  flex: none;
+  flex: 1 0 auto;
   flex-direction: column;
   margin-top: var(--sp-20);
 }

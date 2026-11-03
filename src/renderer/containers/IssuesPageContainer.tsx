@@ -257,6 +257,7 @@ export function IssuesPageContainer({
           )
         }
         keys={<KeyHintsContainer hints={listKeys.hints} />}
+        onListMouseDown={listKeys.onRegionMouseDown}
       />
     );
   }

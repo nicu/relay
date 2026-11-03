@@ -6,6 +6,7 @@ import type { Face } from './data/models';
 import { addDays, isoDate } from './calendar';
 import type { Issue } from './data/models';
 import type { ProjectRef } from './projects';
+import type { WorkedOn, WorkedOnWindow } from './worked-on';
 import { compareStatus, statusKind, type StatusKind } from './workflow';
 
 /**
@@ -22,6 +23,7 @@ export type FilterField =
   | 'links'
   | 'updated'
   | 'created'
+  | 'worked'
   | 'due'
   | 'pr';
 
@@ -63,6 +65,7 @@ export const FILTER_FIELDS: readonly FilterFieldInfo[] = [
   { field: 'links', label: 'Links' },
   { field: 'updated', label: 'Updated', single: true },
   { field: 'created', label: 'Created', single: true },
+  { field: 'worked', label: 'Worked on', single: true },
   { field: 'due', label: 'Due', single: true },
   { field: 'pr', label: 'Pull request', single: true },
 ];
@@ -88,6 +91,11 @@ export const FIXED_CHOICES: Partial<
     { id: 'week', label: 'In the last 7 days' },
     { id: 'month', label: 'In the last 30 days' },
   ],
+  worked: [
+    { id: 'week', label: 'This week' },
+    { id: 'month', label: 'This month' },
+    { id: 'lastMonth', label: 'Last month' },
+  ] satisfies { id: WorkedOnWindow; label: string }[],
   due: [
     { id: 'overdue', label: 'Overdue' },
     { id: 'week', label: 'In the next 7 days' },
@@ -133,12 +141,17 @@ function matchesDue(issue: Issue, value: string, today: string) {
   return due >= today && due <= addDays(today, value === 'week' ? 7 : 30);
 }
 
-/** Whether an issue has one of a field's chosen values. */
+/**
+ * Whether an issue has one of a field's chosen values. `workedOn`: the
+ * issues the user worked on in each window (query `workedOn`); without it,
+ * none.
+ */
 function matchesField(
   issue: Issue,
   field: FilterField,
   values: readonly string[],
   now: number,
+  workedOn?: WorkedOn,
 ): boolean {
   const any = (value: string) => values.includes(value);
   switch (field) {
@@ -165,6 +178,11 @@ function matchesField(
           : at >= now - recentDays(value) * DAY,
       );
     }
+    case 'worked':
+      return values.some(
+        (value) =>
+          workedOn?.[value as WorkedOnWindow]?.includes(issue.key) ?? false,
+      );
     case 'due': {
       const today = isoDate(new Date(now));
       return values.some((value) => matchesDue(issue, value, today));
@@ -176,18 +194,24 @@ function matchesField(
   }
 }
 
-/** The issues every chosen field lets through (each, any of its values). */
+/**
+ * The issues every chosen field lets through (each, any of its values).
+ * `workedOn`: what Worked on reads (query `workedOn`).
+ */
 export function filterIssues<T extends Issue>(
   issues: readonly T[],
   filters: IssueFilters,
   now: number,
+  workedOn?: WorkedOn,
 ): T[] {
   const active = Object.entries(filters).filter(
     (entry): entry is [FilterField, string[]] => !!entry[1]?.length,
   );
   if (active.length === 0) return [...issues];
   return issues.filter((issue) =>
-    active.every(([field, values]) => matchesField(issue, field, values, now)),
+    active.every(([field, values]) =>
+      matchesField(issue, field, values, now, workedOn),
+    ),
   );
 }
 
@@ -275,20 +299,21 @@ function issueChoice(
  * in workflow order, projects, types, priorities and reporters by how many
  * have each (none last), or the field's fixed choices; each with its count.
  * `projects`: the browsable projects, whose names label the projects (else
- * their keys).
+ * their keys); `workedOn`: what Worked on counts.
  */
 export function filterChoices(
   issues: readonly Issue[],
   field: FilterField,
   now: number,
   projects: readonly ProjectRef[] = [],
+  workedOn?: WorkedOn,
 ): FilterChoice[] {
   const fixed = FIXED_CHOICES[field];
   if (fixed) {
     return fixed.map((choice) => ({
       ...choice,
       count: issues.filter((issue) =>
-        matchesField(issue, field, [choice.id], now),
+        matchesField(issue, field, [choice.id], now, workedOn),
       ).length,
     }));
   }

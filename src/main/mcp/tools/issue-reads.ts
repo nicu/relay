@@ -4,6 +4,8 @@
 
 import { z } from 'zod';
 import type { QueryResult } from '../../../shared/data/queries';
+import { filterIssues } from '../../../shared/issue-filters';
+import { WORKED_ON_WINDOWS } from '../../../shared/worked-on';
 import { topics } from '../../../shared/data/topics';
 import { searchOperatorsText } from '../../../shared/issue-search';
 import { runQuery } from '../../data/queries';
@@ -92,16 +94,36 @@ export function issueReadTools(deps: McpToolDeps): McpToolDef[] {
       name: 'list_issues',
       mode: 'read',
       description:
-        "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (My work: assigned to the user, open or recently done) or `involved` (assigned, reported or watched; what rules look at to decide Inbox, which get_inbox lists). Works offline. Use search_issues to find an issue by key or words, jql_search for anything else in Jira.",
+        "Lists the issues in one of the app's local lists, most recently updated first: `assigned` (My work: assigned to the user, open or recently done) or `involved` (assigned, reported or watched; what rules look at to decide Inbox, which get_inbox lists), optionally only those the user worked on in a window. Works offline. Use search_issues to find an issue by key or words, jql_search for anything else in Jira.",
       input: {
         view: z
           .enum(['assigned', 'involved'])
           .default('assigned')
           .describe('Which list: assigned (default) or involved.'),
+        worked_on: z
+          .enum(WORKED_ON_WINDOWS)
+          .optional()
+          .describe(
+            'Only the issues the user worked on (logged work on, moved, commented on, edited or was assigned) this week, this month or last month: the filter bar’s Worked on.',
+          ),
       },
-      run: ({ view }) => {
-        const { data, syncedAt } = read(deps, 'issueList', { view });
-        return ok({ view, count: data.length, issues: data, syncedAt });
+      run: ({ view, worked_on }) => {
+        const list = read(deps, 'issueList', { view });
+        const issues = worked_on
+          ? filterIssues(
+              list.data,
+              { worked: [worked_on] },
+              now(deps),
+              read(deps, 'workedOn', {}).data,
+            )
+          : list.data;
+        return ok({
+          view,
+          ...(worked_on ? { worked_on } : {}),
+          count: issues.length,
+          issues,
+          syncedAt: list.syncedAt,
+        });
       },
     }),
 

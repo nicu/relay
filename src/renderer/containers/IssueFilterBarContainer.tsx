@@ -10,6 +10,7 @@ import {
   type FilterField,
   type IssueFilters,
 } from '../../shared/issue-filters';
+import { useWorkedOn } from '../data/useWorkedOn';
 import { filterChoiceLead } from '../hooks/filterChoiceLead';
 import { icon, nothing } from '../hooks/fieldMenus/fieldMenu';
 import { menuOrigin } from '../hooks/menuHost';
@@ -36,6 +37,7 @@ const ICONS: Record<FilterField, IconName> = {
   links: 'link',
   updated: 'clock',
   created: 'clock',
+  worked: 'history',
   due: 'calendar',
   pr: 'pull-request',
 };
@@ -93,6 +95,8 @@ export function IssueFilterBarContainer({
   const openMenu = useContextMenu();
   // Projects by name, where Jira gave them.
   const projects = useStore('jira.projectList') ?? [];
+  // Worked on's windows, read in main.
+  const workedOn = useWorkedOn();
 
   const personName = (person: EpicPerson) =>
     person.isMe ? 'You' : person.name;
@@ -144,7 +148,7 @@ export function IssueFilterBarContainer({
 
   const fieldRows = (field: FilterField): MenuEntry[] =>
     valueRows(
-      filterChoices(issues, field, now, projects).map((choice) => ({
+      filterChoices(issues, field, now, projects, workedOn).map((choice) => ({
         ...choice,
         lead: filterChoiceLead(choice),
       })),
@@ -160,7 +164,7 @@ export function IssueFilterBarContainer({
     const labels = chosenLabels(
       field,
       values,
-      filterChoices(issues, field, now, projects),
+      filterChoices(issues, field, now, projects, workedOn),
     );
     const single = FILTER_FIELDS.find((info) => info.field === field)?.single;
     return filterPillNames(

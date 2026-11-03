@@ -18,7 +18,8 @@ const ownerOf = (child: EpicChild) => child.assigneeId ?? UNASSIGNED;
 
 /**
  * The epic's people: you first, then the most issues first (then by name),
- * Unassigned last.
+ * Unassigned last, always (0 when every issue has someone), so the filter
+ * can pick it before an issue is.
  */
 export function epicPeople(children: readonly EpicChild[]): EpicPerson[] {
   const people = new Map<string, EpicPerson>();
@@ -40,6 +41,14 @@ export function epicPeople(children: readonly EpicChild[]): EpicPerson[] {
       count: 1,
     });
   }
+
+  if (!people.has(UNASSIGNED))
+    people.set(UNASSIGNED, {
+      id: UNASSIGNED,
+      name: 'Unassigned',
+      isMe: false,
+      count: 0,
+    });
   const rank = (person: EpicPerson) =>
     person.isMe ? 0 : person.id === UNASSIGNED ? 2 : 1;
   return [...people.values()].sort(

@@ -4,6 +4,7 @@ import { createIssueMutations } from '../../data/issue-mutations';
 import { createMcpMutations } from '../../data/mcp-mutations';
 import type { Mutations } from '../../data/mutations';
 import { createQueries, type Queries } from '../../data/queries';
+import { NOT_WORKED_ON, type WorkedOn } from '../../../shared/worked-on';
 import { createRuleMutations } from '../../data/rule-mutations';
 import { createWorklogMutations } from '../../data/worklog-mutations';
 import { createInboxRepository } from '../../db/inbox';
@@ -60,6 +61,8 @@ interface Options {
   commands?: Record<string, unknown>;
   /** The site's rich-text fields. */
   richFields?: { id: string; name: string }[];
+  /** What query `workedOn` answers (the Worked on filter). */
+  workedOn?: WorkedOn;
   allowJql?: boolean;
   online?: boolean;
   /** Inbox's items, as main built them. */
@@ -146,6 +149,10 @@ export function toolHarness(options: Options = {}) {
     }),
     issueRichFields: () => ({ data: [], syncedAt: null }),
     richTextFields: () => ({ data: options.richFields ?? [], syncedAt: null }),
+    workedOn: () => ({
+      data: options.workedOn ?? NOT_WORKED_ON,
+      syncedAt: null,
+    }),
   } as unknown as Queries;
 
   const ran: { id: string; params: unknown }[] = [];

@@ -2585,7 +2585,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: {
       section: 'view',
       keywords:
-        'filter status type priority reporter blocked due updated pull request',
+        'filter status type priority reporter blocked due updated worked on recently pull request',
     },
   },
   'issues.setFilter': { host: 'main', title: 'Filter Issues' },

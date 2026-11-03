@@ -50,6 +50,27 @@ describe('activity on a real schema', () => {
   });
 });
 
+describe('assignments', () => {
+  it('reads every assignment to the user in the window, whoever made it', () => {
+    const db = testDatabase();
+    const assigned = (id: string, at: number, self?: boolean) => ({
+      ...event(id, at, self),
+      type: 'assigned' as const,
+    });
+    createInboxRepository(db).upsertEvents([
+      assigned('by-tom', 20),
+      event('a-comment', 21),
+      assigned('early', 5),
+    ]);
+    createActivityRepository(db).keepEvents([assigned('by-me', 22, true)]);
+    expect(
+      createActivityRepository(db)
+        .assignedEvents(10, 30)
+        .map((one) => one.id),
+    ).toEqual(['by-tom', 'by-me']);
+  });
+});
+
 describe('commits', () => {
   it("reads the window's commits of the repositories asked", () => {
     const activity = createActivityRepository(testDatabase());

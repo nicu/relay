@@ -7,6 +7,7 @@ import {
   issueRow,
   openEpic,
   palette,
+  pick,
   press,
   ready,
   show,
@@ -244,4 +245,60 @@ test('Deselect All on any issue list, from ⌘K', async ({ page }) => {
   await palette(page, '>deselect all');
   await press(page, 'Enter');
   await expect(selected).toHaveCount(0);
+});
+
+test('the people filter always offers Unassigned, and picks the unassigned', async ({
+  page,
+}) => {
+  await ready(page);
+  await openEpic(page, 'NW-100');
+  const count = page.getByTestId('issue-filter-bar-count');
+  const unassigned = page.getByTestId('menu-item-unassigned');
+
+  // Every issue has someone: still offered, with none.
+  await press(page, 'Mod+F');
+  await expect(unassigned).toContainText('0');
+  await unassigned.click();
+  await expect(count).toHaveText('0 of 6 issues');
+  await page.getByTestId('issue-filter-bar-clear').click();
+
+  // One given to nobody is the one it shows.
+  await issueRow(page, 'NW-127').click({ button: 'right' });
+  await page.getByTestId('menu-item-assignee').hover();
+  await pick(page, 'unassigned');
+  await press(page, 'Mod+F');
+  await expect(unassigned).toContainText('1');
+  await unassigned.click();
+  await expect(count).toHaveText('1 of 6 issues');
+  await expect(issueRow(page, 'NW-127')).toBeVisible();
+  await expect(page.getByTestId('issue-row')).toHaveCount(1);
+});
+
+test('Worked on shows what you logged, moved, commented, edited or were given', async ({
+  page,
+}) => {
+  await ready(page);
+  await openEpic(page, 'NW-100');
+  await page.getByTestId('issue-filter-bar-add').click();
+  await page.getByTestId('menu-item-worked-on').hover();
+  await pick(page, 'this-week');
+
+  // Today's own changes (NW-112, NW-118) and NW-221, which Tom gave you.
+  await expect(
+    page
+      .getByTestId('issue-filter-bar-pill')
+      .filter({ hasText: 'Worked on: this week' }),
+  ).toBeVisible();
+  await expect(page.getByTestId('issue-filter-bar-count')).toHaveText(
+    '3 of 6 issues',
+  );
+  for (const key of ['NW-112', 'NW-118', 'NW-221'])
+    await expect(issueRow(page, key)).toBeVisible();
+  await expect(issueRow(page, 'NW-127')).toHaveCount(0);
+
+  // My work offers it too, with last month's worklogs.
+  await show(page, 'myWork');
+  await page.getByTestId('issue-filter-bar-add').click();
+  await page.getByTestId('menu-item-worked-on').hover();
+  await expect(page.getByTestId('menu-item-last-month')).toBeVisible();
 });

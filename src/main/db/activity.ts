@@ -35,6 +35,11 @@ interface StoredCommit {
 export interface ActivityRepository {
   /** The user's own events between `from` and `to` (epoch ms), oldest first. */
   ownEvents(from: number, to: number): StoredEvent[];
+  /**
+   * Issues assigned to the user between `from` and `to` (epoch ms), by
+   * anyone, oldest first: `assigned` is always to them.
+   */
+  assignedEvents(from: number, to: number): StoredEvent[];
   /** Keeps events read for Activity (the user's own). */
   keepEvents(events: StoredEvent[]): void;
   /** Commits between `from` and `to` (epoch ms) in these repositories, oldest first. */
@@ -58,6 +63,13 @@ export function createActivityRepository(db: Database): ActivityRepository {
        AND id NOT IN (SELECT id FROM inbox_events)
      ORDER BY at`,
   );
+  const selectAssigned = db.prepare(
+    `SELECT ${EVENT_COLUMNS} FROM inbox_events WHERE at >= ? AND at < ? AND type = 'assigned'
+     UNION ALL
+     SELECT ${EVENT_COLUMNS} FROM activity_events WHERE at >= ? AND at < ? AND type = 'assigned'
+       AND id NOT IN (SELECT id FROM inbox_events)
+     ORDER BY at`,
+  );
   const upsertEvent = db.prepare(
     `INSERT OR REPLACE INTO activity_events (${EVENT_COLUMNS})
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -77,6 +89,11 @@ export function createActivityRepository(db: Database): ActivityRepository {
   return {
     ownEvents(from, to) {
       return rowsOf<EventRow>(selectOwn.all(from, to, from, to)).map(toEvent);
+    },
+    assignedEvents(from, to) {
+      return rowsOf<EventRow>(selectAssigned.all(from, to, from, to)).map(
+        toEvent,
+      );
     },
     keepEvents(events) {
       transaction(db, () => {

@@ -296,7 +296,7 @@ export interface MutationMap {
   // Assistant recipes (local only, undoable; docs/assistant.md)
   /** Adds a recipe (its id made by the caller) at the end of the list. */
   recipeCreate: Spec<{ recipe: Recipe }>;
-  /** Updates an existing recipe; an unknown id is skipped (a late autosave). */
+  /** Updates an existing recipe; an unknown id is skipped (deleted meanwhile). */
   recipeSave: Spec<{ recipe: Recipe }>;
   recipeDelete: Spec<{ ids: string[] }>;
   /** Copies a recipe right below it, under `newId`. */

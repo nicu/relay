@@ -59,6 +59,7 @@ test('the Recipes page, running one, Open in…, and from a rule', async ({
     .fill(
       'Write a two-minute demo script for this issue for the sprint review: what to click, in order, and what to say at each step. Use the words a user sees.',
     );
+  await page.getByTestId('editor-footer-save').click();
   await expect(page.getByTestId('recipe-row-name').last()).toHaveText(
     'Demo script',
   );

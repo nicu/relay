@@ -259,8 +259,10 @@ export interface CommandMap {
   /** Window (Recipes page): the selected recipe. */
   'recipes.duplicate': Spec;
   'recipes.delete': Spec;
-  /** Window (Recipes page): saves the open recipe's waiting edit now. */
+  /** Window (Recipes page): saves the open recipe's edits. */
   'recipes.save': Spec;
+  /** Window (Recipes page): drops the open recipe's unsaved edits. */
+  'recipes.restore': Spec;
   /** Window (Recipes page): puts the defaults back as shipped (`recipeRestoreDefaults`). */
   'recipes.restoreDefaults': Spec;
   /** Window (Recipes page): removes every default (`recipeStartClean`), after a confirm. */
@@ -1610,6 +1612,15 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Save Recipe',
     palette: { appliesTo: 'recipe', single: true },
+  },
+  'recipes.restore': {
+    host: 'window',
+    title: 'Restore Saved Recipe',
+    palette: {
+      appliesTo: 'recipe',
+      single: true,
+      keywords: 'revert discard undo',
+    },
   },
   'recipes.restoreDefaults': {
     host: 'window',

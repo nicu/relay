@@ -20,7 +20,7 @@ import {
   recipeReadViews,
 } from '../view-models/recipesPage';
 
-/** One recipe's editor: the form over its draft, saved as it's edited. */
+/** One recipe's editor: the form over its draft, Save, Restore and Delete. */
 export function RecipeEditorPanelContainer({
   recipe,
   focusEditor,
@@ -39,7 +39,7 @@ export function RecipeEditorPanelContainer({
         <EditorHeaderPresenter
           icon="sparkle"
           title="Recipe"
-          saved={editor.saved && !editor.pending}
+          saved={editor.saved}
         />
       }
       body={
@@ -86,9 +86,10 @@ export function RecipeEditorPanelContainer({
             shortcut: shortcutFor('recipes.duplicate'),
             onClick: () => void runCommand('recipes.duplicate', undefined),
           }}
-          unsaved={editor.pending}
+          unsaved={editor.unsaved}
           saveShortcut={shortcutFor('recipes.save')}
-          onSave={() => void runCommand('recipes.save', undefined)}
+          onSave={editor.saveDraft}
+          onRestore={editor.restore}
         />
       }
     />

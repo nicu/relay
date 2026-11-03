@@ -72,6 +72,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'rules.save': 'check',
   'recipes.save': 'check',
   'rules.restore': 'back',
+  'recipes.restore': 'back',
   'view.focusSearch': 'search',
   'inbox.done': 'check-circle',
   'inbox.dismiss': 'circle-slash',

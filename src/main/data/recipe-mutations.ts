@@ -1,6 +1,6 @@
 // Recipe mutations, by registry name: local only (no outbox), undoable by
 // restoring the whole stored state (the list and the removed defaults), like
-// rule-mutations.ts. Editor autosaves pass `undoable: false`. docs/recipes.md.
+// rule-mutations.ts. docs/recipes.md.
 
 import type { MutationName, MutationParams } from '../../shared/data/mutations';
 import {
@@ -80,7 +80,7 @@ export function createRecipeMutations(deps: { db: Database }): RecipeMutations {
     return { ...state, recipes: [...state.recipes, own] };
   };
 
-  // Update only: a late autosave of a deleted recipe must not bring it back.
+  // Update only: a save of a recipe deleted meanwhile must not bring it back.
   // Which default a recipe is stays as stored.
   const saved = ({ recipe }: MutationParams<'recipeSave'>) => {
     const next = clean(recipe);

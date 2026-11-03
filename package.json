@@ -1,7 +1,7 @@
 {
   "name": "relay",
   "productName": "Relay",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Desktop assistant for managing Jira issues",
   "keywords": [],

@@ -492,6 +492,18 @@ const GLYPHS = {
     stroke: 2,
     body: <path d="M6 6l12 12M18 6 6 18" />,
   },
+  /** Collapse all: two chevrons closing on a line (VS Code's). */
+  'collapse-all': {
+    viewBox: '0 0 24 24',
+    stroke: 2.2,
+    body: <path d="m7 20 5-5 5 5M7 4l5 5 5-5" />,
+  },
+  /** Expand all: two chevrons opening from a line. */
+  'expand-all': {
+    viewBox: '0 0 24 24',
+    stroke: 2.2,
+    body: <path d="m7 15 5 5 5-5M7 9l5-5 5 5" />,
+  },
   'chevron-down': {
     viewBox: '0 0 24 24',
     stroke: 2.2,

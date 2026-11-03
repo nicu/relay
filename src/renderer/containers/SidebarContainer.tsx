@@ -62,7 +62,7 @@ export function SidebarContainer({
   const rowHeight = useTokenPx('--row-h');
   const headingHeight = useTokenPx('--side-heading-h');
   const railHeadingHeight = useTokenPx('--side-heading-h-rail');
-  const folds = useSidebarFolds(view, projects);
+  const folds = useSidebarFolds(view, projects, showEpics);
   const rowMenu = useSidebarRowMenu(projects);
   const { dragFor, hintFor } = useTabDrag({
     tabs: view.tabs,
@@ -77,6 +77,8 @@ export function SidebarContainer({
         projects,
         showEpics,
         onCloseAll: () => void runCommand('tabs.closeAll', undefined),
+        onCollapseAll: () => void runCommand('sidebar.collapseAll', undefined),
+        onExpandAll: () => void runCommand('sidebar.expandAll', undefined),
       }),
     [navItems, view, showEpics, projects],
   );

@@ -19,6 +19,18 @@ export interface SideRowDrag {
   onDragEnd?: (event: DragEvent<HTMLDivElement>) => void;
 }
 
+/**
+ * A heading's quiet action: a word ("Close all"), or an icon (Collapse All)
+ * shown while the pointer is over the heading or it has the cursor.
+ */
+export interface SideRowAction {
+  /** Its test id's part; `action` when unset. */
+  id?: string;
+  label: string;
+  icon?: IconName;
+  onClick: () => void;
+}
+
 interface SideRowProps {
   testId?: TestId;
   /**
@@ -47,8 +59,8 @@ interface SideRowProps {
   badge?: number;
   /** A quiet count or total. */
   trailing?: ReactNode;
-  /** A heading's quiet action ("Close all"). */
-  action?: { label: string; onClick: () => void };
+  /** A heading's quiet actions ("Close all", Collapse All). */
+  actions?: readonly SideRowAction[];
   /** Issues: a close button on hover. */
   onClose?: () => void;
   closeLabel?: string;
@@ -79,7 +91,7 @@ export function SideRow({
   expanded,
   badge,
   trailing,
-  action,
+  actions,
   onClose,
   closeLabel,
   drag,
@@ -129,20 +141,31 @@ export function SideRow({
               </span>
             )}
           </span>
-          {action && (
-            <button
-              {...testAttrs(testPart(target, 'action'))}
-              type="button"
-              tabIndex={-1}
-              className={styles.action}
-              onMouseDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation();
-                action.onClick();
-              }}
-            >
-              {action.label}
-            </button>
+          {actions && actions.length > 0 && (
+            <span className={styles.headingActions}>
+              {actions.map((action) => (
+                <button
+                  key={action.id ?? 'action'}
+                  {...testAttrs(testPart(target, action.id ?? 'action'))}
+                  type="button"
+                  tabIndex={-1}
+                  className={action.icon ? styles.iconAction : styles.action}
+                  aria-label={action.icon ? action.label : undefined}
+                  title={action.icon ? action.label : undefined}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    action.onClick();
+                  }}
+                >
+                  {action.icon ? (
+                    <Icon name={action.icon} size="xs" />
+                  ) : (
+                    action.label
+                  )}
+                </button>
+              ))}
+            </span>
           )}
         </span>
       </div>

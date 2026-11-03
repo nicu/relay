@@ -11,6 +11,7 @@ import type {
 } from '../../presenters/SidebarRowPresenter';
 import {
   arrowsFold,
+  foldAllProjects,
   foldsFrom,
   foldsHolding,
   isPageRow,
@@ -52,6 +53,8 @@ describe('sidebarTree', () => {
       projects: [],
       showEpics: true,
       onCloseAll: () => undefined,
+      onCollapseAll: () => undefined,
+      onExpandAll: () => undefined,
       ...over,
     });
 
@@ -93,6 +96,24 @@ describe('sidebarTree', () => {
     expect(open.children?.map((node) => node.key)).toEqual(['issue:A-2']);
   });
 
+  it('offers Collapse All and Expand All on Projects while one has epics', () => {
+    const actions = (projects: ProjectNavItem[]) => {
+      const [heading] = tree({ projects });
+      return heading.item.kind === 'heading'
+        ? heading.item.actions?.map((action) => action.id)
+        : undefined;
+    };
+    expect(actions([project('PAY')])).toBeUndefined();
+    const withEpic: ProjectNavItem = {
+      ...project('OPS'),
+      epics: [{ id: 'epic:OPS-1', name: 'Launch', tone: 1, count: 0 }],
+    };
+    expect(actions([project('PAY'), withEpic])).toEqual([
+      'collapse-all',
+      'expand-all',
+    ]);
+  });
+
   it('leaves Projects out when the preference hides it', () => {
     expect(tree({ projects: [project('PAY')], showEpics: false })).toEqual([]);
   });
@@ -123,6 +144,28 @@ describe('folds', () => {
     expect(foldsFrom(expanded, groups, projects).groups).toEqual([
       { id: 'b', collapsed: false },
     ]);
+  });
+
+  it('folds every project, the section staying as it was', () => {
+    expect(
+      foldAllProjects(
+        { sections: ['pinned'], projects: ['OPS'] },
+        projects,
+        true,
+      ),
+    ).toEqual({ sections: ['pinned'], projects: ['PAY', 'OPS'] });
+  });
+
+  it('unfolds Projects and every project in it', () => {
+    const folds = foldAllProjects(
+      { sections: ['pinned', 'epics'], projects: ['OPS'] },
+      projects,
+      false,
+    );
+    expect(folds).toEqual({ sections: ['pinned'], projects: [] });
+    expect(sidebarExpanded(folds, [], projects)).toEqual(
+      new Set(['section:open', 'section:epics', 'project:PAY', 'project:OPS']),
+    );
   });
 
   it('unfolds what holds the tabs an undo brought back', () => {

@@ -69,6 +69,44 @@ test('the sidebar names the project, offline too', async ({ page }) => {
   ).toContainText('Northwind');
 });
 
+test('collapse all and expand all fold every project, after a reload too', async ({
+  page,
+}) => {
+  await ready(page);
+  const heading = page.locator(
+    '[data-testid="sidebar-heading"][data-section="epics"]',
+  );
+  // The tree's rows of projects that fold, and the epics they show.
+  const projects = page.locator(
+    '[data-testid="virtual-row"][data-virtual-key^="project:"][aria-expanded]',
+  );
+  const epics = page.getByTestId('sidebar-epic');
+  await expect(epics.first()).toBeVisible();
+  const folds = async (expanded: 'true' | 'false') => {
+    await expect(projects.first()).toBeVisible();
+    for (const row of await projects.all()) {
+      await expect(row).toHaveAttribute('aria-expanded', expanded);
+    }
+  };
+
+  await heading.hover();
+  await page.getByTestId('sidebar-heading-collapse-all').click();
+  await expect(epics).toHaveCount(0);
+  await folds('false');
+  await page.reload();
+  await ready(page);
+  await folds('false');
+  await expect(epics).toHaveCount(0);
+
+  await heading.click({ button: 'right' });
+  await pick(page, 'expand-all');
+  await expect(epics.first()).toBeVisible();
+  await folds('true');
+  await page.reload();
+  await ready(page);
+  await folds('true');
+});
+
 test('a mention in a comment shows as the person, set apart', async ({
   page,
 }) => {

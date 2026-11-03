@@ -208,6 +208,39 @@
   color: var(--text);
 }
 
+.headingActions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* An icon action (Collapse All) shows while the heading is hovered or has
+   the cursor, as VS Code's view actions do. */
+.iconAction {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--side-close);
+  height: var(--side-close);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--faint);
+}
+
+.heading:hover .iconAction,
+.heading.focused .iconAction {
+  display: inline-flex;
+}
+
+.iconAction:hover {
+  background: var(--widget-hi);
+  color: var(--text);
+}
+
 .compact {
   justify-content: center;
   gap: 0;

@@ -938,6 +938,10 @@ export interface CommandMap {
 
   // Window UI
   'view.toggleSidebar': Spec;
+  /** Folds every project in the sidebar's Projects (`foldAllProjects`). */
+  'sidebar.collapseAll': Spec;
+  /** Unfolds Projects and every project in it, showing their epics. */
+  'sidebar.expandAll': Spec;
   'view.toggleInspector': Spec;
   /** Shows or hides the key hints under lists (preference `keyHints`). */
   'view.toggleKeyHints': Spec;
@@ -2372,6 +2376,24 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'window',
     title: 'Toggle Sidebar',
     palette: { section: 'view' },
+  },
+  'sidebar.collapseAll': {
+    host: 'window',
+    title: 'Collapse All',
+    palette: {
+      section: 'view',
+      title: 'Collapse All Projects in Sidebar',
+      keywords: 'fold epics',
+    },
+  },
+  'sidebar.expandAll': {
+    host: 'window',
+    title: 'Expand All',
+    palette: {
+      section: 'view',
+      title: 'Expand All Projects in Sidebar',
+      keywords: 'unfold epics',
+    },
   },
   'view.toggleInspector': {
     host: 'window',

@@ -98,12 +98,17 @@ export function sidebarTree({
   projects,
   showEpics,
   onCloseAll,
+  onCollapseAll,
+  onExpandAll,
 }: {
   navItems: NavListItem[];
   tabs: TabsView;
   projects: ProjectNavItem[];
   showEpics: boolean;
   onCloseAll: () => void;
+  /** Projects' Collapse All and Expand All (`foldAllProjects`). */
+  onCollapseAll: () => void;
+  onExpandAll: () => void;
 }): TreeNode<SidebarRow>[] {
   const nodes: TreeNode<SidebarRow>[] = navItems.map((item) => ({
     key: item.id,
@@ -129,7 +134,7 @@ export function sidebarTree({
         id: 'open',
         label: 'Open',
         count: open.length,
-        action: { label: 'Close all', onClick: onCloseAll },
+        actions: [{ label: 'Close all', onClick: onCloseAll }],
       },
       children: tabNodes(tabs),
     });
@@ -138,7 +143,28 @@ export function sidebarTree({
   if (showEpics && projects.length > 0) {
     nodes.push({
       key: sectionKey('epics'),
-      item: { kind: 'heading', id: 'epics', label: 'Projects' },
+      item: {
+        kind: 'heading',
+        id: 'epics',
+        label: 'Projects',
+        // Only while a project has epics to fold.
+        actions: projects.some((project) => project.epics.length > 0)
+          ? [
+              {
+                id: 'collapse-all',
+                label: 'Collapse All',
+                icon: 'collapse-all',
+                onClick: onCollapseAll,
+              },
+              {
+                id: 'expand-all',
+                label: 'Expand All',
+                icon: 'expand-all',
+                onClick: onExpandAll,
+              },
+            ]
+          : undefined,
+      },
       children: projects.map((project) => ({
         key: projectKey(project.key),
         item: {
@@ -194,6 +220,23 @@ export function foldsFrom(
       return collapsed === group.collapsed ? [] : [{ id: group.id, collapsed }];
     }),
   };
+}
+
+/**
+ * Projects' Collapse All (`folded`: every project folds, the section stays
+ * open) and Expand All (the section and every project unfold).
+ */
+export function foldAllProjects(
+  folds: SidebarFolds,
+  projects: readonly ProjectNavItem[],
+  folded: boolean,
+): SidebarFolds {
+  return folded
+    ? { sections: folds.sections, projects: projects.map((p) => p.key) }
+    : {
+        sections: folds.sections.filter((id) => id !== 'epics'),
+        projects: [],
+      };
 }
 
 /** What to unfold to bring these tabs into view. */

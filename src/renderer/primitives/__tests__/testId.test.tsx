@@ -178,7 +178,7 @@ describe('primitives', () => {
         <SideRow
           kind="heading"
           label="Open"
-          action={{ label: 'Close all', onClick: noop }}
+          actions={[{ label: 'Close all', onClick: noop }]}
         />
         <TextField label="Name" value="" onChange={noop} />
         <TextField label="Body" value="" onChange={noop} multiline />

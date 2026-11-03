@@ -6,6 +6,7 @@ import type {
   SidebarSection,
 } from '../presenters/SidebarRowPresenter';
 import {
+  foldAllProjects,
   foldsFrom,
   foldsHolding,
   sidebarExpanded,
@@ -18,7 +19,11 @@ import { readStore } from './useStore';
  * What's folded in the sidebar's tree: sections and projects per window, a
  * group's fold in the tabs store.
  */
-export function useSidebarFolds(view: TabsView, projects: ProjectNavItem[]) {
+export function useSidebarFolds(
+  view: TabsView,
+  projects: ProjectNavItem[],
+  showEpics: boolean,
+) {
   const [folded, setFolded] = usePersistentState<SidebarSection[]>(
     'relay.sidebarFolded',
     [],
@@ -38,6 +43,22 @@ export function useSidebarFolds(view: TabsView, projects: ProjectNavItem[]) {
       void runCommand('tabs.updateGroup', { id, collapsed: false });
     }
   });
+
+  // Projects' Collapse All and Expand All: the rows' own folds, so they
+  // persist as one row's chevron does.
+  const foldAll = (fold: boolean) => {
+    const next = foldAllProjects(
+      { sections: folded, projects: foldedProjects },
+      projects,
+      fold,
+    );
+    setFolded([...next.sections]);
+    setFoldedProjects([...next.projects]);
+  };
+  const canFold =
+    showEpics && projects.some((project) => project.epics.length > 0);
+  useCommandHandler('sidebar.collapseAll', () => foldAll(true), canFold);
+  useCommandHandler('sidebar.expandAll', () => foldAll(false), canFold);
 
   const expanded = useMemo(
     () =>

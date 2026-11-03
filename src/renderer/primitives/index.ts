@@ -159,7 +159,7 @@ export {
   type LinkBrand,
   type RailAction,
 } from './Rail';
-export { SideRow, type SideRowDrag } from './SideRow';
+export { SideRow, type SideRowAction, type SideRowDrag } from './SideRow';
 export { Dialog } from './Dialog';
 export {
   FragInput,

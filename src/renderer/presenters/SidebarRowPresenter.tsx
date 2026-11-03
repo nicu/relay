@@ -3,6 +3,7 @@ import {
   IssueTypeIcon,
   SideRow,
   type IconName,
+  type SideRowAction,
   type SideRowDrag,
 } from '../primitives';
 import type { IssueRowBase } from '../view-models/issueRow';
@@ -32,7 +33,7 @@ export type SidebarRow =
       label: string;
       icon?: IconName;
       count?: number;
-      action?: { label: string; onClick: () => void };
+      actions?: readonly SideRowAction[];
     }
   | { kind: 'group'; id: string; name: string; tone: EpicTone; count: number }
   | { kind: 'issue'; key: string; nested: boolean }
@@ -92,7 +93,7 @@ export function SidebarRowPresenter({
           kind="heading"
           icon={row.icon}
           {...view}
-          action={row.action}
+          actions={row.actions}
           focused={focused}
           compact={compact}
           drag={drag}

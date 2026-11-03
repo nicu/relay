@@ -31,6 +31,12 @@ import type { SyncStateRepository } from '../db/sync-state';
 import type { WorklogDraftRepository } from '../db/worklog-drafts';
 import type { WorklogRepository } from '../db/worklogs';
 import { topics } from '../../shared/data/topics';
+import {
+  WORKED_ON_WINDOWS,
+  workedOnKeys,
+  workedOnRanges,
+  type WorkedOnWindow,
+} from '../../shared/worked-on';
 
 /** Fields Jira changes when time is logged, not work of their own. */
 const WORKLOG_FIELDS = new Set([
@@ -124,7 +130,10 @@ export function createActivityQueries(deps: {
   drafts: WorklogDraftRepository;
   /** Settings › Timesheet's rules, for whether drafts still hold. */
   preferences: () => Preferences;
-}): Pick<Queries, 'activity' | 'worklogDrafts' | 'worklogDraftsStatus'> {
+}): Pick<
+  Queries,
+  'activity' | 'workedOn' | 'worklogDrafts' | 'worklogDraftsStatus'
+> {
   const queries: Pick<Queries, 'activity' | 'worklogDrafts'> = {
     worklogDrafts: ({ from, to }) => {
       const rows = deps.drafts.range(from, to);
@@ -238,6 +247,38 @@ export function createActivityQueries(deps: {
   };
   return {
     ...queries,
+    // The windows' signals (own events, worklogs) and every assignment to
+    // the user, by anyone; shared/worked-on.ts decides what counts.
+    workedOn: () => {
+      const today = isoDate(new Date());
+      const ranges = workedOnRanges(today, deps.preferences().weekStartsOn);
+      const windows = Object.fromEntries(
+        WORKED_ON_WINDOWS.map((window) => [
+          window,
+          {
+            start: parseIsoDate(ranges[window].from).getTime(),
+            end: parseIsoDate(ranges[window].to).getTime(),
+          },
+        ]),
+      ) as Record<WorkedOnWindow, { start: number; end: number }>;
+      const from = [ranges.week.from, ranges.lastMonth.from].sort()[0];
+      const to = [ranges.week.to, ranges.month.to].sort()[1];
+      const { data, syncedAt } = queries.activity({ from, to });
+      const assigned = deps.activity
+        .assignedEvents(
+          parseIsoDate(from).getTime(),
+          parseIsoDate(to).getTime(),
+        )
+        .map((event) => ({
+          at: event.at,
+          kind: 'assigned' as const,
+          issueKey: event.issueKey,
+        }));
+      return {
+        data: workedOnKeys([...data.signals, ...assigned], windows),
+        syncedAt,
+      };
+    },
     // Whether the drafts in a range still hold: each generation's record
     // against today's signals and logged time.
     worklogDraftsStatus: ({ from, to }) => {

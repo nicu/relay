@@ -17,6 +17,18 @@ describe('reading issues', () => {
     });
   });
 
+  it('lists only the issues worked on in a window, as the filter bar does', async () => {
+    const { addIssue, call, issues } = toolHarness({
+      workedOn: { week: ['NW-2'], month: ['NW-1', 'NW-2'], lastMonth: [] },
+    });
+    addIssue('NW-1');
+    addIssue('NW-2');
+    issues.replaceList('assigned', [issues.row('NW-1')!, issues.row('NW-2')!]);
+    expect(
+      data(await call('list_issues', { worked_on: 'week' })),
+    ).toMatchObject({ worked_on: 'week', count: 1, issues: [{ key: 'NW-2' }] });
+  });
+
   it('gives the newest comments, oldest of them first, with no ADF', async () => {
     const { addIssue, call } = toolHarness();
     const row = (id: string) => ({

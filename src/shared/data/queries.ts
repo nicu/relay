@@ -21,6 +21,7 @@ import type {
 } from '../conversations';
 import type { IssueFieldAssistant } from '../field-suggestions';
 import type { Recipe } from '../recipes';
+import type { WorkedOn } from '../worked-on';
 import type { IssueRichField, RichTextField } from '../rich-fields';
 import type { SettingsInfo } from '../settings';
 import type { ProjectStatuses, RulesData } from './rules';
@@ -65,6 +66,12 @@ export interface QueryMap {
    * included): own Jira events, worklogs and commits (docs/plans/activity.md).
    */
   activity: Spec<{ from: string; to: string }, Activity>;
+  /**
+   * The issues the user worked on this week, this month and last month:
+   * logged work on, moved, commented on, edited or was assigned (the filter
+   * bar's Worked on, docs/epic-page.md › Filters).
+   */
+  workedOn: Spec<Record<string, never>, WorkedOn>;
   /** Timesheet drafts from `from` up to `to` (YYYY-MM-DD, `to` not included), by start. */
   worklogDrafts: Spec<{ from: string; to: string }, WorklogDraft[]>;
   /**
@@ -162,6 +169,7 @@ export const QUERY_TOPICS: {
   worklogs: ({ week }) => topics.worklogs(week),
   inbox: () => topics.inbox(),
   activity: () => topics.activity(),
+  workedOn: () => topics.activity(),
   worklogDrafts: () => topics.drafts(),
   worklogDraftsStatus: () => topics.drafts(),
   searchIssues: () => topics.search(),

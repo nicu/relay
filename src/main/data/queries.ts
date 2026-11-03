@@ -80,7 +80,11 @@ export type AssistantQueryName =
 
 export type CoreQueries = Omit<
   Queries,
-  AssistantQueryName | 'activity' | 'worklogDrafts' | 'worklogDraftsStatus'
+  | AssistantQueryName
+  | 'activity'
+  | 'workedOn'
+  | 'worklogDrafts'
+  | 'worklogDraftsStatus'
 >;
 
 export function createQueries(deps: {

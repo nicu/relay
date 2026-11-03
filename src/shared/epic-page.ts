@@ -12,6 +12,7 @@ import { formatDayMonth, formatDayTitle, plural } from './format';
 import { countedEpicIssues, formatPoints, type EpicProgress } from './epic';
 import type { IssueGrouping } from './issue-display';
 import { filterIssues, type IssueFilters } from './issue-filters';
+import type { WorkedOn } from './worked-on';
 import { isDraftIssueKey } from './new-issue';
 import { groupIssues, type IssueColumn, type IssueGroup } from './workflow';
 
@@ -32,8 +33,9 @@ export function shownEpicIssues<T extends Issue>(
   all: readonly T[],
   filters: IssueFilters,
   now: number,
+  workedOn?: WorkedOn,
 ): T[] {
-  const chosen = filterIssues(all, filters, now);
+  const chosen = filterIssues(all, filters, now, workedOn);
   const shown = new Set(chosen.map((child) => child.key));
   return [
     ...chosen,

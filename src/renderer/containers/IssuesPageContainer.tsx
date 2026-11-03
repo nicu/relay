@@ -8,6 +8,7 @@ import { groupIssues, statusColumns } from '../../shared/workflow';
 import type { Issue } from '../../shared/data/models';
 import type { IssueListView } from '../../shared/data/queries';
 import { useIssueList } from '../data/useIssueList';
+import { useWorkedOn } from '../data/useWorkedOn';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueDisplay } from '../hooks/useIssueDisplay';
 import { useIssueListKeys } from '../hooks/useIssueListKeys';
@@ -161,6 +162,7 @@ export function IssuesPageContainer({
   // (the app's, or one per Jira status) when grouped by status, or one per
   // project, by its name.
   const filters = useIssueFilters(viewId);
+  const workedOn = useWorkedOn();
   // Yours apart from drafts, and those the filter bar lets through (drafts
   // always show, in their own group).
   const yours = useMemo(() => {
@@ -168,8 +170,8 @@ export function IssuesPageContainer({
     return issues.filter((issue) => !drafted.has(issue.key));
   }, [issues, draftIssues]);
   const rest = useMemo(
-    () => filterIssues(yours, filters.filters, now),
-    [yours, filters.filters, now],
+    () => filterIssues(yours, filters.filters, now, workedOn),
+    [yours, filters.filters, now, workedOn],
   );
   // On the board, every status of your issues' projects (Empty Status
   // Columns, those checked), so a card can be dragged to any of them.

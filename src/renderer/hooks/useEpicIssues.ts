@@ -3,6 +3,7 @@ import type { EpicChild } from '../../shared/data/queries';
 import { shownEpicIssues, splitDrafts } from '../../shared/epic-page';
 import { epicPeople } from '../../shared/epic-people';
 import { statusColumns } from '../../shared/workflow';
+import { useWorkedOn } from '../data/useWorkedOn';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { epicGroups } from '../view-models/epicPage';
 import { useEpicPeopleFilter } from './useEpicPeopleFilter';
@@ -42,9 +43,10 @@ export function useEpicIssues({
   const people = useEpicPeopleFilter(issueKey);
   const filters = useIssueFilters(`epic:${issueKey}`);
   const everyone = useMemo(() => epicPeople(all), [all]);
+  const workedOn = useWorkedOn();
   const theirs = useMemo(
-    () => shownEpicIssues(all, filters.filters, now),
-    [all, filters.filters, now],
+    () => shownEpicIssues(all, filters.filters, now, workedOn),
+    [all, filters.filters, now, workedOn],
   );
   const children = useMemo(() => sort(theirs), [theirs, sort]);
   const { rest } = useMemo(() => splitDrafts(children), [children]);

@@ -1,4 +1,4 @@
-import { useMemo, useRef, type MouseEvent } from 'react';
+import { useMemo, useRef, type MouseEvent, type PointerEvent } from 'react';
 import {
   addDays,
   dayOffName,
@@ -13,6 +13,7 @@ import {
   type WorklogDraft,
 } from '../../shared/data/models';
 import { epicTone } from '../../shared/workflow';
+import { useBlockDrag } from '../hooks/useBlockDrag';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useElementHeight } from '../hooks/useElementHeight';
 import { useTokenPx } from '../hooks/useTokenPx';
@@ -104,9 +105,17 @@ export function MonthCalendarContainer({
         Math.floor((rowHeight - headerPx - insetPx + gapPx) / (chipPx + gapPx)),
       );
 
+  const entries = useMemo<Entry[]>(
+    () => [...worklogs, ...drafts],
+    [worklogs, drafts],
+  );
+  // A chip drags to another day, its time of day kept.
+  const drag = useBlockDrag({ entries, dayOnly: true });
+  const { timesOf } = drag;
+
   const plans = useMemo<DayPlan[]>(() => {
     const byDay = new Map<string, Entry[]>();
-    for (const worklog of [...worklogs, ...drafts]) {
+    for (const worklog of entries.map(timesOf)) {
       const day = isoDate(new Date(worklog.startedAt));
       byDay.set(day, [...(byDay.get(day) ?? []), worklog]);
     }
@@ -128,7 +137,7 @@ export function MonthCalendarContainer({
         };
       }),
     );
-  }, [worklogs, drafts, weeks.join(), month, capacity]);
+  }, [entries, timesOf, weeks.join(), month, capacity]);
 
   // Keyboard order: day by day, the chips in start order.
   const ordered = useMemo(
@@ -189,6 +198,9 @@ export function MonthCalendarContainer({
           ...(proportional ? { grow: worklog.seconds } : {}),
           id: grid.elementId(worklog.id),
           selected: selection.has(worklog.id),
+          dragging: drag.dragging === worklog.id,
+          onPointerDown: (event: PointerEvent<HTMLElement>) =>
+            drag.onMoveStart(worklog, event),
           onMouseDown: (event: MouseEvent) =>
             navigation.onPointerDown(index, event),
           onDoubleClick: () => navigation.onDoubleClick(index),

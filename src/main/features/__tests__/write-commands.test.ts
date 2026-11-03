@@ -353,6 +353,16 @@ describe('inbox commands', () => {
     ]);
   });
 
+  it('moves and resizes a draft locally, a worklog through its own write', async () => {
+    const { run, writes } = setup();
+    await run('worklog.move', { id: 'draft-1', startedAt: 5 });
+    await run('worklog.resize', { id: 'w2', seconds: 1800 });
+    expect(writes).toMatchObject([
+      { name: 'worklogDraftsMove', params: { id: 'draft-1', startedAt: 5 } },
+      { name: 'worklogMove', params: { id: 'w2', seconds: 1800 } },
+    ]);
+  });
+
   it('splits a delete into drafts and logged time', async () => {
     const { run, writes } = setup();
     await run('worklog.delete', { ids: ['draft-1', 'w2'] });

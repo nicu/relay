@@ -2,6 +2,7 @@ import type {
   FocusEventHandler,
   KeyboardEventHandler,
   MouseEvent,
+  PointerEvent,
   ReactNode,
   Ref,
 } from 'react';
@@ -24,7 +25,13 @@ export interface CalendarBlockSlot {
   onDoubleClick?: () => void;
   /** Its menu (a draft's), from a right-click. */
   onContextMenu?: (event: MouseEvent) => void;
+  /** A press that may become a drag (moving it). */
+  onPointerDown?: (event: PointerEvent<HTMLElement>) => void;
+  /** Being dragged: drawn over the others. */
+  dragging?: boolean;
   content: ReactNode;
+  /** Its bottom edge's handle (a `ResizeHandle`), over the content. */
+  resize?: ReactNode;
 }
 
 export interface CalendarDaySlot {
@@ -122,7 +129,12 @@ export function WeekCalendarLayout({
           ))}
         </div>
         {days.map((day) => (
-          <div key={day.id} className={styles.day} style={{ height }}>
+          <div
+            key={day.id}
+            className={styles.day}
+            style={{ height }}
+            data-calendar-day={day.id}
+          >
             <TimeColumn
               testId={{ id: 'week-day', 'data-day': day.id }}
               today={day.today}
@@ -141,7 +153,9 @@ export function WeekCalendarLayout({
                       block.onMouseDown ? block.selected : undefined
                     }
                     aria-label={block.label}
-                    className={styles.block}
+                    className={[styles.block, block.dragging && styles.dragging]
+                      .filter(Boolean)
+                      .join(' ')}
                     style={{
                       top: block.top,
                       height: block.height,
@@ -153,10 +167,12 @@ export function WeekCalendarLayout({
                       event.stopPropagation();
                       block.onMouseDown(event);
                     }}
+                    onPointerDown={block.onPointerDown}
                     onDoubleClick={block.onDoubleClick}
                     onContextMenu={block.onContextMenu}
                   >
                     {block.content}
+                    {block.resize}
                   </div>
                 ))}
                 {day.nowTop !== undefined && (

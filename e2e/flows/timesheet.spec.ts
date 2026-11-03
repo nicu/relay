@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
 import {
+  dragBy,
+  hourHeight,
   openIssue,
   pick,
   press,
@@ -176,4 +178,97 @@ test('a time that makes no sense is refused', async ({ page }) => {
   await page.getByTestId('log-time-submit').click();
   await expect(page.getByTestId('log-time')).toBeVisible();
   await expect(page.getByTestId('issue-tabs-worklogs-count')).toHaveText('0');
+});
+
+test('drag a block to another day and time, and its edge to log longer; undo each', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'timesheet');
+  await page.getByTestId('week-header-previous').click();
+  const slot = page.getByTestId('week-block').first();
+  await expect(slot).toBeVisible();
+  const id = await slot.getAttribute('data-block-key');
+  const key = await slot
+    .getByTestId('worklog-block')
+    .getAttribute('data-issue-key');
+  const days = page.getByTestId('week-day');
+  const home = await page
+    .locator('[data-testid="week-day"]', {
+      has: page.locator(`[data-block-key="${id}"]`),
+    })
+    .getAttribute('data-day');
+  const index = await days.evaluateAll(
+    (all, day) => all.findIndex((one) => one.getAttribute('data-day') === day),
+    home,
+  );
+  const next = days.nth(index + 1);
+  const nextDay = await next.getAttribute('data-day');
+  const hour = await hourHeight(page);
+  const [from, to] = [await slot.boundingBox(), await next.boundingBox()];
+  if (!from || !to) throw new Error('The grid isn’t drawn.');
+  const block = page.locator(
+    `[data-testid="week-block"][data-block-key="${id}"]`,
+  );
+  const label = await block.getAttribute('aria-label');
+
+  // Its body: a day later, an hour later.
+  await dragBy(page, block, to.x - from.x, hour, 4);
+  await expect(toast(page)).toHaveText(`Moved worklog on ${key}`);
+  await expect(
+    page.locator(
+      `[data-testid="week-day"][data-day="${nextDay}"] [data-block-key="${id}"]`,
+    ),
+  ).toBeVisible();
+  await expect(block).not.toHaveAttribute('aria-label', label ?? '');
+  await expect(waiting(page)).toHaveText('1');
+
+  // Its bottom edge: an hour longer.
+  const duration = block.getByTestId('worklog-block-duration');
+  const before = await duration.innerText();
+  await dragBy(page, block.getByTestId('week-block-resize'), 0, hour);
+  await expect(toast(page)).toHaveText(`Resized worklog on ${key}`);
+  await expect(duration).not.toHaveText(before);
+
+  await undo(page, `Resize worklog on ${key}`);
+  await expect(duration).toHaveText(before);
+  await undo(page, `Move worklog on ${key}`);
+  await expect(
+    page.locator(
+      `[data-testid="week-day"][data-day="${home}"] [data-block-key="${id}"]`,
+    ),
+  ).toBeVisible();
+  await expect(block).toHaveAttribute('aria-label', label ?? '');
+});
+
+test('drag a chip to another day on the month', async ({ page }) => {
+  await ready(page);
+  await show(page, 'timesheet');
+  await page.getByTestId('week-header-range-month').click();
+  const chip = page.getByTestId('month-chip').first();
+  await expect(chip).toBeVisible();
+  const id = await chip.getAttribute('data-block-key');
+  const cell = (day: string | null) =>
+    page.locator(
+      `[data-testid="month-day"][data-day="${day}"] [data-block-key="${id}"]`,
+    );
+  const home = await page
+    .locator('[data-testid="month-day"]', {
+      has: page.locator(`[data-block-key="${id}"]`),
+    })
+    .getAttribute('data-day');
+  const from = await chip.boundingBox();
+  const width = (await page.getByTestId('month-day').first().boundingBox())
+    ?.width;
+  if (!from || !width) throw new Error('The month isn’t drawn.');
+
+  const moved = page.locator(
+    `[data-testid="month-chip"][data-block-key="${id}"]`,
+  );
+  await dragBy(page, moved, width, 0);
+  await expect(toast(page)).toContainText('Moved worklog on');
+  await expect(cell(home)).toHaveCount(0);
+
+  await undo(page, 'Move worklog on');
+  await expect(cell(home)).toBeVisible();
 });

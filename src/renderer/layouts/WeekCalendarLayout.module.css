@@ -42,6 +42,13 @@
   /* Scrolled into view below the sticky day headers. */
   scroll-margin-top: calc(var(--day-header-h) + var(--sp-8));
   scroll-margin-bottom: var(--sp-8);
+  /* A press may become a drag: never a text selection. */
+  user-select: none;
+}
+
+.dragging {
+  z-index: var(--z-sticky);
+  cursor: grabbing;
 }
 
 .now {

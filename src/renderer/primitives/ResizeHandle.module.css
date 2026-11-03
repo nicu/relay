@@ -47,3 +47,8 @@
 .active::after {
   opacity: 1;
 }
+
+.horizontal.end {
+  top: auto;
+  bottom: 0;
+}

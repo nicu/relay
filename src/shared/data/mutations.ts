@@ -237,6 +237,11 @@ export interface MutationMap {
     seconds: number;
     comment?: string;
   }>;
+  /**
+   * Moves one of the user's worklogs to a new start, or changes how long it
+   * runs (a drag on the Timesheet), keeping the rest; through the outbox.
+   */
+  worklogMove: Spec<{ id: string; startedAt?: number; seconds?: number }>;
   /** Deletes one of the user's worklogs, through the outbox. */
   worklogDelete: Spec<{ id: string }>;
   /**
@@ -261,6 +266,15 @@ export interface MutationMap {
   }>;
   /** Drops these drafts. Local only, undoable. */
   worklogDraftsDiscard: Spec<{ ids: string[] }>;
+  /**
+   * Moves a draft to a new start (its day with it), or changes how long it
+   * runs, its length rounded to the worklog step. Local only, undoable.
+   */
+  worklogDraftsMove: Spec<{
+    id: string;
+    startedAt?: number;
+    seconds?: number;
+  }>;
   /**
    * Adds drafts as given (an agent's, for time no activity shows): each on
    * its issue, from its start, its length rounded to the worklog step,
@@ -383,11 +397,13 @@ export const MUTATION_TOPICS: {
   // Their weeks are announced by the outbox, which knows the rows.
   worklogAdd: [],
   worklogEdit: [],
+  worklogMove: [],
   worklogDelete: [],
   worklogDraftsGenerate: [topics.drafts()],
   // The worklogs' weeks are announced by the outbox.
   worklogDraftsAccept: [topics.drafts()],
   worklogDraftsDiscard: [topics.drafts()],
+  worklogDraftsMove: [topics.drafts()],
   worklogDraftsAdd: [topics.drafts()],
   mcpRequestApprove: [topics.inbox(), topics.rules()],
   mcpRequestDeny: [topics.inbox()],

@@ -667,6 +667,13 @@ export interface CommandMap {
   /** Deletes worklogs (the Timesheet's selection, ⌫). */
   'worklog.delete': Spec<{ ids: string[] }>;
   /**
+   * Moves a worklog or a draft to a new start, on any day, its length kept
+   * (a drag on the Timesheet). Undoable; a worklog's goes through the outbox.
+   */
+  'worklog.move': Spec<{ id: string; startedAt: number }>;
+  /** Changes how long a worklog or a draft runs (its bottom edge dragged). Undoable. */
+  'worklog.resize': Spec<{ id: string; seconds: number }>;
+  /**
    * Makes timesheet drafts from the activity signals (docs/plans/activity.md
    * › Timesheet generation) for a month (any day of it, or `last`; default
    * this month), shown on the Timesheet's month; or for the days from `from`
@@ -2180,6 +2187,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     palette: { section: 'calendar' },
   },
   'worklog.delete': { host: 'main', title: 'Delete Worklog' },
+  'worklog.move': { host: 'main', title: 'Move Worklog' },
+  'worklog.resize': { host: 'main', title: 'Resize Worklog' },
   'issue.changeAssignee': {
     host: 'window',
     title: 'Change Assignee…',

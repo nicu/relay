@@ -80,6 +80,22 @@ export function registerWriteCommands(
     }
   });
 
+  // A drag on the Timesheet: a draft moves locally, a worklog through the outbox.
+  commands.handle('worklog.move', ({ id, startedAt }, origin) =>
+    write(
+      isDraftId(id) ? 'worklogDraftsMove' : 'worklogMove',
+      { id, startedAt },
+      { record: !!origin.window },
+    ),
+  );
+  commands.handle('worklog.resize', ({ id, seconds }, origin) =>
+    write(
+      isDraftId(id) ? 'worklogDraftsMove' : 'worklogMove',
+      { id, seconds },
+      { record: !!origin.window },
+    ),
+  );
+
   // A new issue goes as a draft does, its comments with it, and undo brings
   // them all back. Any other change has its own way back: its base.
   commands.handle('outbox.discard', ({ id }, origin) => {

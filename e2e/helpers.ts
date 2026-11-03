@@ -284,3 +284,35 @@ export async function offerToTriage(page: Page, folder: string, key: string) {
     db.close();
   }
 }
+
+/**
+ * Presses on `target` (`at` px down from its top, else its middle), drags it
+ * `dx`, `dy` px in small steps, and lets go: a drag with the mouse.
+ */
+export async function dragBy(
+  page: Page,
+  target: Locator,
+  dx: number,
+  dy: number,
+  at?: number,
+) {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('Nothing to drag: it isn’t shown.');
+  const x = box.x + box.width / 2;
+  const y = box.y + (at ?? box.height / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** How tall the Timesheet's grid draws an hour, in px. */
+export async function hourHeight(page: Page) {
+  const hours = page.getByTestId('week-hour');
+  const [first, second] = [
+    await hours.nth(0).boundingBox(),
+    await hours.nth(1).boundingBox(),
+  ];
+  if (!first || !second) throw new Error('No hours on the grid.');
+  return second.y - first.y;
+}

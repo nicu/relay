@@ -7,6 +7,8 @@ interface ResizeHandleProps {
   label: string;
   /** `vertical`: on a side edge, dragged sideways; `horizontal`: on a top edge. */
   orientation?: 'vertical' | 'horizontal';
+  /** `end`: inside the region's bottom edge (a calendar block's), not across its top. */
+  edge?: 'start' | 'end';
   /** Current size and its bounds, in px, for assistive tech. */
   value: number;
   min: number;
@@ -14,8 +16,9 @@ interface ResizeHandleProps {
   /** Being dragged: keeps the line drawn while the pointer wanders. */
   active?: boolean;
   onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
-  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-  onDoubleClick: () => void;
+  /** Without it the handle is pointer-only and takes no focus. */
+  onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
+  onDoubleClick?: () => void;
 }
 
 /** A drag edge between two regions: a hit area that shows a line on hover. */
@@ -23,6 +26,7 @@ export function ResizeHandle({
   testId,
   label,
   orientation = 'vertical',
+  edge = 'start',
   value,
   min,
   max,
@@ -34,7 +38,12 @@ export function ResizeHandle({
   return (
     <div
       {...testAttrs(testId, 'resize-handle', label)}
-      className={[styles.handle, styles[orientation], active && styles.active]
+      className={[
+        styles.handle,
+        styles[orientation],
+        edge === 'end' && styles.end,
+        active && styles.active,
+      ]
         .filter(Boolean)
         .join(' ')}
       role="separator"
@@ -43,7 +52,7 @@ export function ResizeHandle({
       aria-valuenow={Math.round(value)}
       aria-valuemin={min}
       aria-valuemax={max}
-      tabIndex={0}
+      tabIndex={onKeyDown ? 0 : undefined}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       onDoubleClick={onDoubleClick}

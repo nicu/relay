@@ -51,6 +51,12 @@
   flex: none;
   height: var(--month-chip-h);
   scroll-margin-top: var(--month-weekday-h);
+  /* A press may become a drag: never a text selection. */
+  user-select: none;
+}
+
+.dragging {
+  cursor: grabbing;
 }
 
 /* Sized by its time: it grows by its share of the day (flex), never below a

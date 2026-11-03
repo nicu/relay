@@ -1449,6 +1449,44 @@ describe('worklogs', () => {
     expect(h.worklogs.row('local:w1')).toBeNull();
   });
 
+  it('a drag moves or resizes a worklog, keeping its comment; undo puts it back', async () => {
+    const h = setup();
+    h.seed('NW-1');
+    const m = worklogMutations(h);
+    h.world.online = true;
+    m.worklogAdd.run({
+      key: 'NW-1',
+      startedAt: T0,
+      seconds: 3600,
+      comment: 'Pairing',
+    });
+    await h.flush();
+    h.world.online = false;
+    const later = T0 + 2 * 3600_000;
+    const move = h.undoStep(m.worklogMove, { id: '101', startedAt: later });
+    expect(h.worklogs.row('101')).toMatchObject({
+      started_at: later,
+      seconds: 3600,
+      comment: 'Pairing',
+    });
+    expect(h.ops()).toMatchObject([
+      {
+        kind: 'worklog.edit',
+        payload: { startedAt: later, seconds: 3600, comment: 'Pairing' },
+      },
+    ]);
+    h.undoStep(m.worklogMove, { id: '101', seconds: 5400 });
+    expect(h.worklogs.row('101')).toMatchObject({
+      started_at: later,
+      seconds: 5400,
+    });
+    move.revert();
+    expect(h.worklogs.row('101')).toMatchObject({
+      started_at: T0,
+      comment: 'Pairing',
+    });
+  });
+
   it('undo of a pushed delete logs the same time again', async () => {
     const h = setup();
     h.seed('NW-1');

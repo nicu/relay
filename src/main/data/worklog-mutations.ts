@@ -88,6 +88,20 @@ export function createWorklogMutations(deps: {
     };
   };
 
+  /** A stored worklog's fields with a new start or length (a drag). */
+  const moved = (
+    worklog: ReturnType<typeof stored>,
+    { startedAt, seconds }: MutationParams<'worklogMove'>,
+  ) =>
+    fieldsOf(
+      {
+        startedAt: startedAt ?? worklog.fields.startedAt,
+        seconds: seconds ?? worklog.fields.seconds,
+        comment: worklog.fields.comment ?? undefined,
+      },
+      worklog.fields.seconds,
+    );
+
   // A new worklog, its local id made once so redo logs the same one.
   const newWorklog = (params: MutationParams<'worklogAdd'>) => {
     const key = params.key.trim().toUpperCase();
@@ -167,6 +181,27 @@ export function createWorklogMutations(deps: {
         return {
           label: `Change worklog on ${worklog.issueKey}`,
           done: `Changed worklog on ${worklog.issueKey}`,
+          capture: () => {
+            const before = stored(params.id).fields;
+            return () => void queueEdit(stored(params.id), before);
+          },
+          apply: () => void queueEdit(stored(params.id), fields),
+        };
+      },
+    },
+    // A drag: the start or the length changes, the comment stays.
+    worklogMove: {
+      run: (params) => {
+        const worklog = stored(params.id);
+        void queueEdit(worklog, moved(worklog, params));
+      },
+      undoable: (params) => {
+        const worklog = stored(params.id);
+        const fields = moved(worklog, params);
+        const what = params.seconds === undefined ? 'Move' : 'Resize';
+        return {
+          label: `${what} worklog on ${worklog.issueKey}`,
+          done: `${what === 'Move' ? 'Moved' : 'Resized'} worklog on ${worklog.issueKey}`,
           capture: () => {
             const before = stored(params.id).fields;
             return () => void queueEdit(stored(params.id), before);

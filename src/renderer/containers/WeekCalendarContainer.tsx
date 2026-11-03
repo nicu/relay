@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
 import {
   dayOffName,
   dayStart,
@@ -16,6 +22,7 @@ import {
 } from '../../shared/data/models';
 import { formatClock } from '../../shared/format';
 import { epicTone } from '../../shared/workflow';
+import { useBlockDrag } from '../hooks/useBlockDrag';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
 import { useElementHeight } from '../hooks/useElementHeight';
 import { useTokenPx } from '../hooks/useTokenPx';
@@ -26,6 +33,7 @@ import {
 } from '../layouts/WeekCalendarLayout';
 import { DayHeaderPresenter } from '../presenters/DayHeaderPresenter';
 import { WorklogBlockPresenter } from '../presenters/WorklogBlockPresenter';
+import { ResizeHandle } from '../primitives';
 import { issueTypeView } from '../view-models/issueRow';
 import { syncMarkView } from '../view-models/syncStatus';
 
@@ -93,11 +101,21 @@ export function WeekCalendarContainer({
   const { timeFormat, workFrom, workTo, daysOff, workingDays } =
     useCalendarPrefs();
 
-  // Place each day's worklogs in hours from its midnight.
+  const entries = useMemo<Entry[]>(
+    () => [...worklogs, ...drafts],
+    [worklogs, drafts],
+  );
+  // A block's body drags it to another time or day, its bottom edge to
+  // another length; stacked blocks show no times, so only their day moves.
+  const drag = useBlockDrag({ entries, hourPx, dayOnly: stacked });
+  const { timesOf } = drag;
+
+  // Place each day's worklogs in hours from its midnight, a dragged one
+  // where it's being dragged.
   const plans = useMemo<DayPlan[]>(
     () =>
       days.map((day) => {
-        const { placed } = placeDay<Entry>(day.date, [...worklogs, ...drafts], {
+        const { placed } = placeDay<Entry>(day.date, entries.map(timesOf), {
           stacked,
           from: workFrom,
         });
@@ -110,7 +128,7 @@ export function WeekCalendarContainer({
           ),
         };
       }),
-    [days, worklogs, drafts, stacked, workFrom],
+    [days, entries, timesOf, stacked, workFrom],
   );
 
   const all = plans.flatMap((plan) => plan.placed);
@@ -211,6 +229,22 @@ export function WeekCalendarContainer({
         const index = keys.indexOf(worklog.id);
         const handlers = {
           selected: selection.has(worklog.id),
+          dragging: drag.dragging === worklog.id,
+          onPointerDown: (event: PointerEvent<HTMLElement>) =>
+            drag.onMoveStart(worklog, event),
+          resize: (
+            <ResizeHandle
+              testId="week-block-resize"
+              label={`Change how long ${worklog.issueKey} runs`}
+              orientation="horizontal"
+              edge="end"
+              value={blockHeight}
+              min={minBlock}
+              max={height}
+              active={drag.dragging === worklog.id}
+              onPointerDown={(event) => drag.onResizeStart(worklog, event)}
+            />
+          ),
           onMouseDown: (event: MouseEvent) =>
             navigation.onPointerDown(index, event),
           onDoubleClick: () => navigation.onDoubleClick(index),

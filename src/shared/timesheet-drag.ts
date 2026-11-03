@@ -1,0 +1,62 @@
+// Dragging a Timesheet block: where a move or a resize lands, snapped to the worklog step and kept in its day.
+// The calendar previews with these and runs `worklog.move` / `worklog.resize`
+// with what they return.
+
+import { dayStart, HOUR_MS, isoDate } from './calendar';
+
+/** When an entry starts and how long it runs. */
+export interface EntryTimes {
+  /** Epoch milliseconds. */
+  startedAt: number;
+  seconds: number;
+}
+
+const DAY_SECONDS = 24 * 3600;
+
+/** Seconds from local midnight of the day `at` falls on. */
+const sinceMidnight = (at: number) =>
+  Math.round((at - dayStart(isoDate(new Date(at)))) / 1000);
+
+const snap = (seconds: number, step: number) =>
+  Math.round(seconds / step) * step;
+
+/**
+ * An entry dragged `hours` later (negative: earlier) and onto `day`
+ * (YYYY-MM-DD): its start snapped to the step, and kept in that day so it
+ * ends by midnight. Its length doesn't change.
+ */
+export function movedEntry(
+  entry: EntryTimes,
+  {
+    day,
+    hours,
+    stepMinutes,
+  }: { day: string; hours: number; stepMinutes: number },
+): EntryTimes {
+  const step = Math.max(1, stepMinutes) * 60;
+  const latest = Math.max(0, DAY_SECONDS - entry.seconds);
+  const from = snap(sinceMidnight(entry.startedAt) + hours * 3600, step);
+  const start = Math.min(Math.floor(latest / step) * step, Math.max(0, from));
+  return {
+    startedAt: dayStart(day) + (start / 3600) * HOUR_MS,
+    seconds: entry.seconds,
+  };
+}
+
+/**
+ * An entry whose end is dragged `hours` later (negative: earlier): its
+ * length snapped to the step, one step at least, ending by midnight.
+ */
+export function resizedEntry(
+  entry: EntryTimes,
+  { hours, stepMinutes }: { hours: number; stepMinutes: number },
+): EntryTimes {
+  const step = Math.max(1, stepMinutes) * 60;
+  const room = DAY_SECONDS - sinceMidnight(entry.startedAt);
+  const longest = Math.max(step, Math.floor(room / step) * step);
+  const seconds = snap(entry.seconds + hours * 3600, step);
+  return {
+    startedAt: entry.startedAt,
+    seconds: Math.min(longest, Math.max(step, seconds)),
+  };
+}

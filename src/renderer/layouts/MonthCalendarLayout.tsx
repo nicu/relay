@@ -2,6 +2,7 @@ import type {
   FocusEventHandler,
   KeyboardEventHandler,
   MouseEvent,
+  PointerEvent,
   ReactNode,
   Ref,
 } from 'react';
@@ -20,6 +21,10 @@ export interface MonthChipSlot {
   onDoubleClick?: () => void;
   /** Its menu (a draft's), from a right-click. */
   onContextMenu?: (event: MouseEvent) => void;
+  /** A press that may become a drag (moving it to another day). */
+  onPointerDown?: (event: PointerEvent<HTMLElement>) => void;
+  /** Being dragged. */
+  dragging?: boolean;
   content: ReactNode;
 }
 
@@ -112,8 +117,10 @@ export function MonthCalendarLayout({
             off={day.off}
             rest={day.rest}
           >
-            <div className={styles.header}>{day.header}</div>
-            <div className={styles.chips}>
+            <div className={styles.header} data-calendar-day={day.id}>
+              {day.header}
+            </div>
+            <div className={styles.chips} data-calendar-day={day.id}>
               {day.chips.map((chip) => (
                 <div
                   data-testid="month-chip"
@@ -123,15 +130,20 @@ export function MonthCalendarLayout({
                   role={chip.onMouseDown ? 'option' : undefined}
                   aria-selected={chip.onMouseDown ? chip.selected : undefined}
                   aria-label={chip.label}
-                  className={
-                    chip.grow ? `${styles.chip} ${styles.grow}` : styles.chip
-                  }
+                  className={[
+                    styles.chip,
+                    chip.grow && styles.grow,
+                    chip.dragging && styles.dragging,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                   style={chip.grow ? { flex: `${chip.grow} 1 0` } : undefined}
                   onMouseDown={(event) => {
                     if (!chip.onMouseDown) return;
                     event.stopPropagation();
                     chip.onMouseDown(event);
                   }}
+                  onPointerDown={chip.onPointerDown}
                   onDoubleClick={chip.onDoubleClick}
                   onContextMenu={chip.onContextMenu}
                 >

@@ -1,6 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../app';
-import { press, ready, show, waiting } from '../helpers';
+import {
+  dragBy,
+  hourHeight,
+  press,
+  ready,
+  show,
+  toast,
+  undo,
+  waiting,
+} from '../helpers';
 
 // Time tracking without timers: what you did becomes drafts on the
 // Timesheet, each saying why, and only what you accept is logged.
@@ -51,4 +60,40 @@ test('accept a draft to log it, and undo to have the draft back', async ({
   await press(page, 'Mod+Z');
   await expect(drafts(page)).toHaveCount(count);
   await expect(waiting(page)).toHaveCount(0);
+});
+
+test('drag a draft to an earlier time and its edge to make it longer; undo each', async ({
+  page,
+}) => {
+  await ready(page);
+  await draftsThisWeek(page);
+  const slot = page
+    .getByTestId('week-block')
+    .filter({ has: drafts(page) })
+    .first();
+  const key = await slot
+    .getByTestId('worklog-block')
+    .getAttribute('data-issue-key');
+  const id = await slot.getAttribute('data-block-key');
+  const block = page.locator(
+    `[data-testid="week-block"][data-block-key="${id}"]`,
+  );
+  const label = await block.getAttribute('aria-label');
+  const hour = await hourHeight(page);
+
+  await dragBy(page, block, 0, -hour, 4);
+  await expect(toast(page)).toHaveText(`Moved draft on ${key}`);
+  await expect(block).not.toHaveAttribute('aria-label', label ?? '');
+
+  const moved = await block.getAttribute('aria-label');
+  await dragBy(page, block.getByTestId('week-block-resize'), 0, hour);
+  await expect(toast(page)).toHaveText(`Resized draft on ${key}`);
+  await expect(block).not.toHaveAttribute('aria-label', moved ?? '');
+  // Drafts stay local.
+  await expect(waiting(page)).toHaveCount(0);
+
+  await undo(page, `Resize draft on ${key}`);
+  await expect(block).toHaveAttribute('aria-label', moved ?? '');
+  await undo(page, `Move draft on ${key}`);
+  await expect(block).toHaveAttribute('aria-label', label ?? '');
 });

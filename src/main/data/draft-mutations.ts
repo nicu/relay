@@ -243,6 +243,26 @@ export function createDraftMutations(deps: {
       }));
   };
 
+  /** A draft at its new start (on that day) or length; none when it's gone. */
+  const moved = ({
+    id,
+    startedAt,
+    seconds,
+  }: MutationParams<'worklogDraftsMove'>) =>
+    deps.drafts.byIds([id]).map((row) => {
+      const start = startedAt ?? row.startedAt;
+      if (!Number.isFinite(start)) throw new Error('When did you start?');
+      return {
+        ...row,
+        day: isoDate(new Date(start)),
+        startedAt: start,
+        seconds:
+          seconds === undefined
+            ? row.seconds
+            : roundToStep(seconds, deps.preferences().worklogStepMinutes),
+      };
+    });
+
   return {
     worklogDraftsAccept: {
       run: (params) => {
@@ -293,6 +313,21 @@ export function createDraftMutations(deps: {
           done: `Discarded ${counted(rows.length)}`,
           capture: () => () => deps.drafts.put(rows),
           apply: () => deps.drafts.remove(rows.map((row) => row.id)),
+        };
+      },
+    },
+    worklogDraftsMove: {
+      run: (params) => deps.drafts.put(moved(params)),
+      undoable: (params) => {
+        const before = deps.drafts.byIds([params.id]);
+        const after = moved(params);
+        if (after.length === 0) return null;
+        const what = params.seconds === undefined ? 'Move' : 'Resize';
+        return {
+          label: `${what} draft on ${after[0].issueKey}`,
+          done: `${what === 'Move' ? 'Moved' : 'Resized'} draft on ${after[0].issueKey}`,
+          capture: () => () => deps.drafts.put(before),
+          apply: () => deps.drafts.put(after),
         };
       },
     },

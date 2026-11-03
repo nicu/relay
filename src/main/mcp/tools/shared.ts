@@ -130,6 +130,7 @@ const JIRA_MUTATIONS = new Set<MutationName>([
   'issueSetField',
   'worklogAdd',
   'worklogEdit',
+  'worklogMove',
   'worklogDelete',
   'issueRelationAdd',
   'issueRelationRemove',

@@ -1,11 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  Button,
-  Composer,
-  MenuButton,
-  Text,
-  type MenuPoint,
-} from '../primitives';
+import { Button, Composer, Text, type MenuPoint } from '../primitives';
 
 interface ConversationComposerPresenterProps {
   /** The editor (a `RichTextEditor`, composer variant). */
@@ -78,26 +72,23 @@ export function ConversationComposerPresenter({
             Stop
           </Button>
         ) : (
-          <>
-            <Button
-              testId="conversation-composer-ask"
-              size="xs"
-              variant="primary"
-              lead={sendTo.outside ? 'arrow-up-right' : undefined}
-              shortcut={shortcut}
-              disabled={empty}
-              onClick={onAsk}
-            >
-              {sendTo.label}
-            </Button>
-            <MenuButton
-              testId="conversation-composer-send-to"
-              icon="chevron-down"
-              label="Send to"
-              expanded={sendTo.menuOpen}
-              onMenu={sendTo.onMenu}
-            />
-          </>
+          <Button
+            testId="conversation-composer-ask"
+            size="xs"
+            variant="primary"
+            lead={sendTo.outside ? 'arrow-up-right' : undefined}
+            shortcut={shortcut}
+            disabled={empty}
+            onClick={onAsk}
+            menu={{
+              testId: 'conversation-composer-send-to',
+              label: 'Send to',
+              expanded: sendTo.menuOpen,
+              onMenu: sendTo.onMenu,
+            }}
+          >
+            {sendTo.label}
+          </Button>
         )
       }
     />

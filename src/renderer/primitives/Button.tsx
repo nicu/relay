@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { Icon, type IconName } from './Icon';
+import { menuAnchor, type MenuPoint } from './menuAnchor';
 import { testAttrs, type TestId } from './testId';
 import styles from './Button.module.css';
 
@@ -40,6 +41,17 @@ interface ButtonProps {
   /** Tooltip (why it's disabled). */
   title?: string;
   buttonRef?: Ref<HTMLButtonElement>;
+  /**
+   * A ⌄ at the button's end, in the same pill, dropping a menu of where
+   * the action goes (Ask's `Send to`). Its own control, so the action
+   * and its menu stay one piece in a row that wraps.
+   */
+  menu?: {
+    testId?: TestId;
+    label: string;
+    expanded?: boolean;
+    onMenu: (at: MenuPoint) => void;
+  };
   children: ReactNode;
 }
 
@@ -57,15 +69,16 @@ export function Button({
   label,
   title,
   buttonRef,
+  menu,
   children,
 }: ButtonProps) {
   const pick = variant === 'pick';
-  return (
+  const button = (
     <button
       {...testAttrs(testId, 'button', label ?? children)}
       ref={buttonRef}
       type={type}
-      className={`${styles.button} ${styles[variant]} ${styles[size]}`}
+      className={`${styles.button} ${styles[variant]} ${styles[size]}${menu ? ` ${styles.main}` : ''}`}
       disabled={disabled}
       aria-label={label}
       aria-haspopup={pick ? 'menu' : undefined}
@@ -91,5 +104,28 @@ export function Button({
         </span>
       )}
     </button>
+  );
+  if (!menu) return button;
+  return (
+    <span className={styles.split}>
+      {button}
+      <button
+        {...testAttrs(menu.testId, 'button', menu.label)}
+        type="button"
+        className={`${styles.button} ${styles[variant]} ${styles[size]} ${styles.caret}`}
+        aria-label={menu.label}
+        aria-haspopup="menu"
+        aria-expanded={!!menu.expanded}
+        title={menu.label}
+        onClick={(event) => {
+          event.stopPropagation();
+          // Under the whole pill, lined up with the action it changes.
+          const pill = event.currentTarget.parentElement;
+          menu.onMenu(menuAnchor(pill ?? event.currentTarget));
+        }}
+      >
+        <Icon name="chevron-down" size="xs" />
+      </button>
+    </span>
   );
 }

@@ -132,3 +132,27 @@
   color: var(--on-sel);
   opacity: 0.85;
 }
+
+/* An action and its ⌄ (`menu`): one pill, two controls, a hairline between. */
+.split {
+  display: inline-flex;
+  flex: none;
+  border-radius: var(--radius-md);
+  white-space: nowrap;
+}
+
+.split > .main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.split > .caret {
+  padding: 0 var(--sp-4);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: var(--hairline) solid var(--on-sel-line);
+}
+
+.split > .caret:not(.primary) {
+  border-left-color: var(--line);
+}

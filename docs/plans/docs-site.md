@@ -30,7 +30,7 @@ The docs in `docs/` are written for whoever changes the code (and for agents): e
 
 - **Public, both sections** (decided 2026-11-02): published on the releases repository's GitHub Pages (`nicu/relay-releases`, docs/updates.md), next to the releases and issues. The build fails if the site holds a secret or a private address (the auth broker's secrets, tokens, keys, `.env` values, internal hosts, source paths), checked like `e2e/privacy.spec.ts` checks the app.
 - **Screenshots show macOS** (decided 2026-11-02): one image set, a Mac window, made on any computer. The demo draws the Mac's frame itself (`RELAY_DEMO_FRAME=macos`, the Developer menu's Window Frame preview from the start), so the traffic lights and ⌘ keys are in the shot; the app's own fonts (Geist) look the same everywhere. What a page can't show (the system's window shadow) isn't in any shot.
-- **CI makes the committed screenshots** (decided 2026-11-02, `.github/workflows/docs.yml`): text antialiasing differs between systems, so one machine is the reference, at 1× and in US English. Every pull request runs `docs:refresh` and reports what changed; a manual run commits the refreshed images. Publishing (phase 6) joins this workflow.
+- **Your computer makes the committed screenshots** (decided 2026-11-03, replacing a CI workflow): when enough changes justify a docs update, `npm run docs:refresh` then `npm run docs:deploy`, from one computer, since text antialiasing differs between systems. Nothing runs on GitHub.
 
 ## Phases
 

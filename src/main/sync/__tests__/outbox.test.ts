@@ -1948,3 +1948,60 @@ describe('what windows show', () => {
     expect(h.outbox.status().paused).toBe(false);
   });
 });
+
+describe('what changes to several issues came to', () => {
+  it('done once Jira has them; refused, with Jira’s reason', async () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.seed('NW-2');
+    h.jira.issues.assignIssue.mockRejectedValueOnce(
+      refused(400, 'Ana can’t be assigned.'),
+    );
+    h.write('assign', 'NW-1', 'assignee', ANA, null);
+    h.write('assign', 'NW-2', 'assignee', ANA, null);
+    h.world.online = true;
+
+    const answers = h.outbox.whenPushed([
+      { key: 'NW-1', kind: 'assign' },
+      { key: 'NW-2', kind: 'assign' },
+    ]);
+    h.outbox.kick();
+    await h.flush();
+
+    expect(await answers).toEqual([
+      { key: 'NW-1', state: 'failed', error: 'Ana can’t be assigned.' },
+      { key: 'NW-2', state: 'done' },
+    ]);
+  });
+
+  it('hears why a move was undone at once', async () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.jira.moves['NW-1'] = { from: TODO.id, to: [DONE] };
+    move(h, 'NW-1');
+    h.world.online = true;
+
+    const answers = h.outbox.whenPushed([
+      { key: 'NW-1', kind: 'transition', target: 'status' },
+    ]);
+    h.outbox.kick();
+    await h.flush();
+
+    expect(await answers).toEqual([
+      {
+        key: 'NW-1',
+        state: 'failed',
+        error: 'The workflow doesn’t lead from where NW-1 is to Doing.',
+      },
+    ]);
+  });
+
+  it('offline, they are on their way', async () => {
+    const h = offline();
+    h.seed('NW-1');
+    h.write('assign', 'NW-1', 'assignee', ANA, null);
+    expect(
+      await h.outbox.whenPushed([{ key: 'NW-1', kind: 'assign' }]),
+    ).toEqual([{ key: 'NW-1', state: 'queued' }]);
+  });
+});

@@ -4,10 +4,15 @@ import { readIssueFields } from '../../data/useIssueDetails';
 import { runCommand } from '../useCommands';
 import { dot, note, type FieldMenu, type SetField } from './fieldMenu';
 
-/** The site's priorities, else those the issue carries. */
+/**
+ * The site's priorities, else those the issue carries.
+ * `many` (`3 issues`): the menu of a selection, read from this one issue
+ * and set on all of them by `setField`, so no row is checked.
+ */
 export async function priorityMenu(
   key: string,
   setField: SetField,
+  many?: string,
 ): Promise<FieldMenu | null> {
   const [details, choices] = await Promise.all([
     readIssueFields(key),
@@ -22,7 +27,7 @@ export async function priorityMenu(
         return {
           label: choice.name,
           lead: level ? dot({ priority: level }) : undefined,
-          checked: choice.name === details.priority,
+          checked: !many && choice.name === details.priority,
           run: () =>
             void setField({ key, field: 'priority', value: choice.id }),
         };
@@ -31,6 +36,6 @@ export async function priorityMenu(
         ? [note(noChoices('priorities', navigator.onLine))]
         : []),
     ],
-    options: { label: `Priority of ${key}` },
+    options: { label: `Priority of ${many ?? key}` },
   };
 }

@@ -187,6 +187,36 @@ test('an issue given away says so in My work, undo takes it back', async ({
   await expect(mark).toHaveCount(0);
 });
 
+test('select several issues, give them all away from the menu, and undo all at once', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  const keys = ['NW-118', 'NW-220'];
+  const mark = (key: string) =>
+    issueRow(page, key).getByTestId('issue-row-assignee-mark');
+  // ⌘-click (Ctrl on Windows and Linux) adds a row to the selection.
+  await issueRow(page, keys[0]).click();
+  await issueRow(page, keys[1]).click({ modifiers: ['ControlOrMeta'] });
+
+  // A right-click inside the selection: its Assignee changes both.
+  await issueRow(page, keys[0]).click({ button: 'right' });
+  await expect(page.getByText('2 selected')).toBeVisible();
+  await page.getByTestId('menu-item-assignee').hover();
+  await pick(page, 'sam-okafor');
+  await expect(toast(page)).toHaveText('Assigned 2 issues to Sam Okafor');
+  // Each waits for Jira in the outbox, marked on its row.
+  await expect(waiting(page)).toHaveText('2');
+  for (const key of keys) await expect(mark(key)).toBeVisible();
+
+  // One undo step takes both back.
+  await undo(page, 'Assign 2 issues to Sam Okafor');
+  await expect(waiting(page)).toHaveCount(0);
+  for (const key of keys) await expect(mark(key)).toHaveCount(0);
+  await openIssue(page, keys[1]);
+  await expect(issueAssignee(page)).toHaveText(/You/);
+});
+
 test('write a comment, delete it, undo', async ({ page }) => {
   await ready(page);
   await openIssue(page, 'NW-118');

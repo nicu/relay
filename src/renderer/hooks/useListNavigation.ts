@@ -236,6 +236,29 @@ export function useListNavigation({
       }
       if (event.button !== 0) return;
       const mod = isModPress(event, platform);
+      // A press inside a selection of several keeps it, so a drag takes all
+      // of it (a board's cards); a click without a drag picks this one alone.
+      if (
+        !mod &&
+        !event.shiftKey &&
+        selection.size > 1 &&
+        selection.has(keys[index])
+      ) {
+        setFocusedKey(keys[index]);
+        const row = event.currentTarget as Node | null;
+        const done = () => {
+          window.removeEventListener('mouseup', click);
+          window.removeEventListener('dragstart', done, true);
+        };
+        // Released on the same row: a click.
+        const click = (up: globalThis.MouseEvent) => {
+          done();
+          if (row?.contains(up.target as Node)) moveTo(index, 'select');
+        };
+        window.addEventListener('mouseup', click);
+        window.addEventListener('dragstart', done, true);
+        return;
+      }
       if (event.shiftKey) moveTo(index, mod ? 'extendAdd' : 'extend');
       else moveTo(index, mod ? 'toggle' : 'select');
     },

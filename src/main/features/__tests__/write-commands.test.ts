@@ -13,7 +13,14 @@ type Handler = (
 const inWindow = { window: {} };
 const headless = { window: null };
 
-function setup(overrides: { asks?: unknown } = {}) {
+function setup(
+  overrides: {
+    asks?: unknown;
+    transitions?: (key: string) => unknown;
+    results?: (key: string) => unknown;
+    pushed?: (key: string) => unknown;
+  } = {},
+) {
   const handlers = new Map<string, Handler>();
   const writes: { name: string; params: unknown; record: boolean }[] = [];
   const review = MockIssueStatus({ id: 's2', name: 'In Review' });
@@ -43,18 +50,13 @@ function setup(overrides: { asks?: unknown } = {}) {
   const undos: (() => void)[] = [];
   const discarded: number[] = [];
   const moveAsks = overrides.asks ?? { state: 'unknown', to: null, asks: null };
-  registerWriteCommands(
-    {
-      commands: {
-        handle: (id: string, fn: Handler) => handlers.set(id, fn),
-        run: async (id: string) =>
-          ({ 'issues.moveAsks': moveAsks, 'issues.versionChoices': versions })[
-            id
-          ],
-      },
-      stores: { get: () => ({ status: 'off' }) },
-    } as never,
-    ((
+  const batches: {
+    calls: { mutation: string; params: { key: string } }[];
+    record: boolean;
+    step: { label: string; done: string };
+  }[] = [];
+  const write = Object.assign(
+    (
       name: string,
       params: unknown,
       options: { record: boolean; also?: WriteAlso },
@@ -62,16 +64,57 @@ function setup(overrides: { asks?: unknown } = {}) {
       writes.push({ name, params, record: options.record });
       options.also?.apply();
       undos.push(() => options.also?.revert());
-    }) as never,
+    },
     {
-      issueFields: () => ({
-        data: {
-          issue: { status: MockIssueStatus({ id: 's1' }) },
-          statusChoices: [review],
-          labels: [],
-          priorityChoices: [],
-          fixVersions: ['1.0'],
+      all: (
+        calls: { mutation: string; params: { key: string } }[],
+        options: {
+          record: boolean;
+          step: (count: number) => { label: string; done: string };
         },
+      ) => {
+        batches.push({
+          calls,
+          record: options.record,
+          step: options.step(calls.length),
+        });
+        return calls.map(
+          ({ params }) => overrides.results?.(params.key) ?? 'written',
+        );
+      },
+    },
+  );
+  registerWriteCommands(
+    {
+      commands: {
+        handle: (id: string, fn: Handler) => handlers.set(id, fn),
+        run: async (id: string, params?: { key: string }) =>
+          id === 'issues.transitions'
+            ? (overrides.transitions?.(params!.key) ?? {
+                state: 'ready',
+                moves: [review],
+              })
+            : (
+                {
+                  'issues.moveAsks': moveAsks,
+                  'issues.versionChoices': versions,
+                } as Record<string, unknown>
+              )[id],
+      },
+      stores: { get: () => ({ status: 'off' }) },
+    } as never,
+    write as never,
+    {
+      issueFields: ({ key }: { key: string }) => ({
+        data: key.startsWith('GONE')
+          ? null
+          : {
+              issue: { status: MockIssueStatus({ id: 's1', name: 'To Do' }) },
+              statusChoices: [review],
+              labels: key === 'A-2' ? ['ui'] : [],
+              priorityChoices: [],
+              fixVersions: ['1.0'],
+            },
         syncedAt: 1,
       }),
       inbox: () => ({
@@ -94,6 +137,11 @@ function setup(overrides: { asks?: unknown } = {}) {
       discard: (id) => void discarded.push(id),
       newIssueAt: (id) => (id === 1 ? 'NEW-0000000A' : null),
       whenPublished: async (key) => ({ state: 'published', key: `NW-${key}` }),
+      whenPushed: async (changes) =>
+        changes.map(
+          ({ key }) =>
+            (overrides.pushed?.(key) as never) ?? { key, state: 'done' },
+        ),
     },
   );
   const run = (
@@ -101,7 +149,16 @@ function setup(overrides: { asks?: unknown } = {}) {
     params?: unknown,
     origin: { window: unknown } = inWindow,
   ) => handlers.get(id)!(params, origin);
-  return { run, writes, resolved, changed, discarded, reopened, undos };
+  return {
+    run,
+    writes,
+    batches,
+    resolved,
+    changed,
+    discarded,
+    reopened,
+    undos,
+  };
 }
 
 describe('publishing a draft', () => {
@@ -370,5 +427,173 @@ describe('inbox commands', () => {
       'worklogDraftsDiscard',
       'worklogDelete',
     ]);
+  });
+});
+
+describe('changing several issues at once', () => {
+  it('assigns them all in one undo step', async () => {
+    const { run, batches } = setup();
+    const outcome = await run('issue.assignMany', {
+      keys: ['A-1', 'a-2', 'A-1'],
+      accountId: 'ana',
+      person: { name: 'Ana' },
+    });
+
+    expect(batches).toEqual([
+      {
+        calls: ['A-1', 'A-2'].map((key) => ({
+          mutation: 'issueAssign',
+          params: { key, accountId: 'ana', person: { name: 'Ana' } },
+        })),
+        record: true,
+        step: {
+          label: 'Assign 2 issues to Ana',
+          done: 'Assigned 2 issues to Ana',
+        },
+      },
+    ]);
+    expect(outcome).toEqual({
+      changed: ['A-1', 'A-2'],
+      unchanged: [],
+      refused: [],
+    });
+  });
+
+  it('reports the keys refused, by the app or by Jira, and why', async () => {
+    const { run } = setup({
+      results: (key) =>
+        key === 'A-3'
+          ? { error: 'A-3 isn’t stored.' }
+          : key === 'A-2'
+            ? 'unchanged'
+            : undefined,
+      pushed: (key) =>
+        key === 'A-4'
+          ? { key, state: 'failed', error: 'Ana can’t be assigned.' }
+          : undefined,
+    });
+    expect(
+      await run('issue.assignMany', {
+        keys: ['A-1', 'A-2', 'A-3', 'A-4'],
+        accountId: null,
+      }),
+    ).toEqual({
+      changed: ['A-1'],
+      unchanged: ['A-2'],
+      refused: [
+        { key: 'A-3', error: 'A-3 isn’t stored.' },
+        { key: 'A-4', error: 'Ana can’t be assigned.' },
+      ],
+    });
+  });
+
+  it('isn’t an undo step without a window', async () => {
+    const { run, batches } = setup();
+    await run(
+      'issue.setFieldMany',
+      { keys: ['A-1'], field: 'priority', value: '2' },
+      headless,
+    );
+    expect(batches[0]).toMatchObject({
+      record: false,
+      calls: [
+        {
+          mutation: 'issueSetField',
+          params: { key: 'A-1', field: 'priority', value: '2' },
+        },
+      ],
+    });
+  });
+
+  it('adds a label to each, keeping what each has', async () => {
+    const { run, batches } = setup();
+    const outcome = await run('issue.editListMany', {
+      keys: ['A-1', 'A-2'],
+      field: 'labels',
+      add: ['ui'],
+    });
+    // A-2 has it already.
+    expect(batches[0].calls).toEqual([
+      {
+        mutation: 'issueSetField',
+        params: { key: 'A-1', field: 'labels', value: ['ui'] },
+      },
+    ]);
+    expect(outcome).toMatchObject({ changed: ['A-1'], unchanged: ['A-2'] });
+  });
+
+  it('adds a fix version by name, keeping the ones it has', async () => {
+    const { run, batches } = setup();
+    const outcome = await run('issue.editListMany', {
+      keys: ['A-1'],
+      field: 'fixVersions',
+      add: ['2.0', '9.9'],
+    });
+    expect(batches[0].calls).toEqual([]);
+    expect(outcome).toMatchObject({
+      refused: [{ key: 'A-1', error: 'Its project has no version 9.9.' }],
+    });
+
+    await run('issue.editListMany', {
+      keys: ['A-1'],
+      field: 'fixVersions',
+      add: ['2.0'],
+    });
+    expect(batches[1].calls).toEqual([
+      {
+        mutation: 'issueSetField',
+        params: { key: 'A-1', field: 'fixVersions', value: ['v1', 'v2'] },
+      },
+    ]);
+  });
+
+  it('moves each one its workflow lets, and says why not for the others', async () => {
+    const { run, batches } = setup({
+      transitions: (key) =>
+        key === 'B-1'
+          ? { state: 'ready', moves: [] }
+          : {
+              state: 'ready',
+              moves: [MockIssueStatus({ id: 's2', name: 'In Review' })],
+            },
+    });
+    const outcome = await run('issue.moveMany', {
+      keys: ['A-1', 'B-1', 'GONE-1'],
+      to: { id: 's2', name: 'In Review' },
+    });
+
+    expect(batches[0]).toMatchObject({
+      calls: [
+        { mutation: 'issueTransition', params: { key: 'A-1', statusId: 's2' } },
+      ],
+      step: { label: 'Move A-1 to In Review' },
+    });
+    expect(outcome).toEqual({
+      changed: ['A-1'],
+      unchanged: [],
+      refused: [
+        { key: 'B-1', error: expect.stringContaining('doesn’t lead') },
+        { key: 'GONE-1', error: 'GONE-1 isn’t stored here.' },
+      ],
+      asks: [],
+    });
+  });
+
+  it('leaves a move whose screen wants more for the window, unmade', async () => {
+    const to = MockIssueStatus({ id: 's2', name: 'In Review' });
+    const asks = {
+      fields: [{ id: 'f1', name: 'Resolution', kind: 'text' }],
+      worklog: null,
+    };
+    const { run, batches } = setup({ asks: { state: 'ready', to, asks } });
+    const outcome = await run('issue.moveMany', {
+      keys: ['A-1'],
+      to: { id: 's2', name: 'In Review' },
+    });
+    expect(batches[0].calls).toEqual([]);
+    expect(outcome).toMatchObject({
+      changed: [],
+      asks: [{ key: 'A-1', statusId: 's2', to, asks, missing: ['Resolution'] }],
+    });
   });
 });

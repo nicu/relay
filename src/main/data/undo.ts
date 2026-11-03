@@ -41,6 +41,27 @@ export interface UndoPlan {
   release?(): void;
 }
 
+/**
+ * Several plans as one step (a change made to a selection): each captures,
+ * then each applies, and undo puts them back newest first. One plan stays
+ * itself, its own label and all.
+ */
+export function combinePlans(
+  plans: readonly UndoPlan[],
+  step: Pick<UndoPlan, 'label' | 'done'>,
+): UndoPlan {
+  if (plans.length === 1) return plans[0];
+  return {
+    ...step,
+    capture: () => {
+      const reverts = plans.map((plan) => plan.capture());
+      return () => [...reverts].reverse().forEach((revert) => revert());
+    },
+    apply: () => plans.forEach((plan) => plan.apply()),
+    release: () => plans.forEach((plan) => plan.release?.()),
+  };
+}
+
 /** What a Jira write needs for undo once the outbox exists (data-layer.md › Outbox). */
 export interface OutboxWriteUndo {
   /** Drops this write's outbox entry if it hasn't been pushed; true if it did. */

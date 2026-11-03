@@ -10,6 +10,7 @@ import {
   recipeIssueKey,
   rememberRecent,
   selectionHeading,
+  selectionCalls,
   selectionIssueKeys,
   selectionRowLabel,
   undoRowLabels,
@@ -305,5 +306,40 @@ describe('issuesPaletteSelection', () => {
       issuesPaletteSelection([epic], { kinds: ['inboxItem'], page: true }),
     ).toMatchObject({ kinds: ['inboxItem'], title: 'Pay', page: true });
     expect(issuesPaletteSelection([epic])?.page).toBeUndefined();
+  });
+});
+
+describe('selectionCalls', () => {
+  const assignee = COMMANDS['issue.changeAssignee'].palette!;
+
+  it('opens one field menu for all of several selected issues', () => {
+    const keys = Array.from({ length: 7 }, (_, i) => `APP-${i}`);
+    const selection = target({ issueKeys: keys, count: 7 });
+    expect(
+      appliesToSelection(
+        'issue.changeAssignee',
+        assignee,
+        selection,
+        () => false,
+      ),
+    ).toBe(true);
+    expect(selectionCalls('issue.changeAssignee', assignee, selection)).toEqual(
+      [{ id: 'issue.changeAssignee', params: { key: 'APP-0', keys } }],
+    );
+  });
+
+  it('opens one issue’s own menu for one', () => {
+    expect(selectionCalls('issue.changeAssignee', assignee, target())).toEqual([
+      { id: 'issue.changeAssignee', params: { key: 'APP-1' } },
+    ]);
+  });
+
+  it('runs any other command once per issue', () => {
+    const selection = target({ issueKeys: ['APP-1', 'APP-2'], count: 2 });
+    const palette = COMMANDS['issue.assignToMe'].palette!;
+    expect(selectionCalls('issue.assignToMe', palette, selection)).toEqual([
+      { id: 'issue.assignToMe', params: { key: 'APP-1' } },
+      { id: 'issue.assignToMe', params: { key: 'APP-2' } },
+    ]);
   });
 });

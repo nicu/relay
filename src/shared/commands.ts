@@ -26,6 +26,9 @@ import type {
   MoveWorklog,
 } from './data/models';
 import type { MoveInput } from './move';
+import type { BatchMoveOutcome, BatchOutcome } from './batch';
+import type { FieldEdit } from './data/mutations';
+import type { Face } from './data/models';
 import type { WeekDisplay } from './calendar';
 import type { InboxDisplay, InboxEvent, SnoozeCondition } from './data/inbox';
 import type { IssueDisplay } from './issue-display';
@@ -68,6 +71,15 @@ interface Spec<P = void, R = void> {
   result: R;
 }
 
+/**
+ * A field menu's target: one issue, or (`keys`, several) the selection it
+ * belongs to, whose menu then changes all of them (`PaletteSpec.many`).
+ */
+export interface SelectionField {
+  key: string;
+  keys?: string[];
+}
+
 export interface CommandMap {
   // App
   'app.openMainWindow': Spec;
@@ -105,7 +117,12 @@ export interface CommandMap {
   /** Re-applies the last undone app action; `app` as for `app.undo`. */
   'app.redo': Spec<{ app?: boolean } | undefined>;
   /** Shows a message in the window's toast (a window's write that failed). */
-  'app.toast': Spec<{ message: string; action?: Toast['action'] }>;
+  /** `sticky`: stays until closed, a reason to read (`Toast.sticky`). */
+  'app.toast': Spec<{
+    message: string;
+    action?: Toast['action'];
+    sticky?: boolean;
+  }>;
   /** Closes the toast shown (a sticky one's ×). */
   'app.dismissToast': Spec<undefined>;
   /** Opens a new issue in the public releases repository (shared/updates.ts). */
@@ -463,7 +480,7 @@ export interface CommandMap {
   /** Puts the cursor in the issue's comment box, where the issue is shown. */
   'issue.comment': Spec<{ key: string }>;
   /** The statuses the issue can move to, as a menu; the pick goes to Jira. */
-  'issue.changeStatus': Spec<{ key: string }>;
+  'issue.changeStatus': Spec<SelectionField>;
   /**
    * Moves the issue to a status through a dialog asking what the move's
    * screen wants (its required fields, a worklog); `logWork` asks for time
@@ -486,6 +503,8 @@ export interface CommandMap {
    */
   'issue.moveToColumn': Spec<{
     key: string;
+    /** Several cards dragged together (a selection): all of them move. */
+    keys?: string[];
     column: string;
     at?: { x: number; y: number };
   }>;
@@ -493,7 +512,7 @@ export interface CommandMap {
   'issue.moveToNextColumn': Spec<{ key: string }>;
   'issue.moveToPreviousColumn': Spec<{ key: string }>;
   /** Who the issue can go to, as a menu (Assign to Me, Unassign). */
-  'issue.changeAssignee': Spec<{ key: string }>;
+  'issue.changeAssignee': Spec<SelectionField>;
   /**
    * People to mention whose name contains `query`: those the app holds,
    * then Jira's user search when online (at most `limit`, default 8).
@@ -583,7 +602,7 @@ export interface CommandMap {
     { sprints: { id: number; name: string; active: boolean }[] }
   >;
   /** Opens the sprint menu of an issue (its sprints, and the backlog). */
-  'issue.changeSprint': Spec<{ key: string }>;
+  'issue.changeSprint': Spec<SelectionField>;
   /**
    * The versions an issue's fix versions can be: its project's unreleased
    * versions in Jira's order, from Jira when reachable, else as last looked
@@ -595,13 +614,13 @@ export interface CommandMap {
     { versions: { id: string; name: string; unreleased: boolean }[] }
   >;
   /** Opens the fix versions menu of an issue (a checklist). */
-  'issue.changeFixVersions': Spec<{ key: string }>;
+  'issue.changeFixVersions': Spec<SelectionField>;
   /** Opens the people picker for an issue's reporter. */
   'issue.changeReporter': Spec<{ key: string }>;
   /** Opens an issue's story points menu (the usual sizes, or one typed). */
   'issue.changePoints': Spec<{ key: string }>;
   /** Opens an issue's labels menu (its labels to take off, one typed to add). */
-  'issue.changeLabels': Spec<{ key: string }>;
+  'issue.changeLabels': Spec<SelectionField>;
   /** Opens an issue's due date menu (near days, or one typed). */
   'issue.changeDueDate': Spec<{ key: string }>;
   /** Opens an issue's start date menu, where the site has the field. */
@@ -636,9 +655,9 @@ export interface CommandMap {
   /** Opens one of the issue's rich-text fields for editing in place, where the issue is shown. */
   'issue.editField': Spec<{ key: string; field: RichFieldId }>;
   /** The site's priorities, as a menu; the pick goes to Jira. */
-  'issue.changePriority': Spec<{ key: string }>;
+  'issue.changePriority': Spec<SelectionField>;
   /** The project's known epics (and No epic), as a menu; the pick goes to Jira. */
-  'issue.changeEpic': Spec<{ key: string }>;
+  'issue.changeEpic': Spec<SelectionField>;
   /**
    * Links an issue to another: a menu of relations (Blocked by, Blocks,
    * Relates to…), each opening the issues to pick; the link goes to Jira.
@@ -715,6 +734,40 @@ export interface CommandMap {
   'issue.publishDrafts': Spec<{ keys: string[] }, DraftPublishOutcome[]>;
   /** Drops several drafts, as one undo step. Keys that aren't drafts are left. */
   'issue.discardDrafts': Spec<{ keys: string[] }>;
+  /**
+   * Changes the same field of several issues at once (a selection's menu,
+   * ⌘K, MCP): each issue's own write, all of them one undo step. Comes back
+   * once Jira answers or they're on their way, with the issues refused (by
+   * the app or by Jira) and why.
+   */
+  'issue.assignMany': Spec<
+    { keys: string[]; accountId: string | null; person?: Face },
+    BatchOutcome
+  >;
+  /** A field set to one value on every issue (priority, epic, sprint, …). */
+  'issue.setFieldMany': Spec<{ keys: string[] } & FieldEdit, BatchOutcome>;
+  /**
+   * Labels or fix versions added to and taken off every issue, the others
+   * each has kept. Fix versions by name: each issue takes its own project's.
+   */
+  'issue.editListMany': Spec<
+    {
+      keys: string[];
+      field: 'labels' | 'fixVersions';
+      add?: string[];
+      remove?: string[];
+    },
+    BatchOutcome
+  >;
+  /**
+   * Moves several issues to a status, each by its own workflow
+   * (`planBatchMove`): the moves that need nothing more are made, one undo
+   * step; those whose screen wants more come back in `asks`, unmade.
+   */
+  'issue.moveMany': Spec<
+    { keys: string[]; to: { id?: string; name: string } },
+    BatchMoveOutcome
+  >;
   'issue.unassign': Spec<{ key: string }>;
 
   // Changes not in Jira yet (docs/data-layer.md › Outbox)
@@ -1218,6 +1271,11 @@ export interface PaletteSpec<K extends CommandId> {
   appliesTo?: SelectionKind;
   /** Selection command for one item only. */
   single?: boolean;
+  /**
+   * An `issue` command that, with several selected, runs once for all of
+   * them: `{ key, keys }` (`SelectionField`), its menu changing every one.
+   */
+  many?: boolean;
   /**
    * Palette label when the menu title reads wrong out of its menu. A
    * selection command may name its one issue with `{key}`; with several
@@ -1908,7 +1966,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change Status…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change status of {key}…',
       keywords: 'transition move',
     },
@@ -1988,7 +2046,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change Priority…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change priority of {key}…',
     },
   },
@@ -1997,7 +2055,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change Epic…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change epic of {key}…',
       keywords: 'parent move',
     },
@@ -2050,7 +2108,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change Sprint…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Move {key} to a sprint…',
       keywords: 'sprint backlog iteration',
     },
@@ -2060,7 +2118,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change Fix Versions…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change fix versions of {key}…',
       keywords: 'release version',
     },
@@ -2090,7 +2148,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change Labels…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change labels of {key}…',
       keywords: 'tag label',
     },
@@ -2194,7 +2252,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Change Assignee…',
     palette: {
       appliesTo: 'issue',
-      single: true,
+      many: true,
       title: 'Change assignee of {key}…',
     },
   },
@@ -2224,6 +2282,13 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'issue.publishDrafts': { host: 'main', title: 'Publish Drafts' },
   'issue.discardDrafts': { host: 'main', title: 'Discard Drafts' },
+  'issue.assignMany': { host: 'main', title: 'Assign Issues' },
+  'issue.setFieldMany': { host: 'main', title: 'Change Issues’ Field' },
+  'issue.editListMany': {
+    host: 'main',
+    title: 'Edit Issues’ Labels or Versions',
+  },
+  'issue.moveMany': { host: 'main', title: 'Move Issues' },
   'outbox.retry': { host: 'main', title: 'Retry' },
   'outbox.retryAll': {
     host: 'main',

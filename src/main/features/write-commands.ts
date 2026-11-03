@@ -1,10 +1,19 @@
 import type { AppContext } from '../core/context';
 import type { CommandContext } from '../core/commands';
-import type { Write, WriteAlso } from '../data/mutations';
+import { FIELD_NAMES } from '../data/issue-writes/fields';
+import type { Write, WriteAlso, WriteCall } from '../data/mutations';
 import { runQuery, type Queries } from '../data/queries';
 import type { RulesRepository } from '../db/rules';
 import type { Outbox } from '../sync/outbox';
+import {
+  batchName,
+  editedList,
+  planBatchMove,
+  type BatchMoveOutcome,
+  type BatchOutcome,
+} from '../../shared/batch';
 import type { CommandParams } from '../../shared/commands';
+import type { OutboxKind } from '../../shared/data/outbox';
 import type {
   DraftPublishOutcome,
   MoveOutcome,
@@ -15,6 +24,7 @@ import { moveMissing } from '../../shared/move';
 import { ruleFieldValue } from '../../shared/rules/actions';
 import type { Action } from '../../shared/rules/model';
 import { isDraftIssueKey } from '../../shared/new-issue';
+import { isRichFieldId } from '../../shared/rich-fields';
 import { isDraftId } from '../../shared/timesheet';
 
 /**
@@ -30,7 +40,10 @@ export function registerWriteCommands(
   queries: Queries,
   rules: Pick<RulesRepository, 'ask' | 'resolveAsk' | 'reopenAsk'>,
   changed: (topics: Topic[]) => void,
-  outbox: Pick<Outbox, 'discard' | 'newIssueAt' | 'whenPublished'>,
+  outbox: Pick<
+    Outbox,
+    'discard' | 'newIssueAt' | 'whenPublished' | 'whenPushed'
+  >,
 ) {
   const { commands, stores } = context;
 
@@ -181,6 +194,224 @@ export function registerWriteCommands(
     }
   });
 
+  // A change to a selection: each issue's own write (or why it can't be
+  // made, or that it's that way already), all of them one undo step, and
+  // what each came to once Jira answers or they're on their way.
+  const batch = async (
+    planned: readonly Planned[],
+    pushed: { kind: OutboxKind; target?: string },
+    step: (keys: string[]) => { label: string; done: string },
+    origin: CommandContext,
+  ): Promise<BatchOutcome> => {
+    const outcome: BatchOutcome = { changed: [], unchanged: [], refused: [] };
+    const writing = planned.flatMap(({ key, call }) =>
+      typeof call === 'object' && 'mutation' in call ? [{ key, call }] : [],
+    );
+    const results = write.all(
+      writing.map(({ call }) => call),
+      {
+        record: !!origin.window,
+        step: () => step(writing.map(({ key }) => key)),
+      },
+    );
+    const written = new Map(writing.map(({ key }, i) => [key, results[i]]));
+    const sent: string[] = [];
+    for (const { key, call } of planned) {
+      const result = written.get(key) ?? call;
+      if (result === 'unchanged') outcome.unchanged.push(key);
+      else if (result === 'written') sent.push(key);
+      else if ('error' in result) {
+        outcome.refused.push({ key, error: result.error });
+      }
+    }
+    const answers = await outbox.whenPushed(
+      sent.map((key) => ({ key, ...pushed })),
+    );
+    for (const answer of answers) {
+      if (answer.state === 'failed') {
+        outcome.refused.push({ key: answer.key, error: answer.error });
+      } else outcome.changed.push(answer.key);
+    }
+    return outcome;
+  };
+
+  commands.handle('issue.assignMany', ({ keys, accountId, person }, origin) => {
+    const connection = stores.get('jira.connection');
+    const me = connection?.status === 'connected' ? connection.account : null;
+    const name =
+      accountId === null
+        ? null
+        : (person?.name ?? (accountId === me?.id ? me.name : accountId));
+    return batch(
+      distinct(keys).map((key) => ({
+        key,
+        call: {
+          mutation: 'issueAssign',
+          params: { key, accountId, ...(person ? { person } : {}) },
+        },
+      })),
+      { kind: 'assign' },
+      (sent) => {
+        const what = batchName(sent);
+        return name
+          ? {
+              label: `Assign ${what} to ${name}`,
+              done: `Assigned ${what} to ${name}`,
+            }
+          : { label: `Unassign ${what}`, done: `Unassigned ${what}` };
+      },
+      origin,
+    );
+  });
+
+  commands.handle('issue.setFieldMany', ({ keys, ...edit }, origin) => {
+    const name = isRichFieldId(edit.field) ? 'field' : FIELD_NAMES[edit.field];
+    return batch(
+      distinct(keys).map((key) => ({
+        key,
+        call: {
+          mutation: 'issueSetField',
+          params: { key, ...edit },
+        } as WriteCall,
+      })),
+      { kind: 'field' },
+      (sent) => ({
+        label: `Change the ${name} of ${batchName(sent)}`,
+        done: `Changed the ${name} of ${batchName(sent)}`,
+      }),
+      origin,
+    );
+  });
+
+  // Each issue keeps what it has, less what's taken off, plus what's added.
+  // Fix versions go by name: each issue takes its own project's.
+  commands.handle(
+    'issue.editListMany',
+    async ({ keys, field, add = [], remove = [] }, origin) => {
+      const edit = async (key: string): Promise<Planned['call']> => {
+        const fields = runQuery(queries, 'issueFields', { key }).data;
+        if (!fields) return notStored(key);
+        const set = (current: string[], next: string[]): Planned['call'] =>
+          sameMembers(current, next)
+            ? 'unchanged'
+            : {
+                mutation: 'issueSetField',
+                params: { key, field, value: next },
+              };
+        if (field === 'labels') {
+          return set(fields.labels, editedList(fields.labels, { add, remove }));
+        }
+        const { versions } = (await commands.run(
+          'issues.versionChoices',
+          { key },
+          origin.window,
+        )) ?? { versions: [] };
+        const idOf = (name: string) =>
+          versions.find((one) => one.name === name)?.id;
+        const current = fields.fixVersions.map(idOf);
+        // Never drop a version it has by not knowing it.
+        if (current.some((id) => id === undefined)) {
+          return { error: 'Its fix versions aren’t all known here yet.' };
+        }
+        const missing = add.filter((name) => !idOf(name));
+        if (missing.length > 0) {
+          return { error: `Its project has no version ${missing.join(', ')}.` };
+        }
+        const ids = current as string[];
+        return set(
+          ids,
+          editedList(ids, {
+            add: add.flatMap((name) => idOf(name) ?? []),
+            remove: remove.flatMap((name) => idOf(name) ?? []),
+          }),
+        );
+      };
+      const planned = await Promise.all(
+        distinct(keys).map(async (key) => ({ key, call: await edit(key) })),
+      );
+      const name = FIELD_NAMES[field];
+      return batch(
+        planned,
+        { kind: 'field', target: field },
+        (sent) => ({
+          label: `Change the ${name} of ${batchName(sent)}`,
+          done: `Changed the ${name} of ${batchName(sent)}`,
+        }),
+        origin,
+      );
+    },
+  );
+
+  // Each issue by its own workflow (`planBatchMove`); one whose screen wants
+  // more comes back unmade, for a window's dialog or another `issue.move`
+  // with what it names.
+  commands.handle(
+    'issue.moveMany',
+    async ({ keys, to }, origin): Promise<BatchMoveOutcome> => {
+      const all = distinct(keys);
+      const candidates = (
+        await Promise.all(
+          all.map(async (key) => {
+            const fields = runQuery(queries, 'issueFields', { key }).data;
+            if (!fields) return [];
+            const read = await commands.run(
+              'issues.transitions',
+              { key },
+              origin.window,
+            );
+            const moves =
+              read?.state === 'ready' ? read.moves : (read?.state ?? 'failed');
+            return [{ key, status: fields.issue.status, moves }];
+          }),
+        )
+      ).flat();
+      const steps = planBatchMove(candidates, to);
+      const asks: BatchMoveOutcome['asks'] = [];
+      const planned = await Promise.all(
+        all.map(async (key): Promise<Planned[]> => {
+          const step = steps.find((one) => one.key === key);
+          if (!step) return [{ key, call: notStored(key) }];
+          if (step.do === 'already') return [{ key, call: 'unchanged' }];
+          if (step.do === 'cannot') {
+            return [{ key, call: { error: step.reason } }];
+          }
+          const { statusId } = step;
+          const read = await commands.run(
+            'issues.moveAsks',
+            { key, statusId },
+            origin.window,
+          );
+          if (read?.state === 'gone') {
+            const error =
+              'Jira’s workflow no longer leads there from where it is';
+            return [{ key, call: { error } }];
+          }
+          const missing = read?.asks ? moveMissing(read.asks) : [];
+          if (read?.to && read.asks && missing.length > 0) {
+            asks.push({ key, statusId, to: read.to, asks: read.asks, missing });
+            return [];
+          }
+          return [
+            {
+              key,
+              call: { mutation: 'issueTransition', params: { key, statusId } },
+            },
+          ];
+        }),
+      );
+      const outcome = await batch(
+        planned.flat(),
+        { kind: 'transition', target: 'status' },
+        (sent) => ({
+          label: `Move ${batchName(sent)} to ${to.name}`,
+          done: `Moved ${batchName(sent)} to ${to.name}`,
+        }),
+        origin,
+      );
+      return { ...outcome, asks };
+    },
+  );
+
   // A move as Jira takes it: what its screen wants is asked of Jira first.
   // Nothing wanted (or Jira can't be asked): it goes to the outbox; else the
   // caller gets what to provide (a window opens its dialog).
@@ -306,3 +537,18 @@ export function registerWriteCommands(
     }
   };
 }
+
+/** One issue of a batch: its write, or that it's that way already, or why not. */
+type Planned = {
+  key: string;
+  call: WriteCall | 'unchanged' | { error: string };
+};
+
+const distinct = (keys: readonly string[]) => [
+  ...new Set(keys.map((key) => key.trim().toUpperCase())),
+];
+
+const notStored = (key: string) => ({ error: `${key} isn’t stored here.` });
+
+const sameMembers = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((one) => b.includes(one));

@@ -4,18 +4,23 @@ import {
   LABELS_FIELD,
   POINTS_FIELD,
 } from '../../shared/field-choices';
+import { plural } from '../../shared/format';
 import { readIssueFields } from '../data/useIssueDetails';
+import { changeMany, setFieldOfAll } from './fieldMenus/batch';
 import { useMutation } from '../data/useMutation';
 import { dateMenu } from './fieldMenus/dateMenu';
 import { detailsMenu } from './fieldMenus/detailsMenu';
 import { epicMenu } from './fieldMenus/epicMenu';
 import { icon, nothing, sub, type FieldMenu } from './fieldMenus/fieldMenu';
-import { fixVersionsMenu } from './fieldMenus/fixVersionsMenu';
-import { labelsMenu } from './fieldMenus/labelsMenu';
+import {
+  fixVersionsMenu,
+  fixVersionsMenuMany,
+} from './fieldMenus/fixVersionsMenu';
+import { labelsMenu, labelsMenuMany } from './fieldMenus/labelsMenu';
 import { pointsMenu } from './fieldMenus/pointsMenu';
 import { priorityMenu } from './fieldMenus/priorityMenu';
 import { sprintMenu } from './fieldMenus/sprintMenu';
-import { moveIssue, statusMenu } from './fieldMenus/statusMenu';
+import { moveIssue, statusMenu, statusMenuMany } from './fieldMenus/statusMenu';
 import type { MenuEntry } from './useContextMenu';
 import { usePeopleMenu } from './usePeopleMenu';
 import { useRelationMenus } from './useRelationMenus';
@@ -135,5 +140,54 @@ export function useIssueFieldMenus() {
 
   const fields = (key: string) => detailsMenu(key, menus);
 
-  return { ...menus, fieldEntries, fields, move: moveIssue };
+  /**
+   * A selection's field menus (several issues): the same pickers, read from
+   * the first issue (its project's choices) or from all of them where each
+   * has its own (status, labels, fix versions), and a pick changes every
+   * one as one undo step (`issue.*Many`).
+   */
+  const many = {
+    status: (keys: readonly string[]) => statusMenuMany(keys),
+    assignee: (keys: readonly string[]) =>
+      peopleMenu({
+        label: `Assign ${plural(keys.length, 'issue')} to`,
+        nobody: 'Unassigned',
+        pick: (person) =>
+          void changeMany('issue.assignMany', {
+            keys: [...keys],
+            accountId: person?.id ?? null,
+            ...(person
+              ? { person: { name: person.name, avatarUrl: person.avatarUrl } }
+              : {}),
+          }),
+      }),
+    priority: (keys: readonly string[]) =>
+      priorityMenu(keys[0], setFieldOfAll(keys), plural(keys.length, 'issue')),
+    epic: (keys: readonly string[]) =>
+      epicMenu(keys[0], setFieldOfAll(keys), plural(keys.length, 'issue')),
+    sprint: (keys: readonly string[]) =>
+      sprintMenu(keys[0], setFieldOfAll(keys), plural(keys.length, 'issue')),
+    fixVersions: (keys: readonly string[]) => fixVersionsMenuMany(keys),
+    labels: (keys: readonly string[]) => labelsMenuMany(keys),
+  };
+
+  /** A selection menu's field submenus, as one issue's are. */
+  const fieldEntriesMany = (keys: readonly string[]): MenuEntry[] => [
+    sub('Status', 'status-change', () => many.status(keys)),
+    sub('Priority', 'sliders', () => many.priority(keys)),
+    sub('Assignee', 'person', () => many.assignee(keys)),
+    sub('Epic', 'branch', () => many.epic(keys)),
+    sub('Sprint', 'clock', () => many.sprint(keys)),
+    sub('Fix versions', 'release', () => many.fixVersions(keys)),
+    sub('Labels', 'list', () => many.labels(keys), undefined, LABELS_FIELD),
+  ];
+
+  return {
+    ...menus,
+    many,
+    fieldEntries,
+    fieldEntriesMany,
+    fields,
+    move: moveIssue,
+  };
 }

@@ -21,7 +21,7 @@ import {
   type IssueWriteContext,
 } from './context';
 
-const FIELD_NAMES: Record<EditableField, string> = {
+export const FIELD_NAMES: Record<EditableField, string> = {
   summary: 'title',
   description: 'description',
   labels: 'labels',

@@ -1,11 +1,14 @@
 import { createElement } from 'react';
+import { batchMoveChoices, type BatchMoveChoice } from '../../../shared/batch';
 import type { IssueStatus } from '../../../shared/data/models';
 import { movesUnknown, statusGroups } from '../../../shared/field-choices';
+import { plural } from '../../../shared/format';
 import { statusKind } from '../../../shared/workflow';
 import { readIssueFields } from '../../data/useIssueDetails';
 import { StatusIcon } from '../../primitives';
 import { runCommand } from '../useCommands';
 import type { MenuEntry } from '../useContextMenu';
+import { changeMany } from './batch';
 import { note, nothing, type FieldMenu } from './fieldMenu';
 
 /**
@@ -72,5 +75,71 @@ export async function statusMenu(
           ? undefined
           : async () => (await statusMenu(key, only))?.entries ?? null,
     },
+  };
+}
+
+/**
+ * A status several issues can move to, as a menu row: how many of them can,
+ * when not all; the pick moves every one that can (`issue.moveMany`).
+ */
+export function moveManyRow(
+  keys: readonly string[],
+  to: BatchMoveChoice,
+): MenuEntry {
+  return {
+    label: to.name,
+    lead: createElement(StatusIcon, { kind: statusKind(to) }),
+    meta: to.count < keys.length ? `${to.count} of ${keys.length}` : undefined,
+    run: () =>
+      void changeMany('issue.moveMany', {
+        keys: [...keys],
+        to: { id: to.id, name: to.name },
+      }),
+  };
+}
+
+/**
+ * Where a selection can move: each status any of them can reach by its own
+ * workflow (`batchMoveChoices`), grouped as one issue's are, with how many
+ * can when not all; a pick moves every one that can (`issue.moveMany`).
+ */
+export async function statusMenuMany(
+  keys: readonly string[],
+): Promise<FieldMenu | null> {
+  const read = await Promise.all(
+    keys.map(async (key) => {
+      const [details, choices] = await Promise.all([
+        readIssueFields(key),
+        runCommand('issues.transitions', { key }),
+      ]);
+      if (!details || !choices) return [];
+      const moves = choices.state === 'ready' ? choices.moves : choices.state;
+      return [{ key, status: details.issue.status, moves }];
+    }),
+  );
+  const candidates = read.flat();
+  if (candidates.length === 0) return null;
+  const choices = batchMoveChoices(candidates);
+  const unknown = candidates.find(
+    (one): one is typeof one & { moves: 'waiting' | 'offline' | 'failed' } =>
+      typeof one.moves === 'string',
+  );
+  const row = (to: BatchMoveChoice) => moveManyRow(keys, to);
+  return {
+    entries: [
+      ...statusGroups(choices).flatMap((group) => [
+        { header: group.title },
+        ...group.moves.map((to) =>
+          row(choices.find((one) => one.id === to.id) ?? { ...to, count: 0 }),
+        ),
+      ]),
+      ...(unknown
+        ? [
+            ...(choices.length > 0 ? [{ separator: true } as const] : []),
+            note(`${unknown.key}: ${movesUnknown(unknown.moves)}`),
+          ]
+        : []),
+    ],
+    options: { label: `Move ${plural(keys.length, 'issue')} to` },
   };
 }

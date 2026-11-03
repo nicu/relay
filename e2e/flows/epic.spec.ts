@@ -92,6 +92,50 @@ test('move a card with the keyboard, and undo', async ({ page }) => {
   await expect(waiting(page)).toHaveCount(0);
 });
 
+test('drag a selection of cards to another column, and undo all at once', async ({
+  page,
+}) => {
+  await ready(page);
+  await openEpic(page, 'NW-100');
+  await page.getByTestId('view-mode-switch-board').click();
+
+  const todo = boardColumn(page, 'To Do');
+  const doing = boardColumn(page, 'In Progress');
+  const cards = todo.getByTestId('issue-card');
+  await expect(cards).toHaveCount(2);
+  const keys = await cards.evaluateAll((all) =>
+    all.map((card) => card.getAttribute('data-issue-key') ?? ''),
+  );
+  const before = await doing.getByTestId('issue-card').count();
+
+  // ⌘-click (Ctrl on Windows and Linux) adds a card to the selection; a
+  // drag from inside it takes both.
+  await issueCard(page, keys[0]).click();
+  await issueCard(page, keys[1]).click({ modifiers: ['ControlOrMeta'] });
+  // HTML5 drag events, as a mouse drag sends them.
+  const data = await page.evaluateHandle(() => new DataTransfer());
+  await issueCard(page, keys[0]).dispatchEvent('dragstart', {
+    dataTransfer: data,
+  });
+  await doing.dispatchEvent('dragover', { dataTransfer: data });
+  await doing.dispatchEvent('drop', { dataTransfer: data });
+  await issueCard(page, keys[0]).dispatchEvent('dragend', {
+    dataTransfer: data,
+  });
+
+  await expect(toast(page)).toHaveText('Moved 2 issues to In Progress');
+  await expect(todo.getByTestId('issue-card')).toHaveCount(0);
+  for (const key of keys)
+    await expect(doing.locator(issueCard(page, key))).toHaveCount(1);
+  await expect(waiting(page)).toHaveText('2');
+
+  // One undo step puts both back.
+  await undo(page, 'Move 2 issues to In Progress');
+  await expect(todo.getByTestId('issue-card')).toHaveCount(2);
+  await expect(doing.getByTestId('issue-card')).toHaveCount(before);
+  await expect(waiting(page)).toHaveCount(0);
+});
+
 test('a moved card is moved in the list too', async ({ page }) => {
   await ready(page);
   await openEpic(page, 'NW-100');

@@ -13,6 +13,7 @@ import {
   appliesToSelection,
   isCompletingOperator,
   recipeIssueKey,
+  selectionCalls,
   selectionIssueKeys,
   selectionRowLabel,
   undoRowLabels,
@@ -111,10 +112,7 @@ function catalogRows({
         global: false,
         action:
           palette.appliesTo === 'issue'
-            ? {
-                kind: 'run',
-                calls: issueKeys.map((key) => ({ id, params: { key } })),
-              }
+            ? { kind: 'run', calls: selectionCalls(id, palette, selection) }
             : run(id),
       });
       continue;

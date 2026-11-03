@@ -228,18 +228,22 @@ export function issueMenu(
 /**
  * The menu of several selected issues (a right-click inside a selection):
  * what applies to all of them at once, each entry saying how many it acts
- * on. A draft's Publish and Discard act on the drafts among them; the
- * browser and links on those Jira has.
+ * on. Its fields first, as in one issue's menu (`fields`: the selection's
+ * Status, Assignee, ..., each changing every one). A draft's Publish and
+ * Discard act on the drafts among them; the browser and links on those
+ * Jira has.
  */
 export function issuesMenu(
   keys: readonly string[],
   hrefOf: (key: string) => string,
   acceleratorFor: (id: CommandId) => string | undefined,
+  fields: MenuEntry[] = [],
 ): MenuEntry[] {
   const all = [...new Set(keys)];
   const drafts = all.filter(isDraftIssueKey);
   const inJira = all.filter((key) => !isLocalIssueKey(key));
   const sections: MenuEntry[][] = [
+    fields,
     drafts.length > 0
       ? [
           {

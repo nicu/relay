@@ -22,6 +22,12 @@ const FIELD_KEYS: readonly CommandId[] = [
   'issue.addBlocker',
   'issue.addRelationToRow',
 ];
+/** Those that change a field: on a row in a selection, all of it. */
+const SELECTION_FIELD_KEYS: readonly CommandId[] = [
+  'issue.changeStatus',
+  'issue.changeAssignee',
+  'issue.changePriority',
+];
 type FieldKey =
   | 'issue.changeStatus'
   | 'issue.changeAssignee'
@@ -53,7 +59,7 @@ export function useIssueListKeys({
   const { platform, keymap, acceleratorFor } = usePlatform();
   const linkFor = useIssueLinks();
   const entriesFor = useIssueEntries();
-  const { fieldEntries } = useIssueFieldMenus();
+  const { fieldEntries, fieldEntriesMany } = useIssueFieldMenus();
   const openMenu = useContextMenu();
   const { hint, hints } = useListHints();
 
@@ -64,6 +70,10 @@ export function useIssueListKeys({
     onSelectionChange(next);
   };
   useCommandHandler('list.toggleSelect', () => open && toggle(open), !!open);
+
+  /** A row inside a selection of several: its keys and menu are the selection's. */
+  const inSelection = (key: string | undefined) =>
+    !!key && selection.size > 1 && selection.has(key);
 
   /** The selection, else the row under the cursor. */
   const targets = (focused: string | undefined) =>
@@ -87,7 +97,14 @@ export function useIssueListKeys({
     } else if (id === 'issue.peek') {
       if (focused) peek(focused);
     } else if (field) {
-      if (focused) void runCommand(id as FieldKey, { key: focused });
+      // On a row inside a selection of several, the selection's menu.
+      const all = SELECTION_FIELD_KEYS.includes(id) && inSelection(focused);
+      if (focused) {
+        void runCommand(
+          id as FieldKey,
+          all ? { key: focused, keys: [...selection] } : { key: focused },
+        );
+      }
     } else if (id === 'issue.openInBrowser') {
       openIssues(keys, 'browser');
     } else if (id === 'issue.copyKey') {
@@ -108,12 +125,13 @@ export function useIssueListKeys({
     at: { x: number; y: number } | undefined,
     extra: MenuEntry[] = [],
   ) =>
-    selection.size > 1 && selection.has(key)
+    inSelection(key)
       ? void openMenu(
           issuesMenu(
             [...selection],
             (one) => linkFor(one).href,
             acceleratorFor,
+            fieldEntriesMany([...selection]),
           ),
           at,
         )

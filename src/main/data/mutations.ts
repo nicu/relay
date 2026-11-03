@@ -13,7 +13,7 @@ import {
 import type { Topic } from '../../shared/data/topics';
 import { emptyState, type InboxRepository, type ItemState } from '../db/inbox';
 import type { BuiltInbox } from './inbox';
-import type { Revert, UndoPlan } from './undo';
+import { combinePlans, type Revert, type UndoPlan } from './undo';
 
 export interface MutationImpl<P> {
   run(params: P): void;
@@ -227,11 +227,35 @@ export interface WriteAlso {
   topics: Topic[];
 }
 
-export type Write = <M extends MutationName>(
+type WriteOne = <M extends MutationName>(
   mutation: M,
   params: MutationParams<M>,
   options: { record: boolean; also?: WriteAlso },
 ) => void;
+
+/** A write, and `all` for several as one (`WriteAll`). */
+export type Write = WriteOne & { all: WriteAll };
+
+/** One write by name, of several made together. */
+export type WriteCall = {
+  [M in MutationName]: { mutation: M; params: MutationParams<M> };
+}[MutationName];
+
+/** How each of several writes went: made, nothing to change, or why not. */
+export type WriteResult = 'written' | 'unchanged' | { error: string };
+
+/**
+ * Several writes made together (a change to a selection): one the app can't
+ * make says why and the others still go; recorded, those that change
+ * something are one undo step, named by `step` from how many they are.
+ */
+export type WriteAll = (
+  calls: readonly WriteCall[],
+  options: {
+    record: boolean;
+    step: (count: number) => Pick<UndoPlan, 'label' | 'done'>;
+  },
+) => WriteResult[];
 
 /** The plan with `also` done in its step and put back by its undo. */
 const withAlso = (plan: UndoPlan, also: WriteAlso): UndoPlan => ({
@@ -254,7 +278,7 @@ export function createWrite(
   recordUndo: RecordUndo,
   changed: (topics: Topic[]) => void,
 ): Write {
-  return (mutation, params, { record, also }) => {
+  const write: WriteOne = (mutation, params, { record, also }) => {
     const touched = [
       ...mutationTopics(mutation, params),
       ...(also?.topics ?? []),
@@ -271,7 +295,44 @@ export function createWrite(
     if (also && !recorded) also.apply();
     changed(touched);
   };
+
+  const all: WriteAll = (calls, { record, step }) => {
+    const plans: UndoPlan[] = [];
+    const touched: Topic[] = [];
+    const planned: number[] = [];
+    const results = calls.map(({ mutation, params }, index): WriteResult => {
+      const impl = mutations[mutation] as MutationImpl<typeof params>;
+      try {
+        if (record && impl.undoable) {
+          const plan = impl.undoable(params);
+          if (!plan) return 'unchanged';
+          plans.push(plan);
+          planned.push(index);
+        } else impl.run(params);
+      } catch (error) {
+        return { error: errorText(error) };
+      }
+      touched.push(...mutationTopics(mutation, params));
+      return 'written';
+    });
+    if (plans.length > 0) {
+      try {
+        recordUndo(combinePlans(plans, step(plans.length)), touched);
+      } catch (error) {
+        // One transaction: none of the step was made.
+        for (const index of planned)
+          results[index] = { error: errorText(error) };
+      }
+    }
+    if (touched.length > 0) changed(touched);
+    return results;
+  };
+
+  return Object.assign(write, { all });
 }
+
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
 
 export function runMutation<M extends MutationName>(
   mutations: Mutations,

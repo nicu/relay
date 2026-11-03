@@ -41,6 +41,14 @@ export type { WorklogAddPayload } from './ops/worklogs';
 /** How long publishing waits for Jira to create the issue before it says it's on its way. */
 const PUBLISH_WAIT = 60_000;
 
+/** How long a change to several issues waits for Jira's answers before it says they're on their way. */
+const PUSH_WAIT = 20_000;
+
+/** What a change came to in Jira (`Outbox.whenPushed`). */
+export type PushOutcome =
+  | { key: string; state: 'done' | 'queued' }
+  | { key: string; state: 'failed'; error: string };
+
 export class Outbox {
   private readonly now: () => number;
   private readonly kinds: OpTable;
@@ -53,6 +61,8 @@ export class Outbox {
   private readonly created = new Map<string, string>();
   /** Waiting publishes, told of every push, failure and rename. */
   private readonly watchers = new Set<() => void>();
+  /** Moves Jira refused (and undone) that someone waits on: Jira's reason, by op id. */
+  private readonly refusedMoves = new Map<number, string>();
 
   constructor(private readonly deps: OutboxDeps) {
     this.now = deps.now ?? Date.now;
@@ -76,7 +86,16 @@ export class Outbox {
       kick,
     });
     this.worker = new OutboxWorker(
-      { ...deps, changed },
+      {
+        ...deps,
+        changed,
+        // Undone at once, so its op is gone: a waiting batch hears why.
+        moveRefused: (op, message, reason) => {
+          if (this.refusedMoves.has(op.id))
+            this.refusedMoves.set(op.id, message);
+          deps.moveRefused?.(op, message, reason);
+        },
+      },
       {
         kinds: this.kinds,
         now: this.now,
@@ -421,6 +440,72 @@ export class Outbox {
       this.watchers.add(check);
       check();
     });
+  }
+
+  /**
+   * What changes just queued came to (the newest op of that kind under the
+   * issue, and that `target` when given): `done` once Jira has it, `failed` with Jira's reason when it
+   * refused it, `queued` when it can't be pushed now (offline, signed out,
+   * Jira not answering) or Jira takes longer than `wait`. Nothing waiting
+   * for it: done already.
+   */
+  whenPushed(
+    changes: readonly { key: string; kind: OutboxKind; target?: string }[],
+    wait = PUSH_WAIT,
+  ): Promise<PushOutcome[]> {
+    return Promise.all(
+      changes.map(({ key, kind, target }) => {
+        const id = this.deps.outbox
+          .byIssues([key])
+          .filter(
+            (op) =>
+              op.kind === kind &&
+              (target === undefined || op.target === target),
+          )
+          .at(-1)?.id;
+        if (id === undefined) {
+          return Promise.resolve<PushOutcome>({ key, state: 'done' });
+        }
+        // A draft's change waits for Publish.
+        if (isDraftIssueKey(key)) {
+          return Promise.resolve<PushOutcome>({ key, state: 'queued' });
+        }
+        this.refusedMoves.set(id, '');
+        return new Promise<PushOutcome>((resolve) => {
+          const done = (outcome: PushOutcome) => {
+            clearTimeout(timer);
+            this.watchers.delete(check);
+            this.refusedMoves.delete(id);
+            resolve(outcome);
+          };
+          const check = () => {
+            const op = this.deps.outbox.get(id);
+            if (!op) {
+              const refused = this.refusedMoves.get(id);
+              return done(
+                refused
+                  ? { key, state: 'failed', error: refused }
+                  : { key, state: 'done' },
+              );
+            }
+            if (op.state === 'failed' || op.state === 'conflict') {
+              return done({
+                key,
+                state: 'failed',
+                error: op.error ?? 'Jira refused it.',
+              });
+            }
+            if (op.state === 'pushing') return;
+            if (op.error !== null || !this.canPush()) {
+              done({ key, state: 'queued' });
+            }
+          };
+          const timer = setTimeout(() => done({ key, state: 'queued' }), wait);
+          this.watchers.add(check);
+          check();
+        });
+      }),
+    );
   }
 
   /** Whether the worker can reach Jira now. */

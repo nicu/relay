@@ -19,23 +19,38 @@ export function useIssueWriteCommands() {
   const show = (menu: FieldMenu | null) =>
     menu && void openMenu(menu.entries, menuOrigin(), menu.options);
 
-  useCommandHandler('issue.changeStatus', ({ key }) => {
-    void menus.status(key).then(show);
+  // With several (`keys`: a selection's ⌘K row or key), the selection's
+  // menu, which changes all of them.
+  const several = (keys: readonly string[] | undefined) =>
+    keys && keys.length > 1 ? keys : null;
+
+  useCommandHandler('issue.changeStatus', ({ key, keys }) => {
+    const all = several(keys);
+    void (all ? menus.many.status(all) : menus.status(key)).then(show);
   });
-  useCommandHandler('issue.changePriority', ({ key }) => {
-    void menus.priority(key).then(show);
+  useCommandHandler('issue.changePriority', ({ key, keys }) => {
+    const all = several(keys);
+    void (all ? menus.many.priority(all) : menus.priority(key)).then(show);
   });
-  useCommandHandler('issue.changeEpic', ({ key }) => {
-    void menus.epic(key).then(show);
+  useCommandHandler('issue.changeEpic', ({ key, keys }) => {
+    const all = several(keys);
+    void (all ? menus.many.epic(all) : menus.epic(key)).then(show);
   });
-  useCommandHandler('issue.changeSprint', ({ key }) => {
-    void menus.sprint(key).then(show);
+  useCommandHandler('issue.changeSprint', ({ key, keys }) => {
+    const all = several(keys);
+    void (all ? menus.many.sprint(all) : menus.sprint(key)).then(show);
   });
-  useCommandHandler('issue.changeFixVersions', ({ key }) => {
-    void menus.fixVersions(key).then(show);
+  useCommandHandler('issue.changeFixVersions', ({ key, keys }) => {
+    const all = several(keys);
+    void (all ? menus.many.fixVersions(all) : menus.fixVersions(key)).then(
+      show,
+    );
   });
-  useCommandHandler('issue.changeAssignee', ({ key }) => {
-    void menus.people(key, 'assignee').then(show);
+  useCommandHandler('issue.changeAssignee', ({ key, keys }) => {
+    const all = several(keys);
+    void (all ? menus.many.assignee(all) : menus.people(key, 'assignee')).then(
+      show,
+    );
   });
   useCommandHandler('issue.changeReporter', ({ key }) => {
     void menus.people(key, 'reporter').then(show);
@@ -43,8 +58,9 @@ export function useIssueWriteCommands() {
   useCommandHandler('issue.changePoints', ({ key }) => {
     void menus.points(key).then(show);
   });
-  useCommandHandler('issue.changeLabels', ({ key }) => {
-    void menus.labels(key).then(show);
+  useCommandHandler('issue.changeLabels', ({ key, keys }) => {
+    const all = several(keys);
+    void (all ? menus.many.labels(all) : menus.labels(key)).then(show);
   });
   useCommandHandler('issue.changeDueDate', ({ key }) => {
     void menus.date(key, 'duedate').then(show);

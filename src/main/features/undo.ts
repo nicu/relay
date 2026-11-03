@@ -68,14 +68,22 @@ export function registerUndo(
   };
 
   let toastId = 0;
-  const toast = (message: string, action?: Toast['action']) => {
+  const toast = (message: string, action?: Toast['action'], sticky?: true) => {
     const id = ++toastId;
-    stores.set('app.toast', { id, message, action });
+    stores.set('app.toast', {
+      id,
+      message,
+      action,
+      ...(sticky ? { sticky } : {}),
+    });
+    if (sticky) return;
     setTimeout(() => {
       if (stores.get('app.toast')?.id === id) stores.set('app.toast', null);
     }, TOAST_MS);
   };
-  commands.handle('app.toast', ({ message, action }) => toast(message, action));
+  commands.handle('app.toast', ({ message, action, sticky }) =>
+    toast(message, action, sticky ? true : undefined),
+  );
   commands.handle('app.dismissToast', () => stores.set('app.toast', null));
   const undoAction: Toast['action'] = { label: 'Undo', command: 'app.undo' };
   const redoAction: Toast['action'] = { label: 'Redo', command: 'app.redo' };

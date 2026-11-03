@@ -44,7 +44,8 @@ interface IssueBoardContainerProps {
  * Issues as a board: one virtual column per group, sharing one selection.
  * ← → move between columns, landing on the card at the same height. With
  * status `columns`, a card dragged to another column, or moved with ⇧← ⇧→,
- * changes status (`useBoardMoves`).
+ * changes status (`useBoardMoves`); dragged from inside a selection, the
+ * selection moves with it.
  */
 export function IssueBoardContainer({
   groups,
@@ -56,10 +57,13 @@ export function IssueBoardContainer({
   columns,
 }: IssueBoardContainerProps) {
   const { platform, keymap } = usePlatform();
-  const moves = useBoardMoves(columns);
+  const moves = useBoardMoves(columns, selection);
   useCommandHandler(
     'issue.moveToColumn',
-    ({ key, column, at }) => void moves.moveTo(key, column, at),
+    ({ key, keys, column, at }) =>
+      void (keys && keys.length > 1
+        ? moves.moveManyTo(keys, column, at)
+        : moves.moveTo(key, column, at)),
     moves.enabled,
   );
   useCommandHandler(

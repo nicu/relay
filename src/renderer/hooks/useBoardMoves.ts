@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
+import { planColumnMoveMany } from '../../shared/batch';
+import { plural } from '../../shared/format';
 import {
   columnHolding,
   planColumnMove,
@@ -7,6 +9,8 @@ import {
 } from '../../shared/workflow';
 import { readIssueFields } from '../data/useIssueDetails';
 import type { SideRowDrag } from '../primitives';
+import { changeMany } from './fieldMenus/batch';
+import { moveManyRow } from './fieldMenus/statusMenu';
 import { menuOrigin } from './menuHost';
 import { runCommand } from './useCommands';
 import { useContextMenu } from './useContextMenu';
@@ -27,14 +31,19 @@ const STATUS_GROUP = 'status:';
  * that column Jira's workflow leads to, a menu of them when several do, a
  * toast saying why when none does or the moves aren't known. While a card
  * is dragged, once its moves are known, the columns it can't go to are
- * dimmed and refuse it (`dropOff`).
+ * dimmed and refuse it (`dropOff`). A card dragged from inside a selection
+ * of several takes the whole selection with it (`moveManyTo`).
  */
-export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
+export function useBoardMoves(
+  columns: readonly IssueColumn[] | undefined,
+  selection: ReadonlySet<string> = new Set(),
+) {
   const { status: statusMenu, move } = useIssueFieldMenus();
   const openMenu = useContextMenu();
   const ordered = useMemo(() => columns && workflowColumns(columns), [columns]);
-  // The card being dragged and the column it left; the column it's over.
-  const dragging = useRef<{ key: string; from: string } | null>(null);
+  // The cards being dragged (one, or the selection it's in) and the column
+  // it left; the column it's over.
+  const dragging = useRef<{ keys: string[]; from: string } | null>(null);
   const [over, setOver] = useState<string | null>(null);
   // While a card is dragged: the columns Jira's workflow can move it to
   // (its own too), once its moves are known; null while they aren't, when
@@ -99,6 +108,56 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
     }
   };
 
+  /**
+   * Moves several cards into the column of group `group`: each to a status
+   * of it its workflow leads to (`planColumnMoveMany`), those in it already
+   * staying; a menu opens `at` when the column has several such statuses.
+   */
+  const moveManyTo = async (
+    keys: readonly string[],
+    group: string,
+    at?: { x: number; y: number },
+  ) => {
+    const target = ordered?.find(
+      (column) => STATUS_GROUP + column.id === group,
+    );
+    if (!ordered || !target) return;
+    const read = await Promise.all(
+      keys.map(async (key) => {
+        const [details, choices] = await Promise.all([
+          readIssueFields(key),
+          runCommand('issues.transitions', { key }),
+        ]);
+        if (!details || !choices) return [];
+        const moves = choices.state === 'ready' ? choices.moves : choices.state;
+        return [{ key, status: details.issue.status, moves }];
+      }),
+    );
+    const { moving, choices } = planColumnMoveMany(
+      read.flat(),
+      target,
+      ordered,
+    );
+    if (moving.length === 0) return;
+    const [only] = choices;
+    if (!only) {
+      toast(
+        `${plural(moving.length, 'issue')} can’t move to ${target.title}: Jira’s workflows have no way there`,
+      );
+    } else if (choices.length === 1) {
+      void changeMany('issue.moveMany', {
+        keys: moving,
+        to: { id: only.id, name: only.name },
+      });
+    } else {
+      void openMenu(
+        choices.map((to) => moveManyRow(moving, to)),
+        at ?? menuOrigin(),
+        { label: `Move ${plural(moving.length, 'issue')} to ${target.title}` },
+      );
+    }
+  };
+
   /** Moves `key` a column on (1) or back (-1), from the one it's in. */
   const moveBy = async (key: string, step: 1 | -1) => {
     if (!ordered) return;
@@ -112,18 +171,36 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
   const isColumn = (group: string) =>
     !!ordered?.some((column) => STATUS_GROUP + column.id === group);
 
+  /**
+   * The columns any of `keys` can move to (their own too); null while one's
+   * moves aren't known, so every column takes them.
+   */
+  const reachableFromAll = async (keys: readonly string[], from: string) => {
+    const each = await Promise.all(keys.map((key) => reachableFrom(key, from)));
+    if (each.some((columns) => !columns)) return null;
+    return new Set(each.flatMap((columns) => [...(columns ?? [])]));
+  };
+
   /** A card's drag handlers, in group `group`; none off a status board. */
   const cardDrag = (key: string, group: string): SideRowDrag | undefined =>
     ordered && {
       draggable: true,
       onDragStart: (event) => {
-        dragging.current = { key, from: group };
+        // From inside a selection of several, the selection goes with it.
+        const keys =
+          selection.size > 1 && selection.has(key) ? [...selection] : [key];
+        const drag = { keys, from: group };
+        dragging.current = drag;
         event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData(DRAG_TYPE, key);
+        event.dataTransfer.setData(DRAG_TYPE, keys.join(' '));
         setReachable(null);
-        void reachableFrom(key, group).then((columns) => {
+        void (
+          keys.length > 1
+            ? reachableFromAll(keys, group)
+            : reachableFrom(key, group)
+        ).then((columns) => {
           // Still this drag.
-          if (dragging.current?.key === key) setReachable(columns);
+          if (dragging.current === drag) setReachable(columns);
         });
       },
       onDragEnd: () => {
@@ -136,9 +213,11 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
   /** A column's drop handlers: a status column other than the card's own. */
   const columnDrop = (group: string): SideRowDrag | undefined => {
     if (!isColumn(group)) return undefined;
+    // Several may come from different columns: any column takes them.
     const takes = (types: readonly string[]) =>
       types.includes(DRAG_TYPE) &&
-      dragging.current?.from !== group &&
+      ((dragging.current?.keys.length ?? 0) > 1 ||
+        dragging.current?.from !== group) &&
       (!reachable || reachable.has(group));
     return {
       onDragOver: (event) => {
@@ -157,11 +236,19 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
         dragging.current = null;
         setOver(null);
         setReachable(null);
-        if (dragged && dragged.from !== group)
+        const at = { x: event.clientX, y: event.clientY };
+        if (dragged && dragged.keys.length > 1)
           void runCommand('issue.moveToColumn', {
-            key: dragged.key,
+            key: dragged.keys[0],
+            keys: dragged.keys,
             column: group,
-            at: { x: event.clientX, y: event.clientY },
+            at,
+          });
+        else if (dragged && dragged.from !== group)
+          void runCommand('issue.moveToColumn', {
+            key: dragged.keys[0],
+            column: group,
+            at,
           });
       },
     };
@@ -171,6 +258,7 @@ export function useBoardMoves(columns: readonly IssueColumn[] | undefined) {
     /** Whether the board's columns are statuses, so cards move. */
     enabled: !!ordered,
     moveTo,
+    moveManyTo,
     moveBy,
     cardDrag,
     columnDrop,

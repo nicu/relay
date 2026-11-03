@@ -154,6 +154,25 @@ export function selectionIssueKeys(id: CommandId, selection: PaletteSelection) {
     .slice(0, MAX_RUN);
 }
 
+/**
+ * The calls a selection's `issue` command makes: one per issue, or with
+ * several selected one for all of them (`many`: the selection's field menu).
+ */
+export function selectionCalls<K extends CommandId>(
+  id: K,
+  palette: PaletteSpec<K>,
+  selection: PaletteSelection,
+): PaletteCall[] {
+  const all = selection.issueKeys;
+  if (palette.many && all.length > 1) {
+    return [{ id, params: { key: all[0], keys: all } }];
+  }
+  return selectionIssueKeys(id, selection).map((key) => ({
+    id,
+    params: { key },
+  }));
+}
+
 /** A selection command's row: `{key}` names one issue, several take the title. */
 export function selectionRowLabel(
   label: string,

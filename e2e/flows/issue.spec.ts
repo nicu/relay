@@ -69,6 +69,43 @@ test('the sidebar names the project, offline too', async ({ page }) => {
   ).toContainText('Northwind');
 });
 
+test('an issue with no epic takes one from its fields menu', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await issueRow(page, 'NW-220').click();
+  await expect(page.getByTestId('issue-epic')).toHaveCount(0);
+  await page.getByTestId('issue-more-fields').click();
+  await page.getByTestId('menu-item-epic').hover();
+  await page
+    .locator('[data-testid="menu-item-issue"][data-issue-key="NW-100"]')
+    .click();
+  await expect(page.getByTestId('issue-epic')).toContainText('Supplier portal');
+});
+
+test('a project’s page lists everything in it, whoever has it', async ({
+  page,
+}) => {
+  await ready(page);
+  await page
+    .locator('[data-testid="sidebar-project"][data-project-key="NW"]')
+    .click();
+  // Mine, others', and its epics, as Jira lists the project.
+  await expect(issueRow(page, 'NW-118')).toBeVisible();
+  await expect(issueRow(page, 'NW-127')).toBeVisible();
+  await expect(issueRow(page, 'NW-100')).toBeVisible();
+
+  // Its assignee filter: Sam's alone.
+  await page
+    .locator('[data-testid="issue-filter-bar-pill"][data-filter-id="assignee"]')
+    .click();
+  await page.getByTestId('menu-item-assignee').hover();
+  await page.getByTestId('menu-item-sam-okafor').click();
+  await expect(issueRow(page, 'NW-127')).toBeVisible();
+  await expect(issueRow(page, 'NW-118')).toHaveCount(0);
+});
+
 test('collapse all and expand all fold every project, after a reload too', async ({
   page,
 }) => {

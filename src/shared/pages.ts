@@ -14,7 +14,7 @@ export const EPIC_PAGE = 'epic:';
 export const epicPage = (key: string) => EPIC_PAGE + key;
 
 /** A project's page (docs/plans/projects.md). */
-const PROJECT_PAGE = 'project:';
+export const PROJECT_PAGE = 'project:';
 
 const keyAfter = (prefix: string, page: string) =>
   page.startsWith(prefix) ? page.slice(prefix.length) : null;
@@ -128,14 +128,11 @@ export const triageEmpty = (followed: readonly string[]) =>
       };
 
 /** A project's page with nothing in it. */
-export const projectEmpty = (followed: boolean) =>
-  followed
-    ? TRIAGE_EMPTY
-    : {
-        title: 'Not followed',
-        detail:
-          'Follow this project (its sidebar row’s menu) to see its issues nobody has.',
-      };
+/** A project's page with nothing in it. */
+export const PROJECT_EMPTY = {
+  title: 'No issues in this project',
+  detail: 'Issues created in it in Jira show up here.',
+};
 
 /**
  * What a side panel's Assistant is about: what the page has selected. An

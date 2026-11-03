@@ -31,6 +31,8 @@ import { SyncEngine, type SyncHost } from '../sync/engine';
 import { relateTopics } from '../sync/relations';
 import { createSiteData, type SiteData } from '../sync/site-data';
 import { registerEpicTopics } from '../sync/topics/epics';
+import { registerProjectTopics } from '../sync/topics/project-lists';
+import { PROJECT_PAGE } from '../../shared/pages';
 import { registerIssueTopics } from '../sync/topics/issue-details';
 import { registerListTopics } from '../sync/topics/lists';
 import { registerSiteTopic } from '../sync/topics/site';
@@ -193,7 +195,22 @@ export function createIssueData({
     toast,
   });
   const { epicTopics, keepEpicLists } = registerEpicTopics(deps);
-  relateTopics(sync, { issues, detailTopics, epicTopics });
+  const { projectTopics, keepProjectLists } = registerProjectTopics(deps);
+  // A project's list is kept while the sidebar lists the project (followed,
+  // or one of My work's issues is in it) or its page is shown; checked when
+  // either changes (both stores are defined by then).
+  stores.subscribe((id) => {
+    if (id !== 'projects.followed' && id !== 'app.page') return;
+    const page = stores.get('app.page') ?? '';
+    keepProjectLists([
+      ...stores.get('projects.followed'),
+      ...issues.list('assigned').map((issue) => issue.projectKey),
+      ...(page.startsWith(PROJECT_PAGE)
+        ? [page.slice(PROJECT_PAGE.length)]
+        : []),
+    ]);
+  });
+  relateTopics(sync, { issues, detailTopics, epicTopics, projectTopics });
 
   const reads = createIssueReads({
     client,

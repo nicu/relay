@@ -371,11 +371,12 @@ export const MUTATION_TOPICS: {
   ],
   issueCommentAdd: ({ key }) => [topics.issue(key)],
   issueCommentEdit: ({ key }) => [topics.issue(key)],
-  issueCreate: ({ key, epicKey }) => [
+  issueCreate: ({ key, epicKey, projectKey }) => [
     topics.issue(key),
     topics.list('assigned'),
     topics.list('drafts'),
     ...(epicKey ? [topics.list(`epic:${epicKey}`)] : []),
+    topics.list(`project:${projectKey}`),
   ],
   issueDraftPublish: ({ keys }) => [
     ...keys.map((key) => topics.issue(key)),

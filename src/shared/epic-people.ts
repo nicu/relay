@@ -1,8 +1,7 @@
 // The people on an epic (its issues' assignees) and the epic page's filter
 // by them. See docs/epic-page.md › People filter.
 
-import type { EpicChild } from './data/queries';
-import type { IssuePerson } from './data/models';
+import type { Issue, IssuePerson } from './data/models';
 
 /** The filter's id for issues nobody is assigned. */
 export const UNASSIGNED = 'none';
@@ -13,15 +12,18 @@ export interface EpicPerson extends IssuePerson {
   count: number;
 }
 
+/** What the people are read from: an epic's issues, a project's. */
+type Owned = Pick<Issue, 'assigneeId' | 'assignee'>;
+
 /** Whose an issue is, as the filter knows it. */
-const ownerOf = (child: EpicChild) => child.assigneeId ?? UNASSIGNED;
+const ownerOf = (child: Owned) => child.assigneeId ?? UNASSIGNED;
 
 /**
  * The epic's people: you first, then the most issues first (then by name),
  * Unassigned last, always (0 when every issue has someone), so the filter
  * can pick it before an issue is.
  */
-export function epicPeople(children: readonly EpicChild[]): EpicPerson[] {
+export function epicPeople(children: readonly Owned[]): EpicPerson[] {
   const people = new Map<string, EpicPerson>();
   for (const child of children) {
     const id = ownerOf(child);

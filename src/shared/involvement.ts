@@ -61,6 +61,14 @@ export const mentionsMeJql = (richFieldIds: readonly string[] = []) =>
     .map((field) => `${field} ~ currentUser()`)
     .join(' OR ')})`;
 
+/**
+ * JQL: everything in one project, every type, as Jira lists it: open, or
+ * changed within the keep window; most recently updated first. Only a key's
+ * own characters reach the query.
+ */
+export const projectIssuesJql = (projectKey: string, keepDays: number) =>
+  `project = "${projectKey.replace(/[^A-Za-z0-9_]/g, '')}" AND ${keptJql(keepDays)} ORDER BY updated DESC`;
+
 /** JQL: My work, most recently updated first. */
 export const myWorkJql = (keepDays: number) =>
   `assignee = currentUser() AND ${keptJql(keepDays)} ORDER BY updated DESC`;

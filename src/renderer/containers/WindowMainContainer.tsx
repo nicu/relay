@@ -1,7 +1,6 @@
-import { useCallback } from 'react';
-import type { Issue } from '../../shared/data/models';
+import { projectList } from '../../shared/data/queries';
 import {
-  projectEmpty,
+  PROJECT_EMPTY,
   triageEmpty,
   untaken,
   type PageView,
@@ -38,12 +37,7 @@ export function WindowMainContainer({
 }) {
   const { id, pageIssue, projectKey } = page;
   const followed = useStore('projects.followed');
-  const projectList = useStore('jira.projectList');
-  // A project's page: Triage's issues of that project.
-  const projectUntaken = useCallback(
-    (issue: Issue) => issue.projectKey === projectKey && untaken(issue),
-    [projectKey],
-  );
+  const projects = useStore('jira.projectList');
 
   if (id === 'needs-me') return <InboxPageContainer />;
   if (id === 'my-work') {
@@ -76,18 +70,17 @@ export function WindowMainContainer({
     );
   }
   if (projectKey) {
+    // Everything in the project, as Jira lists it, whoever has it.
     return (
       <IssuesPageContainer
         key={id}
         viewId={id}
-        title={
-          projectList?.find((p) => p.key === projectKey)?.name ?? projectKey
-        }
-        list="triage"
-        keep={projectUntaken}
+        title={projects?.find((p) => p.key === projectKey)?.name ?? projectKey}
+        list={projectList(projectKey)}
+        withPeople
         storageKey="relay.project"
-        loading="Loading issues to pick up"
-        empty={projectEmpty(followed.includes(projectKey))}
+        loading="Loading the project’s issues"
+        empty={PROJECT_EMPTY}
       />
     );
   }

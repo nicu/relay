@@ -39,6 +39,9 @@ export type {
 /** The list of an epic's issues. */
 export const epicList = (key: string): IssueListView => `epic:${key}`;
 
+/** The list of a project's issues (its page). */
+export const projectList = (key: string): IssueListView => `project:${key}`;
+
 /**
  * What rules look at: the involved set, issues the user was @mentioned on,
  * and Inbox's own issues.

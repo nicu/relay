@@ -100,12 +100,14 @@ export function createKinds(ctx: OpContext): Record<'issue.create', KindImpl> {
     }
     // A draft is listed in Drafts until it's published.
     if (isDraftIssueKey(op.target)) issues.joinList('drafts', op.target);
-    // Where Jira would list it: My work when it's yours, its epic's page.
+    // Where Jira would list it: My work when it's yours, its epic's page,
+    // its project's page.
     if (p.assignee && p.assignee.id === ctx.me()) {
       issues.joinList('assigned', op.target);
       issues.joinList('involved', op.target);
     }
     if (p.epic) issues.joinList(`epic:${p.epic.key}`, op.target);
+    issues.joinList(`project:${p.projectKey}`, op.target);
   };
   // Jira has it: everything under the temporary key moves to Jira's.
   const settleIssue = (op: OutboxOp, created: { id: string; key: string }) => {

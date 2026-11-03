@@ -15,6 +15,7 @@ import type {
 } from '../../shared/data/models';
 import {
   epicList,
+  projectList,
   QUERY_TOPICS,
   type EpicChild,
   type IssueFields,
@@ -285,7 +286,15 @@ export function createQueries(deps: {
   };
   return {
     issueList: (params) => {
-      const list = issues.list(params.view);
+      // A project's issues are anyone's: each carries its assignee's name
+      // and face, for the page's people filter.
+      const me = deps.me();
+      const list = params.view.startsWith(projectList(''))
+        ? issues.listWithRaw(params.view).map(({ issue, raw }) => ({
+            ...issue,
+            assignee: assigneeOf(rawFields(raw).assignee, me),
+          }))
+        : issues.list(params.view);
       // Each one's pull request, for the Has PR filter.
       const developments = deps.issueDetails.developments(
         list.map((issue) => issue.key),

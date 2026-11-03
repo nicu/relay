@@ -116,6 +116,11 @@ export interface Issue extends IssueSummary {
   /** Set for subtasks: the issue they belong to. */
   parent?: IssueRef;
   assigneeId?: string;
+  /**
+   * Who has it, by name and face, where its list reads them (a project's
+   * page, for its people filter; an epic's page reads its own).
+   */
+  assignee?: IssuePerson;
   /** Epoch milliseconds. */
   createdAt: number;
   updatedAt: number;

@@ -6,7 +6,7 @@ import { statusColumns } from '../../shared/workflow';
 import { useWorkedOn } from '../data/useWorkedOn';
 import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { epicGroups } from '../view-models/epicPage';
-import { useEpicPeopleFilter } from './useEpicPeopleFilter';
+import { usePeopleFilter } from './usePeopleFilter';
 import { useIssueDisplay } from './useIssueDisplay';
 import { useIssueFilters } from './useIssueFilters';
 
@@ -40,7 +40,7 @@ export function useEpicIssues({
     () => [...all, { projectKey }],
   );
   const { display, sort, emptyStatuses } = view;
-  const people = useEpicPeopleFilter(issueKey);
+  const people = usePeopleFilter(`epic:${issueKey}`);
   const filters = useIssueFilters(`epic:${issueKey}`);
   const everyone = useMemo(() => epicPeople(all), [all]);
   const workedOn = useWorkedOn();

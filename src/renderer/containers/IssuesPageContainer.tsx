@@ -1,6 +1,8 @@
 import { usePlatform } from '../hooks/usePlatform';
 import { filterIssues } from '../../shared/issue-filters';
 import { useIssueFilters } from '../hooks/useIssueFilters';
+import { usePeopleFilter } from '../hooks/usePeopleFilter';
+import { epicPeople } from '../../shared/epic-people';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { useMemo } from 'react';
 import { COMMANDS } from '../../shared/commands';
@@ -53,6 +55,8 @@ interface IssuesPageContainerProps {
    * issues are in more than one (Triage).
    */
   byProject?: boolean;
+  /** Its issues are anyone's: the filter bar's Assignee, F and ⌥M (a project's page). */
+  withPeople?: boolean;
   /** Where its list / board choice and folded groups are kept. */
   storageKey: string;
   loading: string;
@@ -68,6 +72,7 @@ export function IssuesPageContainer({
   withDrafts = false,
   keep,
   byProject = false,
+  withPeople = false,
   storageKey,
   loading,
   empty,
@@ -173,6 +178,9 @@ export function IssuesPageContainer({
     () => filterIssues(yours, filters.filters, now, workedOn),
     [yours, filters.filters, now, workedOn],
   );
+  // Whose issues show, where they're anyone's (a project's page).
+  const people = usePeopleFilter(viewId, withPeople);
+  const everyone = useMemo(() => epicPeople(yours), [yours]);
   // On the board, every status of your issues' projects (Empty Status
   // Columns, those checked), so a card can be dragged to any of them.
   const { emptyStatuses } = view;
@@ -271,6 +279,16 @@ export function IssuesPageContainer({
       onToggle={filters.toggle}
       onClearField={(field) => filters.set(field, [])}
       onClearAll={filters.clear}
+      people={
+        withPeople
+          ? {
+              people: everyone,
+              chosen: people.chosen,
+              onToggle: people.toggle,
+              onClear: people.clear,
+            }
+          : undefined
+      }
       total={issues.length}
       shown={draftIssues.length + rest.length}
     />

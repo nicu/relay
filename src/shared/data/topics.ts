@@ -40,7 +40,13 @@ export type IssueListView =
    * fetched when the epic's page reads it, kept while the epic is an open
    * or recent tab.
    */
-  | `epic:${string}`;
+  | `epic:${string}`
+  /**
+   * Everything in one project (`project:PAY`), every type, whoever it's
+   * assigned to, open or changed within the keep window: its page. Fetched
+   * when the page reads it; kept while the sidebar lists the project or its page is shown.
+   */
+  | `project:${string}`;
 
 export type Topic =
   | `issue:${string}`

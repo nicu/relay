@@ -17,7 +17,7 @@ import {
   startOfWeek,
   type FeedDayOff,
 } from '../../shared/calendar';
-import { epicList } from '../../shared/data/queries';
+import { epicList, projectList } from '../../shared/data/queries';
 import { topics } from '../../shared/data/topics';
 import type { IssueDevelopment } from '../../shared/data/models';
 import { normalizePreferences } from '../../shared/settings';
@@ -612,6 +612,9 @@ export function seedDemo(
     );
     syncState.markSynced(topics.list(epicList(key)), now);
   }
+  // Northwind's page: everything in it, epics too, whoever has it.
+  issues.replaceList(projectList('NW'), rows);
+  syncState.markSynced(topics.list(projectList('NW')), now);
   const details = createIssueDetailsRepository(db);
   let commentId = 1;
   // Each seeded comment's id by its issue and text: an Inbox event about it

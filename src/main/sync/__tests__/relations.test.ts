@@ -13,6 +13,7 @@ function relatedTo(
   {
     details = [] as Topic[],
     epics = [] as Topic[],
+    projects = [] as Topic[],
     holding = [] as IssueListView[],
   } = {},
 ) {
@@ -23,6 +24,7 @@ function relatedTo(
       issues: { listsHolding: () => holding },
       detailTopics: new Set(details),
       epicTopics: new Set(epics),
+      projectTopics: new Set(projects),
     },
   );
   return new Set(relations.flatMap((related) => related(topic)));
@@ -82,6 +84,21 @@ describe('what refreshes what', () => {
     expect(relatedTo(topics.list('epic:NW-9'), { epics })).not.toContain(
       epicTopic,
     );
+  });
+
+  it('a project’s list and an epic’s refresh each other, and follow the rest', () => {
+    const projectTopic = topics.list('project:NW');
+    const epics = [epicTopic];
+    const projects = [projectTopic];
+    expect(relatedTo(epicTopic, { epics, projects })).toContain(projectTopic);
+    expect(relatedTo(projectTopic, { epics, projects })).toContain(epicTopic);
+    expect(relatedTo(topics.list('assigned'), { projects })).toContain(
+      projectTopic,
+    );
+    expect(
+      relatedTo(issueTopic, { projects, holding: ['project:NW'] }),
+    ).toContain(projectTopic);
+    expect(relatedTo(projectTopic)).toContain(topics.list('assigned'));
   });
 
   it('an epic’s children show in My work and Inbox too', () => {

@@ -1,8 +1,9 @@
-import { epicList } from '../../shared/data/queries';
+import { epicList, projectList } from '../../shared/data/queries';
 import { topics, type Topic } from '../../shared/data/topics';
 import type { IssueRepository } from '../db/issues';
 import type { SyncEngine } from './engine';
 import { EPIC_PREFIX } from './topics/epics';
+import { PROJECT_PREFIX } from './topics/project-lists';
 
 /** The lists and views that show an issue's own fields. */
 export const ISSUE_ROW_TOPICS: Topic[] = [
@@ -28,12 +29,15 @@ export function relateTopics(
     issues,
     detailTopics,
     epicTopics,
+    projectTopics,
   }: {
     issues: Pick<IssueRepository, 'listsHolding'>;
     /** Issues read so far (`issue:KEY`). */
     detailTopics: ReadonlySet<Topic>;
     /** Epics read so far (`list:epic:KEY`). */
     epicTopics: ReadonlySet<Topic>;
+    /** Projects read so far (`list:project:PAY`). */
+    projectTopics: ReadonlySet<Topic>;
   },
 ) {
   const inbox = topics.inbox();
@@ -65,23 +69,30 @@ export function relateTopics(
     topic.startsWith('list:') || topic === inbox ? [...detailTopics] : [],
   );
 
-  // An epic's page sums its issues' rows and development: one of them read
-  // changes the lists holding it, a list sync refreshes rows in bulk.
+  // An epic's and a project's page show their issues' rows (an epic's sums
+  // them and their development): one of them read changes the lists
+  // holding it, another list's sync refreshes rows in bulk.
   sync.relate((topic) => {
     if (topic.startsWith('issue:')) {
-      return issues
-        .listsHolding(topic.slice('issue:'.length), epicList(''))
-        .map((list) => topics.list(list));
+      const key = topic.slice('issue:'.length);
+      return [
+        ...issues.listsHolding(key, epicList('')),
+        ...issues.listsHolding(key, projectList('')),
+      ].map((list) => topics.list(list));
     }
-    return (topic.startsWith('list:') && !topic.startsWith(EPIC_PREFIX)) ||
-      topic === inbox
-      ? [...epicTopics]
+    // An epic's sync refreshes the projects' rows, a project's the epics'.
+    if (topic.startsWith(EPIC_PREFIX)) return [...projectTopics];
+    if (topic.startsWith(PROJECT_PREFIX)) return [...epicTopics];
+    return topic.startsWith('list:') || topic === inbox
+      ? [...epicTopics, ...projectTopics]
       : [];
   });
 
-  // An epic's children's rows show in My work and Inbox too.
+  // An epic's or a project's issues' rows show in My work and Inbox too.
   sync.relate((topic) =>
-    topic.startsWith(EPIC_PREFIX) ? ISSUE_ROW_TOPICS : [],
+    topic.startsWith(EPIC_PREFIX) || topic.startsWith(PROJECT_PREFIX)
+      ? ISSUE_ROW_TOPICS
+      : [],
   );
 
   // The inbox is computed from My work, the weeks' worklogs and the rules.

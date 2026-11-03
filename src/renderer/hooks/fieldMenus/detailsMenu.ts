@@ -16,6 +16,7 @@ import { icon, nothing, sub, type FieldMenu } from './fieldMenu';
 /** The menus a row of Details opens. */
 interface DetailMenus {
   people: (key: string, role: 'reporter') => Promise<FieldMenu | null>;
+  epic: (key: string) => Promise<FieldMenu | null>;
   sprint: (key: string) => Promise<FieldMenu | null>;
   fixVersions: (key: string) => Promise<FieldMenu | null>;
   points: (key: string) => Promise<FieldMenu | null>;
@@ -38,7 +39,8 @@ const value = (label: string, lead: ReactNode, meta: string): MenuEntry => ({
 /**
  * The fields an issue's labels leave out, as its Details lists them, each
  * with its value, each changed in the submenu beside its row (points, labels
- * and dates on a field); the type only shows.
+ * and dates on a field); the type only shows. The epic, while it has none
+ * (its chip shows one it has), where the site offers epics.
  */
 export async function detailsMenu(
   key: string,
@@ -66,6 +68,11 @@ export async function detailsMenu(
         }),
         details.issue.type,
       ),
+      ...(!details.issue.epic &&
+      kind !== 'epic' &&
+      details.epicChoices.length > 0
+        ? [sub('Epic', 'branch', () => menus.epic(key), 'None')]
+        : []),
       ...(details.sprint || details.canSprint
         ? [
             sub(

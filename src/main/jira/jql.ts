@@ -1,6 +1,7 @@
 import { isApiError } from 'jira.js';
 import type { IssueRow } from '../db/issues';
 import type { JiraClient } from './client';
+import { projectIssuesJql } from '../../shared/involvement';
 import { ISSUE_FIELDS, toIssueRow } from './issues';
 
 const PAGE_SIZE = 100;
@@ -89,6 +90,27 @@ export async function fetchEpicChildren(
     client,
     `parent = ${jqlString(key)} ORDER BY created ASC`,
     EPIC_MAX,
+    extraFields,
+  );
+}
+
+/** At most this many issues on a project's page: the newest, and a stop. */
+const PROJECT_MAX = 500;
+
+/**
+ * Everything in one project (its page), whoever it's assigned to, every
+ * type (epics and subtasks too): open, or changed within the keep window.
+ */
+export async function fetchProjectIssues(
+  client: JiraClient,
+  projectKey: string,
+  keepDays: number,
+  extraFields: string[] = [],
+): Promise<IssueRow[]> {
+  return searchJql(
+    client,
+    projectIssuesJql(projectKey, keepDays),
+    PROJECT_MAX,
     extraFields,
   );
 }

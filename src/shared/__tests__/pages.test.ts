@@ -8,7 +8,7 @@ import {
   pageView,
   panelVariant,
   panelWidthKind,
-  projectEmpty,
+  PROJECT_EMPTY,
   projectOfShown,
   triageEmpty,
   TRIAGE_EMPTY,
@@ -121,9 +121,8 @@ describe('empty pages', () => {
     expect(triageEmpty([]).title).toBe('No projects followed');
   });
 
-  it('says a project is not followed', () => {
-    expect(projectEmpty(true)).toBe(TRIAGE_EMPTY);
-    expect(projectEmpty(false).title).toBe('Not followed');
+  it('says a project has nothing in it', () => {
+    expect(PROJECT_EMPTY.title).toBe('No issues in this project');
   });
 });
 

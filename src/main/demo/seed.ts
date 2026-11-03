@@ -410,11 +410,30 @@ function developmentOf(key: string, now: number): IssueDevelopment | null {
 const DAY = 86_400_000;
 const at = (day: string, hours: number) =>
   parseIsoDate(day).getTime() + hours * HOUR * 1000;
-const adf = (text: string) => ({
-  type: 'doc',
-  version: 1,
-  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-});
+const PEOPLE = [ME, PRIYA, TOM, SAM];
+const MENTION = new RegExp(`@(${PEOPLE.map((p) => p.name).join('|')})`, 'g');
+
+/**
+ * Text as Jira's rich text: one paragraph, each "@Name" of the team a
+ * mention node, as Jira stores one, so it's drawn and found as a mention.
+ */
+function adf(text: string) {
+  const content: object[] = [];
+  let from = 0;
+  for (const match of text.matchAll(MENTION)) {
+    if (match.index > from)
+      content.push({ type: 'text', text: text.slice(from, match.index) });
+    const person = PEOPLE.find((p) => p.name === match[1]);
+    content.push({
+      type: 'mention',
+      attrs: { id: person?.id, text: `@${match[1]}` },
+    });
+    from = match.index + match[0].length;
+  }
+  if (from < text.length)
+    content.push({ type: 'text', text: text.slice(from) });
+  return { type: 'doc', version: 1, content: [{ type: 'paragraph', content }] };
+}
 const user = (person: Person) => ({
   accountId: person.id,
   displayName: person.name,
@@ -556,7 +575,13 @@ export function seedDemo(
   settings.set('jira.account', ME);
   settings.set('jira.email', EMAIL);
   settings.set('jira.auth', 'token');
-  settings.set('jira.projects', { keys: ['NW'], readAt: now });
+  // With its name, as a read of Jira's projects keeps it: offline the
+  // sidebar says "Northwind", not "NW".
+  settings.set('jira.projects', {
+    keys: ['NW'],
+    readAt: now,
+    projects: [{ key: 'NW', name: SITE.name }],
+  });
 
   // Issues, My work, each epic's issues, and every issue's details.
   const issues = createIssueRepository(db);
@@ -589,18 +614,24 @@ export function seedDemo(
   }
   const details = createIssueDetailsRepository(db);
   let commentId = 1;
+  // Each seeded comment's id by its issue and text: an Inbox event about it
+  // takes the same id (c:<comment id>), as Jira's do, so its entry draws the
+  // stored comment, mentions and all.
+  const commentIds = new Map<string, string>();
   details.replaceMany(
     raws.map((raw) => {
       const issue = ISSUES.find((i) => i.key === raw.key);
       const comments = (issue?.comments ?? [])
-        .map(([person, daysAgo, text]) =>
-          toCommentRow(raw.key, {
-            id: `demo-comment-${commentId++}`,
+        .map(([person, daysAgo, text]) => {
+          const id = `demo-comment-${commentId++}`;
+          commentIds.set(`${raw.key}\n${text}`, id);
+          return toCommentRow(raw.key, {
+            id,
             author: user(person),
             body: adf(text),
             created: new Date(now - daysAgo * DAY - 3 * 3_600_000),
-          }),
-        )
+          });
+        })
         .filter((row) => row !== null);
       return detailsFromIssue(raw.key, raw, comments, []);
     }),
@@ -679,6 +710,12 @@ export function seedDemo(
   // The user's own Jira activity on the unlogged days: what drafts weigh.
   const own: StoredEvent[] = [];
   let eventId = 1;
+  /** A comment or mention event's id when it is about a seeded comment. */
+  const commentEventId = (rest: Partial<StoredEvent>) => {
+    if (rest.type !== 'comment' && rest.type !== 'mention') return undefined;
+    const id = commentIds.get(`${rest.issueKey}\n${rest.body}`);
+    return id ? `c:${id}` : undefined;
+  };
   const event = (
     list: StoredEvent[],
     when: number,
@@ -686,7 +723,7 @@ export function seedDemo(
     rest: Partial<StoredEvent> & Pick<StoredEvent, 'issueKey' | 'type'>,
   ) =>
     list.push({
-      id: `demo-event-${eventId++}`,
+      id: commentEventId(rest) ?? `demo-event-${eventId++}`,
       actor,
       at: when,
       self: actor.id === ME.id,

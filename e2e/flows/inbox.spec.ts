@@ -25,10 +25,13 @@ test('opening an item shows it and reads it', async ({ page }) => {
   await expect(page.getByTestId('issue-reason-rule-text')).toHaveText(
     'Here because: Mentioned you',
   );
-  // Why it's here is what the panel opens on.
-  await expect(page.getByTestId('activity-entry').first()).toContainText(
-    'Priya Nair',
-  );
+  // Why it's here is what the panel opens on: the comment that mentions you,
+  // on Comments, the mention drawn as the person.
+  const mention = page
+    .getByTestId('comment')
+    .filter({ hasText: 'can you check the unknown-product copy' });
+  await expect(mention).toContainText('Priya Nair');
+  await expect(mention.getByTestId('prose-mention')).toHaveText('@Alex Morgan');
   await expect(unreadDot(page, 'NW-118')).toHaveCount(0);
   await expect(badge(page)).toHaveText('4');
 });

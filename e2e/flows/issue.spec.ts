@@ -1,6 +1,7 @@
 import { expect, test } from '../app';
 import {
   choose,
+  inboxRow,
   issueAssignee,
   issuePriority,
   issueRow,
@@ -59,6 +60,33 @@ test('a click peeks at an issue, a double click opens its page', async ({
   await expect(page.getByTestId('sidebar-issue')).toContainText('NW-118');
   await expect(issueStatus(page)).toHaveText('In Progress');
   await expect(page.getByTestId('issue-rail')).toBeVisible();
+});
+
+test('the sidebar names the project, offline too', async ({ page }) => {
+  await ready(page);
+  await expect(
+    page.locator('[data-testid="sidebar-project"][data-project-key="NW"]'),
+  ).toContainText('Northwind');
+});
+
+test('a mention in a comment shows as the person, set apart', async ({
+  page,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  const mentioning = page
+    .getByTestId('comment')
+    .filter({ hasText: 'can you check the unknown-product copy' });
+  await expect(mentioning.getByTestId('prose-mention')).toHaveText(
+    '@Alex Morgan',
+  );
+
+  // The Inbox item about it draws the same comment, not a plain copy.
+  await show(page, 'inbox');
+  await inboxRow(page, 'NW-118').click();
+  await expect(
+    page.getByTestId('prose-mention').filter({ hasText: '@Alex Morgan' }),
+  ).toBeVisible();
 });
 
 test('change status through its menu, and undo', async ({ page }) => {

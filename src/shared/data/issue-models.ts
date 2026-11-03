@@ -140,3 +140,18 @@ export interface EpicPage {
   /** The children's fix versions, by name. */
   releases: EpicRelease[];
 }
+
+/**
+ * What a project's issues add up to, for its page's head and panel
+ * (`projectSummary`): the epic page's progress and releases over every
+ * issue in it, its epics and the figures under the bar.
+ */
+export interface ProjectPage {
+  progress: EpicProgress;
+  releases: EpicRelease[];
+  epics: { total: number; done: number };
+  /** Counted issues not done. */
+  open: number;
+  /** Of those, with nobody on them. */
+  unassigned: number;
+}

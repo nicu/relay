@@ -1,10 +1,4 @@
-import { projectList } from '../../shared/data/queries';
-import {
-  PROJECT_EMPTY,
-  triageEmpty,
-  untaken,
-  type PageView,
-} from '../../shared/pages';
+import { triageEmpty, untaken, type PageView } from '../../shared/pages';
 import { useStore } from '../hooks/useStore';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { IssuesViewHeaderPresenter } from '../presenters/IssuesViewHeaderPresenter';
@@ -14,6 +8,7 @@ import { AssistantPageContainer } from './AssistantPageContainer';
 import { InboxPageContainer } from './InboxPageContainer';
 import { IssuePageContainer } from './IssuePageContainer';
 import { IssuesPageContainer } from './IssuesPageContainer';
+import { ProjectPageContainer } from './ProjectPageContainer';
 import { RecipesPageContainer } from './RecipesPageContainer';
 import { RulesPageContainer } from './RulesPageContainer';
 import { WeekPageContainer } from './WeekPageContainer';
@@ -37,7 +32,6 @@ export function WindowMainContainer({
 }) {
   const { id, pageIssue, projectKey } = page;
   const followed = useStore('projects.followed');
-  const projects = useStore('jira.projectList');
 
   if (id === 'needs-me') return <InboxPageContainer />;
   if (id === 'my-work') {
@@ -70,18 +64,8 @@ export function WindowMainContainer({
     );
   }
   if (projectKey) {
-    // Everything in the project, as Jira lists it, whoever has it.
     return (
-      <IssuesPageContainer
-        key={id}
-        viewId={id}
-        title={projects?.find((p) => p.key === projectKey)?.name ?? projectKey}
-        list={projectList(projectKey)}
-        withPeople
-        storageKey="relay.project"
-        loading="Loading the project’s issues"
-        empty={PROJECT_EMPTY}
-      />
+      <ProjectPageContainer key={id} pageId={id} projectKey={projectKey} />
     );
   }
   if (id === 'week') return <WeekPageContainer />;

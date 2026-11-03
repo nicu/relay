@@ -106,6 +106,35 @@ test('a project’s page lists everything in it, whoever has it', async ({
   await expect(issueRow(page, 'NW-118')).toHaveCount(0);
 });
 
+test('a project’s page heads its issues with its progress and its panel', async ({
+  page,
+}) => {
+  await ready(page);
+  await page
+    .locator('[data-testid="sidebar-project"][data-project-key="NW"]')
+    .click();
+  // The epic page's head, over every issue in the project.
+  await expect(page.getByTestId('epic-title')).toHaveText('Northwind');
+  await expect(page.getByTestId('epic-summary')).toContainText(
+    /\d+ open · \d+ unassigned · \d+ epics?/,
+  );
+  await expect(page.getByTestId('epic-progress-label')).toContainText(/\d/);
+
+  // Its own pane: Details, and following it from there.
+  const details = page.getByTestId('issue-details');
+  await expect(details.getByTestId('issue-key')).toHaveText(/NW/);
+  // The demo follows no project.
+  await expect(page.getByTestId('issue-followed')).toContainText(
+    'Not followed',
+  );
+  await page.getByTestId('issue-followed').click();
+  await expect(page.getByTestId('issue-followed')).toContainText('Following');
+
+  // A selected issue takes the panel.
+  await issueRow(page, 'NW-127').click();
+  await expect(page.getByTestId('issue-followed')).toHaveCount(0);
+});
+
 test('collapse all and expand all fold every project, after a reload too', async ({
   page,
 }) => {

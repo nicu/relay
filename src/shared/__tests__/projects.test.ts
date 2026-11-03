@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MockIssueRef } from '../../test/mocks/models.mock';
-import { projectEpics } from '../projects';
+import { MockEpicChild } from '../../test/mocks/issue-models.mock';
+import { MockIssueRef, MockIssueStatus } from '../../test/mocks/models.mock';
+import { projectEpics, projectFigures, projectSummary } from '../projects';
 
 const epic = (key: string, summary = key) => MockIssueRef({ key, summary });
 
@@ -44,5 +45,62 @@ describe('projectEpics', () => {
       projects: [{ key: 'PAY', name: 'Payments' }],
     });
     expect(items.map((p) => p.name)).toEqual(['Payments', 'OPS']);
+  });
+});
+
+describe('projectSummary', () => {
+  const done = MockIssueStatus({ name: 'Done', category: 'done' });
+  const todo = MockIssueStatus({ name: 'To Do', category: 'new' });
+  const issue = (key: string, over = {}) =>
+    MockEpicChild({
+      key,
+      type: 'Story',
+      status: todo,
+      parent: undefined,
+      assigneeId: 'sam',
+      points: undefined,
+      fixVersions: [],
+      ...over,
+    });
+
+  it('counts each issue once, from its list and its epic’s', () => {
+    const page = projectSummary([
+      issue('APP-1'),
+      issue('APP-1'),
+      issue('APP-2', { status: done }),
+    ]);
+    expect(page.progress.total).toBe(2);
+    expect(page.progress.done).toBe(0.5);
+  });
+
+  it('counts epics apart and leaves subtasks out', () => {
+    const page = projectSummary([
+      issue('APP-1', { type: 'Epic' }),
+      issue('APP-2', { type: 'Epic', status: done }),
+      issue('APP-3'),
+      issue('APP-4', { type: 'Sub-task', parent: MockIssueRef() }),
+    ]);
+    expect(page.epics).toEqual({ total: 2, done: 1 });
+    expect(page.progress.total).toBe(1);
+  });
+
+  it('gives what’s open and what nobody has', () => {
+    const page = projectSummary([
+      issue('APP-1', { assigneeId: undefined }),
+      issue('APP-2'),
+      issue('APP-3', { status: done, assigneeId: undefined }),
+    ]);
+    expect([page.open, page.unassigned]).toEqual([2, 1]);
+    expect(projectFigures(page)).toBe('2 open · 1 unassigned');
+  });
+
+  it('names its epics in the figures', () => {
+    const page = projectSummary([
+      issue('APP-1', { type: 'Epic', status: done }),
+      issue('APP-2', { type: 'Epic' }),
+    ]);
+    expect(projectFigures(page)).toBe(
+      '0 open · 0 unassigned · 2 epics, 1 done',
+    );
   });
 });

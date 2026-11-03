@@ -2,8 +2,11 @@
 // (docs/plans/projects.md).
 
 import type { IssueRef } from './data/models';
+import type { EpicChild, ProjectPage } from './data/queries';
+import { epicProgress, epicReleases } from './epic';
+import { plural } from './format';
 import { issueKeyProject } from './issue-key';
-import { epicView } from './workflow';
+import { epicView, issueTypeKind } from './workflow';
 
 /** A project the user can browse: its key and name. */
 export interface ProjectRef {
@@ -73,4 +76,45 @@ export function projectEpics({
           epicView(a.epic).name.localeCompare(epicView(b.epic).name),
       ),
   }));
+}
+
+/**
+ * A project's issues as its page counts them (`ProjectPage`): each once,
+ * from its own list and its epics' lists (Jira's project list leaves out
+ * issues done before the keep window; an epic's holds all of its). Epics
+ * are counted apart, and subtasks not at all (their parent counts), so the
+ * bar adds up the same work as its epics' bars.
+ */
+export function projectSummary(issues: readonly EpicChild[]): ProjectPage {
+  const unique = [
+    ...new Map(issues.map((issue) => [issue.key, issue])).values(),
+  ];
+  const epics = unique.filter((issue) => issueTypeKind(issue.type) === 'epic');
+  const counted = unique.filter(
+    (issue) => issueTypeKind(issue.type) !== 'epic' && !issue.parent,
+  );
+  const open = counted.filter((issue) => issue.status.category !== 'done');
+  return {
+    progress: epicProgress(counted),
+    releases: epicReleases(counted),
+    epics: {
+      total: epics.length,
+      done: epics.filter((epic) => epic.status.category === 'done').length,
+    },
+    open: open.length,
+    unassigned: open.filter((issue) => !issue.assigneeId).length,
+  };
+}
+
+/** The figures under a project's title: `50 open · 9 unassigned · 8 epics, 1 done`. */
+export function projectFigures(page: ProjectPage): string {
+  const { epics } = page;
+  return [
+    `${page.open} open`,
+    `${page.unassigned} unassigned`,
+    epics.total > 0 &&
+      `${plural(epics.total, 'epic')}${epics.done > 0 ? `, ${epics.done} done` : ''}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }

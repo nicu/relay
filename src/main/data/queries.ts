@@ -5,6 +5,8 @@ import type { Person } from '../../shared/data/models';
 import { openSprintDatesOf } from '../jira/sprints';
 import { statSync } from 'node:fs';
 import { epicProgress, epicReleases } from '../../shared/epic';
+import { projectSummary } from '../../shared/projects';
+import { issueTypeKind } from '../../shared/workflow';
 import { eventLevel, unreadCount } from '../../shared/data/inbox';
 import { isNoiseChange } from '../../shared/inbox-text';
 import type {
@@ -284,6 +286,34 @@ export function createQueries(deps: {
       return 0;
     }
   };
+  // An epic page's rows: what its bar, burn-up and Gantt read from each
+  // issue's payload.
+  const childrenOf = (
+    rows: readonly { issue: Issue; raw: unknown }[],
+  ): EpicChild[] => {
+    const pointFields = deps.storyPointFields();
+    const sprintField = deps.sprintField();
+    const me = deps.me();
+    const developments = deps.issueDetails.developments(
+      rows.map((row) => row.issue.key),
+    );
+    const pending = deps.outbox.issuePending();
+    return rows.map(({ issue, raw }): EpicChild => {
+      const fields = rawFields(raw);
+      return {
+        ...issue,
+        pending: pending.get(issue.key),
+        points: pointsOf(fields, pointFields),
+        assignee: assigneeOf(fields.assignee, me),
+        fixVersions: namesOf(fields.fixVersions),
+        pullRequest: pullRequestOf(developments.get(issue.key) ?? null),
+        resolvedAt: timeOf(fields.resolutiondate),
+        startDate: dayOf(fields[deps.startDateField() ?? '']),
+        dueDate: dayOf(fields.duedate),
+        sprint: sprintField ? openSprintDatesOf(fields[sprintField]) : {},
+      };
+    });
+  };
   return {
     issueList: (params) => {
       // A project's issues are anyone's: each carries its assignee's name
@@ -399,29 +429,7 @@ export function createQueries(deps: {
       };
     },
     epicPage: (params) => {
-      const pointFields = deps.storyPointFields();
-      const sprintField = deps.sprintField();
-      const me = deps.me();
-      const rows = issues.listWithRaw(epicList(params.key));
-      const developments = deps.issueDetails.developments(
-        rows.map((row) => row.issue.key),
-      );
-      const pending = deps.outbox.issuePending();
-      const children = rows.map(({ issue, raw }): EpicChild => {
-        const fields = rawFields(raw);
-        return {
-          ...issue,
-          pending: pending.get(issue.key),
-          points: pointsOf(fields, pointFields),
-          assignee: assigneeOf(fields.assignee, me),
-          fixVersions: namesOf(fields.fixVersions),
-          pullRequest: pullRequestOf(developments.get(issue.key) ?? null),
-          resolvedAt: timeOf(fields.resolutiondate),
-          startDate: dayOf(fields[deps.startDateField() ?? '']),
-          dueDate: dayOf(fields.duedate),
-          sprint: sprintField ? openSprintDatesOf(fields[sprintField]) : {},
-        };
-      });
+      const children = childrenOf(issues.listWithRaw(epicList(params.key)));
       return {
         data: {
           children,
@@ -429,6 +437,33 @@ export function createQueries(deps: {
           releases: epicReleases(children),
         },
         syncedAt: synced(QUERY_TOPICS.epicPage(params)),
+      };
+    },
+    projectPage: (params) => {
+      // Its own list, and each of its epics' (all their issues, where its
+      // own has only the recent done ones).
+      const own = issues.listWithRaw(projectList(params.key));
+      const epicKeys = [
+        ...new Set([
+          ...issues
+            .list('epics')
+            .filter((epic) => epic.projectKey === params.key)
+            .map((epic) => epic.key),
+          ...own
+            .filter(({ issue }) => issueTypeKind(issue.type) === 'epic')
+            .map(({ issue }) => issue.key),
+        ]),
+      ];
+      const lists = epicKeys.map((key) => epicList(key));
+      return {
+        data: projectSummary(
+          childrenOf([
+            ...own,
+            ...lists.flatMap((list) => issues.listWithRaw(list)),
+          ]),
+        ),
+        syncedAt: synced(QUERY_TOPICS.projectPage(params)),
+        dependsOn: [topics.list('epics'), ...lists.map(topics.list)],
       };
     },
     settingsInfo: (params) => {

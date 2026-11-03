@@ -7,6 +7,7 @@ import { EpicPanelContainer } from './EpicPanelContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssueRailContainer } from './IssueRailContainer';
+import { ProjectPanelContainer } from './ProjectPanelContainer';
 import { RecipeEditorContainer } from './RecipeEditorContainer';
 import { RuleEditorContainer } from './RuleEditorContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
@@ -28,9 +29,18 @@ export function WindowInspectorContainer({
   inboxItemId: string | null;
   listIssue: string | null;
 }) {
-  const { id, pageIssue, epicPage, issuesPage } = page;
+  const { id, pageIssue, epicPage, issuesPage, projectKey } = page;
   if (pageIssue && epicPage) {
     return <EpicPanelContainer epicKey={pageIssue} scope={scope} />;
+  }
+  if (projectKey) {
+    return (
+      <ProjectPanelContainer
+        projectKey={projectKey}
+        selected={listIssue}
+        scope={scope}
+      />
+    );
   }
   if (pageIssue) {
     return (

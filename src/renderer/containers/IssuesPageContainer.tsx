@@ -4,7 +4,7 @@ import { useIssueFilters } from '../hooks/useIssueFilters';
 import { usePeopleFilter } from '../hooks/usePeopleFilter';
 import { epicPeople } from '../../shared/epic-people';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { COMMANDS } from '../../shared/commands';
 import { groupIssues, statusColumns } from '../../shared/workflow';
 import type { Issue } from '../../shared/data/models';
@@ -20,6 +20,7 @@ import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { openIssues } from '../hooks/openIssues';
 import { useStore } from '../hooks/useStore';
+import { EpicPageLayout } from '../layouts/EpicPageLayout';
 import { IssuesViewLayout } from '../layouts/IssuesViewLayout';
 import { KeyedListLayout } from '../layouts/KeyedListLayout';
 import { KeyHintsContainer } from './KeyHintsContainer';
@@ -62,6 +63,11 @@ interface IssuesPageContainerProps {
   loading: string;
   /** Shown when the list is empty. */
   empty: { title: string; detail: string };
+  /**
+   * A head over the issues, as an epic's page has (a project's page): its
+   * title and progress scroll away, the filter bar sticks.
+   */
+  head?: { head: ReactNode; progress?: ReactNode };
 }
 
 /** An issue list (My work, Triage), as a grouped list or a board. */
@@ -76,6 +82,7 @@ export function IssuesPageContainer({
   storageKey,
   loading,
   empty,
+  head,
 }: IssuesPageContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const list = useIssueList(listView);
@@ -210,6 +217,8 @@ export function IssuesPageContainer({
 
   const phase = useLoaderVisible(list.status === 'loading');
   let body;
+  // The list or board, once there are issues to show.
+  let issuesView: ReactNode = null;
   if (phase !== 'content') {
     body = phase === 'loader' && (
       <Loader size="page" label={loading} detail="Fetching from Jira" />
@@ -239,33 +248,35 @@ export function IssuesPageContainer({
       />
     );
   } else {
+    issuesView =
+      mode === 'board' ? (
+        <IssueBoardContainer
+          groups={groups}
+          selection={selection}
+          onSelectionChange={onSelectionChange}
+          onActivate={onActivate}
+          onIssueMenu={listKeys.onIssueMenu}
+          onKeyDown={listKeys.onKeyDown}
+          columns={columns}
+        />
+      ) : (
+        <IssueListContainer
+          groups={groups}
+          selection={selection}
+          onSelectionChange={onSelectionChange}
+          collapsed={collapsed}
+          onCollapsedChange={setCollapsed}
+          onActivate={onActivate}
+          onIssueMenu={listKeys.onIssueMenu}
+          onKeyDown={listKeys.onKeyDown}
+          flat={display.grouping === 'none'}
+          // Under a head, the list scrolls with the page.
+          outerScroll={!!head}
+        />
+      );
     body = (
       <KeyedListLayout
-        list={
-          mode === 'board' ? (
-            <IssueBoardContainer
-              groups={groups}
-              selection={selection}
-              onSelectionChange={onSelectionChange}
-              onActivate={onActivate}
-              onIssueMenu={listKeys.onIssueMenu}
-              onKeyDown={listKeys.onKeyDown}
-              columns={columns}
-            />
-          ) : (
-            <IssueListContainer
-              groups={groups}
-              selection={selection}
-              onSelectionChange={onSelectionChange}
-              collapsed={collapsed}
-              onCollapsedChange={setCollapsed}
-              onActivate={onActivate}
-              onIssueMenu={listKeys.onIssueMenu}
-              onKeyDown={listKeys.onKeyDown}
-              flat={display.grouping === 'none'}
-            />
-          )
-        }
+        list={issuesView}
         keys={<KeyHintsContainer hints={listKeys.hints} />}
         onListMouseDown={listKeys.onRegionMouseDown}
       />
@@ -294,38 +305,48 @@ export function IssuesPageContainer({
     />
   );
 
-  return (
-    <IssuesViewLayout
-      toolbar={toolbar}
-      header={
-        <IssuesViewHeaderPresenter
-          title={title}
-          count={list.data ? issues.length : undefined}
-          controls={{
-            onNewIssue: () => void runCommand('issue.create', undefined),
-            newIssueShortcut: shortcutFor('issue.create'),
-            display: {
-              open: view.menuOpen,
-              buttonRef: view.menuButtonRef,
-              onToggle: view.toggleMenu,
-            },
-            layout: {
-              mode,
-              onChange: (next) =>
-                void runCommand(
-                  next === 'list' ? 'issues.showList' : 'issues.showBoard',
-                  undefined,
-                ),
-            },
-          }}
-          status={
-            fetchAll.running
-              ? `Fetching everything · ${progress.toLowerCase()}`
-              : fetchAll.error
-          }
-        />
+  const header = (
+    <IssuesViewHeaderPresenter
+      title={title}
+      count={list.data ? issues.length : undefined}
+      controls={{
+        onNewIssue: () => void runCommand('issue.create', undefined),
+        newIssueShortcut: shortcutFor('issue.create'),
+        display: {
+          open: view.menuOpen,
+          buttonRef: view.menuButtonRef,
+          onToggle: view.toggleMenu,
+        },
+        layout: {
+          mode,
+          onChange: (next) =>
+            void runCommand(
+              next === 'list' ? 'issues.showList' : 'issues.showBoard',
+              undefined,
+            ),
+        },
+      }}
+      status={
+        fetchAll.running
+          ? `Fetching everything · ${progress.toLowerCase()}`
+          : fetchAll.error
       }
-      body={body}
     />
   );
+
+  if (head) {
+    return (
+      <EpicPageLayout
+        header={header}
+        head={head.head}
+        progress={head.progress}
+        toolbar={toolbar}
+        body={issuesView ?? body}
+        keys={issuesView && <KeyHintsContainer hints={listKeys.hints} />}
+        fit={issuesView && mode === 'board' ? 'fill' : 'flow'}
+        onBodyMouseDown={listKeys.onRegionMouseDown}
+      />
+    );
+  }
+  return <IssuesViewLayout toolbar={toolbar} header={header} body={body} />;
 }

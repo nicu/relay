@@ -5,7 +5,12 @@
 import type { Activity } from '../activity';
 import type { TurnTiming } from '../assistant';
 import type { Inbox, InboxEvent } from './inbox';
-import type { EpicPage, IssueDetails, IssueFields } from './issue-models';
+import type {
+  EpicPage,
+  IssueDetails,
+  IssueFields,
+  ProjectPage,
+} from './issue-models';
 import type {
   Issue,
   IssueSearchResult,
@@ -34,6 +39,7 @@ export type {
   EpicPage,
   IssueDetails,
   IssueFields,
+  ProjectPage,
 } from './issue-models';
 
 /** The list of an epic's issues. */
@@ -127,6 +133,12 @@ export interface QueryMap {
    * read) and what they add up to: progress by status, releases.
    */
   epicPage: Spec<{ key: string }, EpicPage>;
+  /**
+   * A project's progress, releases, epics and open / unassigned counts, over
+   * its own list (topic `list:project:KEY`, fetched on first read) and its
+   * epics' stored lists (`projectSummary`).
+   */
+  projectPage: Spec<{ key: string }, ProjectPage>;
   /** Live values for the Settings modal. */
   settingsInfo: Spec<Record<string, never>, SettingsInfo>;
 
@@ -186,6 +198,7 @@ export const QUERY_TOPICS: {
   issueDetails: ({ key }) => topics.issue(key),
   issueFields: ({ key }) => topics.issue(key),
   epicPage: ({ key }) => topics.list(epicList(key)),
+  projectPage: ({ key }) => topics.list(projectList(key)),
   recipes: () => topics.recipes(),
   conversations: () => topics.conversations(),
   turnTimings: () => topics.conversations(),

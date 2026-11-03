@@ -938,10 +938,13 @@ export interface CommandMap {
 
   // Window UI
   'view.toggleSidebar': Spec;
-  /** Folds every project in the sidebar's Projects (`foldAllProjects`). */
-  'sidebar.collapseAll': Spec;
-  /** Unfolds Projects and every project in it, showing their epics. */
-  'sidebar.expandAll': Spec;
+  /**
+   * Folds the sidebar row `key` and every row under it; a section's rows
+   * only, its heading staying open. No key: every section's (`foldAllUnder`).
+   */
+  'sidebar.collapseAll': Spec<{ key?: string } | undefined>;
+  /** Unfolds the sidebar row `key` and every row under it; no key, all. */
+  'sidebar.expandAll': Spec<{ key?: string } | undefined>;
   'view.toggleInspector': Spec;
   /** Shows or hides the key hints under lists (preference `keyHints`). */
   'view.toggleKeyHints': Spec;
@@ -2382,8 +2385,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Collapse All',
     palette: {
       section: 'view',
-      title: 'Collapse All Projects in Sidebar',
-      keywords: 'fold epics',
+      title: 'Collapse All in Sidebar',
+      keywords: 'fold projects epics groups',
     },
   },
   'sidebar.expandAll': {
@@ -2391,8 +2394,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Expand All',
     palette: {
       section: 'view',
-      title: 'Expand All Projects in Sidebar',
-      keywords: 'unfold epics',
+      title: 'Expand All in Sidebar',
+      keywords: 'unfold projects epics groups',
     },
   },
   'view.toggleInspector': {

@@ -105,6 +105,25 @@ test('collapse all and expand all fold every project, after a reload too', async
   await page.reload();
   await ready(page);
   await folds('true');
+
+  // A project's own: it folds alone, the others staying open.
+  const [first, ...others] = await projects.all();
+  const key = await first.getAttribute('data-virtual-key');
+  const project = page.locator(
+    `[data-testid="sidebar-project"][data-project-key="${key?.slice('project:'.length)}"]`,
+  );
+  await project.hover();
+  await project.getByTestId('sidebar-project-collapse-all').click();
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  for (const row of others) {
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+  }
+  await page.reload();
+  await ready(page);
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await project.click({ button: 'right' });
+  await pick(page, 'expand-all');
+  await folds('true');
 });
 
 test('a mention in a comment shows as the person, set apart', async ({

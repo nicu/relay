@@ -112,7 +112,8 @@ export function useTabs() {
   );
 
   const groupMenu = useCallback(
-    (id: string, at: At) => {
+    // `folds`: the sidebar's Collapse All and Expand All, after the fold.
+    (id: string, at: At, folds: MenuEntry[] = []) => {
       const group = view.groups.find((g) => g.id === id);
       if (!group) return Promise.resolve();
       const keys = view.tabs.filter((t) => t.groupId === id).map((t) => t.key);
@@ -133,6 +134,7 @@ export function useTabs() {
           accelerator: acceleratorFor('tabs.toggleGroup'),
           run: () => void runCommand('tabs.toggleGroup', { id }),
         },
+        ...folds,
         {
           label: 'Open all links in browser',
           accelerator: acceleratorFor('tabs.openGroupLinks'),

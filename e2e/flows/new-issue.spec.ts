@@ -128,6 +128,40 @@ test('edit a draft from its page', async ({ page }) => {
   );
 });
 
+test('select two drafts, discard both from the menu, and undo both at once', async ({
+  page,
+}) => {
+  await ready(page);
+  for (const summary of ['Price history for each product', 'Ask design']) {
+    await show(page, 'myWork');
+    await page.getByTestId('issue-view-controls-new-issue').click();
+    await page.getByTestId('new-issue-summary').fill(summary);
+    await page.getByTestId('new-issue-draft').click();
+    await expect(page.getByTestId('issue-title')).toHaveText(summary);
+  }
+  await show(page, 'myWork');
+  // ⌘-click (Ctrl on Windows and Linux) adds a row to the selection.
+  await issueRow(page, 'D-1').click();
+  await issueRow(page, 'D-2').click({ modifiers: ['ControlOrMeta'] });
+
+  // A right-click inside the selection acts on all of it.
+  await issueRow(page, 'D-1').click({ button: 'right' });
+  await expect(page.getByText('2 selected')).toBeVisible();
+  await page
+    .locator(
+      '[data-testid^="menu-item-discard-2"]:not([data-testid$="-label"])',
+    )
+    .click();
+  await expect(drafts(page)).toHaveCount(0);
+  await expect(issueRow(page, 'D-1')).toHaveCount(0);
+  await expect(issueRow(page, 'D-2')).toHaveCount(0);
+
+  // One undo step brings both back.
+  await press(page, 'Mod+Z');
+  await expect(issueRow(page, 'D-1')).toBeVisible();
+  await expect(issueRow(page, 'D-2')).toBeVisible();
+});
+
 test('discard a draft, and undo', async ({ page }) => {
   await ready(page);
   await show(page, 'myWork');

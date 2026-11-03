@@ -701,6 +701,13 @@ export interface CommandMap {
   'issue.publishDraftAndOpen': Spec<{ key: string }>;
   /** Drops a draft and everything under it; undoable (`issueDraftDiscard`). */
   'issue.discardDraft': Spec<{ key: string }>;
+  /**
+   * Publishes several drafts at once (a selection's menu): each waits for
+   * Jira as one does, and comes back with its own outcome.
+   */
+  'issue.publishDrafts': Spec<{ keys: string[] }, DraftPublishOutcome[]>;
+  /** Drops several drafts, as one undo step. Keys that aren't drafts are left. */
+  'issue.discardDrafts': Spec<{ keys: string[] }>;
   'issue.unassign': Spec<{ key: string }>;
 
   // Changes not in Jira yet (docs/data-layer.md › Outbox)
@@ -2206,6 +2213,8 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Discard Draft',
     palette: { appliesTo: 'issue', keywords: 'draft delete remove' },
   },
+  'issue.publishDrafts': { host: 'main', title: 'Publish Drafts' },
+  'issue.discardDrafts': { host: 'main', title: 'Discard Drafts' },
   'outbox.retry': { host: 'main', title: 'Retry' },
   'outbox.retryAll': {
     host: 'main',

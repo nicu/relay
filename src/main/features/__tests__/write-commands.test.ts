@@ -278,6 +278,42 @@ describe('approving what a rule asked', () => {
   });
 });
 
+describe('several drafts at once (a selection’s menu)', () => {
+  it('discards the drafts among the keys as one undo step', async () => {
+    const { run, writes } = setup();
+    await run('issue.discardDrafts', { keys: ['D-1', 'NW-5', 'D-2', 'D-1'] });
+    expect(writes).toEqual([
+      {
+        name: 'issueDraftDiscard',
+        params: { keys: ['D-1', 'D-2'] },
+        record: true,
+      },
+    ]);
+  });
+
+  it('publishes them together and answers for each', async () => {
+    const { run, writes } = setup();
+    expect(await run('issue.publishDrafts', { keys: ['D-1', 'D-2'] })).toEqual([
+      { state: 'published', key: 'NW-D-1' },
+      { state: 'published', key: 'NW-D-2' },
+    ]);
+    expect(writes).toEqual([
+      {
+        name: 'issueDraftPublish',
+        params: { keys: ['D-1', 'D-2'] },
+        record: true,
+      },
+    ]);
+  });
+
+  it('does nothing with no draft among them', async () => {
+    const { run, writes } = setup();
+    expect(await run('issue.publishDrafts', { keys: ['NW-5'] })).toEqual([]);
+    await run('issue.discardDrafts', { keys: ['NW-5'] });
+    expect(writes).toEqual([]);
+  });
+});
+
 describe('discarding a change', () => {
   it('takes a new issue as an undo step when it comes from a window', async () => {
     const { run, writes, discarded } = setup();

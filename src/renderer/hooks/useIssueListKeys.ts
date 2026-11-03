@@ -5,7 +5,12 @@ import { copyIssues, openIssues } from './openIssues';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useIssueFieldMenus } from './useIssueFieldMenus';
-import { issueMenu, useIssueEntries, useIssueLinks } from './useIssueLinks';
+import {
+  issueMenu,
+  issuesMenu,
+  useIssueEntries,
+  useIssueLinks,
+} from './useIssueLinks';
 import { useListHints } from './useListHints';
 import { usePlatform } from './usePlatform';
 
@@ -45,7 +50,7 @@ export function useIssueListKeys({
   open: string | null;
   peek?: (key: string) => void;
 }) {
-  const { platform, keymap } = usePlatform();
+  const { platform, keymap, acceleratorFor } = usePlatform();
   const linkFor = useIssueLinks();
   const entriesFor = useIssueEntries();
   const { fieldEntries } = useIssueFieldMenus();
@@ -93,19 +98,32 @@ export function useIssueListKeys({
     return true;
   };
 
-  /** A row's or card's menu: the issue's own, the view's as its actions. */
+  /**
+   * A row's or card's menu: the issue's own, the view's as its actions. On
+   * a row inside a selection of several, the selection's: what applies to
+   * all of them (Publish, Discard, open, copy), as Inbox's does.
+   */
   const onIssueMenu = (
     key: string,
     at: { x: number; y: number } | undefined,
     extra: MenuEntry[] = [],
   ) =>
-    void openMenu(
-      issueMenu(key, entriesFor(key, { peek }), {
-        fields: fieldEntries(key),
-        actions: extra,
-      }),
-      at,
-    );
+    selection.size > 1 && selection.has(key)
+      ? void openMenu(
+          issuesMenu(
+            [...selection],
+            (one) => linkFor(one).href,
+            acceleratorFor,
+          ),
+          at,
+        )
+      : void openMenu(
+          issueMenu(key, entriesFor(key, { peek }), {
+            fields: fieldEntries(key),
+            actions: extra,
+          }),
+          at,
+        );
 
   return {
     onKeyDown,

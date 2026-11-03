@@ -8,6 +8,8 @@ import { DEFAULT_PREFERENCES, type Preferences } from '../../shared/settings';
 import type { IssueLinkActions } from '../primitives';
 import { issueAgentEntries } from './useAgentCommands';
 import { issueRecipeEntries } from './useAssistantCommands';
+import { plural } from '../../shared/format';
+import { copyIssues, openIssues } from './openIssues';
 import { assistantReady, runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { useEffectiveKeymap } from './usePlatform';
@@ -221,6 +223,87 @@ export function issueMenu(
       ...part,
     ]),
   ];
+}
+
+/**
+ * The menu of several selected issues (a right-click inside a selection):
+ * what applies to all of them at once, each entry saying how many it acts
+ * on. A draft's Publish and Discard act on the drafts among them; the
+ * browser and links on those Jira has.
+ */
+export function issuesMenu(
+  keys: readonly string[],
+  hrefOf: (key: string) => string,
+  acceleratorFor: (id: CommandId) => string | undefined,
+): MenuEntry[] {
+  const all = [...new Set(keys)];
+  const drafts = all.filter(isDraftIssueKey);
+  const inJira = all.filter((key) => !isLocalIssueKey(key));
+  const sections: MenuEntry[][] = [
+    drafts.length > 0
+      ? [
+          {
+            label: `Publish ${plural(drafts.length, 'draft')}`,
+            run: () => void publishDrafts(drafts),
+          },
+          {
+            label: `Discard ${plural(drafts.length, 'draft')}`,
+            run: () => void runCommand('issue.discardDrafts', { keys: drafts }),
+          },
+        ]
+      : [],
+    [
+      {
+        label: `Open ${plural(all.length, 'issue')} in tabs`,
+        run: () => {
+          for (const key of all) void runCommand('tabs.open', { key });
+        },
+      },
+      ...(inJira.length > 0
+        ? [
+            {
+              label: `Open ${plural(inJira.length, 'issue')} in browser`,
+              accelerator: acceleratorFor('issue.openInBrowser'),
+              run: () => openIssues(inJira, 'browser'),
+            },
+          ]
+        : []),
+    ],
+    [
+      {
+        label: `Copy ${plural(all.length, 'key')}`,
+        accelerator: acceleratorFor('issue.copyKey'),
+        run: () => copyIssues(all, 'key', hrefOf),
+      },
+      ...(inJira.length > 0
+        ? [
+            {
+              label: `Copy ${plural(inJira.length, 'link')}`,
+              accelerator: acceleratorFor('issue.copyLink'),
+              run: () => copyIssues(inJira, 'link', hrefOf),
+            },
+          ]
+        : []),
+    ],
+  ].filter((part) => part.length > 0);
+  return [
+    { header: `${all.length} selected` },
+    ...sections.flatMap((part, index) => [
+      ...(index > 0 ? [{ separator: true } as const] : []),
+      ...part,
+    ]),
+  ];
+}
+
+/** Publishes drafts together; each one Jira refuses says why, in a toast. */
+async function publishDrafts(keys: string[]) {
+  const outcomes = (await runCommand('issue.publishDrafts', { keys })) ?? [];
+  for (const outcome of outcomes) {
+    if (outcome.state === 'failed')
+      void runCommand('app.toast', {
+        message: `Couldn’t publish ${outcome.key}: ${outcome.error}`,
+      });
+  }
 }
 
 /**

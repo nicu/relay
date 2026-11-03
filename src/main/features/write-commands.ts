@@ -143,6 +143,27 @@ export function registerWriteCommands(
       write('issueDraftDiscard', { keys: [key] }, { record: !!origin.window });
     }
   });
+  commands.handle('issue.publishDrafts', async ({ keys }, origin) => {
+    const drafts = [...new Set(keys)].filter(isDraftIssueKey);
+    if (drafts.length === 0) return [];
+    try {
+      write('issueDraftPublish', { keys: drafts }, { record: !!origin.window });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return drafts.map((key) => ({
+        state: 'failed' as const,
+        key,
+        error: message,
+      }));
+    }
+    return Promise.all(drafts.map((key) => outbox.whenPublished(key)));
+  });
+  commands.handle('issue.discardDrafts', ({ keys }, origin) => {
+    const drafts = [...new Set(keys)].filter(isDraftIssueKey);
+    if (drafts.length > 0) {
+      write('issueDraftDiscard', { keys: drafts }, { record: !!origin.window });
+    }
+  });
 
   // A move as Jira takes it: what its screen wants is asked of Jira first.
   // Nothing wanted (or Jira can't be asked): it goes to the outbox; else the

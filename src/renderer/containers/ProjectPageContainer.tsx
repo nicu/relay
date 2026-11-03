@@ -1,13 +1,16 @@
+import { useMemo } from 'react';
+import type { Issue } from '../../shared/data/models';
 import { projectList } from '../../shared/data/queries';
 import { PROJECT_EMPTY } from '../../shared/pages';
-import { projectFigures } from '../../shared/projects';
 import { epicsAtRisk } from '../../shared/project-roadmap';
+import { projectFigures, unclaimed } from '../../shared/projects';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useStore } from '../hooks/useStore';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { epicProgressView } from '../view-models/epicPage';
+import { unclaimedGroup } from '../view-models/issueRow';
 import { IssuesPageContainer } from './IssuesPageContainer';
 import { ProjectRoadmapContainer } from './ProjectRoadmapContainer';
 
@@ -31,6 +34,15 @@ export function ProjectPageContainer({
   const atRisk = roadmap ? epicsAtRisk(roadmap).length : 0;
   const linkFor = useIssueLinks();
   const progress = page?.progress;
+  // Its open issues nobody has picked up, pinned over the list.
+  const pinned = useMemo(
+    () => ({
+      holds: unclaimed,
+      group: (issues: Issue[], now: number) =>
+        unclaimedGroup(projectKey, issues, now),
+    }),
+    [projectKey],
+  );
   return (
     <IssuesPageContainer
       key={pageId}
@@ -54,6 +66,7 @@ export function ProjectPageContainer({
           <EpicProgressPresenter {...epicProgressView(progress)} />
         ),
       }}
+      pinned={pinned}
       timeline={(list) => (
         <ProjectRoadmapContainer
           projectKey={projectKey}

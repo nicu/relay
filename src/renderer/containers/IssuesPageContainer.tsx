@@ -74,6 +74,15 @@ interface IssuesPageContainerProps {
    * layout switch offers it, as an epic's page does.
    */
   timeline?: (list: TimelineListProps) => ReactNode;
+  /**
+   * Issues pinned over the list's groups in one of their own (a project's
+   * Unclaimed): those `holds` takes leave their groups; on the board they
+   * stay in their columns.
+   */
+  pinned?: {
+    holds: (issue: Issue) => boolean;
+    group: (issues: Issue[], now: number) => IssueViewGroup[];
+  };
 }
 
 /** The list's props a Timeline's rows take: everything but what they show. */
@@ -96,6 +105,7 @@ export function IssuesPageContainer({
   empty,
   head,
   timeline,
+  pinned,
 }: IssuesPageContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const list = useIssueList(listView);
@@ -221,16 +231,30 @@ export function IssuesPageContainer({
     [display.grouping, rest, shownMode, yours, emptyStatuses],
   );
   const groups = useMemo<IssueViewGroup[]>(() => {
+    // Pinned apart in the list; the board keeps every card in its column.
+    const pin = pinned && shownMode === 'list' ? pinned : undefined;
+    const held = pin ? rest.filter(pin.holds) : [];
+    const others = pin ? rest.filter((issue) => !pin.holds(issue)) : rest;
     return [
       ...draftsGroup(draftIssues.map((issue) => toViewItem(issue, now))),
-      ...groupIssues(rest, display.grouping, columns, projects ?? []).map(
+      ...(pin ? pin.group(held, now) : []),
+      ...groupIssues(others, display.grouping, columns, projects ?? []).map(
         (group) => ({
           ...group,
           issues: group.issues.map((issue) => toViewItem(issue, now)),
         }),
       ),
     ];
-  }, [rest, draftIssues, columns, display.grouping, projects, now]);
+  }, [
+    rest,
+    draftIssues,
+    columns,
+    display.grouping,
+    projects,
+    now,
+    pinned,
+    shownMode,
+  ]);
 
   // Enter / double-click: each issue's page, in a tab.
   const onActivate = (keys: string[]) => openIssues(keys);

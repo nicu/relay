@@ -140,6 +140,7 @@ export function IssueListContainer({
             <GroupHeaderPresenter
               title={row.group.title}
               count={row.group.issues.length}
+              detail={row.group.detail}
               lead={<GroupMarkerPresenter marker={row.group.marker} />}
               expanded={state.expanded}
               focused={state.focused}

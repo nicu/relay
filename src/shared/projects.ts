@@ -1,7 +1,7 @@
 // Jira projects: the ones the user can browse, and the ones they follow
 // (docs/plans/projects.md).
 
-import type { IssueRef } from './data/models';
+import type { Issue, IssueRef } from './data/models';
 import type { EpicChild, ProjectEpic, ProjectPage } from './data/queries';
 import { epicProgress, epicReleases } from './epic';
 import { plural } from './format';
@@ -130,3 +130,15 @@ export function projectFigures(page: ProjectPage, atRisk = 0): string {
     .filter(Boolean)
     .join(' · ');
 }
+
+/**
+ * Work in a project nobody has picked up: open, with no assignee and no
+ * epic (nor a parent: a subtask's is its parent's), and not an epic
+ * itself. Its page pins them above the rest, in Unclaimed.
+ */
+export const unclaimed = (issue: Issue) =>
+  !issue.assigneeId &&
+  !issue.epic &&
+  !issue.parent &&
+  issue.status.category !== 'done' &&
+  issueTypeKind(issue.type) !== 'epic';

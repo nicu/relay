@@ -21,6 +21,8 @@ interface GroupHeaderPresenterProps {
   count: number | string;
   /** The group's mark: a status dot, an epic swatch or a kind's icon. */
   lead?: ReactNode;
+  /** A quiet line at the row's end: what the group holds (Unclaimed). */
+  detail?: string;
   /** At the row's end: a switch where the whole group turns on and off (MCP tools). */
   trail?: ReactNode;
   /** Set where the list folds groups: shows the ⌄ / › disclosure. */
@@ -35,6 +37,7 @@ interface GroupHeaderPresenterProps {
 export function GroupHeaderPresenter({
   title,
   count,
+  detail,
   lead,
   trail,
   expanded,
@@ -56,6 +59,13 @@ export function GroupHeaderPresenter({
       <Text testId={ids.count} variant="count">
         {count}
       </Text>
+      {detail && (
+        <span className={styles.trail}>
+          <Text testId="group-header-detail" variant="meta" truncate>
+            {detail}
+          </Text>
+        </span>
+      )}
       {trail && <span className={styles.trail}>{trail}</span>}
     </ListRow>
   );

@@ -93,6 +93,8 @@ export interface IssueViewGroup {
   title: string;
   marker: GroupMarker;
   issues: IssueViewItem[];
+  /** A quiet line at its header's end: what it holds (Unclaimed). */
+  detail?: string;
 }
 
 /**
@@ -115,11 +117,35 @@ export function toViewItem(
     pullRequest: extra?.pullRequest,
     points:
       extra?.points === undefined ? undefined : formatPoints(extra.points),
-    assignee: extra?.assignee,
+    // Where its list reads them: an epic's, a project's.
+    assignee: issue.assignee,
     statusMark: syncMarkView('status', issue.pending?.status),
     assigneeMark: syncMarkView('assignee', issue.pending?.assignee),
     blocked: issue.blockedBy && `Blocked by ${issue.blockedBy.join(', ')}`,
   };
+}
+
+/**
+ * A project's Unclaimed, pinned over its list's groups: its open issues with
+ * nobody on them and no epic, `no assignee and no epic · oldest 12d`; none
+ * when there are none. Its id names the project, so it folds per project.
+ */
+export function unclaimedGroup(
+  projectKey: string,
+  issues: readonly Issue[],
+  now: number,
+): IssueViewGroup[] {
+  if (issues.length === 0) return [];
+  const oldest = Math.min(...issues.map((issue) => issue.createdAt));
+  return [
+    {
+      id: `unclaimed:${projectKey}`,
+      title: 'Unclaimed',
+      marker: { kind: 'dot', tone: 'info' },
+      issues: issues.map((issue) => toViewItem(issue, now)),
+      detail: `no assignee and no epic · oldest ${formatAge(oldest, now)}`,
+    },
+  ];
 }
 
 /**

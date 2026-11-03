@@ -3,10 +3,12 @@ import {
   choose,
   inboxRow,
   issueAssignee,
+  issueCard,
   issuePriority,
   issueRow,
   issueStatus,
   openIssue,
+  palette,
   pick,
   press,
   ready,
@@ -104,6 +106,12 @@ test('a project’s page lists everything in it, whoever has it', async ({
   await page.getByTestId('menu-item-sam-okafor').click();
   await expect(issueRow(page, 'NW-127')).toBeVisible();
   await expect(issueRow(page, 'NW-118')).toHaveCount(0);
+
+  // Whose each is, on its card as on an epic's board.
+  await page.getByTestId('view-mode-switch-board').click();
+  await expect(
+    issueCard(page, 'NW-127').getByTestId('issue-card-assignee'),
+  ).toBeVisible();
 });
 
 test('a project’s page heads its issues with its progress and its panel', async ({
@@ -161,6 +169,42 @@ test('a project’s Roadmap has a row per epic, and a row opens it', async ({
   await epic.click();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('epic-title')).toHaveText('Supplier portal');
+});
+
+test('a project pins what nobody has picked up, and it leaves once taken', async ({
+  page,
+}) => {
+  await ready(page);
+  await page
+    .locator('[data-testid="sidebar-project"][data-project-key="NW"]')
+    .click();
+  const unclaimed = page.locator(
+    '[data-testid="group-header"]:has-text("Unclaimed")',
+  );
+  await expect(unclaimed).toHaveCount(0);
+
+  // No epic and, once given to nobody, no assignee: pinned first.
+  await issueRow(page, 'NW-220').click({ button: 'right' });
+  await page.getByTestId('menu-item-assignee').hover();
+  await pick(page, 'unassigned');
+  await expect(unclaimed).toBeVisible();
+  await expect(unclaimed.getByTestId('group-header-detail')).toContainText(
+    'no assignee and no epic · oldest',
+  );
+  await expect(page.getByTestId('group-header-title').first()).toHaveText(
+    'Unclaimed',
+  );
+  await expect(page.getByTestId('issue-row').first()).toHaveAttribute(
+    'data-issue-key',
+    'NW-220',
+  );
+
+  // Taken: back in its status group.
+  await issueRow(page, 'NW-220').click();
+  await palette(page, 'Assign NW-220 to me');
+  await press(page, 'Enter');
+  await expect(unclaimed).toHaveCount(0);
+  await expect(issueRow(page, 'NW-220')).toBeVisible();
 });
 
 test('collapse all and expand all fold every project, after a reload too', async ({

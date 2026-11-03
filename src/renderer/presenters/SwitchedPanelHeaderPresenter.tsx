@@ -7,6 +7,11 @@ import {
   type SegmentedOption,
 } from '../primitives';
 import {
+  DraftActionsPresenter,
+  type DraftActions,
+} from './DraftActionsPresenter';
+import {
+  DECIDE,
   DetailHeaderLeaveButtons,
   LEAVE,
   TOOL,
@@ -16,8 +21,8 @@ import {
 
 /**
  * A switched side panel's header: its panes as a `Segmented` (`■ Epic | ◐ PAY-776`),
- * then the shown pane's tools and, after a divider, Open in tab and Open in
- * browser. With the side panel's one switch that names them, the switch is
+ * then the shown pane's tools (a draft's `🗑 [Publish] |` first) and, after
+ * a divider, Open in tab and Open in browser. With the side panel's one switch that names them, the switch is
  * alone in the header and the tools are on the toolbar row under it, as the
  * Assistant's.
  */
@@ -28,6 +33,7 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
   shown,
   onShow,
   tools,
+  draft,
   ...leave
 }: DetailHeaderLeave & {
   /** The side panel's switch (`Epic · PAY-776 · ✦ Assistant`), instead of its own. */
@@ -38,9 +44,16 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
   shown: V;
   onShow: (pane: V) => void;
   tools: DetailHeaderTool[];
+  /** The shown issue is a draft: Discard and Publish first. */
+  draft?: DraftActions;
 }) {
   const actions = (
     <>
+      {draft && (
+        <HeaderItem priority={DECIDE}>
+          <DraftActionsPresenter {...draft} />
+        </HeaderItem>
+      )}
       {tools.map(({ priority = TOOL, ...tool }) => (
         <HeaderItem key={tool.label} priority={priority}>
           <ToolButton

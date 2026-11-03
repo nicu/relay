@@ -6,6 +6,7 @@ import { useSyncStatus } from '../data/useSyncStatus';
 import { useDefaultAgent } from '../hooks/useAgentCommands';
 import { runCommand } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
+import { draftActions } from '../hooks/useIssueTools';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { usePaletteContext } from '../hooks/usePaletteContext';
 import { usePlatform } from '../hooks/usePlatform';
@@ -174,16 +175,7 @@ function IssuePage({ issueKey }: { issueKey: string }) {
       onOpenInJira={() =>
         void runCommand('issue.openInBrowser', { key: issueKey })
       }
-      draft={
-        isDraftIssueKey(issueKey)
-          ? {
-              onPublish: () =>
-                void runCommand('issue.publishDraftAndOpen', { key: issueKey }),
-              onDiscard: () =>
-                void runCommand('issue.discardDraft', { key: issueKey }),
-            }
-          : undefined
-      }
+      draft={draftActions(issueKey)}
     />
   );
 

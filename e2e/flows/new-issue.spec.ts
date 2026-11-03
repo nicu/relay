@@ -34,7 +34,7 @@ test('a new issue stays a draft in My work until published', async ({
   await expect(page.getByTestId('issue-title')).toHaveText(
     'Empty price list copy',
   );
-  await expect(page.getByTestId('issue-page-header-publish')).toBeVisible();
+  await expect(page.getByTestId('draft-publish')).toBeVisible();
 
   await show(page, 'myWork');
   await expect(drafts(page).getByTestId('group-header-count')).toHaveText('1');
@@ -167,7 +167,7 @@ test('discard a draft, and undo', async ({ page }) => {
   await show(page, 'myWork');
   await saveDraft(page, 'Empty price list copy');
 
-  await page.getByTestId('issue-page-header-discard').click();
+  await page.getByTestId('draft-discard').click();
 
   await expect(toast(page)).toHaveText(
     'Discarded draft “Empty price list copy”',
@@ -183,4 +183,34 @@ test('discard a draft, and undo', async ({ page }) => {
   await expect(draftRow(page).getByTestId('issue-row-title')).toHaveText(
     'Empty price list copy',
   );
+});
+
+test('a draft selected on My work discards from its side panel, a published issue offers neither', async ({
+  page,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await saveDraft(page, 'Empty price list copy');
+  await show(page, 'myWork');
+  const panel = page.getByTestId('inbox-detail-header');
+
+  await issueRow(page, 'NW-118').click();
+  await expect(panel.getByTestId('inbox-detail-key')).toHaveText('NW-118');
+  await expect(panel.getByTestId('draft-publish')).toHaveCount(0);
+  await expect(panel.getByTestId('draft-discard')).toHaveCount(0);
+
+  await draftRow(page).click();
+  await expect(panel.getByTestId('draft-publish')).toBeVisible();
+  await panel.getByTestId('draft-discard').click();
+
+  await expect(toast(page)).toHaveText(
+    'Discarded draft “Empty price list copy”',
+  );
+  await expect(drafts(page)).toHaveCount(0);
+  // Its tab closes with it.
+  await expect(page.getByTestId('sidebar-issue')).toHaveCount(0);
+
+  await undo(page, 'Empty price list copy');
+  await show(page, 'myWork');
+  await expect(draftRow(page)).toBeVisible();
 });

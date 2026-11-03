@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { EpicTone, IssueTypeKind } from '../../shared/workflow';
 import {
-  Button,
   Divider,
   HeaderBar,
   Icon,
@@ -18,6 +17,10 @@ import {
   IssueViewControlsPresenter,
   type IssueViewControls,
 } from './IssueViewControlsPresenter';
+import {
+  DraftActionsPresenter,
+  type DraftActions,
+} from './DraftActionsPresenter';
 import styles from './IssuePageHeaderPresenter.module.css';
 
 type IssueLink = IssueLinkActions & { href: string };
@@ -65,7 +68,7 @@ interface IssuePageHeaderPresenterProps {
   /** An epic's page: New issue, last. */
   controls?: IssueViewControls;
   /** A draft: Discard and Publish first (nothing of it is in Jira yet). */
-  draft?: { onPublish: () => void; onDiscard: () => void };
+  draft?: DraftActions;
 }
 
 /**
@@ -101,26 +104,7 @@ export function IssuePageHeaderPresenter({
       testId="issue-page-header"
       actions={
         <>
-          {draft && (
-            <>
-              <ToolButton
-                size="header"
-                testId="issue-page-header-discard"
-                icon="trash"
-                label="Discard draft"
-                onClick={draft.onDiscard}
-              />
-              <Button
-                testId="issue-page-header-publish"
-                variant="primary"
-                size="sm"
-                onClick={draft.onPublish}
-              >
-                Publish
-              </Button>
-              <Divider vertical />
-            </>
-          )}
+          {draft && <DraftActionsPresenter {...draft} />}
           <ToolButton
             size="header"
             testId="issue-page-header-pin"

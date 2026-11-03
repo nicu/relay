@@ -13,6 +13,10 @@ import {
   type IssueLinkActions,
 } from '../primitives';
 import type { IssueTypeView } from '../view-models/issueRow';
+import {
+  DraftActionsPresenter,
+  type DraftActions,
+} from './DraftActionsPresenter';
 import styles from './InboxDetailHeaderPresenter.module.css';
 
 /** The item's actions; shortcuts are labels for the tooltips. */
@@ -35,13 +39,14 @@ export interface InboxDetailHeaderActions {
 
 /**
  * Which buttons stay longest as the header narrows (lower folds into its
- * ⋯ first): Done and Not mine, then read and Snooze, then the issue's
- * tools, and the way out (Copy link, Open in tab, Open in browser) first.
+ * ⋯ first): a draft's Publish and Discard, Done and Not mine, then read
+ * and Snooze, then the issue's tools, and the way out (Copy link, Open in
+ * tab, Open in browser) first.
  */
 export const LEAVE = 0;
 export const TOOL = 1;
 const TRIAGE = 2;
-const DECIDE = 3;
+export const DECIDE = 3;
 
 /** A header button: an issue's Log time, Copy link. */
 export interface DetailHeaderTool {
@@ -78,6 +83,8 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
   actions?: InboxDetailHeaderActions;
   /** The issue's own buttons, after the triage. */
   tools?: DetailHeaderTool[];
+  /** A draft: Discard and Publish first. */
+  draft?: DraftActions;
   /** The snooze menu is showing: the button reads as pressed. */
   snoozeOpen?: boolean;
   /** Wraps the Snooze button; the menu opens under it. */
@@ -86,7 +93,8 @@ interface InboxDetailHeaderPresenterProps extends DetailHeaderLeave {
 
 /**
  * `● ONE-2318 Changes requested ……… ○ ◷ ✓ ⊘ ⌁ 🔗 | ↗ ⧉` atop a side
- * panel: the item's triage (Inbox), the issue’s tools, then the way out.
+ * panel: a draft's `🗑 [Publish] |`, the item's triage (Inbox), the
+ * issue’s tools, then the way out.
  * What doesn't fit folds into the bar's ⋯. With the side panel's switch,
  * that row is the toolbar under a header holding only the switch.
  */
@@ -98,6 +106,7 @@ export function InboxDetailHeaderPresenter({
   keyLink,
   actions,
   tools,
+  draft,
   snoozeOpen,
   snoozeRef,
   ...leave
@@ -109,6 +118,11 @@ export function InboxDetailHeaderPresenter({
       toolbar={!!sideSwitch}
       actions={
         <>
+          {draft && (
+            <HeaderItem priority={DECIDE}>
+              <DraftActionsPresenter {...draft} />
+            </HeaderItem>
+          )}
           {actions && (
             <>
               <HeaderItem priority={TRIAGE}>

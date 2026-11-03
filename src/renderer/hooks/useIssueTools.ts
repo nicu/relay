@@ -1,3 +1,5 @@
+import { isDraftIssueKey } from '../../shared/new-issue';
+import type { DraftActions } from '../presenters/DraftActionsPresenter';
 import {
   LEAVE,
   type DetailHeaderLeave,
@@ -8,16 +10,17 @@ import { runCommand } from './useCommands';
 import { usePlatform } from './usePlatform';
 
 /**
- * An issue's buttons in a side panel's header: Log time, Attach file, Open
- * in the default AI app and Copy link, then the way out (Open in tab, Open
- * in browser).
+ * An issue's buttons in a side panel's header: a draft's Publish and
+ * Discard, Log time, Attach file, Open in the default AI app and Copy link,
+ * then the way out (Open in tab, Open in browser).
  */
 export function useIssueTools(
   issueKey: string,
-): { tools: DetailHeaderTool[] } & DetailHeaderLeave {
+): { tools: DetailHeaderTool[]; draft?: DraftActions } & DetailHeaderLeave {
   const { shortcutFor } = usePlatform();
   const agent = useDefaultAgent();
   return {
+    draft: draftActions(issueKey),
     tools: [
       {
         icon: 'clock',
@@ -51,5 +54,14 @@ export function useIssueTools(
     onOpenInJira: () =>
       void runCommand('issue.openInBrowser', { key: issueKey }),
     openInJiraShortcut: shortcutFor('issue.openInBrowser'),
+  };
+}
+
+/** A draft's Publish and Discard, the same in every header; none for an issue in Jira. */
+export function draftActions(key: string): DraftActions | undefined {
+  if (!isDraftIssueKey(key)) return undefined;
+  return {
+    onPublish: () => void runCommand('issue.publishDraftAndOpen', { key }),
+    onDiscard: () => void runCommand('issue.discardDraft', { key }),
   };
 }

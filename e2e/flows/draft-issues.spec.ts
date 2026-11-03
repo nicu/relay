@@ -46,7 +46,7 @@ test('publishing a draft opens the issue Jira made, its comment and file after i
   await ready(page);
   await draftWithCommentAndFile(page, 'Price history for each product');
 
-  await page.getByTestId('issue-page-header-publish').click();
+  await page.getByTestId('draft-publish').click();
 
   // The fake Jira keys it after the project's last issue.
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('NW-222');
@@ -88,13 +88,13 @@ test('a draft Jira refuses stays the draft, on its page, with Jira’s reason', 
     summary: 'Summaries need a product code.',
   });
 
-  await page.getByTestId('issue-page-header-publish').click();
+  await page.getByTestId('draft-publish').click();
 
   await expect(toast(page)).toContainText(
     'Couldn’t publish D-1: Summaries need a product code.',
   );
   await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
-  await expect(page.getByTestId('issue-page-header-publish')).toBeVisible();
+  await expect(page.getByTestId('draft-publish')).toBeVisible();
   await expect(page.getByTestId('comment-body')).toContainText('old prices');
   // Nothing waits for Jira, and nothing of it went.
   await expect(waiting(page)).toHaveCount(0);
@@ -104,4 +104,30 @@ test('a draft Jira refuses stays the draft, on its page, with Jira’s reason', 
   await show(page, 'myWork');
   await expect(drafts(page).getByTestId('group-header-count')).toHaveText('1');
   await expect(issueRow(page, 'D-1')).toBeVisible();
+});
+
+test('a draft selected on My work publishes from its side panel', async ({
+  page,
+  jira,
+}) => {
+  await ready(page);
+  await show(page, 'myWork');
+  await page.getByTestId('issue-view-controls-new-issue').click();
+  await page.getByTestId('new-issue-summary').fill('Price history export');
+  await page.getByTestId('new-issue-draft').click();
+  await expect(page.getByTestId('issue-page-header-key')).toHaveText('D-1');
+  await show(page, 'myWork');
+
+  await issueRow(page, 'D-1').click();
+  await page
+    .getByTestId('inbox-detail-header')
+    .getByTestId('draft-publish')
+    .click();
+
+  const created = await jira.request({ method: 'POST', path: `${API}/issue` });
+  expect(created.body).toMatchObject({
+    fields: { summary: 'Price history export' },
+  });
+  await expect(drafts(page)).toHaveCount(0);
+  await expect(issueRow(page, 'NW-222')).toBeVisible();
 });

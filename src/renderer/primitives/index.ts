@@ -137,7 +137,7 @@ export { Text, type TextVariant } from './Text';
 export { ThreadEntryFrame } from './ThreadEntryFrame';
 export { FormField, TextField } from './TextField';
 export { Tile } from './Tile';
-export { TimelineBar, TimelineTrack } from './TimelineTrack';
+export { TimelineBar, TimelinePace, TimelineTrack } from './TimelineTrack';
 export { TimeColumn } from './TimeColumn';
 export { Toast } from './Toast';
 export { ToneIcon, type IconTone } from './ToneIcon';

@@ -18,3 +18,26 @@
   gap: var(--sp-8);
   min-width: var(--timeline-label-min-w);
 }
+
+/* An epic's lead, progress and count, at the label column's end. */
+.trail {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-left: auto;
+}
+
+.progress {
+  flex: none;
+  width: var(--timeline-progress-w);
+}
+
+/* A row still syncing: a skeleton over its weeks. */
+.skeleton {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  transform: translateY(-50%);
+}

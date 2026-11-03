@@ -1,18 +1,21 @@
 import { projectList } from '../../shared/data/queries';
 import { PROJECT_EMPTY } from '../../shared/pages';
 import { projectFigures } from '../../shared/projects';
-import { useProjectPage } from '../data/useProjectPage';
+import { epicsAtRisk } from '../../shared/project-roadmap';
+import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useStore } from '../hooks/useStore';
 import { EpicHeadPresenter } from '../presenters/EpicHeadPresenter';
 import { EpicProgressPresenter } from '../presenters/EpicProgressPresenter';
 import { epicProgressView } from '../view-models/epicPage';
 import { IssuesPageContainer } from './IssuesPageContainer';
+import { ProjectRoadmapContainer } from './ProjectRoadmapContainer';
 
 /**
  * A project's page: everything in it, as Jira lists it, whoever has it
  * (My work's page on the `project:KEY` list), under an epic page's head:
- * its name, figures and progress over every issue in it.
+ * its name, figures and progress over every issue in it; its Timeline is
+ * the Roadmap, a row per epic.
  */
 export function ProjectPageContainer({
   pageId,
@@ -23,7 +26,9 @@ export function ProjectPageContainer({
 }) {
   const projects = useStore('jira.projectList');
   const name = projects?.find((p) => p.key === projectKey)?.name ?? projectKey;
-  const page = useProjectPage(projectKey).data;
+  const { page: read, roadmap } = useProjectRoadmap(projectKey);
+  const page = read.data;
+  const atRisk = roadmap ? epicsAtRisk(roadmap).length : 0;
   const linkFor = useIssueLinks();
   const progress = page?.progress;
   return (
@@ -41,7 +46,7 @@ export function ProjectPageContainer({
           <EpicHeadPresenter
             title={name}
             project
-            summary={page ? projectFigures(page) : ''}
+            summary={page ? projectFigures(page, atRisk) : ''}
             linkFor={linkFor}
           />
         ),
@@ -49,6 +54,13 @@ export function ProjectPageContainer({
           <EpicProgressPresenter {...epicProgressView(progress)} />
         ),
       }}
+      timeline={(list) => (
+        <ProjectRoadmapContainer
+          projectKey={projectKey}
+          linkFor={linkFor}
+          list={list}
+        />
+      )}
     />
   );
 }

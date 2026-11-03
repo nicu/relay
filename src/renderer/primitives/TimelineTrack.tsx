@@ -97,13 +97,22 @@ function useLabelStep(
   return every;
 }
 
-/** One issue's bar on a `TimelineTrack`, in its status colour, labelled. */
+/**
+ * One issue's bar on a `TimelineTrack`, in its status colour, labelled. An
+ * epic's capsule (the Roadmap) shows its `done` share in full colour over
+ * the rest faded; `outline` draws only its edge (not started), `hatched`
+ * stripes its fill (dates from its issues).
+ */
 export function TimelineBar({
   testId,
   from,
   to,
   tone,
   label,
+  done,
+  outline,
+  hatched,
+  title,
 }: {
   testId?: TestId;
   /** Along the track, 0–1. */
@@ -111,14 +120,95 @@ export function TimelineBar({
   to: number;
   tone: GroupTone;
   label: string;
+  /** The share done, 0–1: the rest of the bar faded. */
+  done?: number;
+  outline?: boolean;
+  hatched?: boolean;
+  /** What hovering it says. */
+  title?: string;
 }) {
+  const shared = done !== undefined || outline || hatched;
+  if (!shared) {
+    return (
+      <span
+        {...testAttrs(testId, 'timeline-bar')}
+        className={`${styles.bar} ${tones[tone]}`}
+        style={{ left: percent(from), width: percent(to - from) }}
+        title={title}
+      >
+        {label}
+      </span>
+    );
+  }
   return (
     <span
       {...testAttrs(testId, 'timeline-bar')}
-      className={`${styles.bar} ${tones[tone]}`}
+      className={`${styles.bar} ${styles.capsule} ${outline ? styles.outline : ''}`}
       style={{ left: percent(from), width: percent(to - from) }}
+      title={title}
+      data-outline={outline || undefined}
+      data-hatched={hatched || undefined}
     >
-      {label}
+      {!outline && <span className={`${styles.rest} ${tones[tone]}`} />}
+      <span
+        className={`${styles.fill} ${tones[tone]} ${hatched ? styles.hatched : ''}`}
+        style={{ width: percent(done ?? 1) }}
+      />
+      <span className={styles.barLabel}>{label}</span>
     </span>
+  );
+}
+
+/**
+ * Where an epic's pace leads on a `TimelineTrack`: a dotted line from today
+ * to the projected day, ending in a dot. Past the target (`late`), the gap
+ * from the target is striped red, a tick marks the target, and the line
+ * and dot turn red.
+ */
+export function TimelinePace({
+  testId,
+  from,
+  to,
+  target,
+  late,
+}: {
+  testId?: TestId;
+  /** Today and the projected day, along the track (0–1). */
+  from: number;
+  to: number;
+  /** The target, along the track, when late. */
+  target?: number;
+  late?: boolean;
+}) {
+  const tone = late ? styles.late : styles.onPace;
+  return (
+    <>
+      {late && target !== undefined && (
+        <>
+          <span
+            className={styles.lateGap}
+            style={{ left: percent(target), width: percent(to - target) }}
+            aria-hidden="true"
+          />
+          <span
+            className={styles.tick}
+            style={{ left: percent(target) }}
+            aria-hidden="true"
+          />
+        </>
+      )}
+      <span
+        {...testAttrs(testId, 'timeline-pace')}
+        data-late={late || undefined}
+        className={`${styles.pace} ${tone}`}
+        style={{ left: percent(from), width: percent(Math.max(0, to - from)) }}
+        aria-hidden="true"
+      />
+      <span
+        className={`${styles.paceDot} ${tone}`}
+        style={{ left: percent(to) }}
+        aria-hidden="true"
+      />
+    </>
   );
 }

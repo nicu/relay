@@ -175,6 +175,25 @@ export function IssueReleasesPresenter({
   );
 }
 
+/**
+ * Epics at risk: a project's epics projected past their target, latest
+ * first, each a `RelatedRowPresenter` with how late it looks (`+2 wk`).
+ */
+export function EpicsAtRiskPresenter({
+  count,
+  list,
+}: {
+  count: number;
+  list: ReactNode;
+}) {
+  if (count === 0) return null;
+  return (
+    <RailSection testId="epics-at-risk" title="Epics at risk" count={count}>
+      {list}
+    </RailSection>
+  );
+}
+
 /** One release: `◆ ONE 4.12   3/4`, the diamond filled once all are done. */
 export function ReleaseRowPresenter({ release }: { release: ReleaseView }) {
   return (

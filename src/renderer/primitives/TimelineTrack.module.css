@@ -64,3 +64,91 @@
   line-height: var(--timeline-bar-h);
   white-space: nowrap;
 }
+
+/* An epic's capsule: its done share in full colour over the rest faded,
+   the label over both. */
+.capsule {
+  color: var(--on-status);
+}
+
+.rest,
+.fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.rest {
+  right: 0;
+  opacity: var(--timeline-bar-rest);
+}
+
+.barLabel {
+  position: relative;
+}
+
+/* Not started: only its edge. */
+.outline {
+  box-shadow: inset 0 0 0 var(--hairline) var(--faint);
+  color: var(--faint);
+}
+
+/* Dates from its issues: its fill in stripes. */
+.hatched {
+  mask-image: repeating-linear-gradient(
+    135deg,
+    black 0 var(--timeline-hatch-stripe),
+    transparent var(--timeline-hatch-stripe) var(--chart-hatch)
+  );
+}
+
+/* The pace: dotted, today to the projected day, ending in a dot. */
+.pace {
+  position: absolute;
+  top: 50%;
+  border-top: var(--timeline-pace-w) dotted currentColor;
+  transform: translateY(-50%);
+}
+
+.paceDot {
+  position: absolute;
+  top: 50%;
+  width: var(--timeline-pace-dot);
+  height: var(--timeline-pace-dot);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.onPace {
+  color: var(--sel);
+}
+
+.late {
+  color: var(--bad);
+}
+
+/* Past the target: the gap to the projected day in red stripes, and a tick
+   at the target. */
+.lateGap {
+  position: absolute;
+  top: 50%;
+  height: var(--timeline-bar-h);
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--bad) 0 var(--timeline-hatch-stripe),
+    transparent var(--timeline-hatch-stripe) var(--chart-hatch)
+  );
+  opacity: var(--chart-hatch-faded);
+}
+
+.tick {
+  position: absolute;
+  top: 50%;
+  width: var(--timeline-today-w);
+  height: var(--timeline-tick-h);
+  transform: translateY(-50%);
+  background: var(--bad);
+}

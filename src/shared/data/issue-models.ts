@@ -141,6 +141,14 @@ export interface EpicPage {
   releases: EpicRelease[];
 }
 
+/** One epic of a project, with its issues (all of them once read). */
+export interface ProjectEpic {
+  epic: EpicChild;
+  children: EpicChild[];
+  /** Its issues were read from Jira at least once. */
+  synced: boolean;
+}
+
 /**
  * What a project's issues add up to, for its page's head and panel
  * (`projectSummary`): the epic page's progress and releases over every
@@ -149,7 +157,10 @@ export interface EpicPage {
 export interface ProjectPage {
   progress: EpicProgress;
   releases: EpicRelease[];
-  epics: { total: number; done: number };
+  /** Every issue it counts (no epics, no subtasks), each once: the burn-up's. */
+  issues: EpicChild[];
+  /** Its epics, in the sidebar's order then its list's. */
+  epics: ProjectEpic[];
   /** Counted issues not done. */
   open: number;
   /** Of those, with nobody on them. */

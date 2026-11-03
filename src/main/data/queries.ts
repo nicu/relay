@@ -443,27 +443,33 @@ export function createQueries(deps: {
       // Its own list, and each of its epics' (all their issues, where its
       // own has only the recent done ones).
       const own = issues.listWithRaw(projectList(params.key));
-      const epicKeys = [
-        ...new Set([
-          ...issues
-            .list('epics')
-            .filter((epic) => epic.projectKey === params.key)
-            .map((epic) => epic.key),
-          ...own
-            .filter(({ issue }) => issueTypeKind(issue.type) === 'epic')
-            .map(({ issue }) => issue.key),
-        ]),
+      const epicRows = [
+        ...issues
+          .listWithRaw('epics')
+          .filter(({ issue }) => issue.projectKey === params.key),
+        ...own.filter(({ issue }) => issueTypeKind(issue.type) === 'epic'),
       ];
-      const lists = epicKeys.map((key) => epicList(key));
+      const epicsByKey = new Map(
+        childrenOf(epicRows).map((epic) => [epic.key, epic]),
+      );
+      const epics = [...epicsByKey.values()].map((epic) => {
+        const list = epicList(epic.key);
+        return {
+          epic,
+          children: childrenOf(issues.listWithRaw(list)),
+          synced: synced(topics.list(list)) !== null,
+        };
+      });
       return {
         data: projectSummary(
-          childrenOf([
-            ...own,
-            ...lists.flatMap((list) => issues.listWithRaw(list)),
-          ]),
+          [...childrenOf(own), ...epics.flatMap((entry) => entry.children)],
+          epics,
         ),
         syncedAt: synced(QUERY_TOPICS.projectPage(params)),
-        dependsOn: [topics.list('epics'), ...lists.map(topics.list)],
+        dependsOn: [
+          topics.list('epics'),
+          ...epics.map(({ epic }) => topics.list(epicList(epic.key))),
+        ],
       };
     },
     settingsInfo: (params) => {

@@ -1,0 +1,158 @@
+import { useMemo, useState, type ComponentProps } from 'react';
+import { dayStart } from '../../shared/calendar';
+import { epicProgress } from '../../shared/epic';
+import { paceOf } from '../../shared/epic-page';
+import { epicTimeline } from '../../shared/epic-timeline';
+import { formatDayMonth } from '../../shared/format';
+import { roadmapGroups, roadmapTip } from '../../shared/project-roadmap';
+import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
+import { useTimelineViewport } from '../hooks/useTimelineViewport';
+import { EpicTimelineLayout } from '../layouts/EpicTimelineLayout';
+import { EpicBurnupPresenter } from '../presenters/EpicBurnupPresenter';
+import { MessagePresenter } from '../presenters/MessagePresenter';
+import {
+  TimelineHeadPresenter,
+  TimelineRowPresenter,
+} from '../presenters/TimelineRowPresenter';
+import type { IssueLinkActions } from '../primitives';
+import { epicBurnupView, epicProgressView } from '../view-models/epicPage';
+import { toViewItem } from '../view-models/issueRow';
+import { IssueListContainer } from './IssueListContainer';
+
+/**
+ * A project's Roadmap: its burn-up (created against resolved) over a row
+ * per epic on the epic Timeline's weeks, grouped by how each is doing. The
+ * rows are the list's, so selection, keys and menus are the page's.
+ */
+export function ProjectRoadmapContainer({
+  projectKey,
+  linkFor,
+  list,
+}: {
+  projectKey: string;
+  linkFor: (key: string) => IssueLinkActions & { href: string };
+  /** The page's list props, but for its rows. */
+  list: Omit<
+    ComponentProps<typeof IssueListContainer>,
+    'groups' | 'renderIssue'
+  >;
+}) {
+  const { page, roadmap, now } = useProjectRoadmap(projectKey);
+  const { weekStartsOn } = useCalendarPrefs();
+  const data = page.data;
+  const burnup = useMemo(
+    () => data && epicTimeline(data.issues, { now, weekStartsOn }),
+    [data, now, weekStartsOn],
+  );
+  const epics = useMemo(
+    () => new Map((data?.epics ?? []).map((entry) => [entry.epic.key, entry])),
+    [data],
+  );
+  const groups = useMemo(
+    () =>
+      roadmap
+        ? roadmapGroups(
+            [...epics.values()].map((entry) => entry.epic),
+            roadmap,
+          ).map((group) => ({
+            ...group,
+            issues: group.issues.map((epic) => toViewItem(epic, now)),
+          }))
+        : [],
+    [epics, roadmap, now],
+  );
+  // The Gantt's zoom and sideways scroll, as an epic's Timeline.
+  const [gantt, setGantt] = useState<HTMLDivElement | null>(null);
+  useTimelineViewport(gantt, roadmap?.weeks.length ?? 0);
+
+  if (!roadmap || !burnup) return null;
+  if (epics.size === 0) {
+    return (
+      <MessagePresenter
+        title="No epics in this project yet"
+        detail="Its issues are in the list and the board."
+        tone="quiet"
+      />
+    );
+  }
+  return (
+    <EpicTimelineLayout
+      ganttRef={setGantt}
+      chart={
+        burnup.scopeNow > 0 && (
+          <EpicBurnupPresenter
+            {...epicBurnupView(burnup, {
+              whose: paceOf([], null),
+              inProgress: 0,
+              now,
+              words: { scope: 'Created', done: 'Resolved' },
+            })}
+          />
+        )
+      }
+      head={
+        <TimelineHeadPresenter
+          label="Epic"
+          weeks={roadmap.weeks.map((week) =>
+            formatDayMonth(dayStart(week.day)),
+          )}
+        />
+      }
+      rows={
+        <IssueListContainer
+          {...list}
+          groups={groups}
+          renderIssue={(item, state) => {
+            const entry = epics.get(item.issueKey);
+            const row = roadmap.rows[item.issueKey];
+            const progress =
+              entry && epicProgressView(epicProgress(entry.children));
+            return (
+              <TimelineRowPresenter
+                issueKey={item.issueKey}
+                type={item.type}
+                title={item.title}
+                keyLink={linkFor(item.issueKey)}
+                weeks={roadmap.weeks.length}
+                today={roadmap.today}
+                lead={entry?.epic.assignee}
+                loading={!row}
+                bar={
+                  row && {
+                    from: row.from,
+                    to: row.to,
+                    tone: row.group === 'done' ? 'ok' : 'muted',
+                    done: row.total > 0 ? row.done / row.total : 0,
+                    outline: row.group === 'notStarted',
+                    hatched: row.fromIssues,
+                    title: roadmapTip(row, now),
+                  }
+                }
+                progress={
+                  row && progress
+                    ? {
+                        segments: progress.segments,
+                        label: progress.label,
+                        count: `${row.done}/${row.total}`,
+                      }
+                    : undefined
+                }
+                pace={
+                  row?.pace && {
+                    from: roadmap.today,
+                    to: row.pace.to,
+                    target: row.target?.x,
+                    late: row.group === 'atRisk',
+                  }
+                }
+                selected={state.selected}
+                focused={state.focused}
+              />
+            );
+          }}
+        />
+      }
+    />
+  );
+}

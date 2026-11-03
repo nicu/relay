@@ -1,28 +1,73 @@
 import { plural } from '../../shared/format';
-import { useProjectPage } from '../data/useProjectPage';
+import { epicCount } from '../../shared/projects';
+import { epicsAtRisk } from '../../shared/project-roadmap';
+import { statusKind } from '../../shared/workflow';
+import { openIssues } from '../hooks/openIssues';
+import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
 import { IssueRailLayout } from '../layouts/IssueRailLayout';
 import {
+  EpicsAtRiskPresenter,
   IssueFieldsPresenter,
+  RelatedRowPresenter,
+  type RelatedView,
   IssueReleasesPresenter,
   ReleaseRowPresenter,
   type ReleaseView,
 } from '../presenters/IssueRailPresenter';
 import { releaseView } from '../view-models/issueRail';
+import { issueTypeView } from '../view-models/issueRow';
 import { RailListContainer } from './RailListContainer';
 
 /**
- * A project's rail, as an epic's (`EpicRail`): the releases its issues ship
- * in, then its Details (key, epics, whether it's followed).
+ * A project's rail, as an epic's (`EpicRail`): its epics projected past
+ * their target, the releases its issues ship in, then its Details (key,
+ * epics, whether it's followed).
  */
 export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
-  const page = useProjectPage(projectKey).data;
+  const { page: read, roadmap } = useProjectRoadmap(projectKey);
+  const page = read.data;
+  // Projected past their target, latest first.
+  const epics = new Map(
+    page?.epics.map((entry) => [entry.epic.key, entry.epic]),
+  );
+  const atRisk = (roadmap ? epicsAtRisk(roadmap) : []).flatMap(
+    (row): RelatedView[] => {
+      const epic = epics.get(row.key);
+      return epic
+        ? [
+            {
+              key: epic.key,
+              summary: epic.summary,
+              status: statusKind(epic.status),
+              type: issueTypeView(epic.type),
+              relation: `+${row.weeksLate ?? 0} wk`,
+            },
+          ]
+        : [];
+    },
+  );
   const followed = useStore('projects.followed')?.includes(projectKey);
   const releases = (page?.releases ?? []).map(releaseView);
-  const epics = page?.epics;
+  const count = page && epicCount(page.epics);
   return (
     <IssueRailLayout>
+      <EpicsAtRiskPresenter
+        count={atRisk.length}
+        list={
+          <RailListContainer<RelatedView>
+            items={atRisk}
+            getKey={(item) => item.key}
+            getLabel={(item) => item.summary}
+            label="Epics at risk"
+            renderItem={(item, state) => (
+              <RelatedRowPresenter item={item} focused={state.focused} />
+            )}
+            onOpen={(item) => openIssues([item.key])}
+          />
+        }
+      />
       <IssueReleasesPresenter
         count={releases.length}
         list={
@@ -38,11 +83,11 @@ export function ProjectRailContainer({ projectKey }: { projectKey: string }) {
       <IssueFieldsPresenter
         fields={[
           { label: 'Key', value: projectKey },
-          ...(epics
+          ...(count
             ? [
                 {
                   label: 'Epics',
-                  value: `${plural(epics.total, 'epic')}${epics.done > 0 ? ` · ${epics.done} done` : ''}`,
+                  value: `${plural(count.total, 'epic')}${count.done > 0 ? ` · ${count.done} done` : ''}`,
                 },
               ]
             : []),

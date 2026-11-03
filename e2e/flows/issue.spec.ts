@@ -135,6 +135,34 @@ test('a project’s page heads its issues with its progress and its panel', asyn
   await expect(page.getByTestId('issue-followed')).toHaveCount(0);
 });
 
+test('a project’s Roadmap has a row per epic, and a row opens it', async ({
+  page,
+}) => {
+  await ready(page);
+  await page
+    .locator('[data-testid="sidebar-project"][data-project-key="NW"]')
+    .click();
+  await page.getByTestId('view-mode-switch-timeline').click();
+
+  // Its burn-up, then a row per epic, grouped by how each is doing.
+  await expect(page.getByTestId('epic-burnup')).toBeVisible();
+  await expect(page.getByTestId('timeline-head-issue')).toHaveText('Epic');
+  await expect(page.getByTestId('timeline-row')).toHaveCount(2);
+  const epic = page.locator(
+    '[data-testid="timeline-row"][data-issue-key="NW-100"]',
+  );
+  await expect(epic.getByTestId('timeline-row-count')).toHaveText(/\d+\/\d+/);
+  await expect(epic.getByTestId('timeline-row-bar')).toHaveAttribute(
+    'title',
+    /Done \d+ · Scope \d+/,
+  );
+
+  // A click shows it in the panel; Enter opens its page.
+  await epic.click();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('epic-title')).toHaveText('Supplier portal');
+});
+
 test('collapse all and expand all fold every project, after a reload too', async ({
   page,
 }) => {

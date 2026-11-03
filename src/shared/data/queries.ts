@@ -39,6 +39,7 @@ export type {
   EpicPage,
   IssueDetails,
   IssueFields,
+  ProjectEpic,
   ProjectPage,
 } from './issue-models';
 

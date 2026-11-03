@@ -64,43 +64,49 @@ describe('projectSummary', () => {
     });
 
   it('counts each issue once, from its list and its epic’s', () => {
-    const page = projectSummary([
-      issue('APP-1'),
-      issue('APP-1'),
-      issue('APP-2', { status: done }),
-    ]);
+    const page = projectSummary(
+      [issue('APP-1'), issue('APP-1'), issue('APP-2', { status: done })],
+      [],
+    );
     expect(page.progress.total).toBe(2);
     expect(page.progress.done).toBe(0.5);
   });
 
   it('counts epics apart and leaves subtasks out', () => {
-    const page = projectSummary([
-      issue('APP-1', { type: 'Epic' }),
-      issue('APP-2', { type: 'Epic', status: done }),
-      issue('APP-3'),
-      issue('APP-4', { type: 'Sub-task', parent: MockIssueRef() }),
-    ]);
-    expect(page.epics).toEqual({ total: 2, done: 1 });
+    const page = projectSummary(
+      [
+        issue('APP-1', { type: 'Epic' }),
+        issue('APP-3'),
+        issue('APP-4', { type: 'Sub-task', parent: MockIssueRef() }),
+      ],
+      [],
+    );
     expect(page.progress.total).toBe(1);
+    expect(page.issues.map((one) => one.key)).toEqual(['APP-3']);
   });
 
   it('gives what’s open and what nobody has', () => {
-    const page = projectSummary([
-      issue('APP-1', { assigneeId: undefined }),
-      issue('APP-2'),
-      issue('APP-3', { status: done, assigneeId: undefined }),
-    ]);
+    const page = projectSummary(
+      [
+        issue('APP-1', { assigneeId: undefined }),
+        issue('APP-2'),
+        issue('APP-3', { status: done, assigneeId: undefined }),
+      ],
+      [],
+    );
     expect([page.open, page.unassigned]).toEqual([2, 1]);
     expect(projectFigures(page)).toBe('2 open · 1 unassigned');
   });
 
-  it('names its epics in the figures', () => {
-    const page = projectSummary([
-      issue('APP-1', { type: 'Epic', status: done }),
-      issue('APP-2', { type: 'Epic' }),
-    ]);
-    expect(projectFigures(page)).toBe(
-      '0 open · 0 unassigned · 2 epics, 1 done',
+  it('names its epics and those at risk in the figures', () => {
+    const epic = (key: string, status = todo) => ({
+      epic: issue(key, { type: 'Epic', status }),
+      children: [],
+      synced: true,
+    });
+    const page = projectSummary([], [epic('APP-1', done), epic('APP-2')]);
+    expect(projectFigures(page, 1)).toBe(
+      '0 open · 0 unassigned · 2 epics, 1 done · 1 at risk',
     );
   });
 });

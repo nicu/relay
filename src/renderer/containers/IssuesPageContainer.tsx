@@ -4,7 +4,7 @@ import { useIssueFilters } from '../hooks/useIssueFilters';
 import { usePeopleFilter } from '../hooks/usePeopleFilter';
 import { epicPeople } from '../../shared/epic-people';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type ComponentProps, type ReactNode } from 'react';
 import { COMMANDS } from '../../shared/commands';
 import { groupIssues, statusColumns } from '../../shared/workflow';
 import type { Issue } from '../../shared/data/models';
@@ -29,6 +29,7 @@ import type { IssuesViewMode } from '../presenters/ViewModeSwitchPresenter';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { IssueBoardContainer } from './IssueBoardContainer';
 import { IssueListContainer } from './IssueListContainer';
+import { VIEW_MODE_COMMANDS } from '../view-models/epicPage';
 import { fetchProgress } from '../view-models/fetchEverything';
 import {
   draftsGroup,
@@ -68,7 +69,18 @@ interface IssuesPageContainerProps {
    * title and progress scroll away, the filter bar sticks.
    */
   head?: { head: ReactNode; progress?: ReactNode };
+  /**
+   * Its Timeline, drawn from the list's props (a project's Roadmap): the
+   * layout switch offers it, as an epic's page does.
+   */
+  timeline?: (list: TimelineListProps) => ReactNode;
 }
+
+/** The list's props a Timeline's rows take: everything but what they show. */
+export type TimelineListProps = Omit<
+  ComponentProps<typeof IssueListContainer>,
+  'groups' | 'renderIssue'
+>;
 
 /** An issue list (My work, Triage), as a grouped list or a board. */
 export function IssuesPageContainer({
@@ -83,6 +95,7 @@ export function IssuesPageContainer({
   loading,
   empty,
   head,
+  timeline,
 }: IssuesPageContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const list = useIssueList(listView);
@@ -139,6 +152,13 @@ export function IssuesPageContainer({
 
   useCommandHandler('issues.showList', () => setMode('list'));
   useCommandHandler('issues.showBoard', () => setMode('board'));
+  useCommandHandler(
+    'issues.showTimeline',
+    () => setMode('timeline'),
+    !!timeline,
+  );
+  // A Timeline kept from a page that had one, on one that hasn't.
+  const shownMode = mode === 'timeline' && !timeline ? 'list' : mode;
 
   const { sort } = view;
   const draftIssues = useMemo(
@@ -196,9 +216,9 @@ export function IssuesPageContainer({
       statusColumns(
         display.grouping,
         rest,
-        mode === 'board' ? emptyStatuses(yours) : [],
+        shownMode === 'board' ? emptyStatuses(yours) : [],
       ),
-    [display.grouping, rest, mode, yours, emptyStatuses],
+    [display.grouping, rest, shownMode, yours, emptyStatuses],
   );
   const groups = useMemo<IssueViewGroup[]>(() => {
     return [
@@ -231,6 +251,25 @@ export function IssuesPageContainer({
         tone="error"
       />
     );
+  } else if (shownMode === 'timeline' && timeline) {
+    // Its own rows (a project's epics), whatever the filters let through.
+    issuesView = timeline({
+      selection,
+      onSelectionChange,
+      collapsed,
+      onCollapsedChange: setCollapsed,
+      onActivate,
+      onIssueMenu: listKeys.onIssueMenu,
+      onKeyDown: listKeys.onKeyDown,
+      outerScroll: !!head,
+    });
+    body = (
+      <KeyedListLayout
+        list={issuesView}
+        keys={<KeyHintsContainer hints={listKeys.hints} />}
+        onListMouseDown={listKeys.onRegionMouseDown}
+      />
+    );
   } else if (issues.length > 0 && draftIssues.length + rest.length === 0) {
     body = (
       <MessagePresenter
@@ -249,7 +288,7 @@ export function IssuesPageContainer({
     );
   } else {
     issuesView =
-      mode === 'board' ? (
+      shownMode === 'board' ? (
         <IssueBoardContainer
           groups={groups}
           selection={selection}
@@ -318,12 +357,10 @@ export function IssuesPageContainer({
           onToggle: view.toggleMenu,
         },
         layout: {
-          mode,
+          mode: shownMode,
+          timeline: !!timeline,
           onChange: (next) =>
-            void runCommand(
-              next === 'list' ? 'issues.showList' : 'issues.showBoard',
-              undefined,
-            ),
+            void runCommand(VIEW_MODE_COMMANDS[next], undefined),
         },
       }}
       status={
@@ -343,7 +380,7 @@ export function IssuesPageContainer({
         toolbar={toolbar}
         body={issuesView ?? body}
         keys={issuesView && <KeyHintsContainer hints={listKeys.hints} />}
-        fit={issuesView && mode === 'board' ? 'fill' : 'flow'}
+        fit={issuesView && shownMode === 'board' ? 'fill' : 'flow'}
         onBodyMouseDown={listKeys.onRegionMouseDown}
       />
     );

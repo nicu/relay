@@ -90,7 +90,14 @@ export function epicBurnupView(
     whose,
     inProgress,
     now,
-  }: { whose: PaceOf; inProgress: number; now: number },
+    words = { scope: 'Scope', done: 'Done' },
+  }: {
+    whose: PaceOf;
+    inProgress: number;
+    now: number;
+    /** What its lines are called: a project's are Created and Resolved. */
+    words?: { scope: string; done: string };
+  },
 ): ComponentProps<typeof EpicBurnupPresenter> {
   const unit = (amount: number) =>
     timeline.unit === 'points'
@@ -99,8 +106,8 @@ export function epicBurnupView(
   const { target } = timeline;
   return {
     summary: [
-      `${unit(timeline.scopeNow)} scope`,
-      `${formatPoints(timeline.doneNow)} done`,
+      `${unit(timeline.scopeNow)} ${words.scope.toLowerCase()}`,
+      `${formatPoints(timeline.doneNow)} ${words.done.toLowerCase()}`,
       inProgress > 0 && `${formatPoints(inProgress)} in progress`,
     ]
       .filter(Boolean)
@@ -138,8 +145,8 @@ export function epicBurnupView(
       x: stop.x,
       title: stopTitle(timeline, index, whose),
       rows: [
-        { label: 'Done', value: unit(stop.done), tone: 'sel' },
-        { label: 'Scope', value: unit(stop.scope), tone: 'muted' },
+        { label: words.done, value: unit(stop.done), tone: 'sel' },
+        { label: words.scope, value: unit(stop.scope), tone: 'muted' },
         {
           label: 'Left',
           value: unit(Math.max(0, stop.scope - stop.done)),
@@ -156,14 +163,14 @@ export function epicBurnupView(
         key: 'done',
         tone: 'sel',
         line: 'solid',
-        label: 'Done',
+        label: words.done,
         value: unit(timeline.doneNow),
       },
       {
         key: 'scope',
         tone: 'muted',
         line: 'dashed',
-        label: 'Scope',
+        label: words.scope,
         value: unit(timeline.scopeNow),
       },
       ...(timeline.projection.length > 1

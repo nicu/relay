@@ -2,7 +2,7 @@
 // (docs/plans/projects.md).
 
 import type { IssueRef } from './data/models';
-import type { EpicChild, ProjectPage } from './data/queries';
+import type { EpicChild, ProjectEpic, ProjectPage } from './data/queries';
 import { epicProgress, epicReleases } from './epic';
 import { plural } from './format';
 import { issueKeyProject } from './issue-key';
@@ -85,35 +85,47 @@ export function projectEpics({
  * are counted apart, and subtasks not at all (their parent counts), so the
  * bar adds up the same work as its epics' bars.
  */
-export function projectSummary(issues: readonly EpicChild[]): ProjectPage {
+export function projectSummary(
+  issues: readonly EpicChild[],
+  epics: ProjectEpic[],
+): ProjectPage {
   const unique = [
     ...new Map(issues.map((issue) => [issue.key, issue])).values(),
   ];
-  const epics = unique.filter((issue) => issueTypeKind(issue.type) === 'epic');
   const counted = unique.filter(
     (issue) => issueTypeKind(issue.type) !== 'epic' && !issue.parent,
   );
   const open = counted.filter((issue) => issue.status.category !== 'done');
   return {
+    issues: counted,
     progress: epicProgress(counted),
     releases: epicReleases(counted),
-    epics: {
-      total: epics.length,
-      done: epics.filter((epic) => epic.status.category === 'done').length,
-    },
+    epics,
     open: open.length,
     unassigned: open.filter((issue) => !issue.assigneeId).length,
   };
 }
 
-/** The figures under a project's title: `50 open · 9 unassigned · 8 epics, 1 done`. */
-export function projectFigures(page: ProjectPage): string {
-  const { epics } = page;
+/** How many epics a project has, and how many of them are done. */
+export function epicCount(epics: readonly ProjectEpic[]) {
+  return {
+    total: epics.length,
+    done: epics.filter(({ epic }) => epic.status.category === 'done').length,
+  };
+}
+
+/**
+ * The figures under a project's title: `50 open · 9 unassigned · 8 epics,
+ * 1 done · 2 at risk` (at risk: projected past their target, the Roadmap's).
+ */
+export function projectFigures(page: ProjectPage, atRisk = 0): string {
+  const epics = epicCount(page.epics);
   return [
     `${page.open} open`,
     `${page.unassigned} unassigned`,
     epics.total > 0 &&
       `${plural(epics.total, 'epic')}${epics.done > 0 ? `, ${epics.done} done` : ''}`,
+    atRisk > 0 && `${atRisk} at risk`,
   ]
     .filter(Boolean)
     .join(' · ');

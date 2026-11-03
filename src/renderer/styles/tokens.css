@@ -521,6 +521,15 @@
   --timeline-bar-h: 16px;
   --timeline-bar-pad: 6px;
   --timeline-today-w: 2px;
+  /* The Roadmap's epic capsules: the rest beyond done faded, the stripes of
+     a hatched fill, the pace's dotted line and end dot, the target's tick. */
+  --timeline-bar-rest: 0.45;
+  --timeline-hatch-stripe: 2px;
+  --timeline-pace-w: 2px;
+  --timeline-pace-dot: 8px;
+  --timeline-tick-h: 22px;
+  /* An epic's progress beside its title on the Roadmap. */
+  --timeline-progress-w: 44px;
   /* Link tiles: the services' own colours, the same in both themes. */
   --brand-figma: #a259ff;
   --brand-atlassian: #2684ff;

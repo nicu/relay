@@ -27,6 +27,7 @@
 // - files at each release tag that changed since the release before
 //   (`git:<repo>#<tag>/<path>`; every file read at the first), once.
 
+import { redactSecrets } from '../../../shared/knowledge/redact';
 import { existsSync } from 'node:fs';
 import {
   compareReleaseNames,
@@ -364,8 +365,14 @@ async function eachText(
       batch.flatMap((entry) => {
         const bytes = blobs.get(entry.blob);
         if (!bytes) return [];
+        // Secrets never enter the log (shared/knowledge/redact.ts).
         return [
-          { entry, text: isBinary(bytes) ? null : bytes.toString('utf8') },
+          {
+            entry,
+            text: isBinary(bytes)
+              ? null
+              : redactSecrets(bytes.toString('utf8')),
+          },
         ];
       }),
     );

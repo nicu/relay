@@ -1,4 +1,3 @@
-import type { AssistantScope } from '../../shared/pages';
 import { useFloatDrag } from '../hooks/useFloatDrag';
 import { ChatOverlayLayout } from '../layouts/ChatOverlayLayout';
 import { FloatWindow } from '../primitives';
@@ -9,9 +8,10 @@ import { AssistantDockContainer } from './AssistantDockContainer';
  * the window (`useFloatDrag`).
  */
 export function WindowChatOverlayContainer({
-  selection,
+  panelKey,
 }: {
-  selection: AssistantScope | null;
+  /** What the side panel shows: Chats' About group. */
+  panelKey: string | null;
 }) {
   const drag = useFloatDrag();
   return (
@@ -23,7 +23,7 @@ export function WindowChatOverlayContainer({
           offset={drag.offset}
         >
           <AssistantDockContainer
-            selection={selection}
+            panelKey={panelKey}
             place="float"
             onDragStart={drag.onDragStart}
           />

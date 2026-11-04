@@ -59,6 +59,8 @@ export function WindowFrameContainer() {
     showInspector,
   });
   const dockHeight = useDockHeight();
+  // What the side panel shows: the chat's Chats menu lists the chats about it.
+  const panelKey = scope?.key ?? null;
 
   const open = useMemo(
     () => (assigned.data ?? []).filter((i) => i.status.category !== 'done'),
@@ -94,9 +96,7 @@ export function WindowFrameContainer() {
             inspectorOpen={inspectorOpen}
             canGoBack={navigation.canGoBack}
             canGoForward={navigation.canGoForward}
-            chatPill={
-              chat === 'pill' && <ChatPillContainer selection={scope} />
-            }
+            chatPill={chat === 'pill' && <ChatPillContainer />}
           />
         }
         sidebar={
@@ -122,7 +122,7 @@ export function WindowFrameContainer() {
           <ResizeHandle label="Resize sidebar" {...sidebarWidth.handle} />
         }
         overlay={
-          chat === 'float' && <WindowChatOverlayContainer selection={scope} />
+          chat === 'float' && <WindowChatOverlayContainer panelKey={panelKey} />
         }
         toast={<ToastContainer />}
         // Stay above the bulk bar, and above the Assistant page's ask box.
@@ -141,7 +141,7 @@ export function WindowFrameContainer() {
         }
         inspectorChat={
           chat === 'dock' && (
-            <AssistantDockContainer selection={scope} place="dock" />
+            <AssistantDockContainer panelKey={panelKey} place="dock" />
           )
         }
         inspectorChatRef={dockHeight.ref}

@@ -1,17 +1,14 @@
 import type { PointerEvent } from 'react';
 import { chatState } from '../../shared/assistant';
 import type { ConversationSummary } from '../../shared/conversations';
-import type { AssistantScope } from '../../shared/pages';
 import { useChatCommands } from '../hooks/useChatCommands';
 import { useAnswerStatus } from '../hooks/useAnswerStatus';
-import { boxHadFocus } from '../hooks/useAssistantChat';
+import { boxHadFocus, useChatPrefill } from '../hooks/useAssistantChat';
 import { useChatEscape } from '../hooks/useChatEscape';
 import { useChatFocus } from '../hooks/useChatFocus';
 import { useChatPlaceMenu } from '../hooks/useChatPlaceMenu';
 import { useChatStarters } from '../hooks/useChatStarters';
-import { useChatTabViews } from '../hooks/useChatTabViews';
 import { runCommand } from '../hooks/useCommands';
-import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useWindowChat } from '../hooks/useWindowChat';
 import { AssistantChatLayout } from '../layouts/AssistantChatLayout';
@@ -23,35 +20,35 @@ import { ConversationContainer } from './ConversationContainer';
 /**
  * The window's chat (reference/assistant-sticky), docked under the side
  * panel's details or floating over the page: one component, the same
- * conversation in either. Its head (its tabs, each with its pin; Chats,
- * New chat, ⋯ for where it shows, Close), the thread (its starter cards
- * while empty), and the ask box with its scope chip. Each chat stands
- * alone: another issue comes in by `#` in the box. ⌘J focuses its box;
- * Esc in the box leaves it for the chat, and Esc there closes it, focus
- * going back where it was. A polite status says when an answer starts and
- * is ready. Handles the shown chat's commands through `useChatCommands`,
- * and `assistant.recipes` through `useChatStarters`.
+ * conversation in either, which stays put as the page changes. Its head
+ * (the chat's title; Chats, New chat, ⋯ for where it shows, Close), the
+ * thread (its starter cards while empty), and the ask box, which takes the
+ * `#KEY` ✦ puts there (`assistant.chatAbout`). A chat is about what's
+ * tagged in it. ⌘J focuses its box; Esc in the box leaves it for the chat,
+ * and Esc there closes it, focus going back where it was. A polite status
+ * says when an answer starts and is ready. Handles the shown chat's
+ * commands through `useChatCommands`, and `assistant.recipes` through
+ * `useChatStarters`.
  */
 export function AssistantDockContainer({
-  selection,
+  panelKey,
   place,
   onDragStart,
 }: {
-  /** What the page has selected (`pageScope`). */
-  selection: AssistantScope | null;
+  /** What the side panel shows (`pageScope`'s key): Chats' About group. */
+  panelKey: string | null;
   place: 'dock' | 'float';
   /** Floating: a press on its head starts a drag. */
   onDragStart?: (event: PointerEvent<HTMLDivElement>) => void;
 }) {
-  const { shortcutFor } = usePlatform();
-  const chat = useWindowChat(selection);
+  const chat = useWindowChat();
   const { place: where } = chat;
   const starters = useChatStarters(chat);
   const { ref: panelRef, leaveBox } = useChatEscape();
   useChatFocus(panelRef);
   const status = useAnswerStatus(chat.conversation?.id);
   const level = chat.trail.find((l) => l.current);
-  const tabs = useChatTabViews(chat);
+  const [prefill, prefilled] = useChatPrefill();
 
   // Chats: each with its state, as the Assistant page's rows.
   const turns = useStore('assistant.turns');
@@ -61,7 +58,7 @@ export function AssistantDockContainer({
       <AssistantChatMarkPresenter state={state} />
     ) : undefined;
   };
-  const history = useChatCommands(chat, markOf);
+  const history = useChatCommands(chat, panelKey, markOf);
   const more = useChatPlaceMenu(place);
 
   return (
@@ -72,16 +69,7 @@ export function AssistantDockContainer({
       panelRef={panelRef}
       head={
         <AssistantChatHeadPresenter
-          tabs={tabs}
-          pinShortcut={shortcutFor('assistant.togglePin')}
-          onTab={(tab) =>
-            void runCommand('assistant.showTab', { index: tab.index })
-          }
-          onPin={(tab) =>
-            void (tab.index === null
-              ? runCommand('assistant.togglePin', undefined)
-              : runCommand('assistant.unpinTab', { index: tab.index }))
-          }
+          title={chat.title}
           moreRef={more.buttonRef}
           moreOpen={more.open}
           onMore={more.show}
@@ -100,7 +88,7 @@ export function AssistantDockContainer({
         />
       }
       messages={
-        // The tab says what it's about; the box's placeholder repeats it.
+        // The head says what it is; the box's placeholder what it's about.
         <ConversationContainer
           {...where}
           {...starters}
@@ -113,6 +101,8 @@ export function AssistantDockContainer({
           contextChip
           // A chat started under the box draws it again: focus stays.
           autoFocus={boxHadFocus()}
+          prefill={prefill}
+          onPrefilled={prefilled}
           onStarted={chat.keepShown}
           onEscape={leaveBox}
         />

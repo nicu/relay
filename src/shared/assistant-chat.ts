@@ -1,8 +1,10 @@
 // The window's Assistant chat (docs/assistant.md › Where it shows): one
 // chat that sits docked under the side panel's details, floats over the
 // page, or minimises to a pill, and never closes when the page changes.
-// What it shows, its tabs and their pins are decided here, pure, so
-// every place draws the same chat the same way.
+// It shows one conversation, which stays put as the page changes: a chat
+// is about what is `#`tagged in it, and only Chats, New chat and ✦
+// (`assistant.chatAbout`) change it. Decided here, pure, so every place
+// draws the same chat the same way.
 
 import type { IssueRef } from './data/models';
 import type {
@@ -15,14 +17,6 @@ import { issueKeyProject } from './issue-key';
 /** Where the chat is drawn while open (the Assistant page is its third place). */
 export type ChatPlace = 'dock' | 'float';
 
-/** A chat held whatever the page selects. */
-export interface ChatPin {
-  /** Its scope's key (`PAY-12`, `project:PAY`, `rule:id`); null: general. */
-  key: string | null;
-  /** Its chat; null: a new one, not asked yet; absent: the scope's newest. */
-  conversationId?: string | null;
-}
-
 /** One window's chat. */
 export interface AssistantChatState {
   /** Shown (docked or floating); closed only by Esc or ×. */
@@ -31,215 +25,79 @@ export interface AssistantChatState {
   place: ChatPlace;
   /** Floating, folded to the pill. */
   minimised: boolean;
-  /** The pinned chats, each a tab, in the order pinned. */
-  tabs: ChatPin[];
+  /** The conversation shown; null: a new chat, nothing asked yet. */
+  conversationId: string | null;
   /**
-   * The tab shown: a pinned one (its index); null: the selection's tab,
-   * which follows the page.
+   * A new chat's scope key (`project:PAY`, `rule:id`), what its first
+   * question starts; null: none (My work, and what's tagged).
    */
-  active: number | null;
-  /** The selection's tab: a new chat about the selection, not its newest. */
-  fresh: boolean;
-  /**
-   * The selection's tab with nothing selected: the general chat asked in
-   * last, shown until another is started (none: a new one).
-   */
-  general: string | null;
+  newScope: string | null;
+  /** The issue key ✦ last put in a new chat's box, which the next replaces. */
+  prefilled: string | null;
 }
 
 export const CHAT_START: AssistantChatState = {
   open: false,
   place: 'dock',
   minimised: false,
-  tabs: [],
-  active: null,
-  fresh: false,
-  general: null,
+  conversationId: null,
+  newScope: null,
+  prefilled: null,
 };
 
-/**
- * The pinned tab shown: the one picked, else, while the selection's tab
- * would show, a pinned tab about the selection (it stands in for it, so
- * the same chat never shows twice). None: the selection's tab shows.
- */
-export function activeTab(
+/** Shows a stored conversation (a Chats pick, the page's chat coming back). */
+export const showConversation = (
   state: AssistantChatState,
-  selectionKey: string | null,
-): number | null {
-  if (state.active !== null && state.tabs[state.active]) return state.active;
-  if (state.fresh) return null;
-  const same = state.tabs.findIndex((tab) => tab.key === selectionKey);
-  return same < 0 ? null : same;
-}
+  conversationId: string,
+): AssistantChatState => ({ ...state, conversationId, newScope: null });
 
 /**
- * Whether the selection's own tab shows in the strip: not while a pinned
- * tab stands for the same scope.
+ * New chat: nothing asked yet, about `newScope` (none: what's tagged). Its
+ * box keeps what was written in it, ✦'s tag too.
  */
-export function selectionTabShown(
+export const newChat = (
   state: AssistantChatState,
-  selectionKey: string | null,
-) {
-  return state.fresh || !state.tabs.some((tab) => tab.key === selectionKey);
-}
+  newScope: string | null = null,
+): AssistantChatState => ({ ...state, conversationId: null, newScope });
 
 /**
- * What the chat shows: the active pinned tab, else the selection's newest
- * (a new one after New chat); with nothing selected, the general chat
- * asked in last, or a new one.
+ * Asked in: the conversation its first question made shows from now on;
+ * the box it was asked from is empty again.
  */
-export function shownChat(
+export const chatStarted = (
   state: AssistantChatState,
-  selectionKey: string | null,
-): ChatPin {
-  const at = activeTab(state, selectionKey);
-  if (at !== null) return state.tabs[at];
-  if (state.fresh) return { key: selectionKey, conversationId: null };
-  if (selectionKey === null) {
-    return { key: null, conversationId: state.general };
-  }
-  return { key: selectionKey };
-}
-
-/** Shows a tab: a pinned one (its index), or null for the selection's. */
-export const showTab = (
-  state: AssistantChatState,
-  index: number | null,
+  conversationId: string,
 ): AssistantChatState => ({
-  ...state,
-  active: index !== null && state.tabs[index] ? index : null,
+  ...showConversation(state, conversationId),
+  prefilled: null,
 });
 
-/**
- * Pins `pin` as a tab and shows it (Pin, a Chats pick, the page's chat
- * coming back). A chat pinned already shows its own tab.
- */
-export function pinChat(
-  state: AssistantChatState,
-  pin: ChatPin,
-): AssistantChatState {
-  const same = state.tabs.findIndex(
-    (tab) =>
-      tab.key === pin.key &&
-      (tab.conversationId ?? null) === (pin.conversationId ?? null),
-  );
-  if (same >= 0) return { ...state, active: same };
-  return {
-    ...state,
-    tabs: [...state.tabs, pin],
-    active: state.tabs.length,
-    fresh: false,
-  };
-}
-
-/** Unpins a tab: it goes, and the selection's tab shows if it was shown. */
-export function unpinTab(
-  state: AssistantChatState,
-  index: number,
-): AssistantChatState {
-  if (!state.tabs[index]) return state;
-  const active =
-    state.active === null || state.active === index
-      ? null
-      : state.active > index
-        ? state.active - 1
-        : state.active;
-  return {
-    ...state,
-    tabs: state.tabs.filter((_, at) => at !== index),
-    active,
-  };
-}
-
-/** A tab of the chat's strip: a pinned chat, or the selection's. */
-export interface ChatTab {
-  pin: ChatPin;
-  /** A pinned tab's index; null: the selection's tab. */
-  index: number | null;
-  active: boolean;
-}
-
-/** The strip: the pinned tabs in order, then the selection's (when shown). */
-export function chatTabs(
-  state: AssistantChatState,
-  selectionKey: string | null,
-): ChatTab[] {
-  const at = activeTab(state, selectionKey);
-  const pinned = state.tabs.map((pin, index) => ({
-    pin,
-    index,
-    active: index === at,
-  }));
-  if (!selectionTabShown(state, selectionKey)) return pinned;
-  return [
-    ...pinned,
-    {
-      pin: shownChat({ ...state, active: null }, selectionKey),
-      index: null,
-      active: at === null,
-    },
-  ];
+/** What ✦ puts in the box: `#key`, in place of the tag `replace` it put before. */
+export interface ChatPrefill {
+  key: string;
+  replace: string | null;
 }
 
 /**
- * Asked in: the chat it made shows from now on. A pinned tab holds it;
- * the selection's tab stays following (only Pin pins), its scope's newest
- * now being this chat, or, with nothing selected, as the general chat.
+ * ✦ (`assistant.chatAbout`) on `key`. An issue's or an epic's key: a new
+ * chat (the one shown while nothing is asked in it, else a new one) with
+ * `#KEY` in its box, replacing the tag ✦ put there before. A project's or a
+ * rule's key, or none: a new chat with that scope, unless the chat shown is
+ * one already.
  */
-export function chatStarted(
+export function chatAbout(
   state: AssistantChatState,
-  selectionKey: string | null,
   key: string | null,
-  conversationId: string,
-): AssistantChatState {
-  const at = activeTab(state, selectionKey);
-  if (at !== null) {
+): { state: AssistantChatState; prefill: ChatPrefill | null } {
+  const isNew = state.conversationId === null;
+  if (key !== null && !keyScope(key)) {
     return {
-      ...state,
-      tabs: state.tabs.map((tab, i) =>
-        i === at ? { key, conversationId } : tab,
-      ),
+      state: { ...(isNew ? state : newChat(state)), prefilled: key },
+      prefill: { key, replace: state.prefilled },
     };
   }
-  return {
-    ...state,
-    fresh: false,
-    ...(key === null ? { general: conversationId } : {}),
-  };
-}
-
-/**
- * ⇧⌘P: the selection's tab pins the chat shown (`shown`, its newest
- * resolved to an id); a pinned tab unpins.
- */
-export function togglePin(
-  state: AssistantChatState,
-  selectionKey: string | null,
-  shown: ChatPin,
-): AssistantChatState {
-  const at = activeTab(state, selectionKey);
-  return at === null ? pinChat(state, shown) : unpinTab(state, at);
-}
-
-/**
- * New chat: about the tab's own scope. A pinned tab starts over on its
- * scope (empty until asked); the selection's is a new chat about it.
- */
-export function newChat(
-  state: AssistantChatState,
-  selectionKey: string | null,
-): AssistantChatState {
-  const at = activeTab(state, selectionKey);
-  if (at !== null) {
-    return {
-      ...state,
-      active: at,
-      tabs: state.tabs.map((tab, i) =>
-        i === at ? { key: tab.key, conversationId: null } : tab,
-      ),
-    };
-  }
-  return { ...state, fresh: true };
+  if (isNew && state.newScope === key) return { state, prefill: null };
+  return { state: newChat(state, key), prefill: null };
 }
 
 // ── Scope ────────────────────────────────────────────────────────────────
@@ -302,7 +160,7 @@ export function chatShownAt(
 
 /**
  * A level of a chat's scope (`Relay app › ⚡ APP-23 › ✓ APP-30`): what its
- * Chats menu groups by, and what its tab and starters name.
+ * title, its Chats menu's About group and its starters name.
  */
 export interface TrailLevel {
   /** Its scope key. */

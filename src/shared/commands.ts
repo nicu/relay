@@ -437,24 +437,13 @@ export interface CommandMap {
   'assistant.minimise': Spec;
   /** Closes the chat (Esc in it, ×); ⌘J brings it back as it was. */
   'assistant.close': Spec;
-  /**
-   * The tab shown: the selection's pins its chat as a tab; a pinned one
-   * unpins (its tab goes).
-   */
-  'assistant.togglePin': Spec;
-  /** Shows the selection's tab, the one that follows the page. */
-  'assistant.switchChat': Spec;
-  /** Shows a tab: a pinned one by its index; null: the selection's. */
-  'assistant.showTab': Spec<{ index: number | null }>;
-  /** Unpins a tab by its index: it leaves the strip. */
-  'assistant.unpinTab': Spec<{ index: number }>;
   /** The chat moves to the Assistant page (the main area). */
   'assistant.openInMain': Spec;
   /** The Assistant page's open chat goes back to the window's chat, docked. */
   'assistant.moveToSidebar': Spec;
   /**
-   * The chats as a menu (Chats): this issue's, its epic's, its project's,
-   * then general ones, searchable; the pick shows in the chat.
+   * The chats as a menu (Chats): All chats, the ones about what the side
+   * panel shows, then Recent, searchable; the pick shows in the chat.
    */
   'assistant.history': Spec;
   /**
@@ -465,7 +454,7 @@ export interface CommandMap {
    * else a new chat starts with it. Opens the chat, its box focused.
    */
   'assistant.chatAbout': Spec<{ key: string | null }>;
-  /** A new chat about the chat's scope (or the selection, while following). */
+  /** The window's chat starts over: a new chat, nothing tagged yet. */
   'assistant.newSidebarChat': Spec;
   /**
    * Deletes the chat shown (⌘K; undoable). No shortcut: ⌘⌫ there would act
@@ -1913,35 +1902,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       keywords: 'assistant ai chat hide dismiss',
     },
   },
-  'assistant.togglePin': {
-    host: 'window',
-    title: 'Pin Chat',
-    palette: {
-      section: 'assistant',
-      title: 'Pin or Unpin the Chat Tab',
-      keywords: 'assistant ai chat pin unpin tab keep follow',
-    },
-  },
-  'assistant.switchChat': {
-    host: 'window',
-    title: 'Selection’s Chat',
-    palette: {
-      section: 'assistant',
-      title: 'Show the Selection’s Chat Tab',
-      keywords: 'assistant ai chat switch selection follow tab',
-    },
-  },
   'assistant.chatAbout': {
     host: 'window',
     title: 'Ask the Assistant',
-  },
-  'assistant.showTab': {
-    host: 'window',
-    title: 'Show Chat Tab',
-  },
-  'assistant.unpinTab': {
-    host: 'window',
-    title: 'Unpin Chat Tab',
   },
   'assistant.openInMain': {
     host: 'window',
@@ -1975,7 +1938,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'New Chat',
     palette: {
       section: 'assistant',
-      title: 'New Chat About the Selection',
+      title: 'New Assistant Chat',
       keywords: 'assistant ai conversation fresh',
     },
   },

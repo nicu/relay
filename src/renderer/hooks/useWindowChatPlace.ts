@@ -1,7 +1,12 @@
 import { useEffect } from 'react';
-import { chatShownAt, type ChatShown } from '../../shared/assistant-chat';
+import {
+  chatAbout,
+  chatShownAt,
+  type ChatShown,
+} from '../../shared/assistant-chat';
 import type { InboxItem } from '../../shared/data/inbox';
 import type { PageView } from '../../shared/pages';
+import { readIssueConversation } from '../data/useConversations';
 import {
   chatHasFocus,
   closeChat,
@@ -9,7 +14,9 @@ import {
   openChat,
   readAssistantChat,
   requestChatFocus,
+  requestChatPrefill,
   showChat,
+  updateAssistantChat,
   useAssistantChat,
 } from './useAssistantChat';
 import { runCommand, useCommandHandler } from './useCommands';
@@ -18,9 +25,10 @@ import { runCommand, useCommandHandler } from './useCommands';
  * The window's chat from outside it (docs/assistant.md › Where it shows):
  * where it shows now, ⌘J (`assistant.toggleSidebar`: shows it with its box
  * focused, or closes it when focus is already in it), floating or docking
- * it, minimising and closing it, `issue.openConversation` (an issue's
+ * it, minimising and closing it, ✦ (`assistant.chatAbout`: a new chat
+ * tagging what a side panel shows), `issue.openConversation` (an issue's
  * newest chat, docked or floating where the chat was), and an Inbox item
- * with a draft to review opening it. Docked while the side panel is hidden,
+ * with a draft to review showing its chat. Docked while the side panel is hidden,
  * it waits as its pill; the pill or ⌘J opens the panel again. The
  * Assistant page shows chats itself, so the chat hides there.
  */
@@ -95,25 +103,52 @@ export function useWindowChatPlace({
   useCommandHandler('assistant.minimise', minimiseChat, shown === 'float');
   useCommandHandler('assistant.close', closeChat, shown !== null);
 
-  // The issue's newest chat, shown where the chat was (not on its page).
-  useCommandHandler('issue.openConversation', ({ key }) => {
+  // ✦ in a side panel: a new chat about what it shows (`chatAbout`), where
+  // the chat was (not on its page), its box focused.
+  const chatAboutKey = (key: string | null) => {
     if (onPage) void runCommand('nav.back', undefined);
-    showChat({ key });
+    const about = chatAbout(readAssistantChat(), key);
+    updateAssistantChat(about.state);
+    if (about.prefill) requestChatPrefill(about.prefill);
+    show();
+  };
+  useCommandHandler(
+    'assistant.chatAbout',
+    ({ key }) => chatAboutKey(key),
+    assistantOn,
+  );
+  // No model yet: ✦ sets one up, as ⌘J does.
+  useCommandHandler(
+    'assistant.chatAbout',
+    () => void runCommand('settings.open', { section: 'model' }),
+    !assistantOn,
+  );
+
+  // The issue's newest chat, shown where the chat was (not on its page);
+  // none yet: a new chat tagging it.
+  useCommandHandler('issue.openConversation', async ({ key }) => {
+    const newest = await readIssueConversation(key);
+    if (!newest) {
+      chatAboutKey(key);
+      return;
+    }
+    if (onPage) void runCommand('nav.back', undefined);
+    showChat({ conversationId: newest.conversation.id });
     if (readAssistantChat().place === 'dock') showInspector();
     requestChatFocus();
   });
 
-  // An Inbox item with an Assistant draft to review opens the chat, once
-  // as the cursor lands on it; a chat pinned elsewhere offers to switch.
-  const reviewKey = inboxItem?.ask?.review ? inboxItem.issue?.key : undefined;
+  // An Inbox item with an Assistant draft to review shows that chat, once
+  // as the cursor lands on it.
+  const review = inboxItem?.ask?.review;
   useEffect(() => {
     // Shown, not focused: the cursor stays in the Inbox.
-    if (!reviewKey || !assistantOn) return;
+    if (!review || !assistantOn) return;
     if (readAssistantChat().place === 'dock') showInspector();
-    openChat();
+    showChat({ conversationId: review.conversationId });
     // Once per item, not each time the panel changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inboxItem?.id, reviewKey]);
+  }, [inboxItem?.id, review?.conversationId]);
 
   return shown;
 }

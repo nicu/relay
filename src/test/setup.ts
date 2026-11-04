@@ -35,6 +35,9 @@ if (hasDom) {
   globalThis.ResizeObserver ??= NoopObserver as never;
   globalThis.IntersectionObserver ??= NoopObserver as never;
   Element.prototype.scrollIntoView ??= () => undefined;
+  // The rich text editor measures its caret to scroll it into view.
+  Range.prototype.getClientRects ??= () => [] as never;
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect();
   window.matchMedia ??= ((query: string) => ({
     matches: false,
     media: query,

@@ -1,9 +1,10 @@
 import {
   CHAT_START,
-  pinChat,
+  newChat,
+  showConversation,
   type AssistantChatState,
-  type ChatPin,
   type ChatPlace,
+  type ChatPrefill,
 } from '../../shared/assistant-chat';
 import { createLocalStore, useLocalStore } from './localStore';
 
@@ -64,16 +65,38 @@ export function openChat(place?: ChatPlace) {
 }
 
 /**
- * Shows `pin` in the chat as a pinned tab (a Chats pick, Move to sidebar,
- * `issue.openConversation`), opening it.
+ * Shows a conversation in the chat (a Chats pick, Move to sidebar,
+ * `issue.openConversation`), opening it; null: a new chat.
  */
-export function showChat(pin: ChatPin, place?: ChatPlace) {
+export function showChat(
+  chat: { conversationId: string | null; key?: string | null },
+  place?: ChatPlace,
+) {
   updateAssistantChat((current) => ({
-    ...pinChat(current, pin),
+    ...(chat.conversationId
+      ? showConversation(current, chat.conversationId)
+      : newChat(current)),
     open: true,
     minimised: false,
     place: place ?? current.place,
   }));
+}
+
+// ── ✦: a tag put in the box ─────────────────────────────────────────────
+
+/** What ✦ asked the box to take, until the box takes it. */
+const prefillRequest = createLocalStore<ChatPrefill | null>(null);
+
+/** The box takes `#key` (now, or once the chat shows). */
+export const requestChatPrefill = (prefill: ChatPrefill) =>
+  prefillRequest.set(prefill);
+
+/** The box's prefill waiting, and a way to say it was taken. */
+export function useChatPrefill() {
+  return [
+    useLocalStore(prefillRequest),
+    () => prefillRequest.set(null),
+  ] as const;
 }
 
 // ── Focus: ⌘J into the chat, and back where it was on close ─────────────

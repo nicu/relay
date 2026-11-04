@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 import type { Issue } from '../../shared/data/models';
+import { issueTagNodes } from '../../shared/rich-text';
 import { issueTypeKind } from '../../shared/workflow';
 import { caretAnchor, type RichTextEditorHandle } from '../primitives';
 import type { NewChatAbout } from '../../shared/conversations';
@@ -9,7 +10,7 @@ import { useIssueCandidates } from './useIssueCandidates';
 import { useNewChatScope } from './useNewChatScope';
 
 /**
- * `#` in the ask box: in a chat, an issue's key typed where the `#` was; in
+ * `#` in the ask box: in a chat, the issue's tag (`#KEY`) where the `#` was; in
  * a new chat, what the chat is about. The menu takes focus (its field
  * filters it), and gives it back on closing.
  */
@@ -27,7 +28,7 @@ export function useComposerIssues(
   };
   const pickIssue = (issue: Issue) => {
     if (!newChat) {
-      editor.current?.insertAtCaret(`${issue.key} `);
+      editor.current?.insertNodes(issueTagNodes(issue.key));
       return;
     }
     pickAbout({

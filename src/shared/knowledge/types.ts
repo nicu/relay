@@ -56,6 +56,24 @@ export interface JiraComponentContent {
   lead: IdentityRef | null;
 }
 
+/**
+ * An issue's changes to the fields knowledge follows (status, resolution,
+ * fix versions, components, labels), from Jira's changelog, oldest first:
+ * how plans moved ("2.4.0 → 2.5.0 on Oct 2").
+ */
+export interface JiraChangelogContent {
+  issueKey: string;
+  entries: {
+    /** Jira's history id. */
+    id: string;
+    at: number;
+    author: IdentityRef | null;
+    field: 'status' | 'resolution' | 'Fix Version' | 'Component' | 'labels';
+    from: string | null;
+    to: string | null;
+  }[];
+}
+
 export interface GitCommitContent {
   repo: string;
   sha: string;
@@ -63,8 +81,10 @@ export interface GitCommitContent {
   parents: string[];
   subject: string;
   body: string;
-  /** Whether it's on the default branch's first-parent line. */
+  /** Whether the default branch contains it (merged), as opposed to only a branch. */
   mainline: boolean;
+  /** The first release tag that contains it, by tag date; null: none yet. */
+  firstTag: string | null;
   files: { path: string; change: 'A' | 'M' | 'D' | 'R'; from?: string }[];
 }
 
@@ -75,22 +95,18 @@ export interface GitTagContent {
 }
 
 /**
- * Which file contents a revision holds: HEAD of the default branch, or a
- * tag. The contents themselves are `git.blob` items, read once per blob.
+ * One file as a revision holds it: at HEAD of the default branch, or at a
+ * release tag (only the files that changed since the release before, so
+ * history of what the code did is there without copying every file per
+ * tag). Only files knowledge reads: code, config, docs, within a size cap.
  */
-export interface GitSnapshotContent {
+export interface GitFileContent {
   repo: string;
   /** `HEAD` or a tag's name. */
   rev: string;
-  sha: string;
-  files: { path: string; blob: string }[];
-}
-
-export interface GitBlobContent {
-  repo: string;
-  blob: string;
-  /** One path that holds it, for its language. */
   path: string;
+  /** The blob's sha: equal blobs parse the same, so parsing is cached by it. */
+  blob: string;
   text: string;
 }
 
@@ -98,22 +114,24 @@ export interface GitBlobContent {
 export interface ItemContentMap {
   'jira.issue': JiraIssueContent;
   'jira.comment': JiraCommentContent;
+  'jira.changelog': JiraChangelogContent;
   'jira.version': JiraVersionContent;
   'jira.component': JiraComponentContent;
   'git.commit': GitCommitContent;
   'git.tag': GitTagContent;
-  'git.snapshot': GitSnapshotContent;
-  'git.blob': GitBlobContent;
+  'git.file': GitFileContent;
 }
 
 export type ItemKind = keyof ItemContentMap;
 
 /**
  * One thing a source holds, as ingested. Its id is stable and source-scoped
- * (`jira:PAY-7`, `jira:PAY-7#comment/10012`, `jira:version/PAY/2.3.0`,
+ * (`jira:PAY-7`, `jira:PAY-7#comment/10012`, `jira:PAY-7#changelog`,
+ * `jira:version/PAY/2.3.0`, `jira:component/PAY/Checkout`,
  * `git:relay-web@b72a910`, `git:relay-web#tag/v2.3.0`,
- * `git:relay-web#snapshot/HEAD`, `git:relay-web#blob/9f2c…`). The log keeps
- * every version of it; the projection reads the latest.
+ * `git:relay-web#HEAD/src/checkout/redirect.ts`,
+ * `git:relay-web#v2.3.0/src/checkout/redirect.ts`). The log keeps every
+ * version of it; the projection reads the latest.
  */
 export type SourceItem = {
   [K in ItemKind]: {

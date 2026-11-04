@@ -61,7 +61,8 @@ export type Topic =
   | 'recipes'
   | 'conversations'
   | 'activity'
-  | 'drafts';
+  | 'drafts'
+  | 'knowledge';
 
 export const topics = {
   issue: (key: string): Topic => `issue:${key}`,
@@ -91,6 +92,11 @@ export const topics = {
   activity: (): Topic => 'activity',
   /** Timesheet drafts made from the activity signals (local only). */
   drafts: (): Topic => 'drafts',
+  /**
+   * Product knowledge (docs/plans/product-knowledge.md): concepts,
+   * statements, answers. Changes with each index run and correction.
+   */
+  knowledge: (): Topic => 'knowledge',
 };
 
 /** A topic that names one thing and carries nothing: `inbox`, `rules`. */

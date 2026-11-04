@@ -970,6 +970,27 @@ export interface CommandMap {
   'nav.assistant': Spec;
   /** The Recipes page (Assistant › Recipes). */
   'nav.recipes': Spec;
+  /** The Product page: Ask and the concepts (docs/plans/product-knowledge.md). */
+  'nav.product': Spec;
+  /**
+   * Reads the followed projects from Jira and the linked repositories into
+   * product knowledge's log, then indexes; unless `force`, only what changed.
+   */
+  'knowledge.sync': Spec<{ force?: boolean } | undefined>;
+  /** Rebuilds product knowledge from its log, extractors and corrections. */
+  'knowledge.reindex': Spec;
+  /** The Product page's Ask, with a question to run when given. */
+  'knowledge.ask': Spec<{ question?: string } | undefined>;
+  /** A concept's page. */
+  'knowledge.openConcept': Spec<{ id: string }>;
+  /** A statement or code evidence in the side panel. */
+  'knowledge.openEvidence': Spec<{ id: string }>;
+  /** The Glossary: concepts, aliases, parents, proposals to accept. */
+  'knowledge.openGlossary': Spec;
+  /** Conflicts across concepts, reviewed with the keyboard. */
+  'knowledge.reviewConflicts': Spec;
+  /** What changed in one release, across concepts. */
+  'knowledge.openRelease': Spec<{ project: string; name: string }>;
   /**
    * A list key pressed outside a list (⌘↵, ⇧⌘C): runs it on the issue the
    * window shows, its page's or its open panel's.
@@ -2477,6 +2498,54 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Recipes',
     palette: { section: 'go', keywords: 'assistant prompts' },
   },
+  'nav.product': {
+    host: 'window',
+    title: 'Product',
+    palette: {
+      section: 'go',
+      keywords: 'knowledge concepts specs behaviour glossary',
+    },
+  },
+  'knowledge.sync': {
+    host: 'main',
+    title: 'Sync Product Knowledge',
+    palette: {
+      section: 'app',
+      keywords: 'index jira git repositories knowledge product',
+    },
+  },
+  'knowledge.reindex': {
+    host: 'main',
+    title: 'Rebuild Product Knowledge',
+    palette: { section: 'app', keywords: 'index knowledge product' },
+  },
+  'knowledge.ask': {
+    host: 'window',
+    title: 'Ask About the Product…',
+    palette: {
+      section: 'app',
+      keywords: 'question answer knowledge product how does',
+    },
+  },
+  'knowledge.openConcept': { host: 'window', title: 'Open Concept' },
+  'knowledge.openEvidence': { host: 'window', title: 'Show Evidence' },
+  'knowledge.openGlossary': {
+    host: 'window',
+    title: 'Glossary',
+    palette: {
+      section: 'go',
+      keywords: 'concepts aliases product knowledge terms',
+    },
+  },
+  'knowledge.reviewConflicts': {
+    host: 'window',
+    title: 'Review Conflicts',
+    palette: {
+      section: 'go',
+      keywords: 'product knowledge contradictions disagree',
+    },
+  },
+  'knowledge.openRelease': { host: 'window', title: 'Open Release' },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },
   'nav.rememberSelection': { host: 'main', title: 'Remember Selection' },

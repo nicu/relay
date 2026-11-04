@@ -246,7 +246,7 @@ describe('corrections', () => {
           candidate: { name: 'refund window', origin: 'phrase' },
         },
         {
-          itemId: 'git:x#blob/1',
+          itemId: 'git:x#HEAD/src/PaymentReceipt.ts',
           candidate: { name: 'Payment Receipt', origin: 'identifier' },
         },
       ],

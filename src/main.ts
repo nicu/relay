@@ -24,6 +24,7 @@ import { createConversationQueries } from './main/data/conversation-queries';
 import { createFieldQueries } from './main/data/field-queries';
 import { createFieldSuggestionQueries } from './main/data/field-suggestion-queries';
 import { createActivityQueries } from './main/data/activity-queries';
+import { createKnowledgeQueries } from './main/data/knowledge-queries';
 import { createWorklogDraftRepository } from './main/db/worklog-drafts';
 import { keepWindow } from './shared/settings';
 import { registerDataIpc } from './main/ipc/data';
@@ -249,6 +250,7 @@ function startApp() {
       ...createConversationQueries({ db }),
       ...createFieldQueries({ data, outbox }),
       ...createFieldSuggestionQueries({ db }),
+      ...createKnowledgeQueries(),
       ...createActivityQueries({
         activity: activity.activity,
         issues: data.issues,

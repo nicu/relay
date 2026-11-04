@@ -203,19 +203,21 @@ export const FIXTURE_ITEMS: SourceItem[] = [
       subject: 'PAY-7 send Amex through 3DS',
       body: '',
       mainline: true,
+      firstTag: 'v2.3.2',
       files: [{ path: 'config/payments.yaml', change: 'M' }],
     },
   },
   {
-    id: 'git:relay-web#blob/5e1f',
+    id: 'git:relay-web#HEAD/src/travel/TravelProtectionService.ts',
     source: 'git',
-    kind: 'git.blob',
+    kind: 'git.file',
     occurredAt: day('2026-06-08'),
     author: null,
     content: {
       repo: 'relay-web',
-      blob: '5e1f',
+      rev: 'HEAD',
       path: 'src/travel/TravelProtectionService.ts',
+      blob: '5e1f',
       text: SERVICE,
     },
   },
@@ -342,10 +344,10 @@ const words = (identifier: string) =>
 const code: ItemExtractor = {
   id: 'fixture.code',
   version: 1,
-  kinds: ['git.blob'],
+  kinds: ['git.file'],
   extract(item) {
-    if (item.kind !== 'git.blob') return {};
-    const { repo, path, text: source } = item.content;
+    if (item.kind !== 'git.file') return {};
+    const { repo, rev, path, text: source } = item.content;
     const className = /export class (\w+)/.exec(source)?.[1];
     const lines = source.split('\n');
     return {
@@ -364,7 +366,7 @@ const code: ItemExtractor = {
           ? [
               {
                 repo,
-                rev: 'HEAD',
+                rev,
                 path,
                 line: index + 1,
                 symbol: className ? `${className}.complete` : null,

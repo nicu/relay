@@ -37,6 +37,8 @@ import { buildInbox, openItemEvents, type BuiltInbox } from './inbox';
 import type { IssueData } from './issue-data';
 import { createIssueMutations } from './issue-mutations';
 import { createMcpMutations } from './mcp-mutations';
+import { createKnowledgeRepository } from '../db/knowledge';
+import { createKnowledgeMutations } from './knowledge-mutations';
 import { createMutations, type Mutations } from './mutations';
 import { createRecipeMutations } from './recipe-mutations';
 import { createRuleMutations } from './rule-mutations';
@@ -80,6 +82,8 @@ interface InboxDataDeps {
   preferences: () => Preferences;
   /** Inbox's items were read again: whatever shows their count follows. */
   onItems: (built: BuiltInbox) => void;
+  /** Rebuilds product knowledge after a correction (features/knowledge.ts). */
+  knowledgeReindex?: () => void;
 }
 
 /** What the dock's or taskbar's badge says: Inbox items, never all open issues. */
@@ -332,6 +336,13 @@ function allMutations(
     }),
     ...createRecipeMutations({ db }),
     ...createConversationMutations({ db }),
+    ...createKnowledgeMutations({
+      repository: createKnowledgeRepository(db),
+      reindex: deps.knowledgeReindex ?? (() => {}),
+      now: () => Date.now(),
+      me: () => settings.get('jira.account')?.id ?? 'me',
+      newId: () => crypto.randomUUID(),
+    }),
   };
   return mutations;
 }

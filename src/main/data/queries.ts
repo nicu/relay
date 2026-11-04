@@ -26,6 +26,7 @@ import {
   type QueryResult,
 } from '../../shared/data/queries';
 import type { InboxRepository } from '../db/inbox';
+import type { KnowledgeQueryName } from './knowledge-queries';
 import type { IssueDetailsRepository } from '../db/issue-details';
 import type { IssueLinkRepository } from '../db/issue-links';
 import type { IssueRepository } from '../db/issues';
@@ -88,6 +89,7 @@ export type CoreQueries = Omit<
   | 'workedOn'
   | 'worklogDrafts'
   | 'worklogDraftsStatus'
+  | KnowledgeQueryName
 >;
 
 export function createQueries(deps: {

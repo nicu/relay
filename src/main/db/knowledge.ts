@@ -41,6 +41,8 @@ export interface KnowledgeRepository {
   /** Every version of one item, oldest first. */
   itemVersions(id: string): ItemVersion[];
   addCorrection(correction: Correction): void;
+  /** Takes a correction back (its undo). */
+  removeCorrection(id: string): void;
   corrections(): Correction[];
   /** Replaces the projection with `set`, and records the run. */
   writeProjection(
@@ -96,6 +98,9 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
   );
   const insertCorrection = db.prepare(
     `INSERT INTO knowledge_corrections (id, at, by, body) VALUES (?, ?, ?, ?)`,
+  );
+  const deleteCorrection = db.prepare(
+    `DELETE FROM knowledge_corrections WHERE id = ?`,
   );
   const selectCorrections = db.prepare(
     `SELECT id, at, by, body FROM knowledge_corrections ORDER BY at, id`,
@@ -207,6 +212,10 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
         correction.by,
         JSON.stringify(correction.body),
       );
+    },
+
+    removeCorrection(id) {
+      deleteCorrection.run(id);
     },
 
     corrections() {

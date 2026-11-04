@@ -19,6 +19,7 @@ import type { TabsView } from './tabs';
 import type { ThemePreference } from './window-frame';
 import type { Toast, UndoState } from './undo';
 import type { UpdateStatus } from './updates';
+import type { KnowledgeStatus } from './knowledge/api';
 
 /**
  * Fetch Everything's phases, in the order they run: the sidebar's epics'
@@ -122,6 +123,8 @@ export interface StoreMap {
    * for the turns they started.
    */
   'assistant.turns': Record<string, AssistantTurn>;
+  /** Product knowledge's indexing, for the sync indicator and the Product page. */
+  'knowledge.status': KnowledgeStatus;
 }
 
 export type StoreId = keyof StoreMap;

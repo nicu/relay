@@ -1,0 +1,77 @@
+{
+  "projectKeys": ["PAY", "OPS", "WEB"],
+  "host": "acme.atlassian.net",
+  "epics": [
+    {
+      "id": "PAY-100",
+      "name": "Checkout Redesign"
+    },
+    {
+      "id": "OPS-7",
+      "name": "Database Migration"
+    }
+  ],
+  "components": [
+    {
+      "id": "10001",
+      "name": "Payment Gateway"
+    },
+    {
+      "id": "10002",
+      "name": "API"
+    },
+    {
+      "id": "10003",
+      "name": "Search"
+    }
+  ],
+  "labels": [
+    {
+      "id": "mobile-app",
+      "name": "mobile-app"
+    }
+  ],
+  "versions": [
+    {
+      "id": "10200",
+      "name": "2.4"
+    }
+  ],
+  "documentFrequency": {
+    "payment": 120,
+    "payments": 90,
+    "gateway": 8,
+    "checkout": 40,
+    "redesign": 3,
+    "search": 60,
+    "api": 70,
+    "invoice": 30,
+    "invoices": 25,
+    "export": 12,
+    "csv": 4,
+    "timeout": 9,
+    "issue": 150,
+    "user": 140,
+    "users": 120,
+    "page": 100,
+    "error": 110,
+    "fix": 130,
+    "update": 125,
+    "database": 15,
+    "migration": 10,
+    "release": 95,
+    "team": 80,
+    "workspace": 20,
+    "workspaces": 18,
+    "file": 70,
+    "query": 22,
+    "memory": 11,
+    "streaming": 3,
+    "cursor": 2,
+    "plan": 45,
+    "lines": 35,
+    "line": 40
+  },
+  "documentCount": 200,
+  "hash": "fixtures-1"
+}

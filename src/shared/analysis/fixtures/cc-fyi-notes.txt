@@ -1,0 +1,7 @@
+Subject: Planning notes
+Date: 2026-11-03T10:00:00+00:00
+Cc: alex.morgan@example.com
+
+Sharing the meeting notes from today's planning session.
+
+The team agreed to move the launch to the 3rd December, and the beta stays open until then.

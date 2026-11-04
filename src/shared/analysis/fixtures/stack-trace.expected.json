@@ -1,0 +1,6 @@
+{
+  "actionRequired": "yes",
+  "urgency": "low",
+  "tone": "neutral",
+  "references": ["issue:PAY-404@1"]
+}

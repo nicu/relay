@@ -40,7 +40,7 @@ The analyzer cleans before it scores, the same way for every kind:
 ## Signals
 
 - **Action required** (`yes` · `no` · `unknown`): a request aimed at the user. Weighed together:
-  - request phrases: `could you`, `can you`, `please` + a verb, `I need you to`, `waiting for your`, `let me know`, `action required`, `your approval`, `please review / confirm / advise`;
+  - request phrases: `could you`, `can you`, `please` + a verb, `I need you to`, a stated need (`the need is to be able to`, `a driving need`), `waiting for your`, `let me know`, `action required`, `your approval`, `please review / confirm / advise`;
   - questions (a sentence ending in `?`) in the second person;
   - being addressed: in To (more than in Cc), named or @-mentioned, the sentence naming the user;
   - a deadline (below);
@@ -52,9 +52,9 @@ The analyzer cleans before it scores, the same way for every kind:
   - relative: `today`, `tomorrow`, `tonight`, `EOD`, `COB`, `end of week`/`EOW`, `next week`, `end of month`, `in 3 days`, `in 2 working days`;
   - weekdays: `Friday`, `by Friday`, `next Tuesday`, `this Thursday`;
   - absolute: `3 Nov`, `Nov 3`, `3rd November`, `the 3rd`, `2026-11-03`; numeric `3/11` only in the day/month order Settings › Region uses;
-  - times: `by 5pm`, `before 10:00`.
-    Every date found is listed; only one with a deadline cue (`by`, `before`, `until`, `due`, `no later than`, `deadline`) becomes `due`, the earliest one if several.
-- **Keywords**: at most 10, each 1 to 3 words: candidate phrases that don't cross punctuation or stop words, scored YAKE-style (casing, position, frequency, spread across sentences, how many different words surround it) and weighed by how rare they are in the local issue corpus, so what is distinctive _for these projects_ wins over generic words.
+  - times: `by 5pm`, `before 10:00` (a time alone after `until` is a window, `until 11:30 AM`, never a deadline).
+    Every date found is listed; only one with a deadline cue (`by`, `before`, `until`, `due`, `no later than`, `deadline`, or `need`/`needed`/`required` right before it: `a driving need today`) becomes `due`, the earliest one if several.
+- **Keywords**: at most 10, each 1 to 3 words: candidate phrases that don't cross punctuation or stop words (nor an @-mention: `@Sam Rivers` is a person, not a topic), scored YAKE-style (casing, position, frequency, spread across sentences, how many different words surround it) and weighed by how rare they are in the local issue corpus, so what is distinctive _for these projects_ wins over generic words.
 - **Main ideas**: the 2 or 3 sentences that best carry the text: each sentence scored by its TF-IDF closeness to the whole, its overlap with the subject, and a small lead bias; picked with MMR (λ 0.7) so they don't say the same thing twice; greetings, closings and code never picked; returned in their original order. Verbatim, never rewritten.
 
 ## References
@@ -63,7 +63,7 @@ Three tiers, each hit with its tier, its score and the matched words:
 
 1. **Exact**: issue keys of the site's own projects (`PAY-404`, also `PAY 404` and `pay-404`; a key of an unknown project is no reference, so `UTF-8` and `SHA-256` aren't), and Jira URLs on the site's host (`/browse/PAY-404`, `selectedIssue=PAY-404`). The email source links these on its own.
 2. **Named**: epic summaries, component, label and version names found as phrases on word boundaries (case and punctuation folded). A name too common in the corpus (by its document frequency) or shorter than four letters needs the exact form. Suggestions.
-3. **Similar**: the issues the stored search index finds for the top keywords (`issue_search`, BM25), at most 3 above a score floor, the project of a tier 1 or 2 hit ranked first. This one reads SQLite, so it runs in main right after `analyze` (`findSimilar(analysis, vocabulary)`), not inside it. Suggestions.
+3. **Similar**: the issues the stored search index finds for the top keywords (`issue_search`, BM25), at most 3, each sharing at least 3 distinct keywords with the text (a plural counting as its singular) and scoring at least 20 (and half the best), the project of a tier 1 or 2 hit ranked first. Measured on real mail: one shared word, or a lower score, was chance. Its evidence is the shared words, shown on the suggestion (_Shares api, middleware, p132_). This one reads SQLite, so it runs in main right after `analyze` (`findSimilar(analysis, vocabulary)`), not inside it. Suggestions.
 
 A suggestion becomes a link only when the user confirms it (docs/plans/email.md).
 
@@ -121,3 +121,13 @@ interface Span {
 - User phrases on top of the built-in lexicons (Settings), in the same format.
 - Other languages (detection, a lexicon each).
 - Topic labels of the user's own (a phrase list per topic), if components and labels turn out not to be enough.
+
+## As built
+
+On main, for product knowledge (docs/plans/product-knowledge.md §10), only the pure core is here: `src/shared/analysis/**` from `feature/mail-analysis`'s tip. What reads mail or SQLite stays on the branch until mail joins: the `text_analyses` cache and its migration, the main-side service and vocabulary, tier 3 (`findSimilar`), the rules fields, the Mail UI and Develop › Analyzer (`src/shared/analyzer.ts` with it). `MailFacts` and `toFacts` came along: plain types, nothing mail-only.
+
+- **Fixtures run** in `src/shared/analysis/fixtures.test.ts` (Vitest, Node environment): every `<name>.txt` against its `<name>.expected.json` with `fixtures/vocabulary.json`, and each read twice to the same result. All 32 pass unchanged.
+- **Acronyms that start with a digit** are keywords (`3DS`, `2FA`): a digit then two to four capitals, but not a time (`3PM`). Before, any word starting with a digit was a number. `ANALYZER_VERSION` is 5.
+- **`keywordsOf(text, { subject, vocabulary, exclude })`**: the keywords alone, cleaned and scored as `analyze` does, with no user, dates or minimum length. Without a vocabulary every word is equally rare, so the result depends on the text alone.
+- **Concept lexicons** in `lexicons/en.ts` for phrase concepts: `VERBS` (verbs that are seldom nouns; `email`, `refund`, `redirect` are left out), `IRREGULAR_VERBS`, `NOT_PAST`, `LOOSE_MODIFIERS` and `GENERIC_NOUNS`. The analyzer itself doesn't read them.
+- **Phrase concepts** (`src/shared/knowledge/extractors/phrases.ts`, `PHRASE_EXTRACTOR`, `knowledge.phrases` v1): an issue's summary and description (`adfText`), or a commit's subject without its conventional prefix and issue keys, through `keywordsOf` with no corpus; at most five `phrase` candidates, best first. Verbs, stop words and loose modifiers are trimmed off the ends, not the phrase dropped (`separate travel protection` → `travel protection`); numbers, links, a ticket's layout headings (`Acceptance criteria`) and a generic noun alone are dropped. Names come out lower case with the last word singular (`refunds` → `refund`), except acronyms and identifiers (`3DS`, `EU`, `newFlow`) and names written capitalised mid-sentence (`Amex`, `Safari`). A conventional commit's scope comes first (`feat(checkout): …` → `checkout`; `3ds` → `3DS`), unless it's housekeeping (`deps`, `ci`, `docs`); merges propose nothing.

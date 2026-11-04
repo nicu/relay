@@ -1,0 +1,5 @@
+Subject: New dashboard
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+The new dashboard is not great, honestly. I'm not happy with how slowly it loads for the sales team.

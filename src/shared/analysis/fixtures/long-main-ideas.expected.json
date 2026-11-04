@@ -1,0 +1,5 @@
+{
+  "actionRequired": "yes",
+  "due": "2026-11-05",
+  "mainIdeas": ["database migration", "managed Postgres", "three steps"]
+}

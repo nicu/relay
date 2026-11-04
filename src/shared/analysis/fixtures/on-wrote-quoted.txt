@@ -1,0 +1,9 @@
+Subject: Re: PR review
+Date: 2026-11-03T10:00:00+00:00
+To: jordan@example.org
+
+Sounds good, I'll merge it after lunch.
+
+On Mon, 2 Nov 2026 at 14:03, Jordan Lee <jordan@example.org> wrote:
+> Can you please review the PR by tomorrow?
+> It's urgent, customers can't log in.

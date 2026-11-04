@@ -1,0 +1,7 @@
+Subject: Export fix
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+Great work on the export fix, it works perfectly now.
+
+The finance team really appreciated how quickly you turned it around.

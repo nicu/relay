@@ -1,0 +1,6 @@
+Kind: comment
+Date: 2026-11-03T10:00:00+00:00
+
+Kill the process on worker-3 and restart it. There is a fatal error in the log: the job failed and aborted right after the crash.
+
+The worker was killed by the scheduler, so the abort is expected.

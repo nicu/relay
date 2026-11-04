@@ -1,0 +1,5 @@
+Subject: Renewal dates
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+The contract renews on 1 Dec, the invoice is due Nov 20, and the audit is on 2026-11-25. We may 3 times a year revisit this.

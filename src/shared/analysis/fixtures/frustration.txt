@@ -1,0 +1,7 @@
+Subject: Nightly sync broken again
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+This is the third time this is broken this month.
+
+The nightly sync is still not working after yesterday's release and the customer is escalating. Honestly, this is unacceptable.

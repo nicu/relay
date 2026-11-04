@@ -1,0 +1,6 @@
+Subject: Rollout
+Date: 2026-11-03T23:30:00+00:00
+Zone: Europe/Bucharest
+To: alex.morgan@example.com
+
+Please finish the rollout checklist by tomorrow.

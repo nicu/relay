@@ -2,15 +2,9 @@
 // methods with their signatures and line ranges. Parsed with tree-sitter
 // (TypeScript, TSX, C#; JavaScript through the TSX grammar).
 
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import path from 'node:path';
-import { Language, Parser, type Node } from 'web-tree-sitter';
-import { upgradeDylink } from './dylink';
-
-const require = createRequire(import.meta.url);
-
-type Grammar = 'typescript' | 'tsx' | 'c_sharp';
+import type { Node } from 'web-tree-sitter';
+import { parserFor, type Grammar } from '../../tree-sitter/grammars';
 
 const GRAMMARS: Record<string, Grammar> = {
   '.ts': 'typescript',
@@ -23,35 +17,6 @@ const GRAMMARS: Record<string, Grammar> = {
   '.cjs': 'tsx',
   '.cs': 'c_sharp',
 };
-
-/** Wasm files resolved from node_modules, so dev and packaged builds find them. */
-const wasm = (request: string) => readFile(require.resolve(request));
-
-let ready: Promise<void> | undefined;
-const parsers = new Map<Grammar, Promise<Parser>>();
-
-/** The runtime, started once; tried again on the next call if it failed. */
-function init(): Promise<void> {
-  ready ??= wasm('web-tree-sitter/web-tree-sitter.wasm').then((bytes) =>
-    Parser.init({ wasmBinary: bytes }),
-  );
-  ready.catch(() => (ready = undefined));
-  return ready;
-}
-
-/** One parser per language, kept. */
-function parserFor(grammar: Grammar): Promise<Parser> {
-  let parser = parsers.get(grammar);
-  if (!parser) {
-    parser = init()
-      .then(() => wasm(`tree-sitter-wasms/out/tree-sitter-${grammar}.wasm`))
-      .then((bytes) => Language.load(upgradeDylink(bytes)))
-      .then((language) => new Parser().setLanguage(language));
-    parsers.set(grammar, parser);
-    parser.catch(() => parsers.delete(grammar));
-  }
-  return parser;
-}
 
 /** Declarations listed, and whether their members are listed under them. */
 const DECLARATIONS: Record<string, { container?: boolean }> = {

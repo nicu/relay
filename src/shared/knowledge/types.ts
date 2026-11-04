@@ -108,6 +108,11 @@ export interface GitFileContent {
   /** The blob's sha: equal blobs parse the same, so parsing is cached by it. */
   blob: string;
   text: string;
+  /**
+   * Gone from HEAD (or no longer read): the file's last version, with empty
+   * text and blob. Absent otherwise.
+   */
+  deleted?: boolean;
 }
 
 /** What each kind of item holds. */

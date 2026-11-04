@@ -102,7 +102,7 @@ export function run(
  * a remote helper; `protocol.allow=never` refuses every transport, so a
  * missing object is an error instead.
  */
-const SAFE_CONFIG = [
+export const SAFE_CONFIG = [
   '--no-pager',
   ...[
     'core.quotepath=off',
@@ -122,7 +122,7 @@ const SAFE_CONFIG = [
  * fetch of a partial clone's objects (git 2.44+; older ones still meet
  * `protocol.allow`), no prompts, no optional index writes.
  */
-const SAFE_ENV = {
+export const SAFE_ENV = {
   GIT_NO_LAZY_FETCH: '1',
   GIT_TERMINAL_PROMPT: '0',
   GIT_OPTIONAL_LOCKS: '0',

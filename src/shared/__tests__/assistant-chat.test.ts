@@ -6,9 +6,11 @@ import {
   chatShownAt,
   chatStarted,
   chatTrail,
+  draftWords,
   newChat,
   showConversation,
 } from '../assistant-chat';
+import { issueTagNodes, type RichNode } from '../rich-text';
 
 const shown = showConversation(CHAT_START, 'c1');
 
@@ -63,6 +65,19 @@ describe('chatAbout', () => {
     const tagged = chatAbout(CHAT_START, 'APP-30').state;
     expect(chatAbout(tagged, null).state).toBe(tagged);
     expect(chatAbout(shown, null).state.conversationId).toBeNull();
+  });
+
+  it('starts its own chat when the box holds words of the user’s', () => {
+    const tagged = chatAbout(CHAT_START, 'APP-30').state;
+    const next = chatAbout(tagged, 'APP-23', true);
+    expect(next.state.conversationId).toBeNull();
+    expect(next.prefill).toEqual({ key: 'APP-23', replace: null });
+    // A scope's chat: the box emptied, its words gone to Chats.
+    expect(chatAbout(tagged, 'project:APP', true).prefill).toEqual({
+      key: null,
+      replace: null,
+    });
+    expect(chatAbout(tagged, null, true).state).not.toBe(tagged);
   });
 
   it('forgets the tag once asked, its box emptied', () => {
@@ -155,5 +170,26 @@ describe('chatTrail', () => {
       1,
     );
     expect(chatTrail({ key: null })[0].label).toBe('Your Jira work');
+  });
+});
+
+describe('draftWords', () => {
+  const doc = (...content: RichNode[]): RichNode => ({
+    type: 'doc',
+    content: [{ type: 'paragraph', content }],
+  });
+
+  it('is nothing for the tag ✦ put there alone', () => {
+    expect(draftWords(doc(...issueTagNodes('APP-30')), 'APP-30')).toBe('');
+  });
+
+  it('keeps what the user wrote, and tags they typed', () => {
+    const written = doc(
+      ...issueTagNodes('APP-30'),
+      { type: 'text', text: 'why is ' },
+      ...issueTagNodes('APP-31'),
+      { type: 'text', text: 'late?' },
+    );
+    expect(draftWords(written, 'APP-30')).toBe('why is #APP-31 late?');
   });
 });

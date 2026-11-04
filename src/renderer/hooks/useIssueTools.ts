@@ -5,20 +5,18 @@ import {
   type DetailHeaderLeave,
   type DetailHeaderTool,
 } from '../presenters/InboxDetailHeaderPresenter';
-import { useDefaultAgent } from './useAgentCommands';
 import { runCommand } from './useCommands';
 import { usePlatform } from './usePlatform';
 
 /**
  * An issue's buttons in a side panel's header: a draft's Publish and
- * Discard, Log time, Attach file, Open in the default AI app and Copy link,
+ * Discard, Log time, Attach file and Copy link,
  * then the way out (Open in tab, Open in browser).
  */
 export function useIssueTools(
   issueKey: string,
 ): { tools: DetailHeaderTool[]; draft?: DraftActions } & DetailHeaderLeave {
   const { shortcutFor } = usePlatform();
-  const agent = useDefaultAgent();
   return {
     draft: draftActions(issueKey),
     tools: [
@@ -33,12 +31,6 @@ export function useIssueTools(
         label: 'Attach file',
         shortcut: shortcutFor('issue.attachFile'),
         onClick: () => void runCommand('issue.attachFile', { key: issueKey }),
-      },
-      {
-        icon: agent.icon,
-        label: `Open in ${agent.label}`,
-        shortcut: shortcutFor('issue.openInAgent'),
-        onClick: () => void runCommand('issue.openInAgent', { key: issueKey }),
       },
       {
         // With the way out: the first to fold.

@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import {
   chatAbout,
   chatShownAt,
+  draftWords,
+  keyScope,
   type ChatShown,
 } from '../../shared/assistant-chat';
 import type { InboxItem } from '../../shared/data/inbox';
@@ -18,7 +20,10 @@ import {
   updateAssistantChat,
   useAssistantChat,
 } from './useAssistantChat';
+import { titleFrom } from '../../shared/assistant-turns';
+import { composerOwner } from '../../shared/conversation-place';
 import { runCommand, useCommandHandler } from './useCommands';
+import { moveComposerDraft, readComposerDraft } from './useComposerDraft';
 
 /**
  * The window's chat from outside it (docs/assistant.md › Where it shows):
@@ -121,16 +126,30 @@ export function useWindowChatPlace({
 
   // ✦ in a side panel: a new chat about what it shows (`chatAbout`), where
   // the chat was (not on its page), its box focused.
-  const chatAboutKey = (key: string | null) => {
+  const chatAboutKey = async (key: string | null) => {
     if (onPage) void runCommand('nav.back', undefined);
-    const about = chatAbout(readAssistantChat(), key);
+    // A new chat with words of the user's in its box: kept in Chats, its
+    // words with it, before ✦'s chat takes the box.
+    const now = readAssistantChat();
+    const scope = keyScope(now.newScope);
+    const owner = composerOwner({ detail: null, ...(scope ? { scope } : {}) });
+    const draft = now.conversationId === null && readComposerDraft(owner);
+    const words = draft ? draftWords(draft, now.prefilled) : '';
+    if (words) {
+      const made = await runCommand('assistant.startConversation', {
+        title: titleFrom(words),
+        ...(scope ? { scope } : {}),
+      });
+      if (made) moveComposerDraft(owner, made.conversationId);
+    }
+    const about = chatAbout(readAssistantChat(), key, !!words);
     updateAssistantChat(about.state);
     if (about.prefill) requestChatPrefill(about.prefill);
     show();
   };
   useCommandHandler(
     'assistant.chatAbout',
-    ({ key }) => chatAboutKey(key),
+    ({ key }) => void chatAboutKey(key),
     assistantOn,
   );
   // No model yet: ✦ sets one up, as ⌘J does.
@@ -141,7 +160,10 @@ export function useWindowChatPlace({
   );
 
   // A chat about the issue, as ✦ starts one: its box tagging it.
-  useCommandHandler('issue.openConversation', ({ key }) => chatAboutKey(key));
+  useCommandHandler(
+    'issue.openConversation',
+    ({ key }) => void chatAboutKey(key),
+  );
 
   // An Inbox item with an Assistant draft to review shows that chat, once
   // as the cursor lands on it.

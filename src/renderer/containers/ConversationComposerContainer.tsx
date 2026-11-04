@@ -99,7 +99,8 @@ export function ConversationComposerContainer({
   // ✦: the issue tagged, once, as the box shows.
   useEffect(() => {
     if (!prefill) return;
-    box.tag(prefill.key, prefill.replace);
+    if (prefill.key === null) box.clear();
+    else box.tag(prefill.key, prefill.replace);
     onPrefilled?.();
     // Once per request, with the box as it is then.
     // eslint-disable-next-line react-hooks/exhaustive-deps

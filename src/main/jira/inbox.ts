@@ -85,7 +85,8 @@ const time = (value: string | Date | undefined) => {
   return Number.isNaN(at) ? 0 : at;
 };
 
-const jqlDate = (at: number) => {
+/** A JQL date a day before `at` (JQL_MARGIN): callers filter exactly. */
+export const jqlDate = (at: number) => {
   const d = new Date(at - JQL_MARGIN);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;

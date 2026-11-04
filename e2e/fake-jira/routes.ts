@@ -619,6 +619,12 @@ export const routes: Route[] = [
     };
   }),
 
+  // Product knowledge's progress: how many issues its query finds.
+  route('POST', `${API}/search/approximate-count`, ({ state, body }) => {
+    const { jql = '' } = requireBody(body) as { jql?: string };
+    return { body: { count: runJql(state, jql, state.now()).length } };
+  }),
+
   route('POST', `${API}/issue/bulkfetch`, ({ state, origin, body }) => {
     const {
       issueIdsOrKeys = [],
@@ -755,6 +761,26 @@ export const routes: Route[] = [
         maxResults: max,
         total: all.length,
         comments: all.slice(startAt, startAt + max).map(commentJson),
+      },
+    };
+  }),
+
+  // An issue's whole changelog, oldest first, paged (product knowledge).
+  route('GET', `${API}/issue/{key}/changelog`, ({ state, params, query }) => {
+    const issue = issueOf(state, params[0]);
+    const startAt = Number(query.get('startAt') ?? 0);
+    const max = Number(query.get('maxResults') ?? 100);
+    const values = issue.histories.slice(startAt, startAt + max);
+    return {
+      body: {
+        startAt,
+        maxResults: max,
+        total: issue.histories.length,
+        isLast: startAt + values.length >= issue.histories.length,
+        values: values.map((history) => ({
+          ...history,
+          author: userJson(history.author),
+        })),
       },
     };
   }),
@@ -1111,6 +1137,31 @@ export const routes: Route[] = [
     if (!versions)
       throw jiraError(404, ['No project could be found with key.']);
     return { body: versions };
+  }),
+
+  // The demo seeds no components: the project's are the ones its issues
+  // name, without a lead.
+  route('GET', `${API}/project/{key}/components`, ({ state, params }) => {
+    if (!state.projects.some((project) => project.key === params[0]))
+      throw jiraError(404, ['No project could be found with key.']);
+    const names = new Set<string>();
+    for (const issue of state.issues.values()) {
+      if ((issue.fields.project as { key?: string }).key !== params[0])
+        continue;
+      for (const component of (issue.fields.components ?? []) as {
+        name?: string;
+      }[])
+        if (component.name) names.add(component.name);
+    }
+    return {
+      body: [...names].sort().map((name, index) => ({
+        id: String(10500 + index),
+        name,
+        project: params[0],
+        assigneeType: 'PROJECT_DEFAULT',
+        isAssigneeTypeValid: false,
+      })),
+    };
   }),
 
   route('GET', `${API}/priority/search`, ({ state }) => ({

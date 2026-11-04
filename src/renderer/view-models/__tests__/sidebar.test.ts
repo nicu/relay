@@ -10,6 +10,7 @@ import type {
   SidebarRow,
 } from '../../presenters/SidebarRowPresenter';
 import {
+  markedRows,
   arrowsFold,
   foldAllUnder,
   foldsFrom,
@@ -334,5 +335,18 @@ describe('rows', () => {
       trailing: '1',
       closeLabel: 'Close Release',
     });
+  });
+});
+
+describe('markedRows', () => {
+  it('marks the rows an item stands for: its tab and its epic row', () => {
+    expect([...markedRows(['NW-100', null, undefined])]).toEqual([
+      'issue:NW-100',
+      'epic:NW-100',
+    ]);
+  });
+
+  it('marks a project by its page', () => {
+    expect([...markedRows(['project:NW'])]).toEqual(['project:NW']);
   });
 });

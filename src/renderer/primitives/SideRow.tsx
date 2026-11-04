@@ -50,6 +50,8 @@ interface SideRowProps {
   nested?: boolean;
   /** The page shown. */
   active?: boolean;
+  /** What the page has selected or shows is this row's: a soft highlight. */
+  marked?: boolean;
   /** Keyboard cursor, while the sidebar has focus. */
   focused?: boolean;
   /** Icon only (the rail); the label is the tooltip. */
@@ -86,6 +88,7 @@ export function SideRow({
   keyLead,
   nested,
   active,
+  marked,
   focused,
   compact,
   expanded,
@@ -110,6 +113,7 @@ export function SideRow({
     styles[kind],
     nested && styles.nested,
     active && styles.active,
+    marked && !active && styles.marked,
     focused && styles.focused,
     compact && styles.compact,
     dropHint && styles[`drop_${dropHint}`],
@@ -175,6 +179,7 @@ export function SideRow({
     <div
       {...testAttrs(target)}
       data-issue-key={issueKey}
+      data-marked={(marked && !active) || undefined}
       className={className}
       title={tooltip ?? (compact ? label : undefined)}
       data-tab-group={anchor}

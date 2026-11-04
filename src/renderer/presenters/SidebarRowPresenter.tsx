@@ -58,6 +58,8 @@ interface SidebarRowPresenterProps {
   /** Its words and counts. */
   view: SidebarRowView;
   selected: boolean;
+  /** What the page has selected or shows is this row's (`markedRows`). */
+  marked?: boolean;
   focused: boolean;
   /** The collapsed rail: icons only. */
   compact: boolean;
@@ -78,6 +80,7 @@ export function SidebarRowPresenter({
   row,
   view,
   selected,
+  marked,
   focused,
   compact,
   issue,
@@ -95,6 +98,7 @@ export function SidebarRowPresenter({
           icon={row.item.icon}
           {...view}
           active={selected}
+          marked={marked}
           focused={focused}
           compact={compact}
         />
@@ -144,6 +148,7 @@ export function SidebarRowPresenter({
           {...view}
           nested={row.nested}
           active={selected}
+          marked={marked}
           focused={focused}
           compact={compact}
           onClose={() => onCloseTab(row.key)}
@@ -160,6 +165,7 @@ export function SidebarRowPresenter({
           {...view}
           actions={row.actions}
           active={selected}
+          marked={marked}
           focused={focused}
           compact={compact}
         />
@@ -173,6 +179,7 @@ export function SidebarRowPresenter({
           swatch={row.item.tone}
           {...view}
           active={selected}
+          marked={marked}
           focused={focused}
           compact={compact}
         />

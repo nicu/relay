@@ -4,7 +4,7 @@
 
 import { plural } from '../../shared/format';
 import { shownKey } from '../../shared/new-issue';
-import { epicPage } from '../../shared/pages';
+import { epicPage, PROJECT_PAGE } from '../../shared/pages';
 import { projectEpics } from '../../shared/projects';
 import { issuePage, type TabsView } from '../../shared/tabs';
 import { expandedAfter, groupKey, type TreeNode } from '../../shared/tree';
@@ -25,6 +25,25 @@ const sectionKey = (id: SidebarSection) => `section:${id}`;
 const projectKey = (key: string) => `project:${key}`;
 
 /** A row's key in the tree. */
+/**
+ * The rows that stand for what the page has selected or shows (an issue's
+ * tab, an epic's row, a project's), so the sidebar marks them: an issue or
+ * epic by its key, a project by its page.
+ */
+export function markedRows(items: readonly (string | null | undefined)[]) {
+  const rows = new Set<string>();
+  for (const item of items) {
+    if (!item) continue;
+    if (item.startsWith(PROJECT_PAGE))
+      rows.add(projectKey(item.slice(PROJECT_PAGE.length)));
+    else {
+      rows.add(issuePage(item));
+      rows.add(epicPage(item));
+    }
+  }
+  return rows;
+}
+
 export const sidebarRowKey = (row: SidebarRow) => {
   switch (row.kind) {
     case 'nav':

@@ -171,8 +171,12 @@ test('a project’s Roadmap has a row per epic, and a row opens it', async ({
     /Done \d+ · Scope \d+/,
   );
 
-  // A click shows it in the panel; Enter opens its page.
+  // A click shows it in the panel and marks its row in the sidebar; Enter
+  // opens its page.
   await epic.click();
+  await expect(
+    page.locator('[data-testid="sidebar-epic"][data-epic-id="epic:NW-100"]'),
+  ).toHaveAttribute('data-marked', 'true');
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('epic-title')).toHaveText('Supplier portal');
 });
@@ -212,6 +216,22 @@ test('a project pins what nobody has picked up, and it leaves once taken', async
   await press(page, 'Enter');
   await expect(unclaimed).toHaveCount(0);
   await expect(issueRow(page, 'NW-220')).toBeVisible();
+});
+
+test('an issue picked in a list marks its tab in the sidebar', async ({
+  page,
+}) => {
+  await ready(page);
+  await openIssue(page, 'NW-118');
+  await show(page, 'myWork');
+  const tab = page.locator(
+    '[data-testid="sidebar-issue"][data-issue-key="NW-118"]',
+  );
+  // Another issue picked: its tab isn't marked.
+  await issueRow(page, 'NW-121').click();
+  await expect(tab).not.toHaveAttribute('data-marked', 'true');
+  await issueRow(page, 'NW-118').click();
+  await expect(tab).toHaveAttribute('data-marked', 'true');
 });
 
 test('collapse all and expand all fold every project, after a reload too', async ({

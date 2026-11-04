@@ -36,6 +36,19 @@ export function useWindowSelection(page: PageView) {
     inboxItem?.issue?.key;
 
   return {
+    /**
+     * What the page has selected, or the issue it shows: its other rows in
+     * the sidebar are marked.
+     */
+    selectedItems: [
+      listIssue,
+      epicIssue,
+      page.pageIssue,
+      inboxItem?.issue?.key,
+      page.id === 'week' && issueCursor.view === WEEK_CURSOR_VIEW
+        ? issueCursor.key
+        : null,
+    ],
     inboxItems: inbox.data?.items,
     /** Inbox's count of what's new, as main counts it. */
     inboxUnread: inbox.data?.unread ?? 0,

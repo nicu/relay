@@ -22,6 +22,7 @@ import { issueRowBase } from '../view-models/issueRow';
 import {
   arrowsFold,
   isPageRow,
+  markedRows,
   sidebarRowKey,
   sidebarRowView,
   sidebarTree,
@@ -36,6 +37,11 @@ interface SidebarContainerProps {
   showEpics: boolean;
   showCounts: boolean;
   activeId: string;
+  /**
+   * What the page has selected (an issue, an epic) or shows: its other rows
+   * here are marked (an issue's tab, an epic's row).
+   */
+  selectedItems?: readonly (string | null | undefined)[];
   /** The collapsed rail: icons only. */
   compact: boolean;
   onNavigate: (page: string) => void;
@@ -54,6 +60,7 @@ export function SidebarContainer({
   showEpics,
   showCounts,
   activeId,
+  selectedItems = [],
   compact,
   onNavigate,
 }: SidebarContainerProps) {
@@ -85,6 +92,12 @@ export function SidebarContainer({
   );
   const folds = useSidebarFolds(view, projects, roots);
   const selection = useMemo(() => new Set([activeId]), [activeId]);
+  const marked = useMemo(
+    () => markedRows(selectedItems),
+    // Its items, not the array they come in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedItems.join(' ')],
+  );
   const closeLabel = `Close  ${shortcutFor('tabs.closeActive') ?? ''}`.trim();
   const headingSize = compact ? railHeadingHeight : headingHeight;
 
@@ -130,6 +143,7 @@ export function SidebarContainer({
                   closeLabel,
                 })}
                 selected={state.selected}
+                marked={marked.has(sidebarRowKey(row))}
                 focused={state.focused}
                 compact={compact}
                 issue={issue}

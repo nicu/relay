@@ -99,6 +99,7 @@ export function WindowFrameContainer() {
             showEpics={prefs.sidebarEpics}
             showCounts={prefs.sidebarCounts}
             activeId={navigation.activeId}
+            selectedItems={selection.selectedItems}
             compact={sidebarMode === 'rail'}
             onNavigate={navigation.go}
           />

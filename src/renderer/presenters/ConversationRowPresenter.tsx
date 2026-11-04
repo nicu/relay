@@ -1,4 +1,4 @@
-import { EntryRow, IssueTypeIcon, Text, ToneIcon } from '../primitives';
+import { EntryRow, Text, ToneIcon } from '../primitives';
 import type { HistoryRowView } from '../view-models/assistantHistory';
 import { ChatStatePresenter } from './ChatStatePresenter';
 import { IssueKeyPresenter } from './IssueKeyPresenter';
@@ -13,12 +13,12 @@ interface ConversationRowPresenterProps {
 }
 
 /**
- * One chat in the Assistant page's history: its issue's type (⚡ an epic,
- * ✦ a general chat, a calendar for a scheduled one), key (text, not a
- * link: the row opens the chat) and title, its
+ * One chat in the Assistant page's history: its mark (✦ a chat, a rule's,
+ * a calendar for a scheduled one), the issues it tags (keys as text, not
+ * links: the row opens the chat; the first two, then `+N`) and title, its
  * age, then the last thing said. Its state leads the age
  * (`ChatStatePresenter`): the writing dots while it answers, a violet dot
- * and a bold title while it needs you; the icon stays the type. When the
+ * and a bold title while it needs you; the icon stays the mark. When the
  * last thing went to an outside app, `↗` and that app say so.
  */
 export function ConversationRowPresenter({
@@ -35,19 +35,21 @@ export function ConversationRowPresenter({
       }}
       selected={selected}
       focused={focused}
-      icon={
-        'type' in view.lead ? (
-          <IssueTypeIcon
-            kind={view.lead.type.kind}
-            label={view.lead.type.name}
-          />
-        ) : (
-          <ToneIcon name={view.lead.icon} tone="faint" size="row" />
-        )
-      }
+      icon={<ToneIcon name={view.lead.icon} tone="faint" size="row" />}
       title={
         <>
-          {view.issueKey && <IssueKeyPresenter issueKey={view.issueKey} />}
+          {view.tags.map((key) => (
+            <IssueKeyPresenter
+              key={key}
+              issueKey={key}
+              testId="conversation-row-tag"
+            />
+          ))}
+          {view.moreTags > 0 && (
+            <Text testId="conversation-row-more-tags" variant="entryAge">
+              +{view.moreTags}
+            </Text>
+          )}
           <Text
             testId="conversation-row-title"
             variant={view.needsYou ? 'entryTitleUnread' : 'entryTitle'}

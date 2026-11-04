@@ -32,7 +32,7 @@ export function ConversationHandoffContainer({
   const app = agentLabel(handoff.target);
   const info = AGENT_TARGETS.find((entry) => entry.target === handoff.target);
   const openUrl = (url: string) => void runCommand('app.openExternal', { url });
-  const { text, issueKey } = handoff.params;
+  const { text, tags } = handoff.params;
   return (
     <ConversationHandoffPresenter
       icon={(info?.icon ?? 'arrow-up-right') as IconName}
@@ -50,7 +50,7 @@ export function ConversationHandoffContainer({
             onOpenUrl={openUrl}
           />
         ) : (
-          (handoff.ask ?? issueKey ?? 'This chat’s subject')
+          (handoff.ask ?? tags?.join(', ') ?? 'This chat’s subject')
         )
       }
       prompt={

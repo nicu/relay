@@ -39,32 +39,9 @@ const WRITE_TOOLS_LEFT_OUT = (name: string) =>
   name.startsWith('chats_');
 
 /**
- * Every issue's chat makes issue drafts from it (follow-ups, a split) and
- * fills them; a draft's own chat fills itself the same way. On a draft
- * these run at once, change nothing in Jira and need no approval; on any
- * other issue the field tools follow Settings › Assistant › Changes.
- */
-const DRAFT_TOOLS = new Set([
-  'get_issue',
-  'search_issues',
-  'find_people',
-  'create_issue_draft',
-  'list_issue_drafts',
-  'discard_issue_drafts',
-  'set_field',
-  'set_fields',
-  'assign_issue',
-  'add_comment',
-]);
-
-/** The tools an issue's chat keeps: its drafts' own. */
-export const draftTools = (tools: McpToolDef[]) =>
-  tools.filter((tool) => DRAFT_TOOLS.has(tool.name));
-
-/**
- * Where a chat's issue drafts go: an issue's chat, the issue's project and
- * epic (an epic's chat, that epic); a general chat about an epic, that
- * epic; any other general chat, nowhere in particular.
+ * Where a chat's issue drafts go: its target's project and epic (an
+ * epic's, that epic); a project chat's project; any other chat, nowhere
+ * in particular.
  */
 export interface DraftHome {
   project: string;

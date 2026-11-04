@@ -7,9 +7,14 @@ import {
   MockRepoQuestionCandidate,
 } from '../../test/mocks/src/shared/conversations.mock';
 import {
+  addTags,
   answerText,
+  chatSubject,
+  chatTarget,
+  conversationGroup,
   conversationTags,
   historyTree,
+  loneTag,
   mentionedEpics,
   mentionedKeys,
   newChatScope,
@@ -18,6 +23,9 @@ import {
   pickedText,
   scopeLabel,
   scopeTarget,
+  tagsIn,
+  tagsText,
+  targetQuestionText,
   waitingDraft,
 } from '../conversations';
 
@@ -111,7 +119,7 @@ describe('scopeLabel', () => {
 
 describe('waitingDraft', () => {
   const draft = (target: { kind: 'comment' } | { kind: 'description' }) =>
-    ({ target, text: 'Draft', state: 'draft' }) as const;
+    ({ issueKey: 'PAY-1', target, text: 'Draft', state: 'draft' }) as const;
 
   it('finds the newest answer whose draft waits in the chat', () => {
     const older = MockMessage({ id: 'a', draft: draft({ kind: 'comment' }) });
@@ -139,16 +147,23 @@ describe('mentionedKeys', () => {
 });
 
 describe('the history', () => {
-  const a = MockChatSummary({ group: 'issues', conversation: { id: 'a' } });
-  const b = MockChatSummary({ group: 'general', conversation: { id: 'b' } });
-  const c = MockChatSummary({ group: 'issues', conversation: { id: 'c' } });
+  const a = MockChatSummary({ group: 'chats', conversation: { id: 'a' } });
+  const b = MockChatSummary({ group: 'scheduled', conversation: { id: 'b' } });
+  const c = MockChatSummary({ group: 'chats', conversation: { id: 'c' } });
 
   it('groups chats in the order of each group’s newest', () => {
     const roots = historyTree([b, a, c]);
     expect(roots.map((root) => root.item)).toMatchObject([
-      { group: 'general', count: 1 },
-      { group: 'issues', count: 2 },
+      { group: 'scheduled', title: 'Scheduled', count: 1 },
+      { group: 'chats', title: 'Chats', count: 2 },
     ]);
+  });
+
+  it('puts what a rule or a schedule started under Scheduled', () => {
+    expect(conversationGroup({ origin: { kind: 'app' } })).toBe('chats');
+    expect(conversationGroup({ origin: { kind: 'rule', ruleId: 'r' } })).toBe(
+      'scheduled',
+    );
   });
 
   it('orders chats by group, as the list shows them', () => {
@@ -164,52 +179,57 @@ describe('the history', () => {
 });
 
 describe('newChatScope', () => {
-  it('narrows a list to This week, never one issue', () => {
+  it('narrows My work to This week; a project is itself', () => {
     expect(newChatScope({ kind: 'myWork' }, true)).toEqual({
       kind: 'myWork',
       since: 'week',
     });
-    expect(newChatScope({ kind: 'epic', key: 'E-1' }, false)).toEqual({
-      kind: 'epic',
-      key: 'E-1',
-    });
-    expect(newChatScope({ kind: 'issue', key: 'A-1' }, true)).toEqual({
-      kind: 'issues',
-      keys: ['A-1'],
+    expect(newChatScope({ kind: 'myWork' }, false)).toEqual({ kind: 'myWork' });
+    expect(newChatScope({ kind: 'project', key: 'PAY' }, true)).toEqual({
+      kind: 'project',
+      key: 'PAY',
     });
   });
 });
 
-describe('a general chat’s context', () => {
-  it('opens what a general chat is about, if one thing', () => {
-    expect(scopeTarget({ kind: 'epic', key: 'E-1' })).toEqual({
-      kind: 'issue',
-      key: 'E-1',
-    });
-    expect(scopeTarget({ kind: 'issues', keys: ['A-1'] })).toEqual({
-      kind: 'issue',
-      key: 'A-1',
-    });
-    expect(scopeTarget({ kind: 'issues', keys: ['A', 'B'] })).toBeUndefined();
+describe('a chat’s context', () => {
+  it('opens what a chat’s scope is about, if one thing', () => {
     expect(scopeTarget({ kind: 'myWork' })).toEqual({ kind: 'myWork' });
     expect(scopeTarget({ kind: 'rule', id: 'r' })).toEqual({
       kind: 'rule',
       id: 'r',
     });
+    expect(scopeTarget({ kind: 'project', key: 'PAY' })).toBeUndefined();
     expect(scopeTarget(undefined)).toBeUndefined();
   });
 
-  it('lists the scope’s own epic first, each once', () => {
+  it('lists the epics of what it holds, each once', () => {
     const issue = MockIssue({ epic: { key: 'E-2', summary: 'Two' } });
     const details = { issue } as unknown as IssueDetails;
     const epics = mentionedEpics(
-      { kind: 'epic', key: 'E-1' },
       new Map([
         ['A-1', details],
         ['A-2', details],
       ]),
     );
-    expect(epics.map((e) => e.key)).toEqual(['E-1', 'E-2']);
+    expect(epics.map((e) => e.key)).toEqual(['E-2']);
+  });
+});
+
+describe('a chat’s subject', () => {
+  it('makes issues and an epic its tags, anything else its scope', () => {
+    expect(
+      chatSubject({ kind: 'issues', keys: ['A-1', 'A-2', 'A-1'] }),
+    ).toEqual({ tags: ['A-1', 'A-2'] });
+    expect(chatSubject({ kind: 'epic', key: 'E-1', since: 'week' })).toEqual({
+      tags: ['E-1'],
+    });
+    expect(chatSubject({ kind: 'project', key: 'PAY' })).toEqual({
+      scope: { kind: 'project', key: 'PAY' },
+      tags: [],
+    });
+    expect(chatSubject(undefined)).toEqual({ tags: [] });
+    expect(tagsText(['A-1', 'E-1'])).toBe('#A-1 #E-1');
   });
 });
 
@@ -222,5 +242,54 @@ describe('conversationTags', () => {
         { role: 'user', text: 'and #PAY-12 again, then #OPS-3' },
       ]),
     ).toEqual(['PAY-12', 'PAY-14', 'OPS-3']);
+  });
+});
+
+describe('tags', () => {
+  it('reads a draft issue’s tag only with its #', () => {
+    expect(tagsIn('Fill #D-3 like PAY-12, not D-4')).toEqual(['D-3', 'PAY-12']);
+    expect(conversationTags([{ role: 'user', text: 'and #D-3' }])).toEqual([
+      'D-3',
+    ]);
+  });
+
+  it('adds what a message names after the chat’s own, once each', () => {
+    expect(addTags(['A-1', 'B-2'], ['B-2', 'C-3'])).toEqual([
+      'A-1',
+      'B-2',
+      'C-3',
+    ]);
+  });
+});
+
+describe('the issue a turn is for', () => {
+  it('is the only tag, else the one picked while still tagged', () => {
+    expect(chatTarget({ tags: ['A-1'] })).toBe('A-1');
+    expect(chatTarget({ tags: ['A-1'], target: 'B-2' })).toBe('A-1');
+    expect(chatTarget({ tags: ['A-1', 'B-2'] })).toBeNull();
+    expect(chatTarget({ tags: ['A-1', 'B-2'], target: 'B-2' })).toBe('B-2');
+    expect(chatTarget({ tags: [] })).toBeNull();
+  });
+
+  it('takes a message that is one tag alone as the answer', () => {
+    expect(loneTag('#PAY-12')).toBe('PAY-12');
+    expect(loneTag('  PAY-12 ')).toBe('PAY-12');
+    expect(loneTag('#D-2')).toBe('D-2');
+    expect(loneTag('#PAY-12 please')).toBeNull();
+    expect(loneTag('#PAY-12 #PAY-14')).toBeNull();
+    expect(loneTag('hello')).toBeNull();
+  });
+
+  it('says what it asks, or what became of it', () => {
+    expect(targetQuestionText({ candidates: ['A-1', 'B-2'] })).toBe(
+      'Which issue is this for?',
+    );
+    expect(targetQuestionText({ candidates: [] })).toContain('#');
+    expect(targetQuestionText({ candidates: [], answer: 'A-1' })).toBe(
+      'For A-1',
+    );
+    expect(targetQuestionText({ candidates: [], dropped: true })).toContain(
+      'Not answered',
+    );
   });
 });

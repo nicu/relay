@@ -13,6 +13,7 @@ import {
   placeSubject,
   questionToEdit,
   chatPlace,
+  shownInChat,
   startDetail,
   startTitle,
   type ConversationPlace,
@@ -21,23 +22,21 @@ import {
 const ruleScope = { kind: 'rule', id: 'r1' } as const;
 const newChat: ConversationPlace = { detail: null };
 const ofRule: ConversationPlace = { detail: null, scope: ruleScope };
-const ofIssue: ConversationPlace = { issueKey: 'PAY-12', detail: null };
 
 describe('conversationTurn', () => {
   const turns = { t1: MockTurn({ issueKey: 'PAY-12', conversationId: 'c9' }) };
 
-  it('finds any turn on an issue before its chat has loaded', () => {
-    expect(conversationTurn(turns, ofIssue)?.id).toBe('t1');
-  });
-
   it('never shows another chat’s turn in a new one', () => {
     expect(conversationTurn(turns, newChat)).toBeNull();
-    expect(conversationTurn(turns, { ...ofIssue, fresh: true })).toBeNull();
+    expect(conversationTurn(turns, { detail: null, fresh: true })).toBeNull();
   });
 
   it('reads a chat’s own turn by id once it’s known', () => {
     const detail = MockDetail([], { id: 'c9' });
     expect(conversationTurn(turns, { detail })?.id).toBe('t1');
+    expect(
+      conversationTurn(turns, { detail: null, conversationId: 'c9' })?.id,
+    ).toBe('t1');
     expect(
       conversationTurn(turns, { detail: MockDetail([], { id: 'c1' }) }),
     ).toBeNull();
@@ -45,53 +44,60 @@ describe('conversationTurn', () => {
 });
 
 describe('what a place is', () => {
-  it('tells a new chat from a rule’s and an issue’s', () => {
+  it('tells a new chat from a rule’s', () => {
     expect(isNewChat(newChat)).toBe(true);
     expect(isNewChat(ofRule)).toBe(false);
     expect(pendingScope(ofRule)).toEqual(ruleScope);
-    expect(isNewChat(ofIssue)).toBe(false);
+    expect(isNewChat({ detail: MockDetail() })).toBe(false);
   });
 
-  it('keeps an issue’s box as its chat starts', () => {
-    const started = { issueKey: 'PAY-12', detail: MockDetail() };
-    expect(composerOwner(ofIssue)).toBe(composerOwner(started));
+  it('keeps the box with its chat, or the scope it will have', () => {
     expect(composerOwner(ofRule)).toContain('rule');
     expect(composerOwner({ detail: MockDetail() })).toBe('c1');
+    expect(composerOwner(newChat)).toBe('');
   });
 
-  it('tells an outside app what the chat is about', () => {
-    expect(placeSubject(ofIssue)).toEqual({ issueKey: 'PAY-12' });
+  it('tells an outside app what the chat is about: its tags and scope', () => {
+    const detail = MockDetail([], {
+      tags: ['PAY-12', 'PAY-14'],
+      scope: { kind: 'myWork' },
+    });
+    expect(placeSubject({ detail })).toEqual({
+      tags: ['PAY-12', 'PAY-14'],
+      scope: { kind: 'myWork' },
+    });
     expect(placeSubject(ofRule)).toEqual({ scope: ruleScope });
     expect(placeSubject(newChat)).toEqual({});
   });
 });
 
 describe('what the start state and box say', () => {
-  it('names the subject, the issue, or the user’s work', () => {
+  it('names the subject, or the user’s work', () => {
     expect(startTitle({ ...ofRule, subject: '“Stale”' })).toBe(
       'Ask about “Stale”',
     );
-    expect(startTitle(ofIssue)).toContain('PAY-12');
     expect(startTitle(newChat)).toBe('Ask about your Jira work');
   });
 
-  it('mentions code only with a repository linked', () => {
-    expect(startDetail(ofIssue, true)).toContain('and its code');
-    expect(startDetail(ofIssue, false)).not.toContain('code');
+  it('says a rule’s chat changes nothing until accepted', () => {
+    expect(startDetail(ofRule)).toMatch(/nothing is saved/);
+    const started = { detail: MockDetail([], { scope: ruleScope }) };
+    expect(startDetail(started)).toMatch(/nothing is saved/);
   });
 
-  it('says a rule’s chat changes nothing until accepted', () => {
-    expect(startDetail(ofRule, false)).toMatch(/nothing is saved/);
-    const started = { detail: MockDetail([], { scope: ruleScope }) };
-    expect(startDetail(started, false)).toMatch(/nothing is saved/);
-    expect(startDetail(newChat, false)).toBeUndefined();
+  it('says a project’s, and that a chat reads what it tags', () => {
+    expect(
+      startDetail({ detail: null, scope: { kind: 'project', key: 'A' } }),
+    ).toContain('this project');
+    expect(startDetail(newChat)).toContain('tag with #');
   });
 
   it('asks a follow-up once a chat runs', () => {
     expect(askPlaceholder({ detail: MockDetail() })).toBe('Ask a follow-up…');
-    expect(askPlaceholder(newChat)).toBe('Ask about your Jira work…');
-    expect(askPlaceholder(newChat, 'PAY-7')).toContain('PAY-7');
-    expect(askPlaceholder(ofIssue)).toContain('PAY-12');
+    expect(askPlaceholder(newChat)).toContain('# to tag an issue');
+    expect(askPlaceholder({ ...ofRule, subject: 'Stale' })).toBe(
+      'Ask about Stale…',
+    );
   });
 });
 
@@ -110,7 +116,12 @@ describe('questions and answers', () => {
     const failed = MockMessage({ id: 'a2', error: 'No model' });
     const draft = MockMessage({
       id: 'a3',
-      draft: { target: { kind: 'comment' }, text: 'x', state: 'draft' },
+      draft: {
+        issueKey: 'PAY-12',
+        target: { kind: 'comment' },
+        text: 'x',
+        state: 'draft',
+      },
     });
     expect(newestPlainAnswer([plain, failed, draft])?.id).toBe('a1');
   });
@@ -124,6 +135,17 @@ describe('questions and answers', () => {
     expect(answerComment(plain, undefined)).toBeNull();
     expect(answerComment(null, 'PAY-12')).toBeNull();
     expect(answerComment(MockMessage({ role: 'user' }), 'PAY-12')).toBeNull();
+  });
+
+  it('draws a question about which issue as a row', () => {
+    expect(
+      shownInChat(
+        MockMessage({
+          role: 'system',
+          targetQuestion: { candidates: ['A-1', 'B-2'] },
+        }),
+      ),
+    ).toBe(true);
   });
 });
 
@@ -160,20 +182,6 @@ describe('conversationStarted', () => {
   });
 });
 
-describe('what a chat reads', () => {
-  it('says an epic’s and a project’s, not an issue’s', () => {
-    expect(startDetail({ ...ofIssue, epic: true }, true)).toContain(
-      'this epic and its issues',
-    );
-    expect(
-      startDetail(
-        { detail: null, scope: { kind: 'project', key: 'A' } },
-        false,
-      ),
-    ).toContain('this project');
-  });
-});
-
 describe('the window’s chat', () => {
   const place = (over = {}) =>
     chatPlace({
@@ -185,14 +193,13 @@ describe('the window’s chat', () => {
       ...over,
     });
 
-  it('places a chat on its own issue, whatever the selection', () => {
-    const detail = MockDetail([], { issueKey: 'B-2' });
-    expect(place({ detail })).toEqual({ issueKey: 'B-2', detail });
+  it('places a loaded chat as it is, whatever the selection', () => {
+    const detail = MockDetail([], { tags: ['B-2'] });
+    expect(place({ detail })).toEqual({ detail, subject: undefined });
   });
 
   it('places a rule’s or a project’s first chat on its scope', () => {
     expect(place({ key: 'rule:r' })).toMatchObject({
-      issueKey: undefined,
       scope: { kind: 'rule', id: 'r' },
     });
     expect(place({ key: 'project:A' })).toMatchObject({
@@ -200,20 +207,16 @@ describe('the window’s chat', () => {
     });
   });
 
-  it('places a chat not loaded yet on the selected issue', () => {
-    expect(place({ conversationId: 'c9' })).toEqual({
-      issueKey: 'A-1',
+  it('places a chat not loaded yet by its id', () => {
+    expect(place({ conversationId: 'c9' })).toMatchObject({
       detail: null,
       conversationId: 'c9',
       fresh: false,
     });
   });
 
-  it('is a new general chat with no scope', () => {
-    expect(place({ key: null })).toEqual({
-      issueKey: undefined,
-      detail: null,
-      fresh: true,
-    });
+  it('is a new chat for an issue’s key, or none: the key is a tag', () => {
+    expect(place()).toMatchObject({ detail: null, fresh: true });
+    expect(place({ key: null })).toMatchObject({ detail: null, fresh: true });
   });
 });

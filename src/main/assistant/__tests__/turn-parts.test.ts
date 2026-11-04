@@ -12,7 +12,6 @@ import { lastPick, projectOf, scopeProject } from '../chat-project';
 import {
   dataTools,
   draftHomeText,
-  draftTools,
   runDataTool,
   toolSpec,
   withDraftHome,
@@ -92,6 +91,7 @@ describe('a turn’s history', () => {
         MockMessage({
           text: 'Written',
           draft: {
+            issueKey: 'NW-1',
             target: { kind: 'comment' },
             text: 'Edited',
             state: 'draft',
@@ -154,6 +154,27 @@ describe('a turn’s history', () => {
     );
     expect(history).toEqual([]);
   });
+
+  it('leaves out a request held by “Which issue is this for?”', () => {
+    const history = turnHistory(
+      [
+        user('held'),
+        MockMessage({
+          id: 'q',
+          role: 'system',
+          targetQuestion: {
+            candidates: ['NW-1', 'NW-2'],
+            paused: { turnId: 't', requestId: 'held', regenerate: false },
+          },
+        }),
+        user('now'),
+      ],
+      { requestId: 'now', regenerate: false },
+      [],
+      (m) => m.text,
+    );
+    expect(history).toEqual([]);
+  });
 });
 
 describe('a conversation’s data tools', () => {
@@ -180,10 +201,6 @@ describe('a conversation’s data tools', () => {
     expect(
       names(dataTools(all, prefs({ assistantAccess: 'read-write' }))),
     ).toEqual(['search_issues', 'add_timesheet_drafts', 'add_comment']);
-  });
-
-  it('keeps an issue’s chat to its drafts’ tools', () => {
-    expect(names(draftTools(all))).toEqual(['search_issues', 'add_comment']);
   });
 
   it('fills a draft’s project and epic unless the model says otherwise', async () => {
@@ -314,13 +331,13 @@ describe('a chat’s project', () => {
     expect(projectOf(queries, 'nw-12')).toBe('NW');
   });
 
-  it('is the one its scope’s issues share, else any', () => {
-    const of = (scope: never) =>
-      scopeProject(queries, MockConversation({ scope }));
-    expect(of({ kind: 'epic', key: 'NW-1' } as never)).toBe('NW');
-    expect(of({ kind: 'issues', keys: ['NW-1', 'NW-2'] } as never)).toBe('NW');
-    expect(of({ kind: 'issues', keys: ['NW-1', 'OPS-2'] } as never)).toBe('*');
-    expect(of({ kind: 'myWork' } as never)).toBe('*');
+  it('is its scope’s, else the one its tags share, else any', () => {
+    const of = (change: Parameters<typeof MockConversation>[0]) =>
+      scopeProject(queries, MockConversation({ tags: [], ...change }));
+    expect(of({ scope: { kind: 'project', key: 'OPS' } })).toBe('OPS');
+    expect(of({ tags: ['NW-1', 'NW-2'] })).toBe('NW');
+    expect(of({ tags: ['NW-1', 'OPS-2'] })).toBe('*');
+    expect(of({ scope: { kind: 'myWork' } })).toBe('*');
   });
 
   it('remembers a project’s last pick', () => {

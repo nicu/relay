@@ -1,11 +1,12 @@
 // The Assistant page (docs/ui-structure.md › The Assistant): its history
-// rows grouped Issues · Epics · General · Scheduled, and ⌘K's selection.
+// rows grouped Chats · Scheduled, each with its tags, and ⌘K's selection.
 
 import type { AssistantTurn } from '../../shared/assistant';
-import type {
-  ConversationGroup,
-  ConversationSummary,
-  HistoryNode,
+import {
+  chatTarget,
+  type ConversationGroup,
+  type ConversationSummary,
+  type HistoryNode,
 } from '../../shared/conversations';
 import {
   issuesPaletteSelection,
@@ -16,24 +17,20 @@ import {
   conversationRow,
   type ConversationRowView,
 } from './conversationEntries';
-import { issueTypeView, type IssueTypeView } from './issueRow';
 
 // ── History ─────────────────────────────────────────────────────────────
 
 export interface HistoryRowView extends ConversationRowView {
   group: ConversationGroup;
-  /** The issue's type, for its icon (an issue's or an epic's chat). */
-  type?: IssueTypeView;
-  /** What leads the row: the issue's type, else a quiet mark. */
-  lead: { type: IssueTypeView } | { icon: IconName };
+  /** What leads the row: a quiet mark (✦ a chat, a rule's, a calendar). */
+  lead: { icon: IconName };
   /** It needs you: the title reads bold. */
   needsYou: boolean;
 }
 
 /**
- * A chat as its history row draws it: an issue's or epic's chat leads with
- * its key and the issue's summary; a rule's is the rule's name; a general
- * one its title.
+ * A chat as its history row draws it: the issues it tags, then its title
+ * (a rule's chat: the rule's name).
  */
 export function historyRow(
   summary: ConversationSummary,
@@ -41,44 +38,26 @@ export function historyRow(
   turns?: Record<string, AssistantTurn>,
 ): HistoryRowView {
   const row = conversationRow(summary, now, turns);
-  const scope = summary.conversation.scope;
-  const key =
-    summary.conversation.issueKey ??
-    (scope?.kind === 'epic' ? scope.key : undefined);
-  const titled = !!summary.conversation.issueKey && !!summary.issueSummary;
-  const type =
-    summary.group === 'epics'
-      ? ({ kind: 'epic', name: 'Epic' } as const)
-      : issueTypeView(summary.issueType);
+  const ofRule = summary.conversation.scope?.kind === 'rule';
   return {
     ...row,
-    issueKey: key,
-    title: titled
-      ? summary.issueSummary!
-      : summary.group === 'rules' && summary.ruleName
-        ? summary.ruleName
-        : row.title,
+    title: ofRule && summary.ruleName ? summary.ruleName : row.title,
     group: summary.group,
-    type,
-    lead: historyLead(summary.group, type),
+    lead: {
+      icon:
+        summary.group === 'scheduled'
+          ? 'calendar'
+          : ofRule
+            ? 'rule'
+            : 'sparkle',
+    },
     needsYou: row.state === 'needsYou',
   };
 }
 
-function historyLead(
-  group: ConversationGroup,
-  type: IssueTypeView | undefined,
-): HistoryRowView['lead'] {
-  if (group === 'scheduled') return { icon: 'calendar' };
-  if (group === 'rules') return { icon: 'rule' };
-  return type ? { type } : { icon: 'sparkle' };
-}
-
 /** A history row's name, for its list's type-to-find. */
 export const historyNodeLabel = (node: HistoryNode) =>
-  node.kind === 'group'
-    ? node.title
-    : (node.summary.issueSummary ?? node.summary.conversation.title);
+  node.kind === 'group' ? node.title : node.summary.conversation.title;
 
 /** What an empty history says. */
 export const historyEmpty = (anyChats: boolean) =>
@@ -86,16 +65,14 @@ export const historyEmpty = (anyChats: boolean) =>
     ? { title: 'None here', detail: 'Nothing matches the search.' }
     : {
         title: 'No chats yet',
-        detail: 'Ask about an issue in its side panel, or start a chat here.',
+        detail: 'Ask about your work, # to tag an issue, or ✦ in a side panel.',
       };
 
-/** The open chat as ⌘K's selection: an issue's only. */
+/** The open chat as ⌘K's selection: the one issue it is for, if any. */
 export function chatPaletteSelection(
   current: ConversationSummary | undefined,
 ): PaletteSelection | null {
-  const key = current?.conversation.issueKey;
+  const key = current ? chatTarget(current.conversation) : null;
   if (!current || !key) return null;
-  return issuesPaletteSelection([
-    { key, title: current.issueSummary ?? current.conversation.title },
-  ]);
+  return issuesPaletteSelection([{ key, title: current.conversation.title }]);
 }

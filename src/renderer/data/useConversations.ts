@@ -12,7 +12,6 @@ import {
   turnTimingStats,
   type TurnTimingStats,
 } from '../../shared/turn-timings';
-import { readOnce } from './client';
 import { useDataQuery, type ReadResult } from './useDataQuery';
 
 /** Conversations for the Assistant page, most recently updated first. */
@@ -35,17 +34,6 @@ export function useConversation(
 ): ReadResult<ConversationDetail | null> {
   return useDataQuery('conversation', { id });
 }
-
-/** The issue's conversation for its Assistant tab; null: none yet. */
-export function useIssueConversation(
-  key: string,
-): ReadResult<ConversationDetail | null> {
-  return useDataQuery('issueConversation', { key });
-}
-
-/** The issue's newest conversation, read once (a command); null: none yet. */
-export const readIssueConversation = (key: string) =>
-  readOnce('issueConversation', { key });
 
 /**
  * How the model has answered lately (Settings › Model): the newest answers'

@@ -6,6 +6,7 @@ import {
 import { DEFAULT_PREFERENCES } from '../../shared/settings';
 import { readRecipes } from '../data/useRecipes';
 import { menuOrigin } from './menuHost';
+import { requestChatFocus, showChat } from './useAssistantChat';
 import { recipeMenuEntry } from './useChatRecipes';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
@@ -19,9 +20,10 @@ import { readStore } from './useStore';
 /**
  * Ask the Assistant about an issue: the quick actions (Settings ›
  * Assistant), the issue's other recipes in a submenu, each running
- * `issue.runRecipe`; then its chat and the Recipes page. The issue menu's
- * submenu and `issue.askAssistant`'s menu. Recipes that need code stay out
- * while no repository is linked.
+ * `issue.runRecipe`; then a chat about it (`assistant.chatAbout`: `#KEY` in
+ * the box) and the Recipes page. The issue menu's submenu and
+ * `issue.askAssistant`'s menu. Recipes that need code stay out while no
+ * repository is linked.
  */
 export async function issueRecipeEntries(key: string): Promise<MenuEntry[]> {
   const recipes = await readRecipes();
@@ -51,8 +53,8 @@ export async function issueRecipeEntries(key: string): Promise<MenuEntry[]> {
       : []),
     ...(quick.length + others.length > 0 ? [{ separator: true } as const] : []),
     {
-      label: 'Open chat',
-      run: () => void runCommand('issue.openConversation', { key }),
+      label: 'Chat about it',
+      run: () => void runCommand('assistant.chatAbout', { key }),
     },
     {
       label: 'Edit recipes…',
@@ -63,8 +65,9 @@ export async function issueRecipeEntries(key: string): Promise<MenuEntry[]> {
 
 /**
  * The window's Assistant commands that show something: running a recipe
- * in an issue's chat (shown by `issue.openConversation`,
- * `useWindowChatPlace`), the recipes menu, and the Assistant page's
+ * on an issue in a new chat tagging it, then showing that chat
+ * (`assistant.showConversation`: in the window's chat, or on the Assistant
+ * page while it shows), the recipes menu, and the Assistant page's
  * conversation and New conversation dialog. Mount once per window, with
  * `showAssistant` going to the Assistant page; while it's shown
  * (`assistantShown`) the page handles New conversation itself, so ⌘N is
@@ -90,8 +93,23 @@ export function useAssistantCommands(
     true,
   );
   useCommandHandler('issue.runRecipe', ({ key, recipeId }) => {
-    void runCommand('assistant.runRecipe', { recipeId, issueKey: key });
-    void runCommand('issue.openConversation', { key });
+    void runCommand('assistant.runRecipe', { recipeId, issueKey: key }).then(
+      (started) =>
+        started &&
+        runCommand('assistant.showConversation', {
+          id: started.conversationId,
+        }),
+    );
+  });
+  // A chat by id where the chat shows: the page's while it's open, else
+  // the window's chat, pinned as its tab.
+  useCommandHandler('assistant.showConversation', ({ id }) => {
+    if (assistantShown) {
+      selectConversation(id);
+      return;
+    }
+    showChat({ key: null, conversationId: id });
+    requestChatFocus();
   });
   useCommandHandler('issue.askAssistant', ({ key }) => {
     void issueRecipeEntries(key).then((entries) =>

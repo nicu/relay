@@ -22,8 +22,6 @@ import { useNow } from './useNow';
 
 function openTarget(target: ScopeTarget) {
   switch (target.kind) {
-    case 'issue':
-      return void runCommand('issue.open', { key: target.key });
     case 'myWork':
       return void runCommand('nav.myWork', undefined);
     case 'rule':
@@ -32,19 +30,24 @@ function openTarget(target: ScopeTarget) {
 }
 
 /**
- * What a general chat's context lists: every key its answers name, newest
- * answer first (the first few, the rest counted), their epics with
- * progress, and a rule chat's rule.
+ * What a chat's context lists: the issues it tags, then every other key
+ * its answers name, newest answer first (the first few, the rest counted),
+ * their epics with progress, and a rule chat's rule.
  */
 export function useGeneralChatContext({
   conversation,
   messages,
 }: ConversationDetail) {
-  const allKeys = useMemo(() => mentionedKeys(messages), [messages]);
+  const { tags } = conversation;
+  const allKeys = useMemo(
+    () => mentionedKeys(messages).filter((key) => !tags.includes(key)),
+    [messages, tags],
+  );
   const keys = useMemo(() => allKeys.slice(0, MENTIONED_MAX), [allKeys]);
-  const found = useIssuesDetails(keys);
+  const held = useMemo(() => [...tags, ...keys], [tags, keys]);
+  const found = useIssuesDetails(held);
   const scope = conversation.scope;
-  const epics = useMemo(() => mentionedEpics(scope, found), [scope, found]);
+  const epics = useMemo(() => mentionedEpics(found), [found]);
   const epicKeys = useMemo(() => epics.map((epic) => epic.key), [epics]);
   const progress = useEpicsProgress(epicKeys);
 
@@ -61,6 +64,7 @@ export function useGeneralChatContext({
     open: target && (() => openTarget(target)),
     rule,
     ruleCard: rule && contextRule(rule, lastRun?.at, now),
+    tagged: mentionedRows(tags, found),
     mentioned: mentionedRows(keys, found),
     mentionedCount: allKeys.length,
     moreMentioned: allKeys.length - keys.length,

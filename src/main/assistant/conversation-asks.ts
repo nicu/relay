@@ -1,18 +1,29 @@
 // What starts a turn: a question, a recipe, or an answer asked again. Each
-// writes the request and returns where it runs.
+// writes the request and returns where it runs. A chat is about what it
+// tags; a recipe run on an issue tags it and makes it the chat's target.
 
 import type { TurnOrigin } from '../../shared/assistant';
 import { sameOrigin, titleFrom } from '../../shared/assistant-turns';
 import type { CommandParams } from '../../shared/commands';
-import type { Conversation } from '../../shared/conversations';
+import {
+  chatSubject,
+  tagsText,
+  type Conversation,
+  type ConversationMessage,
+} from '../../shared/conversations';
 import type { Recipe } from '../../shared/recipes';
 import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
-import { codeDefaults, type ChatLog } from './chat-log';
+import type { ChatLog } from './chat-log';
+import type { TargetQuestions } from './target-questions';
 import { findRecipe, type TurnQueries } from './turn-request';
 import type { TurnRunner } from './turn-runner';
 import { isActive, type TurnStore } from './turn-store';
 import { isEqual } from '../../shared/equal';
+
+/** A recipe's request as the chat shows it: its name, and the issues it's on. */
+export const recipeAsk = (recipe: Recipe, keys: readonly string[]) =>
+  keys.length > 0 ? `${recipe.name} for ${tagsText(keys)}` : recipe.name;
 
 export function createConversationAsks(deps: {
   repo: ConversationsRepository;
@@ -20,9 +31,10 @@ export function createConversationAsks(deps: {
   chats: ChatLog;
   turns: TurnStore;
   runner: TurnRunner;
+  targets: TargetQuestions;
   prefs: () => Preferences;
 }) {
-  const { repo, queries, chats, turns, runner } = deps;
+  const { repo, queries, chats, turns, runner, targets } = deps;
 
   const needRecipe = (id: string) => {
     const recipe = findRecipe(queries, id);
@@ -30,33 +42,59 @@ export function createConversationAsks(deps: {
     return recipe;
   };
 
-  /** Asks a recipe in a conversation; the same recipe already queued or running for the same origin is reused. */
+  /** The chat as stored now (a message just posted changed its tags). */
+  const fresh = (conversation: Conversation) =>
+    repo.get(conversation.id) ?? conversation;
+
+  /**
+   * Asks a recipe in a conversation, on `issueKey` when given (tagged, and
+   * the chat's target); `about`: the issues the request names besides (a
+   * rule's). The same recipe already queued or running for the same origin
+   * is reused.
+   */
   const askRecipe = (
     conversation: Conversation,
     recipe: Recipe,
     origin: TurnOrigin,
+    issueKey?: string,
+    about: readonly string[] = [],
   ) => {
     const active = Object.values(turns.all()).find(
       (turn) =>
         turn.conversationId === conversation.id &&
         turn.recipeId === recipe.id &&
+        (!issueKey || turn.issueKey === issueKey) &&
         // A rule's ask isn't folded into the user's turn: it needs its own review.
         sameOrigin(turn.origin, origin) &&
         isActive(turn),
     );
     if (active) return active.id;
+    if (origin.kind === 'app') targets.dropOpen(conversation.id);
+    if (issueKey) chats.aim(conversation, issueKey);
     const request = chats.post(conversation.id, {
       role: 'user',
-      text: recipe.name,
+      text: recipeAsk(recipe, issueKey ? [issueKey] : about),
       recipeId: recipe.id,
     });
-    return runner.enqueue({ conversation, request, recipe, origin });
+    return runner.enqueue({
+      conversation: fresh(conversation),
+      request,
+      recipe,
+      origin,
+    });
   };
 
-  const askText = (conversation: Conversation, text: string) => {
+  /**
+   * Words asked. One tag alone answers the chat's open "Which issue?" (its
+   * turn runs); anything else is a turn of its own, and drops it.
+   */
+  const askText = (conversation: Conversation, text: string): string => {
     const request = chats.post(conversation.id, { role: 'user', text });
+    const resumed = targets.answerWithMessage(conversation.id, request);
+    if (resumed) return resumed;
+    targets.dropOpen(conversation.id);
     return runner.enqueue({
-      conversation,
+      conversation: fresh(conversation),
       request,
       recipe: null,
       origin: { kind: 'app' },
@@ -67,15 +105,11 @@ export function createConversationAsks(deps: {
     const recipe = params.recipeId ? needRecipe(params.recipeId) : null;
     const text = params.text?.trim();
     const conversation = chats.create({
-      issueKey: params.issueKey,
       scope: params.scope,
+      tags: params.tags,
       title:
         params.title ?? recipe?.name ?? (text ? titleFrom(text) : undefined),
       repos: params.repos,
-      context:
-        !params.issueKey && recipe?.reads.includes('code')
-          ? ['code']
-          : undefined,
       origin: params.origin,
     });
     const origin = params.origin ?? { kind: 'app' };
@@ -96,37 +130,24 @@ export function createConversationAsks(deps: {
     return { turnId: askText(conversation, words) };
   };
 
-  /** The chat a recipe runs in: named, the issue's latest, or a new one. */
+  /** The chat a recipe runs in: named, or a new one with its scope's tags. */
   const recipeChat = (
     params: CommandParams<'assistant.runRecipe'>,
     recipe: Recipe,
     origin: TurnOrigin,
   ): Conversation => {
-    const conversation = params.conversationId
-      ? repo.get(params.conversationId)
-      : params.issueKey
-        ? repo.latestForIssue(params.issueKey)
-        : null;
-    if (params.conversationId && !conversation) {
-      throw new Error('That conversation was deleted.');
-    }
-    if (!conversation) {
+    if (!params.conversationId) {
+      const { scope, tags } = chatSubject(params.scope);
       return chats.create({
-        issueKey: params.issueKey,
-        scope: params.scope,
-        title: params.issueKey ? undefined : recipe.name,
+        scope,
+        tags,
+        title: recipe.name,
         repos: params.repos,
-        // A general chat reads code only as Use code says, with a
-        // repository linked.
-        context:
-          !params.issueKey &&
-          recipe.reads.includes('code') &&
-          codeDefaults(deps.prefs()).every(Boolean)
-            ? ['code']
-            : undefined,
         origin,
       });
     }
+    const conversation = repo.get(params.conversationId);
+    if (!conversation) throw new Error('That conversation was deleted.');
     if (
       params.repos === undefined ||
       isEqual(params.repos, conversation.repos)
@@ -142,7 +163,13 @@ export function createConversationAsks(deps: {
     const recipe = needRecipe(params.recipeId);
     const origin = params.origin ?? { kind: 'app' };
     const conversation = recipeChat(params, recipe, origin);
-    const turnId = askRecipe(conversation, recipe, origin);
+    const turnId = askRecipe(
+      conversation,
+      recipe,
+      origin,
+      params.issueKey,
+      params.conversationId ? [] : conversation.tags,
+    );
     return { conversationId: conversation.id, turnId };
   };
 
@@ -158,14 +185,16 @@ export function createConversationAsks(deps: {
     const request = messages
       .slice(0, at)
       .reverse()
-      .find((m) => m.role === 'user');
+      .find((m): m is ConversationMessage => m.role === 'user');
     if (!request) throw new Error('There’s no question to ask again.');
     const recipe = findRecipe(queries, request.recipeId);
     if (request.recipeId && !recipe) {
       throw new Error('That recipe no longer exists.');
     }
+    // A draft goes to the issue it went to before.
+    const issueKey = answered.draft?.issueKey;
     const turnId = runner.enqueue({
-      conversation,
+      conversation: issueKey ? chats.aim(conversation, issueKey) : conversation,
       request,
       recipe,
       origin: { kind: 'app' },

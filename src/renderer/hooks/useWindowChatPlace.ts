@@ -6,7 +6,6 @@ import {
 } from '../../shared/assistant-chat';
 import type { InboxItem } from '../../shared/data/inbox';
 import type { PageView } from '../../shared/pages';
-import { readIssueConversation } from '../data/useConversations';
 import {
   chatHasFocus,
   closeChat,
@@ -124,19 +123,8 @@ export function useWindowChatPlace({
     !assistantOn,
   );
 
-  // The issue's newest chat, shown where the chat was (not on its page);
-  // none yet: a new chat tagging it.
-  useCommandHandler('issue.openConversation', async ({ key }) => {
-    const newest = await readIssueConversation(key);
-    if (!newest) {
-      chatAboutKey(key);
-      return;
-    }
-    if (onPage) void runCommand('nav.back', undefined);
-    showChat({ conversationId: newest.conversation.id });
-    if (readAssistantChat().place === 'dock') showInspector();
-    requestChatFocus();
-  });
+  // A chat about the issue, as ✦ starts one: its box tagging it.
+  useCommandHandler('issue.openConversation', ({ key }) => chatAboutKey(key));
 
   // An Inbox item with an Assistant draft to review shows that chat, once
   // as the cursor lands on it.

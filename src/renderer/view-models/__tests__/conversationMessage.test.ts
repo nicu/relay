@@ -52,6 +52,7 @@ const asAnswer = (shape: MessageShape) => {
 };
 
 const draft = (over: Partial<MessageDraft>): MessageDraft => ({
+  issueKey: 'PAY-12',
   target: { kind: 'comment' },
   text: 'Draft',
   state: 'draft',

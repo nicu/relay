@@ -37,7 +37,6 @@ function answerChats(
   const bridge = globalThis.fakeBridge;
   bridge.answer('conversations', chats);
   bridge.answer('conversation', detail as never);
-  bridge.answer('issueConversation', detail as never);
   bridge.answer('recipes', []);
   bridge.answer('rules', { rules: [] } as never);
   bridge.answer('ruleRuns', []);
@@ -115,16 +114,16 @@ describe('the Assistant page', () => {
 });
 
 describe('the context column', () => {
-  it('shows a new chat’s recent issues, nothing picked', () => {
+  it('shows a new chat’s scope and recent issues', () => {
     answerChats([]);
     renderApp(<AssistantPanelContainer />);
     expect(screen.getByTestId('assistant-context-scope')).toHaveTextContent(
-      'nothing picked yet',
+      'My work',
     );
   });
 
-  it('shows an issue chat’s fields', async () => {
-    const detail = MockDetail([], { id: 'c1', issueKey: 'A-1' });
+  it('shows the fields of the one issue a chat is for', async () => {
+    const detail = MockDetail([], { id: 'c1', tags: ['A-1'] });
     answerChats([], detail);
     selectConversation('c1');
     renderApp(<AssistantPanelContainer />);
@@ -134,15 +133,19 @@ describe('the context column', () => {
     );
   });
 
-  it('lists what a general chat’s answers mention', async () => {
+  it('lists what a chat tags, then what its answers mention', async () => {
     const answer = MockMessage({ text: 'See PAY-1 and PAY-2' });
-    answerChats([], MockDetail([answer], { id: 'c1' }));
+    answerChats(
+      [],
+      MockDetail([answer], { id: 'c1', tags: ['PAY-3', 'PAY-4'] }),
+    );
     globalThis.fakeBridge.answer('issueDetails', (({ key }: { key: string }) =>
       key === 'PAY-1'
         ? { issue: MockIssue({ key: 'PAY-1', summary: 'Held' }) }
         : null) as never);
     selectConversation('c1');
     renderApp(<AssistantPanelContainer />);
+    expect(await screen.findByText('Tagged')).toBeInTheDocument();
     expect(await screen.findByText('Mentioned')).toBeInTheDocument();
     expect(await screen.findByText('Held')).toBeInTheDocument();
   });
@@ -197,7 +200,7 @@ describe('the window’s chat', () => {
   it('shows the conversation it holds, titled in its head', async () => {
     const detail = MockDetail([MockMessage()], {
       id: 'c1',
-      issueKey: 'A-1',
+      tags: ['A-1'],
       title: 'Its chat',
     });
     answerChats(

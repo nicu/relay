@@ -30,8 +30,8 @@ function aboutFilter(key: string | null): ConversationFilter {
   const scope = keyScope(key);
   if (scope?.kind === 'project') return { projectKey: scope.key };
   if (scope?.kind === 'rule') return { ruleId: scope.id };
-  // `-` matches no issue.
-  return key ? { mentions: key } : { issueKey: '-' };
+  // `-` is tagged nowhere.
+  return { mentions: key ?? '-' };
 }
 
 /**
@@ -103,11 +103,9 @@ export function useChatCommands(
   // The page: this chat there, or (none asked yet) a new chat there.
   useCommandHandler('assistant.openInMain', () => {
     if (!conversation) {
-      // Its scope goes with it: an issue's or an epic's new chat there.
+      // A project's scope goes with it; tags are in the box's draft.
       const scoped = trail.find((l) => l.current);
-      if (scoped?.key && (scoped.kind === 'issue' || scoped.kind === 'epic')) {
-        setNewChatAbout({ kind: scoped.kind, key: scoped.key });
-      } else if (scoped?.key && scoped.kind === 'project') {
+      if (scoped?.key && scoped.kind === 'project') {
         setNewChatAbout({ kind: 'project', key: scoped.key.slice(8) });
       }
       void runCommand('assistant.newConversation', undefined);

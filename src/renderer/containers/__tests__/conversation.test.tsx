@@ -34,11 +34,9 @@ beforeEach(() => {
   bridge.answer('issueDetails', null as never);
 });
 
+/** A chat that tags one issue: the one it is for. */
 const issueChat = (...messages: ReturnType<typeof MockMessage>[]) =>
-  ({
-    issueKey: 'PAY-12',
-    detail: MockDetail(messages, { issueKey: 'PAY-12' }),
-  }) as const;
+  ({ detail: MockDetail(messages, { tags: ['PAY-12'] }) }) as const;
 
 describe('the start state', () => {
   it('says what a new chat is about, with its starter cards', async () => {
@@ -55,10 +53,10 @@ describe('the start state', () => {
     await user.click(screen.getByTestId('conversation-starter'));
   });
 
-  it('says what an issue’s chat reads', () => {
-    renderApp(<ConversationContainer issueKey="PAY-12" detail={null} />);
-    expect(screen.getByTestId('conversation-start-title')).toHaveTextContent(
-      'PAY-12',
+  it('says a chat reads what it tags', () => {
+    renderApp(<ConversationContainer detail={null} />);
+    expect(screen.getByTestId('conversation-start-detail')).toHaveTextContent(
+      'tag with #',
     );
     expect(screen.getByTestId('conversation-start-detail')).toHaveTextContent(
       'Nothing reaches Jira',
@@ -107,7 +105,12 @@ describe('a thread', () => {
 
   it('applies a draft from its primary button', async () => {
     const draft = MockMessage({
-      draft: { target: { kind: 'comment' }, text: 'Draft', state: 'draft' },
+      draft: {
+        issueKey: 'PAY-12',
+        target: { kind: 'comment' },
+        text: 'Draft',
+        state: 'draft',
+      },
     });
     const { user, bridge } = renderApp(
       <ConversationContainer {...issueChat(asked, draft)} />,
@@ -234,5 +237,49 @@ describe('the ask box', () => {
     );
     await user.click(screen.getByTestId('conversation-composer-send-to'));
     expect(await screen.findByText('Relay Assistant')).toBeInTheDocument();
+  });
+});
+
+describe('which issue a turn is for', () => {
+  const asking = (targetQuestion: object) =>
+    MockMessage({
+      id: 'q',
+      role: 'system',
+      text: 'Which issue is this for?',
+      targetQuestion: { candidates: ['PAY-12', 'PAY-14'], ...targetQuestion },
+    });
+
+  const shown = (targetQuestion: object) => {
+    const detail = MockDetail([asked, asking(targetQuestion)], { id: 'c1' });
+    globalThis.fakeBridge.answer('conversation', detail);
+    return renderApp(<ConversationContainer detail={detail} />);
+  };
+
+  it('asks with a button per tag, and answers through main', async () => {
+    const { user, bridge } = shown({});
+    expect(await screen.findByTestId('target-question')).toHaveTextContent(
+      'Which issue is this for?',
+    );
+    const picks = screen.getAllByTestId('target-question-pick');
+    expect(picks.map((pick) => pick.textContent)).toEqual(['PAY-12', 'PAY-14']);
+    await user.click(picks[1]);
+    expect(bridge.calls).toContainEqual({
+      kind: 'command',
+      name: 'assistant.answerTargetQuestion',
+      params: { messageId: 'q', key: 'PAY-14' },
+    });
+  });
+
+  it('says the pick once answered, with Change', async () => {
+    const { user, bridge } = shown({ answer: 'PAY-12' });
+    expect(
+      await screen.findByTestId('target-question-answered'),
+    ).toHaveTextContent('For PAY-12');
+    await user.click(screen.getByTestId('target-question-answered-action'));
+    expect(bridge.calls).toContainEqual({
+      kind: 'command',
+      name: 'assistant.changeTargetAnswer',
+      params: { messageId: 'q' },
+    });
   });
 });

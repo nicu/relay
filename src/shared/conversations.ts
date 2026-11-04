@@ -1,6 +1,7 @@
-// Conversations with the Assistant (docs/plans/assistant-v2.md ›
-// Conversations): one per issue on its Assistant tab, or general with a
-// scope, listed on the Assistant page. Stored in the app's database (tables
+// Conversations with the Assistant (docs/assistant.md › Conversations): one
+// chat per window, about what its user messages tag (`#PAY-12`), and
+// optionally a scope that is no issue (a rule, a project, My work), listed
+// on the Assistant page. Stored in the app's database (tables
 // `conversations`, `conversation_messages`); live progress of a turn is the
 // `assistant.turns` store.
 
@@ -121,8 +122,9 @@ export function answerText(
 }
 
 /**
- * Jira work a general conversation (or a rule's Ask the Assistant) is
- * about: what the New conversation dialog and a rule pick.
+ * Jira work a rule's Ask the Assistant is about: what its scope picker
+ * picks. Issues and an epic reach a chat as its tags (`chatSubject`); the
+ * rest as its scope.
  */
 export type WorkScope =
   | { kind: 'issues'; keys: string[] }
@@ -136,11 +138,38 @@ export type WorkScope =
   | { kind: 'jql'; jql: string };
 
 /**
- * What a general conversation is about, instead of one issue: Jira work,
- * or one of the user's rules (the Rules page's ✦ Assistant side; its
- * chats are that rule's).
+ * What a chat is about besides its tags: Jira work that is no issue (My
+ * work, a project, a sprint, a JQL query), or one of the user's rules (the
+ * Rules page's ✦ Assistant side; its chats are that rule's). Issues and
+ * epics are tags, never a scope.
  */
-export type ConversationScope = WorkScope | { kind: 'rule'; id: string };
+export type ConversationScope =
+  | Exclude<WorkScope, { kind: 'issues' } | { kind: 'epic' }>
+  | { kind: 'rule'; id: string };
+
+/**
+ * What a chat asked about `scope` starts with: issues and an epic as its
+ * tags (named in its first message), anything else as its scope.
+ */
+export function chatSubject(scope: WorkScope | ConversationScope | undefined): {
+  scope?: ConversationScope;
+  tags: string[];
+} {
+  switch (scope?.kind) {
+    case undefined:
+      return { tags: [] };
+    case 'issues':
+      return { tags: [...new Set(scope.keys)] };
+    case 'epic':
+      return { tags: [scope.key] };
+    default:
+      return { scope, tags: [] };
+  }
+}
+
+/** Tags as a message names them: `#PAY-12 #PAY-14`. */
+export const tagsText = (tags: readonly string[]) =>
+  tags.map((key) => `#${key}`).join(' ');
 
 /** A work scope's kind: what the New conversation dialog and a rule pick. */
 export type ScopeKind = WorkScope['kind'];
@@ -191,7 +220,9 @@ const KEYS_NAMED = 3;
  * chat's title, its row, a rule's sentence and an Inbox item: `PAY-12`,
  * `PAY-12 and PAY-14`, `Epic PAY-1 · This week`, `My work`; none: General.
  */
-export function scopeLabel(scope: ConversationScope | undefined): string {
+export function scopeLabel(
+  scope: WorkScope | ConversationScope | undefined,
+): string {
   if (scope && 'since' in scope && scope.since === 'week') {
     return `${scopeLabel({ ...scope, since: undefined })} · This week`;
   }
@@ -245,10 +276,19 @@ export function defaultIssueContext(
 
 export interface Conversation {
   id: string;
-  /** The issue it's about; absent for a general conversation. */
-  issueKey?: string;
-  /** A general conversation's scope. */
+  /** What it's about besides its tags (a rule, a project, My work). */
   scope?: ConversationScope;
+  /**
+   * The issue keys its user messages name (`conversationTags`), first named
+   * first; stored so a chat is found by what it tags (`mentions`).
+   */
+  tags: string[];
+  /**
+   * The issue a recipe, a draft or the code search is for, picked among
+   * several tags (`TargetQuestion`), or named by a recipe run on an issue.
+   * Counts while it is still one of the tags (`chatTarget`).
+   */
+  target?: string;
   /** The first recipe's name, or the first words asked; editable. */
   title: string;
   /** The Repositories picker. */
@@ -263,6 +303,8 @@ export interface Conversation {
 
 /** A draft in a message: what it would post, where, and what became of it. */
 export interface MessageDraft {
+  /** The issue it goes to: its turn's target. */
+  issueKey: string;
   /** Settled for the issue: a named field is its field, or a comment. */
   target: DraftTarget;
   /** Markdown; the user's edit replaces it. */
@@ -308,7 +350,7 @@ export interface AgentHandoff {
   prompt: string;
   /** What Open again runs. */
   params: {
-    issueKey?: string;
+    tags?: string[];
     scope?: ConversationScope;
     recipeId?: string;
     text?: string;
@@ -350,6 +392,8 @@ export interface ConversationMessage {
   reason?: AssistantTurn['reason'];
   /** On a `system` message: which repository to read (drawn by `RepoQuestionContainer`). */
   repoQuestion?: RepoQuestion;
+  /** On a `system` message: which issue a turn is for (drawn by `TargetQuestionContainer`). */
+  targetQuestion?: TargetQuestion;
   /** On a `system` message: the chat went to an outside app. */
   handoff?: AgentHandoff;
   /** On an answer: the rule it proposed (drawn by `RuleCardContainer`). */
@@ -358,43 +402,21 @@ export interface ConversationMessage {
 }
 
 /**
- * The Assistant page's history groups, in its order: an issue's chats, an
- * epic's (its own chats, and general ones scoped to it), general ones, a
- * rule's (asked about from the Rules page), and those a rule or a schedule
- * started (origin other than the app).
+ * The Assistant page's history groups, in its order: the user's chats, and
+ * those a rule or a schedule started (origin other than the app).
  */
-export type ConversationGroup =
-  | 'issues'
-  | 'epics'
-  | 'general'
-  | 'rules'
-  | 'scheduled';
+export type ConversationGroup = 'chats' | 'scheduled';
 
 export const CONVERSATION_GROUPS: Record<ConversationGroup, string> = {
-  issues: 'Issues',
-  epics: 'Epics',
-  general: 'General',
-  rules: 'Rules',
+  chats: 'Chats',
   scheduled: 'Scheduled',
 };
 
-/** A conversation's history group; `issueType` is its issue's type name. */
+/** A conversation's history group. */
 export function conversationGroup(
-  conversation: Pick<Conversation, 'issueKey' | 'scope' | 'origin'>,
-  issueType: string | undefined,
+  conversation: Pick<Conversation, 'origin'>,
 ): ConversationGroup {
-  if (conversation.origin.kind !== 'app') return 'scheduled';
-  if (conversation.issueKey) {
-    return issueType?.trim().toLowerCase() === 'epic' ? 'epics' : 'issues';
-  }
-  switch (conversation.scope?.kind) {
-    case 'epic':
-      return 'epics';
-    case 'rule':
-      return 'rules';
-    default:
-      return 'general';
-  }
+  return conversation.origin.kind === 'app' ? 'chats' : 'scheduled';
 }
 
 /** A conversation as the Assistant page lists it. */
@@ -402,13 +424,6 @@ export interface ConversationSummary {
   conversation: Conversation;
   /** Its history group. */
   group: ConversationGroup;
-  /**
-   * The issue it's about (its own, or a general chat's epic scope), when the
-   * app holds it: what the history row shows beside the key.
-   */
-  issueSummary?: string;
-  /** That issue's type name ("Story", "Epic"), for the row's icon. */
-  issueType?: string;
   /** A rule's chat: the rule's name, while it exists. */
   ruleName?: string;
   /** The newest user or assistant message, shortened. */
@@ -421,16 +436,15 @@ export interface ConversationSummary {
 
 /** Which conversations the Assistant page shows. */
 export interface ConversationFilter {
-  kind?: 'issue' | 'general' | 'scheduled';
-  /** One issue's conversations. */
-  issueKey?: string;
+  /** The history group: the user's chats, or a rule's and a schedule's. */
+  kind?: ConversationGroup;
   /** One rule's conversations (scope `rule`). */
   ruleId?: string;
   /** One project's conversations (scope `project`). */
   projectKey?: string;
   /** The conversations whose tags (`conversationTags`) include this key. */
   mentions?: string;
-  /** Words in the title, the issue key or summary, or the messages. */
+  /** Words in the title, a tag or its summary, or the messages. */
   text?: string;
 }
 
@@ -610,61 +624,33 @@ export function newestChatId(summaries: readonly ConversationSummary[]) {
 
 // ── A new chat: what it's about ─────────────────────────────────────────
 
-/** What the new chat's box is about: My work, or an issue or epic picked with #. */
+/**
+ * What a new chat on the Assistant page is about besides what it tags: My
+ * work (This week narrows it), or a project (a project chat moved there).
+ */
 export type NewChatAbout =
   | { kind: 'myWork' }
-  | { kind: 'issue'; key: string }
-  | { kind: 'epic'; key: string }
-  /** A project's key (a project chat moved to the page). */
   | { kind: 'project'; key: string };
 
-/** This week applies to a list (My work, an epic), not to one issue. */
-export const weekApplies = (about: NewChatAbout) => about.kind !== 'issue';
-
-/**
- * The scope a new chat starts with: This week narrows My work or an epic to
- * what was updated since the week began; an issue is itself.
- */
+/** The scope a new chat starts with: This week narrows My work. */
 export function newChatScope(
   about: NewChatAbout,
   week: boolean,
 ): ConversationScope {
-  const since = week && weekApplies(about) ? { since: 'week' as const } : {};
-  switch (about.kind) {
-    case 'myWork':
-      return { kind: 'myWork', ...since };
-    case 'epic':
-      return { kind: 'epic', key: about.key, ...since };
-    case 'project':
-      return { kind: 'project', key: about.key };
-    case 'issue':
-      return { kind: 'issues', keys: [about.key] };
-  }
+  return about.kind === 'project'
+    ? { kind: 'project', key: about.key }
+    : { kind: 'myWork', ...(week ? { since: 'week' as const } : {}) };
 }
 
-// ── A general chat's context ────────────────────────────────────────────
+// ── A chat's context ────────────────────────────────────────────────────
 
-/** The scope's epic, when it is about one (to show its progress). */
-export function scopeEpic(scope: ConversationScope | undefined) {
-  return scope?.kind === 'epic' ? scope.key : undefined;
-}
-
-/** What a general chat's Open opens for its scope, if one thing. */
-export type ScopeTarget =
-  | { kind: 'issue'; key: string }
-  | { kind: 'myWork' }
-  | { kind: 'rule'; id: string };
+/** What a chat's Open opens for its scope, if one thing. */
+export type ScopeTarget = { kind: 'myWork' } | { kind: 'rule'; id: string };
 
 export function scopeTarget(
   scope: ConversationScope | undefined,
 ): ScopeTarget | undefined {
   switch (scope?.kind) {
-    case 'epic':
-      return { kind: 'issue', key: scope.key };
-    case 'issues':
-      return scope.keys.length === 1
-        ? { kind: 'issue', key: scope.keys[0] }
-        : undefined;
     case 'myWork':
       return { kind: 'myWork' };
     case 'rule':
@@ -674,14 +660,11 @@ export function scopeTarget(
   }
 }
 
-/** The epics of what a chat mentions, the scope's own first. */
+/** The epics of the issues a chat tags or its answers mention, once each. */
 export function mentionedEpics(
-  scope: ConversationScope | undefined,
   found: ReadonlyMap<string, IssueDetails>,
 ): IssueRef[] {
   const byKey = new Map<string, IssueRef>();
-  const own = scopeEpic(scope);
-  if (own) byKey.set(own, { key: own, summary: '' });
   for (const details of found.values()) {
     const epic = details.issue.epic;
     if (epic && !byKey.has(epic.key)) byKey.set(epic.key, epic);
@@ -701,7 +684,91 @@ export function conversationTags(
   const tags = new Set<string>();
   for (const message of messages) {
     if (message.role !== 'user') continue;
-    for (const key of issueKeysIn(message.text)) tags.add(key);
+    for (const key of tagsIn(message.text)) tags.add(key);
   }
   return [...tags];
+}
+
+/** A draft issue's tag (`#D-3`): only with its `#`, never bare. */
+const DRAFT_TAG = /(?<![\w-])#(D-[1-9]\d*)\b/g;
+
+/**
+ * The tags one message names, in order, once each: Jira keys (`#PAY-12`
+ * or bare), and draft issues' keys written with their `#` (`#D-3`).
+ */
+export function tagsIn(text: string): string[] {
+  const keys = issueKeysIn(text);
+  const drafts = [...text.matchAll(DRAFT_TAG)];
+  if (drafts.length === 0) return keys;
+  const found = [
+    ...keys.map((key) => ({ key, at: text.indexOf(key) })),
+    ...drafts.map((match) => ({ key: match[1], at: match.index })),
+  ].sort((a, b) => a.at - b.at);
+  return [...new Set(found.map((tag) => tag.key))];
+}
+
+/** Tags with `more` after them, each once (a chat's, after a message). */
+export const addTags = (tags: readonly string[], more: readonly string[]) => [
+  ...new Set([...tags, ...more]),
+];
+
+// ── The issue a turn is for ─────────────────────────────────────────────
+
+/**
+ * "Which issue is this for?" (docs/assistant.md › Tags): a recipe, a draft
+ * or the code search needs one issue, and the chat tags several (or none).
+ * Stored on a `system` message; the turn waits (`paused`) until it's
+ * answered (`assistant.answerTargetQuestion`), or the user's next message
+ * is one `#tag` alone. Anything else asked meanwhile drops it (`dropped`),
+ * and the next recipe asks again. `assistant.changeTargetAnswer` opens an
+ * answered one again for the next turn.
+ */
+export interface TargetQuestion {
+  /** The chat's tags when asked, a button each; none: type a `#tag`. */
+  candidates: string[];
+  /** The turn it holds; gone once that turn runs again. */
+  paused?: {
+    turnId: string;
+    /** The user message the turn answers. */
+    requestId: string;
+    /** Without a recipe, where the answer goes as a draft. */
+    target?: DraftTarget;
+    /** Answering an earlier request again. */
+    regenerate: boolean;
+  };
+  /** The issue picked. */
+  answer?: string;
+  answeredAt?: number;
+  /** Something else was asked instead: its turn didn't run. */
+  dropped?: boolean;
+}
+
+/** The question's line: what it asks, or what became of it. */
+export function targetQuestionText(question: TargetQuestion): string {
+  if (question.answer) return `For ${question.answer}`;
+  if (question.dropped) return 'Not answered: ask again to pick an issue';
+  return question.candidates.length > 0
+    ? 'Which issue is this for?'
+    : 'Which issue is this for? Tag it with #, as #PAY-12.';
+}
+
+/**
+ * The issue a chat's turn is for, from its tags: the only one, else the
+ * one picked (while still tagged); null when it must ask.
+ */
+export function chatTarget(
+  conversation: Pick<Conversation, 'tags' | 'target'>,
+): string | null {
+  const { tags, target } = conversation;
+  if (tags.length === 1) return tags[0];
+  return target && tags.includes(target) ? target : null;
+}
+
+/** A message that is one tag alone (`#PAY-12`): it answers an open question. */
+export function loneTag(text: string): string | null {
+  const keys = tagsIn(text);
+  if (keys.length !== 1) return null;
+  return text.replace(/#/g, '').trim().toUpperCase() === keys[0]
+    ? keys[0]
+    : null;
 }

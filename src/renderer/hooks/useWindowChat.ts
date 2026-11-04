@@ -41,10 +41,7 @@ export function useWindowChat() {
 
   // What it's about: its stored scope, else the new chat's.
   const key = conversation ? chatScopeKey(conversation) : state.newScope;
-  const { trail, issue, isEpic, rule, keyRule } = useChatTrail(
-    key,
-    conversation?.scope?.kind === 'epic',
-  );
+  const { trail, issue, isEpic, rule, keyRule } = useChatTrail(key);
   const level = trail.find((l) => l.current);
   const scope: AssistantScope | null = key ? scopeOfKey(key, isEpic) : null;
 

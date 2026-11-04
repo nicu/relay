@@ -19,8 +19,9 @@ import {
 import { RailListContainer } from './RailListContainer';
 
 /**
- * A general chat's context: the issues and epics its answers mention (a
- * rule's: the rule first, its sentence and when it last matched).
+ * A chat's context: the issues it tags, then the issues and epics its
+ * answers mention (a rule's: the rule first, its sentence and when it last
+ * matched).
  */
 export function AssistantGeneralContextContainer({
   detail,
@@ -29,7 +30,7 @@ export function AssistantGeneralContextContainer({
 }) {
   const rowMenu = useIssueRowMenu();
   const context = useGeneralChatContext(detail);
-  const { scope, rule, ruleCard, mentioned, epics } = context;
+  const { scope, rule, ruleCard, tagged, mentioned, epics } = context;
   const label = rule ? rule.name : scopeLabel(scope);
   return (
     <AssistantContextLayout
@@ -47,6 +48,27 @@ export function AssistantGeneralContextContainer({
           title="Rule"
           list={null}
           hint="This rule was deleted."
+        />
+      )}
+      {tagged.length > 0 && (
+        <ContextListPresenter
+          title="Tagged"
+          count={tagged.length}
+          list={
+            <RailListContainer<RelatedView>
+              items={tagged}
+              getKey={(item) => item.key}
+              getLabel={(item) => `${item.key} ${item.summary}`}
+              label="Tagged"
+              renderItem={(item, state) => (
+                <RelatedRowPresenter item={item} focused={state.focused} />
+              )}
+              onOpen={(item) =>
+                void runCommand('issue.open', { key: item.key })
+              }
+              onMenu={(item, at) => rowMenu(item.key, at)}
+            />
+          }
         />
       )}
       {mentioned.length > 0 && (

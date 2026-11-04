@@ -13,17 +13,15 @@ import {
   type RelatedView,
 } from '../presenters/IssueRailPresenter';
 import {
-  aboutOfRow,
   newChatContextScope,
   RECENT_MAX,
   relatedOf,
 } from '../view-models/assistantContext';
-import { pickedAbout } from '../view-models/composer';
 import { RailListContainer } from './RailListContainer';
 
-/** A new chat's context: the recently open issues to scope it to. */
+/** A new chat's context: its scope, and the recently open issues to tag. */
 export function AssistantNewChatContextContainer() {
-  const [{ about, week }, setScope] = useNewChatScope();
+  const [{ about, week }] = useNewChatScope();
   const { view: tabs } = useTabs();
   const rowMenu = useIssueRowMenu();
   const recent = tabs.recent
@@ -31,19 +29,11 @@ export function AssistantNewChatContextContainer() {
     .filter((issue): issue is Issue => !!issue)
     .slice(0, RECENT_MAX)
     .map(relatedOf);
-  // Nothing picked: My work, as the box asks it.
-  const picked = pickedAbout(about);
   return (
     <AssistantContextLayout
       header={
         <AssistantContextHeaderPresenter
           scope={newChatContextScope(about, week)}
-          onOpen={
-            picked
-              ? () => void runCommand('issue.open', { key: picked })
-              : undefined
-          }
-          openLabel={picked ? `Open ${picked}` : undefined}
         />
       }
     >
@@ -59,12 +49,14 @@ export function AssistantNewChatContextContainer() {
               renderItem={(item, state) => (
                 <RelatedRowPresenter item={item} focused={state.focused} />
               )}
-              // As # in the box would: the chat is about it.
-              onOpen={(item) => setScope({ about: aboutOfRow(item) })}
+              // As # in the box would: the chat tags it (`#KEY` in its box).
+              onOpen={(item) =>
+                void runCommand('assistant.chatAbout', { key: item.key })
+              }
               onMenu={(item, at) => rowMenu(item.key, at)}
             />
           }
-          hint="Type # to scope the chat to one of them."
+          hint="Type # to tag one of them."
         />
       )}
     </AssistantContextLayout>

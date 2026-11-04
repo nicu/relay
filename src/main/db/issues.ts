@@ -312,8 +312,16 @@ const RENAMES = [
   'UPDATE issue_local_links SET issue_key = ? WHERE issue_key = ?',
   'UPDATE issue_seen SET key = ? WHERE key = ?',
   'UPDATE issue_transitions SET key = ? WHERE key = ?',
-  // Its Assistant chats follow it (a draft's, a new issue's).
-  'UPDATE conversations SET issue_key = ? WHERE issue_key = ?',
+  // The Assistant's chats that tag it, and its drafts, follow it (a
+  // draft's, a new issue's): ?1 the new key, ?2 the old.
+  `UPDATE conversations SET
+     tags = (SELECT json_group_array(CASE WHEN value = ?2 THEN ?1 ELSE value END)
+               FROM json_each(conversations.tags)),
+     target = CASE WHEN target = ?2 THEN ?1 ELSE target END
+   WHERE target = ?2
+      OR EXISTS (SELECT 1 FROM json_each(conversations.tags) WHERE value = ?2)`,
+  `UPDATE conversation_messages SET draft = json_set(draft, '$.issueKey', ?1)
+   WHERE json_valid(draft) AND json_extract(draft, '$.issueKey') = ?2`,
 ];
 
 export function createIssueRepository(db: Database): IssueRepository {

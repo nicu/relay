@@ -36,12 +36,12 @@ export function recipeMenuEntry(
 /**
  * A chat's recipes (reference/assistant-current §6): every one of its
  * scope for `/` (its place's quick actions first, as ticked in Settings or
- * an Inbox item's own, then the rest), and running one in the chat shown. An issue's
- * chat is made by its first run (`onStarted` has its id); a general chat
- * shown beside an issue runs an issue recipe in the issue's own chat; with
- * no chat yet, `start` starts one (the Assistant page's new chat, with its
- * scope). With an outside app picked on Ask's ⌄ (`composerSendTo`), a recipe
- * opens there instead, about the same subject.
+ * an Inbox item's own, then the rest), and running one in the chat shown,
+ * on its target (main asks which issue when it tags several). With no chat
+ * yet, `start` starts one (the Assistant page's new chat, with its scope),
+ * else one about `issueKey` is made by the run (`onStarted` has its id).
+ * With an outside app picked on Ask's ⌄ (`composerSendTo`), a recipe opens
+ * there instead, about the same subject.
  */
 export function useChatRecipes({
   place,
@@ -52,7 +52,7 @@ export function useChatRecipes({
   subject,
 }: {
   place: QuickActionPlace;
-  /** The issue the chat is beside (the side panel's scope). */
+  /** With no chat yet: the issue a run is about (the side panel's). */
   issueKey?: string;
   conversation?: Conversation;
   onStarted?: (conversationId: string) => void;
@@ -75,35 +75,29 @@ export function useChatRecipes({
 
   const sendTo = prefs.composerSendTo;
   const openInAgent = useOpenInAgent();
-  /** An issue recipe in a chat beside an issue is about that issue. */
-  const outsideSubject = (recipe: Recipe | undefined): AgentSubject => {
-    const key =
-      conversation?.issueKey ??
-      (!conversation?.scope || recipe?.scope === 'issue'
-        ? issueKey
-        : undefined);
-    if (key) return { issueKey: key };
-    if (conversation?.scope) return { scope: conversation.scope };
+  /** What an outside app is told: the chat's tags and scope, else the issue. */
+  const outsideSubject = (): AgentSubject => {
+    if (conversation) {
+      return {
+        ...(conversation.tags.length > 0 ? { tags: conversation.tags } : {}),
+        ...(conversation.scope ? { scope: conversation.scope } : {}),
+      };
+    }
+    if (issueKey) return { tags: [issueKey] };
     return subject?.() ?? {};
   };
 
   const run = (recipeId: string) => {
-    const recipe = recipes.find((r) => r.id === recipeId);
     if (sendTo !== 'assistant') {
       void openInAgent(
         {
           target: sendTo,
           recipeId,
           conversationId: conversation?.id,
-          ...outsideSubject(recipe),
+          ...outsideSubject(),
         },
         conversation ? undefined : onStarted,
       );
-      return;
-    }
-    const generalChat = !!conversation && !conversation.issueKey;
-    if (generalChat && recipe?.scope === 'issue' && issueKey) {
-      void runCommand('issue.runRecipe', { key: issueKey, recipeId });
       return;
     }
     if (conversation) {
@@ -118,7 +112,7 @@ export function useChatRecipes({
       return;
     }
     if (!issueKey) return;
-    void runCommand('assistant.startConversation', { issueKey, recipeId }).then(
+    void runCommand('assistant.runRecipe', { recipeId, issueKey }).then(
       (made) => made && onStarted?.(made.conversationId),
     );
   };

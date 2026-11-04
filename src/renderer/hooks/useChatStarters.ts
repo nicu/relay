@@ -101,7 +101,7 @@ export function useChatStarters(chat: WindowChat) {
       return;
     }
     void runCommand('assistant.startConversation', {
-      issueKey: epicKey,
+      tags: [epicKey],
       text,
     }).then((made) => made && keepShown(made.conversationId));
   };

@@ -3,9 +3,10 @@
 
 import { answerComment } from '../../shared/conversation-place';
 import type { CommandParams } from '../../shared/commands';
-import type {
-  ConversationMessage,
-  MessageDraft,
+import {
+  chatTarget,
+  type ConversationMessage,
+  type MessageDraft,
 } from '../../shared/conversations';
 import { mutationTopics } from '../../shared/data/mutations';
 import { topics, type Topic } from '../../shared/data/topics';
@@ -127,9 +128,9 @@ export function createDrafts(deps: {
     const draft = message?.draft;
     // Already applied or discarded (two views asked at once).
     if (!message || !draft || draft.state !== 'draft') return;
-    const conversation = repo.get(message.conversationId);
-    const key = conversation?.issueKey;
-    if (!key) throw new Error('This conversation has no issue to post to.');
+    // A draft goes to the issue its turn was for.
+    const key = draft.issueKey;
+    if (!key) throw new Error('This draft has no issue to post to.');
     const body = (text ?? draft.text).trim();
     if (!body) throw new Error('The draft is empty.');
     // Converted as the composer converts its text, then sent the same way.
@@ -155,11 +156,20 @@ export function createDrafts(deps: {
     deps.changed(all);
   };
 
-  /** A plain answer as a comment, as it stands (a draft has its own way). */
+  /**
+   * A plain answer as a comment, as it stands (a draft has its own way), on
+   * the chat's one issue (its only tag, or the one picked).
+   */
   const postAnswer = (messageId: string, undoable: boolean) => {
     const message = repo.message(messageId);
     const conversation = message && repo.get(message.conversationId);
-    const comment = answerComment(message, conversation?.issueKey);
+    const key = conversation ? chatTarget(conversation) : null;
+    if (message && !key) {
+      throw new Error(
+        'Tag the issue to post to with # first (the chat names several, or none).',
+      );
+    }
+    const comment = answerComment(message, key ?? undefined);
     if (comment) write('issueCommentAdd', comment, { record: undoable });
   };
 

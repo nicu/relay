@@ -13,7 +13,7 @@ import type {
   QuestionReading,
 } from './api';
 import { byCodeUnits, idOf } from './hash';
-import { stem, stemsOf, tokens } from './question';
+import { identifierWords, stem, stemsOf, tokens } from './question';
 import {
   CURRENT,
   codeValue,
@@ -37,7 +37,7 @@ import {
 import type { CodeEvidence, Passage, PassageStatus, Statement } from './types';
 
 /** Bump when a template's words change: answer ids change with it. */
-export const TEMPLATE_VERSION = 1;
+export const TEMPLATE_VERSION = 2;
 
 /** Most items a group shows, beyond those a conflict or the timeline needs. */
 const GROUP_SIZE = 10;
@@ -144,6 +144,60 @@ function withChildren(knowledge: Knowledge, ids: string[]): Set<string> {
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** Adjacent word pairs of a text, by stem: `shipping insurance` → `ship insur`. */
+function pairsOf(text: string): Set<string> {
+  const stems = tokens(text).map((token) => stem(token.text));
+  const pairs = new Set<string>();
+  for (let i = 1; i < stems.length; i++)
+    pairs.add(`${stems[i - 1]} ${stems[i]}`);
+  return pairs;
+}
+
+const holdsPair = (text: string, anchors: Set<string>) =>
+  [...pairsOf(text)].some((pair) => anchors.has(pair));
+
+/**
+ * Of the question's adjacent word pairs, the last one some passage holds:
+ * what it asks about. Empty when the passages hold none of them.
+ */
+function anchorsOf(
+  words: readonly string[],
+  knowledge: Knowledge,
+): Set<string> {
+  const asked = new Set<string>();
+  for (let i = 1; i < words.length; i++) {
+    asked.add(`${stem(words[i - 1])} ${stem(words[i])}`);
+  }
+  if (!asked.size) return new Set();
+  const held = new Set<string>();
+  for (const passage of knowledge.passages.values()) {
+    for (const pair of pairsOf(passage.text)) {
+      if (asked.has(pair)) held.add(pair);
+    }
+  }
+  // The last pair the text holds: what's asked about comes last in a
+  // question ("does the order page show shipping insurance"). How often a
+  // pair occurs says nothing: a topic is mentioned more, not less.
+  const last = [...asked].reverse().find((pair) => held.has(pair));
+  return new Set(last ? [last] : []);
+}
+
+/**
+ * A listed value as the spec spells it (`csv` → `CSV` when a spec says CSV),
+ * else with a capital.
+ */
+function spelled(value: string, specs: readonly string[]): string {
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}])${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+    'iu',
+  );
+  for (const spec of specs) {
+    const found = pattern.exec(spec);
+    if (found) return found[0];
+  }
+  return capital(value);
+}
+
 /** `A, B and C`. */
 const listOf = (values: string[]) =>
   values.length <= 1
@@ -191,7 +245,12 @@ function standingOf(knowledge: Knowledge, cited: Uncited): string {
   const issue = cited.source.issueKey
     ? knowledge.issues.get(cited.source.issueKey)
     : undefined;
-  const release = cited.release ? `, in ${cited.release.name}` : '';
+  // Done in a release that isn't out yet says so: done, not shipped.
+  const pending =
+    cited.release && !cited.release.released && cited.status === 'pending';
+  const release = cited.release
+    ? `, ${pending ? 'pending' : 'in'} ${cited.release.name}`
+    : '';
   if (issue) return `${issue.key}, ${issue.status}${release}`;
   return `${cited.source.label}${release}`;
 }
@@ -273,7 +332,10 @@ export function answer(
       return;
     }
     const cited = citeCode(knowledge, code);
-    const words = stemsOf(`${cited.quote} ${code.path}`);
+    // Identifiers as words: `sendPaymentReceipt` is about a payment receipt.
+    const words = stemsOf(
+      `${cited.quote} ${code.path} ${identifierWords(`${code.detail} ${code.symbol ?? ''}`).join(' ')}`,
+    );
     const hits = wordHits(words);
     items.set(code.id, {
       cited,
@@ -368,7 +430,7 @@ export function answer(
   // Conflicts on what was gathered: both sides are shown.
   const sideId = (side: ConflictRecord['a']) =>
     side.kind === 'code' ? side.code.id : side.statement.id;
-  const conflicts = knowledge.conflicts.filter(
+  let conflicts = knowledge.conflicts.filter(
     (one) =>
       active(one) &&
       [one.a, one.b].some((side) => items.get(sideId(side))?.answering) &&
@@ -426,6 +488,24 @@ export function answer(
     });
   });
 
+  // With no concept named, the last pair of adjacent words the text holds
+  // ("shipping insurance", not "order page") anchors the question: only
+  // evidence holding that pair is about what was asked.
+  let anchored = false;
+  if (!concepts.size) {
+    const anchors = anchorsOf(reading.words, knowledge);
+    if (anchors.size) {
+      anchored = true;
+      for (const [id, item] of items) {
+        if (!holdsPair(item.cited.quote, anchors)) items.delete(id);
+      }
+      // A conflict is about the question only if both its sides still are.
+      conflicts = conflicts.filter(
+        (one) => items.has(sideId(one.a)) && items.has(sideId(one.b)),
+      );
+    }
+  }
+
   // Rank (plan §5, step 3): current over superseded; explicit statements
   // that answer over mere mentions; then words matched, recency, place.
   const rank = (a: Item, b: Item) =>
@@ -475,14 +555,27 @@ export function answer(
       one.answering &&
       (one.current || (kind === 'should' && one.group === 'planned')),
   );
+  // Nothing current answers, but a spec that was turned down does: deciding
+  // not to is an answer too ("Rejected: … (NW-236, Won't Do)").
+  const rejected = answers.length
+    ? undefined
+    : kept.find(
+        (one) =>
+          one.cited.status === 'rejected' &&
+          ((one.statement && one.answering) ||
+            // A passage holding the phrase asked about says as much.
+            (anchored && !one.code)),
+      );
   const found: AnswerResult = kept.length ? 'evidence-only' : 'no-evidence';
-  const decided: AnswerResult = answers.length ? 'answered' : found;
+  const decided: AnswerResult = answers.length || rejected ? 'answered' : found;
   const result: AnswerResult =
     kind === 'why' ? found : conflicts.length ? 'conflicting' : decided;
 
   // The lead (plan §5, step 5), only when answered or conflicting.
   const lead: Answer['lead'] = [];
   const sentence = (text: string, ...ids: string[]) => {
+    // Two conflicts can share a side: say it once.
+    if (lead.some((one) => one.text === text)) return;
     const cites = ids.map(cite).filter((one) => one !== undefined);
     lead.push({ text, cites });
   };
@@ -540,8 +633,11 @@ export function answer(
           )
         : undefined;
     if (values?.code) {
+      const specs = kept.flatMap((one) =>
+        one.statement ? [one.statement.sentence] : [],
+      );
       const list = (codeValue(values.code) as unknown[]).map((value) =>
-        capital(String(value)),
+        spelled(String(value), specs),
       );
       sentence(`${listOf(list)}.`, values.cited.id);
       const spec = kept.find(
@@ -566,13 +662,42 @@ export function answer(
           );
         }
       }
+    } else if (rejected) {
+      const issue = rejected.cited.source.issueKey
+        ? knowledge.issues.get(rejected.cited.source.issueKey)
+        : undefined;
+      sentence(
+        `Rejected: “${rejected.cited.quote}” (${
+          issue
+            ? `${issue.key}, ${issue.resolution ?? issue.status}`
+            : rejected.cited.source.label
+        }).`,
+        rejected.cited.id,
+      );
+      plannedSentence();
     } else {
       const top = answers.find((one) => one.statement) ?? answers[0];
       sentence(
         planned && top !== planned ? `Today: ${quoteOf(top)}` : quoteOf(top),
         top.cited.id,
       );
-      const code = kept.find((one) => one.code && one.current && one !== top);
+      // Code in the lead only when it speaks to the question's words, or
+      // its identifier echoes what the top statement says
+      // (`sendPaymentReceipt` and "…the payment receipt…").
+      const said = top.statement ? stemsOf(top.statement.sentence) : new Set();
+      // A key's last part is what it is: `suppliers.priceList.maxRows` is
+      // a maximum of rows, whatever the price list says.
+      const echoes = (code: CodeEvidence) =>
+        identifierWords(code.detail.split('.').at(-1) ?? '').filter((word) =>
+          said.has(stem(word)),
+        ).length >= 2;
+      const code = kept.find(
+        (one) =>
+          one.code &&
+          one.current &&
+          one !== top &&
+          (one.answering || echoes(one.code)),
+      );
       if (code && top.statement) sentence(quoteOf(code), code.cited.id);
       if (top !== planned) plannedSentence();
     }

@@ -84,10 +84,7 @@ describe('the knowledge tools', () => {
         text: '“Travel protection must cost 4% of the booking.” (TRV-52, Done, in 2.2.0).',
         cites: [2],
       },
-      {
-        text: 'Code: calls sendPaymentReceipt() (TravelProtectionService.ts:3).',
-        cites: [1],
-      },
+      // No code line: sending a receipt says nothing about the price.
     ]);
     const cited = (
       answer.groups as unknown as { items: Record<string, unknown>[] }[]

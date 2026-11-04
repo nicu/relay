@@ -1,6 +1,6 @@
 [
   {
-    "id": "answer:17f7de1dc7ce921002040de38eb8",
+    "id": "answer:0843b42e1fb19f1d06e1c6a6c678",
     "question": "Which brands use 3DS?",
     "reading": {
       "kind": "which",
@@ -208,7 +208,7 @@
     "closest": []
   },
   {
-    "id": "answer:0bab434aeabbbf0ca2ddfd2ad54c",
+    "id": "answer:183bad8d383170131f527c9215a4",
     "question": "Did we roll the new checkout out to all users, or is it still behind a flag?",
     "reading": {
       "kind": "does",
@@ -497,7 +497,7 @@
     "closest": []
   },
   {
-    "id": "answer:0577f690a28aaf1f69eb42fbea43",
+    "id": "answer:1f5e115ef437b4118ea486e26281",
     "question": "When we sell travel protection, does the client get an email or only the payment receipt?",
     "reading": {
       "kind": "does",
@@ -903,7 +903,7 @@
     "closest": []
   },
   {
-    "id": "answer:1803429669391d00d017d4fb9c29",
+    "id": "answer:15bee8c9cd05c11cdf1cf486c333",
     "question": "Why did we choose a 14-day refund window for travel protection?",
     "reading": {
       "kind": "why",
@@ -1330,7 +1330,7 @@
     "needsAgent": "Why something was chosen is a reason, not a rule: Relay reads rules and code, so it shows the closest evidence, and an agent can weigh it."
   },
   {
-    "id": "answer:19ccc813c7724f02903579afa66f",
+    "id": "answer:15f4e50b070def06b8a9a93d0feb",
     "question": "When we sell travel protection, does the client get an email or only the payment receipt?",
     "reading": {
       "kind": "does",

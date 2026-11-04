@@ -185,7 +185,7 @@ describe('an answer', () => {
     ).toBe(first.id);
     expect(ask(BRANDS).id).not.toBe(first.id);
     expect(first.id).toMatch(/^answer:/);
-    expect(TEMPLATE_VERSION).toBe(1);
+    expect(TEMPLATE_VERSION).toBe(2);
   });
 
   it('follows an edited reading instead of the text', () => {

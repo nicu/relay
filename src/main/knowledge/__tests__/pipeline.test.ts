@@ -15,13 +15,18 @@ import {
   demoKnowledgeItems,
   seedKnowledgeRepository,
 } from '../../demo/knowledge';
+import { createKnowledgeQueries } from '../../data/knowledge-queries';
 import { loadExtractors } from '../extractors';
+import { createKnowledgeIndexer } from '../indexer';
 import { createGitKnowledgeSource } from '../sources/git';
 
 const NOW = Date.parse('2026-11-04T09:00:00Z');
 let dir: string;
 let set: KnowledgeSet;
 let items: SourceItem[];
+let queries: ReturnType<typeof createKnowledgeQueries>;
+
+const ask = (question: string) => queries.knowledgeAsk({ question }).data;
 
 beforeAll(async () => {
   dir = mkdtempSync(path.join(tmpdir(), 'relay-knowledge-'));
@@ -46,6 +51,12 @@ beforeAll(async () => {
   expect(errors).toEqual([]);
   items = log.latestItems();
   set = project(items, await loadExtractors(), []);
+  createKnowledgeIndexer({
+    repository: log,
+    extractors: await loadExtractors(),
+    now: () => NOW,
+  }).run();
+  queries = createKnowledgeQueries({ repository: log, now: () => NOW });
 }, 60_000);
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -112,5 +123,88 @@ describe('product knowledge over the demo, end to end', () => {
     expect(
       knowledgeHash(project([...items].reverse(), await loadExtractors(), [])),
     ).toBe(knowledgeHash(set));
+  });
+});
+
+// The demo's questions (src/main/demo/knowledge.ts), answered by the real
+// pipeline: the result and the lead, word for word.
+describe('answers over the demo', () => {
+  it.each([
+    [
+      'Which file formats does the price list import accept?',
+      'answered',
+      [
+        'CSV and XLSX.',
+        'Spec: “The price list import accepts CSV and XLSX files.” (NW-112, Done, in 4.1.0).',
+      ],
+    ],
+    [
+      'Do suppliers get an email when a price list import fails?',
+      'answered',
+      [
+        'Today: “Suppliers receive an email when a price list import fails.” (NW-112, Done, in 4.1.0).',
+        'Code: calls sendImportFailedEmail() (PriceListImport.ts:16).',
+        'Planned: “Suppliers will receive a weekly price list reminder email.” (NW-240, To Do, in 4.3.0).',
+      ],
+    ],
+    [
+      'Do we accept PDF price lists?',
+      'answered',
+      [
+        '“The import does not accept PDF price lists.” (NW-112, Done, in 4.1.0).',
+      ],
+    ],
+    [
+      'Is the warehouse status rolled out to all customers, or still behind a flag?',
+      'conflicting',
+      [
+        'Spec: “Roll out the warehouse status to all customers” (NW-232, Done, in 4.1.0).',
+        'Code: behind flag orders.warehouseStatus (OrderHeader.tsx:5).',
+        'Rolled out according to Jira; still behind a flag in the code.',
+        "The flag's live value isn't visible to Relay.",
+      ],
+    ],
+    [
+      'Does the order page show shipping insurance?',
+      'answered',
+      [
+        "Rejected: “Every order will include shipping insurance by default.” (NW-236, Won't Do).",
+      ],
+    ],
+    ['Why did we move the delay banner to 12 hours?', 'evidence-only', []],
+  ] as const)('%s', (question, result, lead) => {
+    const answer = ask(question);
+    expect(answer.result).toBe(result);
+    expect(answer.lead.map((one) => one.text)).toEqual(lead);
+  });
+
+  it('says a pending 12 hours disagrees with the code’s 24', () => {
+    const answer = ask('Do we show the delay banner after 12 hours?');
+    expect(answer.result).toBe('conflicting');
+    expect(answer.lead.map((one) => one.text)).toEqual(
+      expect.arrayContaining([
+        'Spec: “The order page shows the delay banner when a shipment is more than 12 hours late.” (NW-230, Done, pending 4.2.0).',
+        '12 hours vs 24.',
+      ]),
+    );
+    // The decision is quoted, in its own group.
+    expect(
+      answer.groups.find((one) => one.group === 'decisions')?.items[0].quote,
+    ).toMatch(/^Decision: show the delay banner/);
+  });
+
+  it('says what it searched when nothing is found', () => {
+    const answer = ask('Do we support gift cards at checkout?');
+    expect(answer.result).toBe('no-evidence');
+    expect(answer.searched).toMatchObject({
+      projects: ['NW'],
+      repos: [{ name: 'northwind', rev: 'HEAD' }],
+    });
+    expect(answer.searched.passages).toBeGreaterThan(0);
+  });
+
+  it('gives the same answer, and id, every time', () => {
+    const question = 'Do we show the delay banner after 12 hours?';
+    expect(ask(question)).toEqual(ask(question));
   });
 });

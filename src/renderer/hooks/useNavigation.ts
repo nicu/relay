@@ -11,6 +11,7 @@ const NAV_ITEMS: NavListItem[] = [
   { id: 'rules', label: 'Rules', icon: 'flow' },
   { id: 'recipes', label: 'Recipes', icon: 'recipe' },
   { id: 'assistant', label: 'Assistant', icon: 'sparkle' },
+  { id: 'product', label: 'Product', icon: 'book' },
   { id: 'triage', label: 'Triage', icon: 'triage' },
 ];
 

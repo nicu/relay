@@ -48,6 +48,8 @@ interface SideRowProps {
   keyLead?: ReactNode;
   /** Under a group: indented one step. */
   nested?: boolean;
+  /** In a deeper tree (the Product page's concepts): steps in from the root. */
+  depth?: number;
   /** The page shown. */
   active?: boolean;
   /** What the page has selected or shows is this row's: a soft highlight. */
@@ -87,6 +89,7 @@ export function SideRow({
   issueKey,
   keyLead,
   nested,
+  depth,
   active,
   marked,
   focused,
@@ -183,6 +186,7 @@ export function SideRow({
       className={className}
       title={tooltip ?? (compact ? label : undefined)}
       data-tab-group={anchor}
+      style={depth ? { ['--side-depth' as string]: depth } : undefined}
       {...drag}
     >
       {kind === 'group' && !compact && (

@@ -991,6 +991,29 @@ export interface CommandMap {
   'knowledge.reviewConflicts': Spec;
   /** What changed in one release, across concepts. */
   'knowledge.openRelease': Spec<{ project: string; name: string }>;
+  /** The Product page's concepts, as a tree by parents. */
+  'knowledge.openConcepts': Spec;
+  /** Ask's "Read as" chips: the first one's menu, to read the question another way. */
+  'knowledge.editReading': Spec;
+  /**
+   * Opens where the evidence shown came from: an issue (or its comment) in
+   * the app, a commit on its remote's site.
+   */
+  'knowledge.openSource': Spec;
+  /** On an answer with no answer: records one, for the next person who asks. */
+  'knowledge.recordAnswer': Spec;
+  /** The answer shown, as Markdown on the clipboard. */
+  'knowledge.copyAnswer': Spec;
+  /** The focused proposed concept accepted, or the focused conflict confirmed. */
+  'knowledge.accept': Spec;
+  /** The focused concept rejected, or the focused conflict dismissed. */
+  'knowledge.reject': Spec;
+  /** The focused conflict resolved: its first side (A) is right. */
+  'knowledge.chooseA': Spec;
+  /** The focused conflict resolved: its second side (B) is right. */
+  'knowledge.chooseB': Spec;
+  /** The evidence shown in the side panel isn't about this concept. */
+  'knowledge.notAboutConcept': Spec;
   /**
    * A list key pressed outside a list (⌘↵, ⇧⌘C): runs it on the issue the
    * window shows, its page's or its open panel's.
@@ -2546,6 +2569,81 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     },
   },
   'knowledge.openRelease': { host: 'window', title: 'Open Release' },
+  'knowledge.openConcepts': {
+    host: 'window',
+    title: 'Concepts',
+    palette: {
+      section: 'go',
+      keywords: 'product knowledge topics tree features',
+    },
+  },
+  'knowledge.editReading': {
+    host: 'window',
+    title: 'Edit Reading',
+    palette: { section: 'app', keywords: 'ask question read as chips' },
+  },
+  'knowledge.openSource': {
+    host: 'window',
+    title: 'Open Source',
+    palette: {
+      section: 'app',
+      keywords: 'evidence citation issue commit product knowledge',
+    },
+  },
+  'knowledge.recordAnswer': {
+    host: 'window',
+    title: 'Record an Answer…',
+    palette: { section: 'app', keywords: 'ask product knowledge no evidence' },
+  },
+  'knowledge.copyAnswer': {
+    host: 'window',
+    title: 'Copy Answer as Markdown',
+    palette: { section: 'app', keywords: 'ask product knowledge clipboard' },
+  },
+  'knowledge.accept': {
+    host: 'window',
+    title: 'Accept',
+    palette: {
+      section: 'app',
+      title: 'Accept Concept or Confirm Conflict',
+      keywords: 'glossary conflicts yes product knowledge',
+    },
+  },
+  'knowledge.reject': {
+    host: 'window',
+    title: 'Reject',
+    palette: {
+      section: 'app',
+      title: 'Reject Concept or Dismiss Conflict',
+      keywords: 'glossary conflicts no product knowledge',
+    },
+  },
+  'knowledge.chooseA': {
+    host: 'window',
+    title: 'A Is Right',
+    palette: {
+      section: 'app',
+      title: 'Resolve Conflict: A Is Right',
+      keywords: 'conflicts side product knowledge',
+    },
+  },
+  'knowledge.chooseB': {
+    host: 'window',
+    title: 'B Is Right',
+    palette: {
+      section: 'app',
+      title: 'Resolve Conflict: B Is Right',
+      keywords: 'conflicts side product knowledge',
+    },
+  },
+  'knowledge.notAboutConcept': {
+    host: 'window',
+    title: 'Not About This Concept',
+    palette: {
+      section: 'app',
+      keywords: 'evidence wrong concept product knowledge',
+    },
+  },
   'issue.runOnShown': { host: 'window', title: 'On the Shown Issue' },
   'nav.shown': { host: 'main', title: 'Page Shown' },
   'nav.rememberSelection': { host: 'main', title: 'Remember Selection' },

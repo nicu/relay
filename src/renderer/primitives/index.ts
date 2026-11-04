@@ -105,6 +105,7 @@ export {
   ProseUnderline,
   proseMentionClass,
 } from './Prose';
+export { CiteMark, QuoteText } from './Quote';
 export {
   PropChip,
   PropDotMark,

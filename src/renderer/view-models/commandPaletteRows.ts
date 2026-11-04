@@ -30,6 +30,7 @@ import { commandIcon } from './commandIcons';
 import { cleanIpcError } from '../lib/ipcError';
 import { issueTypeView, type IssueTypeView } from './issueRow';
 import { issueRowFields, operatorRows } from './paletteIssueRows';
+import { looksLikeQuestion } from './knowledge';
 
 /** What picking a row does. */
 export type PaletteAction =
@@ -259,12 +260,42 @@ function searchRows({
   return rows;
 }
 
+/**
+ * Text shaped like a question (`which brands use 3DS?`): Ask it, first of
+ * all (docs/plans/product-knowledge.md §8).
+ */
+function askRows({
+  query,
+  read,
+  canRun,
+}: CommandPaletteInput): CommandPaletteRow[] {
+  const question = query.trim();
+  if (read.commandsOnly || read.operators || !looksLikeQuestion(question)) {
+    return [];
+  }
+  if (!canRun('knowledge.ask')) return [];
+  return [
+    {
+      id: 'palette:ask',
+      section: 'app',
+      context: '',
+      icon: commandIcon('knowledge.ask'),
+      label: `Ask “${question}”`,
+      keys: [],
+      global: false,
+      first: true,
+      action: run('knowledge.ask', { question }),
+    },
+  ];
+}
+
 /** Every row ⌘K could show now, before a query ranks them. */
 export function commandPaletteRows(
   input: CommandPaletteInput,
 ): CommandPaletteRow[] {
   const { query, read } = input;
   return [
+    ...askRows(input),
     // Operators make the query an issue search only.
     ...(read.operators ? [] : [...catalogRows(input), ...recipeRows(input)]),
     ...(query.trim() && !read.commandsOnly ? searchRows(input) : []),

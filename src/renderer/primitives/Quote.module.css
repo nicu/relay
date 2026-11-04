@@ -1,0 +1,54 @@
+.quote {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+}
+
+.mark {
+  /* The tint bleeds past the letters without pushing them apart. */
+  margin: 0 calc(-1 * var(--sp-1));
+  padding: 0 var(--sp-1);
+  border-radius: var(--radius-mark);
+  background: var(--sel-soft);
+  color: var(--text);
+}
+
+.cite {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--badge-h);
+  height: var(--badge-h);
+  margin: 0 var(--sp-2);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--sel-soft);
+  color: var(--sel-ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-kbd);
+  vertical-align: middle;
+}
+
+.button {
+  cursor: default;
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
+}

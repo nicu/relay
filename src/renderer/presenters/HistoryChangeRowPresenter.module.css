@@ -1,0 +1,18 @@
+.change {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--sp-8);
+  min-width: 0;
+  white-space: normal;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}

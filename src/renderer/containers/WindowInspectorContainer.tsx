@@ -1,9 +1,10 @@
-import type { PageView } from '../../shared/pages';
+import { productView, type PageView } from '../../shared/pages';
 import type { AssistantScope } from '../hooks/useAssistantSide';
 import { PlaceholderPresenter } from '../presenters/PlaceholderPresenter';
 import { ActivityPanelContainer } from './ActivityPanelContainer';
 import { AssistantPanelContainer } from './AssistantPanelContainer';
 import { EpicPanelContainer } from './EpicPanelContainer';
+import { EvidencePanelContainer } from './EvidencePanelContainer';
 import { InboxDetailContainer } from './InboxDetailContainer';
 import { IssueInspectorContainer } from './IssueInspectorContainer';
 import { IssueRailContainer } from './IssueRailContainer';
@@ -89,5 +90,6 @@ export function WindowInspectorContainer({
   if (id === 'rules') return <RuleEditorContainer />;
   if (id === 'assistant') return <AssistantPanelContainer />;
   if (id === 'recipes') return <RecipeEditorContainer />;
+  if (productView(id)) return <EvidencePanelContainer />;
   return <PlaceholderPresenter lines={PLACEHOLDER} density="compact" />;
 }

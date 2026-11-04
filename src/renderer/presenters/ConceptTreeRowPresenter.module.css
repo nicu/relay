@@ -1,0 +1,5 @@
+.trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-6);
+}

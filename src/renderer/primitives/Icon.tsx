@@ -612,6 +612,17 @@ const GLYPHS = {
       </>
     ),
   },
+  // Product knowledge: an open book.
+  book: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <path d="M12 6.5C10.3 5.2 7.8 4.5 4 4.5v13c3.8 0 6.3.7 8 2 1.7-1.3 4.2-2 8-2v-13c-3.8 0-6.3.7-8 2Z" />
+        <path d="M12 6.5v13" />
+      </>
+    ),
+  },
   // Move to sidebar: a window with its right panel drawn.
   dock: {
     viewBox: '0 0 24 24',

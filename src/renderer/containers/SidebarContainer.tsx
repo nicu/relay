@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { isPageKeyPress } from '../../shared/keymap';
+import { navRowOf } from '../../shared/pages';
 import { forwardToPage } from '../hooks/forwardToPage';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
@@ -91,7 +92,9 @@ export function SidebarContainer({
     [navItems, view, showEpics, projects],
   );
   const folds = useSidebarFolds(view, projects, roots);
-  const selection = useMemo(() => new Set([activeId]), [activeId]);
+  // A page under another's row (a concept under Product) selects that row.
+  const shownRow = navRowOf(activeId);
+  const selection = useMemo(() => new Set([shownRow]), [shownRow]);
   const marked = useMemo(
     () => markedRows(selectedItems),
     // Its items, not the array they come in.
@@ -116,7 +119,7 @@ export function SidebarContainer({
           selection={selection}
           onSelectionChange={(next) => {
             const [id] = next;
-            if (id && id !== activeId) onNavigate(id);
+            if (id && id !== shownRow) onNavigate(id);
           }}
           onActivate={(keys) => keys[0] && onNavigate(keys[0])}
           onItemContextMenu={rowMenu}

@@ -80,6 +80,8 @@ export interface ConceptSummary {
   parents: string[];
   state: ConceptState;
   origins: ConceptOrigin[];
+  /** The code paths it owns (`relay-web:src/checkout/threeds/**`), for the Glossary. */
+  paths?: string[];
   counts: ConceptCounts;
   /** The newest statement's time (epoch ms), for "changed lately". */
   changedAt: number | null;
@@ -130,6 +132,11 @@ export interface Cited {
   author: string | null;
   at: number;
   release: ReleaseRef | null;
+  /**
+   * Where it is, independent of generated ids: what a correction about it
+   * (a conflict confirmed or dismissed) keys on.
+   */
+  locator?: EvidenceLocator;
 }
 
 export type EvidenceGroup =

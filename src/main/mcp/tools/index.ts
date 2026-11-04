@@ -13,6 +13,7 @@ import { issueDraftTools } from './issue-drafts';
 import { fieldTools } from './issue-fields';
 import { issueReadTools } from './issue-reads';
 import { libraryTools } from './library';
+import { knowledgeTools } from './knowledge';
 import { linkTools } from './links';
 import { ruleChangeTools } from './rule-changes';
 import { ruleDraftingTools } from './rule-drafting';
@@ -48,6 +49,7 @@ export function createMcpToolset(input: McpToolDeps): McpToolset {
     ...ruleChangeTools(deps),
     ...tabTools(deps),
     ...libraryTools(deps),
+    ...knowledgeTools(deps),
   ];
   return { tools: () => tools };
 }

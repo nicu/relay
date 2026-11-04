@@ -2,6 +2,7 @@ import { conceptKey } from '../../shared/knowledge/concepts';
 import { itemHash, logHash } from '../../shared/knowledge/project';
 import type {
   Correction,
+  ItemKind,
   KnowledgeSet,
   ProjectionInputs,
   SourceItem,
@@ -42,6 +43,15 @@ export interface KnowledgeRepository {
   logHash(): string;
   /** Every version of one item, oldest first. */
   itemVersions(id: string): ItemVersion[];
+  /** The latest version of every item of these kinds, by id. */
+  latestItemsOfKind(kinds: readonly ItemKind[]): SourceItem[];
+  /** The ids and times of every item of a kind, without their content (files are large). */
+  itemStamps(kind: ItemKind): { id: string; occurredAt: number }[];
+  /**
+   * Passages matching an FTS5 expression (`searchExpression`), best first by
+   * BM25, ties by id.
+   */
+  searchPassages(match: string, limit: number): string[];
   addCorrection(correction: Correction): void;
   /** Takes a correction back (its undo). */
   removeCorrection(id: string): void;
@@ -81,6 +91,21 @@ const PROJECTION_TABLES = [
 
 export { itemHash };
 
+/**
+ * An FTS5 expression for any of these words or phrases, each quoted so
+ * nothing in it is read as syntax; null when there's nothing to look for.
+ */
+export function searchExpression(terms: readonly string[]): string | null {
+  const quoted = [
+    ...new Set(
+      terms
+        .map((term) => term.replace(/\s+/g, ' ').trim())
+        .filter((term) => /[\p{L}\p{N}]/u.test(term)),
+    ),
+  ].map((term) => `"${term.replace(/"/g, '""')}"`);
+  return quoted.length ? quoted.join(' OR ') : null;
+}
+
 export function createKnowledgeRepository(db: Database): KnowledgeRepository {
   const selectLatestHashes = db.prepare(
     `SELECT id, hash FROM knowledge_items AS one
@@ -97,6 +122,17 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
     `SELECT item FROM knowledge_items AS one
      WHERE version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)
      ORDER BY id`,
+  );
+  const selectStamps = db.prepare(
+    `SELECT id, occurred_at FROM knowledge_items AS one
+     WHERE kind = ? AND version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)
+     ORDER BY id`,
+  );
+  const selectSearch = db.prepare(
+    `SELECT passage_id FROM knowledge_passage_search
+     WHERE knowledge_passage_search MATCH ?
+     ORDER BY bm25(knowledge_passage_search), passage_id
+     LIMIT ?`,
   );
   const selectVersions = db.prepare(
     `SELECT item, version, ingested_at, hash FROM knowledge_items WHERE id = ? ORDER BY version`,
@@ -199,6 +235,33 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
     logHash() {
       return logHash(
         rowsOf<{ id: string; hash: string }>(selectLatestHashes.all()),
+      );
+    },
+
+    latestItemsOfKind(kinds) {
+      if (!kinds.length) return [];
+      const marks = kinds.map(() => '?').join(', ');
+      return rowsOf<{ item: string }>(
+        db
+          .prepare(
+            `SELECT item FROM knowledge_items AS one
+             WHERE kind IN (${marks})
+               AND version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)
+             ORDER BY id`,
+          )
+          .all(...kinds),
+      ).map((row) => JSON.parse(row.item) as SourceItem);
+    },
+
+    itemStamps(kind) {
+      return rowsOf<{ id: string; occurred_at: number }>(
+        selectStamps.all(kind),
+      ).map((row) => ({ id: row.id, occurredAt: row.occurred_at }));
+    },
+
+    searchPassages(match, limit) {
+      return rowsOf<{ passage_id: string }>(selectSearch.all(match, limit)).map(
+        (row) => row.passage_id,
       );
     },
 

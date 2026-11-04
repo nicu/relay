@@ -427,6 +427,36 @@ test.describe('the frame of a page', () => {
     expectSameLook([inbox, peek, week, activity, rule, epic]);
   });
 
+  test('✦ Ask the Assistant is one button in every side panel', async ({
+    app,
+    page,
+  }) => {
+    await ready(page);
+    const ask = page.getByTestId('panel-assistant');
+    await expect(ask).toHaveCount(0);
+    await assistantOn(page, app);
+    const looks: Awaited<ReturnType<typeof look>>[] = [];
+    const read = async () => {
+      await expect(ask).toHaveCount(1);
+      looks.push(await look(ask));
+    };
+    await read();
+    await show(page, 'myWork');
+    await issueRow(page, 'NW-118').click();
+    await read();
+    await show(page, 'timesheet');
+    await read();
+    await show(page, 'activity');
+    await read();
+    await show(page, 'rules');
+    await read();
+    await openIssue(page, 'NW-118');
+    await read();
+    await openEpic(page, 'NW-100');
+    await read();
+    expectSameLook(looks);
+  });
+
   test('key hints are one strip on every list', async ({ page }) => {
     await ready(page);
     const read = async () => {

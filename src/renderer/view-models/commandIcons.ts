@@ -155,6 +155,7 @@ const ICONS: Partial<Record<CommandId, IconName>> = {
   'assistant.openInMain': 'arrow-up-right',
   'assistant.moveToSidebar': 'dock',
   'assistant.history': 'history',
+  'assistant.chatAbout': 'sparkle',
   'assistant.newSidebarChat': 'plus',
   'assistant.deleteSidebarChat': 'close',
   'assistant.addAsComment': 'comment',

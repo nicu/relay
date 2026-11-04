@@ -28,6 +28,13 @@
   white-space: nowrap;
 }
 
+/* Before the title, never giving way (a side panel's ✦). */
+.start {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
 /* The title: its truncating text gives way first. */
 .lead {
   display: flex;

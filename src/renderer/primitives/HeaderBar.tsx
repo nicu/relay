@@ -54,6 +54,9 @@ export const HeaderMenuContext = createContext<{
  * sideways once nothing else gives way), then `actions`, the row's trailing
  * cluster pushed to the end: tool buttons close together, or with
  * `controls` labelled buttons and switches spaced like the row's items.
+ * `start`, before them all, never folds: a side panel's ✦ (Ask the
+ * Assistant), its leftmost button, the rest of the row's free space between
+ * it and the actions.
  *
  * When the actions don't fit beside the title (its truncating text at its
  * shortest) and the tabs, they fold from the first one into a ⋯ at the
@@ -70,6 +73,7 @@ export function HeaderBar({
   toolbar,
   sheet,
   barRef,
+  start,
   tabs,
   actions,
   controls,
@@ -80,6 +84,8 @@ export function HeaderBar({
   toolbar?: boolean;
   sheet?: boolean;
   barRef?: Ref<HTMLDivElement>;
+  /** First in the row, never folded (a side panel's ✦). */
+  start?: ReactNode;
   tabs?: ReactNode;
   actions?: ReactNode;
   controls?: boolean;
@@ -121,6 +127,11 @@ export function HeaderBar({
   const shown = items.filter((item) => !foldedKeys.has(String(item.key)));
   return (
     <div {...testAttrs(target)} ref={ownRef} className={className}>
+      {start && (
+        <div ref={fold.startRef} className={styles.start}>
+          {start}
+        </div>
+      )}
       {children && (
         <div
           {...testAttrs(testPart(target, 'title'))}
@@ -301,6 +312,7 @@ const SLACK = 0.5;
  */
 function useFold(keys: string[], hasTabs: boolean) {
   const barRef = useRef<HTMLDivElement | null>(null);
+  const startRef = useRef<HTMLDivElement>(null);
   const leadRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -335,7 +347,8 @@ function useFold(keys: string[], hasTabs: boolean) {
     const gap = parseFloat(style.columnGap) || 0;
     const rowGap = parseFloat(getComputedStyle(row).columnGap) || 0;
     const tabs = tabsRef.current;
-    const regions = (lead ? 1 : 0) + (tabs ? 1 : 0) + 1;
+    const start = startRef.current;
+    const regions = (start ? 1 : 0) + (lead ? 1 : 0) + (tabs ? 1 : 0) + 1;
     const avail =
       bar.clientWidth -
       parseFloat(style.paddingLeft) -
@@ -349,7 +362,12 @@ function useFold(keys: string[], hasTabs: boolean) {
       leadMin = lead.scrollWidth;
       lead.style.width = width;
     }
-    const room = avail - leadMin - (tabs?.scrollWidth ?? 0) - row.offsetWidth;
+    const room =
+      avail -
+      (start?.offsetWidth ?? 0) -
+      leadMin -
+      (tabs?.scrollWidth ?? 0) -
+      row.offsetWidth;
 
     if (room < -SLACK) {
       if (shownCount < total) setCount(shownCount + 1);
@@ -409,6 +427,7 @@ function useFold(keys: string[], hasTabs: boolean) {
 
   return {
     barRef,
+    startRef,
     leadRef,
     tabsRef,
     rowRef,

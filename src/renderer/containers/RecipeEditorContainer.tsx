@@ -3,6 +3,7 @@ import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useRecipesCursor } from '../hooks/useRecipesCursor';
 import { MessagePresenter } from '../presenters/MessagePresenter';
 import { Loader } from '../primitives';
+import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 import { RecipeEditorPanelContainer } from './RecipeEditorPanelContainer';
 
 /**
@@ -26,10 +27,17 @@ export function RecipeEditorContainer() {
     );
   }
   return (
-    <RecipeEditorPanelContainer
-      key={recipe.id}
-      recipe={recipe}
-      focusEditor={cursor.focusEditor}
+    <SidePanelSwitchContainer
+      firstLabel="Recipe"
+      reset={recipe.id}
+      details={(sideSwitch) => (
+        <RecipeEditorPanelContainer
+          key={recipe.id}
+          recipe={recipe}
+          focusEditor={cursor.focusEditor}
+          sideSwitch={sideSwitch}
+        />
+      )}
     />
   );
 }

@@ -12,6 +12,7 @@ export function AssistantChatLayout({
   label,
   status,
   panelRef,
+  top,
   head,
   messages,
   composer,
@@ -24,6 +25,8 @@ export function AssistantChatLayout({
   status?: string;
   /** The chat's element: its own keys (Esc) listen here; Esc in the box focuses it. */
   panelRef?: Ref<HTMLElement>;
+  /** Over its head: the side panel's switch, while the chat is its tab. */
+  top?: ReactNode;
   head: ReactNode;
   /** Scrolls; the chat in it keeps itself at the newest. */
   messages: ReactNode;
@@ -41,6 +44,7 @@ export function AssistantChatLayout({
       <div className={styles.status} role="status" aria-live="polite">
         {status}
       </div>
+      {top && <div className={styles.top}>{top}</div>}
       <div data-testid="assistant-chat-head" className={styles.head}>
         {head}
       </div>

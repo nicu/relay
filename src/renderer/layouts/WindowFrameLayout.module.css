@@ -71,16 +71,6 @@
   overflow: hidden;
 }
 
-/* The chat's tab row, over the panel. */
-.tabs {
-  flex: none;
-}
-
-/* Hidden while the chat is the panel's tab (kept, so it stays as it was). */
-.inspectorBody[hidden] {
-  display: none;
-}
-
 .chatResizer {
   position: relative;
   z-index: var(--z-resizer);

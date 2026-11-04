@@ -30,13 +30,6 @@ interface WindowFrameLayoutProps {
    */
   inspectorChat?: ReactNode;
   inspectorChatResizer?: ReactNode;
-  /**
-   * The chat as the side panel's tab: `inspectorTabs` (its `Details |
-   * Assistant` row) over the panel, and while `inspectorChatTab` the chat
-   * fills it, the panel's content kept but hidden.
-   */
-  inspectorTabs?: ReactNode;
-  inspectorChatTab?: boolean;
   /** The docked chat's region, measured when a drag starts. */
   inspectorChatRef?: Ref<HTMLDivElement>;
   /** The docked chat's dragged height in px; it shares the panel evenly when absent. */
@@ -68,8 +61,6 @@ export function WindowFrameLayout({
   inspectorResizer,
   inspectorChat,
   inspectorChatResizer,
-  inspectorTabs,
-  inspectorChatTab = false,
   inspectorChatRef,
   inspectorChatHeight,
   overlay,
@@ -139,9 +130,6 @@ export function WindowFrameLayout({
             label="Inspector"
             className={styles.inspector}
           >
-            {inspectorTabs && (
-              <div className={styles.tabs}>{inspectorTabs}</div>
-            )}
             <div
               className={[
                 styles.inspectorBody,
@@ -149,25 +137,18 @@ export function WindowFrameLayout({
               ]
                 .filter(Boolean)
                 .join(' ')}
-              hidden={inspectorChatTab}
             >
               {inspector}
             </div>
             {inspectorChat && (
               <>
-                {!inspectorChatTab && (
-                  <>
-                    <div className={styles.chatResizer}>
-                      {inspectorChatResizer}
-                    </div>
-                    <Divider />
-                  </>
-                )}
+                <div className={styles.chatResizer}>{inspectorChatResizer}</div>
+                <Divider />
                 <div
                   ref={inspectorChatRef}
                   data-testid="window-frame-chat"
                   className={
-                    inspectorChatHeight === undefined || inspectorChatTab
+                    inspectorChatHeight === undefined
                       ? styles.chat
                       : `${styles.chat} ${styles.sized}`
                   }

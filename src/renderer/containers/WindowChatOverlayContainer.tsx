@@ -7,12 +7,7 @@ import { AssistantDockContainer } from './AssistantDockContainer';
  * The floating chat over the window, dragged by its head and kept inside
  * the window (`useFloatDrag`).
  */
-export function WindowChatOverlayContainer({
-  panelKey,
-}: {
-  /** What the side panel shows: Chats' About group. */
-  panelKey: string | null;
-}) {
+export function WindowChatOverlayContainer() {
   const drag = useFloatDrag();
   return (
     <ChatOverlayLayout
@@ -23,7 +18,6 @@ export function WindowChatOverlayContainer({
           offset={drag.offset}
         >
           <AssistantDockContainer
-            panelKey={panelKey}
             place="float"
             onDragStart={drag.onDragStart}
           />

@@ -9,6 +9,10 @@
   min-height: 0;
 }
 
+.top {
+  flex: none;
+}
+
 .head {
   flex: none;
   height: var(--chat-head-h);

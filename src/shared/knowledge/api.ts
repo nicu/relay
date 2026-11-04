@@ -7,6 +7,7 @@ import type {
   CodeEvidenceKind,
   ConceptOrigin,
   ConceptState,
+  EvidenceLocator,
   Modality,
   PassageStatus,
   Quantity,
@@ -179,6 +180,8 @@ export interface ConflictView {
   conceptIds: string[];
   /** When resolved: the side the user said is right. */
   right?: 'a' | 'b';
+  /** Each side's locator: what a `conflict` correction (confirm, dismiss, resolve) names. */
+  locators?: { a: EvidenceLocator; b: EvidenceLocator };
 }
 
 /** An answer (plan §5). The same evidence always gives the same answer and id. */

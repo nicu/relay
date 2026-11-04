@@ -1,0 +1,1395 @@
+[
+  {
+    "id": "answer:17f7de1dc7ce921002040de38eb8",
+    "question": "Which brands use 3DS?",
+    "reading": {
+      "kind": "which",
+      "concepts": [
+        {
+          "id": "concept:3ds",
+          "name": "3DS"
+        }
+      ],
+      "words": [
+        "brand",
+        "use"
+      ]
+    },
+    "result": "answered",
+    "lead": [
+      {
+        "text": "Visa, Mastercard and Amex.",
+        "cites": [
+          1
+        ]
+      },
+      {
+        "text": "Spec: “Amex cards must go through 3DS.” (PAY-7, Done, in 2.3.2).",
+        "cites": [
+          3
+        ]
+      },
+      {
+        "text": "Before 2.3.2: Visa and Mastercard.",
+        "cites": [
+          2
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "group": "code",
+        "items": [
+          {
+            "kind": "code",
+            "id": "code:10b69b5621084605c9ff3d634231",
+            "status": "does",
+            "quote": "brands = [visa, mastercard, amex]",
+            "highlight": [
+              [
+                0,
+                6
+              ]
+            ],
+            "source": {
+              "kind": "code",
+              "label": "payments.yaml:4",
+              "repo": "relay-web",
+              "path": "config/payments.yaml",
+              "line": 4
+            },
+            "author": null,
+            "at": 1793523600000,
+            "release": null,
+            "n": 1
+          },
+          {
+            "kind": "code",
+            "id": "code:10fe4616e042af1efe24f9eab84a",
+            "status": "shipped",
+            "quote": "brands = [visa, mastercard]",
+            "highlight": [
+              [
+                0,
+                6
+              ]
+            ],
+            "source": {
+              "kind": "code",
+              "label": "payments.yaml:4",
+              "repo": "relay-web",
+              "path": "config/payments.yaml",
+              "line": 4
+            },
+            "author": null,
+            "at": 1785801600000,
+            "release": {
+              "name": "2.3.0",
+              "date": "2026-08-04",
+              "released": true
+            },
+            "n": 2
+          }
+        ]
+      },
+      {
+        "group": "spec",
+        "items": [
+          {
+            "kind": "statement",
+            "id": "statement:0dda4f36be07f50d85a90f02ff50",
+            "status": "shipped",
+            "quote": "Amex cards must go through 3DS.",
+            "highlight": [
+              [
+                27,
+                30
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "PAY-7 · Acceptance criteria",
+              "issueKey": "PAY-7"
+            },
+            "author": "Liam Chen",
+            "at": 1791244800000,
+            "release": {
+              "name": "2.3.2",
+              "date": "2026-10-06",
+              "released": true
+            },
+            "n": 3
+          },
+          {
+            "kind": "passage",
+            "id": "passage:12048a30a6c3550317075fee4025",
+            "status": "shipped",
+            "quote": "PAY-7 send Amex through 3DS",
+            "highlight": [
+              [
+                24,
+                27
+              ]
+            ],
+            "source": {
+              "kind": "commit",
+              "label": "9c1d2e0 · relay-web",
+              "repo": "relay-web",
+              "sha": "9c1d2e0"
+            },
+            "author": "Ana Pop",
+            "at": 1791244800000,
+            "release": {
+              "name": "2.3.2",
+              "date": "2026-10-06",
+              "released": true
+            },
+            "n": 4
+          },
+          {
+            "kind": "passage",
+            "id": "passage:1ebcf41779301a05948b8e933d8c",
+            "status": "shipped",
+            "quote": "Amex through 3DS",
+            "highlight": [
+              [
+                13,
+                16
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "PAY-7 · Summary",
+              "issueKey": "PAY-7"
+            },
+            "author": "Liam Chen",
+            "at": 1791244800000,
+            "release": {
+              "name": "2.3.2",
+              "date": "2026-10-06",
+              "released": true
+            },
+            "n": 5
+          }
+        ]
+      }
+    ],
+    "timeline": [
+      {
+        "label": "2.3.0",
+        "text": "brands = [visa, mastercard]",
+        "cites": [
+          2
+        ]
+      },
+      {
+        "label": "Now",
+        "text": "brands = [visa, mastercard, amex]",
+        "cites": [
+          1
+        ]
+      }
+    ],
+    "conflicts": [],
+    "searched": {
+      "projects": [
+        "PAY",
+        "TRV"
+      ],
+      "issues": 7,
+      "repos": [
+        {
+          "name": "relay-web",
+          "rev": "HEAD"
+        }
+      ],
+      "passages": 18
+    },
+    "closest": []
+  },
+  {
+    "id": "answer:0bab434aeabbbf0ca2ddfd2ad54c",
+    "question": "Did we roll the new checkout out to all users, or is it still behind a flag?",
+    "reading": {
+      "kind": "does",
+      "concepts": [
+        {
+          "id": "concept:checkout",
+          "name": "Checkout"
+        }
+      ],
+      "words": [
+        "roll",
+        "user",
+        "behind",
+        "flag"
+      ]
+    },
+    "result": "conflicting",
+    "lead": [
+      {
+        "text": "Spec: “The new checkout is rolled out to 100% of users.” (PAY-38, Done, in 2.3.2).",
+        "cites": [
+          2
+        ]
+      },
+      {
+        "text": "Code: behind flag checkout.newFlow (CheckoutPage.tsx:12).",
+        "cites": [
+          1
+        ]
+      },
+      {
+        "text": "Rolled out according to Jira; still behind a flag in the code.",
+        "cites": [
+          2,
+          1
+        ]
+      },
+      {
+        "text": "The flag's live value isn't visible to Relay.",
+        "cites": [
+          1
+        ]
+      },
+      {
+        "text": "Planned: “The checkout.newFlow flag must be removed from CheckoutPage.” (PAY-40, To Do).",
+        "cites": [
+          5
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "group": "code",
+        "items": [
+          {
+            "kind": "code",
+            "id": "code:0d40a97acc4af0055caaa7ee4e31",
+            "status": "does",
+            "quote": "behind flag checkout.newFlow",
+            "highlight": [
+              [
+                0,
+                6
+              ],
+              [
+                7,
+                11
+              ],
+              [
+                12,
+                20
+              ]
+            ],
+            "source": {
+              "kind": "code",
+              "label": "CheckoutPage.tsx:12",
+              "repo": "relay-web",
+              "path": "src/checkout/CheckoutPage.tsx",
+              "line": 12
+            },
+            "author": null,
+            "at": 1793523600000,
+            "release": null,
+            "n": 1
+          }
+        ]
+      },
+      {
+        "group": "spec",
+        "items": [
+          {
+            "kind": "statement",
+            "id": "statement:1b318f36555fff113cf2ffec75be",
+            "status": "shipped",
+            "quote": "The new checkout is rolled out to 100% of users.",
+            "highlight": [
+              [
+                4,
+                16
+              ],
+              [
+                20,
+                26
+              ],
+              [
+                42,
+                47
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "PAY-38 · Acceptance criteria",
+              "issueKey": "PAY-38"
+            },
+            "author": "Sofia Reyes",
+            "at": 1791244800000,
+            "release": {
+              "name": "2.3.2",
+              "date": "2026-10-06",
+              "released": true
+            },
+            "n": 2
+          },
+          {
+            "kind": "passage",
+            "id": "passage:0ad7336d41b0f315fb61f882b9cb",
+            "status": "shipped",
+            "quote": "Roll out new checkout to 100%",
+            "highlight": [
+              [
+                0,
+                4
+              ],
+              [
+                9,
+                21
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "PAY-38 · Summary",
+              "issueKey": "PAY-38"
+            },
+            "author": "Sofia Reyes",
+            "at": 1791244800000,
+            "release": {
+              "name": "2.3.2",
+              "date": "2026-10-06",
+              "released": true
+            },
+            "n": 3
+          },
+          {
+            "kind": "passage",
+            "id": "passage:004dadcba91aa615a0804ad9915d",
+            "status": "shipped",
+            "quote": "Sell travel protection at checkout",
+            "highlight": [
+              [
+                26,
+                34
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-52 · Summary",
+              "issueKey": "TRV-52"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 4
+          }
+        ]
+      },
+      {
+        "group": "planned",
+        "items": [
+          {
+            "kind": "statement",
+            "id": "statement:021288e8185be017fbf5de0bca4a",
+            "status": "planned",
+            "quote": "The checkout.newFlow flag must be removed from CheckoutPage.",
+            "highlight": [
+              [
+                4,
+                12
+              ],
+              [
+                21,
+                25
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "PAY-40 · Description",
+              "issueKey": "PAY-40"
+            },
+            "author": "Sofia Reyes",
+            "at": 1791104400000,
+            "release": null,
+            "n": 5
+          }
+        ]
+      }
+    ],
+    "timeline": [],
+    "conflicts": [
+      {
+        "id": "conflict:0bba5e89fd20990e410d7528101e",
+        "state": "proposed",
+        "reason": "rolled out according to Jira; still behind a flag in the code",
+        "a": {
+          "kind": "statement",
+          "id": "statement:1b318f36555fff113cf2ffec75be",
+          "status": "shipped",
+          "quote": "The new checkout is rolled out to 100% of users.",
+          "highlight": [],
+          "source": {
+            "kind": "issue",
+            "label": "PAY-38 · Acceptance criteria",
+            "issueKey": "PAY-38"
+          },
+          "author": "Sofia Reyes",
+          "at": 1791244800000,
+          "release": {
+            "name": "2.3.2",
+            "date": "2026-10-06",
+            "released": true
+          },
+          "n": 2
+        },
+        "b": {
+          "kind": "code",
+          "id": "code:0d40a97acc4af0055caaa7ee4e31",
+          "status": "does",
+          "quote": "behind flag checkout.newFlow",
+          "highlight": [],
+          "source": {
+            "kind": "code",
+            "label": "CheckoutPage.tsx:12",
+            "repo": "relay-web",
+            "path": "src/checkout/CheckoutPage.tsx",
+            "line": 12
+          },
+          "author": null,
+          "at": 1793523600000,
+          "release": null,
+          "n": 1
+        },
+        "conceptIds": [
+          "concept:checkout"
+        ],
+        "locators": {
+          "a": {
+            "itemId": "jira:PAY-38",
+            "locator": "description/p0",
+            "text": "The new checkout is rolled out to 100% of users."
+          },
+          "b": {
+            "itemId": "git:relay-web#HEAD/src/checkout/CheckoutPage.tsx",
+            "locator": "guard:CheckoutPage",
+            "text": "checkout.newFlow"
+          }
+        }
+      }
+    ],
+    "searched": {
+      "projects": [
+        "PAY",
+        "TRV"
+      ],
+      "issues": 7,
+      "repos": [
+        {
+          "name": "relay-web",
+          "rev": "HEAD"
+        }
+      ],
+      "passages": 18
+    },
+    "closest": []
+  },
+  {
+    "id": "answer:0577f690a28aaf1f69eb42fbea43",
+    "question": "When we sell travel protection, does the client get an email or only the payment receipt?",
+    "reading": {
+      "kind": "does",
+      "concepts": [
+        {
+          "id": "concept:payment-receipt",
+          "name": "Payment receipt"
+        },
+        {
+          "id": "concept:travel-protection",
+          "name": "Travel protection"
+        }
+      ],
+      "words": [
+        "sell",
+        "client",
+        "email"
+      ]
+    },
+    "result": "answered",
+    "lead": [
+      {
+        "text": "Today: “The customer receives the payment receipt; no separate travel protection email.” (TRV-52, Done, in 2.2.0).",
+        "cites": [
+          3
+        ]
+      },
+      {
+        "text": "Code: calls sendPaymentReceipt() (TravelProtectionService.ts:3).",
+        "cites": [
+          1
+        ]
+      },
+      {
+        "text": "Planned: “After purchase, the customer should receive a policy email.” (TRV-61, To Do, in 2.5.0).",
+        "cites": [
+          9
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "group": "code",
+        "items": [
+          {
+            "kind": "code",
+            "id": "code:168a6af172c2b81c77ebf1e38973",
+            "status": "does",
+            "quote": "calls sendPaymentReceipt()",
+            "highlight": [],
+            "source": {
+              "kind": "code",
+              "label": "TravelProtectionService.ts:3",
+              "repo": "relay-web",
+              "path": "src/travel/TravelProtectionService.ts",
+              "line": 3
+            },
+            "author": null,
+            "at": 1793523600000,
+            "release": null,
+            "n": 1
+          },
+          {
+            "kind": "code",
+            "id": "code:09a93947279830055e6e3b15b1c0",
+            "status": "does",
+            "quote": "REFUND_WINDOW_DAYS = 30",
+            "highlight": [],
+            "source": {
+              "kind": "code",
+              "label": "TravelProtectionService.ts:1",
+              "repo": "relay-web",
+              "path": "src/travel/TravelProtectionService.ts",
+              "line": 1
+            },
+            "author": null,
+            "at": 1793523600000,
+            "release": null,
+            "n": 2
+          }
+        ]
+      },
+      {
+        "group": "spec",
+        "items": [
+          {
+            "kind": "statement",
+            "id": "statement:12afb272349a0503516851978d56",
+            "status": "shipped",
+            "quote": "The customer receives the payment receipt; no separate travel protection email.",
+            "highlight": [
+              [
+                26,
+                41
+              ],
+              [
+                55,
+                72
+              ],
+              [
+                73,
+                78
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-52 · Acceptance criteria",
+              "issueKey": "TRV-52"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 3
+          },
+          {
+            "kind": "statement",
+            "id": "statement:13abfbc0b06f850c434fc50a6bbe",
+            "status": "shipped",
+            "quote": "Travel protection must cost 4% of the booking.",
+            "highlight": [
+              [
+                0,
+                17
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-52 · Acceptance criteria",
+              "issueKey": "TRV-52"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 4
+          },
+          {
+            "kind": "statement",
+            "id": "statement:13d54489c323fb0ca287519c1818",
+            "status": "shipped",
+            "quote": "Travel protection is refunded within 14 days of purchase.",
+            "highlight": [
+              [
+                0,
+                17
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-55 · Acceptance criteria",
+              "issueKey": "TRV-55"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 5
+          },
+          {
+            "kind": "passage",
+            "id": "passage:004dadcba91aa615a0804ad9915d",
+            "status": "shipped",
+            "quote": "Sell travel protection at checkout",
+            "highlight": [
+              [
+                0,
+                4
+              ],
+              [
+                5,
+                22
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-52 · Summary",
+              "issueKey": "TRV-52"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 6
+          },
+          {
+            "kind": "passage",
+            "id": "passage:12c575b3381f1f021173b0e11168",
+            "status": "shipped",
+            "quote": "Offer travel protection as an add-on when booking.",
+            "highlight": [
+              [
+                6,
+                23
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-52 · Description",
+              "issueKey": "TRV-52"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 7
+          },
+          {
+            "kind": "passage",
+            "id": "passage:1abd240cac63d106b49220adc014",
+            "status": "shipped",
+            "quote": "Travel protection refunds",
+            "highlight": [
+              [
+                0,
+                17
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-55 · Summary",
+              "issueKey": "TRV-55"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 8
+          }
+        ]
+      },
+      {
+        "group": "planned",
+        "items": [
+          {
+            "kind": "statement",
+            "id": "statement:1ff7223b6e8867101c5006df0a27",
+            "status": "planned",
+            "quote": "After purchase, the customer should receive a policy email.",
+            "highlight": [
+              [
+                53,
+                58
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-61 · Acceptance criteria",
+              "issueKey": "TRV-61"
+            },
+            "author": "Sofia Reyes",
+            "at": 1796083200000,
+            "release": {
+              "name": "2.5.0",
+              "date": "2026-12-01",
+              "released": false
+            },
+            "n": 9
+          },
+          {
+            "kind": "passage",
+            "id": "passage:1667c7acdbb44c1e5d2cd5ba90cf",
+            "status": "planned",
+            "quote": "Send the travel protection policy email",
+            "highlight": [
+              [
+                9,
+                26
+              ],
+              [
+                34,
+                39
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-61 · Summary",
+              "issueKey": "TRV-61"
+            },
+            "author": "Sofia Reyes",
+            "at": 1796083200000,
+            "release": {
+              "name": "2.5.0",
+              "date": "2026-12-01",
+              "released": false
+            },
+            "n": 10
+          }
+        ]
+      },
+      {
+        "group": "discussed",
+        "items": [
+          {
+            "kind": "statement",
+            "id": "statement:19e33ebc7425380fdd2a1498068c",
+            "status": "rejected",
+            "quote": "Travel protection will be added to every booking by default.",
+            "highlight": [
+              [
+                0,
+                17
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-48 · Description",
+              "issueKey": "TRV-48"
+            },
+            "author": "Sofia Reyes",
+            "at": 1780304400000,
+            "release": null,
+            "n": 11
+          },
+          {
+            "kind": "passage",
+            "id": "passage:122e92587c37d11c4d767489b725",
+            "status": "discussed",
+            "quote": "The insurer requires a policy email for travel protection. Follow-up in TRV-61.",
+            "highlight": [
+              [
+                30,
+                35
+              ],
+              [
+                40,
+                57
+              ]
+            ],
+            "source": {
+              "kind": "comment",
+              "label": "TRV-52 · Comment",
+              "issueKey": "TRV-52",
+              "commentId": "10012"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 12
+          },
+          {
+            "kind": "passage",
+            "id": "passage:0292bdd837d1291f3837676f9ed6",
+            "status": "rejected",
+            "quote": "Bundle travel protection by default",
+            "highlight": [
+              [
+                7,
+                24
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-48 · Summary",
+              "issueKey": "TRV-48"
+            },
+            "author": "Sofia Reyes",
+            "at": 1780304400000,
+            "release": null,
+            "n": 13
+          }
+        ]
+      }
+    ],
+    "timeline": [],
+    "conflicts": [],
+    "searched": {
+      "projects": [
+        "PAY",
+        "TRV"
+      ],
+      "issues": 7,
+      "repos": [
+        {
+          "name": "relay-web",
+          "rev": "HEAD"
+        }
+      ],
+      "passages": 18
+    },
+    "closest": []
+  },
+  {
+    "id": "answer:1803429669391d00d017d4fb9c29",
+    "question": "Why did we choose a 14-day refund window for travel protection?",
+    "reading": {
+      "kind": "why",
+      "concepts": [
+        {
+          "id": "concept:travel-protection",
+          "name": "Travel protection"
+        }
+      ],
+      "words": [
+        "choose",
+        "14-day",
+        "refund",
+        "window"
+      ]
+    },
+    "result": "evidence-only",
+    "lead": [],
+    "groups": [
+      {
+        "group": "code",
+        "items": [
+          {
+            "kind": "code",
+            "id": "code:09a93947279830055e6e3b15b1c0",
+            "status": "does",
+            "quote": "REFUND_WINDOW_DAYS = 30",
+            "highlight": [],
+            "source": {
+              "kind": "code",
+              "label": "TravelProtectionService.ts:1",
+              "repo": "relay-web",
+              "path": "src/travel/TravelProtectionService.ts",
+              "line": 1
+            },
+            "author": null,
+            "at": 1793523600000,
+            "release": null,
+            "n": 1
+          },
+          {
+            "kind": "code",
+            "id": "code:168a6af172c2b81c77ebf1e38973",
+            "status": "does",
+            "quote": "calls sendPaymentReceipt()",
+            "highlight": [],
+            "source": {
+              "kind": "code",
+              "label": "TravelProtectionService.ts:3",
+              "repo": "relay-web",
+              "path": "src/travel/TravelProtectionService.ts",
+              "line": 3
+            },
+            "author": null,
+            "at": 1793523600000,
+            "release": null,
+            "n": 2
+          }
+        ]
+      },
+      {
+        "group": "spec",
+        "items": [
+          {
+            "kind": "statement",
+            "id": "statement:13d54489c323fb0ca287519c1818",
+            "status": "shipped",
+            "quote": "Travel protection is refunded within 14 days of purchase.",
+            "highlight": [
+              [
+                0,
+                17
+              ],
+              [
+                21,
+                29
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-55 · Acceptance criteria",
+              "issueKey": "TRV-55"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 3
+          },
+          {
+            "kind": "statement",
+            "id": "statement:12afb272349a0503516851978d56",
+            "status": "shipped",
+            "quote": "The customer receives the payment receipt; no separate travel protection email.",
+            "highlight": [
+              [
+                55,
+                72
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-52 · Acceptance criteria",
+              "issueKey": "TRV-52"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 4
+          },
+          {
+            "kind": "statement",
+            "id": "statement:13abfbc0b06f850c434fc50a6bbe",
+            "status": "shipped",
+            "quote": "Travel protection must cost 4% of the booking.",
+            "highlight": [
+              [
+                0,
+                17
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-52 · Acceptance criteria",
+              "issueKey": "TRV-52"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 5
+          },
+          {
+            "kind": "passage",
+            "id": "passage:1abd240cac63d106b49220adc014",
+            "status": "shipped",
+            "quote": "Travel protection refunds",
+            "highlight": [
+              [
+                0,
+                17
+              ],
+              [
+                18,
+                25
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-55 · Summary",
+              "issueKey": "TRV-55"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 6
+          },
+          {
+            "kind": "passage",
+            "id": "passage:004dadcba91aa615a0804ad9915d",
+            "status": "shipped",
+            "quote": "Sell travel protection at checkout",
+            "highlight": [
+              [
+                5,
+                22
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-52 · Summary",
+              "issueKey": "TRV-52"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 7
+          },
+          {
+            "kind": "passage",
+            "id": "passage:12c575b3381f1f021173b0e11168",
+            "status": "shipped",
+            "quote": "Offer travel protection as an add-on when booking.",
+            "highlight": [
+              [
+                6,
+                23
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-52 · Description",
+              "issueKey": "TRV-52"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 8
+          }
+        ]
+      },
+      {
+        "group": "planned",
+        "items": [
+          {
+            "kind": "statement",
+            "id": "statement:1ff7223b6e8867101c5006df0a27",
+            "status": "planned",
+            "quote": "After purchase, the customer should receive a policy email.",
+            "highlight": [],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-61 · Acceptance criteria",
+              "issueKey": "TRV-61"
+            },
+            "author": "Sofia Reyes",
+            "at": 1796083200000,
+            "release": {
+              "name": "2.5.0",
+              "date": "2026-12-01",
+              "released": false
+            },
+            "n": 9
+          },
+          {
+            "kind": "passage",
+            "id": "passage:1667c7acdbb44c1e5d2cd5ba90cf",
+            "status": "planned",
+            "quote": "Send the travel protection policy email",
+            "highlight": [
+              [
+                9,
+                26
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-61 · Summary",
+              "issueKey": "TRV-61"
+            },
+            "author": "Sofia Reyes",
+            "at": 1796083200000,
+            "release": {
+              "name": "2.5.0",
+              "date": "2026-12-01",
+              "released": false
+            },
+            "n": 10
+          }
+        ]
+      },
+      {
+        "group": "discussed",
+        "items": [
+          {
+            "kind": "statement",
+            "id": "statement:19e33ebc7425380fdd2a1498068c",
+            "status": "rejected",
+            "quote": "Travel protection will be added to every booking by default.",
+            "highlight": [
+              [
+                0,
+                17
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-48 · Description",
+              "issueKey": "TRV-48"
+            },
+            "author": "Sofia Reyes",
+            "at": 1780304400000,
+            "release": null,
+            "n": 11
+          },
+          {
+            "kind": "passage",
+            "id": "passage:0292bdd837d1291f3837676f9ed6",
+            "status": "rejected",
+            "quote": "Bundle travel protection by default",
+            "highlight": [
+              [
+                7,
+                24
+              ]
+            ],
+            "source": {
+              "kind": "issue",
+              "label": "TRV-48 · Summary",
+              "issueKey": "TRV-48"
+            },
+            "author": "Sofia Reyes",
+            "at": 1780304400000,
+            "release": null,
+            "n": 12
+          },
+          {
+            "kind": "passage",
+            "id": "passage:122e92587c37d11c4d767489b725",
+            "status": "discussed",
+            "quote": "The insurer requires a policy email for travel protection. Follow-up in TRV-61.",
+            "highlight": [
+              [
+                40,
+                57
+              ]
+            ],
+            "source": {
+              "kind": "comment",
+              "label": "TRV-52 · Comment",
+              "issueKey": "TRV-52",
+              "commentId": "10012"
+            },
+            "author": "Sofia Reyes",
+            "at": 1781049600000,
+            "release": {
+              "name": "2.2.0",
+              "date": "2026-06-10",
+              "released": true
+            },
+            "n": 13
+          }
+        ]
+      }
+    ],
+    "timeline": [],
+    "conflicts": [
+      {
+        "id": "conflict:038da6d71967761885bd3ef8f2ad",
+        "state": "proposed",
+        "reason": "14 days vs 30",
+        "a": {
+          "kind": "statement",
+          "id": "statement:13d54489c323fb0ca287519c1818",
+          "status": "shipped",
+          "quote": "Travel protection is refunded within 14 days of purchase.",
+          "highlight": [],
+          "source": {
+            "kind": "issue",
+            "label": "TRV-55 · Acceptance criteria",
+            "issueKey": "TRV-55"
+          },
+          "author": "Sofia Reyes",
+          "at": 1781049600000,
+          "release": {
+            "name": "2.2.0",
+            "date": "2026-06-10",
+            "released": true
+          },
+          "n": 3
+        },
+        "b": {
+          "kind": "code",
+          "id": "code:09a93947279830055e6e3b15b1c0",
+          "status": "does",
+          "quote": "REFUND_WINDOW_DAYS = 30",
+          "highlight": [],
+          "source": {
+            "kind": "code",
+            "label": "TravelProtectionService.ts:1",
+            "repo": "relay-web",
+            "path": "src/travel/TravelProtectionService.ts",
+            "line": 1
+          },
+          "author": null,
+          "at": 1793523600000,
+          "release": null,
+          "n": 1
+        },
+        "conceptIds": [
+          "concept:travel-protection"
+        ],
+        "locators": {
+          "a": {
+            "itemId": "jira:TRV-55",
+            "locator": "description/p0",
+            "text": "Travel protection is refunded within 14 days of purchase."
+          },
+          "b": {
+            "itemId": "git:relay-web#HEAD/src/travel/TravelProtectionService.ts",
+            "locator": "value:",
+            "text": "REFUND_WINDOW_DAYS"
+          }
+        }
+      }
+    ],
+    "searched": {
+      "projects": [
+        "PAY",
+        "TRV"
+      ],
+      "issues": 7,
+      "repos": [
+        {
+          "name": "relay-web",
+          "rev": "HEAD"
+        }
+      ],
+      "passages": 18
+    },
+    "closest": [],
+    "needsAgent": "Why something was chosen is a reason, not a rule: Relay reads rules and code, so it shows the closest evidence, and an agent can weigh it."
+  },
+  {
+    "id": "answer:19ccc813c7724f02903579afa66f",
+    "question": "When we sell travel protection, does the client get an email or only the payment receipt?",
+    "reading": {
+      "kind": "does",
+      "concepts": [],
+      "words": [
+        "sell",
+        "travel",
+        "protection",
+        "client",
+        "email",
+        "payment",
+        "receipt"
+      ]
+    },
+    "result": "no-evidence",
+    "lead": [],
+    "groups": [],
+    "timeline": [],
+    "conflicts": [],
+    "searched": {
+      "projects": [
+        "PAY",
+        "TRV"
+      ],
+      "issues": 2,
+      "repos": [
+        {
+          "name": "relay-api",
+          "rev": "HEAD"
+        }
+      ],
+      "passages": 2
+    },
+    "closest": [
+      {
+        "kind": "passage",
+        "id": "passage:1fe576d491167b0cf0dff77a3be5",
+        "status": "shipped",
+        "quote": "Travel protection pricing",
+        "highlight": [
+          [
+            0,
+            6
+          ],
+          [
+            7,
+            17
+          ]
+        ],
+        "source": {
+          "kind": "issue",
+          "label": "TRV-50 · Summary",
+          "issueKey": "TRV-50"
+        },
+        "author": "Sofia Reyes",
+        "at": 1775034000000,
+        "release": null,
+        "n": 1
+      }
+    ]
+  }
+]

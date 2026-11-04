@@ -35,13 +35,6 @@ export function useConversation(
   return useDataQuery('conversation', { id });
 }
 
-/** The issue's conversation for its Assistant tab; null: none yet. */
-export function useIssueConversation(
-  key: string,
-): ReadResult<ConversationDetail | null> {
-  return useDataQuery('issueConversation', { key });
-}
-
 /**
  * How the model has answered lately (Settings › Model): the newest answers'
  * timings as its stats, null under `MIN_ANSWERS`.

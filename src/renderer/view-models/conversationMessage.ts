@@ -287,6 +287,13 @@ export function messageShape(
         kind: 'held',
         label: 'Assistant asks which repository to read',
       };
+    case 'targetQuestion':
+      return {
+        id,
+        entryKind,
+        kind: 'held',
+        label: 'Assistant asks which issue this is for',
+      };
     case 'stopped':
       return {
         id,

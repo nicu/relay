@@ -1,13 +1,16 @@
 // How a turn ends in the conversation: an answer, a failure said in words,
-// or a repository question that holds it until it's answered.
+// or a question (which repository, which issue) that holds it until it's
+// answered.
 
 import type { AssistantTurn } from '../../shared/assistant';
 import {
   notFoundText,
+  targetQuestionText,
   type Conversation,
   type MessageDraft,
   type MessageRule,
   type RepoQuestion,
+  type TargetQuestion,
 } from '../../shared/conversations';
 import { resolveTarget, type DraftTarget } from '../../shared/recipes';
 import type { Preferences } from '../../shared/settings';
@@ -67,16 +70,18 @@ export function createTurnEndings(deps: {
 }) {
   const { repo, queries, chats, turns, end } = deps;
 
-  /** Where the answer goes: a named field is the issue's field of that name, else a comment. */
-  const answerTarget = (
-    job: Job,
-    conversation: Conversation,
-  ): DraftTarget | undefined => {
-    if (!conversation.issueKey) return undefined;
+  /**
+   * Where the answer goes, on the turn's issue: a named field is the
+   * issue's field of that name, else a comment. Only an issue's recipe or
+   * a field's text drafts.
+   */
+  const answerTarget = (job: Job): DraftTarget | undefined => {
+    if (!job.issueKey) return undefined;
     if (!job.recipe) return job.target;
+    if (job.recipe.scope !== 'issue') return undefined;
     return resolveTarget(
       job.recipe.target,
-      queries.issueRichFields({ key: conversation.issueKey }).data,
+      queries.issueRichFields({ key: job.issueKey }).data,
     );
   };
 
@@ -89,11 +94,16 @@ export function createTurnEndings(deps: {
       end(job, { state: 'cancelled' });
       return;
     }
-    const target = answerTarget(job, conversation);
+    const target = answerTarget(job);
     // A draft needs an issue to go to.
     const draft: MessageDraft | undefined =
-      target && target.kind !== 'note' && conversation.issueKey
-        ? { target, text: reply.text, state: 'draft' }
+      target && target.kind !== 'note' && job.issueKey
+        ? {
+            issueKey: job.issueKey,
+            target,
+            text: reply.text,
+            state: 'draft',
+          }
         : undefined;
     const { proposal } = frame;
     const message = transaction(deps.db, () => {
@@ -194,13 +204,41 @@ export function createTurnEndings(deps: {
     end(job, { state: 'waiting', messageId: message.id });
   };
 
+  /**
+   * Asks which issue the turn is for (a `system` message with a
+   * `targetQuestion`, a button per tag) and parks it as `waiting`.
+   */
+  const askTarget = (job: Job) => {
+    if (!isActive(turns.get(job.turnId))) return;
+    const conversation = repo.get(job.conversationId);
+    if (!conversation) {
+      end(job, { state: 'cancelled' });
+      return;
+    }
+    const question: TargetQuestion = {
+      candidates: conversation.tags,
+      paused: {
+        turnId: job.turnId,
+        requestId: job.requestId,
+        ...(job.target ? { target: job.target } : {}),
+        regenerate: job.regenerate,
+      },
+    };
+    const message = chats.post(job.conversationId, {
+      role: 'system',
+      text: targetQuestionText(question),
+      targetQuestion: question,
+    });
+    end(job, { state: 'waiting', messageId: message.id });
+  };
+
   /** Auto couldn't tell which repository to read. */
   const unsure = (job: Job, conversation: Conversation) =>
     pause(
       job,
       'ambiguous',
-      conversation.issueKey
-        ? projectOf(queries, conversation.issueKey)
+      job.issueKey
+        ? projectOf(queries, job.issueKey)
         : scopeProject(queries, conversation),
     );
 
@@ -208,12 +246,8 @@ export function createTurnEndings(deps: {
    * No change names the key. Only the user is asked; a rule's turn fails,
    * so no draft is offered for review.
    */
-  const notFound = (
-    job: Job,
-    conversation: Conversation,
-    searched: string[],
-  ) => {
-    const key = conversation.issueKey ?? '';
+  const notFound = (job: Job, searched: string[]) => {
+    const key = job.issueKey ?? '';
     if (turns.get(job.turnId)?.origin.kind === 'app') {
       pause(job, 'notFound', projectOf(queries, key), {
         issueKey: key,
@@ -224,5 +258,5 @@ export function createTurnEndings(deps: {
     }
   };
 
-  return { answer, fail, pause, unsure, notFound };
+  return { answer, fail, pause, askTarget, unsure, notFound };
 }

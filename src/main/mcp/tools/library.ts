@@ -73,8 +73,13 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
       name: 'chats_list',
       mode: 'read',
       description:
-        "Lists the user's chats with the Assistant, most recently updated first: each one's title, group, what it's about and its last message. chats_get reads one.",
+        "Lists the user's chats with the Assistant, most recently updated first: each one's title, group (chats, or scheduled: started by a rule), the issues it tags (`conversation.tags`; `target`: the one its recipes and drafts are for), its scope and its last message. `mentions` lists only the chats that tag an issue. chats_get reads one.",
       input: {
+        mentions: z
+          .string()
+          .min(1)
+          .optional()
+          .describe('An issue key: only the chats that tag it (#PAY-12).'),
         limit: z
           .number()
           .int()
@@ -83,8 +88,14 @@ export function libraryTools(deps: McpToolDeps): McpToolDef[] {
           .optional()
           .describe(`How many; 50 by default, at most ${MAX_CHATS}.`),
       },
-      run: ({ limit }) => {
-        const { data, syncedAt } = read(deps, 'conversations', {});
+      run: ({ mentions, limit }) => {
+        const { data, syncedAt } = read(
+          deps,
+          'conversations',
+          mentions
+            ? { filter: { mentions: mentions.trim().toUpperCase() } }
+            : {},
+        );
         return ok({ chats: data.slice(0, limit ?? 50), syncedAt });
       },
     }),

@@ -6,6 +6,7 @@
   min-height: 0;
   padding: var(--sp-12) var(--sp-8);
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .title {
@@ -37,6 +38,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 .page {

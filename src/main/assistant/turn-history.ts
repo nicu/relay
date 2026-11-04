@@ -23,11 +23,12 @@ export function turnHistory(
   requestText: (message: ConversationMessage) => string,
 ): HistoryMessage[] {
   const at = messages.findIndex((m) => m.id === turn.requestId);
-  // Requests of other turns still waiting (queued, or on a repository
-  // question) aren't history yet.
+  // Requests of other turns still waiting (queued, or on a repository or a
+  // target question) aren't history yet.
   const waiting = new Set(queued);
   for (const m of messages) {
-    if (m.repoQuestion?.paused) waiting.add(m.repoQuestion.paused.requestId);
+    const paused = m.repoQuestion?.paused ?? m.targetQuestion?.paused;
+    if (paused) waiting.add(paused.requestId);
   }
   const pool = turn.regenerate
     ? messages.slice(0, Math.max(at, 0))

@@ -7,9 +7,9 @@ import type { ConversationScope } from './conversations';
 /** Where a conversation can start besides Relay's own Assistant. */
 export type AgentTarget = 'claude-code' | 'claude' | 'codex' | 'chatgpt';
 
-/** What a conversation in an outside app is about: an issue, a scope, or nothing. */
+/** What a conversation in an outside app is about: the chat's tags, its scope, or nothing. */
 export interface AgentSubject {
-  issueKey?: string;
+  tags?: string[];
   scope?: ConversationScope;
 }
 

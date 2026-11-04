@@ -1,4 +1,7 @@
-import type { ConversationSummary } from '../../shared/conversations';
+import {
+  chatTarget,
+  type ConversationSummary,
+} from '../../shared/conversations';
 import { runCommand } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import { issueMenu, useIssueEntries } from './useIssueLinks';
@@ -6,8 +9,8 @@ import { usePlatform } from './usePlatform';
 
 /**
  * A history row's menu: it opens the chat, since its commands act on the
- * open one. An issue's chat has the issue's block first, as every row with
- * a key has it; then its own.
+ * open one. A chat for one issue has the issue's block first, as every row
+ * with a key has it; then its own.
  */
 export function useChatRowMenu(open: (id: string) => void) {
   const { acceleratorFor } = usePlatform();
@@ -15,7 +18,7 @@ export function useChatRowMenu(open: (id: string) => void) {
   const openMenu = useContextMenu();
   return (summary: ConversationSummary, at?: { x: number; y: number }) => {
     open(summary.conversation.id);
-    const key = summary.conversation.issueKey;
+    const key = chatTarget(summary.conversation);
     const own: MenuEntry[] = [
       {
         label: 'Move to sidebar',

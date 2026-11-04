@@ -200,12 +200,13 @@ describe('the queue', () => {
     });
   });
 
-  it('fails an issue the app doesn’t hold', async () => {
+  it('runs on a tag the app doesn’t hold, telling the model to read it', async () => {
     const h = chatHarness();
-    const { turnId } = h.asks.start({ issueKey: 'NW-9', text: 'Hello' });
+    h.asks.start({ tags: ['NW-9'], text: 'Hello' });
     await flush();
-    expect(h.turn(turnId!).error).toBe(
-      "NW-9 isn't in Relay yet. Open it first.",
+    expect(h.worker().turn.issueKey).toBe('NW-9');
+    expect(h.worker().turn.instructions).toMatch(
+      /# Tagged, not in Relay\nNW-9/,
     );
   });
 

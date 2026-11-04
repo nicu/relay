@@ -2,14 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { IssueDetails } from '../../../shared/data/queries';
 import { BUILT_IN_RULES } from '../../../shared/rules/builtins';
 import { MockChatSummary } from '../../../test/conversations';
-import { MockIssue, MockIssueStatus } from '../../../test/mocks/models.mock';
+import { MockIssue } from '../../../test/mocks/models.mock';
 import {
-  aboutOfRow,
   contextRule,
   epicProgressRows,
   mentionedRows,
   newChatContextScope,
-  relatedOf,
 } from '../assistantContext';
 import {
   chatPaletteSelection,
@@ -17,63 +15,108 @@ import {
   historyNodeLabel,
   historyRow,
 } from '../assistantHistory';
-import { chatsHeading, chatsLabel, historyEntries } from '../assistantSidebar';
 import {
-  askLabel,
-  composerIssueEntries,
-  pickedAbout,
-  sendToEntries,
-} from '../composer';
+  aboutHeading,
+  chatHistoryEntries,
+  recentChats,
+} from '../assistantChat';
+import { askLabel, composerIssueEntries, sendToEntries } from '../composer';
 
 const NOW = Date.UTC(2026, 9, 5, 12);
 const details = (issue: ReturnType<typeof MockIssue>) =>
   ({ issue }) as unknown as IssueDetails;
 
-describe('the sidebar’s History', () => {
-  it('names what History lists', () => {
-    expect(chatsHeading('A-1', undefined)).toBe('Chats on A-1');
-    expect(chatsHeading(undefined, 'Stale')).toBe('Chats on “Stale”');
-    expect(chatsHeading(undefined, undefined)).toBe('Chats on this rule');
-    expect(chatsLabel('A-1', 'Stale')).toBe('Chats for A-1');
-    expect(chatsLabel(undefined, 'Stale')).toBe('Chats for “Stale”');
-    expect(chatsLabel(undefined, undefined)).toBe('Chats');
+describe('the chat’s Chats menu', () => {
+  it('heads the About group with what the side panel shows', () => {
+    const level = { key: 'A-1', kind: 'issue', label: 'A-1', current: true };
+    expect(aboutHeading({ ...level, kind: 'issue' })).toBe('About A-1');
+    expect(aboutHeading({ ...level, kind: 'rule', label: 'Stale PRs' })).toBe(
+      'About “Stale PRs”',
+    );
   });
 
-  it('checks the chat shown, and ends with New chat', () => {
+  it('leads with All chats, groups the chats with their counts and checks the one shown', () => {
     const onPick = vi.fn();
-    const entries = historyEntries({
-      heading: 'Chats on A-1',
-      chats: [
-        MockChatSummary({ conversation: { id: 'c1', title: '' } }),
-        MockChatSummary({ conversation: { id: 'c2', title: 'Second' } }),
+    const second = MockChatSummary({
+      conversation: { id: 'c2', title: 'Second' },
+    });
+    const entries = chatHistoryEntries({
+      groups: [
+        {
+          heading: 'About A-1',
+          chats: [
+            MockChatSummary({ conversation: { id: 'c1', title: '' } }),
+            second,
+          ],
+        },
+        { heading: 'Recent', chats: [] },
       ],
       shownId: 'c2',
       now: NOW,
       markOf: () => undefined,
       onPick,
       onNew: () => undefined,
+      onAll: () => undefined,
     });
-    expect(entries[1]).toMatchObject({
+    expect(entries[0]).toMatchObject({ label: 'All chats' });
+    expect(entries[2]).toEqual({ header: 'About A-1 · 2' });
+    expect(entries[3]).toMatchObject({
       label: 'Untitled chat',
       checked: false,
     });
-    expect(entries[2]).toMatchObject({ label: 'Second', checked: true });
+    expect(entries[4]).toMatchObject({ label: 'Second', checked: true });
+    expect(
+      entries.some((e) => 'header' in e && e.header.startsWith('Recent')),
+    ).toBe(false);
     expect(entries.at(-1)).toMatchObject({ label: 'New chat' });
-    (entries[2] as { run: () => void }).run();
-    expect(onPick).toHaveBeenCalledWith('c2');
+    (entries[4] as { run: () => void }).run();
+    expect(onPick).toHaveBeenCalledWith(second);
   });
 
   it('leaves out the separator with no chats', () => {
-    const entries = historyEntries({
-      heading: 'h',
-      chats: [],
+    const entries = chatHistoryEntries({
+      groups: [],
       shownId: undefined,
       now: NOW,
       markOf: () => undefined,
       onPick: () => undefined,
       onNew: () => undefined,
+      onAll: () => undefined,
     });
-    expect(entries).toHaveLength(2);
+    expect(entries).toHaveLength(3);
+  });
+
+  it('leads a mixed group’s rows with their keys', () => {
+    const entries = chatHistoryEntries({
+      groups: [
+        {
+          heading: 'Recent',
+          keyed: true,
+          chats: [
+            MockChatSummary({
+              conversation: { tags: ['B-2', 'C-3'], title: 'Why?' },
+            }),
+          ],
+        },
+      ],
+      shownId: undefined,
+      now: NOW,
+      markOf: () => undefined,
+      onPick: () => undefined,
+      onNew: () => undefined,
+      onAll: () => undefined,
+    });
+    expect(entries[3]).toMatchObject({ label: 'B-2 · Why?' });
+  });
+
+  it('lists the newest other chats as Recent', () => {
+    const chat = (id: string) => MockChatSummary({ conversation: { id } });
+    const groups = [{ heading: 'About A-1', chats: [chat('a')] }];
+    expect(
+      recentChats([chat('a'), chat('b'), chat('c')], groups).map(
+        (c) => c.conversation.id,
+      ),
+    ).toEqual(['b', 'c']);
   });
 });
 
@@ -82,11 +125,35 @@ describe('the history', () => {
     const lead = (over: Parameters<typeof MockChatSummary>[0]) =>
       historyRow(MockChatSummary(over), NOW).lead;
     expect(lead({ group: 'scheduled' })).toEqual({ icon: 'calendar' });
-    expect(lead({ group: 'rules' })).toEqual({ icon: 'rule' });
-    expect(lead({ group: 'general' })).toEqual({ icon: 'sparkle' });
-    expect(lead({ group: 'epics' })).toEqual({
-      type: { kind: 'epic', name: 'Epic' },
+    expect(
+      lead({ conversation: { scope: { kind: 'rule', id: 'r' } } }),
+    ).toEqual({ icon: 'rule' });
+    expect(lead({ group: 'chats' })).toEqual({ icon: 'sparkle' });
+  });
+
+  it('names its tags, the first two, then how many more', () => {
+    const row = historyRow(
+      MockChatSummary({
+        conversation: { tags: ['A-1', 'B-2', 'C-3', 'D-4'], title: 'Why?' },
+      }),
+      NOW,
+    );
+    expect(row).toMatchObject({
+      tags: ['A-1', 'B-2'],
+      moreTags: 2,
+      title: 'Why?',
     });
+  });
+
+  it('titles a rule’s chat with the rule', () => {
+    const row = historyRow(
+      MockChatSummary({
+        conversation: { scope: { kind: 'rule', id: 'r' }, title: 'Chat' },
+        ruleName: 'Stale',
+      }),
+      NOW,
+    );
+    expect(row.title).toBe('Stale');
   });
 
   it('marks a chat that needs you', () => {
@@ -110,19 +177,19 @@ describe('the history', () => {
     expect(row.detail).toBe('Yesterday - NW-118 got a fix');
   });
 
-  it('finds a row by its issue’s summary, else its title', () => {
+  it('finds a row by its title', () => {
     expect(
       historyNodeLabel({
         kind: 'group',
-        group: 'issues',
-        title: 'Issues',
+        group: 'chats',
+        title: 'Chats',
         count: 1,
       }),
-    ).toBe('Issues');
+    ).toBe('Chats');
     expect(
       historyNodeLabel({
         kind: 'chat',
-        summary: MockChatSummary({ issueSummary: 'Fix it' }),
+        summary: MockChatSummary({ conversation: { title: 'Fix it' } }),
       }),
     ).toBe('Fix it');
   });
@@ -132,15 +199,20 @@ describe('the history', () => {
     expect(historyEmpty(true).title).toBe('None here');
   });
 
-  it('offers ⌘K an issue’s chat only', () => {
+  it('offers ⌘K the one issue a chat is for', () => {
     const chat = MockChatSummary({
-      conversation: { issueKey: 'A-1', title: 'T' },
+      conversation: { tags: ['A-1'], title: 'T' },
     });
     expect(chatPaletteSelection(chat)).toMatchObject({
       key: 'A-1',
       issueKeys: ['A-1'],
       title: 'T',
     });
+    expect(
+      chatPaletteSelection(
+        MockChatSummary({ conversation: { tags: ['A-1', 'B-2'] } }),
+      ),
+    ).toBeNull();
     expect(chatPaletteSelection(MockChatSummary())).toBeNull();
     expect(chatPaletteSelection(undefined)).toBeNull();
   });
@@ -180,35 +252,13 @@ describe('the context column', () => {
     expect(rows[1].progress).toBe('—');
   });
 
-  it('says nothing’s picked until `#` picks', () => {
+  it('names a new chat’s scope', () => {
     expect(newChatContextScope({ kind: 'myWork' }, true)).toEqual({
-      label: 'nothing picked yet',
+      label: 'My work · This week',
     });
-    expect(newChatContextScope({ kind: 'issue', key: 'A-1' }, true)).toEqual({
-      label: 'A-1',
-      isKey: true,
+    expect(newChatContextScope({ kind: 'project', key: 'PAY' }, true)).toEqual({
+      label: 'Project PAY',
     });
-    expect(
-      newChatContextScope({ kind: 'epic', key: 'E-1' }, true).label,
-    ).toContain('This week');
-  });
-
-  it('scopes a new chat to a picked row, as `#` would', () => {
-    const issue = relatedOf(
-      MockIssue({
-        key: 'A-1',
-        type: 'Task',
-        status: MockIssueStatus(),
-      } as never),
-    );
-    expect(aboutOfRow(issue)).toEqual({ kind: 'issue', key: 'A-1' });
-    expect(
-      aboutOfRow({
-        key: 'E-1',
-        summary: '',
-        type: { kind: 'epic', name: 'Epic' },
-      }),
-    ).toEqual({ kind: 'epic', key: 'E-1' });
   });
 });
 
@@ -232,37 +282,13 @@ describe('the ask box', () => {
     expect(choose).toHaveBeenCalledWith('assistant');
   });
 
-  it('reads what a new chat is about', () => {
-    expect(pickedAbout({ kind: 'myWork' })).toBeUndefined();
-    expect(pickedAbout({ kind: 'epic', key: 'E-1' })).toBe('E-1');
-  });
-
   const row = { label: 'A-1', run: () => undefined };
 
-  it('leads a new chat’s `#` with My work', () => {
+  it('lists the issues to tag on `#`', () => {
     const entries = composerIssueEntries({
-      label: 'Ask about',
+      label: 'Tag an issue',
       rows: [row],
-      newChat: true,
-      about: { kind: 'myWork' },
-      onMyWork: () => undefined,
     });
-    expect(entries.map((e) => ('label' in e ? e.label : '-'))).toEqual([
-      '-',
-      'My work',
-      '-',
-      'A-1',
-    ]);
-  });
-
-  it('keeps a chat’s `#` to the issues', () => {
-    const entries = composerIssueEntries({
-      label: 'Mention an issue',
-      rows: [row],
-      newChat: false,
-      about: { kind: 'myWork' },
-      onMyWork: () => undefined,
-    });
-    expect(entries).toEqual([{ header: 'Mention an issue' }, row]);
+    expect(entries).toEqual([{ header: 'Tag an issue' }, row]);
   });
 });

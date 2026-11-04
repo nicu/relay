@@ -44,10 +44,11 @@
 
 .row {
   display: flex;
+  /* Short of room the items go to a second line, never cut mid-word. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-10);
+  gap: var(--sp-2) var(--sp-10);
   min-width: 0;
-  overflow: hidden;
   color: var(--faint);
   font-family: var(--font-mono);
   font-size: var(--text-kbd);

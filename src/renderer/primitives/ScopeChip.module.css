@@ -33,6 +33,11 @@
   text-overflow: ellipsis;
 }
 
+/* A button chip is at least the smallest target (WCAG 2.5.8). */
+.button {
+  height: var(--target-min);
+}
+
 .button:hover:not(.on) {
   color: var(--text);
 }

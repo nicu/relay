@@ -4,9 +4,8 @@ import { runCommand } from './useCommands';
 import { createLocalStore, useLocalStore } from './localStore';
 
 // ── A field, asked for by Show in issue ────────────────────────────────
-// Works like `requestConversationTab`: the description and fields showing
-// the issue unfold the field and scroll to it now, or once they mount after
-// the issue opens.
+// The description and fields showing the issue unfold the field and scroll
+// to it now, or once they mount after the issue opens.
 
 const fieldRequest = createLocalStore<{
   key: string;

@@ -162,8 +162,6 @@ export interface QueryMap {
   turnTimings: Spec<{ limit?: number }, TurnTiming[]>;
   /** One conversation with its messages; null when it's gone. */
   conversation: Spec<{ id: string }, ConversationDetail | null>;
-  /** An issue's conversation (its most recent), for its Assistant tab; null: none yet. */
-  issueConversation: Spec<{ key: string }, ConversationDetail | null>;
   /**
    * The rich-text fields on the issue's edit screen with their values,
    * in the screen's order (topic `issue:KEY`, read with the issue).
@@ -240,7 +238,6 @@ export const QUERY_TOPICS: {
   conversations: () => topics.conversations(),
   turnTimings: () => topics.conversations(),
   conversation: () => topics.conversations(),
-  issueConversation: () => topics.conversations(),
   issueRichFields: ({ key }) => topics.issue(key),
   richTextFields: () => topics.settings(),
   person: () => topics.search(),

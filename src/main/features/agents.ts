@@ -43,9 +43,10 @@ export function registerAgents(
       ? (queries.recipes({}).data.find((r) => r.id === params.recipeId) ?? null)
       : null;
 
-    const project =
-      (params.issueKey && projectOf(params.issueKey)) ||
-      scopeProject(params.scope);
+    const tags = params.tags ?? [];
+    // One tag: the issue it's for (a recipe's answer goes there).
+    const issueKey = tags.length === 1 ? tags[0] : null;
+    const project = tagsProject(tags) ?? scopeProject(params.scope);
     const folder = AGENT_TARGETS.find((info) => info.target === target)
       ?.usesFolder
       ? pickFolder(
@@ -67,17 +68,12 @@ export function registerAgents(
     }
 
     const ask = [
-      recipe ? outsideRequest(recipe, params.issueKey ?? null) : '',
+      recipe ? outsideRequest(recipe, issueKey) : '',
       params.text?.trim() ?? '',
     ]
       .filter(Boolean)
       .join('\n\n');
-    const subject = subjectLine(
-      queries,
-      params.issueKey,
-      params.scope,
-      ask !== '',
-    );
+    const subject = subjectLine(queries, tags, params.scope, ask !== '');
     const prompt = fit(
       [ask, subject, USE_TOOLS].filter(Boolean).join('\n\n'),
       promptCap(target, settings.claudeCodeIn),
@@ -98,7 +94,7 @@ export function registerAgents(
           ...(ask ? { ask } : {}),
           prompt,
           params: {
-            ...(params.issueKey ? { issueKey: params.issueKey } : {}),
+            ...(tags.length > 0 ? { tags } : {}),
             ...(params.scope ? { scope: params.scope } : {}),
             ...(params.recipeId ? { recipeId: params.recipeId } : {}),
             ...(params.text ? { text: params.text } : {}),
@@ -137,13 +133,16 @@ export function registerAgents(
   const projectOf = (key: string) =>
     queries.issueDetails({ key }).data?.issue.projectKey ?? null;
 
+  /** The project the tags share, when they're one project's. */
+  const tagsProject = (tags: string[]) => {
+    if (tags.length === 0) return null;
+    const projects = new Set(tags.map(projectOf));
+    return projects.size === 1 ? [...projects][0] : null;
+  };
+
   /** The project a scope is about, when it's one project's. */
   const scopeProject = (scope: ConversationScope | undefined) => {
-    if (scope?.kind === 'epic') return projectOf(scope.key);
-    if (scope?.kind === 'issues' && scope.keys.length > 0) {
-      const projects = new Set(scope.keys.map(projectOf));
-      return projects.size === 1 ? [...projects][0] : null;
-    }
+    if (scope?.kind === 'project') return scope.key;
     if (scope?.kind === 'jql') {
       return (
         /^project\s*=\s*"?([A-Z][A-Z0-9_]*)"?$/i.exec(scope.jql.trim())?.[1] ??
@@ -182,14 +181,16 @@ function pickFolder(
  */
 function subjectLine(
   queries: Queries,
-  issueKey: string | undefined,
+  tags: string[],
   scope: ConversationScope | undefined,
   asked: boolean,
 ) {
-  if (issueKey) {
-    const summary = queries.issueDetails({ key: issueKey }).data?.issue.summary;
-    const issue = summary ? `${issueKey}: ${summary}` : issueKey;
-    return `${asked ? 'About' : 'Work on'} ${issue}.`;
+  if (tags.length > 0) {
+    const issues = tags.map((key) => {
+      const summary = queries.issueDetails({ key }).data?.issue.summary;
+      return summary ? `${key}: ${summary}` : key;
+    });
+    return `${asked ? 'About' : 'Work on'} ${issues.join('; ')}.`;
   }
   if (scope?.kind === 'rule') {
     const name = gatherRuleContext(queries, scope.id)?.rule.name;

@@ -1,0 +1,18 @@
+/* Over the panels' drag edges, under menus and dialogs. */
+.floating {
+  position: absolute;
+  inset: var(--chat-float-inset);
+  z-index: var(--z-anchored);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.floating > * {
+  width: var(--chat-float-w);
+  max-width: 100%;
+  height: var(--chat-float-h);
+  max-height: 100%;
+  pointer-events: auto;
+}

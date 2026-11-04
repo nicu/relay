@@ -170,4 +170,17 @@ describe('pageScope', () => {
     });
     expect(pageScope(page('week'), selection)).toBeNull();
   });
+
+  it('is a project with nothing selected on its page, and the open rule', () => {
+    expect(pageScope(page('project:ONE'), none)).toEqual({
+      kind: 'project',
+      key: 'project:ONE',
+      projectKey: 'ONE',
+    });
+    expect(pageScope(page('rules'), { ...none, openRule: 'r1' })).toEqual({
+      kind: 'rule',
+      key: 'rule:r1',
+      ruleId: 'r1',
+    });
+  });
 });

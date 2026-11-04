@@ -17,6 +17,7 @@
   min-height: 0;
   padding: var(--sp-20) var(--sp-24) var(--sp-12);
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 /* The new chat: its block in the middle of the column. */

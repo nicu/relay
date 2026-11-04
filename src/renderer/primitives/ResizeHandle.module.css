@@ -52,3 +52,31 @@
   top: auto;
   bottom: 0;
 }
+
+/* Visible: a wider hit, and a grip in its middle at rest. */
+.visible.horizontal {
+  top: calc(var(--resize-hit-wide) / -2);
+  height: var(--resize-hit-wide);
+}
+
+.visible.horizontal::after {
+  top: calc((var(--resize-hit-wide) - var(--resize-line)) / 2);
+}
+
+.visible::before {
+  position: absolute;
+  top: calc((var(--resize-hit-wide) - var(--resize-grip-h)) / 2);
+  left: calc(50% - var(--resize-grip-w) / 2);
+  z-index: 1;
+  width: var(--resize-grip-w);
+  height: var(--resize-grip-h);
+  border-radius: var(--radius-round);
+  background: var(--faint);
+  content: '';
+}
+
+.visible:hover::before,
+.visible:focus-visible::before,
+.visible.active::before {
+  background: var(--sel);
+}

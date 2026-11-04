@@ -13,21 +13,18 @@ export const projectOf = (queries: IssueQueries, key: string) =>
   key.replace(/-\d+$/, '').toUpperCase();
 
 /**
- * A general chat's project, for its default pick: the one its scope's
- * issues (or epic) share, else `*`.
+ * A chat's project, for its default pick: its scope's, else the one its
+ * tags share, else `*`.
  */
 export function scopeProject(
   queries: IssueQueries,
-  conversation: Conversation,
+  conversation: Pick<Conversation, 'scope' | 'tags'>,
 ): string {
   const scope = conversation.scope;
-  const keys =
-    scope?.kind === 'epic'
-      ? [scope.key]
-      : scope?.kind === 'issues'
-        ? scope.keys
-        : [];
-  const projects = new Set(keys.map((key) => projectOf(queries, key)));
+  if (scope?.kind === 'project') return scope.key;
+  const projects = new Set(
+    conversation.tags.map((key) => projectOf(queries, key)),
+  );
   return projects.size === 1 ? [...projects][0] : ANY_PROJECT;
 }
 

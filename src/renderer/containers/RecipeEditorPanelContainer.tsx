@@ -5,6 +5,7 @@ import {
   toggledRead,
 } from '../../shared/recipe-edit';
 import { targetLabel, type Recipe } from '../../shared/recipes';
+import { useAskAssistant } from '../hooks/useAskAssistant';
 import { runCommand } from '../hooks/useCommands';
 import { keepDeleteInTextFields } from '../hooks/textFieldKeys';
 import { usePlatform } from '../hooks/usePlatform';
@@ -30,6 +31,8 @@ export function RecipeEditorPanelContainer({
 }) {
   const { shortcutFor } = usePlatform();
   const editor = useRecipeEditor(recipe, focusEditor);
+  // A recipe is no subject of a chat: nothing in particular.
+  const assistant = useAskAssistant(null);
   const { draft, update } = editor;
   return (
     <DetailPanelLayout
@@ -40,6 +43,7 @@ export function RecipeEditorPanelContainer({
           icon="sparkle"
           title="Recipe"
           saved={editor.saved}
+          assistant={assistant}
         />
       }
       body={

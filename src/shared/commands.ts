@@ -15,7 +15,11 @@ import type {
 } from './assistant';
 import type { FieldTarget } from './field-suggestions';
 import { AGENT_TARGETS, type AgentTarget } from './agents';
-import type { AgentHandoff, ConversationScope } from './conversations';
+import type {
+  AgentHandoff,
+  ConversationScope,
+  WorkScope,
+} from './conversations';
 import type { RecipesImportPreview } from './recipes';
 import type { RichFieldId } from './rich-fields';
 import type {
@@ -271,12 +275,13 @@ export interface CommandMap {
   // Assistant v2: conversations (main). Progress is store `assistant.turns`;
   // conversations and messages are the `conversation*` queries.
   /**
-   * Starts a conversation: about an issue, or general with a scope. With
+   * Starts a chat: about what it tags (`tags`, and the keys `text` names),
+   * with a scope that is no issue (a rule, a project, My work). With
    * `recipeId` or `text` its first turn starts too.
    */
   'assistant.startConversation': Spec<
     {
-      issueKey?: string;
+      tags?: string[];
       scope?: ConversationScope;
       title?: string;
       repos?: RepoChoice;
@@ -292,16 +297,19 @@ export interface CommandMap {
     { turnId: string }
   >;
   /**
-   * Runs a recipe: in `conversationId`, else in the issue's conversation
-   * (made when it has none), else a new general one with `scope`. Rules
-   * run it headless with their `origin`. Returns where it runs.
+   * Runs a recipe: in `conversationId`, else in a new chat with `scope`
+   * (issues and an epic become its tags). `issueKey`: the issue it runs on,
+   * tagged in the request and made the chat's target; without one, the
+   * chat's target (its only tag, or the one picked), else it asks which
+   * (`targetQuestion`). Rules run it headless with their `origin`. Returns
+   * where it runs.
    */
   'assistant.runRecipe': Spec<
     {
       recipeId: string;
       conversationId?: string;
       issueKey?: string;
-      scope?: ConversationScope;
+      scope?: WorkScope | ConversationScope;
       repos?: RepoChoice;
       origin?: TurnOrigin;
     },
@@ -348,14 +356,27 @@ export interface CommandMap {
   'assistant.linkRepoForQuestion': Spec<{ messageId: string }>;
   /** An answered repository question's Change: asks it again; the answer applies from the next turn. */
   'assistant.changeRepoAnswer': Spec<{ messageId: string }>;
+  /**
+   * "Which issue is this for?" (`targetQuestion`): `key`, one of the chat's
+   * tags (or any key, tagged then), becomes its target; the paused turn runs.
+   */
+  'assistant.answerTargetQuestion': Spec<{ messageId: string; key: string }>;
+  /** An answered target question's Change: asks it again; the pick applies from the next turn. */
+  'assistant.changeTargetAnswer': Spec<{ messageId: string }>;
 
   // Assistant v2 (window): where the conversation is shown.
-  /** Shows the issue's Assistant tab (its conversation). */
+  /** The window's chat about the issue: `assistant.chatAbout { key }` (`#KEY` in its box). */
   'issue.openConversation': Spec<{ key: string }>;
-  /** Runs a recipe on the issue and shows its Assistant tab. */
+  /** Runs a recipe on the issue in a new chat tagging it, and shows that chat. */
   'issue.runRecipe': Spec<{ key: string; recipeId: string }>;
-  /** The issue's recipes as a menu (and a new conversation); the pick runs. */
+  /** The issue's recipes as a menu (and a chat about it); the pick runs. */
   'issue.askAssistant': Spec<{ key: string }>;
+  /**
+   * Shows a chat by id in the window's chat, where it was last used (the
+   * Assistant page while it shows), its box focused: where a recipe run or
+   * a field's suggestion runs.
+   */
+  'assistant.showConversation': Spec<{ id: string }>;
   // Open in… (docs/open-in-apps.md)
   /**
    * Starts a conversation in an outside AI app with a chat's subject (an
@@ -365,12 +386,13 @@ export interface CommandMap {
   'agents.open': Spec<
     {
       target: AgentTarget;
-      issueKey?: string;
+      /** What it's about: the chat's tags (an issue's key from its menu). */
+      tags?: string[];
       scope?: ConversationScope;
       recipeId?: string;
       text?: string;
       repoId?: string;
-      /** The chat it goes from; none: the issue's latest, or a new one. */
+      /** The chat it goes from; none: a new one, noted with its tags. */
       conversationId?: string;
     },
     | { status: 'opened' | 'copied'; conversationId?: string }
@@ -424,26 +446,41 @@ export interface CommandMap {
   /** Assistant page: shows or hides its list of chats (the history column). */
   'assistant.toggleHistory': Spec;
 
-  // Assistant redesign (docs/assistant.md › Where it shows): the side
-  // panel's Details | Assistant switch, the pop-out page, field suggestions
-  // and roles.
-  /**
-   * The side panel (an issue's page, Inbox, My work, an epic's page)
-   * between its Details (Issue on lists) and the Assistant, scoped to what
-   * is selected.
-   */
+  // The window's chat (docs/assistant.md › Where it shows): one chat,
+  // docked under the side panel's details, floating, or on the Assistant
+  // page; the page changing never closes it.
+  /** Shows or hides the chat (⌘J), where it was last used, as it was. */
   'assistant.toggleSidebar': Spec;
-  /** The side panel's chat moves to the Assistant page (the main area). */
+  /** Floats the chat over the page, or docks it back under the details. */
+  'assistant.toggleFloat': Spec;
+  /** Docks the chat under the side panel's details. */
+  'assistant.dock': Spec;
+  /** Folds the floating chat to its pill. */
+  'assistant.minimise': Spec;
+  /** Closes the chat (Esc in it, ×); ⌘J brings it back as it was. */
+  'assistant.close': Spec;
+  /** The chat moves to the Assistant page (the main area). */
   'assistant.openInMain': Spec;
-  /** The Assistant page's open chat goes back to the side panel, next to its issue. */
+  /** The Assistant page's open chat goes back to the window's chat, docked. */
   'assistant.moveToSidebar': Spec;
-  /** The side panel's scope's chats as a menu (History); the pick shows there. */
+  /**
+   * The chats as a menu (Chats): All chats, the ones about what the side
+   * panel shows, then Recent, searchable; the pick shows in the chat.
+   */
   'assistant.history': Spec;
-  /** A new chat for the side panel's scope (the issue, epic or Inbox item). */
+  /**
+   * ✦ in a side panel's toolbar: the window's chat about what the panel
+   * shows (`key`: an issue's or an epic's key, `project:PAY`, `rule:id`;
+   * null: nothing in particular). An open chat with nothing asked yet takes
+   * it (its box prefilled with `#KEY`, replacing a tag prefilled before);
+   * else a new chat starts with it. Opens the chat, its box focused.
+   */
+  'assistant.chatAbout': Spec<{ key: string | null }>;
+  /** The window's chat starts over: a new chat, nothing tagged yet. */
   'assistant.newSidebarChat': Spec;
   /**
-   * Deletes the chat the side panel shows (its chats menu, ⌘K; undoable).
-   * No shortcut: ⌘⌫ there would act from anywhere on the page.
+   * Deletes the chat shown (⌘K; undoable). No shortcut: ⌘⌫ there would act
+   * from anywhere on the page.
    */
   'assistant.deleteSidebarChat': Spec;
   /**
@@ -460,14 +497,15 @@ export interface CommandMap {
   'assistant.openChatInAgent': Spec<{ target: AgentTarget }>;
   /**
    * ✦ Generate on an issue's field: asks the Assistant for the field's text (the
-   * first recipe whose target is that field, else a plain request); the
-   * answer waits in the field as a suggestion. Main; returns where it runs.
+   * first recipe whose target is that field, else a plain request), in
+   * `conversationId` or a new chat tagging the issue, the issue its target;
+   * the answer waits in the field as a suggestion. Main; returns where it runs.
    */
   'assistant.generateField': Spec<
     { issueKey: string; field: FieldTarget; conversationId?: string },
     { conversationId: string; turnId: string }
   >;
-  /** ✦ Generate for the issue's field (`field`, else the description), then shows the issue's chat, where it runs. */
+  /** ✦ Generate for the issue's field (`field`, else the description), then shows the chat it runs in. */
   'issue.generateField': Spec<{ key: string; field?: FieldTarget }>;
   /**
    * A field suggestion (`field`, else the newest waiting): Accept writes
@@ -1722,6 +1760,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'main',
     title: 'Change Repository',
   },
+  'assistant.answerTargetQuestion': { host: 'main', title: 'Use Issue' },
+  'assistant.changeTargetAnswer': { host: 'main', title: 'Change Issue' },
+  'assistant.showConversation': { host: 'window', title: 'Show Chat' },
   'issue.openConversation': {
     host: 'window',
     title: 'Open Assistant Chat',
@@ -1858,7 +1899,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'New Chat',
     palette: {
       section: 'assistant',
-      title: 'New Assistant chat…',
+      title: 'New Chat on the Assistant Page',
       keywords: 'assistant ai chat conversation general ask',
     },
   },
@@ -1888,19 +1929,59 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'assistant.toggleSidebar': {
     host: 'window',
-    title: 'Assistant in Side Panel',
+    title: 'Show Assistant',
     palette: {
       section: 'view',
-      title: 'Show Assistant or Details in Side Panel',
-      keywords: 'assistant ai chat sidebar inspector toggle',
+      title: 'Show or Hide the Assistant',
+      keywords: 'assistant ai chat sidebar inspector toggle dock set up model',
     },
+  },
+  'assistant.toggleFloat': {
+    host: 'window',
+    title: 'Float Assistant',
+    palette: {
+      section: 'view',
+      title: 'Float or Dock the Assistant',
+      keywords: 'assistant ai chat floating window detach pop',
+    },
+  },
+  'assistant.dock': {
+    host: 'window',
+    title: 'Dock Assistant',
+    palette: {
+      section: 'view',
+      title: 'Dock the Assistant in the Side Panel',
+      keywords: 'assistant ai chat dock sidebar panel',
+    },
+  },
+  'assistant.minimise': {
+    host: 'window',
+    title: 'Minimise Assistant',
+    palette: {
+      section: 'view',
+      title: 'Minimise the Assistant',
+      keywords: 'assistant ai chat minimize pill fold',
+    },
+  },
+  'assistant.close': {
+    host: 'window',
+    title: 'Close Assistant',
+    palette: {
+      section: 'view',
+      title: 'Close the Assistant',
+      keywords: 'assistant ai chat hide dismiss',
+    },
+  },
+  'assistant.chatAbout': {
+    host: 'window',
+    title: 'Ask the Assistant',
   },
   'assistant.openInMain': {
     host: 'window',
     title: 'Open in Main Area',
     palette: {
       section: 'assistant',
-      title: 'Open the Assistant Chat in the Main Area',
+      title: 'Open the Chat as a Page',
       keywords: 'assistant ai chat pop out expand page',
     },
   },
@@ -1918,7 +1999,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Chat History…',
     palette: {
       section: 'assistant',
-      title: 'Assistant Chats for This Issue…',
+      title: 'Assistant Chats…',
       keywords: 'assistant ai history conversations',
     },
   },
@@ -1927,7 +2008,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'New Chat',
     palette: {
       section: 'assistant',
-      title: 'New Assistant Chat for This Issue',
+      title: 'New Assistant Chat',
       keywords: 'assistant ai conversation fresh',
     },
   },
@@ -1936,7 +2017,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Delete Chat',
     palette: {
       section: 'assistant',
-      title: 'Delete the Side Panel’s Assistant Chat',
+      title: 'Delete the Assistant Chat',
       keywords: 'remove assistant conversation',
     },
   },
@@ -2990,6 +3071,8 @@ export const paramsOfCommand = <K extends CommandId>(_id: K, params: unknown) =>
 
 /** Settings › Model's own: they set the Assistant up, so they always show. */
 const ASSISTANT_SETUP = new Set<CommandId>([
+  // ⌘J without a model opens Settings › Model to set one up.
+  'assistant.toggleSidebar',
   'assistant.testConnection',
   'assistant.setApiKey',
   'assistant.pickRepositoryFolder',

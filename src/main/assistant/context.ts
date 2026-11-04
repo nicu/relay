@@ -1,12 +1,13 @@
-// The issue as the Assistant's prompt sees it, gathered in main from local
-// data (the worker has no database). Trimmed for a small model's context.
-// Which parts go in is the conversation's context chips, narrowed by the
-// recipe's reads. A rule chat's rule and its runs, likewise.
+// The issues a chat tags as the Assistant's prompt sees them, gathered in
+// main from local data (the worker has no database). Trimmed for a small
+// model's context. Which parts go in is the conversation's context chips,
+// narrowed by the recipe's reads. A rule chat's rule and its runs, likewise.
 
 import type { ContextPart } from '../../shared/conversations';
 import type { Rule } from '../../shared/rules/model';
 import type { RuleRunEntry, RunLogEntry } from '../../shared/rules/run';
 import type { Queries } from '../data/queries';
+import type { ChatTags } from './prompts';
 import type { IssueContext } from './protocol';
 
 const DESCRIPTION_MAX = 4000;
@@ -74,6 +75,38 @@ export function gatherIssueContext(
     };
   }
   return context;
+}
+
+/** Tagged issues the prompt holds in full; earlier ones are named only. */
+export const TAGS_MAX = 8;
+
+/**
+ * The issues a chat tags, as its prompt gives them: the newest named
+ * `TAGS_MAX` (the target always among them), each gathered as an issue's
+ * context; those Relay doesn't hold, and those left out, by key.
+ */
+export function gatherTags(
+  queries: Pick<Queries, 'issueDetails' | 'issueRichFields'>,
+  tags: readonly string[],
+  target: string | null,
+  parts: ContextPart[] = ['issue', 'comments'],
+): ChatTags {
+  const newest = tags.slice(-TAGS_MAX);
+  const kept =
+    target && !newest.includes(target) ? [target, ...newest.slice(1)] : newest;
+  const issues: IssueContext[] = [];
+  const missing: string[] = [];
+  for (const key of tags.filter((tag) => kept.includes(tag))) {
+    const issue = gatherIssueContext(queries, key, parts);
+    if (issue) issues.push(issue);
+    else missing.push(key);
+  }
+  return {
+    issues,
+    missing,
+    leftOut: tags.filter((tag) => !kept.includes(tag)),
+    target,
+  };
 }
 
 /** Runs the rule matched in, and runs of every rule, the prompt lists. */

@@ -27,6 +27,7 @@ export function ConversationContainer({
   box,
   starters,
   onStarter,
+  heading,
   ...place
 }: ConversationPlace & {
   /** The Assistant page's chat: the answers' prose a step larger. */
@@ -36,16 +37,17 @@ export function ConversationContainer({
   /** Recipes to start with (`useAssistantRecipes`), while nothing is asked. */
   starters?: StarterView[];
   onStarter?: (recipeId: string) => void;
+  /** The start state's heading in place of `Ask about …` (the window's chat: its trail says what). */
+  heading?: string;
 }) {
   const turns = useStore('assistant.turns');
-  const hasRepos = (useStore('app.preferences')?.repositories.length ?? 0) > 0;
   if (conversationStarted(turns, place)) {
     return <ConversationThreadContainer place={place} page={page} />;
   }
   return (
     <ConversationStartPresenter
-      title={startTitle(place)}
-      detail={startDetail(place, hasRepos)}
+      title={heading ?? startTitle(place)}
+      detail={startDetail(place)}
       box={box}
       starters={starters}
       onStarter={onStarter}

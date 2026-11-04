@@ -1,15 +1,19 @@
-.label {
+.head {
   display: flex;
-  flex: 1;
   align-items: center;
   gap: var(--sp-6);
+  height: 100%;
   min-width: 0;
-  padding: 0 var(--sp-6);
+  padding: var(--chat-head-pad);
 }
 
-/* A flex box, so the title's text truncates instead of running under the tools. */
+.drag {
+  cursor: grab;
+}
+
 .title {
   display: flex;
+  flex: 1;
   min-width: 0;
 }
 
@@ -17,5 +21,5 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
 }

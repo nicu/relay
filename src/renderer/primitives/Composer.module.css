@@ -21,6 +21,12 @@
   cursor: text;
 }
 
+/* Typing in it: the box shows it has focus (WCAG 2.4.7). */
+.box:has(:focus-visible),
+.box:has([contenteditable]:focus) {
+  box-shadow: 0 0 0 var(--focus-ring) var(--sel);
+}
+
 .input {
   /* Grows with what's written, up to a few lines, then scrolls. */
   max-height: var(--composer-input-max-h);

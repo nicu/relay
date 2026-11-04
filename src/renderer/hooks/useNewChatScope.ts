@@ -4,10 +4,10 @@ import { createLocalStore, useLocalStore } from './localStore';
 import { runCommand } from './useCommands';
 
 /**
- * The Assistant page's new chat: what its box is about (My work, or an
- * issue or epic picked with #) and whether This week narrows it. Shared by
- * the box (main area) and the context column's scope summary; one per
- * window, back to My work once the chat starts.
+ * The Assistant page's new chat: what its box is about besides what it
+ * will tag with # (My work, or a project) and whether This week narrows
+ * it. Shared by the box (main area) and the context column's scope
+ * summary; one per window, back to My work once the chat starts.
  */
 export interface NewChatScope {
   about: NewChatAbout;
@@ -30,17 +30,20 @@ export function useNewChatScope() {
   return [useLocalStore(scope), set] as const;
 }
 
+/** The new chat about `about` (an empty chat moved to the page). */
+export function setNewChatAbout(about: NewChatAbout) {
+  set({ about });
+}
+
 /** Back to My work, this week (a chat started). */
 export function resetNewChatScope() {
   scope.set(DEFAULT_NEW_CHAT);
 }
 
-/** What the new chat is about, for an outside app: its issue, or its scope. */
+/** What the new chat is about, for an outside app: its scope. */
 export function newChatSubject(): AgentSubject {
   const { about, week } = scope.get();
-  return about.kind === 'issue'
-    ? { issueKey: about.key }
-    : { scope: newChatScope(about, week) };
+  return { scope: newChatScope(about, week) };
 }
 
 /**

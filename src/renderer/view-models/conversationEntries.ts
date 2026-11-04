@@ -249,6 +249,14 @@ export type ConversationEntryView =
       id: string;
     }
   | {
+      /**
+       * Main asks which issue a turn is for (`TargetQuestionContainer`): a
+       * system message with a `targetQuestion`.
+       */
+      kind: 'targetQuestion';
+      id: string;
+    }
+  | {
       /** The chat went to an outside app (`ConversationHandoffContainer`). */
       kind: 'handoff';
       id: string;
@@ -281,6 +289,9 @@ export function conversationEntries(
     }
     if (message.role === 'system') {
       if (message.handoff) return [{ kind: 'handoff', id: message.id, age }];
+      if (message.targetQuestion) {
+        return [{ kind: 'targetQuestion', id: message.id }];
+      }
       if (!message.repoQuestion) return [];
       return [{ kind: 'repoQuestion', id: message.id }];
     }
@@ -445,10 +456,14 @@ export function turnEntry(
   };
 }
 
+/** How many of a chat's tags its row names before `+N`. */
+const ROW_TAGS = 2;
+
 export interface ConversationRowView {
   id: string;
-  /** The issue it's about. */
-  issueKey?: string;
+  /** The issues it tags, the first few (`moreTags`: how many besides). */
+  tags: string[];
+  moreTags: number;
   title: string;
   /** The last message, or the scope while there's none. */
   detail: string;
@@ -464,19 +479,13 @@ export interface ConversationRowView {
 }
 
 /** A row's second line: the handoff's ask, the last message, else its subject. */
-function rowDetail({
-  conversation,
-  last,
-  handoff,
-  issueSummary,
-}: ConversationSummary) {
+function rowDetail({ conversation, last, handoff }: ConversationSummary) {
   if (handoff?.ask) return handoff.ask;
   if (last) {
     // Plain text, as a row reads: no Markdown marks (`**Yesterday**`).
     const text = plainMarkdown(last.text);
     return text.length > LAST_CHARS ? `${text.slice(0, LAST_CHARS)}…` : text;
   }
-  if (conversation.issueKey) return issueSummary ?? '';
   return scopeLabel(conversation.scope);
 }
 
@@ -496,11 +505,9 @@ export function conversationRow(
   const { conversation, last, handoff } = summary;
   return {
     id: conversation.id,
-    issueKey: conversation.issueKey,
-    title:
-      conversation.title ||
-      summary.issueSummary ||
-      scopeLabel(conversation.scope),
+    tags: conversation.tags.slice(0, ROW_TAGS),
+    moreTags: Math.max(0, conversation.tags.length - ROW_TAGS),
+    title: conversation.title || scopeLabel(conversation.scope),
     detail: rowDetail(summary),
     actor: rowActor(summary),
     ...(handoff ? { external: true } : {}),

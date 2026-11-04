@@ -2,14 +2,10 @@
 
 import { AGENT_TARGETS, type AgentTarget } from '../../shared/agents';
 import type { MenuEntry } from '../hooks/useContextMenu';
-import type { NewChatAbout } from '../../shared/conversations';
 
 /** What the box's keys do, under what's written. */
-export const COMPOSER_HINT = '/ recipes · @ people · # issues';
-
-/** The key a new chat is about, while `#` picked one. */
-export const pickedAbout = (about: NewChatAbout) =>
-  about.kind === 'myWork' ? undefined : about.key;
+export const COMPOSER_HINT =
+  '↵ send · ⇧↵ new line · / recipes · @ people · # issues';
 
 /** Ask, naming the outside app it goes to. */
 export const askLabel = (app: string | undefined) =>
@@ -36,29 +32,13 @@ export function sendToEntries(
   ];
 }
 
-/** `#`'s menu: a new chat's leads with My work, a chat's is the issues. */
+/** `#`'s menu: the issues to tag. */
 export function composerIssueEntries({
   label,
   rows,
-  newChat,
-  about,
-  onMyWork,
 }: {
   label: string;
   rows: MenuEntry[];
-  newChat: boolean;
-  about: NewChatAbout;
-  onMyWork: () => void;
 }): MenuEntry[] {
-  if (!newChat) return [{ header: label }, ...rows];
-  return [
-    { header: label },
-    {
-      label: 'My work',
-      checked: about.kind === 'myWork',
-      run: onMyWork,
-    },
-    ...(rows.length > 0 ? [{ separator: true } as const] : []),
-    ...rows,
-  ];
+  return [{ header: label }, ...rows];
 }

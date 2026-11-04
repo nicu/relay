@@ -1,5 +1,7 @@
 .notice {
   display: flex;
+  /* Narrow: its actions go under the sentence. */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-8);
   padding: var(--sp-6) var(--sp-8);
@@ -34,11 +36,12 @@
 
 .text {
   flex: 1;
-  min-width: 0;
+  min-width: min(100%, 12em);
 }
 
 .actions {
   display: inline-flex;
   flex: none;
+  margin-left: auto;
   gap: var(--sp-4);
 }

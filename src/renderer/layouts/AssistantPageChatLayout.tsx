@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import styles from './AssistantPageChatLayout.module.css';
 
 interface AssistantPageChatLayoutProps {
+  /** What assistive tech calls the chat (`Assistant, APP-30`). */
+  label?: string;
   header: ReactNode;
   /** Scrolls; its content keeps to the chat's measure, centred. */
   body: ReactNode;
@@ -16,13 +18,18 @@ interface AssistantPageChatLayoutProps {
  * `--assistant-chat-max-w` in the middle of the column, the box under them.
  */
 export function AssistantPageChatLayout({
+  label,
   header,
   body,
   footer,
   centred,
 }: AssistantPageChatLayoutProps) {
   return (
-    <div data-testid="assistant-chat" className={styles.chat}>
+    <section
+      data-testid="assistant-chat"
+      className={styles.chat}
+      aria-label={label}
+    >
       <div data-testid="assistant-chat-header" className={styles.header}>
         {header}
       </div>
@@ -37,6 +44,6 @@ export function AssistantPageChatLayout({
           <div className={styles.measure}>{footer}</div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

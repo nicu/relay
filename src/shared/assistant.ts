@@ -224,7 +224,7 @@ export type TurnOrigin =
 export interface AssistantTurn {
   id: string;
   conversationId: string;
-  /** The conversation's issue, if it has one. */
+  /** The issue it is for (its chat's target, or the issue a recipe ran on), if one. */
   issueKey?: string;
   /** The recipe it runs, if any (a follow-up in plain words has none). */
   recipeId?: string;

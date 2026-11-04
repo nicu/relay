@@ -147,8 +147,10 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'assistant.discardShownDraft': 'Mod+Shift+Backspace',
   'assistant.regenerateShown': 'Mod+Alt+R',
   'assistant.stopShown': 'Mod+.',
-  // The side panel's Details | Assistant switch.
+  // The window's chat: shown or hidden, floating or docked. ⇧⌘J is Open in
+  // AI app.
   'assistant.toggleSidebar': 'Mod+J',
+  'assistant.toggleFloat': 'Mod+Alt+J',
   'issue.openInAgent': 'Mod+Shift+J',
   // The chat between the side panel and the Assistant page: one key, each
   // side handling its own.

@@ -32,6 +32,7 @@ import draftEvidence from './migrations/0030_draft_evidence.sql?raw';
 import dropUnassignedDrafts from './migrations/0031_drop_unassigned_drafts.sql?raw';
 import agentHandoffs from './migrations/0033_agent_handoffs.sql?raw';
 import draftRuns from './migrations/0032_draft_runs.sql?raw';
+import chatTags from './migrations/0034_chat_tags.sql?raw';
 import knowledge from './migrations/0034_knowledge.sql?raw';
 
 /**
@@ -118,6 +119,7 @@ export const MIGRATIONS: Migration[] = [
     step: agentHandoffs,
     present: (db) => hasColumn(db, 'conversation_messages', 'handoff'),
   },
+  { name: '0034_chat_tags', step: chatTags },
   { name: '0034_knowledge', step: knowledge },
 ];
 

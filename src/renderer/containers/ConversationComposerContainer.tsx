@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { ChatPrefill } from '../../shared/assistant-chat';
 import {
   askPlaceholder,
   composerOwner,
@@ -19,20 +20,19 @@ import { useStore } from '../hooks/useStore';
 import { ConversationComposerPresenter } from '../presenters/ConversationComposerPresenter';
 import { ConversationScopeChipsPresenter } from '../presenters/ConversationScopeChipsPresenter';
 import { RichTextEditor, type RichTextEditorHandle } from '../primitives';
-import { askLabel, COMPOSER_HINT, pickedAbout } from '../view-models/composer';
+import { askLabel, COMPOSER_HINT } from '../view-models/composer';
 
 /**
  * The Assistant's ask box, the same wherever the chat sits (the side
  * panel, the Assistant page's chat and its new chat). Asking sends a
- * follow-up (`assistant.send`); an issue's first question starts its
- * conversation, and a new chat's starts a general one with its scope
- * (`assistant.startConversation`, `startNewChat`), then `onStarted` has
+ * follow-up (`assistant.send`); a new chat's first question starts it
+ * with its scope (`assistant.startConversation`, `startNewChat`), then `onStarted` has
  * its id. `/` alone opens the chat's recipes (`assistant.recipes`, handled
  * by `useAssistantRecipes` where the chat is); `@` mentions someone (the
- * editor's own list, as in a comment); `#` an issue (recent and My
- * work's, or any stored one by search): its key written in the question,
- * or, in a new chat, what the chat is about (its `ScopeChip` in the row,
- * and `Uses linked repositories when needed`). While a turn is in progress
+ * editor's own list, as in a comment); `#` tags an issue (recent and My
+ * work's, or any stored one by search): `#KEY` written in the question, and
+ * the chat is about what it tags (a new chat's row says `Uses linked
+ * repositories when needed`). While a turn is in progress
  * its Ask is `Stop · Esc` (`assistant.stop`). Ask's ⌄ sends to an outside
  * AI app instead (preference `composerSendTo`): what's written and the
  * chat's subject go there through `agents.open`, and nothing is added to
@@ -43,11 +43,22 @@ import { askLabel, COMPOSER_HINT, pickedAbout } from '../view-models/composer';
 export function ConversationComposerContainer({
   onStarted,
   autoFocus,
+  contextChip,
+  onEscape,
+  prefill,
+  onPrefilled,
   ...place
 }: ConversationPlace & {
   onStarted?: (conversationId: string) => void;
   /** Focus the box when it mounts (a chat just started from it). */
   autoFocus?: boolean;
+  /** The window's chat: `+ Context`, which mentions an issue as `#` does. */
+  contextChip?: boolean;
+  /** Esc in the box while no turn runs (the window's chat: close it). */
+  onEscape?: () => void;
+  /** An issue to tag in the box (✦, `assistant.chatAbout`); `onPrefilled` once it is. */
+  prefill?: ChatPrefill | null;
+  onPrefilled?: () => void;
 }) {
   const { platform } = usePlatform();
   const turns = useStore('assistant.turns');
@@ -60,8 +71,16 @@ export function ConversationComposerContainer({
   const newChat = isNewChat(place);
   const stoppable = !!conversationTurn(turns, place) && !!place.detail;
   const owner = composerOwner(place);
+  // The box stays the same element as the chat its question made arrives
+  // (a new chat's id), so focus and the caret don't drop on the way.
+  const boxKey = useRef(owner);
+  const sentNew = useRef(false);
+  if (boxKey.current !== owner) {
+    if (!sentNew.current) boxKey.current = owner;
+    sentNew.current = false;
+  }
   const editor = useRef<RichTextEditorHandle>(null);
-  const issues = useComposerIssues(editor, newChat);
+  const issues = useComposerIssues(editor);
   const box = useComposerEditor({ owner, editor, onHash: issues.open });
   const { send, stop, sendToApp, menuOpen, pickSendTo } = useComposerSend(
     place,
@@ -71,8 +90,20 @@ export function ConversationComposerContainer({
     if (box.empty) return;
     const { text } = box;
     box.clear();
+    // A general chat not made yet: its first question makes it, under this
+    // same box (an issue's keeps its key, so its box stays anyway).
+    if (!place.detail) sentNew.current = true;
     send(text);
   };
+
+  // ✦: the issue tagged, once, as the box shows.
+  useEffect(() => {
+    if (!prefill) return;
+    box.tag(prefill.key, prefill.replace);
+    onPrefilled?.();
+    // Once per request, with the box as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill]);
 
   // Edit on a question: its words back here, to change and ask again.
   const messages = place.detail?.messages ?? [];
@@ -85,18 +116,16 @@ export function ConversationComposerContainer({
     !!questionToEdit(messages),
   );
 
-  const picked = pickedAbout(issues.about);
   return (
     <ConversationComposerPresenter
-      shortcut={bindingLabel('Mod+Enter', platform)}
+      shortcut={bindingLabel('Enter', platform)}
       empty={box.empty}
       hint={COMPOSER_HINT}
       chips={
-        newChat && (
+        (newChat || contextChip) && (
           <ConversationScopeChipsPresenter
-            picked={picked}
-            hasRepos={hasRepos}
-            onClear={() => issues.pickAbout({ kind: 'myWork' })}
+            hasRepos={newChat && hasRepos}
+            onContext={contextChip ? issues.open : undefined}
           />
         )
       }
@@ -110,19 +139,20 @@ export function ConversationComposerContainer({
       onStop={stoppable ? stop : undefined}
       editor={
         <RichTextEditor
-          key={owner}
+          key={boxKey.current}
           label="Ask the Assistant"
           variant="composer"
           initial={box.draft ?? adfToEditor(null)}
-          placeholder={askPlaceholder(place, picked)}
+          placeholder={askPlaceholder(place)}
           // A new chat is opened to ask something.
           autoFocus={newChat || autoFocus}
           editorRef={editor}
           {...mentions}
           onChange={box.onChange}
           onSubmit={ask}
+          submitOnEnter
           // Esc stops the Assistant while it writes (`Stop · Esc`).
-          onCancel={stoppable ? stop : undefined}
+          onCancel={stoppable ? stop : onEscape}
         />
       }
     />

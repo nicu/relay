@@ -92,11 +92,17 @@ export function useIssueTextFields(issueKey: string, fetched: boolean) {
       });
     }
   };
-  // Its progress shows in the issue's chat, brought forward.
+  // Its progress shows in the chat it runs in, brought forward.
   const runGenerate = (field: FieldTarget) => {
     setFailed(null);
     runCommand('assistant.generateField', { issueKey, field })
-      .then(() => runCommand('issue.openConversation', { key: issueKey }))
+      .then((started) =>
+        started
+          ? runCommand('assistant.showConversation', {
+              id: started.conversationId,
+            })
+          : undefined,
+      )
       .catch((error: unknown) =>
         setFailed({
           key: issueKey,

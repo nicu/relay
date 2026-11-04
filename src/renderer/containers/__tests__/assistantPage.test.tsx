@@ -11,12 +11,18 @@ import {
 } from '../../../test/conversations';
 import { MockIssue } from '../../../test/mocks/models.mock';
 import { renderApp } from '../../../test/render';
-import { clearChosenChat } from '../../hooks/useAssistantSide';
+import {
+  CHAT_START,
+  type AssistantChatState,
+} from '../../../shared/assistant-chat';
+import { pageView } from '../../../shared/pages';
+import { updateAssistantChat } from '../../hooks/useAssistantChat';
 import { runCommand } from '../../hooks/useCommands';
 import { selectConversation } from '../../hooks/useConversationCursor';
+import { useWindowChatPlace } from '../../hooks/useWindowChatPlace';
 import { AssistantPageContainer } from '../AssistantPageContainer';
 import { AssistantPanelContainer } from '../AssistantPanelContainer';
-import { AssistantSidebarContainer } from '../AssistantSidebarContainer';
+import { AssistantDockContainer } from '../AssistantDockContainer';
 
 const assistant: Preferences['assistant'] = {
   ...DEFAULT_PREFERENCES.assistant,
@@ -31,7 +37,6 @@ function answerChats(
   const bridge = globalThis.fakeBridge;
   bridge.answer('conversations', chats);
   bridge.answer('conversation', detail as never);
-  bridge.answer('issueConversation', detail as never);
   bridge.answer('recipes', []);
   bridge.answer('rules', { rules: [] } as never);
   bridge.answer('ruleRuns', []);
@@ -45,7 +50,7 @@ beforeEach(() => {
   globalThis.fakeBridge.setPreferences({ assistant });
   globalThis.fakeBridge.setStore('assistant.turns', {});
   selectConversation(null);
-  clearChosenChat('A-1');
+  updateAssistantChat(CHAT_START);
 });
 
 describe('the Assistant page', () => {
@@ -109,16 +114,16 @@ describe('the Assistant page', () => {
 });
 
 describe('the context column', () => {
-  it('shows a new chat’s recent issues, nothing picked', () => {
+  it('shows a new chat’s scope and recent issues', () => {
     answerChats([]);
     renderApp(<AssistantPanelContainer />);
     expect(screen.getByTestId('assistant-context-scope')).toHaveTextContent(
-      'nothing picked yet',
+      'My work',
     );
   });
 
-  it('shows an issue chat’s fields', async () => {
-    const detail = MockDetail([], { id: 'c1', issueKey: 'A-1' });
+  it('shows the fields of the one issue a chat is for', async () => {
+    const detail = MockDetail([], { id: 'c1', tags: ['A-1'] });
     answerChats([], detail);
     selectConversation('c1');
     renderApp(<AssistantPanelContainer />);
@@ -128,15 +133,19 @@ describe('the context column', () => {
     );
   });
 
-  it('lists what a general chat’s answers mention', async () => {
+  it('lists what a chat tags, then what its answers mention', async () => {
     const answer = MockMessage({ text: 'See PAY-1 and PAY-2' });
-    answerChats([], MockDetail([answer], { id: 'c1' }));
+    answerChats(
+      [],
+      MockDetail([answer], { id: 'c1', tags: ['PAY-3', 'PAY-4'] }),
+    );
     globalThis.fakeBridge.answer('issueDetails', (({ key }: { key: string }) =>
       key === 'PAY-1'
         ? { issue: MockIssue({ key: 'PAY-1', summary: 'Held' }) }
         : null) as never);
     selectConversation('c1');
     renderApp(<AssistantPanelContainer />);
+    expect(await screen.findByText('Tagged')).toBeInTheDocument();
     expect(await screen.findByText('Mentioned')).toBeInTheDocument();
     expect(await screen.findByText('Held')).toBeInTheDocument();
   });
@@ -152,51 +161,91 @@ describe('the context column', () => {
   });
 });
 
-describe('the side panel', () => {
-  const scope = { kind: 'issue', key: 'A-1' } as const;
+describe('the window’s chat', () => {
+  // The window's chat where the window draws it, with its commands.
+  function Window() {
+    const shown = useWindowChatPlace({
+      page: pageView('my-work', () => undefined),
+      inboxItem: undefined,
+      assistantOn: true,
+      inspectorOpen: true,
+      showInspector: () => undefined,
+    });
+    return shown === 'dock' ? (
+      <AssistantDockContainer panelKey="A-1" place="dock" />
+    ) : null;
+  }
+  const open = (state: Partial<AssistantChatState> = {}) =>
+    act(() => updateAssistantChat({ ...CHAT_START, open: true, ...state }));
+  const title = () => screen.getByTestId('assistant-chat-title');
+  const tags = () =>
+    screen.queryAllByTestId('issue-tag').map((tag) => tag.textContent);
+  const chatAbout = (key: string | null) =>
+    act(async () => {
+      await runCommand('assistant.chatAbout', { key });
+    });
 
-  it('starts a new chat on the issue', async () => {
+  it('starts as a new chat, its head saying so', () => {
     answerChats([]);
-    renderApp(<AssistantSidebarContainer scope={scope} sideSwitch={null} />);
-    expect(screen.getByTestId('assistant-toolbar-title')).toHaveTextContent(
-      'new chat',
-    );
+    open();
+    renderApp(<Window />);
+    expect(title()).toHaveTextContent('New chat');
+    expect(screen.queryByTestId('assistant-chat-tab')).toBeNull();
     expect(screen.getByTestId('conversation-start-title')).toHaveTextContent(
-      'A-1',
+      'What would you like to know?',
     );
-    expect(screen.getByTestId('conversation-composer')).toBeInTheDocument();
-    expect(screen.getByTestId('assistant-toolbar-delete')).toBeDisabled();
+    expect(tags()).toEqual([]);
   });
 
-  it('shows the issue’s newest chat', async () => {
+  it('shows the conversation it holds, titled in its head', async () => {
     const detail = MockDetail([MockMessage()], {
       id: 'c1',
-      issueKey: 'A-1',
+      tags: ['A-1'],
       title: 'Its chat',
     });
     answerChats(
       [MockChatSummary({ conversation: detail.conversation })],
       detail,
     );
-    renderApp(<AssistantSidebarContainer scope={scope} sideSwitch={null} />);
+    open({ conversationId: 'c1' });
+    renderApp(<Window />);
     expect(await screen.findByTestId('chat-answer')).toBeInTheDocument();
-    expect(
-      await screen.findByTestId('assistant-toolbar-title'),
-    ).toHaveTextContent('Its chat');
+    await waitFor(() => expect(title()).toHaveTextContent('Its chat'));
+  });
+
+  it('tags what ✦ is about in a new chat’s box, replacing its last tag', async () => {
+    answerChats([]);
+    renderApp(<Window />);
+    await chatAbout('A-1');
+    await waitFor(() => expect(tags()).toEqual(['#A-1']));
+    const box = screen.getByTestId('editor-ask-the-assistant');
+    expect(box).toHaveFocus();
+    await chatAbout('A-2');
+    await waitFor(() => expect(tags()).toEqual(['#A-2']));
+    expect(title()).toHaveTextContent('New chat');
+  });
+
+  it('starts a new chat for ✦ once something was asked', async () => {
+    const detail = MockDetail([MockMessage()], { id: 'c1', title: 'Asked' });
+    answerChats([], detail);
+    open({ conversationId: 'c1' });
+    renderApp(<Window />);
+    await waitFor(() => expect(title()).toHaveTextContent('Asked'));
+    await chatAbout('A-1');
+    await waitFor(() => expect(title()).toHaveTextContent('New chat'));
+    // The new chat's box keeps what was written in it before.
+    await waitFor(() => expect(tags()).toContain('#A-1'));
   });
 
   it('asks a rule’s questions as its starters', async () => {
     answerChats([]);
-    renderApp(
-      <AssistantSidebarContainer
-        scope={{ kind: 'rule', key: 'rule:r', ruleId: 'r' }}
-        sideSwitch={null}
-      />,
-    );
+    renderApp(<Window />);
+    await chatAbout('rule:r');
     const starters = await screen.findAllByTestId('conversation-starter');
     expect(starters.length).toBeGreaterThan(0);
     expect(screen.getByTestId('conversation-start-detail')).toHaveTextContent(
       'nothing is saved',
     );
+    expect(tags()).toEqual([]);
   });
 });

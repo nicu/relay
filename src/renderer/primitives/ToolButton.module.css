@@ -35,7 +35,7 @@
 
 .chat {
   width: var(--chat-tool-w);
-  height: var(--ghost-h);
+  height: var(--chat-tool-w);
 }
 
 .chat:hover:not(:disabled) {

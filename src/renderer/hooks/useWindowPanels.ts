@@ -7,6 +7,7 @@ import type { SidebarMode } from '../layouts/WindowFrameLayout';
 import { useCommandHandler } from './useCommands';
 import { usePersistentState } from './usePersistentState';
 import { useResizableSize } from './useResizableSize';
+import { useNarrowerThan } from './useNarrowerThan';
 import { useTokenPx } from './useTokenPx';
 
 /**
@@ -35,7 +36,8 @@ export function useWindowPanels(page: PageView) {
   // The right panel: dragged from its left edge, one width per kind.
   const panelDefault = useTokenPx('--inspector-w');
   const defaults = {
-    issue: panelDefault,
+    // An issue's page: room for its details and the chat docked under them.
+    issue: useTokenPx('--inspector-w-wide'),
     panel: panelDefault,
     detail: useTokenPx('--inspector-w-wide'),
     assistant: useTokenPx('--assistant-context-w'),
@@ -58,8 +60,10 @@ export function useWindowPanels(page: PageView) {
   );
   useCommandHandler('view.showInspector', () => setInspectorOpen(true));
 
+  // A narrow window gives the page the room: the sidebar as its rail.
+  const narrow = useNarrowerThan(useTokenPx('--window-narrow-w'));
   return {
-    sidebarMode,
+    sidebarMode: narrow ? ('rail' as const) : sidebarMode,
     sidebarWidth,
     inspectorOpen,
     inspectorVariant: panelVariant(page),

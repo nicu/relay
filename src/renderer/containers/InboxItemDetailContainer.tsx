@@ -3,6 +3,7 @@ import type { InboxEvent, InboxItem } from '../../shared/data/inbox';
 import { itemAsk, itemReason } from '../../shared/inbox-notes';
 import { statusView } from '../../shared/workflow';
 import { useMutation } from '../data/useMutation';
+import { useAskAssistant } from '../hooks/useAskAssistant';
 import { runCommand } from '../hooks/useCommands';
 import type { MenuEntry } from '../hooks/useContextMenu';
 import { useInboxCursor } from '../hooks/useInboxCursor';
@@ -43,6 +44,7 @@ export function InboxItemDetailContainer({
   // The item's issue's Log time, Copy link and way out, after the triage.
   const tools = useIssueTools(item.issue?.key ?? '');
   const actions = useInboxItemActions(item, decision);
+  const assistant = useAskAssistant(item.issue?.key ?? null);
 
   const { issue, request } = item;
   const row = itemRow(item, now);
@@ -73,6 +75,7 @@ export function InboxItemDetailContainer({
       header={
         <InboxDetailHeaderPresenter
           sideSwitch={sideSwitch}
+          assistant={assistant}
           issueKey={row.issueKey}
           type={row.type}
           status={issue ? statusView(issue.status) : undefined}

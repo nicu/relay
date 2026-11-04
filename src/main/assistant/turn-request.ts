@@ -31,23 +31,17 @@ import type { Queries } from '../data/queries';
 import type { ConversationsRepository } from '../db/conversations';
 import type { McpToolDef, McpToolset } from '../mcp/types';
 import { projectOf, scopeProject } from './chat-project';
-import { gatherIssueContext, gatherRuleContext } from './context';
+import { gatherRuleContext, gatherTags } from './context';
 import {
   dataTools,
   draftHomeText,
-  draftTools,
   toolSpec,
   withDraftHome,
   type DraftHome,
 } from './data-tools';
-import {
-  fieldRequest,
-  generalInstructions,
-  issueInstructions,
-  recipeRequest,
-} from './prompts';
+import { chatInstructions, fieldRequest, recipeRequest } from './prompts';
 import type { ModelEndpoint, StartTurn } from './protocol';
-import { repoCandidates, type RepoIssue } from './repo-candidates';
+import { repoCandidates } from './repo-candidates';
 import { turnHistory } from './turn-history';
 import type { TurnStore } from './turn-store';
 
@@ -64,6 +58,12 @@ export interface Job {
   /** The user message it answers. */
   requestId: string;
   recipe: Recipe | null;
+  /**
+   * The issue it is for (the chat's target when queued): the recipe's, the
+   * draft's and the code search's. None: a plain question about several
+   * tags (or none), or a turn that must ask (`TargetMissing`).
+   */
+  issueKey?: string;
   /**
    * Without a recipe, where the answer goes as a draft (✦ Generate for a
    * field no recipe writes); none: a plain answer.
@@ -98,6 +98,20 @@ export class RepoMissing extends Error {
     super('No repository is linked.');
   }
 }
+
+/**
+ * A turn that needs one issue (an issue recipe, a field's draft) in a chat
+ * that tags several, or none: ask which.
+ */
+export class TargetMissing extends Error {
+  constructor() {
+    super('Which issue is this for?');
+  }
+}
+
+/** Whether a turn needs one issue: an issue's recipe, or a draft for a field. */
+export const needsTarget = (job: Pick<Job, 'recipe' | 'target'>) =>
+  job.recipe ? job.recipe.scope === 'issue' : !!job.target;
 
 /** Every user-facing failure keeps its words; anything else is generic. */
 export function failure(error: unknown) {
@@ -151,14 +165,6 @@ const turnParts = (conversation: Conversation, recipe: Recipe | null) =>
       )
     : conversation.context;
 
-/** What differs between an issue's chat and a general one. */
-interface TurnSubject {
-  instructions: (withCode: boolean) => string;
-  tools: McpToolDef[];
-  read: TurnReads;
-  repoIssue: RepoIssue | null;
-}
-
 export function createTurnPreparer(deps: {
   repo: ConversationsRepository;
   queries: TurnQueries;
@@ -173,59 +179,25 @@ export function createTurnPreparer(deps: {
 
   const allowedTools = () => dataTools(deps.mcpTools.tools(), deps.prefs());
 
-  const issueSubject = (key: string, parts: ContextPart[]): TurnSubject => {
-    const details = queries.issueDetails({ key }).data;
-    if (!details)
-      throw new TurnError(`${key} isn't in Relay yet. Open it first.`);
-    const issue = gatherIssueContext(queries, key, parts);
-    // Drafts made here go with this issue: its project and epic (an
-    // epic's chat: the epic itself).
-    const home: DraftHome = {
-      project: details.issue.projectKey,
-      epic:
-        issueTypeKind(details.issue.type) === 'epic'
-          ? key
-          : details.issue.epic?.key,
-    };
-    const reads = parts.filter(
-      (part): part is NonNullable<DraftBasis['reads']>[number] =>
-        part !== 'code',
-    );
-    return {
-      instructions: (withCode) =>
-        `${issueInstructions(issue, key, withCode)}\n\n${draftHomeText(home)}`,
-      // Issue drafts: made from any issue's chat, a draft's own filled.
-      tools: withDraftHome(draftTools(allowedTools()), home),
-      read: {
-        ...(issue?.comments.length ? { comments: issue.comments.length } : {}),
-        ...(reads.length ? { reads } : {}),
-      },
-      repoIssue: { key, projectKey: details.issue.projectKey },
-    };
-  };
-
-  const generalSubject = (conversation: Conversation): TurnSubject => {
-    // A general chat about an epic makes its drafts in it.
-    const scope = conversation.scope;
-    const home: DraftHome | null =
-      scope?.kind === 'epic'
-        ? { project: projectOf(queries, scope.key), epic: scope.key }
-        : null;
-    // A rule chat: the rule and its runs, read as the turn starts.
-    const rule =
-      scope?.kind === 'rule' ? gatherRuleContext(queries, scope.id) : undefined;
-    return {
-      instructions: (withCode) =>
-        `${generalInstructions(
-          conversation.scope,
-          withCode,
-          deps.prefs().assistantAccess === 'read-write',
-          rule,
-        )}\n\n${draftHomeText(home)}`,
-      tools: withDraftHome(allowedTools(), home),
-      read: {},
-      repoIssue: null,
-    };
+  /**
+   * Where drafts made here go: the target's project and epic (an epic: the
+   * epic itself); a project chat's project; else nowhere in particular.
+   */
+  const draftHome = (
+    conversation: Conversation,
+    key: string | null,
+  ): DraftHome | null => {
+    if (key) {
+      const issue = queries.issueDetails({ key }).data?.issue;
+      if (!issue) return { project: projectOf(queries, key) };
+      return {
+        project: issue.projectKey,
+        epic: issueTypeKind(issue.type) === 'epic' ? key : issue.epic?.key,
+      };
+    }
+    return conversation.scope?.kind === 'project'
+      ? { project: conversation.scope.key }
+      : null;
   };
 
   /**
@@ -240,11 +212,10 @@ export function createTurnPreparer(deps: {
     conversation: Conversation,
     recipe: Recipe | null,
     parts: ContextPart[],
-    repoIssue: RepoIssue | null,
+    key: string | null,
     origin: TurnOrigin,
   ): StartTurn['code'] => {
     const prefs = deps.prefs();
-    const key = conversation.issueKey ?? null;
     const linked = new Set(prefs.repositories.map((r) => r.id));
     // Picked repositories no longer linked: Auto again.
     const choice: RepoChoice =
@@ -253,18 +224,16 @@ export function createTurnPreparer(deps: {
       !conversation.repos.some((id) => linked.has(id))
         ? 'auto'
         : conversation.repos;
-    const project =
-      repoIssue?.projectKey ?? scopeProject(queries, conversation);
-    const aboutIssues =
-      !!repoIssue ||
-      conversation.scope?.kind === 'issues' ||
-      conversation.scope?.kind === 'epic';
+    const project = key
+      ? projectOf(queries, key)
+      : scopeProject(queries, conversation);
+    const aboutIssues = !!key || conversation.tags.length > 0;
     // A draft has no code yet: nothing names its key.
     const wantsCode =
-      (!(key && isDraftIssueKey(key)) &&
-        prefs.useCode &&
+      !(key && isDraftIssueKey(key)) &&
+      ((prefs.useCode &&
         (!recipe || (aboutIssues && recipeReadsCode(recipe)))) ||
-      (!repoIssue && parts.includes('code'));
+        (!key && parts.includes('code')));
     if (!wantsCode || withoutCode(choice)) return null;
     if (prefs.repositories.length > 0) {
       return repoCandidates(
@@ -306,22 +275,43 @@ export function createTurnPreparer(deps: {
     const endpoint = modelEndpoint(deps.prefs().assistant, deps.apiKey);
     const { recipe } = job;
     const parts = turnParts(conversation, recipe);
-    const key = conversation.issueKey ?? null;
+    const key = job.issueKey ?? null;
     const request = repo.message(job.requestId);
     if (!request) throw new TurnError('The question was deleted.');
+    if (!key && needsTarget(job)) {
+      if (origin.kind === 'app') throw new TargetMissing();
+      throw new TurnError(
+        'Which issue is this for? Name one with # (#PAY-12) in the rule.',
+      );
+    }
 
-    const subject = key
-      ? issueSubject(key, parts)
-      : generalSubject(conversation);
-    const { repoIssue } = subject;
-    const tools = [...subject.tools, ...deps.ruleTools];
-    const code = turnCode(conversation, recipe, parts, repoIssue, origin);
+    const tags = gatherTags(queries, conversation.tags, key, parts);
+    // A rule chat: the rule and its runs, read as the turn starts.
+    const scope = conversation.scope;
+    const rule =
+      scope?.kind === 'rule' ? gatherRuleContext(queries, scope.id) : undefined;
+    const home = draftHome(conversation, key);
+    const tools = [...withDraftHome(allowedTools(), home), ...deps.ruleTools];
+    const code = turnCode(conversation, recipe, parts, key, origin);
+    const target = key
+      ? tags.issues.find((issue) => issue.key === key)
+      : undefined;
+    const reads = parts.filter(
+      (part): part is NonNullable<DraftBasis['reads']>[number] =>
+        part !== 'code',
+    );
 
     const message: StartTurn = {
       type: 'turn',
       endpoint,
       // Code tools only with repositories to read.
-      instructions: subject.instructions(code !== null),
+      instructions: `${chatInstructions({
+        scope,
+        tags,
+        withCode: code !== null,
+        writes: deps.prefs().assistantAccess === 'read-write',
+        rule,
+      })}\n\n${draftHomeText(home)}`,
       history: turnHistory(
         repo.messages(job.conversationId),
         job,
@@ -334,18 +324,28 @@ export function createTurnPreparer(deps: {
           : requestText(request, key),
       issueKey: key,
       code,
-      // Only the user can be asked, and only about an issue's code: a
-      // general chat (My work, an epic) reads every linked repository.
+      // Only the user can be asked, and only about one issue's code: a chat
+      // with no target (My work, several tags) reads every linked repository.
       askWhenUnsure: origin.kind === 'app' && code !== null && key !== null,
       // A plain question asks only once the model says it needs code.
       askOnlyIfNeeded: !recipe,
       // A recipe that reads code never runs on a guess: no change found,
       // the user is asked (`notFound`) or a rule's turn fails.
-      requireChange:
-        !!repoIssue && !!recipe && recipeReadsCode(recipe) && !!code,
+      requireChange: !!key && !!recipe && recipeReadsCode(recipe) && !!code,
       dataTools: tools.map(toolSpec),
       maxSteps: stepLimit(!!recipe, code !== null),
     };
-    return { message, tools, read: subject.read };
+    return {
+      message,
+      tools,
+      read: target
+        ? {
+            ...(target.comments.length
+              ? { comments: target.comments.length }
+              : {}),
+            ...(reads.length ? { reads } : {}),
+          }
+        : {},
+    };
   };
 }

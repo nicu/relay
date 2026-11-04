@@ -30,7 +30,7 @@ const runPlan = (plan: UndoPlan | null) => {
   plan.apply();
 };
 
-/** `PAY-12` or the conversation's title, for undo labels. */
+/** The conversation's title, for undo labels. */
 const nameOf = (
   repo: ConversationsRepository,
   ids: string[],
@@ -38,9 +38,7 @@ const nameOf = (
   if (ids.length !== 1) return `${ids.length} conversations`;
   const conversation = repo.get(ids[0]);
   if (!conversation) return null;
-  return conversation.issueKey
-    ? `the ${conversation.issueKey} conversation`
-    : `“${conversation.title}”`;
+  return `“${conversation.title}”`;
 };
 
 export function createConversationMutations(deps: {

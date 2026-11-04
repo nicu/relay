@@ -19,6 +19,7 @@ import { createConversationAsks } from './conversation-asks';
 import { createDrafts } from './drafts';
 import { createFieldAsks } from './field-asks';
 import { createRepoQuestions } from './repo-questions';
+import { createTargetQuestions } from './target-questions';
 import { createTurnEndings } from './turn-endings';
 import { createTurnPreparer, type TurnQueries } from './turn-request';
 import { createTurnRunner, type TurnWorker } from './turn-runner';
@@ -71,7 +72,8 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
       createTurnEndings({ db, repo, queries, chats, turns, prefs, end }),
   });
   const parts = { repo, queries, chats, turns, runner, prefs };
-  const asks = createConversationAsks(parts);
+  const targets = createTargetQuestions(parts);
+  const asks = createConversationAsks({ ...parts, targets });
   const generateField = createFieldAsks({
     ...parts,
     askRecipe: asks.askRecipe,
@@ -92,5 +94,15 @@ export function createConversationEngine(deps: ConversationEngineDeps) {
     for (const id of ids) runner.stopConversation(id);
   });
 
-  return { repo, turns, chats, runner, asks, generateField, questions, drafts };
+  return {
+    repo,
+    turns,
+    chats,
+    runner,
+    asks,
+    generateField,
+    questions,
+    targets,
+    drafts,
+  };
 }

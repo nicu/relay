@@ -634,6 +634,44 @@ const GLYPHS = {
       </>
     ),
   },
+  // A pinned chat: a push pin.
+  pin: {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <path d="M9 4h6l-1 6 3 3H7l3-3-1-6Z" />
+        <path d="M12 13v7" />
+      </>
+    ),
+  },
+  // The chat's places (docked, floating, its page): a panel with the chat
+  // under its details, a window over the page, the whole area.
+  'chat-dock': {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+        <path d="M3.5 13h17" />
+      </>
+    ),
+  },
+  'chat-float': {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: (
+      <>
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+        <rect x="12" y="11.5" width="6" height="5" rx="1" />
+      </>
+    ),
+  },
+  'chat-page': {
+    viewBox: '0 0 24 24',
+    stroke: 1.8,
+    body: <path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4" />,
+  },
   // Copy an answer's text: a sheet over another.
   copy: {
     viewBox: '0 0 24 24',

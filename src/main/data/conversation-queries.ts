@@ -1,5 +1,5 @@
 // Conversation reads (queries `conversations`, `conversation`,
-// `issueConversation`, `turnTimings`) from the `conversations` and `conversation_messages`
+// `turnTimings`) from the `conversations` and `conversation_messages`
 // tables (0022_conversations.sql). Local only, so `syncedAt` is null.
 // See docs/assistant.md › Conversations.
 
@@ -20,7 +20,7 @@ import type { Queries } from './queries';
 
 export type ConversationQueries = Pick<
   Queries,
-  'conversations' | 'conversation' | 'issueConversation' | 'turnTimings'
+  'conversations' | 'conversation' | 'turnTimings'
 >;
 
 /** How much of the newest message the list shows. */
@@ -30,10 +30,6 @@ const shorten = (text: string) => {
   const flat = text.replace(/\s+/g, ' ').trim();
   return flat.length > LAST_MAX ? `${flat.slice(0, LAST_MAX)}…` : flat;
 };
-
-/** The issue a conversation is about: its own, or a general chat's epic. */
-const aboutKey = (c: Conversation) =>
-  c.issueKey ?? (c.scope?.kind === 'epic' ? c.scope.key : undefined);
 
 /**
  * The list the Assistant page shows: filtered, most recently updated
@@ -45,12 +41,6 @@ export function listConversations(
   ruleNames: ReadonlyMap<string, string> = new Map(),
 ): ConversationSummary[] {
   let list = repo.filtered(filter);
-  const issues = repo.issueSummaries(
-    list.flatMap((c) => {
-      const key = aboutKey(c);
-      return key ? [key] : [];
-    }),
-  );
   // A rule chat's rule, by name (gone: none).
   const ruleName = (c: Conversation) =>
     c.scope?.kind === 'rule' ? ruleNames.get(c.scope.id) : undefined;
@@ -60,16 +50,19 @@ export function listConversations(
       text,
       list.map((c) => c.id),
     );
-    list = list.filter((c) => {
-      const key = aboutKey(c);
-      return (
+    // A tag is found by its key or its summary, as the app holds it.
+    const issues = repo.issueSummaries(list.flatMap((c) => c.tags));
+    list = list.filter(
+      (c) =>
         inMessages.has(c.id) ||
         c.title.toLowerCase().includes(text) ||
         ruleName(c)?.toLowerCase().includes(text) ||
-        key?.toLowerCase().includes(text) ||
-        (key && issues.get(key)?.summary.toLowerCase().includes(text))
-      );
-    });
+        c.tags.some(
+          (key) =>
+            key.toLowerCase().includes(text) ||
+            issues.get(key)?.summary.toLowerCase().includes(text),
+        ),
+    );
   }
   const ids = list.map((c) => c.id);
   const last = repo.lastMessages(ids);
@@ -78,16 +71,10 @@ export function listConversations(
   return list.map((conversation) => {
     const newest = last.get(conversation.id);
     const handoff = handoffs.get(conversation.id);
-    const key = aboutKey(conversation);
-    const issue = key ? issues.get(key) : undefined;
     const rule = ruleName(conversation);
     return {
       conversation,
-      group: conversationGroup(
-        conversation,
-        conversation.issueKey ? issue?.type : undefined,
-      ),
-      ...(issue ? { issueSummary: issue.summary, issueType: issue.type } : {}),
+      group: conversationGroup(conversation),
       ...(rule !== undefined ? { ruleName: rule } : {}),
       ...(newest ? { last: { ...newest, text: shorten(newest.text) } } : {}),
       ...(handoff && handoff.at >= (newest?.at ?? 0)
@@ -138,12 +125,5 @@ export function createConversationQueries(deps: {
       data: conversationDetail(repo, id),
       syncedAt: null,
     }),
-    issueConversation: ({ key }) => {
-      const latest = repo.latestForIssue(key);
-      return {
-        data: latest ? conversationDetail(repo, latest.id) : null,
-        syncedAt: null,
-      };
-    },
   };
 }

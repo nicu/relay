@@ -12,6 +12,7 @@ import {
   scopeLabel,
   type ConversationMessage,
   type ConversationScope,
+  type WorkScope,
 } from './conversations';
 import type { FieldTarget } from './field-suggestions';
 import { plural } from './format';
@@ -24,8 +25,10 @@ export function titleFrom(text: string) {
   return flat.length > 60 ? `${flat.slice(0, 60).trimEnd()}…` : flat;
 }
 
-/** A general conversation's title from its scope (`scopeLabel`, cut). */
-export function scopeTitle(scope: ConversationScope | undefined): string {
+/** A new chat's title from its scope (`scopeLabel`, cut). */
+export function scopeTitle(
+  scope: WorkScope | ConversationScope | undefined,
+): string {
   return scope ? titleFrom(scopeLabel(scope)) : 'New conversation';
 }
 

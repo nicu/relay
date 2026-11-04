@@ -15,13 +15,18 @@ interface ResizeHandleProps {
   max: number;
   /** Being dragged: keeps the line drawn while the pointer wanders. */
   active?: boolean;
+  /** Shows a grip at rest (an edge nothing else marks), with a wider hit. */
+  visible?: boolean;
   onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
   /** Without it the handle is pointer-only and takes no focus. */
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onDoubleClick?: () => void;
 }
 
-/** A drag edge between two regions: a hit area that shows a line on hover. */
+/**
+ * A drag edge between two regions: a hit area that shows a line on hover;
+ * `visible`, a grip at rest too.
+ */
 export function ResizeHandle({
   testId,
   label,
@@ -31,6 +36,7 @@ export function ResizeHandle({
   min,
   max,
   active = false,
+  visible = false,
   onPointerDown,
   onKeyDown,
   onDoubleClick,
@@ -43,6 +49,7 @@ export function ResizeHandle({
         styles[orientation],
         edge === 'end' && styles.end,
         active && styles.active,
+        visible && styles.visible,
       ]
         .filter(Boolean)
         .join(' ')}

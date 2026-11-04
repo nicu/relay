@@ -30,6 +30,7 @@
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
 
@@ -39,6 +40,7 @@
   gap: var(--sp-12);
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   padding: var(--sp-14) var(--sp-14) var(--sp-16);
 }

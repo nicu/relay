@@ -248,14 +248,16 @@ test('the chat stays as pages change, about what ✦ tags in it', async ({
   // Docked: the details stay whole, a visible edge between them.
   await expect(page.getByTestId('assistant-chat-resize')).toBeVisible();
 
-  // An issue's chat with none yet (⌘K, as ✦ does): its tag in the new
-  // chat's box, focused; another issue's replaces it, keeping what was typed.
+  // ✦ in the side panel's toolbar: the issue's tag in the new chat's box,
+  // focused; another issue's replaces it, keeping what was typed.
   const box = page.getByTestId('assistant-chat-composer').getByRole('textbox');
   const tags = chat.getByTestId('issue-tag');
   const openChat = async (key: string) => {
     await issueRow(page, key).click();
-    await palette(page, '>open the assistant chat');
-    await press(page, 'Enter');
+    await page
+      .getByTestId('window-frame-inspector')
+      .getByTestId('panel-assistant')
+      .click();
   };
   await openChat('NW-112');
   await expect(tags).toHaveText(['#NW-112']);

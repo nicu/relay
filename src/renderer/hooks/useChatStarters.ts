@@ -1,6 +1,5 @@
 import { pendingScope } from '../../shared/conversation-place';
 import {
-  EPIC_QUESTIONS,
   PROJECT_QUESTIONS,
   RULE_QUESTIONS,
   type ConversationScope,
@@ -31,8 +30,6 @@ export function useChatStarters(chat: WindowChat) {
         ? { kind: 'project', key: scope.projectKey }
         : undefined;
   const questions = scope?.kind === 'rule' ? RULE_QUESTIONS : PROJECT_QUESTIONS;
-  // An epic's chat is its own (an issue's); its questions start it there.
-  const epicKey = place.epic && issueKey ? issueKey : undefined;
   const general = !scope && !conversation;
   const recipes = useAssistantRecipes({
     place: recipesPlaceOf(scope),
@@ -90,23 +87,6 @@ export function useChatStarters(chat: WindowChat) {
     }).then((made) => made && keepShown(made.conversationId));
   };
 
-  const askEpic = (questionId: string) => {
-    const text = EPIC_QUESTIONS.find((q) => q.id === questionId)?.name;
-    if (!text || !epicKey) return;
-    if (conversation) {
-      void runCommand('assistant.send', {
-        conversationId: conversation.id,
-        text,
-      });
-      return;
-    }
-    void runCommand('assistant.startConversation', {
-      tags: [epicKey],
-      text,
-    }).then((made) => made && keepShown(made.conversationId));
-  };
-
-  if (epicKey) return { starters: [...EPIC_QUESTIONS], onStarter: askEpic };
   const ownQuestions =
     !!asked && (!conversation || conversation.scope?.kind === asked.kind);
   return ownQuestions

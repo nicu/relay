@@ -7,8 +7,8 @@ import { RuleEditorPanelContainer } from './RuleEditorPanelContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 
 /**
- * The right panel on the Rules page: the open rule's editor; the window's
- * chat docked under it is about the rule (`pageScope`).
+ * The right panel on the Rules page: the open rule's editor; its toolbar's
+ * ✦ starts the window's chat about the rule.
  */
 export function RuleEditorContainer() {
   const cursor = useRulesCursor();

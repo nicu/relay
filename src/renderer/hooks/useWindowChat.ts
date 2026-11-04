@@ -64,7 +64,6 @@ export function useWindowChat() {
       fresh,
       subject,
     }),
-    ...(isEpic ? { epic: true } : {}),
   };
 
   // Asked in: the chat it made shows from now on, its box still focused

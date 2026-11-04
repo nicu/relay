@@ -105,12 +105,10 @@ export function AssistantChatContainer({
     summary ? chatScopeKey(summary.conversation) : null,
   );
   // Back to the window's chat, docked unless told otherwise, and to the
-  // page it came from (a rule's chat: beside its rule). A chat asked in
-  // comes back as a pinned tab; a new one on the tab it left from.
+  // page it came from (a rule's chat: beside its rule), showing this chat;
+  // a new one comes back as the window's new chat.
   const moveToSidebar = (to: ChatPlace = 'dock') => {
     pageChat.handedBack();
-    // The chat the window shows already: as it was (pinned or not).
-    // Another chat asked in: a pinned tab. A new one: the tab it left.
     if (id && id === chatShownLast()) openChat(to);
     else if (id) showChat({ key: scopeKey, conversationId: id }, to);
     else openChat(to);

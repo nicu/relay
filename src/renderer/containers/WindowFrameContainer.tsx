@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { pageView } from '../../shared/pages';
 import { useIssueList } from '../data/useIssueList';
+import { useAssistantChat } from '../hooks/useAssistantChat';
+import { runCommand } from '../hooks/useCommands';
 import { useStore } from '../hooks/useStore';
 import { useTabs } from '../hooks/useTabs';
 import { useWindowChatPlace } from '../hooks/useWindowChatPlace';
@@ -18,6 +20,7 @@ import { SidebarContainer } from './SidebarContainer';
 import { TitleBarContainer } from './TitleBarContainer';
 import { AssistantDockContainer } from './AssistantDockContainer';
 import { ChatPillContainer } from './ChatPillContainer';
+import { ChatTabSwitchPresenter } from '../presenters/ChatTabSwitchPresenter';
 import { ToastContainer } from './ToastContainer';
 import { WindowDialogsContainer } from './WindowDialogsContainer';
 import { WindowInspectorContainer } from './WindowInspectorContainer';
@@ -59,6 +62,11 @@ export function WindowFrameContainer() {
     showInspector,
   });
   const dockHeight = useDockHeight();
+  // The chat as the side panel's tab: its `Details | Assistant` row shows
+  // whichever tab is shown.
+  const chatPlace = useAssistantChat().place;
+  const chatTabs =
+    assistantOn && chatPlace === 'tab' && page.id !== 'assistant';
   // What the side panel shows: the chat's Chats menu lists the chats about it.
   const panelKey = scope?.key ?? null;
 
@@ -140,10 +148,26 @@ export function WindowFrameContainer() {
           />
         }
         inspectorChat={
-          chat === 'dock' && (
-            <AssistantDockContainer panelKey={panelKey} place="dock" />
+          (chat === 'dock' || chat === 'tab') && (
+            <AssistantDockContainer panelKey={panelKey} place={chat} />
           )
         }
+        inspectorTabs={
+          chatTabs && (
+            <ChatTabSwitchPresenter
+              shown={chat === 'tab' ? 'assistant' : 'details'}
+              onShow={(pane) =>
+                void runCommand(
+                  pane === 'assistant'
+                    ? 'assistant.toggleSidebar'
+                    : 'assistant.close',
+                  undefined,
+                )
+              }
+            />
+          )
+        }
+        inspectorChatTab={chat === 'tab'}
         inspectorChatRef={dockHeight.ref}
         inspectorChatHeight={dockHeight.size ?? undefined}
         inspectorChatResizer={

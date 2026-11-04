@@ -3,9 +3,10 @@ import { Text, ToolButton } from '../primitives';
 import styles from './AssistantChatHeadPresenter.module.css';
 
 /**
- * The chat's head, the same docked and floating: its title (its
+ * The chat's head, the same docked, as a tab and floating: its title (its
  * conversation's, or `New chat`), then Chats (its history menu), New chat,
- * ⋯ (where it shows), Minimise while floating, and Close. A floating chat
+ * in the side panel the split ↔ tab switch, ⋯ (where it shows), Minimise
+ * while floating, and Close. A floating chat
  * is dragged by it.
  */
 export function AssistantChatHeadPresenter({
@@ -17,6 +18,7 @@ export function AssistantChatHeadPresenter({
   moreOpen,
   onMore,
   onNew,
+  splitTab,
   onMinimise,
   onClose,
   closeShortcut,
@@ -31,6 +33,11 @@ export function AssistantChatHeadPresenter({
   moreOpen: boolean;
   onMore: () => void;
   onNew: () => void;
+  /**
+   * In the side panel: the split ↔ tab switch (as DevTools' dock side),
+   * showing where a press takes it.
+   */
+  splitTab?: { tab: boolean; onToggle: () => void };
   /** Floating: folds it to its pill. */
   onMinimise?: () => void;
   onClose?: () => void;
@@ -71,6 +78,19 @@ export function AssistantChatHeadPresenter({
           label="New chat"
           onClick={onNew}
         />
+        {splitTab && (
+          <ToolButton
+            testId="assistant-chat-split-tab"
+            size="header"
+            icon={splitTab.tab ? 'chat-dock' : 'chat-tab'}
+            label={
+              splitTab.tab
+                ? 'Split with the details'
+                : 'Open as a side panel tab'
+            }
+            onClick={splitTab.onToggle}
+          />
+        )}
         <ToolButton
           testId="assistant-chat-more"
           size="header"

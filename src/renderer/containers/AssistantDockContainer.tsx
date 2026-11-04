@@ -37,7 +37,7 @@ export function AssistantDockContainer({
 }: {
   /** What the side panel shows (`pageScope`'s key): Chats' About group. */
   panelKey: string | null;
-  place: 'dock' | 'float';
+  place: 'dock' | 'tab' | 'float';
   /** Floating: a press on its head starts a drag. */
   onDragStart?: (event: PointerEvent<HTMLDivElement>) => void;
 }) {
@@ -77,6 +77,15 @@ export function AssistantDockContainer({
           historyOpen={history.open}
           onHistory={() => void runCommand('assistant.history', undefined)}
           onNew={() => void runCommand('assistant.newSidebarChat', undefined)}
+          splitTab={
+            place === 'float'
+              ? undefined
+              : {
+                  tab: place === 'tab',
+                  onToggle: () =>
+                    void runCommand('assistant.toggleTab', undefined),
+                }
+          }
           onMinimise={
             place === 'float'
               ? () => void runCommand('assistant.minimise', undefined)

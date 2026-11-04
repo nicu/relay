@@ -15,7 +15,7 @@ import type {
 import { issueKeyProject } from './issue-key';
 
 /** Where the chat is drawn while open (the Assistant page is its third place). */
-export type ChatPlace = 'dock' | 'float';
+export type ChatPlace = 'dock' | 'float' | 'tab';
 
 /** One window's chat. */
 export interface AssistantChatState {
@@ -131,7 +131,7 @@ export function keyScope(key: string | null): ConversationScope | undefined {
 }
 
 /** Where the chat shows now; none while closed, unset up, or on its page. */
-export type ChatShown = 'dock' | 'float' | 'pill' | null;
+export type ChatShown = 'dock' | 'float' | 'tab' | 'pill' | null;
 
 /**
  * Where the chat shows: floating (its pill while minimised), or docked
@@ -143,7 +143,8 @@ export function chatShownAt(
 ): ChatShown {
   if (hidden || !state.open) return null;
   if (state.place === 'float') return state.minimised ? 'pill' : 'float';
-  return inspectorOpen ? 'dock' : 'pill';
+  if (!inspectorOpen) return 'pill';
+  return state.place;
 }
 
 /**

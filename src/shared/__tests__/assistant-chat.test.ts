@@ -82,6 +82,14 @@ describe('chatShownAt', () => {
     expect(at({ inspectorOpen: false })).toBe('pill');
   });
 
+  it('is the side panel’s tab as a tab, else waits as the pill', () => {
+    const tab = { ...open, place: 'tab' as const };
+    const where = (inspectorOpen: boolean) =>
+      chatShownAt(tab, { hidden: false, inspectorOpen });
+    expect(where(true)).toBe('tab');
+    expect(where(false)).toBe('pill');
+  });
+
   it('shows nothing closed or hidden', () => {
     expect(at({ hidden: true })).toBeNull();
     expect(

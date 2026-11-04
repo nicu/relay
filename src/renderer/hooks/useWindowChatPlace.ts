@@ -24,7 +24,8 @@ import { runCommand, useCommandHandler } from './useCommands';
  * The window's chat from outside it (docs/assistant.md › Where it shows):
  * where it shows now, ⌘J (`assistant.toggleSidebar`: shows it with its box
  * focused, or closes it when focus is already in it), floating or docking
- * it, minimising and closing it, ✦ (`assistant.chatAbout`: a new chat
+ * it or making it the side panel's tab (`assistant.showAsTab`,
+ * `assistant.toggleTab`), minimising and closing it, ✦ (`assistant.chatAbout`: a new chat
  * tagging what a side panel shows), `issue.openConversation` (an issue's
  * newest chat, docked or floating where the chat was), and an Inbox item
  * with a draft to review showing its chat. Docked while the side panel is hidden,
@@ -54,7 +55,7 @@ export function useWindowChatPlace({
   // Shows the chat where it was (docked, with the side panel), its box
   // focused.
   const show = () => {
-    if (readAssistantChat().place === 'dock') showInspector();
+    if (readAssistantChat().place !== 'float') showInspector();
     openChat();
     requestChatFocus();
   };
@@ -66,7 +67,7 @@ export function useWindowChatPlace({
         return;
       }
       // Shown: focus it, or close it once focus is already in it.
-      if ((shown === 'dock' || shown === 'float') && chatHasFocus()) {
+      if (shown !== null && shown !== 'pill' && chatHasFocus()) {
         closeChat();
       } else {
         show();
@@ -98,6 +99,22 @@ export function useWindowChatPlace({
       requestChatFocus();
     },
     assistantOn && shown !== 'dock' && !onPage,
+  );
+  // As the side panel's tab, or split under its details again.
+  const showIn = (place: 'dock' | 'tab') => {
+    showInspector();
+    openChat(place);
+    requestChatFocus();
+  };
+  useCommandHandler(
+    'assistant.showAsTab',
+    () => showIn('tab'),
+    assistantOn && shown !== 'tab' && !onPage,
+  );
+  useCommandHandler(
+    'assistant.toggleTab',
+    () => showIn(readAssistantChat().place === 'tab' ? 'dock' : 'tab'),
+    assistantOn && !onPage,
   );
   useCommandHandler('assistant.minimise', minimiseChat, shown === 'float');
   useCommandHandler('assistant.close', closeChat, shown !== null);
@@ -132,6 +149,11 @@ export function useWindowChatPlace({
   useEffect(() => {
     // Shown, not focused: the cursor stays in the Inbox.
     if (!review || !assistantOn) return;
+    // As a tab it would cover the item: it waits there, unopened.
+    if (readAssistantChat().place === 'tab') {
+      updateAssistantChat({ conversationId: review.conversationId });
+      return;
+    }
     if (readAssistantChat().place === 'dock') showInspector();
     showChat({ conversationId: review.conversationId });
     // Once per item, not each time the panel changes.

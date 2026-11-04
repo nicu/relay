@@ -248,6 +248,21 @@ test('the chat stays as pages change, about what ✦ tags in it', async ({
   // Docked: the details stay whole, a visible edge between them.
   await expect(page.getByTestId('assistant-chat-resize')).toBeVisible();
 
+  // As DevTools: split ↔ the side panel's own tab, Details beside it.
+  const split = page.getByTestId('assistant-chat-split-tab');
+  const tabSwitch = page.getByTestId('assistant-tab-switch');
+  await split.click();
+  await expect(tabSwitch).toBeVisible();
+  await expect(chat).toBeVisible();
+  await expect(page.getByTestId('assistant-chat-resize')).toHaveCount(0);
+  await tabSwitch.getByRole('radio', { name: 'Details' }).click();
+  await expect(chat).toHaveCount(0);
+  await tabSwitch.getByRole('radio', { name: 'Assistant' }).click();
+  await expect(chat).toBeVisible();
+  await page.getByTestId('assistant-chat-split-tab').click();
+  await expect(tabSwitch).toHaveCount(0);
+  await expect(page.getByTestId('assistant-chat-resize')).toBeVisible();
+
   // ✦ in the side panel's toolbar: the issue's tag in the new chat's box,
   // focused; another issue's replaces it, keeping what was typed.
   const box = page.getByTestId('assistant-chat-composer').getByRole('textbox');

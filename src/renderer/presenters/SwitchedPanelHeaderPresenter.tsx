@@ -24,11 +24,11 @@ import {
 } from './InboxDetailHeaderPresenter';
 
 /**
- * A switched side panel's header: ✦ Ask the Assistant, then its panes as a `Segmented` (`■ Epic | ◐ PAY-776`),
- * then the shown pane's tools (a draft's `🗑 [Publish] |` first) and, after
- * a divider, Open in tab and Open in browser. With the side panel's one switch that names them, the switch is
- * alone in the header and the tools are on the toolbar row under it, as the
- * Assistant's.
+ * A switched side panel's header: its panes as a `Segmented` (`■ Epic |
+ * ◐ PAY-776`, or the side panel's one switch that names them) alone on its
+ * row; under it the toolbar row: ✦ Ask the Assistant, then the shown
+ * pane's tools (a draft's `🗑 [Publish] |` first) and, after a divider,
+ * Open in tab and Open in browser.
  */
 export function SwitchedPanelHeaderPresenter<V extends string>({
   sideSwitch,
@@ -79,34 +79,30 @@ export function SwitchedPanelHeaderPresenter<V extends string>({
       </HeaderItem>
     </>
   );
-  if (sideSwitch) {
-    return (
-      <>
-        <HeaderBar testId="switched-panel-header" dense tabs={sideSwitch} />
-        <HeaderBar
-          testId="switched-panel-header-toolbar"
-          toolbar
-          start={start}
-          actions={actions}
-        />
-      </>
-    );
-  }
+  // The switch on its own row, the tools on the toolbar row under it.
   return (
-    <HeaderBar
-      testId="switched-panel-header"
-      dense
-      start={start}
-      actions={actions}
-      tabs={
-        <Segmented
-          testId="switched-panel-header-panes"
-          label={label}
-          options={panes}
-          value={shown}
-          onChange={onShow}
-        />
-      }
-    />
+    <>
+      <HeaderBar
+        testId="switched-panel-header"
+        dense
+        tabs={
+          sideSwitch ?? (
+            <Segmented
+              testId="switched-panel-header-panes"
+              label={label}
+              options={panes}
+              value={shown}
+              onChange={onShow}
+            />
+          )
+        }
+      />
+      <HeaderBar
+        testId="switched-panel-header-toolbar"
+        toolbar
+        start={start}
+        actions={actions}
+      />
+    </>
   );
 }

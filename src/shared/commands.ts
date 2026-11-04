@@ -455,6 +455,13 @@ export interface CommandMap {
   'assistant.toggleFloat': Spec;
   /** Docks the chat under the side panel's details. */
   'assistant.dock': Spec;
+  /** The chat as the side panel's own tab, beside its details. */
+  'assistant.showAsTab': Spec;
+  /**
+   * The chat's split ↔ tab switch: docked under the details becomes the
+   * side panel's tab, and back.
+   */
+  'assistant.toggleTab': Spec;
   /** Folds the floating chat to its pill. */
   'assistant.minimise': Spec;
   /** Closes the chat (Esc in it, ×); ⌘J brings it back as it was. */
@@ -1908,6 +1915,24 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       section: 'view',
       title: 'Dock the Assistant in the Side Panel',
       keywords: 'assistant ai chat dock sidebar panel',
+    },
+  },
+  'assistant.showAsTab': {
+    host: 'window',
+    title: 'Assistant as a Tab',
+    palette: {
+      section: 'view',
+      title: 'Show the Assistant as a Side Panel Tab',
+      keywords: 'assistant ai chat tab sidebar panel separate',
+    },
+  },
+  'assistant.toggleTab': {
+    host: 'window',
+    title: 'Split or Tab',
+    palette: {
+      section: 'view',
+      title: 'Switch the Assistant Between Split and Tab',
+      keywords: 'assistant ai chat tab split dock sidebar panel separate',
     },
   },
   'assistant.minimise': {

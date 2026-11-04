@@ -11,10 +11,15 @@ import {
 } from '../../../test/conversations';
 import { MockIssue } from '../../../test/mocks/models.mock';
 import { renderApp } from '../../../test/render';
-import { CHAT_START } from '../../../shared/assistant-chat';
+import {
+  CHAT_START,
+  type AssistantChatState,
+} from '../../../shared/assistant-chat';
+import { pageView } from '../../../shared/pages';
 import { updateAssistantChat } from '../../hooks/useAssistantChat';
 import { runCommand } from '../../hooks/useCommands';
 import { selectConversation } from '../../hooks/useConversationCursor';
+import { useWindowChatPlace } from '../../hooks/useWindowChatPlace';
 import { AssistantPageContainer } from '../AssistantPageContainer';
 import { AssistantPanelContainer } from '../AssistantPanelContainer';
 import { AssistantDockContainer } from '../AssistantDockContainer';
@@ -154,34 +159,42 @@ describe('the context column', () => {
 });
 
 describe('the window’s chat', () => {
-  const scope = { kind: 'issue', key: 'A-1' } as const;
-  const chat = (selection: typeof scope | null = scope) => (
-    <AssistantDockContainer selection={selection} place="dock" />
-  );
+  // The window's chat where the window draws it, with its commands.
+  function Window() {
+    const shown = useWindowChatPlace({
+      page: pageView('my-work', () => undefined),
+      inboxItem: undefined,
+      assistantOn: true,
+      inspectorOpen: true,
+      showInspector: () => undefined,
+    });
+    return shown === 'dock' ? (
+      <AssistantDockContainer panelKey="A-1" place="dock" />
+    ) : null;
+  }
+  const open = (state: Partial<AssistantChatState> = {}) =>
+    act(() => updateAssistantChat({ ...CHAT_START, open: true, ...state }));
+  const title = () => screen.getByTestId('assistant-chat-title');
+  const tags = () =>
+    screen.queryAllByTestId('issue-tag').map((tag) => tag.textContent);
+  const chatAbout = (key: string | null) =>
+    act(async () => {
+      await runCommand('assistant.chatAbout', { key });
+    });
 
-  const tabs = () => screen.getAllByTestId('assistant-chat-tab');
-  const activeTab = () =>
-    tabs().find((tab) =>
-      tab.querySelector('[role="tab"][aria-selected="true"]'),
-    );
-
-  it('starts a new chat on the issue in the selection’s tab', async () => {
+  it('starts as a new chat, its head saying so', () => {
     answerChats([]);
-    renderApp(chat());
-    // What it's about is said once, by its tab.
+    open();
+    renderApp(<Window />);
+    expect(title()).toHaveTextContent('New chat');
+    expect(screen.queryByTestId('assistant-chat-tab')).toBeNull();
     expect(screen.getByTestId('conversation-start-title')).toHaveTextContent(
       'What would you like to know?',
     );
-    expect(tabs()).toHaveLength(1);
-    expect(activeTab()).toHaveTextContent('A-1');
-    expect(screen.getByTestId('assistant-chat-tab-pin')).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-    expect(screen.getByTestId('composer-context')).toBeInTheDocument();
+    expect(tags()).toEqual([]);
   });
 
-  it('shows the issue’s newest chat, titled in its tab', async () => {
+  it('shows the conversation it holds, titled in its head', async () => {
     const detail = MockDetail([MockMessage()], {
       id: 'c1',
       issueKey: 'A-1',
@@ -191,49 +204,45 @@ describe('the window’s chat', () => {
       [MockChatSummary({ conversation: detail.conversation })],
       detail,
     );
-    renderApp(chat());
+    open({ conversationId: 'c1' });
+    renderApp(<Window />);
     expect(await screen.findByTestId('chat-answer')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(activeTab()?.querySelector('[role="tab"]')).toHaveAttribute(
-        'title',
-        'Its chat',
-      ),
-    );
+    await waitFor(() => expect(title()).toHaveTextContent('Its chat'));
   });
 
-  it('keeps a pinned tab shown as the selection moves, its tab beside it', async () => {
-    const detail = MockDetail([MockMessage()], {
-      id: 'c1',
-      issueKey: 'A-1',
-      title: 'Its chat',
-    });
+  it('tags what ✦ is about in a new chat’s box, replacing its last tag', async () => {
+    answerChats([]);
+    renderApp(<Window />);
+    await chatAbout('A-1');
+    await waitFor(() => expect(tags()).toEqual(['#A-1']));
+    const box = screen.getByTestId('editor-ask-the-assistant');
+    expect(box).toHaveFocus();
+    await chatAbout('A-2');
+    await waitFor(() => expect(tags()).toEqual(['#A-2']));
+    expect(title()).toHaveTextContent('New chat');
+  });
+
+  it('starts a new chat for ✦ once something was asked', async () => {
+    const detail = MockDetail([MockMessage()], { id: 'c1', title: 'Asked' });
     answerChats([], detail);
-    act(() =>
-      updateAssistantChat({
-        ...CHAT_START,
-        tabs: [{ key: 'A-1', conversationId: 'c1' }],
-        active: 0,
-      }),
-    );
-    renderApp(chat({ kind: 'issue', key: 'A-2' } as never));
-    expect(await screen.findByTestId('chat-answer')).toBeInTheDocument();
-    expect(tabs().map((tab) => tab.textContent)).toEqual(['A-1', 'A-2']);
-    expect(activeTab()).toHaveTextContent('A-1');
-    // Unpinned, its tab goes and the selection's shows.
-    const [pin] = screen.getAllByTestId('assistant-chat-tab-pin');
-    expect(pin).toHaveAttribute('aria-pressed', 'true');
-    act(() => pin.click());
-    await waitFor(() => expect(tabs()).toHaveLength(1));
-    expect(activeTab()).toHaveTextContent('A-2');
+    open({ conversationId: 'c1' });
+    renderApp(<Window />);
+    await waitFor(() => expect(title()).toHaveTextContent('Asked'));
+    await chatAbout('A-1');
+    await waitFor(() => expect(title()).toHaveTextContent('New chat'));
+    // The new chat's box keeps what was written in it before.
+    await waitFor(() => expect(tags()).toContain('#A-1'));
   });
 
   it('asks a rule’s questions as its starters', async () => {
     answerChats([]);
-    renderApp(chat({ kind: 'rule', key: 'rule:r', ruleId: 'r' } as never));
+    renderApp(<Window />);
+    await chatAbout('rule:r');
     const starters = await screen.findAllByTestId('conversation-starter');
     expect(starters.length).toBeGreaterThan(0);
     expect(screen.getByTestId('conversation-start-detail')).toHaveTextContent(
       'nothing is saved',
     );
+    expect(tags()).toEqual([]);
   });
 });

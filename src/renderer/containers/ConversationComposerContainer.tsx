@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { ChatPrefill } from '../../shared/assistant-chat';
 import {
   askPlaceholder,
   composerOwner,
@@ -45,6 +46,8 @@ export function ConversationComposerContainer({
   autoFocus,
   contextChip,
   onEscape,
+  prefill,
+  onPrefilled,
   ...place
 }: ConversationPlace & {
   onStarted?: (conversationId: string) => void;
@@ -54,6 +57,9 @@ export function ConversationComposerContainer({
   contextChip?: boolean;
   /** Esc in the box while no turn runs (the window's chat: close it). */
   onEscape?: () => void;
+  /** An issue to tag in the box (✦, `assistant.chatAbout`); `onPrefilled` once it is. */
+  prefill?: ChatPrefill | null;
+  onPrefilled?: () => void;
 }) {
   const { platform } = usePlatform();
   const turns = useStore('assistant.turns');
@@ -90,6 +96,15 @@ export function ConversationComposerContainer({
     if (!place.detail && !place.issueKey) sentNew.current = true;
     send(text);
   };
+
+  // ✦: the issue tagged, once, as the box shows.
+  useEffect(() => {
+    if (!prefill) return;
+    box.tag(prefill.key, prefill.replace);
+    onPrefilled?.();
+    // Once per request, with the box as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill]);
 
   // Edit on a question: its words back here, to change and ask again.
   const messages = place.detail?.messages ?? [];

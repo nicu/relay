@@ -11,6 +11,12 @@
   cursor: grab;
 }
 
+.title {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
 .tools {
   display: inline-flex;
   flex: none;

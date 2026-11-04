@@ -696,16 +696,12 @@
   /* The side panel's toolbar row (--panel-toolbar-h tall), the recipes
      strip, and its chips' inset (a pill ScopeChip, --filter-chip-h tall). */
   --panel-toolbar-pad: 0 8px 0 6px;
-  /* The window's chat (reference/assistant-sticky): its head (tabs and
-     tools), a tab and the pin in it, the floating window and its inset
-     from the main area's corner, the pill, and the smallest the docked
-     chat or the details above it get. */
+  /* The window's chat (reference/assistant-sticky): its head (title and
+     tools), the floating window and its inset from the main area's
+     corner, the pill, and the smallest the docked chat or the details
+     above it get. */
   --chat-head-h: 40px;
   --chat-head-pad: 0 8px;
-  --chat-tab-h: 28px;
-  --chat-tab-min-w: 72px;
-  --chat-tab-max-w: 180px;
-  --chat-tab-pin: 24px;
   --chat-float-w: 400px;
   --chat-float-h: 520px;
   --chat-float-inset: 20px;

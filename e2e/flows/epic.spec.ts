@@ -186,58 +186,53 @@ const selectedIssues = (page: Page) =>
     .locator('[data-testid="virtual-row"][aria-selected="true"]')
     .filter({ has: page.locator('[data-issue-key]') });
 
-/** The window's chat's tab shown: what the chat is about. */
-const shownTab = (page: Page) =>
-  page.getByTestId('assistant-chat-tab').getByRole('tab', { selected: true });
+/** The window's chat's title: its conversation's, or `New chat`. */
+const chatTitle = (page: Page) => page.getByTestId('assistant-chat-title');
 
-test('deselecting gives the Assistant the whole epic again', async ({
+test('deselecting leaves the window’s chat as it was', async ({
   page,
   app,
 }) => {
   await ready(page);
   await assistantOn(page, app);
   await openEpic(page, 'NW-100');
-  // The chat's scope: its tab shown.
-  const subject = shownTab(page);
   const selected = selectedIssues(page);
-  // The selection's tab follows it: a row picked, the chat is about it.
   await issueRow(page, 'NW-112').click();
   await press(page, 'Mod+J');
-  await expect(page.getByTestId('assistant-chat')).toBeVisible();
+  const chat = page.getByTestId('assistant-chat');
+  await expect(chat).toBeVisible();
+  // One chat, no tabs: it doesn't follow the selection.
+  await expect(chatTitle(page)).toHaveText('New chat');
+  await expect(page.getByTestId('assistant-chat-tab')).toHaveCount(0);
 
-  // Esc in the list: nothing selected, the Assistant is about the epic.
-  await expect(subject).toHaveText('NW-112');
+  // Esc in the list: nothing selected, the chat as it was.
   await issueRow(page, 'NW-112').click();
   await press(page, 'Escape');
   await expect(selected).toHaveCount(0);
-  await expect(subject).toHaveText('NW-100');
+  await expect(chatTitle(page)).toHaveText('New chat');
 
   // A click on the empty space under the rows.
   await issueRow(page, 'NW-112').click();
-  await expect(subject).toHaveText('NW-112');
   const rows = page.getByTestId('epic-page-body').getByTestId('list-issues');
   const under = (await rows.boundingBox())!;
   await page.mouse.click(under.x + 40, under.y + under.height + 24);
   await expect(selected).toHaveCount(0);
-  await expect(subject).toHaveText('NW-100');
 
   // On the board, under a column's cards; Esc in the board keeps the chat
   // open (only Esc in the chat closes it).
   await page.getByTestId('view-mode-switch-board').click();
   await issueCard(page, 'NW-112').click();
-  await expect(subject).toHaveText('NW-112');
   const column = page
     .getByTestId('board-column')
     .filter({ has: issueCard(page, 'NW-112') });
   const card = (await column.getByTestId('issue-card').last().boundingBox())!;
   await page.mouse.click(card.x + card.width / 2, card.y + card.height + 40);
   await expect(selected).toHaveCount(0);
-  await expect(subject).toHaveText('NW-100');
   await press(page, 'Escape');
-  await expect(page.getByTestId('assistant-chat')).toBeVisible();
+  await expect(chat).toBeVisible();
 });
 
-test('the chat stays as pages change, its pinned tabs beside the selection’s', async ({
+test('the chat stays as pages change, about what ✦ tags in it', async ({
   page,
   app,
 }) => {
@@ -253,24 +248,35 @@ test('the chat stays as pages change, its pinned tabs beside the selection’s',
   // Docked: the details stay whole, a visible edge between them.
   await expect(page.getByTestId('assistant-chat-resize')).toBeVisible();
 
-  // Pinned: the tab stays shown; another row adds its own tab beside it.
-  const tabs = page.getByTestId('assistant-chat-tab');
-  await press(page, 'Mod+Shift+P');
-  await expect(tabs.getByRole('button', { name: 'Pinned' })).toHaveCount(1);
-  await issueRow(page, 'NW-118').click();
-  await expect(tabs).toHaveText(['NW-112', 'NW-118']);
-  const subject = shownTab(page);
-  await expect(subject).toHaveText('NW-112');
-  // The selection's tab, and back.
-  await tabs.getByRole('tab', { name: 'NW-118' }).click();
-  await expect(subject).toHaveText('NW-118');
-  await tabs.getByRole('tab', { name: 'NW-112' }).click();
-  await expect(subject).toHaveText('NW-112');
+  // An issue's chat with none yet (⌘K, as ✦ does): its tag in the new
+  // chat's box, focused; another issue's replaces it, keeping what was typed.
+  const box = page.getByTestId('assistant-chat-composer').getByRole('textbox');
+  const tags = chat.getByTestId('issue-tag');
+  const openChat = async (key: string) => {
+    await issueRow(page, key).click();
+    await palette(page, '>open the assistant chat');
+    await press(page, 'Enter');
+  };
+  await openChat('NW-112');
+  await expect(tags).toHaveText(['#NW-112']);
+  await expect(box).toBeFocused();
+  await page.keyboard.type('what is left?');
+  await openChat('NW-118');
+  await expect(tags).toHaveText(['#NW-118']);
+  await expect(box).toContainText('what is left?');
 
-  // Another page: the chat is still there, as it was.
+  // Another row, another page: the chat is still there, as it was.
+  await issueRow(page, 'NW-112').click();
+  await expect(tags).toHaveText(['#NW-118']);
   await press(page, 'Mod+2');
   await expect(chat).toBeVisible();
-  await expect(subject).toHaveText('NW-112');
+  await expect(tags).toHaveText(['#NW-118']);
+
+  // Chats: All chats, then New chat.
+  await page.getByTestId('assistant-chat-history').click();
+  await expect(page.getByTestId('menu-item-all-chats')).toBeVisible();
+  await expect(page.getByTestId('menu-item-new-chat')).toBeVisible();
+  await press(page, 'Escape');
 
   // Floating from ⋯, minimised to its pill, and back.
   await page.getByTestId('assistant-chat-more').click();
@@ -283,22 +289,16 @@ test('the chat stays as pages change, its pinned tabs beside the selection’s',
 
   // Esc in the box leaves it, a second closes the chat; ⌘J brings it back
   // with its box focused, and closes it from there.
-  const box = page.getByTestId('assistant-chat-composer').getByRole('textbox');
   await box.click();
   await press(page, 'Escape');
   await expect(chat).toBeVisible();
   await press(page, 'Escape');
   await expect(chat).toHaveCount(0);
   await press(page, 'Mod+J');
-  await expect(subject).toHaveText('NW-112');
+  await expect(tags).toHaveText(['#NW-118']);
   await expect(box).toBeFocused();
   await press(page, 'Mod+J');
   await expect(chat).toHaveCount(0);
-
-  // Unpinned, the tab goes.
-  await press(page, 'Mod+J');
-  await tabs.getByRole('button', { name: 'Pinned' }).click();
-  await expect(tabs.getByRole('button', { name: 'Pinned' })).toHaveCount(0);
 });
 
 test('Deselect All on any issue list, from ⌘K', async ({ page }) => {

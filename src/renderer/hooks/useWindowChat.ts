@@ -1,21 +1,14 @@
 import { useEffect } from 'react';
 import {
-  activeTab,
   chatScopeKey,
   chatStarted,
-  chatTabs,
   keyScope,
-  shownChat,
-  type ChatPin,
+  newChat,
 } from '../../shared/assistant-chat';
 import { chatPlace } from '../../shared/conversation-place';
 import type { ConversationDetail } from '../../shared/conversations';
 import { scopeOfKey, type AssistantScope } from '../../shared/pages';
-import {
-  useConversation,
-  useConversations,
-  useIssueConversation,
-} from '../data/useConversations';
+import { useConversation } from '../data/useConversations';
 import {
   noteChatShown,
   requestChatFocus,
@@ -25,66 +18,35 @@ import {
 import { useChatTrail } from './useChatTrail';
 
 /**
- * The window's chat (docs/assistant.md › Where it shows): its tabs (the
- * pinned chats, then the selection's), and the chat of the tab shown: a
- * pinned one, else the selection's newest (a new one after New chat). A
- * pinned chat that was deleted falls back to its scope's newest.
+ * The window's chat (docs/assistant.md › Where it shows): the conversation
+ * it shows, which stays put as the page changes, or a new chat (about its
+ * `newScope`, a project's or a rule's, or about nothing yet). A chat that
+ * was deleted gives way to a new one.
  */
-export function useWindowChat(selection: AssistantScope | null) {
+export function useWindowChat() {
   const state = useAssistantChat();
-  const selectionKey = selection?.key ?? null;
-  const pin = shownChat(state, selectionKey);
-
-  // The pick, or the scope's newest: an issue's or an epic's own chats, a
-  // project's or a rule's general ones.
-  const pending = keyScope(pin.key);
-  const ruleId = pending?.kind === 'rule' ? pending.id : undefined;
-  const projectKey = pending?.kind === 'project' ? pending.key : undefined;
-  const scopeChats =
-    useConversations(
-      // An issue's newest is its own query; `-` matches no issue.
-      ruleId ? { ruleId } : projectKey ? { projectKey } : { issueKey: '-' },
-    ).data ?? [];
-  const issueKey = pin.key && !pending ? pin.key : undefined;
-  const latestOfIssue = useIssueConversation(issueKey ?? '');
-  const latestOfScope = useConversation(
-    pending ? (scopeChats[0]?.conversation.id ?? '') : '',
-  );
-  const latest = pending ? latestOfScope : latestOfIssue;
-  const picked = useConversation(pin.conversationId ?? '');
-  const pickGone =
-    !!pin.conversationId && picked.status === 'ready' && !picked.data;
-  const active = activeTab(state, selectionKey);
+  const id = state.conversationId;
+  const read = useConversation(id ?? '');
+  const gone = !!id && read.status === 'ready' && !read.data;
   useEffect(() => {
-    if (pickGone && active !== null) {
-      updateAssistantChat((now) => ({
-        ...now,
-        tabs: now.tabs.map((tab, at) =>
-          at === active ? { key: tab.key } : tab,
-        ),
-      }));
-    }
-  }, [pickGone, active]);
-  const fresh = pin.conversationId === null;
-  const shown = pin.conversationId && !pickGone ? picked : latest;
-  const detail: ConversationDetail | null = fresh ? null : (shown.data ?? null);
+    if (!gone) return;
+    updateAssistantChat((now) =>
+      now.conversationId === id ? newChat(now) : now,
+    );
+  }, [gone, id]);
+  const fresh = !id || gone;
+  const detail: ConversationDetail | null = fresh ? null : (read.data ?? null);
   const conversation = detail?.conversation;
-  const loading = !fresh && shown.status === 'loading';
+  const loading = !fresh && read.status === 'loading';
 
-  // What it's about: its stored scope once loaded, else the pin's.
-  const key = conversation ? chatScopeKey(conversation) : pin.key;
+  // What it's about: its stored scope, else the new chat's.
+  const key = conversation ? chatScopeKey(conversation) : state.newScope;
   const { trail, issue, isEpic, rule, keyRule } = useChatTrail(
     key,
-    (selection?.kind === 'epic' && selection.key === key) ||
-      conversation?.scope?.kind === 'epic',
+    conversation?.scope?.kind === 'epic',
   );
   const level = trail.find((l) => l.current);
-  const scope: AssistantScope | null =
-    selection && selection.key === key
-      ? selection
-      : key
-        ? scopeOfKey(key, isEpic)
-        : null;
+  const scope: AssistantScope | null = key ? scopeOfKey(key, isEpic) : null;
 
   // What the start state and the box name: a rule, a project.
   // An epic by its name, as its trail says it.
@@ -101,22 +63,17 @@ export function useWindowChat(selection: AssistantScope | null) {
     ...chatPlace({
       detail,
       key,
-      conversationId: pin.conversationId ?? undefined,
+      conversationId: id ?? undefined,
       fresh,
       subject,
     }),
     ...(isEpic ? { epic: true } : {}),
   };
 
-  // The chat shown, with its newest resolved: what ⇧⌘P pins.
-  const current: ChatPin = {
-    key,
-    conversationId: conversation?.id ?? (fresh ? null : undefined),
-  };
-  // Asked in: a pinned tab holds what it made; the selection's follows on.
-  // Its box stays focused as the chat's place changes under it.
-  const keepShown = (id: string) => {
-    updateAssistantChat((now) => chatStarted(now, selectionKey, key, id));
+  // Asked in: the chat it made shows from now on, its box still focused
+  // as the chat's place changes under it.
+  const keepShown = (made: string) => {
+    updateAssistantChat((now) => chatStarted(now, made));
     requestChatFocus();
   };
 
@@ -127,10 +84,9 @@ export function useWindowChat(selection: AssistantScope | null) {
   }, [shownId, state.open]);
   return {
     state,
-    selection,
     key,
     scope,
-    issueKey: issueKey ?? (key && !keyScope(key) ? key : undefined),
+    issueKey: key && !keyScope(key) ? key : undefined,
     rule,
     conversation,
     detail,
@@ -139,11 +95,8 @@ export function useWindowChat(selection: AssistantScope | null) {
     subject,
     place,
     trail,
-    current,
-    /** The strip: pinned tabs, then the selection's. */
-    tabs: chatTabs(state, selectionKey),
-    /** The tab shown is a pinned one. */
-    pinned: active !== null,
+    /** The chat's title: its conversation's, or `New chat`. */
+    title: conversation?.title || 'New chat',
     issueType: issue?.type,
     keepShown,
   };

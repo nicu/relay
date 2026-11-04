@@ -17,6 +17,7 @@ import {
   ADF_BLOCK,
   ADF_INLINE,
   ADF_MARK,
+  ISSUE_TAG,
   type RichNode,
 } from '../../shared/rich-text';
 import { proseMentionClass } from './Prose';
@@ -47,14 +48,12 @@ export interface RichTextEditorHandle {
    * menu). Focus stays where it is, so the menu keeps it.
    */
   deleteBeforeCaret: (count: number) => void;
-  /** Types text at the caret, the editor focused (a pick from that menu). */
-  insertAtCaret: (text: string) => void;
   /**
    * Mentions the person, unless the text already does (a reply): at the end
    * of the text, focused; or, `first`, before it, the caret staying put.
    */
   mention: (person: { id: string; name: string }, first?: boolean) => void;
-  /** Inserts nodes at the caret, the editor focused (files picked). */
+  /** Inserts nodes at the caret, the editor focused (files, a `#` pick). */
   insertNodes: (nodes: RichNode[]) => void;
 }
 
@@ -135,6 +134,32 @@ const AdfInline = Node.create({
       contenteditable: 'false',
     }),
     String(node.attrs.label),
+  ],
+});
+
+// An issue tagged in the Assistant's box: `#PAY-12`, drawn as a mention.
+const IssueTag = Node.create({
+  name: ISSUE_TAG,
+  group: 'inline',
+  inline: true,
+  atom: true,
+  addAttributes: () => ({
+    key: {
+      default: '',
+      parseHTML: (element) => element.getAttribute('data-issue-tag') ?? '',
+      renderHTML: (attrs) => ({ 'data-issue-tag': String(attrs.key) }),
+    },
+  }),
+  parseHTML: () => [{ tag: 'span[data-issue-tag]' }],
+  renderText: ({ node }) => `#${String(node.attrs.key)}`,
+  renderHTML: ({ node, HTMLAttributes }) => [
+    'span',
+    mergeAttributes(HTMLAttributes, {
+      'data-testid': 'issue-tag',
+      class: proseMentionClass,
+      contenteditable: 'false',
+    }),
+    `#${String(node.attrs.key)}`,
   ],
 });
 
@@ -243,6 +268,7 @@ export function RichTextEditor({
         imageOf: (adf) => latest.current.imageOf?.(adf) ?? null,
       }),
       AdfInline,
+      IssueTag,
       AdfMark,
       Mention.configure({
         HTMLAttributes: { class: proseMentionClass },
@@ -435,8 +461,6 @@ export function RichTextEditor({
           to: from,
         });
       },
-      insertAtCaret: (text) =>
-        editor?.chain().focus().insertContent({ type: 'text', text }).run(),
       insertNodes: (nodes) =>
         editor
           ?.chain()

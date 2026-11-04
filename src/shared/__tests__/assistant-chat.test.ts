@@ -1,115 +1,74 @@
 import { describe, expect, it } from 'vitest';
 import {
   CHAT_START,
+  chatAbout,
   chatScopeKey,
   chatShownAt,
   chatStarted,
-  chatTabs,
   chatTrail,
   newChat,
-  pinChat,
-  showTab,
-  shownChat,
-  togglePin,
-  unpinTab,
+  showConversation,
 } from '../assistant-chat';
 
-const pinned = pinChat(CHAT_START, { key: 'APP-30', conversationId: 'c1' });
+const shown = showConversation(CHAT_START, 'c1');
 
-describe('shownChat', () => {
-  it("shows the selection's newest chat", () => {
-    expect(shownChat(CHAT_START, 'APP-30')).toEqual({ key: 'APP-30' });
+describe('the chat shown', () => {
+  it('starts as a new chat about nothing', () => {
+    expect(CHAT_START.conversationId).toBeNull();
+    expect(CHAT_START.newScope).toBeNull();
   });
 
-  it('is a new general chat with nothing selected', () => {
-    expect(shownChat(CHAT_START, null)).toEqual({
-      key: null,
-      conversationId: null,
-    });
-  });
-
-  it('keeps a pinned tab shown whatever is selected', () => {
-    expect(shownChat(pinned, 'APP-24')).toEqual({
-      key: 'APP-30',
-      conversationId: 'c1',
-    });
-  });
-
-  it('shows a new chat about the selection after New chat', () => {
-    expect(shownChat(newChat(CHAT_START, 'APP-24'), 'APP-24')).toEqual({
-      key: 'APP-24',
-      conversationId: null,
-    });
+  it('shows a picked chat until another is picked or started', () => {
+    expect(shown.conversationId).toBe('c1');
+    const fresh = newChat(shown);
+    expect(fresh.conversationId).toBeNull();
+    expect(chatStarted(fresh, 'c2').conversationId).toBe('c2');
   });
 });
 
-describe('tabs', () => {
-  it("lists the pinned tabs, then the selection's", () => {
-    const tabs = chatTabs(pinned, 'APP-24');
-    expect(tabs.map((t) => [t.pin.key, t.index, t.active])).toEqual([
-      ['APP-30', 0, true],
-      ['APP-24', null, false],
-    ]);
+describe('chatAbout', () => {
+  it("prefills an issue's tag in a new chat, replacing ✦'s last one", () => {
+    const first = chatAbout(CHAT_START, 'APP-30');
+    expect(first.prefill).toEqual({ key: 'APP-30', replace: null });
+    expect(first.state.conversationId).toBeNull();
+    const second = chatAbout(first.state, 'APP-23');
+    expect(second.prefill).toEqual({ key: 'APP-23', replace: 'APP-30' });
+    expect(second.state.prefilled).toBe('APP-23');
   });
 
-  it("drops the selection's tab while a pinned one is about it", () => {
-    const following = showTab(pinned, null);
-    const tabs = chatTabs(following, 'APP-30');
-    expect(tabs).toHaveLength(1);
-    expect(tabs[0].active).toBe(true);
+  it('starts a new chat for it once something was asked', () => {
+    const { state, prefill } = chatAbout(shown, 'APP-30');
+    expect(state.conversationId).toBeNull();
+    expect(prefill).toEqual({ key: 'APP-30', replace: null });
   });
 
-  it("shows the selection's tab, and a pinned one again", () => {
-    const following = showTab(pinned, null);
-    expect(shownChat(following, 'APP-24')).toEqual({ key: 'APP-24' });
-    expect(shownChat(showTab(following, 0), 'APP-24')).toEqual({
-      key: 'APP-30',
-      conversationId: 'c1',
+  it('replaces the tag left in a new chat’s box after another chat showed', () => {
+    const tagged = chatAbout(CHAT_START, 'APP-30').state;
+    const back = chatAbout(showConversation(tagged, 'c1'), 'APP-23');
+    expect(back.prefill).toEqual({ key: 'APP-23', replace: 'APP-30' });
+  });
+
+  it("starts a project's or a rule's new chat with its scope, once", () => {
+    const { state, prefill } = chatAbout(shown, 'project:APP');
+    expect(prefill).toBeNull();
+    expect(state).toMatchObject({
+      conversationId: null,
+      newScope: 'project:APP',
     });
+    expect(chatAbout(state, 'project:APP').state).toBe(state);
+    expect(chatAbout(state, 'rule:r1').state.newScope).toBe('rule:r1');
   });
 
-  it('pins the shown chat once, and unpins the active tab', () => {
-    const shown = { key: 'APP-24', conversationId: 'c2' };
-    const two = togglePin(showTab(pinned, null), 'APP-24', shown);
-    expect(two.tabs).toEqual([pinned.tabs[0], shown]);
-    expect(two.active).toBe(1);
-    expect(pinChat(two, shown).tabs).toHaveLength(2);
-    const back = togglePin(two, 'APP-24', shown);
-    expect(back.tabs).toEqual([pinned.tabs[0]]);
-    expect(back.active).toBeNull();
+  it('keeps a new chat about nothing for none', () => {
+    const tagged = chatAbout(CHAT_START, 'APP-30').state;
+    expect(chatAbout(tagged, null).state).toBe(tagged);
+    expect(chatAbout(shown, null).state.conversationId).toBeNull();
   });
 
-  it('keeps the active tab when one before it unpins', () => {
-    const two = pinChat(pinned, { key: 'APP-24', conversationId: 'c2' });
-    const one = unpinTab(two, 0);
-    expect(one.active).toBe(0);
-    expect(one.tabs[0].key).toBe('APP-24');
-  });
-});
-
-describe('asking', () => {
-  it("never pins: the selection's tab follows on", () => {
-    const state = chatStarted(
-      newChat(CHAT_START, 'APP-24'),
-      'APP-24',
-      'APP-24',
-      'c2',
-    );
-    expect(state.tabs).toEqual([]);
-    expect(state.fresh).toBe(false);
-    expect(shownChat(state, 'APP-24')).toEqual({ key: 'APP-24' });
-  });
-
-  it('shows the general chat asked in while nothing is selected', () => {
-    const state = chatStarted(CHAT_START, null, null, 'g1');
-    expect(shownChat(state, null)).toEqual({ key: null, conversationId: 'g1' });
-  });
-
-  it('holds what a pinned tab made', () => {
-    const fresh = newChat(pinned, 'APP-24');
-    expect(fresh.tabs[0]).toEqual({ key: 'APP-30', conversationId: null });
-    const asked = chatStarted(fresh, 'APP-24', 'APP-30', 'c3');
-    expect(asked.tabs[0]).toEqual({ key: 'APP-30', conversationId: 'c3' });
+  it('forgets the tag once asked, its box emptied', () => {
+    const tagged = chatAbout(CHAT_START, 'APP-30').state;
+    expect(chatStarted(tagged, 'c2').prefilled).toBeNull();
+    expect(newChat(tagged).prefilled).toBe('APP-30');
   });
 });
 

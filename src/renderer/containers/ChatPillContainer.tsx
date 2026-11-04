@@ -1,5 +1,4 @@
 import { activeTurnOf } from '../../shared/assistant';
-import type { AssistantScope } from '../../shared/pages';
 import { runCommand } from '../hooks/useCommands';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
@@ -11,13 +10,9 @@ import { ChatPill } from '../primitives';
  * docked with the side panel hidden): its scope and title, a dot while an
  * answer is written, and ⌘J, which (as a click) brings it back where it was.
  */
-export function ChatPillContainer({
-  selection,
-}: {
-  selection: AssistantScope | null;
-}) {
+export function ChatPillContainer() {
   const { shortcutFor } = usePlatform();
-  const chat = useWindowChat(selection);
+  const chat = useWindowChat();
   const turns = useStore('assistant.turns');
   const id = chat.conversation?.id;
   const level = chat.trail.find((l) => l.current);
@@ -25,7 +20,7 @@ export function ChatPillContainer({
     <ChatPill
       testId="assistant-pill"
       scope={level?.hint ?? level?.label}
-      title={(!chat.fresh && chat.conversation?.title) || 'New chat'}
+      title={chat.title}
       writing={!!id && !!activeTurnOf(turns, id)}
       shortcut={shortcutFor('assistant.toggleSidebar')}
       onClick={() => void runCommand('assistant.toggleSidebar', undefined)}

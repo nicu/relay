@@ -32,6 +32,11 @@ export const ADF_BLOCK = 'adfBlock';
 export const ADF_INLINE = 'adfInline';
 /** And for marks it has none of (text colour, sub/superscript…). */
 export const ADF_MARK = 'adfMark';
+/**
+ * An issue tagged in the Assistant's box (`#PAY-12`, docs/assistant.md):
+ * an atom in the editor, its `#KEY` text in ADF and Markdown.
+ */
+export const ISSUE_TAG = 'issueTag';
 
 /** ADF and editor names that differ; the rest are the same. */
 const NODE_TO_EDITOR: Record<string, string> = { rule: 'horizontalRule' };
@@ -240,6 +245,8 @@ function nodeToAdf(node: RichNode, inCode = false): RichNode[] {
   switch (node.type) {
     case 'text':
       return node.text ? textToAdf(node, inCode) : [];
+    case ISSUE_TAG:
+      return [{ type: 'text', text: `#${str(node.attrs?.key)}` }];
     case 'mention': {
       const label = str(node.attrs?.label);
       return [
@@ -342,4 +349,50 @@ export function editorToAdf(doc: RichNode): AdfDoc {
 /** True when the document has nothing in it (no text, no atoms). */
 export function isEmptyAdf(adf: AdfDoc) {
   return adf.content.length === 0;
+}
+
+/** An issue's tag as the editor inserts it: `#KEY`, then a space. */
+export const issueTagNodes = (key: string): RichNode[] => [
+  { type: ISSUE_TAG, attrs: { key } },
+  { type: 'text', text: ' ' },
+];
+
+const isTagOf = (node: RichNode, key: string) =>
+  node.type === ISSUE_TAG && node.attrs?.key === key;
+
+const tags = (node: RichNode, key: string): boolean =>
+  isTagOf(node, key) || (node.content ?? []).some((child) => tags(child, key));
+
+/**
+ * The editor's document with `key` tagged: as it is when tagged already;
+ * else in place of `replace`'s tag, or before the first line's words,
+ * keeping everything written.
+ */
+export function tagIssue(
+  doc: RichNode,
+  key: string,
+  replace: string | null,
+): RichNode {
+  if (tags(doc, key)) return doc;
+  if (replace && tags(doc, replace)) {
+    const swap = (node: RichNode): RichNode =>
+      isTagOf(node, replace)
+        ? { ...node, attrs: { key } }
+        : node.content
+          ? { ...node, content: node.content.map(swap) }
+          : node;
+    return swap(doc);
+  }
+  const [first, ...rest] = doc.content ?? [];
+  const line =
+    first?.type === 'paragraph'
+      ? { ...first, content: [...issueTagNodes(key), ...(first.content ?? [])] }
+      : { type: 'paragraph', content: issueTagNodes(key) };
+  return {
+    ...doc,
+    content:
+      first?.type === 'paragraph'
+        ? [line, ...rest]
+        : [line, ...(doc.content ?? [])],
+  };
 }

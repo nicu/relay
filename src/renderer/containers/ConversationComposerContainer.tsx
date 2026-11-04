@@ -43,11 +43,17 @@ import { askLabel, COMPOSER_HINT, pickedAbout } from '../view-models/composer';
 export function ConversationComposerContainer({
   onStarted,
   autoFocus,
+  contextChip,
+  onEscape,
   ...place
 }: ConversationPlace & {
   onStarted?: (conversationId: string) => void;
   /** Focus the box when it mounts (a chat just started from it). */
   autoFocus?: boolean;
+  /** The window's chat: `+ Context`, which mentions an issue as `#` does. */
+  contextChip?: boolean;
+  /** Esc in the box while no turn runs (the window's chat: close it). */
+  onEscape?: () => void;
 }) {
   const { platform } = usePlatform();
   const turns = useStore('assistant.turns');
@@ -60,6 +66,14 @@ export function ConversationComposerContainer({
   const newChat = isNewChat(place);
   const stoppable = !!conversationTurn(turns, place) && !!place.detail;
   const owner = composerOwner(place);
+  // The box stays the same element as the chat its question made arrives
+  // (a new chat's id), so focus and the caret don't drop on the way.
+  const boxKey = useRef(owner);
+  const sentNew = useRef(false);
+  if (boxKey.current !== owner) {
+    if (!sentNew.current) boxKey.current = owner;
+    sentNew.current = false;
+  }
   const editor = useRef<RichTextEditorHandle>(null);
   const issues = useComposerIssues(editor, newChat);
   const box = useComposerEditor({ owner, editor, onHash: issues.open });
@@ -71,6 +85,9 @@ export function ConversationComposerContainer({
     if (box.empty) return;
     const { text } = box;
     box.clear();
+    // A general chat not made yet: its first question makes it, under this
+    // same box (an issue's keeps its key, so its box stays anyway).
+    if (!place.detail && !place.issueKey) sentNew.current = true;
     send(text);
   };
 
@@ -88,16 +105,23 @@ export function ConversationComposerContainer({
   const picked = pickedAbout(issues.about);
   return (
     <ConversationComposerPresenter
-      shortcut={bindingLabel('Mod+Enter', platform)}
+      shortcut={bindingLabel('Enter', platform)}
       empty={box.empty}
       hint={COMPOSER_HINT}
       chips={
-        newChat && (
+        newChat ? (
           <ConversationScopeChipsPresenter
             picked={picked}
             hasRepos={hasRepos}
             onClear={() => issues.pickAbout({ kind: 'myWork' })}
           />
+        ) : (
+          contextChip && (
+            <ConversationScopeChipsPresenter
+              hasRepos={false}
+              onContext={issues.open}
+            />
+          )
         )
       }
       onAsk={ask}
@@ -110,7 +134,7 @@ export function ConversationComposerContainer({
       onStop={stoppable ? stop : undefined}
       editor={
         <RichTextEditor
-          key={owner}
+          key={boxKey.current}
           label="Ask the Assistant"
           variant="composer"
           initial={box.draft ?? adfToEditor(null)}
@@ -121,8 +145,9 @@ export function ConversationComposerContainer({
           {...mentions}
           onChange={box.onChange}
           onSubmit={ask}
+          submitOnEnter
           // Esc stops the Assistant while it writes (`Stop · Esc`).
-          onCancel={stoppable ? stop : undefined}
+          onCancel={stoppable ? stop : onEscape}
         />
       }
     />

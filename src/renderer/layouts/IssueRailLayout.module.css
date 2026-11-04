@@ -4,4 +4,5 @@
   height: 100%;
   padding: var(--sp-6) 0 var(--sp-16);
   overflow: auto;
+  scrollbar-gutter: stable;
 }

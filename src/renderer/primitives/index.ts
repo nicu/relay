@@ -224,3 +224,6 @@ export {
 export { StrengthMark } from './StrengthMark';
 export { InsetCard } from './InsetCard';
 export { SourceIcon } from './SourceIcon';
+export { ChatPill } from './ChatPill';
+export { FloatWindow } from './FloatWindow';
+export { ChatTab, ChatTabStrip } from './ChatTab';

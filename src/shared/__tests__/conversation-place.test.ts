@@ -3,7 +3,6 @@ import { MockDetail, MockMessage, MockTurn } from '../../test/conversations';
 import {
   answerComment,
   askPlaceholder,
-  chatPick,
   composerOwner,
   conversationStarted,
   conversationTurn,
@@ -13,7 +12,7 @@ import {
   pendingScope,
   placeSubject,
   questionToEdit,
-  sidebarPlace,
+  chatPlace,
   startDetail,
   startTitle,
   type ConversationPlace,
@@ -161,28 +160,25 @@ describe('conversationStarted', () => {
   });
 });
 
-describe('the side panel’s chat', () => {
-  const side = { chats: { 'A-1': 'c2' }, general: null };
-
-  it('prefers a general chat moved here, then the issue’s pick', () => {
-    expect(chatPick({ ...side, general: 'g1' }, 'A-1')).toEqual({
-      conversationId: 'g1',
-    });
-    expect(chatPick(side, 'A-1')).toEqual({ conversationId: 'c2' });
-    expect(chatPick(side, 'B-2')).toBeNull();
+describe('what a chat reads', () => {
+  it('says an epic’s and a project’s, not an issue’s', () => {
+    expect(startDetail({ ...ofIssue, epic: true }, true)).toContain(
+      'this epic and its issues',
+    );
+    expect(
+      startDetail(
+        { detail: null, scope: { kind: 'project', key: 'A' } },
+        false,
+      ),
+    ).toContain('this project');
   });
+});
 
-  it('keeps a new chat apart from the issue’s newest', () => {
-    expect(chatPick({ chats: { 'A-1': null }, general: null }, 'A-1')).toEqual({
-      conversationId: null,
-    });
-  });
-
+describe('the window’s chat', () => {
   const place = (over = {}) =>
-    sidebarPlace({
+    chatPlace({
       detail: null,
       key: 'A-1',
-      ruleChat: undefined,
       conversationId: undefined,
       fresh: false,
       subject: undefined,
@@ -194,11 +190,13 @@ describe('the side panel’s chat', () => {
     expect(place({ detail })).toEqual({ issueKey: 'B-2', detail });
   });
 
-  it('places a rule’s first chat on the rule', () => {
-    const ruleChat = { kind: 'rule', id: 'r' } as const;
-    expect(place({ ruleChat })).toMatchObject({
+  it('places a rule’s or a project’s first chat on its scope', () => {
+    expect(place({ key: 'rule:r' })).toMatchObject({
       issueKey: undefined,
-      scope: ruleChat,
+      scope: { kind: 'rule', id: 'r' },
+    });
+    expect(place({ key: 'project:A' })).toMatchObject({
+      scope: { kind: 'project', key: 'A' },
     });
   });
 
@@ -208,6 +206,14 @@ describe('the side panel’s chat', () => {
       detail: null,
       conversationId: 'c9',
       fresh: false,
+    });
+  });
+
+  it('is a new general chat with no scope', () => {
+    expect(place({ key: null })).toEqual({
+      issueKey: undefined,
+      detail: null,
+      fresh: true,
     });
   });
 });

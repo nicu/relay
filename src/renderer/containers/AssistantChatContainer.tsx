@@ -1,16 +1,26 @@
 import {
+  chatScopeKey,
+  newChatScopeKey,
+  type ChatPlace,
+} from '../../shared/assistant-chat';
+import {
   type ConversationPlace,
   conversationStarted,
 } from '../../shared/conversation-place';
 import type { ConversationSummary } from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
+import { useChatFollowsPage } from '../hooks/useChatFollowsPage';
+import { useChatPlaceMenu } from '../hooks/useChatPlaceMenu';
+import { useChatTrail } from '../hooks/useChatTrail';
+import { useScopeQuestions } from '../hooks/useScopeQuestions';
 import { useAssistantRecipes } from '../hooks/useAssistantRecipes';
 import {
-  ruleScope,
-  showInSidebar,
-  showNewChat,
-  showSide,
-} from '../hooks/useAssistantSide';
+  boxHadFocus,
+  chatShownLast,
+  openChat,
+  requestChatFocus,
+  showChat,
+} from '../hooks/useAssistantChat';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useIssueLinks } from '../hooks/useIssueLinks';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
@@ -66,38 +76,75 @@ export function AssistantChatContainer({
   const key = view?.issueKey;
   const scope = detail?.conversation.scope;
   const ruleId = scope?.kind === 'rule' ? scope.id : undefined;
+  // What it's about: its scope's key, and its levels by name.
+  const scopeKey = summary
+    ? chatScopeKey(summary.conversation)
+    : newChatScopeKey(about);
+  const { trail } = useChatTrail(
+    scopeKey,
+    // A picked chat's own group; the new chat's `#` pick only while new.
+    summary ? summary.group === 'epics' : about.kind === 'epic',
+  );
+  const trailLevel = trail.find((l) => l.current);
+  // An epic or a project by its name, as the trail says it.
+  const named =
+    trailLevel?.kind === 'epic' || trailLevel?.kind === 'project'
+      ? trailLevel.label
+      : undefined;
+  // A rule's chat by its name; a new chat about what `#` picked says so
+  // above its box too.
+  const generalSubject = () => {
+    if (ruleId && summary?.ruleName) return `“${summary.ruleName}”`;
+    if (id || about.kind === 'myWork') return undefined;
+    return named ?? about.key;
+  };
   const place: ConversationPlace = detail?.conversation.issueKey
-    ? { issueKey: detail.conversation.issueKey, detail }
+    ? {
+        issueKey: detail.conversation.issueKey,
+        detail,
+        ...(named ? { subject: named } : {}),
+      }
     : {
         issueKey: undefined,
         detail,
-        subject:
-          ruleId && summary?.ruleName ? `“${summary.ruleName}”` : undefined,
+        subject: generalSubject(),
       };
   const started = conversationStarted(turns, place);
 
-  // Back next to its issue (an epic's chat: the epic); a rule's beside its
-  // rule; a general chat goes back to the page it came from. A new chat
-  // about an issue or epic goes to its side panel, still new.
-  const moveToSidebar = () => {
-    if (id && ruleId) {
-      showInSidebar(id, ruleScope(ruleId).key);
-      void runCommand('rules.edit', { id: ruleId });
-      return;
-    }
-    const beside = id ? key : about.kind === 'myWork' ? undefined : about.key;
-    if (id) showInSidebar(id, key ?? null);
-    else if (beside) showNewChat(beside);
-    else showSide('assistant');
-    if (beside) void runCommand('issue.open', { key: beside });
+  // Leaving the page another way: the window's chat shows the same chat.
+  const pageChat = useChatFollowsPage(
+    id,
+    summary ? chatScopeKey(summary.conversation) : null,
+  );
+  // Back to the window's chat, docked unless told otherwise, and to the
+  // page it came from (a rule's chat: beside its rule). A chat asked in
+  // comes back as a pinned tab; a new one on the tab it left from.
+  const moveToSidebar = (to: ChatPlace = 'dock') => {
+    pageChat.handedBack();
+    // The chat the window shows already: as it was (pinned or not).
+    // Another chat asked in: a pinned tab. A new one: the tab it left.
+    if (id && id === chatShownLast()) openChat(to);
+    else if (id) showChat({ key: scopeKey, conversationId: id }, to);
+    else openChat(to);
+    requestChatFocus();
+    if (to === 'dock') void runCommand('view.showInspector', undefined);
+    // Back to the page it came from; a rule's chat beside its rule.
+    if (ruleId) void runCommand('rules.edit', { id: ruleId });
     else void runCommand('nav.back', undefined);
   };
-  useCommandHandler('assistant.moveToSidebar', moveToSidebar);
+
+  useCommandHandler('assistant.moveToSidebar', () => moveToSidebar());
+  const more = useChatPlaceMenu('page', {
+    dock: () => moveToSidebar('dock'),
+    float: () => moveToSidebar('float'),
+  });
 
   // Recipes: `/`, ⌘K and the starter cards run one in this chat, or start
   // the new chat with it.
   const recipes = useAssistantRecipes({
-    place: place.issueKey ? 'issue' : 'general',
+    // A new chat about an issue picked with `#` starts from its recipes.
+    place:
+      place.issueKey || (!id && about.kind === 'issue') ? 'issue' : 'general',
     issueKey: place.issueKey,
     conversation: detail?.conversation,
     start: id
@@ -110,9 +157,13 @@ export function AssistantChatContainer({
     onStarted: id ? undefined : onStarted,
   });
 
+  // An epic's or a project's chat starts from its own questions.
+  const scopeQuestions = useScopeQuestions(trailLevel, id, onStarted);
+
   const header = (
     <ConversationHeaderPresenter
-      title={view?.title ?? 'New chat'}
+      // The chat's own title, as its other places show it; the key leads.
+      title={summary?.conversation.title || view?.title || 'New chat'}
       issueKey={key}
       type={ruleId ? undefined : view?.type}
       icon={ruleId ? 'rule' : undefined}
@@ -130,6 +181,9 @@ export function AssistantChatContainer({
         void runCommand('assistant.toggleHistory', undefined)
       }
       historyShortcut={shortcutFor('assistant.toggleHistory')}
+      moreRef={more.buttonRef}
+      moreOpen={more.open}
+      onMore={more.show}
     />
   );
 
@@ -161,11 +215,13 @@ export function AssistantChatContainer({
     <ConversationComposerContainer
       {...place}
       onStarted={onStarted}
-      autoFocus={focusBox}
+      // Just started here, or its box had focus as the chat was made.
+      autoFocus={focusBox || boxHadFocus()}
     />
   );
   return (
     <AssistantPageChatLayout
+      label={`Assistant, ${trailLevel?.hint ?? trailLevel?.label ?? 'general'}`}
       header={header}
       centred={!started}
       body={
@@ -173,8 +229,8 @@ export function AssistantChatContainer({
           {...place}
           page
           box={!started && box}
-          starters={recipes.starters}
-          onStarter={recipes.run}
+          starters={scopeQuestions?.starters ?? recipes.starters}
+          onStarter={scopeQuestions?.onStarter ?? recipes.run}
         />
       }
       footer={started && box}

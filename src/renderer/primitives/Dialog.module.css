@@ -109,6 +109,7 @@
   min-height: 0;
   padding: var(--sp-14) var(--sp-16);
   overflow: auto;
+  scrollbar-gutter: stable;
   font-size: var(--text-control);
 }
 

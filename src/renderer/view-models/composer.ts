@@ -5,7 +5,8 @@ import type { MenuEntry } from '../hooks/useContextMenu';
 import type { NewChatAbout } from '../../shared/conversations';
 
 /** What the box's keys do, under what's written. */
-export const COMPOSER_HINT = '/ recipes · @ people · # issues';
+export const COMPOSER_HINT =
+  '↵ send · ⇧↵ new line · / recipes · @ people · # issues';
 
 /** The key a new chat is about, while `#` picked one. */
 export const pickedAbout = (about: NewChatAbout) =>

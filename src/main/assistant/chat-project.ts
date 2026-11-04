@@ -21,6 +21,7 @@ export function scopeProject(
   conversation: Conversation,
 ): string {
   const scope = conversation.scope;
+  if (scope?.kind === 'project') return scope.key;
   const keys =
     scope?.kind === 'epic'
       ? [scope.key]

@@ -46,6 +46,9 @@
   --tracking-tight: -0.02em;
   --tracking-label: 0.06em;
 
+  /* The smallest pointer target (WCAG 2.5.8). */
+  --target-min: 24px;
+
   /* Radius: 4 · 5 · 6 · 8 */
   --radius-kbd: 3px;
   --radius-sm: 4px;
@@ -137,6 +140,8 @@
   /* Regions */
   --sidebar-w: 220px;
   /* Sidebar drag bounds (full mode only; the rail is fixed). */
+  /* Narrower windows show the sidebar as its rail, whatever was picked. */
+  --window-narrow-w: 900px;
   --sidebar-min-w: 180px;
   --sidebar-max-w: 360px;
   --rail-w: 56px;
@@ -156,6 +161,11 @@
   --main-min-w: 360px;
   --resize-hit: 6px;
   --resize-line: 2px;
+  /* A drag edge that shows at rest (the docked chat's): its grip, and a
+     wider hit. */
+  --resize-grip-w: 32px;
+  --resize-grip-h: 4px;
+  --resize-hit-wide: 12px;
   --gutter: 24px;
 
   /* Window chrome */
@@ -678,18 +688,37 @@
   --chat-bubble-max-w: 85%;
   --chat-line: 1.6;
   /* A user message's `time · Edit · Copy` buttons. */
-  --chat-meta-button-h: 20px;
+  --chat-meta-button-h: 24px;
   /* An answer card: its padding, its footer's, and the footer's icon tools. */
   --chat-card-pad: 10px 12px;
   --chat-card-foot-pad: 5px 6px 5px 10px;
-  --chat-tool-w: 26px;
+  --chat-tool-w: 28px;
   /* The side panel's toolbar row (--panel-toolbar-h tall), the recipes
      strip, and its chips' inset (a pill ScopeChip, --filter-chip-h tall). */
   --panel-toolbar-pad: 0 8px 0 6px;
+  /* The window's chat (reference/assistant-sticky): its head (tabs and
+     tools), a tab and the pin in it, the floating window and its inset
+     from the main area's corner, the pill, and the smallest the docked
+     chat or the details above it get. */
+  --chat-head-h: 40px;
+  --chat-head-pad: 0 8px;
+  --chat-tab-h: 28px;
+  --chat-tab-min-w: 72px;
+  --chat-tab-max-w: 180px;
+  --chat-tab-pin: 24px;
+  --chat-float-w: 400px;
+  --chat-float-h: 520px;
+  --chat-float-inset: 20px;
+  /* The pill sits in the title bar. */
+  --chat-pill-h: 28px;
+  --chat-pill-pad: 0 10px;
+  --chat-pill-max-w: 200px;
+  --chat-dock-min-h: 200px;
   /* Assistant page: history and context columns, the chat's measure (page). */
   --assistant-history-w: 300px;
   --assistant-context-w: 330px;
   --assistant-chat-max-w: 640px;
+  --assistant-chat-min-w: 320px;
   /* The new chat's ✦ tile over its ask box. */
   --starter-mark: 40px;
   /* Field suggestions (fields). */
@@ -891,7 +920,14 @@
   --skel-hi: var(--widget);
   --text: oklch(from var(--surface-seed) 0.224 calc(0.0077 + var(--lean)) h);
   --muted: oklch(from var(--surface-seed) 0.456 calc(0.0129 + var(--lean)) h);
-  --faint: oklch(from var(--surface-seed) 0.52 calc(0.0125 + var(--lean)) h);
+  /* At least 4.5:1 on every light surface, the inset ones included. */
+  --faint: oklch(from var(--surface-seed) 0.49 calc(0.0125 + var(--lean)) h);
+  /* Issue type glyphs at least 3:1 on light surfaces (WCAG 1.4.11). */
+  --type-epic: oklch(from #9b7fe0 0.55 c h);
+  --type-bug: oklch(from #ff5157 0.56 c h);
+  --type-story: oklch(from #57b26d 0.55 c h);
+  --type-task: oklch(from #4e93e0 0.55 c h);
+  --type-subtask: var(--type-task);
   --sel: var(--seed);
   /* Accent text on the page: the seed, or Paper's ink tone when it's
      lighter, so a pale or vivid seed still reads. */
@@ -976,7 +1012,8 @@
   --skel-hi: var(--widget-hi);
   --text: oklch(from var(--surface-seed) 0.932 calc(0.0027 + var(--lean)) h);
   --muted: oklch(from var(--surface-seed) 0.721 calc(0.0086 + var(--lean)) h);
-  --faint: oklch(from var(--surface-seed) 0.646 calc(0.0103 + var(--lean)) h);
+  /* At least 4.5:1 on the chat's and panels' surfaces, small text included. */
+  --faint: oklch(from var(--surface-seed) 0.7 calc(0.0103 + var(--lean)) h);
   --sel: var(--seed);
   /* Accent text on the page: the seed, or Graphite's ink tone when it's
      darker, so a deep seed still reads. */
@@ -1247,7 +1284,7 @@
   --skel: oklch(from var(--surface-seed) 0.316 var(--clay-c) h);
   --text: oklch(from var(--surface-seed) 0.927 calc(0.004 + var(--lean)) h);
   --muted: oklch(from var(--surface-seed) 0.742 calc(0.009 + var(--lean)) h);
-  --faint: oklch(from var(--surface-seed) 0.651 calc(0.01 + var(--lean)) h);
+  --faint: oklch(from var(--surface-seed) 0.68 calc(0.01 + var(--lean)) h);
   --knob: oklch(from var(--surface-seed) 0.942 var(--clay-c) h);
   --raised:
     -3px -3px 8px oklch(from var(--clay-light) l c h / 0.045),

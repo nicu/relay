@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
-import { Surface } from '../primitives';
+import type { CSSProperties, ReactNode, Ref } from 'react';
+import { Divider, Surface } from '../primitives';
 import styles from './WindowFrameLayout.module.css';
 
 export type SidebarMode = 'full' | 'rail';
@@ -24,6 +24,18 @@ interface WindowFrameLayoutProps {
   inspectorWidth?: number;
   /** The drag edge on the inspector's left side. */
   inspectorResizer?: ReactNode;
+  /**
+   * The chat docked under the side panel's content (reference/
+   * assistant-sticky), sharing the panel with it, split by its drag edge.
+   */
+  inspectorChat?: ReactNode;
+  inspectorChatResizer?: ReactNode;
+  /** The docked chat's region, measured when a drag starts. */
+  inspectorChatRef?: Ref<HTMLDivElement>;
+  /** The docked chat's dragged height in px; it shares the panel evenly when absent. */
+  inspectorChatHeight?: number;
+  /** Over the whole window under the title bar: the floating chat, or its pill. */
+  overlay?: ReactNode;
   /** A transient message floating at the bottom centre of the main area. */
   toast?: ReactNode;
   /** Lift the toast above the bulk bar, which shows in the same spot. */
@@ -47,6 +59,11 @@ export function WindowFrameLayout({
   sidebarResizer,
   inspectorWidth,
   inspectorResizer,
+  inspectorChat,
+  inspectorChatResizer,
+  inspectorChatRef,
+  inspectorChatHeight,
+  overlay,
   toast,
   toastRaised = false,
 }: WindowFrameLayoutProps) {
@@ -55,6 +72,9 @@ export function WindowFrameLayout({
   if (sidebarWidth !== undefined) sizes['--sidebar-size'] = `${sidebarWidth}px`;
   if (inspectorWidth !== undefined) {
     sizes['--inspector-size'] = `${inspectorWidth}px`;
+  }
+  if (inspectorChatHeight !== undefined) {
+    sizes['--inspector-chat-size'] = `${inspectorChatHeight}px`;
   }
   return (
     <div
@@ -108,15 +128,38 @@ export function WindowFrameLayout({
             tone="side"
             edge="left"
             label="Inspector"
-            className={
-              inspectorVariant === 'detail'
-                ? `${styles.inspector} ${styles.detail}`
-                : styles.inspector
-            }
+            className={styles.inspector}
           >
-            {inspector}
+            <div
+              className={[
+                styles.inspectorBody,
+                inspectorVariant === 'detail' && styles.detail,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              {inspector}
+            </div>
+            {inspectorChat && (
+              <>
+                <div className={styles.chatResizer}>{inspectorChatResizer}</div>
+                <Divider />
+                <div
+                  ref={inspectorChatRef}
+                  data-testid="window-frame-chat"
+                  className={
+                    inspectorChatHeight === undefined
+                      ? styles.chat
+                      : `${styles.chat} ${styles.sized}`
+                  }
+                >
+                  {inspectorChat}
+                </div>
+              </>
+            )}
           </Surface>
         )}
+        {overlay}
       </div>
     </div>
   );

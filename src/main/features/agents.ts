@@ -140,6 +140,7 @@ export function registerAgents(
   /** The project a scope is about, when it's one project's. */
   const scopeProject = (scope: ConversationScope | undefined) => {
     if (scope?.kind === 'epic') return projectOf(scope.key);
+    if (scope?.kind === 'project') return scope.key;
     if (scope?.kind === 'issues' && scope.keys.length > 0) {
       const projects = new Set(scope.keys.map(projectOf));
       return projects.size === 1 ? [...projects][0] : null;

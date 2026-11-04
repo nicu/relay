@@ -10,7 +10,6 @@ import { recipeMenuEntry } from './useChatRecipes';
 import { runCommand, useCommandHandler } from './useCommands';
 import { useContextMenu, type MenuEntry } from './useContextMenu';
 import {
-  requestConversationTab,
   selectConversation,
   useConversationCursor,
 } from './useConversationCursor';
@@ -63,9 +62,9 @@ export async function issueRecipeEntries(key: string): Promise<MenuEntry[]> {
 }
 
 /**
- * The window's Assistant commands that show something: an issue's
- * conversation (its Assistant tab, opening the issue when nothing shows
- * it), running a recipe there, the recipes menu, and the Assistant page's
+ * The window's Assistant commands that show something: running a recipe
+ * in an issue's chat (shown by `issue.openConversation`,
+ * `useWindowChatPlace`), the recipes menu, and the Assistant page's
  * conversation and New conversation dialog. Mount once per window, with
  * `showAssistant` going to the Assistant page; while it's shown
  * (`assistantShown`) the page handles New conversation itself, so ⌘N is
@@ -78,12 +77,6 @@ export function useAssistantCommands(
   const openMenu = useContextMenu();
   const [, setCursor] = useConversationCursor();
 
-  // The issue's chat is the side panel's Assistant: shown, beside the
-  // issue (opened when no panel shows it).
-  useCommandHandler('issue.openConversation', ({ key }) => {
-    void runCommand('view.showInspector', undefined);
-    if (!requestConversationTab(key)) void runCommand('issue.open', { key });
-  });
   // Show in issue for a named field: the card showing the issue brings its
   // tab forward, else the issue opens with it (the chat card, the
   // Assistant page's context, the Activity entry). With none named, the

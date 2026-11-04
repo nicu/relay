@@ -135,17 +135,46 @@ export const PROJECT_EMPTY = {
 };
 
 /**
- * What a side panel's Assistant is about: what the page has selected. An
+ * What the Assistant's chat is about: what the page has selected. An
  * issue (its page, My work's row, an epic's selected issue), an epic (its
- * page with nothing selected), an Inbox item (its issue) or a rule (the
+ * page with nothing selected), a project (its page with nothing selected;
+ * `key` is `projectScope`'s), an Inbox item (its issue) or a rule (the
  * Rules page's open rule; `key` is `ruleScope`'s, never an issue key).
- * Switching the selection switches the chat.
+ * A following chat switches with the selection; a pinned one asks.
  */
 export type AssistantScope =
   | { kind: 'issue'; key: string }
   | { kind: 'epic'; key: string }
+  | { kind: 'project'; key: string; projectKey: string }
   | { kind: 'inboxItem'; key: string; itemId: string }
   | { kind: 'rule'; key: string; ruleId: string };
+
+/** A project as a chat's scope. */
+export const projectScope = (projectKey: string): AssistantScope => ({
+  kind: 'project',
+  key: `project:${projectKey}`,
+  projectKey,
+});
+
+/** The Rules page's open rule as a chat's scope. */
+export const ruleScope = (ruleId: string): AssistantScope => ({
+  kind: 'rule',
+  key: `rule:${ruleId}`,
+  ruleId,
+});
+
+/** The scope a scope key names (`PAY-12`, `project:PAY`, `rule:id`). */
+export function scopeOfKey(key: string, epic = false): AssistantScope {
+  if (key.startsWith('project:')) return projectScope(key.slice(8));
+  if (key.startsWith('rule:')) return ruleScope(key.slice(5));
+  return { kind: epic ? 'epic' : 'issue', key };
+}
+
+/** The issue a scope is about; none for a project or a rule. */
+export const scopeIssueOf = (scope: AssistantScope | null) =>
+  scope && scope.kind !== 'rule' && scope.kind !== 'project'
+    ? scope.key
+    : undefined;
 
 /** What the page has selected. */
 export interface PageSelection {
@@ -155,12 +184,14 @@ export interface PageSelection {
   epicIssue: string | null;
   /** Inbox's open item, on Inbox. */
   inboxItem?: InboxItem;
+  /** The Rules page's open rule. */
+  openRule?: string | null;
 }
 
 /** What the side panel's Assistant is about: the page's selection. */
 export function pageScope(
   page: PageView,
-  { listIssue, epicIssue, inboxItem }: PageSelection,
+  { listIssue, epicIssue, inboxItem, openRule }: PageSelection,
 ): AssistantScope | null {
   if (page.pageIssue) {
     if (!page.epicPage) return { kind: 'issue', key: page.pageIssue };
@@ -175,7 +206,7 @@ export function pageScope(
       itemId: inboxItem.id,
     };
   }
-  return page.issuesPage && listIssue
-    ? { kind: 'issue', key: listIssue }
-    : null;
+  if (page.id === 'rules' && openRule) return ruleScope(openRule);
+  if (page.issuesPage && listIssue) return { kind: 'issue', key: listIssue };
+  return page.projectKey ? projectScope(page.projectKey) : null;
 }

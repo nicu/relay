@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import {
   HeaderBar,
   Icon,
@@ -30,12 +31,16 @@ interface ConversationHeaderPresenterProps {
   historyOpen: boolean;
   onToggleHistory: () => void;
   historyShortcut?: string;
+  /** ⋯: where the chat shows (Dock, Float; Page is this page). */
+  moreRef: Ref<HTMLButtonElement>;
+  moreOpen: boolean;
+  onMore: () => void;
 }
 
 /**
  * Over the Assistant page's chat: the list of chats' toggle (pressed while
  * it shows), `☑ PAY-12 Title` (or `✦ Title`) … 🗑 (Delete chat) `+` (New
- * chat).
+ * chat), then ⋯ (where the chat shows).
  */
 export function ConversationHeaderPresenter({
   title,
@@ -50,6 +55,9 @@ export function ConversationHeaderPresenter({
   historyOpen,
   onToggleHistory,
   historyShortcut,
+  moreRef,
+  moreOpen,
+  onMore,
 }: ConversationHeaderPresenterProps) {
   return (
     <HeaderBar
@@ -74,6 +82,16 @@ export function ConversationHeaderPresenter({
             label="New chat"
             shortcut={newShortcut}
             onClick={onNew}
+          />
+          <ToolButton
+            testId="assistant-chat-more"
+            size="header"
+            icon="more"
+            label="Where the chat shows"
+            popup
+            expanded={moreOpen}
+            buttonRef={moreRef}
+            onClick={onMore}
           />
         </>
       }

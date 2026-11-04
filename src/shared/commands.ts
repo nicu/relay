@@ -424,26 +424,44 @@ export interface CommandMap {
   /** Assistant page: shows or hides its list of chats (the history column). */
   'assistant.toggleHistory': Spec;
 
-  // Assistant redesign (docs/assistant.md › Where it shows): the side
-  // panel's Details | Assistant switch, the pop-out page, field suggestions
-  // and roles.
-  /**
-   * The side panel (an issue's page, Inbox, My work, an epic's page)
-   * between its Details (Issue on lists) and the Assistant, scoped to what
-   * is selected.
-   */
+  // The window's chat (docs/assistant.md › Where it shows): one chat,
+  // docked under the side panel's details, floating, or on the Assistant
+  // page; the page changing never closes it.
+  /** Shows or hides the chat (⌘J), where it was last used, as it was. */
   'assistant.toggleSidebar': Spec;
-  /** The side panel's chat moves to the Assistant page (the main area). */
+  /** Floats the chat over the page, or docks it back under the details. */
+  'assistant.toggleFloat': Spec;
+  /** Docks the chat under the side panel's details. */
+  'assistant.dock': Spec;
+  /** Folds the floating chat to its pill. */
+  'assistant.minimise': Spec;
+  /** Closes the chat (Esc in it, ×); ⌘J brings it back as it was. */
+  'assistant.close': Spec;
+  /**
+   * The tab shown: the selection's pins its chat as a tab; a pinned one
+   * unpins (its tab goes).
+   */
+  'assistant.togglePin': Spec;
+  /** Shows the selection's tab, the one that follows the page. */
+  'assistant.switchChat': Spec;
+  /** Shows a tab: a pinned one by its index; null: the selection's. */
+  'assistant.showTab': Spec<{ index: number | null }>;
+  /** Unpins a tab by its index: it leaves the strip. */
+  'assistant.unpinTab': Spec<{ index: number }>;
+  /** The chat moves to the Assistant page (the main area). */
   'assistant.openInMain': Spec;
-  /** The Assistant page's open chat goes back to the side panel, next to its issue. */
+  /** The Assistant page's open chat goes back to the window's chat, docked. */
   'assistant.moveToSidebar': Spec;
-  /** The side panel's scope's chats as a menu (History); the pick shows there. */
+  /**
+   * The chats as a menu (Chats): this issue's, its epic's, its project's,
+   * then general ones, searchable; the pick shows in the chat.
+   */
   'assistant.history': Spec;
-  /** A new chat for the side panel's scope (the issue, epic or Inbox item). */
+  /** A new chat about the chat's scope (or the selection, while following). */
   'assistant.newSidebarChat': Spec;
   /**
-   * Deletes the chat the side panel shows (its chats menu, ⌘K; undoable).
-   * No shortcut: ⌘⌫ there would act from anywhere on the page.
+   * Deletes the chat shown (⌘K; undoable). No shortcut: ⌘⌫ there would act
+   * from anywhere on the page.
    */
   'assistant.deleteSidebarChat': Spec;
   /**
@@ -1814,7 +1832,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'New Chat',
     palette: {
       section: 'assistant',
-      title: 'New Assistant chat…',
+      title: 'New Chat on the Assistant Page',
       keywords: 'assistant ai chat conversation general ask',
     },
   },
@@ -1844,19 +1862,81 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   },
   'assistant.toggleSidebar': {
     host: 'window',
-    title: 'Assistant in Side Panel',
+    title: 'Show Assistant',
     palette: {
       section: 'view',
-      title: 'Show Assistant or Details in Side Panel',
-      keywords: 'assistant ai chat sidebar inspector toggle',
+      title: 'Show or Hide the Assistant',
+      keywords: 'assistant ai chat sidebar inspector toggle dock set up model',
     },
+  },
+  'assistant.toggleFloat': {
+    host: 'window',
+    title: 'Float Assistant',
+    palette: {
+      section: 'view',
+      title: 'Float or Dock the Assistant',
+      keywords: 'assistant ai chat floating window detach pop',
+    },
+  },
+  'assistant.dock': {
+    host: 'window',
+    title: 'Dock Assistant',
+    palette: {
+      section: 'view',
+      title: 'Dock the Assistant in the Side Panel',
+      keywords: 'assistant ai chat dock sidebar panel',
+    },
+  },
+  'assistant.minimise': {
+    host: 'window',
+    title: 'Minimise Assistant',
+    palette: {
+      section: 'view',
+      title: 'Minimise the Assistant',
+      keywords: 'assistant ai chat minimize pill fold',
+    },
+  },
+  'assistant.close': {
+    host: 'window',
+    title: 'Close Assistant',
+    palette: {
+      section: 'view',
+      title: 'Close the Assistant',
+      keywords: 'assistant ai chat hide dismiss',
+    },
+  },
+  'assistant.togglePin': {
+    host: 'window',
+    title: 'Pin Chat',
+    palette: {
+      section: 'assistant',
+      title: 'Pin or Unpin the Chat Tab',
+      keywords: 'assistant ai chat pin unpin tab keep follow',
+    },
+  },
+  'assistant.switchChat': {
+    host: 'window',
+    title: 'Selection’s Chat',
+    palette: {
+      section: 'assistant',
+      title: 'Show the Selection’s Chat Tab',
+      keywords: 'assistant ai chat switch selection follow tab',
+    },
+  },
+  'assistant.showTab': {
+    host: 'window',
+    title: 'Show Chat Tab',
+  },
+  'assistant.unpinTab': {
+    host: 'window',
+    title: 'Unpin Chat Tab',
   },
   'assistant.openInMain': {
     host: 'window',
     title: 'Open in Main Area',
     palette: {
       section: 'assistant',
-      title: 'Open the Assistant Chat in the Main Area',
+      title: 'Open the Chat as a Page',
       keywords: 'assistant ai chat pop out expand page',
     },
   },
@@ -1874,7 +1954,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Chat History…',
     palette: {
       section: 'assistant',
-      title: 'Assistant Chats for This Issue…',
+      title: 'Assistant Chats…',
       keywords: 'assistant ai history conversations',
     },
   },
@@ -1883,7 +1963,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'New Chat',
     palette: {
       section: 'assistant',
-      title: 'New Assistant Chat for This Issue',
+      title: 'New Chat About the Selection',
       keywords: 'assistant ai conversation fresh',
     },
   },
@@ -1892,7 +1972,7 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     title: 'Delete Chat',
     palette: {
       section: 'assistant',
-      title: 'Delete the Side Panel’s Assistant Chat',
+      title: 'Delete the Assistant Chat',
       keywords: 'remove assistant conversation',
     },
   },
@@ -2823,6 +2903,8 @@ export const paramsOfCommand = <K extends CommandId>(_id: K, params: unknown) =>
 
 /** Settings › Model's own: they set the Assistant up, so they always show. */
 const ASSISTANT_SETUP = new Set<CommandId>([
+  // ⌘J without a model opens Settings › Model to set one up.
+  'assistant.toggleSidebar',
   'assistant.testConnection',
   'assistant.setApiKey',
   'assistant.pickRepositoryFolder',

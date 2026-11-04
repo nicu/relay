@@ -168,6 +168,7 @@ export function RichTextEditor({
   editorRef,
   onChange,
   onSubmit,
+  submitOnEnter = false,
   onCancel,
   searchMentions,
   renderMentions,
@@ -186,6 +187,8 @@ export function RichTextEditor({
   editorRef?: Ref<RichTextEditorHandle>;
   onChange: (doc: RichNode) => void;
   onSubmit?: () => void;
+  /** Enter submits (Shift+Enter: a new line), as a chat's box; else ⌘↵ only. */
+  submitOnEnter?: boolean;
   onCancel?: () => void;
   searchMentions?: (query: string) => Promise<MentionCandidate[]>;
   renderMentions?: (list: MentionListState) => ReactNode;
@@ -203,6 +206,7 @@ export function RichTextEditor({
     placeholder,
     onChange,
     onSubmit,
+    submitOnEnter,
     onCancel,
     searchMentions,
     onFiles,
@@ -212,6 +216,7 @@ export function RichTextEditor({
     placeholder,
     onChange,
     onSubmit,
+    submitOnEnter,
     onCancel,
     searchMentions,
     onFiles,
@@ -368,7 +373,25 @@ export function RichTextEditor({
           latest.current.onSubmit?.();
           return true;
         }
-        if (event.key === 'Escape' && latest.current.onCancel) {
+        // A chat's box: Enter asks (an open mention list picks first).
+        if (
+          event.key === 'Enter' &&
+          latest.current.submitOnEnter &&
+          !event.shiftKey &&
+          !event.altKey &&
+          !event.isComposing &&
+          !listRef.current
+        ) {
+          event.preventDefault();
+          latest.current.onSubmit?.();
+          return true;
+        }
+        // An open mention list takes Esc first (its plugin's own key).
+        if (
+          event.key === 'Escape' &&
+          latest.current.onCancel &&
+          !listRef.current
+        ) {
           event.preventDefault();
           latest.current.onCancel();
           return true;

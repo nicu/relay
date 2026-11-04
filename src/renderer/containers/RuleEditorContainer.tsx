@@ -1,5 +1,4 @@
 import { useRules } from '../data/useRules';
-import { ruleScope } from '../hooks/useAssistantSide';
 import { useLoaderVisible } from '../hooks/useLoaderVisible';
 import { useRulesCursor } from '../hooks/useRulesCursor';
 import { MessagePresenter } from '../presenters/MessagePresenter';
@@ -8,9 +7,8 @@ import { RuleEditorPanelContainer } from './RuleEditorPanelContainer';
 import { SidePanelSwitchContainer } from './SidePanelSwitchContainer';
 
 /**
- * The right panel on the Rules page: the open rule's editor, under the
- * side panel's switch (`Rule · ✦ Assistant`, docs/ui-structure.md ›
- * Switched side panels); the Assistant side is the rule's chats.
+ * The right panel on the Rules page: the open rule's editor; the window's
+ * chat docked under it is about the rule (`pageScope`).
  */
 export function RuleEditorContainer() {
   const cursor = useRulesCursor();
@@ -32,8 +30,6 @@ export function RuleEditorContainer() {
   return (
     <SidePanelSwitchContainer
       firstLabel="Rule"
-      scope={ruleScope(entry.rule.id)}
-      // Another rule opened: its editor, not the Assistant.
       reset={entry.rule.id}
       details={(sideSwitch) => (
         <RuleEditorPanelContainer

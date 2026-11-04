@@ -6,6 +6,7 @@
 }
 
 .body {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -35,10 +36,30 @@
 }
 
 .inspector {
+  display: flex;
   flex: 0 0 var(--inspector-size, var(--inspector-w));
+  flex-direction: column;
+  /* Its width is its own: wide content (the docked chat) never grows it. */
+  min-width: 0;
+  min-height: 0;
   max-width: calc(
     100% - var(--sidebar-size, var(--sidebar-w)) - var(--main-min-w)
   );
+}
+
+/* The sidebar as its rail takes only the rail's width. */
+.body:has(> .rail) > .inspector {
+  max-width: calc(100% - var(--rail-w) - var(--main-min-w));
+}
+
+.inspector:has(> .detail) {
+  flex-basis: var(--inspector-size, var(--inspector-w-wide));
+}
+
+/* The panel's content: scrolls on its own above the docked chat. */
+.inspectorBody {
+  flex: 2;
+  min-height: var(--chat-dock-min-h);
   padding: var(--sp-14);
   overflow-y: auto;
   /* A bar appearing never moves the content (base.css). */
@@ -46,9 +67,28 @@
 }
 
 .detail {
-  flex-basis: var(--inspector-size, var(--inspector-w-wide));
   padding: 0;
   overflow: hidden;
+}
+
+.chatResizer {
+  position: relative;
+  z-index: var(--z-resizer);
+  flex: none;
+  height: 0;
+}
+
+/* Three fifths of the panel, the details the rest, until dragged. */
+.chat {
+  display: flex;
+  flex: 3;
+  flex-direction: column;
+  min-height: var(--chat-dock-min-h);
+}
+
+/* Dragged: its height, giving way while the details need their least. */
+.sized {
+  flex: 0 1 var(--inspector-chat-size);
 }
 
 .resizer {

@@ -17,7 +17,12 @@ import {
   historyNodeLabel,
   historyRow,
 } from '../assistantHistory';
-import { chatsHeading, chatsLabel, historyEntries } from '../assistantSidebar';
+import {
+  chatHistoryEntries,
+  groupHeading,
+  newChatLabel,
+  recentChats,
+} from '../assistantChat';
 import {
   askLabel,
   composerIssueEntries,
@@ -29,51 +34,114 @@ const NOW = Date.UTC(2026, 9, 5, 12);
 const details = (issue: ReturnType<typeof MockIssue>) =>
   ({ issue }) as unknown as IssueDetails;
 
-describe('the sidebar’s History', () => {
-  it('names what History lists', () => {
-    expect(chatsHeading('A-1', undefined)).toBe('Chats on A-1');
-    expect(chatsHeading(undefined, 'Stale')).toBe('Chats on “Stale”');
-    expect(chatsHeading(undefined, undefined)).toBe('Chats on this rule');
-    expect(chatsLabel('A-1', 'Stale')).toBe('Chats for A-1');
-    expect(chatsLabel(undefined, 'Stale')).toBe('Chats for “Stale”');
-    expect(chatsLabel(undefined, undefined)).toBe('Chats');
+describe('the chat’s Chats menu', () => {
+  const issue = {
+    key: 'A-1',
+    kind: 'issue',
+    label: 'A-1',
+    current: true,
+  } as const;
+
+  it('names each group and New chat for what the chat is about', () => {
+    expect(groupHeading(issue)).toBe('This issue A-1');
+    expect(groupHeading({ ...issue, kind: 'epic' })).toBe('This epic A-1');
+    expect(
+      groupHeading({
+        key: 'project:A',
+        kind: 'project',
+        label: 'App',
+        current: false,
+      }),
+    ).toBe('App');
+    expect(newChatLabel(issue)).toBe('New chat about A-1');
+    expect(newChatLabel(undefined)).toBe('New chat');
   });
 
-  it('checks the chat shown, and ends with New chat', () => {
+  it('leads with All chats, groups the chats with their counts and checks the one shown', () => {
     const onPick = vi.fn();
-    const entries = historyEntries({
-      heading: 'Chats on A-1',
-      chats: [
-        MockChatSummary({ conversation: { id: 'c1', title: '' } }),
-        MockChatSummary({ conversation: { id: 'c2', title: 'Second' } }),
+    const second = MockChatSummary({
+      conversation: { id: 'c2', title: 'Second' },
+    });
+    const entries = chatHistoryEntries({
+      groups: [
+        {
+          heading: 'This issue A-1',
+          chats: [
+            MockChatSummary({ conversation: { id: 'c1', title: '' } }),
+            second,
+          ],
+        },
+        { heading: 'General', chats: [] },
       ],
       shownId: 'c2',
       now: NOW,
       markOf: () => undefined,
       onPick,
+      newLabel: 'New chat about A-1',
       onNew: () => undefined,
+      onAll: () => undefined,
     });
-    expect(entries[1]).toMatchObject({
+    expect(entries[0]).toMatchObject({ label: 'All chats' });
+    expect(entries[2]).toEqual({ header: 'This issue A-1 · 2' });
+    expect(entries[3]).toMatchObject({
       label: 'Untitled chat',
       checked: false,
     });
-    expect(entries[2]).toMatchObject({ label: 'Second', checked: true });
-    expect(entries.at(-1)).toMatchObject({ label: 'New chat' });
-    (entries[2] as { run: () => void }).run();
-    expect(onPick).toHaveBeenCalledWith('c2');
+    expect(entries[4]).toMatchObject({ label: 'Second', checked: true });
+    expect(
+      entries.some((e) => 'header' in e && e.header.startsWith('General')),
+    ).toBe(false);
+    expect(entries.at(-1)).toMatchObject({ label: 'New chat about A-1' });
+    (entries[4] as { run: () => void }).run();
+    expect(onPick).toHaveBeenCalledWith(second);
   });
 
   it('leaves out the separator with no chats', () => {
-    const entries = historyEntries({
-      heading: 'h',
-      chats: [],
+    const entries = chatHistoryEntries({
+      groups: [],
       shownId: undefined,
       now: NOW,
       markOf: () => undefined,
       onPick: () => undefined,
+      newLabel: 'New chat',
       onNew: () => undefined,
+      onAll: () => undefined,
     });
-    expect(entries).toHaveLength(2);
+    expect(entries).toHaveLength(3);
+  });
+
+  it('leads a mixed group’s rows with their keys', () => {
+    const entries = chatHistoryEntries({
+      groups: [
+        {
+          heading: 'Recent',
+          keyed: true,
+          chats: [
+            MockChatSummary({
+              conversation: { issueKey: 'B-2', title: 'Why?' },
+            }),
+          ],
+        },
+      ],
+      shownId: undefined,
+      now: NOW,
+      markOf: () => undefined,
+      onPick: () => undefined,
+      newLabel: 'New chat',
+      onNew: () => undefined,
+      onAll: () => undefined,
+    });
+    expect(entries[3]).toMatchObject({ label: 'B-2 · Why?' });
+  });
+
+  it('lists the newest other chats as Recent', () => {
+    const chat = (id: string) => MockChatSummary({ conversation: { id } });
+    const groups = [{ heading: 'This issue A-1', chats: [chat('a')] }];
+    expect(
+      recentChats([chat('a'), chat('b'), chat('c')], groups).map(
+        (c) => c.conversation.id,
+      ),
+    ).toEqual(['b', 'c']);
   });
 });
 

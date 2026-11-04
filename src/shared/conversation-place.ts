@@ -3,6 +3,7 @@
 
 import type { AgentSubject } from './agents';
 import { activeTurnOf, type AssistantTurn } from './assistant';
+import { keyScope } from './assistant-chat';
 import type {
   ConversationDetail,
   ConversationMessage,
@@ -33,6 +34,8 @@ export type ConversationPlace = (
   fresh?: boolean;
   /** What the start state and the box name instead (`“Summary”`). */
   subject?: string;
+  /** An issue's place that is an epic: it reads the epic and its issues. */
+  epic?: boolean;
 };
 
 /**
@@ -95,10 +98,16 @@ export function startTitle(place: ConversationPlace) {
 
 /** What the Assistant reads here, and that nothing is written unasked. */
 export function startDetail(place: ConversationPlace, hasRepos: boolean) {
+  if (place.issueKey && place.epic) {
+    return 'The Assistant reads this epic and its issues. Nothing reaches Jira until you post or save it.';
+  }
   if (place.issueKey) {
     return `The Assistant reads this issue${hasRepos ? ' and its code' : ''}, then drafts for you to review. Nothing reaches Jira until you post or save it.`;
   }
   const scope = place.detail?.conversation.scope ?? pendingScope(place);
+  if (scope?.kind === 'project') {
+    return 'The Assistant reads this project’s epics and issues. Nothing reaches Jira until you post or save it.';
+  }
   return scope?.kind === 'rule'
     ? 'The Assistant reads this rule and its recent runs. A change comes as a card; nothing is saved until you accept it.'
     : undefined;
@@ -161,54 +170,47 @@ export function conversationStarted(
   );
 }
 
-// ── The side panel's Assistant ──────────────────────────────────────────
+// ── The window's chat ───────────────────────────────────────────────────
 
-/** The chat asked for: a general one moved here, else this scope's pick. */
-export function chatPick(
-  side: {
-    /** The chat picked per issue key; null: a new chat not asked yet. */
-    chats: Record<string, string | null>;
-    /** A general chat moved beside the selection. */
-    general: string | null;
-  },
-  key: string,
-) {
-  if (side.general !== null) return { conversationId: side.general };
-  return key in side.chats ? { conversationId: side.chats[key] } : null;
-}
-
-/** Where the side panel's chat is, loaded or not. */
-export function sidebarPlace({
+/**
+ * Where the window's chat is, loaded or not: its own issue's or scope's
+ * once loaded; before that, the issue its scope key names, or a project's
+ * or rule's chat made by its first question (`keyScope`); with no key, a
+ * new general chat.
+ */
+export function chatPlace({
   detail,
   key,
-  ruleChat,
   conversationId,
   fresh,
   subject,
 }: {
   detail: ConversationDetail | null;
-  /** The scope's key: its issue, while no chat is loaded. */
-  key: string;
-  ruleChat: ConversationScope | undefined;
+  /** The chat's scope key (`PAY-12`, `project:PAY`, `rule:id`); null: general. */
+  key: string | null;
   /** Picked but not loaded yet: that chat's turn, not the issue's. */
   conversationId: string | undefined;
   fresh: boolean;
   subject: string | undefined;
 }): ConversationPlace {
   const issueKey = detail?.conversation.issueKey;
-  if (issueKey) return { issueKey, detail };
+  const named = subject ? { subject } : {};
+  if (issueKey) return { issueKey, detail, ...named };
   if (detail) return { issueKey: undefined, detail, subject };
-  if (ruleChat) {
+  const scope = keyScope(key);
+  if (scope) {
     return {
       issueKey: undefined,
       detail: null,
-      scope: ruleChat,
+      scope,
       conversationId,
       fresh,
       subject,
     };
   }
-  return { issueKey: key, detail: null, conversationId, fresh };
+  if (key)
+    return { issueKey: key, detail: null, conversationId, fresh, ...named };
+  return { issueKey: undefined, detail: null, fresh: true };
 }
 
 /**

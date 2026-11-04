@@ -27,7 +27,10 @@ export interface ConversationsRepository {
    * aside), in `all` order.
    */
   filtered(
-    filter: Pick<ConversationFilter, 'kind' | 'issueKey' | 'ruleId'>,
+    filter: Pick<
+      ConversationFilter,
+      'kind' | 'issueKey' | 'ruleId' | 'projectKey'
+    >,
   ): Conversation[];
   get(id: string): Conversation | null;
   /** The issue's most recently updated conversation. */
@@ -343,6 +346,13 @@ export function createConversationsRepository(
              AND json_extract(scope, '$.id') = ?`,
         );
         params.push(filter.ruleId);
+      }
+      if (filter.projectKey) {
+        where.push(
+          `json_valid(scope) AND json_extract(scope, '$.kind') = 'project'
+             AND json_extract(scope, '$.key') = ?`,
+        );
+        params.push(filter.projectKey);
       }
       return rowsOf<ConversationRow>(filterStatement(where).all(...params)).map(
         toConversation,

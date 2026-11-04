@@ -11,12 +11,13 @@ import {
 } from '../../../test/conversations';
 import { MockIssue } from '../../../test/mocks/models.mock';
 import { renderApp } from '../../../test/render';
-import { clearChosenChat } from '../../hooks/useAssistantSide';
+import { CHAT_START } from '../../../shared/assistant-chat';
+import { updateAssistantChat } from '../../hooks/useAssistantChat';
 import { runCommand } from '../../hooks/useCommands';
 import { selectConversation } from '../../hooks/useConversationCursor';
 import { AssistantPageContainer } from '../AssistantPageContainer';
 import { AssistantPanelContainer } from '../AssistantPanelContainer';
-import { AssistantSidebarContainer } from '../AssistantSidebarContainer';
+import { AssistantDockContainer } from '../AssistantDockContainer';
 
 const assistant: Preferences['assistant'] = {
   ...DEFAULT_PREFERENCES.assistant,
@@ -45,7 +46,7 @@ beforeEach(() => {
   globalThis.fakeBridge.setPreferences({ assistant });
   globalThis.fakeBridge.setStore('assistant.turns', {});
   selectConversation(null);
-  clearChosenChat('A-1');
+  updateAssistantChat(CHAT_START);
 });
 
 describe('the Assistant page', () => {
@@ -152,23 +153,35 @@ describe('the context column', () => {
   });
 });
 
-describe('the side panel', () => {
+describe('the window’s chat', () => {
   const scope = { kind: 'issue', key: 'A-1' } as const;
+  const chat = (selection: typeof scope | null = scope) => (
+    <AssistantDockContainer selection={selection} place="dock" />
+  );
 
-  it('starts a new chat on the issue', async () => {
+  const tabs = () => screen.getAllByTestId('assistant-chat-tab');
+  const activeTab = () =>
+    tabs().find((tab) =>
+      tab.querySelector('[role="tab"][aria-selected="true"]'),
+    );
+
+  it('starts a new chat on the issue in the selection’s tab', async () => {
     answerChats([]);
-    renderApp(<AssistantSidebarContainer scope={scope} sideSwitch={null} />);
-    expect(screen.getByTestId('assistant-toolbar-title')).toHaveTextContent(
-      'new chat',
-    );
+    renderApp(chat());
+    // What it's about is said once, by its tab.
     expect(screen.getByTestId('conversation-start-title')).toHaveTextContent(
-      'A-1',
+      'What would you like to know?',
     );
-    expect(screen.getByTestId('conversation-composer')).toBeInTheDocument();
-    expect(screen.getByTestId('assistant-toolbar-delete')).toBeDisabled();
+    expect(tabs()).toHaveLength(1);
+    expect(activeTab()).toHaveTextContent('A-1');
+    expect(screen.getByTestId('assistant-chat-tab-pin')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    expect(screen.getByTestId('composer-context')).toBeInTheDocument();
   });
 
-  it('shows the issue’s newest chat', async () => {
+  it('shows the issue’s newest chat, titled in its tab', async () => {
     const detail = MockDetail([MockMessage()], {
       id: 'c1',
       issueKey: 'A-1',
@@ -178,21 +191,45 @@ describe('the side panel', () => {
       [MockChatSummary({ conversation: detail.conversation })],
       detail,
     );
-    renderApp(<AssistantSidebarContainer scope={scope} sideSwitch={null} />);
+    renderApp(chat());
     expect(await screen.findByTestId('chat-answer')).toBeInTheDocument();
-    expect(
-      await screen.findByTestId('assistant-toolbar-title'),
-    ).toHaveTextContent('Its chat');
+    await waitFor(() =>
+      expect(activeTab()?.querySelector('[role="tab"]')).toHaveAttribute(
+        'title',
+        'Its chat',
+      ),
+    );
+  });
+
+  it('keeps a pinned tab shown as the selection moves, its tab beside it', async () => {
+    const detail = MockDetail([MockMessage()], {
+      id: 'c1',
+      issueKey: 'A-1',
+      title: 'Its chat',
+    });
+    answerChats([], detail);
+    act(() =>
+      updateAssistantChat({
+        ...CHAT_START,
+        tabs: [{ key: 'A-1', conversationId: 'c1' }],
+        active: 0,
+      }),
+    );
+    renderApp(chat({ kind: 'issue', key: 'A-2' } as never));
+    expect(await screen.findByTestId('chat-answer')).toBeInTheDocument();
+    expect(tabs().map((tab) => tab.textContent)).toEqual(['A-1', 'A-2']);
+    expect(activeTab()).toHaveTextContent('A-1');
+    // Unpinned, its tab goes and the selection's shows.
+    const [pin] = screen.getAllByTestId('assistant-chat-tab-pin');
+    expect(pin).toHaveAttribute('aria-pressed', 'true');
+    act(() => pin.click());
+    await waitFor(() => expect(tabs()).toHaveLength(1));
+    expect(activeTab()).toHaveTextContent('A-2');
   });
 
   it('asks a rule’s questions as its starters', async () => {
     answerChats([]);
-    renderApp(
-      <AssistantSidebarContainer
-        scope={{ kind: 'rule', key: 'rule:r', ruleId: 'r' }}
-        sideSwitch={null}
-      />,
-    );
+    renderApp(chat({ kind: 'rule', key: 'rule:r', ruleId: 'r' } as never));
     const starters = await screen.findAllByTestId('conversation-starter');
     expect(starters.length).toBeGreaterThan(0);
     expect(screen.getByTestId('conversation-start-detail')).toHaveTextContent(

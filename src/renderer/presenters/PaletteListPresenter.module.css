@@ -3,6 +3,7 @@
   min-height: 0;
   max-height: var(--palette-list-max-h);
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: var(--sp-6);
 }
 

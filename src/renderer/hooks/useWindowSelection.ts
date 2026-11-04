@@ -1,6 +1,7 @@
 import { pageScope, type PageView } from '../../shared/pages';
 import { useInbox } from '../data/useInbox';
 import { useInboxCursor } from './useInboxCursor';
+import { useRulesCursor } from './useRulesCursor';
 import {
   epicCursorView,
   useIssueCursor,
@@ -9,12 +10,13 @@ import {
 
 /**
  * What the window's page has selected, across its pages: the issue a list's
- * panel shows, Inbox's open item and what the side panel's Assistant is about.
+ * panel shows, Inbox's open item and what the window's chat follows.
  */
 export function useWindowSelection(page: PageView) {
   const inbox = useInbox();
   const [inboxCursor] = useInboxCursor();
   const [issueCursor] = useIssueCursor();
+  const openRule = useRulesCursor().current;
   const onInbox = page.id === 'needs-me';
   const inboxItem = onInbox
     ? inbox.data?.items.find((item) => item.id === inboxCursor.current)
@@ -57,6 +59,7 @@ export function useWindowSelection(page: PageView) {
     inboxPicking: onInbox && inboxCursor.picked.size > 0,
     listIssue,
     shownIssue,
-    scope: pageScope(page, { listIssue, epicIssue, inboxItem }),
+    /** What the window's chat follows: the page's selection. */
+    scope: pageScope(page, { listIssue, epicIssue, inboxItem, openRule }),
   };
 }

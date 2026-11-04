@@ -30,6 +30,11 @@ export function useNewChatScope() {
   return [useLocalStore(scope), set] as const;
 }
 
+/** The new chat about `about` (an empty chat moved to the page). */
+export function setNewChatAbout(about: NewChatAbout) {
+  set({ about });
+}
+
 /** Back to My work, this week (a chat started). */
 export function resetNewChatScope() {
   scope.set(DEFAULT_NEW_CHAT);

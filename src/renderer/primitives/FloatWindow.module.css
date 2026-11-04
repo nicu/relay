@@ -1,0 +1,10 @@
+.window {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--pop);
+  box-shadow: var(--pop-shadow);
+  color: var(--text);
+}

@@ -673,13 +673,30 @@ export const INBOX_PILL_LABELS: Readonly<
 };
 
 /** The recipes a side panel offers, by what it's about. */
-export function recipesPlaceOf(scope: AssistantScope): QuickActionPlace {
-  if (scope.kind === 'inboxItem') return 'inbox';
-  return scope.kind === 'rule' ? 'general' : 'issue';
+export function recipesPlaceOf(scope: AssistantScope | null): QuickActionPlace {
+  if (scope?.kind === 'inboxItem') return 'inbox';
+  return !scope || scope.kind === 'rule' || scope.kind === 'project'
+    ? 'general'
+    : 'issue';
 }
 
 /** The new chat's recipe cards: what each one does, in a line. */
 const STARTER_DETAILS: Record<string, string> = {
+  'description-from-code':
+    'Drafts the description from the code changed for it.',
+  'release-notes': 'Drafts a release note for the people who use it.',
+  'test-instructions': 'Drafts step-by-step checks for QA.',
+  'whats-left-in-code': 'What the branch still lacks against the issue.',
+  'what-changed-since-last-test': 'Commits since it was last tested.',
+  'steps-to-reproduce': 'Drafts the steps to reproduce the bug.',
+  'edge-cases': 'Cases the change might miss.',
+  summary: 'A short summary for someone new to it.',
+  'release-note-plain': 'A one-line note in plain words.',
+  'whats-blocking': 'What stands in its way, and who can unblock it.',
+  'ready-to-ship': 'Whether it’s done, tested and merged.',
+  'why-is-this-here': 'Why this reached your Inbox.',
+  'draft-a-reply': 'Drafts a reply to the latest comment.',
+  'was-it-shipped': 'Whether its change was released.',
   'weekly-summary': 'What moved in my issues and epics, grouped by epic.',
   'standup-notes': 'Yesterday, today, blockers, from activity and commits.',
   'whats-blocked': 'Issues waiting on someone else, oldest first.',

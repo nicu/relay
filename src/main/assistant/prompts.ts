@@ -21,6 +21,7 @@ const COMMITS_MAX = 15;
 const RULES = `Rules:
 - Say only what the issue, the code or the tools show. Never invent screens, fields, behaviour or facts; when something is unclear, say so.
 - Use the tools only when you need more than you were given, a few calls at a time.
+- Each chat is about its own scope; another issue comes into it only when the user names it (#PAY-12, or its key). Before answering about one, read it: get_issue for its fields, description, comments and links (jql_search \`key = PAY-12\` first when Relay doesn't hold it); for an epic, jql_search \`parent = PAY-12\` lists its issues. Don't assume it's the issue shown.
 - Answer in Markdown. When asked for a text to post or save, answer with that text only, without a preamble or a closing remark.
 - Write issue keys plain (PAY-12), not in bold or code. Cite a comment as its author and words (Ana Pop: the fix is on DEV), without quotation marks.`;
 
@@ -220,6 +221,8 @@ function scopeWhat(scope: ConversationScope | undefined) {
       return `These issues: ${scope.keys.join(', ')}. Read each with get_issue.`;
     case 'epic':
       return `The epic ${scope.key} and its issues. Read the epic with get_issue, and its issues with jql_search ("parent = ${scope.key}").`;
+    case 'project':
+      return `The project ${scope.key}: its epics and issues. Find them with jql_search ("project = ${scope.key}"), the epics with ("project = ${scope.key} AND issuetype = Epic"); read one with get_issue.`;
     case 'myWork':
       return 'My work: the issues assigned to the user. List them with list_issues (view "assigned"); read one with get_issue.';
     case 'sprint':

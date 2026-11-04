@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Button, Composer, Text, type MenuPoint } from '../primitives';
+import styles from './ConversationComposerPresenter.module.css';
 
 interface ConversationComposerPresenterProps {
   /** The editor (a `RichTextEditor`, composer variant). */
@@ -53,9 +54,18 @@ export function ConversationComposerPresenter({
         <>
           {chips}
           {hint && (
-            <Text testId="conversation-composer-hint" variant="detailFaint">
-              {hint}
-            </Text>
+            // Each key's hint is its own item: short of room the row wraps
+            // whole hints, never cutting one.
+            <span
+              data-testid="conversation-composer-hint"
+              className={styles.hint}
+            >
+              {hint.split(' · ').map((part, at) => (
+                <Text key={part} variant="detailFaint">
+                  {at > 0 ? `· ${part}` : part}
+                </Text>
+              ))}
+            </span>
           )}
         </>
       }

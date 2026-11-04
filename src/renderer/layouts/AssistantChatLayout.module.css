@@ -1,0 +1,45 @@
+.chat {
+  position: relative;
+  /* Its content never widens the panel it sits in. */
+  container: chat / inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.head {
+  flex: none;
+  height: var(--chat-head-h);
+}
+
+.messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--chat-pad) var(--panel-pad-x) 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.composer {
+  flex: none;
+  padding: var(--composer-dock-pad);
+}
+
+.chat:focus {
+  outline: none;
+}
+
+/* Heard, not seen. */
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

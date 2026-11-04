@@ -1,18 +1,21 @@
 import { ScopeChip, Text } from '../primitives';
 
 /**
- * A new chat's row in the ask box: the key `#` picked, removable, and that
- * it may read code.
+ * The ask box's row of chips. A new chat's: the key `#` picked, removable,
+ * and that it may read code. The window's chat: `+ Context`, which
+ * mentions an issue as `#` does (its scope is its trail's).
  */
 export function ConversationScopeChipsPresenter({
   picked,
   hasRepos,
   onClear,
+  onContext,
 }: {
-  /** The key the chat is about; none: My work. */
+  /** A new chat: the key it is about; none: My work. */
   picked?: string;
   hasRepos: boolean;
-  onClear: () => void;
+  onClear?: () => void;
+  onContext?: () => void;
 }) {
   return (
     <>
@@ -25,6 +28,16 @@ export function ConversationScopeChipsPresenter({
           onClick={onClear}
         >
           {picked}
+        </ScopeChip>
+      )}
+      {onContext && (
+        <ScopeChip
+          testId="composer-context"
+          icon="plus"
+          title="Mention an issue (#)"
+          onClick={onContext}
+        >
+          Context
         </ScopeChip>
       )}
       {hasRepos && (

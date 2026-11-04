@@ -129,6 +129,8 @@ export type WorkScope =
   /** `since: 'week'`: what moved since the week began (the new chat's This week). */
   | { kind: 'epic'; key: string; since?: 'week' }
   | { kind: 'myWork'; since?: 'week' }
+  /** A Jira project: its epics and issues (a project chat in the Assistant). */
+  | { kind: 'project'; key: string }
   /** The open sprint (active, else next) of the user's issues; or one by name. */
   | { kind: 'sprint'; name?: string }
   | { kind: 'jql'; jql: string };
@@ -146,6 +148,7 @@ export type ScopeKind = WorkScope['kind'];
 /** Each kind's name, in the pickers' order. */
 export const SCOPE_KINDS: Record<ScopeKind, string> = {
   myWork: 'My work',
+  project: 'Project',
   sprint: 'Sprint',
   epic: 'Epic',
   issues: 'Issues',
@@ -163,6 +166,10 @@ export function scopeOf(kind: ScopeKind, value: string): WorkScope | null {
       return { kind: 'myWork' };
     case 'sprint':
       return text ? { kind: 'sprint', name: text } : { kind: 'sprint' };
+    case 'project': {
+      const key = text.toUpperCase();
+      return /^[A-Z][A-Z0-9_]*$/.test(key) ? { kind: 'project', key } : null;
+    }
     case 'epic': {
       const key = keysIn(text)[0];
       return key ? { kind: 'epic', key } : null;
@@ -198,6 +205,8 @@ export function scopeLabel(scope: ConversationScope | undefined): string {
       return `Epic ${scope.key}`;
     case 'myWork':
       return 'My work';
+    case 'project':
+      return `Project ${scope.key}`;
     case 'sprint':
       return scope.name ?? 'Current sprint';
     case 'jql':
@@ -417,6 +426,8 @@ export interface ConversationFilter {
   issueKey?: string;
   /** One rule's conversations (scope `rule`). */
   ruleId?: string;
+  /** One project's conversations (scope `project`). */
+  projectKey?: string;
   /** Words in the title, the issue key or summary, or the messages. */
   text?: string;
 }
@@ -444,6 +455,68 @@ export const RULE_QUESTIONS: readonly {
     id: 'improve',
     name: 'Suggest improvements',
     detail: 'A changed rule as a card, to save over this one',
+  },
+];
+
+/**
+ * An epic chat's starter questions (the window's chat about an epic):
+ * asked as written, in the epic's own chat.
+ */
+export const EPIC_QUESTIONS: readonly {
+  id: string;
+  name: string;
+  detail: string;
+}[] = [
+  {
+    id: 'whats-left',
+    name: 'What’s left before this epic is done?',
+    detail: 'Open issues by status, the blockers first',
+  },
+  {
+    id: 'at-risk',
+    name: 'Is it on track for its target?',
+    detail: 'Its pace against its date, and what slips',
+  },
+  {
+    id: 'this-week',
+    name: 'What moved this week?',
+    detail: 'Issues started, finished and stuck',
+  },
+  {
+    id: 'summary',
+    name: 'Summarise the epic',
+    detail: 'Where it stands, in a few lines',
+  },
+];
+
+/**
+ * A project chat's starter questions (the window's chat about a project):
+ * asked as written, about the project the chat is scoped to.
+ */
+export const PROJECT_QUESTIONS: readonly {
+  id: string;
+  name: string;
+  detail: string;
+}[] = [
+  {
+    id: 'at-risk',
+    name: 'Which epics are at risk?',
+    detail: 'Epics behind their target, and why',
+  },
+  {
+    id: 'this-week',
+    name: 'What moved this week?',
+    detail: 'Issues started, finished and stuck, by epic',
+  },
+  {
+    id: 'unclaimed',
+    name: 'What needs an owner?',
+    detail: 'Open issues with no one on them, oldest first',
+  },
+  {
+    id: 'summary',
+    name: 'Summarise the project',
+    detail: 'Where each epic stands, in a few lines',
   },
 ];
 
@@ -539,7 +612,9 @@ export function newestChatId(summaries: readonly ConversationSummary[]) {
 export type NewChatAbout =
   | { kind: 'myWork' }
   | { kind: 'issue'; key: string }
-  | { kind: 'epic'; key: string };
+  | { kind: 'epic'; key: string }
+  /** A project's key (a project chat moved to the page). */
+  | { kind: 'project'; key: string };
 
 /** This week applies to a list (My work, an epic), not to one issue. */
 export const weekApplies = (about: NewChatAbout) => about.kind !== 'issue';
@@ -558,6 +633,8 @@ export function newChatScope(
       return { kind: 'myWork', ...since };
     case 'epic':
       return { kind: 'epic', key: about.key, ...since };
+    case 'project':
+      return { kind: 'project', key: about.key };
     case 'issue':
       return { kind: 'issues', keys: [about.key] };
   }

@@ -47,6 +47,7 @@ import { registerUpdates } from './main/features/updates';
 import { registerSpotlight } from './main/features/spotlight';
 import { registerWeek } from './main/features/week';
 import { registerActivity } from './main/features/activity';
+import { registerKnowledge } from './main/features/knowledge';
 import { installAppMenu } from './main/menu';
 import { APP_NAME } from './main/app-name';
 import { BRIDGE_FLAG, runMcpBridge } from './main/mcp/bridge';
@@ -215,6 +216,8 @@ function startApp() {
     registerWeek(context);
     registerSpotlight(context);
     const activity = registerActivity(context, jira, data);
+    const knowledge = registerKnowledge(context, jira, data);
+    app.on('will-quit', () => knowledge.stop());
     const undo = registerUndo(context, data.sync);
     const tabs = registerTabs(context, data, undo.record);
     registerFilters(context, undo.record);

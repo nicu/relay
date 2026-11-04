@@ -338,7 +338,12 @@ function allMutations(
     ...createConversationMutations({ db }),
     ...createKnowledgeMutations({
       repository: createKnowledgeRepository(db),
-      reindex: deps.knowledgeReindex ?? (() => {}),
+      // By name, as everything else runs it; a failed index shows in
+      // `knowledge.status`, not as a failed correction.
+      reindex:
+        deps.knowledgeReindex ??
+        (() =>
+          void commands.run('knowledge.reindex', undefined).catch(() => {})),
       now: () => Date.now(),
       me: () => settings.get('jira.account')?.id ?? 'me',
       newId: () => crypto.randomUUID(),

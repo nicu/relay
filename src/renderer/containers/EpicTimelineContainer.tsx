@@ -47,7 +47,7 @@ export function EpicTimelineContainer({
   );
   // The Gantt's zoom and sideways scroll (pinch, ⌘-scroll, ⌥⌘= ⌥⌘− ⌥⌘0).
   const [gantt, setGantt] = useState<HTMLDivElement | null>(null);
-  useTimelineViewport(gantt, timeline.weeks.length);
+  useTimelineViewport(gantt, timeline.weeks.length, timeline.today);
   return (
     <EpicTimelineLayout
       ganttRef={setGantt}

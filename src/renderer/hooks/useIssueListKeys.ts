@@ -15,11 +15,12 @@ import {
 import { useListHints } from './useListHints';
 import { usePlatform } from './usePlatform';
 
-/** S, A, P, B, L: the row's status, assignee, priority menu; its links. */
+/** S, A, P, E, B, L: the row's status, assignee, priority, epic menu; its links. */
 const FIELD_KEYS: readonly CommandId[] = [
   'issue.changeStatus',
   'issue.changeAssignee',
   'issue.changePriority',
+  'issue.changeEpic',
   'issue.addBlocker',
   'issue.addRelationToRow',
 ];
@@ -28,11 +29,13 @@ const SELECTION_FIELD_KEYS: readonly CommandId[] = [
   'issue.changeStatus',
   'issue.changeAssignee',
   'issue.changePriority',
+  'issue.changeEpic',
 ];
 type FieldKey =
   | 'issue.changeStatus'
   | 'issue.changeAssignee'
   | 'issue.changePriority'
+  | 'issue.changeEpic'
   | 'issue.addBlocker'
   | 'issue.addRelationToRow';
 
@@ -40,8 +43,8 @@ type FieldKey =
  * The keys, key strip and row menu of an issue list or board (My work,
  * an epic's Issues and Board), the same as Inbox's where
  * they apply: X adds the row under the cursor to the selection or takes it
- * out, Space peeks at it, S / A / P change its status, assignee or
- * priority, B links what blocks it, L links another, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
+ * out, Space peeks at it, S / A / P / E change its status, assignee,
+ * priority or epic, ⇧A assigns it to you, B links what blocks it, L links another, ⌘↵ opens the selection in the browser, ⌘C / ⇧⌘C
  * copy its keys or links, Esc deselects them all (`list.clearSelection`).
  * The bindings are the keymap's `LIST_KEYS`. A click on the empty space around the rows deselects them too
  * (`onRegionMouseDown`, on the region holding the list or board).
@@ -117,6 +120,9 @@ export function useIssueListKeys({
           all ? { key: focused, keys: [...selection] } : { key: focused },
         );
       }
+    } else if (id === 'issue.assignToMe') {
+      // ⇧⌥A: the selection, else the row under the cursor, each to you.
+      for (const key of keys) void runCommand('issue.assignToMe', { key });
     } else if (id === 'issue.openInBrowser') {
       openIssues(keys, 'browser');
     } else if (id === 'issue.copyKey') {

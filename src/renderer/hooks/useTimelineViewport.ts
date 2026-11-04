@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { useCommandHandler } from './useCommands';
+import { runCommand, useCommandHandler } from './useCommands';
+import { usePlatform } from './usePlatform';
 
 /** Zoomed in at most this far: a week this many pixels wide. */
 const MAX_WEEK_PX = 480;
+/** Today's view (`timeline.today`) from a fitted Timeline: a week this wide. */
+const WEEKS_PX = 96;
 /** One ⌥⌘= / ⌥⌘− step. */
 const STEP = 1.5;
 /** How fast a pinch or ⌘-scroll zooms, per pixel of wheel. */
@@ -17,12 +20,15 @@ const clamp = (value: number, min: number, max: number) =>
  * far they're scrolled) on `element` (the Gantt, once mounted), which every `TimelineTrack` under it
  * follows. Fitted by default; a pinch or ⌘-scroll zooms around the pointer,
  * a sideways swipe (or ⇧-scroll) scrolls, and `timeline.zoomIn`,
- * `timeline.zoomOut`, `timeline.zoomFit` step it. Never re-renders: the
+ * `timeline.zoomOut`, `timeline.zoomFit` step it; `timeline.today` scrolls
+ * to today. Never re-renders: the
  * values go straight to the element, so the rows stay as they are.
  */
 export function useTimelineViewport(
   element: HTMLElement | null,
   weeks: number,
+  /** Today along the weeks (0–1), for `timeline.today`. */
+  today?: number,
 ) {
   const enabled = element !== null;
   /** Pixels per week; null while it fits the width. */
@@ -99,6 +105,19 @@ export function useTimelineViewport(
 
   useCommandHandler('timeline.zoomIn', () => zoomBy(STEP), enabled);
   useCommandHandler('timeline.zoomOut', () => zoomBy(1 / STEP), enabled);
+  // Today in the middle, zoomed to weeks first when it fits the width.
+  useCommandHandler(
+    'timeline.today',
+    () => {
+      const view = viewport();
+      if (view === 0 || weeks === 0 || today === undefined) return;
+      if (zoom.current === null)
+        zoom.current = Math.max(WEEKS_PX, (view / weeks) * STEP);
+      shift.current = today * laneWidth(view) - view / 2;
+      apply();
+    },
+    enabled && today !== undefined,
+  );
   useCommandHandler(
     'timeline.zoomFit',
     () => {
@@ -108,4 +127,24 @@ export function useTimelineViewport(
     },
     enabled,
   );
+}
+
+/**
+ * A Timeline's zoom buttons (`−  Fit  +  Today`, `IssueViewControls`'s
+ * `zoom`): each runs its command, so its keys and ⌘K do the same.
+ */
+export function useTimelineZoomControls() {
+  const { shortcutFor } = usePlatform();
+  return {
+    onZoomOut: () => void runCommand('timeline.zoomOut', undefined),
+    onFit: () => void runCommand('timeline.zoomFit', undefined),
+    onZoomIn: () => void runCommand('timeline.zoomIn', undefined),
+    onToday: () => void runCommand('timeline.today', undefined),
+    shortcuts: {
+      out: shortcutFor('timeline.zoomOut'),
+      fit: shortcutFor('timeline.zoomFit'),
+      in: shortcutFor('timeline.zoomIn'),
+      today: shortcutFor('timeline.today'),
+    },
+  };
 }

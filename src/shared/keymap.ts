@@ -73,6 +73,7 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'timeline.zoomIn': 'Mod+Alt+=',
   'timeline.zoomOut': 'Mod+Alt+-',
   'timeline.zoomFit': 'Mod+Alt+0',
+  'timeline.today': 'Mod+Alt+N',
   // An issue view's ordering, ascending or descending.
   'issues.toggleSortDirection': 'Mod+Shift+O',
   // An issue's Comments and Activity, newest or oldest first.
@@ -91,6 +92,9 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'issue.changeStatus': 'Alt+S',
   'issue.changeAssignee': 'Alt+A',
   'issue.changePriority': 'Alt+P',
+  'issue.changeEpic': 'Alt+E',
+  // Picking work up (a project's Unclaimed): the row, or the selection.
+  'issue.assignToMe': 'Alt+Shift+A',
   'issue.addBlocker': 'Alt+B',
   'issue.addRelationToRow': 'Alt+L',
   // Link the issue shown to another, from anywhere.
@@ -181,6 +185,8 @@ export const LIST_KEYS: readonly CommandId[] = [
   'issue.changeStatus',
   'issue.changeAssignee',
   'issue.changePriority',
+  'issue.changeEpic',
+  'issue.assignToMe',
   'issue.addBlocker',
   'issue.addRelationToRow',
 ];

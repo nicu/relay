@@ -8,7 +8,6 @@ import {
   issueRow,
   issueStatus,
   openIssue,
-  palette,
   pick,
   press,
   ready,
@@ -171,6 +170,13 @@ test('a project’s Roadmap has a row per epic, and a row opens it', async ({
     /Done \d+ · Scope \d+/,
   );
 
+  // Today zooms to weeks around today; Fit gives the whole span back.
+  const gantt = page.getByTestId('epic-timeline-gantt');
+  await page.getByTestId('issue-view-controls-today').click();
+  await expect(gantt).toHaveAttribute('style', /--timeline-lane-w/);
+  await page.getByTestId('issue-view-controls-zoom-fit').click();
+  await expect(gantt).not.toHaveAttribute('style', /--timeline-lane-w/);
+
   // A click shows it in the panel and marks its row in the sidebar; Enter
   // opens its page.
   await epic.click();
@@ -212,8 +218,7 @@ test('a project pins what nobody has picked up, and it leaves once taken', async
 
   // Taken: back in its status group.
   await issueRow(page, 'NW-220').click();
-  await palette(page, 'Assign NW-220 to me');
-  await press(page, 'Enter');
+  await press(page, 'Alt+Shift+A');
   await expect(unclaimed).toHaveCount(0);
   await expect(issueRow(page, 'NW-220')).toBeVisible();
 });

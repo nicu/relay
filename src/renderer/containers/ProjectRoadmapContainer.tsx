@@ -68,7 +68,7 @@ export function ProjectRoadmapContainer({
   );
   // The Gantt's zoom and sideways scroll, as an epic's Timeline.
   const [gantt, setGantt] = useState<HTMLDivElement | null>(null);
-  useTimelineViewport(gantt, roadmap?.weeks.length ?? 0);
+  useTimelineViewport(gantt, roadmap?.weeks.length ?? 0, roadmap?.today);
 
   if (!roadmap || !burnup) return null;
   if (epics.size === 0) {

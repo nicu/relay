@@ -19,6 +19,8 @@ const ROW_ISSUE_COMMANDS = [
   'issue.changeStatus',
   'issue.changeAssignee',
   'issue.changePriority',
+  'issue.changeEpic',
+  'issue.assignToMe',
   'issue.addBlocker',
   'issue.addRelationToRow',
   'comment.reply',

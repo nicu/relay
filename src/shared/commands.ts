@@ -1093,6 +1093,8 @@ export interface CommandMap {
   'timeline.zoomIn': Spec;
   'timeline.zoomOut': Spec;
   'timeline.zoomFit': Spec;
+  /** Scrolls a Timeline's weeks to today, zoomed to weeks when it fits the width. */
+  'timeline.today': Spec;
   /**
    * Flips an issue's Comments and Activity between newest and oldest first
    * (preference `threadOldestFirst`, for every issue).
@@ -2652,6 +2654,11 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
   'timeline.zoomFit': {
     host: 'window',
     title: 'Fit Timeline to Width',
+    palette: { section: 'view' },
+  },
+  'timeline.today': {
+    host: 'window',
+    title: 'Scroll Timeline to Today',
     palette: { section: 'view' },
   },
   'issues.toggleSortDirection': {

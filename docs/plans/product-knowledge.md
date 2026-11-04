@@ -337,6 +337,44 @@ Then in parallel:
 | F · Answering                  | Question reading, gathering, ranking, results, templates, conflicts; MCP tools                      | D, E               |
 | G · UI                         | Product, concept page, evidence panel, Ask, glossary, conflicts, on demo data (`RELAY_DEMO`)        | Step 0 query types |
 
+### 11.1 As built (Nov 4)
+
+All seven streams are merged. Where each part lives:
+
+| Part                | Where                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Jira source         | `src/main/knowledge/sources/jira.ts`, `jira-items.ts`; calls in `src/main/jira/knowledge.ts`                 |
+| Git source          | `src/main/knowledge/sources/git.ts`, `git-stream.ts`, `git-files.ts`                                         |
+| Secret redaction    | `src/shared/knowledge/redact.ts`, applied to every file as git ingest reads it                               |
+| Text extractors     | `src/shared/knowledge/extractors/` (Jira text, commits, docs, mentions, statements, phrases)                 |
+| Code extractors     | `src/main/knowledge/code/` (TS/TSX/JS, C#, JSON, YAML, `.env`; tree-sitter through `src/main/tree-sitter/`)  |
+| Text analyzer       | `src/shared/analysis/` (from `feature/mail-analysis`, with its 32 fixtures)                                  |
+| Projection worker   | `src/main/knowledge/{worker,projector,protocol,extractors}.ts`, built as `knowledge-worker.cjs`              |
+| Answering and views | `src/shared/knowledge/{question,relate,answer,views,history,releases}.ts`                                    |
+| Queries and MCP     | `src/main/data/knowledge-queries.ts`, `src/main/mcp/tools/knowledge.ts`                                      |
+| Feature             | `src/main/features/knowledge.ts`: `knowledge.sync`, `knowledge.reindex`, `knowledge.status`                  |
+| UI                  | Product page, Ask, concepts, glossary, conflicts, evidence panel (`src/renderer/**/Product*`, `Concept*`, …) |
+| Demo                | `src/main/demo/knowledge.ts`: Northwind's specs and matching (or not) code                                   |
+
+Rules found while integrating, now part of answering:
+
+- **A question with no concept** is anchored on the last pair of adjacent words some passage holds ("does the order page show _shipping insurance_"); only evidence holding it counts. How often a pair occurs says nothing (a topic is mentioned more, not less).
+- **A rejected spec answers** when nothing current does: "Rejected: … (NW-236, Won't Do)".
+- **Code joins the lead** only when it matches the question's words or its identifier echoes the top statement (`sendPaymentReceipt` and "…the payment receipt…"); a dotted key is read by its last part.
+- **Listed values keep the spec's spelling** ("CSV and XLSX"), and work Done in an unreleased version reads "pending 4.2.0".
+
+Tested end to end with nothing faked (`src/main/knowledge/__tests__/pipeline.test.ts`): a real repository through the git source, the demo's Jira items, every extractor, the queries; each demo question is asserted word for word. `e2e/flows/product.spec.ts` runs it in the packaged app.
+
+Known limits, for review:
+
+- **Not about this concept** and **Wrong status** have no correction kind yet; the evidence panel shows them disabled.
+- **Statements** are found by patterns without part-of-speech tagging; behaviour verbs come from a fixed table (`extractors/lexicon.ts`). A sentence naming no concept and outside a requirements heading isn't a statement.
+- **Flags:** a guard counts only inside a condition; a flag constant's string value isn't resolved; a wrapper found by shape counts at once (no confirmation step yet).
+- **`asOf`** filters evidence by effective time; it doesn't recompute statuses as they stood then.
+- **Deleted** comments, versions and components stay as their last version; a moved or deleted tag isn't tracked.
+- **Releases:** only reachable through `knowledge.openRelease`; no list of releases in the UI yet.
+- **Shortcuts** are tentative (`⌘9` Product, `⌘⇧K` Ask, `⌥⌘K` Sync; ⌥ for view keys).
+
 ---
 
 ## 12. Later

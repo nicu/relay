@@ -4,14 +4,16 @@
   gap: var(--sp-8);
 }
 
+/* One sentence a line: a conflict's sides read apart, as in the mock. */
 .lead {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
   margin: 0;
 }
 
 .sentence {
-  display: inline;
-  margin-right: var(--sp-4);
+  display: block;
 }
 
 .section {

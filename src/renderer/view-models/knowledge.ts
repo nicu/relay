@@ -877,7 +877,8 @@ export function answerCardView(answer: Answer) {
     closest: answer.closest.map(citedView),
     needsAgent: answer.needsAgent,
     searched: searchedText(answer.searched),
-    answerId: answer.id,
+    // The id names itself (`answer:…`); the card says "answer" once.
+    answerId: answer.id.replace(/^answer:/, ''),
   };
 }
 

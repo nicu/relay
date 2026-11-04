@@ -632,8 +632,13 @@ export interface CommandMap {
    * type, sprint, fix versions, points, labels, dates), each with its value.
    */
   'issue.showFields': Spec<{ key: string }>;
-  /** Opens the New issue form; `projectKey` and `epicKey` preset it. */
-  'issue.create': Spec<{ projectKey?: string; epicKey?: string } | undefined>;
+  /**
+   * Opens the New issue form; `projectKey` and `epicKey` preset it, `type`
+   * its type (`epic`: the project's epic type, New epic).
+   */
+  'issue.create': Spec<
+    { projectKey?: string; epicKey?: string; type?: 'epic' } | undefined
+  >;
   /** An issue created in the app got its Jira key: its tabs follow it. */
   'tabs.renameIssue': Spec<{ from: string; to: string }>;
   /** Issues gone (a draft discarded): their tabs close, not as an undo step. */

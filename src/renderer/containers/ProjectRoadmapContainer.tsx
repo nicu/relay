@@ -6,6 +6,7 @@ import { epicTimeline } from '../../shared/epic-timeline';
 import { formatDayMonth } from '../../shared/format';
 import { roadmapGroups, roadmapTip } from '../../shared/project-roadmap';
 import { useCalendarPrefs } from '../hooks/useCalendarPrefs';
+import { runCommand } from '../hooks/useCommands';
 import { useProjectRoadmap } from '../hooks/useProjectRoadmap';
 import { useTimelineViewport } from '../hooks/useTimelineViewport';
 import { EpicTimelineLayout } from '../layouts/EpicTimelineLayout';
@@ -27,10 +28,13 @@ import { IssueListContainer } from './IssueListContainer';
  */
 export function ProjectRoadmapContainer({
   projectKey,
+  name,
   linkFor,
   list,
 }: {
   projectKey: string;
+  /** The project's name, for its empty note. */
+  name: string;
   linkFor: (key: string) => IssueLinkActions & { href: string };
   /** The page's list props, but for its rows. */
   list: Omit<
@@ -70,9 +74,15 @@ export function ProjectRoadmapContainer({
   if (epics.size === 0) {
     return (
       <MessagePresenter
-        title="No epics in this project yet"
-        detail="Its issues are in the list and the board."
+        testId="roadmap-empty"
+        title={`No epics in ${name} yet`}
+        detail="The Roadmap has a row per epic, on the epic Timeline's weeks. An epic made here or in Jira shows up after the next sync; the project's issues are in the list and the board."
         tone="quiet"
+        action={{
+          label: 'New epic',
+          onClick: () =>
+            void runCommand('issue.create', { projectKey, type: 'epic' }),
+        }}
       />
     );
   }

@@ -93,6 +93,7 @@ test('a project’s page lists everything in it, whoever has it', async ({
   await page
     .locator('[data-testid="sidebar-project"][data-project-key="NW"]')
     .click();
+  await page.getByTestId('view-mode-switch-list').click();
   // Mine, others', and its epics, as Jira lists the project.
   await expect(issueRow(page, 'NW-118')).toBeVisible();
   await expect(issueRow(page, 'NW-127')).toBeVisible();
@@ -121,6 +122,7 @@ test('a project’s page heads its issues with its progress and its panel', asyn
   await page
     .locator('[data-testid="sidebar-project"][data-project-key="NW"]')
     .click();
+  await page.getByTestId('view-mode-switch-list').click();
   // The epic page's head, over every issue in the project.
   await expect(page.getByTestId('epic-title')).toHaveText('Northwind');
   await expect(page.getByTestId('epic-summary')).toContainText(
@@ -150,7 +152,11 @@ test('a project’s Roadmap has a row per epic, and a row opens it', async ({
   await page
     .locator('[data-testid="sidebar-project"][data-project-key="NW"]')
     .click();
-  await page.getByTestId('view-mode-switch-timeline').click();
+  // The Roadmap first, until another view is chosen.
+  await expect(page.getByTestId('view-mode-switch-timeline')).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
 
   // Its burn-up, then a row per epic, grouped by how each is doing.
   await expect(page.getByTestId('epic-burnup')).toBeVisible();
@@ -178,6 +184,7 @@ test('a project pins what nobody has picked up, and it leaves once taken', async
   await page
     .locator('[data-testid="sidebar-project"][data-project-key="NW"]')
     .click();
+  await page.getByTestId('view-mode-switch-list').click();
   const unclaimed = page.locator(
     '[data-testid="group-header"]:has-text("Unclaimed")',
   );

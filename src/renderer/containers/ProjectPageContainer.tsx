@@ -29,7 +29,7 @@ export function ProjectPageContainer({
 }) {
   const projects = useStore('jira.projectList');
   const name = projects?.find((p) => p.key === projectKey)?.name ?? projectKey;
-  const { page: read, roadmap } = useProjectRoadmap(projectKey);
+  const { page: read, roadmap, now } = useProjectRoadmap(projectKey);
   const page = read.data;
   const atRisk = roadmap ? epicsAtRisk(roadmap).length : 0;
   const linkFor = useIssueLinks();
@@ -43,6 +43,14 @@ export function ProjectPageContainer({
     }),
     [projectKey],
   );
+  const newIssue = useMemo(() => ({ projectKey }), [projectKey]);
+  // Epics whose issues are still coming, while any are.
+  const epicTotal = page?.epics.length ?? 0;
+  const waiting = roadmap?.syncing.length ?? 0;
+  const syncing =
+    waiting > 0
+      ? `Syncing · ${epicTotal - waiting} of ${epicTotal} epics`
+      : undefined;
   return (
     <IssuesPageContainer
       key={pageId}
@@ -58,7 +66,7 @@ export function ProjectPageContainer({
           <EpicHeadPresenter
             title={name}
             project
-            summary={page ? projectFigures(page, atRisk) : ''}
+            summary={page ? projectFigures(page, { atRisk, now }) : ''}
             linkFor={linkFor}
           />
         ),
@@ -67,9 +75,14 @@ export function ProjectPageContainer({
         ),
       }}
       pinned={pinned}
+      // The Roadmap first: a project's page is about its epics.
+      defaultMode="timeline"
+      newIssue={newIssue}
+      status={syncing}
       timeline={(list) => (
         <ProjectRoadmapContainer
           projectKey={projectKey}
+          name={name}
           linkFor={linkFor}
           list={list}
         />

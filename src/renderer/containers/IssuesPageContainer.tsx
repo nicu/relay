@@ -5,7 +5,7 @@ import { usePeopleFilter } from '../hooks/usePeopleFilter';
 import { epicPeople } from '../../shared/epic-people';
 import { IssueFilterBarContainer } from './IssueFilterBarContainer';
 import { useMemo, type ComponentProps, type ReactNode } from 'react';
-import { COMMANDS } from '../../shared/commands';
+import { COMMANDS, type CommandParams } from '../../shared/commands';
 import { groupIssues, statusColumns } from '../../shared/workflow';
 import type { Issue } from '../../shared/data/models';
 import type { IssueListView } from '../../shared/data/queries';
@@ -83,6 +83,12 @@ interface IssuesPageContainerProps {
     holds: (issue: Issue) => boolean;
     group: (issues: Issue[], now: number) => IssueViewGroup[];
   };
+  /** The view it opens in until one is chosen (`list`). */
+  defaultMode?: IssuesViewMode;
+  /** What New issue presets (a project's page: its project). */
+  newIssue?: CommandParams<'issue.create'>;
+  /** A quiet line in the header while nothing else is said there ("Syncing · 3 of 8 epics"). */
+  status?: string;
 }
 
 /** The list's props a Timeline's rows take: everything but what they show. */
@@ -106,6 +112,9 @@ export function IssuesPageContainer({
   head,
   timeline,
   pinned,
+  defaultMode = 'list',
+  newIssue,
+  status,
 }: IssuesPageContainerProps) {
   const { shortcutFor, acceleratorFor } = usePlatform();
   const list = useIssueList(listView);
@@ -114,7 +123,7 @@ export function IssuesPageContainer({
   const now = useNow();
   const [mode, setMode] = usePersistentState<IssuesViewMode>(
     `${storageKey}.mode`,
-    'list',
+    defaultMode,
   );
   const [collapsed, setCollapsed] = usePersistentState<string[]>(
     `${storageKey}.collapsed`,
@@ -373,7 +382,7 @@ export function IssuesPageContainer({
       title={title}
       count={list.data ? issues.length : undefined}
       controls={{
-        onNewIssue: () => void runCommand('issue.create', undefined),
+        onNewIssue: () => void runCommand('issue.create', newIssue),
         newIssueShortcut: shortcutFor('issue.create'),
         display: {
           open: view.menuOpen,
@@ -390,7 +399,7 @@ export function IssuesPageContainer({
       status={
         fetchAll.running
           ? `Fetching everything · ${progress.toLowerCase()}`
-          : fetchAll.error
+          : (fetchAll.error ?? status)
       }
     />
   );

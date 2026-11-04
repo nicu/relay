@@ -4,9 +4,9 @@
 import type { Issue, IssueRef } from './data/models';
 import type { EpicChild, ProjectEpic, ProjectPage } from './data/queries';
 import { epicProgress, epicReleases } from './epic';
-import { plural } from './format';
+import { formatAge, plural } from './format';
 import { issueKeyProject } from './issue-key';
-import { epicView, issueTypeKind } from './workflow';
+import { columnOf, EPIC_COLUMNS, epicView, issueTypeKind } from './workflow';
 
 /** A project the user can browse: its key and name. */
 export interface ProjectRef {
@@ -116,16 +116,28 @@ export function epicCount(epics: readonly ProjectEpic[]) {
 
 /**
  * The figures under a project's title: `50 open · 9 unassigned · 8 epics,
- * 1 done · 2 at risk` (at risk: projected past their target, the Roadmap's).
+ * 1 done · 2 at risk · oldest in progress PAY-16 3w` (at risk: projected
+ * past their target, the Roadmap's; the oldest in progress by creation,
+ * its key a link).
  */
-export function projectFigures(page: ProjectPage, atRisk = 0): string {
+export function projectFigures(
+  page: ProjectPage,
+  { atRisk = 0, now }: { atRisk?: number; now: number },
+): string {
   const epics = epicCount(page.epics);
+  const oldest = page.issues
+    .filter(
+      (issue) => columnOf(issue.status, EPIC_COLUMNS)?.id === 'in-progress',
+    )
+    .sort((a, b) => a.createdAt - b.createdAt)[0];
   return [
     `${page.open} open`,
     `${page.unassigned} unassigned`,
     epics.total > 0 &&
       `${plural(epics.total, 'epic')}${epics.done > 0 ? `, ${epics.done} done` : ''}`,
     atRisk > 0 && `${atRisk} at risk`,
+    oldest &&
+      `oldest in progress ${oldest.key} ${formatAge(oldest.createdAt, now)}`,
   ]
     .filter(Boolean)
     .join(' · ');

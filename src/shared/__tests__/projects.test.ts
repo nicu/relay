@@ -95,7 +95,7 @@ describe('projectSummary', () => {
       [],
     );
     expect([page.open, page.unassigned]).toEqual([2, 1]);
-    expect(projectFigures(page)).toBe('2 open · 1 unassigned');
+    expect(projectFigures(page, { now: 0 })).toBe('2 open · 1 unassigned');
   });
 
   it('names its epics and those at risk in the figures', () => {
@@ -105,8 +105,27 @@ describe('projectSummary', () => {
       synced: true,
     });
     const page = projectSummary([], [epic('APP-1', done), epic('APP-2')]);
-    expect(projectFigures(page, 1)).toBe(
+    expect(projectFigures(page, { atRisk: 1, now: 0 })).toBe(
       '0 open · 0 unassigned · 2 epics, 1 done · 1 at risk',
+    );
+  });
+
+  it('names the oldest issue in progress, its key a link', () => {
+    const now = Date.parse('2026-11-04T12:00:00Z');
+    const doing = MockIssueStatus({
+      name: 'In Progress',
+      category: 'indeterminate',
+    });
+    const page = projectSummary(
+      [
+        issue('APP-7', { status: doing, createdAt: now - 3 * 86_400_000 }),
+        issue('APP-3', { status: doing, createdAt: now - 4 * 86_400_000 }),
+        issue('APP-1', { createdAt: now - 90 * 86_400_000 }),
+      ],
+      [],
+    );
+    expect(projectFigures(page, { now })).toBe(
+      '3 open · 0 unassigned · oldest in progress APP-3 4d',
     );
   });
 });

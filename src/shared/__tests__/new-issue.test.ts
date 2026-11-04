@@ -9,6 +9,12 @@ describe('defaultIssueType', () => {
     expect(defaultIssueType([bug, task])).toBe(task);
   });
 
+  it('picks the kind asked for (New epic), else the default', () => {
+    const epic = { id: '3', name: 'Epic' };
+    expect(defaultIssueType([bug, task, epic], 'epic')).toBe(epic);
+    expect(defaultIssueType([bug, task], 'epic')).toBe(task);
+  });
+
   it('else the first type, and nothing without types', () => {
     expect(defaultIssueType([bug])).toBe(bug);
     expect(defaultIssueType([])).toBeNull();

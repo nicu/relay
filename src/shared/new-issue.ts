@@ -12,6 +12,8 @@
 const NEW_KEY = /^NEW-[0-9A-F]{8}$/;
 const DRAFT_KEY = /^(?:D-[1-9]\d*|DRAFT-[0-9A-F]{8})$/;
 
+import { issueTypeKind, type IssueTypeKind } from './workflow';
+
 export const isNewIssueKey = (key: string) => NEW_KEY.test(key);
 
 export const isDraftIssueKey = (key: string) => DRAFT_KEY.test(key);
@@ -42,7 +44,11 @@ export const shownKey = (key: string) => (isNewIssueKey(key) ? 'New' : key);
 /** The type picked when a project's types load: a Task if it has one. */
 export const defaultIssueType = <T extends { name: string }>(
   types: readonly T[],
-) => types.find((type) => type.name === 'Task') ?? types[0] ?? null;
+  /** The kind asked for (New epic): its type when the project has one. */
+  kind?: IssueTypeKind,
+) =>
+  (kind && types.find((type) => issueTypeKind(type.name) === kind)) ||
+  (types.find((type) => type.name === 'Task') ?? types[0] ?? null);
 
 /**
  * What the window does once a draft's publish comes back: from the draft's

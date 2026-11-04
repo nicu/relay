@@ -40,7 +40,12 @@ export function useWindowDialogs({
     setNewIssue({
       projectKey:
         params?.projectKey ?? projectOfShown(page.pageIssue ?? listIssue),
-      epicKey: params?.epicKey ?? page.epicKey ?? undefined,
+      // An epic belongs to no epic.
+      epicKey:
+        params?.type === 'epic'
+          ? undefined
+          : (params?.epicKey ?? page.epicKey ?? undefined),
+      type: params?.type,
     }),
   );
   // Log time on the issue asked for, else the one the window shows.

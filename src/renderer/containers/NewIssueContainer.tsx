@@ -20,6 +20,8 @@ import { RichTextEditor } from '../primitives';
 export interface NewIssueRequest {
   projectKey?: string;
   epicKey?: string;
+  /** Its type's kind to start with (New epic), else the project's default. */
+  type?: 'epic';
 }
 
 interface Options {
@@ -69,7 +71,7 @@ export function NewIssueContainer({
       setTypeId((was) =>
         next.types.some((type) => type.id === was)
           ? was
-          : (defaultIssueType(next.types)?.id ?? null),
+          : (defaultIssueType(next.types, request.type)?.id ?? null),
       );
       setEpicKey((was) =>
         was && next.epics.some((epic) => epic.key === was) ? was : null,
@@ -78,7 +80,7 @@ export function NewIssueContainer({
     return () => {
       current = false;
     };
-  }, [projectKey]);
+  }, [projectKey, request.type]);
 
   const type = options?.types.find((t) => t.id === typeId) ?? null;
   const epic = options?.epics.find((e) => e.key === epicKey) ?? null;

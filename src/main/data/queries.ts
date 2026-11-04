@@ -75,7 +75,6 @@ export type AssistantQueryName =
   | 'recipes'
   | 'conversations'
   | 'conversation'
-  | 'issueConversation'
   | 'turnTimings'
   | 'issueRichFields'
   | 'richTextFields'

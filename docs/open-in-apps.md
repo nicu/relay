@@ -18,21 +18,21 @@ The terminal link works once Claude Code has run interactively on that computer 
 
 ## Main: `agents.open`
 
-`src/main/features/agents.ts` (`registerAgents`) handles `agents.open { target, issueKey?, scope?, recipeId?, text?, repoId? }`:
+`src/main/features/agents.ts` (`registerAgents`) handles `agents.open { target, tags?, scope?, recipeId?, text?, repoId?, conversationId? }` (`tags`: the chat's, or the issue's key from its menu):
 
 - **A short prompt, always.** The app reads Jira itself with Relay's MCP tools, so the prompt only says what to do and about what. Nothing checks that the app is connected or that the tools are on: if it can't reach them, the user sees it there.
-- **The subject, in a line.** An issue: `Work on APP-9: its title.` (`About …` after an ask). A scope: what it is and how to find it (`scopeText`, which names the tools). A rule: its name and id, to read with `rules_get`. Nothing: only the ask.
+- **The subject, in a line.** The tags: `Work on APP-9: its title.` (`About …` after an ask; several, each with its title, `;` between). One tag is the issue a recipe's answer goes to. A scope: what it is and how to find it (`scopeText`, which names the tools). A rule: its name and id, to read with `rules_get`. Nothing: only the ask.
 - **The ask.** A recipe's prompt, ending with where the answer goes in words the user acts on ("Write it as a comment on ONE-12, ready to paste"), then the user's words.
 - **The last line** tells the app to use Relay's MCP tools, by name (`USE_TOOLS`): `get_issue`, `get_comments` for an ask about the latest comments, the searches.
 - **The cap.** Each target's limit is a hard cap, for a long ask or recipe: anything over is cut.
-- **The folder**, for targets that open one: the `repoId` given, else the project's last pick (`projectRepos`, `*` for a scope without one project), else the only linked repository. With several and no pick the command answers `needsRepo` with them; the window asks (`useOpenInAgent`) and runs it again, and the pick becomes the project's.
+- **The folder**, for targets that open one: the `repoId` given, else the project's last pick (the project the tags share, else the scope's; `projectRepos`, `*` for neither), else the only linked repository. With several and no pick the command answers `needsRepo` with them; the window asks (`useOpenInAgent`) and runs it again, and the pick becomes the project's.
 - **Opening.** `claude:`, `claude-cli:` and `codex:` links open only from here: `checkLink(url, { schemes: AGENT_SCHEMES })`, then `context.outbound.open` ([security.md](security.md)); `app.openExternal`'s own check stays https, http and mailto. https links (ChatGPT) go through `app.openExternal`. Nothing is spawned: the prompt and folder are percent-encoded into the link, so no text reaches a command line. When the system has no app for the link (`outbound.appFor`), the prompt is copied and a toast says the app isn't installed. In demo mode every app is there, and the link is recorded instead of opened.
 
 ## The external turn in the chat
 
 Every handoff leaves an external turn where it came from, whichever way it started: `agents.open` runs `agents.logHandoff`, which adds a `system` message with a `handoff` (`AgentHandoff` in `shared/conversations.ts`, column `handoff`). It records what went (the app, the repository, a short ask, the prompt, and the params) and whether it `opened` or was `copied`; never what became of it, since Relay can't see the other app. Like every `system` message it is never replayed to the model.
 
-- **Which chat:** the one it left from, else the issue's latest, else a new chat for the subject, so a handoff from an issue menu stays with the issue. A chat started this way shows in History like any other.
+- **Which chat:** the one it left from, else a new chat with the subject's tags and scope, so a handoff from an issue menu is found by the issue (`mentions`). A chat started this way shows in History like any other.
 - **The turn** (`ConversationHandoffContainer`, `ChatBubble`'s `external`): what was asked in an outlined bubble, since no answer follows here, under the app and repository (`Claude Code · relay ↗`, or `Prompt copied for Claude Code`), then `time · Open again · Copy prompt · Show prompt`. Open again runs the same params in the same chat and adds another.
 - **History** (`ConversationSummary.handoff`): when the last thing in a chat went outside, its row on the Assistant page says `Claude Code: Release notes` with a `↗`; the side panel's History shows the `↗`.
 - `agents.*` isn't behind `needsAssistant`, so a handoff is kept without a model; it shows once the Assistant does.

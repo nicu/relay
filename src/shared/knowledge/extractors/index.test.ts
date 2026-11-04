@@ -112,7 +112,7 @@ describe('the text extractors over the §2 examples', () => {
       'TRV-52 description/4.0 · behaviour · does · − · send ·  · policy-email:object · Sending the policy email to the insurer.',
       'TRV-52 summary · behaviour · does · + · sell ·  · checkout:object travel-protection:object · Sell travel protection at checkout',
       'TRV-52#comment/10012 body/0 · behaviour · does · + · require ·  · policy-email:object · The insurer requires a policy email.',
-      'TRV-52#comment/10012 body/1 · decision · does · + ·  ·  · payment-receipt:subject · Decision: we keep the payment receipt only until 2.5.0.',
+      'TRV-52#comment/10012 body/1 · decision · does · + · keep ·  · payment-receipt:object · Decision: we keep the payment receipt only until 2.5.0.',
       'TRV-55 description/1.0 · behaviour · does · + · issue · 14day · refund:subject · Refunds are issued within 14 days.',
       'TRV-55 description/1.1.0 · behaviour · does · + · cancel refund ·  ·  · Cancelled bookings are refunded in full.',
       'TRV-55 description/1.1.1 · behaviour · does · + · refund · 20EUR ·  · Changed bookings are refunded €20 less.',

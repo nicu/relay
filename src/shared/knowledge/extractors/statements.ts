@@ -311,7 +311,7 @@ const CONTINUES = new Set(['when', 'then', 'and', 'but']);
 
 export const statements: PassageExtractor = {
   id: 'knowledge.statements',
-  version: 1,
+  version: 2,
   extract(passage, glossary: Glossary) {
     const { text } = passage;
     const plain = maskLinks(text);

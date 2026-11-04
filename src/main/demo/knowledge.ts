@@ -207,6 +207,7 @@ export function demoKnowledgeItems(now: number): SourceItem[] {
       status: 'done',
       fixVersions: ['4.1.0'],
       components: ['Orders'],
+      labels: ['delay-banner'],
       at: ago(50),
       description: doc(
         h('Acceptance criteria'),
@@ -227,6 +228,7 @@ export function demoKnowledgeItems(now: number): SourceItem[] {
       status: 'done',
       fixVersions: ['4.2.0'],
       components: ['Orders'],
+      labels: ['delay-banner'],
       at: ago(9),
       description: doc(
         h('Acceptance criteria'),
@@ -239,6 +241,7 @@ export function demoKnowledgeItems(now: number): SourceItem[] {
       status: 'done',
       fixVersions: ['4.1.0'],
       components: ['Orders'],
+      labels: ['warehouse-status'],
       at: ago(45),
       description: doc(
         p('The order header shows the warehouse status of each order.'),
@@ -248,6 +251,7 @@ export function demoKnowledgeItems(now: number): SourceItem[] {
       status: 'done',
       fixVersions: ['4.1.0'],
       components: ['Orders'],
+      labels: ['warehouse-status'],
       at: ago(38),
       description: doc(
         p(

@@ -132,7 +132,7 @@ describe('statements', () => {
       read(
         'We rolled out the new checkout to 100% and stopped sending receipts.',
       )[0].behaviour,
-    ).toEqual(['roll out', 'send']);
+    ).toEqual(['roll out', 'send', 'stop']);
     // A noun isn't a behaviour: `a refund`, `the travel protection email`.
     expect(
       read('Checkout must show a refund and the travel protection email.')[0]

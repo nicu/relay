@@ -143,6 +143,8 @@
   /* A sidebar section's heading row: the gap above it, then its title. */
   --side-heading-h: 40px;
   --side-heading-h-rail: 17px;
+  /* A tree row's step in from its parent (the Product page's concepts). */
+  --side-indent: 14px;
   --side-heading-box-h: 24px;
   /* A group title in a nav column (NavHeading): the epics list, Settings. */
   --nav-heading-h: 18px;
@@ -690,6 +692,9 @@
   --assistant-history-w: 300px;
   --assistant-context-w: 330px;
   --assistant-chat-max-w: 640px;
+  /* Product page: the concepts' tree beside a concept, Ask's measure. */
+  --product-tree-w: 260px;
+  --product-ask-max-w: 720px;
   /* The new chat's ✦ tile over its ask box. */
   --starter-mark: 40px;
   /* Field suggestions (fields). */

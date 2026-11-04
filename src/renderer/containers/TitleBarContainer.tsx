@@ -3,6 +3,7 @@ import { overallSync } from '../../shared/data/sync';
 import { useSyncFailures, useSyncStatus } from '../data/useSyncStatus';
 import { runCommand, useCommandHandler } from '../hooks/useCommands';
 import { useDismiss } from '../hooks/useDismiss';
+import { useKnowledgeStatus } from '../hooks/useKnowledgeStatus';
 import { usePlatform } from '../hooks/usePlatform';
 import { useStore } from '../hooks/useStore';
 import { useWindowControls } from '../hooks/useWindowControls';
@@ -15,6 +16,7 @@ import { PanelTogglePresenter } from '../presenters/PanelTogglePresenter';
 import { SyncStatusPresenter } from '../presenters/SyncStatusPresenter';
 import { OutboxPopoverPresenter } from '../presenters/OutboxPopoverPresenter';
 import { fetchHeading, fetchProgress } from '../view-models/fetchEverything';
+import { knowledgeSyncStep } from '../view-models/knowledge';
 import {
   outboxHeading,
   outboxRows,
@@ -50,8 +52,10 @@ export function TitleBarContainer({
   );
   const waiting = outbox.entries.length;
   const listed = waiting + failures.length;
+  // Product knowledge's indexing is one more row of the same list.
+  const knowledgeStep = knowledgeSyncStep(useKnowledgeStatus());
   // Fetch Everything's progress opens from the status too, on every page.
-  const openable = listed > 0 || fetchAll.running;
+  const openable = listed > 0 || fetchAll.running || !!knowledgeStep;
 
   // The changes not in Jira and what failed to sync, and Fetch Everything's
   // progress, under the status; it closes once they're all done.
@@ -72,6 +76,10 @@ export function TitleBarContainer({
   const heading = fetchAll.running
     ? fetchHeading(fetchAll)
     : outboxHeading(syncState, outbox, failures.length);
+  const steps = [
+    ...(fetchAll.running ? fetchHeading(fetchAll).steps : []),
+    ...(knowledgeStep ? [knowledgeStep] : []),
+  ];
 
   // macOS: traffic lights sit over the sidebar column (hidden in fullscreen).
   // Windows / GNOME: app mark + ≡ menu on the left, window buttons on the right.
@@ -134,6 +142,7 @@ export function TitleBarContainer({
               shown && (
                 <OutboxPopoverPresenter
                   {...heading}
+                  steps={steps.length > 0 ? steps : undefined}
                   anchor={
                     statusAt
                       ? { element: statusAt, align: 'end' }

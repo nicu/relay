@@ -6,6 +6,7 @@ import { issuePage } from '../../shared/tabs';
 import { useCommandHandler } from './useCommands';
 import { readIssueCursor, setIssueCursor } from './useIssueCursor';
 import { useNavigation } from './useNavigation';
+import { useProductCommands } from './useProductCommands';
 import { useRememberSelection } from './useRememberSelection';
 import { readStore, useStore } from './useStore';
 
@@ -58,6 +59,7 @@ export function useWindowPage() {
   useCommandHandler('nav.rules', () => navigation.go('rules'));
   useCommandHandler('nav.assistant', () => navigation.go('assistant'));
   useCommandHandler('nav.recipes', () => navigation.go('recipes'));
+  useProductCommands(navigation);
   useCommandHandler('nav.back', navigation.back);
   useCommandHandler('nav.forward', navigation.forward);
 

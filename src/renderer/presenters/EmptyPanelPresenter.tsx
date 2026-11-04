@@ -10,6 +10,10 @@ const COPY = {
     title: 'No item selected',
     note: 'Pick an item to see what happened and why it needs you.',
   },
+  evidence: {
+    title: 'No evidence open',
+    note: 'Pick a statement, a citation or a conflict to see its source, its context and what it replaced.',
+  },
   'caught-up': {
     title: 'Nothing needs you',
     note: "You're all caught up. New activity on your issues shows up here.",

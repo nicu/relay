@@ -270,6 +270,13 @@ What changes from the mocks:
 - **Conflicts**: one list across concepts, reviewed with the keyboard (↑↓, Y confirm, N dismiss).
 - **Dropped from the mocks:** the "Deterministic · no model" badge on every screen (everything is; when agents arrive, their items get ✦ instead), and the watch list.
 
+As built (stream G), where it differs from the above:
+
+- **Product** (⌘9) is one page with **Ask · Concepts · Glossary · Conflicts** in its header, the indexing line (`Indexed 14:05 · 42 concepts`, or the run's progress with the loader) and Sync (⌥⌘K). The concept tree is the Concepts section's left column (the sidebar's rows, `SideRow` with a depth), the concept or a release (`knowledge.openRelease`) beside it; the app's sidebar has only the Product row, with the concept count. Before anything is indexed every section says "Nothing indexed yet: follow a project and link a repository, then Sync".
+- **Keys take ⌥**, since a bare letter or digit is never a binding: ⌥1–⌥9 open Ask's citations in the side panel, ⌥O opens the shown evidence's source, ⌥↵ edits the reading (every chip as a submenu), ⌥Y / ⌥N accept or reject the focused concept and confirm or dismiss the focused conflict, ⌥A / ⌥B say which side is right, ⌥⇧C copies the answer as Markdown, ⌥⇧R records an answer. ⌘⇧K is Ask from anywhere.
+- **Evidence panel:** Wrong status isn't there, and Not about this concept shows disabled: no correction takes one piece of evidence off one concept yet.
+- **Concept page** tabs are Now · History · Discussed · Issues · Code; Issues are the shared issue rows.
+
 ---
 
 ## 9. Data we don't have yet

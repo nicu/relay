@@ -35,6 +35,10 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   'nav.assistant': 'Mod+6',
   'nav.activity': 'Mod+7',
   'nav.triage': 'Mod+8',
+  'nav.product': 'Mod+9',
+  // Ask about the product from anywhere (⌘K also offers a question typed there).
+  'knowledge.ask': 'Mod+Shift+K',
+  'knowledge.sync': 'Mod+Alt+K',
   'timesheet.generate': 'Mod+Shift+G',
   'view.quickOpen': 'Mod+P',
   // ⌘W closes the window, as in any Mac app; a tab has ⌥⌘W.
@@ -150,6 +154,16 @@ export const KEYMAP: Partial<Record<CommandId, string>> = {
   // side handling its own.
   'assistant.openInMain': 'Mod+Shift+A',
   'assistant.moveToSidebar': 'Mod+Shift+A',
+  // The Product page's view keys (KNOWLEDGE_KEYS): Ask's reading and
+  // answer, the evidence shown, the Glossary's and Conflicts' focused row.
+  'knowledge.editReading': 'Alt+Enter',
+  'knowledge.openSource': 'Alt+O',
+  'knowledge.recordAnswer': 'Alt+Shift+R',
+  'knowledge.copyAnswer': 'Alt+Shift+C',
+  'knowledge.accept': 'Alt+Y',
+  'knowledge.reject': 'Alt+N',
+  'knowledge.chooseA': 'Alt+A',
+  'knowledge.chooseB': 'Alt+B',
 };
 
 /**
@@ -163,6 +177,10 @@ export const SHARED_KEYS: readonly (readonly CommandId[])[] = [
   ['rules.duplicate', 'recipes.duplicate'],
   ['rules.delete', 'recipes.delete', 'assistant.deleteConversation'],
   ['assistant.openInMain', 'assistant.moveToSidebar'],
+  // Yes / no and a side, on the Product page's rows; a list's elsewhere.
+  ['inbox.dismiss', 'knowledge.reject'],
+  ['issue.changeAssignee', 'knowledge.chooseA'],
+  ['issue.addBlocker', 'knowledge.chooseB'],
 ];
 
 /** Whether two commands may share a binding (`SHARED_KEYS`). */
@@ -246,6 +264,24 @@ export const WEEK_KEYS: readonly CommandId[] = [
   'timesheet.acceptDrafts',
   'timesheet.acceptAllDrafts',
   'timesheet.discardAllDrafts',
+];
+
+/**
+ * The Product page's view keys (docs/plans/product-knowledge.md §8), while
+ * its view has focus: ⌥↵ edits Ask's reading, ⌥O opens the evidence's
+ * source, ⌥Y / ⌥N accept or reject the focused concept and confirm or
+ * dismiss the focused conflict, ⌥A / ⌥B say which side of it is right.
+ * Ask's ⌥1–⌥9 open its citations (one per number, so not bindings).
+ */
+export const KNOWLEDGE_KEYS: readonly CommandId[] = [
+  'knowledge.editReading',
+  'knowledge.openSource',
+  'knowledge.recordAnswer',
+  'knowledge.copyAnswer',
+  'knowledge.accept',
+  'knowledge.reject',
+  'knowledge.chooseA',
+  'knowledge.chooseB',
 ];
 
 /** Overrides on top of KEYMAP: a binding, or null to unbind. */
@@ -406,7 +442,8 @@ export function isViewKey(id: CommandId) {
     (INBOX_LIST_KEYS.includes(id) && !SHOWN_ISSUE_KEYS.includes(id)) ||
     BOARD_KEYS.includes(id) ||
     THREAD_KEYS.includes(id) ||
-    WEEK_KEYS.includes(id)
+    WEEK_KEYS.includes(id) ||
+    KNOWLEDGE_KEYS.includes(id)
   );
 }
 

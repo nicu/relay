@@ -1,5 +1,5 @@
 import { conceptKey } from '../../shared/knowledge/concepts';
-import { canonicalJson, stableHash } from '../../shared/knowledge/hash';
+import { itemHash, logHash } from '../../shared/knowledge/project';
 import type {
   Correction,
   KnowledgeSet,
@@ -38,6 +38,8 @@ export interface KnowledgeRepository {
   appendItems(items: readonly SourceItem[], ingestedAt: number): number;
   /** The latest version of every item. */
   latestItems(): SourceItem[];
+  /** The log's hash (`logHash`), from stored hashes: no item is read. */
+  logHash(): string;
   /** Every version of one item, oldest first. */
   itemVersions(id: string): ItemVersion[];
   addCorrection(correction: Correction): void;
@@ -77,10 +79,13 @@ const PROJECTION_TABLES = [
   'knowledge_code_concepts',
 ];
 
-/** An item's content hash: what decides whether it's a new version. */
-export const itemHash = (item: SourceItem) => stableHash(canonicalJson(item));
+export { itemHash };
 
 export function createKnowledgeRepository(db: Database): KnowledgeRepository {
+  const selectLatestHashes = db.prepare(
+    `SELECT id, hash FROM knowledge_items AS one
+     WHERE version = (SELECT MAX(version) FROM knowledge_items WHERE id = one.id)`,
+  );
   const latestHash = db.prepare(
     `SELECT version, hash FROM knowledge_items WHERE id = ? ORDER BY version DESC LIMIT 1`,
   );
@@ -188,6 +193,12 @@ export function createKnowledgeRepository(db: Database): KnowledgeRepository {
     latestItems() {
       return rowsOf<{ item: string }>(selectLatest.all()).map(
         (row) => JSON.parse(row.item) as SourceItem,
+      );
+    },
+
+    logHash() {
+      return logHash(
+        rowsOf<{ id: string; hash: string }>(selectLatestHashes.all()),
       );
     },
 

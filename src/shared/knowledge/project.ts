@@ -229,17 +229,44 @@ export function projectionInputs(
   extractors: Extractors,
   corrections: readonly Correction[],
 ): ProjectionInputs {
-  const versions = [
-    ...extractors.items.map((one) => `item:${one.id}@${one.version}`),
-    ...extractors.passages.map((one) => `passage:${one.id}@${one.version}`),
-    ...extractors.code.map((one) => `code:${one.id}@${one.version}`),
-  ].sort(byCodeUnits);
   return {
-    logHash: stableHash(canonicalJson([...items].sort(byId))),
-    extractorsHash: stableHash(canonicalJson(versions)),
-    correctionsHash: stableHash(canonicalJson([...corrections].sort(byId))),
+    logHash: logHash(
+      items.map((item) => ({ id: item.id, hash: itemHash(item) })),
+    ),
+    extractorsHash: extractorsHash(extractors),
+    correctionsHash: correctionsHash(corrections),
   };
 }
+
+/** An item's content hash: what decides whether the log gets a new version. */
+export const itemHash = (item: SourceItem) => stableHash(canonicalJson(item));
+
+/**
+ * The log's hash from each latest item's id and content hash, so main can
+ * work it out from stored hashes without reading the items.
+ */
+export const logHash = (entries: readonly { id: string; hash: string }[]) =>
+  stableHash(
+    [...entries]
+      .sort(byId)
+      .map((entry) => `${entry.id}\u0000${entry.hash}`)
+      .join('\n'),
+  );
+
+/** The extractors' ids and versions: what their output depends on. */
+export const extractorsHash = (extractors: Extractors) =>
+  stableHash(
+    canonicalJson(
+      [
+        ...extractors.items.map((one) => `item:${one.id}@${one.version}`),
+        ...extractors.passages.map((one) => `passage:${one.id}@${one.version}`),
+        ...extractors.code.map((one) => `code:${one.id}@${one.version}`),
+      ].sort(byCodeUnits),
+    ),
+  );
+
+export const correctionsHash = (corrections: readonly Correction[]) =>
+  stableHash(canonicalJson([...corrections].sort(byId)));
 
 /** One hash of a whole set: equal sets, equal hashes. */
 export const knowledgeHash = (set: KnowledgeSet) =>

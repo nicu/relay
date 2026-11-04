@@ -77,8 +77,9 @@ const RUNTIME_MODULES = [
   'tree-sitter-wasms',
 ];
 
-// The grammars the Assistant's outlines use; the package holds dozens more.
-const GRAMMARS = ['typescript', 'tsx', 'c_sharp'];
+// The grammars the Assistant's outlines and product knowledge's code
+// extractors use (src/main/knowledge/code/); the package holds dozens more.
+const GRAMMARS = ['typescript', 'tsx', 'javascript', 'c_sharp', 'json', 'yaml'];
 
 function keepInPackage(file: string) {
   if (!file) return true;
@@ -205,6 +206,13 @@ const config: ForgeConfig = {
           // (src/main/assistant/conversations.ts) as .vite/build/assistant-worker.cjs.
           entry: 'src/main/assistant/worker.ts',
           config: 'vite.assistant-worker.config.mts',
+          target: 'main',
+        },
+        {
+          // Product knowledge's utility process, forked by the main process
+          // (src/main/features/knowledge.ts) as .vite/build/knowledge-worker.cjs.
+          entry: 'src/main/knowledge/worker.ts',
+          config: 'vite.knowledge-worker.config.mts',
           target: 'main',
         },
       ],

@@ -79,7 +79,7 @@ const RUNTIME_MODULES = [
 
 // The grammars the Assistant's outlines and product knowledge's code
 // extractors use (src/main/knowledge/code/); the package holds dozens more.
-const GRAMMARS = ['typescript', 'tsx', 'javascript', 'c_sharp', 'json', 'yaml'];
+const GRAMMARS = ['typescript', 'tsx', 'c_sharp', 'json'];
 
 function keepInPackage(file: string) {
   if (!file) return true;

@@ -14,7 +14,7 @@ import { usePlatform } from '../hooks/usePlatform';
 import { useShownConversationCommands } from '../hooks/useShownConversationCommands';
 import { useStore } from '../hooks/useStore';
 import { IssueThreadPresenter } from '../presenters/IssueThreadPresenter';
-import { waitingDraft } from '../../shared/conversations';
+import { chatTarget, waitingDraft } from '../../shared/conversations';
 import {
   conversationEntries,
   type ConversationEntryView,
@@ -39,8 +39,12 @@ export function ConversationThreadContainer({
   place: ConversationPlace;
   page?: boolean;
 }) {
-  const { detail, issueKey } = place;
+  const { detail } = place;
   const conversation = detail?.conversation;
+  // The one issue it is for: where a plain answer posts as a comment.
+  const issueKey = conversation
+    ? (chatTarget(conversation) ?? undefined)
+    : undefined;
   const messages = detail?.messages ?? [];
   const { platform } = usePlatform();
   const recipes = useRecipes().data;

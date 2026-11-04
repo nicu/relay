@@ -5,12 +5,6 @@
 import type { RepoChoice, Repository } from '../../shared/assistant';
 import type { RepoQuestion } from '../../shared/conversations';
 
-/** The issue as repository choice sees it: the key its code would name. */
-export interface RepoIssue {
-  key: string;
-  projectKey: string;
-}
-
 /**
  * What a run may read: the chat's pick (`all`, or ids), or for `auto` every
  * linked repository, which the worker narrows to those whose code names the

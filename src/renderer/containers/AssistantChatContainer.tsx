@@ -7,7 +7,10 @@ import {
   type ConversationPlace,
   conversationStarted,
 } from '../../shared/conversation-place';
-import type { ConversationSummary } from '../../shared/conversations';
+import {
+  chatTarget,
+  type ConversationSummary,
+} from '../../shared/conversations';
 import { useConversation } from '../data/useConversations';
 import { useChatFollowsPage } from '../hooks/useChatFollowsPage';
 import { useChatPlaceMenu } from '../hooks/useChatPlaceMenu';
@@ -42,12 +45,12 @@ import { ConversationContainer } from './ConversationContainer';
 /**
  * The Assistant page's chat column: the open chat, or a new one (no
  * `summary`: ⌘N, or no chat yet). Its header (the list of chats' toggle,
- * the issue or title, New chat), then the same
+ * the issue it is for or its title, New chat), then the same
  * conversation and box the side panel draws, at the page's measure. Until
  * something is asked the box sits in the start state, over the starter
  * cards, centred; after, under the thread. A new chat's question or
- * recipe starts a general chat with the scope `#` picked (`startNewChat`),
- * and `onStarted` opens it. Handles `assistant.moveToSidebar` (⇧⌘A, the
+ * recipe starts a chat with the new chat's scope (`startNewChat`), about
+ * what it tags, and `onStarted` opens it. Handles `assistant.moveToSidebar` (⇧⌘A, the
  * chat's menu, ⌘K), and
  * `assistant.recipes` through `useAssistantRecipes`, as the side panel.
  */
@@ -73,42 +76,27 @@ export function AssistantChatContainer({
   const read = useConversation(id ?? '');
   const detail = id ? (read.data ?? null) : null;
   const view = summary && historyRow(summary, 0);
-  const key = view?.issueKey;
+  // The one issue it is for, leading the header.
+  const key = detail
+    ? (chatTarget(detail.conversation) ?? undefined)
+    : undefined;
   const scope = detail?.conversation.scope;
   const ruleId = scope?.kind === 'rule' ? scope.id : undefined;
   // What it's about: its scope's key, and its levels by name.
   const scopeKey = summary
     ? chatScopeKey(summary.conversation)
     : newChatScopeKey(about);
-  const { trail } = useChatTrail(
-    scopeKey,
-    // A picked chat's own group; the new chat's `#` pick only while new.
-    summary ? summary.group === 'epics' : about.kind === 'epic',
-  );
+  const { trail } = useChatTrail(scopeKey, false);
   const trailLevel = trail.find((l) => l.current);
-  // An epic or a project by its name, as the trail says it.
-  const named =
-    trailLevel?.kind === 'epic' || trailLevel?.kind === 'project'
-      ? trailLevel.label
-      : undefined;
-  // A rule's chat by its name; a new chat about what `#` picked says so
-  // above its box too.
-  const generalSubject = () => {
+  // A project by its name, as the trail says it.
+  const named = trailLevel?.kind === 'project' ? trailLevel.label : undefined;
+  // A rule's chat by its name; a new project chat says so above its box.
+  const subject = () => {
     if (ruleId && summary?.ruleName) return `“${summary.ruleName}”`;
     if (id || about.kind === 'myWork') return undefined;
     return named ?? about.key;
   };
-  const place: ConversationPlace = detail?.conversation.issueKey
-    ? {
-        issueKey: detail.conversation.issueKey,
-        detail,
-        ...(named ? { subject: named } : {}),
-      }
-    : {
-        issueKey: undefined,
-        detail,
-        subject: generalSubject(),
-      };
+  const place: ConversationPlace = { detail, subject: subject() };
   const started = conversationStarted(turns, place);
 
   // Leaving the page another way: the window's chat shows the same chat.
@@ -142,10 +130,8 @@ export function AssistantChatContainer({
   // Recipes: `/`, ⌘K and the starter cards run one in this chat, or start
   // the new chat with it.
   const recipes = useAssistantRecipes({
-    // A new chat about an issue picked with `#` starts from its recipes.
-    place:
-      place.issueKey || (!id && about.kind === 'issue') ? 'issue' : 'general',
-    issueKey: place.issueKey,
+    // A chat that tags issues offers their recipes (one is picked for).
+    place: detail?.conversation.tags.length ? 'issue' : 'general',
     conversation: detail?.conversation,
     start: id
       ? undefined
@@ -165,7 +151,6 @@ export function AssistantChatContainer({
       // The chat's own title, as its other places show it; the key leads.
       title={summary?.conversation.title || view?.title || 'New chat'}
       issueKey={key}
-      type={ruleId ? undefined : view?.type}
       icon={ruleId ? 'rule' : undefined}
       keyLink={key ? linkFor(key) : undefined}
       onNew={() => void runCommand('assistant.newConversation', undefined)}

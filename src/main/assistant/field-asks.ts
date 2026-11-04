@@ -1,5 +1,5 @@
 // ✦ Generate for a field: which recipe writes it, or a plain request whose
-// answer drafts for it.
+// answer drafts for it, in a chat that tags the issue (its target).
 
 import type { TurnOrigin } from '../../shared/assistant';
 import {
@@ -26,22 +26,29 @@ export function createFieldAsks(deps: {
     conversation: Conversation,
     recipe: Recipe,
     origin: TurnOrigin,
+    issueKey?: string,
   ) => string;
 }) {
   const { repo, queries, chats, runner } = deps;
 
-  /** The chat ✦ Generate runs in: named, else the issue's latest, else a new one. */
-  const fieldChat = (issueKey: string, conversationId?: string) => {
-    const conversation = conversationId
-      ? repo.get(conversationId)
-      : repo.latestForIssue(issueKey);
-    if (conversationId && !conversation) {
-      throw new Error('That conversation was deleted.');
+  /**
+   * The chat ✦ Generate runs in, the issue tagged and its target: named,
+   * else a new one.
+   */
+  const fieldChat = (
+    issueKey: string,
+    name: string,
+    conversationId?: string,
+  ) => {
+    if (!conversationId) {
+      return chats.create({
+        target: issueKey,
+        title: `${name} for ${issueKey}`,
+      });
     }
-    if (conversation && conversation.issueKey !== issueKey) {
-      throw new Error(`That conversation isn't about ${issueKey}.`);
-    }
-    return conversation ?? chats.create({ issueKey });
+    const conversation = repo.get(conversationId);
+    if (!conversation) throw new Error('That conversation was deleted.');
+    return chats.aim(conversation, issueKey);
   };
 
   /**
@@ -58,8 +65,22 @@ export function createFieldAsks(deps: {
     const fields = queries.issueRichFields({ key: issueKey }).data;
     const target = fieldTarget(field, fields);
     if (!target) throw new Error(`${issueKey} has no such field.`);
+    // The same field of the same issue already asked (in the chat named,
+    // else in any): that turn.
+    const active = runner.activeTurn(
+      (job) =>
+        job.issueKey === issueKey &&
+        (!conversationId || job.conversationId === conversationId) &&
+        writesTo(
+          (job.recipe
+            ? resolveTarget(job.recipe.target, fields)
+            : job.target) ?? { kind: 'note' },
+          field,
+        ),
+    );
+    if (active) return active;
     const name = target.kind === 'field' ? target.fieldName : 'description';
-    const conversation = fieldChat(issueKey, conversationId);
+    const conversation = fieldChat(issueKey, name, conversationId);
     const [useCode, hasRepos] = codeDefaults(deps.prefs());
     // A recipe that needs code only where the chat reads code.
     const readsCode = hasRepos && useCode && !withoutCode(conversation.repos);
@@ -75,20 +96,17 @@ export function createFieldAsks(deps: {
     if (recipe) {
       return {
         conversationId: conversation.id,
-        turnId: deps.askRecipe(conversation, recipe, origin),
+        turnId: deps.askRecipe(conversation, recipe, origin, issueKey),
       };
     }
-    // The same request already queued or running is that turn.
-    const active = runner.activeFieldTurn(conversation.id, field);
-    if (active) return { conversationId: conversation.id, turnId: active };
     const request = chats.post(conversation.id, {
       role: 'user',
-      text: `Write the ${name}`,
+      text: `Write the ${name} for #${issueKey}`,
     });
     return {
       conversationId: conversation.id,
       turnId: runner.enqueue({
-        conversation,
+        conversation: repo.get(conversation.id) ?? conversation,
         request,
         recipe: null,
         origin,

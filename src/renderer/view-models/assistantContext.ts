@@ -84,20 +84,8 @@ export const epicProgressRows = (
     };
   });
 
-/** A new chat's toolbar: what `#` picked; nothing picked: My work. */
-export function newChatContextScope(
+/** A new chat's toolbar: its scope (My work, This week; a project). */
+export const newChatContextScope = (
   about: NewChatAbout,
   week: boolean,
-): ContextScopeView {
-  if (about.kind === 'myWork') return { label: 'nothing picked yet' };
-  return {
-    label: scopeLabel(newChatScope(about, week)),
-    isKey: about.kind === 'issue',
-  };
-}
-
-/** A row picked as `#` would: the chat is about it. */
-export const aboutOfRow = (item: RelatedView): NewChatAbout => ({
-  kind: item.type?.kind === 'epic' ? 'epic' : 'issue',
-  key: item.key,
-});
+): ContextScopeView => ({ label: scopeLabel(newChatScope(about, week)) });

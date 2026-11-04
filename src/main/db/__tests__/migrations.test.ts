@@ -132,6 +132,7 @@ describe('migrations, recorded by name', () => {
       ...names.slice(0, 32),
       '0033_mail',
       '0033_agent_handoffs',
+      ...names.slice(33),
     ]);
     db.close();
   });

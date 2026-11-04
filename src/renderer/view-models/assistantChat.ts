@@ -25,11 +25,7 @@ export interface ChatGroup {
 function rowLabel(chat: ConversationSummary, keyed: boolean | undefined) {
   const title = chat.conversation.title || 'Untitled chat';
   const scope = chat.conversation.scope;
-  const key =
-    chat.conversation.issueKey ??
-    (scope?.kind === 'epic' || scope?.kind === 'project'
-      ? scope.key
-      : undefined);
+  const key = scope?.kind === 'project' ? scope.key : chat.conversation.tags[0];
   return keyed && key ? `${key} · ${title}` : title;
 }
 

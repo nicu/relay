@@ -246,19 +246,14 @@ export function newChat(
 
 /** The scope key a stored chat is about; null: a general one. */
 export function chatScopeKey(
-  conversation: Pick<Conversation, 'issueKey' | 'scope'>,
+  conversation: Pick<Conversation, 'scope'>,
 ): string | null {
-  if (conversation.issueKey) return conversation.issueKey;
   const scope = conversation.scope;
   switch (scope?.kind) {
-    case 'epic':
-      return scope.key;
     case 'project':
       return `project:${scope.key}`;
     case 'rule':
       return `rule:${scope.id}`;
-    case 'issues':
-      return scope.keys.length === 1 ? scope.keys[0] : null;
     default:
       return null;
   }
@@ -266,14 +261,7 @@ export function chatScopeKey(
 
 /** The scope key of what a new chat on the Assistant page is about. */
 export function newChatScopeKey(about: NewChatAbout): string | null {
-  switch (about.kind) {
-    case 'myWork':
-      return null;
-    case 'project':
-      return `project:${about.key}`;
-    default:
-      return about.key;
-  }
+  return about.kind === 'project' ? `project:${about.key}` : null;
 }
 
 /** The general scope a key names: a project's or a rule's; none for an issue. */

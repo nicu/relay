@@ -11,11 +11,7 @@ import {
 import { chatPlace } from '../../shared/conversation-place';
 import type { ConversationDetail } from '../../shared/conversations';
 import { scopeOfKey, type AssistantScope } from '../../shared/pages';
-import {
-  useConversation,
-  useConversations,
-  useIssueConversation,
-} from '../data/useConversations';
+import { useConversation, useConversations } from '../data/useConversations';
 import {
   noteChatShown,
   requestChatFocus,
@@ -40,17 +36,17 @@ export function useWindowChat(selection: AssistantScope | null) {
   const pending = keyScope(pin.key);
   const ruleId = pending?.kind === 'rule' ? pending.id : undefined;
   const projectKey = pending?.kind === 'project' ? pending.key : undefined;
+  const issueKey = pin.key && !pending ? pin.key : undefined;
   const scopeChats =
     useConversations(
-      // An issue's newest is its own query; `-` matches no issue.
-      ruleId ? { ruleId } : projectKey ? { projectKey } : { issueKey: '-' },
+      // An issue's newest is the newest chat that tags it; `-` tags nothing.
+      ruleId
+        ? { ruleId }
+        : projectKey
+          ? { projectKey }
+          : { mentions: issueKey ?? '-' },
     ).data ?? [];
-  const issueKey = pin.key && !pending ? pin.key : undefined;
-  const latestOfIssue = useIssueConversation(issueKey ?? '');
-  const latestOfScope = useConversation(
-    pending ? (scopeChats[0]?.conversation.id ?? '') : '',
-  );
-  const latest = pending ? latestOfScope : latestOfIssue;
+  const latest = useConversation(scopeChats[0]?.conversation.id ?? '');
   const picked = useConversation(pin.conversationId ?? '');
   const pickGone =
     !!pin.conversationId && picked.status === 'ready' && !picked.data;
@@ -75,8 +71,7 @@ export function useWindowChat(selection: AssistantScope | null) {
   const key = conversation ? chatScopeKey(conversation) : pin.key;
   const { trail, issue, isEpic, rule, keyRule } = useChatTrail(
     key,
-    (selection?.kind === 'epic' && selection.key === key) ||
-      conversation?.scope?.kind === 'epic',
+    selection?.kind === 'epic' && selection.key === key,
   );
   const level = trail.find((l) => l.current);
   const scope: AssistantScope | null =

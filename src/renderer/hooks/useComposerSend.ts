@@ -62,12 +62,7 @@ export function useComposerSend(
     }
     const scope = pendingScope(place);
     if (id) void runCommand('assistant.send', { conversationId: id, text });
-    else if (place.issueKey) {
-      void runCommand('assistant.startConversation', {
-        issueKey: place.issueKey,
-        text,
-      }).then((made) => started(made?.conversationId));
-    } else if (scope) {
+    else if (scope) {
       void runCommand('assistant.startConversation', { scope, text }).then(
         (made) => started(made?.conversationId),
       );

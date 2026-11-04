@@ -132,11 +132,7 @@ describe('chatShownAt', () => {
 });
 
 describe('chatScopeKey', () => {
-  it("names an issue's, an epic's, a project's and a rule's chat", () => {
-    expect(chatScopeKey({ issueKey: 'APP-30' })).toBe('APP-30');
-    expect(chatScopeKey({ scope: { kind: 'epic', key: 'APP-23' } })).toBe(
-      'APP-23',
-    );
+  it("names a project's and a rule's chat", () => {
     expect(chatScopeKey({ scope: { kind: 'project', key: 'APP' } })).toBe(
       'project:APP',
     );

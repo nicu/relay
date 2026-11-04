@@ -113,10 +113,10 @@ describe('a draft', () => {
     expect(h.repo.message(message.id)?.draft?.state).toBe('draft');
   });
 
-  it('posts a plain answer as a comment, and only one on an issue', async () => {
+  it('posts a plain answer as a comment on the chat’s one issue only', async () => {
     const h = chatHarness();
     h.issue('NW-1');
-    const issue = h.asks.start({ issueKey: 'NW-1', text: 'Why?' });
+    const issue = h.asks.start({ tags: ['NW-1'], text: 'Why?' });
     await flush();
     h.worker().answer('Because');
     h.drafts.postAnswer(h.repo.messages(issue.conversationId).at(-1)!.id, true);
@@ -132,10 +132,12 @@ describe('a draft', () => {
     const general = h.asks.start({ text: 'Why?' });
     await flush();
     h.worker().answer('Because');
-    h.drafts.postAnswer(
-      h.repo.messages(general.conversationId).at(-1)!.id,
-      true,
-    );
+    expect(() =>
+      h.drafts.postAnswer(
+        h.repo.messages(general.conversationId).at(-1)!.id,
+        true,
+      ),
+    ).toThrow('Tag the issue to post to');
     expect(h.written).toHaveLength(1);
   });
 });

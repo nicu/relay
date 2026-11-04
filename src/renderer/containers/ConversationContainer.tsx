@@ -41,14 +41,13 @@ export function ConversationContainer({
   heading?: string;
 }) {
   const turns = useStore('assistant.turns');
-  const hasRepos = (useStore('app.preferences')?.repositories.length ?? 0) > 0;
   if (conversationStarted(turns, place)) {
     return <ConversationThreadContainer place={place} page={page} />;
   }
   return (
     <ConversationStartPresenter
       title={heading ?? startTitle(place)}
-      detail={startDetail(place, hasRepos)}
+      detail={startDetail(place)}
       box={box}
       starters={starters}
       onStarter={onStarter}

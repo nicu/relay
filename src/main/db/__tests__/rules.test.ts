@@ -75,6 +75,7 @@ describe('rules on a real schema', () => {
     const conversations = createConversationsRepository(db);
     conversations.save({
       id: 'c1',
+      tags: [],
       title: 'c1',
       repos: 'auto',
       context: [],

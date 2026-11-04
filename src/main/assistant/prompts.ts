@@ -1,8 +1,8 @@
 // The Assistant's prompts. Written for small local models: a short system
 // prompt, the facts up front, and plain rules. A recipe's own prompt is the
 // request of its turn (recipes.md); this file adds the role, the context
-// (an issue or a general conversation's scope) and the code found for the
-// issue's key.
+// (the issues the chat tags, its scope) and the code found for the
+// target issue's key.
 
 import { isDraftIssueKey } from '../../shared/new-issue';
 import type { ConversationScope } from '../../shared/conversations';
@@ -21,7 +21,7 @@ const COMMITS_MAX = 15;
 const RULES = `Rules:
 - Say only what the issue, the code or the tools show. Never invent screens, fields, behaviour or facts; when something is unclear, say so.
 - Use the tools only when you need more than you were given, a few calls at a time.
-- Each chat is about its own scope; another issue comes into it only when the user names it (#PAY-12, or its key). Before answering about one, read it: get_issue for its fields, description, comments and links (jql_search \`key = PAY-12\` first when Relay doesn't hold it); for an epic, jql_search \`parent = PAY-12\` lists its issues. Don't assume it's the issue shown.
+- A chat is about the issues the user tags (#PAY-12, or its key): those Relay holds are below, each in its own section. One that isn't there (not held, left out, or named in your answer's thread only) you read yourself before answering about it: get_issue for its fields, description, comments and links (jql_search \`key = PAY-12\` first when Relay doesn't hold it); for an epic, jql_search \`parent = PAY-12\` lists its issues. Don't assume an issue is one shown.
 - Answer in Markdown. When asked for a text to post or save, answer with that text only, without a preamble or a closing remark.
 - Write issue keys plain (PAY-12), not in bold or code. Cite a comment as its author and words (Ana Pop: the fix is on DEV), without quotation marks.`;
 
@@ -37,13 +37,11 @@ Relay's rules decide which Jira changes reach the user's Inbox, are hidden, or n
 4. rules_propose it: a card under your answer where the user creates, edits or dismisses it. You can't save rules; nothing changes until they click.
 rules_list and rules_get read the saved rules.`;
 
-const ISSUE_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below, and the code written for it. Code tools read the linked repositories; every path starts with the repository's name (web/src/app.ts).`;
+const ROLE = `You are the Assistant in Relay, a Jira app. You help the user with their Jira work: the issues they tag in the chat, shown below, and whatever else they ask about. Read more with the tools: they answer from what Relay holds, and some reach Jira.`;
 
-const ISSUE_ROLE_NO_CODE = `You are the Assistant in Relay, a Jira app. You help the user with one Jira issue, shown below. You have no access to its code: work from the issue, its fields, comments and epic.`;
+const CODE_TOOLS = `Code tools read the linked repositories; every path starts with the repository's name (web/src/app.ts).`;
 
-const DRAFT_ROLE = `You are the Assistant in Relay, a Jira app. You help the user write one draft issue, shown below: it is only in Relay, not in Jira, until the user publishes it, and has no code yet. When asked to fill or change it, do it with the tools, never only in words: set_fields for several fields in one call (set_field for one) — the title, description, labels, due date, priority, points, epic, sprint, start date, reporter, fix versions and rich-text fields (Testing instructions…), assign_issue for the assignee (find_people for someone's account id, or "me"), add_comment for a comment. On a draft they apply at once, need no approval and change nothing in Jira. Say what you set, briefly.`;
-
-const GENERAL_ROLE = `You are the Assistant in Relay, a Jira app. You help the user with their Jira work, described below. Read it with the tools: they answer from what Relay holds, and some reach Jira.`;
+const DRAFT_ROLE = `The issue this is for is a draft, shown below: it is only in Relay, not in Jira, until the user publishes it, and has no code yet. When asked to fill or change it, do it with the tools, never only in words: set_fields for several fields in one call (set_field for one) — the title, description, labels, due date, priority, points, epic, sprint, start date, reporter, fix versions and rich-text fields (Testing instructions…), assign_issue for the assignee (find_people for someone's account id, or "me"), add_comment for a comment. On a draft they apply at once, need no approval and change nothing in Jira. Say what you set, briefly.`;
 
 /** What a general conversation may change (Settings › Assistant › Changes). */
 const READ_ONLY = `You can't change Jira; suggest changes in words (a rule as a card) and the user decides.`;
@@ -55,61 +53,84 @@ const ISSUE_DRAFTS = `When the user asks for issues to be made (from a conversat
 /** Timesheets: drafts are local, so every conversation may make them. */
 const TIMESHEET = `To fill the user's timesheet: generate_timesheet_drafts for the days (made from their activity: Jira changes, comments and the commits in every linked repository, so no repository needs choosing), then add_timesheet_drafts for time they name that no activity shows. get_activity lists that activity itself (what they did, when, on which issue): read it to explain a draft or what a day held. A working day holds its hours (working hours less the break, 8h by default), less what's logged and drafted: the draft tools' \`days\` say each day's target and the room left; never draft past it, and nothing on days not worked. Drafts stay in Relay until the user accepts them on the Timesheet; say how many you made and for which days.`;
 
-/**
- * The system prompt of an issue's conversation: role, rules, the issue.
- * `withCode` false: no repository is linked, so the answer comes from Jira
- * only and the role says so. A draft's (`D-…` (D-1, D-2)): help write it, with
- * the tools that fill its fields.
- */
-export function issueInstructions(
-  issue: IssueContext | null,
-  key: string,
-  withCode = true,
-) {
-  return [
-    isDraftIssueKey(key)
-      ? DRAFT_ROLE
-      : withCode
-        ? ISSUE_ROLE
-        : ISSUE_ROLE_NO_CODE,
-    ISSUE_DRAFTS,
-    RULES,
-    RULE_STEPS,
-    issue
-      ? issueSection(issue)
-      : `# Issue ${key}\nRelay doesn't hold this issue's details right now.`,
-  ].join('\n\n');
+/** The issues a chat tags, as the prompt gives them. */
+export interface ChatTags {
+  /** Those Relay holds, each its own section, oldest named first. */
+  issues: IssueContext[];
+  /** Tagged, but Relay doesn't hold them: the model reads them. */
+  missing: string[];
+  /** Tagged earlier, left out to keep the prompt short. */
+  leftOut: string[];
+  /** The issue a recipe, a draft or the code is for, when there's one. */
+  target: string | null;
 }
 
+export const NO_TAGS: ChatTags = {
+  issues: [],
+  missing: [],
+  leftOut: [],
+  target: null,
+};
+
 /**
- * The system prompt of a general conversation: role, rules, the scope. A
- * rule chat's (scope `rule`) adds the rule and its runs (`rule`, null when
- * it's gone).
+ * The system prompt of every chat: the role, what it may change, the rules,
+ * its scope (a rule chat's adds the rule and its runs: `rule`, null when
+ * it's gone), then each tagged issue in its own section. `withCode` false:
+ * no repository to read, so no code tools are offered.
  */
-export function generalInstructions(
-  scope: ConversationScope | undefined,
-  withCode: boolean,
+export function chatInstructions({
+  scope,
+  tags = NO_TAGS,
+  withCode,
   writes = false,
-  rule?: RuleContext | null,
-) {
+  rule,
+}: {
+  scope: ConversationScope | undefined;
+  tags?: ChatTags;
+  withCode: boolean;
+  writes?: boolean;
+  rule?: RuleContext | null;
+}) {
+  const draft = tags.target !== null && isDraftIssueKey(tags.target);
   return [
-    GENERAL_ROLE,
+    ROLE,
     writes ? READ_WRITE : READ_ONLY,
     TIMESHEET,
     ISSUE_DRAFTS,
-    ...(withCode
-      ? [
-          'Code tools read the linked repositories; every path starts with the repository’s name.',
-        ]
-      : []),
+    ...(withCode ? [CODE_TOOLS] : []),
     RULES,
     RULE_STEPS,
     `# Scope\n${scopeText(scope)}`,
     ...(scope?.kind === 'rule'
       ? [RULE_CHAT, rule ? ruleSection(rule) : 'That rule no longer exists.']
       : []),
+    ...(draft ? [DRAFT_ROLE] : []),
+    ...tagSections(tags),
     `Today is ${new Date().toISOString().slice(0, 10)}.`,
   ].join('\n\n');
+}
+
+/** The tags' sections: each issue, then what to read instead. */
+function tagSections({ issues, missing, leftOut, target }: ChatTags) {
+  const sections = issues.map((issue) =>
+    issueSection(issue, issue.key === target && issues.length > 1),
+  );
+  if (missing.length > 0) {
+    sections.push(
+      `# Tagged, not in Relay\n${missing.join(', ')}: Relay doesn't hold ${missing.length === 1 ? 'it' : 'them'}. Read ${missing.length === 1 ? 'it' : 'each'} with get_issue (jql_search \`key = ${missing[0]}\` first) before answering about ${missing.length === 1 ? 'it' : 'them'}.`,
+    );
+  }
+  if (leftOut.length > 0) {
+    sections.push(
+      `# Tagged earlier\n${leftOut.join(', ')}: left out here to keep this short. Read one with get_issue when the user asks about it.`,
+    );
+  }
+  if (target && issues.length + missing.length > 1) {
+    sections.push(
+      `# This turn\nA recipe, a draft or the code here is for ${target}.`,
+    );
+  }
+  return sections;
 }
 
 /** A rule chat's steps: explain the rule, why it fired or didn't, change it. */
@@ -217,10 +238,6 @@ export function scopeText(scope: ConversationScope | undefined) {
 
 function scopeWhat(scope: ConversationScope | undefined) {
   switch (scope?.kind) {
-    case 'issues':
-      return `These issues: ${scope.keys.join(', ')}. Read each with get_issue.`;
-    case 'epic':
-      return `The epic ${scope.key} and its issues. Read the epic with get_issue, and its issues with jql_search ("parent = ${scope.key}").`;
     case 'project':
       return `The project ${scope.key}: its epics and issues. Find them with jql_search ("project = ${scope.key}"), the epics with ("project = ${scope.key} AND issuetype = Epic"); read one with get_issue.`;
     case 'myWork':
@@ -234,13 +251,13 @@ function scopeWhat(scope: ConversationScope | undefined) {
     case 'rule':
       return 'One of the user’s rules (below), and the issues and changes it acts on. Find issues with search_issues or jql_search, and read one with get_issue.';
     default:
-      return 'Whatever the user asks about. Find issues with search_issues or jql_search, and read one with get_issue.';
+      return 'The issues the user tags, and whatever they ask about. Find issues with search_issues or jql_search, and read one with get_issue.';
   }
 }
 
-function issueSection(issue: IssueContext) {
+function issueSection(issue: IssueContext, isTarget = false) {
   const lines = [
-    `# Issue ${issue.key}: ${issue.summary}`,
+    `# Issue ${issue.key}: ${issue.summary}${isTarget ? ' (this turn is for it)' : ''}`,
     `Type: ${issue.type}. Status: ${issue.status}.`,
   ];
   if (issue.parent) lines.push(`Part of: ${issue.parent}.`);

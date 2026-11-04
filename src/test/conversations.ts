@@ -17,6 +17,7 @@ export function MockConversation(
   return {
     id: 'c1',
     title: 'A chat',
+    tags: [],
     repos: [],
     context: [],
     origin: { kind: 'app' },
@@ -53,7 +54,7 @@ export function MockChatSummary(
 ): ConversationSummary {
   const { conversation, ...rest } = overrides;
   return {
-    group: 'general',
+    group: 'chats',
     hasDraft: false,
     ...rest,
     conversation: MockConversation(conversation),

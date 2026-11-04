@@ -9,7 +9,51 @@ import type { MessageShape } from '../view-models/conversationMessage';
 import { ConversationHandoffContainer } from './ConversationHandoffContainer';
 import { RepoQuestionContainer } from './RepoQuestionContainer';
 import { RuleCardContainer } from './RuleCardContainer';
+import { TargetQuestionContainer } from './TargetQuestionContainer';
 import { TurnCallsContainer } from './TurnCallsContainer';
+
+/** The rows a container of their own draws, held in the message. */
+const HELD_KINDS = new Set<ConversationEntryView['kind']>([
+  'repoQuestion',
+  'targetQuestion',
+  'handoff',
+]);
+
+/** A held row: a question (which repository, which issue) or a handoff. */
+function HeldEntry({
+  entry,
+  conversationId,
+}: {
+  entry: ConversationEntryView;
+  conversationId: string;
+}) {
+  switch (entry.kind) {
+    case 'repoQuestion':
+      return (
+        <RepoQuestionContainer
+          conversationId={conversationId}
+          messageId={entry.id}
+        />
+      );
+    case 'targetQuestion':
+      return (
+        <TargetQuestionContainer
+          conversationId={conversationId}
+          messageId={entry.id}
+        />
+      );
+    case 'handoff':
+      return (
+        <ConversationHandoffContainer
+          conversationId={conversationId}
+          messageId={entry.id}
+          age={entry.age}
+        />
+      );
+    default:
+      return null;
+  }
+}
 
 /** One row of a thread: its message, and the containers it holds. */
 export function ConversationEntryContainer({
@@ -47,17 +91,8 @@ export function ConversationEntryContainer({
   };
 }) {
   const held =
-    conversationId && entry.kind === 'repoQuestion' ? (
-      <RepoQuestionContainer
-        conversationId={conversationId}
-        messageId={entry.id}
-      />
-    ) : conversationId && entry.kind === 'handoff' ? (
-      <ConversationHandoffContainer
-        conversationId={conversationId}
-        messageId={entry.id}
-        age={entry.age}
-      />
+    conversationId && HELD_KINDS.has(entry.kind) ? (
+      <HeldEntry entry={entry} conversationId={conversationId} />
     ) : undefined;
   return (
     <ConversationMessagePresenter

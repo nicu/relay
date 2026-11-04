@@ -3,13 +3,12 @@
 
 import { randomUUID } from 'node:crypto';
 import type { AssistantTurn, TurnOrigin } from '../../shared/assistant';
-import { writesTo } from '../../shared/assistant-turns';
-import type {
-  Conversation,
-  ConversationMessage,
-  MessageRule,
+import {
+  chatTarget,
+  type Conversation,
+  type ConversationMessage,
+  type MessageRule,
 } from '../../shared/conversations';
-import type { FieldTarget } from '../../shared/field-suggestions';
 import type { DraftTarget, Recipe } from '../../shared/recipes';
 import type { Preferences } from '../../shared/settings';
 import type { ConversationsRepository } from '../db/conversations';
@@ -20,6 +19,7 @@ import type { EndTurn, TurnEndings } from './turn-endings';
 import {
   failure,
   RepoMissing,
+  TargetMissing,
   type Job,
   type PreparedTurn,
 } from './turn-request';
@@ -40,7 +40,10 @@ export interface TurnWorker {
   kill(): unknown;
 }
 
-/** A turn to queue, answering `request`. */
+/**
+ * A turn to queue, answering `request`, for the chat's target as it stands
+ * (`chatTarget`: its only tag, or the one picked).
+ */
 export interface TurnAsk {
   conversation: Conversation;
   request: ConversationMessage;
@@ -129,14 +132,16 @@ export function createTurnRunner(deps: {
     reuseId,
   }: TurnAsk): string => {
     const turnId = reuseId ?? randomUUID();
+    const issueKey = chatTarget(conversation) ?? undefined;
     const turn: AssistantTurn = {
       id: turnId,
       conversationId: conversation.id,
-      ...(conversation.issueKey ? { issueKey: conversation.issueKey } : {}),
+      ...(issueKey ? { issueKey } : {}),
       ...(recipe ? { recipeId: recipe.id, recipeName: recipe.name } : {}),
-      drafts:
-        !!conversation.issueKey &&
-        (recipe ? recipe.target.kind !== 'note' : !!target),
+      // A draft goes to one issue: an issue's recipe or a field's text.
+      drafts: recipe
+        ? recipe.scope === 'issue' && recipe.target.kind !== 'note'
+        : !!target,
       origin,
       state: 'queued',
       queuedAt: Date.now(),
@@ -148,6 +153,7 @@ export function createTurnRunner(deps: {
       conversationId: conversation.id,
       requestId: request.id,
       recipe,
+      ...(issueKey ? { issueKey } : {}),
       ...(!recipe && target ? { target } : {}),
       regenerate,
     };
@@ -226,7 +232,7 @@ export function createTurnRunner(deps: {
         endings.unsure(job, conversation);
         break;
       case 'notFound':
-        endings.notFound(job, conversation, reply.searched);
+        endings.notFound(job, reply.searched);
         break;
     }
   };
@@ -242,6 +248,8 @@ export function createTurnRunner(deps: {
     } catch (error) {
       if (error instanceof RepoMissing) {
         endings.pause(job, 'missing', error.projectKey);
+      } else if (error instanceof TargetMissing) {
+        endings.askTarget(job);
       } else {
         const { error: text, reason } = failure(error);
         endings.fail(job, text, reason);
@@ -305,7 +313,7 @@ export function createTurnRunner(deps: {
     if (running?.job.conversationId === conversationId) {
       endTurn(running.job, { state: 'cancelled' });
     }
-    // A turn waiting on a repository question won't run when it's answered.
+    // A turn waiting on a question won't run when it's answered.
     for (const turn of Object.values(turns.all())) {
       if (turn.conversationId === conversationId && turn.state === 'waiting') {
         turns.update(turn.id, (t) => ({ ...t, state: 'cancelled' }));
@@ -313,21 +321,21 @@ export function createTurnRunner(deps: {
     }
   };
 
-  /** The same field's plain request, already queued or running. */
-  const activeFieldTurn = (conversationId: string, field: FieldTarget) =>
-    [...queue, running?.job].find(
-      (job) =>
-        job?.conversationId === conversationId &&
-        !job.recipe &&
-        job.target &&
-        writesTo(job.target, field) &&
-        isActive(turns.get(job.turnId)),
-    )?.turnId;
+  /** A queued or running turn that `matches`, and its chat. */
+  const activeTurn = (matches: (job: Job) => boolean) => {
+    const job = [...queue, running?.job].find(
+      (queued): queued is Job =>
+        !!queued && isActive(turns.get(queued.turnId)) && matches(queued),
+    );
+    return job
+      ? { conversationId: job.conversationId, turnId: job.turnId }
+      : undefined;
+  };
 
   /** `rules_propose`'s card, on the running turn. */
   const propose = (proposal: MessageRule) => {
     if (running) running.proposal = proposal;
   };
 
-  return { enqueue, stopConversation, activeFieldTurn, propose };
+  return { enqueue, stopConversation, activeTurn, propose };
 }

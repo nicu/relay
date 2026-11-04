@@ -37,8 +37,8 @@ import type { WindowChat } from './useWindowChat';
 
 /** A trail level's chats; none for a level the chat doesn't have. */
 function useLevelChats(filter: ConversationFilter, on: boolean) {
-  // `-` matches no issue.
-  return useConversations(on ? filter : { issueKey: '-' }).data ?? [];
+  // `-` is tagged nowhere.
+  return useConversations(on ? filter : { mentions: '-' }).data ?? [];
 }
 
 /**
@@ -63,11 +63,11 @@ export function useChatCommands(
   const epicKey = levelKey('epic') ?? undefined;
   const projectKey = levelKey('project')?.slice('project:'.length);
   const ruleId = levelKey('rule')?.slice('rule:'.length);
-  const ofIssue = useLevelChats({ issueKey }, !!issueKey);
-  const ofEpic = useLevelChats({ issueKey: epicKey }, !!epicKey);
+  const ofIssue = useLevelChats({ mentions: issueKey }, !!issueKey);
+  const ofEpic = useLevelChats({ mentions: epicKey }, !!epicKey);
   const ofProject = useLevelChats({ projectKey }, !!projectKey);
   const ofRule = useLevelChats({ ruleId }, !!ruleId);
-  const general = (useConversations({ kind: 'general' }).data ?? []).filter(
+  const general = (useConversations({ kind: 'chats' }).data ?? []).filter(
     (c) => chatScopeKey(c.conversation) === null,
   );
   const byLevel: Record<TrailLevel['kind'], readonly ConversationSummary[]> = {
@@ -172,11 +172,9 @@ export function useChatCommands(
   // The page: this chat there, or (none asked yet) a new chat there.
   useCommandHandler('assistant.openInMain', () => {
     if (!conversation) {
-      // Its scope goes with it: an issue's or an epic's new chat there.
+      // Its scope goes with it: a project's new chat there.
       const scoped = trail.find((l) => l.current);
-      if (scoped?.key && (scoped.kind === 'issue' || scoped.kind === 'epic')) {
-        setNewChatAbout({ kind: scoped.kind, key: scoped.key });
-      } else if (scoped?.key && scoped.kind === 'project') {
+      if (scoped?.key && scoped.kind === 'project') {
         setNewChatAbout({ kind: 'project', key: scoped.key.slice(8) });
       }
       void runCommand('assistant.newConversation', undefined);

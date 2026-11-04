@@ -29,7 +29,7 @@ export function useAgentCommands() {
     const prefs = readStore('app.preferences') ?? DEFAULT_PREFERENCES;
     void open({
       target: target ?? prefs.agentDefault,
-      issueKey: key,
+      tags: [key],
       ...(recipeId ? { recipeId } : {}),
     });
   };

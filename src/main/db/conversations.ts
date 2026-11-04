@@ -1,8 +1,8 @@
 // Conversations with the Assistant and their messages (tables
 // `conversations`, `conversation_messages`, 0022_conversations.sql; its
-// `repo_question` column, 0025_repo_questions.sql). Local
-// only: nothing here reaches Jira. JSON columns hold the shared shapes
-// (shared/conversations.ts).
+// `repo_question` column, 0025_repo_questions.sql; `tags`, `target` and
+// `target_question`, 0034_chat_tags.sql). Local only: nothing here reaches
+// Jira. JSON columns hold the shared shapes (shared/conversations.ts).
 
 import type {
   Conversation,
@@ -23,18 +23,16 @@ export interface ConversationsRepository {
   /** Every conversation, most recently updated first. */
   all(): Conversation[];
   /**
-   * The conversations of a kind, an issue or a rule (the filter's text
-   * aside), in `all` order.
+   * The conversations of a group, a rule, a project or tagging a key (the
+   * filter's text aside), in `all` order.
    */
   filtered(
     filter: Pick<
       ConversationFilter,
-      'kind' | 'issueKey' | 'ruleId' | 'projectKey'
+      'kind' | 'ruleId' | 'projectKey' | 'mentions'
     >,
   ): Conversation[];
   get(id: string): Conversation | null;
-  /** The issue's most recently updated conversation. */
-  latestForIssue(issueKey: string): Conversation | null;
   /** Adds or replaces a conversation (messages untouched). */
   save(conversation: Conversation): void;
   /** Deletes conversations and their messages; listeners hear the ids. */
@@ -49,9 +47,9 @@ export interface ConversationsRepository {
   /** Deletes one message (a repository question retried). */
   removeMessage(id: string): void;
   /**
-   * The Assistant's answers with a draft in the issue's conversations, as
-   * `all` then `messages` order them (newest conversation first, oldest
-   * answer first).
+   * The Assistant's answers with a draft for the issue (`draft.issueKey`),
+   * in any chat, as `all` then `messages` order them (newest conversation
+   * first, oldest answer first).
    */
   issueDrafts(issueKey: string): IssueDraft[];
   /** Each of these conversations' newest handoff to an outside app. */
@@ -101,8 +99,9 @@ export function onConversationsRemoved(listener: Listener): () => void {
 
 interface ConversationRow {
   id: string;
-  issue_key: string | null;
   scope: string | null;
+  tags: string;
+  target: string | null;
   title: string;
   repos: string;
   context: string;
@@ -125,6 +124,7 @@ interface MessageRow {
   error: string | null;
   reason: string | null;
   repo_question: string | null;
+  target_question: string | null;
   rule: string | null;
   handoff: string | null;
   created_at: number;
@@ -146,8 +146,9 @@ const stringify = (value: unknown) =>
 function toConversation(row: ConversationRow): Conversation {
   return {
     id: row.id,
-    ...(row.issue_key ? { issueKey: row.issue_key } : {}),
     ...(row.scope ? { scope: optional(row.scope) } : {}),
+    tags: json<string[]>(row.tags, []),
+    ...(row.target ? { target: row.target } : {}),
     title: row.title,
     repos: json(row.repos, 'auto'),
     context: json(row.context, []),
@@ -180,6 +181,10 @@ function toMessage(row: MessageRow): ConversationMessage {
     row.repo_question,
   );
   if (question) message.repoQuestion = question;
+  const target = optional<ConversationMessage['targetQuestion']>(
+    row.target_question,
+  );
+  if (target) message.targetQuestion = target;
   const rule = optional<ConversationMessage['rule']>(row.rule);
   if (rule) message.rule = rule;
   const handoff = optional<ConversationMessage['handoff']>(row.handoff);
@@ -198,15 +203,12 @@ export function createConversationsRepository(
     'SELECT * FROM conversations ORDER BY updated_at DESC, created_at DESC',
   );
   const selectOne = db.prepare('SELECT * FROM conversations WHERE id = ?');
-  const selectForIssue = db.prepare(
-    'SELECT * FROM conversations WHERE issue_key = ? ORDER BY updated_at DESC LIMIT 1',
-  );
   const upsert = db.prepare(
     `INSERT INTO conversations
-       (id, issue_key, scope, title, repos, context, origin, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       (id, scope, tags, target, title, repos, context, origin, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET
-       issue_key = excluded.issue_key, scope = excluded.scope,
+       scope = excluded.scope, tags = excluded.tags, target = excluded.target,
        title = excluded.title, repos = excluded.repos,
        context = excluded.context, origin = excluded.origin,
        created_at = excluded.created_at, updated_at = excluded.updated_at`,
@@ -227,21 +229,23 @@ export function createConversationsRepository(
   const insertMessage = db.prepare(
     `INSERT OR REPLACE INTO conversation_messages
        (id, conversation_id, seq, role, text, recipe_id, draft, basis, steps,
-        tool, error, reason, repo_question, rule, handoff, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        tool, error, reason, repo_question, target_question, rule, handoff,
+        created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const updateMessage = db.prepare(
     `UPDATE conversation_messages SET
        role = ?, text = ?, recipe_id = ?, draft = ?, basis = ?, steps = ?,
-       tool = ?, error = ?, reason = ?, repo_question = ?, rule = ?,
-       handoff = ?
+       tool = ?, error = ?, reason = ?, repo_question = ?,
+       target_question = ?, rule = ?, handoff = ?
      WHERE id = ?`,
   );
   const selectIssueDrafts = db.prepare(
     `SELECT m.id, m.conversation_id, m.draft, m.basis, m.created_at
        FROM conversation_messages m
        JOIN conversations c ON c.id = m.conversation_id
-      WHERE c.issue_key = ? AND m.role = 'assistant' AND m.draft IS NOT NULL
+      WHERE m.role = 'assistant' AND m.draft IS NOT NULL
+        AND json_valid(m.draft) AND json_extract(m.draft, '$.issueKey') = ?
       ORDER BY c.updated_at DESC, c.created_at DESC, m.seq`,
   );
   // The aggregates read only the conversations asked for (a JSON array).
@@ -297,13 +301,12 @@ export function createConversationsRepository(
     }
     return prepared;
   };
-  // As `toConversation` reads a row: an empty key is none, an unreadable
-  // origin is the app's.
+  // As `toConversation` reads a row: an unreadable origin is the app's.
+  const SCHEDULED =
+    "json_valid(origin) AND json_extract(origin, '$.kind') IS NOT 'app'";
   const KIND_WHERE = {
-    issue: "issue_key IS NOT NULL AND issue_key <> ''",
-    general: "(issue_key IS NULL OR issue_key = '')",
-    scheduled:
-      "json_valid(origin) AND json_extract(origin, '$.kind') IS NOT 'app'",
+    chats: `NOT (${SCHEDULED})`,
+    scheduled: SCHEDULED,
   };
 
   const writeMessage = (message: ConversationMessage, seq: number) =>
@@ -321,6 +324,7 @@ export function createConversationsRepository(
       message.error ?? null,
       message.reason ?? null,
       stringify(message.repoQuestion),
+      stringify(message.targetQuestion),
       stringify(message.rule),
       stringify(message.handoff),
       message.createdAt,
@@ -336,9 +340,12 @@ export function createConversationsRepository(
       const where: string[] = [];
       const params: string[] = [];
       if (filter.kind) where.push(KIND_WHERE[filter.kind]);
-      if (filter.issueKey) {
-        where.push('issue_key = ?');
-        params.push(filter.issueKey);
+      if (filter.mentions) {
+        where.push(
+          `json_valid(tags) AND EXISTS
+             (SELECT 1 FROM json_each(tags) WHERE value = ?)`,
+        );
+        params.push(filter.mentions);
       }
       if (filter.ruleId) {
         where.push(
@@ -358,15 +365,12 @@ export function createConversationsRepository(
         toConversation,
       );
     },
-    latestForIssue: (issueKey) => {
-      const row = selectForIssue.get(issueKey) as ConversationRow | undefined;
-      return row ? toConversation(row) : null;
-    },
     save: (c) => {
       upsert.run(
         c.id,
-        c.issueKey ?? null,
         stringify(c.scope),
+        JSON.stringify(c.tags),
+        c.target ?? null,
         c.title,
         JSON.stringify(c.repos),
         JSON.stringify(c.context),
@@ -404,6 +408,7 @@ export function createConversationsRepository(
         m.error ?? null,
         m.reason ?? null,
         stringify(m.repoQuestion),
+        stringify(m.targetQuestion),
         stringify(m.rule),
         stringify(m.handoff),
         m.id,

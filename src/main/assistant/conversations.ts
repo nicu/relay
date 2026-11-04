@@ -58,7 +58,8 @@ export function registerConversations(
     linkRepository: () => commands.run('assistant.addRepository', undefined),
   });
 
-  const { asks, chats, drafts, generateField, questions, runner } = engine;
+  const { asks, chats, drafts, generateField, questions, runner, targets } =
+    engine;
 
   commands.handle('agents.logHandoff', (params) => chats.logHandoff(params));
   commands.handle('assistant.startConversation', (params) =>
@@ -96,5 +97,12 @@ export function registerConversations(
   );
   commands.handle('assistant.changeRepoAnswer', ({ messageId }) =>
     questions.reopen(messageId),
+  );
+
+  commands.handle('assistant.answerTargetQuestion', ({ messageId, key }) => {
+    targets.answer(messageId, key);
+  });
+  commands.handle('assistant.changeTargetAnswer', ({ messageId }) =>
+    targets.reopen(messageId),
   );
 }

@@ -32,10 +32,8 @@ export function useInboxItemActions(
     approveRequest: decision.approve,
     denyRequest: decision.deny,
     approveAsk: (id, key) => void approveAsk(id, key),
-    openConversation: ({ issueKey, conversationId }) =>
-      void (issueKey
-        ? runCommand('issue.openConversation', { key: issueKey })
-        : runCommand('assistant.openConversation', { id: conversationId })),
+    openConversation: ({ conversationId }) =>
+      void runCommand('assistant.showConversation', { id: conversationId }),
     done: () => void runCommand('inbox.done', undefined),
     logTime: (day) => {
       void runCommand('nav.open', { page: 'week' });

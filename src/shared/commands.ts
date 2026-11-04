@@ -15,7 +15,11 @@ import type {
 } from './assistant';
 import type { FieldTarget } from './field-suggestions';
 import { AGENT_TARGETS, type AgentTarget } from './agents';
-import type { AgentHandoff, ConversationScope } from './conversations';
+import type {
+  AgentHandoff,
+  ConversationScope,
+  WorkScope,
+} from './conversations';
 import type { RecipesImportPreview } from './recipes';
 import type { RichFieldId } from './rich-fields';
 import type {
@@ -271,12 +275,13 @@ export interface CommandMap {
   // Assistant v2: conversations (main). Progress is store `assistant.turns`;
   // conversations and messages are the `conversation*` queries.
   /**
-   * Starts a conversation: about an issue, or general with a scope. With
+   * Starts a chat: about what it tags (`tags`, and the keys `text` names),
+   * with a scope that is no issue (a rule, a project, My work). With
    * `recipeId` or `text` its first turn starts too.
    */
   'assistant.startConversation': Spec<
     {
-      issueKey?: string;
+      tags?: string[];
       scope?: ConversationScope;
       title?: string;
       repos?: RepoChoice;
@@ -292,16 +297,19 @@ export interface CommandMap {
     { turnId: string }
   >;
   /**
-   * Runs a recipe: in `conversationId`, else in the issue's conversation
-   * (made when it has none), else a new general one with `scope`. Rules
-   * run it headless with their `origin`. Returns where it runs.
+   * Runs a recipe: in `conversationId`, else in a new chat with `scope`
+   * (issues and an epic become its tags). `issueKey`: the issue it runs on,
+   * tagged in the request and made the chat's target; without one, the
+   * chat's target (its only tag, or the one picked), else it asks which
+   * (`targetQuestion`). Rules run it headless with their `origin`. Returns
+   * where it runs.
    */
   'assistant.runRecipe': Spec<
     {
       recipeId: string;
       conversationId?: string;
       issueKey?: string;
-      scope?: ConversationScope;
+      scope?: WorkScope | ConversationScope;
       repos?: RepoChoice;
       origin?: TurnOrigin;
     },
@@ -348,14 +356,27 @@ export interface CommandMap {
   'assistant.linkRepoForQuestion': Spec<{ messageId: string }>;
   /** An answered repository question's Change: asks it again; the answer applies from the next turn. */
   'assistant.changeRepoAnswer': Spec<{ messageId: string }>;
+  /**
+   * "Which issue is this for?" (`targetQuestion`): `key`, one of the chat's
+   * tags (or any key, tagged then), becomes its target; the paused turn runs.
+   */
+  'assistant.answerTargetQuestion': Spec<{ messageId: string; key: string }>;
+  /** An answered target question's Change: asks it again; the pick applies from the next turn. */
+  'assistant.changeTargetAnswer': Spec<{ messageId: string }>;
 
   // Assistant v2 (window): where the conversation is shown.
-  /** Shows the issue's Assistant tab (its conversation). */
+  /** The window's chat about the issue: `assistant.chatAbout { key }` (`#KEY` in its box). */
   'issue.openConversation': Spec<{ key: string }>;
-  /** Runs a recipe on the issue and shows its Assistant tab. */
+  /** Runs a recipe on the issue in a new chat tagging it, and shows that chat. */
   'issue.runRecipe': Spec<{ key: string; recipeId: string }>;
-  /** The issue's recipes as a menu (and a new conversation); the pick runs. */
+  /** The issue's recipes as a menu (and a chat about it); the pick runs. */
   'issue.askAssistant': Spec<{ key: string }>;
+  /**
+   * Shows a chat by id in the window's chat, where it was last used (the
+   * Assistant page while it shows), its box focused: where a recipe run or
+   * a field's suggestion runs.
+   */
+  'assistant.showConversation': Spec<{ id: string }>;
   // Open in… (docs/open-in-apps.md)
   /**
    * Starts a conversation in an outside AI app with a chat's subject (an
@@ -365,12 +386,13 @@ export interface CommandMap {
   'agents.open': Spec<
     {
       target: AgentTarget;
-      issueKey?: string;
+      /** What it's about: the chat's tags (an issue's key from its menu). */
+      tags?: string[];
       scope?: ConversationScope;
       recipeId?: string;
       text?: string;
       repoId?: string;
-      /** The chat it goes from; none: the issue's latest, or a new one. */
+      /** The chat it goes from; none: a new one, noted with its tags. */
       conversationId?: string;
     },
     | { status: 'opened' | 'copied'; conversationId?: string }
@@ -486,14 +508,15 @@ export interface CommandMap {
   'assistant.openChatInAgent': Spec<{ target: AgentTarget }>;
   /**
    * ✦ Generate on an issue's field: asks the Assistant for the field's text (the
-   * first recipe whose target is that field, else a plain request); the
-   * answer waits in the field as a suggestion. Main; returns where it runs.
+   * first recipe whose target is that field, else a plain request), in
+   * `conversationId` or a new chat tagging the issue, the issue its target;
+   * the answer waits in the field as a suggestion. Main; returns where it runs.
    */
   'assistant.generateField': Spec<
     { issueKey: string; field: FieldTarget; conversationId?: string },
     { conversationId: string; turnId: string }
   >;
-  /** ✦ Generate for the issue's field (`field`, else the description), then shows the issue's chat, where it runs. */
+  /** ✦ Generate for the issue's field (`field`, else the description), then shows the chat it runs in. */
   'issue.generateField': Spec<{ key: string; field?: FieldTarget }>;
   /**
    * A field suggestion (`field`, else the newest waiting): Accept writes
@@ -1704,6 +1727,9 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
     host: 'main',
     title: 'Change Repository',
   },
+  'assistant.answerTargetQuestion': { host: 'main', title: 'Use Issue' },
+  'assistant.changeTargetAnswer': { host: 'main', title: 'Change Issue' },
+  'assistant.showConversation': { host: 'window', title: 'Show Chat' },
   'issue.openConversation': {
     host: 'window',
     title: 'Open Assistant Chat',

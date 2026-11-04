@@ -1,0 +1,7 @@
+Kind: mail
+Subject: Re: Corporate cards
+Date: 2026-10-28T10:00:00+00:00
+To: alex.morgan@example.com
+
+The need is also to be able to use a corporate card for a purchase on a member account, but not have the card available, or viewable for the member to use on other purchases. This is a driving need today.
+@Sam Rivers

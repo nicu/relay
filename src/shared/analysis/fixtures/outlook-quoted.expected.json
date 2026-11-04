@@ -1,0 +1,9 @@
+{
+  "actionRequired": "no",
+  "urgency": "low",
+  "due": null,
+  "cleaned": {
+    "quotedDropped": true
+  },
+  "notInSpans": ["approve"]
+}

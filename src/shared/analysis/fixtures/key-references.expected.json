@@ -1,0 +1,9 @@
+{
+  "references": ["issue:PAY-404@1", "issue:PAY-405@1", "issue:OPS-12@1"],
+  "notReferences": [
+    "issue:UTF-8",
+    "issue:SHA-256",
+    "issue:ABC-123",
+    "issue:PAY-406"
+  ]
+}

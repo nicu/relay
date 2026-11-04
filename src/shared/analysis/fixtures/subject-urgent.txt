@@ -1,0 +1,5 @@
+Subject: URGENT: invoices not sending
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+Invoices haven't gone out since this morning and the queue keeps growing.

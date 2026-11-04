@@ -1,0 +1,7 @@
+Subject: Weekly update
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+Quick update on the checkout redesign: the new address form is done and the payment gateway timeouts are next.
+
+The API changes land with 2.4, and the search results page is untouched.

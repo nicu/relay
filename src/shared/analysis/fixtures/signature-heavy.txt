@@ -1,0 +1,16 @@
+Subject: Invoice template
+Date: 2026-11-03T10:00:00+00:00
+To: alex.morgan@example.com
+
+Hi Alex,
+
+Can you send me the updated invoice template before Thursday?
+
+Kind regards,
+
+Riley Chen
+Senior Account Manager | Northwind Example Ltd
+T: +44 20 0000 0000 | M: +44 7000 000000
+www.northwind.example
+
+CONFIDENTIALITY NOTICE: This email and any attachments are confidential and intended solely for the addressee. If you are not the intended recipient, please notify the sender immediately and delete this message.

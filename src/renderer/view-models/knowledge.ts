@@ -617,20 +617,22 @@ export function nextToReview(rows: readonly GlossaryRow[], id: string): string {
 }
 
 /**
- * A conflict's decision as a correction, keyed on where both sides are;
- * null while main hasn't said where they are (`Cited.locator`).
+ * A conflict's decision as a correction, keyed on where both sides are
+ * (`ConflictView.locators`, else each side's `Cited.locator`); null while
+ * main hasn't said where they are.
  */
 export function conflictCorrection(
   conflict: ConflictView,
   decision: 'confirmed' | 'dismissed',
   right?: 'a' | 'b',
 ): CorrectionBody | null {
-  const { a, b } = conflict;
-  if (!a.locator || !b.locator) return null;
+  const a = conflict.locators?.a ?? conflict.a.locator;
+  const b = conflict.locators?.b ?? conflict.b.locator;
+  if (!a || !b) return null;
   return {
     kind: 'conflict',
-    a: a.locator,
-    b: b.locator,
+    a,
+    b,
     decision,
     ...(right ? { right } : {}),
   };

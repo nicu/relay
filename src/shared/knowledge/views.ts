@@ -312,6 +312,7 @@ export function conceptSummary(
     parents: concept.parents,
     state: concept.state,
     origins: concept.origins,
+    paths: concept.paths,
     counts,
     changedAt,
   };

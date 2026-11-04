@@ -8,6 +8,7 @@ import {
 } from '../../test/mocks/src/shared/conversations.mock';
 import {
   answerText,
+  conversationTags,
   historyTree,
   mentionedEpics,
   mentionedKeys,
@@ -209,5 +210,17 @@ describe('a general chat’s context', () => {
       ]),
     );
     expect(epics.map((e) => e.key)).toEqual(['E-1', 'E-2']);
+  });
+});
+
+describe('conversationTags', () => {
+  it('lists the keys the user named, first named first, once each', () => {
+    expect(
+      conversationTags([
+        { role: 'user', text: 'Compare #PAY-12 with PAY-14' },
+        { role: 'assistant', text: 'PAY-99 is unrelated' },
+        { role: 'user', text: 'and #PAY-12 again, then #OPS-3' },
+      ]),
+    ).toEqual(['PAY-12', 'PAY-14', 'OPS-3']);
   });
 });

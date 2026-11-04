@@ -428,6 +428,8 @@ export interface ConversationFilter {
   ruleId?: string;
   /** One project's conversations (scope `project`). */
   projectKey?: string;
+  /** The conversations whose tags (`conversationTags`) include this key. */
+  mentions?: string;
   /** Words in the title, the issue key or summary, or the messages. */
   text?: string;
 }
@@ -685,4 +687,21 @@ export function mentionedEpics(
     if (epic && !byKey.has(epic.key)) byKey.set(epic.key, epic);
   }
   return [...byKey.values()];
+}
+
+/**
+ * A conversation's tags: the issue keys its user messages name (`#PAY-12`,
+ * or the bare key), first named first, each once. What the Assistant reads
+ * into its context, and what a recipe runs on (one tag: it; several: the
+ * user picks).
+ */
+export function conversationTags(
+  messages: readonly Pick<ConversationMessage, 'role' | 'text'>[],
+): string[] {
+  const tags = new Set<string>();
+  for (const message of messages) {
+    if (message.role !== 'user') continue;
+    for (const key of issueKeysIn(message.text)) tags.add(key);
+  }
+  return [...tags];
 }

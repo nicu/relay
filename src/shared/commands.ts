@@ -457,6 +457,14 @@ export interface CommandMap {
    * then general ones, searchable; the pick shows in the chat.
    */
   'assistant.history': Spec;
+  /**
+   * ✦ in a side panel's toolbar: the window's chat about what the panel
+   * shows (`key`: an issue's or an epic's key, `project:PAY`, `rule:id`;
+   * null: nothing in particular). An open chat with nothing asked yet takes
+   * it (its box prefilled with `#KEY`, replacing a tag prefilled before);
+   * else a new chat starts with it. Opens the chat, its box focused.
+   */
+  'assistant.chatAbout': Spec<{ key: string | null }>;
   /** A new chat about the chat's scope (or the selection, while following). */
   'assistant.newSidebarChat': Spec;
   /**
@@ -1922,6 +1930,10 @@ export const COMMANDS: { [K in CommandId]: CommandSpec<K> } = {
       title: 'Show the Selection’s Chat Tab',
       keywords: 'assistant ai chat switch selection follow tab',
     },
+  },
+  'assistant.chatAbout': {
+    host: 'window',
+    title: 'Ask the Assistant',
   },
   'assistant.showTab': {
     host: 'window',

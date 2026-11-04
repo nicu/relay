@@ -27,7 +27,9 @@ import { createInboxRepository, type StoredEvent } from '../db/inbox';
 import { createIssueDetailsRepository } from '../db/issue-details';
 import { createIssueRepository } from '../db/issues';
 import { createSyncStateRepository } from '../db/sync-state';
+import { createKnowledgeRepository } from '../db/knowledge';
 import { createStatusRepository } from '../db/statuses';
+import { seedKnowledgeLog, seedKnowledgeRepository } from './knowledge';
 import { createWorklogRepository, type WorklogRow } from '../db/worklogs';
 import { detailsFromIssue, toCommentRow } from '../jira/issue-details';
 import { toIssueRow } from '../jira/issues';
@@ -853,6 +855,9 @@ export function seedDemo(
   // Preferences: the holiday, and the repository Activity scans.
   const repoDir = path.join(demoDir, 'repos', 'northwind');
   const repo = seedRepository(repoDir, workedDays.slice(-12));
+  // Product knowledge: Northwind's specs, and code that agrees with some.
+  if (repo) seedKnowledgeRepository(repoDir, now);
+  seedKnowledgeLog(createKnowledgeRepository(db), now);
   settings.set(
     'app.preferences',
     normalizePreferences({

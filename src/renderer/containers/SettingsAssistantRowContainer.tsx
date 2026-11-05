@@ -63,6 +63,7 @@ function BaseUrlRow(props: Row) {
         label={row.label}
         value={assistant.baseUrl}
         placeholder="http://host:port/v1"
+        confirm="Use"
         onSave={(baseUrl) => void patchAssistant(assistant, { baseUrl })}
       />
     </SettingsRowPresenter>

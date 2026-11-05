@@ -83,8 +83,20 @@ describe('currentPage', () => {
     expect(currentPage('flow')).toBe('rules');
   });
 
+  it('opens Inbox for a page no window draws any more', () => {
+    expect(currentPage('product:concept:concept:avatar')).toBe('needs-me');
+  });
+
   it('leaves the rest', () => {
-    expect(currentPage('issue:ONE-12')).toBe('issue:ONE-12');
+    for (const page of [
+      'issue:ONE-12',
+      'epic:ONE-5',
+      'project:PAY',
+      'my-work',
+      'assistant',
+    ]) {
+      expect(currentPage(page)).toBe(page);
+    }
   });
 });
 

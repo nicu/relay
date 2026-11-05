@@ -98,10 +98,32 @@ export const hasSwitchedPanel = (page: PageView) =>
 export const isAssistantPage = (id: string) =>
   id === 'assistant' || id === 'recipes';
 
+/** The pages a window draws by their id alone. */
+const FIXED_PAGES = new Set([
+  'needs-me',
+  'my-work',
+  'week',
+  'activity',
+  'rules',
+  'recipes',
+  'assistant',
+  'triage',
+]);
+
 // The Notifications page is gone: a window left there opens Inbox. Flow is
-// now Rules.
-export const currentPage = (page: string) =>
-  page.replace(/^notifications$/, 'needs-me').replace(/^flow$/, 'rules');
+// now Rules. Any other page no window draws (the Product page's
+// `product:…`) opens Inbox too.
+export function currentPage(page: string): string {
+  const moved = page
+    .replace(/^notifications$/, 'needs-me')
+    .replace(/^flow$/, 'rules');
+  const drawn =
+    FIXED_PAGES.has(moved) ||
+    issueOfPage(moved) !== null ||
+    keyAfter(EPIC_PAGE, moved) !== null ||
+    keyAfter(PROJECT_PAGE, moved) !== null;
+  return drawn ? moved : 'needs-me';
+}
 
 /** Triage keeps an issue until someone has it or an epic holds it. */
 export const untaken = (issue: Issue) =>

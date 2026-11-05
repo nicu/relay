@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { InlineInput } from '../primitives';
+import { SettingsActionsPresenter } from '../presenters/SettingsActionsPresenter';
 
 const SAVE_AFTER_MS = 500;
 
-/** A text setting, saved a moment after typing stops (and on blur). */
+/**
+ * A text setting, saved a moment after typing stops (and on blur). With
+ * `confirm` (an address a credential goes to, which asks before it's used)
+ * nothing saves on its own: only that button, shown while the text differs,
+ * or Enter; Esc puts the saved value back.
+ */
 export function SettingsTextContainer({
   label,
   value,
   placeholder,
+  confirm,
   onSave,
 }: {
   label: string;
   value: string;
   placeholder?: string;
+  /** The button that saves, instead of saving while typing. */
+  confirm?: string;
   onSave: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
@@ -34,7 +43,39 @@ export function SettingsTextContainer({
   }, [value]);
 
   // Leaving the page saves what was typed.
-  useEffect(() => () => latestSave.current(), []);
+  useEffect(() => () => void (confirm || latestSave.current()), []);
+
+  if (confirm) {
+    const use = () => {
+      if (draft.trim() !== value) onSave(draft.trim());
+    };
+    return (
+      <>
+        <InlineInput
+          variant="control"
+          label={label}
+          value={draft}
+          placeholder={placeholder}
+          onChange={setDraft}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              use();
+            } else if (event.key === 'Escape' && draft !== value) {
+              event.preventDefault();
+              event.stopPropagation();
+              setDraft(value);
+            }
+          }}
+        />
+        {draft.trim() !== value && (
+          <SettingsActionsPresenter
+            actions={[{ label: confirm, onClick: use }]}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <InlineInput

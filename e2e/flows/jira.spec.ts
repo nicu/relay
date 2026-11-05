@@ -932,10 +932,13 @@ test('edit and delete a worklog, each undone, read back through what changed sin
   expect((changed.body as { ids: number[] }).ids.sort()).toEqual(
     [id, ...theirs.map((one) => one.id)].map(Number).sort(),
   );
-  // Not each issue's worklogs again.
-  expect(
-    jira.received({ method: 'GET', path: `${API}/issue/NW-204/worklog` }),
-  ).toHaveLength(1);
+  // Not each issue's worklogs again: no week's read twice. (This week's,
+  // read on opening the Timesheet, holds enough of NW-204 to read it too on
+  // some days, so it may read once more than the shown week.)
+  const weeks = jira
+    .received({ method: 'GET', path: `${API}/issue/NW-204/worklog` })
+    .map((read) => read.query.startedAfter);
+  expect(weeks).toEqual([...new Set(weeks)]);
   await expect(block.getByTestId('worklog-block-duration')).toHaveText(
     '3h 15m',
   );

@@ -74,7 +74,9 @@ test.describe('an issue', () => {
     await read('My work', issueRow(page, 'NW-121'));
     await show(page, 'triage');
     await read('Triage', issueRow(page, 'NW-220'));
+    // A project opens on its Roadmap (epics only): its rows are its List.
     await page.getByTestId('sidebar-project').click();
+    await page.getByTestId('view-mode-switch-list').click();
     await read('Project', issueRow(page, 'NW-220'));
     await openEpic(page, 'NW-100');
     await read('Epic', issueRow(page, 'NW-121'));
@@ -411,20 +413,34 @@ test.describe('the frame of a page', () => {
   test('a side panel’s header is one component on every page', async ({
     page,
   }) => {
+    // Every side panel is its switch's row over its toolbar's row, the
+    // switch drawn even with one pane (SidePanelSwitchContainer).
+    const rows = async (switchId: string, toolbarId: string) => ({
+      switch: await look(page.getByTestId(switchId)),
+      toolbar: await look(page.getByTestId(toolbarId)),
+    });
+    const issue = ['inbox-detail-switch', 'inbox-detail-header'] as const;
+    const switched = [
+      'switched-panel-header',
+      'switched-panel-header-toolbar',
+    ] as const;
     await ready(page);
-    const inbox = await look(page.getByTestId('inbox-detail-header'));
+    const inbox = await rows(...issue);
     await show(page, 'myWork');
     await issueRow(page, 'NW-118').click();
-    const peek = await look(page.getByTestId('inbox-detail-header'));
+    const peek = await rows(...issue);
     await show(page, 'timesheet');
-    const week = await look(page.getByTestId('switched-panel-header'));
+    const week = await rows(...switched);
     await show(page, 'activity');
-    const activity = await look(page.getByTestId('switched-panel-header'));
+    const activity = await rows(...switched);
+    await openEpic(page, 'NW-100');
+    const epic = await rows(...switched);
+    // The Rules page's editor: its switch row (a toolbar only with ✦).
     await show(page, 'rules');
     const rule = await look(page.getByTestId('editor-header'));
-    await openEpic(page, 'NW-100');
-    const epic = await look(page.getByTestId('switched-panel-header'));
-    expectSameLook([inbox, peek, week, activity, rule, epic]);
+    const panels = [inbox, peek, week, activity, epic];
+    expectSameLook([...panels.map((panel) => panel.switch), rule]);
+    expectSameLook(panels.map((panel) => panel.toolbar));
   });
 
   test('✦ Ask the Assistant is one button in every side panel', async ({

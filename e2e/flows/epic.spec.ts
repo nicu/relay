@@ -302,7 +302,7 @@ test('the chat stays as pages change, about what ✦ tags in it', async ({
   await expect(box).not.toContainText('what is left?');
   await page.getByTestId('assistant-chat-history').click();
   await expect(
-    page.getByRole('menuitem', { name: /what is left\?/ }),
+    page.getByRole('menuitemcheckbox', { name: /what is left\?/ }),
   ).toBeVisible();
   await press(page, 'Escape');
 
